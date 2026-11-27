@@ -18565,7 +18565,8 @@ impl LayoutEngine {
                             source_cut.map(|cut| super::layout::table_layout::NestedTableSplit {
                                 start_row: 0,
                                 end_row: cut.end_row,
-                                visible_height: 0.0,
+                                // 이 쪽에 통째로 남긴 넘친 행은 본문 아래끝에서 자른다.
+                                visible_height: cut.body_clip.unwrap_or(0.0),
                                 flow_height: 0.0,
                                 offset_within_start: 0.0,
                                 content_offset: 0.0,
