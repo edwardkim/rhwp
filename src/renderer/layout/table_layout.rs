@@ -26641,7 +26641,20 @@ impl LayoutEngine {
         let mut row_y = 0.0;
         let mut prev_row: Option<u16> = None;
         let mut prev_row_h = 0.0;
+        // [#8715] 이 조각에서 끝까지 소비하지 못한 셀의 마지막 행. 그 아래 행에서 시작하는
+        // 셀은 앞 행이 다음 쪽으로 이어지므로 이 조각에서 진행하지 않는다(행은 위에서
+        // 아래로 차례로 놓인다). 블록 예산은 셀마다 같아 아래 행이 먼저 소비될 수 있었다.
+        let mut carried_row: Option<u16> = None;
         for (i, cell) in cells.iter().enumerate() {
+            if carried_row.is_some_and(|row| cell.row > row) {
+                let units = self.cell_units(cell, table, styles);
+                let start = start_cut.get(i).copied().unwrap_or(0).min(units.len());
+                if start < units.len() {
+                    fully_consumed = false;
+                }
+                end_cut.push(start);
+                continue;
+            }
             if prev_row.is_some_and(|row| row != cell.row) {
                 row_y += prev_row_h + cell_spacing_px;
                 prev_row_h = 0.0;
@@ -26820,6 +26833,8 @@ impl LayoutEngine {
             }
             if j < units.len() {
                 fully_consumed = false;
+                let last_row = cell.row + cell.row_span.max(1) - 1;
+                carried_row = Some(carried_row.map_or(last_row, |row| row.min(last_row)));
             }
             if h > consumed_height {
                 consumed_height = h;
@@ -27320,15 +27335,17 @@ impl LayoutEngine {
                 continue;
             }
             let follower_range = host_index + 1..host_index + 1 + followers;
-            let Some(band_first) = units
-                .iter()
-                .position(|unit| unit.para_idx == host_index && unit.mixed_nested_fragment)
-            else {
+            // 표 예약 조각: 혼합 조각이거나 행 단위로 나눈 중첩 표 행 조각(#8715).
+            let in_band = |unit: &CellUnit| {
+                unit.para_idx == host_index
+                    && (unit.mixed_nested_fragment || unit.nested_row.is_some())
+            };
+            let Some(band_first) = units.iter().position(in_band) else {
                 continue;
             };
             let band_end = units[band_first..]
                 .iter()
-                .position(|unit| !(unit.para_idx == host_index && unit.mixed_nested_fragment))
+                .position(|unit| !in_band(unit))
                 .map_or(units.len(), |offset| band_first + offset);
             let follower_end = units[band_end..]
                 .iter()
@@ -27359,6 +27376,8 @@ impl LayoutEngine {
             for unit in &mut units[band_first..band_end] {
                 let take = remaining.min(unit.height);
                 unit.height -= take;
+                // 행 조각의 앞쪽 오프셋(`carried_float_lead`)도 같은 빈 공간이다.
+                unit.carried_float_lead = (unit.carried_float_lead - take).max(0.0);
                 remaining -= take;
                 if remaining <= 0.0 {
                     break;
