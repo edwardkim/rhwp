@@ -29,6 +29,10 @@ fn opening_delimiter(node: &EqNode) -> bool {
 fn reserves_operator_gap(node: &EqNode, hancom_eqn: bool) -> bool {
     match node.ungrouped() {
         EqNode::Fraction { .. } | EqNode::Sqrt { .. } => true,
+        EqNode::Matrix { style, .. } => !matches!(
+            style,
+            super::MatrixStyle::Ladder | super::MatrixStyle::ShortLadder
+        ),
         // 독립 Print의 벡터 합·괄호식은 장식 점유 뒤 앞 연산자 여백을 다시 더하지 않는다.
         // 장식 본체의 좌우 여유와 연산자 뒤 여백은 각각 별도로 보존한다.
         EqNode::Decoration {

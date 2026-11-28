@@ -932,6 +932,13 @@ impl EqLayout {
                 super::super::hwpunit_to_px((size / 8) as i32, self.dpi)
             }
             SpaceKind::Thin => fs * 0.17,
+            SpaceKind::AlignmentSeparator => {
+                if self.align_equation_rows_independently {
+                    0.0
+                } else {
+                    fs * 0.2
+                }
+            }
             SpaceKind::Tab => fs * 1.0,
         };
         LayoutBox {

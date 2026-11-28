@@ -18,9 +18,10 @@ pub enum MatrixStyle {
 /// 공백 종류
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpaceKind {
-    Normal, // ~ (보통 공백)
-    Thin,   // ` (1/4 공백)
-    Tab,    // & (세로 칸 맞춤)
+    Normal,             // ~ (보통 공백)
+    Thin,               // ` (1/4 공백)
+    Tab,                // & (세로 칸 맞춤)
+    AlignmentSeparator, // EQALIGN 몸체의 두 번째 이후 &
 }
 
 /// 수식 AST 노드

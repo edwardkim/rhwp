@@ -325,7 +325,7 @@ impl EqLayout {
             .iter()
             .map(|(left, right)| {
                 if self.hancom_math_face {
-                    self.alignment_boundary_gap(left, right, fs)
+                    self.alignment_boundary_gap(left, right, fs).max(fs * 0.2)
                 } else {
                     align_gap
                 }

@@ -173,10 +173,13 @@ impl EqParser {
 }
 
 fn owns_matrix_cell_separator(cell: &EqNode) -> bool {
-    matches!(
-        cell.ungrouped(),
-        EqNode::EqAlign { alignment_marks, .. } if alignment_marks.iter().any(|marked| *marked)
-    )
+    match cell.ungrouped() {
+        EqNode::EqAlign {
+            alignment_marks, ..
+        } => alignment_marks.iter().any(|marked| *marked),
+        EqNode::Row(terms) => terms.iter().any(owns_matrix_cell_separator),
+        _ => false,
+    }
 }
 
 /// 한컴은 행렬 칸을 이루는 EQALIGN의 &도 칸 경계로 소비한다.
@@ -197,29 +200,40 @@ fn matrix_cell_parts(cell: EqNode) -> Vec<EqNode> {
     if !owns_matrix_cell_separator(&cell) {
         return vec![cell];
     }
-    let mut cell = cell;
-    while let EqNode::Group(body) = cell {
-        cell = *body;
-    }
-    let EqNode::EqAlign {
-        rows,
-        alignment_marks,
-    } = cell
-    else {
-        unreachable!("행렬 칸을 나누는 정렬 묶음이다");
-    };
     let mut parts = Vec::new();
     let mut current = Vec::new();
-    for (index, ((left, right), marked)) in rows.into_iter().zip(alignment_marks).enumerate() {
-        if index > 0 {
-            current.push(EqNode::Newline);
-        }
-        current.push(left);
-        if marked {
-            parts.push(EqNode::Row(std::mem::take(&mut current)).simplify());
-            current.push(right);
-        }
-    }
+    split_matrix_cell(cell, &mut parts, &mut current);
     parts.push(EqNode::Row(current).simplify());
     parts
+}
+
+fn split_matrix_cell(cell: EqNode, parts: &mut Vec<EqNode>, current: &mut Vec<EqNode>) {
+    match cell {
+        EqNode::Group(body) if owns_matrix_cell_separator(&body) => {
+            split_matrix_cell(*body, parts, current);
+        }
+        EqNode::Row(terms) => {
+            for term in terms {
+                split_matrix_cell(term, parts, current);
+            }
+        }
+        EqNode::EqAlign {
+            rows,
+            alignment_marks,
+        } if alignment_marks.iter().any(|marked| *marked) => {
+            for (index, ((left, right), marked)) in
+                rows.into_iter().zip(alignment_marks).enumerate()
+            {
+                if index > 0 {
+                    current.push(EqNode::Newline);
+                }
+                current.push(left);
+                if marked {
+                    parts.push(EqNode::Row(std::mem::take(current)).simplify());
+                    current.push(right);
+                }
+            }
+        }
+        other => current.push(other),
+    }
 }
