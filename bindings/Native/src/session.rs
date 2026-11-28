@@ -13,6 +13,7 @@ use rhwp_core::document_core::native_interaction::{
 use rhwp_core::native_host::accessibility::NativeAccessibilityRequest;
 use rhwp_core::native_host::commands::{
     MAX_CREATE_TABLE_CELLS, MAX_CREATE_TABLE_COLUMNS, MAX_CREATE_TABLE_ROWS,
+    MAX_EQUATION_FONT_SIZE, MAX_EQUATION_SCRIPT_BYTES, MIN_EQUATION_FONT_SIZE,
 };
 use rhwp_core::native_host::editor::ime_edit::{NativeImeEdit, NativeImeEditContext};
 use rhwp_core::native_host::editor::{NativeCompositionFocusLoss, NativeEditOutcome, NativeEditor};
@@ -883,6 +884,10 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         "pixelFormat":"rgba8Premultiplied","colorSpace":"srgb"});
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["pageSetup"] = true.into();
+        capabilities["insertEquation"] = true.into();
+        capabilities["maxEquationScriptBytes"] = MAX_EQUATION_SCRIPT_BYTES.into();
+        capabilities["minEquationFontSize"] = MIN_EQUATION_FONT_SIZE.into();
+        capabilities["maxEquationFontSize"] = MAX_EQUATION_FONT_SIZE.into();
         Ok(capabilities)
     })
 }
