@@ -5,13 +5,14 @@ use crate::model::{
     control::Control,
     paragraph::LineSeg,
     shape::{TextWrap, VertAlign, VertRelTo},
-    table::{Table, TablePageBreak},
+    table::{Table, TablePageBreak, VerticalAlign},
 };
 use crate::renderer::{float_placement::signed_hwpunit, hwpunit_to_px};
 
 pub(in crate::renderer::layout) struct StoredWrapperOpeningFrame {
     pub(in crate::renderer::layout) height: f64,
     pub(in crate::renderer::layout) child_top: f64,
+    pub(in crate::renderer::layout) whole_rows: bool,
 }
 
 impl LayoutEngine {
@@ -206,8 +207,8 @@ impl LayoutEngine {
         Some(hwpunit_to_px(height, self.dpi))
     }
 
-    /// 선언 높이를 임의 하한으로 쓰지 않는다. 선택한 자식 컷의 물리 높이가
-    /// 자식의 첫 저장 상자와 같고, 그 상자·오프셋·여백이 부모 선언을 닫아야 한다.
+    /// 선택한 자식 컷이 실제 첫 저장 상자를 소유할 때 부모 선언을 사용한다.
+    /// 온전한 자식 행의 경계는 부모 셀의 첫 조각 정렬 공간도 보존한다.
     pub(in crate::renderer::layout) fn stored_wrapper_opening_frame(
         &self,
         table: &Table,
@@ -305,34 +306,61 @@ impl LayoutEngine {
         let outer = i64::from(child_height)
             + i64::from(offset)
             + bands.iter().map(|value| i64::from(*value)).sum::<i64>();
-        if outer != i64::from(height) {
+        let free_height = i32::try_from(i64::from(height) - outer).ok()?;
+        if free_height < 0 || *end == 0 {
             return None;
         }
         let units = self.cell_units(cell, table, styles);
         let next = units.get(*end)?;
-        if *end == 0 {
-            return None;
-        }
-        let split = self.nested_table_split_from_cut_units(cell, table, styles, 0, *end, 0)?;
-        let cut = split.recursive_cut.as_ref()?;
-        if cut.start_row != 0 || !cut.start_cut.is_empty() || split.terminal {
-            return None;
-        }
-        // 글줄이 먼저 있는 호스트도 끝 컷이 자식 글줄의 원본 재시작을
-        // 가리키면 같은 선언 상자를 닫는다.
-        if !(next.page_frame_reset_before && next.hard_break_before)
-            && (para.text.trim().is_empty()
-                || !self.row_cut_ends_at_original_plain_text_reset(
-                    child,
-                    cut.end_row.checked_sub(1)?,
-                    &[],
-                    &cut.end_cut,
-                    styles,
-                ))
-        {
-            return None;
-        }
-        let child_frame = self.nested_cut_physical_height(child, cut, styles);
+        let split = self.nested_table_split_from_cut_units(cell, table, styles, 0, *end, 0);
+        let whole_rows = split.is_none();
+        let child_frame = if let Some(split) = split {
+            let cut = split.recursive_cut.as_ref()?;
+            if free_height != 0 || cut.start_row != 0 || !cut.start_cut.is_empty() || split.terminal
+            {
+                return None;
+            }
+            if !(next.page_frame_reset_before && next.hard_break_before)
+                && (para.text.trim().is_empty()
+                    || !self.row_cut_ends_at_original_plain_text_reset(
+                        child,
+                        cut.end_row.checked_sub(1)?,
+                        &[],
+                        &cut.end_cut,
+                        styles,
+                    ))
+            {
+                return None;
+            }
+            self.nested_cut_physical_height(child, cut, styles)
+        } else {
+            // 온전한 자식 행 사이에는 글줄 재시작을 따로 저장하지 않는다.
+            // 예약과 배치는 같은 행 범위와 물리 높이를 사용한다.
+            let (start_row, end_row) =
+                self.nested_row_range_from_cut_units(cell, table, styles, 0, *end, 0)?;
+            if !para.text.trim().is_empty()
+                || child.layout_page_break() != TablePageBreak::RowBreak
+                || start_row != 0
+                || next.nested_row != Some(end_row)
+                || units[..*end]
+                    .iter()
+                    .any(|unit| unit.nested_table_fragment.is_some())
+                || !self.stored_row_boxes_exceed_first_frame(table)
+                || !self.stored_row_boxes_exceed_first_frame(child)
+            {
+                return None;
+            }
+            let rows = self.resolve_row_heights(
+                child,
+                usize::from(child.col_count),
+                usize::from(child.row_count),
+                None,
+                styles,
+                true,
+            );
+            let spacing = hwpunit_to_px(i32::from(child.cell_spacing), self.dpi);
+            rows.get(..end_row)?.iter().sum::<f64>() + spacing * (end_row - 1) as f64
+        };
         // 정수 원본을 px로 변환한 뒤의 누적 반올림만 허용한다.
         if !child_frame.is_finite()
             || (child_frame - hwpunit_to_px(child_height, self.dpi)).abs()
@@ -340,12 +368,19 @@ impl LayoutEngine {
         {
             return None;
         }
+        let free_height = hwpunit_to_px(free_height, self.dpi);
+        let alignment_offset = match cell.vertical_align {
+            VerticalAlign::Top => 0.0,
+            VerticalAlign::Center => free_height / 2.0,
+            VerticalAlign::Bottom => free_height,
+        };
         Some(StoredWrapperOpeningFrame {
             height: hwpunit_to_px(height, self.dpi),
             child_top: hwpunit_to_px(
                 i32::from(padding.top) + offset + i32::from(child.outer_margin_top),
                 self.dpi,
-            ),
+            ) + alignment_offset,
+            whole_rows,
         })
     }
 }

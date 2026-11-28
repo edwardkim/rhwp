@@ -1596,6 +1596,7 @@ fn repair_clipped_nested_table_fragment_frame(
 pub(super) fn extend_completed_nested_table_border_clips(
     tree: &mut PageLayoutContext,
     node: &mut RenderNode,
+    keep_parent_cell_clip: bool,
     suppress_bottom_text_residue: bool,
     repair_unclipped_hwpx_top_residue: bool,
     // [#6861] 저장 사다리가 과폭 중첩 표의 자리를 잡아 준 소유 경로들과, 그때 열어 줄
@@ -1610,6 +1611,7 @@ pub(super) fn extend_completed_nested_table_border_clips(
         extend_completed_nested_table_border_clips(
             tree,
             child,
+            keep_parent_cell_clip && matches!(child.node_type, RenderNodeType::TableCell(_)),
             suppress_bottom_text_residue,
             repair_unclipped_hwpx_top_residue,
             if matches!(child.node_type, RenderNodeType::Table(_)) {
@@ -1621,11 +1623,13 @@ pub(super) fn extend_completed_nested_table_border_clips(
         );
     }
     extend_table_horizontal_bbox_to_direct_cell_paint(node);
-    extend_clipped_cell_horizontal_clip_to_nested_table_borders(
-        node,
-        ladder_reserved_tables,
-        ladder_reserved_clip_right_limit,
-    );
+    if !keep_parent_cell_clip {
+        extend_clipped_cell_horizontal_clip_to_nested_table_borders(
+            node,
+            ladder_reserved_tables,
+            ladder_reserved_clip_right_limit,
+        );
+    }
     extend_clipped_cell_vertical_clip_to_nearby_nested_table_borders(node);
     repair_clipped_nested_table_fragment_frame(
         tree,
@@ -5262,6 +5266,7 @@ impl LayoutEngine {
         extend_completed_nested_table_border_clips(
             tree,
             &mut table_node,
+            false,
             self.profile.get().hwp5_stored_pagination_layout()
                 || self.profile.get().hwp5_origin_hwpx(),
             self.profile.get().hwpx_container(),
