@@ -7,7 +7,8 @@ use rhwp::document_core::native_interaction::{
 use rhwp::model::control::Control;
 use rhwp::model::{style::Alignment, table::Table};
 use rhwp::native_host::commands::{
-    NativeCommandOutcome, NativeEditCommand as Command, NativeParagraphAlignment,
+    NativeCharacterFormatting, NativeCommandOutcome, NativeEditCommand as Command,
+    NativeParagraphAlignment,
 };
 use rhwp::native_host::editor::NativeEditor;
 use rhwp::native_host::save::NativeSaveFormat;
@@ -766,10 +767,11 @@ fn exercise_native_formatting(
     select(&mut editor, selected_characters.clone());
     let (bold, font_size) = before.characters[1];
     let new_size = if font_size == 1500 { 1600 } else { 1500 };
-    let characters = Command::FormatCharacters {
+    let characters = Command::FormatCharacters(NativeCharacterFormatting {
         bold: Some(!bold),
         font_size: Some(new_size),
-    };
+        ..NativeCharacterFormatting::default()
+    });
     let mut expected = before.clone();
     expected.characters[1] = (!bold, new_size);
     let formatted = run(&mut editor, characters.clone());
@@ -896,10 +898,10 @@ fn native_formatting_validates_properties_and_selection_before_mutation() {
         assert!(matches!(
             editor.execute_command(
                 0,
-                Command::FormatCharacters {
-                    bold: None,
+                Command::FormatCharacters(NativeCharacterFormatting {
                     font_size,
-                }
+                    ..NativeCharacterFormatting::default()
+                })
             ),
             Err(NativeHostError::InvalidArgument(_))
         ));
@@ -908,10 +910,10 @@ fn native_formatting_validates_properties_and_selection_before_mutation() {
     assert!(matches!(
         editor.execute_command(
             0,
-            Command::FormatCharacters {
+            Command::FormatCharacters(NativeCharacterFormatting {
                 bold: Some(true),
-                font_size: None
-            }
+                ..NativeCharacterFormatting::default()
+            })
         ),
         Err(NativeHostError::InvalidArgument(_))
     ));

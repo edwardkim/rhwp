@@ -12,7 +12,7 @@ use rhwp::document_core::native_interaction::{
     NativeCellPathEntry, NativeTextPosition, NativeTextSelection,
 };
 use rhwp::model::control::Control;
-use rhwp::native_host::commands::NativeEditCommand;
+use rhwp::native_host::commands::{NativeCharacterFormatting, NativeEditCommand};
 use rhwp::native_host::editor::ime_edit::{
     NativeImeEdit, NativeImeEditContext, NativeImePreedit, NativeImeReplacement,
     NativeImeUtf16Range, NativeImeUtf16Selection, MAX_IME_EDIT_BYTES, MAX_IME_EDIT_SCALARS,
@@ -113,10 +113,11 @@ fn native_ime_batch_preserves_unmodified_formatting_across_save_and_history() {
     editor
         .execute_command(
             0,
-            NativeEditCommand::FormatCharacters {
+            NativeEditCommand::FormatCharacters(NativeCharacterFormatting {
                 bold: Some(true),
                 font_size: Some(2000),
-            },
+                ..NativeCharacterFormatting::default()
+            }),
         )
         .unwrap();
     let before = revision(&editor);
