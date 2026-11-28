@@ -861,7 +861,6 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         "tableCellTextNavigation":true,
         "basicTextFormatting":true,
         "selectionFormatting":true,
-        "pageSetup":true,
         "createTable":true,
         "maxCreateTableRows":MAX_CREATE_TABLE_ROWS,
         "maxCreateTableColumns":MAX_CREATE_TABLE_COLUMNS,
@@ -883,6 +882,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         "maxLivePdfBytes":rhwp_core::native_host::runtime::MAX_LIVE_PDF_BYTES,
         "pixelFormat":"rgba8Premultiplied","colorSpace":"srgb"});
         capabilities["tableCellParagraphSelection"] = true.into();
+        capabilities["pageSetup"] = true.into();
         Ok(capabilities)
     })
 }
