@@ -332,7 +332,20 @@ impl EqLayout {
 /// 상한이 없으면 예약 상자의 투명한 머리를 제외하고 적분 기호 위까지 그린다.
 /// 한컴 Print에서 본체 단독·혼합, 상한 유무 및 10/15/22pt를 대조했다.
 fn integral_radical_inset(body: &LayoutBox) -> Option<f64> {
+    let integral_base =
+        |base: &LayoutBox| matches!(&base.kind, LayoutKind::MathSymbol(symbol) if symbol == "∫");
     match &body.kind {
+        LayoutKind::MathSymbol(symbol) if symbol == "∫" => {
+            Some(super::integral_geom(body.font_size).top_y)
+        }
+        LayoutKind::Subscript { base, .. } if integral_base(base) => {
+            Some(base.y + super::integral_geom(base.font_size).top_y)
+        }
+        LayoutKind::Superscript { base, .. } | LayoutKind::SubSup { base, .. }
+            if integral_base(base) =>
+        {
+            Some(0.0)
+        }
         LayoutKind::BigOp {
             symbol, op_y, sup, ..
         } if symbol == "∫" => Some(if sup.is_some() {
