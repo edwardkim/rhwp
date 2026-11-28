@@ -1,10 +1,11 @@
-//! Issue #6735: 글상자 내장 표 셀의 `Control::Shape`가 렌더 트리에서 누락된다.
+//! 관계형·고정형 회귀. #6735 내장 도형의 내용 보존과 #8048 정상 저장 줄 비교.
+//! 주석 갱신 2026-11-29T02:12:32+09:00. 직전 변경 2026-10-19T01:29:43+09:00 (a76bec2c58282bf6932633a27da73892133a75aa).
+//! 2026-11-29 독립 한컴 Print 대조, 96dpi raw 2px 실루엣. 넓은 셀과 좁은 셀 각각 전1쪽
+//! Native 100.00%, fresh WASM 100.00%. 네 비교의 전쪽 최저는 각각 100.00%.
+//! 근거는 mydocs/pr/assets/issue7445/stored-nested-shapes-8048/manifest.json과 review.png.
 //!
-//! `shape_layout::layout_textbox_content`가 글상자 안 표를
-//! `table_cell_content::layout_embedded_table`로 보내지만, 그 경로는 셀 문단의
-//! `Control::Picture`만 하위화했다. 공개 IR로 `TextBox → Table → Cell → Shape`
-//! 구조를 만들고 가장 안쪽 도형의 글상자 문구가 페이지 렌더 트리에 남는지 고정한다.
-//! 수동 저장 줄의 절대 위치 계약 한 건은 독립 Print 기준 확보와 함께 #8048에서 복원한다.
+//! 글상자 안 표의 셀에서 도형 내부 텍스트의 전체 소유 경로를 확인한다.
+//! #8048은 동일한 두 도형을 한컴에서 한 줄과 두 줄로 정상 저장한 대조군을 사용한다.
 
 use std::fs;
 use std::path::Path;
@@ -225,24 +226,53 @@ fn inline_pair_positions(
     }
     let mut core = DocumentCore::new_empty();
     core.set_document(doc);
-    fn collect(node: &RenderNode, out: &mut Vec<(String, f64, f64)>) {
-        if let RenderNodeType::TextRun(run) = &node.node_type {
-            if matches!(run.display_or_text(), "FIRST" | "SECOND") {
-                assert_eq!(run.cell_context.as_ref().unwrap().path.len(), 3);
-                out.push((run.display_or_text().into(), node.bbox.x, node.bbox.y));
-            }
-        }
-        for child in &node.children {
-            collect(child, out);
+    nested_inline_pair_positions(&core)
+}
+
+fn collect_inline_pair_labels(node: &RenderNode, positions: &mut Vec<(String, f64, f64)>) {
+    if let RenderNodeType::TextRun(run) = &node.node_type {
+        if matches!(run.display_or_text(), "FIRST" | "SECOND") {
+            assert_eq!(run.cell_context.as_ref().unwrap().path.len(), 3);
+            positions.push((run.display_or_text().into(), node.bbox.x, node.bbox.y));
         }
     }
+    for child in &node.children {
+        collect_inline_pair_labels(child, positions);
+    }
+}
+
+fn nested_inline_pair_positions(core: &DocumentCore) -> Vec<(String, f64, f64)> {
+    let tree = core.build_page_render_tree(0).expect("쪽 렌더 트리");
     let mut positions = Vec::new();
-    collect(
-        &core.build_page_render_tree(0).unwrap().root,
-        &mut positions,
-    );
+    collect_inline_pair_labels(&tree.root, &mut positions);
     assert_eq!(positions.len(), 2);
     positions
+}
+
+#[test]
+fn hancom_saved_nested_inline_shapes_follow_their_stored_lines() {
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("mydocs/pr/assets/issue7445/stored-nested-shapes-8048");
+    for (file, wraps) in [("wide.hwpx", false), ("narrow.hwpx", true)] {
+        let bytes = fs::read(assets.join(file)).expect("한컴 저장 대조군");
+        let mut core = DocumentCore::from_bytes(&bytes).expect("대조군 열기");
+        core.set_hangul2024_compat(true);
+        assert_eq!(core.page_count(), 1, "{file}");
+        let positions = nested_inline_pair_positions(&core);
+        let (first, second) = (&positions[0], &positions[1]);
+        assert_eq!((first.0.as_str(), second.0.as_str()), ("FIRST", "SECOND"));
+        if wraps {
+            assert!(
+                second.2 > first.2 && (second.1 - first.1).abs() < 0.1,
+                "{positions:?}"
+            );
+        } else {
+            assert!(
+                second.1 > first.1 && (second.2 - first.2).abs() < 0.1,
+                "{positions:?}"
+            );
+        }
+    }
 }
 
 #[test]
