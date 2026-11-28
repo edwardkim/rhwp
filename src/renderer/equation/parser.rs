@@ -285,6 +285,15 @@ impl EqParser {
         }
         *over_run += 1;
         self.pos += 1;
+        // 비어 있는 중괄호는 명시한 피연산자다. 행 시작에는 그 자리에
+        // 쓸 피연산자가 없으므로 한컴은 앞 행의 내용만 남긴다.
+        if self.document_terms
+            && (is_over || is_atop)
+            && matches!(children.last(), None | Some(EqNode::Newline))
+        {
+            self.stopped_document_input = true;
+            return true;
+        }
         let mut top = children.pop().unwrap_or(EqNode::Empty);
         // [#7873] 한/글 Print 실측(`a over {rm b} c` → a·b·c 로만체, `{rm a} over {b} c`
         // → b 만 이탤릭): 분수는 **분모를 먼저** 평가하고 그 뒤 분자, 그 뒤 후속 원소

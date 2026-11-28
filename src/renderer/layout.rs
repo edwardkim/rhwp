@@ -11525,6 +11525,16 @@ impl LayoutEngine {
             let heading_shape_keeps_page_base = saved_inline_heading_page
                 && matches!(item, PageItem::Shape { para_index, control_index: 0 }
                     if matches!(col_content.items.first(), Some(PageItem::FullParagraph { para_index: first }) if first == para_index));
+            // 빈 수식 호스트도 실제 글줄과 뒤 간격을 이미 전진했다. 그 줄을
+            // 이어받은 그리기 전용 항목은 저장 축을 다시 초기화하지 않는다.
+            let equation_keeps_host_line_base = is_inline_control
+                && owned_line_bottom.is_some()
+                && new_y == item_start_y_for_band
+                && matches!(item, PageItem::Shape { para_index, control_index }
+                if matches!(
+                    paragraphs[*para_index].controls.get(*control_index),
+                    Some(Control::Equation(_))
+                ));
             let shape_keeps_host_line_base = match item {
                 PageItem::Shape {
                     para_index,
@@ -11628,6 +11638,7 @@ impl LayoutEngine {
                 && !heading_shape_keeps_page_base
                 && !stored_overlay_host_keeps_page_base
                 && !shape_keeps_host_line_base
+                && !equation_keeps_host_line_base
                 && !resolved_stored_wrap_fragment
                 && !opening_tac_keeps_page_base
                 && accepted_tac_frame.is_none()
