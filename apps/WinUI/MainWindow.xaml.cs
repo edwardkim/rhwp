@@ -28,7 +28,7 @@ public sealed partial class MainWindow : Window
     private double zoom = 1;
     private bool picking;
     private bool closing;
-    private bool DocumentActionsAvailable => !closing && !editorBusy && !picking && documentRequest is null;
+    private bool DocumentActionsAvailable => !closing && !editorBusy && !picking && documentRequest is null && !InlineEditing;
 
     public MainWindow()
     {
@@ -257,7 +257,7 @@ public sealed partial class MainWindow : Window
 
     private void ZoomTo(double value)
     {
-        if (closing || editorBusy || page is not PageInfo current)
+        if (closing || editorBusy || InlineEditing || page is not PageInfo current)
             return;
 
         double nextZoom = Math.Clamp(value, MinZoom, MaxZoom);
@@ -336,7 +336,7 @@ public sealed partial class MainWindow : Window
             PageImage.Width = frame.PixelWidth / frame.DeviceScale;
             PageImage.Height = frame.PixelHeight / frame.DeviceScale;
             PageImage.Source = source;
-            if (pdfCancellation is null)
+            if (pdfCancellation is null && !InlineEditing)
             {
                 StatusText.Text = documentError ??
                     $"{current.Page + 1} / {current.PageCount}쪽 · {(int)Math.Round(zoom * 100)}%";
