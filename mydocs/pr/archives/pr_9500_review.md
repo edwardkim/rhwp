@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows Native 셀 문단 명령 검사에서 표 셀 안 글자 입력과 편집 명령을 확인했다. C# 관리 코드 검사와 C ABI 모두 실제 Windows Native DLL을 사용했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 0498a9e570582374b8814e242d7a96db5d1c13df가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+실제 Windows Native DLL을 사용해 표 셀 문단의 글자 입력과 편집 명령을 C ABI와 관리 코드에서 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

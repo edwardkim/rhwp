@@ -11,3 +11,9 @@
 ## 검증 결과
 
 최종 자체 포함 게시 폴더에 WebView2 런타임 파일이 없었다. 같은 게시물로 공개 HWP와 HWPX를 모두 열어 렌더링했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 0010b7d3f87ac665b61fdd8d84a16c9ece20091f가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows 자체 포함 게시 폴더의 파일 목록에서 WebView2 런타임이 빠진 것을 확인했습니다. 그 폴더의 앱으로 HWP와 HWPX를 열었습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows Native 편집 검사에서 문단 입력·선택·글자 위치를 확인했다. 수정 전 버전의 배치 요청을 거부했고, 새 버전으로 다시 조회하면 편집 결과로 바뀐 문단 위치를 받았다. HWPX 저장본에서도 편집 상태가 보존됐다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 2ec8a745b1cf99ce3a6f2f94842cda55e3c117e5가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows Native 편집에서 문단 입력·선택을 실행했습니다. 편집 직전의 배치 요청은 거절했고, 새 문서 버전으로 조회한 위치와 HWPX 저장 결과를 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

@@ -11,3 +11,9 @@
 ## 검증 결과
 
 도구 모음 명령의 40 DIP 선언과 기존 단축키를 확인했다. 실제 Windows 앱에서 검색·새 문서 명령을 실행했다. 밝은·어두운 모드의 좁은 창 임계 너비는 따로 계측하지 않았다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head a06ead0a4a4e87048ea52e2acf88af8ae4daea66가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+40 DIP 명령 모음 선언과 단축키를 대조했습니다. 실제 Windows 앱에서 명령 모음의 찾기·새 문서 동작을 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

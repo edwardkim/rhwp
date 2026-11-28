@@ -11,3 +11,9 @@
 ## 검증 결과
 
 실제 Windows 앱에서 공개 HWPX의 찾기가 두 항목을 반환했다. Windows Native 검사로 중첩 표 셀 내 일치의 위치, 바꾸기, 실행 취소를 확인했고 C ABI의 범위와 결과도 대조했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head d46879708d87c446a02a58c7adf3ecccc9b3d106가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows 앱에서 공개 HWPX의 일치 두 곳을 찾았습니다. Native 명령 검사에서는 중첩 셀의 찾기·바꾸기·실행 취소를 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

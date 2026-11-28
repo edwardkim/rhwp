@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows Native의 BGRA 페이지·부분 타일 프레임 크기와 읽기 결과, 범위를 넘는 요청의 거절을 확인했다. 전체 페이지의 추가 중간 복사가 제거된 WinUI 경로를 코드에서 대조했다. 속도 향상 수치는 별도로 계측하지 않았다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head a1af9096566d254a1c7397509063de8e5108d888가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows Native의 BGRA 페이지·타일 프레임과 경계 밖 요청 거절을 확인했습니다. WinUI가 중간 전체 페이지 복사 없이 받은 프레임을 사용하는 경로를 대조했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

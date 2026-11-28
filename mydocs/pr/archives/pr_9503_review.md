@@ -11,3 +11,9 @@
 ## 검증 결과
 
 실제 WinUI가 EditorTitleBar를 UI Automation에 노출했다. 최소화·복원·최대화 후 본문을 표시했다. 제목 표시줄의 Acrylic 픽셀과 마우스 드래그는 독립 검증 범위에서 제외했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 29d48737d42d554704264a7c31e984e6cef5878a가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+실제 WinUI에서 사용자 지정 제목 표시줄을 UI Automation으로 확인했습니다. 최소화·복원·최대화 뒤에도 본문이 표시됐습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

@@ -11,3 +11,9 @@
 ## 검증 결과
 
 실제 WinUI에서 공개 HWP를 17쪽으로 열었다. 연속 스크롤을 95%로 움직이자 16/17쪽을 표시했다. Windows Native 검사에서 타일의 확대·요청 버전·취소·클리핑을 따로 확인했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 38e4ec118eacf79324cfa63160006b344a26c33f가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+실제 WinUI에서 17쪽 HWP를 열고 스크롤해 16/17쪽 표시를 확인했습니다. Native 검사에서는 확대·타일 클리핑·요청 취소를 대조했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

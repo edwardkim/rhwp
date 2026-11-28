@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows C ABI 검사에서 현재 캐럿과 선택 범위의 서식 응답을 조회했다. 명령 적용 뒤 굵기·크기·정렬, 수정 이후 버전의 명령 상태를 확인했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 807edb7fbca9c2d3a6260ae7917f884e2901ecd0가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows C ABI에서 캐럿과 선택 범위의 서식을 조회했습니다. 서식 적용 뒤 굵기·크기·정렬과 새 문서 버전의 명령 상태를 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

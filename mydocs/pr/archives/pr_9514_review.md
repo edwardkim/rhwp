@@ -11,3 +11,9 @@
 ## 검증 결과
 
 실제 Windows에서 배율을 100%에서 80%로 조정한 뒤 ‘한 쪽 맞춤’을 실행하자 123%가 표시됐다. 17쪽 HWP를 16/17쪽까지 스크롤하는 연속 보기도 함께 확인했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head d1670eb03ae9dafe807fda6362ea29ced1e7cde9가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+실제 WinUI에서 배율을 80%로 바꾼 뒤 한 쪽 맞춤을 실행해 123%를 확인했고, 17쪽 문서를 연속으로 스크롤했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

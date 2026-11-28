@@ -13,3 +13,9 @@
 WinUI 프로젝트가 저장소의 기존 아이콘을 Windows 실행 파일의 ApplicationIcon으로 사용한다. 창도 같은 아이콘을 요청하며, Windows 빌드와 실행 파일의 시작을 확인했다.
 
 단일 게시 EXE의 PE 리소스를 읽어 16·24·32·48·64·128·256px 일곱 이미지의 내용을 원본 ICO와 바이트 단위로 대조했다. 일곱 이미지 모두 일치했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 4983541a89bb984e73e75ad024c5ba828d8d97a8가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows 단일 게시 EXE의 PE 아이콘 일곱 크기를 읽어 저장소의 원본 ICO와 바이트 단위로 일치함을 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Native FFI Cargo 의존성 그래프에서 wasm-bindgen이 없어졌고, wasm32 빌드의 Rust 의존성에는 wasm-bindgen과 web-sys가 남았다. 새 Windows Native DLL을 C# 앱에서 사용했고, 새 WASM도 최적화 빌드와 Studio의 문서 열기·저장에 사용했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 4cc3fbd7eaab4aede96b7ce146566c1c46966841가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Native FFI 의존성에서 wasm-bindgen이 빠지고 wasm32 빌드 의존성이 유지되는 것을 Cargo 그래프로 확인했습니다. 새 Windows DLL과 새 WASM을 각각 실제 앱에서 사용했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

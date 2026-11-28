@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows에서 편집·한글 조합 요청이 순서대로 반영되고 최근 문서 버전으로 렌더링되는 검사를 통과했다. 실제 앱에서 찾기·새 문서·연속 쪽 이동을 다시 확인했다. 물리 키 입력 지연은 별도 계측하지 않았다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head b77db9732965e00897c2be4dc690175e8d1ab8b5가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows에서 편집과 한글 조합 요청이 순서대로 반영되고 최신 문서 버전으로 렌더링되는 관리 검사를 통과했습니다. 실제 앱의 찾기·새 문서·연속 쪽 이동도 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

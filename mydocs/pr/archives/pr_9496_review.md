@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Acrylic과 시스템 테마 단색 대체가 선언된 XAML을 Windows에서 컴파일했다. 실제 창에서 메뉴·도구 모음과 문서 영역이 동작했다. Acrylic의 투명도와 밝은·어두운 테마의 픽셀은 별도 계측하지 않았다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head f53b3524822256a312b2dbd9957427b4c990f1f6가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Acrylic과 시스템 테마 대체 조건이 들어간 XAML을 Windows에서 컴파일했습니다. 실행한 창의 메뉴와 도구 모음은 UI Automation으로 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

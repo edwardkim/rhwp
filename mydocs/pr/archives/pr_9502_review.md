@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows Native DLL을 사용하는 관리 코드 검사에서 한글 조합의 미리 보기·취소·확정 및 한 번의 실행 취소를 확인했다. 표 셀 편집 검사도 통과했다. 물리 키보드의 Windows IME 입력은 직접 재생하지 않았다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head d17904b300d77954d21150f9a865410c1c14c440가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows Native DLL의 한글 조합 미리 보기·취소·확정과 한 번의 실행 취소를 관리 코드로 확인했습니다. 표 셀의 Native 편집 검사도 통과했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

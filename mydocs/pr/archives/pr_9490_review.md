@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows에서 원 PR의 인수 스크립트로 공개 HWP·HWPX의 첫 쪽 렌더링과 UI Automation 본문을 확인했다. 실제 메뉴의 새 문서·찾기·쪽 맞춤도 실행했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 62269db708abd39e91c2339779f25f6f5077bfc2가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+실제 Windows 앱에서 두 문서 형식을 열고 UI Automation으로 첫 쪽을 읽었습니다. 새 문서·찾기·쪽 맞춤 메뉴도 실행했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

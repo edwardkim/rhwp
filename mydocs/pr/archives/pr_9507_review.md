@@ -11,3 +11,9 @@
 ## 검증 결과
 
 실제 Windows 앱에서 검색·새 문서 명령을 사용했고 기존 보기 메뉴의 쪽 맞춤도 실행했다. 같은 실행 파일에서 HWP와 HWPX가 모두 열렸다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head c1c8e774f0d438e350242c895b977667b18940d7가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+실제 Windows 앱에서 명령 모음의 찾기·새 문서와 보기 메뉴의 한 쪽 맞춤을 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

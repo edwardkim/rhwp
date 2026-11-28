@@ -11,3 +11,9 @@
 ## 검증 결과
 
 실제 WinUI의 새 문서 명령을 실행했다. 기존 문서의 검색·확대 뒤 제목은 새 문서로 바뀌고 상태는 1/1쪽을 표시했다. 별도 Windows 관리 코드 검사에서 새 문서 편집과 저장을 확인했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 9d262a16b1b6e2ff2329a1f1485ccfa6450e0747가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+실제 Windows 앱에서 새 문서 명령을 실행해 1/1쪽을 확인했습니다. 새 문서 편집과 저장은 Native 관리 코드 검사로 확인했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

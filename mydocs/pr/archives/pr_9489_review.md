@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows 앱과 같은 Native DLL로 원본 저장, 복사본 저장, 버전 충돌, 파일 재열기와 미저장 복구를 검사했다. HWP·HWPX 두 형식에서 한 번 더 저장한 파일도 열렸다. 복구 경계는 별도의 관리 코드 검사로 확인했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 3825613b1322b096d7d1c427629185f00e9a4271가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows Native DLL로 HWP·HWPX의 원본과 복사본 저장, 재열기, 버전 충돌 처리를 확인했습니다. 미저장 복구는 별도의 관리 코드 검사로 검증했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)

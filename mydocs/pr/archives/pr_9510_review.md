@@ -11,3 +11,9 @@
 ## 검증 결과
 
 Windows 관리 코드의 서식·캐럿 갱신과 실제 WinUI의 검색 후 재표시를 확인했다. C#이 현재 문서 버전과 일치하는 응답만 도구 모음에 사용하는 조건을 검토했다.
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR 병합 커밋 13529aac69cecdff2c52cfd37ba53cde19266e3a에 원 head 2f33087aaab72e6170a76b5330da8b8673285bf2가 포함됐다. GitHub에서 확인한 원 PR 상태는 MERGED이다. 원 기여 감사, 통합 사실과 아래 검증 결과를 원 PR 댓글에 남긴다.
+
+Windows 관리 코드로 캐럿과 서식의 갱신을 검증하고 실제 WinUI에서 검색 뒤 재표시를 확인했습니다. 최신 문서 버전의 응답을 사용하는 경로도 대조했습니다. [통합 PR](https://github.com/edwardkim/rhwp/pull/9577) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46197253288) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46200108589)
