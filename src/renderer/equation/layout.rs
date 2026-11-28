@@ -30,6 +30,7 @@ mod matrix_geometry;
 mod matrix_row_frame;
 mod paren_geometry;
 mod plain_matrix_geometry;
+mod relation_geometry;
 mod script_geometry;
 mod source_font_advance;
 mod source_font_symbol;
@@ -854,6 +855,11 @@ impl EqLayout {
         under: &Option<Box<EqNode>>,
         fs: f64,
     ) -> LayoutBox {
+        if let Some(relation) =
+            self.layout_hyhwpeq_arrow_relation(arrow, over, under.as_deref(), fs)
+        {
+            return relation;
+        }
         let small_fs = fs * 0.7;
         let gap = fs * 0.1;
 
