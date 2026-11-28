@@ -19,7 +19,6 @@ public sealed partial class MainWindow
     private bool directEditing;
     private bool directQueueRunning;
     private bool changingInput;
-    private bool inputClearScheduled;
     private string capturedInputText = "";
     private string compositionInputPrefix = "";
     private bool platformComposing;
@@ -176,6 +175,8 @@ public sealed partial class MainWindow
             editorInfo = await worker.BeginEditAsync(current.Target, selection, token);
         }
 
+        if (!extend && !platformComposing)
+            EmptyInputControl();
         preferredX = null;
         directEditing = true;
         await UpdateDirectGeometryAsync(followCaret: false, focus: !extend);
@@ -282,30 +283,10 @@ public sealed partial class MainWindow
             return;
 
         string current = sender.Text;
-        string text = UncapturedInput(current, capturedInputText);
+        DirectInputChange change = DirectInputChange.Between(capturedInputText, current);
         capturedInputText = current;
-        if (text.Length != 0)
-            EnqueueDirectEdit(() => InsertDirectTextAsync(text));
-
-        ScheduleInputClear();
-    }
-
-    // Another key or composition can arrive before the posted clear. The
-    // prefix has already been handed off to the document edit queue.
-    private static string UncapturedInput(string current, string prefix) =>
-        current.StartsWith(prefix, StringComparison.Ordinal) ? current[prefix.Length..] : current;
-
-    private void ScheduleInputClear()
-    {
-        if (inputClearScheduled || capturedInputText.Length == 0)
-            return;
-
-        inputClearScheduled = DispatcherQueue.TryEnqueue(() =>
-        {
-            inputClearScheduled = false;
-            if (!platformComposing && DirectInput.Text == capturedInputText)
-                EmptyInputControl();
-        });
+        if (change.RemovedSuffix.Length != 0 || change.InsertedSuffix.Length != 0)
+            EnqueueDirectEdit(() => ApplyDirectInputChangeAsync(change));
     }
 
     private void EmptyInputControl()
@@ -335,6 +316,35 @@ public sealed partial class MainWindow
         await UpdateDirectGeometryAsync(followCaret: true);
     }
 
+    private async Task ApplyDirectInputChangeAsync(DirectInputChange change)
+    {
+        if (change.RemovedSuffix.Length == 0)
+        {
+            await InsertDirectTextAsync(change.InsertedSuffix);
+            return;
+        }
+
+        if (!directEditing || page is not PageInfo current || editorInfo is not { Editing: true, Selection: { } selection })
+            return;
+
+        // The platform can rewrite characters it previously delivered. Replace
+        // that suffix only if it still sits immediately before the native caret.
+        CancellationToken token = CancellationToken.None;
+        ImeEditContext context = await worker.ReadImeEditContextAsync(current.Target, token);
+        if (context.CompositionId is not null ||
+            !SamePosition(selection.Anchor, selection.Focus) ||
+            !SamePosition(context.Selection.Anchor, context.Selection.Focus) ||
+            !SamePosition(context.Selection.Focus, selection.Focus) ||
+            !SamePosition(context.Context.Position, selection.Focus))
+            throw new InvalidOperationException("입력기 조합 중 문서의 커서 위치가 바뀌었습니다.");
+
+        ImeReplacement replacement = change.ReplacementAtCaret(context.Context);
+        EditResult edit = await worker.CommitImeAsync(current.Target, context, replacement, null, token);
+        preferredX = null;
+        await RefreshEditedPageAsync(current, edit);
+        await UpdateDirectGeometryAsync(followCaret: true);
+    }
+
     private void OnDirectCompositionStarted(TextBox sender, TextCompositionStartedEventArgs args)
     {
         if (!directEditing || changingInput || platformComposing || !CanQueueDirectEdit)
@@ -353,7 +363,14 @@ public sealed partial class MainWindow
             return;
 
         long version = ++previewVersion;
-        string text = UncapturedInput(sender.Text, compositionInputPrefix);
+        string current = sender.Text;
+        if (!current.StartsWith(compositionInputPrefix, StringComparison.Ordinal))
+        {
+            EnqueueDirectEdit(() => version == previewVersion ? CancelNativePreviewAsync() : Task.CompletedTask);
+            return;
+        }
+
+        string text = current[compositionInputPrefix.Length..];
         EnqueueDirectEdit(() => version == previewVersion ? SetNativePreviewAsync(text, updateView: true) :
             Task.CompletedTask);
     }
@@ -363,17 +380,14 @@ public sealed partial class MainWindow
         if (!platformComposing)
             return;
         string current = sender.Text;
-        string text = UncapturedInput(current, compositionInputPrefix);
+        DirectInputChange change = DirectInputChange.Between(compositionInputPrefix, current);
         TaskCompletionSource? finished = platformCompositionFinished;
         platformCompositionFinished = null;
         compositionInputPrefix = "";
         platformComposing = false;
         previewVersion++;
         capturedInputText = current;
-        EnqueueDirectEdit(() => FinishNativePreviewAsync(text));
-        // Leave the TextBox value alone until the platform has finished its
-        // composition callback and has handed off any later keystrokes.
-        ScheduleInputClear();
+        EnqueueDirectEdit(() => FinishNativePreviewAsync(change));
         finished?.TrySetResult();
     }
 
@@ -421,8 +435,16 @@ public sealed partial class MainWindow
             await UpdateDirectGeometryAsync(followCaret: true);
     }
 
-    private async Task FinishNativePreviewAsync(string text)
+    private async Task FinishNativePreviewAsync(DirectInputChange change)
     {
+        if (change.RemovedSuffix.Length != 0)
+        {
+            await CancelNativePreviewAsync();
+            await ApplyDirectInputChangeAsync(change);
+            return;
+        }
+
+        string text = change.InsertedSuffix;
         if (text.Length == 0)
         {
             await CancelNativePreviewAsync();
@@ -479,6 +501,7 @@ public sealed partial class MainWindow
         if (control && args.Key is VirtualKey.Z or VirtualKey.Y)
         {
             args.Handled = true;
+            EmptyInputControl();
             bool redo = args.Key == VirtualKey.Y || shift;
             EnqueueDirectEdit(() => EditHistoryAsync(redo));
             return;
@@ -486,6 +509,8 @@ public sealed partial class MainWindow
         if (control && args.Key is VirtualKey.C or VirtualKey.X or VirtualKey.V)
         {
             args.Handled = true;
+            if (args.Key != VirtualKey.C)
+                EmptyInputControl();
             EnqueueClipboardAction(args.Key);
             return;
         }
@@ -494,6 +519,7 @@ public sealed partial class MainWindow
             editorInfo?.Selection is { Focus.CellPath.Length: > 0 })
         {
             args.Handled = true;
+            EmptyInputControl();
             EnqueueDirectEdit(() => NavigateDirectTableCellAsync(shift));
             return;
         }
@@ -516,6 +542,7 @@ public sealed partial class MainWindow
         if (key is NativeEditKey command)
         {
             args.Handled = true;
+            EmptyInputControl();
             EnqueueDirectEdit(() => ApplyDirectKeyAsync(command, shift));
         }
     }
