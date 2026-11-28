@@ -438,10 +438,12 @@ pub fn render_chart_svg_with_text_measure(
 
     if let Some(ref title) = effective_title {
         // 한컴 제목은 regular weight (정답지 PDF 실측 — C1c #1882 갭①), 14pt 검정 (#6624)
+        // 제목 기준선은 내부 프레임 여백에서 한 글자 크기만큼 내려간다.
+        // 글꼴의 SVG 텍스트 상단 기준으로 바꾸면 같은 제목의 세로 위치가 달라진다.
         svg.push_str(&format!(
-            "<text class=\"hwp-chart-title\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"400\" fill=\"{}\" text-anchor=\"middle\" dominant-baseline=\"text-before-edge\">{}</text>\n",
+            "<text class=\"hwp-chart-title\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"400\" fill=\"{}\" text-anchor=\"middle\">{}</text>\n",
             x + w / 2.0,
-            y + FRAME_PAD,
+            y + FRAME_PAD + title_font,
             xml_escape(chart.title_font_family.as_deref().unwrap_or("inherit")),
             title_font,
             hancom_default::TEXT_COLOR,
@@ -2503,13 +2505,19 @@ fn render_legend(
             - layout.bottom_padding
             - layout.row_height * (layout.rows.len() - 1 - row_index) as f64;
         let cy = text_bottom - font * 0.5;
+        let (text_y, text_anchor) = if layout.rows.len() > 1 {
+            // 여러 줄 키는 행의 논리 바닥에서 각 글꼴의 실제 기준선을 공유한다.
+            (text_bottom - font / 3.0, "")
+        } else {
+            (text_bottom, " dominant-baseline=\"text-after-edge\"")
+        };
         for i in row.clone() {
             let (label, color, kind) = &items[i];
             push_legend_swatch(svg, ix, cy, *color, *kind, font, LegendFlow::Horizontal);
             svg.push_str(&format!(
-                "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" dominant-baseline=\"text-after-edge\">{}</text>\n",
-                ix + kind.paint_text_offset(font, LegendFlow::Horizontal), text_bottom, font,
-                hancom_default::TEXT_COLOR, xml_escape(label)
+                "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
+                ix + kind.paint_text_offset(font, LegendFlow::Horizontal), text_y, font,
+                hancom_default::TEXT_COLOR, text_anchor, xml_escape(label)
             ));
             ix += layout.widths[i];
         }

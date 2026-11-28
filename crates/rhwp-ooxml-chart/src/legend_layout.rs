@@ -31,8 +31,15 @@ impl LegendLayout {
             // 여러 줄 범례는 글꼴로 잰 가장 넓은 항목으로 공통 열을 만든다.
             let column_width = widths.iter().copied().fold(0.0, f64::max);
             let columns = ((chart_width / column_width).floor() as usize).clamp(1, widths.len());
-            width = column_width * columns as f64;
-            widths.fill(column_width);
+            let gutter = if columns > 1 {
+                let count = columns as f64;
+                (chart_width / count - column_width) / count
+            } else {
+                0.0
+            };
+            // 열 사이 여유는 블록 바깥에 다시 붙이지 않는다.
+            width = column_width * columns as f64 + gutter * (columns - 1) as f64;
+            widths.fill(column_width + gutter);
             row_height = wrapped_row_height;
             (0..widths.len())
                 .step_by(columns)
