@@ -9,6 +9,10 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- Include the compiled XAML resource index in unpackaged publish output. -->
+    <EnableMsixTooling Condition="'$(_IsPublishing)' == 'true' Or '$(PublishSingleFile)' == 'true'">true</EnableMsixTooling>
+    <!-- Build and publish generate different PRI files. Keep their incremental inputs apart. -->
+    <IntermediateOutputPath Condition="'$(EnableMsixTooling)' == 'true' And '$(IntermediateOutputPath)' == ''">$(BaseIntermediateOutputPath)$(Platform)\$(Configuration)\publish\$(WindowsAppSDKSelfContained)\</IntermediateOutputPath>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>../../rhwp-desk/icons/icon.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
