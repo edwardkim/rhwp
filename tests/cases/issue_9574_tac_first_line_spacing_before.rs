@@ -7,7 +7,16 @@
 //! (lh 4262, vpos 62400), 줄 1 로고 사각형(lh 3729, vpos 0 되감김), 문단 앞 간격 2000HU.
 //! 기준: `pdf/issue9574/press_logo_line_next_page-2020.pdf` — 한/글 2020(11.0.0.9172) Hancom PDF Print, 4쪽.
 //!
-//! 측정: MEASURED
+//! 측정: 2026-11-29 KST, `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 내용 실루엣
+//! `silhouette_raw_match_percent`, 96 DPI), head 89094acf48(수정 f0aea176a2) / base 7e6a033051,
+//! 글꼴 공급 `~/Library/Fonts`.
+//! - Native 전 4쪽: 100.00 / 100.00 / 99.98 / 99.92 (최저 99.92)
+//! - fresh WASM 전 4쪽: 100.00 / 100.00 / 99.98 / 99.95 (최저 99.95)
+//! - 수정 전(base): Native·WASM 모두 3쪽, 2쪽 92.96 / 93.10 (로고가 2쪽 본문 아래로 넘침)
+//! - 증거: `mydocs/pr/assets/issue_9574/{native,wasm,base-native,base-wasm}/press_logo_line_next_page_silhouette.tsv`
+//!   와 같은 폴더의 2·3쪽 review·overlay PNG. 쪽수는 한/글 Print 4쪽과 일치.
+//!
+//! 좌표 검사는 로고·표와 본문 영역, 로고와 표 사이의 위아래 관계만 본다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
