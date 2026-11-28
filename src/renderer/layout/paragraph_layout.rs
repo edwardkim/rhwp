@@ -7138,7 +7138,14 @@ impl LayoutEngine {
             // 아래 본문 TAC 분기는 텍스트 표시만 축소하므로 그 결과를 큰 개체의
             // 어센트와 비교하면 개체가 앞 문단으로 올라간다.
             let stored_bl = hwpunit_to_px(comp_line.baseline_distance, self.dpi);
-            let stored_bl = if raw_text_height > 0.0 && stored_bl >= raw_text_height - 0.01 {
+            // 수식 혼자 점유하는 줄은 composition에서 수식 상자의 기준선을 발행했다.
+            // 텍스트 줄용 퇴화 기준선 보정은 그 줄의 예전 textHeight를 쓰지 않는다.
+            let text_owns_baseline =
+                !para.is_some_and(crate::renderer::composer::saved_single_equation_owns_line);
+            let stored_bl = if text_owns_baseline
+                && raw_text_height > 0.0
+                && stored_bl >= raw_text_height - 0.01
+            {
                 raw_text_height * 0.85
             } else {
                 stored_bl

@@ -342,7 +342,7 @@ fn try_refresh_rows<S: crate::storage::Storage>(
 
 /// 같은 문단의 다른 요소가 높이를 소유하지 않는 한컴 저장 수식 줄이다.
 /// 수식 편집기가 저장한 개체 상자가 문단의 옛 줄 캐시보다 먼저 적용된다.
-fn saved_single_equation_owns_line(para: &Paragraph) -> bool {
+pub(crate) fn saved_single_equation_owns_line(para: &Paragraph) -> bool {
     let [Control::Equation(equation)] = para.controls.as_slice() else {
         return false;
     };
