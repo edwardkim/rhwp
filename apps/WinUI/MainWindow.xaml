@@ -109,6 +109,11 @@
                         ClosedDisplayMode="Compact" IsDynamicOverflowEnabled="True"
                         AutomationProperties.Name="문서 도구 모음"
                         AutomationProperties.AutomationId="DocumentCommands">
+                <CommandBar.Resources>
+                    <Style TargetType="AppBarButton" BasedOn="{StaticResource DefaultAppBarButtonStyle}">
+                        <Setter Property="Width" Value="40" />
+                    </Style>
+                </CommandBar.Resources>
                 <AppBarButton x:Name="NewButton" Label="새 문서" Icon="Add" Click="OnNewDocumentClicked"
                               IsEnabled="False" AutomationProperties.AutomationId="NewDocument">
                     <AppBarButton.KeyboardAccelerators>
@@ -141,15 +146,15 @@
                         <KeyboardAccelerator Key="Y" Modifiers="Control" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
-                <AppBarSeparator DynamicOverflowOrder="1" />
-                <AppBarButton Label="잘라내기" Icon="Cut" Click="OnCutClicked" DynamicOverflowOrder="1"
+                <AppBarSeparator DynamicOverflowOrder="2" />
+                <AppBarButton Label="잘라내기" Icon="Cut" Click="OnCutClicked" DynamicOverflowOrder="2"
                               IsEnabled="{x:Bind CutMenuItem.IsEnabled, Mode=OneWay}" />
-                <AppBarButton Label="복사" Icon="Copy" Click="OnCopyClicked" DynamicOverflowOrder="1"
+                <AppBarButton Label="복사" Icon="Copy" Click="OnCopyClicked" DynamicOverflowOrder="2"
                               IsEnabled="{x:Bind CopyMenuItem.IsEnabled, Mode=OneWay}" />
-                <AppBarButton Label="붙여넣기" Icon="Paste" Click="OnPasteClicked" DynamicOverflowOrder="1"
+                <AppBarButton Label="붙여넣기" Icon="Paste" Click="OnPasteClicked" DynamicOverflowOrder="2"
                               IsEnabled="{x:Bind PasteMenuItem.IsEnabled, Mode=OneWay}" />
                 <AppBarElementContainer x:Name="FormattingToolbar" Visibility="Collapsed"
-                                        Loaded="OnFormattingToolbarLoaded" DynamicOverflowOrder="4"
+                                        Loaded="OnFormattingToolbarLoaded" DynamicOverflowOrder="1"
                                         AutomationProperties.Name="글자와 문단 서식"
                                         AutomationProperties.AutomationId="FormattingToolbar">
                     <Border Margin="4,3" Padding="2" CornerRadius="6" VerticalAlignment="Center"
@@ -169,7 +174,8 @@
                                     </MenuFlyout>
                                 </SplitButton.Flyout>
                             </SplitButton>
-                            <TextBox x:Name="FormattingFontSize" Width="62" MinWidth="0" MaxLength="7"
+                            <TextBox x:Name="FormattingFontSize" Width="62" Height="34" MinWidth="0" MaxLength="7"
+                                     VerticalAlignment="Center"
                                      PlaceholderText="pt" InputScope="Number" IsEnabled="False"
                                      KeyDown="OnFormattingSizeKeyDown" TextChanged="OnFormattingSizeTextChanged"
                                      AutomationProperties.Name="글자 크기(포인트)"
@@ -222,7 +228,7 @@
                         </StackPanel>
                     </Border>
                 </AppBarElementContainer>
-                <AppBarButton Label="찾기" Icon="Find" Click="OnFindClicked" DynamicOverflowOrder="2"
+                <AppBarButton Label="찾기" Icon="Find" Click="OnFindClicked" DynamicOverflowOrder="4"
                               AutomationProperties.AutomationId="FindToolbar"
                               IsEnabled="{x:Bind CloseButton.IsEnabled, Mode=OneWay}" />
                 <CommandBar.SecondaryCommands>
