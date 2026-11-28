@@ -380,21 +380,31 @@ pub fn render_chart_svg_with_text_measure(
     };
     let right_legend_y = y + title_bottom;
     let right_legend_h = h - title_bottom;
+    let bottom_legend_items = if legend_visible && !legend_right {
+        legend_items(chart)
+    } else {
+        Vec::new()
+    };
+    let wrapped_row_height = if bottom_legend_items
+        .iter()
+        .all(|(_, _, kind)| matches!(kind, SwatchKind::Square | SwatchKind::OutlinedSquare { .. }))
+    {
+        legend_style::square_row_height(legend_font)
+    } else {
+        legend_font * crate::legend_layout::TEXT_LINE_EM
+    };
     let legend_layout = crate::legend_layout::LegendLayout::new(
-        if legend_visible && !legend_right {
-            legend_items(chart)
-                .iter()
-                .map(|(label, _, kind)| {
-                    kind.text_offset(legend_font, LegendFlow::Horizontal)
-                        + measure(label, legend_font, legend_family(chart))
-                })
-                .collect()
-        } else {
-            Vec::new()
-        },
-        w - FRAME_PAD * 1.6,
+        bottom_legend_items
+            .iter()
+            .map(|(label, _, kind)| {
+                kind.text_offset(legend_font, LegendFlow::Horizontal)
+                    + measure(label, legend_font, legend_family(chart))
+            })
+            .collect(),
+        w,
         legend_font,
         FRAME_PAD,
+        wrapped_row_height,
     );
     let legend_h = legend_layout.height();
     let legend_w = if legend_right {
@@ -2493,7 +2503,7 @@ fn render_legend(
             - layout.bottom_padding
             - layout.row_height * (layout.rows.len() - 1 - row_index) as f64;
         let cy = text_bottom - font * 0.5;
-        for i in row.items.clone() {
+        for i in row.clone() {
             let (label, color, kind) = &items[i];
             push_legend_swatch(svg, ix, cy, *color, *kind, font, LegendFlow::Horizontal);
             svg.push_str(&format!(
