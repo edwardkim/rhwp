@@ -9,6 +9,23 @@ pub(crate) fn parse(equation: &crate::model::control::Equation) -> super::ast::E
     super::parser::EqParser::for_equation(tokens, equation).parse()
 }
 
+pub(super) fn has_matrix_without_body(equation: &crate::model::control::Equation) -> bool {
+    if !contains_command_candidate(&equation.script, b"MATRIX") {
+        return false;
+    }
+    let tokens = tokenize_with_display(&equation.script, false);
+    let mut parser = super::parser::EqParser::for_equation(tokens, equation);
+    parser.parse();
+    parser.missing_matrix_body()
+}
+
+pub(super) fn contains_command_candidate(script: &str, keyword: &[u8]) -> bool {
+    script
+        .as_bytes()
+        .windows(keyword.len())
+        .any(|word| word.eq_ignore_ascii_case(keyword))
+}
+
 /// bare LaTeX 전용 이름은 문서에서 일반 문자다. 인자와 첨자는 원래 토큰을
 /// 유지한다. 백슬래시의 문서 해석도 공개 LaTeX API와 구분한다.
 pub(crate) fn tokenize(script: &str) -> Vec<Token> {

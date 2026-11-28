@@ -39,7 +39,15 @@ impl EqParser {
                 // OVER/ATOP 중위 처리 (#505)
                 continue;
             } else {
-                current_row.push(self.parse_element());
+                let term = self.parse_element();
+                current_row.push(match term {
+                    EqNode::Text(name)
+                        if self.document_terms && !self.legacy_display && name == "if" =>
+                    {
+                        EqNode::Function(name)
+                    }
+                    other => other,
+                });
             }
         }
 
@@ -81,8 +89,8 @@ impl EqParser {
                 current_right = None;
                 self.pos += 1;
             } else if self.current_type() == TokenType::Whitespace && self.current_value() == "&" {
-                // & 구분: 왼쪽→오른쪽 전환
-                // 연속 &&: 큰 탭 공간 (조건 부분 분리용)
+                // 첫 &가 왼쪽·오른쪽 경계를 정한다. 문서의 후속 &는
+                // EQALIGN 배치가 현재 문서의 칸 맞춤 모드로 전진을 정한다.
                 let mut amp_count = 0;
                 while self.pos < end
                     && self.current_type() == TokenType::Whitespace
@@ -91,7 +99,15 @@ impl EqParser {
                     amp_count += 1;
                     self.pos += 1;
                 }
-                if current_right.is_none() {
+                if self.document_terms && !self.legacy_display {
+                    let additional = amp_count - usize::from(current_right.is_none());
+                    current_right
+                        .get_or_insert_with(Vec::new)
+                        .extend(std::iter::repeat_n(
+                            EqNode::Space(super::SpaceKind::AlignmentSeparator),
+                            additional,
+                        ));
+                } else if current_right.is_none() {
                     current_right = Some(Vec::new());
                     // 연속 && 이면 큰 탭 공간 삽입
                     if amp_count >= 2 {

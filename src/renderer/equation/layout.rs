@@ -30,6 +30,7 @@ mod matrix_geometry;
 mod matrix_row_frame;
 mod paren_geometry;
 mod plain_matrix_geometry;
+mod relation_geometry;
 mod script_geometry;
 mod source_font_advance;
 mod source_font_symbol;
@@ -70,6 +71,7 @@ pub struct EqLayout {
     source_variable_glyphs: bool,
     /// 다른 수식 구조에 속하지 않는 정렬 묶음의 자체 leading.
     standalone_eqalign: bool,
+    align_equation_rows_independently: bool,
     legacy_hft_metrics: bool,
     implicit_legacy_font: bool,
 }
@@ -158,6 +160,7 @@ impl EqLayout {
             variable_bold: false,
             source_variable_glyphs: true,
             standalone_eqalign: false,
+            align_equation_rows_independently: false,
             legacy_hft_metrics: false,
             implicit_legacy_font: false,
         }
@@ -194,6 +197,7 @@ impl EqLayout {
             variable_bold: false,
             source_variable_glyphs: true,
             standalone_eqalign: false,
+            align_equation_rows_independently: equation.align_equation_rows_independently,
             legacy_hft_metrics: super::uses_legacy_hft_metrics(equation),
             implicit_legacy_font: equation.uses_implicit_legacy_font(),
         }
@@ -581,6 +585,9 @@ impl EqLayout {
     }
 
     fn layout_number(&self, text: &str, fs: f64) -> LayoutBox {
+        if let Some(layout) = self.layout_decimal(text, fs) {
+            return layout;
+        }
         if let Some(layout) =
             self.layout_hancom_glyphs(text, super::hancom_glyphs::Role::Number, fs, 0.0)
         {
@@ -854,6 +861,11 @@ impl EqLayout {
         under: &Option<Box<EqNode>>,
         fs: f64,
     ) -> LayoutBox {
+        if let Some(relation) =
+            self.layout_hyhwpeq_arrow_relation(arrow, over, under.as_deref(), fs)
+        {
+            return relation;
+        }
         let small_fs = fs * 0.7;
         let gap = fs * 0.1;
 
@@ -923,6 +935,13 @@ impl EqLayout {
                 super::super::hwpunit_to_px((size / 8) as i32, self.dpi)
             }
             SpaceKind::Thin => fs * 0.17,
+            SpaceKind::AlignmentSeparator => {
+                if self.align_equation_rows_independently {
+                    0.0
+                } else {
+                    fs * 0.2
+                }
+            }
             SpaceKind::Tab => fs * 1.0,
         };
         LayoutBox {

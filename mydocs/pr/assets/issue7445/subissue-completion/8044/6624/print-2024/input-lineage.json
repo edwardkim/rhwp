@@ -1,0 +1,10 @@
+{
+  "source": "samples/chart/세로막대형/묶은세로막대형.hwpx",
+  "source_sha256": "e8ffa2ef81e630b5ac7e0a230c101924b96bd4d61be958cf608161bfe9a7365a",
+  "control_sha256": "1c3ece8f554d3c7cd39f62c7613a2627ffa8c66196959324894931d69d3b1168",
+  "identical_ooxml_sha256": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5",
+  "removed_scripts": [
+    "Scripts/headerScripts.js",
+    "Scripts/sourceScripts.js"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "issue": 8047,
+  "baseGitSha": "80d3dc3d3aea10b402c917de73eb306bee9fda6d",
+  "baseNativeSha256": "2fd26abaee65dac67bfee6ceda32f9b00f3d43c6168ee0a1f78a7962e3ee5794",
+  "baseWasmSha256": "5f8358a9ad957390246a9e1ff5ef16f0be458c7eaba21ef8ec04174ea0ba485a",
+  "dpi": 96,
+  "compat": "2022",
+  "hancomPrintJob": "872de78a-2667-4ce4-a9e9-af2415103db7",
+  "hancomVersion": "11.0.0.9172",
+  "hancomPrintMethod": 0,
+  "hancomPrintOutputMode": "hancom2020_pdf_driver_one_up",
+  "pageCount": 1,
+  "nativeRawSilhouettePercent": [
+    100.0
+  ],
+  "freshWasmRawSilhouettePercent": [
+    100.0
+  ],
+  "origin": "WMF 헤더 및 체크섬 보정과 세 EMF 그리기 명령의 확장 헤더·명시 stock pen/brush를 사용했다. 원문과 그리기 내용의 순서, 좌표 및 프레임은 유지했다.",
+  "oldPrintFinding": "보관 원본의 한컴 2020 Print에는 암시 stock 상태의 88바이트 EMF 세 그림이 없었고 Native에는 표시됐다. 정상 대조군은 양쪽에서 세 그림을 모두 확인했다.",
+  "files": {
+    "controls-2020.pdf": "67f1e292bcc659745bc62083911b313fd96a0ebbaaea09b346a66fd60c42d342",
+    "controls.hwpx": "8a439c8329705c970ec2fec5275a62203c15b89e4c11bb67fc7d6d1fe9639f80",
+    "native.tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "regions.tsv": "401be4fae61d32e5d0a0643146bc8c0240fa0dd9755f7c61ecb4abf807586e34",
+    "review.png": "bf9a0f986cd493d4071ceddd03c3b4e3ed0cb327bf7f3c6d0b90ada5ed1052c8",
+    "wasm.tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+  }
+}

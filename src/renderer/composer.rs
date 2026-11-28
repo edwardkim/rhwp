@@ -198,6 +198,7 @@ pub(crate) use conjoining_jamo::{
     project_stored_rows_with_selected_program_with_storage,
 };
 mod equation_line_metrics;
+pub(crate) use equation_line_metrics::saved_single_equation_owns_line;
 mod mapped_symbol_fonts;
 mod stored_row_fragments;
 mod text_metric_origin;

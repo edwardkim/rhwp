@@ -70,6 +70,7 @@ fn try_refresh_rows<S: crate::storage::Storage>(
             .collect::<Vec<_>>()
         });
     let line_count = composed.lines.len();
+    let saved_equation_owns_line = line_count == 1 && saved_single_equation_owns_line(para);
     for line_index in 0..composed.lines.len() {
         let following_box_height =
             following_reserved_box_height(para, &positions, composed, line_index);
@@ -281,6 +282,8 @@ fn try_refresh_rows<S: crate::storage::Storage>(
                     && source.line_height == source.text_height
                     && source.line_height > old_logical_height
             });
+        let stale_single_equation_row =
+            saved_equation_owns_line && new_logical_height != para.line_segs[0].line_height;
         // 저장 줄이 이 개체 합집합에서 나온 경우만 메트릭을 다시 발행한다.
         // 별도 줄 높이·수직 정렬 계약을 실제 상자의 대용으로 덮어쓰지 않는다.
         if (changed
@@ -289,6 +292,7 @@ fn try_refresh_rows<S: crate::storage::Storage>(
             || following_inline_box_was_reserved
             || owned_inline_row
             || stale_current_math_row
+            || stale_single_equation_row
         {
             let occupied_height = new_ascent + new_descent;
             let leading = if owned_inline_row {
@@ -334,6 +338,34 @@ fn try_refresh_rows<S: crate::storage::Storage>(
         }
     }
     Ok(())
+}
+
+/// 같은 문단의 다른 요소가 높이를 소유하지 않는 한컴 저장 수식 줄이다.
+/// 수식 편집기가 저장한 개체 상자가 문단의 옛 줄 캐시보다 먼저 적용된다.
+pub(crate) fn saved_single_equation_owns_line(para: &Paragraph) -> bool {
+    let [Control::Equation(equation)] = para.controls.as_slice() else {
+        return false;
+    };
+    let [source] = para.line_segs.as_slice() else {
+        return false;
+    };
+    para.text.is_empty()
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && source.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && source.line_height > 0
+        && source.text_height == source.line_height
+        && equation.common.treat_as_char
+        && !equation.common.size_protect
+        && equation.attr & crate::model::control::EQUATION_LINE_MODE_BIT == 0
+        && equation.uses_hyhwpeq_font()
+        && equation
+            .version_info
+            .eq_ignore_ascii_case("Equation Version 60")
+        && equation.common.height >= equation.font_size
+        && equation.common.height <= i32::MAX as u32
+        && equation.font_size > 0
+        && (1..=100).contains(&equation.baseline)
 }
 
 /// 같은 높이를 공유하는 저장 예약 구간의 끝을 실제 후속 개체의 소유로 확인한다.

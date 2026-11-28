@@ -5826,6 +5826,13 @@ impl LayoutEngine {
                                         );
                                         rendered_bottom - nested_y
                                     } else {
+                                        let saved_opening_top = nested_cut_rows
+                                            .and_then(|_| {
+                                                self.stored_wrapper_opening_frame(
+                                                    table, start_cut, end_cut, styles,
+                                                )
+                                            })
+                                            .map(|frame| cell_y + frame.child_top);
                                         let rendered_height = self.layout_table(
                                             tree,
                                             nested_parent,
@@ -5937,7 +5944,9 @@ impl LayoutEngine {
                                                         owns_nested_start,
                                                     )
                                                     .map(|(x, y)| (Some(x), y))
-                                                }),
+                                                })
+                                                .map(|(x, y)| (x, saved_opening_top.unwrap_or(y)))
+                                                .or_else(|| saved_opening_top.map(|y| (None, y))),
                                             Self::standalone_table_char_border_fill(
                                                 Some(para),
                                                 nested_table,
@@ -9094,9 +9103,16 @@ impl LayoutEngine {
         // 이미 visible=false가 된 줄을 나중에 클립만 넓혀 복구할 수는 없다.
         let owned_line_flow_bottoms =
             expand_fragment_cell_clip_for_owned_bottom_lines(&mut table_node, &owns_line);
+        // 한컴은 저장된 행 경계에서 나눈 자식 표를 물리 부모 칸 안에서 그린다.
+        // 첫 조각을 직접 이은 칸도 같은 가로 경계를 사용한다.
+        let opening_cut = if is_continuation { start_cut } else { end_cut };
+        let keep_parent_cell_clip = self
+            .stored_wrapper_opening_frame(table, &[], opening_cut, styles)
+            .is_some_and(|frame| frame.whole_rows);
         extend_completed_nested_table_border_clips(
             tree,
             &mut table_node,
+            keep_parent_cell_clip,
             self.profile.get().hwp5_stored_pagination_layout()
                 || self.profile.get().hwp5_origin_hwpx(),
             self.profile.get().hwpx_container(),

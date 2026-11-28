@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "mydocs/pr/assets/issue7445/subissue-completion/8044/6624/print-2024/clustered-column.hwpx",
+      "input_sha256": "1c3ece8f554d3c7cd39f62c7613a2627ffa8c66196959324894931d69d3b1168",
+      "pdf": "mydocs/pr/assets/issue7445/subissue-completion/8044/6624/print-2024/clustered-column-2024.pdf",
+      "pdf_sha256": "a4fd2f7442a150e444842600c14fbaa613203c7329cfdb1d719c49a4ade3bab1",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2024",
+        "job_id": "36fee2f9-4ea6-46a9-8b2d-9bbe026f1fd5",
+        "print_result": {
+          "job_id": "36fee2f9-4ea6-46a9-8b2d-9bbe026f1fd5",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 147429
+        },
+        "download_result": {
+          "job_id": "36fee2f9-4ea6-46a9-8b2d-9bbe026f1fd5",
+          "engine": "2024",
+          "hancom_version": "13.0.0.4225",
+          "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 147429,
+          "sha256": "a4fd2f7442a150e444842600c14fbaa613203c7329cfdb1d719c49a4ade3bab1"
+        },
+        "request_options": {
+          "timeout_seconds": 140
+        }
+      }
+    }
+  ]
+}

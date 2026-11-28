@@ -245,11 +245,21 @@ impl EqLayout {
         };
         let body_w = b.width + right_pad;
         let top_band = if self.hancom_math_face {
-            super::super::radical_line_frame::top_band(&b, fs, self.dpi).unwrap_or_else(|| {
-                super::super::font_frame_metrics::line_at_dpi(fs, self.dpi)
-                    .map_or(fs, |(height, _)| height)
-                    * 0.15
-            })
+            let integral_inset = (!self.legacy_math_face)
+                .then(|| integral_radical_inset(&b))
+                .flatten();
+            integral_inset.map_or_else(
+                || {
+                    super::super::radical_line_frame::top_band(&b, fs, self.dpi).unwrap_or_else(
+                        || {
+                            super::super::font_frame_metrics::line_at_dpi(fs, self.dpi)
+                                .map_or(fs, |(height, _)| height)
+                                * 0.15
+                        },
+                    )
+                },
+                |inset| -inset,
+            )
         } else {
             pad
         };
@@ -315,6 +325,46 @@ impl EqLayout {
                 body: Box::new(body_box),
             },
         }
+    }
+}
+
+/// 적분이 본체 줄의 위쪽을 소유하면 근호가 적분의 상한 예약을 한 번만 쓴다.
+/// 상한이 없으면 예약 상자의 투명한 머리를 제외하고 적분 기호 위까지 그린다.
+/// 한컴 Print에서 본체 단독·혼합, 상한 유무 및 10/15/22pt를 대조했다.
+fn integral_radical_inset(body: &LayoutBox) -> Option<f64> {
+    let integral_base =
+        |base: &LayoutBox| matches!(&base.kind, LayoutKind::MathSymbol(symbol) if symbol == "∫");
+    match &body.kind {
+        LayoutKind::MathSymbol(symbol) if symbol == "∫" => {
+            Some(super::integral_geom(body.font_size).top_y)
+        }
+        LayoutKind::Subscript { base, .. } if integral_base(base) => {
+            Some(base.y + super::integral_geom(base.font_size).top_y)
+        }
+        LayoutKind::Superscript { base, .. } | LayoutKind::SubSup { base, .. }
+            if integral_base(base) =>
+        {
+            Some(0.0)
+        }
+        LayoutKind::BigOp {
+            symbol, op_y, sup, ..
+        } if symbol == "∫" => Some(if sup.is_some() {
+            0.0
+        } else {
+            op_y + super::integral_geom(body.font_size).top_y
+        }),
+        LayoutKind::Row(items) => {
+            let mut owners = items.iter().filter(|item| item.y == 0.0);
+            let top_item = owners.next()?;
+            if owners.next().is_some() {
+                return None;
+            }
+            integral_radical_inset(top_item)
+        }
+        LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+            integral_radical_inset(body)
+        }
+        _ => None,
     }
 }
 

@@ -1,4 +1,11 @@
-//! 화면에서 펼치는 1×1 표도 내부 누름틀의 논리 셀 주소를 보존해야 한다.
+//! 관계형 검사 — 중첩 표 안 누름틀의 실제 주소·내용 순서·활성화.
+//! 주석 갱신 2026-11-29T04:42:14+09:00.
+//! 직전 파일 변경 2026-10-27 12:59:26 +0900, f0fdddd053ba1a5830084dfe17e5cbab76f5c666.
+//! 독립 한컴 Print PDF와 96 DPI·2px raw 실루엣을 비교했다.
+//! 전 2쪽 Native 100.00% / fresh WASM 100.00%가 전쪽 최저값이다.
+//! 대표 쪽의 Native/WASM 값은 1쪽 100.00%/100.00%, 2쪽 100.00%/100.00%다.
+//! 전쪽 TSV와 대표 PNG는 mydocs/pr/assets/issue7445/subissue-completion/8230/에 보존한다.
+//! 렌더링 소스 5e1a5bfb713306d2bbc0ff1a9d0ee167e5bd1ec9.
 
 use rhwp::document_core::DocumentCore;
 use serde_json::{json, Value};
@@ -95,4 +102,49 @@ fn transparent_wrapper_activation_hides_its_guide() {
     assert_eq!(remaining[0].1["text"], "SECONDGUIDE");
     core.clear_active_field();
     assert_eq!(core.render_page_svg_native(0).unwrap(), original);
+}
+
+/// 행 분할 뒤에도 마지막 셀의 누름틀은 같은 제어 주소로 동작한다.
+#[test]
+fn split_wrapper_preserves_tail_cell_and_field_activation() {
+    let original = include_bytes!(
+        "../../mydocs/pr/assets/issue7445/subissue-completion/8230/clickhere-split-wrapper-cell-break-saved.hwpx"
+    );
+    let mut core = DocumentCore::from_bytes(original).unwrap();
+    core.set_hangul2024_compat(true);
+
+    let all_runs = runs(&core);
+    let start_cell = all_runs
+        .iter()
+        .find(|(_, run)| run["text"] == "첫 칸")
+        .expect("첫 셀의 내용이 남아 있어야 한다");
+    let guide = guide_runs(&core);
+    let [(tail_page, guide)] = guide.as_slice() else {
+        panic!("마지막 셀에 누름틀 하나가 있어야 한다");
+    };
+    assert!(start_cell.0 < *tail_page);
+    let host = guide["parentParaIdx"].as_u64().unwrap() as usize;
+    assert_eq!(start_cell.1["parentParaIdx"], host);
+    assert_eq!(start_cell.1["cellPath"], path_json(&[(0, 0, 0), (0, 0, 0)]));
+
+    let tail = vec![(0, 0, 0), (0, 79, 0)];
+    let tail_address = path_json(&tail);
+    assert_eq!(guide["cellPath"], tail_address);
+    let tail_text: Vec<_> = all_runs
+        .iter()
+        .filter(|(_, run)| run["parentParaIdx"] == host && run["cellPath"] == tail_address)
+        .filter(|(_, run)| run["charStart"].is_number())
+        .filter(|(_, run)| {
+            run["text"]
+                .as_str()
+                .is_some_and(|content| !content.is_empty())
+        })
+        .map(|(page, run)| (*page, run["text"].as_str().unwrap()))
+        .collect();
+    assert_eq!(tail_text, [(*tail_page, "앞 "), (*tail_page, " 뒤")]);
+
+    assert!(core.set_active_field_by_path(0, host, &tail, 2));
+    assert!(guide_runs(&core).is_empty());
+    core.clear_active_field();
+    assert_eq!(guide_runs(&core), [(*tail_page, guide.clone())]);
 }

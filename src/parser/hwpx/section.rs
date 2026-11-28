@@ -7085,6 +7085,7 @@ fn parse_equation(
     }
 
     let mut equation = Equation {
+        align_equation_rows_independently: false,
         common,
         // [#2727] HWPX lineMode → EQEDIT attribute bit0
         attr: eq_attr,
