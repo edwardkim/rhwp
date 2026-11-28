@@ -1096,6 +1096,7 @@ mod tests {
             font_name: "HYhwpEQ".to_string(),
             version_info: "Equation Version 60".to_string(),
             implicit_legacy_font: false,
+            align_equation_rows_independently: true,
             raw_ctrl_data: Vec::new(),
             raw_ctrl_seal: None,
             unpositioned_host_frame_seal: None,
@@ -1137,6 +1138,7 @@ mod tests {
                 assert_eq!(eq.baseline, 120);
                 assert_eq!(eq.font_name, "HYhwpEQ");
                 assert_eq!(eq.version_info, "Equation Version 60");
+                assert!(!eq.align_equation_rows_independently);
                 assert!(eq.common.treat_as_char);
                 assert_eq!(eq.common.width, 2400);
                 assert_eq!(eq.common.height, 1200);
