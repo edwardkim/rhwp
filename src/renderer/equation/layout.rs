@@ -585,6 +585,9 @@ impl EqLayout {
     }
 
     fn layout_number(&self, text: &str, fs: f64) -> LayoutBox {
+        if let Some(layout) = self.layout_decimal(text, fs) {
+            return layout;
+        }
         if let Some(layout) =
             self.layout_hancom_glyphs(text, super::hancom_glyphs::Role::Number, fs, 0.0)
         {

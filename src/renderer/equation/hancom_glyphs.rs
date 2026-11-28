@@ -20,6 +20,7 @@ pub(super) enum Role {
         italic: bool,
     },
     Number,
+    DecimalPoint,
     Operator,
     Greek,
     BigOperator,
@@ -81,6 +82,8 @@ fn glyph(ch: char, role: Role) -> Option<(char, u16)> {
             };
             (code, NUMBERS[index])
         }
+        // 한컴은 소수점의 글리프와 자연 전진을 숫자 글리프와 따로 소비한다.
+        Role::DecimalPoint if ch == '.' => (0xe053, 283),
         Role::Operator => match ch {
             '+' => (0xe048, 795),
             '-' => (0xe046, 774),
@@ -160,13 +163,14 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
         let build = |extended: bool| {
             let mut map = Mappings::new();
             let characters = ('A'..='Z').chain('a'..='z').chain('0'..='9').chain(
-                "+-= :<>×÷≤≥∴∵,()αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ∑∏△․%".chars(),
+                "+-= :<>×÷≤≥∴∵,.()αβγδεζηθικλμνξοπρστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ∑∏△․%".chars(),
             );
             for character in characters {
                 for role in [
                     Role::Variable { italic: false },
                     Role::Variable { italic: true },
                     Role::Number,
+                    Role::DecimalPoint,
                     Role::Operator,
                     Role::Greek,
                     Role::BigOperator,
@@ -270,7 +274,7 @@ pub(super) fn measure(
         width: width + pad,
         // 정체·ASCII 연산자의 glyph 기준선과 수식 기준선을 구분한다.
         // 저장 컨트롤의 기준선 이동은 개체 전체에 별도로 적용한다.
-        baseline_shift: if matches!(role, Role::Variable { italic: false })
+        baseline_shift: if matches!(role, Role::Variable { italic: false } | Role::DecimalPoint)
             // The PUA percent shares the number glyphs' mathematical baseline.
             // The Unicode triangle/dot literals retain the Roman ascent path.
             || matches!(role, Role::LegacyLiteral) && text != "%"
