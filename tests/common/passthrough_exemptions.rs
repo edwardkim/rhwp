@@ -641,6 +641,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "복사 — `table_transpose_clipboard` 에만 기록.",
     ),
     (
+        "commands/table_ops.rs",
+        "swap_table_transpose_clipboard_native",
+        Exempt::SessionState,
+        "행/열 바꿈 버퍼 두 자리를 맞바꿀 뿐 문서 IR·저장 raw stream을 바꾸지 않는다.",
+    ),
+    (
         "queries/field_query.rs",
         "set_active_field",
         Exempt::SessionState,
