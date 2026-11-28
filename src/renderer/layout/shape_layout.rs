@@ -2997,9 +2997,14 @@ impl LayoutEngine {
                                             &fallback_bytes,
                                         )
                                     {
-                                        // 두 OOXML 사본이 다른 입력은 미리보기 색을 빌리지 않는다.
-                                        if container.ooxml_chart.as_deref()
-                                            == Some(ole_bytes.as_slice())
+                                        if chart.color_index == Some(-1)
+                                            && container.ooxml_chart.as_deref().is_some_and(
+                                                |saved| {
+                                                    crate::ole_chart::preview_palette_matches_chart(
+                                                        &ole_bytes, saved,
+                                                    )
+                                                },
+                                            )
                                         {
                                             if let (Some(contents), Some(preview)) = (
                                                 container.raw_contents.as_deref(),
