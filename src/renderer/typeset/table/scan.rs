@@ -228,7 +228,15 @@ impl RowBlockQuery<'_> {
         // 블록 요구 높이·흐름 예약이 그리기와 같은 높이를 사용한다.
         // 다시 잘리는 행은 끝 컷이 수용한 상자만 사용한다.
         if !start.is_empty() && end.is_empty() {
-            self.carried_row_box
+            // [#8715] 앞 조각이 다 소비한 블록 첫 행은 이어받을 상자가 없다 — 잔여는 아직 내용이
+            // 남은 첫 행이 이어받는다(paint 의 시작 행 잔여와 같은 행).
+            let carried_owner = self.carried_row_box.map(|(owner, physical)| {
+                let owner = (owner..block.b_end)
+                    .find(|candidate| self.row_cut_base_height(block, *candidate, start, end) > 0.5)
+                    .unwrap_or(owner);
+                (owner, physical)
+            });
+            carried_owner
                 .filter(|(owner, _)| *owner == row)
                 .map_or(height, |(_, physical)| height.max(physical))
         } else {

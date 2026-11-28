@@ -7601,6 +7601,17 @@ impl LayoutEngine {
                 // 빈 꼬리 밴드도 이 조각의 실제 행 높이다. 걸침 셀 요구와 비교하기
                 // 전에 적용해 typeset의 누적 예약과 같은 높이 공간을 사용한다.
                 if let Some(limit) = start_row_height_override {
+                    // [#8715] 앞 조각에서 다 소비한 블록 첫 행은 이어받을 상자가 없다. 잔여는
+                    // 아직 내용이 남은 첫 행(머리 조각이 띠를 준 행)이 이어받는다.
+                    let start_row = (start_cut_is_block
+                        && row_heights
+                            .get(start_row)
+                            .is_some_and(|height| *height <= 0.0))
+                    .then(|| {
+                        (start_row..end_row.min(row_count)).find(|row| row_heights[*row] > 0.0)
+                    })
+                    .flatten()
+                    .unwrap_or(start_row);
                     if start_row < row_count && !owns_block_row(start_row) {
                         // 이어받은 물리 높이는 남은 행의 최소 점유다. 스캐너의
                         // RowScanQuery::whole_row_height와 같이 현재 컷의 내용과
@@ -7693,10 +7704,19 @@ impl LayoutEngine {
         // `min`이 남은 75px band를 다시 버리므로, 여기서 limit은 상한이 아니라
         // fragment-local row height다.
         if let Some(limit) = end_row_height_override {
-            if let Some(last) = end_row
-                .checked_sub(1)
-                .filter(|r| *r < row_count && !owns_block_row(*r))
-            {
+            // [#8715] 행 순서 컷이 끝 행들을 다음 조각으로 넘긴 블록 분할은 내용을 받은 마지막 행이
+            // 머리 띠를 소유한다(조판 `block_band_row` 와 같은 행).
+            let last_row = end_row.checked_sub(1).map(|last| {
+                if is_block_split && row_heights.get(last).is_some_and(|height| *height <= 0.0) {
+                    (start_row..last)
+                        .rev()
+                        .find(|row| row_heights.get(*row).is_some_and(|height| *height > 0.0))
+                        .unwrap_or(last)
+                } else {
+                    last
+                }
+            });
+            if let Some(last) = last_row.filter(|r| *r < row_count && !owns_block_row(*r)) {
                 row_heights[last] = limit.max(0.0);
             }
         }

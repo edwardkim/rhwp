@@ -2001,6 +2001,114 @@ impl TypesetEngine {
                 }
             }
         }
+        // [#8715] 행블록 분할의 머리 조각도 단일 행(#8105)과 같다 — 내용 컷으로 나뉜 끝 행의 칸 선언
+        // 높이가 이 조각에서 그 행이 받은 내용 상자보다 크면 그 행이 쪽 끝 띠를 소유한다. 한/글은
+        // 머리 조각의 끝 행을 닫는 선(본문 아래 − 바깥 아래 여백 − 100HU)까지 긋고, 다음 조각이
+        // `선언 − 머리 상자`를 이어받는다(아래 잔여 원장). 상주시 장기요양기관 지정 심사 기준 한/글
+        // 2020 Print: 행 7 머리 132.0 + 꼬리 124.7 = 칸 선언 257.1px, 행 10 308.3 + 136.0 = 444.8px.
+        let mut block_band_row: Option<usize> = None;
+        if let Some(block_start) = split_block_start.filter(|_| {
+            !span_band_owns_end_row
+                && split_end_limit > 0.0
+                && end_row > cursor_row
+                && end_row - 1 != cursor_row
+                && table_footnotes.is_empty()
+                && stored_row_frame.is_none()
+                && mt.allows_row_break_split()
+                && !st.profile.session_edited()
+        }) {
+            let (b_start, b_end, _) = mt.row_block_for(end_row - 1);
+            // 블록이 이 조각에서 시작한 머리만 다룬다(가운데 조각은 행별 시작 컷이 따로 필요하다).
+            if b_start == block_start
+                && (b_start..b_end).contains(&(end_row - 1))
+                && (b_start > cursor_row || start_cut.is_empty())
+            {
+                // 블록 컷은 (행, 열) 순 블록 셀의 컷이다. 끝 행 자신의 칸(행 걸침 1)만 열 순 행 컷으로
+                // 옮겨 paint 의 블록→행 컷 매핑과 같은 내용 높이를 잰다.
+                let mut cells =
+                    crate::renderer::layout::LayoutEngine::row_block_cells(table, b_start, b_end);
+                cells.sort_by_key(|cell| (cell.row, cell.col));
+                // 행 순서 컷(#8715)은 잘린 행 아래 행을 이 조각에서 소비하지 않는다. 띠는 이 조각에서
+                // 실제 내용을 받은 마지막 행이 소유한다.
+                let row_end_cut = |row: usize| -> Option<(Vec<usize>, Vec<usize>)> {
+                    let mut row_cells: Vec<(u16, usize)> = cells
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, cell)| usize::from(cell.row) == row && cell.row_span == 1)
+                        .filter_map(|(index, cell)| {
+                            split_end_cut.get(index).map(|end| (cell.col, *end))
+                        })
+                        .collect();
+                    row_cells.sort_by_key(|(col, _)| *col);
+                    let row_cell_count = table
+                        .cells
+                        .iter()
+                        .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+                        .count();
+                    (!row_cells.is_empty() && row_cells.len() == row_cell_count).then(|| {
+                        let per_end: Vec<usize> = row_cells.iter().map(|(_, end)| *end).collect();
+                        (vec![0usize; per_end.len()], per_end)
+                    })
+                };
+                let band_row = (b_start.max(cursor_row + 1)..end_row)
+                    .rev()
+                    .find_map(|row| {
+                        let (per_start, per_end) = row_end_cut(row)?;
+                        let content = layout_engine
+                            .row_cut_content_height(table, row, &per_start, &per_end, styles);
+                        (content > 0.5).then_some((row, content))
+                    });
+                // 걸침 칸이 머리 상자를 정하는 블록(걸침 칸 내용이 보이는 행들의 내용 합보다 큼)은
+                // 기존 블록 합 보정이 그 상자를 소유한다 — 끝 행 자신의 내용으로 덮지 않는다
+                // (issue7336 nested_table_fragment_cut 4쪽: 행 1 상자는 걸침 칸 몫으로 쪽 끝까지 이미 찬다).
+                let rows_content: f64 =
+                    band_row.map_or(0.0, |(band_row, _)| {
+                        (b_start..=band_row)
+                            .filter_map(|row| {
+                                let (per_start, per_end) = row_end_cut(row)?;
+                                Some(layout_engine.row_cut_content_height(
+                                    table, row, &per_start, &per_end, styles,
+                                ))
+                            })
+                            .sum::<f64>()
+                            + hwpunit_to_px(table.cell_spacing as i32, self.dpi)
+                                * band_row.saturating_sub(b_start) as f64
+                    });
+                let band_row = band_row.filter(|_| split_end_limit <= rows_content + 0.5);
+                if let Some((row, content)) = band_row {
+                    let declared = table
+                        .get_raw_row_heights()
+                        .get(row)
+                        .filter(|height| **height <= i32::MAX as u32)
+                        .map_or(0.0, |height| hwpunit_to_px(*height as i32, self.dpi));
+                    let outer_bottom =
+                        (hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi)
+                            - fragment_outer_bottom_overhead)
+                            .max(0.0);
+                    let room = (avail_for_rows + header_overhead
+                        - partial_height
+                        - outer_bottom
+                        - hwpunit_to_px(
+                            crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(
+                                table,
+                            ),
+                            self.dpi,
+                        ))
+                    .max(0.0);
+                    if content > 0.5 && declared > content + 0.5 && room > 0.5 {
+                        let band = room.min(declared - content);
+                        end_row_height_override = Some(content + band);
+                        partial_height += band;
+                        block_band_row = Some(row);
+                        if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                            eprintln!(
+                                "DIAG_BLOCK_END_BAND row={row} content={content:.3} declared={declared:.3} band={band:.3} fragment_after={partial_height:.3}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
 
         // 위 정렬 원본 셀의 선언 높이는 최소 점유다. 앞 조각이 수용한 물리 상자를
         // 먼저 빼고, 실제 저장 프레임 컷의 내용과 남은 최소 점유 중 큰 값을 쓴다.
@@ -2896,7 +3004,8 @@ impl TypesetEngine {
                 && (!layout_engine.row_uses_reflow_physical_frame(table, end_row.saturating_sub(1))
                     || crossing_span_owns_tail))
             .and_then(|limit| {
-            let row = end_row.checked_sub(1)?;
+            // [#8715] 행블록 머리 띠는 내용을 받은 마지막 행이 소유한다.
+            let row = block_band_row.or_else(|| end_row.checked_sub(1))?;
             // 같은 일반 행을 다시 나누는 경우 앞 조각까지 차감한 물리 상자에서
             // 이번에 수용한 상자를 뺀다. 블록 컷의 별도 소유 공간은 유지한다.
             let carried = (row == cursor_row && !start_cut_is_block)
