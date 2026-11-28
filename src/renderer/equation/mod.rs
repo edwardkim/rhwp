@@ -19,6 +19,7 @@ mod cache;
 pub mod canvas_render;
 pub(crate) mod declared_frame;
 pub(crate) mod dispatch;
+pub(crate) mod document_alignment;
 mod dot_geometry;
 mod font_frame_22;
 mod font_frame_metrics;

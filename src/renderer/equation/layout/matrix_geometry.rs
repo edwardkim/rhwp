@@ -308,12 +308,14 @@ impl EqLayout {
 
         // &가 하나라도 있으면 첫 칸도 전체 행의 공유 열이다.
         // &가 없는 묶음과 오른쪽이 빈 & 칸은 원문 표시로 구분한다.
-        let aligned = !self.hancom_math_face || alignment_marks.iter().any(|marked| *marked);
+        let aligned = !self.hancom_math_face
+            || (!self.align_equation_rows_independently
+                && alignment_marks.iter().any(|marked| *marked));
         let gap = rows
             .iter()
-            .map(|(_, right)| {
+            .map(|(left, right)| {
                 if self.hancom_math_face {
-                    self.alignment_boundary_gap(right, fs)
+                    self.alignment_boundary_gap(left, right, fs)
                 } else {
                     align_gap
                 }
@@ -327,7 +329,7 @@ impl EqLayout {
         let mut y = 0.0;
         let mut total_w = 0.0f64;
         let mut first_baseline = None;
-        for (left, right) in &mut laid_rows {
+        for (index, (left, right)) in laid_rows.iter_mut().enumerate() {
             // 각 행의 본체는 공유 첫 칸에 오른쪽 정렬한다.
             left.x = if aligned {
                 left_column_width - left.width
@@ -335,11 +337,18 @@ impl EqLayout {
                 0.0
             };
             let has_right = !matches!(right.kind, LayoutKind::Empty);
+            let column_gap = if aligned {
+                gap
+            } else if alignment_marks.get(index) == Some(&true) && left.width > 0.0 {
+                self.alignment_boundary_gap(&rows[index].0, &rows[index].1, fs)
+            } else {
+                0.0
+            };
             right.x = if aligned {
                 left_column_width
             } else {
                 left.width
-            } + if has_right { gap } else { 0.0 };
+            } + if has_right { column_gap } else { 0.0 };
 
             let (left_h, left_bl) = self.matrix_cell_frame(left, fs);
             let (right_h, right_bl) = self.matrix_cell_frame(right, fs);

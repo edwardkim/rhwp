@@ -5102,6 +5102,7 @@ impl DocumentCore {
     /// 만들면 같은 패스 안에서 옛 값이 섞인다.
     pub(crate) fn rebuild_derived_state(&mut self) {
         self.pending_cell_format_vpos = false;
+        crate::renderer::equation::document_alignment::prepare(&mut self.document);
         self.rebuild_resolved_styles();
         self.rebuild_embedded_exact_font_sources();
         self.recompose_all_with_horizontal_shaping();

@@ -77,6 +77,7 @@ pub struct EqParser {
     invalid_document_script: bool,
     /// 잘못된 구조 인자 뒤 입력만 중단한다. 이미 읽은 앞 항은 유지한다.
     stopped_document_input: bool,
+    missing_matrix_body: bool,
     /// [#7873/#7975] Version 60의 `rm`/`it`는 그룹·분수·첨자·근호를 넘어 지속된다.
     /// `styled_literal`이 상태를 적용한다. 구형은 중괄호 종료 시 이전 상태를 복원한다.
     /// `bold`는 다음 원소 하나에 적용되며 그리스 문자는 이 전환의 대상이 아니다.
@@ -102,6 +103,7 @@ impl EqParser {
             term_limit,
             invalid_document_script: false,
             stopped_document_input: false,
+            missing_matrix_body: false,
             font_state: None,
             last_element: None,
         }
@@ -249,6 +251,10 @@ impl EqParser {
         } else {
             result
         }
+    }
+
+    pub(super) fn missing_matrix_body(&self) -> bool {
+        self.missing_matrix_body
     }
 
     /// OVER/ATOP/CHOOSE 중위 연산자 처리. 현재 토큰이 OVER/ATOP 이면 children 의 마지막 요소를

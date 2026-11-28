@@ -150,9 +150,8 @@ impl EqLayout {
         }
     }
 
-    /// & 칸 경계의 여유는 같은 행 내부의 연산자 간격과 구분한다.
-    /// 분수·근호 뒤의 일반 행 여유를 억제하는 조건으로 열 사이 간격을 지우지 않는다.
-    pub(super) fn alignment_boundary_gap(&self, right: &EqNode, fs: f64) -> f64 {
+    /// & 칸 경계의 연산자도 왼쪽 항이 소비한 여유를 한 번만 센다.
+    pub(super) fn alignment_boundary_gap(&self, left: &EqNode, right: &EqNode, fs: f64) -> f64 {
         let next = boundary_element(right, true);
         if !operator(next) {
             return 0.0;
@@ -162,7 +161,15 @@ impl EqLayout {
             _ => return 0.0,
         };
         let source = source_font_symbol::operator_metrics(text, fs, self.dpi);
-        source.map_or(fs * 0.15, |(_, pad)| pad)
+        before_operator_gap(
+            left,
+            true,
+            source.is_some(),
+            self.hancom_eqn,
+            source.map_or(fs * 0.15, |(_, pad)| pad),
+            fs,
+            super::super::symbols::is_relation_symbol(text),
+        )
     }
 
     pub(super) fn row_children(&self, nodes: &[EqNode], fs: f64) -> Vec<LayoutBox> {

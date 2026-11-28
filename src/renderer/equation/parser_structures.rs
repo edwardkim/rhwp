@@ -24,6 +24,7 @@ impl EqParser {
     /// 행렬 파싱: MATRIX{a & b # c & d}
     pub(super) fn parse_matrix(&mut self, style: MatrixStyle) -> EqNode {
         let Some(end) = self.begin_structure_body(true) else {
+            self.missing_matrix_body |= self.document_terms && style == MatrixStyle::Plain;
             return EqNode::Matrix {
                 rows: vec![vec![]],
                 style,

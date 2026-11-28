@@ -71,6 +71,7 @@ pub struct EqLayout {
     source_variable_glyphs: bool,
     /// 다른 수식 구조에 속하지 않는 정렬 묶음의 자체 leading.
     standalone_eqalign: bool,
+    align_equation_rows_independently: bool,
     legacy_hft_metrics: bool,
     implicit_legacy_font: bool,
 }
@@ -159,6 +160,7 @@ impl EqLayout {
             variable_bold: false,
             source_variable_glyphs: true,
             standalone_eqalign: false,
+            align_equation_rows_independently: false,
             legacy_hft_metrics: false,
             implicit_legacy_font: false,
         }
@@ -195,6 +197,7 @@ impl EqLayout {
             variable_bold: false,
             source_variable_glyphs: true,
             standalone_eqalign: false,
+            align_equation_rows_independently: equation.align_equation_rows_independently,
             legacy_hft_metrics: super::uses_legacy_hft_metrics(equation),
             implicit_legacy_font: equation.uses_implicit_legacy_font(),
         }
