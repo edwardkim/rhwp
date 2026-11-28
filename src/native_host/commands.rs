@@ -227,10 +227,12 @@ pub enum NativeEditCommand {
     /// Replace the scalar selection with a paragraph boundary as one action.
     SplitParagraph {},
     /// Insert a displayed HWP equation at a collapsed body caret. Font size
-    /// uses HWPUNIT (100 per point), with a default of 10 points.
+    /// uses HWPUNIT (100 per point), with a default of 10 points. Color
+    /// is a 24-bit COLORREF (0x00BBGGRR), with black as the default.
     InsertEquation {
         script: String,
         font_size: Option<u32>,
+        color: Option<u32>,
     },
     /// Insert a native drawing object in the body. Sizes are HWPUNIT.
     InsertShape {
@@ -410,9 +412,11 @@ impl NativeEditor {
                 self.delete_grapheme(expected_revision, false)?
             }
             NativeEditCommand::SplitParagraph {} => self.split_selection(expected_revision)?,
-            NativeEditCommand::InsertEquation { script, font_size } => {
-                self.insert_equation(expected_revision, script, font_size)?
-            }
+            NativeEditCommand::InsertEquation {
+                script,
+                font_size,
+                color,
+            } => self.insert_equation(expected_revision, script, font_size, color)?,
             NativeEditCommand::InsertShape {
                 shape,
                 width,
@@ -944,12 +948,19 @@ impl NativeEditor {
         revision: u64,
         script: String,
         font_size: Option<u32>,
+        color: Option<u32>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         let script = normalize_equation_script(script)?;
         let font_size = font_size.unwrap_or(DEFAULT_EQUATION_FONT_SIZE);
         validate_equation_font_size(font_size)?;
+        let color = color.unwrap_or_default();
+        if color > 0x00ff_ffff {
+            return Err(NativeHostError::InvalidArgument(
+                "equation color must be a 24-bit COLORREF".into(),
+            ));
+        }
         self.insert_display_object(revision, "insertEquation", |core, section, paragraph| {
-            core.insert_equation_native(section, paragraph, 0, &script, font_size, 0)?;
+            core.insert_equation_native(section, paragraph, 0, &script, font_size, color)?;
             Ok(())
         })
     }
