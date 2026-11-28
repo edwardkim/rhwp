@@ -239,6 +239,7 @@ public sealed partial class MainWindow : Window
     private void ClearPage()
     {
         page = null;
+        UpdateAutomationDocument(null);
         renderRequest?.Cancel();
         renderTimer.Stop();
         PageImage.Source = null;
@@ -250,6 +251,7 @@ public sealed partial class MainWindow : Window
     {
         PageCanvas.Width = current.Width * zoom;
         PageCanvas.Height = current.Height * zoom;
+        UpdateAutomationDocument(current);
     }
 
     private void OnZoomOutClicked(object sender, RoutedEventArgs args) => ZoomTo(zoom / 1.25);
