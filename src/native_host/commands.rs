@@ -509,10 +509,12 @@ impl NativeEditor {
             ));
         }
 
-        // At a caret use the shape at the insertion offset, including the
-        // paragraph-end shape. Otherwise read only actual selected text runs.
+        // Typing inherits the preceding character's shape. At the start of a
+        // nonempty paragraph the first character supplies it instead.
         let ids = if start == end {
-            vec![paragraph.char_shape_id_at(start).unwrap_or(0)]
+            vec![paragraph
+                .char_shape_id_at(start.saturating_sub(1))
+                .unwrap_or(0)]
         } else {
             paragraph
                 .char_shape_runs(start, end)

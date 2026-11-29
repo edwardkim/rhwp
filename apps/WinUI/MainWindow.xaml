@@ -441,8 +441,6 @@
                     <Canvas x:Name="DirectEditOverlay" IsHitTestVisible="False"
                             AutomationProperties.AccessibilityView="Raw">
                         <Canvas.Resources>
-                            <SolidColorBrush x:Key="DirectCaretBrush"
-                                             Color="{ThemeResource SystemColorWindowTextColor}" />
                             <SolidColorBrush x:Key="DirectSelectionBrush"
                                              Color="{ThemeResource SystemColorHighlightColor}" />
                         </Canvas.Resources>
@@ -451,10 +449,33 @@
                             AutomationProperties.AccessibilityView="Raw" />
                     <Canvas x:Name="PictureObjectOverlay" IsHitTestVisible="False"
                             AutomationProperties.AccessibilityView="Raw" />
+                    <Border x:Name="DirectCompositionHint" Visibility="Collapsed" IsHitTestVisible="False"
+                            LayoutUpdated="OnCompositionLayoutUpdated"
+                            AutomationProperties.AccessibilityView="Raw">
+                        <Border.Background>
+                            <SolidColorBrush Color="{ThemeResource SystemColorWindowColor}" />
+                        </Border.Background>
+                        <RichTextBlock x:Name="DirectCompositionText" LineStackingStrategy="BlockLineHeight"
+                                       IsTextSelectionEnabled="False" TextWrapping="NoWrap">
+                            <RichTextBlock.Foreground>
+                                <SolidColorBrush Color="{ThemeResource SystemColorWindowTextColor}" />
+                            </RichTextBlock.Foreground>
+                            <Paragraph>
+                                <Run x:Name="DirectCompositionRun" />
+                            </Paragraph>
+                        </RichTextBlock>
+                    </Border>
+                    <Rectangle x:Name="DirectCaret" Width="1.5" Visibility="Collapsed" IsHitTestVisible="False"
+                               AutomationProperties.AccessibilityView="Raw">
+                        <Rectangle.Fill>
+                            <SolidColorBrush Color="{ThemeResource SystemColorWindowTextColor}" />
+                        </Rectangle.Fill>
+                    </Rectangle>
                     <TextBox x:Name="DirectInput" Visibility="Collapsed" Opacity="0" Width="28"
                              MinWidth="0" MinHeight="0" Padding="0" BorderThickness="0"
                              IsHitTestVisible="False" AcceptsReturn="False" IsSpellCheckEnabled="False"
                              TextChanging="OnDirectTextChanging" PreviewKeyDown="OnDirectPreviewKeyDown"
+                             SelectionChanged="OnDirectSelectionChanged"
                              TextCompositionStarted="OnDirectCompositionStarted"
                              TextCompositionChanged="OnDirectCompositionChanged"
                              TextCompositionEnded="OnDirectCompositionEnded"
@@ -467,16 +488,20 @@
         <Border Grid.Row="3" Padding="16,0,12,0" MinHeight="36"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
                 <TextBlock x:Name="StatusText" FontSize="12" TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
                            AutomationProperties.AutomationId="DocumentStatus"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                            Text="HWP 또는 HWPX 파일을 여세요." />
-                <TextBlock x:Name="PagePositionText" Grid.Column="1" FontSize="12" VerticalAlignment="Center"
+                <TextBlock x:Name="DirectCompositionFallback" Grid.Column="1" Visibility="Collapsed"
+                           MaxWidth="240" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                           AutomationProperties.Name="조합 중인 입력" />
+                <TextBlock x:Name="PagePositionText" Grid.Column="2" FontSize="12" VerticalAlignment="Center"
                            AutomationProperties.AutomationId="PagePosition"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4"
                             AutomationProperties.Name="화면 배율">
                     <Button x:Name="ZoomOutButton" Style="{StaticResource ToolbarIconButtonStyle}"
                             IsEnabled="False" Click="OnZoomOutClicked"
