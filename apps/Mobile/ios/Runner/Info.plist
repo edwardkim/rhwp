@@ -57,6 +57,13 @@
 			<dict>
 				<key>public.filename-extension</key>
 				<array><string>hwp</string></array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-hwp</string>
+					<string>application/hwp</string>
+					<string>application/haansofthwp</string>
+					<string>application/vnd.hancom.hwp</string>
+				</array>
 			</dict>
 		</dict>
 		<dict>
@@ -70,6 +77,14 @@
 			<dict>
 				<key>public.filename-extension</key>
 				<array><string>hwpx</string></array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/hwp+zip</string>
+					<string>application/hwpx</string>
+					<string>application/x-hwpx</string>
+					<string>application/haansofthwpx</string>
+					<string>application/vnd.hancom.hwpx</string>
+				</array>
 			</dict>
 		</dict>
 	</array>
