@@ -309,6 +309,8 @@ void main() {
       ))!;
       final documents = _Documents(directory);
       NativeDocument? document;
+      bool fileOpenComplete() =>
+          find.byType(LinearProgressIndicator).evaluate().isEmpty;
       try {
         const pickedName = '선택한 문서.hwp';
         final picked = (await tester.runAsync(
@@ -331,7 +333,10 @@ void main() {
         await _pumpUntil(tester, () => view.evaluate().isNotEmpty);
         document = tester.widget<NativePagedDocumentView>(view).document;
         final ready = find.byKey(const ValueKey('nativeViewportReady'));
-        await _pumpUntil(tester, () => ready.evaluate().isNotEmpty);
+        await _pumpUntil(
+          tester,
+          () => ready.evaluate().isNotEmpty && fileOpenComplete(),
+        );
         expect(find.text('$pickedName · 1 / 17'), findsOneWidget);
         expect(find.byType(MobileTabletToolbar), findsNothing);
         expect(await tester.runAsync(picked.exists), isFalse);
@@ -355,6 +360,7 @@ void main() {
           tester,
           () =>
               ready.evaluate().isNotEmpty &&
+              fileOpenComplete() &&
               previous.info!.documentId != first &&
               find.text('저장한 문서.hwpx · 1 / 1').evaluate().isNotEmpty,
         );
@@ -370,6 +376,7 @@ void main() {
           tester,
           () =>
               ready.evaluate().isNotEmpty &&
+              fileOpenComplete() &&
               previous.info!.documentId != libraryDocumentId &&
               find.text('파일 앱에서 연 문서.hwpx · 1 / 1').evaluate().isNotEmpty,
         );
@@ -421,6 +428,7 @@ void main() {
           tester,
           () =>
               ready.evaluate().isNotEmpty &&
+              fileOpenComplete() &&
               previous.info!.documentId != printingDocumentId &&
               find.text('인쇄 중 전달된 문서.hwpx · 1 / 1').evaluate().isNotEmpty,
         );
@@ -450,7 +458,7 @@ void main() {
         await tester.tap(find.text('문서 닫기'));
         await _pumpUntil(
           tester,
-          () => find.text('최근 문서').evaluate().isNotEmpty,
+          () => find.text('최근 문서').evaluate().isNotEmpty && fileOpenComplete(),
         );
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(
@@ -462,7 +470,9 @@ void main() {
         await tester.tap(recent);
         await _pumpUntil(
           tester,
-          () => find.text('$pickedName · 1 / 17').evaluate().isNotEmpty,
+          () =>
+              find.text('$pickedName · 1 / 17').evaluate().isNotEmpty &&
+              fileOpenComplete(),
         );
         document = tester.widget<NativePagedDocumentView>(view).document;
         expect(document.info!.isDirty, isFalse);
