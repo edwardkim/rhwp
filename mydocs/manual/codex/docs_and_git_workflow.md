@@ -183,25 +183,24 @@ python3 scripts/check_document_metadata.py
 
 이슈 기반 작업의 기본 순서:
 
-1. GitHub Issue 확인 또는 생성 (**신규 등록 전 동일 증상 선행 검색** — 아래). 기존 이슈는
-   [해결 PR의 선행 분석](#기존-이슈와-해결-pr의-선행-분석)으로 원인·수정·검증 근거도 확인한다.
-2. 열린 PR 확인
-3. 이슈 assignee 지정 — **이 단계가 곧 세션 간 잠금이다.** GitHub 에 별도 잠금
-   기제가 없어, assignee 가 비어 있으면 병렬로 도는 다른 세션이 같은 이슈를
-   합리적으로 "열린 작업"으로 보고 동시에 집는다(실제 재발 사고 기록:
-   [병렬 세션 규약](../../tech/autonomous_maintenance/parallel_session_protocol.md)
-   §4-2). 조사를 시작하기 **전에** 확인·할당한다:
+1. GitHub 이슈 확인 또는 생성 (**신규 등록 전 동일 증상 검색**).
+2. **이슈 개선 착수를 결정하면 원인 조사와 구현 전에 assignee를 지정한다.** 읽기 전용
+   상태 확인이나 일괄 분류에서 개선으로 전환할 때도 즉시 지정한다. 브랜치를 이미 만들었거나
+   여러 이슈를 한 PR에서 해결하는 경우에도 실제로 개선하는 이슈마다 적용한다.
+   [병렬 세션 규약 §5-1](../../tech/autonomous_maintenance/parallel_session_protocol.md)에
+   따라 현재 담당자와 착수 코멘트를 확인한다. 선점되지 않은 이슈는 작업 계정(`@me`) 또는
+   작업지시자가 지정한 계정을 추가한 뒤 GitHub에서 실제 반영을 확인한다.
    ```bash
    gh issue view <n> --repo edwardkim/rhwp --json assignees -q '.assignees[].login'
-   gh issue edit <n> --repo edwardkim/rhwp --add-assignee @me   # 권한 있는 계정만 성공
+   gh issue edit <n> --repo edwardkim/rhwp --add-assignee @me
+   gh issue view <n> --repo edwardkim/rhwp --json assignees -q '.assignees[].login'
    ```
-   `gh issue edit --add-assignee` 가 403 등으로 실패하면(외부 기여자는 보통
-   실패한다) 코멘트가 대체 잠금이다:
+   지정 권한이 없는 경우에는 병렬 세션 규약에 따라 승인된 착수 코멘트로 담당을 표시한다.
    ```bash
    gh issue comment <n> --repo edwardkim/rhwp --body "착수합니다 — <범위>"
    ```
-   canonical 은 [병렬 세션 규약](../../tech/autonomous_maintenance/parallel_session_protocol.md)
-   §5-1 — 이 단계는 그 규약의 요약이지 대체가 아니다.
+3. 열린 PR 확인. 기존 이슈는 [해결 PR의 선행 분석](#기존-이슈와-해결-pr의-선행-분석)에 따라
+   원인·수정·검증 근거를 확인한다.
 4. 작업 브랜치 생성 또는 전환
 5. 역할별 절차에 따라 오늘할일 또는 PR review 문서 갱신
 6. 계획서 작성
