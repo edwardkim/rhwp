@@ -60,6 +60,15 @@ impl Page {
             && self.document.font_generation == other.document.font_generation
     }
 
+    pub fn same_layout(self, other: Self) -> bool {
+        self.index == other.index
+            && self.document.target.document_id == other.document.target.document_id
+            && self.document.font_generation == other.document.font_generation
+            && self.count() == other.count()
+            && self.size.width == other.size.width
+            && self.size.height == other.size.height
+    }
+
     pub fn count(self) -> u32 {
         self.document.page_count
     }
@@ -166,6 +175,8 @@ pub struct Worker {
     active: Option<Document>,
     source: Option<SourceFile>,
     preferred_x: Option<f64>,
+    supports_patch: bool,
+    supports_wait: bool,
 }
 
 impl Worker {
@@ -186,14 +197,18 @@ impl Worker {
                 && capabilities["renderTiledRegion"].as_bool() == Some(true),
             "Native ABI 1의 native-skia 라이브러리가 필요합니다."
         );
-        Self::start(api)
+        Self::start(
+            api,
+            capabilities["renderPatch"] == true,
+            capabilities["workerWait"] == true,
+        )
     }
 
     pub fn sibling(&self) -> Result<Self> {
-        Self::start(self.api)
+        Self::start(self.api, self.supports_patch, self.supports_wait)
     }
 
-    fn start(api: Api) -> Result<Self> {
+    fn start(api: Api, supports_patch: bool, supports_wait: bool) -> Result<Self> {
         let response = api.send(
             json!({"op": "workerCreate", "config": {"maxOutstanding": 1}}),
             &[],
@@ -207,6 +222,8 @@ impl Worker {
             active: None,
             source: None,
             preferred_x: None,
+            supports_patch,
+            supports_wait,
         })
     }
 
@@ -214,11 +231,13 @@ impl Worker {
         let id = accepted["requestId"]
             .as_u64()
             .context("Native 요청 번호가 없습니다.")?;
+        let mut request = json!({"op": "workerPoll", "worker": self.handle});
+        if self.supports_wait {
+            request["waitMs"] = 10.into();
+        }
         loop {
             ensure!(!stop.load(Ordering::Relaxed), "문서 창을 닫았습니다.");
-            let mut response = self
-                .api
-                .send(json!({"op": "workerPoll", "worker": self.handle}), &[])?;
+            let mut response = self.api.send(request.clone(), &[])?;
             let completion = response["completion"].take();
             if !completion.is_null() {
                 if completion["requestId"].as_u64() != Some(id) {
@@ -234,7 +253,9 @@ impl Worker {
                 }
                 return checked(completion);
             }
-            std::thread::sleep(POLL_INTERVAL);
+            if !self.supports_wait {
+                std::thread::sleep(POLL_INTERVAL);
+            }
         }
     }
 
@@ -317,9 +338,33 @@ impl Worker {
     }
 
     pub fn render(&self, page: Page, viewport: Viewport, stop: &AtomicBool) -> Result<Frame> {
+        self.render_pixels(page, viewport, stop, "renderTiledRegion")
+    }
+
+    pub fn render_typing_band(
+        &self,
+        page: Page,
+        viewport: Viewport,
+        stop: &AtomicBool,
+    ) -> Result<Frame> {
+        let op = if self.supports_patch {
+            "renderPatch"
+        } else {
+            "renderTiledRegion"
+        };
+        self.render_pixels(page, viewport, stop, op)
+    }
+
+    fn render_pixels(
+        &self,
+        page: Page,
+        viewport: Viewport,
+        stop: &AtomicBool,
+        op: &str,
+    ) -> Result<Frame> {
         let response = self.submit(
             json!({
-                "op": "renderTiledRegion", "target": page.document.target,
+                "op": op, "target": page.document.target,
                 "fontGeneration": page.document.font_generation, "page": page.index,
                 "region": viewport.region, "scale": viewport.scale,
             }),

@@ -44,6 +44,7 @@ enum Work {
     Close,
     Page(u32),
     Render(Page, Viewport),
+    TypingBand(Page, Viewport),
     Edit {
         page: u32,
         edit: Edit,
@@ -170,6 +171,9 @@ fn execute(
         }
         Work::Page(index) => worker.page(index, stop).map(Reply::Page),
         Work::Render(page, view) => worker.render(page, view, stop).map(Reply::Frame),
+        Work::TypingBand(page, view) => worker
+            .render_typing_band(page, view, stop)
+            .map(Reply::Frame),
         Work::Edit { page, edit } => worker.edit(edit, page, stop).map(Reply::Edited),
         Work::Save { page, path } => worker.save(path.as_deref(), page, stop).map(Reply::Edited),
         Work::Feature { page, feature } => {
@@ -185,6 +189,7 @@ struct State {
     page: Option<Page>,
     requested_page: u32,
     rendered: Option<Viewport>,
+    needs_typing_band: bool,
     zoom: usize,
     source: Option<PathBuf>,
     editor: EditorView,
@@ -208,6 +213,7 @@ impl Default for State {
             page: None,
             requested_page: 0,
             rendered: None,
+            needs_typing_band: false,
             zoom: DEFAULT_ZOOM,
             source: None,
             editor: EditorView::default(),
@@ -754,7 +760,17 @@ impl Viewer {
                 let Some(view) = self.visible(page, state.scale()) else {
                     return;
                 };
-                if state.rendered != Some(view) {
+                if std::mem::take(&mut state.needs_typing_band)
+                    && self.canvas.has_frame()
+                    && let Some(caret) = state
+                        .editor
+                        .overlay
+                        .caret
+                        .filter(|caret| caret.page == page.index)
+                    && let Some(band) = view.caret_band(caret.x, caret.y, caret.height)
+                {
+                    Work::TypingBand(page, band)
+                } else if state.rendered != Some(view) {
                     Work::Render(page, view)
                 } else if !state.editor.composing
                     && state
@@ -796,6 +812,7 @@ impl Viewer {
                     | Work::New
                     | Work::Page(_)
                     | Work::Render(..)
+                    | Work::TypingBand(..)
             )
         {
             self.queue_refresh();
@@ -905,8 +922,11 @@ impl Viewer {
                 Ok(Reply::Feature(reply)) => self.apply_feature_reply(reply),
                 result => self.show_status(&failure("명령을 실행할 수 없습니다.", result)),
             },
-            Work::Edit { .. } => match reply {
-                Ok(Reply::Edited(receipt)) => self.apply_edit_receipt(receipt),
+            Work::Edit { edit, .. } => match reply {
+                Ok(Reply::Edited(receipt)) => {
+                    let typing = matches!(edit, Edit::Insert(_) | Edit::Preedit(_));
+                    self.apply_edit_receipt_with_typing(receipt, typing);
+                }
                 result => self.show_status(&failure("편집할 수 없습니다.", result)),
             },
             Work::Save { path, .. } => match reply {
@@ -925,6 +945,20 @@ impl Viewer {
                 }
                 result => self.show_status(&failure("저장할 수 없습니다.", result)),
             },
+            Work::TypingBand(page, band) => {
+                let state = self.state.borrow();
+                if state.requested_page == page.index
+                    && state.page.is_some_and(|current| current.same_content(page))
+                    && let Some(caret) = state.editor.overlay.caret
+                    && self
+                        .visible(page, state.scale())
+                        .and_then(|view| view.caret_band(caret.x, caret.y, caret.height))
+                        == Some(band)
+                    && let Ok(Reply::Frame(frame)) = reply
+                {
+                    self.canvas.set_frame(frame, band, true);
+                }
+            }
             Work::Render(page, view) => {
                 let mut state = self.state.borrow_mut();
                 if state.requested_page == page.index
@@ -937,10 +971,13 @@ impl Viewer {
                     drop(state);
                     match reply {
                         Ok(Reply::Frame(frame)) => {
-                            self.canvas.set_frame(frame, view);
+                            self.canvas.set_frame(frame, view, false);
                             self.update_ime_location();
                         }
-                        result => self.show_status(&failure("문서를 그릴 수 없습니다.", result)),
+                        result => {
+                            self.set_canvas_page(Some(page));
+                            self.show_status(&failure("문서를 그릴 수 없습니다.", result));
+                        }
                     }
                 }
             }

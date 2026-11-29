@@ -61,6 +61,7 @@ pub struct EditorView {
     pub dirty: bool,
     pub composing: bool,
     pub has_selection: bool,
+    pub collapsed_caret: bool,
     pub in_cell: bool,
 }
 
@@ -272,6 +273,7 @@ impl Worker {
                 dirty: info.is_dirty,
                 composing: info.composition_id.is_some(),
                 has_selection: info.selection.is_some(),
+                collapsed_caret: info.selection.as_ref().is_some_and(|s| s.anchor == s.focus),
                 in_cell: info
                     .selection
                     .as_ref()

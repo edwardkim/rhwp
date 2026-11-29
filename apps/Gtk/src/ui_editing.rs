@@ -395,19 +395,38 @@ impl Viewer {
     }
 
     pub(super) fn apply_edit_receipt(&self, receipt: EditReceipt) {
+        self.apply_edit_receipt_with_typing(receipt, false);
+    }
+
+    pub(super) fn apply_edit_receipt_with_typing(&self, receipt: EditReceipt, typing: bool) {
         let page = receipt.page;
-        let repaint = {
+        let (repaint, keep_frame) = {
             let mut state = self.state.borrow_mut();
             let repaint = state.page.is_none_or(|old| !old.same_content(page));
+            let keep_frame = repaint
+                && typing
+                && receipt.error.is_none()
+                && state.editor.collapsed_caret
+                && receipt
+                    .editor
+                    .overlay
+                    .caret
+                    .is_some_and(|caret| caret.page == page.index)
+                && state.page.is_some_and(|old| old.same_layout(page))
+                && self.canvas.has_frame();
             if repaint {
                 state.rendered = None;
+                state.needs_typing_band = keep_frame;
             }
             state.page = Some(page);
             state.requested_page = page.index;
             state.editor = receipt.editor;
-            repaint
+            (repaint, keep_frame)
         };
-        if repaint {
+        if keep_frame {
+            self.canvas.set_accessible_page(Some(page), "");
+            self.refresh_overlay(Some(page));
+        } else if repaint {
             self.set_canvas_page(Some(page));
         } else {
             self.refresh_overlay(Some(page));
