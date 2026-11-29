@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhwp_mobile/main.dart';
 import 'package:rhwp_mobile/mobile_documents.dart';
@@ -28,6 +29,8 @@ class _DocumentTraffic implements NativeWorkerTransport {
   final NativeWorkerTransport owner;
   final pageSizes = <int>[];
   final renders = <int>[];
+  int infoRequests = 0;
+  int cancelledSaves = 0;
 
   @override
   Map<String, Object?> get capabilities => owner.capabilities;
@@ -42,6 +45,8 @@ class _DocumentTraffic implements NativeWorkerTransport {
   }) {
     final command = request['command'];
     if (command is Map) {
+      if (command['op'] == 'info') infoRequests++;
+      if (command['op'] == 'cancelSave') cancelledSaves++;
       final page = command['page'];
       if (page is int) {
         switch (command['op']) {
@@ -422,6 +427,135 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
         final closing = document?.dispose();
+        if (closing != null) {
+          var disposed = false;
+          unawaited(closing.then((_) => disposed = true));
+          await _pumpUntil(tester, () => disposed);
+        }
+        await tester.runAsync(() => directory.delete(recursive: true));
+      }
+    },
+    skip: _requiresNative,
+  );
+  testWidgets(
+    'settled typing keeps tablet controls, platform state and idle recovery quiet',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final directory = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('rhwp-mobile-feedback-'),
+      ))!;
+      final traffic = _DocumentTraffic((await tester.runAsync(_connect))!);
+      NativeDocument? opened;
+      try {
+        await tester.pumpWidget(
+          MobileApp(
+            connect: () async => traffic,
+            documents: _Documents(directory),
+          ),
+        );
+        final open = find.widgetWithText(FilledButton, '문서 열기');
+        await _pumpUntil(
+          tester,
+          () => tester.widget<FilledButton>(open).onPressed != null,
+        );
+        await tester.tap(find.byTooltip('파일'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('새 문서'));
+        final ready = find.byKey(const ValueKey('nativeViewportReady'));
+        await _pumpUntil(tester, () => ready.evaluate().isNotEmpty);
+        final document = tester
+            .widget<NativePagedDocumentView>(
+              find.byType(NativePagedDocumentView),
+            )
+            .document;
+        opened = document;
+        final editorView = find.byType(NativeEditorView);
+        await tester.tapAt(
+          tester.getTopLeft(editorView) + const Offset(90, 100),
+        );
+        await _pumpUntil(tester, () => tester.testTextInput.isVisible);
+
+        var text = '';
+        final toolbar = find.byType(MobileTabletToolbar);
+        final expectedRebuilds = document.info!.isDirty ? 0 : 1;
+        final builds = <MobileTabletToolbar>{tester.widget(toolbar)};
+        final initialInputs = tester.testTextInput.log.length;
+        for (final letter in '성능확인테스트입니다'.split('')) {
+          text += letter;
+          final revision = document.info!.revision;
+          tester.testTextInput.updateEditingValue(
+            TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            ),
+          );
+          await _pumpUntil(tester, () => document.info!.revision > revision);
+          for (var frame = 0; frame < 6; frame++) {
+            await tester.pump(const Duration(milliseconds: 8));
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 2)),
+            );
+          }
+          builds.add(tester.widget(toolbar));
+        }
+        final echoed = tester.testTextInput.log
+            .skip(initialInputs)
+            .where((event) => event.method == 'TextInput.setEditingState')
+            .length;
+        Future<void> elapseRecoveryInterval() async {
+          await tester.pump(const Duration(seconds: 1));
+          for (var frame = 0; frame < 16; frame++) {
+            await tester.pump(const Duration(milliseconds: 8));
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 3)),
+            );
+          }
+        }
+
+        await elapseRecoveryInterval();
+        await _pumpUntil(tester, () => traffic.cancelledSaves > 0);
+        // A settled editor or a reopened tool may observe the same revision.
+        var refreshed = false;
+        unawaited(document.refreshInfo().then((_) => refreshed = true));
+        await _pumpUntil(tester, () => refreshed);
+        final first = traffic.infoRequests;
+        for (var second = 0; second < 4; second++) {
+          await elapseRecoveryInterval();
+        }
+        final idle = traffic.infoRequests - first;
+        final recoveries = (await tester.runAsync(
+          () =>
+              NativeFileStore.recoveryFiles('${directory.path}/rhwp-recovery')
+                  .toList(),
+        ))!;
+        expect(recoveries, hasLength(1));
+        final measurements = (builds.length - 1, echoed, idle);
+        expect(measurements, (
+          expectedRebuilds,
+          0,
+          0,
+        ), reason: 'toolbar replacements, IME echoes, idle info requests');
+
+        final beforeMove = tester.testTextInput.log.length;
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await _pumpUntil(
+          tester,
+          () => tester.testTextInput.log
+              .skip(beforeMove)
+              .any(
+                (event) =>
+                    event.method == 'TextInput.setEditingState' &&
+                    event.arguments['text'] == text &&
+                    event.arguments['selectionExtent'] == text.length - 1,
+              ),
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 500));
+        final closing = opened?.dispose();
         if (closing != null) {
           var disposed = false;
           unawaited(closing.then((_) => disposed = true));

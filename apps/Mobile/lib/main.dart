@@ -144,9 +144,14 @@ class _MobileEditorState extends State<_MobileEditor>
         confirmUnsaved: (_) => _confirmUnsaved(),
         saveCheckpoint: _publish,
       );
-      _changes = document.changes.listen((_) {
+      (int, int, bool)? controls;
+      _changes = document.changes.listen((info) {
         if (!mounted) return;
-        setState(() {});
+        final next = (info.documentId, info.pageCount, info.isDirty);
+        if (next != controls) {
+          controls = next;
+          setState(() {});
+        }
         _scheduleRecovery();
       });
       return _lifecycle = lifecycle;
@@ -493,7 +498,11 @@ class _MobileEditorState extends State<_MobileEditor>
 
   void _scheduleRecovery() {
     final info = _document?.info;
-    if (_busy || info == null || !info.isDirty || info.compositionId != null) {
+    if (_busy ||
+        _writingRecovery ||
+        info == null ||
+        !info.isDirty ||
+        info.compositionId != null) {
       return;
     }
     final revision = (info.documentId, info.revision);
@@ -523,6 +532,7 @@ class _MobileEditorState extends State<_MobileEditor>
         info.compositionId != null) {
       return;
     }
+    final revision = (info.documentId, info.revision);
     _writingRecovery = true;
     try {
       final directory = await _recoveryDirectory();
@@ -533,6 +543,9 @@ class _MobileEditorState extends State<_MobileEditor>
         requireSettled: true,
         privatePublication: true,
       );
+      if (lifecycle.document.info?.compositionId == null) {
+        _scheduledRevision = revision;
+      }
       if (path != null) {
         final previous = _activeRecovery;
         _activeRecovery = path;
@@ -550,6 +563,12 @@ class _MobileEditorState extends State<_MobileEditor>
       if (mounted) setState(() => _failure = '복구 저장: $error');
     } finally {
       _writingRecovery = false;
+      final latest = _document?.info;
+      if (mounted &&
+          latest != null &&
+          (latest.documentId, latest.revision) != revision) {
+        _scheduleRecovery();
+      }
     }
   }
 
