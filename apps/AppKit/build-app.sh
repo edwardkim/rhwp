@@ -22,6 +22,16 @@ trap 'rm -rf -- "$scratch"' EXIT
 bundle="$scratch/RHWP.app"
 frameworks="$bundle/Contents/Frameworks"
 mkdir -p "$frameworks" "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
+
+logo="$package_dir/../../assets/logo/logo-512.png"
+icons="$scratch/RHWP.iconset"
+mkdir "$icons"
+for size in 16 32 128 256 512; do
+    sips -z "$size" "$size" "$logo" --out "$icons/icon_${size}x${size}.png" >/dev/null
+    retina=$((size * 2))
+    sips -z "$retina" "$retina" "$logo" --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$icons" -o "$bundle/Contents/Resources/RHWP.icns"
 cp "$library" "$frameworks/librhwp_native_ffi.dylib"
 install_name_tool -id @rpath/librhwp_native_ffi.dylib "$frameworks/librhwp_native_ffi.dylib"
 codesign --force --sign - "$frameworks/librhwp_native_ffi.dylib"

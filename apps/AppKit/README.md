@@ -42,7 +42,9 @@ apps/AppKit/build-app.sh /path/to/release/librhwp_native_ffi.dylib output/RHWP.a
 open output/RHWP.app
 ```
 
-개발용 .app은 Native 라이브러리를 안에 넣고 ad-hoc 서명합니다. 테스트할 두 형식의 파일을
+개발용 .app은 Native 라이브러리와 공식 RHWP 아이콘을 넣어 ad-hoc 서명합니다.
+Dock과 Finder에서 RHWP 아이콘으로 표시되며, **RHWP → RHWP 정보**에서 앱 버전과 빌드
+번호, 라이선스를 확인할 수 있습니다. 테스트할 두 형식의 파일을
 직접 지정하려면 `open -a "$PWD/output/RHWP.app" /path/to/sample.hwpx`를 실행합니다.
 
 ## 확인

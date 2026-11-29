@@ -8,6 +8,8 @@
     <string>RHWP</string>
     <key>CFBundleExecutable</key>
     <string>RhwpAppKit</string>
+    <key>CFBundleIconFile</key>
+    <string>RHWP.icns</string>
     <key>CFBundleIdentifier</key>
     <string>kr.rhwp.appkit</string>
     <key>CFBundleName</key>
@@ -18,6 +20,8 @@
     <string>0.1.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2025-2026 Edward Kim. MIT License.</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>NSHighResolutionCapable</key>
