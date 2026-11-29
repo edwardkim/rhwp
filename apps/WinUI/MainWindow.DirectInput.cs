@@ -1,6 +1,7 @@
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -473,6 +474,12 @@ public sealed partial class MainWindow
         SetCompositionFeedback(change.InsertedSuffix);
     }
 
+    private void OnDirectSelectionChanged(object sender, RoutedEventArgs args)
+    {
+        if (platformComposing)
+            PostCompositionFeedback();
+    }
+
     private void OnDirectCompositionEnded(TextBox sender, TextCompositionEndedEventArgs args)
     {
         if (!platformComposing)
@@ -540,39 +547,87 @@ public sealed partial class MainWindow
 
     private void DrawCompositionFeedback()
     {
-        if (compositionFeedback is not { } feedback || page?.Target.DocumentId != feedback.DocumentId ||
-            continuousPages?.TryGet(feedback.Anchor.Page, out PagePlacement placement) != true)
-        {
-            DirectCompositionHint.Visibility = Visibility.Collapsed;
+        if (TryDrawInlineComposition())
             return;
+
+        DirectCompositionHint.Visibility = Visibility.Collapsed;
+        if (page is { } current && directGeometry is { Selection.Length: 0, Caret: { Height: > 0 } caret } geometry &&
+            geometry.Target == current.Target && geometry.FontGeneration == current.FontGeneration &&
+            continuousPages?.TryGet(caret.Page, out PagePlacement placement) == true)
+        {
+            ShowDirectCaret((placement.Left + caret.X) * zoom, (placement.Top + caret.Y) * zoom, caret.Height * zoom);
         }
+        else
+            DirectCaret.Visibility = Visibility.Collapsed;
+    }
+
+    private bool TryDrawInlineComposition()
+    {
+        if (compositionFeedback is not { } feedback || page?.Target.DocumentId != feedback.DocumentId)
+            return false;
 
         if (feedback.CommittedTarget is { } target &&
             pageSurfaces.TryGetValue(feedback.Anchor.Page, out PageSurface? surface) &&
             surface.ContainsCommittedPoint(target, new Point(feedback.Anchor.X, feedback.Anchor.Y)))
         {
             compositionFeedback = null;
-            DirectCompositionHint.Visibility = Visibility.Collapsed;
-            return;
+            return false;
         }
 
-        DirectCompositionText.Text = feedback.Text;
-        double width = Math.Min(320, PageScroll.ViewportWidth);
-        if (width <= 0)
-            return;
-        double height = DirectCompositionHint.Height;
-        DirectCompositionHint.MaxWidth = width;
-        DirectCompositionHint.Visibility = Visibility.Visible;
-        DirectCompositionHint.Measure(new Size(width, height));
+        // A preceding commit can advance the document caret during another composition.
+        bool composing = platformComposing && feedback.Sequence == compositionSequence;
+        PageCaret anchor = composing && lastInputCaret is { } latest && latest.DocumentId == feedback.DocumentId
+            ? latest.Caret : feedback.Anchor;
+        if (continuousPages?.TryGet(anchor.Page, out PagePlacement placement) != true)
+            return false;
 
-        double x = (placement.Left + feedback.Anchor.X) * zoom;
-        double y = (placement.Top + feedback.Anchor.Y) * zoom;
-        double top = y - height - 2;
-        if (top < PageScroll.VerticalOffset)
-            top = y + feedback.Anchor.Height * zoom + 2;
-        Canvas.SetLeft(DirectCompositionHint, Math.Clamp(x, PageScroll.HorizontalOffset,
-            PageScroll.HorizontalOffset + Math.Max(0, PageScroll.ViewportWidth - DirectCompositionHint.DesiredSize.Width)));
-        Canvas.SetTop(DirectCompositionHint, top);
+        double x = (placement.Left + anchor.X) * zoom;
+        double y = (placement.Top + anchor.Y) * zoom;
+        double height = anchor.Height * zoom;
+        if (DirectCompositionRun.Text != feedback.Text)
+            DirectCompositionRun.Text = feedback.Text;
+        DirectCompositionText.FontSize = InputFontSize(height);
+        DirectCompositionText.LineHeight = height;
+        DirectCompositionHint.Visibility = Visibility.Visible;
+        Canvas.SetLeft(DirectCompositionHint, x);
+        Canvas.SetTop(DirectCompositionHint, y);
+        UpdateCompositionCaret();
+        return true;
+    }
+
+    private void OnCompositionLayoutUpdated(object? sender, object args) => UpdateCompositionCaret();
+
+    private void UpdateCompositionCaret()
+    {
+        if (DirectCompositionHint.Visibility != Visibility.Visible || compositionFeedback is not { } feedback)
+            return;
+
+        int offset = feedback.Text.Length;
+        if (platformComposing && feedback.Sequence == compositionSequence)
+        {
+            int start = DirectInput.Text.Length - feedback.Text.Length;
+            offset = Math.Clamp(DirectInput.SelectionStart + DirectInput.SelectionLength - start, 0, offset);
+        }
+
+        // RichTextBlock exposes the glyph edge after XAML lays out the run.
+        LogicalDirection direction = offset == feedback.Text.Length ? LogicalDirection.Backward : LogicalDirection.Forward;
+        TextPointer? position = offset == feedback.Text.Length ? DirectCompositionRun.ContentEnd :
+            DirectCompositionRun.ContentStart.GetPositionAtOffset(offset, direction);
+        if (position?.GetCharacterRect(direction) is { Height: > 0 } edge)
+        {
+            ShowDirectCaret(Canvas.GetLeft(DirectCompositionHint) + edge.X,
+                Canvas.GetTop(DirectCompositionHint), DirectCompositionText.LineHeight);
+        }
+    }
+
+    private static double InputFontSize(double height) => Math.Clamp(height * 0.8, 9, 48);
+
+    private void ShowDirectCaret(double x, double y, double height)
+    {
+        Canvas.SetLeft(DirectCaret, x);
+        Canvas.SetTop(DirectCaret, y);
+        DirectCaret.Height = height;
+        DirectCaret.Visibility = Visibility.Visible;
     }
 
     private async void OnDirectPreviewKeyDown(object sender, KeyRoutedEventArgs args)
@@ -716,12 +771,14 @@ public sealed partial class MainWindow
 
     private void DrawDirectGeometry()
     {
-        DrawCompositionFeedback();
         DirectEditOverlay.Children.Clear();
         if (page is not PageInfo current || directGeometry is not { } geometry ||
             geometry.Target != current.Target || geometry.FontGeneration != current.FontGeneration ||
             continuousPages is not { } layout)
+        {
+            DrawCompositionFeedback();
             return;
+        }
 
         foreach (SelectionRectangle rectangle in geometry.Selection)
             if (layout.TryGet(rectangle.Page, out PagePlacement placement) &&
@@ -730,24 +787,21 @@ public sealed partial class MainWindow
                     rectangle.Bounds.Width * zoom, rectangle.Bounds.Height * zoom,
                     (Brush)DirectEditOverlay.Resources["DirectSelectionBrush"], 0.32);
 
-        if (geometry.Caret is not { Height: > 0 } caret || !layout.TryGet(caret.Page, out PagePlacement caretPage))
-            return;
-
-        lastInputCaret = (current.Target.DocumentId, caret);
-        double x = caretPage.Left + caret.X;
-        double y = caretPage.Top + caret.Y;
-        if (geometry.Selection.Length == 0)
-            DrawMark(x, y, 1.5, caret.Height * zoom, (Brush)DirectEditOverlay.Resources["DirectCaretBrush"], 1);
-
-        // Keep the input service's native candidate window anchored while it composes.
-        if (platformComposing)
-            return;
-
-        DirectInput.Visibility = Visibility.Visible;
-        DirectInput.Height = Math.Max(18, caret.Height * zoom);
-        DirectInput.FontSize = Math.Clamp(caret.Height * zoom * 0.8, 9, 48);
-        Canvas.SetLeft(DirectInput, x * zoom);
-        Canvas.SetTop(DirectInput, y * zoom);
+        if (geometry.Caret is { Height: > 0 } caret && layout.TryGet(caret.Page, out PagePlacement caretPage))
+        {
+            lastInputCaret = (current.Target.DocumentId, caret);
+            // Keep the input service's native candidate window anchored while it composes.
+            if (!platformComposing)
+            {
+                double height = caret.Height * zoom;
+                DirectInput.Visibility = Visibility.Visible;
+                DirectInput.Height = Math.Max(18, height);
+                DirectInput.FontSize = InputFontSize(height);
+                Canvas.SetLeft(DirectInput, (caretPage.Left + caret.X) * zoom);
+                Canvas.SetTop(DirectInput, (caretPage.Top + caret.Y) * zoom);
+            }
+        }
+        DrawCompositionFeedback();
     }
 
     private void DrawMark(double x, double y, double width, double height, Brush brush, double opacity)
@@ -765,6 +819,7 @@ public sealed partial class MainWindow
     {
         directGeometry = null;
         DirectEditOverlay.Children.Clear();
+        DrawCompositionFeedback();
         ClearTableObjectSelection();
     }
 
@@ -785,7 +840,6 @@ public sealed partial class MainWindow
         compositionSequence++;
         compositionFeedback = null;
         lastInputCaret = null;
-        DrawCompositionFeedback();
         ClearDirectGeometry();
         DirectInput.Visibility = Visibility.Collapsed;
         EmptyInputControl();

@@ -441,8 +441,6 @@
                     <Canvas x:Name="DirectEditOverlay" IsHitTestVisible="False"
                             AutomationProperties.AccessibilityView="Raw">
                         <Canvas.Resources>
-                            <SolidColorBrush x:Key="DirectCaretBrush"
-                                             Color="{ThemeResource SystemColorWindowTextColor}" />
                             <SolidColorBrush x:Key="DirectSelectionBrush"
                                              Color="{ThemeResource SystemColorHighlightColor}" />
                         </Canvas.Resources>
@@ -452,17 +450,32 @@
                     <Canvas x:Name="PictureObjectOverlay" IsHitTestVisible="False"
                             AutomationProperties.AccessibilityView="Raw" />
                     <Border x:Name="DirectCompositionHint" Visibility="Collapsed" IsHitTestVisible="False"
-                            Height="26" Padding="6,0" CornerRadius="3"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource SystemColorHighlightColor}" BorderThickness="0,0,0,1"
+                            LayoutUpdated="OnCompositionLayoutUpdated"
                             AutomationProperties.AccessibilityView="Raw">
-                        <TextBlock x:Name="DirectCompositionText" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        <Border.Background>
+                            <SolidColorBrush Color="{ThemeResource SystemColorWindowColor}" />
+                        </Border.Background>
+                        <RichTextBlock x:Name="DirectCompositionText" LineStackingStrategy="BlockLineHeight"
+                                       IsTextSelectionEnabled="False" TextWrapping="NoWrap">
+                            <RichTextBlock.Foreground>
+                                <SolidColorBrush Color="{ThemeResource SystemColorWindowTextColor}" />
+                            </RichTextBlock.Foreground>
+                            <Paragraph>
+                                <Run x:Name="DirectCompositionRun" />
+                            </Paragraph>
+                        </RichTextBlock>
                     </Border>
+                    <Rectangle x:Name="DirectCaret" Width="1.5" Visibility="Collapsed" IsHitTestVisible="False"
+                               AutomationProperties.AccessibilityView="Raw">
+                        <Rectangle.Fill>
+                            <SolidColorBrush Color="{ThemeResource SystemColorWindowTextColor}" />
+                        </Rectangle.Fill>
+                    </Rectangle>
                     <TextBox x:Name="DirectInput" Visibility="Collapsed" Opacity="0" Width="28"
                              MinWidth="0" MinHeight="0" Padding="0" BorderThickness="0"
                              IsHitTestVisible="False" AcceptsReturn="False" IsSpellCheckEnabled="False"
                              TextChanging="OnDirectTextChanging" PreviewKeyDown="OnDirectPreviewKeyDown"
+                             SelectionChanged="OnDirectSelectionChanged"
                              TextCompositionStarted="OnDirectCompositionStarted"
                              TextCompositionChanged="OnDirectCompositionChanged"
                              TextCompositionEnded="OnDirectCompositionEnded"
