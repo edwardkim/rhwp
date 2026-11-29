@@ -161,7 +161,8 @@ cheap 스윕은 `rhwp dump-pages` 를 부르지 않는다. 한컴 PDF 쪽수와 
 
 [Print 영수증 색인](print_receipt_index.json)은 기존 영수증 원문이 있는 저장소 상대 경로와
 저장된 파일 바이트의 SHA-256, 기록 형식을 나열한다. 저장소 루트에서 다음 명령을 실행하면
-원문의 무결성·형식·경로 쌍을 확인하고 등록 파일별 기록 수를 출력한다.
+원문의 무결성·형식·경로 쌍을 확인하고 등록 파일별 기록 수를 출력한다. PR에서 JSON 또는 관련 도구가
+변경되면 Print receipt index 검사가 해당 tree의 등록 파일로 같은 검증을 실행한다.
 
 ```sh
 python3 tools/oracle_public/verify_print_receipt_index.py --repo-root .
