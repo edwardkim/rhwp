@@ -1,0 +1,85 @@
+# RHWP Linux GTK 4 편집기
+
+HWP/HWPX 문서를 열어 쪽 단위로 보고 스크롤하거나 50%에서 400%까지 확대·축소합니다.
+툴바의 버튼이나 Page Up·Page Down으로 쪽을 이동합니다. Ctrl+O로 열기, Ctrl+W로 문서 닫기,
+Ctrl+Q로 종료, Ctrl++·Ctrl+-·Ctrl+0으로 확대·축소·배율 초기화를 할 수 있습니다.
+
+## 문서 편집
+
+Ctrl+N으로 새 문서를 만듭니다. 본문이나 편집할 수 있는 표 셀을 클릭한 뒤 바로 입력합니다.
+포인터를 끌거나 Shift와 방향키를 함께 눌러 범위를 선택합니다. Tab과 Shift+Tab은 표 안에서
+셀을 이동합니다. GTK 입력기로 한글을 조합하고 Esc로 진행 중인 조합을 취소할 수 있습니다. Ctrl+Z로 실행을 취소하고
+Ctrl+Shift+Z 또는 Ctrl+Y로 다시 실행합니다. Ctrl+C·Ctrl+X·Ctrl+V는 일반 텍스트 클립보드를
+사용합니다.
+
+Ctrl+S로 열었던 HWP 또는 HWPX에 저장하고 Ctrl+Shift+S로 새 경로와 형식을 고릅니다.
+원본이 다른 프로그램에서 바뀌었으면 편집 내용을 유지합니다. 다른 이름으로 저장할 때는
+새 이름을 사용하세요. 직렬화에서 콘텐츠 손실이 감지되면 파일을 게시하지 않습니다.
+저장 전에는 진행 중인 한글 조합을 확정합니다.
+
+Ctrl+F로 찾기와 결과 이동, Ctrl+H로 바꾸기를 열 수 있습니다. 서식 메뉴에서 굵게, 크기,
+문단 정렬을 변경합니다. Native 엔진이 제공하는 기능에 따라 글꼴·글자색·형광펜,
+기울임·밑줄·취소선, 표 삽입과 행·열 편집, PNG·JPEG 그림 및 수식 삽입도 사용할 수 있습니다.
+PDF 내보내기 메뉴는 현재 쪽이나 전체 문서를 저장합니다. Ctrl+P는 시스템 인쇄 창에서
+전체 쪽이나 현재 쪽을 프린터로 보냅니다.
+
+수정한 문서는 한글 조합이 끝난 상태에서 15초마다 필요할 때 자동 복구 사본을 갱신합니다.
+빈 창으로 시작할 때 지난 실행의 사본이 있으면 복구 창을 엽니다. 파일 메뉴의 복구 문서 열기
+또는 Ctrl+Shift+R로 직접 확인할 수 있습니다. 복구한 문서는 새 경로에 저장합니다.
+
+GTK 접근성 트리에서는 현재 페이지의 본문과 표 셀 텍스트를 읽을 수 있습니다. 문서가 표시된 뒤
+해당 페이지의 텍스트를 갱신합니다.
+
+## 빌드와 실행
+
+시스템에 GTK 4 개발 패키지와 `pkg-config`가 필요합니다. Debian 및 Ubuntu에서 GTK 개발 패키지
+이름은 `libgtk-4-dev`입니다. 편집기는 별도 Cargo 워크스페이스에서 빌드하므로 다른 rhwp 구성 요소의
+빌드에 GTK가 필요하지 않습니다.
+
+저장소 루트에서 각 빌드를 실행합니다. 기존 `native-skia` 라이브러리가 있으면 첫 명령은 생략합니다.
+
+```sh
+cargo build --locked --release -p rhwp-native-ffi --features native-skia
+cargo build --locked --release --manifest-path apps/Gtk/Cargo.toml
+```
+
+Rust 빌드 산출물 경로는 `CARGO_TARGET_DIR` 또는 Cargo 설정을 따릅니다. 아래는 Native 빌드가
+`target`에, GTK 앱 빌드가 `apps/Gtk/target`에 있는 기본 경로를 사용한 예입니다.
+
+```sh
+RHWP_NATIVE_LIBRARY="$PWD/target/release/librhwp_native_ffi.so" \
+  apps/Gtk/target/release/rhwp-gtk samples/issue5599_oracle/3191107_leave_request_form.hwpx
+```
+
+문서 인수를 생략하면 빈 창에서 시작합니다. Native 라이브러리는 `RHWP_NATIVE_LIBRARY`로
+지정하거나 앱 실행 파일 옆에 둘 수 있습니다. 그 외에는 시스템의 공유 라이브러리 검색
+경로에서 `librhwp_native_ffi.so`를 찾습니다.
+
+## 파일 관리자에서 열기
+
+`rhwp-gtk`와 `librhwp_native_ffi.so`를 같은 디렉터리에 두고, `rhwp-gtk` 실행 파일 또는
+그 심볼릭 링크를 데스크톱 세션의 `PATH`에 둡니다. 함께 제공하는 `kr.rhwp.GtkViewer.desktop`을
+`${XDG_DATA_HOME:-$HOME/.local/share}/applications/`에, `kr.rhwp.GtkViewer.xml`을 그 데이터
+경로 아래의 `mime/packages/`에 복사합니다. `update-mime-database`를 데이터 경로의 `mime/`에
+실행한 다음 파일 관리자의 **다른 앱으로 열기**에 RHWP가 표시되는지 확인합니다.
+시스템에 `update-desktop-database`가 있다면 같은 데이터 경로의 `applications/`에도 실행합니다.
+
+## 렌더링과 확인
+
+페이지는 공유 Native worker가 그립니다. GTK는 현재 뷰포트의 premultiplied RGBA 프레임을
+표시합니다. 한 프레임의 최대 크기는 2048×2048 픽셀입니다. 창의 배율, 확대율, 스크롤이 바뀌면
+새로 보이는 영역을 요청합니다. 다른 파일을 여는 중에 문제가 생기면 이전 문서를 계속 표시합니다.
+
+```sh
+cargo test --locked --manifest-path apps/Gtk/Cargo.toml
+```
+
+실행 파일을 여러 쪽 HWP로 시작해 첫 쪽과 다음 쪽, 확대 후 스크롤을 확인합니다. Ctrl+O로
+HWPX를 열고 같은 동작을 확인합니다. 형식이 잘못된 파일을 열면 기존 문서와 오류 안내가
+표시되는지, Ctrl+W 후에는 열린 문서가 표시되지 않는지 확인합니다.
+
+X11의 1×·2× 환경에서 문서를 열고 확대·축소하는 동작을 확인했습니다. X11의 실제 GTK 창에서
+IBus 두벌식 조합 중 저장, 실행 취소·다시 실행, HWP·HWPX 재열기, 강제 종료 후 자동 복구,
+AT-SPI를 통한 현재 쪽의 중첩 표 텍스트 노출을 검증했습니다. 시스템 인쇄 창에서 현재 쪽과
+전체 문서를 각각 PDF 파일로 출력했습니다. Wayland, Orca 음성 출력 및 물리 프린터 검증은
+해당 환경에서 별도로 진행합니다.

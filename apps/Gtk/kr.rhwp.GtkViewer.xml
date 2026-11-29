@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/hwp+zip">
+    <comment>Hancom HWPX document</comment>
+    <comment xml:lang="ko">한글 HWPX 문서</comment>
+    <sub-class-of type="application/zip"/>
+    <glob pattern="*.hwpx"/>
+  </mime-type>
+</mime-info>
