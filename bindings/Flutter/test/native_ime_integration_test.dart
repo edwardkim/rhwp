@@ -107,6 +107,73 @@ void _expectNoPresentationResources(Map<String, Object?> stats) {
 }
 
 void main() {
+  test('queued platform edits follow paragraph breaks once and keep the next preedit', () async {
+    final (document, editor, _) = await _openEditor();
+    if (document.transport.capabilities['imeParagraphBreaks'] != true) {
+      markTestSkipped('Native has no structural IME edits.');
+      return;
+    }
+    TextEditingValue caret(
+      String text, {
+      TextRange composing = TextRange.empty,
+    }) => TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+      composing: composing,
+    );
+    Future<void> insert(String old, String text) => editor.applyDeltas([
+      TextEditingDeltaInsertion(
+        oldText: old,
+        textInserted: text,
+        insertionOffset: old.length,
+        selection: TextSelection.collapsed(offset: old.length + text.length),
+        composing: TextRange.empty,
+      ),
+    ]);
+    await Future.wait([
+      editor.setEditingValue(caret('앞\t😀\r\n')),
+      insert('앞\t😀\r\n', '한'),
+      insert('앞\t😀\r\n한', '글'),
+    ]);
+    expect(editor.error, isNull);
+    expect(editor.value, caret('한글'));
+    expect(document.info!.selection!['focus'], containsPair('paragraph', 1));
+    // A late full-value echo and a following delta may arrive before the
+    // platform processes the replacement text window sent by the client.
+    final revision = document.info!.revision;
+    await editor.setEditingValue(caret('앞\t😀\r\n한글'));
+    expect(document.info!.revision, revision);
+    await editor.setEditingValue(caret('앞\t😀\r\n한글!'));
+    expect(editor.value, caret('한글!'));
+    await Future.wait([
+      editor.setEditingValue(
+        caret('한글!\u2028ㅎ', composing: const TextRange(start: 3, end: 5)),
+      ),
+      editor.setEditingValue(
+        caret('한글!\u2028하', composing: const TextRange(start: 3, end: 5)),
+      ),
+      editor.setEditingValue(caret('한글!\u2028한')),
+    ]);
+    expect(editor.value, caret('한'));
+    expect(document.info!.selection!['focus'], containsPair('paragraph', 2));
+    expect(document.info!.compositionId, isNull);
+    expect(editor.error, isNull);
+  }, skip: _missingLibraries ? _skipReason : false);
+
+  test('queued platform control bytes preserve surrounding text and UTF-16 selection', () async {
+    final (_, editor, _) = await _openEditor();
+    TextEditingValue caret(String text) => TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    await Future.wait([
+      editor.setEditingValue(caret('한\u0000😀\u0080')),
+      editor.setEditingValue(caret('한\u0000😀\u0080글')),
+    ]);
+    expect(editor.value, caret('한😀글'));
+    expect(editor.error, isNull);
+  }, skip: _missingLibraries ? _skipReason : false);
+
   test(
     'owner drains a burst of replies and finishes close with work queued',
     () async {

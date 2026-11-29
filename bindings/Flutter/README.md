@@ -101,6 +101,10 @@ Flutter DeltaTextInputClient의 UTF-16 문맥은 Native `imeEditContext`/`applyI
 분리한다. 일반 focus loss와 저장 전 입력 정리는 현재 Native 조합을 확정하고 완료를 기다린다.
 참조앱은 저장 전에 focus 변경을 적용해 플랫폼 입력 연결부터 닫고, 이미 수락한 입력의 확정을 기다린다.
 닫힌 입력 연결에서 늦게 전달된 editing value·delta·action은 새 편집으로 수락하지 않는다.
+
+`imeParagraphBreaks`를 지원하는 엔진에서는 탭과 줄바꿈(LF, CRLF, CR, U+2028, U+2029)을 입력할 수 있다.
+줄바꿈 직후 플랫폼 입력이 연달아 오면, 직전에 적용한 입력과 새 Native 문단 문맥이 일치하는 범위에서 UTF-16 위치를 환산한다.
+여러 줄 입력의 줄바꿈 action은 이미 전달된 줄바꿈을 중복 삽입하지 않는다. 새 입력에 섞인 다른 C0·C1 제어 문자는 건너뛰고 나머지 글자와 선택 위치를 유지한다.
 Escape는 현재 조합을 취소한다. 조합 중 Undo도 조합만 취소한다.
 
 같은 완료 info의 직전 IME 문맥을 재사용하고, delta마다 변경 후 문맥을 한 번 읽는다.
