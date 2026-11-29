@@ -20,6 +20,11 @@
       "path": "mydocs/pr/assets/semanticist21-20261124-rework/print-receipts.json",
       "sha256": "51e6f638c7a27d98115c72896907d8ea3ef54fd1bca941e635ab076097647567",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue5590-5595-print/receipts.json",
+      "sha256": "9a92fd93634dfcc410874b472d8025e066a6086e9c82c773fa6b113b7c4f8c4b",
+      "format": "cases-v1"
     }
   ]
 }
