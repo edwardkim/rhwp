@@ -569,7 +569,27 @@ class NativeDocument {
     String operation, [
     Map<String, Object?> fields = const {},
     NativeDocumentInfo? expected,
-  ]) {
+  ]) => _request(operation, fields, expected);
+
+  /// Check the displayed selection and gesture at FIFO dispatch, including
+  /// selection-only changes which retain the document revision.
+  Future<Map<String, Object?>> setSelectionIfCurrent(
+    Map<String, Object?> selection,
+    NativeDocumentInfo expected, {
+    required bool Function() stillCurrent,
+  }) => _request(
+    'setSelection',
+    {'selection': selection},
+    expected,
+    stillCurrent: stillCurrent,
+  );
+
+  Future<Map<String, Object?>> _request(
+    String operation,
+    Map<String, Object?> fields,
+    NativeDocumentInfo? expected, {
+    bool Function()? stillCurrent,
+  }) {
     const reads = {
       'imeContext',
       'imeEditContext',
@@ -655,6 +675,12 @@ class NativeDocument {
     return _enqueueRasterIntent(
       _Operation(
         () {
+          if (stillCurrent != null && !stillCurrent()) {
+            throw const NativeCallException(
+              'staleSelection',
+              'Selection changed.',
+            );
+          }
           _checkReplacement(expected);
           final info = _requireInfo();
           if (info.documentId != acceptedDocument) {
