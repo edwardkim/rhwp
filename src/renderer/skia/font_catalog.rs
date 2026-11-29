@@ -95,7 +95,8 @@ pub(super) fn typeface_from_skia_data(
         .new_from_data(data.clone(), Some(face_index))
         .or_else(|| {
             let standalone = standalone_collection_face(data.as_bytes(), face_index)?;
-            font_mgr.new_from_data(Data::new_with_owner(standalone), Some(0))
+            // The cache charges the source length. Do not retain unused Vec capacity.
+            font_mgr.new_from_data(Data::new_with_owner(standalone.into_boxed_slice()), Some(0))
         })
 }
 

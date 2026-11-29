@@ -56,7 +56,7 @@ fn reopen_system_font(
     };
     existing.and_then(reopen).or_else(|| {
         let (bytes, index) = stream()?;
-        reopen((Data::new_with_owner(bytes), index))
+        reopen((Data::new_with_owner(bytes.into_boxed_slice()), index))
     })
 }
 
