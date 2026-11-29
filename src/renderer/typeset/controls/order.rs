@@ -4,7 +4,7 @@
 use super::super::paragraph::metrics::FormattedParagraph;
 use super::super::{is_para_topbottom_float, signed_hwpunit};
 use super::tac_flow::TacFlowQuery;
-use crate::model::{control::Control, paragraph::Paragraph};
+use crate::model::{control::Control, paragraph::Paragraph, table::Table};
 use crate::renderer::{height_measurer::MeasuredTable, hwpunit_to_px};
 
 /// 저장 줄의 분할 불가 흐름 표가 초기 오프셋 상자로 한 단을 넘는지 조회한다.
@@ -71,63 +71,109 @@ pub(in crate::renderer::typeset) struct ControlPlacementOrder {
     pub last_placed_table: Option<usize>,
 }
 
-/// 같은 원본 앵커와 가로 위치를 공유하는 흐름 표가 한 단에 들어갈 수 있는지 확인한다.
-pub(super) fn rowbreak_float_stack_crosses_column(
+struct RowbreakFloatStack<'a> {
+    anchor: usize,
+    controls: Vec<usize>,
+    height: f64,
+    first: &'a Table,
+    first_measurement: &'a MeasuredTable,
+    first_opening_overhead: f64,
+}
+
+pub(super) struct RowbreakStackInput<'a> {
+    pub para_index: usize,
+    pub measured: &'a [MeasuredTable],
+    pub column_height: f64,
+    pub remaining: f64,
+    pub dpi: f64,
+}
+
+/// 같은 앵커와 가로 위치에서 물리적으로 이어지는 표들만 저장 순서로 배치한다.
+pub(super) fn rowbreak_float_stacks_in_storage_order<S: crate::storage::Storage>(
     para: &Paragraph,
-    para_index: usize,
-    measured: &[MeasuredTable],
-    column_height: f64,
-    remaining: f64,
-    dpi: f64,
-) -> bool {
+    input: RowbreakStackInput<'_>,
+    first_cut_fits: impl Fn(&Table, &MeasuredTable, f64) -> bool,
+    storage: &S,
+) -> Result<Vec<Vec<usize>>, S::Error> {
     use crate::renderer::float_placement::rowbreak_float_anchor_line;
 
-    let [Control::Table(first), _, ..] = para.controls.as_slice() else {
-        return false;
-    };
-    let Some(anchor_line) = rowbreak_float_anchor_line(para, 0) else {
-        return false;
-    };
-    let mut total_height = 0.0;
-    let mut first_frame_height = 0.0;
+    if para.controls.len() < 2 {
+        return Ok(Vec::new());
+    }
+    let mut stacks: Vec<RowbreakFloatStack<'_>> = storage.vec(0)?;
     for (index, control) in para.controls.iter().enumerate() {
-        let Control::Table(table) = control else {
-            return false;
+        let (Control::Table(table), Some(anchor)) =
+            (control, rowbreak_float_anchor_line(para, index))
+        else {
+            // 다른 종류의 개체와 배치하는 경로는 기존 문단 순서를 사용한다.
+            return Ok(Vec::new());
         };
         let common = &table.common;
-        if rowbreak_float_anchor_line(para, index) != Some(anchor_line)
-            || common.horz_rel_to != first.common.horz_rel_to
-            || common.horz_align != first.common.horz_align
-            || common.horizontal_offset != first.common.horizontal_offset
-            || common.width == 0
-            || signed_hwpunit(common.vertical_offset) < 0
-            || table.caption.is_some()
-        {
-            return false;
+        let offset = signed_hwpunit(common.vertical_offset);
+        if common.width == 0 || offset < 0 || table.caption.is_some() {
+            return Ok(Vec::new());
         }
-        let Some(height) = measured
-            .iter()
-            .find(|entry| {
-                entry.para_index == para_index
-                    && entry.control_index == index
-                    && entry.unwrapped_table_depth == 0
-                    && entry.total_height.is_finite()
-                    && entry.total_height > 0.0
-            })
-            .map(|entry| entry.total_height)
-        else {
-            return false;
+        let Some(measurement) = measured_body_table(&input, index) else {
+            return Ok(Vec::new());
         };
         let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
-        let outer_height = height + hwpunit_to_px(margins, dpi);
-        total_height += outer_height;
-        if index == 0 {
-            first_frame_height =
-                outer_height + hwpunit_to_px(signed_hwpunit(common.vertical_offset), dpi);
+        let margin_height = hwpunit_to_px(margins, input.dpi);
+        let outer_height = measurement.total_height + margin_height;
+        let stack = stacks.iter_mut().find(|stack| {
+            let first = &stack.first.common;
+            stack.anchor == anchor
+                && first.horz_rel_to == common.horz_rel_to
+                && first.horz_align == common.horz_align
+                && first.horizontal_offset == common.horizontal_offset
+        });
+        if let Some(stack) = stack {
+            storage.push(&mut stack.controls, index)?;
+            stack.height += outer_height;
+        } else {
+            let overhead = margin_height + hwpunit_to_px(offset, input.dpi);
+            let controls = storage.collect(std::iter::once(index))?;
+            storage.push(
+                &mut stacks,
+                RowbreakFloatStack {
+                    anchor,
+                    controls,
+                    height: outer_height,
+                    first: table,
+                    first_measurement: measurement,
+                    first_opening_overhead: overhead,
+                },
+            )?;
         }
     }
-    // 남은 단에 하나도 놓이지 않으면 다음 단의 전체 높이가 기준이다.
-    total_height > column_height || (first_frame_height <= remaining && total_height > remaining)
+    let single_stack = stacks.len() == 1;
+    let mut protected = storage.vec(0)?;
+    for stack in stacks.into_iter().filter(|stack| stack.controls.len() > 1) {
+        let crosses_column = stack.height > input.column_height || {
+            let physical_budget = input.remaining - stack.first_opening_overhead;
+            single_stack
+                && stack.height > input.remaining
+                && physical_budget > 0.0
+                && (stack.first_measurement.total_height <= physical_budget
+                    || first_cut_fits(stack.first, stack.first_measurement, physical_budget))
+        };
+        if crosses_column {
+            storage.push(&mut protected, stack.controls)?;
+        }
+    }
+    Ok(protected)
+}
+
+fn measured_body_table<'a>(
+    input: &RowbreakStackInput<'a>,
+    index: usize,
+) -> Option<&'a MeasuredTable> {
+    input.measured.iter().find(|entry| {
+        entry.para_index == input.para_index
+            && entry.control_index == index
+            && entry.unwrapped_table_depth == 0
+            && entry.total_height.is_finite()
+            && entry.total_height > 0.0
+    })
 }
 
 /// 이월한 첫 표의 잔여 행과 두 번째 표가 같은 새 쪽에서 host 줄을 닫는지 확인한다.
@@ -284,6 +330,7 @@ pub(in crate::renderer::typeset) fn for_paragraph(
         flow,
         column_height,
         false,
+        &[],
         &crate::storage::Unbounded,
     ) {
         Ok(value) => value,
@@ -297,6 +344,7 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
     flow: TacFlowQuery<'_>,
     column_height: f64,
     preserve_float_order: bool,
+    rowbreak_stacks_in_storage_order: &[Vec<usize>],
     storage: &S,
 ) -> Result<ControlPlacementOrder, S::Error> {
     // 각 컨트롤에 대해 format → fits → place/split
@@ -478,6 +526,14 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
         };
         key(a).cmp(&key(b))
     })?;
+    for stack in rowbreak_stacks_in_storage_order {
+        let mut declared = stack.iter().copied();
+        for control in &mut ctrl_order {
+            if stack.binary_search(control).is_ok() {
+                *control = declared.next().expect("stack retains its slots");
+            }
+        }
+    }
     // 공동 앵커의 첫 오프셋 상자에 들어가지 않는 개체는 뒤의 첫 수용 가능한
     // 형제에게 그 자리를 넘긴다. 이후 형제는 이미 소비한 앵커를 공유하므로
     // 높이 정렬을 반복하지 않는다. 앞쪽 끝에서 소진된 오프셋에는 적용하지 않는다.
