@@ -110,7 +110,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
     return _connect(DynamicLibrary.open(dispatcherPath), nativePath);
   }
 
-  /// Connects to the dispatcher and Native library shipped in the Android app.
+  /// Connects to the dispatcher and Native library shipped inside a mobile app.
   static Future<NativeOwnerTransport> connectBundled() async {
     if (Platform.isAndroid) {
       return _connect(
@@ -118,12 +118,15 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
         'librhwp_native_ffi.so',
       );
     }
-    throw UnsupportedError('Bundled Native libraries require Android.');
+    if (Platform.isIOS) {
+      return _connect(DynamicLibrary.process(), null);
+    }
+    throw UnsupportedError('Bundled mobile libraries require Android or iOS.');
   }
 
   static Future<NativeOwnerTransport> _connect(
     DynamicLibrary library,
-    String nativePath,
+    String? nativePath,
   ) async {
     final abi = library.lookupFunction<Uint32 Function(), int Function()>(
       'rhwp_flutter_owner_abi_version',
@@ -149,15 +152,23 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
         'Missing dispatcher reply deallocator.',
       );
     }
-    final create = library.lookupFunction<_CreateNative, _CreateDart>(
-      'rhwp_flutter_owner_create',
-    );
-    final path = nativePath.toNativeUtf8();
     Pointer<Void> owner;
-    try {
-      owner = create(path);
-    } finally {
-      calloc.free(path);
+    if (nativePath == null) {
+      final create = library
+          .lookupFunction<Pointer<Void> Function(), Pointer<Void> Function()>(
+            'rhwp_flutter_owner_create_linked',
+          );
+      owner = create();
+    } else {
+      final create = library.lookupFunction<_CreateNative, _CreateDart>(
+        'rhwp_flutter_owner_create',
+      );
+      final path = nativePath.toNativeUtf8();
+      try {
+        owner = create(path);
+      } finally {
+        calloc.free(path);
+      }
     }
     if (owner == nullptr) {
       throw const NativeCallException(
@@ -165,7 +176,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
         'Could not create owner thread.',
       );
     }
-    final transport = NativeOwnerTransport._(library, owner, nativePath);
+    final transport = NativeOwnerTransport._(library, owner, nativePath ?? '');
     try {
       transport._capabilities = {
         ...(await transport._startup.future).json,
@@ -186,7 +197,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
     }
   }
 
-  /// The library path or, for an Android bundle, the library soname.
+  /// The library path or soname. Empty when Native is statically linked.
   final String nativeLibraryPath;
   final DynamicLibrary _library;
   final Pointer<Void> _owner;

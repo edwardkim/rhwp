@@ -1,6 +1,10 @@
 #define _POSIX_C_SOURCE 200809L
 #include "owner_dispatcher.h"
 
+#ifdef RHWP_FLUTTER_LINKED_NATIVE
+#include "rhwp_native_ffi.h"
+#endif
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +26,7 @@ static void condition_destroy(Condition* c) { (void)c; }
 static void condition_wait(Condition* c, Mutex* m) { SleepConditionVariableCS(c, m, INFINITE); }
 static void condition_signal(Condition* c) { WakeConditionVariable(c); }
 static void pause_owner(void) { Sleep(2); }
+#ifndef RHWP_FLUTTER_LINKED_NATIVE
 static SRWLOCK loader_mutex = SRWLOCK_INIT;
 static void loader_lock(void) { AcquireSRWLockExclusive(&loader_mutex); }
 static void loader_unlock(void) { ReleaseSRWLockExclusive(&loader_mutex); }
@@ -37,8 +42,11 @@ static void* library_open(const char* path) {
 }
 static void library_close(void* library) { (void)FreeLibrary((HMODULE)library); }
 static void* symbol(void* library, const char* name) { return (void*)GetProcAddress((HMODULE)library, name); }
+#endif
 #else
+#ifndef RHWP_FLUTTER_LINKED_NATIVE
 #include <dlfcn.h>
+#endif
 #include <pthread.h>
 #include <time.h>
 typedef pthread_mutex_t Mutex;
@@ -55,12 +63,14 @@ static void condition_destroy(Condition* c) { (void)pthread_cond_destroy(c); }
 static void condition_wait(Condition* c, Mutex* m) { (void)pthread_cond_wait(c, m); }
 static void condition_signal(Condition* c) { (void)pthread_cond_signal(c); }
 static void pause_owner(void) { struct timespec t = {0, 2000000}; (void)nanosleep(&t, NULL); }
+#ifndef RHWP_FLUTTER_LINKED_NATIVE
 static pthread_mutex_t loader_mutex = PTHREAD_MUTEX_INITIALIZER;
 static void loader_lock(void) { (void)pthread_mutex_lock(&loader_mutex); }
 static void loader_unlock(void) { (void)pthread_mutex_unlock(&loader_mutex); }
 static void* library_open(const char* path) { return dlopen(path, RTLD_NOW | RTLD_LOCAL); }
 static void library_close(void* library) { (void)dlclose(library); }
 static void* symbol(void* library, const char* name) { return dlsym(library, name); }
+#endif
 #endif
 
 #define MAX_RPC 64u
@@ -84,11 +94,13 @@ typedef struct NativeApi {
   StringFree string_free;
   PresentationRequest presentation;
 } NativeApi;
+#ifndef RHWP_FLUTTER_LINKED_NATIVE
 static NativeApi pinned_api;
 static char* pinned_path;
 /* The single native module is pinned for process lifetime. In particular its
  * Rust TLS destructors must remain mapped through owner-thread teardown. */
 static void* pinned_library;
+#endif
 
 uint32_t rhwp_flutter_owner_abi_version(void) { return 2; }
 
@@ -165,6 +177,19 @@ static void remove_handle(uint64_t* list, size_t* count, uint64_t handle) {
     if (list[i] == handle) { list[i] = list[--*count]; return; }
   }
 }
+#ifdef RHWP_FLUTTER_LINKED_NATIVE
+static int load_api(RhwpFlutterOwner* owner) {
+  owner->api = (NativeApi){
+    .host = rhwp_native_host_request,
+    .capabilities = rhwp_session_capabilities,
+    .copy = rhwp_session_buffer_copy,
+    .release = rhwp_session_buffer_release,
+    .string_free = rhwp_string_free,
+    .presentation = rhwp_presentation_request,
+  };
+  return 1;
+}
+#else
 static int load_api(RhwpFlutterOwner* owner) {
   int ok = 0;
   loader_lock();
@@ -199,6 +224,7 @@ static int load_api(RhwpFlutterOwner* owner) {
   loader_unlock();
   return ok;
 }
+#endif
 static int charge(RhwpFlutterOwner* owner, size_t bytes) {
   int ok;
   mutex_lock(&owner->mutex);
@@ -370,12 +396,13 @@ static THREAD_RESULT owner_main(void* argument) {
   return THREAD_DONE;
 }
 
-RhwpFlutterOwner* rhwp_flutter_owner_create(const char* path) {
-  if (!path || !*path || strlen(path) > 4096) return NULL;
+static RhwpFlutterOwner* owner_create(const char* path) {
   RhwpFlutterOwner* owner = calloc(1, sizeof(*owner));
   if (!owner) return NULL;
-  owner->library_path = duplicate(path);
-  if (!owner->library_path) { free(owner); return NULL; }
+  if (path) {
+    owner->library_path = duplicate(path);
+    if (!owner->library_path) { free(owner); return NULL; }
+  }
   mutex_init(&owner->mutex);
   condition_init(&owner->ready);
   owner->outstanding = 1;
@@ -391,6 +418,17 @@ RhwpFlutterOwner* rhwp_flutter_owner_create(const char* path) {
   }
   return owner;
 }
+#ifdef RHWP_FLUTTER_LINKED_NATIVE
+RhwpFlutterOwner* rhwp_flutter_owner_create_linked(void) {
+  return owner_create(NULL);
+}
+#else
+RhwpFlutterOwner* rhwp_flutter_owner_create(const char* path) {
+  if (!path || !*path || strlen(path) > 4096) return NULL;
+  return owner_create(path);
+}
+#endif
+
 int rhwp_flutter_owner_submit(RhwpFlutterOwner* owner, uint64_t id, int operation,
     const uint8_t* json, size_t json_length, const uint8_t* data, size_t data_length,
     uint64_t handle, size_t buffer_length) {
