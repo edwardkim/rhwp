@@ -29,3 +29,7 @@
 ## 병합 후 확인
 
 원 PR 다섯 건의 반영 상태와 관련 이슈 #9259·#9260·#9261·#9262·#9333의 종료 여부를 확인한다. 감사 댓글에는 통합 PR, 병합 SHA, 각 기능의 검증 범위를 기록한다.
+
+## 병합 확인
+
+최종 기록 커밋 1f35e4870c0a3827543437e7e33b5bddd1270c40의 필수 CI와 정책 검사 성공 뒤 일반 병합했다. 병합 커밋 b5fc423a884b1d7ce249c1f26e22e2f268b8d0c7의 소스가 로컬 병합 시뮬레이션 트리와 같고 원 PR 다섯 건의 커밋을 모두 포함함을 확인했다. [최종 Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46210724141/job/141183832878) · [최종 CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/46210813494) · [셀프 리뷰](https://github.com/edwardkim/rhwp/pull/9578#pullrequestreview-6100887471).
