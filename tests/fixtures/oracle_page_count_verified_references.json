@@ -1022,6 +1022,15 @@
       "pages": 1,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/hyunmyungjanelee-20261125/maintainer/inputs.tsv"
+    },
+    {
+      "sample": "samples/issue5756/156732409_superscript_advance.hwp",
+      "source_sha256": "f354fdc246a0b334c34af1bd1916185a23eb7cc729c74e57407a7ea35f65b422",
+      "pdf": "pdf/issue7642-failed-regression-print-20261015/156732409_superscript_advance-2020.pdf",
+      "pdf_sha256": "4eeaa80029b57fbcd1cbea83236d84d8099a4c98c435096dbf0ddee0eb09f0ee",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "pdf/issue7642-failed-regression-print-20261015/superscript-print-provenance.json"
     }
   ]
 }
