@@ -134,6 +134,37 @@ assert_eq!(pixels.pixels.bytes.len(), plan.output_bytes());
 그 버퍼의 소유권을 Skia에 넘긴다. 가변 글꼴의 좌표와 TTC 면 복구를 유지하며,
 글꼴 하나는 32 MiB, 재생용 시스템 글꼴 캐시는 64 MiB로 제한한다.
 
+### 중첩 표를 편집한 뒤의 쪽 나누기
+
+편집한 줄의 픽셀을 요청하기 전에 엔진은 바뀐 구역의 쪽 경계를 확정한다.
+여러 쪽에 걸친 표에서는 행 높이를 구할 때와 다음 쪽으로 넘길 줄을 고를 때 같은
+셀 문단을 조판한다. 동기 쪽 나누기는 이때 원본 표에 속한 텍스트 문단의 줄 구성을
+재사용한다. 문단과 스타일이 같고 실제 칸 너비, 글자 방향, 한 줄로 입력 설정이
+모두 일치해야 한다. 캐시는 한 표의 분할을 끝내면 해제되므로 다음 입력은 편집한
+내용으로 줄을 다시 구성한다.
+
+한 번에 원본 문단을 최대 1,024개 등록하고, 보관하는 문단 및 줄 데이터 합계는
+1 MiB로 제한한다. 재개 가능한 작업, 컨트롤이 있는 문단, 별도 프레임 좌표나 셰이핑
+결과가 붙은 문단은 기존 방식으로 조판한다.
+
+재현 문서는 `samples/basic/issue2007_nested_cell_pagination_42065.hwp`다. 위치는
+0부터 세며 `cellPath`의 각 항목은 차례로 컨트롤, 셀, 셀 문단 번호다.
+
+| 화면 쪽 | 구역 | 본문 문단 | 셀 경로 | 시작 글자 오프셋 |
+| --- | ---: | ---: | --- | ---: |
+| 1 | 0 | 0 | (4, 0, 0) | 0 |
+| 9 | 0 | 7 | (1, 0, 0) → (2, 0, 76) | 43 |
+| 17 | 0 | 7 | (1, 0, 0) → (2, 0, 132) | 39 |
+
+위치마다 새 Native worker에서 `beginEdit`로 선택을 놓고 래스터 캐시를 32 MiB로 설정한다.
+초기 뷰포트를 한 번 그린 다음 ‘한글입력확인’을 한 음절씩 확정한다. 음절마다
+`imeEditContext`, `applyImeEdit`, `info`, `imeEditContext`, `caretRect`, `pageSize`,
+`renderPatch`를 순서대로 호출한다. `applyImeEdit`가 돌려준 리비전을 이후 요청에 쓰며
+글자 위치는 IME 교체 요청에서 UTF-16 오프셋으로 변환한다. 배율 3에서 줄의 RGBA 수신까지
+측정하고, 마지막 음절에서는 커서 주변 2열 × 3행의 512 장치 픽셀 타일을 `renderRegion`으로
+받을 때까지도 측정한다. 기준·후보별 새 프로세스 8회의 결과와 화면 합성을 포함한 별도 GTK
+측정값을 [트래킹 이슈](https://github.com/edwardkim/rhwp/issues/8701#issuecomment-7256511412)에 기록했다.
+
 ## Native session retention
 
 `NativeDocumentSession::render_region` retains up to four prepared page/scale
