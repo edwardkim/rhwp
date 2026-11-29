@@ -3167,6 +3167,12 @@ impl HwpDocument {
         self.has_table_transpose_clipboard_native()
     }
 
+    /// 행/열 바꿈 복사 버퍼를 둘째 자리와 맞바꾼다.
+    #[wasm_bindgen(js_name = swapTableTransposeClipboard)]
+    pub fn swap_table_transpose_clipboard(&mut self) {
+        self.swap_table_transpose_clipboard_native()
+    }
+
     /// 캐럿 위치에서 문단을 분할한다 (Enter 키).
     ///
     /// char_offset 이후의 텍스트가 새 문단으로 이동한다.
@@ -9089,7 +9095,13 @@ impl HwpDocument {
         if let Some(clipboard) = &mut self.core.clipboard {
             remap_paragraphs(&mut clipboard.paragraphs);
         }
-        if let Some(transpose) = &mut self.core.table_transpose_clipboard {
+        for transpose in [
+            &mut self.core.table_transpose_clipboard,
+            &mut self.core.aside_table_transpose_clipboard,
+        ]
+        .into_iter()
+        .flatten()
+        {
             for paragraphs in transpose.data.cells.iter_mut().flatten() {
                 remap_paragraphs(paragraphs);
             }

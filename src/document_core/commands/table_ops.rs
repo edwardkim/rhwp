@@ -991,6 +991,15 @@ impl DocumentCore {
         self.table_transpose_clipboard.is_some()
     }
 
+    /// 행/열 바꿈 복사 버퍼를 둘째 자리와 맞바꾼다. 다른 주체의 복사·붙이기를 앞뒤로 감싸면
+    /// 사용자의 버퍼는 그대로 남고, 그 주체의 복사는 둘째 자리에 남아 다음에 다시 맞바꿔 쓴다.
+    pub fn swap_table_transpose_clipboard_native(&mut self) {
+        std::mem::swap(
+            &mut self.table_transpose_clipboard,
+            &mut self.aside_table_transpose_clipboard,
+        );
+    }
+
     pub(crate) fn get_table_dimensions_native(
         &self,
         section_idx: usize,
