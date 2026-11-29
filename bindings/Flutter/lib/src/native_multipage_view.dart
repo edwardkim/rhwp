@@ -193,6 +193,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   double _lastFlingTime = 0;
   bool _touchGesture = false;
   bool _pinched = false;
+  bool _followTouchCaret = false;
+  bool _brakeTap = false;
+  NativeTypingPreview? _typingPreview;
+  Object? _paintedTypingToken;
   (int, Offset)? _touchCaret;
   NativeViewportAnchor? _touchRebase;
   Set<_TouchRasterKey> _desiredDetails = const {};
@@ -276,6 +280,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         _resetNavigation();
         _touchEstimate = null;
         _touchCaret = null;
+        _followTouchCaret = false;
         _stopFling();
       }
       final hold =
@@ -298,7 +303,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _invalidations = widget.document.rasterInvalidations.listen((_) {
       // Mobile retires pixels when the authoritative document changes, not
       // when an edit enters the FIFO and could still fail or be cancelled.
-      if (!_usesTouchRasters) _invalidate(metadata: true);
+      if (!_usesTouchRasters) {
+        _invalidate(metadata: true);
+      } else if (mounted &&
+          _touchViewport?.generation != widget.document.viewGeneration) {
+        setState(() => _key = null);
+      }
     });
   }
 
@@ -307,6 +317,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _invalidate();
       return;
     }
+    _followTouchCaret = false;
     if (_controller._requestedPage != null) _stopFling();
     _scheduleTouchRaster();
     setState(() => _error = null);
@@ -347,6 +358,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _clearImages();
     if (!retainTouch) {
       _clearTouchRasters();
+      _typingPreview = null;
+      _paintedTypingToken = null;
       _touchRebase = null;
       _touchTypingSettle?.cancel();
       _touchTypingSettle = null;
@@ -373,6 +386,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _moveTouchViewport(ScaleUpdateDetails event) {
     _pinched |= event.pointerCount > 1;
+    _followTouchCaret = false;
     final current = _layout;
     if (current == null) return;
     // Multiple pointer updates can arrive before LayoutBuilder runs again.
@@ -440,7 +454,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   }
 
   void _advanceFling(Duration elapsed) {
-    final layout = _layout;
+    final layout = _layout ?? _controller._layout;
     if (layout == null) {
       _stopFling();
       return;
@@ -488,8 +502,31 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _touchCaret = page is int && x is num && y is num
         ? (page, Offset(x.toDouble(), y.toDouble()))
         : null;
-    _controller._follow(caret);
+    if (!_usesTouchRasters || (_followTouchCaret && !_touchMoving)) {
+      _followTouchCaret = false;
+      _controller._follow(caret);
+    }
     if (_touchTypingSettle != null) _queueTouchRaster();
+  }
+
+  void _caretIntent() {
+    _followTouchCaret = true;
+    _stopFling();
+  }
+
+  void _touchPointerDown(PointerDownEvent event) {
+    if (event.kind == PointerDeviceKind.touch) {
+      _brakeTap = _fling?.isActive == true;
+      if (_brakeTap) _followTouchCaret = false;
+    }
+    _stopFling();
+  }
+
+  void _showTypingPreview(NativeTypingPreview? preview) {
+    if (!mounted || identical(_typingPreview, preview)) return;
+    if (preview != null && !preview.matchesSource(widget.document.info)) return;
+    setState(() => _typingPreview = preview);
+    if (preview?.accepted != null) _queueTouchRaster();
   }
 
   void _configureTouchViewport(Size size, double dpr) {
@@ -606,6 +643,35 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final info = widget.document.info;
     if (layout == null || _touchDimensions == null || info == null) return;
     try {
+      final typing = _typingPreview?.matchesSource(info) == true
+          ? _typingPreview
+          : null;
+      final accepted = typing?.accepted;
+      if (typing != null && accepted == null && !_touchMoving) return;
+      if (typing != null &&
+          accepted != null &&
+          !_touchMoving &&
+          accepted.documentId == info.documentId &&
+          accepted.revision == info.revision &&
+          accepted.fontGeneration == info.fontGeneration) {
+        if (layout.missingPageSizes.contains(typing.page)) {
+          await _measureTouchPage(request, typing.page);
+          return;
+        }
+        final patch = _TouchRasterTarget.typingLine(
+          layout,
+          request.dpr,
+          typing,
+          _touchCaret,
+        );
+        if (patch != null &&
+            !_touchRasters.any(
+              (raster) => raster.key == patch.key && raster.isFresh(info),
+            )) {
+          await _renderTouchTarget(request, patch, interruptible: true);
+          return;
+        }
+      }
       final visible = layout.visiblePages.keys;
       final missingSurface = visible
           .where((page) => !_touchRasters.any((raster) => raster.page == page))
@@ -640,6 +706,18 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         final missing = targets
             .where((target) => !fresh.contains(target.key))
             .firstOrNull;
+        if (typing != null &&
+            accepted != null &&
+            accepted.documentId == info.documentId &&
+            accepted.fontGeneration == info.fontGeneration &&
+            accepted.revision <= info.revision &&
+            targets.any((target) => target.page == typing.page) &&
+            targets.every(
+              (target) =>
+                  target.page != typing.page || fresh.contains(target.key),
+            )) {
+          setState(() => _retireTypingPreview(typing));
+        }
         if (missing != null &&
             (_touchTypingSettle == null || missing.underCaret(_touchCaret))) {
           await _renderTouchTarget(request, missing, interruptible: true);
@@ -711,6 +789,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       scale: target.scale,
       viewGeneration: request.generation,
       interruptible: interruptible,
+      tiled: !target.isTypingPatch,
     );
     if (!_current(request)) return;
     if (frame == null) {
@@ -738,9 +817,18 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         retired.add(old);
         return true;
       });
-      // Old revision and older scale detail remain a visual fallback beneath
-      // the newly painted piece until the visible raster has been replaced.
-      _touchRasters.add(raster);
+      // A preview belongs over older revisions and beneath the detail already
+      // painted for its own revision.
+      final firstDetail = raster.preview
+          ? _touchRasters.indexWhere(
+              (item) => item.page == raster.page && item.isFresh(info),
+            )
+          : -1;
+      if (firstDetail < 0) {
+        _touchRasters.add(raster);
+      } else {
+        _touchRasters.insert(firstDetail, raster);
+      }
       var retained = _touchRasters.fold(0, (sum, item) => sum + item.bytes);
       while (retained > _touchCacheBytes || _touchRasters.length > 96) {
         final evicted = _touchRasters.firstWhere(
@@ -757,11 +845,37 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         retained -= evicted.bytes;
         retired.add(evicted);
       }
+      final preview = _typingPreview;
+      final accepted = preview?.accepted;
+      final caret = _touchCaret;
+      if (target.isTypingPatch &&
+          preview != null &&
+          accepted != null &&
+          caret != null &&
+          caret.$1 == preview.page &&
+          raster.page == preview.page &&
+          raster.stamp.documentId == accepted.documentId &&
+          raster.stamp.fontGeneration == accepted.fontGeneration &&
+          raster.stamp.revision >= accepted.revision &&
+          (caret.$2.dy - preview.y).abs() <= preview.height * .5 &&
+          raster.region.contains(
+            Offset(preview.x, preview.y + preview.height * .5),
+          ) &&
+          raster.region.contains(
+            Offset(caret.$2.dx, caret.$2.dy + preview.height * .5),
+          )) {
+        _retireTypingPreview(preview);
+      }
       _error = null;
     });
     _retireTouchRasters(retired);
     _reportTouchReady();
     _queueTouchRaster();
+  }
+
+  void _retireTypingPreview(NativeTypingPreview preview) {
+    _paintedTypingToken = preview.token;
+    _typingPreview = null;
   }
 
   void _clearTouchRasters() {
@@ -975,11 +1089,18 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     builder: (context, constraints) {
       final size = Size(constraints.maxWidth, constraints.maxHeight);
       _configure(size, MediaQuery.devicePixelRatioOf(context));
+      final typing = _typingPreview;
       Widget cpuBackground(BuildContext context) => ColoredBox(
         color: const Color(0xffdddddd),
         child: CustomPaint(
           painter: _usesTouchRasters
-              ? _TouchPagesPainter(_layout, List.of(_touchRasters))
+              ? _TouchPagesPainter(
+                  _layout,
+                  List.of(_touchRasters),
+                  typing?.matchesSource(widget.document.info) == true
+                      ? typing
+                      : null,
+                )
               : _PagesPainter(_images),
         ),
       );
@@ -992,8 +1113,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
               cpuFallback: cpuBackground,
             );
       return Listener(
-        onPointerDown: _usesTouchRasters ? (_) => _stopFling() : null,
+        onPointerDown: _usesTouchRasters ? _touchPointerDown : null,
         onPointerSignal: (event) {
+          _followTouchCaret = false;
           _stopFling();
           if (event is PointerScrollEvent) {
             if (HardwareKeyboard.instance.isControlPressed ||
@@ -1037,6 +1159,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                   pageViewports: layout?.visiblePages ?? const {},
                   backgroundBuilder: background,
                   onCaretChanged: _caretChanged,
+                  onCaretIntent: _usesTouchRasters ? _caretIntent : null,
+                  allowTouchCaret: _usesTouchRasters ? () => !_brakeTap : null,
+                  onTypingPreview: _usesTouchRasters
+                      ? _showTypingPreview
+                      : null,
+                  paintedTypingToken: _paintedTypingToken,
                   onControllerChanged: widget.onControllerChanged,
                   onPagePoint: widget.onPagePoint,
                   readClipboard: widget.readClipboard,

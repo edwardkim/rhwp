@@ -103,7 +103,8 @@ Escape는 현재 조합을 취소한다. 조합 중 Undo도 조합만 취소한�
 
 같은 완료 info의 직전 IME 문맥을 재사용하고, delta마다 변경 후 문맥을 한 번 읽는다.
 Native는 각 편집 직전에 revision, 글꼴 세대, 선택과 조합을 포함한 전체 문맥을 다시 확인한다.
-선택 범위가 비어 있으면 caret 좌표만 조회한다.
+선택 범위가 비어 있으면 caret 좌표만 조회한다. 입력과 그에 딸린 info는 요청을 제출한 직후
+완료를 확인한다. 본문 접근성 스냅샷은 caret이 갱신된 뒤 입력이 잠시 멈추면 한 번 갱신한다.
 
 키 이동·grapheme 삭제·문단 분리·undo/redo·plain-text clipboard는 Native 명령을 사용한다.
 AltGr를 Ctrl 단축키로 취급하지 않는다. 드래그 hit-test는 하나만 진행하고 다음 위치를 합친다.
@@ -194,6 +195,12 @@ exclusive 이름 생성으로 완성된 bytes만 공개하며, 기존 파일은 
 제공하지 않는다. hard link를 지원하지 않는 파일시스템에서는 새 파일 게시를 거절한다.
 기존 파일 교체의 두 stamp 검사는 임의의 외부 writer에 대한 파일시스템 compare-and-swap은 아니다.
 
+Android의 모바일 앱 내부 **내 문서**는 디렉터리별 잠금을 잡고 저장 대상의 stamp 또는 새 이름을
+확인한 뒤 rename한다. 같은 잠금을 쓰는 앱 writer가 동시에 저장하면 한 writer씩 게시한다.
+모바일 자동 복구의 `privatePublication`은 독점적으로 만든 하위 디렉터리에 완성된 RHWP-R1
+파일을 rename한다. `recoveryFiles`는 기존 단일 파일과 하위 디렉터리의 완성된 파일을 모두 찾는다.
+[Android 앱 파일 정책](https://android.googlesource.com/platform/system/sepolicy/+/android16-release/private/app_neverallows.te)
+
 파일 게시 뒤 Native ack·최종 검증이 실패하면 `NativePublicationError.path`의 완성된 파일을 보존한다.
 재시도 전에 경로를 확인한다. cleanup은 일반 입력 FIFO가 가득 차도 한 개의 예약 slot을 쓰며,
 동시 cancel 호출은 같은 Future를 공유한다. cleanup 실패나 출처를 확인할 수 없는 prepared reply는
@@ -256,6 +263,9 @@ target 재사용을 추가한 계약은 아니다. [GPU 다중 페이지 계약]
 CPU 터치 뷰의 이웃 쪽이나 세부 영역은 `renderRegion(interruptible: true, ...)`로 요청할 수
 있다. 편집 요청이 들어오면 이 렌더링은 작업 순서를 양보하며, 해당 요청이 반환한 Native
 버퍼는 픽셀을 Dart로 복사하기 전에 해제할 수 있다. 이미 표시한 이미지는 그대로 사용한다.
+문단 끝 입력의 임시 글자는 IME 승인을 기다리는 동안 커서 위치에 그린다. 편집 결과를 받은
+뒤에는 `renderRegion(tiled: false, ...)`로 입력한 줄을 먼저 교체하고 나머지 타일을 갱신한다.
+터치 스크롤 이후에는 새 편집이나 커서 이동이 있을 때만 커서를 따라간다.
 
 ```bash
 flutter test --no-pub test/native_multipage_view_test.dart

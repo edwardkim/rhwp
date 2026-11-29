@@ -15,6 +15,7 @@ class _TouchRasterTarget {
   final double scale;
   final (int, int)? tile;
   bool get preview => tile == null;
+  bool get isTypingPatch => tile == (-1, -1);
   _TouchRasterKey get key => (page, tile, scale);
 
   bool underCaret((int, Offset)? caret) =>
@@ -37,6 +38,54 @@ class _TouchRasterTarget {
       math.min(areaScale, 1534 / math.max(bounds.width, bounds.height)),
     );
     return _TouchRasterTarget(page, bounds, scale, null);
+  }
+
+  static _TouchRasterTarget? typingLine(
+    NativeDocumentViewport layout,
+    double dpr,
+    NativeTypingPreview typing,
+    (int, Offset)? caret,
+  ) {
+    if (typing.page >= layout.pages.length ||
+        typing.height <= 0 ||
+        !layout.hasExactPageSize(typing.page)) {
+      return null;
+    }
+    final geometry = layout.geometryFor(typing.page);
+    final visible = geometry.pageBounds.intersect(
+      Offset.zero & layout.viewport,
+    );
+    if (visible.isEmpty) return null;
+    final local = Rect.fromPoints(
+      geometry.toNative(visible.topLeft),
+      geometry.toNative(visible.bottomRight),
+    );
+    final scale = math.min(64.0, layout.scale * dpr);
+    final inset = 1 / scale;
+    if (typing.x < local.left - inset ||
+        typing.x > local.right ||
+        typing.y + typing.height < local.top ||
+        typing.y >= local.bottom) {
+      return null;
+    }
+    final x = math.max(local.left, typing.x - 512 / scale);
+    final endX = math.min(local.right, x + 1534 / scale);
+    final y = math.max(0.0, typing.y - typing.height * .25);
+    final caretY = caret?.$1 == typing.page ? caret!.$2.dy : typing.y;
+    final endY = math.min(
+      geometry.page.height,
+      math.min(
+        y + 192 / scale,
+        math.max(typing.y, caretY) + typing.height * 1.5,
+      ),
+    );
+    if (endX <= x || endY <= y) return null;
+    return _TouchRasterTarget(
+      typing.page,
+      Rect.fromLTRB(x, y, endX, endY),
+      scale,
+      (-1, -1),
+    );
   }
 
   static List<_TouchRasterTarget> details(
@@ -130,10 +179,11 @@ class _TouchRaster {
 }
 
 class _TouchPagesPainter extends CustomPainter {
-  const _TouchPagesPainter(this.layout, this.rasters);
+  const _TouchPagesPainter(this.layout, this.rasters, this.typing);
 
   final NativeDocumentViewport? layout;
   final List<_TouchRaster> rasters;
+  final NativeTypingPreview? typing;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -174,11 +224,49 @@ class _TouchPagesPainter extends CustomPainter {
           imagePaint,
         );
       }
+      final preview = typing;
+      if (preview != null &&
+          preview.text.isNotEmpty &&
+          preview.page == entry.key) {
+        _paintTyping(canvas, geometry, preview);
+      }
       canvas.restore();
     }
   }
 
+  static void _paintTyping(
+    Canvas canvas,
+    NativePageViewport geometry,
+    NativeTypingPreview preview,
+  ) {
+    final origin =
+        geometry.origin + Offset(preview.x, preview.y) * geometry.zoom;
+    final available = geometry.pageBounds.right - origin.dx;
+    if (available <= 0) return;
+    final height = preview.height * geometry.zoom;
+    final text = TextPainter(
+      text: TextSpan(
+        text: preview.text,
+        style: TextStyle(
+          fontSize: (height * .79).clamp(1, 150),
+          height: 1,
+          color: const Color(0xff202020),
+          decoration: preview.composing ? TextDecoration.underline : null,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout(maxWidth: available);
+    text.paint(
+      canvas,
+      origin + Offset(0, math.max(0, (height - text.height) / 2)),
+    );
+    text.dispose();
+  }
+
   @override
   bool shouldRepaint(_TouchPagesPainter oldDelegate) =>
-      layout != oldDelegate.layout || !listEquals(rasters, oldDelegate.rasters);
+      layout != oldDelegate.layout ||
+      typing != oldDelegate.typing ||
+      !listEquals(rasters, oldDelegate.rasters);
 }

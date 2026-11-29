@@ -39,6 +39,7 @@ class NativeEditorController extends ChangeNotifier {
   int _pending = 0;
   int _inputEpoch = 0;
   bool _disposed = false;
+  Timer? _accessibilityTimer;
   NativeImeSnapshot? _ime;
   NativeDocumentInfo? _imeSource;
   TextEditingValue value = TextEditingValue.empty;
@@ -50,6 +51,10 @@ class NativeEditorController extends ChangeNotifier {
   int get pending => _pending;
   bool get ready =>
       !_disposed && _ime != null && document.info?.documentId == documentId;
+
+  /// Whether the last surrounding-text snapshot includes the paragraph end.
+  bool get hasCompleteTypingContext =>
+      (_ime?.expected['context'] as Map?)?['textTruncated'] != true;
 
   // Every mutation publishes a new info object, including selection-only
   // changes that do not advance the revision.
@@ -173,7 +178,10 @@ class NativeEditorController extends ChangeNotifier {
     if (_pending <= 1 && _optimisticBatches == 0) value = snapshot.value;
   }
 
-  Future<void> _synchronize({bool reuseIme = false}) async {
+  Future<void> _synchronize({
+    bool reuseIme = false,
+    bool deferAccessibility = false,
+  }) async {
     try {
       if (!reuseIme || _currentIme == null) await _readIme();
     } on NativeCallException catch (failure) {
@@ -220,6 +228,47 @@ class NativeEditorController extends ChangeNotifier {
         /* Native geometry may be unavailable for controls. */
       }
     }
+    _accessibilityTimer?.cancel();
+    _accessibilityTimer = null;
+    if (deferAccessibility) {
+      _scheduleAccessibility(info);
+    } else {
+      await _readAccessibility(info);
+    }
+  }
+
+  bool _ownsInfo(NativeDocumentInfo info) =>
+      !_disposed &&
+      !document.isDisposed &&
+      document.editorGeneration == editorGeneration &&
+      identical(document.info, info);
+
+  void _scheduleAccessibility(NativeDocumentInfo info) {
+    _accessibilityTimer = Timer(const Duration(milliseconds: 120), () {
+      _accessibilityTimer = null;
+      if (!_ownsInfo(info)) return;
+      if (_pending != 0) {
+        _scheduleAccessibility(info);
+        return;
+      }
+      unawaited(
+        _readAccessibility(info).then<void>(
+          (updated) {
+            if (updated && _ownsInfo(info)) notifyListeners();
+          },
+          onError: (Object _, StackTrace _) {
+            if (_ownsInfo(info)) {
+              semantics = null;
+              notifyListeners();
+            }
+          },
+        ),
+      );
+    });
+  }
+
+  Future<bool> _readAccessibility(NativeDocumentInfo info) async {
+    if (!_ownsInfo(info)) return false;
     final a = await document.request('accessibility', {
       'request': {
         'geometry': false,
@@ -230,12 +279,15 @@ class NativeEditorController extends ChangeNotifier {
         // Native ABI 1 requires a positive cap even with geometry disabled.
         'maxSelectionRects': 1,
       },
-    });
+    }, info);
     final snapshot = Map<String, Object?>.from(a['snapshot']! as Map);
-    if (snapshot['revision'] == document.info!.revision &&
-        snapshot['fontGeneration'] == document.info!.fontGeneration) {
+    if (_ownsInfo(info) &&
+        snapshot['revision'] == info.revision &&
+        snapshot['fontGeneration'] == info.fontGeneration) {
       semantics = Map.unmodifiable(snapshot);
+      return true;
     }
+    return false;
   }
 
   Future<void> applyDeltas(List<TextEditingDelta> deltas) {
@@ -265,7 +317,7 @@ class NativeEditorController extends ChangeNotifier {
         });
         await _readIme();
       }
-      await _synchronize(reuseIme: true);
+      await _synchronize(reuseIme: true, deferAccessibility: true);
     });
     _optimisticBatches++;
     value = next;
@@ -487,6 +539,7 @@ class NativeEditorController extends ChangeNotifier {
     document.endEditor(editorGeneration);
     _disposed = true;
     _inputEpoch++;
+    _accessibilityTimer?.cancel();
     _ime = null;
     _imeSource = null;
     caret = null;

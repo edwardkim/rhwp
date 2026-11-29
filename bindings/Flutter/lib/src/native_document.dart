@@ -116,6 +116,7 @@ class _Operation {
     this.prepareSave = false,
     this.render = false,
     this.interruptibleRaster = false,
+    this.pollAfterSubmit = false,
     this.viewGeneration = 0,
     this.inputBytes = 0,
     this.refreshAfter = false,
@@ -129,6 +130,7 @@ class _Operation {
   NativeDocumentInfo? preparedInfo;
   final bool render;
   final bool interruptibleRaster;
+  final bool pollAfterSubmit;
   final int viewGeneration;
   final int inputBytes;
   final bool refreshAfter;
@@ -619,7 +621,8 @@ class NativeDocument {
         'Editor request exceeds 256 KiB.',
       );
     }
-    _preemptInterruptibleRasters();
+    final interactive = operation != 'accessibility';
+    if (interactive) _preemptInterruptibleRasters();
     _checkAdmission(bytes);
     final owned = Map<String, Object?>.from(jsonDecode(encoded) as Map);
     final mutation = mutations.contains(operation);
@@ -662,6 +665,7 @@ class NativeDocument {
           }
           return {'op': operation, ...owned, 'target': info.target};
         },
+        pollAfterSubmit: interactive,
         inputBytes: bytes,
         refreshAfter: mutation,
       ),
@@ -779,6 +783,7 @@ class NativeDocument {
 
   /// An interruptible raster yields to editor requests and may complete
   /// without pixels even when the viewport generation has not changed.
+  /// Narrow requests can use direct rasterization with [tiled] disabled.
   Future<NativeRasterFrame?> renderRegion({
     required int page,
     required double x,
@@ -788,6 +793,7 @@ class NativeDocument {
     required double scale,
     int? viewGeneration,
     bool interruptible = false,
+    bool tiled = true,
   }) {
     final view = viewGeneration ?? _viewGeneration;
     final values = [x, y, width, height, scale, x + width, y + height];
@@ -821,7 +827,7 @@ class NativeDocument {
         if (view != _viewGeneration) return null;
         final info = _requireInfo();
         return {
-          'op': transport.capabilities['renderTiledRegion'] == true
+          'op': tiled && transport.capabilities['renderTiledRegion'] == true
               ? 'renderTiledRegion'
               : 'renderRegion',
           'target': info.target,
@@ -888,6 +894,7 @@ class NativeDocument {
                   operation.viewGeneration != _viewGeneration)) {
             _cancelRender();
           }
+          if (operation.pollAfterSubmit) unawaited(_poll());
         } catch (error, stack) {
           _finish(operation, null, error, stack);
         }
@@ -958,9 +965,23 @@ class NativeDocument {
     if (_polling || _disposed || _pending?.requestId == null) return;
     _polling = true;
     try {
-      final polling = _pending;
-      final completion = await transport.pollWorker(worker);
-      if (completion != null) await _complete(completion, polling);
+      while (!_disposed) {
+        final polling = _pending;
+        if (polling == null || polling.requestId == null) break;
+        final requestId = polling.requestId;
+        final completion = await transport.pollWorker(worker);
+        if (completion == null) break;
+        await _complete(completion, polling);
+        // Interactive mutations can immediately poll their same-slot info
+        // reply after admission, with the regular timer for unfinished work.
+        final next = _pending;
+        if (next == null ||
+            !next.pollAfterSubmit ||
+            next.requestId == null ||
+            (identical(next, polling) && next.requestId == requestId)) {
+          break;
+        }
+      }
     } catch (error, stack) {
       if (!_disposed) {
         final pending = _pending;
