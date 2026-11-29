@@ -7,6 +7,11 @@
       "format": "mcp-print-references-v1"
     },
     {
+      "path": "mydocs/pr/assets/valign-fixtures-print/receipts.json",
+      "sha256": "b41b5ffb6a1b46751b91ee40bf4745207b04b8288b2b559b8748f6755aa1e0b0",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/hyunmyungjanelee_20261112/mcp-print-reference/receipts.json",
       "sha256": "d520d543931cbc4f6163761e379328d36dbe08dedb54b9cfba620d673ac8980b",
       "format": "cases-v1"

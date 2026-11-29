@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "input": "samples/valign_fixtures/cell_vbottom_nested_overcount.hwpx",
+      "input_sha256": "cd2f00f55322d60c1e09119ddb6a5b72304b6dd3af1286a4cbbaabf5610717d9",
+      "pdf": "mydocs/pr/assets/valign-fixtures-print/cell_vbottom_nested_overcount-hwpx-2020.pdf",
+      "pdf_sha256": "2adc47a6d8a83fcf29d688e5b2685a3a5f35939ce0cdc533fbaa8dceb38bdb27",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "6fcb4247-738b-4a86-8170-96cdbb92d133",
+        "print_result": {
+          "job_id": "6fcb4247-738b-4a86-8170-96cdbb92d133",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 11252
+        },
+        "download_result": {
+          "job_id": "6fcb4247-738b-4a86-8170-96cdbb92d133",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 11252,
+          "sha256": "2adc47a6d8a83fcf29d688e5b2685a3a5f35939ce0cdc533fbaa8dceb38bdb27"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "samples/valign_fixtures/cell_vcenter_multi_nested_overcount.hwpx",
+      "input_sha256": "5ce846513198b325edb6b43cf33ca5bc53bb388d65e8ac909d69ea996f1de473",
+      "pdf": "mydocs/pr/assets/valign-fixtures-print/cell_vcenter_multi_nested_overcount-hwpx-2020.pdf",
+      "pdf_sha256": "d7bc4aa60cd4fe0d7d18f6f7c049e47f9853c5213e06af7e981deb0806c72131",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "81a998a6-2470-4657-ace1-e7864a9cdaa6",
+        "print_result": {
+          "job_id": "81a998a6-2470-4657-ace1-e7864a9cdaa6",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 11339
+        },
+        "download_result": {
+          "job_id": "81a998a6-2470-4657-ace1-e7864a9cdaa6",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 11339,
+          "sha256": "d7bc4aa60cd4fe0d7d18f6f7c049e47f9853c5213e06af7e981deb0806c72131"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "samples/valign_fixtures/cell_vcenter_nested_undercount.hwpx",
+      "input_sha256": "20f984c3770bff9b9724fd3ad6063af275f0c59094d8a3993f9314661c4287f8",
+      "pdf": "mydocs/pr/assets/valign-fixtures-print/cell_vcenter_nested_undercount-hwpx-2020.pdf",
+      "pdf_sha256": "8a8ba1ccf1f2d012a1fffb57cf56bab59e0a471313e28da06d4685ec57e9ac49",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "062102ce-01c8-452b-92d0-f9618a30aa48",
+        "print_result": {
+          "job_id": "062102ce-01c8-452b-92d0-f9618a30aa48",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 11252
+        },
+        "download_result": {
+          "job_id": "062102ce-01c8-452b-92d0-f9618a30aa48",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 11252,
+          "sha256": "8a8ba1ccf1f2d012a1fffb57cf56bab59e0a471313e28da06d4685ec57e9ac49"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "samples/valign_fixtures/centered_cell_nested_table.hwpx",
+      "input_sha256": "8ef951ce7977943ed6f701019b4f0f474826c94242fda0cc632e4e2c4ec762b9",
+      "pdf": "mydocs/pr/assets/valign-fixtures-print/centered_cell_nested_table-hwpx-2020.pdf",
+      "pdf_sha256": "c87264861f1842ad307c6e9479204cfa0ee72c1277811dd80dbba340405e67e6",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "e53ab960-d92f-4c3b-8bfc-cf08e6c67de9",
+        "print_result": {
+          "job_id": "e53ab960-d92f-4c3b-8bfc-cf08e6c67de9",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 11250
+        },
+        "download_result": {
+          "job_id": "e53ab960-d92f-4c3b-8bfc-cf08e6c67de9",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 11250,
+          "sha256": "c87264861f1842ad307c6e9479204cfa0ee72c1277811dd80dbba340405e67e6"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}
