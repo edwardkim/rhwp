@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' show SemanticsAction;
 
@@ -19,6 +20,7 @@ class _WordTransport extends SelectionCaretTransport {
   int hitScalar = 3;
   int anchor = 0, focus = 0;
   int wordSelections = 0;
+  Completer<void>? holdNextHit;
   int get hitTests =>
       editorRequests.where((command) => command['op'] == 'hitTest').length;
 
@@ -40,6 +42,12 @@ class _WordTransport extends SelectionCaretTransport {
   }) async {
     final command = request['command'] as Map?;
     final operation = command?['op'];
+    final observedHit = hitScalar;
+    if (operation == 'hitTest') {
+      final gate = holdNextHit;
+      holdNextHit = null;
+      await gate?.future;
+    }
     if (operation == 'setSelection') {
       final range = command!['selection'] as Map;
       anchor = (range['anchor'] as Map)['scalarOffset'] as int;
@@ -56,12 +64,17 @@ class _WordTransport extends SelectionCaretTransport {
     final reply = await super.hostRequest(request, data: data);
     if (operation == 'hitTest' ||
         operation == 'imeEditContext' ||
+        operation == 'caretRect' ||
         operation == 'selectionRects') {
       final completion = completions.firstWhere(
         (item) => item['requestId'] == reply['requestId'],
       );
       if (operation == 'hitTest') {
-        completion['hit'] = {'position': _position(hitScalar)};
+        completion['hit'] = {'position': _position(observedHit)};
+      } else if (operation == 'caretRect') {
+        final position = command!['position'] as Map;
+        (completion['caret'] as Map)['x'] =
+            30 + 16 * (position['scalarOffset'] as int);
       } else if (operation == 'imeEditContext') {
         final context = (completion['context'] as Map)['context'] as Map;
         context['text'] = text;
@@ -119,6 +132,78 @@ Future<void> _withEditor(WidgetTester tester, _Exercise exercise) async {
 }
 
 void main() {
+  testWidgets(
+    'selection handles adjust the same range after lifting the finger',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await _withEditor(tester, (transport, editor, point) async {
+          final start = find.byKey(
+            const ValueKey('nativeSelectionStartHandle'),
+          );
+          final end = find.byKey(const ValueKey('nativeSelectionEndHandle'));
+          final finger = await tester.startGesture(point);
+          await tester.pump(kLongPressTimeout);
+          await pumpUntil(tester, () => transport.wordSelections == 1);
+          await finger.up();
+          await pumpUntil(
+            tester,
+            () => start.evaluate().isNotEmpty && end.evaluate().isNotEmpty,
+          );
+
+          transport.hitScalar = 1;
+          await tester.drag(start, const Offset(-35, 0));
+          await pumpUntil(
+            tester,
+            () => transport.anchor == 1 && editor.pending == 0,
+          );
+          expect(transport.focus, 4);
+          await pumpUntil(tester, () => end.evaluate().isNotEmpty);
+
+          // One hit is in flight, several movements are offered, then the finger
+          // is lifted. Only the final queued position should survive.
+          final hitCount = transport.hitTests;
+          final gate = transport.holdNextHit = Completer<void>();
+          final drag = await tester.startGesture(tester.getCenter(end));
+          transport.hitScalar = 5;
+          await drag.moveBy(const Offset(27, 0));
+          await pumpUntil(tester, () => transport.holdNextHit == null);
+          transport.hitScalar = 6;
+          await drag.moveBy(const Offset(14, 0));
+          transport.hitScalar = 8;
+          await drag.moveBy(const Offset(14, 0));
+          await drag.up();
+          gate.complete();
+          await pumpUntil(
+            tester,
+            () => transport.focus == 8 && editor.pending == 0,
+          );
+          expect(transport.anchor, 1);
+          expect(transport.hitTests - hitCount, 2);
+          expect(transport.wordSelections, 1);
+          await tester.pump();
+          final field = tester.getSemantics(find.bySemanticsLabel('현재 문단 입력'));
+          expect(
+            field.getSemanticsData().textSelection,
+            const TextSelection(baseOffset: 1, extentOffset: 8),
+          );
+
+          transport.hitScalar = 7;
+          await tester.tapAt(point + const Offset(100, 96));
+          await pumpUntil(
+            tester,
+            () => transport.anchor == 7 && transport.focus == 7,
+          );
+          await tester.pump();
+          expect(start, findsNothing);
+          expect(end, findsNothing);
+        });
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
+
   testWidgets('long-press Native range is the platform text selection', (
     tester,
   ) async {

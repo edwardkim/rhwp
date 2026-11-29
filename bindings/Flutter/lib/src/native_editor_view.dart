@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart'
+    show cupertinoTextSelectionHandleControls;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -127,6 +129,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
   (PointerDeviceKind, int, Offset)? _previousTap;
   Timer? _tapWindow;
   Object? _wordDrag;
+  bool _wantsSelectionHandles = false;
+  NativeDocumentInfo? _handleGeometryRequestedFor;
+  NativeSelectionHandles? _selectionHandles;
+  _SelectionHandleDrag? _handleDrag;
   NativeTypingPreview? _typingPreview;
   int? _typingOffset;
 
@@ -155,6 +161,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _pointerDrag = null;
     _clearTap();
     _wordDrag = null;
+    _wantsSelectionHandles = false;
+    _selectionHandles = null;
+    _handleGeometryRequestedFor = null;
+    _endHandleDrag();
     final old = _editor;
     if (old != null) widget.onControllerChanged?.call(null);
     old?.removeListener(_changed);
@@ -207,6 +217,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     } else {
       _closeInput();
     }
+    _refreshSelectionHandles();
     // Native selection geometry remains valid without a paragraph IME context.
     // Only the latest settled owner may deliver it after this frame's layout.
     final binding = _binding, notification = ++_caretNotification;
@@ -232,6 +243,197 @@ class _NativeEditorViewState extends State<NativeEditorView>
       widget.onCaretChanged?.call(editor.caret);
       _inputGeometry();
     });
+  }
+
+  void _refreshSelectionHandles() {
+    final editor = _editor, info = widget.document.info;
+    if (!_wantsSelectionHandles ||
+        !_focus.hasFocus ||
+        editor == null ||
+        !editor.hasNativeSelection ||
+        info == null) {
+      _selectionHandles = null;
+      _handleGeometryRequestedFor = null;
+      return;
+    }
+    if (editor.pending != 0 || identical(_handleGeometryRequestedFor, info)) {
+      return;
+    }
+    _handleGeometryRequestedFor = info;
+    bool current() =>
+        mounted &&
+        identical(editor, _editor) &&
+        identical(info, widget.document.info) &&
+        identical(info, _handleGeometryRequestedFor);
+    unawaited(
+      editor.selectionHandleGeometry().then<void>(
+        (geometry) {
+          if (current()) setState(() => _selectionHandles = geometry);
+        },
+        onError: (Object error, StackTrace stack) {
+          if (current() && _selectionHandles != null) {
+            setState(() => _selectionHandles = null);
+          }
+        },
+      ),
+    );
+  }
+
+  void _startHandleDrag(
+    NativeEditorController editor,
+    NativeSelectionHandles handles,
+    bool anchor,
+    Offset grip,
+    DragStartDetails details,
+  ) {
+    final box = context.findRenderObject();
+    if (_handleDrag != null ||
+        box is! RenderBox ||
+        !identical(editor, _editor)) {
+      return;
+    }
+    final token = editor.beginSelectionHandleDrag(handles, anchor: anchor);
+    if (token == null) return;
+    _clearTyping();
+    _clearTap();
+    final offset = grip - box.globalToLocal(details.globalPosition);
+    _handleDrag = _SelectionHandleDrag(editor, token, anchor, offset);
+  }
+
+  void _moveHandle(bool anchor, DragUpdateDetails details) {
+    final drag = _handleDrag;
+    if (drag == null || drag.anchor != anchor || drag.finishing) return;
+    drag.latest = details.globalPosition;
+    if (!drag.pending) _perform(() => _flushHandleDrag(drag));
+  }
+
+  Future<void> _flushHandleDrag(_SelectionHandleDrag drag) async {
+    drag.pending = true;
+    try {
+      while (identical(_handleDrag, drag)) {
+        if (!mounted) break;
+        final global = drag.latest;
+        drag.latest = null;
+        if (global == null) break;
+        final box = context.findRenderObject();
+        if (box is! RenderBox) break;
+        final local = box.globalToLocal(global) + drag.offset;
+        final page = _pageAt(local);
+        final geometry = page == null ? null : _geometryFor(page);
+        if (page == null || geometry == null) continue;
+        final native = geometry.toNative(local);
+        await drag.editor.dragSelectionHandle(
+          drag.token,
+          page,
+          native.dx,
+          native.dy,
+        );
+      }
+    } catch (_) {
+      if (identical(_handleDrag, drag)) _endHandleDrag();
+      rethrow;
+    } finally {
+      drag.pending = false;
+      if (identical(_handleDrag, drag) && drag.finishing) _endHandleDrag();
+    }
+  }
+
+  void _finishHandle(bool anchor, {bool cancelled = false}) {
+    final drag = _handleDrag;
+    if (drag == null || drag.anchor != anchor) return;
+    if (cancelled || !drag.pending) {
+      _endHandleDrag();
+    } else {
+      drag.finishing = true;
+    }
+  }
+
+  void _endHandleDrag() {
+    final drag = _handleDrag;
+    _handleDrag = null;
+    if (drag != null) drag.editor.endSelectionHandleDrag(drag.token);
+  }
+
+  Iterable<Widget> _selectionHandleWidgets(
+    BuildContext context,
+    NativeEditorController? editor,
+  ) sync* {
+    final handles = _selectionHandles;
+    if (!widget.touchNavigation ||
+        !_focus.hasFocus ||
+        !_wantsSelectionHandles ||
+        editor == null ||
+        handles == null ||
+        (!identical(handles.source, widget.document.info) &&
+            _handleDrag == null)) {
+      return;
+    }
+    final platform = Theme.of(context).platform;
+    final cupertino =
+        platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+    final controls = cupertino
+        ? cupertinoTextSelectionHandleControls
+        : materialTextSelectionHandleControls;
+    final viewport = Offset.zero & _size;
+    for (final anchor in [true, false]) {
+      final caret = anchor ? handles.anchor : handles.focus;
+      final geometry = _geometryFor(caret['page'] as int);
+      if (geometry == null) continue;
+      final rect = geometry.caret(caret);
+      if (!viewport.overlaps(rect)) continue;
+      final start = anchor == handles.anchorIsStart;
+      final type = start
+          ? TextSelectionHandleType.left
+          : TextSelectionHandleType.right;
+      final visualSize = controls.getHandleSize(rect.height);
+      final visualOrigin =
+          rect.bottomLeft - controls.getHandleAnchor(type, rect.height);
+      final knob =
+          visualOrigin +
+          Offset(
+            visualSize.width / 2,
+            cupertino
+                ? (start ? 6 : visualSize.height - 6)
+                : visualSize.height / 2,
+          );
+      final target = Rect.fromCenter(center: knob, width: 44, height: 44);
+      yield Positioned.fromRect(
+        key: ValueKey(anchor),
+        rect: target,
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            key: ValueKey(
+              start ? 'nativeSelectionStartHandle' : 'nativeSelectionEndHandle',
+            ),
+            supportedDevices: const {PointerDeviceKind.touch},
+            behavior: HitTestBehavior.opaque,
+            dragStartBehavior: DragStartBehavior.down,
+            onPanStart: (details) => _startHandleDrag(
+              editor,
+              handles,
+              anchor,
+              rect.centerLeft,
+              details,
+            ),
+            onPanUpdate: (details) => _moveHandle(anchor, details),
+            onPanEnd: (_) => _finishHandle(anchor),
+            onPanCancel: () => _finishHandle(anchor, cancelled: true),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: visualOrigin.dx - target.left,
+                  top: visualOrigin.dy - target.top,
+                  child: IgnorePointer(
+                    child: controls.buildHandle(context, type, rect.height),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   void _perform(Future<void> Function() action) {
@@ -311,10 +513,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
       _openInput();
     } else {
       _keyboardRequested = false;
+      _endHandleDrag();
       _closeInput();
       final editor = _editor;
       if (editor != null) _perform(editor.focusLost);
     }
+    _refreshSelectionHandles();
     if (mounted) setState(() {});
   }
 
@@ -425,6 +629,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     Object? wordDrag,
     Object? pointerDrag,
     bool keyboard = false,
+    bool showSelectionHandles = false,
   }) {
     final page = _pageAt(local), editor = _editor;
     if (page == null || editor == null) return;
@@ -434,6 +639,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (!extend) widget.onPagePoint?.call(page, point.dx, point.dy);
     void placed() {
       if (!mounted || !identical(_editor, editor)) return;
+      if (!extend) {
+        _wantsSelectionHandles = showSelectionHandles;
+        _endHandleDrag();
+      }
       _caretIntent();
       if (keyboard) {
         _requestKeyboard();
@@ -487,7 +696,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (previous != null &&
         (current.$1, current.$2) == (previous.$1, previous.$2) &&
         (current.$3 - previous.$3).distanceSquared <= tolerance * tolerance) {
-      _point(event.localPosition, selectWord: true);
+      _point(
+        event.localPosition,
+        selectWord: true,
+        showSelectionHandles: touch,
+      );
       return;
     }
     _previousTap = current;
@@ -502,7 +715,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
       return;
     }
     _wordDrag = Object();
-    _point(event.localPosition, selectWord: true, wordDrag: _wordDrag);
+    _point(
+      event.localPosition,
+      selectWord: true,
+      wordDrag: _wordDrag,
+      showSelectionHandles: true,
+    );
   }
 
   void _drag(Offset local, Object pointerDrag, {Object? wordDrag}) {
@@ -675,128 +893,139 @@ class _NativeEditorViewState extends State<NativeEditorView>
               backwardWord: semanticValue == null
                   ? null
                   : (extend) => move(false, true, extend),
-              child: RawGestureDetector(
-                excludeFromSemantics: true,
-                gestures: {
-                  TapGestureRecognizer:
-                      GestureRecognizerFactoryWithHandlers<
-                        TapGestureRecognizer
-                      >(
-                        TapGestureRecognizer.new,
-                        (recognizer) => recognizer
-                          ..supportedDevices = {
-                            PointerDeviceKind.mouse,
-                            if (widget.touchNavigation) PointerDeviceKind.touch,
-                          }
-                          ..onTapUp = _tap
-                          ..onTapCancel = _clearTap,
-                      ),
-                  if (widget.touchNavigation)
-                    LongPressGestureRecognizer:
-                        GestureRecognizerFactoryWithHandlers<
-                          LongPressGestureRecognizer
-                        >(
-                          () => LongPressGestureRecognizer(
-                            supportedDevices: const {PointerDeviceKind.touch},
-                          ),
-                          (recognizer) => recognizer
-                            ..onLongPressStart = _startWordSelection
-                            ..onLongPressMoveUpdate = (event) {
-                              final drag = _wordDrag;
-                              if (drag != null) {
-                                _drag(
-                                  event.localPosition,
-                                  drag,
-                                  wordDrag: drag,
-                                );
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  RawGestureDetector(
+                    excludeFromSemantics: true,
+                    gestures: {
+                      TapGestureRecognizer:
+                          GestureRecognizerFactoryWithHandlers<
+                            TapGestureRecognizer
+                          >(
+                            TapGestureRecognizer.new,
+                            (recognizer) => recognizer
+                              ..supportedDevices = {
+                                PointerDeviceKind.mouse,
+                                if (widget.touchNavigation)
+                                  PointerDeviceKind.touch,
                               }
-                            }
-                            ..onLongPressEnd = (_) {
-                              _wordDrag = null;
-                            }
-                            ..onLongPressCancel = () {
-                              _wordDrag = null;
-                            },
-                        ),
-                },
-                child: Listener(
-                  onPointerDown: (event) {
-                    if (widget.touchNavigation &&
-                        event.kind == PointerDeviceKind.touch) {
-                      return;
-                    }
-                    if ((event.buttons & 1) != 0) {
-                      _pointerDrag = Object();
-                      _point(
-                        event.localPosition,
-                        pointerDrag: _pointerDrag,
-                        keyboard: true,
-                      );
-                    }
-                  },
-                  onPointerMove: (event) {
-                    if (widget.touchNavigation &&
-                        event.kind == PointerDeviceKind.touch) {
-                      return;
-                    }
-                    final drag = _pointerDrag;
-                    if (drag != null && (event.buttons & 1) != 0) {
-                      _drag(event.localPosition, drag);
-                    }
-                  },
-                  onPointerUp: (event) {
-                    if (widget.touchNavigation &&
-                        event.kind == PointerDeviceKind.touch) {
-                      return;
-                    }
-                    final drag = _pointerDrag;
-                    if (drag != null) {
-                      _pointerDrag = null;
-                      if (_dragTicket != null) {
-                        _dragLatest = (event.localPosition, drag, null);
-                      } else {
-                        _point(
-                          event.localPosition,
-                          extend: true,
-                          pointerDrag: drag,
-                        );
-                      }
-                    }
-                  },
-                  onPointerCancel: (event) {
-                    if (widget.touchNavigation &&
-                        event.kind == PointerDeviceKind.touch) {
-                      return;
-                    }
-                    _pointerDrag = null;
-                    _dragLatest = null;
-                  },
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      RepaintBoundary(child: background),
-                      if ((_geometry != null || widget.pageViewports != null) &&
-                          editor != null)
-                        IgnorePointer(
-                          child: CustomPaint(
-                            painter: _Overlay(
-                              editor,
-                              widget.pageViewports ?? {widget.page: _geometry!},
-                              _focus.hasFocus,
+                              ..onTapUp = _tap
+                              ..onTapCancel = _clearTap,
+                          ),
+                      if (widget.touchNavigation)
+                        LongPressGestureRecognizer:
+                            GestureRecognizerFactoryWithHandlers<
+                              LongPressGestureRecognizer
+                            >(
+                              () => LongPressGestureRecognizer(
+                                supportedDevices: const {
+                                  PointerDeviceKind.touch,
+                                },
+                              ),
+                              (recognizer) => recognizer
+                                ..onLongPressStart = _startWordSelection
+                                ..onLongPressMoveUpdate = (event) {
+                                  final drag = _wordDrag;
+                                  if (drag != null) {
+                                    _drag(
+                                      event.localPosition,
+                                      drag,
+                                      wordDrag: drag,
+                                    );
+                                  }
+                                }
+                                ..onLongPressEnd = (_) {
+                                  _wordDrag = null;
+                                }
+                                ..onLongPressCancel = () {
+                                  _wordDrag = null;
+                                },
                             ),
-                          ),
-                        ),
-                      if (_error != null)
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: ColoredBox(
-                            color: const Color(0xccffffff),
-                            child: Text('입력 상태: $_error'),
-                          ),
-                        ),
-                    ],
+                    },
+                    child: Listener(
+                      onPointerDown: (event) {
+                        if (widget.touchNavigation &&
+                            event.kind == PointerDeviceKind.touch) {
+                          return;
+                        }
+                        if ((event.buttons & 1) != 0) {
+                          _pointerDrag = Object();
+                          _point(
+                            event.localPosition,
+                            pointerDrag: _pointerDrag,
+                            keyboard: true,
+                          );
+                        }
+                      },
+                      onPointerMove: (event) {
+                        if (widget.touchNavigation &&
+                            event.kind == PointerDeviceKind.touch) {
+                          return;
+                        }
+                        final drag = _pointerDrag;
+                        if (drag != null && (event.buttons & 1) != 0) {
+                          _drag(event.localPosition, drag);
+                        }
+                      },
+                      onPointerUp: (event) {
+                        if (widget.touchNavigation &&
+                            event.kind == PointerDeviceKind.touch) {
+                          return;
+                        }
+                        final drag = _pointerDrag;
+                        if (drag != null) {
+                          _pointerDrag = null;
+                          if (_dragTicket != null) {
+                            _dragLatest = (event.localPosition, drag, null);
+                          } else {
+                            _point(
+                              event.localPosition,
+                              extend: true,
+                              pointerDrag: drag,
+                            );
+                          }
+                        }
+                      },
+                      onPointerCancel: (event) {
+                        if (widget.touchNavigation &&
+                            event.kind == PointerDeviceKind.touch) {
+                          return;
+                        }
+                        _pointerDrag = null;
+                        _dragLatest = null;
+                      },
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          RepaintBoundary(child: background),
+                          if ((_geometry != null ||
+                                  widget.pageViewports != null) &&
+                              editor != null)
+                            IgnorePointer(
+                              child: CustomPaint(
+                                painter: _Overlay(
+                                  editor,
+                                  widget.pageViewports ??
+                                      {widget.page: _geometry!},
+                                  _focus.hasFocus,
+                                ),
+                              ),
+                            ),
+                          if (_error != null)
+                            Align(
+                              alignment: Alignment.bottomCenter,
+                              child: ColoredBox(
+                                color: const Color(0xccffffff),
+                                child: Text('입력 상태: $_error'),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  ..._selectionHandleWidgets(context, editor),
+                ],
               ),
             ),
           ),
@@ -807,6 +1036,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
   @override
   void didUpdateWidget(NativeEditorView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!widget.touchNavigation && oldWidget.touchNavigation) {
+      _wantsSelectionHandles = false;
+      _refreshSelectionHandles();
+      _endHandleDrag();
+    }
     final preview = _typingPreview;
     final composing = _editor?.value.composing;
     if (preview != null &&
@@ -1100,6 +1334,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   void dispose() {
     _binding++;
     _clearTap();
+    _endHandleDrag();
     widget.onControllerChanged?.call(null);
     _closeInput();
     unawaited(_changes?.cancel());
@@ -1121,6 +1356,18 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _focus.dispose();
     super.dispose();
   }
+}
+
+class _SelectionHandleDrag {
+  _SelectionHandleDrag(this.editor, this.token, this.anchor, this.offset);
+
+  final NativeEditorController editor;
+  final Object token;
+  final bool anchor;
+  final Offset offset;
+  Offset? latest;
+  bool pending = false;
+  bool finishing = false;
 }
 
 class _Overlay extends CustomPainter {
