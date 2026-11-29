@@ -3,6 +3,14 @@ using System.Text.Json;
 
 namespace Rhwp.WinUI;
 
+internal sealed class NativeRequestException(string? code, string? detail) : InvalidOperationException($"{detail} ({code})")
+{
+    public string? Code { get; } = code;
+    public bool IsUnsupportedTextPosition => Code == "unsupported" && detail is not null &&
+        (detail.Contains("inline-object affinity", StringComparison.Ordinal) ||
+         detail.Contains("object/textbox hits", StringComparison.Ordinal));
+}
+
 // The ABI's worker handle and transferred buffers belong to the OS thread
 // that created the handle. Only managed page pixels leave the dispatcher.
 internal sealed partial class NativeWorkerDispatcher
@@ -22,6 +30,7 @@ internal sealed partial class NativeWorkerDispatcher
     private DocumentTarget? target;
     private ulong committedRevision;
     private bool dirty;
+    private bool workerWaitAvailable;
 
     public NativeWorkerDispatcher()
     {
@@ -128,7 +137,7 @@ internal sealed partial class NativeWorkerDispatcher
 
     private ulong EnsureWorker() => worker ??= CreateWorker();
 
-    private static ulong CreateWorker()
+    private ulong CreateWorker()
     {
         using var report = ReadSuccess(RhwpNative.SessionCapabilities());
         JsonElement capabilities = report.RootElement;
@@ -140,6 +149,7 @@ internal sealed partial class NativeWorkerDispatcher
         }
 
         using var created = Send(new { op = "workerCreate", config = new { maxOutstanding = 1 } });
+        workerWaitAvailable = HasCapability(capabilities, "workerWait");
         return created.RootElement.GetProperty("worker").GetUInt64();
     }
 
@@ -321,10 +331,14 @@ internal sealed partial class NativeWorkerDispatcher
                 cancelSent = true;
             }
 
-            using var polled = Send(new { op = "workerPoll", worker = handle });
+            using var polled = workerWaitAvailable
+                ? Send(new { op = "workerPoll", worker = handle, waitMs = PollIntervalMs })
+                : Send(new { op = "workerPoll", worker = handle });
             JsonElement completion = polled.RootElement.GetProperty("completion");
             if (completion.ValueKind == JsonValueKind.Null)
             {
+                if (workerWaitAvailable)
+                    continue;
                 if (shortWaitsRemaining > 0)
                 {
                     shortWaitsRemaining--;
@@ -404,6 +418,7 @@ internal sealed partial class NativeWorkerDispatcher
     private static void RequireSuccess(JsonElement result)
     {
         if (!result.GetProperty("ok").GetBoolean())
-            throw new InvalidOperationException($"{result.GetProperty("error").GetString()} ({result.GetProperty("code").GetString()})");
+            throw new NativeRequestException(result.GetProperty("code").GetString(), result.GetProperty("error").GetString());
     }
+
 }

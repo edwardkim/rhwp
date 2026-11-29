@@ -15,10 +15,16 @@ public sealed partial class MainWindow
     private const int PagesPerRender = 4;
     private ContinuousPageLayout? continuousPages;
     private readonly Dictionary<uint, PageSurface> pageSurfaces = [];
+    private ulong? firstPaintDocument;
+    private uint? pendingPriorityRenderPage;
+    private bool priorityRenderPosted;
 
     private void ResetContinuousPages()
     {
         continuousPages = null;
+        firstPaintDocument = null;
+        pendingPriorityRenderPage = null;
+        ClearPictureObjectSelection();
         pageSurfaces.Clear();
         PageLayers.Children.Clear();
         PageCanvas.Width = 0;
@@ -47,6 +53,8 @@ public sealed partial class MainWindow
         UpdateAutomationDocument(current);
         DrawSearchHighlight(current);
         DrawDirectGeometry();
+        DrawPictureObjectSelection();
+        DrawTableObjectSelection();
     }
 
     private Task GoToPageAsync(PageInfo current, uint index)
@@ -101,7 +109,12 @@ public sealed partial class MainWindow
 
     private void OnViewChanged(object? sender, ScrollViewerViewChangedEventArgs args)
     {
+        if (HandleGestureZoom(args.IsIntermediate))
+            return;
+        PageInfo? previous = page;
         UpdateViewportPage();
+        if (ReferenceEquals(page, previous) && selectedTable is not null)
+            DrawTableObjectSelection();
         QueueRender();
     }
 
@@ -122,23 +135,54 @@ public sealed partial class MainWindow
         RefreshButtons();
     }
 
-    private void QueueRender()
+    private void QueueRender(uint? priorityPage = null)
     {
         if (closing || page is not { } current || continuousPages?.Matches(current) != true)
             return;
 
         viewVersion++;
-        if (renderRequest is null && !renderTimer.IsRunning)
+        if (priorityPage is uint index)
+            pendingPriorityRenderPage = index;
+        ScheduleRender();
+    }
+
+    private void ScheduleRender()
+    {
+        if (closing || renderRequest is not null || page is not { } current || continuousPages?.Matches(current) != true)
+            return;
+
+        if (pendingPriorityRenderPage is not null || firstPaintDocument == current.Target.DocumentId)
+        {
+            renderTimer.Stop();
+            if (!priorityRenderPosted)
+            {
+                priorityRenderPosted = DispatcherQueue.TryEnqueue(async () =>
+                {
+                    priorityRenderPosted = false;
+                    if (pendingPriorityRenderPage is not null || firstPaintDocument is not null)
+                        await RenderPagesAsync();
+                });
+            }
+            if (priorityRenderPosted)
+                return;
+        }
+
+        if (!renderTimer.IsRunning)
             renderTimer.Start();
     }
 
-    private async void OnRenderTick(DispatcherQueueTimer sender, object args)
+    private async void OnRenderTick(DispatcherQueueTimer sender, object args) => await RenderPagesAsync();
+
+    private async Task RenderPagesAsync()
     {
         if (closing || renderRequest is not null || page is not PageInfo current ||
             continuousPages is not { } layout || !layout.Matches(current) ||
-            PageScroll.ViewportHeight <= 0 || PageScroll.ViewportWidth <= 0)
+            PageScroll.ViewportHeight <= 0 || PageScroll.ViewportWidth <= 0 || PageScroll.ZoomFactor != 1)
             return;
 
+        bool firstPaint = firstPaintDocument == current.Target.DocumentId;
+        uint? priorityPage = pendingPriorityRenderPage ?? (firstPaint ? current.Page : null);
+        pendingPriorityRenderPage = null;
         ulong version = viewVersion;
         ulong placementVersion = layout.PlacementVersion;
         double renderZoom = zoom;
@@ -150,11 +194,21 @@ public sealed partial class MainWindow
         {
             var wanted = VisiblePages(layout).ToArray();
             TrimPageSurfaces(wanted);
-            foreach (PagePlacement placement in wanted)
+            PagePlacement[] batch = wanted;
+            if (priorityPage is uint preferred && wanted.Length > 1)
+            {
+                // Draw the first visible or just-edited sheet before measuring the neighboring sheets.
+                batch = [wanted.FirstOrDefault(placement => placement.Index == preferred &&
+                    GetPageViewport(layout.Describe(current, placement), placement, deviceScale, 0) is not null,
+                    wanted[0])];
+                hasMore = true;
+            }
+
+            foreach (PagePlacement placement in batch)
                 GetPageSurface(placement);
 
             var measuredPages = new List<PageInfo>(PagesPerRender);
-            foreach (PagePlacement placement in wanted)
+            foreach (PagePlacement placement in batch)
             {
                 if (layout.Measured(current, placement.Index) is not null)
                     continue;
@@ -171,20 +225,26 @@ public sealed partial class MainWindow
             if (ApplyPageMeasurements(layout, measuredPages))
             {
                 hasMore = true;
-                return;
+                if (priorityPage is null || !layout.TryGet(batch[0].Index, out PagePlacement updated))
+                    return;
+                placementVersion = layout.PlacementVersion;
+                batch = [updated];
             }
 
             int rendering = 0;
-            foreach (PagePlacement placement in wanted)
+            foreach (PagePlacement placement in batch)
             {
                 if (!OwnsRender(current, layout, placementVersion, renderZoom, deviceScale, request))
                     return;
-                if (layout.Measured(current, placement.Index) is not PageInfo measured ||
-                    GetPageViewport(measured, placement, deviceScale, PageOverscan) is not { } viewport)
+                if (layout.Measured(current, placement.Index) is not PageInfo measured)
                     continue;
 
+                PageViewport? visible = GetPageViewport(measured, placement, deviceScale, 0);
+                if (((firstPaint ? visible : null) ??
+                    GetPageViewport(measured, placement, deviceScale, PageOverscan)) is not { } viewport)
+                    continue;
+                PageViewport needed = visible ?? viewport;
                 PageSurface surface = GetPageSurface(placement);
-                PageViewport needed = GetPageViewport(measured, placement, deviceScale, 0) ?? viewport;
                 if (surface.Covers(measured, needed, viewport, zoom, deviceScale))
                     continue;
                 if (rendering++ == PagesPerRender)
@@ -208,6 +268,7 @@ public sealed partial class MainWindow
 
                 surface.Commit(measured, viewport, renderZoom, deviceScale, frame, source);
                 ArrangePage(surface, placement);
+                CompleteFirstPaint(current.Target.DocumentId);
                 if (pdfCancellation is null && StatusText.Text == RenderingStatus)
                     StatusText.Text = documentError ?? string.Empty;
             }
@@ -218,14 +279,26 @@ public sealed partial class MainWindow
         catch (Exception error)
         {
             if (!closing && !request.IsCancellationRequested)
+            {
                 StatusText.Text = "쪽을 표시할 수 없습니다. " + error.Message;
+                CompleteFirstPaint(current.Target.DocumentId);
+            }
         }
         finally
         {
             renderRequest = null;
-            if (!closing && page is not null && (hasMore || version != viewVersion))
-                renderTimer.Start();
+            if (hasMore || version != viewVersion)
+                ScheduleRender();
         }
+    }
+
+    private void CompleteFirstPaint(ulong documentId)
+    {
+        if (firstPaintDocument != documentId || page is not { } active || active.Target.DocumentId != documentId)
+            return;
+
+        firstPaintDocument = null;
+        UpdateAutomationDocument(active);
     }
 
     private bool ApplyPageMeasurements(ContinuousPageLayout layout, IEnumerable<PageInfo> measuredPages)
@@ -261,7 +334,7 @@ public sealed partial class MainWindow
         !closing && !request.IsCancellationRequested && ReferenceEquals(continuousPages, layout) &&
         layout.PlacementVersion == placementVersion && page is { } active &&
         active.Target == current.Target && active.FontGeneration == current.FontGeneration &&
-        zoom == renderZoom && (Root.XamlRoot?.RasterizationScale ?? 1) == deviceScale;
+        zoom == renderZoom && PageScroll.ZoomFactor == 1 && (Root.XamlRoot?.RasterizationScale ?? 1) == deviceScale;
 
     private IEnumerable<PagePlacement> VisiblePages(ContinuousPageLayout layout)
     {

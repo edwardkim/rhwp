@@ -1,0 +1,32 @@
+{
+  "inputSha256": "0b250ddb5a578a6a278cbbc90779d2236fcfa454b9e455124d033bf9cec1df8b",
+  "pdfSha256": "9eef024017c978b8f78b58c818c2c1d522efe95d27a4e0d9c40bef9dfb6e2037",
+  "base": "6d2a458f8f4e74d69978fde4a9c4d29b1723af56",
+  "candidate": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc",
+  "scores": {
+    "native": [
+      {
+        "stage": "base",
+        "raw": "99.50",
+        "tsvSha256": "a071a98df42a5c130283023d15bedbe07564f648f60ec1e0b51be658b246b220"
+      },
+      {
+        "stage": "candidate",
+        "raw": "99.50",
+        "tsvSha256": "a071a98df42a5c130283023d15bedbe07564f648f60ec1e0b51be658b246b220"
+      }
+    ],
+    "wasm": [
+      {
+        "stage": "base",
+        "raw": "99.51",
+        "tsvSha256": "4302931dc6e7989e633b0434b41bb364e118fce079afe31e4aa3bd46d8b798e1"
+      },
+      {
+        "stage": "candidate",
+        "raw": "99.51",
+        "tsvSha256": "4302931dc6e7989e633b0434b41bb364e118fce079afe31e4aa3bd46d8b798e1"
+      }
+    ]
+  }
+}

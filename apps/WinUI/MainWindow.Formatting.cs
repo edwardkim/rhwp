@@ -12,6 +12,10 @@ public sealed partial class MainWindow
 {
     private bool formattingCapabilityChecked;
     private bool basicFormattingAvailable;
+    private bool appearanceFormattingAvailable;
+    private bool systemFontChooserAvailable;
+    private bool decorationFormattingAvailable;
+    private bool highlightFormattingAvailable;
 
     private async void OnFormattingToolbarLoaded(object sender, RoutedEventArgs args)
     {
@@ -24,9 +28,24 @@ public sealed partial class MainWindow
             NativeFormattingCapabilities capabilities = await worker.GetFormattingCapabilitiesAsync(CancellationToken.None);
             basicFormattingAvailable = capabilities.Edit;
             formattingInspectionAvailable = capabilities.Inspect;
+            appearanceFormattingAvailable = capabilities.FontAndColor;
+            systemFontChooserAvailable = capabilities.SystemFonts;
+            decorationFormattingAvailable = formattingInspectionAvailable && capabilities.Decorations;
+            highlightFormattingAvailable = formattingInspectionAvailable && capabilities.Highlight;
             if (!closing)
             {
                 FormattingToolbar.Visibility = basicFormattingAvailable ? Visibility.Visible : Visibility.Collapsed;
+                FormattingFontButton.Visibility = appearanceFormattingAvailable && systemFontChooserAvailable
+                    ? Visibility.Visible : Visibility.Collapsed;
+                FormattingTextColorButton.Visibility = appearanceFormattingAvailable ? Visibility.Visible : Visibility.Collapsed;
+                ParagraphStyleButton.Visibility = basicFormattingAvailable && capabilities.ParagraphStyles
+                    ? Visibility.Visible : Visibility.Collapsed;
+                FormattingMenu.Visibility = ParagraphStyleButton.Visibility;
+                Visibility decorations = decorationFormattingAvailable ? Visibility.Visible : Visibility.Collapsed;
+                ApplyItalicButton.Visibility = decorations;
+                ApplyUnderlineButton.Visibility = decorations;
+                ApplyStrikethroughButton.Visibility = decorations;
+                FormattingHighlightButton.Visibility = highlightFormattingAvailable ? Visibility.Visible : Visibility.Collapsed;
                 RefreshFormattingActions();
             }
         }
@@ -41,13 +60,20 @@ public sealed partial class MainWindow
         // XAML can raise text notifications while InitializeComponent builds the row.
         // A queued cursor move or edit can briefly leave the page and selection
         // on different revisions. Keep the last settled appearance until it completes.
-        if (ApplyFontSizeButton is null || directQueueRunning)
+        if (AlignJustifyButton is null || ApplyFontSizeButton is null || directQueueRunning || dragPointer is not null)
             return;
 
         bool canAlign = TryGetFormattingSelection(requireSelectedText: false, out _, out TextSelection? selection) &&
             DocumentActionsAvailable;
         bool canFormatText = canAlign && selection!.Anchor.ScalarOffset != selection.Focus.ScalarOffset;
+        ParagraphStyleButton.IsEnabled = canAlign && selection!.Focus.CellPath.Length <= 1;
+        FormattingFontButton.IsEnabled = canFormatText;
+        FormattingTextColorButton.IsEnabled = canFormatText;
+        FormattingHighlightButton.IsEnabled = canFormatText && highlightFormattingAvailable;
         ApplyBoldButton.IsEnabled = canFormatText;
+        ApplyItalicButton.IsEnabled = canFormatText && decorationFormattingAvailable;
+        ApplyUnderlineButton.IsEnabled = canFormatText && decorationFormattingAvailable;
+        ApplyStrikethroughButton.IsEnabled = canFormatText && decorationFormattingAvailable;
         FormattingFontSize.IsEnabled = canAlign;
         FormattingFontSize.IsReadOnly = !canFormatText;
         ApplyFontSizeButton.IsEnabled = canFormatText && TryReadFontSize(out _);
@@ -59,8 +85,58 @@ public sealed partial class MainWindow
         RefreshSelectionFormatting(canAlign ? page : null, canAlign ? selection : null);
     }
 
-    private async void OnApplyBoldClicked(SplitButton sender, SplitButtonClickEventArgs args) =>
-        await QueueFormattingAsync(requireSelectedText: true,
+    private async void OnApplyBoldClicked(SplitButton sender, SplitButtonClickEventArgs args) => await ToggleBoldAsync();
+
+    private async void OnBoldAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!CanInvokeFormattingAccelerator(ApplyBoldButton))
+            return;
+        args.Handled = true;
+        await ToggleBoldAsync();
+    }
+
+    private bool CanInvokeFormattingAccelerator(Control button) =>
+        button.IsEnabled && DocumentActionsAvailable && dragPointer is null &&
+        (FocusManager.GetFocusedElement(Root.XamlRoot) is not TextBox focused || focused == DirectInput);
+
+    private async void OnCharacterDecorationAcceleratorInvoked(KeyboardAccelerator sender,
+        KeyboardAcceleratorInvokedEventArgs args)
+    {
+        var (button, decoration) = sender.Key == VirtualKey.I
+            ? (ApplyItalicButton, NativeCharacterDecoration.Italic)
+            : (ApplyUnderlineButton, NativeCharacterDecoration.Underline);
+        if (!CanInvokeFormattingAccelerator(button))
+            return;
+
+        args.Handled = true;
+        await ToggleCharacterDecorationAsync(decoration);
+    }
+
+    private async void OnCharacterDecorationClicked(object sender, RoutedEventArgs args)
+    {
+        if (sender is FrameworkElement { Tag: string value } &&
+            Enum.TryParse(value, out NativeCharacterDecoration decoration))
+            await ToggleCharacterDecorationAsync(decoration);
+    }
+
+    private Task ToggleCharacterDecorationAsync(NativeCharacterDecoration decoration) =>
+        QueueFormattingAsync(requireSelectedText: true, async (current, selection) =>
+        {
+            NativeSelectionFormatting formatting = await worker.GetSelectionFormattingAsync(current.Target,
+                current.FontGeneration, selection, CancellationToken.None) ??
+                throw new InvalidOperationException("선택한 글자의 서식을 읽을 수 없습니다.");
+            NativeFormattingValue<bool>? value = decoration switch
+            {
+                NativeCharacterDecoration.Italic => formatting.Italic,
+                NativeCharacterDecoration.Underline => formatting.Underline,
+                NativeCharacterDecoration.Strikethrough => formatting.Strikethrough,
+                _ => throw new ArgumentOutOfRangeException(nameof(decoration)),
+            };
+            bool enabled = value is not { Kind: "uniform", Value: true };
+            return await worker.FormatCharacterDecorationAsync(current.Target, decoration, enabled, CancellationToken.None);
+        });
+
+    private Task ToggleBoldAsync() => QueueFormattingAsync(requireSelectedText: true,
             async (current, selection) =>
             {
                 NativeSelectionFormatting? formatting = await worker.GetSelectionFormattingAsync(current.Target,
@@ -128,10 +204,12 @@ public sealed partial class MainWindow
         }
     }
 
-    private async Task QueueFormattingAsync(bool requireSelectedText, Func<PageInfo, TextSelection, Task<EditResult>> execute)
+    private async Task QueueFormattingAsync(bool requireSelectedText, Func<PageInfo, TextSelection, Task<EditResult>> execute,
+        FormattingContext? expected = null)
     {
-        if (!DocumentActionsAvailable ||
-            !TryGetFormattingSelection(requireSelectedText, out PageInfo? initialPage, out TextSelection? requested))
+        if (!DocumentActionsAvailable || dragPointer is not null ||
+            !TryGetFormattingSelection(requireSelectedText, out PageInfo? initialPage, out TextSelection? requested) ||
+            expected?.Matches(initialPage, requested) == false)
             return;
 
         ulong documentId = initialPage.Target.DocumentId;
@@ -139,7 +217,7 @@ public sealed partial class MainWindow
         {
             if (!TryGetFormattingSelection(requireSelectedText, out PageInfo? currentPage, out TextSelection? current) ||
                 currentPage.Target.DocumentId != documentId || !SamePosition(requested.Anchor, current.Anchor) ||
-                !SamePosition(requested.Focus, current.Focus))
+                !SamePosition(requested.Focus, current.Focus) || expected?.Matches(currentPage, current) == false)
                 return;
 
             EditResult edit = await execute(currentPage, current);

@@ -30,6 +30,7 @@ public sealed partial class MainWindow
     private long previewVersion;
     private uint? dragPointer;
     private TextPosition? dragAnchor;
+    private TextSelection? dragTextUnit;
     private long pointerGesture;
     private long dragVersion;
     private double? preferredX;
@@ -39,20 +40,31 @@ public sealed partial class MainWindow
 
     private void OnPagePointerPressed(object sender, PointerRoutedEventArgs args)
     {
-        if (args.Pointer.PointerDeviceType != PointerDeviceType.Mouse ||
-            !args.GetCurrentPoint(PageCanvas).Properties.IsLeftButtonPressed ||
-            !AcceptPageInput(args.GetCurrentPoint(PageCanvas).Position, out PageInfo current, out Point location))
+        if (args.Pointer.PointerDeviceType != PointerDeviceType.Mouse)
+            return;
+        PointerPoint point = args.GetCurrentPoint(PageCanvas);
+        if (!point.Properties.IsLeftButtonPressed)
             return;
 
+        ClearTableObjectSelection();
+        ClearPictureObjectSelection();
+        if (!AcceptPageInput(point.Position, out PageInfo current, out Point location))
+        {
+            lastTextClick = null;
+            return;
+        }
+
         args.Handled = true;
+        NativeTextUnit? unit = BeginTextClick(current, args.GetCurrentPoint(Root).Position, point.Timestamp);
         dragPointer = PageCanvas.CapturePointer(args.Pointer) ? args.Pointer.PointerId : null;
-        QueuePointerSelection(current, location, extend: false);
+        QueuePointerSelection(current, location, extend: false, unit: unit);
     }
 
     private void OnPagePointerMoved(object sender, PointerRoutedEventArgs args)
     {
-        if (dragPointer != args.Pointer.PointerId ||
-            !AcceptPageInput(args.GetCurrentPoint(PageCanvas).Position, out PageInfo current, out Point location))
+        if (dragPointer != args.Pointer.PointerId || !ContinueTextDrag(args.GetCurrentPoint(Root).Position) ||
+            !AcceptPageInput(args.GetCurrentPoint(PageCanvas).Position, out PageInfo current, out Point location,
+                extend: true))
             return;
 
         args.Handled = true;
@@ -65,16 +77,23 @@ public sealed partial class MainWindow
             return;
 
         args.Handled = true;
-        if (AcceptPageInput(args.GetCurrentPoint(PageCanvas).Position, out PageInfo current, out Point location))
+        if (ContinueTextDrag(args.GetCurrentPoint(Root).Position) &&
+            AcceptPageInput(args.GetCurrentPoint(PageCanvas).Position, out PageInfo current, out Point location,
+                extend: true))
             QueuePointerSelection(current, location, extend: true, final: true);
         dragPointer = null;
         PageCanvas.ReleasePointerCapture(args.Pointer);
+        RefreshFormattingActions();
     }
 
     private void OnPagePointerCaptureLost(object sender, PointerRoutedEventArgs args)
     {
         if (dragPointer == args.Pointer.PointerId)
+        {
             dragPointer = null;
+            lastTextClick = null;
+            RefreshFormattingActions();
+        }
     }
 
     private void OnPageTapped(object sender, TappedRoutedEventArgs args)
@@ -84,15 +103,27 @@ public sealed partial class MainWindow
             return;
 
         args.Handled = true;
+        lastTextClick = null;
         QueuePointerSelection(current, location, extend: false);
     }
 
     private void OnPageEditKeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (args.Key != VirtualKey.F2 || !DocumentActionsAvailable || page is not PageInfo current)
+        if (KeyDown(VirtualKey.Control) && !KeyDown(VirtualKey.Shift) && !KeyDown(VirtualKey.Menu) &&
+            TryZoomFromKey(args.Key))
+        {
+            args.Handled = true;
+            return;
+        }
+
+        bool exitObject = args.Key == VirtualKey.Escape && (selectedTable is not null || selectedPicture is not null);
+        if ((!exitObject && (args.Key != VirtualKey.F2 || KeyDown(VirtualKey.Control))) ||
+            !DocumentActionsAvailable || page is not PageInfo current)
             return;
 
         args.Handled = true;
+        ClearTableObjectSelection();
+        ClearPictureObjectSelection();
         EnqueueDirectEdit(async () =>
         {
             if (editorInfo is { Editing: true, Selection: not null } info && info.Target == current.Target)
@@ -112,57 +143,94 @@ public sealed partial class MainWindow
         });
     }
 
-    private bool AcceptPageInput(Point point, out PageInfo current, out Point location)
+    private bool AcceptPageInput(Point point, out PageInfo current, out Point location, bool extend = false)
     {
         current = null!;
         location = default;
-        if (page is not PageInfo active || HasActiveComposition || !CanQueueDirectEdit ||
-            continuousPages is not { } layout ||
-            !layout.TryHit(point.X / zoom, point.Y / zoom, out PagePlacement placement) ||
-            layout.Measured(active, placement.Index) is not { } measured)
+        if (page is not { PageCount: > 0 } active || PageScroll.ZoomFactor != 1 || HasActiveComposition || !CanQueueDirectEdit ||
+            continuousPages is not { } layout || !layout.Matches(active))
             return false;
 
-        current = measured;
-        location = new Point(point.X / zoom - placement.Left, point.Y / zoom - placement.Top);
+        double x = point.X / zoom;
+        double y = point.Y / zoom;
+        if (!layout.TryHit(x, y, out PagePlacement placement))
+        {
+            if (!extend)
+                return false;
+            placement = layout.NearestPage(y);
+        }
+
+        PageInfo? measured = layout.Measured(active, placement.Index);
+        if (measured is null && !extend)
+            return false;
+
+        current = measured ?? layout.Describe(active, placement);
+        location = new Point(x - placement.Left, y - placement.Top);
         return true;
     }
 
-    private void QueuePointerSelection(PageInfo current, Point location, bool extend, bool final = false)
+    private void QueuePointerSelection(PageInfo current, Point location, bool extend, bool final = false,
+        NativeTextUnit? unit = null)
     {
         long gesture = extend ? pointerGesture : ++pointerGesture;
         long version = ++dragVersion;
         EnqueueDirectEdit(() =>
             !extend || final || (gesture == pointerGesture && version == dragVersion)
-                ? MovePointerSelectionAsync(current, location, extend)
+                ? MovePointerSelectionAsync(current, location, extend, unit)
                 : Task.CompletedTask);
     }
 
-    private async Task MovePointerSelectionAsync(PageInfo original, Point location, bool extend)
+    private async Task<bool> MovePointerSelectionAsync(PageInfo original, Point location, bool extend,
+        NativeTextUnit? unit = null)
     {
         if (!extend)
+        {
             dragAnchor = null;
+            dragTextUnit = null;
+        }
         if (page is not PageInfo activePage || activePage.Target.DocumentId != original.Target.DocumentId ||
             continuousPages is not { } layout || !layout.TryGet(original.Page, out PagePlacement placement))
-            return;
+            return false;
 
         CancellationToken token = CancellationToken.None;
         PageInfo current = layout.Measured(activePage, placement.Index) ??
             await worker.GetPageAsync(activePage, placement.Index, token);
-        if (location.X >= current.Width || location.Y >= current.Height)
-            return;
+        if (extend)
+        {
+            // A captured drag can pass through the canvas margin or between sheets.
+            location = new Point(Math.Clamp(location.X, 0, Math.Max(0, current.Width - 1)),
+                Math.Clamp(location.Y, 0, Math.Max(0, current.Height - 1)));
+        }
+        else if (location.X >= current.Width || location.Y >= current.Height)
+        {
+            return false;
+        }
 
         TextHit? hit = await worker.HitTestAsync(current, location.X, location.Y, token);
         if (hit?.Caret is not PageCaret caret || caret.Page != current.Page)
-            return;
+        {
+            if (!extend && await FindPictureContextAsync(current, location) is { } picture)
+                SelectPictureObject(picture);
+            return false;
+        }
 
         if (!extend)
             dragAnchor = hit.Position;
-        if (dragAnchor is not TextPosition anchor || anchor.Section != hit.Position.Section ||
-            ((anchor.CellPath.Length != 0 || hit.Position.CellPath.Length != 0) &&
-             !SharesTextLeaf(anchor, hit.Position)))
-            return;
+        if (dragAnchor is not TextPosition anchor || anchor.Section != hit.Position.Section)
+            return false;
+        if ((anchor.CellPath.Length != 0 || hit.Position.CellPath.Length != 0) &&
+            !SharesTextLeaf(anchor, hit.Position) &&
+            (!SharesTableCell(anchor, hit.Position) || !await worker.SupportsCellParagraphSelectionAsync(token)))
+            return false;
 
         var selection = new TextSelection(anchor, hit.Position);
+        if (extend && dragTextUnit is { } selectedUnit)
+        {
+            selection = CompareInTextContainer(hit.Position, selectedUnit.Anchor) < 0
+                ? new TextSelection(selectedUnit.Focus, hit.Position)
+                : CompareInTextContainer(hit.Position, selectedUnit.Focus) > 0 ?
+                    new TextSelection(selectedUnit.Anchor, hit.Position) : selectedUnit;
+        }
         if (editorInfo is { Editing: true } active && active.Target == current.Target)
         {
             if (active.Selection is not { } old ||
@@ -177,16 +245,41 @@ public sealed partial class MainWindow
             editorInfo = await worker.BeginEditAsync(current.Target, selection, token);
         }
 
+        if (!extend && unit is { } textUnit &&
+            await worker.SelectTextUnitAsync(current.Target, textUnit, hit.Position, token) is { } unitEdit)
+        {
+            dragTextUnit = unitEdit.Outcome.Selection;
+            editorInfo = editorInfo! with { Selection = unitEdit.Outcome.Selection };
+        }
+
         if (!extend && !platformComposing)
+        {
+            ClearTableObjectSelection();
+            ClearPictureObjectSelection();
             EmptyInputControl();
+        }
         preferredX = null;
         directEditing = true;
         await UpdateDirectGeometryAsync(followCaret: false, focus: !extend);
+        return true;
     }
 
     private static bool SharesTextLeaf(TextPosition left, TextPosition right) =>
         left.Section == right.Section && left.Paragraph == right.Paragraph &&
         left.CellPath.SequenceEqual(right.CellPath);
+
+    private static bool SharesTableCell(TextPosition left, TextPosition right)
+    {
+        int depth = left.CellPath.Length;
+        if (depth == 0 || right.CellPath.Length != depth || left.Section != right.Section ||
+            left.Paragraph != right.Paragraph)
+            return false;
+
+        CellPathEntry a = left.CellPath[^1];
+        CellPathEntry b = right.CellPath[^1];
+        return a.Control == b.Control && a.Cell == b.Cell &&
+            left.CellPath.AsSpan(0, depth - 1).SequenceEqual(right.CellPath.AsSpan(0, depth - 1));
+    }
 
     private static bool SamePosition(TextPosition left, TextPosition right) =>
         SharesTextLeaf(left, right) && left.ScalarOffset == right.ScalarOffset;
@@ -281,7 +374,8 @@ public sealed partial class MainWindow
                     {
                         System.Diagnostics.Debug.WriteLine(cleanup);
                     }
-                    StatusText.Text = "문서를 편집할 수 없습니다. " + error.Message;
+                    if (error is not NativeRequestException { IsUnsupportedTextPosition: true })
+                        StatusText.Text = "문서를 편집할 수 없습니다. " + error.Message;
                 }
             }
         }
@@ -516,6 +610,12 @@ public sealed partial class MainWindow
         if (platformComposing)
             return;
 
+        if (control && !shift && TryZoomFromKey(args.Key))
+        {
+            args.Handled = true;
+            return;
+        }
+
         if (control && args.Key is VirtualKey.Z or VirtualKey.Y)
         {
             args.Handled = true;
@@ -681,6 +781,7 @@ public sealed partial class MainWindow
     {
         directGeometry = null;
         DirectEditOverlay.Children.Clear();
+        ClearTableObjectSelection();
     }
 
     private void DismissDirectEditor()
@@ -693,6 +794,8 @@ public sealed partial class MainWindow
         compositionInputPrefix = "";
         dragPointer = null;
         dragAnchor = null;
+        dragTextUnit = null;
+        lastTextClick = null;
         pointerGesture++;
         preferredX = null;
         previewVersion++;

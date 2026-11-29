@@ -18,9 +18,10 @@
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::atomic::{AtomicU64, AtomicU8, AtomicUsize, Ordering};
-use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TryRecvError, TrySendError};
 use std::sync::{Arc, Mutex, Weak};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -31,10 +32,14 @@ use super::commands::{
 };
 use super::editor::ime_edit::{NativeImeEdit, NativeImeEditContext, NativeImeReplacement};
 use super::editor::{NativeEditOutcome, NativeEditor};
+use super::page_setup::NativePageSetup;
+use super::paragraph_style::NativeParagraphStyles;
+use super::picture_object::{NativePictureObject, NativePictureObjectAddress, MAX_PICTURE_BYTES};
 use super::render_snapshot::{NativeRenderSnapshot, NativeRenderSnapshotLimits};
 use super::save::NativeSaveCaretPolicy;
 use super::save::{NativeSaveFormat, NativeSaveStatus, NativeSaveToken, PreparedSave};
 use super::search::{NativeReplaceAllResult, NativeSearchRequest, NativeSearchResult};
+use super::table_object::NativeTableObject;
 use super::NativePageSize;
 use super::{
     NativeDocumentSession, NativeFrame, NativeHostError, MAX_DOCUMENT_BYTES, MAX_FRAME_PIXELS,
@@ -157,10 +162,43 @@ pub enum NativeRuntimeCommand {
         target: NativeRuntimeTarget,
         command: NativeEditCommand,
     },
+    #[serde(skip)]
+    InsertPicture {
+        target: NativeRuntimeTarget,
+        bytes: Vec<u8>,
+    },
+    PictureObjectAt {
+        target: NativeRuntimeTarget,
+        page: u32,
+        x: f64,
+        y: f64,
+    },
+    PictureObject {
+        target: NativeRuntimeTarget,
+        page: u32,
+        address: NativePictureObjectAddress,
+    },
     SelectionFormatting {
         target: NativeRuntimeTarget,
         font_generation: u64,
         selection: NativeTextSelection,
+    },
+    ParagraphStyles {
+        target: NativeRuntimeTarget,
+        selection: NativeTextSelection,
+    },
+    PageSetup {
+        target: NativeRuntimeTarget,
+        page: Option<u32>,
+        section: Option<u32>,
+    },
+    TableObject {
+        target: NativeRuntimeTarget,
+        position: NativeTextPosition,
+        page: u32,
+    },
+    SystemFontFamilies {
+        target: NativeRuntimeTarget,
     },
     ImeContext {
         target: NativeRuntimeTarget,
@@ -383,12 +421,22 @@ impl NativeRuntimeCommand {
                 >())
         };
         let bytes = match self {
+            Self::InsertPicture { bytes, .. } => {
+                if bytes.len() > MAX_PICTURE_BYTES {
+                    return Err(NativeRuntimeError::InvalidArgument);
+                }
+                Some(bytes.capacity())
+            }
             Self::Open {
                 bytes, password, ..
             } => bytes
                 .capacity()
                 .checked_add(password.as_ref().map_or(0, Vec::capacity)),
             Self::OpenRecovery { bytes, .. } => Some(bytes.capacity()),
+            Self::ExecuteCommand {
+                command: NativeEditCommand::InsertEquation { script, .. },
+                ..
+            } => Some(script.capacity()),
             Self::Replace { text, .. }
             | Self::UpdateComposition { text, .. }
             | Self::PasteText { text, .. } => Some(text.capacity()),
@@ -396,11 +444,12 @@ impl NativeRuntimeCommand {
             Self::CopySelection { .. } | Self::CutSelection { .. } => Some(MAX_CLIPBOARD_BYTES),
             Self::BeginEdit { selection, .. }
             | Self::SetSelection { selection, .. }
-            | Self::SelectionFormatting { selection, .. } => selection_bytes(selection),
+            | Self::SelectionFormatting { selection, .. }
+            | Self::ParagraphStyles { selection, .. } => selection_bytes(selection),
             Self::ReplaceRange {
                 selection, text, ..
             } => selection_bytes(selection).and_then(|bytes| bytes.checked_add(text.capacity())),
-            Self::CaretRect { position, .. } => position
+            Self::CaretRect { position, .. } | Self::TableObject { position, .. } => position
                 .cell_path
                 .capacity()
                 .checked_mul(std::mem::size_of::<
@@ -562,6 +611,31 @@ pub enum NativeRuntimeOutput {
         selection: NativeTextSelection,
         formatting: NativeSelectionFormatting,
     },
+    ParagraphStyles {
+        target: NativeRuntimeTarget,
+        selection: NativeTextSelection,
+        paragraph_styles: NativeParagraphStyles,
+    },
+    PageSetup {
+        target: NativeRuntimeTarget,
+        page_setup: NativePageSetup,
+    },
+    TableObject {
+        target: NativeRuntimeTarget,
+        font_generation: u64,
+        page: u32,
+        table: NativeTableObject,
+    },
+    PictureObject {
+        target: NativeRuntimeTarget,
+        font_generation: u64,
+        page: u32,
+        picture: Option<NativePictureObject>,
+    },
+    SystemFontFamilies {
+        target: NativeRuntimeTarget,
+        families: Vec<String>,
+    },
     ImeContext(NativeImeContext),
     ImeEditContext(Box<NativeImeEditContext>),
     Clipboard {
@@ -641,6 +715,11 @@ impl fmt::Debug for NativeRuntimeOutput {
             Self::Info(_) => "Info",
             Self::CommandExecuted(_) => "CommandExecuted",
             Self::SelectionFormatting { .. } => "SelectionFormatting",
+            Self::ParagraphStyles { .. } => "ParagraphStyles",
+            Self::PageSetup { .. } => "PageSetup",
+            Self::TableObject { .. } => "TableObject",
+            Self::PictureObject { .. } => "PictureObject",
+            Self::SystemFontFamilies { .. } => "SystemFontFamilies",
             Self::ImeContext(_) => "ImeContext",
             Self::ImeEditContext(_) => "ImeEditContext",
             Self::Clipboard { .. } => "Clipboard",
@@ -888,7 +967,7 @@ struct InFlight {
 }
 
 /// A movable host handle; the !Send engine is constructed only inside its worker.
-/// Polling and submission never wait for work/completion queue capacity.
+/// Nonblocking polling and submission never wait for queue capacity.
 pub struct NativeRuntime {
     config: NativeRuntimeConfig,
     sender: Option<SyncSender<Request>>,
@@ -1045,10 +1124,27 @@ impl NativeRuntime {
     }
 
     pub fn try_recv(&mut self) -> Result<Option<NativeRuntimeCompletion>, NativeRuntimeError> {
+        self.recv_timeout(Duration::ZERO)
+    }
+
+    /// Wait for one completion on the host thread. A zero timeout polls immediately.
+    /// Hosts should use a bounded timeout and keep this call off the UI thread.
+    pub fn recv_timeout(
+        &mut self,
+        timeout: Duration,
+    ) -> Result<Option<NativeRuntimeCompletion>, NativeRuntimeError> {
         let Some(receiver) = &self.completions else {
             return Err(NativeRuntimeError::Closed);
         };
-        match receiver.try_recv() {
+        let result = if timeout.is_zero() {
+            receiver.try_recv()
+        } else {
+            receiver.recv_timeout(timeout).map_err(|error| match error {
+                RecvTimeoutError::Timeout => TryRecvError::Empty,
+                RecvTimeoutError::Disconnected => TryRecvError::Disconnected,
+            })
+        };
+        match result {
             Ok(mut completion) => {
                 if let Some(request) = self.in_flight.remove(&completion.request_id) {
                     request.reservation.release();
