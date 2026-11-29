@@ -11189,6 +11189,28 @@ pub(crate) use rowbreak_frame::{rowbreak_fragment_bounds, rowbreak_fragment_fram
 /// `#6378` 이 연 `HorzRelTo::Column` 형상과 겹치지 않게 `Para` 기준으로만 열고,
 /// 오른쪽·가운데 정렬은 `ref_w` 산식이 달라 건드리지 않는다. 여백이 0 이면
 /// 더해질 값이 없어 no-op 다.
+/// [#8715] 단 기준 왼쪽 정렬 **어울림(Square)** 표의 왼쪽 바깥여백 (HU).
+///
+/// 문단 기준 어울림 표(`#6887`)와 같은 규칙이다 — 저장 `horzOffset` 은 바깥 여백 상자의
+/// 왼끝을 가리키고 표 자신은 `outMargin.left` 만큼 안쪽이다. 빈 host 의 비분할 경로
+/// (`layout.rs` 의 `empty_square_host_geometry` 단 기준 갈래)는 이미 이 여백을 연다. 분할 표
+/// 조각은 `compute_table_x_position` 의 단 기준 갈래를 지나므로 여기서 같은 값을 준다.
+/// 정본: 상주시 별표(20579561) 5~8쪽 16×3 표(단 기준·오프셋 0·바깥 왼쪽 141HU) 의 왼 괘선이
+/// 한/글 2020 PDF 에서 77.5px(= 본문 75.6 + 1.9), 종전 rhwp 75.6.
+pub(crate) fn column_relative_left_aligned_square_outer_margin_left_hu(
+    table: &Table,
+) -> Option<i32> {
+    if table.common.treat_as_char
+        || !matches!(table.common.text_wrap, TextWrap::Square)
+        || !matches!(table.common.horz_rel_to, HorzRelTo::Column)
+        || !matches!(table.common.horz_align, HorzAlign::Left | HorzAlign::Inside)
+        || table.outer_margin_left <= 0
+    {
+        return None;
+    }
+    Some(i32::from(table.outer_margin_left))
+}
+
 pub(crate) fn para_relative_left_aligned_outer_margin_left_hu(table: &Table) -> Option<i32> {
     if table.common.treat_as_char
         || !matches!(table.common.horz_rel_to, HorzRelTo::Para)
