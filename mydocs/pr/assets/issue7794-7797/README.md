@@ -24,3 +24,9 @@
 [공개 차트 원본](../../../../samples/issue6284/child_policy_top_caption_charts.hwpx) 34쪽을 [한컴 인쇄 PDF](../../../../pdf/pr_planet6897_open_ci_20260828/by_saved_version/pr6295_issue6284_child_policy_top_caption_charts-2020.pdf)와 같은 조건으로 대조했다. Native 기준은 `fa417fbb32`이고, WASM 기준은 위 캡션 조판 수정 전 후보 `2dc4e55988`이다. WASM은 두 빌드에 같은 글꼴을 전달했다. 양쪽 모두 5·6·7쪽만 출력이 바뀌어 개선됐으며, 다른 31쪽은 쪽별 PNG 해시가 같았다. 원본부터 실루엣 90% 미만인 12쪽은 모두 해시가 같았다. 그림과 제목·출처 관계의 회귀 검사는 위 1쪽 재현 문서에 둔다.
 
 6쪽에서 왼쪽 그림 상단은 729.8px에서 710.2px로 이동했다. 한컴 인쇄본은 약 709.5px이다. 수정 후 제목과 출처가 그림 위아래에 놓이고 표 뒤 본문이 이어진다. 전체 실루엣은 Native 95.91% → 99.87%, WASM 95.96% → 99.97%였다. [34쪽 TSV](public-chart-pages.tsv) · [6쪽 Native 비교](public-chart-page6-native-review.png) · [6쪽 WASM 비교](public-chart-page6-wasm-review.png)
+
+## 최신 devel 적용 후 검증
+
+[#9616](https://github.com/edwardkim/rhwp/pull/9616)이 반영된 `44e7aecbb7` 위에 기존 6개 커밋을 리베이스했다. 소스 후보는 `535a0ebc22`다. [리베이스 기록과 range-diff](rebase-range-diff.txt)에 기준·후보 SHA와 패치 일치를 기록했다.
+
+재현본 6쪽과 공개 차트 34쪽의 Native·WASM 출력은 각각 리베이스 직전의 PNG 해시와 일치했다. 최신 후보의 정본 보호 23개 문서 4,046쪽에서 하락과 누락은 각각 0쪽이었다. 편람 HWPX Native 383쪽 최저값은 99.97%였다. 기여자 공통 보호 4문서·8개 조합도 통과했다. [정본 보호 전쪽 TSV](protected-pages.tsv) · [입력·공급·생산 해시](protected-conditions.json)
