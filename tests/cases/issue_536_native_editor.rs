@@ -193,16 +193,23 @@ fn issue_536_native_editor_keeps_protected_cells_read_only() {
     ));
     let mut next_paragraph = selection.focus.clone();
     next_paragraph.cell_path[0].paragraph = 1;
+    let across_paragraphs = NativeTextSelection {
+        anchor: selection.anchor.clone(),
+        focus: next_paragraph,
+    };
+    let selected = editor.set_selection(0, across_paragraphs.clone()).unwrap();
+    assert_eq!(selected.selection, across_paragraphs);
+    assert!(!selected.document_changed && !selected.history_changed);
+    assert_eq!(editor.copy_selection(0).unwrap().plain_text, "나\n다");
     assert!(matches!(
-        editor.set_selection(
-            0,
-            NativeTextSelection {
-                anchor: selection.anchor.clone(),
-                focus: next_paragraph
-            }
-        ),
+        editor.cut_selection(0),
         Err(NativeHostError::Unsupported(_))
     ));
+    assert!(matches!(
+        editor.replace_selection(0, "한"),
+        Err(NativeHostError::Unsupported(_))
+    ));
+    editor.set_selection(0, selection.clone()).unwrap();
     let mut invalid = selection.clone();
     invalid.anchor.scalar_offset = 4;
     assert!(matches!(
@@ -251,6 +258,7 @@ fn issue_536_native_editor_keeps_protected_cells_read_only() {
     let table = table_at(&editor, &selection.focus);
     assert!(table.cells[0].cell_protect());
     assert_eq!(table.cells[0].paragraphs[0].text, "가😀나");
+    assert_eq!(table.cells[0].paragraphs[1].text, "다음 문단");
     assert_eq!(table.cells[1].paragraphs[0].text, "이웃 칸");
 }
 
