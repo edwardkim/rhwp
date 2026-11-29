@@ -1,4 +1,5 @@
 import type { CommandDef, CommandServices } from '../types';
+import { memoCommand } from './memo';
 import { setThemeMode, setThemeSkin, syncThemeMenu, type EffectiveTheme } from '../../core/theme';
 import { userSettings, type ThemeMode, type ThemeSkin } from '../../core/user-settings';
 import { GridSettingsDialog } from '../../ui/grid-settings-dialog';
@@ -392,6 +393,25 @@ export const viewCommands: CommandDef[] = [
       services.eventBus.emit('document-view-changed');
     },
   } satisfies CommandDef,
+  {
+    id: 'view:memo-visibility',
+    label: t('dialog.memo.visibility'),
+    icon: 'icon-comment',
+    canExecute: ctx => ctx.hasDocument,
+    execute: services => services.eventBus.emit('memo-view-toggle', 'visibility'),
+  },
+  {
+    id: 'view:memo-guides',
+    label: t('command.view.memoGuides.label'),
+    icon: 'icon-comment',
+    canExecute: ctx => ctx.hasDocument,
+    execute: services => services.eventBus.emit('memo-view-toggle', 'guides'),
+  },
+  {
+    ...memoCommand,
+    id: 'view:memo-list',
+    label: t('dialog.memo.viewList'),
+  },
   {
     id: 'view:toggle-grid',
     label: t('command.view.toggleGrid.label'),
