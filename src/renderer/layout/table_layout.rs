@@ -3722,13 +3722,13 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
     ) -> f64 {
         let saved_picture_extent =
-            crate::renderer::float_placement::stored_cell_flow_picture_extent_hu(
+            crate::renderer::float_placement::stored_cell_flow_picture_extent(
                 paragraphs,
                 !self.profile.get().session_edited()
                     && (self.profile.get().hwp5_stored_pagination_layout()
                         || self.profile.get().hwpx_stored_layout()),
             )
-            .map(|hu| hwpunit_to_px(hu, self.dpi))
+            .map(|frame| hwpunit_to_px(frame.content_end_hu, self.dpi))
             .unwrap_or(0.0)
             .max(
                 (!self.profile.get().session_edited()
@@ -8231,7 +8231,16 @@ impl LayoutEngine {
             let has_table_ctrl = source_controls
                 .iter()
                 .any(|c| matches!(c, Control::Table(_)));
-            if let Some(frame) = &reflow_picture_frame {
+            if let Some(offsets) = reflow_picture_frame
+                .as_ref()
+                .and_then(|frame| frame.text_paragraph_offsets.as_ref())
+            {
+                para_y = text_y_start + offsets[cp_idx];
+            }
+            if let Some(frame) = reflow_picture_frame
+                .as_ref()
+                .filter(|frame| frame.text_paragraph_offsets.is_none() || cp_idx == 0)
+            {
                 for &(para_idx, ctrl_idx, rect) in &frame.pictures {
                     if para_idx != cp_idx {
                         continue;
@@ -12264,12 +12273,14 @@ impl LayoutEngine {
                 && nested_stored_profile
                 && raw_stored_flow_extent > 0.0
                 && raw_stored_flow_extent <= inner_height + 0.5;
-            let saved_picture_extent =
-                crate::renderer::float_placement::stored_cell_flow_picture_extent_hu(
+            let saved_picture_flow =
+                crate::renderer::float_placement::stored_cell_flow_picture_extent(
                     &cell.paragraphs,
                     nested_stored_profile && !self.profile.get().session_edited(),
-                )
-                .map(|hu| hwpunit_to_px(hu, self.dpi))
+                );
+            let saved_picture_extent = saved_picture_flow
+                .as_ref()
+                .map(|frame| hwpunit_to_px(frame.content_end_hu, self.dpi))
                 .unwrap_or(0.0);
             let raw_stored_flow_extent = raw_stored_flow_extent.max(saved_picture_extent);
             let single_column_flow = self.stored_single_column_cell_flow(&cell.paragraphs);
@@ -12362,12 +12373,17 @@ impl LayoutEngine {
             let stored_inline_frame = (row_filter.is_none() && !single_row_fragment)
                 .then(|| self.stored_inline_content_frame(cell, table))
                 .flatten();
+            let top_caption_flow_fits = row_filter.is_none()
+                && !single_row_fragment
+                && saved_picture_extent <= inner_height + 0.5
+                && saved_picture_flow.is_some_and(|frame| frame.leading_top_caption);
             let trust_stored_cell_flow = stored_inline_frame.is_some()
                 || (stored_flow_shape_is_trusted
                     && (stored_flow_extent + 0.5 < total_content_height
                         || (hwpx_noninline_tac_nested_stored_flow
                             && (stored_flow_extent - total_content_height).abs() <= 0.5)
-                        || tac_nested_stored_anchor_fits));
+                        || tac_nested_stored_anchor_fits
+                        || top_caption_flow_fits));
             let total_content_height = if let Some(frame) = stored_inline_frame {
                 hwpunit_to_px(frame.content_height_hu, self.dpi)
             } else if trust_stored_cell_flow {

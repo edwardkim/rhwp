@@ -1,0 +1,18 @@
+old_base fa417fbb3275912083a169f9d3facced9df16dd6
+new_base 44e7aecbb73c113864a72452a4abbf1dcc2cf5ca
+old_head 96d26ba2e1de5bd7b4dfc25132efe98a2c757e53
+Rebasing (1/6)
+Rebasing (2/6)
+Rebasing (3/6)
+Rebasing (4/6)
+Rebasing (5/6)
+Rebasing (6/6)
+Successfully rebased and updated refs/heads/task/7794-column-zones-and-cell-picture.
+new_head 535a0ebc22ec9e03eb931fd1d80d3869c350880d
+1:  2dc4e55988 = 1:  a939703cea 수정: 다단 안내와 표 칸 그림의 세로 배치 보정 (#7794, #7797)
+2:  a038a0f40a = 2:  1db2d96df2 수정: 위 캡션이 있는 자리차지 그림과 후속 문단의 저장 배치 보존 (#7797)
+3:  3a9ea72e49 = 3:  a7875fd40f 정리: 다단 경계 판정의 동일 조건을 한곳에서 검사 (#7794)
+4:  78a4116afe = 4:  8a10960c2a 검증: #8148 병합 전후의 #7798 재현 자료와 한컴 인쇄본 보존
+5:  1a8f65a3cc = 5:  38f82b8bf7 검증: 위 캡션과 저장 출처 줄의 그림 겹침 회귀 검사 추가 (#7797)
+6:  96d26ba2e1 = 6:  535a0ebc22 검증: 공개 차트 34쪽의 수정 전후 Native·WASM 비교 기록 (#7797)
+c754d99f95805c3fc4c90f672d5d27e6e09d17d2

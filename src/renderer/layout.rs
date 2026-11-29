@@ -7242,7 +7242,20 @@ impl LayoutEngine {
                 } else {
                     0.0
                 };
-                if col_content.zone_y_offset > 0.0 {
+                let owns_narrative_boundary = !self.profile.get().session_edited()
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                    && self
+                        .section_column_spacing_hu
+                        .get()
+                        .is_some_and(|gap| gap >= 0)
+                    && new_zone_first_para
+                        .and_then(|index| super::inline_heading_boundary(paragraphs, index))
+                        .is_some();
+                if col_content.zone_y_offset > 0.0 && owns_narrative_boundary {
+                    // 소유한 경계는 쪽 수용 단계에서 확정한 단 원점을 그대로 사용한다.
+                    current_zone_start_y = zone_layout.body_area.y + col_content.zone_y_offset;
+                } else if col_content.zone_y_offset > 0.0 {
                     current_zone_start_y = prev_zone_y_end
                         + prev_zone_design_px / 2.0
                         + new_zone_design / 2.0

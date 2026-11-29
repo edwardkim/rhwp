@@ -3,8 +3,8 @@
 use crate::model::{
     control::Control,
     image::Picture,
-    paragraph::{LineSeg, Paragraph},
-    shape::{TextWrap, VertRelTo},
+    paragraph::{ColumnBreakType, LineSeg, Paragraph},
+    shape::{CaptionDirection, TextWrap, VertAlign, VertRelTo},
 };
 
 pub(crate) struct StoredCellFlowPictureFrame {
@@ -12,10 +12,16 @@ pub(crate) struct StoredCellFlowPictureFrame {
     pub bottom_hu: i32,
     /// 다음 문단의 첫 저장 줄이 이 그림 바닥에서 시작한다(뒤 문단이 띠를 닫는다).
     pub closed_by_next_line: bool,
+    leading_top_caption: bool,
+}
+
+pub(crate) struct StoredCellFlowPictureExtent {
+    pub content_end_hu: i32,
+    pub leading_top_caption: bool,
 }
 
 /// 앞 내용 또는 다음 저장 글줄이 닫는 실제 셀 그림은 같은 흐름 원점을 쓴다.
-/// 그림이 밀어낸 빈 앵커, 재조판 줄, 저장 리셋과 캡션은 이 계약의 근거가 아니다.
+/// 그림이 밀어낸 빈 앵커, 재조판 줄과 저장 리셋은 이 계약의 근거가 아니다.
 pub(crate) fn stored_cell_flow_picture_frame(
     paragraphs: &[Paragraph],
     index: usize,
@@ -25,7 +31,6 @@ pub(crate) fn stored_cell_flow_picture_frame(
     let para = paragraphs.get(index)?;
     let common = &picture.common;
     if !stored_layout
-        || picture.caption.is_some()
         || common.treat_as_char
         || !common.flow_with_text
         || !matches!(common.text_wrap, TextWrap::TopAndBottom)
@@ -51,6 +56,61 @@ pub(crate) fn stored_cell_flow_picture_frame(
     // 하나의 저장 흐름을 소유한다. 그림만 셀 중앙에 다시 정렬하면 뒤 글줄 높이의
     // 절반만큼 그림이 내려간다. 음수 offset은 이 비겹침 흐름의 앞 공간이 아니다.
     let height_hu = i32::try_from(common.height).ok()?;
+    if let Some(caption) = &picture.caption {
+        // 위 캡션을 포함한 그림 띠가 바로 다음 저장 줄에서 끝나면 그림과
+        // 뒤 문단은 같은 저장 묶음이다. 폭 없는 그림 호스트는 띠 안의
+        // 표시 위치일 뿐, 캡션 위에 별도로 예약할 글줄이 아니다.
+        let host = &para.line_segs[0];
+        let [caption_para] = caption.paragraphs.as_slice() else {
+            return None;
+        };
+        let [caption_line] = caption_para.line_segs.as_slice() else {
+            return None;
+        };
+        let next = paragraphs.get(1)?;
+        if index != 0
+            || caption.direction != CaptionDirection::Top
+            || caption_para.text.trim().is_empty()
+            || !caption_para.controls.is_empty()
+            || caption_para.stored_text_partition_is_dirty()
+            || caption_line.vertical_pos != 0
+            || caption_line.line_height <= 0
+            || caption_line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            || !para.text.trim().is_empty()
+            || para.controls.len() != 1
+            || host.segment_width != 0
+            || host.line_height <= 0
+            || common.allow_overlap
+            || common.vert_align != VertAlign::Top
+            || common.margin.top != 0
+            || common.margin.bottom != 0
+            || paragraphs
+                .iter()
+                .any(|p| p.column_type != ColumnBreakType::None)
+            || paragraphs[1..].iter().any(|p| !p.controls.is_empty())
+            || !paragraphs[1..].iter().any(|p| !p.text.trim().is_empty())
+        {
+            return None;
+        }
+        let top_hu = super::topbottom_flow_vertical_offset_hu(common);
+        let picture_top_hu = caption_line
+            .line_height
+            .checked_add(i32::from(caption.spacing))?
+            .checked_add(top_hu)?;
+        let bottom_hu = picture_top_hu.checked_add(height_hu)?;
+        if height_hu <= 0
+            || host.vertical_pos.checked_add(host.line_height)? > picture_top_hu
+            || next.line_segs[0].vertical_pos != bottom_hu
+        {
+            return None;
+        }
+        return Some(StoredCellFlowPictureFrame {
+            top_hu,
+            bottom_hu,
+            closed_by_next_line: true,
+            leading_top_caption: true,
+        });
+    }
     let first_closed_frame = index == 0
         && para.text.trim().is_empty()
         && para.controls.len() == 1
@@ -111,14 +171,16 @@ pub(crate) fn stored_cell_flow_picture_frame(
         top_hu,
         bottom_hu,
         closed_by_next_line,
+        leading_top_caption: false,
     })
 }
 
-pub(crate) fn stored_cell_flow_picture_extent_hu(
+pub(crate) fn stored_cell_flow_picture_extent(
     paragraphs: &[Paragraph],
     stored_layout: bool,
-) -> Option<i32> {
+) -> Option<StoredCellFlowPictureExtent> {
     let mut closed_by_next_line = false;
+    let mut leading_top_caption = false;
     let picture_end = paragraphs
         .iter()
         .enumerate()
@@ -132,6 +194,7 @@ pub(crate) fn stored_cell_flow_picture_extent_hu(
         })
         .map(|frame| {
             closed_by_next_line |= frame.closed_by_next_line;
+            leading_top_caption |= frame.leading_top_caption;
             frame.bottom_hu
         })
         .max()?;
@@ -141,5 +204,8 @@ pub(crate) fn stored_cell_flow_picture_extent_hu(
         .then(|| super::stored_cell_content_extent_hu(paragraphs))
         .flatten()
         .unwrap_or(picture_end);
-    Some(picture_end.max(content_end))
+    Some(StoredCellFlowPictureExtent {
+        content_end_hu: picture_end.max(content_end),
+        leading_top_caption,
+    })
 }
