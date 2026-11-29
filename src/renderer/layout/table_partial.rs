@@ -348,12 +348,18 @@ pub(super) fn inline_picture_owned_by_line_window(
     para: &crate::model::paragraph::Paragraph,
     control_index: usize,
     lines: std::ops::Range<usize>,
-    composed_control_lines: Option<&[usize]>,
+    cut_composed: Option<&ComposedParagraph>,
 ) -> Option<bool> {
-    stored_control_owned_by_line_window(para, control_index, lines.start, lines.end).or_else(|| {
-        let owner = *composed_control_lines?.get(control_index)?;
-        Some(lines.contains(&owner))
-    })
+    if let Some(composed) = cut_composed.filter(|composed| {
+        !lines.is_empty()
+            && !composed.lines.is_empty()
+            && composed.uses_reflowed_control_lines(para)
+    }) {
+        return composed
+            .reflowed_inline_control_line(para, control_index)
+            .map(|owner| lines.contains(&owner));
+    }
+    stored_control_owned_by_line_window(para, control_index, lines.start, lines.end)
 }
 
 impl CellComposedStore {
@@ -3956,10 +3962,7 @@ impl LayoutEngine {
                                         para,
                                         ctrl_idx,
                                         start_line..end_line,
-                                        // 줄이 없는 그림 문단은 셀 컷이 직접 소유한다.
-                                        control_lines
-                                            .as_deref()
-                                            .filter(|_| cut_units.is_some() && !all_runs_empty),
+                                        cut_units.map(|_| composed),
                                     )
                                     .is_some_and(|owned| !owned)
                                 {
@@ -4026,8 +4029,14 @@ impl LayoutEngine {
                                                 })
                                             });
                                         if all_runs_empty && para.line_segs.len() > 1 {
-                                            let target_line =
-                                                empty_tac_seq_index.min(para.line_segs.len() - 1);
+                                            let target_line = cut_units
+                                                .and_then(|_| {
+                                                    control_lines.as_ref()?.get(ctrl_idx).copied()
+                                                })
+                                                .unwrap_or_else(|| {
+                                                    empty_tac_seq_index
+                                                        .min(para.line_segs.len() - 1)
+                                                });
                                             empty_tac_seq_index += 1;
                                             if target_line > empty_tac_current_line {
                                                 empty_tac_current_line = target_line;
