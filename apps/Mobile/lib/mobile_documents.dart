@@ -12,6 +12,13 @@ class MobileDocuments {
 
   static const _channel = MethodChannel('kr.rhwp.mobile/documents');
 
+  Future<String?> appVersion() async {
+    final info = await _channel.invokeMapMethod<String, String>('appVersion');
+    final name = info?['version'], build = info?['build'];
+    if (name == null || name.isEmpty) return null;
+    return build == null || build.isEmpty ? name : '$name ($build)';
+  }
+
   Future<({String path, String name})?> pick() => _receive('openDocument');
 
   Future<({String path, String name})?> pickImage() => _receive('openImage');

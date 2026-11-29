@@ -75,6 +75,12 @@ private final class DocumentPicker: NSObject, UIDocumentPickerDelegate, FlutterS
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     do {
       switch call.method {
+      case "appVersion":
+        let bundle = Bundle.main
+        result([
+          "version": bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+          "build": bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
+        ])
       case "dataDirectory":
         result(try DocumentFiles.dataDirectory().path)
       case "openDocument":

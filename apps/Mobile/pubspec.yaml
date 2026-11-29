@@ -23,3 +23,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/rhwp-logo.png
+    - assets/LICENSE.rhwp.txt

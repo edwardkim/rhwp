@@ -90,6 +90,14 @@ public final class MainActivity extends FlutterActivity {
     private void handleDocumentMethod(MethodCall call, MethodChannel.Result result) {
         try {
             switch (call.method) {
+                case "appVersion":
+                    android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    long build = android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+                    Map<String, String> version = new HashMap<>();
+                    version.put("version", info.versionName);
+                    version.put("build", Long.toString(build));
+                    result.success(version);
+                    break;
                 case "dataDirectory":
                     result.success(dataDirectory().getAbsolutePath());
                     break;
@@ -132,7 +140,7 @@ public final class MainActivity extends FlutterActivity {
                 default:
                     result.notImplemented();
             }
-        } catch (IOException | RuntimeException error) {
+        } catch (IOException | android.content.pm.PackageManager.NameNotFoundException | RuntimeException error) {
             result.error("document", error.getLocalizedMessage(), null);
         }
     }

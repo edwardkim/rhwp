@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 
+import 'mobile_about.dart';
 import 'mobile_documents.dart';
 import 'mobile_object_properties.dart';
 import 'mobile_recents.dart';
@@ -13,7 +14,10 @@ import 'mobile_search.dart';
 import 'mobile_tablet_toolbar.dart';
 import 'mobile_tools.dart';
 
-void main() => runApp(const MobileApp());
+void main() {
+  registerRhwpLicense();
+  runApp(const MobileApp());
+}
 
 class MobileApp extends StatelessWidget {
   const MobileApp({
@@ -44,6 +48,8 @@ enum _FileAction {
   print,
   close,
 }
+
+enum _AppAction { about }
 
 enum _ViewAction { fitWidth, fitPage, actualSize, readPage }
 
@@ -1127,10 +1133,16 @@ class _MobileEditorState extends State<_MobileEditor>
                 ],
               ),
             ],
-            PopupMenuButton<_FileAction>(
+            PopupMenuButton<Object>(
               enabled: !_busy,
               tooltip: '파일',
-              onSelected: _fileAction,
+              onSelected: (action) {
+                if (action is _FileAction) {
+                  unawaited(_fileAction(action));
+                } else if (action == _AppAction.about) {
+                  unawaited(showMobileAbout(context, widget.documents));
+                }
+              },
               itemBuilder: (_) => [
                 const PopupMenuItem(
                   value: _FileAction.newDocument,
@@ -1172,6 +1184,8 @@ class _MobileEditorState extends State<_MobileEditor>
                     child: Text('문서 닫기'),
                   ),
                 ],
+                const PopupMenuDivider(),
+                const PopupMenuItem(value: _AppAction.about, child: Text('앱 정보')),
               ],
             ),
           ],
@@ -1198,6 +1212,8 @@ class _MobileEditorState extends State<_MobileEditor>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          const RhwpLogo(size: 88),
+                          const SizedBox(height: 16),
                           FilledButton.icon(
                             onPressed: _busy
                                 ? null
