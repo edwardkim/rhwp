@@ -84,6 +84,7 @@ pub(crate) struct HmlSource {
     pub border_fills: Vec<BorderFill>,
     pub char_shapes: Vec<CharShape>,
     pub para_shapes: Vec<ParaShape>,
+    pub default_para_shape_id: u16,
     pub char_layout_elements: BTreeMap<usize, CharLayoutElements>,
     pub para_margin_elements: BTreeMap<usize, bool>,
     pub tab_defs: Vec<TabDef>,
@@ -106,6 +107,7 @@ pub(crate) struct HmlSection {
 #[derive(Debug, Default)]
 pub(crate) struct HmlParagraph {
     pub para_shape_id: u16,
+    pub uses_default_para_shape: bool,
     pub style_id: u8,
     pub column_type: ColumnBreakType,
     pub raw_break_type: u8,
@@ -220,6 +222,7 @@ struct ReadState<'a> {
     current_char_shape: Option<usize>,
     /// 자식 요소(PARAMARGIN/PARABORDER)를 귀속할 PARASHAPE 의 `Id` 위치.
     current_para_shape: Option<usize>,
+    needs_default_para_shape: bool,
     head_modeled_children: usize,
     body_modeled_children: usize,
     saw_head: bool,
@@ -249,6 +252,7 @@ impl<'a> ReadState<'a> {
             current_border_fill: None,
             current_char_shape: None,
             current_para_shape: None,
+            needs_default_para_shape: false,
             head_modeled_children: 0,
             body_modeled_children: 0,
             saw_head: false,
@@ -503,13 +507,7 @@ impl<'a> ReadState<'a> {
             return Err(HmlError::InvalidXml("multiple HWPML roots".to_string()));
         }
         let version = attribute(element, b"Version")?.unwrap_or_default();
-        // [#5848] 법제처 국가법령정보센터 배포본은 `Version="2.1"` 로 나온다.
-        //
-        // 이 게이트를 넓혀도 해석은 달라지지 않는다 — **파서는 버전 값으로 분기하지
-        // 않는다.** 여기서 검사한 뒤 `source.version` 에 담아 `doc_info.hwpml_version`
-        // 메타데이터로 흘려보낼 뿐이고(`adapter.rs:29`), 요소 처리는 전부 태그 이름으로
-        // 간다. 그래서 2.1 을 통과시키는 것은 같은 태그 기반 경로로 보내는 것뿐이다.
-        if !matches!(version.as_str(), "2.1" | "2.9" | "2.91") {
+        if !matches!(version.as_str(), "2.1" | "2.7" | "2.9" | "2.91") {
             return Err(HmlError::UnsupportedVersion(version));
         }
         self.source.version = version;
@@ -683,15 +681,7 @@ impl<'a> ReadState<'a> {
             alignment: parse_alignment(attribute(element, b"Align")?.as_deref()),
             tab_def_id: parse_attribute(element, b"TabDef")?.unwrap_or(0),
             para_level: parse_attribute(element, b"Level")?.unwrap_or(0),
-            // `<PARAMARGIN>` 이 없는 PARASHAPE 도 "미지정 = 160%" 계약을 따른다.
-            // 160 기본값이 capture_para_margin() 안에만 있어 PARAMARGIN 없는 문단이
-            // line_spacing 0 으로 남았는데, 0 을 실값(advance 0)으로 존중하게 바꾼 뒤로는
-            // 그 문단의 줄이 전부 본문 상단 한 점에 겹쳤다.
-            // `LineSpacing="0"` 이 명시된 문서는 capture_para_margin() 이 0 으로 덮어쓰므로
-            // "미지정 vs 명시 0" 구분은 그대로다.
-            line_spacing: 160,
-            line_spacing_type: LineSpacingType::Percent,
-            ..Default::default()
+            ..super::default_para_shape()
         };
         if !set_indexed(
             &mut self.source.para_shapes,
@@ -810,8 +800,17 @@ impl<'a> ReadState<'a> {
         } else {
             (ColumnBreakType::None, 0)
         };
+        let shape = attribute(element, b"ParaShape")?;
+        let uses_default_para_shape = self.source.version == "2.7" && shape.as_deref() == Some("");
+        self.needs_default_para_shape |= uses_default_para_shape;
+        let para_shape_id = match shape.as_deref() {
+            None => 0,
+            Some(_) if uses_default_para_shape => 0,
+            Some(value) => parse_number(value)?,
+        };
         self.paragraphs.push(HmlParagraph {
-            para_shape_id: parse_attribute(element, b"ParaShape")?.unwrap_or(0),
+            para_shape_id,
+            uses_default_para_shape,
             style_id: parse_attribute(element, b"Style")?.unwrap_or(0),
             column_type,
             raw_break_type,
@@ -1425,6 +1424,15 @@ impl<'a> ReadState<'a> {
             return Err(HmlError::MissingBody);
         }
         self.warn_invalid_references();
+        if self.needs_default_para_shape {
+            // 2.7의 빈 참조는 문서의 0번과 별개다. 원본 번호 검사가 끝나야 기본 모양을 추가할 수 있다.
+            let index = self.source.para_shapes.len();
+            self.source.default_para_shape_id = u16::try_from(index)
+                .ok()
+                .filter(|_| index <= self.max_resource_id)
+                .ok_or_else(|| HmlError::LimitExceeded("PARASHAPE Id".to_string()))?;
+            self.source.para_shapes.push(super::default_para_shape());
+        }
         Ok(self.source)
     }
 
@@ -1724,12 +1732,15 @@ where
     T: std::str::FromStr,
 {
     attribute(element, key)?
-        .map(|value| {
-            value
-                .parse()
-                .map_err(|_| HmlError::InvalidXml(format!("invalid numeric attribute {value}")))
-        })
+        .as_deref()
+        .map(parse_number)
         .transpose()
+}
+
+fn parse_number<T: std::str::FromStr>(value: &str) -> Result<T, HmlError> {
+    value
+        .parse()
+        .map_err(|_| HmlError::InvalidXml(format!("invalid numeric attribute {value}")))
 }
 
 fn parse_border_width(element: &BytesStart<'_>) -> Result<u8, HmlError> {
