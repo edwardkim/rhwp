@@ -92,6 +92,8 @@ pub(in crate::renderer::typeset) fn place(
                     para_idx,
                     is_empty_para,
                     band,
+                    (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+                        && !profile.session_edited(),
                     engine.dpi,
                 ) {
                     st.commit_wrap_absorption(absorption);

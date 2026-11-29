@@ -219,9 +219,9 @@ impl LayoutEngine {
             // prefix 줄이 실제 표 밴드 바로 아래에 있어도 버리면 suffix가 그 줄을
             // 다시 그리지 않아 내용이 누락된다. 전체/후속 fragment의 범위 필터는
             // 유지하고, 첫 fragment가 소유하는 유한 prefix만 배치한다.
-            let owns_prefix =
+            let owns_stored_range =
                 wp.has_text && wp.end_line != usize::MAX && table_content_offset == 0.0;
-            if para_y < table_y_start - 1.0 || (!owns_prefix && para_y >= table_y_end) {
+            if para_y < table_y_start - 1.0 || (!owns_stored_range && para_y >= table_y_end) {
                 continue;
             }
 
@@ -236,6 +236,15 @@ impl LayoutEngine {
                 if start_line == end_line {
                     continue;
                 }
+                // 조판이 저장된 차선 전체를 소유시킨 문단은 같은 줄 구성을 사용한다.
+                // 띠의 폭으로 다시 조판하면 저장 줄의 문자 경계가 달라진다.
+                let stored_composition = comp.filter(|comp| {
+                    owns_stored_range
+                        && wp.start_line == 0
+                        && wp.end_line == para.line_segs.len()
+                        && comp.lines.len() == wp.end_line
+                        && comp.frame_geometry.is_none()
+                });
                 self.layout_partial_paragraph(
                     tree,
                     col_node,
@@ -252,7 +261,7 @@ impl LayoutEngine {
                     None,
                     Some(bin_data_content),
                     None, // 표 호스트 어울림 문단 — 별도 wrap_anchor 메커니즘
-                    None,
+                    stored_composition,
                 );
                 // 어울림 문단은 항상 ↵ 표시 필요
                 force_para_end_on_last_run(col_node);
