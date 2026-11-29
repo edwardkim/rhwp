@@ -139,6 +139,41 @@ class ViewTransport extends FakeTransport {
 }
 
 void main() {
+  for (final refreshInfo in [false, true]) {
+    test(
+      'collapsed IME edit reads context once after mutation (refreshed: $refreshInfo)',
+      () async {
+        final transport = ViewTransport();
+        final document = await NativeDocument.connect(transport);
+        addTearDown(document.dispose);
+        await document.newDocument();
+        final editor = NativeEditorController(document);
+        addTearDown(editor.dispose);
+        await editor.initialize();
+        transport.requests.clear();
+        if (refreshInfo) await document.refreshInfo();
+
+        await editor.setEditingValue(
+          const TextEditingValue(
+            text: 'AB',
+            selection: TextSelection.collapsed(offset: 2),
+          ),
+        );
+        expect(transport.requests.map((request) => request['op']), [
+          if (refreshInfo) 'imeEditContext',
+          'applyImeEdit',
+          'imeEditContext',
+          'caretRect',
+          'accessibility',
+        ]);
+        expect(editor.value.text, 'AB');
+        expect(editor.rectangles, isEmpty);
+        expect(editor.caret, isNotNull);
+        expect(editor.semantics, isNotNull);
+      },
+    );
+  }
+
   test(
     'editor requests a valid bounded text-only accessibility snapshot',
     () async {

@@ -8,17 +8,29 @@ import 'native_document.dart';
 import 'native_ffi.dart';
 import 'native_ime.dart';
 
+typedef NativeClipboardReader =
+    Future<({String plain, String? html})?> Function();
+typedef NativeClipboardWriter = Future<void> Function(
+  String plain,
+  String? html,
+);
+
 /// Serialized editor input over one NativeDocument. The native worker owns all
 /// text, history, layout, hit testing and geometry; Flutter holds snapshots only.
 class NativeEditorController extends ChangeNotifier {
-  NativeEditorController(this.document)
-    : documentId = document.info?.documentId,
-      editorGeneration = document.beginEditor() {
+  NativeEditorController(
+    this.document, {
+    this.readClipboard,
+    this.writeClipboard,
+  }) : documentId = document.info?.documentId,
+       editorGeneration = document.beginEditor() {
     if (documentId == null) {
       throw StateError('Open a document before attaching an editor.');
     }
   }
   final NativeDocument document;
+  final NativeClipboardReader? readClipboard;
+  final NativeClipboardWriter? writeClipboard;
   final int? documentId;
   final int editorGeneration;
   int _optimisticBatches = 0;
@@ -28,6 +40,7 @@ class NativeEditorController extends ChangeNotifier {
   int _inputEpoch = 0;
   bool _disposed = false;
   NativeImeSnapshot? _ime;
+  NativeDocumentInfo? _imeSource;
   TextEditingValue value = TextEditingValue.empty;
   Object? error;
   Map<String, Object?>? caret;
@@ -37,6 +50,11 @@ class NativeEditorController extends ChangeNotifier {
   int get pending => _pending;
   bool get ready =>
       !_disposed && _ime != null && document.info?.documentId == documentId;
+
+  // Every mutation publishes a new info object, including selection-only
+  // changes that do not advance the revision.
+  NativeImeSnapshot? get _currentIme =>
+      identical(_imeSource, document.info) ? _ime : null;
 
   void _guard() {
     if (_disposed || document.isDisposed) throw const NativeDisposedException();
@@ -91,6 +109,7 @@ class NativeEditorController extends ChangeNotifier {
             value = _ime!.value;
           } catch (_) {
             _ime = null;
+            _imeSource = null;
           }
         }
         done.completeError(failure, stack);
@@ -102,7 +121,7 @@ class NativeEditorController extends ChangeNotifier {
     return done.future;
   }
 
-  Future<void> initialize() => _run(() async {
+  Future<void> initialize({int? page}) => _run(() async {
     if (document.transport.capabilities['atomicImeEdits'] != true) {
       throw const NativeCallException(
         'unsupportedIme',
@@ -112,18 +131,28 @@ class NativeEditorController extends ChangeNotifier {
     await document.refreshInfo();
     await _settleComposition(cancel: true);
     if (!document.info!.editing) {
-      const point = {
+      Object? point = const {
         'section': 0,
         'paragraph': 0,
         'scalarOffset': 0,
         'cellPath': <Object?>[],
       };
-      await document.request('beginEdit', {
-        'selection': {'anchor': point, 'focus': point},
-      });
+      if (page != null &&
+          document.transport.capabilities['pageSetup'] == true) {
+        final result = await document.request('pageSetup', {'page': page});
+        final setup = result['pageSetup'];
+        point = setup is Map ? setup['startPosition'] : null;
+      }
+      if (point != null) {
+        await document.request('beginEdit', {
+          'selection': {'anchor': point, 'focus': point},
+        });
+      }
     }
     await _synchronize();
   });
+
+  Future<void> refresh() => _run(_synchronize);
 
   Future<void> _readIme() async {
     final result = await document.request('imeEditContext');
@@ -131,20 +160,22 @@ class NativeEditorController extends ChangeNotifier {
     final snapshot = NativeImeSnapshot(
       Map<String, Object?>.from(result['context']! as Map),
     );
-    if (snapshot.expected['revision'] != document.info!.revision ||
-        snapshot.expected['fontGeneration'] != document.info!.fontGeneration) {
+    final source = document.info!;
+    if (snapshot.expected['revision'] != source.revision ||
+        snapshot.expected['fontGeneration'] != source.fontGeneration) {
       throw const NativeCallException(
         'staleContext',
         'Native IME context changed before receipt.',
       );
     }
     _ime = snapshot;
+    _imeSource = source;
     if (_pending <= 1 && _optimisticBatches == 0) value = snapshot.value;
   }
 
-  Future<void> _synchronize() async {
+  Future<void> _synchronize({bool reuseIme = false}) async {
     try {
-      await _readIme();
+      if (!reuseIme || _currentIme == null) await _readIme();
     } on NativeCallException catch (failure) {
       if (failure.code != 'invalidArgument' &&
           failure.code != 'unsupported' &&
@@ -153,6 +184,7 @@ class NativeEditorController extends ChangeNotifier {
       }
       _ime =
           null; // Multi-paragraph/object selections remain native and copyable.
+      _imeSource = null;
     }
     _guard();
     final info = document.info!;
@@ -164,19 +196,25 @@ class NativeEditorController extends ChangeNotifier {
         final c = await document.request('caretRect', {
           'position': selection['focus'],
         });
-        final r = await document.request('selectionRects', {
-          'selection': selection,
-        });
+        final collapsed =
+            jsonEncode(selection['anchor']) == jsonEncode(selection['focus']);
+        final regions = collapsed
+            ? null
+            : await document.request('selectionRects', {
+                'selection': selection,
+              });
         if (document.info!.revision == info.revision &&
             document.info!.fontGeneration == info.fontGeneration) {
           caret = c['caret'] == null
               ? null
               : Map<String, Object?>.from(c['caret']! as Map);
-          rectangles = List.unmodifiable(
-            (r['rects']! as List)
-                .take(64)
-                .map((item) => Map<String, Object?>.from(item as Map)),
-          );
+          if (regions != null) {
+            rectangles = List.unmodifiable(
+              (regions['rects']! as List)
+                  .take(64)
+                  .map((item) => Map<String, Object?>.from(item as Map)),
+            );
+          }
         }
       } on NativeCallException {
         /* Native geometry may be unavailable for controls. */
@@ -218,7 +256,7 @@ class NativeEditorController extends ChangeNotifier {
     }
     final future = _run(() async {
       for (final (before, after) in changes) {
-        await _readIme();
+        if (_currentIme == null) await _readIme();
         final snapshot = _ime!;
         final edit = nativeImeDelta(snapshot, before, after);
         await document.request('applyImeEdit', {
@@ -227,7 +265,7 @@ class NativeEditorController extends ChangeNotifier {
         });
         await _readIme();
       }
-      await _synchronize();
+      await _synchronize(reuseIme: true);
     });
     _optimisticBatches++;
     value = next;
@@ -335,9 +373,12 @@ class NativeEditorController extends ChangeNotifier {
         final anchor = extend && currentSelection != null
             ? (currentSelection['anchor'] ?? focus)
             : focus;
-        await document.request('setSelection', {
-          'selection': {'anchor': anchor, 'focus': focus},
-        });
+        await document.request(
+          document.info!.editing ? 'setSelection' : 'beginEdit',
+          {
+            'selection': {'anchor': anchor, 'focus': focus},
+          },
+        );
         preferredX = null;
         await _synchronize();
       });
@@ -376,22 +417,68 @@ class NativeEditorController extends ChangeNotifier {
 
   Future<void> copy({bool cut = false}) => _run(() async {
     await _settleComposition();
+    final checkpoint = document.info!;
+    final selection = checkpoint.selection;
     final result = await document.request('copySelection');
     final payload = result['payload']! as Map;
-    await Clipboard.setData(
-      ClipboardData(text: payload['plainText']! as String),
-    );
-    if (cut) {
+    final plain = payload['plainText']! as String;
+    final write = writeClipboard;
+    if (write == null) {
+      await Clipboard.setData(ClipboardData(text: plain));
+    } else {
+      await write(plain, payload['html'] as String?);
+    }
+    if (cut && write == null) {
       await document.request('cutSelection');
+    } else if (cut && selection != null) {
+      await document.request('replaceRange', {
+        'selection': selection,
+        'text': '',
+      }, checkpoint);
     }
     await _synchronize();
   });
 
   Future<void> paste() => _run(() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (data?.text == null) return;
+    final read = readClipboard;
+    final rich = read == null ? null : await read();
+    final plain = read == null
+        ? (await Clipboard.getData(Clipboard.kTextPlain))?.text
+        : rich?.plain;
+    final html = rich?.html;
+    if (plain == null && html == null) return;
     await _settleComposition();
-    await document.request('pasteText', {'text': data!.text!});
+    final selection = document.info?.selection;
+    final anchor = selection?['anchor'];
+    final focus = selection?['focus'];
+    var pasted = false;
+    if (html != null &&
+        html.isNotEmpty &&
+        anchor is Map &&
+        focus is Map &&
+        anchor['cellPath'] is List &&
+        (anchor['cellPath'] as List).isEmpty &&
+        focus['cellPath'] is List &&
+        (focus['cellPath'] as List).isEmpty) {
+      try {
+        await document.request('pasteHtml', {'html': html});
+        pasted = true;
+      } on NativeCallException catch (error) {
+        if (plain == null ||
+            plain.isEmpty ||
+            !const {
+              'invalidArgument',
+              'unsupported',
+              'requestLimit',
+              'limitExceeded',
+            }.contains(error.code)) {
+          rethrow;
+        }
+      }
+    }
+    if (!pasted && plain != null && (read == null || plain.isNotEmpty)) {
+      await document.request('pasteText', {'text': plain});
+    }
     await _synchronize();
   });
 
@@ -401,6 +488,7 @@ class NativeEditorController extends ChangeNotifier {
     _disposed = true;
     _inputEpoch++;
     _ime = null;
+    _imeSource = null;
     caret = null;
     rectangles = const [];
     super.dispose();

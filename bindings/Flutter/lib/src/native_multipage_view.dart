@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'native_document.dart';
@@ -13,6 +15,8 @@ import 'native_editor_view.dart';
 import 'native_ffi.dart';
 import 'native_texture_view.dart';
 import 'native_viewport.dart';
+
+part 'native_touch_raster.dart';
 
 /// Navigation state for one bounded Native document viewport.
 class NativePagedViewportController extends ChangeNotifier {
@@ -24,7 +28,8 @@ class NativePagedViewportController extends ChangeNotifier {
   double get scrollOffset => _scroll;
   double get horizontalOffset => _horizontal;
   int get pageCount => _layout?.pages.length ?? 0;
-  int get currentPage => _layout?.visiblePages.keys.firstOrNull ?? 0;
+  int get currentPage =>
+      _layout?.visiblePages.keys.firstOrNull ?? _layout?.anchor.page ?? 0;
   double get maxScrollExtent => _layout?.maxScrollExtent ?? 0;
   void setZoom(double value) {
     if (!value.isFinite || value < .25 || value > 4) {
@@ -74,6 +79,17 @@ class NativePagedViewportController extends ChangeNotifier {
     _horizontal = math.min(layout.horizontalOffset, layout.maxHorizontalExtent);
   }
 
+  void _moveTouch(NativeDocumentViewport limits, double zoom, Offset scroll) {
+    final y = scroll.dy.clamp(0.0, limits.maxScrollExtent);
+    final x = scroll.dx.clamp(0.0, limits.maxHorizontalExtent);
+    if (zoom == _zoom && y == _scroll && x == _horizontal) return;
+    _zoom = zoom;
+    _scroll = y;
+    _horizontal = x;
+    _requestedPage = null;
+    notifyListeners();
+  }
+
   void _follow(Map<String, Object?>? caret) {
     final layout = _layout;
     if (caret == null || layout == null) return;
@@ -118,8 +134,13 @@ class NativePagedDocumentView extends StatefulWidget {
     this.gpuController,
     this.editable = true,
     this.maxPages = 256,
+    this.touchNavigation = false,
+    this.allowLargeDocuments = false,
     this.onViewportReady,
     this.onControllerChanged,
+    this.onPagePoint,
+    this.readClipboard,
+    this.writeClipboard,
   });
   final NativeDocument document;
   final NativePagedViewportController? controller;
@@ -129,7 +150,14 @@ class NativePagedDocumentView extends StatefulWidget {
   final NativeTextureController? gpuController;
   final bool editable;
   final int maxPages;
+  final bool touchNavigation;
+
+  /// Enables sparse page measurements beyond [maxPages] for CPU touch views.
+  final bool allowLargeDocuments;
   final ValueChanged<NativeEditorController?>? onControllerChanged;
+  final void Function(int page, double x, double y)? onPagePoint;
+  final NativeClipboardReader? readClipboard;
+  final NativeClipboardWriter? writeClipboard;
 
   /// The shared layout and (for CPU) decoded batch are ready for Flutter paint.
   /// GPU publication has its own controller state; this is not consumer completion.
@@ -139,8 +167,10 @@ class NativePagedDocumentView extends StatefulWidget {
       _NativePagedDocumentViewState();
 }
 
-class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
+class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
+    with SingleTickerProviderStateMixin {
   late NativePagedViewportController _controller;
+  double _touchZoom = 1;
   StreamSubscription<NativeDocumentInfo>? _changes;
   StreamSubscription<int>? _invalidations;
   List<NativePageSize>? _pages;
@@ -152,6 +182,29 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
   bool _running = false, _cpuFallbackRequested = false;
   _ViewportRequest? _latest;
   Future<void> _retiring = Future.value();
+  NativePageDimensions? _touchDimensions;
+  NativeDocumentViewport? _reportedTouchLayout;
+  _ViewportRequest? _touchViewport;
+  final _touchRasters = <_TouchRaster>[];
+  Timer? _touchSettle;
+  Timer? _touchTypingSettle;
+  Ticker? _fling;
+  ClampingScrollSimulation? _flingX, _flingY;
+  double _lastFlingTime = 0;
+  bool _touchGesture = false;
+  bool _pinched = false;
+  (int, Offset)? _touchCaret;
+  NativeViewportAnchor? _touchRebase;
+  Set<_TouchRasterKey> _desiredDetails = const {};
+  bool _touchDrainScheduled = false;
+  bool _touchReadyScheduled = false;
+  bool _touchMeasured = false;
+  int _touchDirection = 1;
+  NativePageSize? _touchEstimate;
+
+  bool get _usesTouchRasters =>
+      widget.touchNavigation && widget.gpuController == null;
+  bool get _touchMoving => _touchGesture || (_fling?.isActive ?? false);
 
   Object? _sourceIdentity() {
     final info = widget.document.info;
@@ -216,22 +269,57 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
     _attachController();
     _identity = _sourceIdentity();
     _changes = widget.document.changes.listen((_) {
-      final identity = _sourceIdentity();
-      if (_identity != identity) {
-        if ((_identity as (int, int, int, int)?)?.$1 !=
-            (identity as (int, int, int, int)?)?.$1) {
-          _resetNavigation();
-        }
-        _identity = identity;
-        _invalidate(metadata: true);
+      final previous = _identity as (int, int, int, int)?;
+      final next = _sourceIdentity() as (int, int, int, int)?;
+      if (previous == next) return;
+      if (previous?.$1 != next?.$1) {
+        _resetNavigation();
+        _touchEstimate = null;
+        _touchCaret = null;
+        _stopFling();
       }
+      final hold =
+          _usesTouchRasters &&
+          previous != null &&
+          next != null &&
+          previous.$1 == next.$1 &&
+          previous.$3 == next.$3;
+      if (hold) {
+        _touchRebase = _layout?.anchorAt(_controller.scrollOffset);
+        _touchTypingSettle?.cancel();
+        _touchTypingSettle = Timer(const Duration(milliseconds: 150), () {
+          _touchTypingSettle = null;
+          _queueTouchRaster();
+        });
+      }
+      _identity = next;
+      _invalidate(metadata: true, retainTouch: hold);
     });
-    _invalidations = widget.document.rasterInvalidations.listen(
-      (_) => _invalidate(metadata: true),
-    );
+    _invalidations = widget.document.rasterInvalidations.listen((_) {
+      // Mobile retires pixels when the authoritative document changes, not
+      // when an edit enters the FIFO and could still fail or be cancelled.
+      if (!_usesTouchRasters) _invalidate(metadata: true);
+    });
   }
 
-  void _navigate() => _invalidate();
+  void _navigate() {
+    if (!_usesTouchRasters) {
+      _invalidate();
+      return;
+    }
+    if (_controller._requestedPage != null) _stopFling();
+    _scheduleTouchRaster();
+    setState(() => _error = null);
+  }
+
+  void _scheduleTouchRaster() {
+    _touchSettle?.cancel();
+    _touchSettle = Timer(const Duration(milliseconds: 100), () {
+      _touchSettle = null;
+      _queueTouchRaster();
+    });
+  }
+
   void _clearImages() {
     _cpuDeviceScale = null;
     if (_images.isEmpty) return;
@@ -249,7 +337,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
     _retiring = Future.wait([prior, done.future]).then((_) {});
   }
 
-  void _invalidate({bool metadata = false}) {
+  void _invalidate({bool metadata = false, bool retainTouch = false}) {
     if (!mounted) return;
     ++_serial;
     _latest = null;
@@ -257,8 +345,21 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
     if (!widget.document.isDisposed) widget.document.beginView();
     widget.gpuController?.suspendViewport();
     _clearImages();
+    if (!retainTouch) {
+      _clearTouchRasters();
+      _touchRebase = null;
+      _touchTypingSettle?.cancel();
+      _touchTypingSettle = null;
+    }
+    _desiredDetails = const {};
+    _reportedTouchLayout = null;
+    _touchViewport = null;
     _layout = null;
-    if (metadata) _pages = null;
+    if (metadata) {
+      _pages = null;
+      _touchDimensions = null;
+      _touchMeasured = false;
+    }
     setState(() {
       _error = null;
     });
@@ -269,6 +370,418 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
       request.serial == _serial &&
       !widget.document.isDisposed &&
       request.generation == widget.document.viewGeneration;
+
+  void _moveTouchViewport(ScaleUpdateDetails event) {
+    _pinched |= event.pointerCount > 1;
+    final current = _layout;
+    if (current == null) return;
+    // Multiple pointer updates can arrive before LayoutBuilder runs again.
+    final layout = current.zoom == _controller.zoom
+        ? current
+        : current.repositioned(zoom: _controller.zoom);
+    final nextZoom = (_touchZoom * event.scale).clamp(.25, 4.0);
+    final motion = event.focalPointDelta;
+    if (motion.dy != 0) _touchDirection = motion.dy < 0 ? 1 : -1;
+    final scroll = Offset(
+      _controller.horizontalOffset,
+      _controller.scrollOffset,
+    );
+    if (nextZoom == _controller.zoom) {
+      _controller._moveTouch(layout, nextZoom, scroll - motion);
+      return;
+    }
+    final focus = event.localFocalPoint;
+    final previous = focus - motion;
+    final anchor = layout.anchorAt(scroll.dy + previous.dy);
+    final zoomed = layout.repositioned(zoom: nextZoom);
+    final documentX = scroll.dx + previous.dx - layout.contentWidth / 2;
+    _controller._moveTouch(
+      zoomed,
+      nextZoom,
+      Offset(
+        documentX * zoomed.scale / layout.scale +
+            zoomed.contentWidth / 2 -
+            focus.dx,
+        zoomed.offsetForAnchor(anchor) - focus.dy,
+      ),
+    );
+  }
+
+  void _beginTouch(ScaleStartDetails event) {
+    _stopFling();
+    _touchZoom = _controller.zoom;
+    _touchGesture = true;
+    _pinched = event.pointerCount > 1;
+  }
+
+  void _endTouch(ScaleEndDetails event) {
+    _touchGesture = false;
+    if (!_usesTouchRasters || _pinched || _layout == null) {
+      _queueTouchRaster();
+      return;
+    }
+    final velocity = -event.velocity.pixelsPerSecond;
+    ClampingScrollSimulation? flingAxis(double speed) {
+      if (speed.abs() < kMinFlingVelocity) return null;
+      return ClampingScrollSimulation(
+        position: 0,
+        velocity: speed.clamp(-kMaxFlingVelocity, kMaxFlingVelocity),
+      );
+    }
+
+    _flingX = flingAxis(velocity.dx);
+    _flingY = flingAxis(velocity.dy);
+    if (_flingX == null && _flingY == null) {
+      _queueTouchRaster();
+      return;
+    }
+    _lastFlingTime = 0;
+    (_fling ??= createTicker(_advanceFling)).start();
+  }
+
+  void _advanceFling(Duration elapsed) {
+    final layout = _layout;
+    if (layout == null) {
+      _stopFling();
+      return;
+    }
+    final t = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    final x = _flingX;
+    final y = _flingY;
+    final horizontal =
+        _controller.horizontalOffset +
+        (x == null ? 0 : x.x(t) - x.x(_lastFlingTime));
+    final vertical =
+        _controller.scrollOffset +
+        (y == null ? 0 : y.x(t) - y.x(_lastFlingTime));
+    _controller._moveTouch(
+      layout,
+      _controller.zoom,
+      Offset(horizontal, vertical),
+    );
+    _lastFlingTime = t;
+    if (x?.isDone(t) == true ||
+        horizontal < 0 ||
+        horizontal > layout.maxHorizontalExtent) {
+      _flingX = null;
+    }
+    if (y?.isDone(t) == true ||
+        vertical < 0 ||
+        vertical > layout.maxScrollExtent) {
+      _flingY = null;
+    }
+    if (_flingX == null && _flingY == null) {
+      _stopFling();
+      _scheduleTouchRaster();
+    }
+  }
+
+  void _stopFling() {
+    if (_fling?.isActive == true) _fling!.stop();
+    _flingX = null;
+    _flingY = null;
+  }
+
+  void _caretChanged(Map<String, Object?>? caret) {
+    final page = caret?['page'];
+    final x = caret?['x'], y = caret?['y'];
+    _touchCaret = page is int && x is num && y is num
+        ? (page, Offset(x.toDouble(), y.toDouble()))
+        : null;
+    _controller._follow(caret);
+    if (_touchTypingSettle != null) _queueTouchRaster();
+  }
+
+  void _configureTouchViewport(Size size, double dpr) {
+    final request = _ViewportRequest(
+      size,
+      dpr,
+      widget.document.viewGeneration,
+      _serial,
+    );
+    _touchViewport = request;
+    try {
+      final count = widget.document.info!.pageCount;
+      if (!widget.allowLargeDocuments &&
+          (widget.maxPages < 1 ||
+              widget.maxPages > 256 ||
+              count > widget.maxPages)) {
+        throw const NativeCallException(
+          'pageLimit',
+          'Reference document viewport supports at most 256 pages.',
+        );
+      }
+      _touchDimensions ??= NativePageDimensions(
+        pageCount: count,
+        estimate: _touchEstimate ?? const NativePageSize(794, 1123),
+      );
+      final jump = _controller._requestedPage;
+      _updateTouchLayout(
+        request,
+        anchor: jump == null
+            ? _touchRebase
+            : NativeViewportAnchor.pageStart(jump),
+      );
+      _touchRebase = null;
+      _controller._requestedPage = null;
+      _reportTouchReady();
+      _queueTouchRaster();
+    } catch (error) {
+      _layout = null;
+      _error = error;
+    }
+  }
+
+  void _updateTouchLayout(
+    _ViewportRequest request, {
+    NativeViewportAnchor? anchor,
+  }) {
+    final layout = NativeDocumentViewport.lazy(
+      dimensions: _touchDimensions!,
+      viewport: request.size,
+      zoom: _controller.zoom,
+      scrollOffset: _controller.scrollOffset,
+      horizontalOffset: _controller.horizontalOffset,
+      maxVisiblePages: 12,
+      anchor: anchor,
+    );
+    _layout = layout;
+    _controller._accept(layout);
+    _key = (
+      _sourceIdentity(),
+      request.size,
+      request.dpr,
+      _controller.zoom,
+      _controller.scrollOffset,
+      _controller.horizontalOffset,
+      null,
+    );
+  }
+
+  void _reportTouchReady() {
+    final layout = _layout;
+    if (_touchReadyScheduled ||
+        layout == null ||
+        layout == _reportedTouchLayout ||
+        !_touchRasters.any(
+          (raster) => layout.visiblePages.containsKey(raster.page),
+        )) {
+      return;
+    }
+    _touchReadyScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _touchReadyScheduled = false;
+      final current = _layout;
+      if (!mounted ||
+          !_usesTouchRasters ||
+          current == null ||
+          current == _reportedTouchLayout ||
+          !_touchRasters.any(
+            (raster) => current.visiblePages.containsKey(raster.page),
+          )) {
+        return;
+      }
+      _reportedTouchLayout = current;
+      widget.onViewportReady?.call(current);
+    });
+  }
+
+  void _queueTouchRaster() {
+    final request = _touchViewport;
+    if (!mounted || request == null || !_current(request)) return;
+    _latest = request;
+    if (_running || _touchDrainScheduled) return;
+    _touchDrainScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _touchDrainScheduled = false;
+      if (mounted) unawaited(_drain());
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Future<void> _renderTouch(_ViewportRequest request) async {
+    await _retiring;
+    if (!_current(request)) return;
+    final layout = _layout;
+    final info = widget.document.info;
+    if (layout == null || _touchDimensions == null || info == null) return;
+    try {
+      final visible = layout.visiblePages.keys;
+      final missingSurface = visible
+          .where((page) => !_touchRasters.any((raster) => raster.page == page))
+          .firstOrNull;
+      if (missingSurface != null) {
+        await _renderTouchTarget(
+          request,
+          _TouchRasterTarget.page(layout, missingSurface),
+          interruptible: true,
+        );
+        return;
+      }
+      final missingSize = layout.missingPageSizes.firstOrNull;
+      if (missingSize != null) {
+        await _measureTouchPage(request, missingSize);
+        return;
+      }
+      if (visible.isEmpty) return;
+
+      if (!_touchMoving &&
+          (_touchSettle == null || _touchTypingSettle != null)) {
+        final targets = _TouchRasterTarget.details(
+          layout,
+          request.dpr,
+          _touchCaret,
+        );
+        _desiredDetails = {for (final target in targets) target.key};
+        final fresh = {
+          for (final raster in _touchRasters)
+            if (raster.isFresh(info)) raster.key,
+        };
+        final missing = targets
+            .where((target) => !fresh.contains(target.key))
+            .firstOrNull;
+        if (missing != null &&
+            (_touchTypingSettle == null || missing.underCaret(_touchCaret))) {
+          await _renderTouchTarget(request, missing, interruptible: true);
+          return;
+        }
+      }
+      if (_touchTypingSettle != null) return;
+
+      final before = visible.first - 1;
+      final after = visible.last + 1;
+      final neighbors = _touchDirection > 0 ? [after, before] : [before, after];
+      for (final page in neighbors) {
+        if (page < 0 ||
+            page >= layout.pages.length ||
+            _touchRasters.any(
+              (raster) => raster.page == page && raster.preview,
+            )) {
+          continue;
+        }
+        if (!layout.hasExactPageSize(page)) {
+          await _measureTouchPage(request, page);
+        } else {
+          await _renderTouchTarget(
+            request,
+            _TouchRasterTarget.page(layout, page),
+            interruptible: true,
+          );
+        }
+        return;
+      }
+    } catch (error) {
+      if (_current(request)) setState(() => _error = error);
+    }
+  }
+
+  Future<void> _measureTouchPage(_ViewportRequest request, int page) async {
+    final measured = await widget.document.pageSize(page);
+    if (!_current(request)) return;
+    final current = _layout;
+    final viewport = _touchViewport;
+    if (current == null || viewport == null) return;
+    if (!_touchMeasured) {
+      _touchDimensions = NativePageDimensions(
+        pageCount: _touchDimensions!.pageCount,
+        estimate: measured,
+      );
+      _touchMeasured = true;
+    }
+    _touchDimensions!.setPage(page, measured);
+    if (current.anchor.page == page) _touchEstimate = measured;
+    final anchor = current.anchorAt(_controller.scrollOffset);
+    setState(() => _updateTouchLayout(viewport, anchor: anchor));
+    _reportTouchReady();
+    _queueTouchRaster();
+  }
+
+  Future<void> _renderTouchTarget(
+    _ViewportRequest request,
+    _TouchRasterTarget target, {
+    bool interruptible = false,
+  }) async {
+    final region = target.region;
+    final frame = await widget.document.renderRegion(
+      page: target.page,
+      x: region.left,
+      y: region.top,
+      width: region.width,
+      height: region.height,
+      scale: target.scale,
+      viewGeneration: request.generation,
+      interruptible: interruptible,
+    );
+    if (!_current(request)) return;
+    if (frame == null) {
+      if (interruptible) _scheduleTouchRaster();
+      return;
+    }
+    final image = await decodeNativeRasterFrame(frame);
+    if (!_current(request) || !widget.document.isCurrent(frame.stamp)) {
+      image.dispose();
+      return;
+    }
+    final raster = _TouchRaster(target, frame, image);
+    final retired = <_TouchRaster>[];
+    final visible = _layout?.visiblePages.keys.toSet() ?? const <int>{};
+    final working = {
+      ...visible,
+      if (visible.isNotEmpty) ...[visible.first - 1, visible.last + 1],
+    };
+    final info = widget.document.info!;
+    setState(() {
+      _touchRasters.removeWhere((old) {
+        final samePreview =
+            old.preview && raster.preview && old.page == raster.page;
+        if (old.key != raster.key && !samePreview) return false;
+        retired.add(old);
+        return true;
+      });
+      // Old revision and older scale detail remain a visual fallback beneath
+      // the newly painted piece until the visible raster has been replaced.
+      _touchRasters.add(raster);
+      var retained = _touchRasters.fold(0, (sum, item) => sum + item.bytes);
+      while (retained > _touchCacheBytes || _touchRasters.length > 96) {
+        final evicted = _touchRasters.firstWhere(
+          (item) => item != raster && !working.contains(item.page),
+          orElse: () => _touchRasters.firstWhere(
+            (item) =>
+                item != raster &&
+                !item.preview &&
+                (!item.isFresh(info) || !_desiredDetails.contains(item.key)),
+            orElse: () => _touchRasters.first,
+          ),
+        );
+        _touchRasters.remove(evicted);
+        retained -= evicted.bytes;
+        retired.add(evicted);
+      }
+      _error = null;
+    });
+    _retireTouchRasters(retired);
+    _reportTouchReady();
+    _queueTouchRaster();
+  }
+
+  void _clearTouchRasters() {
+    if (_touchRasters.isEmpty) return;
+    _retireTouchRasters(List.of(_touchRasters));
+    _touchRasters.clear();
+  }
+
+  void _retireTouchRasters(List<_TouchRaster> retired) {
+    if (retired.isEmpty) return;
+    final done = Completer<void>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final raster in retired) {
+        raster.image.dispose();
+      }
+      done.complete();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+    _retiring = Future.wait([_retiring, done.future]).then((_) {});
+  }
 
   void _configure(Size size, double dpr) {
     if (widget.document.info == null ||
@@ -288,6 +801,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
     );
     if (_key == key) return;
     _key = key;
+    if (_usesTouchRasters) {
+      _configureTouchViewport(size, dpr);
+      return;
+    }
     // This build paints the cover immediately on resize/DPR changes. Waiting
     // until the post-frame render would expose the previous placement once.
     _clearImages();
@@ -311,7 +828,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
       while (mounted && _latest != null) {
         final request = _latest!;
         _latest = null;
-        await _render(request);
+        await (_usesTouchRasters ? _renderTouch(request) : _render(request));
       }
     } finally {
       _running = false;
@@ -460,7 +977,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
       _configure(size, MediaQuery.devicePixelRatioOf(context));
       Widget cpuBackground(BuildContext context) => ColoredBox(
         color: const Color(0xffdddddd),
-        child: CustomPaint(painter: _PagesPainter(_images)),
+        child: CustomPaint(
+          painter: _usesTouchRasters
+              ? _TouchPagesPainter(_layout, List.of(_touchRasters))
+              : _PagesPainter(_images),
+        ),
       );
       final layout = _layout;
       Widget background(BuildContext context) => widget.gpuController == null
@@ -471,7 +992,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
               cpuFallback: cpuBackground,
             );
       return Listener(
+        onPointerDown: _usesTouchRasters ? (_) => _stopFling() : null,
         onPointerSignal: (event) {
+          _stopFling();
           if (event is PointerScrollEvent) {
             if (HardwareKeyboard.instance.isControlPressed ||
                 HardwareKeyboard.instance.isMetaPressed) {
@@ -487,38 +1010,61 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
             }
           }
         },
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (widget.editable)
-              NativeEditorView(
-                document: widget.document,
-                pageViewports: layout?.visiblePages ?? const {},
-                backgroundBuilder: background,
-                onCaretChanged: _controller._follow,
-                onControllerChanged: widget.onControllerChanged,
-              )
-            else
-              background(context),
-            if (_cpuDeviceScale != null &&
-                layout != null &&
-                _cpuDeviceScale! < layout.deviceScale)
-              const Align(
-                alignment: Alignment.bottomCenter,
-                child: ColoredBox(
-                  color: Color(0xeeffffff),
-                  child: Text('큰 화면을 낮은 해상도로 표시합니다.'),
+        child: GestureDetector(
+          supportedDevices: const {PointerDeviceKind.touch},
+          onScaleStart: widget.touchNavigation ? _beginTouch : null,
+          onScaleUpdate: widget.touchNavigation
+              ? (event) {
+                  if (_usesTouchRasters) {
+                    _moveTouchViewport(event);
+                    return;
+                  }
+                  _controller.setZoom((_touchZoom * event.scale).clamp(.25, 4));
+                  _controller.scrollTo(
+                    _controller.scrollOffset - event.focalPointDelta.dy,
+                    horizontal:
+                        _controller.horizontalOffset - event.focalPointDelta.dx,
+                  );
+                }
+              : null,
+          onScaleEnd: widget.touchNavigation ? _endTouch : null,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (widget.editable)
+                NativeEditorView(
+                  document: widget.document,
+                  pageViewports: layout?.visiblePages ?? const {},
+                  backgroundBuilder: background,
+                  onCaretChanged: _caretChanged,
+                  onControllerChanged: widget.onControllerChanged,
+                  onPagePoint: widget.onPagePoint,
+                  readClipboard: widget.readClipboard,
+                  writeClipboard: widget.writeClipboard,
+                  touchNavigation: widget.touchNavigation,
+                )
+              else
+                background(context),
+              if (_cpuDeviceScale != null &&
+                  layout != null &&
+                  _cpuDeviceScale! < layout.deviceScale)
+                const Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ColoredBox(
+                    color: Color(0xeeffffff),
+                    child: Text('큰 화면을 낮은 해상도로 표시합니다.'),
+                  ),
                 ),
-              ),
-            if (_error != null)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: ColoredBox(
-                  color: const Color(0xeeffffff),
-                  child: Text('문서 보기: $_error'),
+              if (_error != null)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ColoredBox(
+                    color: const Color(0xeeffffff),
+                    child: Text('문서 보기: $_error'),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
     },
@@ -544,9 +1090,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
       if (!oldWidget.document.isDisposed) oldWidget.document.beginView();
       _pages = null;
       _layout = null;
+      _touchEstimate = null;
       _bindDocument();
       _invalidate(metadata: true);
-    } else if (widget.maxPages != oldWidget.maxPages) {
+    } else if (widget.maxPages != oldWidget.maxPages ||
+        widget.touchNavigation != oldWidget.touchNavigation ||
+        widget.allowLargeDocuments != oldWidget.allowLargeDocuments) {
       _invalidate(metadata: true);
     }
   }
@@ -555,11 +1104,15 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView> {
   void dispose() {
     ++_serial;
     _latest = null;
+    _touchSettle?.cancel();
+    _touchTypingSettle?.cancel();
+    _fling?.dispose();
     unawaited(_changes?.cancel());
     unawaited(_invalidations?.cancel());
     widget.gpuController?.removeListener(_gpuChanged);
     if (!widget.document.isDisposed) widget.document.beginView();
     _clearImages();
+    _clearTouchRasters();
     _controller.removeListener(_navigate);
     if (widget.controller == null) _controller.dispose();
     super.dispose();
