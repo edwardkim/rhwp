@@ -560,8 +560,9 @@ class NativeEditorController extends ChangeNotifier {
     if (!extend) _pointerAnchor = null;
     if (extend &&
         pointerDrag != null &&
-        !identical(pointerDrag, _pointerAnchor))
+        !identical(pointerDrag, _pointerAnchor)) {
       return;
+    }
     var position = await _hitText(page, x, y);
     if (position == null) return;
     if (document.info!.compositionId != null) {
