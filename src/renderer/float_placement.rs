@@ -40,7 +40,7 @@ pub(crate) use picture_box::{
     paragraph_picture_band, picture_host_follows_cell_content, picture_outer_box,
 };
 pub(crate) use stored_cell_flow_picture::{
-    stored_cell_flow_picture_extent_hu, stored_cell_flow_picture_frame,
+    stored_cell_flow_picture_extent, stored_cell_flow_picture_frame,
 };
 mod reflow_block_cell;
 mod reflow_block_lines;
