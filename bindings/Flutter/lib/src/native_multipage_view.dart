@@ -208,6 +208,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   NativeDocumentViewport? _reportedTouchLayout;
   _ViewportRequest? _touchViewport;
   final _touchRasters = <_TouchRaster>[];
+  int _retiringTouchBytes = 0;
   int? _expandedRasterCache, _disabledRasterCache;
   (int, int, int, int, int, double)? _cachedEditingPage;
   Timer? _touchSettle;
@@ -1072,21 +1073,34 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _clearTouchRasters() {
     if (_touchRasters.isEmpty) return;
-    _retireTouchRasters(List.of(_touchRasters));
+    _retireTouchRasters(List.of(_touchRasters), clear: true);
     _touchRasters.clear();
   }
 
-  void _retireTouchRasters(List<_TouchRaster> retired) {
+  void _retireTouchRasters(List<_TouchRaster> retired, {bool clear = false}) {
     if (retired.isEmpty) return;
-    final done = Completer<void>();
+    final bytes = retired.fold(0, (sum, raster) => sum + raster.bytes);
+    _retiringTouchBytes += bytes;
+
+    // Old images remain drawable until this frame paints their replacements.
+    // Use spare cache capacity for the next tile while disposal is pending.
+    final waitForPaint =
+        clear ||
+        _retiringTouchBytes >= _touchCacheBytes - _touchDetailBudget ||
+        _touchRasters.fold(_retiringTouchBytes, (sum, r) => sum + r.bytes) >=
+            _touchCacheBytes;
+    final done = waitForPaint ? Completer<void>() : null;
+    if (done != null) {
+      _retiring = Future.wait([_retiring, done.future]).then((_) {});
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final raster in retired) {
         raster.image.dispose();
       }
-      done.complete();
+      _retiringTouchBytes -= bytes;
+      done?.complete();
     });
     WidgetsBinding.instance.scheduleFrame();
-    _retiring = Future.wait([_retiring, done.future]).then((_) {});
   }
 
   void _configure(Size size, double dpr) {

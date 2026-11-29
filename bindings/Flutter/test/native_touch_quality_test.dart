@@ -12,6 +12,7 @@ import 'native_multipage_view_test.dart' show PagedTransport;
 
 const _oldInk = Color(0xffb82459);
 const _editedInk = Color(0xff194cbb);
+const _laterEditInk = Color(0xff65337e);
 const _replacementInk = Color(0xff117e53);
 const _secondPageDetail = Color(0xff86233b);
 const _previewInk = Color(0xffbea6a6);
@@ -87,6 +88,7 @@ class _QualityTransport extends PagedTransport {
 
   Color _color(Map<String, Object?> region, (int, int) stamp) {
     if (stamp.$1 != _firstDocumentId) return _replacementInk;
+    if (stamp.$2 > 1) return _laterEditInk;
     if (stamp.$2 > 0) return _editedInk;
     if (retina) {
       if (region['scale'] != 3.0) return _previewInk;
@@ -235,6 +237,85 @@ Future<void> _close(
 }
 
 void main() {
+  testWidgets('refreshes multiple visible edit tiles between display frames', (
+    tester,
+  ) async {
+    const scale = 3.0;
+    final transport = _QualityTransport()..pages = 1;
+    final document = await _open(tester, transport);
+    final controller = NativePagedViewportController();
+    final boundary = GlobalKey();
+
+    try {
+      await tester.pumpWidget(
+        _viewport(
+          boundary,
+          document,
+          controller,
+          size: const Size(520, 300),
+          dpr: scale,
+        ),
+      );
+      Iterable<Rect> detailTiles(int revision) => transport.copiedRegions
+          .where(
+            (r) =>
+                (r['target'] as Map)['revision'] == revision &&
+                r['scale'] == scale,
+          )
+          .map(_physicalRequest);
+      await pumpUntil(tester, () => detailTiles(0).length == 8);
+      await _expectPaint(tester, boundary, [(500, 280)], [_oldInk]);
+
+      // Gate the first replacement tile. After releasing it, let worker
+      // completions and image decodes run without pumping a display frame.
+      transport.holdStamp = (document.info!.documentId, 1);
+      final edit = document.request('replace', {'text': '가'});
+      await pumpUntil(tester, () => transport.bufferGates.isNotEmpty);
+      await edit;
+      transport.bufferGates.single.complete();
+      const limit = 4 * 1024 * 1024;
+      int bytes(Iterable<Rect> tiles) => tiles.fold(
+        0,
+        (sum, tile) => sum + (tile.width * tile.height * 4).toInt(),
+      );
+      for (var i = 0; i < 200 && bytes(detailTiles(1)) < limit; ++i) {
+        await tester.idle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 2)),
+        );
+      }
+      // Give the last decode and any next worker request a chance to finish.
+      for (var i = 0; i < 10; ++i) {
+        await tester.idle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 2)),
+        );
+      }
+      final batch = detailTiles(1).toList();
+      expect(batch.length, inInclusiveRange(3, 7));
+      expect(bytes(batch), greaterThanOrEqualTo(limit));
+      expect(bytes(batch.take(batch.length - 1)), lessThan(limit));
+      expect(await _pixels(tester, boundary, [(10, 10), (500, 280)]), [
+        _oldInk,
+        _oldInk,
+      ]);
+
+      // Another revision arrives before the old display list is replaced.
+      // Completing its tile refresh and unmounting cannot expose older ink.
+      final nextEdit = document.request('replace', {'text': '가나'});
+      await pumpUntil(tester, () => detailTiles(2).length == 8);
+      await nextEdit;
+      await _expectPaint(
+        tester,
+        boundary,
+        [(10, 10), (500, 280)],
+        [_laterEditInk, _laterEditInk],
+      );
+    } finally {
+      await _close(tester, transport, document, controller);
+    }
+  });
+
   testWidgets('both visible pages paint full DPR 3 detail in bounded tiles', (
     tester,
   ) async {
