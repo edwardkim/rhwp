@@ -8231,7 +8231,16 @@ impl LayoutEngine {
             let has_table_ctrl = source_controls
                 .iter()
                 .any(|c| matches!(c, Control::Table(_)));
-            if let Some(frame) = &reflow_picture_frame {
+            if let Some(offsets) = reflow_picture_frame
+                .as_ref()
+                .and_then(|frame| frame.text_paragraph_offsets.as_ref())
+            {
+                para_y = text_y_start + offsets[cp_idx];
+            }
+            if let Some(frame) = reflow_picture_frame
+                .as_ref()
+                .filter(|frame| frame.text_paragraph_offsets.is_none() || cp_idx == 0)
+            {
                 for &(para_idx, ctrl_idx, rect) in &frame.pictures {
                     if para_idx != cp_idx {
                         continue;

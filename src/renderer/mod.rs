@@ -2989,6 +2989,84 @@ pub(crate) fn declared_column_type_at(
     })
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum InlineHeadingBoundary {
+    Heading,
+    Notice,
+}
+
+/// 닫힌 다단 머리표와 단일 단 안내 문단의 경계를 원본 단 정의에서 찾는다.
+pub(crate) fn inline_heading_boundary(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    next: usize,
+) -> Option<InlineHeadingBoundary> {
+    use crate::model::{control::Control, page::ColumnType, paragraph::LineSeg, shape::TextWrap};
+    let column_count = |para: &crate::model::paragraph::Paragraph| {
+        para.controls.iter().find_map(|control| match control {
+            Control::ColumnDef(def) if def.column_type == ColumnType::Normal => {
+                Some(def.column_count.max(1))
+            }
+            _ => None,
+        })
+    };
+    let next_count = column_count(paragraphs.get(next)?)?;
+    let previous = paragraphs[..next]
+        .iter()
+        .rposition(|para| column_count(para).is_some())?;
+    let is_heading = |index: usize| {
+        let host = &paragraphs[index];
+        column_count(host).is_some_and(|count| count > 1)
+            && host.text.trim().is_empty()
+            && matches!(host.line_segs.as_slice(), [line]
+                if line.line_height > 0 && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+            && host
+                .controls
+                .iter()
+                .filter(|control| matches!(control, Control::Table(_)))
+                .count()
+                == 1
+            && host.controls.iter().all(|control| match control {
+                Control::Table(table) => table.common.treat_as_char && table.caption.is_none(),
+                Control::SectionDef(_) | Control::ColumnDef(_) => true,
+                _ => false,
+            })
+    };
+    let notice = |zone: &[crate::model::paragraph::Paragraph]| {
+        zone.iter().any(|para| !para.text.trim().is_empty())
+            && zone.iter().all(|para| {
+                para.controls.iter().all(|control| match control {
+                    Control::ColumnDef(_) => true,
+                    Control::Shape(shape) => {
+                        let common = shape.common();
+                        !common.treat_as_char
+                            && matches!(
+                                common.text_wrap,
+                                TextWrap::BehindText | TextWrap::InFrontOfText
+                            )
+                    }
+                    _ => false,
+                })
+            })
+    };
+    if next_count == 1 && previous + 1 == next && is_heading(previous) {
+        let end = next
+            + 1
+            + paragraphs[next + 1..]
+                .iter()
+                .position(|para| column_count(para).is_some())?;
+        if column_count(&paragraphs[end]).is_some_and(|count| count > 1)
+            && notice(&paragraphs[next..end])
+        {
+            return Some(InlineHeadingBoundary::Heading);
+        }
+    } else if next_count > 1 && column_count(&paragraphs[previous]) == Some(1) {
+        if previous.checked_sub(1).is_some_and(is_heading) && notice(&paragraphs[previous..next]) {
+            return Some(InlineHeadingBoundary::Notice);
+        }
+    }
+    None
+}
+
 /// 개체와 문단 묶음 제약이 없는 일반 단 사이에서만 실제 첫 줄 높이로 수용한다.
 pub(crate) fn plain_text_column_zone(
     paragraphs: &[crate::model::paragraph::Paragraph],

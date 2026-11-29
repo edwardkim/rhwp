@@ -1011,6 +1011,7 @@ pub(crate) fn cell_paragraph_has_mixed_object_frame(para: &Paragraph) -> bool {
 pub(crate) struct ReflowPictureCellFrame {
     pub pictures: Vec<(usize, usize, LayoutRect)>,
     pub content_height: f64,
+    pub text_paragraph_offsets: Option<Vec<f64>>,
 }
 
 struct ReflowPictureParagraphFrame {
@@ -1029,11 +1030,14 @@ pub(crate) fn reflow_picture_cell_frame(
     if cell.row_span != 1 || cell.text_direction != 0 || cell.paragraphs.is_empty() {
         return None;
     }
+    if let Some(frame) = reflow_picture_and_text_frame(&cell.paragraphs, inner_width, styles, dpi) {
+        return Some(frame);
+    }
     let mut pictures = Vec::new();
     let mut y = 0.0;
     let mut content_height: f64 = 0.0;
     for (para_index, para) in cell.paragraphs.iter().enumerate() {
-        let frame = reflow_picture_paragraph_frame(para, inner_width, styles, dpi)?;
+        let frame = reflow_picture_paragraph_frame(para, inner_width, styles, dpi, false)?;
         let style = styles.para_styles.get(para.para_shape_id as usize);
         y += super::cell_paragraph_spacing_before(
             para,
@@ -1052,6 +1056,74 @@ pub(crate) fn reflow_picture_cell_frame(
     Some(ReflowPictureCellFrame {
         pictures,
         content_height,
+        text_paragraph_offsets: None,
+    })
+}
+
+fn reflow_picture_and_text_frame(
+    paragraphs: &[Paragraph],
+    inner_width: f64,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<ReflowPictureCellFrame> {
+    let (host, following) = paragraphs.split_first()?;
+    let [Control::Picture(picture)] = host.controls.as_slice() else {
+        return None;
+    };
+    if picture.common.treat_as_char
+        || picture.common.text_wrap != TextWrap::TopAndBottom
+        || !following.iter().any(|para| !para.text.trim().is_empty())
+        || following
+            .iter()
+            .any(|para| !para.controls.is_empty() || !super::para_has_no_stored_line_segs(para))
+    {
+        return None;
+    }
+
+    // 줄을 별도로 소유하지 않는 그림 호스트와 뒤 본문은 같은 셀 정렬을 소비한다.
+    let host_frame = reflow_picture_paragraph_frame(host, inner_width, styles, dpi, true)?;
+    let host_style = styles.para_styles.get(host.para_shape_id as usize);
+    let host_top = super::cell_paragraph_spacing_before(
+        host,
+        0,
+        host_style.map_or(0.0, |style| style.spacing_before),
+    );
+    let mut y = host_top + host_frame.advance + host_style.map_or(0.0, |s| s.spacing_after);
+    let mut content_height = host_top + host_frame.content_height;
+    let mut text_paragraph_offsets = vec![0.0];
+    for (index, para) in following.iter().enumerate() {
+        text_paragraph_offsets.push(y);
+        let style = styles.para_styles.get(para.para_shape_id as usize);
+        let width = super::layout_frame::ParagraphBox::content_for_style(inner_width, style, dpi);
+        if !width.is_usable() {
+            return None;
+        }
+        let mut reflowed = para.clone();
+        reflowed.line_segs.clear();
+        super::composer::reflow_line_segs(&mut reflowed, width, styles, dpi);
+        y += super::cell_paragraph_spacing_before(
+            para,
+            index + 1,
+            style.map_or(0.0, |style| style.spacing_before),
+        );
+        for line in &reflowed.line_segs {
+            y += hwpunit_to_px(line.line_height, dpi);
+            content_height = content_height.max(y);
+            y += hwpunit_to_px(line.line_spacing, dpi);
+        }
+        y += style.map_or(0.0, |style| style.spacing_after);
+    }
+    Some(ReflowPictureCellFrame {
+        pictures: host_frame
+            .pictures
+            .into_iter()
+            .map(|(control, mut rect)| {
+                rect.y += host_top;
+                (0, control, rect)
+            })
+            .collect(),
+        content_height,
+        text_paragraph_offsets: Some(text_paragraph_offsets),
     })
 }
 
@@ -1060,6 +1132,7 @@ fn reflow_picture_paragraph_frame(
     inner_width: f64,
     styles: &super::style_resolver::ResolvedStyleSet,
     dpi: f64,
+    picture_owns_host: bool,
 ) -> Option<ReflowPictureParagraphFrame> {
     use super::layout_frame::ParagraphBox;
     if let Some(frame) = unstored_float_stack::paragraph_frame(para, inner_width, styles, dpi) {
@@ -1142,7 +1215,13 @@ fn reflow_picture_paragraph_frame(
     // 인라인 그림만 있는 셀도 같은 줄 나눔과 점유 높이를 사용한다.
     // 부동 그림이 없으면 앞에서 예약할 띠의 높이는 0이다.
     if inline_count == 0 {
-        return None;
+        return (picture_owns_host && !pictures.is_empty()).then_some(
+            ReflowPictureParagraphFrame {
+                pictures,
+                content_height: band_end,
+                advance: band_end,
+            },
+        );
     }
 
     // 기존 줄 나눔으로 개체 폭·UTF-16 슬롯·줄 높이·줄간격을 확정한다.
