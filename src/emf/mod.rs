@@ -160,6 +160,27 @@ pub struct EmfReplaySource {
     pub render_rect: (f32, f32, f32, f32),
 }
 
+/// 원본 OLE 발표본이 해당 개체 크기에서 저장한 전체 장치 비트맵인지 확인한다.
+/// 크기가 다른 미리보기나 일부 영역만 그리는 비트맵은 인쇄 자원으로 수용하지 않는다.
+pub(crate) fn saved_ole_bitmap_covers_frame(bytes: &[u8], width: f64, height: f64) -> bool {
+    let Ok(records) = parse_emf(bytes) else {
+        return false;
+    };
+    let Some(Record::Header(header)) = records.first() else {
+        return false;
+    };
+    let bounds = &header.bounds;
+    if f64::from(bounds.width()) != width.ceil() || f64::from(bounds.height()) != height.ceil() {
+        return false;
+    }
+    records.iter().any(|record| {
+        matches!(record, Record::StretchDIBits(bitmap)
+            if !bitmap.bits.is_empty()
+                && bitmap.x_dest == bounds.left && bitmap.y_dest == bounds.top
+                && bitmap.cx_dest > bounds.width() && bitmap.cy_dest > bounds.height())
+    })
+}
+
 /// 단독 SVG의 고유 크기. 채움·자르기 재생도 같은 크기를 소비한다.
 pub(crate) fn standalone_size(bytes: &[u8]) -> Option<(f64, f64)> {
     let records = parse_emf(bytes).ok()?;
