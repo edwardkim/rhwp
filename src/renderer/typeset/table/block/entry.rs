@@ -1154,11 +1154,8 @@ impl TypesetEngine {
                     para_idx, st.section_index, st.current_height
                 );
             }
-            let anchor_line = (!st.profile.session_edited())
-                .then(|| {
-                    crate::renderer::float_placement::rowbreak_float_anchor_line(para, ctrl_idx)
-                })
-                .flatten();
+            let anchor_line =
+                crate::renderer::float_placement::rowbreak_float_anchor_line(para, ctrl_idx);
             let placed_sibling_owns_anchor = anchor_line.is_some_and(|line| {
                 st.current_items.iter().any(|item| {
                     matches!(item, PageItem::Table { para_index, control_index }
