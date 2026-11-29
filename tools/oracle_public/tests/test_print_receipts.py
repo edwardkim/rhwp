@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import refresh_oracle_pdfs as refresh
-from oracle_public.audit_print_pairs import DRIVER_2024, audit, print_details
+from oracle_public.audit_print_pairs import DRIVER_2020, DRIVER_2024, audit, print_details
 
 
 class PrintReceipts(unittest.TestCase):
@@ -140,6 +140,56 @@ class PrintReceipts(unittest.TestCase):
                     self.convert(engine='2024')
         self.assertEqual(self.pdf.read_bytes(), b'previous')
         self.assertFalse(self.out.exists())
+
+    def test_current_2020_driver_requires_matching_evidence_on_both_sides(self):
+        self.set_driver_response()
+        self.result.update(engine="2020", hancom_version="11.0.0.9172", pdf_output_mode=DRIVER_2020)
+        server = self.download["server"]
+        server.update(self.result)
+        self.convert()
+        receipt, = self.out.glob("*.json")
+        case, = json.loads(receipt.read_bytes())["cases"]
+        origin = case["origin"]
+        self.assertNotIn("preprocess", origin["print_result"])
+        self.assertEqual(origin["download_result"]["sha256"], self.download["sha256"])
+        self.assertIsNotNone(print_details(origin, case["pdf_sha256"], 6))
+        for missing in ("request_options", "download_result"):
+            incomplete = copy.deepcopy(origin)
+            del incomplete[missing]
+            incomplete["print_result"]["preprocess"] = None
+            self.assertIsNone(print_details(incomplete, case["pdf_sha256"], 6))
+        downgraded = copy.deepcopy(origin)
+        del downgraded["request_options"], downgraded["download_result"]
+        downgraded["print_result"]["preprocess"] = None
+        self.assertIsNone(print_details(downgraded, case["pdf_sha256"], 6))
+        for data, field, invalid in (
+            (server, "size", 5), (server, "pdf_print_method", False),
+            (server, "job_id", "different"), (self.result, "job_id", "different"),
+            (server, "sha256", "0" * 64), (server, "input_preprocess", "scripts_disabled"),
+            (self.result, "pdf_output_mode", "hancom2020_pdf_save_as"),
+            (self.result, "pdf_output_mode", DRIVER_2024),
+            (self.result, "preprocess", None), (server, "preprocess", None),
+        ):
+            with self.subTest(field=field, invalid=invalid), patch.dict(data, {field: invalid}):
+                with self.assertRaises(RuntimeError):
+                    self.convert()
+        with patch.dict(self.download):
+            del self.download["server"]
+            with self.assertRaises(RuntimeError):
+                self.convert()
+        self.assertEqual(sorted(self.out.glob("*.json")), [receipt])
+
+    def test_legacy_2020_receipt_retains_original_fields_and_scope(self):
+        self.convert()
+        receipt, = self.out.glob("*.json")
+        case, = json.loads(receipt.read_bytes())["cases"]
+        self.assertEqual(case["origin"], {"kind": "MCP Print", "engine": "2020", "job_id": "job",
+                                         "print_result": self.result})
+        with patch.dict(self.result):
+            del self.result["preprocess"]
+            self.result["input_preprocess"] = "none"
+            with self.assertRaises(RuntimeError):
+                self.convert()
 
     def test_existing_download_without_receipt_option(self):
         self.args.receipt_dir = None
