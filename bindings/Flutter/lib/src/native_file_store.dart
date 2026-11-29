@@ -137,6 +137,28 @@ class NativeFileStore {
     String? destination,
     NativeLossApproval? approveLoss,
     NativeOverwriteApproval? approveOverwrite,
+  }) => _save(
+    destination: destination,
+    approveLoss: approveLoss,
+    approveOverwrite: approveOverwrite,
+  );
+
+  /// Save an observed revision after its platform input has been settled.
+  Future<NativeSaveResult> saveCheckpoint({
+    required String destination,
+    required NativeDocumentInfo checkpoint,
+    NativeLossApproval? approveLoss,
+  }) => _save(
+    destination: destination,
+    approveLoss: approveLoss,
+    checkpoint: checkpoint,
+  );
+
+  Future<NativeSaveResult> _save({
+    String? destination,
+    NativeLossApproval? approveLoss,
+    NativeOverwriteApproval? approveOverwrite,
+    NativeDocumentInfo? checkpoint,
   }) => _serial(() async {
     final acceptedDocument = _acceptedDocument();
     final target = destination ?? sourcePath;
@@ -163,7 +185,11 @@ class NativeFileStore {
       }
     }
     _sameDocument(acceptedDocument);
-    final prepared = await document.prepareSave(format);
+    final prepared = await document.prepareSave(
+      format,
+      checkpoint: checkpoint,
+      requireSettled: checkpoint != null,
+    );
     var published = false;
     Object? failure;
     try {
@@ -201,16 +227,28 @@ class NativeFileStore {
 
   /// One recovery artifact per dirty revision. The caller owns its timer and
   /// chooses a dedicated directory; no automatic deletion or source overwrite.
-  Future<String?> writeRecovery(String directory) => _serial(() async {
+  Future<String?> writeRecovery(
+    String directory, {
+    bool lossless = false,
+    bool requireSettled = false,
+  }) => _serial(() async {
     final acceptedDocument = _acceptedDocument();
     final info = await document.refreshInfo();
     _sameDocument(acceptedDocument);
     final key = (info.documentId, info.revision);
-    if (!info.isDirty || _lastRecovery == key) return null;
-    final prepared = await document.prepareSave('hwpx');
+    if (!info.isDirty ||
+        _lastRecovery == key ||
+        (requireSettled && info.compositionId != null)) {
+      return null;
+    }
+    final prepared = await document.prepareSave(
+      'hwpx',
+      requireSettled: requireSettled,
+    );
     String? publishedPath;
     Object? failure;
     try {
+      if (lossless && prepared.requiresLossAcceptance) return null;
       final header = <String, Object?>{
         'version': 1,
         'format': 'hwpx',

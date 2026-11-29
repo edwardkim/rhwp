@@ -8,6 +8,7 @@
 // 이 브랜치에서 전쪽 Visual Sweep을 새로 실행한 결과로 간주하지 않는다.
 // 근거: bindings/Flutter/README.md의 다중 페이지 CPU 참조 viewport(P105).
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -32,7 +33,93 @@ const _fixture = String.fromEnvironment(
       '../../tests/fixtures/gradient/radial-corner-print-contract.hwpx',
 );
 
+class _RasterTraffic implements NativeWorkerTransport {
+  _RasterTraffic(this.owner);
+
+  final NativeWorkerTransport owner;
+  int transferredBytes = 0;
+  int renders = 0;
+
+  @override
+  Map<String, Object?> get capabilities => owner.capabilities;
+
+  @override
+  Future<int> createWorker() => owner.createWorker();
+
+  @override
+  Future<Map<String, Object?>> hostRequest(
+    Map<String, Object?> request, {
+    Uint8List? data,
+  }) {
+    final command = request['command'];
+    if (command is Map &&
+        const {'renderRegion', 'renderTiledRegion'}.contains(command['op'])) {
+      renders++;
+    }
+    return owner.hostRequest(request, data: data);
+  }
+
+  @override
+  Future<Map<String, Object?>?> pollWorker(int worker) =>
+      owner.pollWorker(worker);
+
+  @override
+  Future<Uint8List> copyAndReleaseBuffer(int buffer, int byteLength) async {
+    final bytes = await owner.copyAndReleaseBuffer(buffer, byteLength);
+    transferredBytes += bytes.length;
+    return bytes;
+  }
+
+  @override
+  Future<void> releaseBuffer(int buffer) => owner.releaseBuffer(buffer);
+
+  @override
+  Future<void> close() => owner.close();
+}
+
 void main() {
+  test(
+    'foreground input skips a speculative Retina-sized Native raster copy',
+    () async {
+      final traffic = _RasterTraffic(
+        await NativeOwnerTransport.connect(
+          dispatcherLibrary: _ownerLibrary,
+          nativeLibrary: _nativeLibrary,
+        ),
+      );
+      final document = await NativeDocument.connect(traffic);
+      addTearDown(document.dispose);
+      await document.newDocument();
+      Future<NativeRasterFrame?> raster(bool interruptible) =>
+          document.renderRegion(
+            page: 0,
+            x: 0,
+            y: 0,
+            width: 380,
+            height: 500,
+            scale: 2,
+            interruptible: interruptible,
+          );
+      final displayed = await raster(false);
+      final displayedBytes = displayed!.pixels.length;
+      expect(displayedBytes, 3040000);
+      expect(traffic.transferredBytes, displayedBytes);
+
+      final speculative = raster(true);
+      final hit = document.request('hitTest', {
+        'page': 0,
+        'x': 150.0,
+        'y': 150.0,
+      });
+      expect(await speculative, isNull);
+      expect((await hit)['kind'], 'hit');
+      expect(traffic.renders, 2);
+      expect(traffic.transferredBytes, displayedBytes);
+      expect(document.isCurrent(displayed.stamp), isTrue);
+    },
+    skip: _ownerLibrary.isEmpty || _nativeLibrary.isEmpty,
+  );
+
   testWidgets(
     'actual six-page Native fixture scrolls and matches direct CPU pixels',
     (tester) async {

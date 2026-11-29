@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +31,10 @@ class NativeEditorView extends StatefulWidget {
     this.pageViewports,
     this.backgroundBuilder,
     this.onCaretChanged,
+    this.touchNavigation = false,
+    this.onPagePoint,
+    this.readClipboard,
+    this.writeClipboard,
   });
   final NativeDocument document;
   final int page;
@@ -44,6 +49,10 @@ class NativeEditorView extends StatefulWidget {
   final Map<int, NativePageViewport>? pageViewports;
   final WidgetBuilder? backgroundBuilder;
   final ValueChanged<Map<String, Object?>?>? onCaretChanged;
+  final bool touchNavigation;
+  final void Function(int page, double x, double y)? onPagePoint;
+  final NativeClipboardReader? readClipboard;
+  final NativeClipboardWriter? writeClipboard;
   @override
   State<NativeEditorView> createState() => _NativeEditorViewState();
 }
@@ -94,19 +103,25 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (_boundDocument == null || !mounted || widget.document.isDisposed) {
       return;
     }
-    final editor = NativeEditorController(widget.document);
+    final editor = NativeEditorController(
+      widget.document,
+      readClipboard: widget.readClipboard,
+      writeClipboard: widget.writeClipboard,
+    );
     _editor = editor;
     editor.addListener(_changed);
     try {
-      await editor.initialize();
-      if (!mounted || binding != _binding) return;
-      widget.onControllerChanged?.call(editor);
       final page = await widget.document.pageSize(widget.page);
       if (!mounted || binding != _binding) return;
       setState(() {
         _page = page;
         _error = null;
       });
+      await editor.initialize(
+        page: widget.touchNavigation ? widget.page : null,
+      );
+      if (!mounted || binding != _binding) return;
+      widget.onControllerChanged?.call(editor);
       _openInput();
     } catch (error) {
       if (mounted && binding == _binding) {
@@ -312,7 +327,14 @@ class _NativeEditorViewState extends State<NativeEditorView>
     final geometry = _geometryFor(page);
     if (geometry == null) return;
     final point = geometry.toNative(local);
+    if (!extend) widget.onPagePoint?.call(page, point.dx, point.dy);
     _perform(() => editor.point(page, point.dx, point.dy, extend: extend));
+  }
+
+  void _touchPoint(Offset local) {
+    if (_pageAt(local) == null) return;
+    _focus.requestFocus();
+    _point(local);
   }
 
   void _drag(Offset local) {
@@ -405,68 +427,100 @@ class _NativeEditorViewState extends State<NativeEditorView>
                 : null,
             child: _SelectionSemantics(
               selection: editor?.value.selection,
-              child: Listener(
-                onPointerDown: (event) {
-                  if ((event.buttons & 1) != 0) {
-                    _dragActive = true;
-                    _focus.requestFocus();
-                    _point(event.localPosition);
-                  }
-                },
-                onPointerMove: (event) {
-                  if (_dragActive && (event.buttons & 1) != 0) {
-                    _drag(event.localPosition);
-                  }
-                },
-                onPointerUp: (event) {
-                  if (_dragActive) {
-                    _dragActive = false;
-                    if (_dragTicket != null) {
-                      _dragLatest = event.localPosition;
-                    } else {
-                      _point(event.localPosition, extend: true);
+              child: GestureDetector(
+                supportedDevices: const {PointerDeviceKind.touch},
+                onTapUp: widget.touchNavigation
+                    ? (event) => _touchPoint(event.localPosition)
+                    : null,
+                onLongPressStart: widget.touchNavigation
+                    ? (event) => _touchPoint(event.localPosition)
+                    : null,
+                onLongPressMoveUpdate: widget.touchNavigation
+                    ? (event) => _drag(event.localPosition)
+                    : null,
+                onLongPressEnd: widget.touchNavigation
+                    ? (event) => _drag(event.localPosition)
+                    : null,
+                child: Listener(
+                  onPointerDown: (event) {
+                    if (widget.touchNavigation &&
+                        event.kind == PointerDeviceKind.touch) {
+                      return;
                     }
-                  }
-                },
-                onPointerCancel: (_) {
-                  _dragActive = false;
-                  _dragLatest = null;
-                },
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (widget.backgroundBuilder != null)
-                      widget.backgroundBuilder!(context)
-                    else if (geometry != null && widget.viewportBuilder != null)
-                      widget.viewportBuilder!(
-                        context,
-                        widget.document,
-                        widget.page,
-                        geometry,
-                        cpuFallback,
-                      )
-                    else
-                      cpuFallback(context),
-                    if ((_geometry != null || widget.pageViewports != null) &&
-                        editor != null)
-                      IgnorePointer(
-                        child: CustomPaint(
-                          painter: _Overlay(
-                            editor,
-                            widget.pageViewports ?? {widget.page: _geometry!},
-                            _focus.hasFocus,
+                    if ((event.buttons & 1) != 0) {
+                      _dragActive = true;
+                      _focus.requestFocus();
+                      _point(event.localPosition);
+                    }
+                  },
+                  onPointerMove: (event) {
+                    if (widget.touchNavigation &&
+                        event.kind == PointerDeviceKind.touch) {
+                      return;
+                    }
+                    if (_dragActive && (event.buttons & 1) != 0) {
+                      _drag(event.localPosition);
+                    }
+                  },
+                  onPointerUp: (event) {
+                    if (widget.touchNavigation &&
+                        event.kind == PointerDeviceKind.touch) {
+                      return;
+                    }
+                    if (_dragActive) {
+                      _dragActive = false;
+                      if (_dragTicket != null) {
+                        _dragLatest = event.localPosition;
+                      } else {
+                        _point(event.localPosition, extend: true);
+                      }
+                    }
+                  },
+                  onPointerCancel: (event) {
+                    if (widget.touchNavigation &&
+                        event.kind == PointerDeviceKind.touch) {
+                      return;
+                    }
+                    _dragActive = false;
+                    _dragLatest = null;
+                  },
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (widget.backgroundBuilder != null)
+                        widget.backgroundBuilder!(context)
+                      else if (geometry != null &&
+                          widget.viewportBuilder != null)
+                        widget.viewportBuilder!(
+                          context,
+                          widget.document,
+                          widget.page,
+                          geometry,
+                          cpuFallback,
+                        )
+                      else
+                        cpuFallback(context),
+                      if ((_geometry != null || widget.pageViewports != null) &&
+                          editor != null)
+                        IgnorePointer(
+                          child: CustomPaint(
+                            painter: _Overlay(
+                              editor,
+                              widget.pageViewports ?? {widget.page: _geometry!},
+                              _focus.hasFocus,
+                            ),
                           ),
                         ),
-                      ),
-                    if (_error != null)
-                      Align(
-                        alignment: Alignment.bottomCenter,
-                        child: ColoredBox(
-                          color: const Color(0xccffffff),
-                          child: Text('입력 상태: $_error'),
+                      if (_error != null)
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: ColoredBox(
+                            color: const Color(0xccffffff),
+                            child: Text('입력 상태: $_error'),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -101,6 +101,10 @@ Flutter DeltaTextInputClient의 UTF-16 문맥은 Native `imeEditContext`/`applyI
 닫힌 입력 연결에서 늦게 전달된 editing value·delta·action은 새 편집으로 수락하지 않는다.
 Escape는 현재 조합을 취소한다. 조합 중 Undo도 조합만 취소한다.
 
+같은 완료 info의 직전 IME 문맥을 재사용하고, delta마다 변경 후 문맥을 한 번 읽는다.
+Native는 각 편집 직전에 revision, 글꼴 세대, 선택과 조합을 포함한 전체 문맥을 다시 확인한다.
+선택 범위가 비어 있으면 caret 좌표만 조회한다.
+
 키 이동·grapheme 삭제·문단 분리·undo/redo·plain-text clipboard는 Native 명령을 사용한다.
 AltGr를 Ctrl 단축키로 취급하지 않는다. 드래그 hit-test는 하나만 진행하고 다음 위치를 합친다.
 IME candidate rect와 선택 overlay는 Native geometry에 동일한 page/viewport transform을 적용한다.
@@ -249,6 +253,10 @@ view generation으로 보이는 페이지 영역만 순서대로 요청한다. `
 게시한다. 단일 페이지 `NativeTextureView` API도 유지한다. 여러 페이지의 GPU consumer 완료나
 target 재사용을 추가한 계약은 아니다. [GPU 다중 페이지 계약](GPU_MULTIPAGE_VIEWPORT.md)을 따른다.
 
+CPU 터치 뷰의 이웃 쪽이나 세부 영역은 `renderRegion(interruptible: true, ...)`로 요청할 수
+있다. 편집 요청이 들어오면 이 렌더링은 작업 순서를 양보하며, 해당 요청이 반환한 Native
+버퍼는 픽셀을 Dart로 복사하기 전에 해제할 수 있다. 이미 표시한 이미지는 그대로 사용한다.
+
 ```bash
 flutter test --no-pub test/native_multipage_view_test.dart
 flutter test --no-pub test/native_multipage_integration_test.dart \
@@ -258,8 +266,9 @@ flutter test --no-pub test/native_multipage_integration_test.dart \
 ```
 
 실제 integration 검사는 기존 공개 6쪽 입력의 두 번째 페이지를 Flutter에서 표시한 pixels와
-동일한 Native CPU 영역 출력으로 대조한다. 합성 geometry/worker 검사와 구분하며, 한컴 독립
-전쪽 비교·실물 OS IME/AT 및 GPU qualification은 별도 범위다.
+동일한 Native CPU 영역 출력으로 대조한다. 편집 요청이 들어올 때 선택적 760×1000 영역의
+RGBA 복사를 건너뛰는지도 확인한다. 합성 geometry/worker 검사와 구분하며 한컴 독립 전쪽
+비교·실물 OS IME/AT 및 GPU qualification은 별도 범위다.
 
 기본 example은 CPU 다중 페이지 뷰와 최소 이전/다음·확대/축소 조작을 사용한다.
 `RHWP_GPU=true`로 GPU controller가 연결되면 같은 다중 페이지 뷰·탐색·입력 owner를 유지하며

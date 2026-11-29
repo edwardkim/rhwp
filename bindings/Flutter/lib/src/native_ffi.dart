@@ -431,6 +431,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
       'workerSubmit',
       'workerOpen',
       'workerOpenRecovery',
+      'workerInsertPicture',
       'workerCancel',
       'workerClose',
       'workerStatus',
