@@ -75,17 +75,16 @@ func runEditorSmoke(_ viewer: NativeViewer, fixture: URL) throws {
     defer { try? FileManager.default.removeItem(at: directory) }
     let hwp = directory.appendingPathComponent("edited.hwp")
     let hwpx = directory.appendingPathComponent("edited.hwpx")
-    for destination in [hwp, hwpx, hwpx] {
-        let saved = try viewer.save(to: destination)
-        guard !saved.document.isDirty else { throw ViewerError.invalidReply }
-    }
     let expected = try snapshot().map(\.text)
     for destination in [hwp, hwpx] {
-        let reopened = try viewer.open(destination)
-        let actual = try snapshot().map(\.text)
-        guard !reopened.isDirty, actual == expected else { throw ViewerError.invalidReply }
+        for _ in 0..<2 {
+            let saved = try viewer.save(to: destination)
+            guard !saved.document.isDirty else { throw ViewerError.invalidReply }
+            let reopened = try viewer.open(destination)
+            let actual = try snapshot().map(\.text)
+            guard !reopened.isDirty, actual == expected else { throw ViewerError.invalidReply }
+        }
     }
-
     _ = try viewer.select(TextSelection(anchor: name.start, focus: name.end))
     _ = try viewer.replaceText("글")
     let external = Data("외부 변경".utf8)
