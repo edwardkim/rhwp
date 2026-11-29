@@ -33187,9 +33187,36 @@ mod row_cut_tests {
             cell(0, 0, vec![text_para(3, 0)]),
             cell(0, 1, vec![text_para(6, 0)]),
         ]);
+        // Synchronous pagination measures the row before cutting it. The reference
+        // engine does not register any paragraph for reuse.
+        let mut fragment = LayoutEngine::new(96.0);
+        fragment.prime_fragment_child_rows(&t, &t, &styles);
+        for cell in &t.cells {
+            let (left, right, _, _) = fragment.resolve_cell_padding(cell, &t);
+            let width = crate::renderer::composer::cell_inner_text_width(
+                crate::renderer::hwpunit_to_px(cell.width as i32, 96.0),
+                left,
+                right,
+                96.0,
+            );
+            fragment.calc_cell_paragraphs_content_height(
+                &t,
+                &cell.paragraphs,
+                &styles,
+                width,
+                false,
+            );
+            let geometry =
+                super::fragment_paragraphs::ParagraphGeometry::new(&styles, 0, false, width);
+            assert!(fragment
+                .fragment_paragraphs
+                .borrow()
+                .get(&cell.paragraphs[0], geometry)
+                .is_some());
+        }
         for avail in [50.0, 96.0, 500.0, 5.0] {
             let a = eng.advance_row_cut(&t, 0, &[], avail, &styles);
-            let b = eng.advance_row_block_cut(&t, 0, 1, &[], avail, &styles);
+            let b = fragment.advance_row_block_cut(&t, 0, 1, &[], avail, &styles);
             assert_eq!(a.end_cut, b.end_cut, "avail={avail}");
             assert_eq!(a.fully_consumed, b.fully_consumed, "avail={avail}");
             assert_eq!(a.hit_hard_break, b.hit_hard_break, "avail={avail}");
