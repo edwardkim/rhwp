@@ -16378,6 +16378,15 @@ impl LayoutEngine {
                                     })
                                     .map(|i| i + 1)
                                     .unwrap_or(comp.lines.len());
+                                // [#8715] 표를 품은 문단의 글 줄도 문단 머리(번호·글머리표)를 단다. 한/글 2020 Print:
+                                // 상주시 별표 1쪽 「1. 요양시설·공생 …」. 마커는 첫 줄 조각에서만 그린다.
+                                let numbered = self.apply_paragraph_numbering(
+                                    Some(comp),
+                                    para,
+                                    styles,
+                                    *outline_numbering_id,
+                                );
+                                let comp = numbered.as_ref().unwrap_or(comp);
                                 para_start_y.insert(para_index, y_offset);
                                 let _text_y_end = self.layout_partial_paragraph(
                                     tree,
@@ -17565,6 +17574,15 @@ impl LayoutEngine {
                                     ),
                                     _ => 0.0,
                                 };
+                                // [#8715] 표를 품은 문단의 글 줄도 문단 머리(번호·글머리표)를 단다. 한/글 2020 Print:
+                                // 상주시 별표 1쪽 「1. 요양시설·공생 …」. 마커는 첫 줄 조각에서만 그린다.
+                                let numbered = self.apply_paragraph_numbering(
+                                    Some(comp),
+                                    para,
+                                    styles,
+                                    *outline_numbering_id,
+                                );
+                                let comp = numbered.as_ref().unwrap_or(comp);
                                 para_start_y.insert(para_index, y_offset + anchor_offset);
                                 let _text_y_end = self.layout_partial_paragraph(
                                     tree,
@@ -17777,6 +17795,15 @@ impl LayoutEngine {
                                 })
                                 .map(|i| i + 1)
                                 .unwrap_or(comp.lines.len());
+                            // [#8715] 표를 품은 문단의 글 줄도 문단 머리(번호·글머리표)를 단다. 한/글 2020 Print:
+                            // 상주시 별표 1쪽 「1. 요양시설·공생 …」. 마커는 첫 줄 조각에서만 그린다.
+                            let numbered = self.apply_paragraph_numbering(
+                                Some(comp),
+                                para,
+                                styles,
+                                *outline_numbering_id,
+                            );
+                            let comp = numbered.as_ref().unwrap_or(comp);
                             para_start_y.insert(para_index, y_offset);
                             y_offset = self.layout_partial_paragraph(
                                 tree,
