@@ -7319,5 +7319,12 @@
     }
   ],
   "confirmed_pages": 4046,
-  "pages_below_official_floor": 0
+  "pages_below_official_floor": 0,
+  "devel_comparator": {
+    "source_commit": "44e7aecbb73c113864a72452a4abbf1dcc2cf5ca",
+    "native_sha256": "fe393cececc658dcaed1a809deccb94a6960c20da38c03f0cb5dcfaf4db18a52",
+    "wasm_sha256": "25b904edc419220470fb86db5d9c72def86459867401e9d6c68c207111d5dcf9",
+    "pages_above_official_floor_compared": 130,
+    "png_equal_pages": 130
+  }
 }
