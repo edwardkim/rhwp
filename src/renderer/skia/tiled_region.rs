@@ -1,7 +1,9 @@
 //! Opt-in region replay on a fixed page-pixel tile grid.
 
 use skia_safe::{surfaces, Image, ImageInfo};
+use std::cell::OnceCell;
 
+use super::cache::CheckedReplayPreparation;
 use super::prepared_page::{clear_color, read_region};
 use super::{SkiaLayerRenderer, SkiaRegionPlan};
 use crate::error::HwpError;
@@ -125,9 +127,14 @@ impl SkiaLayerRenderer {
         region: RasterRegion,
         options: RasterRenderOptions,
     ) -> LayerRenderResult<RasterRegionPixels> {
-        self.render_tiled_region_with_provider(tree, region, options, |bounds| {
-            self.prepare_tile(tree, bounds, options)
-        })
+        self.render_tiled_region_with_provider_cancellable(
+            tree,
+            region,
+            options,
+            |bounds, replay| replay.rasterize(bounds),
+            || true,
+        )?
+        .ok_or_else(|| HwpError::RenderError("uninterrupted tiled render stopped".into()))
     }
 
     /// Draw a transient editing patch at the requested display scale. A single
@@ -150,15 +157,16 @@ impl SkiaLayerRenderer {
             right,
             bottom,
         };
-        let patch = self.prepare_tile(tree, bounds, options)?;
+        let patch = self.prepare_tile(tree, bounds, options, None)?;
         read_region(Some((&patch.image, (left, top))), plan, options)
     }
 
-    pub(crate) fn prepare_tile(
+    fn prepare_tile(
         &self,
         tree: &PageLayerTree,
         bounds: SkiaTileBounds,
         options: RasterRenderOptions,
+        preparation: Option<&OnceCell<CheckedReplayPreparation>>,
     ) -> LayerRenderResult<PreparedSkiaTile> {
         let mut surface = surfaces::raster_n32_premul((
             bounds.right - bounds.left,
@@ -171,32 +179,13 @@ impl SkiaLayerRenderer {
         if options.scale != 1.0 {
             canvas.scale((options.scale as f32, options.scale as f32));
         }
-        self.render_prepared_raster(canvas, tree, options.scale as f32)?;
+        self.render_prepared_raster(canvas, tree, options.scale as f32, preparation)?;
         let tile = PreparedSkiaTile {
             image: surface.image_snapshot(),
             bounds,
         };
         debug_assert_eq!(tile.retained_bytes(), bounds.retained_bytes());
         Ok(tile)
-    }
-
-    /// Both direct replay and session retention use the same tile geometry and
-    /// RGBA copy. Providers must reserve storage before allocating a new tile.
-    pub(crate) fn render_tiled_region_with_provider(
-        &self,
-        tree: &PageLayerTree,
-        region: RasterRegion,
-        options: RasterRenderOptions,
-        tile_provider: impl FnMut(SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile>,
-    ) -> LayerRenderResult<RasterRegionPixels> {
-        self.render_tiled_region_with_provider_cancellable(
-            tree,
-            region,
-            options,
-            tile_provider,
-            || true,
-        )?
-        .ok_or_else(|| HwpError::RenderError("uninterrupted tiled render stopped".into()))
     }
 
     /// Poll only between complete native tile operations. Returning false drops
@@ -207,11 +196,20 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         region: RasterRegion,
         options: RasterRenderOptions,
-        mut tile_provider: impl FnMut(SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile>,
+        mut tile_provider: impl FnMut(
+            SkiaTileBounds,
+            &SkiaTileReplay<'_>,
+        ) -> LayerRenderResult<PreparedSkiaTile>,
         mut should_continue: impl FnMut() -> bool,
     ) -> LayerRenderResult<Option<RasterRegionPixels>> {
         let tile_plan = SkiaTilePlan::new(tree.page_width, tree.page_height, region, options)?;
         let plan = tile_plan.region;
+        let replay = SkiaTileReplay {
+            renderer: self,
+            tree,
+            options,
+            preparation: OnceCell::new(),
+        };
         if !should_continue() {
             return Ok(None);
         }
@@ -233,13 +231,17 @@ impl SkiaLayerRenderer {
                     let y = tile_y * SkiaTilePlan::TILE_SIZE;
                     let tile_right = (x + SkiaTilePlan::TILE_SIZE).min(plan.page_width());
                     let tile_bottom = (y + SkiaTilePlan::TILE_SIZE).min(plan.page_height());
-                    let tile = tile_provider(SkiaTileBounds {
-                        origin: (x, y),
-                        left: (x - SkiaTilePlan::GUARD_PIXELS).max(0),
-                        top: (y - SkiaTilePlan::GUARD_PIXELS).max(0),
-                        right: (tile_right + SkiaTilePlan::GUARD_PIXELS).min(plan.page_width()),
-                        bottom: (tile_bottom + SkiaTilePlan::GUARD_PIXELS).min(plan.page_height()),
-                    })?;
+                    let tile = tile_provider(
+                        SkiaTileBounds {
+                            origin: (x, y),
+                            left: (x - SkiaTilePlan::GUARD_PIXELS).max(0),
+                            top: (y - SkiaTilePlan::GUARD_PIXELS).max(0),
+                            right: (tile_right + SkiaTilePlan::GUARD_PIXELS).min(plan.page_width()),
+                            bottom: (tile_bottom + SkiaTilePlan::GUARD_PIXELS)
+                                .min(plan.page_height()),
+                        },
+                        &replay,
+                    )?;
 
                     let copy_left = left.max(x);
                     let copy_top = top.max(y);
@@ -292,5 +294,21 @@ impl SkiaLayerRenderer {
             origin_x: plan.origin_x(),
             origin_y: plan.origin_y(),
         }))
+    }
+}
+
+/// Cache only inputs that belong to this page and raster request. A warm tile
+/// read never needs to create the preparation.
+pub(crate) struct SkiaTileReplay<'a> {
+    renderer: &'a SkiaLayerRenderer,
+    tree: &'a PageLayerTree,
+    options: RasterRenderOptions,
+    preparation: OnceCell<CheckedReplayPreparation>,
+}
+
+impl SkiaTileReplay<'_> {
+    pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {
+        self.renderer
+            .prepare_tile(self.tree, bounds, self.options, Some(&self.preparation))
     }
 }

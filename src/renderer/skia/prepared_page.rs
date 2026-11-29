@@ -86,7 +86,7 @@ impl SkiaLayerRenderer {
             if options.scale != 1.0 {
                 canvas.scale((options.scale as f32, options.scale as f32));
             }
-            self.render_prepared_raster(canvas, tree, options.scale as f32)?;
+            self.render_prepared_raster(canvas, tree, options.scale as f32, None)?;
             let image = surface.image_snapshot();
             let retained_bytes = image.image_info().compute_min_byte_size();
             // No surface escapes this block. Subsequent reads cannot trigger a

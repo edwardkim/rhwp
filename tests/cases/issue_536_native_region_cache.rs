@@ -526,9 +526,60 @@ fn tile_boundary_page() -> PageLayerTree {
 }
 
 #[test]
+fn screen_tile_skips_recording_a_group_outside_its_applied_clip() {
+    let mut tree = tile_boundary_page();
+    let page = tree.root.bounds;
+    tree.root = LayerNode::clip_rect(
+        page,
+        None,
+        BoundingBox::new(650.0, 0.0, 55.0, page.height),
+        tree.root,
+        ClipKind::TableCell,
+    );
+    let viewport = RasterRegion {
+        x: 0.0,
+        y: 220.0,
+        width: 400.0,
+        height: 180.0,
+    };
+    for scale in [1.0, 1.25] {
+        let enabled = SkiaLayerRenderer::new();
+        let reference = SkiaLayerRenderer::new().with_viewport_culling(false);
+        let options = RasterRenderOptions {
+            scale,
+            ..Default::default()
+        };
+        tree.output_options.clip_enabled = true;
+        let clipped = enabled
+            .render_tiled_region_pixels_with_options(&tree, viewport, options)
+            .unwrap();
+        let expected = reference
+            .render_tiled_region_pixels_with_options(&tree, viewport, options)
+            .unwrap();
+        assert_eq!(clipped, expected);
+        assert_eq!(enabled.cache_stats().pictures.entries, 0);
+        assert!(reference.cache_stats().pictures.entries > 0);
+
+        tree.output_options.clip_enabled = false;
+        let visible = enabled
+            .render_tiled_region_pixels_with_options(&tree, viewport, options)
+            .unwrap();
+        assert_eq!(
+            visible,
+            reference
+                .render_tiled_region_pixels_with_options(&tree, viewport, options)
+                .unwrap()
+        );
+        assert_ne!(visible.pixels.bytes, clipped.pixels.bytes);
+    }
+}
+
+#[test]
 fn fixed_grid_tiles_keep_overlap_pixels_stable_across_window_and_cache_changes() {
     let renderer = SkiaLayerRenderer::new();
-    let uncached = SkiaLayerRenderer::new().with_cache_limits(0, 0);
+    let uncached = SkiaLayerRenderer::new()
+        .with_cache_limits(0, 0)
+        .with_viewport_culling(false);
     let tree = tile_boundary_page();
     for scale in [0.75, 1.25, 1.5] {
         for (background_color, transparent, padding) in [

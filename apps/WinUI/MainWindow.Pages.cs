@@ -21,6 +21,7 @@ public sealed partial class MainWindow
 
     private void ResetContinuousPages()
     {
+        ResetForwardDelete();
         continuousPages = null;
         firstPaintDocument = null;
         pendingPriorityRenderPage = null;
@@ -41,6 +42,8 @@ public sealed partial class MainWindow
 
     private void UpdatePageExtent(ContinuousPageLayout layout)
     {
+        if (editLine is { } deleting && deleting.Zoom != zoom)
+            ResetForwardDelete();
         PageCanvas.Width = layout.Width * zoom;
         PageCanvas.Height = layout.Height * zoom;
         foreach (var (index, surface) in pageSurfaces)
@@ -148,7 +151,8 @@ public sealed partial class MainWindow
 
     private void ScheduleRender()
     {
-        if (closing || renderRequest is not null || page is not { } current || continuousPages?.Matches(current) != true)
+        if (closing || DeferPageRaster || renderRequest is not null || page is not { } current ||
+            continuousPages?.Matches(current) != true)
             return;
 
         if (pendingPriorityRenderPage is not null || firstPaintDocument == current.Target.DocumentId)
@@ -175,7 +179,7 @@ public sealed partial class MainWindow
 
     private async Task RenderPagesAsync()
     {
-        if (closing || renderRequest is not null || page is not PageInfo current ||
+        if (closing || DeferPageRaster || renderRequest is not null || page is not PageInfo current ||
             continuousPages is not { } layout || !layout.Matches(current) ||
             PageScroll.ViewportHeight <= 0 || PageScroll.ViewportWidth <= 0 || PageScroll.ZoomFactor != 1)
             return;
@@ -267,8 +271,12 @@ public sealed partial class MainWindow
                     continue;
 
                 surface.Commit(measured, viewport, renderZoom, deviceScale, frame, source);
+                if (editLine is { } deleting && ReferenceEquals(deleting.Surface, surface))
+                    ResetForwardDelete();
                 ArrangePage(surface, placement);
+                DrawCompositionFeedback();
                 CompleteFirstPaint(current.Target.DocumentId);
+                PrepareDirectEditLine();
                 if (pdfCancellation is null && StatusText.Text == RenderingStatus)
                     StatusText.Text = documentError ?? string.Empty;
             }
@@ -331,7 +339,7 @@ public sealed partial class MainWindow
 
     private bool OwnsRender(PageInfo current, ContinuousPageLayout layout, ulong placementVersion,
         double renderZoom, double deviceScale, CancellationTokenSource request) =>
-        !closing && !request.IsCancellationRequested && ReferenceEquals(continuousPages, layout) &&
+        !closing && !DeferPageRaster && !request.IsCancellationRequested && ReferenceEquals(continuousPages, layout) &&
         layout.PlacementVersion == placementVersion && page is { } active &&
         active.Target == current.Target && active.FontGeneration == current.FontGeneration &&
         zoom == renderZoom && PageScroll.ZoomFactor == 1 && (Root.XamlRoot?.RasterizationScale ?? 1) == deviceScale;
@@ -418,8 +426,13 @@ public sealed partial class MainWindow
     {
         public Canvas Layer { get; } = layer;
         public Image Raster { get; } = raster;
+        public PageFrame? Frame { get; private set; }
         public Rect? RenderedBounds { get; private set; }
         private (DocumentTarget Target, ulong FontGeneration, double Zoom, double DeviceScale, double Scale)? stamp;
+
+        public bool ContainsCommittedPoint(DocumentTarget expected, Point point) =>
+            stamp is { } drawn && drawn.Target.DocumentId == expected.DocumentId &&
+            drawn.Target.Revision >= expected.Revision && RenderedBounds is { } bounds && bounds.Contains(point);
 
         public bool Covers(PageInfo current, PageViewport needed, PageViewport padded, double zoom, double deviceScale)
         {
@@ -441,6 +454,7 @@ public sealed partial class MainWindow
             RenderedBounds = new Rect(frame.OriginX / scale, frame.OriginY / scale,
                 frame.PixelWidth / scale, frame.PixelHeight / scale);
             stamp = (page.Target, page.FontGeneration, zoom, deviceScale, viewport.Scale);
+            Frame = frame;
             Raster.Source = source;
         }
     }

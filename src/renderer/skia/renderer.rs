@@ -14,10 +14,10 @@ use crate::model::style::UnderlineType;
 use crate::model::ColorRef;
 use crate::paint::replay_order::layer_node_has_replay_plane;
 use crate::paint::{
-    paint_op_replay_plane_with_layer, text_visual_replay_role, validate_text_variant_scope,
-    CacheHint, GlyphRunOrientation, GlyphRunReplayEligibility, LayerGlyphRunPaint, LayerNode,
-    LayerNodeKind, LayerOutputOptions, PageLayerTree, PaintOp, PaintReplayPlane, ResourceArena,
-    TextDecorationKind, TextVariantKind, TextVariantQuality, TextVisualReplayRole,
+    paint_op_replay_plane_with_layer, text_visual_replay_role, CacheHint, GlyphRunOrientation,
+    GlyphRunReplayEligibility, LayerGlyphRunPaint, LayerNode, LayerNodeKind, LayerOutputOptions,
+    PageLayerTree, PaintOp, PaintReplayPlane, ResourceArena, TextDecorationKind, TextVariantKind,
+    TextVariantQuality, TextVisualReplayRole,
 };
 use crate::renderer::layer_renderer::{
     is_bounded_vertical_hwp5_replay_candidate, LayerRasterRenderer, LayerRenderDiagnostics,
@@ -33,8 +33,9 @@ use crate::renderer::{
 };
 
 use super::cache::{
-    debug_key, debug_size, inline_resource_estimate, BoundedCache, NativeSkiaCacheStats,
-    ReplayCacheContext, DEFAULT_CACHE_BYTES, DEFAULT_CACHE_ENTRIES,
+    debug_key, debug_size, inline_resource_estimate, BoundedCache, CheckedReplayPreparation,
+    NativeSkiaCacheStats, ReplayCacheContext, ReplayPreparation, DEFAULT_CACHE_BYTES,
+    DEFAULT_CACHE_ENTRIES,
 };
 use super::diagnostics::ReplayDiagnostics;
 use super::equation_conv::{render_equation, EquationFonts};
@@ -573,9 +574,9 @@ impl SkiaLayerRenderer {
         self
     }
 
-    /// Cull only proven simple-shape bounds outside a raster canvas clip.
-    /// Unknown text, SVG, image/effect bounds and strict vector replay remain
-    /// fully replayed. Disable for direct pixel/counter comparison.
+    /// Cull proven simple-shape bounds outside a raster canvas clip. Screen
+    /// tiles can also skip an empty device clip, regardless of the contents.
+    /// Disable for direct pixel/counter comparison.
     pub fn with_viewport_culling(mut self, enabled: bool) -> Self {
         self.viewport_culling = enabled;
         self
@@ -979,8 +980,13 @@ impl SkiaLayerRenderer {
                 canvas.scale((options.scale as f32, options.scale as f32));
             }
             let outer_setup_time = total_start.elapsed();
-            let replay =
-                self.render_page_to_canvas_with_options(canvas, tree, options.scale as f32, false)?;
+            let replay = self.render_page_to_canvas_with_options(
+                canvas,
+                tree,
+                options.scale as f32,
+                false,
+                None,
+            )?;
 
             let encode_start = Instant::now();
             let image = surface.image_snapshot();
@@ -1081,7 +1087,7 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, fallback_raster_scale, true)
+        self.render_page_to_canvas_with_options(canvas, tree, fallback_raster_scale, true, None)
             .map(|_| ())
     }
 
@@ -1091,8 +1097,9 @@ impl SkiaLayerRenderer {
         canvas: &Canvas,
         tree: &PageLayerTree,
         scale: f32,
+        preparation: Option<&OnceCell<CheckedReplayPreparation>>,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, scale, false)
+        self.render_page_to_canvas_with_options(canvas, tree, scale, false, preparation)
             .map(|_| ())
     }
 
@@ -1102,25 +1109,31 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
         strict_resource_failures: bool,
+        preparation: Option<&OnceCell<CheckedReplayPreparation>>,
     ) -> LayerRenderResult<PageReplayOutput> {
         let setup_start = Instant::now();
-        validate_text_variant_scope(tree).map_err(|error| {
-            HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
-        })?;
         if !fallback_raster_scale.is_finite() || fallback_raster_scale <= 0.0 {
             return Err(HwpError::RenderError(format!(
                 "invalid Skia fallback raster scale: {fallback_raster_scale}"
             )));
         }
+        let skip_empty_clip = preparation.is_some()
+            && self.viewport_culling
+            && tree.profile == crate::paint::RenderProfile::Screen;
         let mut next_text_source_id = 0_u32;
         let diagnostics = RefCell::new(ReplayDiagnostics::new(tree));
         let cache_before = self.cache_stats();
         let image_before = self.image_cache.observations();
-        let culling = super::culling::CullingIndex::new(
-            &tree.root,
-            self.viewport_culling && !strict_resource_failures,
-        );
-        // Resource bytes are fingerprinted once per page, not once per group.
+        let local_preparation = OnceCell::new();
+        let preparation = preparation
+            .unwrap_or(&local_preparation)
+            .get_or_init(|| {
+                ReplayPreparation::new(tree, self.viewport_culling && !strict_resource_failures)
+            })
+            .as_ref()
+            .map_err(|error| {
+                HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
+            })?;
         let typefaces = super::font_lookup::ReplayTypefaceChains::default();
         let mut cache_context = ReplayCacheContext::new(
             tree,
@@ -1128,9 +1141,10 @@ impl SkiaLayerRenderer {
             strict_resource_failures,
             canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
             &diagnostics,
-            &culling,
+            preparation,
             &typefaces,
         );
+        cache_context.skip_empty_clip = skip_empty_clip;
         let matrix = canvas.local_to_device_as_3x3();
         if tree.profile == crate::paint::RenderProfile::Print
             && cache_context.raster_target
@@ -1236,7 +1250,13 @@ impl SkiaLayerRenderer {
         strict_resource_failures: bool,
         cache_context: &ReplayCacheContext<'_>,
     ) -> LayerRenderResult<()> {
-        if cache_context.culling.is_outside(node, canvas) {
+        // Skia has already applied the active clips and device transform.
+        // Keep reusable picture recording and its diagnostics independent of
+        // this optimization on the actual tile surface.
+        let empty_tile_clip = cache_context.skip_empty_clip
+            && canvas.is_clip_empty()
+            && canvas.image_info().color_type() != skia_safe::ColorType::Unknown;
+        if empty_tile_clip || cache_context.culling.is_outside(node, canvas) {
             let mut diagnostics = cache_context.diagnostics.borrow_mut();
             diagnostics.output.layer_nodes_culled =
                 diagnostics.output.layer_nodes_culled.saturating_add(1);
