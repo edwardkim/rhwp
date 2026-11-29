@@ -3,7 +3,7 @@
 use skia_safe::{surfaces, Image, ImageInfo};
 use std::cell::OnceCell;
 
-use super::cache::ReplayPreparation;
+use super::cache::CheckedReplayPreparation;
 use super::prepared_page::clear_color;
 use super::{SkiaLayerRenderer, SkiaRegionPlan};
 use crate::error::HwpError;
@@ -252,7 +252,7 @@ pub(crate) struct SkiaTileReplay<'a> {
     renderer: &'a SkiaLayerRenderer,
     tree: &'a PageLayerTree,
     options: RasterRenderOptions,
-    preparation: OnceCell<ReplayPreparation>,
+    preparation: OnceCell<CheckedReplayPreparation>,
 }
 
 impl SkiaTileReplay<'_> {

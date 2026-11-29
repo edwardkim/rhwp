@@ -9,8 +9,8 @@ use super::diagnostics::ReplayDiagnostics;
 use super::glyph_replay::gradient_stop_byte_cost;
 use super::replay_policy::ReplayPolicy;
 use crate::paint::{
-    ColorPaintGraphNodeKind, ColorPaintGraphPayload, LayerNode, LayerNodeKind, PageLayerTree,
-    PaintOp, ResourceArena, LAYER_TREE_SCHEMA,
+    validate_text_variant_scope, ColorPaintGraphNodeKind, ColorPaintGraphPayload, LayerNode,
+    LayerNodeKind, PageLayerTree, PaintOp, ResourceArena, TextVariantScopeError, LAYER_TREE_SCHEMA,
 };
 
 pub(super) type CacheKey = [u8; 32];
@@ -319,6 +319,8 @@ fn decoded_resource_cost(bytes: &[u8], svg_estimate: usize) -> usize {
     bytes.len().saturating_add(raster_bytes)
 }
 
+pub(super) type CheckedReplayPreparation = Result<ReplayPreparation, TextVariantScopeError>;
+
 /// Page-wide data shared by the tile misses of one immutable replay request.
 pub(super) struct ReplayPreparation {
     culling: CullingIndex,
@@ -326,11 +328,15 @@ pub(super) struct ReplayPreparation {
 }
 
 impl ReplayPreparation {
-    pub(super) fn new(tree: &PageLayerTree, viewport_culling: bool) -> Self {
-        Self {
+    pub(super) fn new(
+        tree: &PageLayerTree,
+        viewport_culling: bool,
+    ) -> Result<Self, TextVariantScopeError> {
+        validate_text_variant_scope(tree)?;
+        Ok(Self {
             culling: CullingIndex::new(&tree.root, viewport_culling),
             resources: resource_identity(&tree.resources),
-        }
+        })
     }
 }
 
@@ -345,6 +351,7 @@ pub(super) struct ReplayCacheContext<'a> {
     pub raster_target: bool,
     pub geometric_text: bool,
     pub device_clip: bool,
+    pub skip_empty_clip: bool,
     pub bitmap_paper_grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
     pub diagnostics: &'a RefCell<ReplayDiagnostics>,
 }
@@ -396,6 +403,7 @@ impl<'a> ReplayCacheContext<'a> {
             raster_target,
             geometric_text,
             device_clip: tree.uses_raster_clip_coverage(),
+            skip_empty_clip: false,
             bitmap_paper_grid: None,
             diagnostics,
         }
