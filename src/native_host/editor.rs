@@ -776,6 +776,7 @@ impl NativeEditor {
         if start.paragraph == end.paragraph
             && end.scalar_offset - start.scalar_offset <= 8
             && text.chars().count() <= 8
+            && !text.contains(['\r', '\n', '\t'])
         {
             core.replace_body_text_local_native(
                 start.section as usize,
