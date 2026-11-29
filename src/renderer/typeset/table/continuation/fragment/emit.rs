@@ -2007,6 +2007,8 @@ impl TypesetEngine {
         // `선언 − 머리 상자`를 이어받는다(아래 잔여 원장). 상주시 장기요양기관 지정 심사 기준 한/글
         // 2020 Print: 행 7 머리 132.0 + 꼬리 124.7 = 칸 선언 257.1px, 행 10 308.3 + 136.0 = 444.8px.
         let mut block_band_row: Option<usize> = None;
+        // 띠를 받은 블록 행의 끝 컷(열 순 행 컷). 다음 조각에 남는 내용 높이를 잴 때 쓴다.
+        let mut block_band_row_cut: Option<Vec<usize>> = None;
         if let Some(block_start) = split_block_start.filter(|_| {
             !span_band_owns_end_row
                 && split_end_limit > 0.0
@@ -2075,6 +2077,9 @@ impl TypesetEngine {
                                 * band_row.saturating_sub(b_start) as f64
                     });
                 let band_row = band_row.filter(|_| split_end_limit <= rows_content + 0.5);
+                let band_row_cut = band_row
+                    .and_then(|(row, _)| row_end_cut(row))
+                    .map(|(_, end)| end);
                 if let Some((row, content)) = band_row {
                     let declared = table
                         .get_raw_row_heights()
@@ -2100,6 +2105,7 @@ impl TypesetEngine {
                         end_row_height_override = Some(content + band);
                         partial_height += band;
                         block_band_row = Some(row);
+                        block_band_row_cut = band_row_cut.clone();
                         if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                             eprintln!(
                                 "DIAG_BLOCK_END_BAND row={row} content={content:.3} declared={declared:.3} band={band:.3} fragment_after={partial_height:.3}"
@@ -3083,6 +3089,18 @@ impl TypesetEngine {
                     .then(|| hwpunit_to_px(declared as i32, self.dpi))
             })?;
             let tail = (full - limit).max(0.0);
+            // [#8715] 블록 머리 띠의 잔여는 다음 조각에 남은 내용보다 클 때만 넘긴다. 남은 내용이 이미
+            // 그 이상이면 상자는 내용으로 정해지고, 넘긴 잔여는 이어받는 칸의 정렬만 바꾼다(1351000
+            // 285쪽: 남은 내용 62.6px ≥ 선언 잔여 60px — 한/글은 가운데 정렬을 그대로 둔다).
+            if let (Some(band_row), Some(cut)) = (block_band_row, block_band_row_cut.as_ref()) {
+                if band_row == row {
+                    let remaining =
+                        layout_engine.row_cut_content_height(table, row, cut, &[], styles);
+                    if remaining + 0.5 >= tail {
+                        return None;
+                    }
+                }
+            }
             if complete_physical_end_cut
                 && layout_engine.stored_complete_row_tail_is_line_advance(
                     table, end_row - 1, &next_cut, tail, styles,
