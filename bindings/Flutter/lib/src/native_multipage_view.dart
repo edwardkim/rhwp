@@ -1297,7 +1297,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _configure(size, MediaQuery.devicePixelRatioOf(context));
       final typing = _typingPreview;
       Widget cpuBackground(BuildContext context) => ColoredBox(
-        color: const Color(0xffdddddd),
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.surface
+            : const Color(0xffdddddd),
         child: CustomPaint(
           painter: _usesTouchRasters
               ? _TouchPagesPainter(
