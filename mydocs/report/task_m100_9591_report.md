@@ -156,3 +156,35 @@ Windows 11 x64에서 `9a01df3f92`의 Release Native Skia DLL과 자체 포함 Wi
   이전 연속 입력, HWP·HWPX 저장·재열기를 확인했다. 자동 검사는 실제 키보드·모니터를 계측하지 않았다.
 - Windows 검토본은 `E:\tmp\rhwp-winui-9591\review-forward-delete\Start-review.cmd`에 있다.
   상세 결과는 `logs\delete-presentation\result.log`에 보존했다.
+
+## 캐럿 위치의 입력 글꼴
+
+글꼴이 다른 두 글자 사이에서 입력을 시작하면 앞 글자의 글자 모양을 사용한다. 문단
+처음에서는 바로 뒤의 첫 글자 모양을 사용한다. `65b32d1337`은 Native의 캐럿 서식 조회와
+구역·단 정의 뒤의 첫 글자 위치에 삽입되는 실제 글자 모양을 함께 수정한다. WinUI는 기존
+캐럿 서식 조회 결과로 조합 글자의 글꼴과 크기를 정한다.
+
+Windows 기존 검토본에서 굴림 11pt의 ‘가’와 바탕 18pt의 ‘나’를 이어 놓고 대조했다.
+본문·표 셀의 두 글자 사이에서는 조합 중 바탕 18pt가 표시되고 확정하면 굴림 11pt가 됐다.
+본문의 첫 글자 앞에서는 조합 중 굴림 11pt가 표시되고 확정하면 함초롬바탕 10pt가 됐다.
+
+Linux의 Native Skia 빌드에서 본문·표 셀 각각의 시작·중간·끝 여섯 위치를 검사했다.
+일반 입력과 IME 확정, 인접 두 글자의 서식 보존, 실행 취소, HWP·HWPX 12회 저장·재열기를
+확인했다. 시스템·사용자 글꼴 경로를 숨기고 저장소의 `assets/fonts`를 공급한 환경에서도
+Native 명령·IME·셀 편집·문단 스타일·클립보드·워커 검사 6종을 통과했다.
+
+Windows 새 Release 검토본에서는 방향키로 이동한 여섯 위치에서 WinUI 합성 IME 조합의
+글꼴·크기와 확정 글자 모양이 일치했다. 본문과 셀 모두 시작·중간은 굴림 11pt,
+끝은 바탕 18pt였으며 실행 취소로 원래 글자 두 개를 복원했다. 같은 DLL의 Native 명령·IME
+검사에서도 두 저장 형식 재열기를 통과했다. Windows 키보드에서 직접 입력하는 수동 검토는
+`E:\tmp\rhwp-winui-9591\review-insertion-font\Start-review.cmd`로 할 수 있다.
+본문 표본이 바로 열린다. 표 셀 표본과 절차는 같은 폴더의 `검토안내.md`에 있다.
+
+검토본의 Native DLL SHA-256은
+`9fd477c9d88a9d314e7400fd7f2abb8c382d36c4f6479be36c9a92723a87db96`이다.
+수정 전후 WinUI 기록은 `logs\ui-font\baseline-result.log`와
+`logs\ui-font\candidate-result.log`에 보존했다.
+배포용 앱 실행 파일에서 중첩 표 HWP와 본문 검토 HWPX의 첫 쪽 표시와 UI Automation
+본문 접근성도 확인했다.
+같은 WinUI 자동 검사에서 연속 열 글자 입력, 연속 Delete 열 건, 실행 취소, 조합 취소와
+저장·재열기도 다시 통과했다. 결과는 `logs\existing-input.log`에 있다.
