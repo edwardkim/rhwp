@@ -1,0 +1,481 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:rhwp_native_reference/rhwp_native.dart';
+
+import 'mobile_documents.dart';
+
+class MobilePicturePoint {
+  const MobilePicturePoint(this.page, this.x, this.y);
+
+  final int page;
+  final double x;
+  final double y;
+}
+
+Future<void> insertMobilePicture(
+  BuildContext context,
+  NativeDocument document,
+  MobileDocuments documents,
+) async {
+  final checkpoint = await document.refreshInfo();
+  final selection = checkpoint.selection;
+  final focus = selection?['focus'];
+  if (focus is! Map ||
+      focus['cellPath'] is List && (focus['cellPath'] as List).isNotEmpty) {
+    throw const FormatException('본문에 커서를 놓은 뒤 그림을 넣어 주세요.');
+  }
+  final limit = document.transport.capabilities['maxPictureBytes'];
+  if (limit is! int || limit <= 0) {
+    throw const FormatException('그림 넣기를 사용할 수 없습니다.');
+  }
+  if (!context.mounted) return;
+  final picked = await documents.pickImage();
+  if (picked == null) return;
+  final file = File(picked.path);
+  try {
+    if (!context.mounted) return;
+    final length = await file.length();
+    if (length < 1 || length > limit) {
+      throw const FormatException('그림 파일은 비어 있지 않은 16 MiB 이하여야 합니다.');
+    }
+    final bytes = await file.readAsBytes();
+    if (bytes.length != length) {
+      throw const FormatException('읽는 중 그림 파일 크기가 바뀌었습니다.');
+    }
+    await document.insertPicture(bytes, checkpoint);
+  } finally {
+    try {
+      await file.delete();
+    } on FileSystemException {
+      // The temporary file can also be removed by the operating system.
+    }
+  }
+}
+
+Future<void> editMobileTable(
+  BuildContext context,
+  NativeDocument document, {
+  required int page,
+}) async {
+  final checkpoint = await document.refreshInfo();
+  final selection = checkpoint.selection;
+  final focus = selection?['focus'];
+  if (focus is! Map ||
+      focus['cellPath'] is! List ||
+      (focus['cellPath'] as List).length != 1 ||
+      selection?['anchor'] is! Map) {
+    throw const FormatException('속성을 볼 표의 셀에 커서를 놓아 주세요.');
+  }
+  final reply = await document.request('tableObject', {
+    'page': page,
+    'position': focus,
+  }, checkpoint);
+  _expectObject(reply, 'tableObject', checkpoint, page);
+  final table = reply['table'];
+  if (table is! Map ||
+      table['properties'] is! Map ||
+      table['address'] is! Map) {
+    throw const FormatException('표 속성을 읽을 수 없습니다.');
+  }
+  if (!context.mounted) return;
+  final properties = Map<String, Object?>.from(table['properties'] as Map);
+  final edit = await _tableProperties(
+    context,
+    properties,
+    dimensions: '${table['rowCount']}행 × ${table['columnCount']}열',
+    editable: table['editable'] == true,
+    canResize: table['canResize'] == true,
+  );
+  if (edit == null || !context.mounted) return;
+  await document.request('executeCommand', {
+    'command': {
+      'command': edit.command,
+      'table': table['address'],
+      ...edit.fields,
+    },
+  }, checkpoint);
+}
+
+Future<void> editMobilePicture(
+  BuildContext context,
+  NativeDocument document,
+  MobilePicturePoint point,
+) async {
+  var checkpoint = await document.refreshInfo();
+  final reply = await document.request('pictureObjectAt', {
+    'page': point.page,
+    'x': point.x,
+    'y': point.y,
+  }, checkpoint);
+  _expectObject(reply, 'pictureObject', checkpoint, point.page);
+  final picture = reply['picture'];
+  if (picture is! Map ||
+      picture['properties'] is! Map ||
+      picture['address'] is! Map) {
+    throw const FormatException('속성을 볼 그림을 눌러 주세요.');
+  }
+  final properties = picture['properties'] as Map;
+  final originalWidth = _value(properties, 'originalWidth');
+  final originalHeight = _value(properties, 'originalHeight');
+  final width = _value(properties, 'width');
+  final height = _value(properties, 'height');
+  final maxDimension = document.transport.capabilities['maxPictureObjectSize'];
+  if (!context.mounted) return;
+  final size = await _objectSize(
+    context,
+    title: '그림 속성',
+    detail: '원본 ${_mm(originalWidth)} × ${_mm(originalHeight)} mm',
+    width: width,
+    height: height,
+    maximum: maxDimension is int ? maxDimension : 0,
+    editable:
+        maxDimension is int && maxDimension > 0 && picture['canResize'] == true,
+    allowAspectLock: width > 0 && height > 0,
+  );
+  if (size == null || !context.mounted) return;
+  if (!checkpoint.editing) {
+    final setup = await document.request('pageSetup', {
+      'page': point.page,
+    }, checkpoint);
+    final pageSetup = setup['pageSetup'];
+    final start = pageSetup is Map ? pageSetup['startPosition'] : null;
+    if (start is! Map) {
+      throw const FormatException('그림을 편집할 본문 위치를 찾을 수 없습니다.');
+    }
+    await document.request('beginEdit', {
+      'selection': {'anchor': start, 'focus': start},
+    }, checkpoint);
+    checkpoint = await document.refreshInfo();
+  }
+  await document.request('executeCommand', {
+    'command': {
+      'command': 'resizePictureObject',
+      'picture': picture['address'],
+      ...size,
+    },
+  }, checkpoint);
+}
+
+void _expectObject(
+  Map<String, Object?> reply,
+  String kind,
+  NativeDocumentInfo checkpoint,
+  int page,
+) {
+  final target = reply['target'];
+  if (reply['kind'] != kind ||
+      target is! Map ||
+      target['documentId'] != checkpoint.documentId ||
+      target['revision'] != checkpoint.revision ||
+      reply['fontGeneration'] != checkpoint.fontGeneration ||
+      reply['page'] != page) {
+    throw const FormatException('속성 조회 중 문서가 바뀌었습니다.');
+  }
+}
+
+const _maximumTableDimension = 0x7fffffff;
+const _maximumTableMargin = 0x7fff;
+const _millimetersPerUnit = 25.4 / 7200;
+String _mm(int value) => (value * _millimetersPerUnit).toStringAsFixed(2);
+
+int _value(Map properties, String key) {
+  final value = properties[key];
+  if (value is! int) throw const FormatException('개체 치수를 읽을 수 없습니다.');
+  return value;
+}
+
+int? _units(String? text, int initial, int minimum, int maximum) {
+  final input = text?.trim();
+  if (input == _mm(initial)) return initial;
+  final value = double.tryParse(input ?? '');
+  if (value == null ||
+      !value.isFinite ||
+      value < 0 ||
+      value > maximum * _millimetersPerUnit + 0.005) {
+    return null;
+  }
+  final units = (value / _millimetersPerUnit).round();
+  return units >= minimum && units <= maximum ? units : null;
+}
+
+typedef _TableEdit = ({String command, Map<String, Object?> fields});
+
+Future<_TableEdit?> _tableProperties(
+  BuildContext context,
+  Map<String, Object?> current, {
+  required String dimensions,
+  required bool editable,
+  required bool canResize,
+}) async {
+  final width = _value(current, 'tableWidth');
+  final height = _value(current, 'tableHeight');
+  final choice = await showDialog<bool>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const Text('표 속성'),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text('$dimensions · ${_mm(width)} × ${_mm(height)} mm'),
+        ),
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('셀 간격, 여백 및 쪽 나눔'),
+        ),
+        if (canResize)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('표 크기 조절'),
+          ),
+      ],
+    ),
+  );
+  if (choice == null || !context.mounted) return null;
+  if (choice) {
+    final size = await _objectSize(
+      context,
+      title: '표 크기 조절',
+      detail: dimensions,
+      width: width,
+      height: height,
+      maximum: _maximumTableDimension,
+      editable: true,
+    );
+    return size == null ? null : (command: 'resizeTableObject', fields: size);
+  }
+
+  const fields = {
+    'cellSpacing': '셀 간격',
+    'paddingLeft': '셀 왼쪽 여백',
+    'paddingRight': '셀 오른쪽 여백',
+    'paddingTop': '셀 위쪽 여백',
+    'paddingBottom': '셀 아래쪽 여백',
+    'outerLeft': '표 바깥 왼쪽 여백',
+    'outerRight': '표 바깥 오른쪽 여백',
+    'outerTop': '표 바깥 위쪽 여백',
+    'outerBottom': '표 바깥 아래쪽 여백',
+  };
+  final form = GlobalKey<FormState>();
+  final margins = {for (final key in fields.keys) key: _value(current, key)};
+  final changes = <String, Object?>{};
+  final originalPageBreak = _value(current, 'pageBreak');
+  var pageBreak = originalPageBreak;
+  var repeatHeader = current['repeatHeader'] == true;
+  const splits = ['나누지 않음', '셀 단위로 나눔', '글줄 단위로 나눔'];
+  final result = await showDialog<Map<String, Object?>>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        title: const Text('셀 간격, 여백 및 쪽 나눔'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<int>(
+                  initialValue: pageBreak >= 0 && pageBreak < splits.length
+                      ? pageBreak
+                      : null,
+                  decoration: const InputDecoration(labelText: '쪽 경계에서'),
+                  items: [
+                    for (final (index, label) in splits.indexed)
+                      DropdownMenuItem(value: index, child: Text(label)),
+                  ],
+                  onChanged: !editable
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            setDialogState(() => pageBreak = value);
+                          }
+                        },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('제목 줄 반복'),
+                  value: repeatHeader,
+                  onChanged: !editable
+                      ? null
+                      : (value) => setDialogState(() => repeatHeader = value),
+                ),
+                for (final entry in fields.entries)
+                  TextFormField(
+                    initialValue: _mm(margins[entry.key]!),
+                    readOnly: !editable,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: '${entry.value} (mm)',
+                    ),
+                    validator: (text) =>
+                        _units(
+                              text,
+                              margins[entry.key]!,
+                              0,
+                              _maximumTableMargin,
+                            ) ==
+                            null
+                        ? '0 이상 ${_mm(_maximumTableMargin)} 이하로 입력하세요.'
+                        : null,
+                    onSaved: (text) {
+                      final original = margins[entry.key]!;
+                      final units = _units(
+                        text,
+                        original,
+                        0,
+                        _maximumTableMargin,
+                      )!;
+                      if (units != original) changes[entry.key] = units;
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(editable ? '취소' : '닫기'),
+          ),
+          if (editable)
+            FilledButton(
+              onPressed: () {
+                if (!form.currentState!.validate()) return;
+                form.currentState!.save();
+                if (pageBreak != originalPageBreak) {
+                  changes['pageBreak'] = pageBreak;
+                }
+                if (repeatHeader != current['repeatHeader']) {
+                  changes['repeatHeader'] = repeatHeader;
+                }
+                Navigator.pop(context, changes);
+              },
+              child: const Text('적용'),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (result == null || result.isEmpty) return null;
+  return (command: 'setTableObjectProperties', fields: {'properties': result});
+}
+
+Future<Map<String, Object?>?> _objectSize(
+  BuildContext context, {
+  required String title,
+  required String detail,
+  required int width,
+  required int height,
+  required int maximum,
+  required bool editable,
+  bool allowAspectLock = false,
+}) async {
+  final widthField = TextEditingController(text: _mm(width));
+  final heightField = TextEditingController(text: _mm(height));
+  final form = GlobalKey<FormState>();
+  var keepAspect = allowAspectLock;
+  final route = DialogRoute<Map<String, Object?>>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setDialogState) {
+        TextFormField dimension({
+          required String label,
+          required TextEditingController input,
+          required TextEditingController paired,
+          required int original,
+          required int otherOriginal,
+        }) => TextFormField(
+          controller: input,
+          readOnly: !editable,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: '$label (mm)'),
+          validator: (text) => _units(text, original, 1, maximum) == null
+              ? '0보다 크고 ${_mm(maximum)} 이하로 입력하세요.'
+              : null,
+          onChanged: (text) {
+            if (!keepAspect) return;
+            final changed = _units(text, original, 1, maximum);
+            if (changed != null) {
+              paired.text = _mm((changed * otherOriginal / original).round());
+            }
+          },
+        );
+        return AlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(
+            child: Form(
+              key: form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(detail),
+                  dimension(
+                    label: '너비',
+                    input: widthField,
+                    paired: heightField,
+                    original: width,
+                    otherOriginal: height,
+                  ),
+                  dimension(
+                    label: '높이',
+                    input: heightField,
+                    paired: widthField,
+                    original: height,
+                    otherOriginal: width,
+                  ),
+                  if (allowAspectLock && editable)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('가로세로 비율 유지'),
+                      value: keepAspect,
+                      onChanged: (value) =>
+                          setDialogState(() => keepAspect = value == true),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(editable ? '취소' : '닫기'),
+            ),
+            if (editable)
+              FilledButton(
+                onPressed: () {
+                  if (!form.currentState!.validate()) return;
+                  final newWidth = _units(widthField.text, width, 1, maximum)!;
+                  final newHeight = _units(
+                    heightField.text,
+                    height,
+                    1,
+                    maximum,
+                  )!;
+                  Navigator.pop(
+                    context,
+                    newWidth == width && newHeight == height
+                        ? null
+                        : {
+                            if (newWidth != width) 'width': newWidth,
+                            if (newHeight != height) 'height': newHeight,
+                          },
+                  );
+                },
+                child: const Text('적용'),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+  try {
+    return await Navigator.of(context, rootNavigator: true).push(route);
+  } finally {
+    await route.completed;
+    widthField.dispose();
+    heightField.dispose();
+  }
+}

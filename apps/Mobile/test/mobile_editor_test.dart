@@ -1,0 +1,509 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rhwp_mobile/main.dart';
+import 'package:rhwp_mobile/mobile_documents.dart';
+import 'package:rhwp_mobile/mobile_tablet_toolbar.dart';
+import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
+
+const _owner = String.fromEnvironment('RHWP_OWNER_LIBRARY');
+const _native = String.fromEnvironment('RHWP_NATIVE_LIBRARY');
+const _requiresNative = _owner == '' || _native == '';
+const _hwpFixture =
+    '../../samples/basic/issue2007_nested_cell_pagination_42065.hwp';
+const _hwpxFixture =
+    '../../samples/issue5599_oracle/3191107_leave_request_form.hwpx';
+
+Future<NativeWorkerTransport> _connect() => NativeOwnerTransport.connect(
+  dispatcherLibrary: _owner,
+  nativeLibrary: _native,
+);
+
+class _DocumentTraffic implements NativeWorkerTransport {
+  _DocumentTraffic(this.owner);
+
+  final NativeWorkerTransport owner;
+  final pageSizes = <int>[];
+  final renders = <int>[];
+
+  @override
+  Map<String, Object?> get capabilities => owner.capabilities;
+
+  @override
+  Future<int> createWorker() => owner.createWorker();
+
+  @override
+  Future<Map<String, Object?>> hostRequest(
+    Map<String, Object?> request, {
+    Uint8List? data,
+  }) {
+    final command = request['command'];
+    if (command is Map) {
+      final page = command['page'];
+      if (page is int) {
+        switch (command['op']) {
+          case 'pageSize':
+            pageSizes.add(page);
+          case 'renderRegion':
+          case 'renderTiledRegion':
+            renders.add(page);
+        }
+      }
+    }
+    return owner.hostRequest(request, data: data);
+  }
+
+  @override
+  Future<Map<String, Object?>?> pollWorker(int worker) =>
+      owner.pollWorker(worker);
+
+  @override
+  Future<Uint8List> copyAndReleaseBuffer(int buffer, int byteLength) =>
+      owner.copyAndReleaseBuffer(buffer, byteLength);
+
+  @override
+  Future<void> releaseBuffer(int buffer) => owner.releaseBuffer(buffer);
+
+  @override
+  Future<void> close() => owner.close();
+}
+
+class _Documents extends MobileDocuments {
+  _Documents(this.directory);
+
+  final Directory directory;
+  bool acceptSave = false;
+  List<Uint8List> exports = [];
+  ({String path, String name})? picked;
+  ({String path, String name})? pending;
+  void Function()? available;
+  final printConfirmation = Completer<bool>();
+  ({String path, String name, int pageCount})? printRequest;
+
+  @override
+  Future<Directory> dataDirectory() async => directory;
+
+  @override
+  Future<({String path, String name})?> pick() async {
+    final file = picked;
+    picked = null;
+    return file;
+  }
+
+  @override
+  Future<({String path, String name})?> takePending() async {
+    final file = pending;
+    pending = null;
+    return file;
+  }
+
+  @override
+  void watchOpenRequests(void Function()? onAvailable) =>
+      available = onAvailable;
+
+  @override
+  Future<bool> export(String path, String name) async {
+    exports.add(await File(path).readAsBytes());
+    return acceptSave;
+  }
+
+  @override
+  Future<bool> printPdf(String path, String name, int pageCount) {
+    printRequest = (path: path, name: name, pageCount: pageCount);
+    return printConfirmation.future;
+  }
+}
+
+Future<void> _pumpUntil(WidgetTester tester, bool Function() ready) async {
+  final timer = Stopwatch()..start();
+  while (!ready() && timer.elapsed < const Duration(seconds: 45)) {
+    await tester.pump(const Duration(milliseconds: 8));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+  }
+  expect(
+    ready(),
+    isTrue,
+    reason: tester
+        .widgetList<Text>(find.byType(Text))
+        .map((widget) => widget.data)
+        .join('\n'),
+  );
+}
+
+void main() {
+  test('private library saves in place, detects changes and keeps provider copies separate', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'rhwp-mobile-files-',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final documents = _Documents(directory);
+    final document = await NativeDocument.connect(await _connect());
+    addTearDown(document.dispose);
+    await document.newDocument();
+    final initial = await document.prepareSave('hwpx');
+    final sourceBytes = Uint8List.fromList(initial.bytes);
+    await document.cancelSave(initial);
+
+    final source = await File('${directory.path}/provider.hwpx')
+        .writeAsBytes(sourceBytes);
+    final files = NativeFileStore(document);
+    await files.openPath(source.path);
+    final editor = NativeEditorController(document);
+    addTearDown(editor.dispose);
+    var active = editor;
+    await editor.initialize();
+    await editor.setEditingValue(
+      const TextEditingValue(
+        text: '저장할 한글',
+        selection: TextSelection.collapsed(offset: 6),
+      ),
+    );
+    final checkpoint = document.info!;
+    var decision = NativeUnsavedDecision.cancel;
+    final lifecycle = NativeDocumentLifecycle(
+      files: files,
+      document: document,
+      settleInput: () => active.focusLost(),
+      confirmUnsaved: (_) async => decision,
+      saveCheckpoint: (observed) => documents.saveToLibrary(
+        files: files,
+        checkpoint: observed,
+        name: '편집본.hwpx',
+        format: 'hwpx',
+        approveLoss: (_) async => false,
+      ),
+    );
+    addTearDown(lifecycle.dispose);
+
+    final recovery = await files.writeRecovery(
+      directory.path,
+      lossless: true,
+      requireSettled: true,
+    );
+    expect(recovery, isNotNull);
+    final pdf = await document.exportPdf(firstPage: 0, pageCount: 1);
+    expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
+    expect(document.info!.isDirty, isTrue);
+
+    Future<bool> exportCopy() => exportMobileDocument(
+      document: document,
+      checkpoint: checkpoint,
+      documents: documents,
+      name: '사본.hwpx',
+      format: 'hwpx',
+      approveLoss: (_) async => false,
+    );
+    expect(await exportCopy(), isFalse);
+    documents.acceptSave = true;
+    expect(await exportCopy(), isTrue);
+    expect(document.info!.documentId, checkpoint.documentId);
+    expect(document.info!.isDirty, isTrue);
+    expect(documents.exports, hasLength(2));
+    expect(await lifecycle.newDocument(), isFalse);
+    expect(await File(recovery!).exists(), isTrue);
+    expect(
+      await directory.list().where((entry) => entry is Directory).isEmpty,
+      isTrue,
+    );
+
+    final library = await Directory('${directory.path}/rhwp-documents')
+        .create();
+    final existing = await File('${library.path}/편집본.hwpx')
+        .writeAsBytes(sourceBytes);
+    expect(await lifecycle.save(), isTrue);
+    final target = File('${library.path}/편집본 (2).hwpx');
+    expect(files.sourcePath, target.path);
+    expect(document.info!.isDirty, isFalse);
+    final firstSave = await target.readAsBytes();
+    expect(await source.readAsBytes(), orderedEquals(sourceBytes));
+
+    await editor.setEditingValue(
+      const TextEditingValue(
+        text: '다시 저장할 한글',
+        selection: TextSelection.collapsed(offset: 9),
+      ),
+    );
+    expect(await lifecycle.save(), isTrue);
+    expect(files.sourcePath, target.path);
+    expect(await target.readAsBytes(), isNot(orderedEquals(firstSave)));
+    expect(await existing.readAsBytes(), orderedEquals(sourceBytes));
+    expect((await documents.listLibrary()).map((file) => file.path), [
+      target.path,
+      existing.path,
+    ]);
+
+    expect(await lifecycle.openPath(target.path), isTrue);
+    final reopened = NativeEditorController(document);
+    addTearDown(reopened.dispose);
+    await reopened.initialize();
+    active = reopened;
+    expect(reopened.value.text, '다시 저장할 한글');
+    await reopened.setEditingValue(
+      const TextEditingValue(
+        text: '외부 변경 검사',
+        selection: TextSelection.collapsed(offset: 8),
+      ),
+    );
+    await target.writeAsBytes(sourceBytes);
+    await expectLater(lifecycle.save(), throwsA(isA<NativeFileChanged>()));
+    expect(await target.readAsBytes(), orderedEquals(sourceBytes));
+    expect(document.info!.isDirty, isTrue);
+
+    decision = NativeUnsavedDecision.discard;
+    expect(await lifecycle.openPath(recovery, recovery: true), isTrue);
+    final restored = NativeEditorController(document);
+    addTearDown(restored.dispose);
+    await restored.initialize();
+    expect(restored.value.text, '저장할 한글');
+    expect(document.info!.isDirty, isTrue);
+    expect(files.sourcePath, isNull);
+  }, skip: _requiresNative);
+
+  testWidgets(
+    'mobile picker, library, external activation and tablet toolbar share the editor',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final directory = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('rhwp-mobile-editor-'),
+      ))!;
+      final documents = _Documents(directory);
+      NativeDocument? document;
+      try {
+        const pickedName = '선택한 문서.hwp';
+        final picked = (await tester.runAsync(
+          () => File(_hwpFixture).copy('${directory.path}/picked.hwp'),
+        ))!;
+        documents.picked = (path: picked.path, name: pickedName);
+        await tester.pumpWidget(
+          MobileApp(connect: _connect, documents: documents),
+        );
+        final openDocument = find.widgetWithText(FilledButton, '문서 열기');
+        await _pumpUntil(
+          tester,
+          () => tester.widget<FilledButton>(openDocument).onPressed != null,
+        );
+        expect(find.textContaining('샘플'), findsNothing);
+        expect(find.byType(MobileTabletToolbar), findsNothing);
+
+        await tester.tap(openDocument);
+        final view = find.byType(NativePagedDocumentView);
+        await _pumpUntil(tester, () => view.evaluate().isNotEmpty);
+        document = tester.widget<NativePagedDocumentView>(view).document;
+        final ready = find.byKey(const ValueKey('nativeViewportReady'));
+        await _pumpUntil(tester, () => ready.evaluate().isNotEmpty);
+        expect(find.text('$pickedName · 1 / 17'), findsOneWidget);
+        expect(find.byType(MobileTabletToolbar), findsNothing);
+        expect(await tester.runAsync(picked.exists), isFalse);
+        final first = document.info!.documentId;
+        expect(document.info!.isDirty, isFalse);
+
+        final previous = document;
+        final saved = (await tester.runAsync(() async {
+          final library = await Directory('${directory.path}/rhwp-documents')
+              .create();
+          return File(_hwpxFixture).copy('${library.path}/저장한 문서.hwpx');
+        }))!;
+        await tester.tap(find.byTooltip('파일'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('내 문서'));
+        final libraryFile = find.text('저장한 문서.hwpx');
+        await _pumpUntil(tester, () => libraryFile.evaluate().isNotEmpty);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(libraryFile);
+        await _pumpUntil(
+          tester,
+          () =>
+              ready.evaluate().isNotEmpty &&
+              previous.info!.documentId != first &&
+              find.text('저장한 문서.hwpx · 1 / 1').evaluate().isNotEmpty,
+        );
+        final libraryDocumentId = previous.info!.documentId;
+        expect(await tester.runAsync(saved.exists), isTrue);
+
+        final staged = (await tester.runAsync(
+          () => File(_hwpxFixture).copy('${directory.path}/external.hwpx'),
+        ))!;
+        documents.pending = (path: staged.path, name: '파일 앱에서 연 문서.hwpx');
+        documents.available!.call();
+        await _pumpUntil(
+          tester,
+          () =>
+              ready.evaluate().isNotEmpty &&
+              previous.info!.documentId != libraryDocumentId &&
+              find.text('파일 앱에서 연 문서.hwpx · 1 / 1').evaluate().isNotEmpty,
+        );
+        expect(previous.info!.isDirty, isFalse);
+        expect(await tester.runAsync(staged.exists), isFalse);
+
+        await tester.tap(find.byTooltip('찾기 및 바꾸기'));
+        final query = find.widgetWithText(TextField, '찾을 내용');
+        await _pumpUntil(tester, () => query.evaluate().isNotEmpty);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.enterText(query, '생년월일');
+        await tester.tap(find.text('찾기'));
+        await _pumpUntil(
+          tester,
+          () => find.textContaining('1 / 2').evaluate().isNotEmpty,
+        );
+
+        await tester.tapAt(const Offset(18, 40));
+        await _pumpUntil(tester, () => query.evaluate().isEmpty);
+        await tester.tap(find.byTooltip('파일'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('인쇄'));
+        await _pumpUntil(
+          tester,
+          () => find.text('인쇄할 쪽').evaluate().isNotEmpty,
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('적용'));
+        await _pumpUntil(tester, () => documents.printRequest != null);
+        final printRequest = documents.printRequest!;
+        expect(printRequest.name, '파일 앱에서 연 문서.pdf');
+        expect(printRequest.pageCount, 1);
+        final pdf = File(printRequest.path);
+        final bytes = await tester.runAsync(pdf.readAsBytes);
+        expect(String.fromCharCodes(bytes!.take(5)), '%PDF-');
+
+        final printingDocumentId = previous.info!.documentId;
+        final queued = (await tester.runAsync(
+          () => saved.copy('${directory.path}/queued.hwpx'),
+        ))!;
+        documents.pending = (path: queued.path, name: '인쇄 중 전달된 문서.hwpx');
+        documents.available!.call();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(previous.info!.documentId, printingDocumentId);
+        expect(documents.pending, isNotNull);
+        documents.printConfirmation.complete(false);
+        await _pumpUntil(
+          tester,
+          () =>
+              ready.evaluate().isNotEmpty &&
+              previous.info!.documentId != printingDocumentId &&
+              find.text('인쇄 중 전달된 문서.hwpx · 1 / 1').evaluate().isNotEmpty,
+        );
+        expect(previous.info!.isDirty, isFalse);
+        expect(await tester.runAsync(queued.exists), isFalse);
+        expect(await tester.runAsync(pdf.exists), isFalse);
+
+        final sameDocumentId = previous.info!.documentId;
+        tester.view.physicalSize = const Size(800, 1080);
+        await _pumpUntil(
+          tester,
+          () => find.byType(MobileTabletToolbar).evaluate().isNotEmpty,
+        );
+        final tabletFind = find.byKey(MobileToolbarAction.find.key);
+        expect(tabletFind, findsOneWidget);
+        expect(tester.widget<IconButton>(tabletFind).onPressed, isNotNull);
+        expect(
+          tester.widget<NativePagedDocumentView>(view).document,
+          same(previous),
+        );
+        expect(previous.info!.documentId, sameDocumentId);
+      } finally {
+        if (!documents.printConfirmation.isCompleted) {
+          documents.printConfirmation.complete(false);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        final closing = document?.dispose();
+        if (closing != null) {
+          var disposed = false;
+          unawaited(closing.then((_) => disposed = true));
+          await _pumpUntil(tester, () => disposed);
+        }
+        await tester.runAsync(() => directory.delete(recursive: true));
+      }
+    },
+    skip: _requiresNative,
+  );
+  testWidgets(
+    '383-page document stays continuous and measures only nearby pages',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final directory = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('rhwp-mobile-long-'),
+      ))!;
+      late _DocumentTraffic traffic;
+      NativeDocument? document;
+      try {
+        final longPath = '${directory.path}${Platform.pathSeparator}long.hwpx';
+        final fixture = (await tester.runAsync(
+          () => Process.run('python3', [
+            'tool/prepare_smoke_fixtures.py',
+            '--long-document',
+            longPath,
+          ]),
+        ))!;
+        expect(fixture.exitCode, 0, reason: '${fixture.stderr}');
+        final documents = _Documents(directory)
+          ..pending = (path: longPath, name: '긴 문서.hwpx');
+        await tester.pumpWidget(
+          MobileApp(
+            connect: () async => traffic = _DocumentTraffic(await _connect()),
+            documents: documents,
+          ),
+        );
+        final viewport = find.byType(NativePagedDocumentView);
+        await _pumpUntil(tester, () => viewport.evaluate().isNotEmpty);
+        final view = tester.widget<NativePagedDocumentView>(viewport);
+        document = view.document;
+        final ready = find.byKey(const ValueKey('nativeViewportReady'));
+        await _pumpUntil(tester, () => ready.evaluate().isNotEmpty);
+        expect(document.info!.pageCount, 383);
+        expect(traffic.renders, contains(0));
+        expect(traffic.pageSizes, everyElement(lessThanOrEqualTo(3)));
+        expect(traffic.pageSizes.length, lessThanOrEqualTo(8));
+
+        await tester.tap(ready);
+        final pageField = find.widgetWithText(TextFormField, '쪽 번호 (1~383)');
+        await _pumpUntil(tester, () => pageField.evaluate().isNotEmpty);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.enterText(pageField, '383');
+        await tester.tap(find.text('적용'));
+        await _pumpUntil(
+          tester,
+          () =>
+              traffic.renders.contains(382) &&
+              find.text('긴 문서.hwpx · 383 / 383').evaluate().isNotEmpty,
+        );
+        expect(traffic.pageSizes, contains(382));
+
+        await tester.drag(viewport, const Offset(0, 320));
+        await _pumpUntil(
+          tester,
+          () =>
+              traffic.renders.contains(381) &&
+              find.text('긴 문서.hwpx · 382 / 383').evaluate().isNotEmpty,
+        );
+        expect(
+          tester.widget<NativePagedDocumentView>(viewport).document,
+          same(document),
+        );
+        expect(traffic.pageSizes.length, lessThanOrEqualTo(16));
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        final closing = document?.dispose();
+        if (closing != null) {
+          var disposed = false;
+          unawaited(closing.then((_) => disposed = true));
+          await _pumpUntil(tester, () => disposed);
+        }
+        await tester.runAsync(() => directory.delete(recursive: true));
+      }
+    },
+    skip: _requiresNative,
+  );
+}

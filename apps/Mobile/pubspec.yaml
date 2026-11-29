@@ -1,5 +1,5 @@
 name: rhwp_mobile
-description: RHWP mobile Native rendering smoke app.
+description: RHWP document editor for Android and iOS.
 version: 0.1.0+1
 publish_to: none
 
@@ -22,5 +22,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/smoke/
