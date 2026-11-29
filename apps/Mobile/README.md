@@ -1,6 +1,6 @@
 # RHWP 모바일 미리보기
 
-Android에서 HWP·HWPX 샘플의 첫 페이지를 표시합니다. Flutter 화면은
+Android와 iOS에서 HWP·HWPX 샘플의 첫 페이지를 표시합니다. Flutter 화면은
 [Flutter Native 바인딩](../../bindings/Flutter/README.md)의 CPU 뷰를 사용합니다. 앱에 포함된
 Rust·Skia 라이브러리는 C dispatcher의 전용 스레드에서 호출합니다.
 
@@ -32,6 +32,22 @@ flutter run -d <device>
 `tool/build-android-native.sh x86_64`를 사용합니다. 결과는 기본적으로 `build/android-native/jniLibs`에
 생깁니다. 같은 소스에서 미리 빌드한 라이브러리를 사용하려면 `RHWP_ANDROID_JNI_LIBS`에
 `arm64-v8a`·`x86_64` 하위 디렉터리가 있는 절대 경로를 지정합니다.
+
+## iOS
+
+Xcode가 설치된 Mac에서 빌드합니다. 앱의 최소 배포 대상은 iOS 15입니다.
+Apple Silicon Mac의 `apps/Mobile`에서 기기·시뮬레이터 타깃을 설치합니다.
+
+```sh
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+tool/build-ios-native.sh
+flutter build ios --simulator --debug
+flutter build ios --release --no-codesign
+```
+
+Intel Mac에서는 `aarch64-apple-ios-sim` 대신 `x86_64-apple-ios`를 사용합니다. 이미 준비한
+`native-skia` XCFramework가 있으면 `ios/Frameworks/RhwpNative.xcframework`에 배치합니다.
+실기기에서 실행하려면 Xcode에서 서명 팀을 선택한 뒤 `flutter run --release -d <device>`를 실행합니다.
 
 ## 확인
 
