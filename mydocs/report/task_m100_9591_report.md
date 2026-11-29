@@ -134,3 +134,25 @@ Windows 11 x64에서 `9a01df3f92`의 Release Native Skia DLL과 자체 포함 Wi
   확인했다. 이전·새 로그는 각 검토본의 `logs\ten-character-baseline`과
   `logs\ten-character-candidate`에 있다.
 - 새 Windows 검토본은 `E:\tmp\rhwp-winui-9591\review-continuous-input\Start-review.cmd`에 있다.
+
+## 연속 Delete 화면 반응
+
+`b0abac9341`은 현재 Skia 화면과 Native 캐럿 위치를 대조해 준비한 한 줄의 픽셀을 재사용한다.
+다음 글자 경계에서 시작하는 픽셀을 같은 위치로 옮겨, 뒤 글자가 차례로 사라지게 한다.
+실제 삭제는 Native에서 한 건씩 실행하며 새 프레임이 게시되면 먼저 그린 영역을 제거한다.
+현재 줄을 준비하지 못했거나 결합 문자·선택 범위·여러 줄·흰 경계 조건에 해당하지 않는 경우는
+기존 Native 프레임으로 표시한다.
+
+| 공개 중첩 표의 10회 Delete 자동 검사 | 이전 검토본 | 새 검토본 |
+| --- | ---: | ---: |
+| 열 번째 입력까지 화면에 반영된 삭제 수 | 0 | 10 |
+| 준비된 줄에서 키 처리부터 WinUI 렌더 콜백까지 | 측정 해당 없음 | 최대 12.4 ms |
+| 첫 입력부터 최종 Skia 전체 화면까지 | 1,063 ms | 1,100 ms |
+
+- 준비된 줄은 본 PC에서 관찰한 조회 완료가 약 42 ms였다. 이후 삭제 표시에는 새 Skia 재생이
+  필요하지 않다. 자동 합성 픽셀의 잉크 픽셀은 첫 삭제 뒤 3,458개, 열 번째 삭제 뒤 1,652개였다.
+  [WinUI의 픽셀 조회](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.rendertargetbitmap.getpixelsasync)
+- 열 건의 Native 삭제·실행 취소, 셀 끝의 추가 Delete 두 번, 결합 문자 한 단위 삭제,
+  이전 연속 입력, HWP·HWPX 저장·재열기를 확인했다. 자동 검사는 실제 키보드·모니터를 계측하지 않았다.
+- Windows 검토본은 `E:\tmp\rhwp-winui-9591\review-forward-delete\Start-review.cmd`에 있다.
+  상세 결과는 `logs\delete-presentation\result.log`에 보존했다.
