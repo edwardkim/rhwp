@@ -5,6 +5,7 @@ mod cut_alignment;
 mod declared_first_frame;
 mod deferred_flow_units;
 mod empty_line_flow;
+pub(super) mod fragment_paragraphs;
 mod nested_empty_line_flow;
 mod nested_header_frame;
 mod plain_cell_flow;
@@ -5591,6 +5592,7 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
     ) {
         let cache = self.fragment_child_rows.get_mut();
+        let paragraphs = self.fragment_paragraphs.get_mut();
         let mut remaining_rows = 8192; // up to 64 KiB of cached row heights per continuation
         let mut pending = vec![host];
         if !std::ptr::eq(host, geometry) {
@@ -5602,6 +5604,7 @@ impl LayoutEngine {
                 plain &= cell.row_span == 1 && cell.text_direction == 0;
                 for paragraph in &cell.paragraphs {
                     plain &= paragraph.controls.is_empty();
+                    paragraphs.register(paragraph);
                     for control in &paragraph.controls {
                         if let Control::Table(child) = control {
                             pending.push(child);
@@ -6715,23 +6718,13 @@ impl LayoutEngine {
         let composed_paras: Vec<_> = paragraphs
             .iter()
             .map(|p| {
-                let mut comp = crate::renderer::composer::compose_paragraph_in_context(p, styles);
-                // [Task #671] line_segs 비어 있는 셀 paragraph 의 단일 ComposedLine
-                // 압축 결과를 셀 가용 너비에 맞춰 다중 ComposedLine 으로 재분할.
-                // 측정/렌더링 일관성 보장 (table_layout.rs:1226 의 렌더링 경로와 동일).
-                crate::renderer::composer::recompose_cell_lines_with_nested_tables(
-                    &mut comp,
+                self.compose_cell_unit_paragraph(
                     p,
+                    0,
+                    line_wrap_squeeze,
                     cell_inner_width_px,
                     styles,
-                    self.dpi,
-                    self.profile.get().stored_geometry_policy(),
-                    self.profile.get().native_hwp5_layout(),
-                    &self.single_line_overflow_cache,
-                    line_wrap_squeeze,
-                    |nested| self.nested_table_body_height(nested, styles),
-                );
-                comp
+                )
             })
             .collect();
         let line_based_height =
@@ -14806,34 +14799,13 @@ impl LayoutEngine {
                 let para_is_empty_spacer = para.text.trim().is_empty() && para.controls.is_empty();
                 let starts_after_completed_multiline_table =
                     after_completed_multiline_table && !para_is_empty_spacer;
-                let mut comp =
-                    crate::renderer::composer::compose_paragraph_in_context(para, styles);
-                if cell.text_direction == 0 {
-                    crate::renderer::composer::recompose_cell_lines_with_nested_tables(
-                        &mut comp,
-                        para,
-                        inner_width,
-                        styles,
-                        self.dpi,
-                        self.profile.get().stored_geometry_policy(),
-                        self.profile.get().native_hwp5_layout(),
-                        &self.single_line_overflow_cache,
-                        cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
-                        |nested| self.nested_table_body_height(nested, styles),
-                    );
-                } else {
-                    crate::renderer::composer::recompose_cell_lines_in_frame(
-                        &mut comp,
-                        para,
-                        crate::renderer::composer::ParagraphBox::content_width_px(
-                            inner_width,
-                            self.dpi,
-                        ),
-                        styles,
-                        self.dpi,
-                        self.profile.get().stored_geometry_policy(),
-                    );
-                }
+                let comp = self.compose_cell_unit_paragraph(
+                    para,
+                    cell.text_direction,
+                    cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
+                    inner_width,
+                    styles,
+                );
                 // [#2279 axis A] 종전에는 comp.lines 빈 문단을 통째 skip 해 (a) 2단계
                 // 중첩 표(빈 문단 소속)와 (b) 빈 문단 줄박스가 유닛에서 누락됐다 —
                 // 86712 pi=172 r27 근거설명(25문단 + 3×12 + 5×4 내부표) 프래그먼트 합
@@ -15984,6 +15956,15 @@ impl LayoutEngine {
         inner_width: f64,
         styles: &ResolvedStyleSet,
     ) -> ComposedParagraph {
+        let geometry = fragment_paragraphs::ParagraphGeometry::new(
+            styles,
+            text_direction,
+            line_wrap_squeeze,
+            inner_width,
+        );
+        if let Some(composed) = self.fragment_paragraphs.borrow().get(p, geometry) {
+            return composed;
+        }
         let mut comp = crate::renderer::composer::compose_paragraph_in_context(p, styles);
         if text_direction == 0 {
             crate::renderer::composer::recompose_cell_lines_with_nested_tables(
@@ -16008,6 +15989,9 @@ impl LayoutEngine {
                 self.profile.get().stored_geometry_policy(),
             );
         }
+        self.fragment_paragraphs
+            .borrow_mut()
+            .remember(p, geometry, &comp);
         comp
     }
 
