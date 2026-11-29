@@ -89,3 +89,19 @@ Windows 11 x64에서 `9a01df3f92`의 Release Native Skia DLL과 자체 포함 Wi
   준비 실행을 제외한 48개의 화면 버퍼 SHA-256이 같았다. 생성 중앙값은 363.07→182.34 ms이고,
   그에 앞선 Native 편집 확정은 61.35→62.46 ms였다. 실제 IME 입력과 모니터 표시 시간은 별도다.
 - 빌드와 실행 로그, 후보별 측정값은 검토본 폴더의 `logs\`에 보존했다.
+
+## 메인테이너 피드백 · 조합 글자와 캐럿의 같은 줄 표시
+
+이전 검토본은 별도 조합 상자를 캐럿 위나 아래에 띄웠다. 상자의 파란 테두리도 글 위에
+나타났다. `50fb0c4b88`은 조합 글자를 Native 입력 위치의 같은 줄에 배치한다. 하나의 세로
+캐럿이 WinUI 입력 선택 변화에 따라 이동한다. 실제 조합 글자를 배치한 RichTextBlock에서
+문자 경계를 읽으며, 새 텍스트의 좌표는 XAML 배치가 끝났을 때 사용한다.
+[WinUI TextPointer](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.documents.textpointer)
+
+- Windows 공개 중첩 표에서 두 글자 조합의 시작·중간·끝을 확인했다. 원래 입력 줄을 기준으로
+  캐럿의 가로 이동은 100%에서 0·19.2·38.4 DIP, 125%에서 0·24.0·48.0 DIP였다.
+- 합성 조합 101회 동안 Native revision과 실행 취소 이력은 유지됐다. 측정한 조합 표시 요청의
+  dispatcher 반영 p95는 0.249 ms였다. 취소, 연속 확정, 직전 접미사 치환, 실행 취소와 양 형식
+  저장·재열기를 통과했다. 실제 키보드 입력과 모니터 표시는 이 계측 범위에 포함되지 않는다.
+- 새 Windows 검토본은 `E:\tmp\rhwp-winui-9591\review-inline-caret\Start-review.cmd`에 있다.
+  이전에 검증한 Native Skia DLL과 함께 패키징했다. 실행과 검사 로그는 검토본의 `logs\`에 있다.
