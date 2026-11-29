@@ -339,6 +339,8 @@ samples/issue5652/직선및표식이있는분산형-점추가.hwpx	1	1
 samples/issue5652/표식이있는꺽은선형-대조군.hwpx	1	1
 samples/issue5652/표식이있는꺽은선형-행추가.hwp	1	1
 samples/issue5652/표식이있는꺽은선형-행추가.hwpx	1	1
+# 검증한 과거 경로: pdf/issue7642-failed-regression-print-20261015/156732409_superscript_advance-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue5756/156732409_superscript_advance.hwp	3	3
 samples/issue5787/nested_square_table_horz_offset.hwp	1	1
 samples/issue5788/tac_table_missing_anchor_line_spacing.hwp	8	8
 samples/issue5792/2700727_animal_facility_standards.hwpx	6	6
