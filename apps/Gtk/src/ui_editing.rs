@@ -425,7 +425,9 @@ impl Viewer {
         };
         if keep_frame {
             self.canvas.set_accessible_page(Some(page), "");
-            self.refresh_overlay(Some(page));
+            // Paint the new caret with its text, keeping the existing canvas
+            // snapshot intact while the worker draws the line.
+            self.update_overlay(Some(page));
         } else if repaint {
             self.set_canvas_page(Some(page));
         } else {
@@ -440,10 +442,19 @@ impl Viewer {
             self.show_status("");
         }
         self.follow_caret();
+        if keep_frame {
+            // Start the edited line on the worker before GTK paints the old pixels.
+            self.refresh();
+        }
         self.update_document_title();
     }
 
     pub(super) fn refresh_overlay(&self, page: Option<crate::native::Page>) {
+        self.update_overlay(page);
+        self.canvas.queue_draw();
+    }
+
+    fn update_overlay(&self, page: Option<crate::native::Page>) {
         let state = self.state.borrow();
         self.canvas.set_overlay(
             page.map(|page| page.index),
