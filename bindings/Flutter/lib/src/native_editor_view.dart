@@ -876,26 +876,49 @@ class _NativeEditorViewState extends State<NativeEditorView>
 
   Future<void> _applyTyping(
     NativeEditorController editor,
-    Future<void> Function() apply,
+    Future<void> Function(ValueChanged<NativeDocumentInfo> onApplied) apply,
   ) async {
     final binding = _binding, before = editor.value;
     widget.onCaretIntent?.call();
+    NativeTypingPreview? pending;
+    late final TextEditingValue after;
+    void publish(NativeDocumentInfo info) {
+      final preview = _typingPreview;
+      if (!mounted ||
+          _binding != binding ||
+          !identical(editor, _editor) ||
+          pending == null ||
+          preview == null ||
+          !identical(preview.token, pending.token) ||
+          !identical(widget.document.info, info) ||
+          !preview.matchesSource(info) ||
+          identical(preview.accepted, info)) {
+        return;
+      }
+      final accepted = preview.accept(
+        info,
+        after.composing.isValid && !after.composing.isCollapsed,
+      );
+      _typingPreview = accepted;
+      widget.onTypingPreview?.call(accepted);
+    }
+
     late final Future<void> edit;
     try {
-      edit = apply();
+      edit = apply(publish);
     } catch (_) {
       // The platform has already applied an edit that was refused at admission.
       _platformValue = null;
       if (editor.pending == 0) _syncPlatformValue(editor.value);
       rethrow;
     }
-    final after = editor.value;
+    after = editor.value;
     // The IME owns this optimistic value already. Reconcile only differences
     // when the authoritative Native context arrives.
     _platformValue = after;
     final created = _prepareTyping(editor, before, after);
     final previous = _typingPreview;
-    final pending =
+    pending =
         created ??
         (previous != null &&
                 before.text == after.text &&
@@ -909,24 +932,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
     try {
       await edit;
       final info = widget.document.info;
-      if (mounted &&
-          binding == _binding &&
-          identical(editor, _editor) &&
-          pending != null &&
-          identical(_typingPreview, pending) &&
-          info != null &&
-          pending.matchesSource(info)) {
-        final accepted = pending.accept(
-          info,
-          after.composing.isValid && !after.composing.isCollapsed,
-        );
-        _typingPreview = accepted;
-        widget.onTypingPreview?.call(accepted);
-      }
+      if (info != null) publish(info);
     } catch (_) {
       if (mounted &&
           binding == _binding &&
-          identical(_typingPreview, pending)) {
+          pending != null &&
+          identical(_typingPreview?.token, pending.token)) {
         _clearTyping();
       }
       rethrow;
@@ -938,7 +949,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (!_acceptsPlatformInput) return;
     final editor = _editor;
     if (editor != null) {
-      _perform(() => _applyTyping(editor, () => editor.applyDeltas(deltas)));
+      _perform(
+        () => _applyTyping(
+          editor,
+          (applied) => editor.applyDeltas(deltas, onApplied: applied),
+        ),
+      );
     }
   }
 
@@ -947,7 +963,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (!_acceptsPlatformInput) return;
     final editor = _editor;
     if (editor != null) {
-      _perform(() => _applyTyping(editor, () => editor.setEditingValue(value)));
+      _perform(
+        () => _applyTyping(
+          editor,
+          (applied) => editor.setEditingValue(value, onApplied: applied),
+        ),
+      );
     }
   }
 

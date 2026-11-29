@@ -13,6 +13,7 @@ import 'native_document_view_test.dart' show pumpUntil;
 
 class _DelayedTypingTransport extends SelectionCaretTransport {
   _DelayedTypingTransport({required bool patch}) {
+    delayCaret = patch;
     if (patch) {
       capabilities['renderPatch'] = true;
       capabilities['rasterCacheControls'] = true;
@@ -24,6 +25,8 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
   String currentText = 'A';
   double caretY = 20;
   int? pendingEdit;
+  bool delayCaret = false;
+  Map<String, Object?>? delayedCaret;
   Map<String, Object?>? submittedEdit;
   final _rasterRevisions = <int, int>{};
   final editedRequests = <Map<String, Object?>>[];
@@ -92,6 +95,10 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
         'y': caretY,
         'height': 24,
       };
+      if (delayCaret && revision > 0) {
+        delayedCaret = result;
+        completions.remove(result);
+      }
     } else if (op == 'renderPatch' ||
         op == 'renderRegion' ||
         op == 'renderTiledRegion') {
@@ -105,6 +112,13 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
 
   Map<String, Object?> _completion(Map<String, Object?> reply) =>
       completions.firstWhere((item) => item['requestId'] == reply['requestId']);
+
+  void finishCaret() {
+    delayCaret = false;
+    final result = delayedCaret;
+    if (result != null) completions.add(result);
+    delayedCaret = null;
+  }
 
   void acceptTyping([String text = committedText]) {
     final request = pendingEdit;
@@ -177,8 +191,8 @@ void main() {
   for (final hasPatch in [false, true]) {
     testWidgets(
       hasPatch
-          ? 'typing paints a clipped update over old tiles before building the detail cache'
-          : 'local typing paints before Native accepts and a small fresh text strip replaces it',
+          ? 'accepted native ink appears before delayed caret geometry and replaces the previous pixels'
+          : 'older engines retain original pixels until the native text strip arrives',
       (tester) async {
         final transport = _DelayedTypingTransport(patch: hasPatch);
         final document = await openDocument(tester, transport);
@@ -240,8 +254,9 @@ void main() {
           );
           await tester.pump();
           final previewInk = await _lineInk(tester, boundary);
-          expect(previewInk.$1, greaterThan(20));
-          expect(previewInk.$2, 0);
+          // The keyboard has text but no resolved document font or baseline.
+          // No platform-font glyphs may be painted on the old native page.
+          expect(previewInk, (0, 0));
 
           transport.acceptTyping();
           await pumpUntil(
@@ -263,6 +278,9 @@ void main() {
           expect(acceptedInk.$2, greaterThan(100));
           expect(acceptedInk.$1, 0);
           if (hasPatch) {
+            expect(transport.delayedCaret, isNotNull);
+            expect(editor!.pending, greaterThan(0));
+            transport.finishCaret();
             expect(transport.editedRequests.map((r) => r['op']), [
               'renderPatch',
             ]);
@@ -318,6 +336,7 @@ void main() {
             expect(transport.editedRequests.first['op'], 'renderRegion');
           }
         } finally {
+          transport.finishCaret();
           transport.acceptTyping();
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump(const Duration(milliseconds: 50));

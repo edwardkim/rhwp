@@ -573,7 +573,62 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     if (!mounted || identical(_typingPreview, preview)) return;
     if (preview != null && !preview.matchesSource(widget.document.info)) return;
     setState(() => _typingPreview = preview);
-    if (preview?.accepted != null) _queueTouchRaster();
+    final accepted = preview?.accepted;
+    if (preview == null || accepted == null) return;
+    final layout = _layout ?? _controller._layout;
+    final document = widget.document;
+    if (!_running &&
+        !_touchMoving &&
+        _retiringTouchBytes == 0 &&
+        document.transport.capabilities['renderPatch'] == true &&
+        identical(accepted, document.info) &&
+        _identity == _sourceIdentity() &&
+        layout != null &&
+        layout.pages.length == accepted.pageCount) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      final target = _TouchRasterTarget.typingLine(
+        layout,
+        dpr,
+        preview,
+        _touchCaret,
+      );
+      if (target != null &&
+          !_touchRasters.any(
+            (raster) =>
+                raster.key == target.key &&
+                raster.isFresh(accepted) &&
+                _encloses(raster.region, target.region),
+          )) {
+        final request = _ViewportRequest(
+          layout.viewport,
+          dpr,
+          document.viewGeneration,
+          _serial,
+        );
+        _running = true;
+        unawaited(_paintAcceptedLine(request, target, preview.token));
+        return;
+      }
+    }
+    _queueTouchRaster();
+  }
+
+  Future<void> _paintAcceptedLine(
+    _ViewportRequest request,
+    _TouchRasterTarget target,
+    Object token,
+  ) async {
+    try {
+      // Submit before the editor queries caretRect. A new edit or a viewport
+      // change can still cancel this request and invalidate its frame stamp.
+      await _renderTouchTarget(request, target, typingToken: token);
+    } catch (_) {
+      // A changed extent or lost surface can invalidate this first crop.
+      // The normal raster pass measures this revision and reports its errors.
+    } finally {
+      _running = false;
+      _queueTouchRaster();
+    }
   }
 
   void _configureTouchViewport(Size size, double dpr) {
@@ -756,7 +811,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                   raster.isFresh(info) &&
                   _encloses(raster.region, patch.region),
             )) {
-          await _renderTouchTarget(request, patch, interruptible: true);
+          await _renderTouchTarget(
+            request,
+            patch,
+            interruptible: true,
+            typingToken: typing.token,
+          );
           return;
         }
       }
@@ -894,6 +954,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _ViewportRequest request,
     _TouchRasterTarget target, {
     bool interruptible = false,
+    Object? typingToken,
   }) async {
     final document = widget.document;
     final infoBefore = document.info!;
@@ -969,7 +1030,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
     if (preparePage && _expandedRasterCache == id) _cachedEditingPage = key;
     final image = await decodeNativeRasterFrame(frame);
-    if (!_current(request) || !widget.document.isCurrent(frame.stamp)) {
+    if (!_current(request) ||
+        !widget.document.isCurrent(frame.stamp) ||
+        (typingToken != null &&
+            !identical(typingToken, _typingPreview?.token))) {
       image.dispose();
       return;
     }
@@ -1295,20 +1359,13 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     builder: (context, constraints) {
       final size = Size(constraints.maxWidth, constraints.maxHeight);
       _configure(size, MediaQuery.devicePixelRatioOf(context));
-      final typing = _typingPreview;
       Widget cpuBackground(BuildContext context) => ColoredBox(
         color: Theme.of(context).brightness == Brightness.dark
             ? Theme.of(context).colorScheme.surface
             : const Color(0xffdddddd),
         child: CustomPaint(
           painter: _usesTouchRasters
-              ? _TouchPagesPainter(
-                  _layout,
-                  List.of(_touchRasters),
-                  typing?.matchesSource(widget.document.info) == true
-                      ? typing
-                      : null,
-                )
+              ? _TouchPagesPainter(_layout, List.of(_touchRasters))
               : _PagesPainter(_images),
         ),
       );
