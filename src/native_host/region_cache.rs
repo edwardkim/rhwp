@@ -393,9 +393,9 @@ impl NativeDocumentSession {
                 &tree,
                 region,
                 options,
-                |bounds| {
+                |bounds, replay| {
                     cache.tile(key, bounds, plan.output_bytes(), || {
-                        renderer.prepare_tile(&tree, bounds, options)
+                        replay.rasterize(bounds)
                     })
                 },
                 should_continue,

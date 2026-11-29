@@ -34,7 +34,7 @@ use crate::renderer::{
 
 use super::cache::{
     debug_key, debug_size, inline_resource_estimate, BoundedCache, NativeSkiaCacheStats,
-    ReplayCacheContext, DEFAULT_CACHE_BYTES, DEFAULT_CACHE_ENTRIES,
+    ReplayCacheContext, ReplayPreparation, DEFAULT_CACHE_BYTES, DEFAULT_CACHE_ENTRIES,
 };
 use super::diagnostics::ReplayDiagnostics;
 use super::equation_conv::{render_equation, EquationFonts};
@@ -979,8 +979,13 @@ impl SkiaLayerRenderer {
                 canvas.scale((options.scale as f32, options.scale as f32));
             }
             let outer_setup_time = total_start.elapsed();
-            let replay =
-                self.render_page_to_canvas_with_options(canvas, tree, options.scale as f32, false)?;
+            let replay = self.render_page_to_canvas_with_options(
+                canvas,
+                tree,
+                options.scale as f32,
+                false,
+                None,
+            )?;
 
             let encode_start = Instant::now();
             let image = surface.image_snapshot();
@@ -1081,7 +1086,7 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, fallback_raster_scale, true)
+        self.render_page_to_canvas_with_options(canvas, tree, fallback_raster_scale, true, None)
             .map(|_| ())
     }
 
@@ -1091,8 +1096,9 @@ impl SkiaLayerRenderer {
         canvas: &Canvas,
         tree: &PageLayerTree,
         scale: f32,
+        preparation: Option<&OnceCell<ReplayPreparation>>,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, scale, false)
+        self.render_page_to_canvas_with_options(canvas, tree, scale, false, preparation)
             .map(|_| ())
     }
 
@@ -1102,6 +1108,7 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
         strict_resource_failures: bool,
+        preparation: Option<&OnceCell<ReplayPreparation>>,
     ) -> LayerRenderResult<PageReplayOutput> {
         let setup_start = Instant::now();
         validate_text_variant_scope(tree).map_err(|error| {
@@ -1116,18 +1123,17 @@ impl SkiaLayerRenderer {
         let diagnostics = RefCell::new(ReplayDiagnostics::new(tree));
         let cache_before = self.cache_stats();
         let image_before = self.image_cache.observations();
-        let culling = super::culling::CullingIndex::new(
-            &tree.root,
-            self.viewport_culling && !strict_resource_failures,
-        );
-        // Resource bytes are fingerprinted once per page, not once per group.
+        let local_preparation = OnceCell::new();
+        let preparation = preparation.unwrap_or(&local_preparation).get_or_init(|| {
+            ReplayPreparation::new(tree, self.viewport_culling && !strict_resource_failures)
+        });
         let mut cache_context = ReplayCacheContext::new(
             tree,
             fallback_raster_scale,
             strict_resource_failures,
             canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
             &diagnostics,
-            &culling,
+            preparation,
         );
         let matrix = canvas.local_to_device_as_3x3();
         if tree.profile == crate::paint::RenderProfile::Print
