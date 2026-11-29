@@ -315,7 +315,10 @@ class NativeEditorController extends ChangeNotifier {
     return false;
   }
 
-  Future<void> applyDeltas(List<TextEditingDelta> deltas) {
+  Future<void> applyDeltas(
+    List<TextEditingDelta> deltas, {
+    ValueChanged<NativeDocumentInfo>? onApplied,
+  }) {
     if (deltas.isEmpty) return Future<void>.value();
     if (deltas.length > 32) {
       throw const NativeCallException('inputLimit', 'Too many IME deltas.');
@@ -380,6 +383,9 @@ class NativeEditorController extends ChangeNotifier {
       // The view consumes caret geometry once queued input settles. Keep all
       // Native mutations and their context checks, even for transient preedit.
       if (batch.needsGeometry) {
+        // The bounded IME context now belongs to the accepted edit. A view may
+        // request its native line pixels before the potentially long caret scan.
+        if (_currentIme != null) onApplied?.call(document.info!);
         await _synchronize(reuseIme: true, deferAccessibility: true);
       }
     }, ime: batch);
@@ -387,7 +393,10 @@ class NativeEditorController extends ChangeNotifier {
     return future;
   }
 
-  Future<void> setEditingValue(TextEditingValue next) {
+  Future<void> setEditingValue(
+    TextEditingValue next, {
+    ValueChanged<NativeDocumentInfo>? onApplied,
+  }) {
     checkNativeText(next.text);
     final window = _platformWindow;
     var previous = value;
@@ -427,7 +436,7 @@ class NativeEditorController extends ChangeNotifier {
         selection: next.selection,
         composing: next.composing,
       ),
-    ]);
+    ], onApplied: onApplied);
   }
 
   Future<void> command(String command, {bool extend = false}) => _run(() async {
