@@ -322,6 +322,15 @@
       "evidence": "mydocs/pr/assets/planet6897_9240_9282_20261121/wmf-9285/print-verification.json"
     },
     {
+      "sample": "samples/issue4599/156714641_wrap_tail_min.hwpx",
+      "source_sha256": "5140fff9f15078ead1cde8b341dba07822542b0ed980254f6e09fc3c73d03df5",
+      "pdf": "pdf/issue4599/156714641_wrap_tail_min-2020.pdf",
+      "pdf_sha256": "d6fff0fcf4c1aa2d72b71f10f5996781e8fda077e3c608f4d4f52b3a647bd0b1",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_7543_review.md"
+    },
+    {
       "sample": "samples/issue5140-version-boundary/legacy-symbols-v5.0.1.5.hwp",
       "source_sha256": "bd45ac8a92eefc77695a0800130215452cd83f9a2f312e41d4c09385e31857f2",
       "pdf": "pdf/issue5140-version-boundary/legacy-symbols-v5.0.1.5.pdf",
