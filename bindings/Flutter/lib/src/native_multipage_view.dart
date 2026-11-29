@@ -750,11 +750,27 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         );
         if (patch != null &&
             !_touchRasters.any(
-              (raster) => raster.key == patch.key && raster.isFresh(info),
+              (raster) =>
+                  raster.key == patch.key &&
+                  raster.isFresh(info) &&
+                  _encloses(raster.region, patch.region),
             )) {
           await _renderTouchTarget(request, patch, interruptible: true);
           return;
         }
+      }
+      // After the edited line is visible, leave the worker available for the
+      // next keystroke. A caret on a different page still needs its own pixels.
+      if (!_touchMoving &&
+          _touchTypingSettle != null &&
+          widget.document.transport.capabilities['renderPatch'] == true &&
+          _touchRasters.any(
+            (raster) =>
+                raster.isTypingPatch &&
+                raster.page == _touchCaret?.$1 &&
+                raster.isFresh(info),
+          )) {
+        return;
       }
       final visible = layout.visiblePages.keys;
       final missingSurface = visible
@@ -889,9 +905,22 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       target.page,
       target.scale,
     );
+    final patchCapable = document.transport.capabilities['renderPatch'] == true;
+    final fastPatch = target.isTypingPatch && patchCapable;
+    final warmEditedPage =
+        patchCapable &&
+        !target.preview &&
+        !target.isTypingPatch &&
+        _cachedEditingPage != key &&
+        _touchRasters.any(
+          (raster) =>
+              raster.isTypingPatch &&
+              raster.page == target.page &&
+              raster.isFresh(infoBefore),
+        );
     var tiled = !target.isTypingPatch;
     var preparePage = false;
-    if (target.isTypingPatch &&
+    if (((target.isTypingPatch && !fastPatch) || warmEditedPage) &&
         document.transport.capabilities['rasterCacheControls'] == true) {
       final fits = target.canCachePage(_layout!.pages[target.page]);
       if (fits && _disabledRasterCache != id && _expandedRasterCache != id) {
@@ -930,6 +959,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       viewGeneration: request.generation,
       interruptible: interruptible,
       tiled: tiled,
+      patch: fastPatch,
     );
     if (!_current(request)) return;
     if (frame == null) {
@@ -955,6 +985,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         final samePreview =
             old.preview && raster.preview && old.page == raster.page;
         if (old.key != raster.key && !samePreview) return false;
+        // Two fast edits on different lines can arrive before either full
+        // tile. Keep the first line visible until newer pixels cover it.
+        if (old.isTypingPatch && !_encloses(raster.region, old.region)) {
+          return false;
+        }
         retired.add(old);
         return true;
       });
@@ -969,6 +1004,22 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         _touchRasters.add(raster);
       } else {
         _touchRasters.insert(firstDetail, raster);
+      }
+      if (!raster.preview &&
+          !raster.isTypingPatch &&
+          _touchRasters.any((item) => item.isTypingPatch)) {
+        final details = {
+          for (final item in _touchRasters)
+            if (item.isFresh(info) && !item.preview && !item.isTypingPatch)
+              item.key,
+        };
+        _touchRasters.removeWhere((item) {
+          if (!item.isTypingPatch || !item.coveredByDetails(details)) {
+            return false;
+          }
+          retired.add(item);
+          return true;
+        });
       }
       var retained = _touchRasters.fold(0, (sum, item) => sum + item.bytes);
       while (retained > _touchCacheBytes || _touchRasters.length > 96) {

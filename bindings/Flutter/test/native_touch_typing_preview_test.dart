@@ -12,8 +12,17 @@ import 'native_caret_follow_test.dart'
 import 'native_document_view_test.dart' show pumpUntil;
 
 class _DelayedTypingTransport extends SelectionCaretTransport {
+  _DelayedTypingTransport({required bool patch}) {
+    if (patch) {
+      capabilities['renderPatch'] = true;
+      capabilities['rasterCacheControls'] = true;
+    }
+  }
+
   static const committedText = 'ABBBBB';
   static const committedInk = Color(0xff147ba6);
+  String currentText = 'A';
+  double caretY = 20;
   int? pendingEdit;
   Map<String, Object?>? submittedEdit;
   final _rasterRevisions = <int, int>{};
@@ -23,7 +32,7 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
   Map<String, Object?> get info {
     final position = {
       ...SelectionCaretTransport.point,
-      'scalarOffset': revision == 0 ? 1 : committedText.length,
+      'scalarOffset': currentText.length,
     };
     return {
       ...super.info,
@@ -44,27 +53,48 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
       return {'ok': true, 'requestId': pendingEdit};
     }
 
-    final reply = await super.hostRequest(request, data: data);
+    if (op == 'setRasterCacheLimit') {
+      editedRequests.add(Map<String, Object?>.from(command!));
+      final id = ++serial;
+      completions.add({
+        'ok': true,
+        'requestId': id,
+        'kind': 'rasterCacheLimit',
+        'maxBytes': command['maxBytes'],
+      });
+      return {'ok': true, 'requestId': id};
+    }
+    final reply = await super.hostRequest(
+      op == 'renderPatch'
+          ? {
+              ...request,
+              'command': {...command!, 'op': 'renderRegion'},
+            }
+          : request,
+      data: data,
+    );
     if (op == 'imeEditContext' && revision != 0) {
       final result = _completion(reply);
       final envelope = result['context']! as Map;
       final context = envelope['context']! as Map;
-      context['text'] = committedText;
-      context['cursorScalar'] = committedText.length;
-      context['anchorScalar'] = committedText.length;
+      context['text'] = currentText;
+      context['cursorScalar'] = currentText.length;
+      context['anchorScalar'] = currentText.length;
       context['position'] = {
         ...SelectionCaretTransport.point,
-        'scalarOffset': committedText.length,
+        'scalarOffset': currentText.length,
       };
     } else if (op == 'caretRect') {
       final result = _completion(reply);
       result['caret'] = {
         'page': 0,
         'x': revision == 0 ? 20 : 150,
-        'y': 20,
+        'y': caretY,
         'height': 24,
       };
-    } else if (op == 'renderRegion' || op == 'renderTiledRegion') {
+    } else if (op == 'renderPatch' ||
+        op == 'renderRegion' ||
+        op == 'renderTiledRegion') {
       final target = command!['target']! as Map;
       final stamp = target['revision']! as int;
       _rasterRevisions[(reply['requestId']! as int) + 100] = stamp;
@@ -76,10 +106,11 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
   Map<String, Object?> _completion(Map<String, Object?> reply) =>
       completions.firstWhere((item) => item['requestId'] == reply['requestId']);
 
-  void acceptTyping() {
+  void acceptTyping([String text = committedText]) {
     final request = pendingEdit;
     if (request == null) return;
     pendingEdit = null;
+    currentText = text;
     revision++;
     completions.add({
       'ok': true,
@@ -112,8 +143,9 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
 
 Future<(int dark, int native)> _lineInk(
   WidgetTester tester,
-  GlobalKey boundaryKey,
-) async {
+  GlobalKey boundaryKey, {
+  int lineTop = 21,
+}) async {
   final boundary =
       boundaryKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   return (await tester.runAsync(() async {
@@ -123,7 +155,7 @@ Future<(int dark, int native)> _lineInk(
         format: ui.ImageByteFormat.rawRgba,
       ))!;
       int dark = 0, native = 0;
-      for (var y = 21; y < 42; y++) {
+      for (var y = lineTop; y < lineTop + 21; y++) {
         for (var x = 28; x < 105; x++) {
           final offset = (y * image.width + x) * 4;
           final rgba = pixels.getUint32(offset, Endian.big);
@@ -142,98 +174,157 @@ Future<(int dark, int native)> _lineInk(
 }
 
 void main() {
-  testWidgets(
-    'local typing paints before Native accepts and a small fresh text strip replaces it',
-    (tester) async {
-      final transport = _DelayedTypingTransport();
-      final document = await openDocument(tester, transport);
-      final boundary = GlobalKey();
-      final controller = NativePagedViewportController();
-      NativeDocumentViewport? layout;
-      NativeEditorController? editor;
-      try {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: MediaQuery(
-              data: const MediaQueryData(devicePixelRatio: 1),
-              child: Center(
-                child: SizedBox(
-                  width: 300,
-                  height: 160,
-                  child: RepaintBoundary(
-                    key: boundary,
-                    child: NativePagedDocumentView(
-                      document: document,
-                      controller: controller,
-                      touchNavigation: true,
-                      onControllerChanged: (value) => editor = value,
-                      onViewportReady: (value) => layout = value,
+  for (final hasPatch in [false, true]) {
+    testWidgets(
+      hasPatch
+          ? 'typing paints a clipped update over old tiles before building the detail cache'
+          : 'local typing paints before Native accepts and a small fresh text strip replaces it',
+      (tester) async {
+        final transport = _DelayedTypingTransport(patch: hasPatch);
+        final document = await openDocument(tester, transport);
+        final boundary = GlobalKey();
+        final controller = NativePagedViewportController();
+        NativeDocumentViewport? layout;
+        NativeEditorController? editor;
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: MediaQuery(
+                data: const MediaQueryData(devicePixelRatio: 1),
+                child: Center(
+                  child: SizedBox(
+                    width: 300,
+                    height: 160,
+                    child: RepaintBoundary(
+                      key: boundary,
+                      child: NativePagedDocumentView(
+                        document: document,
+                        controller: controller,
+                        touchNavigation: true,
+                        onControllerChanged: (value) => editor = value,
+                        onViewportReady: (value) => layout = value,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-        await pumpUntil(
-          tester,
-          () => editor?.ready == true && layout?.hasExactPageSize(0) == true,
-        );
-        final top = tester.getTopLeft(find.byType(NativeEditorView));
-        await tester.tapAt(top + const Offset(35, 35));
-        await pumpUntil(
-          tester,
-          () => editor!.pending == 0 && tester.testTextInput.hasAnyClients,
-        );
-        await tester.pump();
-        expect(await _lineInk(tester, boundary), (0, 0));
+          );
+          await pumpUntil(
+            tester,
+            () => editor?.ready == true && layout?.hasExactPageSize(0) == true,
+          );
+          final top = tester.getTopLeft(find.byType(NativeEditorView));
+          await tester.tapAt(top + const Offset(35, 35));
+          await pumpUntil(
+            tester,
+            () => editor!.pending == 0 && tester.testTextInput.hasAnyClients,
+          );
+          await tester.pump();
+          expect(await _lineInk(tester, boundary), (0, 0));
 
-        tester.testTextInput.updateEditingValue(
-          TextEditingValue(
-            text: _DelayedTypingTransport.committedText,
-            selection: TextSelection.collapsed(
-              offset: _DelayedTypingTransport.committedText.length,
+          tester.testTextInput.updateEditingValue(
+            TextEditingValue(
+              text: _DelayedTypingTransport.committedText,
+              selection: TextSelection.collapsed(
+                offset: _DelayedTypingTransport.committedText.length,
+              ),
             ),
-          ),
-        );
-        await pumpUntil(tester, () => transport.pendingEdit != null);
-        expect(document.info!.revision, 0);
-        expect(
-          ((transport.submittedEdit!['edit']! as Map)['replacement']!
-              as Map)['text'],
-          'BBBBB',
-        );
-        await tester.pump();
-        final previewInk = await _lineInk(tester, boundary);
-        expect(previewInk.$1, greaterThan(20));
-        expect(previewInk.$2, 0);
+          );
+          await pumpUntil(tester, () => transport.pendingEdit != null);
+          expect(document.info!.revision, 0);
+          expect(
+            ((transport.submittedEdit!['edit']! as Map)['replacement']!
+                as Map)['text'],
+            'BBBBB',
+          );
+          await tester.pump();
+          final previewInk = await _lineInk(tester, boundary);
+          expect(previewInk.$1, greaterThan(20));
+          expect(previewInk.$2, 0);
 
-        transport.acceptTyping();
-        await pumpUntil(
-          tester,
-          () =>
-              document.info!.revision == 1 &&
-              transport.editedRequests.isNotEmpty,
-        );
-        final region = transport.editedRequests.first['region']! as Map;
-        expect(region['height'], inInclusiveRange(24.0, 48.0));
-        expect(region['y'], lessThanOrEqualTo(20.0));
+          transport.acceptTyping();
+          await pumpUntil(
+            tester,
+            () =>
+                document.info!.revision == 1 &&
+                transport.editedRequests.isNotEmpty,
+          );
+          final region = transport.editedRequests.first['region']! as Map;
+          expect(region['height'], inInclusiveRange(24.0, 48.0));
+          expect(region['y'], lessThanOrEqualTo(20.0));
 
-        var acceptedInk = (0, 0);
-        for (var frame = 0; frame < 30; frame++) {
-          await tester.pump(const Duration(milliseconds: 8));
-          acceptedInk = await _lineInk(tester, boundary);
-          if (acceptedInk.$2 > 100 && acceptedInk.$1 == 0) break;
+          var acceptedInk = (0, 0);
+          for (var frame = 0; frame < 30; frame++) {
+            await tester.pump(const Duration(milliseconds: 8));
+            acceptedInk = await _lineInk(tester, boundary);
+            if (acceptedInk.$2 > 100 && acceptedInk.$1 == 0) break;
+          }
+          expect(acceptedInk.$2, greaterThan(100));
+          expect(acceptedInk.$1, 0);
+          if (hasPatch) {
+            expect(transport.editedRequests.map((r) => r['op']), [
+              'renderPatch',
+            ]);
+            // A second line changes before the first tile is ready. The old
+            // line patch must survive publication of the disjoint new one.
+            transport.caretY = 94;
+            final moved = editor!.command('moveRight');
+            await pumpUntil(
+              tester,
+              () => editor!.caret?['y'] == 94 && editor!.pending == 0,
+            );
+            await moved;
+            const next = '${_DelayedTypingTransport.committedText}C';
+            tester.testTextInput.updateEditingValue(
+              const TextEditingValue(
+                text: next,
+                selection: TextSelection.collapsed(offset: 7),
+              ),
+            );
+            await pumpUntil(tester, () => transport.pendingEdit != null);
+            transport.acceptTyping(next);
+            await pumpUntil(
+              tester,
+              () =>
+                  transport.editedRequests
+                      .where((r) => r['op'] == 'renderPatch')
+                      .length ==
+                  2,
+            );
+            var secondInk = (0, 0);
+            for (var frame = 0; frame < 30 && secondInk.$2 == 0; ++frame) {
+              await tester.pump(const Duration(milliseconds: 5));
+              secondInk = await _lineInk(tester, boundary, lineTop: 95);
+            }
+            expect(secondInk.$2, greaterThan(100));
+            expect((await _lineInk(tester, boundary)).$2, greaterThan(100));
+            expect(transport.editedRequests.map((r) => r['op']), [
+              'renderPatch',
+              'renderPatch',
+            ]);
+            await tester.pump(const Duration(milliseconds: 200));
+            await pumpUntil(
+              tester,
+              () => transport.editedRequests.any(
+                (r) => r['op'] == 'renderRegion',
+              ),
+            );
+            expect(
+              transport.editedRequests.skip(1).take(3).map((r) => r['op']),
+              ['renderPatch', 'setRasterCacheLimit', 'renderRegion'],
+            );
+          } else {
+            expect(transport.editedRequests.first['op'], 'renderRegion');
+          }
+        } finally {
+          transport.acceptTyping();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(document.dispose);
+          controller.dispose();
         }
-        expect(acceptedInk.$2, greaterThan(100));
-        expect(acceptedInk.$1, 0);
-      } finally {
-        transport.acceptTyping();
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.runAsync(document.dispose);
-        controller.dispose();
-      }
-    },
-  );
+      },
+    );
+  }
 }
