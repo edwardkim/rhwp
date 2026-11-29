@@ -6573,6 +6573,63 @@ impl LayoutEngine {
                 }
             }
 
+            // [#8715] 중첩 표가 이 조각 경계에서 행 단위로 나뉜 칸은 위 붙임(#4042)으로 배치한 뒤,
+            // 이 조각에 실제로 그린 내용 범위를 칸 정렬로 조각 상자 안에 놓는다. 한/글 2020 정본
+            // (상주시 별표 6~8쪽): 행 7·10 의 머리·꼬리 조각 내용은 남는 여백의 절반만큼 내려온다
+            // (7쪽 행 10 머리 +4px = (304.96 − 296.9)/2). 다음 쪽으로 넘어갈 내용까지 세어 가운데
+            // 두지 않는다 — 기준은 이 조각에 그린 범위다. 문단 경계에서 나뉜 칸(5쪽 행 3)은
+            // 위 붙임 그대로다.
+            if effective_align == VerticalAlign::Top
+                && cell.vertical_align != VerticalAlign::Top
+                && (is_in_split_row || is_rowbreak_straddle)
+                && cut_units.is_some_and(|(start, end)| {
+                    let units = self.cell_units(cell, table, styles);
+                    Self::cut_boundary_splits_nested_table(&units, start)
+                        || Self::cut_boundary_splits_nested_table(&units, end)
+                })
+            {
+                let inner_top = cell_y + pad_top;
+                let inner_bottom = cell_y + cell_h - pad_bottom;
+                let is_cell_frame = |node: &RenderNode| {
+                    (node.bbox.y - cell_y).abs() < 0.1 && node.bbox.height >= cell_h - 0.1
+                };
+                let mut content_top = f64::INFINITY;
+                let mut content_bottom = f64::NEG_INFINITY;
+                let mut overflows = false;
+                for child in cell_node
+                    .children
+                    .iter()
+                    .filter(|c| c.visible && !is_cell_frame(c))
+                {
+                    content_top = content_top.min(child.bbox.y);
+                    content_bottom = content_bottom.max(child.bbox.y + child.bbox.height);
+                    overflows |= child.bbox.y + child.bbox.height > inner_bottom + 0.5;
+                }
+                // 조판이 이 조각 내용 높이를 계상하지 못한 경로(창 합성 등, 0)는 근거가 없으므로
+                // 위 붙임 그대로 둔다(4889 2쪽 · 6790 1쪽 · 1949 102쪽 정본은 위 붙임).
+                if content_top.is_finite()
+                    && !overflows
+                    && content_top >= inner_top - 0.5
+                    && centered_content_height > 0.5
+                {
+                    // 내용 높이는 조판이 계상한 높이(끝 줄간격 포함)와 실제로 그린 범위(문단 기준
+                    // 오프셋으로 내려간 중첩 표 포함) 중 큰 쪽이다. 어느 한쪽만 쓰면 다른 쪽이
+                    // 빠뜨린 몫만큼 내용을 더 내린다(5884: 계상 = 안쪽 높이 → 0).
+                    let content_height = centered_content_height.max(content_bottom - inner_top);
+                    let slack = (inner_bottom - inner_top - content_height).max(0.0);
+                    let dy = match cell.vertical_align {
+                        VerticalAlign::Center => slack / 2.0,
+                        VerticalAlign::Bottom => slack,
+                        VerticalAlign::Top => 0.0,
+                    };
+                    if dy > 0.25 {
+                        for child in cell_node.children.iter_mut().filter(|c| !is_cell_frame(c)) {
+                            Self::translate_subtree_y(child, dy);
+                        }
+                    }
+                }
+            }
+
             table_node.children.push(cell_node);
             table_node.children.extend(cell_diagonals);
         }

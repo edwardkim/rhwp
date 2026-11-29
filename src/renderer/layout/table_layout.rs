@@ -23116,6 +23116,19 @@ impl LayoutEngine {
     /// 가시 높이만 더한 것과 같은 회계를 물리 밴드 재맞춤과 세로 정렬 높이에도 준다 —
     /// 7336 4쪽 가운데 정렬 칸은 이 여백(줄간격 452HU)을 내용으로 세어 칸 내용 전체가
     /// 3px 위로 올라갔다. 칸 끝까지 소비한 컷은 여백이 칸 상자 안에 남으므로 0 이다.
+    /// [#8715] 칸 유닛 컷 경계 `at` 이 한 중첩 표의 두 행 사이를 지나는가(표가 두 조각에 걸친다).
+    pub(super) fn cut_boundary_splits_nested_table(units: &[CellUnit], at: usize) -> bool {
+        at > 0
+            && units
+                .get(at - 1)
+                .zip(units.get(at))
+                .is_some_and(|(before, after)| {
+                    before.nested_row.is_some()
+                        && after.nested_row.is_some()
+                        && before.para_idx == after.para_idx
+                })
+    }
+
     pub(super) fn continued_cut_nested_atom_tail(
         &self,
         cell: &crate::model::table::Cell,
