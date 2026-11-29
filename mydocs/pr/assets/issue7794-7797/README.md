@@ -16,3 +16,7 @@
 - 위 [HWPX](../../../../samples/issue7797/figure-top.hwpx) · [한컴 Print PDF](../../../../pdf/issue7797/figure-top-2024.pdf)
 - 가운데 [HWPX](../../../../samples/issue7797/figure-center.hwpx) · [한컴 Print PDF](../../../../pdf/issue7797/figure-center-2024.pdf) · [Native 비교](figure-center-native-review.png) · [WASM 비교](figure-center-wasm-review.png)
 - 아래 [HWPX](../../../../samples/issue7797/figure-bottom.hwpx) · [한컴 Print PDF](../../../../pdf/issue7797/figure-bottom-2024.pdf)
+
+### 위 캡션과 저장 출처 줄
+
+위 캡션 1,400 HWPUNIT과 간격 566 HWPUNIT, 그림 3,704 HWPUNIT을 합한 5,670 HWPUNIT에서 다음 저장 줄이 시작한다. 그림과 아래 출처는 기존 빌드에서 32.4px 겹쳤고 수정 빌드에서 29.8px 분리됐다. 한컴 인쇄본과의 전쪽 비교는 Native 99.97%, fresh WASM 99.97%였다. [HWPX](../../../../samples/issue7797/figure-stored-top-caption.hwpx) · [한컴 Print PDF](../../../../pdf/issue7797/figure-stored-top-caption-2024.pdf) · [Native 비교](figure-stored-top-caption-native-review.png) · [WASM 비교](figure-stored-top-caption-wasm-review.png)

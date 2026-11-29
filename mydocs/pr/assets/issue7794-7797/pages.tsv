@@ -4,3 +4,4 @@ issue	input	reference_pdf	page	dpi	native_silhouette_raw_match_percent	wasm_silh
 7797	samples/issue7797/figure-top.hwpx	pdf/issue7797/figure-top-2024.pdf	1	96	99.97	99.97
 7797	samples/issue7797/figure-center.hwpx	pdf/issue7797/figure-center-2024.pdf	1	96	99.97	99.97
 7797	samples/issue7797/figure-bottom.hwpx	pdf/issue7797/figure-bottom-2024.pdf	1	96	99.97	99.97
+7797	samples/issue7797/figure-stored-top-caption.hwpx	pdf/issue7797/figure-stored-top-caption-2024.pdf	1	96	99.97	99.97
