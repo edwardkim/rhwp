@@ -170,14 +170,17 @@ pub(crate) fn saved_ole_bitmap_covers_frame(bytes: &[u8], width: f64, height: f6
         return false;
     };
     let bounds = &header.bounds;
-    if f64::from(bounds.width()) != width.ceil() || f64::from(bounds.height()) != height.ceil() {
+    let bounds_width = f64::from(bounds.right) - f64::from(bounds.left);
+    let bounds_height = f64::from(bounds.bottom) - f64::from(bounds.top);
+    if bounds_width != width.ceil() || bounds_height != height.ceil() {
         return false;
     }
     records.iter().any(|record| {
         matches!(record, Record::StretchDIBits(bitmap)
             if !bitmap.bits.is_empty()
                 && bitmap.x_dest == bounds.left && bitmap.y_dest == bounds.top
-                && bitmap.cx_dest > bounds.width() && bitmap.cy_dest > bounds.height())
+                && f64::from(bitmap.cx_dest) > bounds_width
+                && f64::from(bitmap.cy_dest) > bounds_height)
     })
 }
 
