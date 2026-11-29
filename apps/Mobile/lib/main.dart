@@ -11,6 +11,7 @@ import 'mobile_documents.dart';
 import 'mobile_object_properties.dart';
 import 'mobile_recents.dart';
 import 'mobile_search.dart';
+import 'mobile_settings.dart';
 import 'mobile_tablet_toolbar.dart';
 import 'mobile_tools.dart';
 
@@ -19,7 +20,7 @@ void main() {
   runApp(const MobileApp());
 }
 
-class MobileApp extends StatelessWidget {
+class MobileApp extends StatefulWidget {
   const MobileApp({
     super.key,
     this.connect = NativeOwnerTransport.connectBundled,
@@ -30,10 +31,39 @@ class MobileApp extends StatelessWidget {
   final MobileDocuments documents;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'RHWP',
-    home: _MobileEditor(connect: connect, documents: documents),
+  State<MobileApp> createState() => _MobileAppState();
+}
+
+class _MobileAppState extends State<MobileApp> {
+  late final MobilePreferences preferences;
+
+  @override
+  void initState() {
+    super.initState();
+    preferences = MobilePreferences(widget.documents);
+    unawaited(preferences.load());
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: preferences,
+    builder: (context, _) => MaterialApp(
+      title: 'RHWP',
+      darkTheme: ThemeData.dark(useMaterial3: true),
+      themeMode: preferences.theme,
+      home: _MobileEditor(
+        connect: widget.connect,
+        documents: widget.documents,
+        preferences: preferences,
+      ),
+    ),
   );
+
+  @override
+  void dispose() {
+    preferences.dispose();
+    super.dispose();
+  }
 }
 
 enum _FileAction {
@@ -49,7 +79,7 @@ enum _FileAction {
   close,
 }
 
-enum _AppAction { about }
+enum _AppAction { settings, about }
 
 enum _ViewAction { fitWidth, fitPage, actualSize, readPage }
 
@@ -74,7 +104,13 @@ enum _EditAction {
 }
 
 class _MobileEditor extends StatefulWidget {
-  const _MobileEditor({required this.connect, required this.documents});
+  const _MobileEditor({
+    required this.connect,
+    required this.documents,
+    required this.preferences,
+  });
+
+  final MobilePreferences preferences;
 
   final Future<NativeWorkerTransport> Function() connect;
   final MobileDocuments documents;
@@ -616,9 +652,24 @@ class _MobileEditorState extends State<_MobileEditor>
     });
   }
 
+  (bool, int) _recoveryPolicy = (true, 1);
+
+  @override
+  void didUpdateWidget(_MobileEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final policy = (widget.preferences.recoveryEnabled, widget.preferences.idleSeconds);
+    if (policy != _recoveryPolicy) {
+      _recoveryPolicy = policy;
+      _recoveryTimer?.cancel();
+      _scheduledRevision = null;
+      _scheduleRecovery();
+    }
+  }
+
   void _scheduleRecovery() {
     final info = _document?.info;
-    if (_busy ||
+    if (!widget.preferences.recoveryEnabled ||
+        _busy ||
         _writingRecovery ||
         info == null ||
         !info.isDirty ||
@@ -629,7 +680,7 @@ class _MobileEditorState extends State<_MobileEditor>
     if (_scheduledRevision == revision) return;
     _scheduledRevision = revision;
     _recoveryTimer?.cancel();
-    _recoveryTimer = Timer(const Duration(seconds: 1), _checkpointRecovery);
+    _recoveryTimer = Timer(Duration(seconds: widget.preferences.idleSeconds), _checkpointRecovery);
   }
 
   Future<Directory> _recoveryDirectory() async {
@@ -643,6 +694,7 @@ class _MobileEditorState extends State<_MobileEditor>
     final lifecycle = _lifecycle;
     final info = lifecycle?.document.info;
     if (!mounted ||
+        !widget.preferences.recoveryEnabled ||
         _busy ||
         _writingRecovery ||
         lifecycle == null ||
@@ -656,7 +708,7 @@ class _MobileEditorState extends State<_MobileEditor>
     _writingRecovery = true;
     try {
       final directory = await _recoveryDirectory();
-      if (!mounted || _busy || !identical(lifecycle, _lifecycle)) return;
+      if (!mounted || !widget.preferences.recoveryEnabled || _busy || !identical(lifecycle, _lifecycle)) return;
       final path = await lifecycle.files.writeRecovery(
         directory.path,
         lossless: true,
@@ -802,7 +854,11 @@ class _MobileEditorState extends State<_MobileEditor>
         if (!mounted) return;
         switch (action) {
           case _EditAction.format:
-            await formatMobileSelection(context, document);
+            await formatMobileSelection(
+              context, document,
+              recentFonts: widget.preferences.recentFonts,
+              onFontApplied: widget.preferences.useFont,
+            );
           case _EditAction.paragraphStyle:
             await applyMobileParagraphStyle(context, document);
           case _EditAction.pageSetup:
@@ -951,6 +1007,8 @@ class _MobileEditorState extends State<_MobileEditor>
             await formatMobileSelection(
               context,
               document,
+              recentFonts: widget.preferences.recentFonts,
+              onFontApplied: widget.preferences.useFont,
               requestedOption: action == MobileToolbarAction.paragraphAlignment
                   ? 'alignment'
                   : action.name,
@@ -1139,6 +1197,10 @@ class _MobileEditorState extends State<_MobileEditor>
               onSelected: (action) {
                 if (action is _FileAction) {
                   unawaited(_fileAction(action));
+                } else if (action == _AppAction.settings) {
+                  unawaited(Navigator.of(context).push<void>(MaterialPageRoute(
+                    builder: (_) => MobileSettingsPage(preferences: widget.preferences),
+                  )));
                 } else if (action == _AppAction.about) {
                   unawaited(showMobileAbout(context, widget.documents));
                 }
@@ -1185,6 +1247,7 @@ class _MobileEditorState extends State<_MobileEditor>
                   ),
                 ],
                 const PopupMenuDivider(),
+                const PopupMenuItem(value: _AppAction.settings, child: Text('설정')),
                 const PopupMenuItem(value: _AppAction.about, child: Text('앱 정보')),
               ],
             ),

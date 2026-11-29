@@ -96,6 +96,8 @@ Future<void> formatMobileSelection(
   BuildContext context,
   NativeDocument document, {
   String? requestedOption,
+  List<String> recentFonts = const [],
+  Future<void> Function(String font)? onFontApplied,
 }) async {
   final checkpoint = await document.refreshInfo();
   final selection = checkpoint.selection;
@@ -162,8 +164,10 @@ Future<void> formatMobileSelection(
     _expect(reply, 'systemFontFamilies', checkpoint);
     final names = reply['families'];
     if (names is List && names.isNotEmpty && context.mounted) {
+      final installed = names.whereType<String>().toSet();
       parsed = await _choose(context, '글꼴', {
-        for (final name in names.whereType<String>()) name: name,
+        for (final name in recentFonts.where(installed.contains)) name: name,
+        for (final name in installed) name: name,
       });
       if (parsed == null) return;
     }
@@ -207,6 +211,9 @@ Future<void> formatMobileSelection(
     }
   }
   await _command(document, checkpoint, 'formatCharacters', {option: parsed});
+  if (option == 'fontName' && parsed is String) {
+    await onFontApplied?.call(parsed);
+  }
 }
 
 Future<void> applyMobileParagraphStyle(
