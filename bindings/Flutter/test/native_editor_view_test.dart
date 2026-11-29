@@ -290,7 +290,9 @@ void main() {
         tester,
         () => transport.requests.any((r) => r['op'] == 'accessibility'),
       );
-      await tester.tapAt(tester.getCenter(find.byType(NativeEditorView)));
+      await tester.tapAt(
+        tester.getTopCenter(find.byType(NativeEditorView)) + const Offset(0, 2),
+      );
       await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
       expect(tester.testTextInput.isVisible, isTrue);
       await pumpUntil(

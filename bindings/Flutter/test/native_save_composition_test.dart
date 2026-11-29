@@ -389,7 +389,10 @@ void main() {
           ),
         );
         await pumpUntil(tester, () => editor?.ready == true);
-        await tester.tapAt(tester.getCenter(find.byType(NativeEditorView)));
+        await tester.tapAt(
+          tester.getTopCenter(find.byType(NativeEditorView)) +
+              const Offset(0, 2),
+        );
         await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
         await pumpUntil(tester, () => editor!.pending == 0);
         tester.testTextInput.updateEditingValue(
@@ -448,7 +451,10 @@ void main() {
             ),
           );
           await pumpUntil(tester, () => editor?.ready == true);
-          await tester.tapAt(tester.getCenter(find.byType(NativeEditorView)));
+          await tester.tapAt(
+            tester.getTopCenter(find.byType(NativeEditorView)) +
+                const Offset(0, 2),
+          );
           await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
           await pumpUntil(tester, () => editor!.pending == 0);
           tester.testTextInput.updateEditingValue(
