@@ -931,8 +931,15 @@ class _NativeEditorViewState extends State<NativeEditorView>
     }
     try {
       await edit;
-      final info = widget.document.info;
-      if (info != null) publish(info);
+      // A superseding edit may skip its intermediate publication entirely.
+      // Unlock raster work for an unacknowledged token still owned by this view.
+      if (mounted &&
+          binding == _binding &&
+          pending != null &&
+          identical(_typingPreview?.token, pending.token) &&
+          _typingPreview?.accepted == null) {
+        _clearTyping();
+      }
     } catch (_) {
       if (mounted &&
           binding == _binding &&
