@@ -164,6 +164,7 @@ final class ViewerThread {
 
 final class NativeViewer {
     private var worker: UInt64?
+    private var supportsWorkerWait = false
     var document: ViewerDocument?
     var source: DocumentFile?
     var preferredColumn: Double?
@@ -302,6 +303,7 @@ final class NativeViewer {
         let created = try Rhwp.hostRequest(request: ["op": "workerCreate", "config": ["maxOutstanding": 1]])
         guard let handle = created["worker"] as? UInt64 else { throw ViewerError.invalidReply }
         worker = handle
+        supportsWorkerWait = capabilities["workerWait"] as? Bool == true
         return handle
     }
 
@@ -320,10 +322,12 @@ final class NativeViewer {
 
     private func poll(_ worker: UInt64, accepted: [String: Any]) throws -> [String: Any] {
         guard let id = accepted["requestId"] as? UInt64 else { throw ViewerError.invalidReply }
+        var request: [String: Any] = ["op": "workerPoll", "worker": worker]
+        if supportsWorkerWait { request["waitMs"] = 10 }
         while true {
-            let reply = try Rhwp.hostRequest(request: ["op": "workerPoll", "worker": worker])
+            let reply = try Rhwp.hostRequest(request: request)
             if reply["completion"] is NSNull {
-                Thread.sleep(forTimeInterval: 0.005)
+                if !supportsWorkerWait { Thread.sleep(forTimeInterval: 0.005) }
                 continue
             }
             guard let completion = reply["completion"] as? [String: Any],
