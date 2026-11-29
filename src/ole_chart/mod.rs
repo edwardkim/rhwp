@@ -35,7 +35,9 @@ pub use parser::{
     OleChartParseError, OleChartSeries, OleChartType,
 };
 pub use preview_palette::apply_preview_palette;
-pub(crate) use preview_palette::preview_palette_matches_chart;
+pub(crate) use preview_palette::{
+    preview_palette_matches_chart, saved_presentation_matches_chart_data,
+};
 pub use svg_renderer::{
     render_ole_chart_standalone_svg, render_ole_chart_svg_body, render_ole_chart_svg_fragment,
 };

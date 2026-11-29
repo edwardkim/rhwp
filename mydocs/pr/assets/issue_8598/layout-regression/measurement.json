@@ -1,0 +1,69 @@
+{
+  "measured_date": "2026-11-29",
+  "profile": "print",
+  "compatibility": "2022",
+  "dpi": 96,
+  "silhouette_radius_px": 2,
+  "native_source_sha": "caebbd95aea471c4b67a27368723f9132b5bb1e1",
+  "wasm_source_sha": "4f0aea034a143d383699907946401642ff0fc6b1",
+  "input": {
+    "path": "samples/2022년 국립국어원 업무계획.hwp",
+    "sha256": "ab59c95dde8cd42e490f7b9a3deb13a9142969706e784053237bf9dc625150e9"
+  },
+  "reference": {
+    "path": "pdf/2022년 국립국어원 업무계획-hwp-2020.pdf",
+    "sha256": "96815defdd3a7a05e1f827a75e781150ffe378b11b76cefb6c15eb6732c3c513"
+  },
+  "outputs": {
+    "native": {
+      "pages": 35,
+      "minimum_display": "99.23",
+      "binary_sha256": "5febd5a35e699582e67ac5503a55def8588918b344e47f3d95d610e4845fd9f6",
+      "tsv_sha256": "6ba96fdbd538a8762f65d18a630eea1d6f9f8b36efa6562b9eb2e42f8742dbe3"
+    },
+    "wasm": {
+      "pages": 35,
+      "minimum_display": "99.29",
+      "binary_sha256": "ec635e1ecda19f33cb47328667907bb343c21411d2a802228b766e3773a30803",
+      "tsv_sha256": "2918120bea806e25b466eac47c4e5fd97e5dbc965222826f6939568ea343d95a"
+    }
+  },
+  "screenshots": {
+    "24": {
+      "path": "page-024-compare.png",
+      "sha256": "a78859b1afca678588ae39d38c9267a1072cc082651f211aa9ed3d68f2fa5d0e",
+      "original_png_sha256": {
+        "Hancom Print": "bb6187974427eb8bcca1d631bbabd4a97d92fd015fa8b6097bbab2b8c439c6f6",
+        "Native 100.00%": "b0a38bf2a7cd3848c48e151ef6a87eb11132bb95df2193154c9377ff1b59404d",
+        "Fresh WASM 100.00%": "e547e8d4ba79fe28920bfcc81b3733ace47a5203b97bc34b0d6c5d037cae5949"
+      }
+    },
+    "31": {
+      "path": "page-031-compare.png",
+      "sha256": "ef967f13a1e904a3814379bf22fd2962c8f9dc07c9fbf65fe0f1a3d345443a1f",
+      "original_png_sha256": {
+        "Hancom Print": "a86a16b2c000f935dff39ee75ace49fda29131df57b0acd3b043a61b3351709f",
+        "Native 100.00%": "707f890df55f825767cbfd602296102be3b98eaed3164d8cc16dce8f421330f4",
+        "Fresh WASM 100.00%": "cbe68d6bcd9a10cde8c53ae61eb1df8bfe34a92fae2bc727704ce821981c7f38"
+      }
+    },
+    "32": {
+      "path": "page-032-compare.png",
+      "sha256": "84d8b5accd9b6fd1b8aaa8113d231d7b629bbb28e91a3dd80466d258224506f3",
+      "original_png_sha256": {
+        "Hancom Print": "6bf911c079c2f5992ad1d800fd583d605393446e8edaee622be0418241f9efeb",
+        "Native 100.00%": "fe9ab1319170c22fb7101775f7bb6568be62302d6e95bf892acbca5873e068b3",
+        "Fresh WASM 100.00%": "45c0f55485ccfd4c8d45b70fe3ded819700b42a6a3af4d5753c0123171f73359"
+      }
+    },
+    "33": {
+      "path": "page-033-compare.png",
+      "sha256": "498da31ac3d852b8f971c4d132d56ad728082d47a8444f32f3d0cd6bda30b2e3",
+      "original_png_sha256": {
+        "Hancom Print": "98800eeb4e50cbfe678e82708596e47b36fa607d368f20f0a535b9baf996bba6",
+        "Native 100.00%": "b6e7e7f8753c6872757e3b269e84c0c9aacd50b895a82b413fb134d1099b4c1f",
+        "Fresh WASM 100.00%": "83a83664b274b2ad98eb86c7997641f632118a09078f02acbf3bd63b566797be"
+      }
+    }
+  }
+}

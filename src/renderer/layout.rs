@@ -18,14 +18,15 @@ use super::composer::{
 };
 use super::float_placement::{
     empty_host_physical_ladder_extras_hu, empty_offset_float_deferred_text_ladder_hu,
-    horizontal_range, is_para_topbottom_float, is_textless_coanchored_float_host,
-    native_empty_host_physical_outer_box_paint_inset, native_empty_host_rowbreak_line_advance_hu,
-    native_empty_topbottom_rewind_anchor_saved_para_y,
+    flanking_successor_host_advance_hu, horizontal_range, is_para_topbottom_float,
+    is_textless_coanchored_float_host, native_empty_host_physical_outer_box_paint_inset,
+    native_empty_host_rowbreak_line_advance_hu, native_empty_topbottom_rewind_anchor_saved_para_y,
     original_hwpx_column_rowbreak_equal_outer_margin_hu,
     para_relative_left_aligned_outer_margin_left_hu, signed_hwpunit,
-    square_float_outer_margin_top_hu, stored_empty_anchor_band_host_line_advance_hu,
-    stored_relocated_picture_successor_origin, stored_visible_anchor_band_host_line_advance_hu,
-    FloatLaneSet, FloatPlacementContext,
+    square_float_outer_margin_top_hu, square_successor_starts_beside_table,
+    stored_empty_anchor_band_host_line_advance_hu, stored_empty_square_side_lane_offset_hu,
+    stored_line_lane_probe, stored_relocated_picture_successor_origin,
+    stored_visible_anchor_band_host_line_advance_hu, FloatLaneSet, FloatPlacementContext,
 };
 use super::font_metrics_data;
 use super::height_cursor::HeightCursor;
@@ -14189,27 +14190,17 @@ impl LayoutEngine {
             }
             let mut table_visual_shift = 0.0;
             let mut table_y_end = y_offset;
+            let next_lane = paragraphs
+                .get(para_index + 1)
+                .and_then(stored_line_lane_probe);
             // 어울림 표 옆 차선에서 뒤 문단이 시작하면 흐름은 표 높이로 전진하지 않는다.
             // 조판(typeset)과 같은 저장 차선 판정을 소비한다.
             let successor_starts_beside_table =
-                crate::renderer::float_placement::square_successor_starts_beside_table(
-                    para,
-                    paragraphs
-                        .get(para_index + 1)
-                        .and_then(crate::renderer::float_placement::stored_line_lane_probe),
-                    t,
-                );
+                square_successor_starts_beside_table(para, next_lane, t);
             // 뒤 문단이 표 상자 양옆 차선에서 host 줄 바로 다음에 이어지면 host 줄의 저장
             // 전진량이 흐름의 끝이다(조판과 같은 판정). host 의 같은 줄 조각들을 줄마다 다시
             // 더하지 않는다.
-            let flanking_host_advance_hu =
-                crate::renderer::float_placement::flanking_successor_host_advance_hu(
-                    para,
-                    paragraphs
-                        .get(para_index + 1)
-                        .and_then(crate::renderer::float_placement::stored_line_lane_probe),
-                    t,
-                );
+            let flanking_host_advance_hu = flanking_successor_host_advance_hu(para, next_lane, t);
             if renders_outside_body {
                 let tmp_id = tree.next_id();
                 let mut tmp_node = RenderNode::new(
@@ -14404,9 +14395,13 @@ impl LayoutEngine {
                             // 뒤 문단이 표 상자 양옆 차선을 흐르는 host 는 흐름이 host 줄만
                             // 전진하고 표는 저장 세로 오프셋의 배타 상자로 남는다(조판이 같은
                             // 상자를 띠로 등록한다).
-                            let stored_offset_px = flanking_host_advance_hu.map_or(0.0, |_| {
-                                hwpunit_to_px(signed_hwpunit(t.common.vertical_offset), self.dpi)
-                            });
+                            let stored_offset_hu = if flanking_host_advance_hu.is_some() {
+                                signed_hwpunit(t.common.vertical_offset)
+                            } else {
+                                stored_empty_square_side_lane_offset_hu(profile, para, next_lane, t)
+                                    .unwrap_or(0)
+                            };
+                            let stored_offset_px = hwpunit_to_px(stored_offset_hu, self.dpi);
                             y_offset + stored_offset_px + hwpunit_to_px(om_top, self.dpi)
                         } else {
                             y_offset

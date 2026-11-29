@@ -1,0 +1,98 @@
+{
+  "source": "mydocs/pr/assets/issue_8236/regulatory_sandbox/156492236-regulatory-sandbox-full.hwpx",
+  "source_sha256": "af198ad2dff0c1ad0458d7147ca8fcf42b45b0d2e5ceb2e10353debc8250a5b9",
+  "table_host_paragraph_zero_based": 75,
+  "table_id": "1872862252",
+  "input_generation": "python3 mydocs/pr/assets/issue_8236/layout-regression/margin-controls/rebuild_margin_controls.py",
+  "measured_date": "2026-11-29",
+  "profile": "print",
+  "compatibility": "2022",
+  "dpi": 96,
+  "silhouette_radius_px": 2,
+  "native_binary_sha256": "5febd5a35e699582e67ac5503a55def8588918b344e47f3d95d610e4845fd9f6",
+  "wasm_binary_sha256": "ec635e1ecda19f33cb47328667907bb343c21411d2a802228b766e3773a30803",
+  "controls": [
+    {
+      "margin_bottom_delta_hwpunit": 750,
+      "print": {
+        "input": "output/issue_8236-margin-controls/sandbox-full-margin750.hwpx",
+        "input_sha256": "e6febe8d196e269e155793e74a384e1c959f1c300622a339fed37b78ac1a438a",
+        "pdf": "pdf/issue_8236/sandbox-full-margin750-2020.pdf",
+        "pdf_sha256": "a2fe644c89177f4807c9ca48fd4ec1ac5ab5ce7d6877efd7efcd5c0e3fcc01b8",
+        "pdf_bytes": 1645146,
+        "result": {
+          "job_id": "adcf87fc-86bc-41ea-a5cd-701d65e98048",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "input_preprocess": "none",
+          "pdf_page_count": 17
+        },
+        "status": "succeeded",
+        "download_status": "success"
+      },
+      "outputs": {
+        "native": {
+          "pages": 17,
+          "minimum_display": "99.12",
+          "page_9_display": "99.98",
+          "tsv": "margin750-native.tsv",
+          "tsv_sha256": "4147f7093af68fb798fec29b7425f32d1f8b4020b392324afcd29bb1bc0b3477"
+        },
+        "wasm": {
+          "pages": 17,
+          "minimum_display": "99.13",
+          "page_9_display": "99.97",
+          "tsv": "margin750-wasm.tsv",
+          "tsv_sha256": "c3c1aa252c387d6226dea163ef6aab72696a72800a1c3c9a293cf662bc36245d"
+        }
+      },
+      "screenshot": {
+        "png": "margin750-page-009-compare.png",
+        "sha256": "b16bfec142908f57aa73ac19cc780e6256086cb640b03c8ff99f7802877b677c"
+      }
+    },
+    {
+      "margin_bottom_delta_hwpunit": 1500,
+      "print": {
+        "input": "output/issue_8236-margin-controls/sandbox-full-margin1500.hwpx",
+        "input_sha256": "746ddc9108bc69c31a01902abb8cee109108d78aa5d9384ac73112a5d9c9e9d8",
+        "pdf": "pdf/issue_8236/sandbox-full-margin1500-2020.pdf",
+        "pdf_sha256": "3a811f991db470a0aabf1f7f2850a87d230885aaba4c51c434eb1a20758f1eb3",
+        "pdf_bytes": 1645760,
+        "result": {
+          "job_id": "bca81ff6-a7b8-42f3-81d2-53c4fd92e00d",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "input_preprocess": "none",
+          "pdf_page_count": 18
+        },
+        "status": "succeeded",
+        "download_status": "success"
+      },
+      "outputs": {
+        "native": {
+          "pages": 18,
+          "minimum_display": "99.12",
+          "page_9_display": "99.98",
+          "tsv": "margin1500-native.tsv",
+          "tsv_sha256": "5e710b3cee39db5fa1bb54dd01ed11475a8e0199dc078cc0a620bca152c7b7c9"
+        },
+        "wasm": {
+          "pages": 18,
+          "minimum_display": "99.13",
+          "page_9_display": "99.97",
+          "tsv": "margin1500-wasm.tsv",
+          "tsv_sha256": "e7365ebaeb2dd1f4046b03c55c2d952960a3599579b59426bb7acea9c1cacd84"
+        }
+      },
+      "screenshot": {
+        "png": "margin1500-page-009-compare.png",
+        "sha256": "c2922121ac59272f1d0efcc6eb32f6d5d537d0a328840650369a0e0c30fbaab5"
+      }
+    }
+  ]
+}

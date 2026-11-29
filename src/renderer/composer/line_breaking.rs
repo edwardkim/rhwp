@@ -4383,9 +4383,10 @@ pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
     non_tac_pictures <= 1
 }
 
-/// 저장 줄이 없는 글자처럼 그림 호스트 — 프레임 fill 이 유일한 소유자다.
-fn no_ls_inline_picture_host_fill(para: &Paragraph) -> bool {
-    para.line_segs.is_empty() && supports_inline_picture_frame_controls(para)
+/// 저장 줄이 없는 인라인 개체 호스트는 현재 프레임이 줄을 구성한다.
+fn no_ls_inline_object_host_fill(para: &Paragraph) -> bool {
+    (para.line_segs.is_empty() && supports_inline_picture_frame_controls(para))
+        || super::inline_frame_admission::supports_uncached_inline_shape_host(para)
 }
 
 // Captioned pictures and floating controls have separate layout owners. A
@@ -5108,7 +5109,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                 || (para.line_segs.is_empty() && supports_tac_table_band_frame_controls(para))
                 || (para.line_segs.is_empty() && supports_overlay_table_frame_controls(para))
                 || supports_overlay_shape_frame_controls(para)
-                || no_ls_inline_picture_host_fill(para)
+                || no_ls_inline_object_host_fill(para)
         }
         FramePurpose::PictureAnchor => picture_anchor_projection::admits(para),
     };
@@ -5124,7 +5125,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     let projected = if (para.line_segs.is_empty()
         && (supports_tac_table_band_frame_controls(para)
             || supports_inline_form_frame_controls(para)))
-        || no_ls_inline_picture_host_fill(para)
+        || no_ls_inline_object_host_fill(para)
         || remeasured_equation_start_row(para).is_some()
     {
         // 종단 수식도 실제 폭을 가진 토큰이다. 원문에 없는 마커는 이 입력에만 투영한다.
@@ -6001,7 +6002,7 @@ pub(crate) fn resolve_stored_line_segs_in_frame_with_storage<S: crate::storage::
                     || supports_overlay_shape_frame_controls(para));
             if !supports_picture_band_frame_controls(para)
                 && !tac_table_host_fill
-                && !no_ls_inline_picture_host_fill(para)
+                && !no_ls_inline_object_host_fill(para)
                 && !(para.line_segs.is_empty() && supports_inline_form_frame_controls(para))
             {
                 if !supports_cached_body_frame_controls(para)

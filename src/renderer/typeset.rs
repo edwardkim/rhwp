@@ -26,7 +26,7 @@ use crate::model::shape::CaptionDirection;
 use crate::renderer::composer::{compose_paragraph, first_text_line, ComposedParagraph};
 use crate::renderer::float_placement::{
     is_last_para_topbottom_float, is_page_bottom_fixed_float, is_para_topbottom_float,
-    is_textless_coanchored_float_host, signed_hwpunit,
+    is_textless_coanchored_float_host, signed_hwpunit, stored_empty_square_side_lane_offset_hu,
     stored_visible_anchor_band_host_line_advance_from_vpos, FloatLaneSet,
 };
 use crate::renderer::height_cursor::HeightCursor;
@@ -4585,9 +4585,13 @@ impl TypesetEngine {
             // 줄(매핑 lineseg)부터만 계상한다. 문단 전체 height_for_fit 을
             // 쓰면 이전 쪽에 남은 선행 줄(전면 tac 그림 등)의 높이가 새 쪽에
             // 유령 계상되어 후속 문단을 한 쪽 더 밀어낸다 (156744475 4쪽→3쪽).
-            (tac_seg_idx..fmt.line_heights.len())
-                .map(|li| fmt.line_advance(li))
-                .sum::<f64>()
+            let rows = tac_seg_idx..fmt.line_count();
+            if crate::renderer::composer::stored_split_float_before_tac_reset(para) {
+                // 이 저장 줄의 끝 간격은 표 배치가 후행 간격으로 한 번 소비한다.
+                fmt.line_content_height(rows, 0.0)
+            } else {
+                fmt.line_advances_sum(rows)
+            }
         } else if st.profile.hangul2024_layout()
             && tac_seg_idx > 0
             && tac_seg_idx < fmt.line_heights.len()
@@ -6158,11 +6162,21 @@ impl TypesetEngine {
                 let band_top = st.current_height + pre_height;
                 st.align_flow_to(band_top + stored_host_line_px.unwrap_or(0.0));
                 let frame = st.paragraph_float_placements.get(&(para_idx, ctrl_idx));
+                let default_band_bottom = || {
+                    let offset = stored_empty_square_side_lane_offset_hu(
+                        st.profile,
+                        para,
+                        st.next_para_lane_probe,
+                        table,
+                    )
+                    .unwrap_or(0);
+                    band_top + table_total_height + hwpunit_to_px(offset, self.dpi)
+                };
                 st.register_square_band(
                     // Absorbed source offsets are relative to the host's
                     // line origin, not the displaced object's physical top.
                     band_top,
-                    frame.map_or(band_top + table_total_height, |frame| frame.occupied_bottom),
+                    frame.map_or_else(default_band_bottom, |frame| frame.occupied_bottom),
                 );
             } else if let Some((band_bottom, host_advance_hu)) = page_band_host_line {
                 // 배치는 host 에 이르면 띠 아래끝으로 점프하고(`calculate_shape_reserved_heights`)
