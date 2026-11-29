@@ -1,0 +1,889 @@
+{
+  "rasterizer": "pypdfium2 5.13.0",
+  "pixel_format": "RGB",
+  "comparison": "same pixel coordinates; any channel differs",
+  "documents": [
+    {
+      "source": "samples/issue7418/condense_break_synthetic-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_break_synthetic-2024.pdf",
+      "prior_pdf_sha256": "9ca5a1764e234e401d965750f4faffd8eee03d1faec3345bd8818812da76006c",
+      "reopened_pdf": "pdf/issue7418/condense_break_synthetic-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "f7ece87fc9e6e129fa599fdfc2136fb6d0784a0961b118b665ce9e78dced6c3f",
+      "prior_pages": 6,
+      "reopened_pages": 6,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "31fea345ad41a3b8b270cc5df5be55b1bcf34e8312a6757483d954f8e8dcd19b",
+          "new_rgb_sha256": "31fea345ad41a3b8b270cc5df5be55b1bcf34e8312a6757483d954f8e8dcd19b",
+          "changed_pixels": 0
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "be46567f02df1a0791acba55ba89fa1cafe986be24d3f8395f89d3027014bbab",
+          "new_rgb_sha256": "be46567f02df1a0791acba55ba89fa1cafe986be24d3f8395f89d3027014bbab",
+          "changed_pixels": 0
+        },
+        {
+          "page": 3,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "a9890eff7c8944bd41e687cde3a2513211db519332620ad9b6379e06384fdf4a",
+          "new_rgb_sha256": "a9890eff7c8944bd41e687cde3a2513211db519332620ad9b6379e06384fdf4a",
+          "changed_pixels": 0
+        },
+        {
+          "page": 4,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "ea79fa32d672a7206aaed0da610d216f0bc4b971f5a91674a56932e245e27ba9",
+          "new_rgb_sha256": "ea79fa32d672a7206aaed0da610d216f0bc4b971f5a91674a56932e245e27ba9",
+          "changed_pixels": 0
+        },
+        {
+          "page": 5,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "98da7979baa3f00252d283f8726d20d95ddfb20c000f82040e592f995e68523d",
+          "new_rgb_sha256": "98da7979baa3f00252d283f8726d20d95ddfb20c000f82040e592f995e68523d",
+          "changed_pixels": 0
+        },
+        {
+          "page": 6,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "9b6f6ad1a61b7e013d774e909e8fc615ec19b8a97203c666195e5b5daa5e0082",
+          "new_rgb_sha256": "9b6f6ad1a61b7e013d774e909e8fc615ec19b8a97203c666195e5b5daa5e0082",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/condense_bullet_synthetic-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_bullet_synthetic-2024.pdf",
+      "prior_pdf_sha256": "22fc7d93e3176c30309e5e7d82a824a6dc2952568584e9931012cc39360a57e5",
+      "reopened_pdf": "pdf/issue7418/condense_bullet_synthetic-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "f0908a101233248a8e4e4e850ab6a07b0f599080167659507a19b576e45dd5f8",
+      "prior_pages": 2,
+      "reopened_pages": 2,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "bc85175210b1d69d1ef7c84a36559ff4a35b8b94b0fc886182d4e5b72f9d5a02",
+          "new_rgb_sha256": "fc97a37e475bb04620e61b6494227172531a842335c379b1b0db7b6d74647d42",
+          "changed_pixels": 244
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "5b743472b4bfa7c93c89a7f0d5418908635591c1071be766795e222cc1406a03",
+          "new_rgb_sha256": "5b743472b4bfa7c93c89a7f0d5418908635591c1071be766795e222cc1406a03",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/condense_cell_synthetic-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_cell_synthetic-2024.pdf",
+      "prior_pdf_sha256": "5c5ebcf36d26378bbc2f5842127627355139e5ec581e14ed3e6acaf98e3fa355",
+      "reopened_pdf": "pdf/issue7418/condense_cell_synthetic-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "6b83cb7bd822f6df7c9e417eb8e98e34bb0eac7cd4a2653b0479c3aa74776a98",
+      "prior_pages": 13,
+      "reopened_pages": 13,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "23818c1027cb94ccb5d098afdacf0d5380f6f3fc13e86b41664dc4aeb29add56",
+          "new_rgb_sha256": "23818c1027cb94ccb5d098afdacf0d5380f6f3fc13e86b41664dc4aeb29add56",
+          "changed_pixels": 0
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "153be0bd3afeedea88947a71c0f307802239f6a4006c296f1e7ef6e5aefff5fa",
+          "new_rgb_sha256": "153be0bd3afeedea88947a71c0f307802239f6a4006c296f1e7ef6e5aefff5fa",
+          "changed_pixels": 0
+        },
+        {
+          "page": 3,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "b90ec429ce7823c9f16b24bc2cf0719c12be85e1588c230d0e3b655939367e01",
+          "new_rgb_sha256": "b90ec429ce7823c9f16b24bc2cf0719c12be85e1588c230d0e3b655939367e01",
+          "changed_pixels": 0
+        },
+        {
+          "page": 4,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "4e1acfa3e4085a98ad80ccde5b8405831a4c6f2d2c7bf9b0efca435af2babcf9",
+          "new_rgb_sha256": "4e1acfa3e4085a98ad80ccde5b8405831a4c6f2d2c7bf9b0efca435af2babcf9",
+          "changed_pixels": 0
+        },
+        {
+          "page": 5,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "8b16cacfbbc015a1511eb49fae5ad56381e057c2b6f2c7df22f9a143926c3f36",
+          "new_rgb_sha256": "8b16cacfbbc015a1511eb49fae5ad56381e057c2b6f2c7df22f9a143926c3f36",
+          "changed_pixels": 0
+        },
+        {
+          "page": 6,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "f3c2489def2764c96122f097c450bacd4a481bbe08a261b1d49099a67ad9ba16",
+          "new_rgb_sha256": "f3c2489def2764c96122f097c450bacd4a481bbe08a261b1d49099a67ad9ba16",
+          "changed_pixels": 0
+        },
+        {
+          "page": 7,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "f3c2489def2764c96122f097c450bacd4a481bbe08a261b1d49099a67ad9ba16",
+          "new_rgb_sha256": "f3c2489def2764c96122f097c450bacd4a481bbe08a261b1d49099a67ad9ba16",
+          "changed_pixels": 0
+        },
+        {
+          "page": 8,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "ffc6272d3d658aba978ee9511986f4399531e62fb09d0252c2dcffd47f47c71f",
+          "new_rgb_sha256": "ffc6272d3d658aba978ee9511986f4399531e62fb09d0252c2dcffd47f47c71f",
+          "changed_pixels": 0
+        },
+        {
+          "page": 9,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "a294fa257980eb45b131694a0abbbfd8c77d1e92f196ff66c799fba423170376",
+          "new_rgb_sha256": "a294fa257980eb45b131694a0abbbfd8c77d1e92f196ff66c799fba423170376",
+          "changed_pixels": 0
+        },
+        {
+          "page": 10,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "027df778350db18a621eab1c274d1d42dbaa747e5067ebeb4ea28f61d5d4fbf2",
+          "new_rgb_sha256": "027df778350db18a621eab1c274d1d42dbaa747e5067ebeb4ea28f61d5d4fbf2",
+          "changed_pixels": 0
+        },
+        {
+          "page": 11,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "490bf22d9d9b7cbd31b2f9f8aca4b7057dc783feea8517902e3809efbbe22aa4",
+          "new_rgb_sha256": "490bf22d9d9b7cbd31b2f9f8aca4b7057dc783feea8517902e3809efbbe22aa4",
+          "changed_pixels": 0
+        },
+        {
+          "page": 12,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "53ca344a4adfba697c92a8d1d229e718cbde875782af97f98aeb3ddb5bf5d950",
+          "new_rgb_sha256": "53ca344a4adfba697c92a8d1d229e718cbde875782af97f98aeb3ddb5bf5d950",
+          "changed_pixels": 0
+        },
+        {
+          "page": 13,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "af26932cd9e7a093aebffc1c2c17f8b83da80764806fe54a35e4bc6941cfbdc2",
+          "new_rgb_sha256": "af26932cd9e7a093aebffc1c2c17f8b83da80764806fe54a35e4bc6941cfbdc2",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/condense_leading_space_synthetic-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_leading_space_synthetic-2024.pdf",
+      "prior_pdf_sha256": "03516790f1d190a42bf11eb1ddc454344a630dc81134f410487f568932859471",
+      "reopened_pdf": "pdf/issue7418/condense_leading_space_synthetic-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "469de36010ac2431cfdb2e6e4819ea976ddd8a6b33a8571946864642179e0b08",
+      "prior_pages": 1,
+      "reopened_pages": 1,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "5a19f75166231e2c7877aa7b555500e5a395e95d32f1657960699eb9a5cb4bbb",
+          "new_rgb_sha256": "5a19f75166231e2c7877aa7b555500e5a395e95d32f1657960699eb9a5cb4bbb",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/condense_letter_spacing_m12-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_letter_spacing_m12-2024.pdf",
+      "prior_pdf_sha256": "18ca965f6b785ddea0ac9519a198c36b15f9e0ecae3f2d5ea82302ce5c46ff6e",
+      "reopened_pdf": "pdf/issue7418/condense_letter_spacing_m12-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "22e874376b8555892894a18d80b45618285f74af52f5e8e6c2df2a77535fd4d5",
+      "prior_pages": 5,
+      "reopened_pages": 5,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "8730835b27884fe8889bc48283477db522e5b7817f3ee330029451c995402b82",
+          "new_rgb_sha256": "8730835b27884fe8889bc48283477db522e5b7817f3ee330029451c995402b82",
+          "changed_pixels": 0
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "3fe2e1d6b6da4a2d4c267db3e1e593835d5d782f745e668f288fedc8042dbcb7",
+          "new_rgb_sha256": "3fe2e1d6b6da4a2d4c267db3e1e593835d5d782f745e668f288fedc8042dbcb7",
+          "changed_pixels": 0
+        },
+        {
+          "page": 3,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "f0430f72517d134ae223b12635fc7dfb7087d60d0350a779dd312f90b748b17d",
+          "new_rgb_sha256": "f0430f72517d134ae223b12635fc7dfb7087d60d0350a779dd312f90b748b17d",
+          "changed_pixels": 0
+        },
+        {
+          "page": 4,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "d8c657eff1d90f4513ea7289f72b5d50b07c71927fe93a529884e1bfe3becb13",
+          "new_rgb_sha256": "d8c657eff1d90f4513ea7289f72b5d50b07c71927fe93a529884e1bfe3becb13",
+          "changed_pixels": 0
+        },
+        {
+          "page": 5,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "68140b4b369186bc63c0df759b711fa4e4ab94de7d832e306a7f95d4cf7285fd",
+          "new_rgb_sha256": "68140b4b369186bc63c0df759b711fa4e4ab94de7d832e306a7f95d4cf7285fd",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/condense_letter_spacing_m20-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_letter_spacing_m20-2024.pdf",
+      "prior_pdf_sha256": "3b2923e54519bf4a2e1cbd4725f2ee691a576a965a072798189be1e8ccefa108",
+      "reopened_pdf": "pdf/issue7418/condense_letter_spacing_m20-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "9c34da645b1e1e0bb30a2cf6b17b98f476e7b6180e5bb54c5077813784d2253a",
+      "prior_pages": 5,
+      "reopened_pages": 5,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "cdd281157c8640d8eae8cb22e0e31be03ed8d32b5bb47f9b38df221e82a34c99",
+          "new_rgb_sha256": "cdd281157c8640d8eae8cb22e0e31be03ed8d32b5bb47f9b38df221e82a34c99",
+          "changed_pixels": 0
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "5cd8315a839e543b87c78359a82f6e00d74de203d0626c0b40cbcd6086794c12",
+          "new_rgb_sha256": "5cd8315a839e543b87c78359a82f6e00d74de203d0626c0b40cbcd6086794c12",
+          "changed_pixels": 0
+        },
+        {
+          "page": 3,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "d291051d40e1994ac29c929fbc44dc04ec5d3cf83d7ed6add3c7d36dc0c431ed",
+          "new_rgb_sha256": "d291051d40e1994ac29c929fbc44dc04ec5d3cf83d7ed6add3c7d36dc0c431ed",
+          "changed_pixels": 0
+        },
+        {
+          "page": 4,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "0830ac7e3863a2da4cbbeffe15e5de305007a61fcc4b89c28c1cffedaa92d0f1",
+          "new_rgb_sha256": "0830ac7e3863a2da4cbbeffe15e5de305007a61fcc4b89c28c1cffedaa92d0f1",
+          "changed_pixels": 0
+        },
+        {
+          "page": 5,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "c4b35a0ea30e9121ea1cc6c530f126b39c8c4beb4659622550a86c89ce39f6d0",
+          "new_rgb_sha256": "c4b35a0ea30e9121ea1cc6c530f126b39c8c4beb4659622550a86c89ce39f6d0",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/condense_letter_spacing_m6-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_letter_spacing_m6-2024.pdf",
+      "prior_pdf_sha256": "351914e576d16ea5b21e08635d175dbd8501553cd8da20c2b2718c619f73f62f",
+      "reopened_pdf": "pdf/issue7418/condense_letter_spacing_m6-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "882a3040c03a02c11571fcf148be16ede81329d2bcb76bbc02c4f5233f02bc01",
+      "prior_pages": 5,
+      "reopened_pages": 5,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "6af6f2ea3448f7270fcf1b1251fe25f8ad6a01b3e339561d99665dac1de08725",
+          "new_rgb_sha256": "6af6f2ea3448f7270fcf1b1251fe25f8ad6a01b3e339561d99665dac1de08725",
+          "changed_pixels": 0
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "d23458dacbf0a43242ddc1ab7c6f30cf7a04bee0585f8ed6b332ed57e010e6ce",
+          "new_rgb_sha256": "d23458dacbf0a43242ddc1ab7c6f30cf7a04bee0585f8ed6b332ed57e010e6ce",
+          "changed_pixels": 0
+        },
+        {
+          "page": 3,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "d0cb983f00a4a033d605e98b35c5e7bb82bd863c61ca5c627c7f24480bd4201f",
+          "new_rgb_sha256": "d0cb983f00a4a033d605e98b35c5e7bb82bd863c61ca5c627c7f24480bd4201f",
+          "changed_pixels": 0
+        },
+        {
+          "page": 4,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "c419c8e98851feb9fb9cc7d573b3caaba248d4efcb8ce610bde38e1cf1633e08",
+          "new_rgb_sha256": "c419c8e98851feb9fb9cc7d573b3caaba248d4efcb8ce610bde38e1cf1633e08",
+          "changed_pixels": 0
+        },
+        {
+          "page": 5,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "6276762cc3830dfd66543cff9255f266ef968122bdf3a3037e06bc930dcf2e4a",
+          "new_rgb_sha256": "6276762cc3830dfd66543cff9255f266ef968122bdf3a3037e06bc930dcf2e4a",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/condense_letter_spacing_p10-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_letter_spacing_p10-2024.pdf",
+      "prior_pdf_sha256": "585791dad0b367e0e52de8718270f098cec0be18e96287ef7cb867753a5966cb",
+      "reopened_pdf": "pdf/issue7418/condense_letter_spacing_p10-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "9647f9d8f5376f7f4145320ccb36ca5b4b4218c5a3589c4f2a8652ec44193f50",
+      "prior_pages": 6,
+      "reopened_pages": 6,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "680a806fca7e2c7fc441ce5d1786de2ce9b1745b7c44748749b45fd4cfadde37",
+          "new_rgb_sha256": "680a806fca7e2c7fc441ce5d1786de2ce9b1745b7c44748749b45fd4cfadde37",
+          "changed_pixels": 0
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "00013c15ee4305641a175b31690f08367718118f23653d7a8b8a6d5e2eefb819",
+          "new_rgb_sha256": "00013c15ee4305641a175b31690f08367718118f23653d7a8b8a6d5e2eefb819",
+          "changed_pixels": 0
+        },
+        {
+          "page": 3,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "193f22394baa25257c0555825a9fdbe5563913543156573da14c80a7862693c8",
+          "new_rgb_sha256": "193f22394baa25257c0555825a9fdbe5563913543156573da14c80a7862693c8",
+          "changed_pixels": 0
+        },
+        {
+          "page": 4,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "b452c255c47fb5d17a3b60107870046a868144b85baba9e10610d3199d66b268",
+          "new_rgb_sha256": "b452c255c47fb5d17a3b60107870046a868144b85baba9e10610d3199d66b268",
+          "changed_pixels": 0
+        },
+        {
+          "page": 5,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "76034064cbcb259e714cfbd1b4ab51088861cafa7c8fb7f69b2ed36fb12bde2b",
+          "new_rgb_sha256": "76034064cbcb259e714cfbd1b4ab51088861cafa7c8fb7f69b2ed36fb12bde2b",
+          "changed_pixels": 0
+        },
+        {
+          "page": 6,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "928c5b3a25890f02ea237c08af4884bfb26e398e911285088be7aa0e35135c59",
+          "new_rgb_sha256": "928c5b3a25890f02ea237c08af4884bfb26e398e911285088be7aa0e35135c59",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/condense_numbered_synthetic-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/condense_numbered_synthetic-2024.pdf",
+      "prior_pdf_sha256": "45a3522dd5a529c07fc81ebb46fba3cc0ce53c486937be19492bc429702794cb",
+      "reopened_pdf": "pdf/issue7418/condense_numbered_synthetic-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "7b938b866fa013d12ed9f19322d95589c66f2de17e6765f97f9d0b4dc237b2a1",
+      "prior_pages": 2,
+      "reopened_pages": 2,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "2bc09fe7a107ccd8df773d37fafe9d3788d42741a1c1a61627eb7ed98deff39f",
+          "new_rgb_sha256": "2bc09fe7a107ccd8df773d37fafe9d3788d42741a1c1a61627eb7ed98deff39f",
+          "changed_pixels": 0
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "05ce9e49727fb818160412e862e0034d0a8fd179eaefa9cd2acaaf5ac6990177",
+          "new_rgb_sha256": "05ce9e49727fb818160412e862e0034d0a8fd179eaefa9cd2acaaf5ac6990177",
+          "changed_pixels": 0
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/list_marker_head_synthetic-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/list_marker_head_synthetic-2024.pdf",
+      "prior_pdf_sha256": "6197c930f3c524d7daf0424c83558f7e167fff21f46f286c9830890c89fba332",
+      "reopened_pdf": "pdf/issue7418/list_marker_head_synthetic-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "d5ab1479a035c88d27d1e38b29a3227828a81dc2381419874004e2c56ac90f23",
+      "prior_pages": 4,
+      "reopened_pages": 4,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "f1b0ca0390a2b000ca07f12d0be41466f39eb3bab21452a3efed7cf6106e0f3c",
+          "new_rgb_sha256": "e6c0153a976f5ce0f67441d7422223e8fa557e20c0046721f64412b532a33d82",
+          "changed_pixels": 770
+        },
+        {
+          "page": 2,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "3f392be8ce95f2f69591166ca87b0ffbd8b0c38e1be8f377c9c164bd925b7bcf",
+          "new_rgb_sha256": "d5f9154b2ab753b043260684cf1bd64e20ab78d8b9b368de679b3392e3006717",
+          "changed_pixels": 780
+        },
+        {
+          "page": 3,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "988a044d070ce43bef1de7995524348175d15de8c940a74668de13eb3233ca95",
+          "new_rgb_sha256": "f633bbb2ea46d6be468759e197b50847c389807323a9324c6745503076a741b0",
+          "changed_pixels": 898
+        },
+        {
+          "page": 4,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "7aa5d56c7a35590290008ceb56199622d6daacba5235056027f26f9db89fd38b",
+          "new_rgb_sha256": "4885d66986c9ef018fdd31b838c96bf2f714f759f5892ffe936f0175da38d659",
+          "changed_pixels": 122
+        }
+      ]
+    },
+    {
+      "source": "samples/issue7418/trailing_space_synthetic-hancom-2024.hwpx",
+      "prior_pdf": "pdf/issue7418/trailing_space_synthetic-2024.pdf",
+      "prior_pdf_sha256": "c9affc711d31b59e5801ef1c6cdf7f64e7b74de93c2cb8c1c939363a2db895ca",
+      "reopened_pdf": "pdf/issue7418/trailing_space_synthetic-hancom-2024-hwpx-2024.pdf",
+      "reopened_pdf_sha256": "d3d452dea128ff389d97554f5f9950472b0e79ff6b628328b394d4ef3cdc6eba",
+      "prior_pages": 1,
+      "reopened_pages": 1,
+      "dpi": 96,
+      "pages": [
+        {
+          "page": 1,
+          "prior_size_pt": [
+            595.0,
+            841.0
+          ],
+          "new_size_pt": [
+            595.0,
+            841.0
+          ],
+          "same_text": true,
+          "prior_rgb_sha256": "b37d21badb85cefaaa7d4ad3cc4631baa0ea84f995152d0bbc0588038fd5692f",
+          "new_rgb_sha256": "b37d21badb85cefaaa7d4ad3cc4631baa0ea84f995152d0bbc0588038fd5692f",
+          "changed_pixels": 0
+        }
+      ]
+    }
+  ]
+}
