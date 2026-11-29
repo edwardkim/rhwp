@@ -47,6 +47,8 @@ enum _FileAction {
 
 enum _ViewAction { fitWidth, fitPage, actualSize, readPage }
 
+enum _Activity { documentOperation, choosingPage }
+
 enum _EditAction {
   undo,
   redo,
@@ -91,12 +93,13 @@ class _MobileEditorState extends State<_MobileEditor>
   String _format = 'hwpx';
   ({String name, String format})? _saveAsRequest;
   String? _failure;
-  bool _busy = false;
+  _Activity? _activity;
   bool _activationPending = false;
   int? _paintedDocument;
   NativeDocumentViewport? _displayedLayout;
   (int, int, MobilePicturePoint)? _lastPagePoint;
 
+  bool get _busy => _activity != null;
   NativeDocument? get _document => _lifecycle?.document;
   int get _currentPage => _pages.currentPage;
 
@@ -110,10 +113,13 @@ class _MobileEditorState extends State<_MobileEditor>
     unawaited(_loadRecent());
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    _Activity activity = _Activity.documentOperation,
+  }) async {
     if (!mounted || _busy) return;
     setState(() {
-      _busy = true;
+      _activity = activity;
       _failure = null;
     });
     try {
@@ -128,7 +134,7 @@ class _MobileEditorState extends State<_MobileEditor>
       }
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() => _activity = null);
         _scheduleRecovery();
         if (_activationPending) scheduleMicrotask(_fileAvailable);
       }
@@ -852,7 +858,7 @@ class _MobileEditorState extends State<_MobileEditor>
       throw const FormatException('문서에 있는 쪽 번호를 입력해 주세요.');
     }
     _navigate(page - 1);
-  });
+  }, activity: _Activity.choosingPage);
 
   void _viewAction(_ViewAction action) {
     final document = _document;
@@ -1173,7 +1179,8 @@ class _MobileEditorState extends State<_MobileEditor>
         body: SafeArea(
           child: Column(
             children: [
-              if (_busy) const LinearProgressIndicator(),
+              if (_activity == _Activity.documentOperation)
+                const LinearProgressIndicator(),
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.all(8),

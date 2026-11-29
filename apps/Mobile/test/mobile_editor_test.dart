@@ -399,6 +399,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(find.text('적용'));
         await _pumpUntil(tester, () => documents.printRequest != null);
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
         final printRequest = documents.printRequest!;
         expect(printRequest.name, '파일 앱에서 연 문서.pdf');
         expect(printRequest.pageCount, 1);
@@ -652,8 +653,20 @@ void main() {
         expect(traffic.pageSizes, everyElement(lessThanOrEqualTo(3)));
         expect(traffic.pageSizes.length, lessThanOrEqualTo(8));
 
+        final originalViewport = tester.getRect(viewport);
+        final progress = find.byType(LinearProgressIndicator);
         await tester.tap(ready);
+        await tester.pump();
+        expect(progress, findsNothing);
         final pageField = find.widgetWithText(TextFormField, '쪽 번호 (1~383)');
+        await _pumpUntil(tester, () => pageField.evaluate().isNotEmpty);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(progress, findsNothing);
+        expect(tester.getRect(viewport), originalViewport);
+        await tester.tap(find.text('취소'));
+        await _pumpUntil(tester, () => pageField.evaluate().isEmpty);
+        expect(find.text('긴 문서.hwpx · 1 / 383'), findsOneWidget);
+        await tester.tap(ready);
         await _pumpUntil(tester, () => pageField.evaluate().isNotEmpty);
         await tester.pump(const Duration(milliseconds: 300));
         await tester.enterText(pageField, '383');
