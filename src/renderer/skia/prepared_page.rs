@@ -47,7 +47,7 @@ impl PreparedSkiaPage {
                 "prepared raster plus region output exceeds bitmap budget".into(),
             ));
         }
-        read_region(Some(&self.image), plan, self.options)
+        read_region(Some((&self.image, (0, 0))), plan, self.options)
     }
 
     pub(crate) fn can_render_plan(&self, plan: SkiaRegionPlan) -> bool {
@@ -109,7 +109,11 @@ impl SkiaLayerRenderer {
                 "prepared raster plus region output exceeds bitmap budget".into(),
             ));
         }
-        let output = read_region(prepared.as_ref().map(|page| &page.image), plan, options)?;
+        let output = read_region(
+            prepared.as_ref().map(|page| (&page.image, (0, 0))),
+            plan,
+            options,
+        )?;
         Ok((output, prepared))
     }
 }
@@ -124,21 +128,21 @@ pub(super) fn clear_color(options: RasterRenderOptions) -> Color {
     }
 }
 
-fn read_region(
-    image: Option<&Image>,
+pub(super) fn read_region(
+    image: Option<(&Image, (i32, i32))>,
     plan: SkiaRegionPlan,
     options: RasterRenderOptions,
 ) -> LayerRenderResult<RasterRegionPixels> {
     let clear = clear_color(options);
     let mut bytes = vec![0; plan.output_bytes()];
-    if clear.a() != 0 {
+    if clear.a() != 0 && plan.has_off_page_pixels() {
         let rgba = [clear.r(), clear.g(), clear.b(), clear.a()];
         for pixel in bytes.chunks_exact_mut(4) {
             pixel.copy_from_slice(&rgba);
         }
     }
     if let Some((left, top, right, bottom)) = plan.intersection() {
-        let image = image.ok_or_else(|| {
+        let (image, (image_x, image_y)) = image.ok_or_else(|| {
             HwpError::RenderError("missing prepared raster for intersecting region".into())
         })?;
         let info = ImageInfo::new(
@@ -161,7 +165,7 @@ fn read_region(
             &info,
             &mut bytes[destination..],
             plan.stride(),
-            (left, top),
+            (left - image_x, top - image_y),
             skia_safe::image::CachingHint::Disallow,
         ) {
             return Err(HwpError::RenderError("Skia RGBA pixel read failed".into()));

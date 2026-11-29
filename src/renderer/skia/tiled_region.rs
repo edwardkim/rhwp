@@ -2,7 +2,7 @@
 
 use skia_safe::{surfaces, Image, ImageInfo};
 
-use super::prepared_page::clear_color;
+use super::prepared_page::{clear_color, read_region};
 use super::{SkiaLayerRenderer, SkiaRegionPlan};
 use crate::error::HwpError;
 use crate::paint::PageLayerTree;
@@ -130,6 +130,30 @@ impl SkiaLayerRenderer {
         })
     }
 
+    /// Draw a transient editing patch at the requested display scale. A single
+    /// guarded raster covers the on-page part of the request. It is discarded
+    /// after readback. As with fixed tiles, translation can affect antialiasing.
+    pub(crate) fn render_patch_pixels(
+        &self,
+        tree: &PageLayerTree,
+        region: RasterRegion,
+        options: RasterRenderOptions,
+    ) -> LayerRenderResult<RasterRegionPixels> {
+        let plan = SkiaRegionPlan::for_patch(tree.page_width, tree.page_height, region, options)?;
+        let Some((left, top, right, bottom)) = plan.patch_bounds() else {
+            return read_region(None, plan, options);
+        };
+        let bounds = SkiaTileBounds {
+            origin: (left, top),
+            left,
+            top,
+            right,
+            bottom,
+        };
+        let patch = self.prepare_tile(tree, bounds, options)?;
+        read_region(Some((&patch.image, (left, top))), plan, options)
+    }
+
     pub(crate) fn prepare_tile(
         &self,
         tree: &PageLayerTree,
@@ -193,7 +217,7 @@ impl SkiaLayerRenderer {
         }
         let clear = clear_color(options);
         let mut bytes = vec![0; plan.output_bytes()];
-        if clear.a() != 0 {
+        if clear.a() != 0 && plan.has_off_page_pixels() {
             for pixel in bytes.chunks_exact_mut(4) {
                 pixel.copy_from_slice(&[clear.r(), clear.g(), clear.b(), clear.a()]);
             }
