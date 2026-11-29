@@ -164,8 +164,15 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             item.target = self
             submenu.addItem(item)
         }
-        addMenu("RHWP").addItem(withTitle: "RHWP 종료", action: #selector(NSApplication.terminate(_:)),
-                                keyEquivalent: "q")
+        let application = addMenu("RHWP")
+        let about = NSMenuItem(title: "RHWP 정보",
+                               action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+                               keyEquivalent: "")
+        about.target = NSApp
+        application.addItem(about)
+        application.addItem(.separator())
+        application.addItem(withTitle: "RHWP 종료", action: #selector(NSApplication.terminate(_:)),
+                            keyEquivalent: "q")
         let file = addMenu("파일")
         addItem("새 문서", #selector(newDocument(_:)), "n", to: file)
         addItem("열기…", #selector(openDocument(_:)), "o", to: file)
