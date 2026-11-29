@@ -119,10 +119,16 @@ AltGr를 Ctrl 단축키로 취급하지 않는다. 드래그 hit-test는 하나�
 IME candidate rect와 선택 overlay는 Native geometry에 동일한 page/viewport transform을 적용한다.
 DPR은 raster/texture 해상도에만 적용하고 pointer/candidate rect의 logical 단위를 두 번 확대하지 않는다.
 
-접근성 조회는 완료한 Native body/table snapshot(64 nodes·32 KiB·depth4)을 읽는다. 현재 bounded
-문단에는 Flutter text-field selection/action을 연결한다. 생략한 control·header·note·shape와
-불완전 scope는 Native limitations/complete 상태를 유지한다. 여러 문단/객체를 걸친 선택은 Native에
-유지되며 clipboard/명령으로 다룰 수 있지만 이 IME 문맥으로 편집하지 않는다.
+길게 눌러 선택한 단어와 드래그한 범위는 플랫폼 접근성 텍스트 필드에도 표시한다. 스크린리더의
+글자·단어 단위 이동과 선택 확장, 범위 지정, 복사·잘라내기·붙여넣기는 같은 Native 선택을 사용한다.
+스크린리더에서 길게 누르면 캐럿의 단어를 선택하고, ‘문장 선택’ 동작은 같은 위치의 문장 전체를 선택한다.
+글자 단위 이동은 결합된 이모지 하나를 한 번에 건너뛴다. 플랫폼의 UTF-16 범위를 Native의 문단별
+Unicode scalar 위치로 변환하며 역방향 선택도 유지한다.
+
+본문이나 같은 표 셀의 여러 문단에 걸친 선택은 Native 접근성 조회(최대 64개 노드, 32 KiB)에서
+현재 범위의 양 끝을 확인한 뒤 표시한다. 범위가 이 한도를 넘거나 객체를 가로지르면 이전 문단의
+텍스트를 지우고 Native에서 가능한 복사 등만 제공한다. 기본 본문 조회는 표 4단계까지 읽고, 선택
+조회는 현재 셀 깊이를 사용한다. 생략한 머리말·각주·도형은 Native가 보고한 범위를 따른다.
 
 `NativeEditorView`는 [다중 페이지 viewport](#다중-페이지-참조-viewport-p105p111)의 배치와 연결해
 페이지 탐색·scroll 및 선택/caret follow를 제공한다. 최대 256쪽 metadata·4쪽 visible 영역의
