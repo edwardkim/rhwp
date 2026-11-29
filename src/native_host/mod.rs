@@ -44,6 +44,8 @@ use crate::{DocumentCore, HwpError};
 
 pub const MAX_DOCUMENT_BYTES: usize = 128 * 1024 * 1024;
 pub const MAX_FRAME_PIXELS: u64 = 16 * 1024 * 1024;
+pub const MAX_PATCH_PIXELS: u64 = 1024 * 1024;
+pub const MAX_PATCH_DIMENSION: i32 = 4096;
 pub const MAX_RENDER_CACHE_ENTRIES: usize = 64;
 pub const MAX_RENDER_CACHE_BYTES: usize = 8 * 1024 * 1024;
 
@@ -324,6 +326,26 @@ impl NativeDocumentSession {
             let _ = region;
             Err(NativeHostError::FeatureDisabled)
         }
+    }
+
+    /// Render a small transient patch for interactive editing. The origin is
+    /// on the same device-pixel grid as full detail. Its guarded translation
+    /// can affect antialiasing; subsequent detail uses the caller's usual path.
+    pub fn render_patch(
+        &self,
+        page: u32,
+        region: crate::renderer::raster_pixels::RasterRegion,
+        scale: f64,
+    ) -> Result<NativeFrame, NativeHostError> {
+        self.check_page(page)?;
+        Self::check_scale(scale)?;
+        region.pixel_window(scale, MAX_PATCH_DIMENSION, MAX_PATCH_PIXELS)?;
+        #[cfg(feature = "native-skia")]
+        {
+            self.render_patch_region(page, region, scale)
+        }
+        #[cfg(not(feature = "native-skia"))]
+        Err(NativeHostError::FeatureDisabled)
     }
 
     /// Opt-in fixed-grid rendering for large pages and high scales.
