@@ -210,11 +210,23 @@ void main() {
             ),
           ),
         );
-        await pumpUntil(tester, () => editor?.ready == true && visible != null);
+        final view = find.byType(NativeEditorView);
+        await pumpUntil(
+          tester,
+          () =>
+              editor?.ready == true &&
+              visible != null &&
+              tester
+                  .widget<NativeEditorView>(view)
+                  .pageViewports!
+                  .containsKey(0),
+        );
+        final origin = tester
+            .widget<NativeEditorView>(view)
+            .pageViewports![0]!
+            .origin;
         await tester.tapAt(
-          tester.getTopLeft(find.byType(NativeEditorView)) +
-              visible!.geometryFor(0).origin +
-              const Offset(24, 24),
+          tester.getTopLeft(view) + origin + const Offset(24, 24),
         );
         await pumpUntil(
           tester,
