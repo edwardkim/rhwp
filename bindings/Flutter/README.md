@@ -266,6 +266,9 @@ CPU 터치 뷰의 이웃 쪽이나 세부 영역은 `renderRegion(interruptible:
 문단 끝 입력의 임시 글자는 IME 승인을 기다리는 동안 커서 위치에 그린다. 편집 결과를 받은
 뒤에는 `renderRegion(tiled: false, ...)`로 입력한 줄을 먼저 교체하고 나머지 타일을 갱신한다.
 터치 스크롤 이후에는 새 편집이나 커서 이동이 있을 때만 커서를 따라간다.
+편집 후에는 기존 쪽 크기와 타일 위치를 새 크기를 확인할 때까지 유지한다. 화면 맞춤 배율은
+처음 확인한 쪽 너비를 사용하므로 이웃의 넓은 쪽을 불러와도 현재 쪽이 작아지지 않는다.
+두 번 탭·더블클릭과 길게 누르기는 Native의 `selectTextUnit`으로 단어를 선택한다.
 
 ```bash
 flutter test --no-pub test/native_multipage_view_test.dart

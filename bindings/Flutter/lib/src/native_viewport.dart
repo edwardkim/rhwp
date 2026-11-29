@@ -83,6 +83,15 @@ class NativePageDimensions {
 
   bool isKnown(int page) => _known.containsKey(page);
 
+  NativePageDimensions resized(int count) {
+    if (count == pageCount) return this;
+    final resized = NativePageDimensions(pageCount: count, estimate: estimate);
+    for (final entry in _known.entries) {
+      if (entry.key < count) resized._known[entry.key] = entry.value;
+    }
+    return resized;
+  }
+
   void setPage(int page, NativePageSize size) {
     RangeError.checkValueInInterval(page, 0, pageCount - 1, 'page');
     _validatePageSize(size);
@@ -262,6 +271,7 @@ class NativeDocumentViewport {
     NativeViewportRasterPolicy rasterPolicy =
         NativeViewportRasterPolicy.cpuBounded,
     NativeViewportAnchor? anchor,
+    bool fitEstimatedWidth = false,
   }) : this._(
          dimensions._metrics,
          viewport: viewport,
@@ -273,6 +283,7 @@ class NativeDocumentViewport {
          maxVisiblePages: maxVisiblePages,
          rasterPolicy: rasterPolicy,
          anchor: anchor,
+         fitPageWidth: fitEstimatedWidth ? dimensions.estimate.width : null,
        );
 
   NativeDocumentViewport._(
@@ -286,6 +297,7 @@ class NativeDocumentViewport {
     required this.maxVisiblePages,
     required this.rasterPolicy,
     NativeViewportAnchor? anchor,
+    this._fitPageWidth,
   }) {
     final maxCandidates =
         _metrics.lazy && rasterPolicy == NativeViewportRasterPolicy.cpuBounded
@@ -317,7 +329,7 @@ class NativeDocumentViewport {
     }
 
     final widest = _metrics.widest;
-    scale = math.min(1, viewport.width / widest) * zoom;
+    scale = math.min(1, viewport.width / (_fitPageWidth ?? widest)) * zoom;
     contentWidth = math.max(viewport.width, widest * scale);
     final fullExtent = _top(pages.length);
     // Only viewport-local coordinates are sent to Native in the sparse mode.
@@ -382,6 +394,7 @@ class NativeDocumentViewport {
   }
 
   final _PageMetrics _metrics;
+  final double? _fitPageWidth;
   List<NativePageSize> get pages => _metrics.pages;
   final Size viewport;
   late final double scrollOffset;
@@ -449,6 +462,7 @@ class NativeDocumentViewport {
     maxVisiblePages: maxVisiblePages,
     rasterPolicy: rasterPolicy ?? this.rasterPolicy,
     anchor: anchor,
+    fitPageWidth: _fitPageWidth,
   );
 
   /// Keeps the logical page positions while reducing only raster resolution.

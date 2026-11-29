@@ -93,19 +93,40 @@ class NativePagedViewportController extends ChangeNotifier {
   void _follow(Map<String, Object?>? caret) {
     final layout = _layout;
     if (caret == null || layout == null) return;
+    final offset = _offsetToReveal(
+      layout,
+      caret,
+      startingOffset: Offset(_horizontal, _scroll),
+    );
+    if (offset != null) scrollTo(offset.dy, horizontal: offset.dx);
+  }
+
+  Offset? _offsetToReveal(
+    NativeDocumentViewport layout,
+    Map<String, Object?> caret, {
+    Offset? startingOffset,
+    double bottomInset = 0,
+  }) {
     final page = caret['page'] as int;
-    if (page < 0 || page >= layout.pages.length) return;
+    if (page < 0 || page >= layout.pages.length) return null;
     final rect = layout.geometryFor(page).caret(caret);
-    double y = _scroll, x = _horizontal;
+    double y =
+        startingOffset?.dy ??
+        math.min(layout.scrollOffset, layout.maxScrollExtent);
+    double x =
+        startingOffset?.dx ??
+        math.min(layout.horizontalOffset, layout.maxHorizontalExtent);
+    final bottom = math.max(layout.viewport.height - bottomInset, rect.height);
     if (rect.top < 0) y += rect.top;
-    if (rect.bottom > layout.viewport.height) {
-      y += rect.bottom - layout.viewport.height;
-    }
+    if (rect.bottom > bottom) y += rect.bottom - bottom;
     if (rect.left < 0) x += rect.left;
     if (rect.right > layout.viewport.width) {
       x += rect.right - layout.viewport.width;
     }
-    scrollTo(y, horizontal: x);
+    return Offset(
+      x.clamp(0.0, layout.maxHorizontalExtent),
+      y.clamp(0.0, layout.maxScrollExtent),
+    );
   }
 }
 
@@ -183,6 +204,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   _ViewportRequest? _latest;
   Future<void> _retiring = Future.value();
   NativePageDimensions? _touchDimensions;
+  final _currentTouchPageSizes = <int>{};
   NativeDocumentViewport? _reportedTouchLayout;
   _ViewportRequest? _touchViewport;
   final _touchRasters = <_TouchRaster>[];
@@ -198,13 +220,13 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   NativeTypingPreview? _typingPreview;
   Object? _paintedTypingToken;
   (int, Offset)? _touchCaret;
+  Map<String, Object?>? _resizeTouchCaret;
   NativeViewportAnchor? _touchRebase;
   Set<_TouchRasterKey> _desiredDetails = const {};
   bool _touchDrainScheduled = false;
   bool _touchReadyScheduled = false;
   bool _touchMeasured = false;
   int _touchDirection = 1;
-  NativePageSize? _touchEstimate;
 
   bool get _usesTouchRasters =>
       widget.touchNavigation && widget.gpuController == null;
@@ -278,8 +300,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       if (previous == next) return;
       if (previous?.$1 != next?.$1) {
         _resetNavigation();
-        _touchEstimate = null;
         _touchCaret = null;
+        _resizeTouchCaret = null;
         _followTouchCaret = false;
         _stopFling();
       }
@@ -290,7 +312,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           previous.$1 == next.$1 &&
           previous.$3 == next.$3;
       if (hold) {
-        _touchRebase = _layout?.anchorAt(_controller.scrollOffset);
+        if (previous.$4 != next.$4) {
+          _touchRebase = (_layout ?? _controller._layout)?.anchorAt(
+            _controller.scrollOffset,
+          );
+        }
         _touchTypingSettle?.cancel();
         _touchTypingSettle = Timer(const Duration(milliseconds: 150), () {
           _touchTypingSettle = null;
@@ -318,6 +344,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       return;
     }
     _followTouchCaret = false;
+    _resizeTouchCaret = null;
+    _touchRebase = null;
     if (_controller._requestedPage != null) _stopFling();
     _scheduleTouchRaster();
     setState(() => _error = null);
@@ -358,6 +386,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _clearImages();
     if (!retainTouch) {
       _clearTouchRasters();
+      _resizeTouchCaret = null;
       _typingPreview = null;
       _paintedTypingToken = null;
       _touchRebase = null;
@@ -370,8 +399,13 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _layout = null;
     if (metadata) {
       _pages = null;
-      _touchDimensions = null;
-      _touchMeasured = false;
+      _currentTouchPageSizes.clear();
+      // Retained images keep their measured placement until a new result
+      // proves a size changed. Fresh raster requests still need a current size.
+      if (!retainTouch) {
+        _touchDimensions = null;
+        _touchMeasured = false;
+      }
     }
     setState(() {
       _error = null;
@@ -423,6 +457,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _beginTouch(ScaleStartDetails event) {
     _stopFling();
+    _resizeTouchCaret = null;
     _touchZoom = _controller.zoom;
     _touchGesture = true;
     _pinched = event.pointerCount > 1;
@@ -505,18 +540,23 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     if (!_usesTouchRasters || (_followTouchCaret && !_touchMoving)) {
       _followTouchCaret = false;
       _controller._follow(caret);
+      if (_usesTouchRasters) _resizeTouchCaret = caret;
+    } else if (_resizeTouchCaret != null) {
+      _resizeTouchCaret = caret;
     }
     if (_touchTypingSettle != null) _queueTouchRaster();
   }
 
   void _caretIntent() {
     _followTouchCaret = true;
+    _resizeTouchCaret = null;
     _stopFling();
   }
 
   void _touchPointerDown(PointerDownEvent event) {
     if (event.kind == PointerDeviceKind.touch) {
       _brakeTap = _fling?.isActive == true;
+      _resizeTouchCaret = null;
       if (_brakeTap) _followTouchCaret = false;
     }
     _stopFling();
@@ -548,16 +588,16 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           'Reference document viewport supports at most 256 pages.',
         );
       }
-      _touchDimensions ??= NativePageDimensions(
-        pageCount: count,
-        estimate: _touchEstimate ?? const NativePageSize(794, 1123),
-      );
+      _touchDimensions =
+          _touchDimensions?.resized(count) ??
+          NativePageDimensions(pageCount: count);
       final jump = _controller._requestedPage;
       _updateTouchLayout(
         request,
         anchor: jump == null
             ? _touchRebase
             : NativeViewportAnchor.pageStart(jump),
+        revealCaretOnShrink: jump == null,
       );
       _touchRebase = null;
       _controller._requestedPage = null;
@@ -572,8 +612,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   void _updateTouchLayout(
     _ViewportRequest request, {
     NativeViewportAnchor? anchor,
+    bool revealCaretOnShrink = false,
   }) {
-    final layout = NativeDocumentViewport.lazy(
+    final previous = _layout ?? _controller._layout;
+    var layout = NativeDocumentViewport.lazy(
       dimensions: _touchDimensions!,
       viewport: request.size,
       zoom: _controller.zoom,
@@ -581,7 +623,40 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       horizontalOffset: _controller.horizontalOffset,
       maxVisiblePages: 12,
       anchor: anchor,
+      fitEstimatedWidth: true,
     );
+    if (anchor != null &&
+        previous != null &&
+        previous.viewport.width == layout.viewport.width &&
+        previous.contentWidth != layout.contentWidth) {
+      final centerShift = (layout.contentWidth - previous.contentWidth) / 2;
+      layout = layout.repositioned(
+        horizontalOffset: (_controller.horizontalOffset + centerShift).clamp(
+          0.0,
+          layout.maxHorizontalExtent,
+        ),
+      );
+    }
+    // The keyboard can shrink the body after a tap's Native caret reply.
+    final caret = _resizeTouchCaret;
+    if (revealCaretOnShrink &&
+        !_touchMoving &&
+        caret != null &&
+        previous != null &&
+        previous.viewport.width == layout.viewport.width &&
+        previous.viewport.height > layout.viewport.height) {
+      final offset = _controller._offsetToReveal(
+        layout,
+        caret,
+        bottomInset: 12,
+      );
+      if (offset != null) {
+        layout = layout.repositioned(
+          scrollOffset: offset.dy,
+          horizontalOffset: offset.dx,
+        );
+      }
+    }
     _layout = layout;
     _controller._accept(layout);
     _key = (
@@ -654,7 +729,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           accepted.documentId == info.documentId &&
           accepted.revision == info.revision &&
           accepted.fontGeneration == info.fontGeneration) {
-        if (layout.missingPageSizes.contains(typing.page)) {
+        if (typing.page < layout.pages.length &&
+            (layout.visiblePages.containsKey(typing.page) ||
+                layout.missingPageSizes.contains(typing.page)) &&
+            !_currentTouchPageSizes.contains(typing.page)) {
           await _measureTouchPage(request, typing.page);
           return;
         }
@@ -677,14 +755,22 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           .where((page) => !_touchRasters.any((raster) => raster.page == page))
           .firstOrNull;
       if (missingSurface != null) {
-        await _renderTouchTarget(
-          request,
-          _TouchRasterTarget.page(layout, missingSurface),
-          interruptible: true,
-        );
+        if (_currentTouchPageSizes.contains(missingSurface)) {
+          await _renderTouchTarget(
+            request,
+            _TouchRasterTarget.page(layout, missingSurface),
+            interruptible: true,
+          );
+        } else {
+          await _measureTouchPage(request, missingSurface);
+        }
         return;
       }
-      final missingSize = layout.missingPageSizes.firstOrNull;
+      final missingSize =
+          layout.missingPageSizes.firstOrNull ??
+          visible
+              .where((page) => !_currentTouchPageSizes.contains(page))
+              .firstOrNull;
       if (missingSize != null) {
         await _measureTouchPage(request, missingSize);
         return;
@@ -737,7 +823,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
             )) {
           continue;
         }
-        if (!layout.hasExactPageSize(page)) {
+        if (!_currentTouchPageSizes.contains(page)) {
           await _measureTouchPage(request, page);
         } else {
           await _renderTouchTarget(
@@ -759,6 +845,14 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final current = _layout;
     final viewport = _touchViewport;
     if (current == null || viewport == null) return;
+    _currentTouchPageSizes.add(page);
+    final previous = current.pages[page];
+    if (current.hasExactPageSize(page) &&
+        measured.width == previous.width &&
+        measured.height == previous.height) {
+      _queueTouchRaster();
+      return;
+    }
     if (!_touchMeasured) {
       _touchDimensions = NativePageDimensions(
         pageCount: _touchDimensions!.pageCount,
@@ -767,7 +861,6 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _touchMeasured = true;
     }
     _touchDimensions!.setPage(page, measured);
-    if (current.anchor.page == page) _touchEstimate = measured;
     final anchor = current.anchorAt(_controller.scrollOffset);
     setState(() => _updateTouchLayout(viewport, anchor: anchor));
     _reportTouchReady();
@@ -1116,6 +1209,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         onPointerDown: _usesTouchRasters ? _touchPointerDown : null,
         onPointerSignal: (event) {
           _followTouchCaret = false;
+          _resizeTouchCaret = null;
           _stopFling();
           if (event is PointerScrollEvent) {
             if (HardwareKeyboard.instance.isControlPressed ||
@@ -1218,7 +1312,6 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       if (!oldWidget.document.isDisposed) oldWidget.document.beginView();
       _pages = null;
       _layout = null;
-      _touchEstimate = null;
       _bindDocument();
       _invalidate(metadata: true);
     } else if (widget.maxPages != oldWidget.maxPages ||
