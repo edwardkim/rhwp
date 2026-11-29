@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
@@ -8,6 +9,9 @@ import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 import 'native_caret_follow_test.dart'
     show SelectionCaretTransport, openDocument;
 import 'native_document_view_test.dart' show pumpUntil;
+
+const _owner = String.fromEnvironment('RHWP_OWNER_LIBRARY');
+const _native = String.fromEnvironment('RHWP_NATIVE_LIBRARY');
 
 int _keyboardCalls(WidgetTester tester, String method) =>
     tester.testTextInput.log.where((call) => call.method == method).length;
@@ -101,6 +105,83 @@ class _ObjectHitTransport extends SelectionCaretTransport {
 }
 
 void main() {
+  testWidgets(
+    'a Native text-box hit leaves no error and a body tap still opens the IME',
+    (tester) async {
+      final document = (await tester.runAsync(() async {
+        final bytes = await File(
+          '../../samples/issue8167/tac_textbox_inline.hwpx',
+        ).readAsBytes();
+        final transport = await NativeOwnerTransport.connect(
+          dispatcherLibrary: _owner,
+          nativeLibrary: _native,
+        );
+        final opened = await NativeDocument.connect(transport);
+        await opened.openBytes(bytes);
+        return opened;
+      }))!;
+      NativeEditorController? editor;
+      var pagePoints = 0;
+      try {
+        const size = Size(500, 320);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox.fromSize(
+                size: size,
+                child: NativeEditorView(
+                  document: document,
+                  touchNavigation: true,
+                  onControllerChanged: (value) => editor = value,
+                  onPagePoint: (page, x, y) => pagePoints++,
+                ),
+              ),
+            ),
+          ),
+        );
+        await pumpUntil(tester, () => editor?.ready == true);
+        final transform = NativePageViewport.fit(
+          (await tester.runAsync(() => document.pageSize(0)))!,
+          size,
+        );
+        final origin = tester.getTopLeft(find.byType(NativeEditorView));
+        Offset point(double x, double y) =>
+            origin + transform.origin + Offset(x, y) * transform.zoom;
+        await tester.runAsync(
+          () => expectLater(
+            document.request('hitTest', {'page': 0, 'x': 144, 'y': 138}),
+            throwsA(
+              isA<NativeCallException>().having(
+                (error) => error.code,
+                'code',
+                'unsupported',
+              ),
+            ),
+          ),
+        );
+        final selection = document.info!.selection;
+        await tester.tapAt(point(144, 138));
+        await pumpUntil(tester, () => pagePoints == 1 && editor!.pending == 0);
+        expect(editor!.error, isNull);
+        expect(document.info!.selection, selection);
+        expect(tester.testTextInput.isVisible, isFalse);
+
+        await tester.tapAt(point(85, 220));
+        await pumpUntil(
+          tester,
+          () => editor!.pending == 0 && tester.testTextInput.isVisible,
+        );
+        expect(editor!.error, isNull);
+        expect((document.info!.selection!['focus'] as Map)['paragraph'], 1);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.runAsync(document.dispose);
+      }
+    },
+    skip: _owner.isEmpty || _native.isEmpty,
+  );
+
   testWidgets('object hit preserves selection, cursor follow and keyboard', (
     tester,
   ) async {
