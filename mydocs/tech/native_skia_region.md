@@ -129,6 +129,11 @@ assert_eq!(pixels.pixels.bytes.len(), plan.output_bytes());
 구간에 복합 문자용 셰이핑 준비를 생략한다. 자모, 결합 문자, 양방향 문자처럼 셰이핑이
 필요한 글자가 섞인 구간은 그대로 처리한다.
 
+설치된 글꼴에서 같은 프로그램을 다시 열 때 Skia가 이미 보유한 데이터를 제공하면
+그 버퍼와 TTC의 원래 면 번호를 사용한다. 사용할 수 없으면 글꼴 스트림을 읽고
+그 버퍼의 소유권을 Skia에 넘긴다. 가변 글꼴의 좌표와 TTC 면 복구를 유지하며,
+글꼴 하나는 32 MiB, 재생용 시스템 글꼴 캐시는 64 MiB로 제한한다.
+
 ## Native session retention
 
 `NativeDocumentSession::render_region` retains up to four prepared page/scale

@@ -214,3 +214,83 @@ fn repeated_text_runs_keep_independent_style_and_shaping_choices() {
         }
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn system_ttc_reopen_preserves_regular_and_italic_members() {
+    const FAMILY: &str = "RHWP Host Fixture";
+    const COLLECTION: &[u8] = include_bytes!("../fixtures/fonts/RHWPHostFixture.ttc");
+    const CHILD: &str = "RHWP_TTC_FONTCONFIG_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        // Fontconfig and the Skia manager read the process configuration once.
+        let directory = FontDir::with_faces(
+            "system-ttc",
+            &[
+                ("host.ttc", COLLECTION),
+                ("fonts.conf", br#"<?xml version="1.0"?><fontconfig><dir prefix="relative">.</dir><cachedir prefix="relative">cache</cachedir></fontconfig>"#),
+            ],
+        );
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg("system_ttc_reopen_preserves_regular_and_italic_members")
+            .arg("--nocapture")
+            .env(CHILD, "1")
+            .env("FONTCONFIG_FILE", directory.0.join("fonts.conf"))
+            .status()
+            .unwrap();
+        assert!(status.success());
+        return;
+    }
+
+    let manager = skia_safe::FontMgr::default();
+    let system = SkiaLayerRenderer::new();
+    let mut frames = Vec::new();
+    for (italic, standalone) in [
+        (
+            false,
+            include_bytes!("../fixtures/fonts/RHWPHostFixture-Regular.ttf").as_slice(),
+        ),
+        (
+            true,
+            include_bytes!("../fixtures/fonts/RHWPHostFixture-Italic.ttf").as_slice(),
+        ),
+    ] {
+        let bbox = BoundingBox::new(10.0, 10.0, 200.0, 40.0);
+        let op = text_op(
+            bbox,
+            "A가",
+            TextStyle {
+                font_family: FAMILY.into(),
+                font_size: 28.0,
+                italic,
+                shade_color: 0x00FF_FFFF,
+                ..Default::default()
+            },
+        );
+        let page = PageLayerTree::with_profile(
+            240.0,
+            80.0,
+            LayerNode::leaf(bbox, None, vec![op]),
+            RenderProfile::Print,
+        );
+        let expected = SkiaLayerRenderer::new()
+            .try_with_font_data(&[standalone.to_vec()])
+            .unwrap();
+        let frame = system.render_png(&page).unwrap();
+        assert!(
+            frame == expected.render_png(&page).unwrap(),
+            "italic={italic}"
+        );
+        let style = if italic {
+            skia_safe::FontStyle::italic()
+        } else {
+            skia_safe::FontStyle::normal()
+        };
+        let chosen = manager.match_family_style(FAMILY, style).unwrap();
+        assert_eq!(chosen.family_name(), FAMILY);
+        let (program, index) = chosen.to_font_bytes().unwrap();
+        assert_eq!(program.as_slice(), COLLECTION);
+        assert_eq!(index, u32::from(italic));
+        frames.push(frame);
+    }
+    assert!(frames[0] != frames[1]);
+}

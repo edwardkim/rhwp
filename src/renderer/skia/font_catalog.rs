@@ -83,11 +83,19 @@ pub(super) fn typeface_from_data(
     bytes: &[u8],
     face_index: u32,
 ) -> Option<Typeface> {
+    typeface_from_skia_data(font_mgr, &Data::new_copy(bytes), face_index)
+}
+
+pub(super) fn typeface_from_skia_data(
+    font_mgr: &FontMgr,
+    data: &Data,
+    face_index: u32,
+) -> Option<Typeface> {
     font_mgr
-        .new_from_data(Data::new_copy(bytes), Some(face_index))
+        .new_from_data(data.clone(), Some(face_index))
         .or_else(|| {
-            let standalone = standalone_collection_face(bytes, face_index)?;
-            font_mgr.new_from_data(Data::new_copy(&standalone), Some(0))
+            let standalone = standalone_collection_face(data.as_bytes(), face_index)?;
+            font_mgr.new_from_data(Data::new_with_owner(standalone), Some(0))
         })
 }
 

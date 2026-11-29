@@ -5,7 +5,8 @@ use super::super::font_lookup::{
 use super::super::synthetic_typeface::{unemboldened_typeface, unobliqued_typeface};
 use crate::renderer::{internal_font_family_members, TextStyle};
 use skia_safe::{
-    font, font_arguments::VariationPosition, Canvas, Font, FontArguments, FontMgr, Paint, Typeface,
+    font, font_arguments::VariationPosition, Canvas, Data, Font, FontArguments, FontMgr, Paint,
+    Typeface,
 };
 use std::{cell::RefCell, collections::HashMap};
 
@@ -38,24 +39,42 @@ struct SystemProgramFace {
     static_truetype: bool,
 }
 
+/// Reopen the same collection member from provider-owned bytes, or from its stream
+/// when the backend cannot supply or reopen the existing data.
+fn reopen_system_font(
+    font_mgr: &FontMgr,
+    existing: Option<(Data, u32)>,
+    stream: impl FnOnce() -> Option<(Vec<u8>, u32)>,
+) -> Option<(Typeface, Data, u32)> {
+    const MAX_SOURCE_BYTES: usize = 32 * 1024 * 1024;
+    let reopen = |(data, index): (Data, u32)| {
+        if data.size() > MAX_SOURCE_BYTES {
+            return None;
+        }
+        let face = super::super::font_catalog::typeface_from_skia_data(font_mgr, &data, index)?;
+        Some((face, data, index))
+    };
+    existing.and_then(reopen).or_else(|| {
+        let (bytes, index) = stream()?;
+        reopen((Data::new_with_owner(bytes), index))
+    })
+}
+
 /// 시스템 face의 조회 메트릭과 실제 paint가 같은 프로그램을 소비하게 한다.
 /// 등록된 같은 이름의 여러 버전에서 OS face의 cmap과 그리기 프로그램이 어긋나도
 /// 선택한 face가 제공하는 바이트를 다시 열면 같은 glyph 번호·윤곽을 함께 소유한다.
 fn system_program_face(font_mgr: &FontMgr, original: &Typeface) -> Option<SystemProgramFace> {
     const MAX_FACES: usize = 256;
-    const MAX_SOURCE_BYTES: usize = 32 * 1024 * 1024;
     const MAX_RETAINED_BYTES: usize = 64 * 1024 * 1024;
     let id = original.unique_id();
     if let Some(found) = SYSTEM_PROGRAM_FACES.with(|cache| cache.borrow().faces.get(&id).cloned()) {
         return found;
     }
     let prepared = (|| {
-        let (bytes, index) = original.to_font_bytes()?;
-        if bytes.len() > MAX_SOURCE_BYTES {
-            return None;
-        }
-        let index = u32::try_from(index).ok()?;
-        let mut face = super::super::font_catalog::typeface_from_data(font_mgr, &bytes, index)?;
+        let (mut face, bytes, index) =
+            reopen_system_font(font_mgr, original.to_existing_font_data(), || {
+                original.to_font_bytes()
+            })?;
         let coordinates = original.variation_design_position().unwrap_or_default();
         if !coordinates.is_empty() {
             let mut arguments =
