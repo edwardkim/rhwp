@@ -405,6 +405,15 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             st.available_height() - height_before,
             engine.dpi,
         );
+    let preserve_rowbreak_stack_order = !engine.profile.get().session_edited()
+        && controls::order::rowbreak_float_stack_crosses_column(
+            para,
+            para_idx,
+            measured_tables,
+            st.base_available_height(),
+            st.available_height() - height_before,
+            engine.dpi,
+        );
     let controls::order::ControlPlacementOrder {
         ctrl_order,
         first_placed_table,
@@ -414,7 +423,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         &fmt,
         engine.tac_flow_query(),
         st.base_available_height(),
-        preserve_split_pair_order,
+        preserve_split_pair_order || preserve_rowbreak_stack_order,
         storage,
     )?;
 

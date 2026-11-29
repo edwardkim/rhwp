@@ -71,6 +71,65 @@ pub(in crate::renderer::typeset) struct ControlPlacementOrder {
     pub last_placed_table: Option<usize>,
 }
 
+/// 같은 원본 앵커와 가로 위치를 공유하는 흐름 표가 한 단에 들어갈 수 있는지 확인한다.
+pub(super) fn rowbreak_float_stack_crosses_column(
+    para: &Paragraph,
+    para_index: usize,
+    measured: &[MeasuredTable],
+    column_height: f64,
+    remaining: f64,
+    dpi: f64,
+) -> bool {
+    use crate::renderer::float_placement::rowbreak_float_anchor_line;
+
+    let [Control::Table(first), _, ..] = para.controls.as_slice() else {
+        return false;
+    };
+    let Some(anchor_line) = rowbreak_float_anchor_line(para, 0) else {
+        return false;
+    };
+    let mut total_height = 0.0;
+    let mut first_frame_height = 0.0;
+    for (index, control) in para.controls.iter().enumerate() {
+        let Control::Table(table) = control else {
+            return false;
+        };
+        let common = &table.common;
+        if rowbreak_float_anchor_line(para, index) != Some(anchor_line)
+            || common.horz_rel_to != first.common.horz_rel_to
+            || common.horz_align != first.common.horz_align
+            || common.horizontal_offset != first.common.horizontal_offset
+            || common.width == 0
+            || signed_hwpunit(common.vertical_offset) < 0
+            || table.caption.is_some()
+        {
+            return false;
+        }
+        let Some(height) = measured
+            .iter()
+            .find(|entry| {
+                entry.para_index == para_index
+                    && entry.control_index == index
+                    && entry.unwrapped_table_depth == 0
+                    && entry.total_height.is_finite()
+                    && entry.total_height > 0.0
+            })
+            .map(|entry| entry.total_height)
+        else {
+            return false;
+        };
+        let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        let outer_height = height + hwpunit_to_px(margins, dpi);
+        total_height += outer_height;
+        if index == 0 {
+            first_frame_height =
+                outer_height + hwpunit_to_px(signed_hwpunit(common.vertical_offset), dpi);
+        }
+    }
+    // 남은 단에 하나도 놓이지 않으면 다음 단의 전체 높이가 기준이다.
+    total_height > column_height || (first_frame_height <= remaining && total_height > remaining)
+}
+
 /// 이월한 첫 표의 잔여 행과 두 번째 표가 같은 새 쪽에서 host 줄을 닫는지 확인한다.
 /// 줄의 저장 좌표가 새 쪽의 합을 증언하면 두 표의 오프셋은 같은 축의 정렬 키가 아니다.
 pub(super) fn stored_split_float_pair_closes_host(
@@ -237,7 +296,7 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
     fmt: &FormattedParagraph,
     flow: TacFlowQuery<'_>,
     column_height: f64,
-    preserve_split_pair_order: bool,
+    preserve_float_order: bool,
     storage: &S,
 ) -> Result<ControlPlacementOrder, S::Error> {
     // 각 컨트롤에 대해 format → fits → place/split
@@ -357,7 +416,7 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
         .chars()
         .any(|c| c > '\u{001F}' && c != '\u{FFFC}' && !c.is_whitespace());
     let should_sort_para_float_tables = !host_has_real_text
-        && !preserve_split_pair_order
+        && !preserve_float_order
         && !has_negative_para_float
         && !has_mid_para_vpos_reset
         && !has_tac_overlapped_by_positive_float
