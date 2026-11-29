@@ -37,6 +37,11 @@ fn shaping_profile(text: &str) -> (bool, bool) {
     (needs_shaping, rtl)
 }
 
+/// A span can start only at a complex scalar or just before a complex cluster.
+pub(super) fn may_shape(text: &str) -> bool {
+    !text.is_ascii() && shaping_profile(text).0
+}
+
 pub(super) fn prepare_shaped_spans(
     clusters: &[(usize, String)],
     visual: Option<&crate::renderer::text_direction::VisualTextPositions<'_>>,

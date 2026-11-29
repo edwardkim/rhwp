@@ -129,7 +129,7 @@ fn supplied_family_matches_style_within_the_first_directory() {
 }
 
 #[test]
-fn repeated_text_runs_keep_independent_style_choices() {
+fn repeated_text_runs_keep_independent_style_and_shaping_choices() {
     const WIDTH: u32 = 320;
     const ROW: u32 = 64;
     let mut inputs = vec![
@@ -141,6 +141,7 @@ fn repeated_text_runs_keep_independent_style_choices() {
             false,
             true,
         ),
+        ("Aعربي 가가 e\u{0301}", FAMILY, false, true),
         ("AW 총투자", FAMILY, false, false),
     ];
     // Exercise a full replay cache and a family declaration larger than its key budget.
@@ -161,6 +162,10 @@ fn repeated_text_runs_keep_independent_style_choices() {
     let renderer = SkiaLayerRenderer::new()
         .try_with_font_data(&font_data)
         .unwrap();
+    let reported = SkiaLayerRenderer::new()
+        .try_with_font_data(&font_data)
+        .unwrap()
+        .with_font_fallback_reporting(true);
 
     for profile in [RenderProfile::Screen, RenderProfile::Print] {
         let render = |engine: &SkiaLayerRenderer, rows: &[(&str, &str, bool, bool)]| {
@@ -199,7 +204,8 @@ fn repeated_text_runs_keep_independent_style_choices() {
         };
         let page = render(&renderer, &inputs);
         for (i, input) in inputs.iter().enumerate() {
-            let expected = render(&renderer, std::slice::from_ref(input));
+            // One run with observations enabled exercises full font and shaping preparation.
+            let expected = render(&reported, std::slice::from_ref(input));
             assert!(expected
                 .pixels()
                 .any(|pixel| pixel[0] < 128 && pixel[3] > 128));

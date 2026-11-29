@@ -386,7 +386,12 @@ impl SkiaTextReplay<'_> {
                     (fs as f32, r as f32)
                 };
                 let has_ratio = style.has_horizontal_ratio();
-                let shaped_spans = if suppress_glyphs {
+                // Nominal raster text does not need a second font lookup per cluster.
+                // Reporting still observes the original sequence of font requests.
+                let simple_raster = self.raster_target
+                    && self.font_fallback_observer.is_none()
+                    && !super::text_shaping::may_shape(text);
+                let shaped_spans = if suppress_glyphs || simple_raster {
                     Vec::new()
                 } else {
                     super::text_shaping::prepare_shaped_spans(
