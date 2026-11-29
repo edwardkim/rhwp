@@ -1121,6 +1121,7 @@ impl SkiaLayerRenderer {
             self.viewport_culling && !strict_resource_failures,
         );
         // Resource bytes are fingerprinted once per page, not once per group.
+        let typefaces = super::font_lookup::ReplayTypefaceChains::default();
         let mut cache_context = ReplayCacheContext::new(
             tree,
             fallback_raster_scale,
@@ -1128,6 +1129,7 @@ impl SkiaLayerRenderer {
             canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
             &diagnostics,
             &culling,
+            &typefaces,
         );
         let matrix = canvas.local_to_device_as_3x3();
         if tree.profile == crate::paint::RenderProfile::Print
@@ -1390,6 +1392,7 @@ impl SkiaLayerRenderer {
             bundled_typefaces: &self.bundled_typefaces,
         };
         let text_replay = SkiaTextReplay {
+            typeface_chains: cache_context.typefaces,
             pdf_fonts: self.pdf_fonts.as_ref(),
             canvas,
             font_fallback_observer: self.font_fallback_observer.as_ref(),
@@ -3833,14 +3836,16 @@ mod tests {
             "공급한 Bold 프로그램은 700 굵기를 선언한다"
         );
         for wanted in [FontStyle::normal(), FontStyle::bold()] {
-            let (_, chain) = crate::renderer::skia::font_lookup::text_typeface_candidates(
-                &renderer.font_mgr,
-                &renderer.system_families,
-                &renderer.custom_typefaces,
-                &renderer.bundled_typefaces,
-                FAMILY,
-                wanted,
-            );
+            let (_, chain) =
+                crate::renderer::skia::font_lookup::text_typeface_candidates_for_source(
+                    &renderer.font_mgr,
+                    &renderer.system_families,
+                    &renderer.custom_typefaces,
+                    &renderer.bundled_typefaces,
+                    FAMILY,
+                    wanted,
+                    false,
+                );
             assert_eq!(
                 *chain[0].typeface.font_style().weight(),
                 *wanted.weight(),

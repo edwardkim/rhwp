@@ -34,17 +34,12 @@ impl Drop for FontDir {
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
-fn tree(bold: bool, profile: RenderProfile) -> PageLayerTree {
-    let bbox = BoundingBox::new(10.0, 10.0, 200.0, 40.0);
+const FAMILY: &str = "RHWP Supplied Style Contract";
+
+fn text_op(bbox: BoundingBox, text: &str, style: TextStyle) -> PaintOp {
     let run = TextRunNode {
-        text: "AW 총투자".into(),
-        style: TextStyle {
-            font_family: "RHWP Supplied Style Contract".into(),
-            font_size: 24.0,
-            bold,
-            shade_color: 0x00FF_FFFF,
-            ..Default::default()
-        },
+        text: text.into(),
+        style,
         char_shape_id: None,
         para_shape_id: None,
         section_index: None,
@@ -62,12 +57,23 @@ fn tree(bold: bool, profile: RenderProfile) -> PageLayerTree {
         layout_positions: None,
         display_text: None,
     };
-    PageLayerTree::with_profile(
-        240.0,
-        80.0,
-        LayerNode::leaf(bbox, None, vec![PaintOp::text_run(bbox, run)]),
-        profile,
-    )
+    PaintOp::text_run(bbox, run)
+}
+
+fn tree(bold: bool, profile: RenderProfile) -> PageLayerTree {
+    let bbox = BoundingBox::new(10.0, 10.0, 200.0, 40.0);
+    let op = text_op(
+        bbox,
+        "AW 총투자",
+        TextStyle {
+            font_family: FAMILY.into(),
+            font_size: 24.0,
+            bold,
+            shade_color: 0x00FF_FFFF,
+            ..Default::default()
+        },
+    );
+    PageLayerTree::with_profile(240.0, 80.0, LayerNode::leaf(bbox, None, vec![op]), profile)
 }
 fn pixels(tree: &PageLayerTree, paths: &[&Path]) -> image::RgbaImage {
     let dirs: Vec<_> = paths.iter().map(|p| p.to_path_buf()).collect();
@@ -118,6 +124,87 @@ fn supplied_family_matches_style_within_the_first_directory() {
                     "별도 경로에서는 먼저 지정한 family 공급의 우선순위를 보존한다"
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn repeated_text_runs_keep_independent_style_choices() {
+    const WIDTH: u32 = 320;
+    const ROW: u32 = 64;
+    let mut inputs = vec![
+        ("AW 총투자", FAMILY, false, false),
+        ("AW 총투자", FAMILY, true, false),
+        (
+            "AW 총투자",
+            "missing face, RHWP Supplied Style Contract",
+            false,
+            true,
+        ),
+        ("AW 총투자", FAMILY, false, false),
+    ];
+    // Exercise a full replay cache and a family declaration larger than its key budget.
+    let missing: Vec<_> = (0..17)
+        .map(|i| format!("Missing RHWP {i}, {FAMILY}"))
+        .chain([format!("{}, {FAMILY}", "x".repeat(1025))])
+        .collect();
+    inputs.extend(
+        missing
+            .iter()
+            .map(|family| ("AW", family.as_str(), false, true)),
+    );
+    inputs.push(inputs[0]);
+    let font_data = [
+        include_bytes!("../fixtures/native_font_styles/RHWPSuppliedStyle-Regular.ttf").to_vec(),
+        include_bytes!("../fixtures/native_font_styles/RHWPSuppliedStyle-Bold.ttf").to_vec(),
+    ];
+    let renderer = SkiaLayerRenderer::new()
+        .try_with_font_data(&font_data)
+        .unwrap();
+
+    for profile in [RenderProfile::Screen, RenderProfile::Print] {
+        let render = |engine: &SkiaLayerRenderer, rows: &[(&str, &str, bool, bool)]| {
+            let height = ROW * rows.len() as u32;
+            let bounds = BoundingBox::new(0.0, 0.0, f64::from(WIDTH), f64::from(height));
+            let ops = rows
+                .iter()
+                .enumerate()
+                .map(|(i, &(text, family, bold, explicit))| {
+                    let pos = BoundingBox::new(10.0, 10.0 + i as f64 * f64::from(ROW), 280.0, 40.0);
+                    text_op(
+                        pos,
+                        text,
+                        TextStyle {
+                            font_family: family.into(),
+                            font_size: 24.0,
+                            bold,
+                            fixed_glyph_advances: explicit,
+                            glyph_fallback_advance_explicit: explicit,
+                            source_font_is_ttf: explicit,
+                            shade_color: 0x00FF_FFFF,
+                            ..Default::default()
+                        },
+                    )
+                })
+                .collect();
+            let page = PageLayerTree::with_profile(
+                f64::from(WIDTH),
+                f64::from(height),
+                LayerNode::leaf(bounds, None, ops),
+                profile,
+            );
+            image::load_from_memory(&engine.render_png(&page).unwrap())
+                .unwrap()
+                .to_rgba8()
+        };
+        let page = render(&renderer, &inputs);
+        for (i, input) in inputs.iter().enumerate() {
+            let expected = render(&renderer, std::slice::from_ref(input));
+            assert!(expected
+                .pixels()
+                .any(|pixel| pixel[0] < 128 && pixel[3] > 128));
+            let row = image::imageops::crop_imm(&page, 0, i as u32 * ROW, WIDTH, ROW).to_image();
+            assert!(row == expected, "row {i}, {profile:?}");
         }
     }
 }

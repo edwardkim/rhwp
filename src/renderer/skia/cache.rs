@@ -322,6 +322,7 @@ fn decoded_resource_cost(bytes: &[u8], svg_estimate: usize) -> usize {
 #[derive(Clone, Copy)]
 pub(super) struct ReplayCacheContext<'a> {
     pub culling: &'a CullingIndex,
+    pub typefaces: &'a super::font_lookup::ReplayTypefaceChains,
     pub seed: Option<CacheKey>,
     pub page_bounds: skia_safe::Rect,
     pub page_extent: (f64, f64),
@@ -342,6 +343,7 @@ impl<'a> ReplayCacheContext<'a> {
         raster_target: bool,
         diagnostics: &'a RefCell<ReplayDiagnostics>,
         culling: &'a CullingIndex,
+        typefaces: &'a super::font_lookup::ReplayTypefaceChains,
     ) -> Self {
         // Native Print는 인쇄 세대와 무관하게 원본 glyph의 소수 원점·윤곽을
         // 재생한다. 이전 세대의 draw_str 장치 격자는 같은 Print 좌표에서도
@@ -371,6 +373,7 @@ impl<'a> ReplayCacheContext<'a> {
         let svg_estimate = (pixels * 4.0 * tree.resources.svg_count() as f64) as usize;
         Self {
             culling,
+            typefaces,
             seed,
             page_bounds: skia_safe::Rect::from_wh(tree.page_width as f32, tree.page_height as f32),
             page_extent: (tree.page_width, tree.page_height),

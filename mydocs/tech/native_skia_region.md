@@ -122,6 +122,11 @@ assert_eq!(pixels.pixels.bytes.len(), plan.output_bytes());
 가장자리 안티앨리어싱 값이 달라질 수 있다. 호스트가 편집한 줄을 먼저 표시하고
 현재 리비전의 주변 타일을 준비하면 그 타일로 교체한다.
 
+작은 영역과 전체 페이지를 재생할 때 동일한 글꼴 요청이 반복되면 해당 재생에서 이미 찾은
+후보 목록을 사용한다. 계열과 실제 스타일, 명시한 대체 글꼴과 원본 TTF 여부를 함께
+비교한다. 글자별로 필요한 글리프는 기존 순서대로 찾는다. 최대 16개 목록을 이번 재생에서만
+유지한다.
+
 ## Native session retention
 
 `NativeDocumentSession::render_region` retains up to four prepared page/scale

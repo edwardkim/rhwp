@@ -1,5 +1,7 @@
+use std::borrow::Cow;
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
 use skia_safe::{FontMgr, FontStyle, Typeface};
@@ -196,11 +198,7 @@ pub(super) fn typeface_declares_family(typeface: &Typeface, requested: &str) -> 
 }
 
 pub(super) fn text_family_candidates(requested: &str) -> Vec<String> {
-    text_family_candidates_for_weight(requested, false)
-}
-
-fn text_family_candidates_for_weight(requested: &str, bold: bool) -> Vec<String> {
-    text_family_candidates_for_selection(requested, bold, false)
+    text_family_candidates_for_selection(requested, false, false)
 }
 
 fn text_family_candidates_for_selection(
@@ -274,25 +272,6 @@ pub(super) fn declared_family_candidates(requested: &str) -> Vec<String> {
     families
 }
 
-pub(super) fn text_typeface_candidates(
-    font_mgr: &FontMgr,
-    system_families: &SystemFontFamilies,
-    custom_typefaces: &TypefaceCatalog,
-    bundled_typefaces: &TypefaceCatalog,
-    requested: &str,
-    style: FontStyle,
-) -> (Vec<String>, Vec<TypefaceCandidate>) {
-    text_typeface_candidates_for_source(
-        font_mgr,
-        system_families,
-        custom_typefaces,
-        bundled_typefaces,
-        requested,
-        style,
-        false,
-    )
-}
-
 /// 명시적 TTF 슬롯은 같은 family의 CFF보다 OS가 선택한 TTF를 먼저 쓴다.
 pub(super) fn text_typeface_candidates_for_source(
     font_mgr: &FontMgr,
@@ -303,18 +282,108 @@ pub(super) fn text_typeface_candidates_for_source(
     style: FontStyle,
     source_ttf: bool,
 ) -> (Vec<String>, Vec<TypefaceCandidate>) {
-    let families = text_family_candidates_for_weight(requested, *style.weight() >= 600);
-    let chain = typeface_candidates_for_families_for_source(
+    TextTypefaceRequest::for_source(requested, style, source_ttf).resolve(
         font_mgr,
         system_families,
         custom_typefaces,
         bundled_typefaces,
-        &families,
-        &declared_family_candidates(requested),
-        style,
-        source_ttf,
-    );
-    (families, chain)
+    )
+}
+
+/// Inputs that determine the ordered face candidates, before checking glyph coverage.
+#[derive(PartialEq)]
+pub(super) struct TextTypefaceRequest<'a> {
+    family: Cow<'a, str>,
+    style: FontStyle,
+    explicit_fallbacks: bool,
+    source_ttf: bool,
+}
+
+impl<'a> TextTypefaceRequest<'a> {
+    pub fn for_style(style: &'a crate::renderer::TextStyle) -> Self {
+        Self {
+            family: crate::renderer::native_font_family_for_style(style),
+            style: font_style_for_text(style),
+            explicit_fallbacks: style.glyph_fallback_advance_explicit,
+            source_ttf: style.source_font_is_ttf,
+        }
+    }
+
+    pub fn for_source(family: &'a str, style: FontStyle, source_ttf: bool) -> Self {
+        Self {
+            family: Cow::Borrowed(family),
+            style,
+            explicit_fallbacks: false,
+            source_ttf,
+        }
+    }
+
+    fn resolve(
+        &self,
+        font_mgr: &FontMgr,
+        system_families: &SystemFontFamilies,
+        custom_typefaces: &TypefaceCatalog,
+        bundled_typefaces: &TypefaceCatalog,
+    ) -> (Vec<String>, Vec<TypefaceCandidate>) {
+        let families = text_family_candidates_for_selection(
+            &self.family,
+            *self.style.weight() >= 600,
+            self.explicit_fallbacks,
+        );
+        let chain = typeface_candidates_for_families_for_source(
+            font_mgr,
+            system_families,
+            custom_typefaces,
+            bundled_typefaces,
+            &families,
+            &declared_family_candidates(&self.family),
+            self.style,
+            self.source_ttf,
+        );
+        (families, chain)
+    }
+}
+
+type CachedFaceChain = (TextTypefaceRequest<'static>, Rc<[TypefaceCandidate]>);
+
+/// Lives for one page replay with one immutable font inventory. These are shared
+/// handles to the existing faces, never a cache of per-character choices.
+#[derive(Default)]
+pub(super) struct ReplayTypefaceChains(RefCell<VecDeque<CachedFaceChain>>);
+
+impl ReplayTypefaceChains {
+    pub fn get(
+        &self,
+        request: TextTypefaceRequest<'_>,
+        font_mgr: &FontMgr,
+        system_families: &SystemFontFamilies,
+        custom_typefaces: &TypefaceCatalog,
+        bundled_typefaces: &TypefaceCatalog,
+    ) -> Rc<[TypefaceCandidate]> {
+        if let Some((_, chain)) = self.0.borrow().iter().find(|(key, _)| *key == request) {
+            return Rc::clone(chain);
+        }
+        let (_, found) = request.resolve(
+            font_mgr,
+            system_families,
+            custom_typefaces,
+            bundled_typefaces,
+        );
+        let chain: Rc<[TypefaceCandidate]> = found.into();
+        // Do not retain long document-supplied family lists or unusually large catalogs.
+        if request.family.len() <= 1024 && chain.len() <= 64 {
+            let mut entries = self.0.borrow_mut();
+            if entries.len() == 16 {
+                entries.pop_front();
+            }
+            let key = TextTypefaceRequest {
+                family: Cow::Owned(request.family.into_owned()),
+                ..request
+            };
+            entries.push_back((key, Rc::clone(&chain)));
+        }
+        chain
+    }
 }
 
 /// 명시적 glyph 공급 여부까지 실제 style에서 읽어 paint와 관측을 일치시킨다.
@@ -325,24 +394,12 @@ pub(super) fn text_typeface_candidates_for_style(
     bundled_typefaces: &TypefaceCatalog,
     style: &crate::renderer::TextStyle,
 ) -> (Vec<String>, Vec<TypefaceCandidate>) {
-    let requested = crate::renderer::native_font_family_for_style(style);
-    let font_style = font_style_for_text(style);
-    let families = text_family_candidates_for_selection(
-        &requested,
-        *font_style.weight() >= 600,
-        style.glyph_fallback_advance_explicit,
-    );
-    let chain = typeface_candidates_for_families_for_source(
+    TextTypefaceRequest::for_style(style).resolve(
         font_mgr,
         system_families,
         custom_typefaces,
         bundled_typefaces,
-        &families,
-        &declared_family_candidates(&requested),
-        font_style,
-        style.source_font_is_ttf,
-    );
-    (families, chain)
+    )
 }
 
 /// 본문과 수식이 같은 글꼴 계열 순서와 공급 경로로 후보를 조회한다.
