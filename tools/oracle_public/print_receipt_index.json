@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "receipts": [
+    {
+      "path": "mydocs/pr/assets/all_open_prs_20261116/mcp-print-references.json",
+      "sha256": "fb2cea9ed6d62cd641ac47f926126908e958e79fae02aa128efeecc73467bad2",
+      "format": "mcp-print-references-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/hyunmyungjanelee_20261112/mcp-print-reference/receipts.json",
+      "sha256": "d520d543931cbc4f6163761e379328d36dbe08dedb54b9cfba620d673ac8980b",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/semanticist21-20261124-rework/print-receipts.json",
+      "sha256": "51e6f638c7a27d98115c72896907d8ea3ef54fd1bca941e635ab076097647567",
+      "format": "cases-v1"
+    }
+  ]
+}
