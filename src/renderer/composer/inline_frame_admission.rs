@@ -6,6 +6,9 @@ pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {
     if !crate::renderer::para_has_no_stored_line_segs(para) {
         return false;
     }
+    if supports_uncached_inline_shape_host(para) {
+        return true;
+    }
     let mut has_inline_object = false;
     for control in &para.controls {
         match control {
@@ -30,4 +33,31 @@ pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {
         }
     }
     has_inline_object
+}
+
+/// 저장 줄 없는 도형은 표·그림·수식과 같은 인라인 토큰으로 줄에 속한다.
+/// 별도 캡션이나 배제 밴드가 있는 개체는 기존 소유자에게 둔다.
+pub(super) fn supports_uncached_inline_shape_host(para: &Paragraph) -> bool {
+    if !para.line_segs.is_empty() {
+        return false;
+    }
+    let mut has_inline_shape = false;
+    for control in &para.controls {
+        match control {
+            Control::Shape(shape)
+                if shape.common().treat_as_char
+                    && super::shape_caption_for_layout(shape).is_none() =>
+            {
+                has_inline_shape = true;
+            }
+            Control::Table(table) if table.common.treat_as_char && table.caption.is_none() => {}
+            Control::Picture(picture)
+                if picture.common.treat_as_char && picture.caption.is_none() => {}
+            Control::Equation(equation) if equation.common.treat_as_char => {}
+            marker if line_breaking::control_is_width_neutral_marker(marker) => {}
+            float if line_breaking::control_is_line_width_neutral_float_object(float) => {}
+            _ => return false,
+        }
+    }
+    has_inline_shape
 }

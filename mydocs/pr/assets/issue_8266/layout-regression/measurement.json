@@ -1,0 +1,60 @@
+{
+  "measured_date": "2026-11-29",
+  "profile": "print",
+  "compatibility": "2022",
+  "dpi": 96,
+  "silhouette_radius_px": 2,
+  "native_binary_sha256": "3f821a714fd2a2569a1bd3f1ddabc3a501cdd4010088a0e1a735eabbda50119e",
+  "wasm_code_commit": "2e0d17afc4c4f0f64b2fcf075fa32e8003f2569e",
+  "wasm_module_sha256": "2402615e8d0a49d506c4c46ac7b0d485df03a833d15c7c41ea30e373e80a467e",
+  "documents": {
+    "before": {
+      "input": {
+        "path": "tests/fixtures/inline-control-move/before.hwpx",
+        "sha256": "7fe95b0b2db799adecc29ecc7eb6dca9777da0177312c1b8b669ffbf0e5ec7c3"
+      },
+      "reference": {
+        "path": "pdf/issue_8266/before-hwpx-2020.pdf",
+        "sha256": "ed599c8e316b1e19c0c8dd9a749d7c4f35c71f003bf83870313c3c4437a52a99"
+      },
+      "outputs": {
+        "native": {
+          "pages": 1,
+          "minimum_display": "100.00",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "png_sha256": "d709af6a00d465ca4e36e36939a9d3bb195a1853a5c9f0d21d1f2ca7f2eed805"
+        },
+        "wasm": {
+          "pages": 1,
+          "minimum_display": "100.00",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "png_sha256": "c05780916372395f834491995a25c3377c0fb13a37261271a7723c192edb5722"
+        }
+      }
+    },
+    "after": {
+      "input": {
+        "path": "tests/fixtures/inline-control-move/after.hwpx",
+        "sha256": "bc83ae03baafed90c8d6b30c6227a86ea5b37d53ae298f663ff8183df0c37d9e"
+      },
+      "reference": {
+        "path": "pdf/issue_8266/after-hwpx-2020.pdf",
+        "sha256": "1dd01154156d26ccc700eeab0e3e095cd7ade9ed4fd8f3bed5f44f348323a4c4"
+      },
+      "outputs": {
+        "native": {
+          "pages": 1,
+          "minimum_display": "100.00",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "png_sha256": "d8afa14a6a40a62fea4fc541eca37e5befd5467582e2a70303fcc50018512e18"
+        },
+        "wasm": {
+          "pages": 1,
+          "minimum_display": "100.00",
+          "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+          "png_sha256": "436a0602c1a4b593e510316cb241ac255e8d4e570d433fc968b76df4991b12f7"
+        }
+      }
+    }
+  }
+}

@@ -77,15 +77,29 @@ pub(super) fn image_payload(
     })
 }
 
-pub(super) fn raw_svg(raw: &RawSvgNode, device_pixel_width: Option<f64>) -> RawSvgNode {
+pub(super) fn raw_svg(
+    raw: &RawSvgNode,
+    device_pixel_width: Option<f64>,
+    print: bool,
+) -> RawSvgNode {
     let mut output = raw.clone();
-    if let (Some(pixel), Some(source)) = (device_pixel_width, raw.emf_source.as_ref()) {
-        if let Ok(svg) =
-            crate::emf::convert_to_svg_with_device(&source.data, source.render_rect, Some(pixel))
-        {
-            output.svg = super::metafile_print_coverage::apply(svg.as_bytes())
-                .and_then(|bytes| String::from_utf8(bytes).ok())
-                .unwrap_or(svg);
+    let source = print
+        .then_some(raw.print_emf_source.as_ref())
+        .flatten()
+        .or(device_pixel_width.and(raw.emf_source.as_ref()));
+    if let Some(source) = source {
+        if let Ok(svg) = crate::emf::convert_to_svg_with_device(
+            &source.data,
+            source.render_rect,
+            device_pixel_width,
+        ) {
+            output.svg = if device_pixel_width.is_some() {
+                super::metafile_print_coverage::apply(svg.as_bytes())
+                    .and_then(|bytes| String::from_utf8(bytes).ok())
+                    .unwrap_or(svg)
+            } else {
+                svg
+            };
         }
     }
     output
