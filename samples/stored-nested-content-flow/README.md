@@ -46,3 +46,7 @@ start → status succeeded → download를 확인했다. PDF 전체 일치 여�
 `pdf/pr7200/pr7200-width-*-2020.pdf`는 **과거 입력의 실패 PDF**이며 현재 입력의 oracle이 아니다.
 `damaged_width_nodes`는 현재 정상 5줄을 먼저 확인한 뒤 메모리에서 1줄로 손상시키므로, 파일을
 정상화해도 부실 저장 복구 검사를 삭제하거나 그 기대값을 완화하지 않는다.
+
+## 셀·본문·어울림 표의 독립 인쇄 대조
+
+[한컴 Print 19쪽과 비교 방법](../../mydocs/pr/assets/issue9608/README.md)에 cell 12개, body 4개, square 3개 합성 입력의 원본·PDF 해시, 인쇄 기록과 문구별 상대 이동량을 보존했다. 선행 본문 줄 간격과 어울림 표 정렬을 바꿀 때 관찰한 차이도 함께 기록한다.
