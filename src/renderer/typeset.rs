@@ -4585,9 +4585,13 @@ impl TypesetEngine {
             // 줄(매핑 lineseg)부터만 계상한다. 문단 전체 height_for_fit 을
             // 쓰면 이전 쪽에 남은 선행 줄(전면 tac 그림 등)의 높이가 새 쪽에
             // 유령 계상되어 후속 문단을 한 쪽 더 밀어낸다 (156744475 4쪽→3쪽).
-            (tac_seg_idx..fmt.line_heights.len())
-                .map(|li| fmt.line_advance(li))
-                .sum::<f64>()
+            let rows = tac_seg_idx..fmt.line_count();
+            if crate::renderer::composer::stored_split_float_before_tac_reset(para) {
+                // 이 저장 줄의 끝 간격은 표 배치가 후행 간격으로 한 번 소비한다.
+                fmt.line_content_height(rows, 0.0)
+            } else {
+                fmt.line_advances_sum(rows)
+            }
         } else if st.profile.hangul2024_layout()
             && tac_seg_idx > 0
             && tac_seg_idx < fmt.line_heights.len()
