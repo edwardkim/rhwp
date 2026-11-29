@@ -2061,6 +2061,13 @@ impl Paragraph {
             }
         }
 
+        // 구역·단 정의 등의 원시 슬롯 뒤에서는 첫 글자 위치가 0보다
+        // 클 수 있다. 그 위치에 치는 글자도 첫 글자의 모양을 잇는다.
+        let keep_first_text_shape = char_offset == 0
+            && self.char_offsets.first() == Some(&utf16_insert_pos)
+            && !at_hyperlink_start
+            && !inserts_before_inline_control;
+
         // 1. 텍스트 삽입
         self.text.insert_str(byte_offset, new_text);
         self.refresh_nb_space_control_mask();
@@ -2085,12 +2092,13 @@ impl Paragraph {
         self.char_offsets = updated_offsets;
 
         // 3. char_shapes: 삽입 지점 이후의 start_pos를 시프트
-        // 문단 시작(pos 0)에 삽입할 때 첫 번째 스타일(start_pos=0)은 유지
+        // 첫 글자 앞에서는 그 글자의 모양, 그 밖의 입력 경계에서는 앞 글자의 모양을 유지한다.
         for cs in &mut self.char_shapes {
             if cs.start_pos > utf16_insert_pos {
                 cs.start_pos += utf16_delta;
             } else if cs.start_pos == utf16_insert_pos
                 && cs.start_pos > 0
+                && !keep_first_text_shape
                 && (!at_hyperlink_end || at_hyperlink_start)
             {
                 cs.start_pos += utf16_delta;
