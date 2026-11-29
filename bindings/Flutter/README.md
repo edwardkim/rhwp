@@ -12,7 +12,9 @@ HWP/HWPX 열기·편집·저장, IME·선택·caret·undo/redo, 다중 페이지
   `src/owner_dispatcher.c`의 전용 native thread가 `host_request`, capabilities, buffer copy/release와 string free를
   모두 소유한다. UI isolate는 dispatcher의 비차단 submit/poll만 호출한다. 실제 문서 파싱·조판·Skia는 기존 Rust
   `NativeRuntime` worker에서 실행한다. `Isolate.run`만으로 native 소유권이 해결된다고 가정하지 않는다.
-- dispatcher ABI는 1이다. 프로세스마다 하나의 Native library 경로를 사용하며, 해당 library는 Rust TLS와 작업 코드의
+- 현재 dispatcher ABI는 2이며 Dart 바인딩은 ABI 1도 지원한다. `rhwp_flutter_owner_set_wake`를 제공하면
+  owner가 응답을 큐에 넣거나 종료할 때 Dart isolate에 알린다. 이전 dispatcher는 타이머로 응답을 확인한다.
+  문서 worker는 처리 중인 명령이 있을 때만 완료 여부를 확인한다. 프로세스마다 하나의 Native library 경로를 사용하며, 해당 library는 Rust TLS와 작업 코드의
   수명을 위해 프로세스 종료까지 pin한다. dispatcher owner와 worker·버퍼·reply는 명시적으로 종료·해제한다.
   `close()`는 즉시 종료 완료를 주장하지 않고, 접수한 RPC와 실행 중 Native 작업·worker release가 끝날 때 완료된다.
 - dispatcher는 완료됐지만 읽지 않은 응답을 포함해 최대 64 RPC, 입력·소유 출력·출력 예약 합계 최대 64 MiB다.
@@ -265,6 +267,9 @@ CPU 터치 뷰의 이웃 쪽이나 세부 영역은 `renderRegion(interruptible:
 버퍼는 픽셀을 Dart로 복사하기 전에 해제할 수 있다. 이미 표시한 이미지는 그대로 사용한다.
 문단 끝 입력의 임시 글자는 IME 승인을 기다리는 동안 커서 위치에 그린다. 편집 결과를 받은
 뒤에는 `renderRegion(tiled: false, ...)`로 입력한 줄을 먼저 교체하고 나머지 타일을 갱신한다.
+Native가 래스터 캐시 설정을 지원하면 편집 중인 쪽의 전체 RGBA 이미지가 32 MiB 안에
+들어갈 때 그 이미지를 같은 배율의 타일에도 재사용한다. 메모리 부족 알림을 받으면
+Native 캐시 한도를 8 MiB로 되돌리고 해당 문서에서는 타일 렌더링을 사용한다.
 터치 스크롤 이후에는 새 편집이나 커서 이동이 있을 때만 커서를 따라간다.
 편집 후에는 기존 쪽 크기와 타일 위치를 새 크기를 확인할 때까지 유지한다. 화면 맞춤 배율은
 처음 확인한 쪽 너비를 사용하므로 이웃의 넓은 쪽을 불러와도 현재 쪽이 작아지지 않는다.

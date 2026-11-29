@@ -15,6 +15,10 @@ typedef NativeClipboardWriter = Future<void> Function(
   String? html,
 );
 
+class _ImeBatch {
+  bool needsGeometry = true;
+}
+
 /// Serialized editor input over one NativeDocument. The native worker owns all
 /// text, history, layout, hit testing and geometry; Flutter holds snapshots only.
 class NativeEditorController extends ChangeNotifier {
@@ -34,6 +38,7 @@ class NativeEditorController extends ChangeNotifier {
   final int? documentId;
   final int editorGeneration;
   int _optimisticBatches = 0;
+  _ImeBatch? _trailingIme;
   Future<void> _tail = Future<void>.value();
   ({Future<void> tail, Future<void> done})? _focusSettlement;
   int _pending = 0;
@@ -73,7 +78,7 @@ class NativeEditorController extends ChangeNotifier {
     }
   }
 
-  Future<void> _run(Future<void> Function() action) {
+  Future<void> _run(Future<void> Function() action, {_ImeBatch? ime}) {
     _guard();
     if (_pending >= 32) {
       throw const NativeCallException(
@@ -83,6 +88,12 @@ class NativeEditorController extends ChangeNotifier {
     }
     final epoch = _inputEpoch;
     final done = Completer<void>();
+    if (ime != null) {
+      _optimisticBatches++;
+      _trailingIme?.needsGeometry = false;
+    }
+    // A non-IME action (save, selection, focus loss, ...) ends the run.
+    _trailingIme = ime;
     _pending++;
     _tail = _tail.then((_) async {
       try {
@@ -120,6 +131,13 @@ class NativeEditorController extends ChangeNotifier {
         }
         done.completeError(failure, stack);
       } finally {
+        if (ime != null) {
+          if (identical(_trailingIme, ime)) _trailingIme = null;
+          _optimisticBatches--;
+          if (!_disposed && _optimisticBatches == 0 && _ime != null) {
+            value = _ime!.value;
+          }
+        }
         _pending--;
         if (!_disposed) notifyListeners();
       }
@@ -307,6 +325,16 @@ class NativeEditorController extends ChangeNotifier {
       changes.add((next, after));
       next = after;
     }
+    if (changes.length == 1 &&
+        value == next &&
+        _pending == 0 &&
+        document.isIdle &&
+        error == null &&
+        _currentIme?.value == next) {
+      _guard();
+      return Future<void>.value();
+    }
+    final batch = _ImeBatch();
     final future = _run(() async {
       for (final (before, after) in changes) {
         if (_currentIme == null) await _readIme();
@@ -318,17 +346,14 @@ class NativeEditorController extends ChangeNotifier {
         });
         await _readIme();
       }
-      await _synchronize(reuseIme: true, deferAccessibility: true);
-    });
-    _optimisticBatches++;
-    value = next;
-    return future.whenComplete(() {
-      _optimisticBatches--;
-      if (!_disposed && _optimisticBatches == 0 && _ime != null) {
-        value = _ime!.value;
-        notifyListeners();
+      // The view consumes caret geometry once queued input settles. Keep all
+      // Native mutations and their context checks, even for transient preedit.
+      if (batch.needsGeometry) {
+        await _synchronize(reuseIme: true, deferAccessibility: true);
       }
-    });
+    }, ime: batch);
+    value = next;
+    return future;
   }
 
   Future<void> setEditingValue(TextEditingValue next) {

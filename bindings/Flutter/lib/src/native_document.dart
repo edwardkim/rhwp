@@ -154,9 +154,7 @@ class _Operation {
 /// One document worker and one current viewport. Native Core is constructed and
 /// run by Rust NativeRuntime; neither UI isolate nor dispatcher parses HWP.
 class NativeDocument {
-  NativeDocument._(this.transport, this.worker) {
-    _timer = Timer.periodic(const Duration(milliseconds: 4), (_) => _poll());
-  }
+  NativeDocument._(this.transport, this.worker);
   static Future<NativeDocument> connect(NativeWorkerTransport transport) async {
     try {
       if (transport.capabilities['worker'] != true) {
@@ -178,7 +176,8 @@ class NativeDocument {
   final _changes = StreamController<NativeDocumentInfo>.broadcast();
   final _rasterInvalidations = StreamController<int>.broadcast(sync: true);
   int _rasterInvalidationGeneration = 0;
-  late final Timer _timer;
+  Timer? _timer;
+  bool _waitingForWorker = false;
   _Operation? _pending;
   bool _pumping = false;
   bool _polling = false;
@@ -198,6 +197,7 @@ class NativeDocument {
 
   NativeDocumentInfo? get info => _info;
   bool get isDisposed => _disposed;
+  bool get isIdle => _pending == null && _queue.isEmpty;
   int get viewGeneration => _viewGeneration;
   int get editorGeneration => _editorGeneration;
   int get presentationGeneration => _presentationGeneration;
@@ -775,6 +775,27 @@ class NativeDocument {
         .then((result) => Map<String, Object?>.from(result! as Map));
   }
 
+  /// Change this Native session's shared page/tile raster budget.
+  Future<bool> setRasterCacheLimit(int bytes) async {
+    RangeError.checkValueInInterval(bytes, 0, 64 * 1024 * 1024, 'bytes');
+    if (transport.capabilities['rasterCacheControls'] != true) return false;
+    final id = _requireInfo().documentId;
+    final result = await _enqueue(
+      _Operation(() {
+        final info = _info;
+        if (info == null || info.documentId != id) return null;
+        return {
+          'op': 'setRasterCacheLimit',
+          'target': info.target,
+          'maxBytes': bytes,
+        };
+      }, pollAfterSubmit: true),
+    );
+    return result is Map &&
+        result['kind'] == 'rasterCacheLimit' &&
+        result['maxBytes'] == bytes;
+  }
+
   Future<NativePageSize> pageSize(int page) => _enqueue(
     _Operation(
       () => {'op': 'pageSize', 'target': _requireInfo().target, 'page': page},
@@ -894,7 +915,11 @@ class NativeDocument {
                   operation.viewGeneration != _viewGeneration)) {
             _cancelRender();
           }
-          if (operation.pollAfterSubmit) unawaited(_poll());
+          if (operation.pollAfterSubmit) {
+            unawaited(_poll());
+          } else {
+            _schedulePoll(Duration.zero);
+          }
         } catch (error, stack) {
           _finish(operation, null, error, stack);
         }
@@ -961,6 +986,16 @@ class NativeDocument {
     });
   }
 
+  void _schedulePoll(Duration delay) {
+    if (_disposed || _pending?.requestId == null || _timer != null || _polling) {
+      return;
+    }
+    _timer = Timer(delay, () {
+      _timer = null;
+      unawaited(_poll());
+    });
+  }
+
   Future<void> _poll() async {
     if (_polling || _disposed || _pending?.requestId == null) return;
     _polling = true;
@@ -971,9 +1006,10 @@ class NativeDocument {
         final requestId = polling.requestId;
         final completion = await transport.pollWorker(worker);
         if (completion == null) break;
+        _waitingForWorker = false;
         await _complete(completion, polling);
         // Interactive mutations can immediately poll their same-slot info
-        // reply after admission, with the regular timer for unfinished work.
+        // reply after admission.
         final next = _pending;
         if (next == null ||
             !next.pollAfterSubmit ||
@@ -998,6 +1034,10 @@ class NativeDocument {
       }
     } finally {
       _polling = false;
+      if (_pending?.requestId != null) {
+        _schedulePoll(Duration(milliseconds: _waitingForWorker ? 4 : 1));
+        _waitingForWorker = true;
+      }
       unawaited(_pump());
     }
   }
@@ -1295,7 +1335,7 @@ class NativeDocument {
     _disposed = true;
     _rasterInvalidations.add(++_rasterInvalidationGeneration);
     ++_viewGeneration;
-    _timer.cancel();
+    _timer?.cancel();
     final operations = [..._queue, ?_pending];
     _queue.clear();
     _pending = null;
