@@ -7456,6 +7456,9 @@ impl LayoutEngine {
                     .or_else(|| {
                         crate::renderer::float_placement::overlay_table_outer_margin_left_hu(table)
                     })
+                    .or_else(|| {
+                        crate::renderer::float_placement::column_relative_left_aligned_square_outer_margin_left_hu(table)
+                    })
                     .filter(|_| !topbottom_outer_margin_already_applied)
                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                     .unwrap_or(0.0);
