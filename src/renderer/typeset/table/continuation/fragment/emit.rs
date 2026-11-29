@@ -1849,6 +1849,8 @@ impl TypesetEngine {
             && accepted_partial_row_box.is_some_and(|(row, _)| row + 1 == end_row);
         let mut span_band_owns_end_row = false;
         let mut span_band_row_box = None;
+        // 나뉜 행 자신의 선언으로 닫는 선까지 늘린 끝 행(아래 `span_crosses_end` 가 거짓인 가지).
+        let mut own_row_end_band = false;
         // 선언 최소 공간은 저장 글줄 캐시가 아니다. 현재 내용 컷과 앞에서
         // 실제 수용한 상자를 차감하므로 다른 셀의 줄 변경으로 폐기하지 않는다.
         if (split_end_limit == 0.0 || plain_paragraph_cut || other_content_cut)
@@ -1959,45 +1961,82 @@ impl TypesetEngine {
                 };
                 let room = reserved + unreserved_page_end_band;
                 let ledger_room = reserved + ledger_page_end_band;
-                let ledger_band = self.crossing_span_page_end_band(
-                    st,
-                    continuation,
-                    input,
-                    (last_row, &[], &split_end_cut),
-                    last_height,
-                    (ledger_room - last_height).max(0.0),
-                    cut_row_h,
+                // [#8715] 끝 행을 지나 이어지는 걸침 칸이 없으면 띠의 몫은 걸침 칸이 아니라 나뉜 행 자신의
+                // 선언이 정한다(위 #8105 조건) — 머리 상자는 닫는 선까지, 선언을 넘지 않는다. 블록 분할의
+                // 머리 띠(아래)와 같은 규칙이다. 상주시 별표 5쪽 행 3(1-3): 선언 192.8px, 컷 내용 106.4px,
+                // 한/글 2020 Print 는 행을 닫는 선까지 긋는다. 걸침 칸이 이어지면 그 몫을 따른다(70833 2쪽).
+                // 나뉜 행에서 끝나는 걸침 칸은 그 행과 함께 나뉠 뿐 다음 행으로 몫을 넘기지 않는다
+                // (상주시 5쪽 0열 칸: 행 1–3, 컷 행 3에서 끝남).
+                let span_crosses_end = row_geometry_table.cells.iter().any(|cell| {
+                    let first = usize::from(cell.row);
+                    cell.row_span > 1
+                        && first < end_row
+                        && first + usize::from(cell.row_span) > end_row
+                });
+                let own_declared = super::physical_rows::declared_row_height(
+                    row_geometry_table,
+                    last_row,
+                    self.dpi,
                 );
-                if let Some(band) = self.crossing_span_page_end_band(
-                    st,
-                    continuation,
-                    input,
-                    (
-                        last_row,
-                        if last_row == cursor_row {
-                            start_cut
-                        } else {
-                            &[]
-                        },
-                        &split_end_cut,
-                    ),
-                    last_height,
-                    (room - last_height).max(0.0),
-                    cut_row_h,
-                ) {
-                    let row_box = last_height + band;
-                    let ledger_box = last_height + ledger_band.unwrap_or(band).max(band);
-                    end_row_height_override = Some(ledger_box);
-                    partial_height += ledger_box - reserved;
-                    if std::env::var("RHWP_DIAG_SCAN").is_ok() {
-                        eprintln!(
+                if !span_crosses_end {
+                    let row_box = room.min(own_declared).max(last_height);
+                    let ledger_box = ledger_room.min(own_declared).max(row_box);
+                    if ledger_box > reserved + 0.5 {
+                        // 블록 머리 띠처럼 상자만 늘린다. 저장 프레임 소유(`span_band_owns_end_row`)로
+                        // 올리면 배치가 나뉜 칸을 원본 정렬(가운데)로 다시 놓는다 — 한/글은 나뉜 칸을
+                        // 위에 붙인다.
+                        end_row_height_override = Some(ledger_box);
+                        partial_height += ledger_box - reserved;
+                        ledger_end_row_trim = ledger_box - row_box;
+                        own_row_end_band = true;
+                        if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                            eprintln!(
+                                "DIAG_ROW_END_BAND row={} content={:.6} declared={:.6} box={:.6} fragment_after={:.6}",
+                                last_row, last_height, own_declared, ledger_box, partial_height,
+                            );
+                        }
+                    }
+                } else {
+                    let ledger_band = self.crossing_span_page_end_band(
+                        st,
+                        continuation,
+                        input,
+                        (last_row, &[], &split_end_cut),
+                        last_height,
+                        (ledger_room - last_height).max(0.0),
+                        cut_row_h,
+                    );
+                    if let Some(band) = self.crossing_span_page_end_band(
+                        st,
+                        continuation,
+                        input,
+                        (
+                            last_row,
+                            if last_row == cursor_row {
+                                start_cut
+                            } else {
+                                &[]
+                            },
+                            &split_end_cut,
+                        ),
+                        last_height,
+                        (room - last_height).max(0.0),
+                        cut_row_h,
+                    ) {
+                        let row_box = last_height + band;
+                        let ledger_box = last_height + ledger_band.unwrap_or(band).max(band);
+                        end_row_height_override = Some(ledger_box);
+                        partial_height += ledger_box - reserved;
+                        if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                            eprintln!(
                             "DIAG_SPAN_END_BAND row={} content={:.6} physical_before={:.6} band={:.6} physical_after={:.6} fragment_after={:.6}",
                             last_row, split_end_limit, last_height, band, row_box, partial_height,
                         );
+                        }
+                        span_band_owns_end_row = true;
+                        ledger_end_row_trim = ledger_box - (last_height + band);
+                        span_band_row_box = Some((last_row, ledger_box));
                     }
-                    span_band_owns_end_row = true;
-                    ledger_end_row_trim = ledger_box - (last_height + band);
-                    span_band_row_box = Some((last_row, ledger_box));
                 }
             }
         }
@@ -2315,7 +2354,10 @@ impl TypesetEngine {
         // 선언된 첫 개체 상자와 현재 수용한 격자 프레임이 닫히면,
         // 그 안에서 선택한 글줄은 원본 세로 정렬을 소유한다. 남은 본문 전체의
         // 높이나 임의 용량 컷을 현재 프레임으로 대신하지 않는다.
+        // 나뉜 행이 자기 선언으로 닫는 선까지 늘어난 상자는 저장 글줄 프레임이 아니다 — 나뉜 칸은 위에
+        // 붙는다(상주시 5쪽 행 3 1-3 칸: 한/글 2020 Print 첫 줄이 행 위 괘선 바로 아래).
         let source_object_opening_frame = !is_continuation
+            && !own_row_end_band
             && cursor_row == 0
             && start_cut.is_empty()
             && !split_end_cut.is_empty()
