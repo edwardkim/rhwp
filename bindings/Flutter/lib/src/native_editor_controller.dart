@@ -47,6 +47,9 @@ class NativeEditorController extends ChangeNotifier {
   Timer? _accessibilityTimer;
   NativeImeSnapshot? _ime;
   NativeDocumentInfo? _imeSource;
+  // The platform may have already queued another delta when Native advances
+  // to the next paragraph or recenters its bounded surrounding-text window.
+  ({TextEditingValue platform, NativeImeSnapshot native})? _platformWindow;
   (Object, Map<String, Object?>)? _wordDrag;
   TextEditingValue value = TextEditingValue.empty;
   Object? error;
@@ -104,11 +107,13 @@ class NativeEditorController extends ChangeNotifier {
             'Input context was refreshed.',
           );
         }
+        if (ime == null) _platformWindow = null;
         await action();
         _guard();
         error = null;
         done.complete();
       } catch (failure, stack) {
+        _platformWindow = null;
         _inputEpoch++;
         error = failure;
         caret = null;
@@ -315,7 +320,15 @@ class NativeEditorController extends ChangeNotifier {
       throw const NativeCallException('inputLimit', 'Too many IME deltas.');
     }
     final changes = <(TextEditingValue, TextEditingValue)>[];
+    final window = _platformWindow;
     var next = value;
+    if (_optimisticBatches == 0 &&
+        deltas.first.oldText != next.text &&
+        window != null &&
+        identical(window.native, _currentIme) &&
+        window.platform.text == deltas.first.oldText) {
+      next = window.platform;
+    }
     for (final delta in deltas) {
       if (delta.oldText != next.text) {
         throw const FormatException('Stale platform oldText.');
@@ -332,6 +345,7 @@ class NativeEditorController extends ChangeNotifier {
         error == null &&
         _currentIme?.value == next) {
       _guard();
+      _platformWindow = null; // The keyboard accepted the new Native window.
       return Future<void>.value();
     }
     final batch = _ImeBatch();
@@ -339,12 +353,28 @@ class NativeEditorController extends ChangeNotifier {
       for (final (before, after) in changes) {
         if (_currentIme == null) await _readIme();
         final snapshot = _ime!;
-        final edit = nativeImeDelta(snapshot, before, after);
-        await document.request('applyImeEdit', {
-          'expected': snapshot.expected,
-          'edit': edit,
-        });
-        await _readIme();
+        final window = _platformWindow;
+        final projected = nativeImeWindowEdit(
+          snapshot.value,
+          before,
+          after,
+          continuingWindow:
+              window != null &&
+              identical(window.native, snapshot) &&
+              window.platform == before,
+        );
+        if (projected != snapshot.value ||
+            (before == after && window == null)) {
+          final edit = nativeImeDelta(snapshot, snapshot.value, projected);
+          await document.request('applyImeEdit', {
+            'expected': snapshot.expected,
+            'edit': edit,
+          });
+          await _readIme();
+        }
+        _platformWindow = after == _ime!.value
+            ? null
+            : (platform: after, native: _ime!);
       }
       // The view consumes caret geometry once queued input settles. Keep all
       // Native mutations and their context checks, even for transient preedit.
@@ -358,10 +388,39 @@ class NativeEditorController extends ChangeNotifier {
 
   Future<void> setEditingValue(TextEditingValue next) {
     checkNativeText(next.text);
-    final difference = nativeTextDifference(value.text, next.text);
+    final window = _platformWindow;
+    var previous = value;
+    if (_pending == 0 &&
+        window != null &&
+        identical(window.native, _currentIme) &&
+        next != value) {
+      // Full-value messages carry no oldText. Recognize a continuation only if
+      // it preserves more of the last keyboard window and edits inside the new
+      // paragraph. An explicit local-window echo ends this handoff.
+      int changedUnits(TextEditingValue base) {
+        final diff = nativeTextDifference(base.text, next.text);
+        return diff.range.end - diff.range.start + diff.text.length;
+      }
+
+      if (window.platform == next ||
+          changedUnits(window.platform) < changedUnits(value)) {
+        try {
+          nativeImeWindowEdit(
+            window.native.value,
+            window.platform,
+            next,
+            continuingWindow: true,
+          );
+          previous = window.platform;
+        } on FormatException {
+          // A full value can instead be a fresh replacement in the new window.
+        }
+      }
+    }
+    final difference = nativeTextDifference(previous.text, next.text);
     return applyDeltas([
       TextEditingDeltaReplacement(
-        oldText: value.text,
+        oldText: previous.text,
         replacementText: difference.text,
         replacedRange: difference.range,
         selection: next.selection,

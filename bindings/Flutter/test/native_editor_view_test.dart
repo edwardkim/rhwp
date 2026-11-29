@@ -278,6 +278,7 @@ void main() {
     (tester) async {
       final semantics = tester.ensureSemantics();
       final transport = ViewTransport();
+      transport.capabilities['imeParagraphBreaks'] = true;
       final document = await NativeDocument.connect(transport);
       final opened = document.newDocument();
       await pumpUntil(tester, () => document.info != null);
@@ -316,6 +317,20 @@ void main() {
       );
       expect((edit['expected']! as Map)['revision'], 0);
       expect(((edit['edit']! as Map)['replacement']! as Map)['text'], 'B');
+      // Multiline platforms report an action after already inserting the line
+      // break through the editing-state channel.
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(
+        transport.requests.where((r) => r['op'] == 'executeCommand'),
+        isEmpty,
+      );
+      transport.capabilities.remove('imeParagraphBreaks');
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await pumpUntil(
+        tester,
+        () => transport.requests.any((r) => r['op'] == 'executeCommand'),
+      );
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 20));
       final close = document.dispose();

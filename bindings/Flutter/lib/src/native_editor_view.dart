@@ -108,7 +108,7 @@ class NativeEditorView extends StatefulWidget {
 
 class _NativeEditorViewState extends State<NativeEditorView>
     with TextInputClient, DeltaTextInputClient {
-  static final _inlineLineBreak = RegExp(r'[\r\n\t]');
+  static final _inlineLineBreak = RegExp(r'[\r\n\t\u2028\u2029]');
   final _focus = FocusNode();
   NativeEditorController? _editor;
   TextInputConnection? _connection;
@@ -915,8 +915,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
 
   @override
   void performAction(TextInputAction action) {
-    if (!_acceptsPlatformInput) return;
-    if (action == TextInputAction.newline) {
+    // Multiline TextInput already delivered Enter in updateEditingValue. The
+    // platform action follows that edit on Android and iOS. Older engines
+    // implemented Enter only through the paragraph-split command.
+    if (_acceptsPlatformInput &&
+        action == TextInputAction.newline &&
+        widget.document.transport.capabilities['imeParagraphBreaks'] != true) {
       _caretIntent();
       final editor = _editor;
       if (editor != null) _perform(() => editor.command('splitParagraph'));
