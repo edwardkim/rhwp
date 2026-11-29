@@ -23,3 +23,7 @@
 - 브라우저 E2E는 재현 코드가 본문과 표를 만들며, HWP·HWPX 저장과 재열기를 실제 Studio에서 실행했다. 문서 조판이나 기본 렌더 출력 변경은 비해당이다.
 - 최종 누적 Studio 코드에서 TypeScript와 단위 테스트 2,838개가 통과했다(2개 건너뜀). 스택을 정렬하며 바뀐 문서의 변경 범위, 최신 devel과의 병합 시뮬레이션 및 문서 링크를 검사했다.
 - 해당 코드 head의 `Build & Test`와 관련 GitHub Actions가 성공했다. [CI](https://github.com/edwardkim/rhwp/actions/runs/46029199511) · [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/46029199320) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/46029199515) · [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/46029199255) · [Proptest roundtrip](https://github.com/edwardkim/rhwp/actions/runs/46029199535)
+
+## 메인터너 통합 검토
+
+원 커밋을 메모 스택과 함께 최신 devel에 합친 후보에서 검증했다. Studio와 브라우저 메모·PDF 검증 및 후속 처리 근거를 [통합 PR #9578의 검토 기록](pr_9578_review.md)에 남겼다.

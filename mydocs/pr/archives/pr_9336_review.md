@@ -23,3 +23,7 @@
 - 인쇄 E2E의 HWPX 샘플은 현재 코드 head에 이미 포함되어 있다. 짧은 용지와 메모를 Studio에서 합성해 두 출력 경로에 같은 입력을 사용했다. 본문과 엔진의 조판 규칙은 그대로이며, opt-in 메모 계속 쪽과 브라우저의 PDF 출력만 바뀌었다.
 - 최종 누적 Studio 코드에서 TypeScript와 단위 테스트 2,838개가 통과했다(2개 건너뜀). 스택을 정렬하며 바뀐 문서의 변경 범위, 최신 devel과의 병합 시뮬레이션 및 문서 링크를 검사했다.
 - 해당 코드 head의 `Build & Test`와 관련 GitHub Actions가 성공했다. [CI](https://github.com/edwardkim/rhwp/actions/runs/46034316948) · [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/46034316771) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/46034316867) · [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/46034317055) · [Proptest roundtrip](https://github.com/edwardkim/rhwp/actions/runs/46034316804)
+
+## 메인터너 통합 검토
+
+원 커밋을 메모 스택과 함께 최신 devel에 합친 후보에서 검증했다. Studio와 브라우저 메모·PDF 검증 및 후속 처리 근거를 [통합 PR #9578의 검토 기록](pr_9578_review.md)에 남겼다.
