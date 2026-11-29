@@ -1978,13 +1978,75 @@ impl TypesetEngine {
                     last_row,
                     self.dpi,
                 );
-                if !span_crosses_end {
+                // 앞 단계(저장 프레임 등)가 이미 끝 행 상자를 정했으면 그 상자가 끝 행을 소유한다.
+                let prior_row_override = end_row_height_override;
+                let ledger_band = self.crossing_span_page_end_band(
+                    st,
+                    continuation,
+                    input,
+                    (last_row, &[], &split_end_cut),
+                    last_height,
+                    (ledger_room - last_height).max(0.0),
+                    cut_row_h,
+                );
+                let mut span_box: Option<f64> = None;
+                if let Some(band) = self.crossing_span_page_end_band(
+                    st,
+                    continuation,
+                    input,
+                    (
+                        last_row,
+                        if last_row == cursor_row {
+                            start_cut
+                        } else {
+                            &[]
+                        },
+                        &split_end_cut,
+                    ),
+                    last_height,
+                    (room - last_height).max(0.0),
+                    cut_row_h,
+                ) {
+                    let row_box = last_height + band;
+                    let ledger_box = last_height + ledger_band.unwrap_or(band).max(band);
+                    end_row_height_override = Some(ledger_box);
+                    partial_height += ledger_box - reserved;
+                    if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                        eprintln!(
+                        "DIAG_SPAN_END_BAND row={} content={:.6} physical_before={:.6} band={:.6} physical_after={:.6} fragment_after={:.6}",
+                        last_row, split_end_limit, last_height, band, row_box, partial_height,
+                    );
+                    }
+                    span_band_owns_end_row = true;
+                    ledger_end_row_trim = ledger_box - (last_height + band);
+                    span_band_row_box = Some((last_row, ledger_box));
+                    span_box = Some(ledger_box);
+                }
+                // 걸침 칸 몫(원래 갈래)을 먼저 정하고, 끝을 지나는 걸침 칸이 없을 때 나뉜 행 자신의 선언
+                // 상자가 그보다 크면 그것으로 넓힌다. 걸침 칸이 나뉜 행에서 끝나며 제 내용 몫이 더 큰
+                // 조각(1613000 182쪽 행 221–222 「5.5」 칸)은 원래 몫을 그대로 쓴다.
+                // 나뉜 행이 앞에서 시작한 걸침 칸과 함께 끝나면 그 행은 행 블록의 끝이다 — 블록 머리
+                // 띠(아래)처럼 닫는 선까지 간다. 걸침 칸이 없는 단독 행(9038 44쪽 행 12: 1열 표, 선언
+                // 541.9px · 컷 내용 247px)은 한/글 2020 이 내용 상자에서 끝낸다(종전과 같다).
+                let block_ends_at_cut = row_geometry_table.cells.iter().any(|cell| {
+                    let first = usize::from(cell.row);
+                    cell.row_span > 1
+                        && first < last_row
+                        && first + usize::from(cell.row_span) == end_row
+                });
+                if !span_crosses_end && block_ends_at_cut && prior_row_override.is_none() {
                     let row_box = room.min(own_declared).max(last_height);
                     let ledger_box = ledger_room.min(own_declared).max(row_box);
-                    if ledger_box > reserved + 0.5 {
+                    let span_reserved = span_box.unwrap_or(reserved);
+                    if ledger_box > reserved + 0.5 && ledger_box > span_reserved + 0.5 {
                         // 블록 머리 띠처럼 상자만 늘린다. 저장 프레임 소유(`span_band_owns_end_row`)로
                         // 올리면 배치가 나뉜 칸을 원본 정렬(가운데)로 다시 놓는다 — 한/글은 나뉜 칸을
                         // 위에 붙인다.
+                        if let Some(previous) = span_box {
+                            partial_height -= previous - reserved;
+                        }
+                        span_band_owns_end_row = false;
+                        span_band_row_box = None;
                         end_row_height_override = Some(ledger_box);
                         partial_height += ledger_box - reserved;
                         ledger_end_row_trim = ledger_box - row_box;
@@ -1995,47 +2057,6 @@ impl TypesetEngine {
                                 last_row, last_height, own_declared, ledger_box, partial_height,
                             );
                         }
-                    }
-                } else {
-                    let ledger_band = self.crossing_span_page_end_band(
-                        st,
-                        continuation,
-                        input,
-                        (last_row, &[], &split_end_cut),
-                        last_height,
-                        (ledger_room - last_height).max(0.0),
-                        cut_row_h,
-                    );
-                    if let Some(band) = self.crossing_span_page_end_band(
-                        st,
-                        continuation,
-                        input,
-                        (
-                            last_row,
-                            if last_row == cursor_row {
-                                start_cut
-                            } else {
-                                &[]
-                            },
-                            &split_end_cut,
-                        ),
-                        last_height,
-                        (room - last_height).max(0.0),
-                        cut_row_h,
-                    ) {
-                        let row_box = last_height + band;
-                        let ledger_box = last_height + ledger_band.unwrap_or(band).max(band);
-                        end_row_height_override = Some(ledger_box);
-                        partial_height += ledger_box - reserved;
-                        if std::env::var("RHWP_DIAG_SCAN").is_ok() {
-                            eprintln!(
-                            "DIAG_SPAN_END_BAND row={} content={:.6} physical_before={:.6} band={:.6} physical_after={:.6} fragment_after={:.6}",
-                            last_row, split_end_limit, last_height, band, row_box, partial_height,
-                        );
-                        }
-                        span_band_owns_end_row = true;
-                        ledger_end_row_trim = ledger_box - (last_height + band);
-                        span_band_row_box = Some((last_row, ledger_box));
                     }
                 }
             }
