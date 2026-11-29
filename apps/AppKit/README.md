@@ -1,0 +1,82 @@
+# RHWP macOS 문서 편집기
+
+macOS에서 HWP/HWPX 파일을 열고 쪽을 이동하거나 50~400%로 확대할 수 있습니다.
+**파일 → 열기…** 또는 ⌘O를 사용합니다. Finder의 연결 프로그램에서 RHWP를 선택해도 같은 창에서
+문서를 엽니다. **문서 닫기**는 열린 문서를 닫습니다.
+⌘N으로 빈 문서를 만들 수 있습니다.
+
+본문이나 표 셀의 편집 가능한 위치를 클릭하고 글을 입력합니다. 드래그하거나 Shift와 방향키로
+선택하고, 표에서는 Tab과 Shift+Tab으로 같은 표의 셀을 이동합니다. ⌘Z와 ⇧⌘Z는 실행 취소와
+다시 실행에 사용합니다. 조합 중 Esc를 누르면 해당 한글 조합이 취소됩니다.
+
+⌘S로 원래 형식의 파일에 저장할 수 있습니다. ⇧⌘S로 새 HWP 또는 HWPX 경로를 선택합니다.
+열 때 읽은 원본과 디스크의 현재 파일이 다르면 원본 저장을 거절합니다. 형식을 바꾸는 과정에서
+문서 항목 손실이 보고되면 저장 여부를 확인합니다.
+
+⌘F로 본문이나 표 셀의 문자열을 찾고, 이전·다음 결과로 이동하거나 한 건 또는 모두 바꿉니다.
+편집 메뉴에서 글자 서식과 문단 정렬을 바꿀 수 있습니다. **표 및 개체** 메뉴에는 표 삽입과
+행·열 편집, 셀 나누기, 그림과 한글 수식 삽입이 있습니다. 표 구조 편집에는 편집 가능한
+최상위 표의 셀을 선택합니다. 표·개체와 확장 서식은 해당 기능을 제공하는 Native 라이브러리를
+사용합니다.
+
+파일 메뉴에서 현재 쪽이나 전체 문서를 PDF로 내보낼 수 있습니다. ⌘P는 같은 문서 버전에서
+만든 PDF를 macOS 인쇄 대화 상자로 보냅니다.
+
+입력이나 편집이 확정된 뒤 잠시 기다리면 자동 복구 사본을 사용자별 앱 데이터 폴더에
+저장합니다. 앱이 비정상 종료되면 다음 실행에서 복구 사본의 이름과 저장 시각을 확인하고
+열 수 있습니다. 복구한 문서를 처음 저장할 때는 새 경로를 선택합니다.
+
+## 빌드
+
+앱은 macOS 12 이상에서 실행됩니다. 빌드에는 Swift 5.9 이상을 제공하는 Apple 개발 도구가
+필요합니다. 저장소 최상위에서 현재 Mac과 같은 아키텍처로 만든 Native Skia 라이브러리를
+전달합니다.
+
+```sh
+cargo build --locked --release -p rhwp-native-ffi --features native-skia
+mkdir -p output
+apps/AppKit/build-app.sh /path/to/release/librhwp_native_ffi.dylib output/RHWP.app
+open output/RHWP.app
+```
+
+개발용 .app은 Native 라이브러리를 안에 넣고 ad-hoc 서명합니다. 테스트할 두 형식의 파일을
+직접 지정하려면 `open -a "$PWD/output/RHWP.app" /path/to/sample.hwpx`를 실행합니다.
+
+## 확인
+
+공개 HWP와 HWPX를 열어 첫 쪽을 확인하고, 두 번째 쪽이 있는 문서에서 쪽을 이동합니다.
+⌘=, ⌘-, ⌘0으로 배율을 바꾼 뒤 스크롤하여 Retina 배율과 쪽 방향을 확인합니다.
+문서를 바꾸거나 닫으면 이전 문서의 픽셀은 제거됩니다. 파일 선택을 취소하거나 내용이 잘못된
+파일을 열었을 때는 현재 문서를 다시 볼 수 있습니다.
+
+공개 육아기 근로시간 단축 신청서의 본문과 신청인 성명 칸에서 실제 macOS 한국어 입력기를
+확인합니다. 한글 조합과 후보창을 Retina 화면에서 확인한 뒤 Esc 취소, 확정, 실행 취소와
+다시 실행을 재현합니다. 편집한 문서를 HWP와 HWPX로 각각 저장해 다시 열고 성명 칸과 이웃
+칸을 확인합니다. 원본을 외부에서 수정한 뒤에는 저장이 거절되고 편집 중인 내용이 남아야 합니다.
+
+앱을 실행할 수 있는 환경에서 아래 명령으로 Swift worker가 실제 Native 라이브러리를 호출하는
+스모크를 실행할 수 있습니다.
+
+```sh
+output/RHWP.app/Contents/MacOS/RhwpAppKit --smoke sample.hwp sample.hwpx
+output/RHWP.app/Contents/MacOS/RhwpAppKit --editor-smoke samples/issue5599_oracle/3191107_leave_request_form.hwpx
+```
+
+Linux에서는 Swift와 Skia 빌드를 사용해 같은 worker 경로를 검사합니다.
+
+```sh
+LD_LIBRARY_PATH=/path/to/native-library-dir \
+  swift run --package-path apps/AppKit -Xlinker -L -Xlinker /path/to/native-library-dir \
+  RhwpAppKit --smoke sample.hwp sample.hwpx
+
+LD_LIBRARY_PATH=/path/to/native-library-dir \
+  swift run --package-path apps/AppKit -Xlinker -L -Xlinker /path/to/native-library-dir \
+  RhwpAppKit --editor-smoke samples/issue5599_oracle/3191107_leave_request_form.hwpx
+```
+
+Linux에서 Swift와 Skia로 HWP·HWPX를 열고 렌더링하는 스모크를 통과했습니다. 편집 스모크는
+본문·중첩 표 셀 입력, 한글 조합에 해당하는 편집 명령, 실행 취소·다시 실행, HWP·HWPX 저장 후
+재열기, 검색·서식, PDF, 복구 및 현재 쪽의 접근성 데이터를 확인했습니다. 표·그림·수식 삽입
+검사는 해당 명령을 제공하는 Native 라이브러리를 로드할 때 실행됩니다. 개발용 `.app` 빌드와
+Finder 파일 열기, 실제 한국어 입력기, Retina 화면, VoiceOver, 인쇄 대화 상자의 검증은 Apple
+SDK가 있는 Mac에서 진행합니다.
