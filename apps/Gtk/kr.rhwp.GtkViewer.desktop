@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RHWP
+Comment=View HWP and HWPX documents
+Comment[ko]=HWP 및 HWPX 문서 보기
+Exec=rhwp-gtk %f
+TryExec=rhwp-gtk
+Icon=x-office-document
+Terminal=false
+Categories=Office;Viewer;
+MimeType=application/x-hwp;application/hwp+zip;

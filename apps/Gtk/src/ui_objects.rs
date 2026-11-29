@@ -1,0 +1,356 @@
+use super::Viewer;
+use crate::native::{CharacterAppearance, Page, TableGridAction, Worker};
+use crate::ui_features::{Feature, FeatureReply};
+use anyhow::Result;
+use gtk::{gio, prelude::*};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::atomic::AtomicBool;
+
+#[derive(Clone)]
+pub enum ObjectFeature {
+    CreateTable { rows: u16, columns: u16 },
+    EditTable(TableGridAction),
+    InspectTable,
+    Style(CharacterAppearance),
+    InsertPicture(PathBuf),
+    InsertEquation { script: String, font_size: u32 },
+}
+
+impl ObjectFeature {
+    pub fn execute(
+        self,
+        worker: &mut Worker,
+        page: Page,
+        stop: &AtomicBool,
+    ) -> Result<FeatureReply> {
+        let edit = match self {
+            Self::CreateTable { rows, columns } => worker.create_table(page, rows, columns, stop),
+            Self::EditTable(action) => worker.edit_table_grid(page, action, stop),
+            Self::InspectTable => {
+                let table = worker.table_grid(page, stop)?;
+                let mode = if table.grid_editable {
+                    "편집 가능"
+                } else {
+                    "편집 제한"
+                };
+                return Ok(FeatureReply::Status(format!(
+                    "{}행 × {}열 · {mode}",
+                    table.row_count, table.column_count
+                )));
+            }
+            Self::Style(style) => worker.change_character_appearance(page, style, stop),
+            Self::InsertPicture(path) => worker.insert_picture(page, &path, stop),
+            Self::InsertEquation { script, font_size } => {
+                worker.insert_equation(page, &script, font_size, stop)
+            }
+        }?;
+        Ok(FeatureReply::Edit(edit))
+    }
+}
+
+pub fn read_capabilities(worker: &Worker) -> Result<FeatureReply> {
+    worker.object_capabilities().map(FeatureReply::Capabilities)
+}
+
+impl Viewer {
+    pub(super) fn attach_objects(self: &Rc<Self>, app: &gtk::Application, menu: &gio::Menu) {
+        let insert = gio::Menu::new();
+        for (label, action, activate) in [
+            (
+                "표 삽입…",
+                "insert-table",
+                Self::choose_table as fn(&Rc<Self>),
+            ),
+            ("그림 삽입…", "insert-picture", Self::choose_picture),
+            ("수식 삽입…", "insert-equation", Self::choose_equation),
+        ] {
+            self.action(app, action, &[], activate);
+            self.enable_object_action(action, false);
+            insert.append(Some(label), Some(&format!("win.{action}")));
+        }
+        let table = gio::Menu::new();
+        for (label, name, action) in TABLE_ACTIONS {
+            let command = gio::SimpleAction::new(name, None);
+            command.set_enabled(false);
+            let weak = Rc::downgrade(self);
+            command.connect_activate(move |_, _| {
+                if let Some(ui) = weak.upgrade() {
+                    ui.queue_feature(Feature::Object(ObjectFeature::EditTable(action)));
+                }
+            });
+            self.window.add_action(&command);
+            table.append(Some(label), Some(&format!("win.{name}")));
+        }
+        self.action(app, "table-size-status", &[], |ui| {
+            ui.queue_feature(Feature::Object(ObjectFeature::InspectTable))
+        });
+        self.enable_object_action("table-size-status", false);
+        table.append(Some("현재 표 크기 확인"), Some("win.table-size-status"));
+        self.attach_optional_styles(app, menu);
+        menu.append_submenu(Some("삽입"), &insert);
+        menu.append_submenu(Some("표"), &table);
+    }
+
+    fn attach_optional_styles(self: &Rc<Self>, app: &gtk::Application, menu: &gio::Menu) {
+        self.action(app, "italic", &["<Primary>i"], |ui| {
+            ui.queue_feature(Feature::Object(ObjectFeature::Style(
+                CharacterAppearance::Italic,
+            )))
+        });
+        self.action(app, "underline", &["<Primary>u"], |ui| {
+            ui.queue_feature(Feature::Object(ObjectFeature::Style(
+                CharacterAppearance::Underline,
+            )))
+        });
+        self.action(app, "strike-through", &[], |ui| {
+            ui.queue_feature(Feature::Object(ObjectFeature::Style(
+                CharacterAppearance::Strikethrough,
+            )))
+        });
+        self.action(app, "font-family", &[], Self::choose_font_family);
+        self.action(app, "text-color", &[], |ui| ui.choose_color(false));
+        self.action(app, "highlight", &[], |ui| ui.choose_color(true));
+        let appearance = gio::Menu::new();
+        for (label, action) in [
+            ("기울임 전환", "italic"),
+            ("밑줄 전환", "underline"),
+            ("취소선 전환", "strike-through"),
+            ("글꼴…", "font-family"),
+            ("글자색…", "text-color"),
+            ("형광펜…", "highlight"),
+        ] {
+            self.enable_object_action(action, false);
+            appearance.append(Some(label), Some(&format!("win.{action}")));
+        }
+        menu.append_submenu(Some("글자 모양"), &appearance);
+    }
+
+    fn choose_font_family(self: &Rc<Self>) {
+        let dialog = gtk::FontChooserDialog::new(Some("글꼴"), Some(&self.window));
+        dialog.set_modal(true);
+        let weak = Rc::downgrade(self);
+        dialog.connect_response(move |dialog, response| {
+            if response == gtk::ResponseType::Ok
+                && let Some(ui) = weak.upgrade()
+                && let Some(family) = dialog.font_desc().and_then(|desc| desc.family())
+            {
+                ui.queue_feature(Feature::Object(ObjectFeature::Style(
+                    CharacterAppearance::FontFamily(family.into()),
+                )));
+            }
+            dialog.close();
+        });
+        dialog.present();
+    }
+
+    fn choose_color(self: &Rc<Self>, highlight: bool) {
+        let title = if highlight { "형광펜" } else { "글자색" };
+        let dialog = gtk::ColorChooserDialog::new(Some(title), Some(&self.window));
+        dialog.set_modal(true);
+        dialog.set_use_alpha(false);
+        let weak = Rc::downgrade(self);
+        dialog.connect_response(move |dialog, response| {
+            if response == gtk::ResponseType::Ok
+                && let Some(ui) = weak.upgrade()
+            {
+                let rgba = dialog.rgba();
+                let channel = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
+                let rgb = format!(
+                    "#{:02X}{:02X}{:02X}",
+                    channel(rgba.red()),
+                    channel(rgba.green()),
+                    channel(rgba.blue())
+                );
+                let appearance = if highlight {
+                    CharacterAppearance::Highlight(rgb)
+                } else {
+                    CharacterAppearance::TextColor(rgb)
+                };
+                ui.queue_feature(Feature::Object(ObjectFeature::Style(appearance)));
+            }
+            dialog.close();
+        });
+        dialog.present();
+    }
+
+    fn enable_object_action(&self, name: &str, enabled: bool) {
+        if let Some(action) = self
+            .window
+            .lookup_action(name)
+            .and_downcast::<gio::SimpleAction>()
+        {
+            action.set_enabled(enabled);
+        }
+    }
+
+    pub(super) fn refresh_object_actions(&self) {
+        let state = self.state.borrow();
+        let capabilities = state.object_capabilities;
+        let editable = state.page.is_some() && state.editor.has_selection && !state.file_busy();
+        self.enable_object_action("insert-table", editable && capabilities.create_table);
+        self.enable_object_action("insert-picture", editable && capabilities.insert_picture);
+        self.enable_object_action(
+            "insert-equation",
+            editable && capabilities.insert_equation && !state.editor.in_cell,
+        );
+        self.enable_object_action(
+            "table-size-status",
+            editable && capabilities.table_grid_editing && state.editor.in_cell,
+        );
+        for action in ["italic", "underline", "strike-through"] {
+            self.enable_object_action(
+                action,
+                editable && capabilities.character_decoration_formatting,
+            );
+        }
+        for action in ["font-family", "text-color"] {
+            self.enable_object_action(
+                action,
+                editable && capabilities.character_font_color_formatting,
+            );
+        }
+        self.enable_object_action(
+            "highlight",
+            editable && capabilities.character_highlight_formatting,
+        );
+        for (_, action, _) in TABLE_ACTIONS {
+            self.enable_object_action(
+                action,
+                editable && capabilities.table_grid_editing && state.editor.in_cell,
+            );
+        }
+    }
+
+    fn input_dialog(&self, title: &str) -> gtk::Dialog {
+        let dialog = gtk::Dialog::builder()
+            .title(title)
+            .modal(true)
+            .transient_for(&self.window)
+            .build();
+        dialog.add_button("취소", gtk::ResponseType::Cancel);
+        dialog.add_button("삽입", gtk::ResponseType::Accept);
+        dialog.set_default_response(gtk::ResponseType::Accept);
+        dialog.content_area().set_spacing(8);
+        dialog.content_area().set_margin_start(16);
+        dialog.content_area().set_margin_end(16);
+        dialog.content_area().set_margin_top(12);
+        dialog.content_area().set_margin_bottom(12);
+        dialog
+    }
+
+    fn choose_table(self: &Rc<Self>) {
+        let dialog = self.input_dialog("표 삽입");
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let rows = gtk::SpinButton::with_range(1.0, 32.0, 1.0);
+        let columns = gtk::SpinButton::with_range(1.0, 32.0, 1.0);
+        rows.set_value(2.0);
+        columns.set_value(2.0);
+        row.append(&gtk::Label::new(Some("행")));
+        row.append(&rows);
+        row.append(&gtk::Label::new(Some("열")));
+        row.append(&columns);
+        dialog.content_area().append(&row);
+        let weak = Rc::downgrade(self);
+        dialog.connect_response(move |dialog, response| {
+            if response == gtk::ResponseType::Accept
+                && let Some(ui) = weak.upgrade()
+            {
+                ui.queue_feature(Feature::Object(ObjectFeature::CreateTable {
+                    rows: rows.value_as_int() as u16,
+                    columns: columns.value_as_int() as u16,
+                }));
+            }
+            dialog.close();
+        });
+        dialog.present();
+    }
+
+    fn choose_picture(self: &Rc<Self>) {
+        if self.chooser.borrow().is_some() {
+            return;
+        }
+        let chooser = gtk::FileChooserNative::builder()
+            .title("그림 삽입")
+            .transient_for(&self.window)
+            .modal(true)
+            .action(gtk::FileChooserAction::Open)
+            .accept_label("삽입")
+            .cancel_label("취소")
+            .build();
+        let filter = gtk::FileFilter::new();
+        filter.set_name(Some("PNG, JPEG 그림"));
+        filter.add_mime_type("image/png");
+        filter.add_mime_type("image/jpeg");
+        chooser.add_filter(&filter);
+        let weak = Rc::downgrade(self);
+        chooser.connect_response(move |dialog, response| {
+            let Some(ui) = weak.upgrade() else { return };
+            ui.chooser.take();
+            if response == gtk::ResponseType::Accept
+                && let Some(path) = dialog.file().and_then(|file| file.path())
+            {
+                ui.queue_feature(Feature::Object(ObjectFeature::InsertPicture(path)));
+            }
+        });
+        self.chooser.replace(Some(chooser.clone()));
+        chooser.show();
+    }
+
+    fn choose_equation(self: &Rc<Self>) {
+        let dialog = self.input_dialog("수식 삽입");
+        let script = gtk::Entry::builder()
+            .width_chars(36)
+            .placeholder_text("예  x = {a} over {b}")
+            .build();
+        dialog
+            .content_area()
+            .append(&gtk::Label::new(Some("한글 수식 스크립트")));
+        dialog.content_area().append(&script);
+        let size = gtk::SpinButton::with_range(1.0, 200.0, 0.5);
+        size.set_value(11.0);
+        size.set_digits(2);
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        row.append(&gtk::Label::new(Some("글자 크기 (pt)")));
+        row.append(&size);
+        dialog.content_area().append(&row);
+        let weak = Rc::downgrade(self);
+        dialog.connect_response(move |dialog, response| {
+            if response == gtk::ResponseType::Accept
+                && let Some(ui) = weak.upgrade()
+            {
+                ui.queue_feature(Feature::Object(ObjectFeature::InsertEquation {
+                    script: script.text().to_string(),
+                    font_size: (size.value() * 100.0).round() as u32,
+                }));
+            }
+            dialog.close();
+        });
+        dialog.present();
+    }
+}
+
+const TABLE_ACTIONS: [(&str, &str, TableGridAction); 6] = [
+    (
+        "위에 행 삽입",
+        "insert-row-above",
+        TableGridAction::InsertRowAbove,
+    ),
+    (
+        "아래에 행 삽입",
+        "insert-row-below",
+        TableGridAction::InsertRowBelow,
+    ),
+    (
+        "왼쪽에 열 삽입",
+        "insert-column-left",
+        TableGridAction::InsertColumnLeft,
+    ),
+    (
+        "오른쪽에 열 삽입",
+        "insert-column-right",
+        TableGridAction::InsertColumnRight,
+    ),
+    ("행 삭제", "delete-row", TableGridAction::DeleteRow),
+    ("열 삭제", "delete-column", TableGridAction::DeleteColumn),
+];

@@ -1,0 +1,357 @@
+use super::features::{FormattingValue, check_target};
+use super::{EditReceipt, EditorInfo, Page, Selection, Worker};
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::fs::OpenOptions;
+use std::io::Read;
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+const MAX_PICTURE_BYTES: usize = 16 * 1024 * 1024;
+
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ObjectCapabilities {
+    pub create_table: bool,
+    pub table_grid_editing: bool,
+    pub insert_picture: bool,
+    pub insert_equation: bool,
+    pub character_decoration_formatting: bool,
+    pub character_font_color_formatting: bool,
+    pub character_highlight_formatting: bool,
+    create_table_in_cell: bool,
+    table_cell_selection: bool,
+    insert_picture_in_cell: bool,
+    max_create_table_rows: u16,
+    max_create_table_columns: u16,
+    max_create_table_cells: u32,
+    max_picture_bytes: usize,
+    max_equation_script_bytes: usize,
+    min_equation_font_size: u32,
+    max_equation_font_size: u32,
+}
+
+#[derive(Clone, Debug)]
+pub enum CharacterAppearance {
+    Italic,
+    Underline,
+    Strikethrough,
+    FontFamily(String),
+    TextColor(String),
+    Highlight(String),
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum TableGridAction {
+    InsertRowAbove,
+    InsertRowBelow,
+    InsertColumnLeft,
+    InsertColumnRight,
+    DeleteRow,
+    DeleteColumn,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableGridContext {
+    #[serde(flatten)]
+    selection: Selection,
+    pub row_count: u16,
+    pub column_count: u16,
+    pub grid_editable: bool,
+}
+
+impl Worker {
+    pub fn object_capabilities(&self) -> Result<ObjectCapabilities> {
+        let reply = self.api.response(unsafe { (self.api.capabilities)() })?;
+        Ok(serde_json::from_value(reply)?)
+    }
+
+    pub fn change_character_appearance(
+        &mut self,
+        page: Page,
+        appearance: CharacterAppearance,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        use CharacterAppearance as Appearance;
+        let capabilities = self.object_capabilities()?;
+        let (key, value) = match appearance {
+            Appearance::Italic | Appearance::Underline | Appearance::Strikethrough => {
+                ensure!(
+                    capabilities.character_decoration_formatting,
+                    "이 Native 라이브러리는 글자 장식을 지원하지 않습니다."
+                );
+                let style = self.formatting(page, stop)?;
+                let (key, current) = match appearance {
+                    Appearance::Italic => ("italic", style.italic),
+                    Appearance::Underline => ("underline", style.underline),
+                    Appearance::Strikethrough => ("strikethrough", style.strikethrough),
+                    _ => unreachable!(),
+                };
+                let current = current.context("현재 글자 장식을 읽을 수 없습니다.")?;
+                (key, json!(current != FormattingValue::Uniform(true)))
+            }
+            Appearance::FontFamily(name) => {
+                ensure!(
+                    capabilities.character_font_color_formatting,
+                    "이 Native 라이브러리는 글꼴 변경을 지원하지 않습니다."
+                );
+                let trimmed = name.trim();
+                ensure!(
+                    (1..=64).contains(&trimmed.chars().count())
+                        && !name.chars().any(char::is_control),
+                    "1~64자의 글꼴 이름을 입력해 주세요."
+                );
+                ("fontName", json!(trimmed))
+            }
+            Appearance::TextColor(color) => {
+                ensure!(
+                    capabilities.character_font_color_formatting,
+                    "이 Native 라이브러리는 글자색 변경을 지원하지 않습니다."
+                );
+                ("textColor", appearance_color(&color)?)
+            }
+            Appearance::Highlight(color) => {
+                ensure!(
+                    capabilities.character_highlight_formatting,
+                    "이 Native 라이브러리는 형광펜 색 변경을 지원하지 않습니다."
+                );
+                ("shadeColor", appearance_color(&color)?)
+            }
+        };
+        let info = self.feature_document(page, stop)?;
+        ensure!(
+            info.selection.is_some(),
+            "서식을 적용할 본문이나 표의 셀을 클릭해 주세요."
+        );
+        let mut command = json!({"command": "formatCharacters"});
+        command[key] = value;
+        self.edit_object_command(page, command, stop)
+    }
+
+    pub fn create_table(
+        &mut self,
+        page: Page,
+        rows: u16,
+        columns: u16,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        let capabilities = self.object_capabilities()?;
+        ensure!(
+            capabilities.create_table,
+            "이 Native 라이브러리는 표 삽입을 지원하지 않습니다."
+        );
+        ensure!(
+            (1..=capabilities.max_create_table_rows).contains(&rows)
+                && (1..=capabilities.max_create_table_columns).contains(&columns)
+                && u32::from(rows) * u32::from(columns) <= capabilities.max_create_table_cells,
+            "표의 행·열과 셀 수가 허용 범위를 벗어났습니다."
+        );
+        let info = self.feature_document(page, stop)?;
+        let selection = insertion_selection(&info)?;
+        ensure!(
+            selection.focus.cell_path.is_empty() || capabilities.create_table_in_cell,
+            "이 Native 라이브러리는 표 셀 안에 표를 삽입할 수 없습니다."
+        );
+        self.edit_object_command(
+            page,
+            json!({"command": "createTable", "rows": rows, "columns": columns}),
+            stop,
+        )
+    }
+
+    pub fn table_grid(&mut self, page: Page, stop: &AtomicBool) -> Result<TableGridContext> {
+        let capabilities = self.object_capabilities()?;
+        ensure!(
+            capabilities.table_cell_selection && capabilities.table_grid_editing,
+            "이 Native 라이브러리는 표의 행·열 편집을 지원하지 않습니다."
+        );
+        let info = self.feature_document(page, stop)?;
+        let selection = info.selection.context("표의 셀을 클릭해 주세요.")?;
+        ensure!(
+            !selection.focus.cell_path.is_empty(),
+            "표의 셀을 클릭해 주세요."
+        );
+
+        // A text selection can span paragraphs but row and column commands
+        // always operate on the cell containing its focus.
+        let mut response = self.current(
+            json!({
+                "op": "tableCellSelection", "fontGeneration": info.document.font_generation,
+                "page": page.index, "focus": selection.focus
+            }),
+            stop,
+        )?;
+        check_target(&response, "tableCellSelection", info.document.target)?;
+        ensure!(
+            response["fontGeneration"].as_u64() == Some(info.document.font_generation)
+                && response["page"].as_u64() == Some(u64::from(page.index)),
+            "Native 표 응답의 문서 위치가 일치하지 않습니다."
+        );
+        let context: TableGridContext = serde_json::from_value(response["selection"].take())?;
+        ensure!(
+            context.selection.focus == selection.focus
+                && context.selection.anchor == selection.focus
+                && context.row_count > 0
+                && context.column_count > 0,
+            "Native 표의 행·열 또는 셀 위치가 일치하지 않습니다."
+        );
+        Ok(context)
+    }
+
+    pub fn edit_table_grid(
+        &mut self,
+        page: Page,
+        action: TableGridAction,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        let context = self.table_grid(page, stop)?;
+        ensure!(
+            context.grid_editable,
+            "중첩된 표나 보호된 표의 행·열은 변경할 수 없습니다."
+        );
+        ensure!(
+            !matches!(action, TableGridAction::DeleteRow) || context.row_count > 1,
+            "표의 마지막 행은 삭제할 수 없습니다."
+        );
+        ensure!(
+            !matches!(action, TableGridAction::DeleteColumn) || context.column_count > 1,
+            "표의 마지막 열은 삭제할 수 없습니다."
+        );
+        self.edit_object_command(
+            page,
+            json!({"command": "editTableGrid", "selection": context.selection, "action": action}),
+            stop,
+        )
+    }
+
+    pub fn insert_picture(
+        &mut self,
+        page: Page,
+        path: &Path,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        let capabilities = self.object_capabilities()?;
+        ensure!(
+            capabilities.insert_picture,
+            "이 Native 라이브러리는 그림 삽입을 지원하지 않습니다."
+        );
+        let info = self.feature_document(page, stop)?;
+        let selection = insertion_selection(&info)?;
+        ensure!(
+            selection.focus.cell_path.is_empty() || capabilities.insert_picture_in_cell,
+            "이 Native 라이브러리는 표 셀 안에 그림을 삽입할 수 없습니다."
+        );
+        let bytes = read_picture(path, capabilities.max_picture_bytes.min(MAX_PICTURE_BYTES))?;
+        ensure!(!stop.load(Ordering::Relaxed), "그림 삽입을 취소했습니다.");
+        let response = self.wait(self.api.send(json!({
+            "op": "workerInsertPicture", "worker": self.handle, "target": info.document.target,
+        }), &bytes)?, stop)?;
+        ensure!(
+            response["kind"] == "edited",
+            "Native 그림 삽입 응답을 읽을 수 없습니다."
+        );
+        self.apply_outcome(&response)?;
+        self.preferred_x = None;
+        self.editor_receipt(page.index, true, stop)
+    }
+
+    pub fn insert_equation(
+        &mut self,
+        page: Page,
+        script: &str,
+        font_size: u32,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        let capabilities = self.object_capabilities()?;
+        ensure!(
+            capabilities.insert_equation,
+            "이 Native 라이브러리는 수식 삽입을 지원하지 않습니다."
+        );
+        ensure!(
+            !script.trim().is_empty() && script.len() <= capabilities.max_equation_script_bytes,
+            "수식을 입력해 주세요. 수식 길이는 UTF-8 기준 최대 {}바이트입니다.",
+            capabilities.max_equation_script_bytes
+        );
+        ensure!(
+            (capabilities.min_equation_font_size..=capabilities.max_equation_font_size)
+                .contains(&font_size),
+            "수식 글자 크기가 허용 범위를 벗어났습니다."
+        );
+        let info = self.feature_document(page, stop)?;
+        let selection = insertion_selection(&info)?;
+        ensure!(
+            selection.focus.cell_path.is_empty(),
+            "수식을 넣을 본문 위치를 클릭해 주세요."
+        );
+        self.edit_object_command(
+            page,
+            json!({"command": "insertEquation", "script": script, "fontSize": font_size}),
+            stop,
+        )
+    }
+
+    fn edit_object_command(
+        &mut self,
+        page: Page,
+        command: Value,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        self.edit_command(json!({"op": "executeCommand", "command": command}), stop)?;
+        self.preferred_x = None;
+        self.editor_receipt(page.index, true, stop)
+    }
+}
+
+fn insertion_selection(info: &EditorInfo) -> Result<&Selection> {
+    let selection = info
+        .selection
+        .as_ref()
+        .context("개체를 넣을 문서 위치를 클릭해 주세요.")?;
+    ensure!(
+        selection.anchor == selection.focus,
+        "개체를 넣을 한 지점을 클릭해 주세요."
+    );
+    Ok(selection)
+}
+
+fn appearance_color(color: &str) -> Result<Value> {
+    let color = color.trim();
+    ensure!(
+        color
+            .as_bytes()
+            .split_first()
+            .is_some_and(|(prefix, digits)| {
+                *prefix == b'#' && digits.len() == 6 && digits.iter().all(u8::is_ascii_hexdigit)
+            }),
+        "색을 #RRGGBB 형식으로 입력해 주세요."
+    );
+    Ok(json!(color))
+}
+
+fn read_picture(path: &Path, limit: usize) -> Result<Vec<u8>> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(path)
+        .context("그림 파일을 읽을 수 없습니다.")?;
+    let metadata = file.metadata()?;
+    ensure!(
+        metadata.is_file() && (1..=limit as u64).contains(&metadata.len()),
+        "일반 그림 파일만 열 수 있으며 크기는 최대 {limit}바이트입니다."
+    );
+    let mut bytes = Vec::with_capacity(metadata.len() as usize);
+    file.take(limit as u64 + 1).read_to_end(&mut bytes)?;
+    ensure!(
+        bytes.len() as u64 == metadata.len(),
+        "읽는 동안 그림 파일이 바뀌었습니다."
+    );
+    ensure!(
+        bytes.starts_with(b"\x89PNG\r\n\x1a\n") || bytes.starts_with(b"\xff\xd8\xff"),
+        "PNG 또는 JPEG 파일을 선택해 주세요."
+    );
+    Ok(bytes)
+}
