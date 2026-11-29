@@ -114,6 +114,8 @@ Native는 각 편집 직전에 revision, 글꼴 세대, 선택과 조합을 포�
 
 키 이동·grapheme 삭제·문단 분리·undo/redo·plain-text clipboard는 Native 명령을 사용한다.
 AltGr를 Ctrl 단축키로 취급하지 않는다. 드래그 hit-test는 하나만 진행하고 다음 위치를 합친다.
+본문 편집 위치가 없는 개체·글상자를 누르면 원래 선택과 IME를 유지한다. 좌표는 그림 속성처럼
+개체를 처리하는 앱 기능에 전달한다. 텍스트를 누르거나 유효한 범위를 드래그하면 Native 선택을 갱신한다.
 IME candidate rect와 선택 overlay는 Native geometry에 동일한 page/viewport transform을 적용한다.
 DPR은 raster/texture 해상도에만 적용하고 pointer/candidate rect의 logical 단위를 두 번 확대하지 않는다.
 
