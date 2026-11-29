@@ -12,6 +12,11 @@
       "format": "cases-v1"
     },
     {
+      "path": "mydocs/pr/assets/pr8340-maintainer-20261101/print-execution.json",
+      "sha256": "b4d36a0a1008925b77cbc431e96137d3f7e90cbeb842146e24e1df489316beb4",
+      "format": "mcp-print-execution-list-v1"
+    },
+    {
       "path": "mydocs/pr/assets/semanticist21-20261124-rework/print-receipts.json",
       "sha256": "51e6f638c7a27d98115c72896907d8ea3ef54fd1bca941e635ab076097647567",
       "format": "cases-v1"
