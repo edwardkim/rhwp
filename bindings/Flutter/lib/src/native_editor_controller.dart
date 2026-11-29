@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'native_document.dart';
 import 'native_ffi.dart';
 import 'native_ime.dart';
+import 'native_semantic_text.dart';
 
 typedef NativeClipboardReader =
     Future<({String plain, String? html})?> Function();
@@ -47,10 +49,24 @@ class NativeEditorController extends ChangeNotifier {
   Timer? _accessibilityTimer;
   NativeImeSnapshot? _ime;
   NativeDocumentInfo? _imeSource;
+  NativeSemanticText? _semanticText;
+  NativeDocumentInfo? _semanticSource;
+  TextEditingValue? get semanticValue =>
+      identical(_semanticSource, document.info) ? _semanticText?.value : null;
+  bool get hasNativeSelection {
+    final range = document.info?.selection;
+    return range != null &&
+        !NativeSemanticText.samePosition(
+          range['anchor'] as Map,
+          range['focus'] as Map,
+        );
+  }
+
   // The platform may have already queued another delta when Native advances
   // to the next paragraph or recenters its bounded surrounding-text window.
   ({TextEditingValue platform, NativeImeSnapshot native})? _platformWindow;
   (Object, Map<String, Object?>)? _wordDrag;
+  Object? _pointerAnchor;
   TextEditingValue value = TextEditingValue.empty;
   Object? error;
   Map<String, Object?>? caret;
@@ -199,6 +215,8 @@ class NativeEditorController extends ChangeNotifier {
     }
     _ime = snapshot;
     _imeSource = source;
+    _semanticSource = source;
+    _semanticText = NativeSemanticText.fromIme(snapshot);
     if (_pending <= 1 && _optimisticBatches == 0) value = snapshot.value;
   }
 
@@ -217,6 +235,15 @@ class NativeEditorController extends ChangeNotifier {
       _ime =
           null; // Multi-paragraph/object selections remain native and copyable.
       _imeSource = null;
+      value = TextEditingValue.empty;
+      final snapshot = semantics;
+      final info = document.info!;
+      _semanticText = null;
+      _semanticSource = info;
+      if (snapshot?['revision'] == info.revision &&
+          snapshot?['fontGeneration'] == info.fontGeneration) {
+        _publishSemanticRange(info, snapshot!);
+      }
     }
     _guard();
     final info = document.info!;
@@ -228,8 +255,10 @@ class NativeEditorController extends ChangeNotifier {
         final c = await document.request('caretRect', {
           'position': selection['focus'],
         });
-        final collapsed =
-            jsonEncode(selection['anchor']) == jsonEncode(selection['focus']);
+        final collapsed = NativeSemanticText.samePosition(
+          selection['anchor'] as Map,
+          selection['focus'] as Map,
+        );
         final regions = collapsed
             ? null
             : await document.request('selectionRects', {
@@ -291,14 +320,47 @@ class NativeEditorController extends ChangeNotifier {
     });
   }
 
+  void _publishSemanticRange(NativeDocumentInfo info, Map snapshot) {
+    final selection = info.selection;
+    if (_currentIme != null || selection == null) return;
+    _semanticSource = info;
+    _semanticText = NativeSemanticText.fromSelection(
+      snapshot['nodes'] as List? ?? const [],
+      selection['anchor'] as Map,
+      selection['focus'] as Map,
+    );
+  }
+
   Future<bool> _readAccessibility(NativeDocumentInfo info) async {
     if (!_ownsInfo(info)) return false;
+    final selection = info.selection;
+    final anchor = selection?['anchor'] as Map?,
+        focus = selection?['focus'] as Map?;
+    final scopedRange =
+        _currentIme == null &&
+        anchor != null &&
+        focus != null &&
+        NativeSemanticText.sameContainer(anchor, focus);
     final a = await document.request('accessibility', {
       'request': {
+        if (scopedRange)
+          'range': {
+            'section': anchor['section'],
+            'startParagraph': math.min(
+              anchor['paragraph'] as int,
+              focus['paragraph'] as int,
+            ),
+            'endParagraph':
+                math.max(
+                  anchor['paragraph'] as int,
+                  focus['paragraph'] as int,
+                ) +
+                1,
+          },
         'geometry': false,
         'maxNodes': 64,
         'maxTextBytes': 32768,
-        'maxDepth': 4,
+        'maxDepth': scopedRange ? (anchor['cellPath'] as List).length : 4,
         'maxGeometryQueries': 0,
         // Native ABI 1 requires a positive cap even with geometry disabled.
         'maxSelectionRects': 1,
@@ -309,12 +371,16 @@ class NativeEditorController extends ChangeNotifier {
         snapshot['revision'] == info.revision &&
         snapshot['fontGeneration'] == info.fontGeneration) {
       semantics = Map.unmodifiable(snapshot);
+      _publishSemanticRange(info, snapshot);
       return true;
     }
     return false;
   }
 
-  Future<void> applyDeltas(List<TextEditingDelta> deltas) {
+  Future<void> applyDeltas(
+    List<TextEditingDelta> deltas, {
+    ValueChanged<NativeDocumentInfo>? onApplied,
+  }) {
     if (deltas.isEmpty) return Future<void>.value();
     if (deltas.length > 32) {
       throw const NativeCallException('inputLimit', 'Too many IME deltas.');
@@ -379,6 +445,9 @@ class NativeEditorController extends ChangeNotifier {
       // The view consumes caret geometry once queued input settles. Keep all
       // Native mutations and their context checks, even for transient preedit.
       if (batch.needsGeometry) {
+        // The bounded IME context now belongs to the accepted edit. A view may
+        // request its native line pixels before the potentially long caret scan.
+        if (_currentIme != null) onApplied?.call(document.info!);
         await _synchronize(reuseIme: true, deferAccessibility: true);
       }
     }, ime: batch);
@@ -386,7 +455,10 @@ class NativeEditorController extends ChangeNotifier {
     return future;
   }
 
-  Future<void> setEditingValue(TextEditingValue next) {
+  Future<void> setEditingValue(
+    TextEditingValue next, {
+    ValueChanged<NativeDocumentInfo>? onApplied,
+  }) {
     checkNativeText(next.text);
     final window = _platformWindow;
     var previous = value;
@@ -426,7 +498,7 @@ class NativeEditorController extends ChangeNotifier {
         selection: next.selection,
         composing: next.composing,
       ),
-    ]);
+    ], onApplied: onApplied);
   }
 
   Future<void> command(String command, {bool extend = false}) => _run(() async {
@@ -502,11 +574,49 @@ class NativeEditorController extends ChangeNotifier {
     double y, {
     bool extend = false,
     Object? wordDrag,
-  }) => _placeSelection(page, x, y, extend: extend, wordDrag: wordDrag);
+    Object? pointerDrag,
+    VoidCallback? onTextHit,
+  }) => _placeSelection(
+    page,
+    x,
+    y,
+    extend: extend,
+    wordDrag: wordDrag,
+    pointerDrag: pointerDrag,
+    onTextHit: onTextHit,
+  );
 
   /// Select the same Unicode word as the Native WinUI host at a page point.
-  Future<void> selectWordAt(int page, double x, double y, {Object? wordDrag}) =>
-      _placeSelection(page, x, y, selectWord: true, wordDrag: wordDrag);
+  Future<void> selectWordAt(
+    int page,
+    double x,
+    double y, {
+    Object? wordDrag,
+    VoidCallback? onTextHit,
+  }) => _placeSelection(
+    page,
+    x,
+    y,
+    selectWord: true,
+    wordDrag: wordDrag,
+    pointerDrag: wordDrag,
+    onTextHit: onTextHit,
+  );
+
+  Future<Map?> _hitText(int page, double x, double y) async {
+    try {
+      final hit = await document.request('hitTest', {
+        'page': page,
+        'x': x,
+        'y': y,
+      }, document.info!);
+      return hit['hit']! as Map;
+    } on NativeCallException catch (failure) {
+      // Objects without an editable text address are valid page points.
+      if (failure.code == 'unsupported') return null;
+      rethrow;
+    }
+  }
 
   Future<void> _placeSelection(
     int page,
@@ -515,15 +625,27 @@ class NativeEditorController extends ChangeNotifier {
     bool extend = false,
     bool selectWord = false,
     Object? wordDrag,
+    Object? pointerDrag,
+    VoidCallback? onTextHit,
   }) => _run(() async {
-    await _settleComposition();
+    if (!extend) _pointerAnchor = null;
+    if (extend &&
+        pointerDrag != null &&
+        !identical(pointerDrag, _pointerAnchor)) {
+      return;
+    }
+    var position = await _hitText(page, x, y);
+    if (position == null) return;
+    if (document.info!.compositionId != null) {
+      await _settleComposition();
+      // Committing the preedit may move the line under the pointer.
+      position = await _hitText(page, x, y);
+      if (position == null) {
+        await _synchronize();
+        return;
+      }
+    }
     final info = document.info!;
-    final hit = await document.request('hitTest', {
-      'page': page,
-      'x': x,
-      'y': y,
-    }, info);
-    final position = hit['hit']! as Map;
     final focus = Map<String, Object?>.from(position['position']! as Map);
     final current = document.info!.selection;
     final anchor = extend ? (current?['anchor'] ?? focus) : focus;
@@ -554,6 +676,8 @@ class NativeEditorController extends ChangeNotifier {
           ? null
           : (wordDrag, selected);
     }
+    if (!extend) _pointerAnchor = pointerDrag;
+    onTextHit?.call();
     preferredX = null;
     await _synchronize(deferAccessibility: selectWord || wordDrag != null);
   });
@@ -565,16 +689,29 @@ class NativeEditorController extends ChangeNotifier {
     final start = word['anchor']! as Map;
     final end = word['focus']! as Map;
     if (start['section'] != focus['section']) return word;
-    final body =
-        (start['cellPath']! as List).isEmpty &&
-        (focus['cellPath']! as List).isEmpty;
-    final paragraphOrder = (focus['paragraph']! as int).compareTo(
-      start['paragraph']! as int,
-    );
-    if (!body &&
-        (paragraphOrder != 0 ||
-            jsonEncode(start['cellPath']) != jsonEncode(focus['cellPath']))) {
-      return word;
+    final startPath = start['cellPath']! as List;
+    final focusPath = focus['cellPath']! as List;
+    if (startPath.length != focusPath.length) return word;
+    final int paragraphOrder;
+    if (startPath.isEmpty) {
+      paragraphOrder = (focus['paragraph']! as int).compareTo(
+        start['paragraph']! as int,
+      );
+    } else {
+      if (focus['paragraph'] != start['paragraph']) return word;
+      for (var depth = 0; depth < startPath.length; depth++) {
+        final from = startPath[depth] as Map;
+        final to = focusPath[depth] as Map;
+        final leaf = depth == startPath.length - 1;
+        if (from['control'] != to['control'] ||
+            from['cell'] != to['cell'] ||
+            (!leaf && from['paragraph'] != to['paragraph'])) {
+          return word;
+        }
+      }
+      paragraphOrder = ((focusPath.last as Map)['paragraph']! as int).compareTo(
+        (startPath.last as Map)['paragraph']! as int,
+      );
     }
     final offset = focus['scalarOffset']! as int;
     if (paragraphOrder < 0 ||
@@ -587,37 +724,84 @@ class NativeEditorController extends ChangeNotifier {
     return word;
   }
 
-  Future<void> setLocalSelection(TextSelection selection) {
-    final snapshot = _ime;
-    if (snapshot == null) {
+  Future<void> setLocalSelection(
+    TextSelection selection, {
+    TextEditingValue? displayedValue,
+  }) {
+    final snapshot = _semanticText, source = _semanticSource;
+    if (displayedValue != null && !identical(displayedValue, semanticValue)) {
+      return Future<void>.value();
+    }
+    if (snapshot == null || source == null || !_ownsInfo(source)) {
       throw const NativeCallException(
         'unsupportedSelection',
-        'No bounded paragraph context.',
+        'No current accessible text.',
       );
     }
-    checkNativeTextBoundary(snapshot.value.text, selection.baseOffset);
-    checkNativeTextBoundary(snapshot.value.text, selection.extentOffset);
-    final context = snapshot.expected['context']! as Map;
-    Map<String, Object?> position(int offset) => {
-      ...Map<String, Object?>.from(context['position']! as Map),
-      'scalarOffset':
-          (context['absoluteStartScalar']! as int) +
-          snapshot.value.text.substring(0, offset).runes.length,
-    };
-    final native = {
-      'anchor': position(selection.baseOffset),
-      'focus': position(selection.extentOffset),
+    final range = {
+      'anchor': snapshot.positionAt(selection.baseOffset),
+      'focus': snapshot.positionAt(selection.extentOffset),
     };
     return _run(() async {
-      await _settleComposition();
-      if (_ime == null ||
-          jsonEncode(_ime!.expected) != jsonEncode(snapshot.expected)) {
-        throw const FormatException('Stale semantic selection.');
+      // Several platform selections can queue against the same exposed text.
+      // The absolute Native positions survive selection-only changes.
+      final current = document.info!;
+      if (source.revision != current.revision ||
+          source.fontGeneration != current.fontGeneration) {
+        return;
       }
-      await document.request('setSelection', {'selection': native});
+      await _settleComposition();
+      await document.request('setSelection', {'selection': range});
       await _synchronize();
     });
   }
+
+  /// Platform accessibility actions address the current native focus directly.
+  Future<void> selectTextUnitAtCaret({bool sentence = false}) => _run(() async {
+    await _settleComposition();
+    final info = document.info!;
+    final focus = info.selection?['focus'];
+    if (focus == null) return;
+    await document.request('executeCommand', {
+      'command': {
+        'command': 'selectTextUnit',
+        'unit': sentence ? 'sentence' : 'word',
+        'position': focus,
+      },
+    }, info);
+    preferredX = null;
+    await _synchronize();
+  });
+
+  Future<void> moveSemanticCursor({
+    required bool forward,
+    required bool word,
+    required bool extend,
+  }) => _run(() async {
+    final context = _semanticText;
+    if (context == null || !identical(_semanticSource, document.info)) return;
+    final range = context.value.selection;
+    final target = context.nextOffset(forward: forward, word: word);
+    await _settleComposition();
+    if (range.extentOffset == target) {
+      // A bounded window can end at a paragraph boundary. Native owns the
+      // next paragraph/cell and its visual order.
+      await document.request('executeCommand', {
+        'command': {
+          'command': forward ? 'moveRight' : 'moveLeft',
+          'extendSelection': extend,
+        },
+      });
+    } else {
+      await document.request('setSelection', {
+        'selection': {
+          'anchor': context.positionAt(extend ? range.baseOffset : target),
+          'focus': context.positionAt(target),
+        },
+      });
+    }
+    await _synchronize();
+  });
 
   Future<void> copy({bool cut = false}) => _run(() async {
     await _settleComposition();

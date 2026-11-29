@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -45,9 +46,9 @@ class _WordTransport extends SelectionCaretTransport {
       focus = (range['focus'] as Map)['scalarOffset'] as int;
     } else if (operation == 'executeCommand') {
       final action = command!['command'] as Map;
-      expect(action['command'], 'selectTextUnit');
-      expect(action['unit'], 'word');
-      expect(action['position'], _position(hitScalar));
+      expectSync(action['command'], 'selectTextUnit');
+      expectSync(action['unit'], 'word');
+      expectSync(action['position'], _position(hitScalar));
       wordSelections++;
       anchor = 2;
       focus = 4;
@@ -118,6 +119,91 @@ Future<void> _withEditor(WidgetTester tester, _Exercise exercise) async {
 }
 
 void main() {
+  testWidgets('long-press Native range is the platform text selection', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await _withEditor(tester, (transport, editor, point) async {
+        final finger = await tester.startGesture(point);
+        await tester.pump(kLongPressTimeout);
+        await pumpUntil(
+          tester,
+          () => transport.wordSelections == 1 && editor.pending == 0,
+        );
+        await finger.up();
+        await tester.pump();
+        final field = find.bySemanticsLabel('현재 문단 입력');
+        final node = tester.getSemantics(field);
+        final data = node.getSemanticsData();
+        expect(data.value, _WordTransport.text);
+        expect(
+          data.textSelection,
+          const TextSelection(baseOffset: 2, extentOffset: 4),
+        );
+        for (final action in [
+          SemanticsAction.longPress,
+          SemanticsAction.copy,
+          SemanticsAction.cut,
+          SemanticsAction.paste,
+          SemanticsAction.setSelection,
+          SemanticsAction.moveCursorForwardByCharacter,
+          SemanticsAction.moveCursorBackwardByWord,
+          SemanticsAction.moveCursorForwardByWord,
+        ]) {
+          expect(data.hasAction(action), isTrue, reason: action.toString());
+        }
+        Future<void> action(SemanticsAction action, [Object? args]) async {
+          final current = tester.getSemantics(field);
+          current.owner!.performAction(current.id, action, args);
+          await pumpUntil(tester, () => editor.pending == 0);
+          await tester.pump();
+        }
+
+        await action(SemanticsAction.moveCursorForwardByWord, true);
+        expect([transport.anchor, transport.focus], [2, 5]);
+        await action(SemanticsAction.moveCursorBackwardByCharacter, false);
+        expect([transport.anchor, transport.focus], [4, 4]);
+        await action(SemanticsAction.setSelection, {'base': 7, 'extent': 2});
+        expect([transport.anchor, transport.focus], [7, 2]);
+        expect(
+          tester.getSemantics(field).getSemanticsData().textSelection,
+          const TextSelection(baseOffset: 7, extentOffset: 2),
+        );
+        final active = tester.getSemantics(field);
+        for (final extent in [4, 5, 6]) {
+          active.owner!.performAction(active.id, SemanticsAction.setSelection, {
+            'base': 2,
+            'extent': extent,
+          });
+        }
+        await pumpUntil(tester, () => editor.pending == 0);
+        await tester.pump();
+        expect([transport.anchor, transport.focus], [2, 6]);
+        expect(editor.error, isNull);
+        await action(SemanticsAction.setSelection, {'base': 3, 'extent': 3});
+        expect([transport.anchor, transport.focus], [3, 3]);
+        expect(
+          editor.document.info!.selection!['focus'],
+          transport._position(3),
+        );
+        expect(
+          tester
+              .getSemantics(field)
+              .getSemanticsData()
+              .hasAction(SemanticsAction.longPress),
+          isTrue,
+        );
+        await action(SemanticsAction.longPress);
+        expect(editor.error, isNull);
+        expect(transport.wordSelections, 2);
+        expect([transport.anchor, transport.focus], [2, 4]);
+      });
+    } finally {
+      semantics.dispose();
+    }
+  });
+
   for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
     testWidgets('${kind.name} double tap selects the Native word', (
       tester,

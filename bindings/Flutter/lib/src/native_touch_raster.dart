@@ -213,11 +213,10 @@ class _TouchRaster {
 }
 
 class _TouchPagesPainter extends CustomPainter {
-  const _TouchPagesPainter(this.layout, this.rasters, this.typing);
+  const _TouchPagesPainter(this.layout, this.rasters);
 
   final NativeDocumentViewport? layout;
   final List<_TouchRaster> rasters;
-  final NativeTypingPreview? typing;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -258,49 +257,11 @@ class _TouchPagesPainter extends CustomPainter {
           imagePaint,
         );
       }
-      final preview = typing;
-      if (preview != null &&
-          preview.text.isNotEmpty &&
-          preview.page == entry.key) {
-        _paintTyping(canvas, geometry, preview);
-      }
       canvas.restore();
     }
   }
 
-  static void _paintTyping(
-    Canvas canvas,
-    NativePageViewport geometry,
-    NativeTypingPreview preview,
-  ) {
-    final origin =
-        geometry.origin + Offset(preview.x, preview.y) * geometry.zoom;
-    final available = geometry.pageBounds.right - origin.dx;
-    if (available <= 0) return;
-    final height = preview.height * geometry.zoom;
-    final text = TextPainter(
-      text: TextSpan(
-        text: preview.text,
-        style: TextStyle(
-          fontSize: (height * .79).clamp(1, 150),
-          height: 1,
-          color: const Color(0xff202020),
-          decoration: preview.composing ? TextDecoration.underline : null,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout(maxWidth: available);
-    text.paint(
-      canvas,
-      origin + Offset(0, math.max(0, (height - text.height) / 2)),
-    );
-    text.dispose();
-  }
-
   @override
   bool shouldRepaint(_TouchPagesPainter oldDelegate) =>
-      layout != oldDelegate.layout ||
-      typing != oldDelegate.typing ||
-      !listEquals(rasters, oldDelegate.rasters);
+      layout != oldDelegate.layout || !listEquals(rasters, oldDelegate.rasters);
 }

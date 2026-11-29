@@ -122,8 +122,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
   int? _boundDocument;
   Size _size = Size.zero;
   Object? _dragTicket;
-  bool _dragActive = false;
-  (Offset, Object?)? _dragLatest;
+  Object? _pointerDrag;
+  (Offset, Object, Object?)? _dragLatest;
   (PointerDeviceKind, int, Offset)? _previousTap;
   Timer? _tapWindow;
   Object? _wordDrag;
@@ -152,7 +152,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _typingOffset = null;
     _dragTicket = null;
     _dragLatest = null;
-    _dragActive = false;
+    _pointerDrag = null;
     _clearTap();
     _wordDrag = null;
     final old = _editor;
@@ -423,6 +423,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
     bool extend = false,
     bool selectWord = false,
     Object? wordDrag,
+    Object? pointerDrag,
+    bool keyboard = false,
   }) {
     final page = _pageAt(local), editor = _editor;
     if (page == null || editor == null) return;
@@ -430,11 +432,33 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (geometry == null) return;
     final point = geometry.toNative(local);
     if (!extend) widget.onPagePoint?.call(page, point.dx, point.dy);
-    _caretIntent();
+    void placed() {
+      if (!mounted || !identical(_editor, editor)) return;
+      _caretIntent();
+      if (keyboard) {
+        _requestKeyboard();
+      } else if (selectWord) {
+        _focus.requestFocus();
+      }
+    }
+
     _perform(
       () => selectWord
-          ? editor.selectWordAt(page, point.dx, point.dy, wordDrag: wordDrag)
-          : editor.point(page, point.dx, point.dy, extend: extend),
+          ? editor.selectWordAt(
+              page,
+              point.dx,
+              point.dy,
+              wordDrag: wordDrag,
+              onTextHit: placed,
+            )
+          : editor.point(
+              page,
+              point.dx,
+              point.dy,
+              extend: extend,
+              pointerDrag: pointerDrag,
+              onTextHit: placed,
+            ),
     );
   }
 
@@ -442,8 +466,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (widget.allowTouchCaret?.call() == false || _pageAt(local) == null) {
       return;
     }
-    _requestKeyboard();
-    _point(local);
+    _point(local, keyboard: true);
   }
 
   void _clearTap() {
@@ -479,12 +502,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
       return;
     }
     _wordDrag = Object();
-    _focus.requestFocus();
     _point(event.localPosition, selectWord: true, wordDrag: _wordDrag);
   }
 
-  void _drag(Offset local, {Object? wordDrag}) {
-    final latestPoint = (local, wordDrag);
+  void _drag(Offset local, Object pointerDrag, {Object? wordDrag}) {
+    final latestPoint = (local, pointerDrag, wordDrag);
     _dragLatest = latestPoint;
     if (_dragTicket != null) return;
     final ticket = Object();
@@ -498,7 +520,6 @@ class _NativeEditorViewState extends State<NativeEditorView>
       return;
     }
     final point = geometry.toNative(local);
-    _caretIntent();
     _perform(() async {
       try {
         await editor.point(
@@ -507,6 +528,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
           point.dy,
           extend: true,
           wordDrag: wordDrag,
+          pointerDrag: pointerDrag,
+          onTextHit: () {
+            if (mounted && binding == _binding) _caretIntent();
+          },
         );
       } finally {
         if (identical(_dragTicket, ticket)) {
@@ -517,7 +542,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
               binding == _binding &&
               latest != null &&
               latest != latestPoint) {
-            _drag(latest.$1, wordDrag: latest.$2);
+            _drag(latest.$1, latest.$2, wordDrag: latest.$3);
           }
         }
       }
@@ -558,6 +583,27 @@ class _NativeEditorViewState extends State<NativeEditorView>
         background = cpuFallback(context);
       }
       final editor = _editor;
+      final semanticValue = editor?.semanticValue;
+      final selected = editor?.hasNativeSelection == true;
+      final canSelectUnit =
+          semanticValue != null &&
+          widget.document.transport.capabilities['textUnitSelection'] == true;
+      void selectUnit({bool sentence = false}) {
+        _caretIntent();
+        _perform(() => editor!.selectTextUnitAtCaret(sentence: sentence));
+      }
+
+      void move(bool forward, bool word, bool extend) {
+        _caretIntent();
+        _perform(
+          () => editor!.moveSemanticCursor(
+            forward: forward,
+            word: word,
+            extend: extend,
+          ),
+        );
+      }
+
       final semantics = editor?.semantics;
       final nodes = (semantics?['nodes'] as List?) ?? const [];
       final body = nodes
@@ -569,19 +615,47 @@ class _NativeEditorViewState extends State<NativeEditorView>
         onKeyEvent: _key,
         child: Semantics(
           container: true,
-          label: semantics?['complete'] == true ? '문서 본문' : '문서 본문 일부',
+          label: semantics?['complete'] == true && semantics?['range'] == null
+              ? '문서 본문'
+              : '문서 본문 일부',
           value: body,
           child: Semantics(
             container: true,
             textField: true,
             multiline: true,
-            label: '현재 문단 입력',
+            label: editor?.ready == true || !selected ? '현재 문단 입력' : '선택한 텍스트',
             focused: _focus.hasFocus,
             readOnly: editor?.ready != true,
-            value: editor?.value.text ?? '',
-            onSetSelection: editor?.ready == true
-                ? (selection) =>
-                      _perform(() => editor!.setLocalSelection(selection))
+            value: semanticValue?.text ?? '',
+            focusable: true,
+            onTap: editor?.ready == true ? _requestKeyboard : null,
+            onLongPress: canSelectUnit ? selectUnit : null,
+            customSemanticsActions: canSelectUnit
+                ? {
+                    const CustomSemanticsAction(label: '문장 선택'): () =>
+                        selectUnit(sentence: true),
+                  }
+                : null,
+            onCopy: selected ? () => _perform(editor!.copy) : null,
+            onCut: selected
+                ? () => _perform(() => editor!.copy(cut: true))
+                : null,
+            onPaste: editor?.ready == true || selected
+                ? () => _perform(editor!.paste)
+                : null,
+            onMoveCursorForwardByCharacter: semanticValue == null
+                ? null
+                : (extend) => move(true, false, extend),
+            onMoveCursorBackwardByCharacter: semanticValue == null
+                ? null
+                : (extend) => move(false, false, extend),
+            onSetSelection: semanticValue != null
+                ? (selection) => _perform(
+                    () => editor!.setLocalSelection(
+                      selection,
+                      displayedValue: semanticValue,
+                    ),
+                  )
                 : null,
             onSetText: editor?.ready == true
                 ? (text) => _perform(
@@ -594,8 +668,15 @@ class _NativeEditorViewState extends State<NativeEditorView>
                   )
                 : null,
             child: _SelectionSemantics(
-              selection: editor?.value.selection,
+              selection: semanticValue?.selection,
+              forwardWord: semanticValue == null
+                  ? null
+                  : (extend) => move(true, true, extend),
+              backwardWord: semanticValue == null
+                  ? null
+                  : (extend) => move(false, true, extend),
               child: RawGestureDetector(
+                excludeFromSemantics: true,
                 gestures: {
                   TapGestureRecognizer:
                       GestureRecognizerFactoryWithHandlers<
@@ -623,7 +704,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
                             ..onLongPressMoveUpdate = (event) {
                               final drag = _wordDrag;
                               if (drag != null) {
-                                _drag(event.localPosition, wordDrag: drag);
+                                _drag(
+                                  event.localPosition,
+                                  drag,
+                                  wordDrag: drag,
+                                );
                               }
                             }
                             ..onLongPressEnd = (_) {
@@ -641,9 +726,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
                       return;
                     }
                     if ((event.buttons & 1) != 0) {
-                      _dragActive = true;
-                      _requestKeyboard();
-                      _point(event.localPosition);
+                      _pointerDrag = Object();
+                      _point(
+                        event.localPosition,
+                        pointerDrag: _pointerDrag,
+                        keyboard: true,
+                      );
                     }
                   },
                   onPointerMove: (event) {
@@ -651,8 +739,9 @@ class _NativeEditorViewState extends State<NativeEditorView>
                         event.kind == PointerDeviceKind.touch) {
                       return;
                     }
-                    if (_dragActive && (event.buttons & 1) != 0) {
-                      _drag(event.localPosition);
+                    final drag = _pointerDrag;
+                    if (drag != null && (event.buttons & 1) != 0) {
+                      _drag(event.localPosition, drag);
                     }
                   },
                   onPointerUp: (event) {
@@ -660,12 +749,17 @@ class _NativeEditorViewState extends State<NativeEditorView>
                         event.kind == PointerDeviceKind.touch) {
                       return;
                     }
-                    if (_dragActive) {
-                      _dragActive = false;
+                    final drag = _pointerDrag;
+                    if (drag != null) {
+                      _pointerDrag = null;
                       if (_dragTicket != null) {
-                        _dragLatest = (event.localPosition, null);
+                        _dragLatest = (event.localPosition, drag, null);
                       } else {
-                        _point(event.localPosition, extend: true);
+                        _point(
+                          event.localPosition,
+                          extend: true,
+                          pointerDrag: drag,
+                        );
                       }
                     }
                   },
@@ -674,7 +768,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
                         event.kind == PointerDeviceKind.touch) {
                       return;
                     }
-                    _dragActive = false;
+                    _pointerDrag = null;
                     _dragLatest = null;
                   },
                   child: Stack(
@@ -838,26 +932,49 @@ class _NativeEditorViewState extends State<NativeEditorView>
 
   Future<void> _applyTyping(
     NativeEditorController editor,
-    Future<void> Function() apply,
+    Future<void> Function(ValueChanged<NativeDocumentInfo> onApplied) apply,
   ) async {
     final binding = _binding, before = editor.value;
     widget.onCaretIntent?.call();
+    NativeTypingPreview? pending;
+    late final TextEditingValue after;
+    void publish(NativeDocumentInfo info) {
+      final preview = _typingPreview;
+      if (!mounted ||
+          _binding != binding ||
+          !identical(editor, _editor) ||
+          pending == null ||
+          preview == null ||
+          !identical(preview.token, pending.token) ||
+          !identical(widget.document.info, info) ||
+          !preview.matchesSource(info) ||
+          identical(preview.accepted, info)) {
+        return;
+      }
+      final accepted = preview.accept(
+        info,
+        after.composing.isValid && !after.composing.isCollapsed,
+      );
+      _typingPreview = accepted;
+      widget.onTypingPreview?.call(accepted);
+    }
+
     late final Future<void> edit;
     try {
-      edit = apply();
+      edit = apply(publish);
     } catch (_) {
       // The platform has already applied an edit that was refused at admission.
       _platformValue = null;
       if (editor.pending == 0) _syncPlatformValue(editor.value);
       rethrow;
     }
-    final after = editor.value;
+    after = editor.value;
     // The IME owns this optimistic value already. Reconcile only differences
     // when the authoritative Native context arrives.
     _platformValue = after;
     final created = _prepareTyping(editor, before, after);
     final previous = _typingPreview;
-    final pending =
+    pending =
         created ??
         (previous != null &&
                 before.text == after.text &&
@@ -870,25 +987,20 @@ class _NativeEditorViewState extends State<NativeEditorView>
     }
     try {
       await edit;
-      final info = widget.document.info;
+      // A superseding edit may skip its intermediate publication entirely.
+      // Unlock raster work for an unacknowledged token still owned by this view.
       if (mounted &&
           binding == _binding &&
-          identical(editor, _editor) &&
           pending != null &&
-          identical(_typingPreview, pending) &&
-          info != null &&
-          pending.matchesSource(info)) {
-        final accepted = pending.accept(
-          info,
-          after.composing.isValid && !after.composing.isCollapsed,
-        );
-        _typingPreview = accepted;
-        widget.onTypingPreview?.call(accepted);
+          identical(_typingPreview?.token, pending.token) &&
+          _typingPreview?.accepted == null) {
+        _clearTyping();
       }
     } catch (_) {
       if (mounted &&
           binding == _binding &&
-          identical(_typingPreview, pending)) {
+          pending != null &&
+          identical(_typingPreview?.token, pending.token)) {
         _clearTyping();
       }
       rethrow;
@@ -900,7 +1012,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (!_acceptsPlatformInput) return;
     final editor = _editor;
     if (editor != null) {
-      _perform(() => _applyTyping(editor, () => editor.applyDeltas(deltas)));
+      _perform(
+        () => _applyTyping(
+          editor,
+          (applied) => editor.applyDeltas(deltas, onApplied: applied),
+        ),
+      );
     }
   }
 
@@ -909,7 +1026,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (!_acceptsPlatformInput) return;
     final editor = _editor;
     if (editor != null) {
-      _perform(() => _applyTyping(editor, () => editor.setEditingValue(value)));
+      _perform(
+        () => _applyTyping(
+          editor,
+          (applied) => editor.setEditingValue(value, onApplied: applied),
+        ),
+      );
     }
   }
 
@@ -1033,26 +1155,41 @@ class _Overlay extends CustomPainter {
 }
 
 class _SelectionSemantics extends SingleChildRenderObjectWidget {
-  const _SelectionSemantics({required this.selection, required super.child});
+  const _SelectionSemantics({
+    required this.selection,
+    required this.forwardWord,
+    required this.backwardWord,
+    required super.child,
+  });
+  final void Function(bool)? forwardWord, backwardWord;
   final TextSelection? selection;
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _SelectionSemanticsBox(selection);
+      _SelectionSemanticsBox(this);
   @override
   void updateRenderObject(
     BuildContext context,
     covariant _SelectionSemanticsBox renderObject,
   ) {
-    renderObject.selection = selection;
+    renderObject.update(this);
   }
 }
 
 class _SelectionSemanticsBox extends RenderProxyBox {
-  _SelectionSemanticsBox(this._selection);
+  _SelectionSemanticsBox(_SelectionSemantics widget) {
+    update(widget);
+  }
+  void Function(bool)? _forwardWord, _backwardWord;
   TextSelection? _selection;
-  set selection(TextSelection? selection) {
-    if (_selection == selection) return;
-    _selection = selection;
+  void update(_SelectionSemantics widget) {
+    if (_selection == widget.selection &&
+        _forwardWord == widget.forwardWord &&
+        _backwardWord == widget.backwardWord) {
+      return;
+    }
+    _selection = widget.selection;
+    _forwardWord = widget.forwardWord;
+    _backwardWord = widget.backwardWord;
     markNeedsSemanticsUpdate();
   }
 
@@ -1062,6 +1199,12 @@ class _SelectionSemanticsBox extends RenderProxyBox {
     final selection = _selection;
     if (selection != null && selection.isValid) {
       config.textSelection = selection;
+      if (_forwardWord != null) {
+        config.onMoveCursorForwardByWord = _forwardWord!;
+      }
+      if (_backwardWord != null) {
+        config.onMoveCursorBackwardByWord = _backwardWord!;
+      }
     }
   }
 }

@@ -114,13 +114,21 @@ Native는 각 편집 직전에 revision, 글꼴 세대, 선택과 조합을 포�
 
 키 이동·grapheme 삭제·문단 분리·undo/redo·plain-text clipboard는 Native 명령을 사용한다.
 AltGr를 Ctrl 단축키로 취급하지 않는다. 드래그 hit-test는 하나만 진행하고 다음 위치를 합친다.
+본문 편집 위치가 없는 개체·글상자를 누르면 원래 선택과 IME를 유지한다. 좌표는 그림 속성처럼
+개체를 처리하는 앱 기능에 전달한다. 텍스트를 누르거나 유효한 범위를 드래그하면 Native 선택을 갱신한다.
 IME candidate rect와 선택 overlay는 Native geometry에 동일한 page/viewport transform을 적용한다.
 DPR은 raster/texture 해상도에만 적용하고 pointer/candidate rect의 logical 단위를 두 번 확대하지 않는다.
 
-접근성 조회는 완료한 Native body/table snapshot(64 nodes·32 KiB·depth4)을 읽는다. 현재 bounded
-문단에는 Flutter text-field selection/action을 연결한다. 생략한 control·header·note·shape와
-불완전 scope는 Native limitations/complete 상태를 유지한다. 여러 문단/객체를 걸친 선택은 Native에
-유지되며 clipboard/명령으로 다룰 수 있지만 이 IME 문맥으로 편집하지 않는다.
+길게 눌러 선택한 단어와 드래그한 범위는 플랫폼 접근성 텍스트 필드에도 표시한다. 스크린리더의
+글자·단어 단위 이동과 선택 확장, 범위 지정, 복사·잘라내기·붙여넣기는 같은 Native 선택을 사용한다.
+스크린리더에서 길게 누르면 캐럿의 단어를 선택하고, ‘문장 선택’ 동작은 같은 위치의 문장 전체를 선택한다.
+글자 단위 이동은 결합된 이모지 하나를 한 번에 건너뛴다. 플랫폼의 UTF-16 범위를 Native의 문단별
+Unicode scalar 위치로 변환하며 역방향 선택도 유지한다.
+
+본문이나 같은 표 셀의 여러 문단에 걸친 선택은 Native 접근성 조회(최대 64개 노드, 32 KiB)에서
+현재 범위의 양 끝을 확인한 뒤 표시한다. 범위가 이 한도를 넘거나 객체를 가로지르면 이전 문단의
+텍스트를 지우고 Native에서 가능한 복사 등만 제공한다. 기본 본문 조회는 표 4단계까지 읽고, 선택
+조회는 현재 셀 깊이를 사용한다. 생략한 머리말·각주·도형은 Native가 보고한 범위를 따른다.
 
 `NativeEditorView`는 [다중 페이지 viewport](#다중-페이지-참조-viewport-p105p111)의 배치와 연결해
 페이지 탐색·scroll 및 선택/caret follow를 제공한다. 최대 256쪽 metadata·4쪽 visible 영역의
@@ -269,8 +277,10 @@ target 재사용을 추가한 계약은 아니다. [GPU 다중 페이지 계약]
 CPU 터치 뷰의 이웃 쪽이나 세부 영역은 `renderRegion(interruptible: true, ...)`로 요청할 수
 있다. 편집 요청이 들어오면 이 렌더링은 작업 순서를 양보하며, 해당 요청이 반환한 Native
 버퍼는 픽셀을 Dart로 복사하기 전에 해제할 수 있다. 이미 표시한 이미지는 그대로 사용한다.
-문단 끝 입력의 임시 글자는 IME 승인을 기다리는 동안 커서 위치에 그린다. 편집 결과를 받은
-뒤에는 `renderPatch`를 지원하는 엔진에서 입력한 줄만 Skia로 그려 기존 타일 위에 표시한다.
+입력 중에는 마지막 Native 화면을 유지한다. IME 텍스트와 커서 높이만으로는 문서의 실제
+글꼴, 기준선, 셀 안의 줄바꿈을 재현하기 어렵다. Native가 편집을 확인하면 보이는 입력 줄의 Skia
+픽셀을 우선 표시한다. `renderPatch`를 지원하고 렌더러가 비어 있으면 커서 위치 조회 전에
+해당 줄을 요청한다. 문서·리비전·글꼴·뷰와 최신 입력 토큰이 모두 일치한 결과를 표시한다.
 연속 입력 중에는 갱신한 줄을 유지하고 마지막 편집 뒤 150ms가 지나면 보이는 타일을 교체한다.
 기존 이미지는 다음 화면을 그린 뒤 해제한다. 타일이 준비되는 동안 해제 대기 이미지가
 4 MiB에 이르거나 전체 캐시의 44 MiB를 소진하면 다음 프레임까지 기다린다.
