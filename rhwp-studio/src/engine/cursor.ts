@@ -1,9 +1,9 @@
-import type { DocumentPosition, CursorRect, LineInfo, CellPathEntry, NavContextEntry, CellBbox } from '@/core/types';
+import type { DocumentPosition, CursorRect, LineInfo, CellPathEntry, NavContextEntry, CellBbox, CellInfo } from '@/core/types';
 import type { WasmBridge } from '@/core/wasm-bridge';
 // [#2756] 셀 좌표 축 헬퍼는 command.ts 와 단일 정의를 공유한다(축 유도 복제 금지).
 import { cellAxisPath, cellPathForEdit, type FocusedCellCursorGeometry } from './command';
 // 제외 셀 Set 의 키 형식은 조립하는 쪽과 조회하는 쪽이 반드시 같아야 한다 → 단일 정의.
-import { excludedCellKey } from './cell-block-format';
+import { excludedCellKey, includeMergedCells, selectCellIndicesInRange, withCellPathTarget, type CellBlockRange } from './cell-block-format';
 import type { CellSelectionPhase, CellSelectionPoint } from './cell-selection-phase';
 
 type CellSelectionReason = 'manual' | 'protected';
@@ -1671,10 +1671,16 @@ export class CursorState {
   expandCellSelection(deltaRow: number, deltaCol: number): void {
     if (!this._cellSelectionMode || !this.cellFocus || !this.cellTableCtx) return;
     const { rowCount, colCount } = this.cellTableCtx;
-    this.cellFocus = {
-      row: Math.max(0, Math.min(rowCount - 1, this.cellFocus.row + deltaRow)),
-      col: Math.max(0, Math.min(colCount - 1, this.cellFocus.col + deltaCol)),
-    };
+    const { row, col } = this.cellFocus;
+    const cell = this.readCellSelectionCells()?.find((candidate) =>
+      row >= candidate.row && row < candidate.row + Math.max(1, candidate.rowSpan) &&
+      col >= candidate.col && col < candidate.col + Math.max(1, candidate.colSpan));
+    let nextRow = row + deltaRow;
+    let nextCol = col + deltaCol;
+    if (cell && deltaRow !== 0) nextRow = deltaRow > 0 ? cell.row + Math.max(1, cell.rowSpan) : cell.row - 1;
+    if (cell && deltaCol !== 0) nextCol = deltaCol > 0 ? cell.col + Math.max(1, cell.colSpan) : cell.col - 1;
+    if (nextRow < 0 || nextRow >= rowCount || nextCol < 0 || nextCol >= colCount) return;
+    this.cellFocus = { row: nextRow, col: nextCol };
   }
 
   /** 셀 선택 모드인가? */
@@ -1864,8 +1870,8 @@ export class CursorState {
     }
   }
 
-  /** 선택된 셀 범위를 반환한다 (정렬된 start/end). */
-  getSelectedCellRange(): { startRow: number; startCol: number; endRow: number; endCol: number } | null {
+  /** 시작점과 포커스가 가리킨 격자 범위. 행·열 구조 명령의 대상 판정에 쓴다. */
+  getCellSelectionAnchorRange(): CellBlockRange | null {
     if (!this._cellSelectionMode || !this.cellAnchor || !this.cellFocus) return null;
     return {
       startRow: Math.min(this.cellAnchor.row, this.cellFocus.row),
@@ -1873,6 +1879,38 @@ export class CursorState {
       endRow: Math.max(this.cellAnchor.row, this.cellFocus.row),
       endCol: Math.max(this.cellAnchor.col, this.cellFocus.col),
     };
+  }
+
+  private readCellSelectionCells(): CellInfo[] | null {
+    if (!this.cellTableCtx) return null;
+    const { sec, ppi, ci, cellPath } = this.cellTableCtx;
+    const path = cellPath && cellPath.length > 1 ? cellPath : undefined;
+    try {
+      const { cellCount } = path
+        ? this.wasm.getTableDimensionsByPath(sec, ppi, JSON.stringify(path))
+        : this.wasm.getTableDimensions(sec, ppi, ci);
+      if (!Number.isInteger(cellCount) || cellCount < 1) return null;
+      return Array.from({ length: cellCount }, (_, index) => path
+        ? this.wasm.getCellInfoByPath(sec, ppi, JSON.stringify(withCellPathTarget(path, index)))
+        : this.wasm.getCellInfo(sec, ppi, ci, index));
+    } catch {
+      return null;
+    }
+  }
+
+  getResolvedCellSelection(): { range: CellBlockRange; cellIndices: number[]; cells: CellInfo[] } | null {
+    const anchors = this.getCellSelectionAnchorRange();
+    if (!anchors) return null;
+    const cells = this.readCellSelectionCells();
+    if (!cells) return { range: anchors, cellIndices: [], cells: [] };
+    const range = includeMergedCells(anchors, cells);
+    const cellIndices = selectCellIndicesInRange(cells.length, (index) => cells[index], range, this.excludedCells);
+    return { range, cellIndices, cells };
+  }
+
+  /** 병합 셀의 전체 범위를 포함하는 선택 영역. */
+  getSelectedCellRange(): CellBlockRange | null {
+    return this.getResolvedCellSelection()?.range ?? null;
   }
 
   /** 제외된 셀 목록을 반환한다. */

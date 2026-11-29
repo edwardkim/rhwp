@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   excludedCellKey,
+  includeMergedCells,
   selectCellIndicesInRange,
   paraFormatTargetsForCellBlock,
 } from '../src/engine/cell-block-format.ts';
@@ -16,6 +17,19 @@ import {
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = (path: string): string => readFileSync(join(rootDir, path), 'utf8');
+
+test('병합 셀을 포함하면서 새로 걸친 셀도 선택에 포함한다', () => {
+  const range = { startRow: 1, startCol: 0, endRow: 1, endCol: 1 };
+  const cells = [
+    { row: 0, col: 1, rowSpan: 1, colSpan: 2 },
+    { row: 0, col: 0, rowSpan: 2, colSpan: 1 },
+    { row: 1, col: 1, rowSpan: 1, colSpan: 1 },
+  ];
+  assert.deepEqual(includeMergedCells(range, cells), {
+    startRow: 0, startCol: 0, endRow: 1, endCol: 2,
+  });
+  assert.deepEqual(range, { startRow: 1, startCol: 0, endRow: 1, endCol: 1 });
+});
 
 /** 행 우선으로 배치된 rows x cols 표의 cellIdx -> {row, col} */
 function gridCellInfo(cols: number) {
@@ -264,6 +278,6 @@ test('모양 붙여넣기도 같은 셀 산출 함수를 쓴다', () => {
   const start = ih.indexOf('private applyCopiedCellPropsToSelection');
   assert.notEqual(start, -1, 'applyCopiedCellPropsToSelection 을 찾지 못했다');
   const body = ih.slice(start, ih.indexOf('\n  }\n', start));
-  assert.match(body, /selectCellIndicesInRange\(/,
+  assert.match(body, /getSelectedCellBlock\(/,
     '모양 붙여넣기가 셀 산출을 따로 구현하고 있다');
 });

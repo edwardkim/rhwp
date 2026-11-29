@@ -172,7 +172,7 @@ test('두 번째 행 삭제 실패는 snapshot을 복원하고 원래 행 수를
     const cursor = {
       isProtectedCellSelectionMode: () => false,
       getCellTableContext: () => ({ sec: 0, ppi: 1, ci: 0 }),
-      getSelectedCellRange: () => ({ startRow: 1, endRow: 2, startCol: 0, endCol: 2 }),
+      getCellSelectionAnchorRange: () => ({ startRow: 1, endRow: 2, startCol: 0, endCol: 2 }),
       getExcludedCells: () => new Set(),
       captureCellSelection: () => null,
       getPosition: () => pos,

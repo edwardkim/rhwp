@@ -17,7 +17,7 @@ import { SelectionRenderer } from './selection-renderer';
 import { CommandHistory } from './history';
 import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellPathJsonForPara } from './command';
 import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot, FormValueTarget } from './command';
-import { selectCellIndicesInRange, paraFormatTargetsForCellBlock, withCellPathTarget } from './cell-block-format';
+import { excludedCellKey, paraFormatTargetsForCellBlock, withCellPathTarget } from './cell-block-format';
 import type { SelectedCellBlock } from './cell-block-format';
 import { chartTargetFromSelection, matchChartRef } from '@/core/chart-data-target';
 import type { SelectedOleRefLike } from '@/core/chart-data-target';
@@ -2552,37 +2552,13 @@ export class InputHandler {
    * 셀 블록 선택은 cellAnchor/cellFocus 축이라 텍스트 선택(anchor)을 만들지 않는다.
    * 그래서 서식 경로가 getSelectionOrdered() 만 보면 커서가 있는 앵커 셀 하나만 대상이
    * 된다 — 여러 칸을 골라도 첫 칸만 바뀌는 증상.
-   *
-   * 셀 산출 축은 같은 블록을 대상으로 하는 applyCopiedCellPropsToSelection 과 같게 맞춘다
-   * (getCellTableContext + getSelectedCellRange + getExcludedCells, 중첩 표 제외).
    */
   private getSelectedCellBlock(): SelectedCellBlock | null {
-    if (!this.cursor.isInCellSelectionMode()) return null;
     const ctx = this.cursor.getCellTableContext();
-    const range = this.cursor.getSelectedCellRange();
-    if (!ctx || !range) return null;
-    const excluded = this.cursor.getExcludedCells();
-
-    if (ctx.cellPath && ctx.cellPath.length > 1) {
-      const path = ctx.cellPath;
-      const dims = this.wasm.getTableDimensionsByPath(ctx.sec, ctx.ppi, JSON.stringify(path));
-      const cellIndices = selectCellIndicesInRange(
-        dims.cellCount,
-        (cellIdx) => this.wasm.getCellInfoByPath(ctx.sec, ctx.ppi, JSON.stringify(withCellPathTarget(path, cellIdx))),
-        range,
-        excluded,
-      );
-      return { sec: ctx.sec, ppi: ctx.ppi, ci: ctx.ci, cellIndices, cellPath: path };
-    }
-
-    const dims = this.wasm.getTableDimensions(ctx.sec, ctx.ppi, ctx.ci);
-    const cellIndices = selectCellIndicesInRange(
-      dims.cellCount,
-      (cellIdx) => this.wasm.getCellInfo(ctx.sec, ctx.ppi, ctx.ci, cellIdx),
-      range,
-      excluded,
-    );
-    return { sec: ctx.sec, ppi: ctx.ppi, ci: ctx.ci, cellIndices };
+    const selection = this.cursor.getResolvedCellSelection();
+    if (!ctx || !selection) return null;
+    const cellPath = ctx.cellPath && ctx.cellPath.length > 1 ? ctx.cellPath : undefined;
+    return { sec: ctx.sec, ppi: ctx.ppi, ci: ctx.ci, cellIndices: selection.cellIndices, cellPath };
   }
 
   /**
@@ -4218,9 +4194,9 @@ export class InputHandler {
   /** F5 셀 선택 하이라이트를 갱신한다 */
   private updateCellSelection(): void {
     if (!this.cellSelectionRenderer) return;
-    const range = this.cursor.getSelectedCellRange();
+    const selection = this.cursor.getResolvedCellSelection();
     const ctx = this.cursor.getCellTableContext();
-    if (!range || !ctx) {
+    if (!selection || !ctx) {
       this.cellSelectionRenderer.clear();
       return;
     }
@@ -4234,16 +4210,19 @@ export class InputHandler {
         bboxes = this.wasm.getTableCellBboxes(ctx.sec, ctx.ppi, ctx.ci);
       }
       const zoom = this.viewportManager.getZoom();
-      const excluded = this.cursor.getExcludedCells();
       // 보호 셀 클릭의 내부 선택은 F5 학습 상태가 아니다. 기존 하이라이트만 유지한다.
       const showPhase = !this.cursor.isProtectedCellSelectionMode();
       const phase = showPhase ? this.cursor.getCellSelectionPhase() : undefined;
       const focus = showPhase ? this.cursor.getCellSelectionFocus() ?? undefined : undefined;
+      // 중첩 표의 bbox 인덱스는 조각별 순번이므로 모델의 행·열 좌표로 대응시킨다.
+      const selected = new Set(selection.cellIndices.map((index) => {
+        const { row, col } = selection.cells[index];
+        return excludedCellKey(row, col);
+      }));
       this.cellSelectionRenderer.render(
         bboxes,
-        range,
+        selected,
         zoom,
-        excluded.size > 0 ? excluded : undefined,
         phase,
         focus,
       );
@@ -5780,8 +5759,7 @@ export class InputHandler {
 
   /** 여러 셀이 선택된 상태인가? */
   hasMultiCellSelection(): boolean {
-    const range = this.cursor.getSelectedCellRange();
-    return Boolean(range && (range.startRow !== range.endRow || range.startCol !== range.endCol));
+    return (this.cursor.getResolvedCellSelection()?.cellIndices.length ?? 0) > 1;
   }
 
   /** 표 객체 선택 모드인가? */
@@ -5798,6 +5776,8 @@ export class InputHandler {
 
   /** 셀 선택 범위 반환 (셀 선택 모드가 아니면 null) */
   getSelectedCellRange() { return this.cursor.getSelectedCellRange(); }
+
+  getResolvedCellSelection() { return this.cursor.getResolvedCellSelection(); }
 
   /** 셀 선택 중인 표의 컨텍스트 반환 */
   getCellTableContext() { return this.cursor.getCellTableContext(); }
@@ -6031,7 +6011,7 @@ export class InputHandler {
   private async deleteSelectedCellBlock(): Promise<void> {
     if (this.cursor.isProtectedCellSelectionMode()) return;
     const ctx = this.cursor.getCellTableContext();
-    const range = this.cursor.getSelectedCellRange();
+    const range = this.cursor.getCellSelectionAnchorRange();
     if (!ctx || !range) return;
 
     const clearContents = () => {
@@ -6181,13 +6161,12 @@ export class InputHandler {
   }
 
   private applyCopiedCellPropsToSelection(cellProps: Partial<CellProperties>): boolean {
-    const ctx = this.cursor.getCellTableContext();
-    const range = this.cursor.getSelectedCellRange();
-    if (!ctx || !range) {
+    const block = this.getSelectedCellBlock();
+    if (!block) {
       this.focusTextarea();
       return false;
     }
-    if (ctx.cellPath && ctx.cellPath.length > 1) {
+    if (block.cellPath) {
       console.info('[InputHandler] 중첩 표 셀 모양복사는 아직 지원하지 않습니다');
       this.focusTextarea();
       return false;
@@ -6198,17 +6177,11 @@ export class InputHandler {
       kind: 'snapshot',
       operationType: 'formatCopyCellProps',
       operation: (wasm) => {
-        const dims = wasm.getTableDimensions(ctx.sec, ctx.ppi, ctx.ci);
-        const cellIndices = selectCellIndicesInRange(
-          dims.cellCount,
-          (cellIdx) => wasm.getCellInfo(ctx.sec, ctx.ppi, ctx.ci, cellIdx),
-          range,
-          this.cursor.getExcludedCells(),
-        );
+        if (!block.cellIndices.length) return null;
         // 셀 수만큼 setCellProperties 를 호출하므로 재페이지네이션을 묶는다(#4118).
         wasm.runInBatch(() => {
-          for (const cellIdx of cellIndices) {
-            wasm.setCellProperties(ctx.sec, ctx.ppi, ctx.ci, cellIdx, props);
+          for (const cellIdx of block.cellIndices) {
+            wasm.setCellProperties(block.sec, block.ppi, block.ci, cellIdx, props);
           }
         });
         return this.cursor.getPosition();
