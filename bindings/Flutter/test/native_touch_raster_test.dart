@@ -159,6 +159,7 @@ void main() {
       for (var step = 0; step < 5; step++) {
         await drag.moveBy(const Offset(0, -16));
         await tester.pump(const Duration(milliseconds: 16));
+        expect(await _pixels(tester, boundary, [(150, 24)]), [_pageColor]);
       }
       expect(controller.scrollOffset, greaterThan(20));
       expect(transport.regions, hasLength(renderCount));
@@ -177,7 +178,16 @@ void main() {
       );
       await tester.pump();
       expect(transport.regions.length - renderCount, lessThanOrEqualTo(4));
-      final afterPan = await _pixels(tester, boundary, [(150, 190)]);
+      // The neighbor can enter the layout before its first pixels reach paint.
+      var afterPan = await _pixels(tester, boundary, [(150, 190)]);
+      for (
+        var frame = 0;
+        frame < 50 && afterPan.single != _followingPageColor;
+        frame++
+      ) {
+        await tester.pump(const Duration(milliseconds: 8));
+        afterPan = await _pixels(tester, boundary, [(150, 190)]);
+      }
       expect(afterPan, [_followingPageColor]);
 
       controller.scrollTo(0);
