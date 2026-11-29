@@ -3059,10 +3059,12 @@ pub(crate) fn inline_heading_boundary(
         {
             return Some(InlineHeadingBoundary::Heading);
         }
-    } else if next_count > 1 && column_count(&paragraphs[previous]) == Some(1) {
-        if previous.checked_sub(1).is_some_and(is_heading) && notice(&paragraphs[previous..next]) {
-            return Some(InlineHeadingBoundary::Notice);
-        }
+    } else if next_count > 1
+        && column_count(&paragraphs[previous]) == Some(1)
+        && previous.checked_sub(1).is_some_and(is_heading)
+        && notice(&paragraphs[previous..next])
+    {
+        return Some(InlineHeadingBoundary::Notice);
     }
     None
 }
