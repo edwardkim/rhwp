@@ -5581,6 +5581,53 @@ impl LayoutEngine {
         col_widths
     }
 
+    /// The continuation owns these two source trees throughout its cut scan.
+    /// Only plain leaf tables have row heights independent of child cuts and
+    /// published span origins. Projected temporary paragraphs never own keys.
+    pub(crate) fn prime_fragment_child_rows(
+        &mut self,
+        host: &crate::model::table::Table,
+        geometry: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+    ) {
+        let cache = self.fragment_child_rows.get_mut();
+        let mut remaining_rows = 8192; // up to 64 KiB of cached row heights per continuation
+        let mut pending = vec![host];
+        if !std::ptr::eq(host, geometry) {
+            pending.push(geometry);
+        }
+        while let Some(table) = pending.pop() {
+            let mut plain = true;
+            for cell in &table.cells {
+                plain &= cell.row_span == 1 && cell.text_direction == 0;
+                for paragraph in &cell.paragraphs {
+                    plain &= paragraph.controls.is_empty();
+                    for control in &paragraph.controls {
+                        if let Control::Table(child) = control {
+                            pending.push(child);
+                        }
+                    }
+                }
+            }
+            let count = usize::from(table.row_count);
+            if plain
+                && !std::ptr::eq(table, host)
+                && !std::ptr::eq(table, geometry)
+                && count > 0
+                && count <= remaining_rows
+            {
+                cache.insert(
+                    (table as *const _ as usize, styles as *const _ as usize),
+                    None,
+                );
+                remaining_rows -= count;
+                if remaining_rows == 0 {
+                    break;
+                }
+            }
+        }
+    }
+
     /// 행 높이 계산 (MeasuredTable 우선, 없으면 셀/병합/컨텐츠 기반)
     pub(crate) fn resolve_row_heights(
         &self,
@@ -5591,7 +5638,19 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
         relaxed_pad: bool,
     ) -> Vec<f64> {
-        self.resolve_row_heights_trusting_declared(
+        let key = (table as *const _ as usize, styles as *const _ as usize);
+        let cacheable = measured_table.is_none()
+            && relaxed_pad
+            && col_count == usize::from(table.col_count)
+            && row_count == usize::from(table.row_count)
+            && self.declared_trust_allowed.get()
+            && self.fragment_child_rows.borrow().contains_key(&key);
+        if cacheable {
+            if let Some(Some(rows)) = self.fragment_child_rows.borrow().get(&key) {
+                return rows.clone();
+            }
+        }
+        let rows = self.resolve_row_heights_trusting_declared(
             table,
             col_count,
             row_count,
@@ -5599,7 +5658,13 @@ impl LayoutEngine {
             styles,
             relaxed_pad,
             true,
-        )
+        );
+        if cacheable {
+            self.fragment_child_rows
+                .borrow_mut()
+                .insert(key, Some(rows.clone()));
+        }
+        rows
     }
 
     /// [#3386] `allow_declared_trust=false` 면 선언 높이 신뢰(합 가드 완화)를 끈다.

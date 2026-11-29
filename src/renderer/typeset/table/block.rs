@@ -163,7 +163,8 @@ impl TypesetEngine {
             composed_all,
         };
         let entry = self.prepare_block_table_entry(st, input)?;
-        let (mut context, source) = self.prepare_block_table_continuation(st, input, entry);
+        let (mut context, source) =
+            self.prepare_block_table_continuation(st, input, entry, suspend_before_drain);
         if context.flow_state.take_block_table_restart(para_idx) {
             *st = context.into_flow_state();
             // [#8652] 호스트와 표를 다음 쪽에서 처음부터 다시 준비한다.

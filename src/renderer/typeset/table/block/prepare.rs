@@ -67,6 +67,7 @@ impl TypesetEngine {
         st: &mut TypesetState,
         input: BlockTableInput<'a>,
         entry: SplitTableEntry<'a>,
+        suspend_before_drain: bool,
     ) -> (
         BlockTableContinuationContext,
         BlockTableContinuationSource<'a>,
@@ -125,13 +126,17 @@ impl TypesetEngine {
         // Cut projection also depends on the document's full body height.
         // Prime it before filling CellUnit caches, as actual paint does, so a
         // small page cannot cache the 900px fallback's different child ledger.
-        let layout_engine = crate::renderer::layout::LayoutEngine::new(self.dpi);
+        let mut layout_engine = crate::renderer::layout::LayoutEngine::new(self.dpi);
         self.prime_section_cell_context(&layout_engine);
         layout_engine.set_layout_profile(st.profile);
         layout_engine.prime_column_layout_env(&st.layout);
         // 행 컷 측정도 같은 렌더링의 일부이므로 조판기와 동일한 표 출처를 사용한다.
         layout_engine
             .set_render_normalization_overlay(std::sync::Arc::clone(&self.render_normalization));
+        // A resumable job releases its borrow of the document between steps.
+        if !suspend_before_drain {
+            layout_engine.prime_fragment_child_rows(table, row_geometry_table, styles);
+        }
         let _geometry_rows = layout_engine.table_rows_scope(row_geometry_table);
         let _host_rows = layout_engine.table_rows_scope(table);
         layout_engine.remember_stored_frame_rows(row_geometry_table, &mt.row_heights);

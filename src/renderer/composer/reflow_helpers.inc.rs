@@ -403,6 +403,17 @@ pub(crate) fn trim_leader_fill_overflow_with_storage<S: crate::storage::Storage>
             return Ok(());
         }
         for line in &mut composed.lines {
+            // A line without a leader run cannot be clipped. This path also runs
+            // while measuring unchanged table cells during each pagination.
+            if !line.runs.iter().any(|run| {
+                let mut count = 0;
+                effective_text_for_metrics(run).chars().any(|ch| {
+                    count = if is_leader_char(ch) { count + 1 } else { 0 };
+                    count == MIN_LEADER_RUN
+                })
+            }) {
+                continue;
+            }
             let mut width = estimate_composed_line_width_with_storage(line, styles, storage)?;
             if width <= inner_width_px
                 || !line_overflow_is_leader_fill_with_storage(

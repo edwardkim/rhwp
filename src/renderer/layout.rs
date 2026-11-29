@@ -4116,6 +4116,10 @@ pub struct LayoutEngine {
     cell_units_cache: std::cell::RefCell<
         std::collections::HashMap<usize, std::sync::Arc<Vec<table_layout::CellUnit>>>,
     >,
+    /// Immutable plain child tables of the current block-table continuation.
+    /// The default layout engine has no registered sources.
+    fragment_child_rows:
+        std::cell::RefCell<std::collections::HashMap<(usize, usize), Option<Vec<f64>>>>,
     /// Actual row origins supplied by measurement, before fragment overrides.
     /// Saved cell frames use these origins rather than raw row minima.
     stored_frame_row_plans: std::cell::RefCell<std::collections::HashMap<usize, Vec<f64>>>,
@@ -4321,6 +4325,7 @@ impl LayoutEngine {
             cell_units_cache: std::cell::RefCell::new(std::collections::HashMap::new()),
             nested_table_ptrs: std::cell::RefCell::new(std::collections::HashSet::new()),
             stored_frame_row_plans: std::cell::RefCell::new(std::collections::HashMap::new()),
+            fragment_child_rows: Default::default(),
             table_nested_text_flag_cache: std::cell::RefCell::new(std::collections::HashMap::new()),
             nested_table_body_height_cache: std::cell::RefCell::new(
                 std::collections::HashMap::new(),
@@ -4340,6 +4345,7 @@ impl LayoutEngine {
         self.cell_units_cache.borrow_mut().clear();
         self.nested_table_ptrs.borrow_mut().clear();
         self.stored_frame_row_plans.borrow_mut().clear();
+        self.fragment_child_rows.borrow_mut().clear();
         self.table_nested_text_flag_cache.borrow_mut().clear();
         self.nested_table_body_height_cache.borrow_mut().clear();
         self.table_row_index_cache.clear();

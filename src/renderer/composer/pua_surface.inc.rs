@@ -9,11 +9,10 @@
 ///
 /// 단일 룰 (분기/허용오차 없음): 비-PUA 텍스트는 fallback 으로 동일 동작.
 pub fn effective_text_for_metrics(run: &ComposedTextRun) -> &str {
-    display_projection_metric_text(
-        &run.text,
-        run.display_text.as_deref().unwrap_or(&run.text),
-        run.literal_soft_hyphen,
-    )
+    match run.display_text.as_deref() {
+        Some(display) => display_projection_metric_text(&run.text, display, run.literal_soft_hyphen),
+        None => &run.text,
+    }
 }
 
 /// 일대일 표시 투영은 source 프로그램의 메트릭을 유지한다. 필드 값·옛한글
