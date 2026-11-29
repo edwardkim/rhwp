@@ -9,6 +9,12 @@ const _defaultNativeRasterCacheBytes = 8 * 1024 * 1024;
 
 typedef _TouchRasterKey = (int page, (int, int)? tile, double scale);
 
+bool _encloses(Rect outer, Rect inner) =>
+    outer.left <= inner.left &&
+    outer.top <= inner.top &&
+    outer.right >= inner.right &&
+    outer.bottom >= inner.bottom;
+
 class _TouchRasterTarget {
   const _TouchRasterTarget(this.page, this.region, this.scale, this.tile);
 
@@ -182,6 +188,23 @@ class _TouchRaster {
   final ui.Image image;
   int get page => key.$1;
   bool get preview => key.$2 == null;
+  bool get isTypingPatch => key.$2 == (-1, -1);
+
+  bool coveredByDetails(Set<_TouchRasterKey> details) {
+    // Frame edges originate at integer device pixels. Round back before
+    // computing the inclusive tile indices at the right and bottom edges.
+    final scale = key.$3;
+    final left = (region.left * scale).round() ~/ _touchTilePixels;
+    final right = ((region.right * scale).round() - 1) ~/ _touchTilePixels;
+    final top = (region.top * scale).round() ~/ _touchTilePixels;
+    final bottom = ((region.bottom * scale).round() - 1) ~/ _touchTilePixels;
+    for (var y = top; y <= bottom; ++y) {
+      for (var x = left; x <= right; ++x) {
+        if (!details.contains((page, (x, y), scale))) return false;
+      }
+    }
+    return true;
+  }
 
   bool isFresh(NativeDocumentInfo info) =>
       stamp.documentId == info.documentId &&

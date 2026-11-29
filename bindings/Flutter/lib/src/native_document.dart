@@ -804,7 +804,8 @@ class NativeDocument {
 
   /// An interruptible raster yields to editor requests and may complete
   /// without pixels even when the viewport generation has not changed.
-  /// Narrow requests can use direct rasterization with [tiled] disabled.
+  /// [patch] requests a bounded transient Skia replay when supported. Older
+  /// engines use the existing [tiled] or direct region path.
   Future<NativeRasterFrame?> renderRegion({
     required int page,
     required double x,
@@ -815,6 +816,7 @@ class NativeDocument {
     int? viewGeneration,
     bool interruptible = false,
     bool tiled = true,
+    bool patch = false,
   }) {
     final view = viewGeneration ?? _viewGeneration;
     final values = [x, y, width, height, scale, x + width, y + height];
@@ -834,9 +836,15 @@ class NativeDocument {
     if (endpoints.any((value) => !value.isFinite || value.abs() > 16777216)) {
       throw ArgumentError('Viewport exceeds exact native pixel coordinates.');
     }
-    final pixels =
-        (endpoints[2].ceil() - endpoints[0].floor()) *
-        (endpoints[3].ceil() - endpoints[1].floor());
+    final pixelWidth = endpoints[2].ceil() - endpoints[0].floor();
+    final pixelHeight = endpoints[3].ceil() - endpoints[1].floor();
+    final pixels = pixelWidth * pixelHeight;
+    final usePatch =
+        patch &&
+        transport.capabilities['renderPatch'] == true &&
+        pixelWidth <= 4096 &&
+        pixelHeight <= 4096 &&
+        pixels <= 1024 * 1024;
     if (pixels <= 0 || pixels * 4 > maxReferenceBytes) {
       throw const NativeCallException(
         'frameLimit',
@@ -848,7 +856,9 @@ class NativeDocument {
         if (view != _viewGeneration) return null;
         final info = _requireInfo();
         return {
-          'op': tiled && transport.capabilities['renderTiledRegion'] == true
+          'op': usePatch
+              ? 'renderPatch'
+              : tiled && transport.capabilities['renderTiledRegion'] == true
               ? 'renderTiledRegion'
               : 'renderRegion',
           'target': info.target,
@@ -987,7 +997,10 @@ class NativeDocument {
   }
 
   void _schedulePoll(Duration delay) {
-    if (_disposed || _pending?.requestId == null || _timer != null || _polling) {
+    if (_disposed ||
+        _pending?.requestId == null ||
+        _timer != null ||
+        _polling) {
       return;
     }
     _timer = Timer(delay, () {
