@@ -8948,9 +8948,7 @@ impl LayoutEngine {
                                 para,
                                 ctrl_idx,
                                 start_line..end_line,
-                                stored_control_lines
-                                    .as_deref()
-                                    .filter(|_| fragment_cut_units.is_some() && !all_runs_empty),
+                                fragment_cut_units.map(|_| composed),
                             )
                             .is_some_and(|owned| !owned)
                         {
