@@ -21,6 +21,7 @@ public sealed partial class MainWindow
 
     private void ResetContinuousPages()
     {
+        ResetForwardDelete();
         continuousPages = null;
         firstPaintDocument = null;
         pendingPriorityRenderPage = null;
@@ -41,6 +42,8 @@ public sealed partial class MainWindow
 
     private void UpdatePageExtent(ContinuousPageLayout layout)
     {
+        if (forwardDeleteLine is { } deleting && deleting.Zoom != zoom)
+            ResetForwardDelete();
         PageCanvas.Width = layout.Width * zoom;
         PageCanvas.Height = layout.Height * zoom;
         foreach (var (index, surface) in pageSurfaces)
@@ -268,9 +271,12 @@ public sealed partial class MainWindow
                     continue;
 
                 surface.Commit(measured, viewport, renderZoom, deviceScale, frame, source);
+                if (forwardDeleteLine is { } deleting && ReferenceEquals(deleting.Surface, surface))
+                    ResetForwardDelete();
                 ArrangePage(surface, placement);
                 DrawCompositionFeedback();
                 CompleteFirstPaint(current.Target.DocumentId);
+                PrepareForwardDelete();
                 if (pdfCancellation is null && StatusText.Text == RenderingStatus)
                     StatusText.Text = documentError ?? string.Empty;
             }
@@ -420,6 +426,7 @@ public sealed partial class MainWindow
     {
         public Canvas Layer { get; } = layer;
         public Image Raster { get; } = raster;
+        public PageFrame? Frame { get; private set; }
         public Rect? RenderedBounds { get; private set; }
         private (DocumentTarget Target, ulong FontGeneration, double Zoom, double DeviceScale, double Scale)? stamp;
 
@@ -447,6 +454,7 @@ public sealed partial class MainWindow
             RenderedBounds = new Rect(frame.OriginX / scale, frame.OriginY / scale,
                 frame.PixelWidth / scale, frame.PixelHeight / scale);
             stamp = (page.Target, page.FontGeneration, zoom, deviceScale, viewport.Scale);
+            Frame = frame;
             Raster.Source = source;
         }
     }

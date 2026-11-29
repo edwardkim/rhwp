@@ -33,7 +33,7 @@ public sealed partial class MainWindow
     private bool compositionFeedbackPosted;
     private CompositionFeedback? compositionFeedback;
     private (DocumentTarget Target, PageCaret Caret)? lastInputCaret;
-    private (double Size, FontFamily? Family)? directInputFont;
+    private (double Size, FontFamily? Family, bool LeftOrigin)? directInputFont;
     private uint? dragPointer;
     private TextPosition? dragAnchor;
     private TextSelection? dragTextUnit;
@@ -394,6 +394,7 @@ public sealed partial class MainWindow
             {
                 ScheduleRender();
                 UpdateAutomationDocument(page);
+                PrepareForwardDelete();
             }
             RefreshButtons();
         }
@@ -407,11 +408,15 @@ public sealed partial class MainWindow
         QueueDirectInputChange(capturedInputText, sender.Text);
     }
 
-    private void EmptyInputControl()
+    private void EmptyInputControl(bool preserveForwardDelete = false)
     {
         capturedInputText = "";
         compositionFeedback = null;
-        directInputFont = null;
+        if (!preserveForwardDelete)
+        {
+            directInputFont = null;
+            ResetForwardDelete();
+        }
         PostCompositionFeedback();
         if (DirectInput.Text.Length == 0)
             return;
@@ -470,6 +475,7 @@ public sealed partial class MainWindow
         if (!directEditing || changingInput || platformComposing || !CanQueueDirectEdit)
             return;
 
+        ResetForwardDelete();
         compositionInputPrefix = capturedInputText;
         platformComposing = true;
         platformCompositionFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -517,6 +523,7 @@ public sealed partial class MainWindow
             return;
 
         long sequence = ++compositionSequence;
+        ResetForwardDelete();
         SetCompositionFeedback(before, current, submitting: true);
         // An obsolete Skia request yields at a tile boundary before the edit.
         renderRequest?.Cancel();
@@ -590,6 +597,8 @@ public sealed partial class MainWindow
             return;
 
         DirectCompositionHint.Visibility = Visibility.Collapsed;
+        if (forwardDeleteLine is { Requested: > 0 } deleting && DrawForwardDelete(deleting))
+            return;
         if (page is { } current && directGeometry is { Selection.Length: 0, Caret: { Height: > 0 } caret } geometry &&
             geometry.Target == current.Target && geometry.FontGeneration == current.FontGeneration &&
             continuousPages?.TryGet(caret.Page, out PagePlacement placement) == true)
@@ -737,8 +746,13 @@ public sealed partial class MainWindow
         if (key is NativeEditKey command)
         {
             args.Handled = true;
-            EmptyInputControl();
-            EnqueueDirectEdit(() => ApplyDirectKeyAsync(command, shift));
+            if (command == NativeEditKey.DeleteForward)
+                QueueForwardDelete();
+            else
+            {
+                EmptyInputControl();
+                EnqueueDirectEdit(() => ApplyDirectKeyAsync(command, shift));
+            }
         }
     }
 
@@ -809,6 +823,7 @@ public sealed partial class MainWindow
             await EnsurePagePlacementAsync(current, caret.Page, token) is { } placement)
             ShowDocumentPoint(placement, caret.X, caret.Y, caret.Height);
         DrawDirectGeometry();
+        PrepareForwardDelete();
         if (focus && caret is not null)
         {
             PageCanvas.UpdateLayout();
@@ -828,7 +843,9 @@ public sealed partial class MainWindow
             if (formatting is { FontSize: { Kind: "uniform", Value: > 0 } size })
             {
                 string? family = formatting.FontNames?.FirstOrDefault() is { Kind: "uniform" } name ? name.Value : null;
-                directInputFont = (size.Value / 75.0, string.IsNullOrWhiteSpace(family) ? null : new FontFamily(family));
+                directInputFont = (size.Value / 75.0, string.IsNullOrWhiteSpace(family) ? null : new FontFamily(family),
+                    formatting.Alignment.Equals("left", StringComparison.OrdinalIgnoreCase) ||
+                    formatting.Alignment.Equals("justify", StringComparison.OrdinalIgnoreCase));
             }
         }
         catch (Exception error)
