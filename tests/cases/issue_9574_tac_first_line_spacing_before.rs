@@ -8,8 +8,8 @@
 //! 기준: `pdf/issue9574/press_logo_line_next_page-2020.pdf` — 한/글 2020(11.0.0.9172) Hancom PDF Print, 4쪽.
 //!
 //! 측정: 2026-11-29 KST, `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 내용 실루엣
-//! `silhouette_raw_match_percent`, 96 DPI), head 89094acf48(수정 f0aea176a2) / base 7e6a033051,
-//! 글꼴 공급 `~/Library/Fonts`.
+//! `silhouette_raw_match_percent`, 96 DPI), 수정 9442265931 / base fa417fbb32(이전 base 7e6a033051 에서도
+//! 같은 수치 재현), 글꼴 공급 `~/Library/Fonts`.
 //! - Native 전 4쪽: 100.00 / 100.00 / 99.98 / 99.92 (최저 99.92)
 //! - fresh WASM 전 4쪽: 100.00 / 100.00 / 99.98 / 99.95 (최저 99.95)
 //! - 수정 전(base): Native·WASM 모두 3쪽, 2쪽 92.96 / 93.10 (로고가 2쪽 본문 아래로 넘침)
