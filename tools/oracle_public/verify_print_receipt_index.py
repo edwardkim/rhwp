@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""저장소에 등록된 Print 영수증 원문의 위치·형식·SHA-256을 확인한다."""
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+if __package__:
+    from .audit_print_pairs import index_receipts
+else:
+    from audit_print_pairs import index_receipts
+
+
+INDEX = Path("tools/oracle_public/print_receipt_index.json")
+FORMATS = {"cases-v1": "cases", "mcp-print-references-v1": "records"}
+
+
+def verify_index(root):
+    root = root.resolve()
+    data = json.loads((root / INDEX).read_bytes())
+    if (not isinstance(data, dict) or type(data.get("schema_version")) is not int
+            or data["schema_version"] != 1 or not isinstance(data.get("receipts"), list)):
+        raise ValueError("지원하지 않는 Print 영수증 색인 형식")
+    seen = set()
+    summary = []
+    for entry in data["receipts"]:
+        if not isinstance(entry, dict):
+            raise ValueError("영수증 항목은 객체여야 한다")
+        name = entry.get("path")
+        fmt = entry.get("format")
+        sha = entry.get("sha256")
+        if (not isinstance(name, str) or not name or Path(name).is_absolute()
+                or Path(name).as_posix() != name or ".." in Path(name).parts
+                or "\\" in name or Path(name).suffix != ".json" or name in seen):
+            raise ValueError(f"잘못되거나 중복된 영수증 경로: {name!r}")
+        path = (root / name).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError(f"저장소 밖의 영수증: {name}")
+        if not isinstance(fmt, str) or fmt not in FORMATS:
+            raise ValueError(f"{name}: 지원하지 않는 기록 형식")
+        if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{64}", sha):
+            raise ValueError(f"{name}: 잘못된 SHA-256")
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != sha:
+            raise ValueError(f"{name}: SHA-256 불일치")
+        document = json.loads(raw)
+        rows = document.get(FORMATS[fmt]) if isinstance(document, dict) else None
+        if not isinstance(rows, list) or not rows:
+            raise ValueError(f"{name}: {FORMATS[fmt]} 배열이 없거나 비어 있음")
+        if fmt == "mcp-print-references-v1" and (
+            type(document.get("count")) is not int or document["count"] != len(rows)
+        ):
+            raise ValueError(f"{name}: 기록 수 불일치")
+        # Both historical layouts identify a pair by the same two path fields.
+        # This checks locators only; print_details and file verification are separate.
+        index_receipts({"cases": rows})
+        for row in rows:
+            for field in ("input_sha256", "pdf_sha256"):
+                value = row.get(field)
+                if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
+                    raise ValueError(f"{name}: {field} 누락 또는 형식 오류")
+        seen.add(name)
+        summary.append({**entry, "records": len(rows)})
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo-root", type=Path, default=Path("."))
+    args = parser.parse_args()
+    try:
+        summary = verify_index(args.repo_root)
+    except (OSError, ValueError) as exc:
+        parser.exit(2, f"영수증 색인 오류: {exc}\n")
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
