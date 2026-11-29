@@ -20,3 +20,7 @@
 ### 위 캡션과 저장 출처 줄
 
 위 캡션 1,400 HWPUNIT과 간격 566 HWPUNIT, 그림 3,704 HWPUNIT을 합한 5,670 HWPUNIT에서 다음 저장 줄이 시작한다. 그림과 아래 출처는 기존 빌드에서 32.4px 겹쳤고 수정 빌드에서 29.8px 분리됐다. 한컴 인쇄본과의 전쪽 비교는 Native 99.97%, fresh WASM 99.97%였다. [HWPX](../../../../samples/issue7797/figure-stored-top-caption.hwpx) · [한컴 Print PDF](../../../../pdf/issue7797/figure-stored-top-caption-2024.pdf) · [Native 비교](figure-stored-top-caption-native-review.png) · [WASM 비교](figure-stored-top-caption-wasm-review.png)
+
+[공개 차트 원본](../../../../samples/issue6284/child_policy_top_caption_charts.hwpx) 34쪽을 [한컴 인쇄 PDF](../../../../pdf/pr_planet6897_open_ci_20260828/by_saved_version/pr6295_issue6284_child_policy_top_caption_charts-2020.pdf)와 같은 조건으로 대조했다. Native 기준은 `fa417fbb32`이고, WASM 기준은 위 캡션 조판 수정 전 후보 `2dc4e55988`이다. WASM은 두 빌드에 같은 글꼴을 전달했다. 양쪽 모두 5·6·7쪽만 출력이 바뀌어 개선됐으며, 다른 31쪽은 쪽별 PNG 해시가 같았다. 원본부터 실루엣 90% 미만인 12쪽은 모두 해시가 같았다. 그림과 제목·출처 관계의 회귀 검사는 위 1쪽 재현 문서에 둔다.
+
+6쪽에서 왼쪽 그림 상단은 729.8px에서 710.2px로 이동했다. 한컴 인쇄본은 약 709.5px이다. 수정 후 제목과 출처가 그림 위아래에 놓이고 표 뒤 본문이 이어진다. 전체 실루엣은 Native 95.91% → 99.87%, WASM 95.96% → 99.97%였다. [34쪽 TSV](public-chart-pages.tsv) · [6쪽 Native 비교](public-chart-page6-native-review.png) · [6쪽 WASM 비교](public-chart-page6-wasm-review.png)
