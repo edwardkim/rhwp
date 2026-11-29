@@ -51,6 +51,7 @@ class NativeEditorController extends ChangeNotifier {
   // to the next paragraph or recenters its bounded surrounding-text window.
   ({TextEditingValue platform, NativeImeSnapshot native})? _platformWindow;
   (Object, Map<String, Object?>)? _wordDrag;
+  Object? _pointerAnchor;
   TextEditingValue value = TextEditingValue.empty;
   Object? error;
   Map<String, Object?>? caret;
@@ -502,11 +503,49 @@ class NativeEditorController extends ChangeNotifier {
     double y, {
     bool extend = false,
     Object? wordDrag,
-  }) => _placeSelection(page, x, y, extend: extend, wordDrag: wordDrag);
+    Object? pointerDrag,
+    VoidCallback? onTextHit,
+  }) => _placeSelection(
+    page,
+    x,
+    y,
+    extend: extend,
+    wordDrag: wordDrag,
+    pointerDrag: pointerDrag,
+    onTextHit: onTextHit,
+  );
 
   /// Select the same Unicode word as the Native WinUI host at a page point.
-  Future<void> selectWordAt(int page, double x, double y, {Object? wordDrag}) =>
-      _placeSelection(page, x, y, selectWord: true, wordDrag: wordDrag);
+  Future<void> selectWordAt(
+    int page,
+    double x,
+    double y, {
+    Object? wordDrag,
+    VoidCallback? onTextHit,
+  }) => _placeSelection(
+    page,
+    x,
+    y,
+    selectWord: true,
+    wordDrag: wordDrag,
+    pointerDrag: wordDrag,
+    onTextHit: onTextHit,
+  );
+
+  Future<Map?> _hitText(int page, double x, double y) async {
+    try {
+      final hit = await document.request('hitTest', {
+        'page': page,
+        'x': x,
+        'y': y,
+      }, document.info!);
+      return hit['hit']! as Map;
+    } on NativeCallException catch (failure) {
+      // Objects without an editable text address are valid page points.
+      if (failure.code == 'unsupported') return null;
+      rethrow;
+    }
+  }
 
   Future<void> _placeSelection(
     int page,
@@ -515,15 +554,26 @@ class NativeEditorController extends ChangeNotifier {
     bool extend = false,
     bool selectWord = false,
     Object? wordDrag,
+    Object? pointerDrag,
+    VoidCallback? onTextHit,
   }) => _run(() async {
-    await _settleComposition();
+    if (!extend) _pointerAnchor = null;
+    if (extend &&
+        pointerDrag != null &&
+        !identical(pointerDrag, _pointerAnchor))
+      return;
+    var position = await _hitText(page, x, y);
+    if (position == null) return;
+    if (document.info!.compositionId != null) {
+      await _settleComposition();
+      // Committing the preedit may move the line under the pointer.
+      position = await _hitText(page, x, y);
+      if (position == null) {
+        await _synchronize();
+        return;
+      }
+    }
     final info = document.info!;
-    final hit = await document.request('hitTest', {
-      'page': page,
-      'x': x,
-      'y': y,
-    }, info);
-    final position = hit['hit']! as Map;
     final focus = Map<String, Object?>.from(position['position']! as Map);
     final current = document.info!.selection;
     final anchor = extend ? (current?['anchor'] ?? focus) : focus;
@@ -554,6 +604,8 @@ class NativeEditorController extends ChangeNotifier {
           ? null
           : (wordDrag, selected);
     }
+    if (!extend) _pointerAnchor = pointerDrag;
+    onTextHit?.call();
     preferredX = null;
     await _synchronize(deferAccessibility: selectWord || wordDrag != null);
   });
@@ -565,16 +617,29 @@ class NativeEditorController extends ChangeNotifier {
     final start = word['anchor']! as Map;
     final end = word['focus']! as Map;
     if (start['section'] != focus['section']) return word;
-    final body =
-        (start['cellPath']! as List).isEmpty &&
-        (focus['cellPath']! as List).isEmpty;
-    final paragraphOrder = (focus['paragraph']! as int).compareTo(
-      start['paragraph']! as int,
-    );
-    if (!body &&
-        (paragraphOrder != 0 ||
-            jsonEncode(start['cellPath']) != jsonEncode(focus['cellPath']))) {
-      return word;
+    final startPath = start['cellPath']! as List;
+    final focusPath = focus['cellPath']! as List;
+    if (startPath.length != focusPath.length) return word;
+    final int paragraphOrder;
+    if (startPath.isEmpty) {
+      paragraphOrder = (focus['paragraph']! as int).compareTo(
+        start['paragraph']! as int,
+      );
+    } else {
+      if (focus['paragraph'] != start['paragraph']) return word;
+      for (var depth = 0; depth < startPath.length; depth++) {
+        final from = startPath[depth] as Map;
+        final to = focusPath[depth] as Map;
+        final leaf = depth == startPath.length - 1;
+        if (from['control'] != to['control'] ||
+            from['cell'] != to['cell'] ||
+            (!leaf && from['paragraph'] != to['paragraph'])) {
+          return word;
+        }
+      }
+      paragraphOrder = ((focusPath.last as Map)['paragraph']! as int).compareTo(
+        (startPath.last as Map)['paragraph']! as int,
+      );
     }
     final offset = focus['scalarOffset']! as int;
     if (paragraphOrder < 0 ||

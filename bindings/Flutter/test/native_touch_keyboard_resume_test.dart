@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
@@ -74,7 +77,103 @@ Future<void> _testKeyboardResume(
   }
 }
 
+class _ObjectHitTransport extends SelectionCaretTransport {
+  bool onObject = true;
+
+  @override
+  Future<Map<String, Object?>> hostRequest(
+    Map<String, Object?> request, {
+    Uint8List? data,
+  }) async {
+    final reply = await super.hostRequest(request, data: data);
+    if (onObject && (request['command'] as Map?)?['op'] == 'hitTest') {
+      final completion = completions.firstWhere(
+        (item) => item['requestId'] == reply['requestId'],
+      );
+      completion.addAll({
+        'ok': false,
+        'code': 'unsupported',
+        'error': 'object/text-box hits are not supported',
+      });
+    }
+    return reply;
+  }
+}
+
 void main() {
+  testWidgets('object hit preserves selection, cursor follow and keyboard', (
+    tester,
+  ) async {
+    final transport = _ObjectHitTransport();
+    final document = await openDocument(tester, transport);
+    NativeEditorController? editor;
+    var caretIntents = 0, pagePoints = 0;
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 300,
+              height: 180,
+              child: NativeEditorView(
+                document: document,
+                touchNavigation: true,
+                onControllerChanged: (value) => editor = value,
+                onCaretIntent: () => caretIntents++,
+                onPagePoint: (page, x, y) => pagePoints++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpUntil(tester, () => editor?.ready == true);
+      final hit =
+          tester.getTopLeft(find.byType(NativeEditorView)) +
+          const Offset(70, 65);
+      final selection = document.info!.selection;
+      transport.editorRequests.clear();
+
+      await tester.tapAt(hit);
+      await pumpUntil(tester, () => editor!.pending == 0);
+      expect(pagePoints, 1);
+      expect(caretIntents, 0);
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(editor!.error, isNull);
+      expect(document.info!.selection, selection);
+      expect(transport.editorRequests.map((command) => command['op']), [
+        'hitTest',
+      ]);
+
+      final mouse = await tester.startGesture(
+        hit,
+        kind: PointerDeviceKind.mouse,
+      );
+      await pumpUntil(tester, () => editor!.pending == 0);
+      transport.onObject = false;
+      await mouse.moveBy(const Offset(10, 15));
+      await mouse.up();
+      await pumpUntil(tester, () => editor!.pending == 0);
+      expect(caretIntents, 0);
+      expect(transport.editorRequests.map((command) => command['op']), [
+        'hitTest',
+        'hitTest',
+      ]);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tapAt(hit);
+      await pumpUntil(
+        tester,
+        () => editor!.pending == 0 && tester.testTextInput.isVisible,
+      );
+      expect(caretIntents, 1);
+      expect(editor!.error, isNull);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(document.dispose);
+    }
+  });
+
   testWidgets('a tap shows the hidden keyboard on its attached connection', (
     tester,
   ) async {

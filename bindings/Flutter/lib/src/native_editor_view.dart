@@ -122,8 +122,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
   int? _boundDocument;
   Size _size = Size.zero;
   Object? _dragTicket;
-  bool _dragActive = false;
-  (Offset, Object?)? _dragLatest;
+  Object? _pointerDrag;
+  (Offset, Object, Object?)? _dragLatest;
   (PointerDeviceKind, int, Offset)? _previousTap;
   Timer? _tapWindow;
   Object? _wordDrag;
@@ -152,7 +152,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _typingOffset = null;
     _dragTicket = null;
     _dragLatest = null;
-    _dragActive = false;
+    _pointerDrag = null;
     _clearTap();
     _wordDrag = null;
     final old = _editor;
@@ -423,6 +423,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
     bool extend = false,
     bool selectWord = false,
     Object? wordDrag,
+    Object? pointerDrag,
+    bool keyboard = false,
   }) {
     final page = _pageAt(local), editor = _editor;
     if (page == null || editor == null) return;
@@ -430,11 +432,33 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (geometry == null) return;
     final point = geometry.toNative(local);
     if (!extend) widget.onPagePoint?.call(page, point.dx, point.dy);
-    _caretIntent();
+    void placed() {
+      if (!mounted || !identical(_editor, editor)) return;
+      _caretIntent();
+      if (keyboard) {
+        _requestKeyboard();
+      } else if (selectWord) {
+        _focus.requestFocus();
+      }
+    }
+
     _perform(
       () => selectWord
-          ? editor.selectWordAt(page, point.dx, point.dy, wordDrag: wordDrag)
-          : editor.point(page, point.dx, point.dy, extend: extend),
+          ? editor.selectWordAt(
+              page,
+              point.dx,
+              point.dy,
+              wordDrag: wordDrag,
+              onTextHit: placed,
+            )
+          : editor.point(
+              page,
+              point.dx,
+              point.dy,
+              extend: extend,
+              pointerDrag: pointerDrag,
+              onTextHit: placed,
+            ),
     );
   }
 
@@ -442,8 +466,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (widget.allowTouchCaret?.call() == false || _pageAt(local) == null) {
       return;
     }
-    _requestKeyboard();
-    _point(local);
+    _point(local, keyboard: true);
   }
 
   void _clearTap() {
@@ -479,12 +502,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
       return;
     }
     _wordDrag = Object();
-    _focus.requestFocus();
     _point(event.localPosition, selectWord: true, wordDrag: _wordDrag);
   }
 
-  void _drag(Offset local, {Object? wordDrag}) {
-    final latestPoint = (local, wordDrag);
+  void _drag(Offset local, Object pointerDrag, {Object? wordDrag}) {
+    final latestPoint = (local, pointerDrag, wordDrag);
     _dragLatest = latestPoint;
     if (_dragTicket != null) return;
     final ticket = Object();
@@ -498,7 +520,6 @@ class _NativeEditorViewState extends State<NativeEditorView>
       return;
     }
     final point = geometry.toNative(local);
-    _caretIntent();
     _perform(() async {
       try {
         await editor.point(
@@ -507,6 +528,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
           point.dy,
           extend: true,
           wordDrag: wordDrag,
+          pointerDrag: pointerDrag,
+          onTextHit: () {
+            if (mounted && binding == _binding) _caretIntent();
+          },
         );
       } finally {
         if (identical(_dragTicket, ticket)) {
@@ -517,7 +542,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
               binding == _binding &&
               latest != null &&
               latest != latestPoint) {
-            _drag(latest.$1, wordDrag: latest.$2);
+            _drag(latest.$1, latest.$2, wordDrag: latest.$3);
           }
         }
       }
@@ -623,7 +648,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
                             ..onLongPressMoveUpdate = (event) {
                               final drag = _wordDrag;
                               if (drag != null) {
-                                _drag(event.localPosition, wordDrag: drag);
+                                _drag(
+                                  event.localPosition,
+                                  drag,
+                                  wordDrag: drag,
+                                );
                               }
                             }
                             ..onLongPressEnd = (_) {
@@ -641,9 +670,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
                       return;
                     }
                     if ((event.buttons & 1) != 0) {
-                      _dragActive = true;
-                      _requestKeyboard();
-                      _point(event.localPosition);
+                      _pointerDrag = Object();
+                      _point(
+                        event.localPosition,
+                        pointerDrag: _pointerDrag,
+                        keyboard: true,
+                      );
                     }
                   },
                   onPointerMove: (event) {
@@ -651,8 +683,9 @@ class _NativeEditorViewState extends State<NativeEditorView>
                         event.kind == PointerDeviceKind.touch) {
                       return;
                     }
-                    if (_dragActive && (event.buttons & 1) != 0) {
-                      _drag(event.localPosition);
+                    final drag = _pointerDrag;
+                    if (drag != null && (event.buttons & 1) != 0) {
+                      _drag(event.localPosition, drag);
                     }
                   },
                   onPointerUp: (event) {
@@ -660,12 +693,17 @@ class _NativeEditorViewState extends State<NativeEditorView>
                         event.kind == PointerDeviceKind.touch) {
                       return;
                     }
-                    if (_dragActive) {
-                      _dragActive = false;
+                    final drag = _pointerDrag;
+                    if (drag != null) {
+                      _pointerDrag = null;
                       if (_dragTicket != null) {
-                        _dragLatest = (event.localPosition, null);
+                        _dragLatest = (event.localPosition, drag, null);
                       } else {
-                        _point(event.localPosition, extend: true);
+                        _point(
+                          event.localPosition,
+                          extend: true,
+                          pointerDrag: drag,
+                        );
                       }
                     }
                   },
@@ -674,7 +712,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
                         event.kind == PointerDeviceKind.touch) {
                       return;
                     }
-                    _dragActive = false;
+                    _pointerDrag = null;
                     _dragLatest = null;
                   },
                   child: Stack(
