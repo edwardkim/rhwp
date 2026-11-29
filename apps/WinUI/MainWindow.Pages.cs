@@ -148,7 +148,8 @@ public sealed partial class MainWindow
 
     private void ScheduleRender()
     {
-        if (closing || renderRequest is not null || page is not { } current || continuousPages?.Matches(current) != true)
+        if (closing || DeferPageRaster || renderRequest is not null || page is not { } current ||
+            continuousPages?.Matches(current) != true)
             return;
 
         if (pendingPriorityRenderPage is not null || firstPaintDocument == current.Target.DocumentId)
@@ -175,7 +176,7 @@ public sealed partial class MainWindow
 
     private async Task RenderPagesAsync()
     {
-        if (closing || renderRequest is not null || page is not PageInfo current ||
+        if (closing || DeferPageRaster || renderRequest is not null || page is not PageInfo current ||
             continuousPages is not { } layout || !layout.Matches(current) ||
             PageScroll.ViewportHeight <= 0 || PageScroll.ViewportWidth <= 0 || PageScroll.ZoomFactor != 1)
             return;
@@ -332,7 +333,7 @@ public sealed partial class MainWindow
 
     private bool OwnsRender(PageInfo current, ContinuousPageLayout layout, ulong placementVersion,
         double renderZoom, double deviceScale, CancellationTokenSource request) =>
-        !closing && !request.IsCancellationRequested && ReferenceEquals(continuousPages, layout) &&
+        !closing && !DeferPageRaster && !request.IsCancellationRequested && ReferenceEquals(continuousPages, layout) &&
         layout.PlacementVersion == placementVersion && page is { } active &&
         active.Target == current.Target && active.FontGeneration == current.FontGeneration &&
         zoom == renderZoom && PageScroll.ZoomFactor == 1 && (Root.XamlRoot?.RasterizationScale ?? 1) == deviceScale;

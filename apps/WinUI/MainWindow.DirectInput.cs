@@ -26,13 +26,14 @@ public sealed partial class MainWindow
     private string compositionInputPrefix = "";
     private bool platformComposing;
     private TaskCompletionSource? platformCompositionFinished;
-    private sealed record CompositionFeedback(long Sequence, string Text, PageCaret Anchor,
-        ulong DocumentId, DocumentTarget? CommittedTarget);
+    private sealed record CompositionFeedback(long Sequence, string PaintedBuffer, string Text,
+        PageCaret Anchor, DocumentTarget PaintedTarget, DocumentTarget? CommittedTarget);
 
     private long compositionSequence;
     private bool compositionFeedbackPosted;
     private CompositionFeedback? compositionFeedback;
-    private (ulong DocumentId, PageCaret Caret)? lastInputCaret;
+    private (DocumentTarget Target, PageCaret Caret)? lastInputCaret;
+    private (double Size, FontFamily? Family)? directInputFont;
     private uint? dragPointer;
     private TextPosition? dragAnchor;
     private TextSelection? dragTextUnit;
@@ -42,6 +43,15 @@ public sealed partial class MainWindow
     private (DocumentTarget Target, ulong FontGeneration, PageCaret? Caret, SelectionRectangle[] Selection)? directGeometry;
 
     private bool HasActiveComposition => platformComposing || editorInfo?.CompositionId is not null;
+
+    // A newer frame would include some of the text still drawn in the inline preview.
+    private bool DeferPageRaster => directQueueRunning || (platformComposing &&
+        compositionFeedback is { } feedback && page?.Target != feedback.PaintedTarget &&
+        !CanRebaseComposition(feedback));
+
+    private bool CanRebaseComposition(CompositionFeedback feedback) =>
+        page is { } current && feedback.CommittedTarget == current.Target &&
+        lastInputCaret?.Target == current.Target && DirectInput.Text.StartsWith(capturedInputText, StringComparison.Ordinal);
 
     private void OnPagePointerPressed(object sender, PointerRoutedEventArgs args)
     {
@@ -381,7 +391,10 @@ public sealed partial class MainWindow
             directQueueRunning = false;
             editorBusy = false;
             if (!closing)
+            {
+                ScheduleRender();
                 UpdateAutomationDocument(page);
+            }
             RefreshButtons();
         }
     }
@@ -391,16 +404,15 @@ public sealed partial class MainWindow
         if (changingInput || platformComposing || !directEditing || !CanQueueDirectEdit)
             return;
 
-        string current = sender.Text;
-        DirectInputChange change = DirectInputChange.Between(capturedInputText, current);
-        capturedInputText = current;
-        if (change.RemovedSuffix.Length != 0 || change.InsertedSuffix.Length != 0)
-            EnqueueDirectEdit(() => ApplyDirectInputChangeAsync(change));
+        QueueDirectInputChange(capturedInputText, sender.Text);
     }
 
     private void EmptyInputControl()
     {
         capturedInputText = "";
+        compositionFeedback = null;
+        directInputFont = null;
+        PostCompositionFeedback();
         if (DirectInput.Text.Length == 0)
             return;
         changingInput = true;
@@ -461,8 +473,6 @@ public sealed partial class MainWindow
         compositionInputPrefix = capturedInputText;
         platformComposing = true;
         platformCompositionFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        compositionSequence++;
-        SetCompositionFeedback("");
     }
 
     private void OnDirectCompositionChanged(TextBox sender, TextCompositionChangedEventArgs args)
@@ -470,8 +480,7 @@ public sealed partial class MainWindow
         if (!directEditing || !platformComposing)
             return;
 
-        var change = DirectInputChange.Between(compositionInputPrefix, sender.Text);
-        SetCompositionFeedback(change.InsertedSuffix);
+        SetCompositionFeedback(compositionInputPrefix, sender.Text);
     }
 
     private void OnDirectSelectionChanged(object sender, RoutedEventArgs args)
@@ -484,23 +493,34 @@ public sealed partial class MainWindow
     {
         if (!platformComposing)
             return;
-        string current = sender.Text;
-        DirectInputChange change = DirectInputChange.Between(compositionInputPrefix, current);
+        string before = compositionInputPrefix;
         TaskCompletionSource? finished = platformCompositionFinished;
         platformCompositionFinished = null;
         compositionInputPrefix = "";
         platformComposing = false;
-        capturedInputText = current;
-        SetCompositionFeedback(change.InsertedSuffix);
-        if (change.RemovedSuffix.Length != 0 || change.InsertedSuffix.Length != 0)
-        {
-            // The last frame stays visible. Let an obsolete raster yield at its
-            // next tile boundary before sending the committed edit.
-            renderRequest?.Cancel();
-            long sequence = compositionSequence;
-            EnqueueDirectEdit(() => FinishDirectCompositionAsync(sequence, change));
-        }
+        QueueDirectInputChange(before, sender.Text);
         finished?.TrySetResult();
+    }
+
+    private void QueueDirectInputChange(string before, string current)
+    {
+        DirectInputChange change = DirectInputChange.Between(before, current);
+        capturedInputText = current;
+        if (change.RemovedSuffix.Length == 0 && change.InsertedSuffix.Length == 0)
+        {
+            SetCompositionFeedback(before, current);
+            ScheduleRender();
+            return;
+        }
+
+        if (!CanQueueDirectEdit)
+            return;
+
+        long sequence = ++compositionSequence;
+        SetCompositionFeedback(before, current, submitting: true);
+        // An obsolete Skia request yields at a tile boundary before the edit.
+        renderRequest?.Cancel();
+        EnqueueDirectEdit(() => FinishDirectCompositionAsync(sequence, change));
     }
 
     private async Task FinishDirectCompositionAsync(long sequence, DirectInputChange change)
@@ -525,14 +545,33 @@ public sealed partial class MainWindow
         }
     }
 
-    private void SetCompositionFeedback(string text)
+    private void SetCompositionFeedback(string before, string buffer, bool submitting = false)
     {
-        compositionFeedback = text.Length != 0 && page is { } current && lastInputCaret is { } position &&
-            position.DocumentId == current.Target.DocumentId
-            ? new CompositionFeedback(compositionSequence, text, position.Caret, position.DocumentId, null)
-            : null;
+        if (compositionFeedback is { } feedback && page?.Target.DocumentId == feedback.PaintedTarget.DocumentId)
+        {
+            // Carry forward the whole unpainted suffix, including preceding committed syllables.
+            compositionFeedback = buffer.StartsWith(feedback.PaintedBuffer, StringComparison.Ordinal)
+                ? feedback with
+                {
+                    Sequence = compositionSequence,
+                    Text = buffer[feedback.PaintedBuffer.Length..],
+                    CommittedTarget = submitting ? null : feedback.CommittedTarget,
+                }
+                : null;
+        }
+        else
+            compositionFeedback = CreateCompositionFeedback(before, buffer);
+        if (!submitting && !platformComposing && compositionFeedback is { Text.Length: 0, CommittedTarget: null })
+            compositionFeedback = null;
         PostCompositionFeedback();
     }
+
+    private CompositionFeedback? CreateCompositionFeedback(string before, string buffer) =>
+        page is { } current && lastInputCaret is { } position && position.Target == current.Target &&
+        buffer.Length > before.Length && buffer.StartsWith(before, StringComparison.Ordinal)
+            ? new CompositionFeedback(compositionSequence, before, buffer[before.Length..], position.Caret,
+                position.Target, null)
+            : null;
 
     private void PostCompositionFeedback()
     {
@@ -563,22 +602,22 @@ public sealed partial class MainWindow
 
     private bool TryDrawInlineComposition()
     {
-        if (compositionFeedback is not { } feedback || page?.Target.DocumentId != feedback.DocumentId)
+        if (compositionFeedback is not { } feedback || page?.Target.DocumentId != feedback.PaintedTarget.DocumentId)
             return false;
 
         if (feedback.CommittedTarget is { } target &&
             pageSurfaces.TryGetValue(feedback.Anchor.Page, out PageSurface? surface) &&
             surface.ContainsCommittedPoint(target, new Point(feedback.Anchor.X, feedback.Anchor.Y)))
         {
-            compositionFeedback = null;
-            return false;
+            // Once the confirmed prefix is painted, continue the live composition at its native caret.
+            compositionFeedback = platformComposing ? CreateCompositionFeedback(capturedInputText, DirectInput.Text) : null;
+            if (compositionFeedback is not { } remaining)
+                return false;
+            feedback = remaining;
         }
 
-        // A preceding commit can advance the document caret during another composition.
-        bool composing = platformComposing && feedback.Sequence == compositionSequence;
-        PageCaret anchor = composing && lastInputCaret is { } latest && latest.DocumentId == feedback.DocumentId
-            ? latest.Caret : feedback.Anchor;
-        if (continuousPages?.TryGet(anchor.Page, out PagePlacement placement) != true)
+        PageCaret anchor = feedback.Anchor;
+        if (feedback.Text.Length == 0 || continuousPages?.TryGet(anchor.Page, out PagePlacement placement) != true)
             return false;
 
         double x = (placement.Left + anchor.X) * zoom;
@@ -586,7 +625,8 @@ public sealed partial class MainWindow
         double height = anchor.Height * zoom;
         if (DirectCompositionRun.Text != feedback.Text)
             DirectCompositionRun.Text = feedback.Text;
-        DirectCompositionText.FontSize = InputFontSize(height);
+        DirectCompositionText.FontSize = directInputFont is { } font ? font.Size * zoom : InputFontSize(height);
+        DirectCompositionText.FontFamily = directInputFont?.Family ?? DirectInput.FontFamily;
         DirectCompositionText.LineHeight = height;
         DirectCompositionHint.Visibility = Visibility.Visible;
         Canvas.SetLeft(DirectCompositionHint, x);
@@ -605,8 +645,8 @@ public sealed partial class MainWindow
         int offset = feedback.Text.Length;
         if (platformComposing && feedback.Sequence == compositionSequence)
         {
-            int start = DirectInput.Text.Length - feedback.Text.Length;
-            offset = Math.Clamp(DirectInput.SelectionStart + DirectInput.SelectionLength - start, 0, offset);
+            offset = Math.Clamp(DirectInput.SelectionStart + DirectInput.SelectionLength - feedback.PaintedBuffer.Length,
+                0, offset);
         }
 
         // RichTextBlock exposes the glyph edge after XAML lays out the run.
@@ -754,6 +794,13 @@ public sealed partial class MainWindow
         PageCaret? caret = await worker.CaretAsync(current.Target, selection.Focus, token);
         SelectionRectangle[] rectangles = SamePosition(selection.Anchor, selection.Focus) ? [] :
             await worker.GetSelectionRectanglesAsync(current, selection, token);
+        if (caret is not null && rectangles.Length == 0 && !platformComposing &&
+            (focus || (directInputFont is null && capturedInputText.Length == 0)))
+        {
+            // Resolve the insertion style at the caret, before the next typing burst.
+            // Font size is stored in hundredths of a point, converted to 96-DPI units here.
+            await ReadDirectInputFontAsync(current, selection, token);
+        }
         if (page is not { } active || active.Target != current.Target || active.FontGeneration != current.FontGeneration)
             return;
 
@@ -766,6 +813,28 @@ public sealed partial class MainWindow
         {
             PageCanvas.UpdateLayout();
             DirectInput.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private async Task ReadDirectInputFontAsync(PageInfo current, TextSelection selection, CancellationToken token)
+    {
+        try
+        {
+            NativeSelectionFormatting? formatting = await worker.GetSelectionFormattingAsync(current.Target,
+                current.FontGeneration, selection, token);
+            if (page is not { } active || active.Target != current.Target || active.FontGeneration != current.FontGeneration)
+                return;
+            directInputFont = null;
+            if (formatting is { FontSize: { Kind: "uniform", Value: > 0 } size })
+            {
+                string? family = formatting.FontNames?.FirstOrDefault() is { Kind: "uniform" } name ? name.Value : null;
+                directInputFont = (size.Value / 75.0, string.IsNullOrWhiteSpace(family) ? null : new FontFamily(family));
+            }
+        }
+        catch (Exception error)
+        {
+            // Text entry remains available when the engine cannot inspect the insertion style.
+            System.Diagnostics.Debug.WriteLine(error);
         }
     }
 
@@ -789,7 +858,7 @@ public sealed partial class MainWindow
 
         if (geometry.Caret is { Height: > 0 } caret && layout.TryGet(caret.Page, out PagePlacement caretPage))
         {
-            lastInputCaret = (current.Target.DocumentId, caret);
+            lastInputCaret = (current.Target, caret);
             // Keep the input service's native candidate window anchored while it composes.
             if (!platformComposing)
             {
