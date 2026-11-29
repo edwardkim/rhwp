@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show MissingPluginException;
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 
 import 'mobile_about.dart';
@@ -372,6 +373,10 @@ class _MobileEditorState extends State<_MobileEditor>
       if (mounted && _recents == null) setState(() => _recents = entries);
     } on MissingPluginException {
       // Portable hosts can run without platform storage.
+    } on FormatException {
+      // A provider can return no usable app storage path.
+    } on PlatformException {
+      // History can be unavailable independently of the document.
     } on FileSystemException {
       // History is optional when app storage is unavailable.
     }
@@ -391,6 +396,10 @@ class _MobileEditorState extends State<_MobileEditor>
       if (mounted) setState(() => _recents = entries);
     } on MissingPluginException {
       // Portable hosts can run without platform storage.
+    } on FormatException {
+      // A provider can return no usable app storage path.
+    } on PlatformException {
+      // History can be unavailable independently of the document.
     } on FileSystemException {
       // The document operation has already succeeded.
     }
@@ -657,7 +666,10 @@ class _MobileEditorState extends State<_MobileEditor>
   @override
   void didUpdateWidget(_MobileEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final policy = (widget.preferences.recoveryEnabled, widget.preferences.idleSeconds);
+    final policy = (
+      widget.preferences.recoveryEnabled,
+      widget.preferences.idleSeconds,
+    );
     if (policy != _recoveryPolicy) {
       _recoveryPolicy = policy;
       _recoveryTimer?.cancel();
@@ -680,7 +692,10 @@ class _MobileEditorState extends State<_MobileEditor>
     if (_scheduledRevision == revision) return;
     _scheduledRevision = revision;
     _recoveryTimer?.cancel();
-    _recoveryTimer = Timer(Duration(seconds: widget.preferences.idleSeconds), _checkpointRecovery);
+    _recoveryTimer = Timer(
+      Duration(seconds: widget.preferences.idleSeconds),
+      _checkpointRecovery,
+    );
   }
 
   Future<Directory> _recoveryDirectory() async {
@@ -708,7 +723,12 @@ class _MobileEditorState extends State<_MobileEditor>
     _writingRecovery = true;
     try {
       final directory = await _recoveryDirectory();
-      if (!mounted || !widget.preferences.recoveryEnabled || _busy || !identical(lifecycle, _lifecycle)) return;
+      if (!mounted ||
+          !widget.preferences.recoveryEnabled ||
+          _busy ||
+          !identical(lifecycle, _lifecycle)) {
+        return;
+      }
       final path = await lifecycle.files.writeRecovery(
         directory.path,
         lossless: true,
@@ -855,7 +875,8 @@ class _MobileEditorState extends State<_MobileEditor>
         switch (action) {
           case _EditAction.format:
             await formatMobileSelection(
-              context, document,
+              context,
+              document,
               recentFonts: widget.preferences.recentFonts,
               onFontApplied: widget.preferences.useFont,
             );
@@ -1198,9 +1219,14 @@ class _MobileEditorState extends State<_MobileEditor>
                 if (action is _FileAction) {
                   unawaited(_fileAction(action));
                 } else if (action == _AppAction.settings) {
-                  unawaited(Navigator.of(context).push<void>(MaterialPageRoute(
-                    builder: (_) => MobileSettingsPage(preferences: widget.preferences),
-                  )));
+                  unawaited(
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            MobileSettingsPage(preferences: widget.preferences),
+                      ),
+                    ),
+                  );
                 } else if (action == _AppAction.about) {
                   unawaited(showMobileAbout(context, widget.documents));
                 }
@@ -1247,8 +1273,14 @@ class _MobileEditorState extends State<_MobileEditor>
                   ),
                 ],
                 const PopupMenuDivider(),
-                const PopupMenuItem(value: _AppAction.settings, child: Text('설정')),
-                const PopupMenuItem(value: _AppAction.about, child: Text('앱 정보')),
+                const PopupMenuItem(
+                  value: _AppAction.settings,
+                  child: Text('설정'),
+                ),
+                const PopupMenuItem(
+                  value: _AppAction.about,
+                  child: Text('앱 정보'),
+                ),
               ],
             ),
           ],
