@@ -7,10 +7,11 @@ namespace Rhwp.WinUI;
 
 public sealed partial class MainWindow
 {
-    private const int MaxDeletePreviewCharacters = 64;
+    private const int MaxEditPreviewCharacters = 64;
 
-    private sealed class DeleteLine(PageSurface surface, PageFrame frame, ImageSource source, Rect rasterBounds,
-        PageCaret anchor, Rect bounds, double[] caretStops, DocumentTarget target, double zoom)
+    private sealed class EditLine(PageSurface surface, PageFrame frame, ImageSource source, Rect rasterBounds,
+        PageCaret anchor, Rect bounds, double[] caretStops, double freeWidth, bool canDelete,
+        DocumentTarget target, double zoom)
     {
         public PageSurface Surface { get; } = surface;
         public PageFrame Frame { get; } = frame;
@@ -19,6 +20,8 @@ public sealed partial class MainWindow
         public PageCaret Anchor { get; } = anchor;
         public Rect Bounds { get; } = bounds;
         public double[] CaretStops { get; } = caretStops;
+        public double FreeWidth { get; } = freeWidth;
+        public bool CanDelete { get; } = canDelete;
         public double Zoom { get; } = zoom;
         public DocumentTarget LatestTarget { get; set; } = target;
         public int Requested { get; set; }
@@ -26,14 +29,15 @@ public sealed partial class MainWindow
 
     private CancellationTokenSource? forwardDeleteRead;
     private (DocumentTarget Target, TextPosition Position, PageFrame Frame)? forwardDeleteProbe;
-    private DeleteLine? forwardDeleteLine;
+    private bool editLineAtEnd;
+    private EditLine? editLine;
     private Canvas? forwardDeleteOverlay;
     private Image? forwardDeleteRaster;
 
-    private void PrepareForwardDelete()
+    private void PrepareDirectEditLine()
     {
-        if (closing || !directEditing || directQueueRunning || HasActiveComposition ||
-            directInputFont is not { LeftOrigin: true } ||
+        if (closing || !directEditing || directQueueRunning || directInputFont is null ||
+            editorInfo?.CompositionId is not null ||
             page is not { } current || editorInfo?.Selection is not { } selection ||
             !SamePosition(selection.Anchor, selection.Focus) ||
             lastInputCaret is not { } position || position.Target != current.Target ||
@@ -51,10 +55,10 @@ public sealed partial class MainWindow
         forwardDeleteProbe = (current.Target, selection.Focus, frame);
         var request = new CancellationTokenSource();
         forwardDeleteRead = request;
-        _ = ReadForwardDeleteLineAsync(current, selection, position.Caret, surface, frame, source, rasterBounds, zoom, request);
+        _ = ReadDirectEditLineAsync(current, selection, position.Caret, surface, frame, source, rasterBounds, zoom, request);
     }
 
-    private async Task ReadForwardDeleteLineAsync(PageInfo current, TextSelection selection, PageCaret anchor,
+    private async Task ReadDirectEditLineAsync(PageInfo current, TextSelection selection, PageCaret anchor,
         PageSurface surface, PageFrame frame, ImageSource source, Rect rasterBounds, double renderZoom,
         CancellationTokenSource request)
     {
@@ -71,9 +75,15 @@ public sealed partial class MainWindow
 
                 int utf16 = PageEditText.Utf16Offset(text.Text, text.CursorScalar);
                 string suffix = text.Text[utf16..];
+                if (suffix.Length == 0)
+                {
+                    if (OwnsEditLine())
+                        editLineAtEnd = true;
+                    return;
+                }
                 // These are independent left-to-right scalar characters. Other graphemes
                 // and paragraph joins always use the authoritative Native Delete display.
-                if (suffix.Length is 0 or > MaxDeletePreviewCharacters ||
+                if (directInputFont is not { LeftOrigin: true } || suffix.Length > MaxEditPreviewCharacters ||
                     suffix.Any(c => c is not (>= ' ' and <= '~') and not (>= '\uac00' and <= '\ud7a3')))
                     return;
 
@@ -81,27 +91,45 @@ public sealed partial class MainWindow
                 SelectionRectangle[] rectangles = await worker.GetSelectionRectanglesAsync(current,
                     new TextSelection(selection.Focus, end), token);
                 if (rectangles is not [{ Page: var rowPage, Bounds: var row }] || rowPage != anchor.Page ||
-                    row.X != anchor.X || row.Y != anchor.Y || row.Height != anchor.Height)
+                    row.X != anchor.X || !OverlapsRow(anchor))
                     return;
 
                 PageCaret?[] carets = await worker.GetFollowingCaretsAsync(current.Target, selection.Focus, suffix.Length, token);
                 var stops = new double[carets.Length + 1];
                 stops[0] = anchor.X;
+                bool canDelete = row.Y == anchor.Y && row.Height == anchor.Height;
+                double top = Math.Min(row.Y, anchor.Y);
+                double bottom = Math.Max(row.Y + row.Height, anchor.Y + anchor.Height);
                 for (int i = 1; i < stops.Length; i++)
                 {
                     PageCaret? caret = carets[i - 1];
-                    if (caret is null || caret.Page != rowPage || caret.Y != anchor.Y ||
-                        caret.Height != anchor.Height || caret.X <= stops[i - 1])
+                    if (caret is null || caret.Page != rowPage || !OverlapsRow(caret) || caret.X <= stops[i - 1])
                         return;
                     stops[i] = caret.X;
+                    canDelete &= caret.Y == anchor.Y && caret.Height == anchor.Height;
+                    top = Math.Min(top, caret.Y);
+                    bottom = Math.Max(bottom, caret.Y + caret.Height);
                 }
                 // The selection rectangle can be rounded more coarsely than the end caret.
-                row = row with { Width = Math.Max(row.Width, stops[^1] - anchor.X) };
-                if (!token.IsCancellationRequested && ReferenceEquals(surface.Frame, frame) &&
-                    page?.Target == current.Target && zoom == renderZoom &&
-                    ReadWhiteSkiaStrip(frame, rasterBounds, row, anchor.CellBounds) is { } strip)
-                    forwardDeleteLine = new DeleteLine(surface, frame, source, rasterBounds, anchor, strip, stops,
-                        current.Target, renderZoom);
+                CaretBounds stripBounds = row with
+                {
+                    Y = top,
+                    Width = Math.Max(row.Width, stops[^1] - anchor.X),
+                    Height = bottom - top,
+                };
+                if (OwnsEditLine() &&
+                    ReadWhiteSkiaStrip(frame, rasterBounds, stripBounds, anchor.CellBounds, out bool blankSides) is { } strip)
+                {
+                    double right = anchor.CellBounds is { } cell ? cell.X + cell.Width : current.Width;
+                    double freeWidth = WhiteSpaceRightOfStrip(frame, rasterBounds, strip, right);
+                    editLine = new EditLine(surface, frame, source, rasterBounds, anchor, strip, stops,
+                        freeWidth, canDelete && blankSides, current.Target, renderZoom);
+                }
+
+                bool OverlapsRow(PageCaret caret) => caret.Y < row.Y + row.Height && row.Y < caret.Y + caret.Height;
+
+                bool OwnsEditLine() => !token.IsCancellationRequested && ReferenceEquals(forwardDeleteRead, request) &&
+                    ReferenceEquals(surface.Frame, frame) && page?.Target == current.Target && zoom == renderZoom;
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested || closing)
             {
@@ -113,15 +141,41 @@ public sealed partial class MainWindow
             finally
             {
                 if (ReferenceEquals(forwardDeleteRead, request))
+                {
                     forwardDeleteRead = null;
+                    if (compositionFeedback is not null)
+                        PostCompositionFeedback();
+                }
             }
         }
     }
 
+    private static double WhiteSpaceRightOfStrip(PageFrame frame, Rect raster, Rect strip, double rightBound)
+    {
+        double scale = frame.PixelWidth / raster.Width;
+        int start = (int)Math.Round((strip.Right - raster.X) * scale);
+        int top = (int)Math.Round((strip.Y - raster.Y) * scale);
+        int bottom = (int)Math.Round((strip.Bottom - raster.Y) * scale);
+        int limit = Math.Min(frame.PixelWidth, (int)Math.Floor((rightBound - raster.X) * scale));
+        for (int x = start; x < limit; x++)
+        {
+            for (int y = top; y < bottom; y++)
+            {
+                int i = (y * frame.PixelWidth + x) * 4;
+                if (frame.Bgra[i] != 255 || frame.Bgra[i + 1] != 255 ||
+                    frame.Bgra[i + 2] != 255 || frame.Bgra[i + 3] != 255)
+                    return (x - start) / scale;
+            }
+        }
+        return Math.Max(0, limit - start) / scale;
+    }
+
     // The caret ascender need not contain all antialiasing. Find the first
     // blank scanline on each side, inside the cell or its adjoining line band.
-    private static Rect? ReadWhiteSkiaStrip(PageFrame frame, Rect raster, CaretBounds row, CaretBounds? cell)
+    private static Rect? ReadWhiteSkiaStrip(PageFrame frame, Rect raster, CaretBounds row, CaretBounds? cell,
+        out bool blankSides)
     {
+        blankSides = true;
         if (row.Width <= 0 || row.Height <= 0 || row.X < raster.X || row.Y < raster.Y ||
             row.X + row.Width > raster.Right || row.Y + row.Height > raster.Bottom)
             return null;
@@ -148,9 +202,10 @@ public sealed partial class MainWindow
                 int offset = (y * frame.PixelWidth + x) * 4;
                 byte value = frame.Bgra[offset];
                 if (frame.Bgra[offset + 1] != value || frame.Bgra[offset + 2] != value ||
-                    frame.Bgra[offset + 3] != 255 ||
-                    (value != 255 && (y == top || y == bottom - 1 || x == left || x == right - 1)))
+                    frame.Bgra[offset + 3] != 255 || (value != 255 && (y == top || y == bottom - 1)))
                     return null;
+                if (value != 255 && (x == left || x == right - 1))
+                    blankSides = false;
             }
         }
         return new Rect(raster.X + left / scale, raster.Y + top / scale, (right - left) / scale, (bottom - top) / scale);
@@ -174,13 +229,13 @@ public sealed partial class MainWindow
             return;
         EmptyInputControl(preserveForwardDelete: true);
         forwardDeleteRead?.Cancel();
-        DeleteLine? preview = forwardDeleteLine;
+        EditLine? preview = editLine;
         if (preview is not null && !ReferenceEquals(preview.Surface.Frame, preview.Frame))
         {
             ResetForwardDelete();
             preview = null;
         }
-        bool shiftsGlyphs = preview is not null && preview.Requested + 1 < preview.CaretStops.Length;
+        bool shiftsGlyphs = preview is { CanDelete: true } && preview.Requested + 1 < preview.CaretStops.Length;
         if (shiftsGlyphs && preview is not null)
         {
             preview.Requested++;
@@ -190,7 +245,7 @@ public sealed partial class MainWindow
         renderRequest?.Cancel();
         EnqueueDirectEdit(async () =>
         {
-            if (preview is not null && ReferenceEquals(forwardDeleteLine, preview) &&
+            if (preview is not null && ReferenceEquals(editLine, preview) &&
                 preview.LatestTarget != page?.Target)
                 ResetForwardDelete();
             bool succeeded = false;
@@ -201,7 +256,7 @@ public sealed partial class MainWindow
             }
             finally
             {
-                if (preview is not null && ReferenceEquals(forwardDeleteLine, preview))
+                if (preview is not null && ReferenceEquals(editLine, preview))
                 {
                     ulong expectedRevision = preview.LatestTarget.Revision + (shiftsGlyphs ? 1UL : 0UL);
                     if (succeeded && page is { } current && current.Target.Revision == expectedRevision &&
@@ -219,11 +274,22 @@ public sealed partial class MainWindow
         });
     }
 
-    private bool DrawForwardDelete(DeleteLine preview)
+    private bool DrawForwardDelete(EditLine preview)
+    {
+        double start = preview.CaretStops[preview.Requested];
+        double advance = start - preview.CaretStops[0];
+        if (continuousPages?.TryGet(preview.Anchor.Page, out PagePlacement placement) != true ||
+            !DrawShiftedEditLine(preview, start, -advance, preview.Bounds.Width))
+            return false;
+        ShowDirectCaret((placement.Left + preview.Anchor.X) * zoom, (placement.Top + preview.Anchor.Y) * zoom,
+            preview.Anchor.Height * zoom);
+        return true;
+    }
+
+    private bool DrawShiftedEditLine(EditLine preview, double sourceStart, double shift, double width)
     {
         if (preview.Zoom != zoom || !pageSurfaces.TryGetValue(preview.Anchor.Page, out PageSurface? surface) ||
-            !ReferenceEquals(surface, preview.Surface) ||
-            continuousPages?.TryGet(preview.Anchor.Page, out PagePlacement placement) != true)
+            !ReferenceEquals(surface, preview.Surface) || !ReferenceEquals(surface.Frame, preview.Frame))
             return false;
         if (forwardDeleteOverlay is null)
         {
@@ -240,11 +306,11 @@ public sealed partial class MainWindow
 
         Rect bounds = preview.Bounds;
         Rect raster = preview.RasterBounds;
-        double start = preview.CaretStops[preview.Requested];
-        double advance = start - preview.CaretStops[0];
-        Canvas.SetLeft(forwardDeleteOverlay, bounds.X * zoom);
+        double paintStart = shift > 0 ? sourceStart : bounds.X;
+        forwardDeleteOverlay.Visibility = Visibility.Visible;
+        Canvas.SetLeft(forwardDeleteOverlay, paintStart * zoom);
         Canvas.SetTop(forwardDeleteOverlay, bounds.Y * zoom);
-        forwardDeleteOverlay.Width = bounds.Width * zoom;
+        forwardDeleteOverlay.Width = width * zoom;
         forwardDeleteOverlay.Height = bounds.Height * zoom;
         ((RectangleGeometry)forwardDeleteOverlay.Clip).Rect = new Rect(0, 0,
             forwardDeleteOverlay.Width, forwardDeleteOverlay.Height);
@@ -253,23 +319,24 @@ public sealed partial class MainWindow
         image.Source = preview.Source;
         image.Width = raster.Width * zoom;
         image.Height = raster.Height * zoom;
-        Canvas.SetLeft(image, (raster.X - bounds.X - advance) * zoom);
+        Canvas.SetLeft(image, (raster.X - paintStart + shift) * zoom);
         Canvas.SetTop(image, (raster.Y - bounds.Y) * zoom);
-        ((RectangleGeometry)image.Clip).Rect = new Rect((start - raster.X) * zoom,
-            (bounds.Y - raster.Y) * zoom, Math.Max(0, bounds.Right - start) * zoom, bounds.Height * zoom);
-        ShowDirectCaret((placement.Left + preview.Anchor.X) * zoom, (placement.Top + preview.Anchor.Y) * zoom,
-            preview.Anchor.Height * zoom);
+        ((RectangleGeometry)image.Clip).Rect = new Rect((sourceStart - raster.X) * zoom,
+            (bounds.Y - raster.Y) * zoom, Math.Max(0, bounds.Right - sourceStart) * zoom, bounds.Height * zoom);
         return true;
     }
 
-    private void ResetForwardDelete()
+    private void ResetForwardDelete(bool keepPreparedLine = false)
     {
+        if (keepPreparedLine && editLine is not { Requested: > 0 })
+            return;
         forwardDeleteRead?.Cancel();
         forwardDeleteProbe = null;
-        if (forwardDeleteOverlay is not null && forwardDeleteLine is { } line)
+        editLineAtEnd = false;
+        if (forwardDeleteOverlay is not null && editLine is { } line)
             line.Surface.Layer.Children.Remove(forwardDeleteOverlay);
         if (forwardDeleteRaster is not null)
             forwardDeleteRaster.Source = null;
-        forwardDeleteLine = null;
+        editLine = null;
     }
 }

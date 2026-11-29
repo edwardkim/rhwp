@@ -42,7 +42,7 @@ public sealed partial class MainWindow
 
     private void UpdatePageExtent(ContinuousPageLayout layout)
     {
-        if (forwardDeleteLine is { } deleting && deleting.Zoom != zoom)
+        if (editLine is { } deleting && deleting.Zoom != zoom)
             ResetForwardDelete();
         PageCanvas.Width = layout.Width * zoom;
         PageCanvas.Height = layout.Height * zoom;
@@ -271,12 +271,12 @@ public sealed partial class MainWindow
                     continue;
 
                 surface.Commit(measured, viewport, renderZoom, deviceScale, frame, source);
-                if (forwardDeleteLine is { } deleting && ReferenceEquals(deleting.Surface, surface))
+                if (editLine is { } deleting && ReferenceEquals(deleting.Surface, surface))
                     ResetForwardDelete();
                 ArrangePage(surface, placement);
                 DrawCompositionFeedback();
                 CompleteFirstPaint(current.Target.DocumentId);
-                PrepareForwardDelete();
+                PrepareDirectEditLine();
                 if (pdfCancellation is null && StatusText.Text == RenderingStatus)
                     StatusText.Text = documentError ?? string.Empty;
             }

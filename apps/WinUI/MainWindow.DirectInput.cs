@@ -27,11 +27,13 @@ public sealed partial class MainWindow
     private bool platformComposing;
     private TaskCompletionSource? platformCompositionFinished;
     private sealed record CompositionFeedback(long Sequence, string PaintedBuffer, string Text,
-        PageCaret Anchor, DocumentTarget PaintedTarget, DocumentTarget? CommittedTarget);
+        PageCaret Anchor, DocumentTarget PaintedTarget, DocumentTarget? CommittedTarget, bool ReplacingSelection);
 
     private long compositionSequence;
     private bool compositionFeedbackPosted;
     private CompositionFeedback? compositionFeedback;
+    private (RichTextBlock Text, Run Run)? compositionMeasure;
+    private double? shiftedCompositionWidth;
     private (DocumentTarget Target, PageCaret Caret)? lastInputCaret;
     private (double Size, FontFamily? Family, bool LeftOrigin)? directInputFont;
     private uint? dragPointer;
@@ -394,7 +396,7 @@ public sealed partial class MainWindow
             {
                 ScheduleRender();
                 UpdateAutomationDocument(page);
-                PrepareForwardDelete();
+                PrepareDirectEditLine();
             }
             RefreshButtons();
         }
@@ -475,7 +477,7 @@ public sealed partial class MainWindow
         if (!directEditing || changingInput || platformComposing || !CanQueueDirectEdit)
             return;
 
-        ResetForwardDelete();
+        ResetForwardDelete(keepPreparedLine: true);
         compositionInputPrefix = capturedInputText;
         platformComposing = true;
         platformCompositionFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -523,7 +525,7 @@ public sealed partial class MainWindow
             return;
 
         long sequence = ++compositionSequence;
-        ResetForwardDelete();
+        ResetForwardDelete(keepPreparedLine: true);
         SetCompositionFeedback(before, current, submitting: true);
         // An obsolete Skia request yields at a tile boundary before the edit.
         renderRequest?.Cancel();
@@ -577,7 +579,8 @@ public sealed partial class MainWindow
         page is { } current && lastInputCaret is { } position && position.Target == current.Target &&
         buffer.Length > before.Length && buffer.StartsWith(before, StringComparison.Ordinal)
             ? new CompositionFeedback(compositionSequence, before, buffer[before.Length..], position.Caret,
-                position.Target, null)
+                position.Target, null, editorInfo?.Selection is { } selection &&
+                    !SamePosition(selection.Anchor, selection.Focus))
             : null;
 
     private void PostCompositionFeedback()
@@ -593,11 +596,15 @@ public sealed partial class MainWindow
 
     private void DrawCompositionFeedback()
     {
+        shiftedCompositionWidth = null;
+        if (forwardDeleteOverlay is not null)
+            forwardDeleteOverlay.Visibility = Visibility.Collapsed;
+        DirectCompositionFallback.Visibility = Visibility.Collapsed;
         if (TryDrawInlineComposition())
             return;
 
         DirectCompositionHint.Visibility = Visibility.Collapsed;
-        if (forwardDeleteLine is { Requested: > 0 } deleting && DrawForwardDelete(deleting))
+        if (editLine is { Requested: > 0 } deleting && DrawForwardDelete(deleting))
             return;
         if (page is { } current && directGeometry is { Selection.Length: 0, Caret: { Height: > 0 } caret } geometry &&
             geometry.Target == current.Target && geometry.FontGeneration == current.FontGeneration &&
@@ -638,10 +645,64 @@ public sealed partial class MainWindow
         DirectCompositionText.FontFamily = directInputFont?.Family ?? DirectInput.FontFamily;
         DirectCompositionText.LineHeight = height;
         DirectCompositionHint.Visibility = Visibility.Visible;
+        if (!feedback.ReplacingSelection && !PrepareCompositionSpace(feedback))
+        {
+            DirectCompositionHint.Visibility = Visibility.Collapsed;
+            DirectCompositionFallback.Text = feedback.Text;
+            DirectCompositionFallback.Visibility = Visibility.Visible;
+            ShowDirectCaret(x, y, height);
+            return true;
+        }
         Canvas.SetLeft(DirectCompositionHint, x);
         Canvas.SetTop(DirectCompositionHint, y);
         UpdateCompositionCaret();
         return true;
+    }
+
+    private bool PrepareCompositionSpace(CompositionFeedback feedback)
+    {
+        if (forwardDeleteProbe is not { } probe || probe.Target != feedback.PaintedTarget ||
+            !pageSurfaces.TryGetValue(feedback.Anchor.Page, out PageSurface? surface) ||
+            !ReferenceEquals(surface.Frame, probe.Frame))
+            return false;
+        if (editLineAtEnd)
+            return true;
+        if (editLine is not { Requested: 0 } line || line.Anchor != feedback.Anchor)
+            return false;
+
+        double width = MeasureCompositionWidth(feedback.Text);
+        double advance = width / zoom;
+        if (advance <= 0 || advance > line.FreeWidth ||
+            !DrawShiftedEditLine(line, line.Anchor.X, advance, line.Bounds.Right - line.Anchor.X + advance))
+            return false;
+        shiftedCompositionWidth = width;
+        return true;
+    }
+
+    private double MeasureCompositionWidth(string text)
+    {
+        if (compositionMeasure is null)
+        {
+            var run = new Run();
+            var paragraph = new Paragraph { Inlines = { run } };
+            var block = new RichTextBlock
+            {
+                TextWrapping = DirectCompositionText.TextWrapping,
+                LineStackingStrategy = DirectCompositionText.LineStackingStrategy,
+                Blocks = { paragraph },
+            };
+            compositionMeasure = (block, run);
+        }
+
+        // Keep the on-screen run arranged so its text pointers can move the caret.
+        var (probe, probeRun) = compositionMeasure.Value;
+        probe.FontSize = DirectCompositionText.FontSize;
+        probe.FontFamily = DirectCompositionText.FontFamily;
+        probe.LineHeight = DirectCompositionText.LineHeight;
+        if (probeRun.Text != text)
+            probeRun.Text = text;
+        probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return probe.DesiredSize.Width;
     }
 
     private void OnCompositionLayoutUpdated(object? sender, object args) => UpdateCompositionCaret();
@@ -656,6 +717,13 @@ public sealed partial class MainWindow
         {
             offset = Math.Clamp(DirectInput.SelectionStart + DirectInput.SelectionLength - feedback.PaintedBuffer.Length,
                 0, offset);
+        }
+
+        if (offset == feedback.Text.Length && shiftedCompositionWidth is double width)
+        {
+            ShowDirectCaret(Canvas.GetLeft(DirectCompositionHint) + width,
+                Canvas.GetTop(DirectCompositionHint), DirectCompositionText.LineHeight);
+            return;
         }
 
         // RichTextBlock exposes the glyph edge after XAML lays out the run.
@@ -823,7 +891,7 @@ public sealed partial class MainWindow
             await EnsurePagePlacementAsync(current, caret.Page, token) is { } placement)
             ShowDocumentPoint(placement, caret.X, caret.Y, caret.Height);
         DrawDirectGeometry();
-        PrepareForwardDelete();
+        PrepareDirectEditLine();
         if (focus && caret is not null)
         {
             PageCanvas.UpdateLayout();

@@ -488,16 +488,20 @@
         <Border Grid.Row="3" Padding="16,0,12,0" MinHeight="36"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
                 <TextBlock x:Name="StatusText" FontSize="12" TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
                            AutomationProperties.AutomationId="DocumentStatus"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                            Text="HWP 또는 HWPX 파일을 여세요." />
-                <TextBlock x:Name="PagePositionText" Grid.Column="1" FontSize="12" VerticalAlignment="Center"
+                <TextBlock x:Name="DirectCompositionFallback" Grid.Column="1" Visibility="Collapsed"
+                           MaxWidth="240" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                           AutomationProperties.Name="조합 중인 입력" />
+                <TextBlock x:Name="PagePositionText" Grid.Column="2" FontSize="12" VerticalAlignment="Center"
                            AutomationProperties.AutomationId="PagePosition"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4"
                             AutomationProperties.Name="화면 배율">
                     <Button x:Name="ZoomOutButton" Style="{StaticResource ToolbarIconButtonStyle}"
                             IsEnabled="False" Click="OnZoomOutClicked"
