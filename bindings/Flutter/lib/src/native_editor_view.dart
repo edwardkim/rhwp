@@ -583,6 +583,27 @@ class _NativeEditorViewState extends State<NativeEditorView>
         background = cpuFallback(context);
       }
       final editor = _editor;
+      final semanticValue = editor?.semanticValue;
+      final selected = editor?.hasNativeSelection == true;
+      final canSelectUnit =
+          semanticValue != null &&
+          widget.document.transport.capabilities['textUnitSelection'] == true;
+      void selectUnit({bool sentence = false}) {
+        _caretIntent();
+        _perform(() => editor!.selectTextUnitAtCaret(sentence: sentence));
+      }
+
+      void move(bool forward, bool word, bool extend) {
+        _caretIntent();
+        _perform(
+          () => editor!.moveSemanticCursor(
+            forward: forward,
+            word: word,
+            extend: extend,
+          ),
+        );
+      }
+
       final semantics = editor?.semantics;
       final nodes = (semantics?['nodes'] as List?) ?? const [];
       final body = nodes
@@ -594,19 +615,47 @@ class _NativeEditorViewState extends State<NativeEditorView>
         onKeyEvent: _key,
         child: Semantics(
           container: true,
-          label: semantics?['complete'] == true ? '문서 본문' : '문서 본문 일부',
+          label: semantics?['complete'] == true && semantics?['range'] == null
+              ? '문서 본문'
+              : '문서 본문 일부',
           value: body,
           child: Semantics(
             container: true,
             textField: true,
             multiline: true,
-            label: '현재 문단 입력',
+            label: editor?.ready == true || !selected ? '현재 문단 입력' : '선택한 텍스트',
             focused: _focus.hasFocus,
             readOnly: editor?.ready != true,
-            value: editor?.value.text ?? '',
-            onSetSelection: editor?.ready == true
-                ? (selection) =>
-                      _perform(() => editor!.setLocalSelection(selection))
+            value: semanticValue?.text ?? '',
+            focusable: true,
+            onTap: editor?.ready == true ? _requestKeyboard : null,
+            onLongPress: canSelectUnit ? selectUnit : null,
+            customSemanticsActions: canSelectUnit
+                ? {
+                    const CustomSemanticsAction(label: '문장 선택'): () =>
+                        selectUnit(sentence: true),
+                  }
+                : null,
+            onCopy: selected ? () => _perform(editor!.copy) : null,
+            onCut: selected
+                ? () => _perform(() => editor!.copy(cut: true))
+                : null,
+            onPaste: editor?.ready == true || selected
+                ? () => _perform(editor!.paste)
+                : null,
+            onMoveCursorForwardByCharacter: semanticValue == null
+                ? null
+                : (extend) => move(true, false, extend),
+            onMoveCursorBackwardByCharacter: semanticValue == null
+                ? null
+                : (extend) => move(false, false, extend),
+            onSetSelection: semanticValue != null
+                ? (selection) => _perform(
+                    () => editor!.setLocalSelection(
+                      selection,
+                      displayedValue: semanticValue,
+                    ),
+                  )
                 : null,
             onSetText: editor?.ready == true
                 ? (text) => _perform(
@@ -619,8 +668,15 @@ class _NativeEditorViewState extends State<NativeEditorView>
                   )
                 : null,
             child: _SelectionSemantics(
-              selection: editor?.value.selection,
+              selection: semanticValue?.selection,
+              forwardWord: semanticValue == null
+                  ? null
+                  : (extend) => move(true, true, extend),
+              backwardWord: semanticValue == null
+                  ? null
+                  : (extend) => move(false, true, extend),
               child: RawGestureDetector(
+                excludeFromSemantics: true,
                 gestures: {
                   TapGestureRecognizer:
                       GestureRecognizerFactoryWithHandlers<
@@ -1099,26 +1155,41 @@ class _Overlay extends CustomPainter {
 }
 
 class _SelectionSemantics extends SingleChildRenderObjectWidget {
-  const _SelectionSemantics({required this.selection, required super.child});
+  const _SelectionSemantics({
+    required this.selection,
+    required this.forwardWord,
+    required this.backwardWord,
+    required super.child,
+  });
+  final void Function(bool)? forwardWord, backwardWord;
   final TextSelection? selection;
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _SelectionSemanticsBox(selection);
+      _SelectionSemanticsBox(this);
   @override
   void updateRenderObject(
     BuildContext context,
     covariant _SelectionSemanticsBox renderObject,
   ) {
-    renderObject.selection = selection;
+    renderObject.update(this);
   }
 }
 
 class _SelectionSemanticsBox extends RenderProxyBox {
-  _SelectionSemanticsBox(this._selection);
+  _SelectionSemanticsBox(_SelectionSemantics widget) {
+    update(widget);
+  }
+  void Function(bool)? _forwardWord, _backwardWord;
   TextSelection? _selection;
-  set selection(TextSelection? selection) {
-    if (_selection == selection) return;
-    _selection = selection;
+  void update(_SelectionSemantics widget) {
+    if (_selection == widget.selection &&
+        _forwardWord == widget.forwardWord &&
+        _backwardWord == widget.backwardWord) {
+      return;
+    }
+    _selection = widget.selection;
+    _forwardWord = widget.forwardWord;
+    _backwardWord = widget.backwardWord;
     markNeedsSemanticsUpdate();
   }
 
@@ -1128,6 +1199,12 @@ class _SelectionSemanticsBox extends RenderProxyBox {
     final selection = _selection;
     if (selection != null && selection.isValid) {
       config.textSelection = selection;
+      if (_forwardWord != null) {
+        config.onMoveCursorForwardByWord = _forwardWord!;
+      }
+      if (_backwardWord != null) {
+        config.onMoveCursorBackwardByWord = _backwardWord!;
+      }
     }
   }
 }
