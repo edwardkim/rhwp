@@ -441,6 +441,30 @@ void main() {
           same(previous),
         );
         expect(previous.info!.documentId, sameDocumentId);
+
+        // A fresh app can reopen the picker copy after the provider grant and
+        // the original staged file are gone.
+        await tester.tap(find.byTooltip('파일'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('문서 닫기'));
+        await _pumpUntil(
+          tester,
+          () => find.text('최근 문서').evaluate().isNotEmpty,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          MobileApp(connect: _connect, documents: documents),
+        );
+        final recent = find.widgetWithText(ListTile, pickedName);
+        await _pumpUntil(tester, () => recent.evaluate().isNotEmpty);
+        await tester.ensureVisible(recent);
+        await tester.tap(recent);
+        await _pumpUntil(
+          tester,
+          () => find.text('$pickedName · 1 / 17').evaluate().isNotEmpty,
+        );
+        document = tester.widget<NativePagedDocumentView>(view).document;
+        expect(document.info!.isDirty, isFalse);
       } finally {
         if (!documents.printConfirmation.isCompleted) {
           documents.printConfirmation.complete(false);

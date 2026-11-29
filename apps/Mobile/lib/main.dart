@@ -8,6 +8,7 @@ import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 
 import 'mobile_documents.dart';
 import 'mobile_object_properties.dart';
+import 'mobile_recents.dart';
 import 'mobile_search.dart';
 import 'mobile_tablet_toolbar.dart';
 import 'mobile_tools.dart';
@@ -35,6 +36,7 @@ enum _FileAction {
   newDocument,
   open,
   library,
+  recent,
   save,
   saveAs,
   exportCopy,
@@ -84,6 +86,7 @@ class _MobileEditorState extends State<_MobileEditor>
   bool _writingRecovery = false;
   String? _activeRecovery;
   List<File> _recoveries = [];
+  List<MobileRecentDocument>? _recents;
   String? _title;
   String _format = 'hwpx';
   ({String name, String format})? _saveAsRequest;
@@ -104,6 +107,7 @@ class _MobileEditorState extends State<_MobileEditor>
     widget.documents.watchOpenRequests(_fileAvailable);
     WidgetsBinding.instance.addPostFrameCallback((_) => _fileAvailable());
     unawaited(_listRecoveries());
+    unawaited(_loadRecent());
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -248,6 +252,7 @@ class _MobileEditorState extends State<_MobileEditor>
     if (!result.cancelled && result.path != null) {
       _title = File(result.path!).uri.pathSegments.last;
       _format = _title!.toLowerCase().endsWith('.hwp') ? 'hwp' : 'hwpx';
+      await _rememberRecent(result.path!, _title!, staged: false);
       if (!result.info.isDirty) await _forgetRecovery();
     }
     return result;
@@ -304,9 +309,112 @@ class _MobileEditorState extends State<_MobileEditor>
         picked.name,
         picked.name.toLowerCase().endsWith('.hwp') ? 'hwp' : 'hwpx',
       );
+      await _rememberRecent(picked.path, picked.name, staged: staged);
     } finally {
       if (staged) await _removePrivateFile(picked.path);
     }
+  }
+
+  Future<MobileRecentDocuments> _recentStore() async =>
+      MobileRecentDocuments(await widget.documents.dataDirectory());
+
+  Future<void> _loadRecent() async {
+    try {
+      final entries = await (await _recentStore()).read();
+      if (mounted && _recents == null) setState(() => _recents = entries);
+    } on MissingPluginException {
+      // Portable hosts can run without platform storage.
+    } on FileSystemException {
+      // History is optional when app storage is unavailable.
+    }
+  }
+
+  Future<void> _rememberRecent(
+    String path,
+    String name, {
+    required bool staged,
+  }) async {
+    try {
+      final entries = await (await _recentStore()).remember(
+        path,
+        name,
+        staged: staged,
+      );
+      if (mounted) setState(() => _recents = entries);
+    } on MissingPluginException {
+      // Portable hosts can run without platform storage.
+    } on FileSystemException {
+      // The document operation has already succeeded.
+    }
+  }
+
+  Future<void> _openRecent(MobileRecentDocument entry) async {
+    final path = entry.path(await widget.documents.dataDirectory());
+    if (await FileSystemEntity.type(path, followLinks: false) !=
+        FileSystemEntityType.file) {
+      await _removeRecent(entry);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('문서를 찾을 수 없습니다.')));
+      }
+      return;
+    }
+    await _openFile((path: path, name: entry.name), staged: false);
+  }
+
+  Future<void> _removeRecent(MobileRecentDocument entry) async {
+    final entries = await (await _recentStore()).remove(entry);
+    if (mounted) setState(() => _recents = entries);
+  }
+
+  Widget _recentTile(MobileRecentDocument entry, {VoidCallback? select}) =>
+      ListTile(
+        leading: const Icon(Icons.description_outlined),
+        title: Text(entry.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(entry.imported ? '가져온 사본' : '내 문서'),
+        onTap: select ?? (_busy ? null : () => _run(() => _openRecent(entry))),
+        trailing: select != null
+            ? null
+            : IconButton(
+                tooltip: '최근 문서에서 제거',
+                onPressed: _busy
+                    ? null
+                    : () => _run(() => _removeRecent(entry)),
+                icon: const Icon(Icons.close),
+              ),
+      );
+
+  Future<void> _chooseRecent() async {
+    final entries = await (await _recentStore()).read();
+    if (!mounted) return;
+    final selected = await showDialog<MobileRecentDocument>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('최근 문서'),
+        content: entries.isEmpty
+            ? const Text('최근 문서가 없습니다.')
+            : SizedBox(
+                width: 480,
+                height: MediaQuery.sizeOf(context).height * .45,
+                child: ListView(
+                  children: [
+                    for (final entry in entries)
+                      _recentTile(
+                        entry,
+                        select: () => Navigator.pop(context, entry),
+                      ),
+                  ],
+                ),
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('닫기'),
+          ),
+        ],
+      ),
+    );
+    if (selected != null) await _openRecent(selected);
   }
 
   Future<void> _openLibrary() async {
@@ -636,6 +744,8 @@ class _MobileEditorState extends State<_MobileEditor>
         await _newDocument();
       case _FileAction.open:
         await _openDocument();
+      case _FileAction.recent:
+        await _chooseRecent();
       case _FileAction.library:
         await _openLibrary();
       case _FileAction.save:
@@ -1030,6 +1140,10 @@ class _MobileEditorState extends State<_MobileEditor>
                 ),
                 if (info != null) ...[
                   const PopupMenuItem(
+                    value: _FileAction.recent,
+                    child: Text('최근 문서'),
+                  ),
+                  const PopupMenuItem(
                     value: _FileAction.saveAs,
                     child: Text('다른 이름으로 저장'),
                   ),
@@ -1093,8 +1207,29 @@ class _MobileEditorState extends State<_MobileEditor>
                           ),
                           if (_recoveries.isNotEmpty)
                             TextButton(
-                              onPressed: _busy ? null : () => _run(_restoreRecovery),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _run(_restoreRecovery),
                               child: const Text('최근 복구 문서 열기'),
+                            ),
+                          if (_recents case final entries?
+                              when entries.isNotEmpty)
+                            SizedBox(
+                              width: 480,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const SizedBox(height: 24),
+                                  Text(
+                                    '최근 문서',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  for (final entry in entries)
+                                    _recentTile(entry),
+                                ],
+                              ),
                             ),
                         ],
                       ),
