@@ -10,7 +10,7 @@
 //! Hancom PDF Print, 4쪽.
 //!
 //! 측정: 2026-11-30 KST, `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 내용 실루엣
-//! `silhouette_raw_match_percent`, 96 DPI), 수정 2ff35e206f / base fa417fbb32, 글꼴 공급 `~/Library/Fonts`.
+//! `silhouette_raw_match_percent`, 96 DPI), 수정 290364458d / base 8db4993c06, 글꼴 공급 `~/Library/Fonts`.
 //! - Native 전 4쪽: 100.00 / 100.00 / 100.00 / 99.57 (최저 99.57)
 //! - fresh WASM 전 4쪽: 100.00 / 100.00 / 100.00 / 99.57 (최저 99.57)
 //! - 수정 전(base): Native·WASM 모두 5쪽, 3쪽 98.96 / 98.96, 4쪽 30.95 / 30.99 (일정표 마지막 행이
