@@ -138,6 +138,14 @@ class ViewTransport extends FakeTransport {
   }
 }
 
+// FakeTransport supplies a four-pixel-wide page at the viewport's top.
+Future<void> tapSmallTestPage(WidgetTester tester) {
+  final editor = find.byType(NativeEditorView);
+  return tester.tapAt(
+    Offset(tester.getCenter(editor).dx, tester.getTopLeft(editor).dy + 2),
+  );
+}
+
 void main() {
   for (final refreshInfo in [false, true]) {
     test(
@@ -290,9 +298,7 @@ void main() {
         tester,
         () => transport.requests.any((r) => r['op'] == 'accessibility'),
       );
-      await tester.tapAt(
-        tester.getTopCenter(find.byType(NativeEditorView)) + const Offset(0, 2),
-      );
+      await tapSmallTestPage(tester);
       await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
       expect(tester.testTextInput.isVisible, isTrue);
       await pumpUntil(
