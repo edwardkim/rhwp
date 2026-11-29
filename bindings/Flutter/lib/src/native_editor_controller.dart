@@ -16,6 +16,23 @@ typedef NativeClipboardWriter = Future<void> Function(
   String? html,
 );
 
+/// Page-local Native caret geometry for both ends of the displayed selection.
+typedef NativeSelectionHandles = ({
+  NativeDocumentInfo source,
+  Map<String, Object?> anchor,
+  Map<String, Object?> focus,
+  bool anchorIsStart,
+});
+
+class _HandleDrag {
+  _HandleDrag(this.initial, this.anchor) : source = initial.source;
+  final NativeSelectionHandles initial;
+  final bool anchor;
+  NativeDocumentInfo source;
+  ({int page, double x, double y})? latest;
+  Future<void>? pending;
+}
+
 class _ImeBatch {
   bool needsGeometry = true;
 }
@@ -66,6 +83,10 @@ class NativeEditorController extends ChangeNotifier {
   ({TextEditingValue platform, NativeImeSnapshot native})? _platformWindow;
   (Object, Map<String, Object?>)? _wordDrag;
   Object? _pointerAnchor;
+  NativeDocumentInfo? _geometrySource;
+  ({NativeDocumentInfo source, Future<NativeSelectionHandles?> result})?
+  _handles;
+  _HandleDrag? _handleDrag;
   TextEditingValue value = TextEditingValue.empty;
   Object? error;
   Map<String, Object?>? caret;
@@ -96,7 +117,12 @@ class NativeEditorController extends ChangeNotifier {
     }
   }
 
-  Future<void> _run(Future<void> Function() action, {_ImeBatch? ime}) {
+  Future<void> _run(
+    Future<void> Function() action, {
+    _ImeBatch? ime,
+    _HandleDrag? handleDrag,
+  }) {
+    if (!identical(handleDrag, _handleDrag)) _handleDrag = null;
     _guard();
     if (_pending >= 32) {
       throw const NativeCallException(
@@ -222,6 +248,7 @@ class NativeEditorController extends ChangeNotifier {
   Future<void> _synchronize({
     bool reuseIme = false,
     bool deferAccessibility = false,
+    ({NativeDocumentInfo source, Map<String, Object?>? caret})? knownFocus,
   }) async {
     try {
       if (!reuseIme || _currentIme == null) await _readIme();
@@ -247,13 +274,18 @@ class NativeEditorController extends ChangeNotifier {
     _guard();
     final info = document.info!;
     final selection = info.selection;
+    _geometrySource = null;
+    _handles = null;
     caret = null;
     rectangles = const [];
     if (selection != null) {
       try {
-        final c = await document.request('caretRect', {
-          'position': selection['focus'],
-        });
+        final focusCaret =
+            (identical(knownFocus?.source, info) ? knownFocus?.caret : null) ??
+            (await document.request('caretRect', {
+                  'position': selection['focus'],
+                }, info))['caret']
+                as Map?;
         final collapsed = NativeSemanticText.samePosition(
           selection['anchor'] as Map,
           selection['focus'] as Map,
@@ -263,11 +295,11 @@ class NativeEditorController extends ChangeNotifier {
             : await document.request('selectionRects', {
                 'selection': selection,
               });
-        if (document.info!.revision == info.revision &&
-            document.info!.fontGeneration == info.fontGeneration) {
-          caret = c['caret'] == null
+        if (_ownsInfo(info)) {
+          _geometrySource = info;
+          caret = focusCaret == null
               ? null
-              : Map<String, Object?>.from(c['caret']! as Map);
+              : Map<String, Object?>.from(focusCaret);
           if (regions != null) {
             rectangles = List.unmodifiable(
               (regions['rects']! as List)
@@ -681,46 +713,204 @@ class NativeEditorController extends ChangeNotifier {
     await _synchronize(deferAccessibility: selectWord || wordDrag != null);
   });
 
+  // The body paragraph or the leaf paragraph within the same nested cell
+  // determines logical order. Native does not support cross-container ranges.
+  static int? _comparePositions(Map a, Map b) {
+    if (!NativeSemanticText.sameContainer(a, b)) return null;
+    int paragraph(Map p) {
+      final path = p['cellPath'] as List;
+      return (path.isEmpty ? p : path.last)['paragraph'] as int;
+    }
+
+    final order = paragraph(a).compareTo(paragraph(b));
+    return order != 0
+        ? order
+        : (a['scalarOffset'] as int).compareTo(b['scalarOffset'] as int);
+  }
+
   static Map<String, Object?> _extendWord(
     Map<String, Object?> word,
     Map<String, Object?> focus,
   ) {
-    final start = word['anchor']! as Map;
-    final end = word['focus']! as Map;
-    if (start['section'] != focus['section']) return word;
-    final startPath = start['cellPath']! as List;
-    final focusPath = focus['cellPath']! as List;
-    if (startPath.length != focusPath.length) return word;
-    final int paragraphOrder;
-    if (startPath.isEmpty) {
-      paragraphOrder = (focus['paragraph']! as int).compareTo(
-        start['paragraph']! as int,
-      );
-    } else {
-      if (focus['paragraph'] != start['paragraph']) return word;
-      for (var depth = 0; depth < startPath.length; depth++) {
-        final from = startPath[depth] as Map;
-        final to = focusPath[depth] as Map;
-        final leaf = depth == startPath.length - 1;
-        if (from['control'] != to['control'] ||
-            from['cell'] != to['cell'] ||
-            (!leaf && from['paragraph'] != to['paragraph'])) {
-          return word;
-        }
-      }
-      paragraphOrder = ((focusPath.last as Map)['paragraph']! as int).compareTo(
-        (startPath.last as Map)['paragraph']! as int,
-      );
-    }
-    final offset = focus['scalarOffset']! as int;
-    if (paragraphOrder < 0 ||
-        (paragraphOrder == 0 && offset < (start['scalarOffset']! as int))) {
+    final start = word['anchor']! as Map, end = word['focus']! as Map;
+    if ((_comparePositions(focus, start) ?? 0) < 0) {
       return {'anchor': end, 'focus': focus};
     }
-    if (paragraphOrder > 0 || offset > (end['scalarOffset']! as int)) {
+    if ((_comparePositions(focus, end) ?? 0) > 0) {
       return {'anchor': start, 'focus': focus};
     }
     return word;
+  }
+
+  /// Called by a touch view only when it intends to display selection handles.
+  Future<NativeSelectionHandles?> selectionHandleGeometry() {
+    final info = document.info, focus = caret;
+    if (info == null ||
+        !info.editing ||
+        info.compositionId != null ||
+        !identical(info, _geometrySource) ||
+        !_ownsInfo(info) ||
+        focus == null ||
+        !hasNativeSelection) {
+      return Future.value();
+    }
+    final cached = _handles;
+    if (identical(cached?.source, info)) return cached!.result;
+    final selection = info.selection!;
+    final order = _comparePositions(
+      selection['anchor'] as Map,
+      selection['focus'] as Map,
+    );
+    if (order == null || order == 0) return Future.value();
+    Future<NativeSelectionHandles?> readAnchor() async {
+      try {
+        final reply = await document.request('caretRect', {
+          'position': selection['anchor'],
+        }, info);
+        final anchor = reply['caret'] as Map?;
+        if (!_ownsInfo(info) || anchor == null) return null;
+        return (
+          source: info,
+          anchor: Map<String, Object?>.from(anchor),
+          focus: focus,
+          anchorIsStart: order < 0,
+        );
+      } on NativeCallException {
+        // A text endpoint can lack geometry, e.g. in an unsupported object.
+        return null;
+      } on NativeDisposedException {
+        return null;
+      }
+    }
+
+    final result = readAnchor();
+    _handles = (source: info, result: result);
+    return result;
+  }
+
+  Object? beginSelectionHandleDrag(
+    NativeSelectionHandles handles, {
+    required bool anchor,
+  }) {
+    if (_pending != 0 ||
+        !_ownsInfo(handles.source) ||
+        !identical(_geometrySource, handles.source) ||
+        !hasNativeSelection) {
+      return null;
+    }
+    return _handleDrag = _HandleDrag(handles, anchor);
+  }
+
+  void endSelectionHandleDrag(Object drag) {
+    if (identical(_handleDrag, drag)) _handleDrag = null;
+  }
+
+  /// Coalesce move events while a Native hit or selection update is in flight.
+  Future<void> dragSelectionHandle(Object token, int page, double x, double y) {
+    final drag = _handleDrag;
+    if (drag == null || !identical(token, drag)) return Future.value();
+    drag.latest = (page: page, x: x, y: y);
+    Future<void> drain() async {
+      try {
+        while (identical(_handleDrag, drag) && drag.latest != null) {
+          final point = drag.latest!;
+          drag.latest = null;
+          await _run(
+            () => _moveHandle(drag, point.page, point.x, point.y),
+            handleDrag: drag,
+          );
+        }
+      } finally {
+        drag.pending = null;
+      }
+    }
+
+    return drag.pending ??= drain();
+  }
+
+  Future<void> _moveHandle(
+    _HandleDrag drag,
+    int page,
+    double x,
+    double y,
+  ) async {
+    bool current() => identical(_handleDrag, drag) && _ownsInfo(drag.source);
+    if (!current()) return;
+    final Map hit;
+    final Map<String, Object?> selection;
+    try {
+      final result = await _hitText(page, x, y);
+      if (result == null || !current()) return;
+      hit = result;
+      final moved = hit['position']! as Map;
+      final range = drag.source.selection!;
+      final key = drag.anchor ? 'anchor' : 'focus';
+      final fixed = range[drag.anchor ? 'focus' : 'anchor'] as Map;
+      final side = _comparePositions(moved, fixed);
+      final isStart = drag.anchor == drag.initial.anchorIsStart;
+      if (side == null ||
+          (isStart ? side >= 0 : side <= 0) ||
+          NativeSemanticText.samePosition(moved, range[key] as Map)) {
+        return;
+      }
+      selection = {...range, key: moved};
+      await document.setSelectionIfCurrent(
+        selection,
+        drag.source,
+        stillCurrent: current,
+      );
+    } on NativeCallException catch (error) {
+      if (error.code == 'staleSelection' || error.code == 'staleDocument') {
+        return;
+      }
+      rethrow;
+    }
+    final info = document.info!;
+    final actual = info.selection;
+    if (actual == null ||
+        info.revision != drag.source.revision ||
+        info.fontGeneration != drag.source.fontGeneration ||
+        !NativeSemanticText.samePosition(
+          actual['anchor'] as Map,
+          selection['anchor'] as Map,
+        ) ||
+        !NativeSemanticText.samePosition(
+          actual['focus'] as Map,
+          selection['focus'] as Map,
+        )) {
+      await _synchronize(deferAccessibility: true);
+      return;
+    }
+    drag.source = info;
+    final movedCaret = hit['caret'] as Map?;
+    final geometry = movedCaret == null
+        ? null
+        : Map<String, Object?>.from(movedCaret);
+    preferredX = null;
+    await _synchronize(
+      deferAccessibility: true,
+      knownFocus: (
+        source: info,
+        caret: drag.anchor ? drag.initial.focus : geometry,
+      ),
+    );
+    // Native returns the new caret in the page hit, and setSelection changes
+    // neither layout nor the opposite endpoint. Reuse both when available.
+    final anchor = drag.anchor ? geometry : drag.initial.anchor, focus = caret;
+    if (_ownsInfo(info) &&
+        identical(_geometrySource, info) &&
+        anchor != null &&
+        focus != null) {
+      _handles = (
+        source: info,
+        result: Future.value((
+          source: info,
+          anchor: anchor,
+          focus: focus,
+          anchorIsStart: drag.initial.anchorIsStart,
+        )),
+      );
+    }
   }
 
   Future<void> setLocalSelection(
