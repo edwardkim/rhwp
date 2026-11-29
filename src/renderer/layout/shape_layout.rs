@@ -3068,7 +3068,9 @@ impl LayoutEngine {
                                     );
                                     if self.profile.get().hwp5_stored_pagination_layout()
                                         && !self.profile.get().session_edited()
-                                        && container.raw_contents.is_some()
+                                        && container.raw_contents.as_deref().is_some_and(|contents| {
+                                            crate::ole_chart::saved_presentation_matches_chart_data(contents, &chart)
+                                        })
                                     {
                                         // OLE 서버가 저장한 장치 비트맵에는 현재 개체 크기에서의
                                         // 실제 축과 값 레이블 배치가 들어 있다.

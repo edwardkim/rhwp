@@ -11,6 +11,24 @@ use image::{DynamicImage, GenericImageView};
 use crate::ole_chart::OleChart;
 use crate::ooxml_chart::{BarGrouping, OoxmlChart, OoxmlChartType};
 
+/// 원본 OLE의 차트 자료와 현재 OOXML이 같은 제목·계열을 가리키는지 확인한다.
+pub(crate) fn saved_presentation_matches_chart_data(contents: &[u8], chart: &OoxmlChart) -> bool {
+    let Ok(saved) = super::parse_ole_chart_contents(contents) else {
+        return false;
+    };
+    saved.title == chart.title
+        && (chart.categories.is_empty() || saved.categories == chart.categories)
+        && saved.series.len() == chart.series.len()
+        && saved
+            .series
+            .iter()
+            .zip(&chart.series)
+            .all(|(saved, current)| {
+                saved.name.as_deref().unwrap_or_default() == current.name
+                    && saved.values == current.values
+            })
+}
+
 /// 범례의 글자 모양을 편집해도 같은 차트가 사용하는 문서 팔레트는 유지한다.
 /// 주 복사본과 OLE 복사본의 나머지 내용은 이름공간을 포함해서 일치해야 한다.
 pub(crate) fn preview_palette_matches_chart(primary: &[u8], fallback: &[u8]) -> bool {
