@@ -213,9 +213,13 @@ void main() {
         await pumpUntil(tester, () => editor?.ready == true && visible != null);
         await tester.tapAt(
           tester.getTopLeft(find.byType(NativeEditorView)) +
-              const Offset(40, 40),
+              visible!.geometryFor(0).origin +
+              const Offset(24, 24),
         );
-        await pumpUntil(tester, () => editor!.pending == 0);
+        await pumpUntil(
+          tester,
+          () => editor!.pending == 0 && tester.testTextInput.isVisible,
+        );
         expect(pages.scrollOffset, 0);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
