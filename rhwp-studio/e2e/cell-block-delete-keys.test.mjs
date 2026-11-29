@@ -15,7 +15,7 @@
  *  (h) 전체 줄 블록 + [취소] → 아무 변화 없음
  * 모든 케이스에서 pageerror 0건을 요구한다.
  */
-import { runTest, createNewDocument, clickEditArea, screenshot, assert } from './helpers.mjs';
+import { runTest, createNewDocument, clickEditArea, loadHwpFile, screenshot, assert } from './helpers.mjs';
 
 const pageErrors = [];
 
@@ -137,6 +137,104 @@ await runTest('셀 블록 지우기 키 — Backspace/Delete/⌘⌫/⌘E/⌘Dele
     btn?.click();
   });
   await page.evaluate(() => new Promise(r => setTimeout(r, 300)));
+
+  // <보 기> 셀은 두 행에 걸쳐 있다. 둘째 행부터 선택해 병합해도 좌상단 셀이 남는다.
+  await loadHwpFile(page, 'exam_social.hwp');
+  await resetModes(page);
+  const examTable = { paraIdx: 6, controlIdx: 0 };
+  await caretInCell(page, examTable, 0, 1);
+  await key(page, { key: 'F5', code: 'F5' });
+  assert(!await page.evaluate(() => window.__inputHandler.hasMultiCellSelection()),
+    '두 행에 걸친 병합 셀을 한 셀로 판정');
+  await key(page, { key: 's', code: 'KeyS' });
+  await page.waitForSelector('#csd-mf-check');
+  assert(await page.$eval('#csd-mf-check', (option) => !option.disabled),
+    '병합 셀 하나를 선택하면 합친 후 나누기 옵션 활성화');
+  await page.click('.modal-overlay .dialog-btn-primary');
+  assert(await page.evaluate(() => window.__wasm.getTableDimensions(0, 6, 0).cellCount > 6),
+    'S로 단일 병합 셀 나누기');
+  await key(page, { key: 'z', code: 'KeyZ', meta: true });
+  await resetModes(page);
+  await caretInCell(page, examTable, 1, 0);
+  await key(page, { key: 'F5', code: 'F5' });
+  await key(page, { key: 'F5', code: 'F5' });
+  await key(page, { key: 'ArrowRight', code: 'ArrowRight' });
+  const range = await page.evaluate(() => window.__inputHandler.getSelectedCellRange());
+  assert(JSON.stringify(range) === JSON.stringify({ startRow: 0, startCol: 0, endRow: 1, endCol: 1 }),
+    '병합 셀 스팬 전체를 선택 범위에 포함');
+  assert((await page.$$('.cell-selection-highlight')).length === 3, '선택한 논리 셀 세 개를 표시');
+  await key(page, { key: 'ArrowLeft', code: 'ArrowLeft' });
+  assert((await page.$$('.cell-selection-highlight')).length === 1,
+    '반대 방향키로 원래 선택까지 축소');
+  await key(page, { key: 'ArrowRight', code: 'ArrowRight' });
+  await page.evaluate(() => window.__inputHandler.cursor.ctrlToggleCell(0, 0));
+  await key(page, { key: 'm', code: 'KeyM' });
+  assert(await page.evaluate(() => window.__wasm.getTableDimensions(0, 6, 0).cellCount === 6
+    && window.__inputHandler.cursor.isInCellSelectionMode()), '제외 셀이 있으면 표와 선택을 유지');
+  await page.evaluate(() => window.__inputHandler.cursor.ctrlToggleCell(0, 0));
+  await key(page, { key: 'm', code: 'KeyM' });
+  const examCells = () => page.evaluate(() => {
+    const wasm = window.__wasm;
+    const cursor = window.__inputHandler.getCursorPosition();
+    const { cellCount } = wasm.getTableDimensions(0, 6, 0);
+    return {
+      count: cellCount,
+      cursorCell: wasm.getCellInfo(0, 6, 0, cursor.cellIndex),
+      cells: Array.from({ length: cellCount }, (_, index) => {
+        const { row, col } = wasm.getCellInfo(0, 6, 0, index);
+        const parts = Array.from({ length: wasm.getCellParagraphCount(0, 6, 0, index) }, (_, p) =>
+          wasm.getTextInCell(0, 6, 0, index, p, 0, 100));
+        return { row, col, text: parts.join('¶') };
+      }),
+    };
+  });
+  const merged = await examCells();
+  assert(merged.count === 4 && merged.cursorCell.row === 0 && merged.cursorCell.col === 0
+    && merged.cursorCell.rowSpan === 2 && merged.cursorCell.colSpan === 2,
+    '실제 셀 세 개를 합치고 캐럿을 좌상단 결과 셀에 둠');
+  await page.keyboard.type('X');
+  const afterInput = (await examCells()).cells;
+  assert(afterInput[0].text === `X${merged.cells[0].text}`
+    && JSON.stringify(afterInput.slice(1)) === JSON.stringify(merged.cells.slice(1)),
+    '병합 직후 입력이 결과 셀에만 반영');
+  await key(page, { key: 'z', code: 'KeyZ', meta: true });
+  await key(page, { key: 'z', code: 'KeyZ', meta: true });
+  assert(await page.evaluate(() => window.__wasm.getTableDimensions(0, 6, 0).cellCount === 6),
+    '실행 취소로 원래 표 복원');
+  await key(page, { key: 'z', code: 'KeyZ', meta: true, shift: true });
+  await key(page, { key: 'z', code: 'KeyZ', meta: true, shift: true });
+  assert(JSON.stringify((await examCells()).cells) === JSON.stringify(afterInput),
+    '다시 실행으로 병합과 입력 복원');
+  const reopened = await page.evaluate(() => {
+    const wasm = window.__wasm;
+    return [['hwp', wasm.exportHwp()], ['hwpx', wasm.exportHwpx()]].flatMap(([format, bytes]) => {
+      const readResult = () => {
+        const { cellCount } = wasm.getTableDimensions(0, 6, 0);
+        const cell = wasm.getCellInfo(0, 6, 0, 0);
+        return cellCount === 4 && cell.rowSpan === 2 && cell.colSpan === 2
+          && wasm.getTextInCell(0, 6, 0, 0, 0, 0, 1) === 'X';
+      };
+      wasm.loadDocument(bytes, `merge.${format}`);
+      const first = readResult();
+      const saved = format === 'hwp' ? wasm.exportHwp() : wasm.exportHwpx();
+      wasm.loadDocument(saved, `merge-resaved.${format}`);
+      return [first, readResult()];
+    });
+  });
+  assert(reopened.every(Boolean), 'HWP와 HWPX를 두 번 저장하고 열어도 병합과 입력 유지');
+
+  const fullWidthCell = await buildDoc(page);
+  await page.evaluate(({ paraIdx, controlIdx }) => {
+    window.__wasm.mergeTableCells(0, paraIdx, controlIdx, 1, 0, 1, 2);
+    window.__canvasView.loadDocument();
+  }, fullWidthCell);
+  await caretInCell(page, fullWidthCell, 1, 0);
+  await key(page, { key: 'F5', code: 'F5' });
+  await key(page, { key: 'Delete', meta: true });
+  const fullWidthResult = await snapshot(page, fullWidthCell);
+  assert(!await dialogOpen(page) && fullWidthResult.dims?.rows === 3
+    && fullWidthResult.cells.A2 === '' && fullWidthResult.cells.A1 === 'A1',
+    '전체 폭을 덮는 병합 셀 하나의 내용만 지움');
 
   // ── (a)~(d): 부분 블록 + 내용 지우기 키들 ──
   const partial = [

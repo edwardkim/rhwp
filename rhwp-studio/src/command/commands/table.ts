@@ -37,8 +37,14 @@ type TableCellCommandContext = {
   cellInfo: ReturnType<CommandServices['wasm']['getCellInfo']>;
 };
 
-function safeTableOp(fn: () => void, label: string): void {
-  try { fn(); } catch (e) { console.error(`[table] ${label} 실패:`, e); }
+function safeTableOp(fn: () => void, label: string): boolean {
+  try {
+    fn();
+    return true;
+  } catch (error) {
+    console.error(`[table] ${label} 실패:`, error);
+    return false;
+  }
 }
 
 function isTopLevelTableCellEmpty(
@@ -616,12 +622,15 @@ export const tableCommands: CommandDef[] = [
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
 
       // F5 셀 선택 모드: 범위 선택 여부 확인
-      const range = ih.getSelectedCellRange?.();
+      const selection = ih.getResolvedCellSelection();
+      const range = selection?.range;
       const tableCtx = ih.getCellTableContext?.();
-      const isMultiCell = range && tableCtx &&
-        (range.startRow !== range.endRow || range.startCol !== range.endCol);
+      if (selection && (!selection.cellIndices.length || hasNonRectangularCellSelection(ih) ||
+          (tableCtx?.cellPath?.length ?? 0) > 1)) return;
+      const isMultiCell = (selection?.cellIndices.length ?? 0) > 1;
 
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
+      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex,
+        selection?.cellIndices[0] ?? pos.cellIndex);
       const isMerged = !isMultiCell && (cellInfo.rowSpan > 1 || cellInfo.colSpan > 1);
 
       const dialog = new CellSplitDialog(isMerged);
@@ -663,19 +672,40 @@ export const tableCommands: CommandDef[] = [
     execute(services) {
       const ih = services.getInputHandler();
       if (!ih) return;
-      const range = ih.getSelectedCellRange();
+      const selection = ih.getResolvedCellSelection();
       const tableCtx = ih.getCellTableContext();
-      if (!range || !tableCtx) return;
-      if (range.startRow === range.endRow && range.startCol === range.endCol) return;
-      safeTableOp(() => ih.executeOperation({
+      if (!selection || selection.cellIndices.length < 2 || !tableCtx ||
+          hasNonRectangularCellSelection(ih) || (tableCtx.cellPath?.length ?? 0) > 1) return;
+      const { range } = selection;
+      const { sec, ppi, ci } = tableCtx;
+      const cursor = ih.getCursorPosition();
+      let merged = false;
+      const succeeded = safeTableOp(() => ih.executeOperation({
         kind: 'snapshot',
         operationType: 'mergeTableCells',
         operation: (wasm) => {
-          wasm.mergeTableCells(tableCtx.sec, tableCtx.ppi, tableCtx.ci, range.startRow, range.startCol, range.endRow, range.endCol);
-          return ih.getCursorPosition();
+          const currentCell = cursor.cellIndex !== undefined && cursor.sectionIndex === sec &&
+            cursor.parentParaIndex === ppi && cursor.controlIndex === ci
+            ? wasm.getCellInfo(sec, ppi, ci, cursor.cellIndex) : undefined;
+          const keepsCaret = currentCell?.row === range.startRow && currentCell.col === range.startCol;
+          const cellParaIndex = keepsCaret ? cursor.cellParaIndex ?? 0 : 0;
+          const result = wasm.mergeTableCells(sec, ppi, ci, range.startRow, range.startCol, range.endRow, range.endCol);
+          if (!result.ok) throw new Error('셀 합치기 실패');
+          for (let cellIndex = 0; cellIndex < result.cellCount; cellIndex++) {
+            const cell = wasm.getCellInfo(sec, ppi, ci, cellIndex);
+            if (cell.row !== range.startRow || cell.col !== range.startCol) continue;
+            merged = true;
+            return {
+              sectionIndex: sec, parentParaIndex: ppi, controlIndex: ci,
+              paragraphIndex: cellParaIndex, charOffset: keepsCaret ? cursor.charOffset : 0,
+              cellIndex, cellParaIndex,
+              cellPath: tableCtx.cellPath?.map((entry) => ({ ...entry, cellIndex, cellParaIndex })),
+            };
+          }
+          throw new Error('합쳐진 셀을 찾을 수 없습니다.');
         },
       }), '셀 합치기');
-      ih.exitCellSelectionMode();
+      if (succeeded && merged) ih.exitCellSelectionMode();
     },
   },
   {
