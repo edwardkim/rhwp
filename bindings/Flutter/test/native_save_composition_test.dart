@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 
 import 'native_document_view_test.dart' show pumpUntil;
-import 'native_editor_view_test.dart' show ViewTransport;
+import 'native_editor_view_test.dart' show ViewTransport, tapSmallTestPage;
 
 class _ComposingTransport extends ViewTransport {
   _ComposingTransport() {
@@ -389,10 +389,7 @@ void main() {
           ),
         );
         await pumpUntil(tester, () => editor?.ready == true);
-        await tester.tapAt(
-          tester.getTopCenter(find.byType(NativeEditorView)) +
-              const Offset(0, 2),
-        );
+        await tapSmallTestPage(tester);
         await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
         await pumpUntil(tester, () => editor!.pending == 0);
         tester.testTextInput.updateEditingValue(
@@ -451,10 +448,7 @@ void main() {
             ),
           );
           await pumpUntil(tester, () => editor?.ready == true);
-          await tester.tapAt(
-            tester.getTopCenter(find.byType(NativeEditorView)) +
-                const Offset(0, 2),
-          );
+          await tapSmallTestPage(tester);
           await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
           await pumpUntil(tester, () => editor!.pending == 0);
           tester.testTextInput.updateEditingValue(
