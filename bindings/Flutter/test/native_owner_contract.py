@@ -19,9 +19,8 @@ class OwnerContracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.api = ctypes.CDLL(str(ARGS.dispatcher.resolve()))
-        cls.mock = ctypes.CDLL(str(ARGS.mock.resolve()))
+        cls.mock = cls.api if ARGS.linked else ctypes.CDLL(str(ARGS.mock.resolve()))
         signatures = {
-            'create': ([ctypes.c_char_p], ctypes.c_void_p),
             'submit': ([ctypes.c_void_p, ctypes.c_uint64, ctypes.c_int,
                         ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t,
                         ctypes.c_uint64, ctypes.c_size_t], ctypes.c_int),
@@ -31,6 +30,10 @@ class OwnerContracts(unittest.TestCase):
             'destroy': ([ctypes.c_void_p], ctypes.c_int),
             'retained_bytes': ([ctypes.c_void_p], ctypes.c_size_t),
         }
+        if ARGS.linked:
+            signatures['create_linked'] = ([], ctypes.c_void_p)
+        else:
+            signatures['create'] = ([ctypes.c_char_p], ctypes.c_void_p)
         for name, (arguments, returns) in signatures.items():
             function = getattr(cls.api, 'rhwp_flutter_owner_' + name)
             function.argtypes, function.restype = arguments, returns
@@ -45,7 +48,10 @@ class OwnerContracts(unittest.TestCase):
         cls.mock.rhwp_string_free.argtypes = [ctypes.c_void_p]
 
     def setUp(self):
-        self.owner = self.api.rhwp_flutter_owner_create(str(ARGS.mock.resolve()).encode())
+        if ARGS.linked:
+            self.owner = self.api.rhwp_flutter_owner_create_linked()
+        else:
+            self.owner = self.api.rhwp_flutter_owner_create(str(ARGS.mock.resolve()).encode())
         self.assertTrue(self.owner)
         self.serial = 0
         startup = self.take()
@@ -235,6 +241,9 @@ class OwnerContracts(unittest.TestCase):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--dispatcher', type=Path, required=True)
-    parser.add_argument('--mock', type=Path, required=True)
+    mock_source = parser.add_mutually_exclusive_group(required=True)
+    mock_source.add_argument('--mock', type=Path)
+    mock_source.add_argument('--linked', action='store_true',
+                             help='the mock Native ABI was linked into the dispatcher')
     ARGS = parser.parse_args()
     unittest.main(argv=[__file__], verbosity=2)

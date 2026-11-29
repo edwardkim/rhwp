@@ -6,6 +6,9 @@
 
 #ifdef _WIN32
 #define RHWP_FLUTTER_EXPORT __declspec(dllexport)
+#elif defined(RHWP_FLUTTER_LINKED_NATIVE)
+/* Dart FFI resolves these entry points by name after release linking. */
+#define RHWP_FLUTTER_EXPORT __attribute__((visibility("default"), used))
 #else
 #define RHWP_FLUTTER_EXPORT __attribute__((visibility("default")))
 #endif
@@ -40,9 +43,15 @@ typedef struct RhwpFlutterReply {
   uint64_t snapshot_handle;
 } RhwpFlutterReply;
 
-/* One pinned native library path per process. Creation and all operations are
- * asynchronous; the startup reply (id 0) contains native capabilities. */
+/* Creation and all operations are asynchronous. The startup reply (id 0)
+ * contains native capabilities. */
+#ifdef RHWP_FLUTTER_LINKED_NATIVE
+/* Uses the Native ABI linked into this application. */
+RHWP_FLUTTER_EXPORT RhwpFlutterOwner* rhwp_flutter_owner_create_linked(void);
+#else
+/* One pinned native library path per process. */
 RHWP_FLUTTER_EXPORT RhwpFlutterOwner* rhwp_flutter_owner_create(const char* library_path);
+#endif
 /* Returns 0 on acceptance, -1 invalid input, -2 closing, -3 count credit,
  * -4 byte credit/allocation failure, -6 startup not ready.
  * id 0 is reserved for startup. */
