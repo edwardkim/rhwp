@@ -26,7 +26,7 @@ use crate::model::shape::CaptionDirection;
 use crate::renderer::composer::{compose_paragraph, first_text_line, ComposedParagraph};
 use crate::renderer::float_placement::{
     is_last_para_topbottom_float, is_page_bottom_fixed_float, is_para_topbottom_float,
-    is_textless_coanchored_float_host, signed_hwpunit,
+    is_textless_coanchored_float_host, signed_hwpunit, stored_empty_square_side_lane_offset_hu,
     stored_visible_anchor_band_host_line_advance_from_vpos, FloatLaneSet,
 };
 use crate::renderer::height_cursor::HeightCursor;
@@ -6162,11 +6162,21 @@ impl TypesetEngine {
                 let band_top = st.current_height + pre_height;
                 st.align_flow_to(band_top + stored_host_line_px.unwrap_or(0.0));
                 let frame = st.paragraph_float_placements.get(&(para_idx, ctrl_idx));
+                let default_band_bottom = || {
+                    let offset = stored_empty_square_side_lane_offset_hu(
+                        st.profile,
+                        para,
+                        st.next_para_lane_probe,
+                        table,
+                    )
+                    .unwrap_or(0);
+                    band_top + table_total_height + hwpunit_to_px(offset, self.dpi)
+                };
                 st.register_square_band(
                     // Absorbed source offsets are relative to the host's
                     // line origin, not the displaced object's physical top.
                     band_top,
-                    frame.map_or(band_top + table_total_height, |frame| frame.occupied_bottom),
+                    frame.map_or_else(default_band_bottom, |frame| frame.occupied_bottom),
                 );
             } else if let Some((band_bottom, host_advance_hu)) = page_band_host_line {
                 // 배치는 host 에 이르면 띠 아래끝으로 점프하고(`calculate_shape_reserved_heights`)

@@ -251,6 +251,40 @@ pub(crate) fn flanking_successor_host_advance_hu(
     .then_some(frame.host_advance)
 }
 
+/// 빈 앵커 직후에 이어지는 저장 줄이 표의 한쪽 차선을 쓰면 표의 세로 오프셋은
+/// 줄 전진과 독립이다. 표의 윗변과 차선 배제 영역의 하단에 같은 오프셋을 적용한다.
+pub(crate) fn stored_empty_square_side_lane_offset_hu(
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    host: &Paragraph,
+    next: Option<StoredLineLaneProbe>,
+    table: &Table,
+) -> Option<i32> {
+    use crate::model::control::Control;
+    let next = next?;
+    let (row, row_len) = next.first_row?;
+    if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+        || profile.session_edited()
+        || row_len != 1
+        || host.cell_format_vpos_dirty
+        || table.caption.is_some()
+        || super::square_float_outer_margin_top_hu(table).is_none()
+        || host.controls.iter().any(|control| {
+            !matches!(control, Control::Table(candidate) if std::ptr::eq(&**candidate, table))
+                && !matches!(control, Control::PageNumberPos(_))
+                && !super::control_leaves_table_anchor_empty(control)
+        })
+    {
+        return None;
+    }
+    let frame = StoredSquareTableBox::resolve(host, table)?;
+    let (start, width) = row[0];
+    let offset = super::signed_hwpunit(table.common.vertical_offset);
+    (offset > 0
+        && i64::from(next.vertical_pos) == frame.host_end
+        && frame.flanked_by(next.vertical_pos, next.line_height, start, width))
+    .then_some(offset)
+}
+
 /// 뒤 문단의 모든 원본 저장 조각이 host 의 어울림 표 상자 옆(세로로 겹치고 가로로 비킴)에
 /// 놓였는가. 표 옆을 흐르는 본문 문단은 띠를 닫지 않고 자기 높이만 소비한다.
 pub(crate) fn stored_rows_flank_square_table(host: &Paragraph, para: &Paragraph) -> bool {
