@@ -105,16 +105,42 @@ class MobileDocuments {
     bool asNew = false,
   }) async {
     final directory = await (await _libraryDirectory()).create(recursive: true);
+    if (await FileSystemEntity.type(directory.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      throw const FormatException('내 문서 저장 공간을 사용할 수 없습니다.');
+    }
+    final privatePublication = Platform.isAndroid || Platform.isLinux;
     final source = files.sourcePath;
-    final path =
-        !asNew && source != null && File(source).parent.path == directory.path
-        ? source
-        : await _unusedName(directory, mobileDocumentBaseName(name), format);
-    return files.saveCheckpoint(
-      destination: path,
-      approveLoss: approveLoss,
-      checkpoint: checkpoint,
-    );
+    if (!asNew &&
+        source != null &&
+        File(source).parent.path == directory.path) {
+      return files.saveCheckpoint(
+        destination: source,
+        approveLoss: approveLoss,
+        checkpoint: checkpoint,
+        privatePublication: privatePublication,
+      );
+    }
+    final base = mobileDocumentBaseName(name);
+    for (var attempt = 0; attempt < 8; attempt++) {
+      final path = await _unusedName(directory, base, format);
+      try {
+        return await files.saveCheckpoint(
+          destination: path,
+          approveLoss: approveLoss,
+          checkpoint: checkpoint,
+          requireNew: true,
+          privatePublication: privatePublication,
+        );
+      } on NativeFileChanged catch (error) {
+        if (error.path != path ||
+            await FileSystemEntity.type(path, followLinks: false) ==
+                FileSystemEntityType.notFound) {
+          rethrow;
+        }
+      }
+    }
+    throw const FormatException('다른 저장 작업이 끝난 뒤 다시 시도해 주세요.');
   }
 
   Future<bool> export(String path, String name) async =>

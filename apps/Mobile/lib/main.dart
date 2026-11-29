@@ -531,12 +531,13 @@ class _MobileEditorState extends State<_MobileEditor>
         directory.path,
         lossless: true,
         requireSettled: true,
+        privatePublication: true,
       );
       if (path != null) {
         final previous = _activeRecovery;
         _activeRecovery = path;
         if (previous != null && previous != path) {
-          await _removePrivateFile(previous);
+          await _removeRecovery(previous);
         }
       }
     } on MissingPluginException {
@@ -556,12 +557,8 @@ class _MobileEditorState extends State<_MobileEditor>
     try {
       final directory = await _recoveryDirectory();
       final found = <(DateTime, File)>[];
-      if (await directory.exists()) {
-        await for (final entry in directory.list(followLinks: false)) {
-          if (entry is File && entry.path.endsWith('.rhwp-recovery')) {
-            found.add(((await entry.stat()).modified, entry));
-          }
-        }
+      await for (final entry in NativeFileStore.recoveryFiles(directory.path)) {
+        found.add(((await entry.stat()).modified, entry));
       }
       found.sort((left, right) => right.$1.compareTo(left.$1));
       if (mounted) {
@@ -592,9 +589,17 @@ class _MobileEditorState extends State<_MobileEditor>
     final path = _activeRecovery;
     _activeRecovery = null;
     if (path == null) return;
-    await _removePrivateFile(path);
+    await _removeRecovery(path);
     if (mounted) {
       setState(() => _recoveries.removeWhere((file) => file.path == path));
+    }
+  }
+
+  Future<void> _removeRecovery(String path) async {
+    try {
+      await NativeFileStore.removeRecovery(path);
+    } on FileSystemException {
+      // Keep the current checkpoint even if an old private copy needs cleanup.
     }
   }
 

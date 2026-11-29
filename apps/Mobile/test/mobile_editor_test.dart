@@ -184,6 +184,7 @@ void main() {
       directory.path,
       lossless: true,
       requireSettled: true,
+      privatePublication: true,
     );
     expect(recovery, isNotNull);
     final pdf = await document.exportPdf(firstPage: 0, pageCount: 1);
@@ -207,7 +208,13 @@ void main() {
     expect(await lifecycle.newDocument(), isFalse);
     expect(await File(recovery!).exists(), isTrue);
     expect(
-      await directory.list().where((entry) => entry is Directory).isEmpty,
+      await directory
+          .list()
+          .where(
+            (entry) =>
+                entry is Directory && entry.path.contains('rhwp-export-'),
+          )
+          .isEmpty,
       isTrue,
     );
 
