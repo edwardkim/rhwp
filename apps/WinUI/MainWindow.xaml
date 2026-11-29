@@ -451,6 +451,14 @@
                             AutomationProperties.AccessibilityView="Raw" />
                     <Canvas x:Name="PictureObjectOverlay" IsHitTestVisible="False"
                             AutomationProperties.AccessibilityView="Raw" />
+                    <Border x:Name="DirectCompositionHint" Visibility="Collapsed" IsHitTestVisible="False"
+                            Height="26" Padding="6,0" CornerRadius="3"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource SystemColorHighlightColor}" BorderThickness="0,0,0,1"
+                            AutomationProperties.AccessibilityView="Raw">
+                        <TextBlock x:Name="DirectCompositionText" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    </Border>
                     <TextBox x:Name="DirectInput" Visibility="Collapsed" Opacity="0" Width="28"
                              MinWidth="0" MinHeight="0" Padding="0" BorderThickness="0"
                              IsHitTestVisible="False" AcceptsReturn="False" IsSpellCheckEnabled="False"

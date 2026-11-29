@@ -268,6 +268,7 @@ public sealed partial class MainWindow
 
                 surface.Commit(measured, viewport, renderZoom, deviceScale, frame, source);
                 ArrangePage(surface, placement);
+                DrawCompositionFeedback();
                 CompleteFirstPaint(current.Target.DocumentId);
                 if (pdfCancellation is null && StatusText.Text == RenderingStatus)
                     StatusText.Text = documentError ?? string.Empty;
@@ -420,6 +421,10 @@ public sealed partial class MainWindow
         public Image Raster { get; } = raster;
         public Rect? RenderedBounds { get; private set; }
         private (DocumentTarget Target, ulong FontGeneration, double Zoom, double DeviceScale, double Scale)? stamp;
+
+        public bool ContainsCommittedPoint(DocumentTarget expected, Point point) =>
+            stamp is { } drawn && drawn.Target.DocumentId == expected.DocumentId &&
+            drawn.Target.Revision >= expected.Revision && RenderedBounds is { } bounds && bounds.Contains(point);
 
         public bool Covers(PageInfo current, PageViewport needed, PageViewport padded, double zoom, double deviceScale)
         {
