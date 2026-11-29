@@ -8,7 +8,7 @@ last_verified: 2026-10-24
 # Studio 명령 오류 계약 v1
 
 Issue: [#8104](https://github.com/edwardkim/rhwp/issues/8104).
-호스트 구현 트랙은 [alhangeul-macos #594](https://github.com/postmelee/alhangeul-macos/issues/594)다.
+호스트 소비 구현과 실제 호스트 환경의 통합 검증은 별도 작업이다.
 
 ## 지원 범위와 발견
 
