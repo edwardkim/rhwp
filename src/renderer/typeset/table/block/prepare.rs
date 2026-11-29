@@ -910,6 +910,9 @@ impl TypesetEngine {
                 let v = table.common.vertical_offset as i32;
                 if is_para_relative_table && v > 0 {
                     hwpunit_to_px(v, self.dpi)
+                        + crate::renderer::float_placement::para_square_first_fragment_outer_top_px(
+                            para, table, self.dpi,
+                        )
                 } else {
                     // [#8810] 분할 예산(`budget.rs`)과 같은 쪽 기준 첫 조각 원점.
                     crate::renderer::float_placement::page_relative_first_fragment_offset_px(

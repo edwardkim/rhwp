@@ -11897,6 +11897,32 @@ pub(crate) fn ranges_overlap(a_start: f64, a_end: f64, b_start: f64, b_end: f64)
     a0 < b1 && b0 < a1
 }
 
+/// [#8715] 문단 기준 어울림 표의 첫 조각이 오프셋 위에 더 여는 바깥 위 여백(px).
+///
+/// 문단 기준 양수 오프셋은 표의 바깥 상자(바깥 여백 포함)를 문단 위끝에서 띄운다. 그래서
+/// 괘선 위끝은 `문단 위끝 + 오프셋 + outer_margin_top` 이다 — 자리차지 표의 비분할 경로
+/// (`compute_table_y_position`, #898·#6598)와 같은 기준이다. 정본: 상주시 장기요양기관 지정
+/// 심사 기준(20579561) 1쪽, 오프셋 1859HU·바깥 위 141HU 어울림 표의 위 괘선이 한/글 2020
+/// PDF 에서 163.5px(= 137.4 + 24.8 + 1.9)이고 rhwp 는 162.2 였다. 분할 예산과 조각 배치가
+/// 같은 값을 쓴다. 자리차지(TopAndBottom) 분할 조각은 앞 표·host 여백 갈래가 따로 정하므로
+/// 이 값을 쓰지 않는다. 글자 없는 host 의 표는 빈 host 원점 갈래가 이미 바깥 위 여백을 연다
+/// (같은 문서 5쪽 오프셋 98HU 표: 한/글 위 괘선 140 = 137.4 + 1.3 + 1.9, 종전 rhwp 와 같다).
+pub(crate) fn para_square_first_fragment_outer_top_px(
+    para: &Paragraph,
+    table: &Table,
+    dpi: f64,
+) -> f64 {
+    if !para_has_non_whitespace_text(para)
+        || table.common.treat_as_char
+        || !matches!(table.common.text_wrap, TextWrap::Square)
+        || !matches!(table.common.vert_rel_to, VertRelTo::Para)
+        || signed_hwpunit(table.common.vertical_offset) <= 0
+    {
+        return 0.0;
+    }
+    hwpunit_to_px(i32::from(table.outer_margin_top).max(0), dpi)
+}
+
 /// [#8810] 쪽 기준(`VertRelTo::Page`) 자리차지 표의 첫 조각 세로 오프셋(px, 부호 있음).
 ///
 /// 쪽 기준 오프셋의 원점은 본문 위끝이다(비분할 경로 `compute_table_y_position` 과 같은
