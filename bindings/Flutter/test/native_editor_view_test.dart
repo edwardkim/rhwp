@@ -164,15 +164,46 @@ void main() {
           'applyImeEdit',
           'imeEditContext',
           'caretRect',
-          'accessibility',
         ]);
         expect(editor.value.text, 'AB');
         expect(editor.rectangles, isEmpty);
         expect(editor.caret, isNotNull);
-        expect(editor.semantics, isNotNull);
+        expect(editor.pending, 0);
+        await waitFor(
+          () => editor.semantics?['revision'] == document.info!.revision,
+        );
+        expect(
+          transport.requests.where(
+            (request) => request['op'] == 'accessibility',
+          ),
+          hasLength(1),
+        );
       },
     );
   }
+
+  testWidgets(
+    'interactive command and its info barrier do not wait for a timer tick',
+    (tester) async {
+      final transport = ViewTransport();
+      final document = await NativeDocument.connect(transport);
+      try {
+        final opening = document.newDocument();
+        await pumpUntil(tester, () => document.info != null);
+        await opening;
+        final before = document.info!;
+        final editing = document.request('setSelection', {
+          'selection': before.selection,
+        });
+        await tester.pump();
+        expect(document.info, isNot(same(before)));
+        expect((await editing)['kind'], 'edited');
+        expect(document.info!.revision, before.revision);
+      } finally {
+        await document.dispose();
+      }
+    },
+  );
 
   test(
     'editor requests a valid bounded text-only accessibility snapshot',

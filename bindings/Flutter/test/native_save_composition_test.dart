@@ -143,6 +143,60 @@ _open() async {
 }
 
 void main() {
+  testWidgets(
+    'successive preedit caret updates share one delayed accessibility refresh',
+    (tester) async {
+      final transport = _ComposingTransport();
+      final document = await NativeDocument.connect(transport);
+      final opening = document.newDocument();
+      await pumpUntil(tester, () => document.info != null);
+      await opening;
+      final editor = NativeEditorController(document);
+      try {
+        final initializing = editor.initialize();
+        await pumpUntil(tester, () => editor.pending == 0);
+        await initializing;
+        transport.requests.clear();
+        for (final text in ['ㅎ', '한']) {
+          final updating = editor.setEditingValue(
+            TextEditingValue(
+              text: text,
+              selection: const TextSelection.collapsed(offset: 1),
+              composing: const TextRange(start: 0, end: 1),
+            ),
+          );
+          await tester.pump();
+          expect(editor.pending, 0);
+          await updating;
+          expect(editor.value.text, text);
+          expect(editor.caret, isNotNull);
+          expect(
+            transport.requests.where(
+              (request) => request['op'] == 'accessibility',
+            ),
+            isEmpty,
+          );
+          await tester.pump(const Duration(milliseconds: 48));
+        }
+        expect(document.info!.compositionId, 71);
+        await tester.pump(const Duration(milliseconds: 90));
+        await pumpUntil(
+          tester,
+          () => editor.semantics?['revision'] == document.info!.revision,
+        );
+        expect(
+          transport.requests.where(
+            (request) => request['op'] == 'accessibility',
+          ),
+          hasLength(1),
+        );
+      } finally {
+        editor.dispose();
+        await document.dispose();
+      }
+    },
+  );
+
   test('focus loss commits the last accepted Hangul preedit', () async {
     final (document, editor, transport) = await _open();
     addTearDown(document.dispose);

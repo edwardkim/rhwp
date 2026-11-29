@@ -23,6 +23,7 @@ class _QualityTransport extends PagedTransport {
   final _renderForBuffer = <int, Map<String, Object?>>{};
   final copiedRegions = <Map<String, Object?>>[];
   (int, int)? holdStamp;
+  int? _firstDocumentId;
 
   @override
   Future<Map<String, Object?>> hostRequest(
@@ -53,7 +54,9 @@ class _QualityTransport extends PagedTransport {
       });
       return {'ok': true, 'requestId': id};
     }
+    if (command is Map && command['op'] == 'new') revision = 0;
     final reply = await super.hostRequest(request, data: data);
+    _firstDocumentId ??= documentId;
     if (command is Map &&
         const {'renderRegion', 'renderTiledRegion'}.contains(command['op'])) {
       final id = reply['requestId']! as int;
@@ -83,7 +86,7 @@ class _QualityTransport extends PagedTransport {
   }
 
   Color _color(Map<String, Object?> region, (int, int) stamp) {
-    if (stamp.$1 > 21) return _replacementInk;
+    if (stamp.$1 != _firstDocumentId) return _replacementInk;
     if (stamp.$2 > 0) return _editedInk;
     if (retina) {
       if (region['scale'] != 3.0) return _previewInk;
@@ -164,13 +167,11 @@ Future<void> _expectPaint(
   List<Color>? sampled;
   for (var frame = 0; frame < 24; frame++) {
     await tester.pump(const Duration(milliseconds: 8));
-    sampled = await _pixels(tester, boundary, points);
-    if (List.generate(
-      expected.length,
-      (i) => sampled![i] == expected[i],
-    ).every((matches) => matches)) {
+    final current = await _pixels(tester, boundary, points);
+    if (expected.indexed.every((entry) => current[entry.$1] == entry.$2)) {
       return;
     }
+    sampled = current;
   }
   expect(sampled, expected);
 }
@@ -283,10 +284,8 @@ void main() {
         for (final tile in detail) {
           expect(tile.width, greaterThan(0));
           expect(tile.height, greaterThan(0));
-          expect(
-            tile.width * tile.height * 4,
-            lessThanOrEqualTo(maxReferenceBytes),
-          );
+          expect(tile.width, lessThanOrEqualTo(512));
+          expect(tile.height, lessThanOrEqualTo(512));
           expect(
             tile,
             isNot(_physicalRect(layout.regionFor(page), deviceScale)),
@@ -379,7 +378,7 @@ void main() {
       transport.bufferGates.single.complete();
       await _expectPaint(tester, boundary, points, [_editedInk]);
 
-      transport.holdStamp = (id + 1, editRevision);
+      transport.holdStamp = (id + 1, 0);
       final replacing = document.newDocument();
       await pumpUntil(
         tester,

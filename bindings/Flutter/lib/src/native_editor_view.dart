@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'native_document.dart';
 import 'native_document_view.dart';
 import 'native_editor_controller.dart';
+import 'native_ime.dart' show nativeTextDifference;
 import 'native_viewport.dart';
 
 typedef NativeEditorViewportBuilder = Widget Function(
@@ -17,6 +18,46 @@ typedef NativeEditorViewportBuilder = Widget Function(
   NativePageViewport viewport,
   WidgetBuilder cpuFallback,
 );
+
+/// A local typing preview anchored to a last-known native text line.
+class NativeTypingPreview {
+  const NativeTypingPreview({
+    required this.token,
+    required this.source,
+    required this.page,
+    required this.x,
+    required this.y,
+    required this.height,
+    required this.text,
+    required this.composing,
+    this.accepted,
+  });
+
+  final Object token;
+  final NativeDocumentInfo source;
+  final int page;
+  final double x, y, height;
+  final String text;
+  final bool composing;
+  final NativeDocumentInfo? accepted;
+
+  bool matchesSource(NativeDocumentInfo? info) =>
+      info?.documentId == source.documentId &&
+      info?.fontGeneration == source.fontGeneration;
+
+  NativeTypingPreview accept(NativeDocumentInfo info, bool stillComposing) =>
+      NativeTypingPreview(
+        token: token,
+        source: source,
+        page: page,
+        x: x,
+        y: y,
+        height: height,
+        text: text,
+        composing: stillComposing,
+        accepted: info,
+      );
+}
 
 /// A single-page input/semantics reference surface, over CPU or a caller's
 /// external-texture viewport. Real platform IME/AT qualification is separate.
@@ -31,6 +72,10 @@ class NativeEditorView extends StatefulWidget {
     this.pageViewports,
     this.backgroundBuilder,
     this.onCaretChanged,
+    this.onCaretIntent,
+    this.allowTouchCaret,
+    this.onTypingPreview,
+    this.paintedTypingToken,
     this.touchNavigation = false,
     this.onPagePoint,
     this.readClipboard,
@@ -49,6 +94,10 @@ class NativeEditorView extends StatefulWidget {
   final Map<int, NativePageViewport>? pageViewports;
   final WidgetBuilder? backgroundBuilder;
   final ValueChanged<Map<String, Object?>?>? onCaretChanged;
+  final VoidCallback? onCaretIntent;
+  final bool Function()? allowTouchCaret;
+  final ValueChanged<NativeTypingPreview?>? onTypingPreview;
+  final Object? paintedTypingToken;
   final bool touchNavigation;
   final void Function(int page, double x, double y)? onPagePoint;
   final NativeClipboardReader? readClipboard;
@@ -59,6 +108,7 @@ class NativeEditorView extends StatefulWidget {
 
 class _NativeEditorViewState extends State<NativeEditorView>
     with TextInputClient, DeltaTextInputClient {
+  static final _inlineLineBreak = RegExp(r'[\r\n\t]');
   final _focus = FocusNode();
   NativeEditorController? _editor;
   TextInputConnection? _connection;
@@ -72,6 +122,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
   Object? _dragTicket;
   bool _dragActive = false;
   Offset? _dragLatest;
+  NativeTypingPreview? _typingPreview;
+  int? _typingOffset;
 
   @override
   void initState() {
@@ -91,6 +143,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
     final binding = ++_binding;
     _boundDocument = widget.document.info?.documentId;
     _closeInput();
+    _typingPreview = null;
+    _typingOffset = null;
     _dragTicket = null;
     _dragLatest = null;
     _dragActive = false;
@@ -111,7 +165,9 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _editor = editor;
     editor.addListener(_changed);
     try {
-      final page = await widget.document.pageSize(widget.page);
+      final page = widget.pageViewports == null
+          ? await widget.document.pageSize(widget.page)
+          : null;
       if (!mounted || binding != _binding) return;
       setState(() {
         _page = page;
@@ -265,16 +321,21 @@ class _NativeEditorViewState extends State<NativeEditorView>
       if (key == LogicalKeyboardKey.keyC) {
         _perform(editor.copy);
       } else if (key == LogicalKeyboardKey.keyX) {
+        _caretIntent();
         _perform(() => editor.copy(cut: true));
       } else if (key == LogicalKeyboardKey.keyV) {
+        _caretIntent();
         _perform(editor.paste);
       } else if (key == LogicalKeyboardKey.keyA) {
+        _caretIntent();
         _perform(() => editor.command('selectAll'));
       } else if (key == LogicalKeyboardKey.keyZ) {
+        _caretIntent();
         _perform(
           () => editor.command(keyboard.isShiftPressed ? 'redo' : 'undo'),
         );
       } else if (key == LogicalKeyboardKey.keyY) {
+        _caretIntent();
         _perform(() => editor.command('redo'));
       } else {
         return KeyEventResult.ignored;
@@ -282,6 +343,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.escape) {
+      _clearTyping();
       _perform(() => editor.focusLost(cancel: true));
       return KeyEventResult.handled;
     }
@@ -302,6 +364,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       LogicalKeyboardKey.enter: 'splitParagraph',
     }[event.logicalKey];
     if (command == null) return KeyEventResult.ignored;
+    _caretIntent();
     _perform(() => editor.command(command, extend: keyboard.isShiftPressed));
     return KeyEventResult.handled;
   }
@@ -328,11 +391,14 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (geometry == null) return;
     final point = geometry.toNative(local);
     if (!extend) widget.onPagePoint?.call(page, point.dx, point.dy);
+    _caretIntent();
     _perform(() => editor.point(page, point.dx, point.dy, extend: extend));
   }
 
   void _touchPoint(Offset local) {
-    if (_pageAt(local) == null) return;
+    if (widget.allowTouchCaret?.call() == false || _pageAt(local) == null) {
+      return;
+    }
     _focus.requestFocus();
     _point(local);
   }
@@ -351,6 +417,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       return;
     }
     final point = geometry.toNative(local);
+    _caretIntent();
     _perform(() async {
       try {
         await editor.point(page, point.dx, point.dy, extend: true);
@@ -532,6 +599,14 @@ class _NativeEditorViewState extends State<NativeEditorView>
   @override
   void didUpdateWidget(NativeEditorView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final preview = _typingPreview;
+    final composing = _editor?.value.composing;
+    if (preview != null &&
+        identical(widget.paintedTypingToken, preview.token) &&
+        (composing == null || composing.isCollapsed)) {
+      _typingPreview = null;
+      _typingOffset = null;
+    }
     if (widget.onControllerChanged != oldWidget.onControllerChanged) {
       oldWidget.onControllerChanged?.call(null);
       if (identical(widget.document, oldWidget.document) &&
@@ -560,24 +635,164 @@ class _NativeEditorViewState extends State<NativeEditorView>
   bool get _acceptsPlatformInput =>
       mounted && _focus.hasFocus && _connection?.attached == true;
 
+  void _clearTyping() {
+    if (_typingPreview == null) return;
+    _typingPreview = null;
+    _typingOffset = null;
+    widget.onTypingPreview?.call(null);
+  }
+
+  void _caretIntent() {
+    _clearTyping();
+    widget.onCaretIntent?.call();
+  }
+
+  NativeTypingPreview? _prepareTyping(
+    NativeEditorController editor,
+    TextEditingValue before,
+    TextEditingValue after,
+  ) {
+    final source = widget.document.info;
+    if (widget.onTypingPreview == null ||
+        source == null ||
+        before.text == after.text) {
+      return null;
+    }
+    final difference = nativeTextDifference(before.text, after.text);
+    final previous = _typingPreview;
+    final offset = _typingOffset;
+    final range = difference.range;
+    final caret = editor.caret;
+    final int page;
+    final double x, y, height;
+    final int start;
+    String text;
+    if (previous != null &&
+        previous.matchesSource(source) &&
+        offset != null &&
+        range.start >= offset &&
+        range.end <= offset + previous.text.length) {
+      page = previous.page;
+      x = previous.x;
+      y = previous.y;
+      height = previous.height;
+      start = offset;
+      text = previous.text.replaceRange(
+        range.start - offset,
+        range.end - offset,
+        difference.text,
+      );
+    } else if (caret?['page'] is int &&
+        caret?['x'] is num &&
+        caret?['y'] is num &&
+        caret?['height'] is num &&
+        _geometryFor(caret!['page'] as int) != null) {
+      page = caret['page'] as int;
+      x = (caret['x'] as num).toDouble();
+      y = (caret['y'] as num).toDouble();
+      height = (caret['height'] as num).toDouble();
+      start = range.start;
+      final appending =
+          range.isCollapsed &&
+          before.selection.isCollapsed &&
+          start == before.selection.extentOffset &&
+          start == before.text.length &&
+          editor.hasCompleteTypingContext;
+      text = appending ? difference.text : '';
+    } else {
+      _clearTyping();
+      return null;
+    }
+    if (text.length > 64 ||
+        text.contains(_inlineLineBreak) ||
+        !after.selection.isCollapsed ||
+        after.selection.extentOffset != start + text.length) {
+      text = '';
+    }
+    _typingOffset = text.isEmpty ? null : start;
+    return NativeTypingPreview(
+      token: Object(),
+      source: source,
+      page: page,
+      x: x,
+      y: y,
+      height: height,
+      text: text,
+      composing: after.composing.isValid && !after.composing.isCollapsed,
+    );
+  }
+
+  Future<void> _applyTyping(
+    NativeEditorController editor,
+    Future<void> Function() apply,
+  ) async {
+    final binding = _binding, before = editor.value;
+    widget.onCaretIntent?.call();
+    final edit = apply();
+    final after = editor.value;
+    final created = _prepareTyping(editor, before, after);
+    final previous = _typingPreview;
+    final pending =
+        created ??
+        (previous != null &&
+                before.text == after.text &&
+                !identical(widget.paintedTypingToken, previous.token)
+            ? previous
+            : null);
+    if (created != null) {
+      _typingPreview = created;
+      widget.onTypingPreview?.call(created);
+    }
+    try {
+      await edit;
+      final info = widget.document.info;
+      if (mounted &&
+          binding == _binding &&
+          identical(editor, _editor) &&
+          pending != null &&
+          identical(_typingPreview, pending) &&
+          info != null &&
+          pending.matchesSource(info)) {
+        final accepted = pending.accept(
+          info,
+          after.composing.isValid && !after.composing.isCollapsed,
+        );
+        _typingPreview = accepted;
+        widget.onTypingPreview?.call(accepted);
+      }
+    } catch (_) {
+      if (mounted &&
+          binding == _binding &&
+          identical(_typingPreview, pending)) {
+        _clearTyping();
+      }
+      rethrow;
+    }
+  }
+
   @override
   void updateEditingValueWithDeltas(List<TextEditingDelta> deltas) {
     if (!_acceptsPlatformInput) return;
     final editor = _editor;
-    if (editor != null) _perform(() => editor.applyDeltas(deltas));
+    if (editor != null) {
+      _perform(() => _applyTyping(editor, () => editor.applyDeltas(deltas)));
+    }
   }
 
   @override
   void updateEditingValue(TextEditingValue value) {
     if (!_acceptsPlatformInput) return;
     final editor = _editor;
-    if (editor != null) _perform(() => editor.setEditingValue(value));
+    if (editor != null) {
+      _perform(() => _applyTyping(editor, () => editor.setEditingValue(value)));
+    }
   }
 
   @override
   void performAction(TextInputAction action) {
     if (!_acceptsPlatformInput) return;
     if (action == TextInputAction.newline) {
+      _caretIntent();
       final editor = _editor;
       if (editor != null) _perform(() => editor.command('splitParagraph'));
     }
@@ -606,6 +821,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       'redo': 'redo',
     }[base];
     if (command != null) {
+      _caretIntent();
       _perform(() => editor.command(command, extend: extend));
     }
   }

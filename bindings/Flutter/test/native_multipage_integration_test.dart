@@ -37,6 +37,7 @@ class _RasterTraffic implements NativeWorkerTransport {
   _RasterTraffic(this.owner);
 
   final NativeWorkerTransport owner;
+  final commands = <String>[];
   int transferredBytes = 0;
   int renders = 0;
 
@@ -52,9 +53,12 @@ class _RasterTraffic implements NativeWorkerTransport {
     Uint8List? data,
   }) {
     final command = request['command'];
-    if (command is Map &&
-        const {'renderRegion', 'renderTiledRegion'}.contains(command['op'])) {
-      renders++;
+    if (command is Map && command['op'] is String) {
+      final operation = command['op'] as String;
+      commands.add(operation);
+      if (const {'renderRegion', 'renderTiledRegion'}.contains(operation)) {
+        renders++;
+      }
     }
     return owner.hostRequest(request, data: data);
   }
@@ -78,6 +82,43 @@ class _RasterTraffic implements NativeWorkerTransport {
 }
 
 void main() {
+  test(
+    'real Native Hangul input publishes the caret after four blocking commands',
+    () async {
+      final traffic = _RasterTraffic(
+        await NativeOwnerTransport.connect(
+          dispatcherLibrary: _ownerLibrary,
+          nativeLibrary: _nativeLibrary,
+        ),
+      );
+      final document = await NativeDocument.connect(traffic);
+      addTearDown(document.dispose);
+      await document.newDocument();
+      final editor = NativeEditorController(document);
+      addTearDown(editor.dispose);
+      await editor.initialize();
+      traffic.commands.clear();
+
+      await editor.setEditingValue(
+        const TextEditingValue(
+          text: '한',
+          selection: TextSelection.collapsed(offset: 1),
+          composing: TextRange(start: 0, end: 1),
+        ),
+      );
+      expect(traffic.commands, [
+        'applyImeEdit',
+        'info',
+        'imeEditContext',
+        'caretRect',
+      ]);
+      expect(document.info!.compositionId, isNotNull);
+      expect(editor.value.text, '한');
+      expect(editor.caret, isNotNull);
+    },
+    skip: _ownerLibrary.isEmpty || _nativeLibrary.isEmpty,
+  );
+
   test(
     'foreground input skips a speculative Retina-sized Native raster copy',
     () async {
@@ -116,6 +157,20 @@ void main() {
       expect(traffic.renders, 2);
       expect(traffic.transferredBytes, displayedBytes);
       expect(document.isCurrent(displayed.stamp), isTrue);
+
+      final strip = await document.renderRegion(
+        page: 0,
+        x: 37,
+        y: 64,
+        width: 160,
+        height: 16,
+        scale: 2,
+        tiled: false,
+      );
+      expect(traffic.commands.last, 'renderRegion');
+      expect((strip!.width, strip.height), (320, 32));
+      expect((strip.originX, strip.originY), (74, 128));
+      expect(document.isCurrent(strip.stamp), isTrue);
     },
     skip: _ownerLibrary.isEmpty || _nativeLibrary.isEmpty,
   );
