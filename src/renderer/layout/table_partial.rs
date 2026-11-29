@@ -344,6 +344,18 @@ pub(super) fn stored_control_owned_by_line_window(
         .map(|owner| start_line <= owner && owner < end_line)
 }
 
+pub(super) fn inline_picture_owned_by_line_window(
+    para: &crate::model::paragraph::Paragraph,
+    control_index: usize,
+    lines: std::ops::Range<usize>,
+    composed_control_lines: Option<&[usize]>,
+) -> Option<bool> {
+    stored_control_owned_by_line_window(para, control_index, lines.start, lines.end).or_else(|| {
+        let owner = *composed_control_lines?.get(control_index)?;
+        Some(lines.contains(&owner))
+    })
+}
+
 impl CellComposedStore {
     fn get(
         &mut self,
@@ -3940,8 +3952,14 @@ impl LayoutEngine {
                                 // 보완 paint도 원본 줄 창의 그림 소유를 소비한다.
                                 // 앞 공백 줄만 선택된 조각은 뒤 줄의 TAC 그림을 그리지 않는다.
                                 if pic.common.treat_as_char
-                                    && stored_control_owned_by_line_window(
-                                        para, ctrl_idx, start_line, end_line,
+                                    && inline_picture_owned_by_line_window(
+                                        para,
+                                        ctrl_idx,
+                                        start_line..end_line,
+                                        // 줄이 없는 그림 문단은 셀 컷이 직접 소유한다.
+                                        control_lines
+                                            .as_deref()
+                                            .filter(|_| cut_units.is_some() && !all_runs_empty),
                                     )
                                     .is_some_and(|owned| !owned)
                                 {

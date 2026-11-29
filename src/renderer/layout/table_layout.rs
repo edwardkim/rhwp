@@ -8944,8 +8944,13 @@ impl LayoutEngine {
                 match ctrl {
                     Control::Picture(pic) => {
                         if pic.common.treat_as_char
-                            && super::table_partial::stored_control_owned_by_line_window(
-                                para, ctrl_idx, start_line, end_line,
+                            && super::table_partial::inline_picture_owned_by_line_window(
+                                para,
+                                ctrl_idx,
+                                start_line..end_line,
+                                stored_control_lines
+                                    .as_deref()
+                                    .filter(|_| fragment_cut_units.is_some() && !all_runs_empty),
                             )
                             .is_some_and(|owned| !owned)
                         {
