@@ -35,6 +35,21 @@
       "path": "mydocs/pr/assets/issue5590-5595-print/receipts.json",
       "sha256": "9a92fd93634dfcc410874b472d8025e066a6086e9c82c773fa6b113b7c4f8c4b",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9604/receipts.json",
+      "sha256": "fb3fbaa52ed772f1b14f69a1525d06ff4428457071986d28ba45c58f2940939e",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9608/receipts.json",
+      "sha256": "d6c26e6d83d404e4fecfe5a93328f3eba7455ebe0d17bfe9f20fe8ad3eae620a",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9610/receipts.json",
+      "sha256": "cbee69c66e122e64d97995343d9ef248fcd943ca7b450932197c47c71f663753",
+      "format": "cases-v1"
     }
   ]
 }

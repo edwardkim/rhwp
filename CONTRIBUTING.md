@@ -328,6 +328,11 @@ pdfinfo "<비교 기준 PDF 경로>"
 원본 저장 제품에 맞는 MCP 엔진으로, `Creator: Hwp 2022` PDF를 MCP 2024로 재출력합니다.
 [공식 기준 PDF와 기존 첨부본의 출처 확인](mydocs/manual/pr_review/visual_fixture_evidence.md#35-시각-검증-원칙)을 따르세요.
 
+저장소에 보존된 독립 한컴 Print를 사용할 때는 [Print 영수증 색인](tools/oracle_public/print_receipt_index.json)에서
+기록을 찾을 수 있습니다. 같은 Git 커밋의 영수증과 실제 원본·PDF를 대조해 두 SHA-256, 출력 빌드·인쇄 조건,
+쪽 범위를 확인하세요. [색인 확인과 독립 Print 감사 명령](tools/oracle_public/README.md#보존된-print-영수증-찾기)은
+기록을 등록하거나 재사용할 때 실행할 수 있습니다.
+
 **페이지별 TSV 산출 명령과 저장 위치:** [「실루엣 보조값만 빠르게 TSV 산출」](mydocs/manual/verification/visual_sweep_guide.md#실루엣-보조값만-빠르게-tsv-산출)의 Native/fresh WASM 예제를 각각 실행하세요.
 검증 대상 전체 페이지의 Native/fresh WASM `silhouette.tsv`에서 비교 쪽수·최저값과
 98% 미만/누락 쪽을 확인하고, 해당 쪽과 구조 차이·대표 경계는 일반 모드의 PNG로 직접 판독합니다.
