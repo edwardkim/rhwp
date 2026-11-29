@@ -4,6 +4,8 @@ const _touchCacheBytes = 44 * 1024 * 1024;
 const _touchDetailBudget = 40 * 1024 * 1024;
 const _maximumTouchPreviewPixels = 224 * 1024;
 const _touchTilePixels = 512;
+const _editingPageCacheBytes = 32 * 1024 * 1024;
+const _defaultNativeRasterCacheBytes = 8 * 1024 * 1024;
 
 typedef _TouchRasterKey = (int page, (int, int)? tile, double scale);
 
@@ -17,6 +19,15 @@ class _TouchRasterTarget {
   bool get preview => tile == null;
   bool get isTypingPatch => tile == (-1, -1);
   _TouchRasterKey get key => (page, tile, scale);
+
+  bool canCachePage(NativePageSize size) {
+    final width = (size.width * scale).ceil();
+    final height = (size.height * scale).ceil();
+    // Native's direct Skia region plan also limits each working dimension.
+    return width <= 16384 &&
+        height <= 16384 &&
+        width * height * 4 <= _editingPageCacheBytes;
+  }
 
   bool underCaret((int, Offset)? caret) =>
       caret != null &&

@@ -61,6 +61,11 @@ RHWP_FLUTTER_EXPORT int rhwp_flutter_owner_submit(
     const uint8_t* data, size_t data_length,
     uint64_t handle, size_t buffer_length);
 RHWP_FLUTTER_EXPORT RhwpFlutterReply* rhwp_flutter_owner_poll(RhwpFlutterOwner*);
+/* Optional ABI2 extension. The notifier posts an asynchronous wakeup and
+ * returns immediately. Its target must remain valid until owner_destroy.
+ * Poll once after registration to cover already queued replies. */
+typedef void (*RhwpFlutterWake)(void);
+RHWP_FLUTTER_EXPORT void rhwp_flutter_owner_set_wake(RhwpFlutterOwner*, RhwpFlutterWake);
 /* ABI2: claim an immutable presentation handle only when delivering its JSON
  * to the caller. Unclaimed snapshots are released by reply_free, including
  * decode failure and close races. This operation transfers no legacy TLS state. */

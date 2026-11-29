@@ -107,6 +107,29 @@ void _expectNoPresentationResources(Map<String, Object?> stats) {
 }
 
 void main() {
+  test(
+    'owner drains a burst of replies and finishes close with work queued',
+    () async {
+      final transport = await NativeOwnerTransport.connect(
+        dispatcherLibrary: _ownerLibrary,
+        nativeLibrary: _nativeLibrary,
+      );
+      addTearDown(transport.close);
+      final worker = await transport.createWorker();
+      Future<Map<String, Object?>> status() =>
+          transport.hostRequest({'op': 'workerStatus', 'worker': worker});
+      final replies = await Future.wait(List.generate(40, (_) => status()));
+      expect(replies.every((reply) => reply['ok'] == true), isTrue);
+      final pending = List.generate(
+        40,
+        (_) => expectLater(status(), throwsA(isA<NativeDisposedException>())),
+      );
+      await transport.close();
+      await Future.wait(pending);
+    },
+    skip: _missingLibraries ? _skipReason : false,
+  );
+
   for (final format in ['hwpx', 'hwp']) {
     test(
       '$format save/reopen twice preserves baseline and accepted Hangul preedit',

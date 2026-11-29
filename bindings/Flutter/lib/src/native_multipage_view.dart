@@ -189,7 +189,7 @@ class NativePagedDocumentView extends StatefulWidget {
 }
 
 class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late NativePagedViewportController _controller;
   double _touchZoom = 1;
   StreamSubscription<NativeDocumentInfo>? _changes;
@@ -208,6 +208,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   NativeDocumentViewport? _reportedTouchLayout;
   _ViewportRequest? _touchViewport;
   final _touchRasters = <_TouchRaster>[];
+  int? _expandedRasterCache, _disabledRasterCache;
+  (int, int, int, int, int, double)? _cachedEditingPage;
   Timer? _touchSettle;
   Timer? _touchTypingSettle;
   Ticker? _fling;
@@ -242,6 +244,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bindController();
     _bindDocument();
     _bindGpu();
@@ -299,6 +302,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       final next = _sourceIdentity() as (int, int, int, int)?;
       if (previous == next) return;
       if (previous?.$1 != next?.$1) {
+        _expandedRasterCache = null;
+        _disabledRasterCache = null;
+        _cachedEditingPage = null;
         _resetNavigation();
         _touchCaret = null;
         _resizeTouchCaret = null;
@@ -872,8 +878,49 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _TouchRasterTarget target, {
     bool interruptible = false,
   }) async {
+    final document = widget.document;
+    final infoBefore = document.info!;
+    final id = infoBefore.documentId;
+    final key = (
+      id,
+      infoBefore.revision,
+      infoBefore.fontGeneration,
+      request.generation,
+      target.page,
+      target.scale,
+    );
+    var tiled = !target.isTypingPatch;
+    var preparePage = false;
+    if (target.isTypingPatch &&
+        document.transport.capabilities['rasterCacheControls'] == true) {
+      final fits = target.canCachePage(_layout!.pages[target.page]);
+      if (fits && _disabledRasterCache != id && _expandedRasterCache != id) {
+        _expandedRasterCache = id;
+        var configured = false;
+        try {
+          configured = await document.setRasterCacheLimit(
+            _editingPageCacheBytes,
+          );
+        } on NativeCallException {
+          // The cache is optional. Keep rendering when an older host declines.
+        }
+        if (!mounted || !identical(widget.document, document)) return;
+        if (!configured && _expandedRasterCache == id) {
+          _expandedRasterCache = null;
+          _disabledRasterCache = id;
+        }
+        if (!_current(request)) return;
+      }
+      preparePage = fits && _expandedRasterCache == id;
+      tiled = !fits || _disabledRasterCache == id;
+    } else if (!target.preview && _cachedEditingPage == key) {
+      tiled = false;
+    }
+    // Tiles on another page/scale share the Native LRU and may evict the
+    // prepared page. Only consecutive crops from a confirmed page use it.
+    if (tiled || _cachedEditingPage != key) _cachedEditingPage = null;
     final region = target.region;
-    final frame = await widget.document.renderRegion(
+    final frame = await document.renderRegion(
       page: target.page,
       x: region.left,
       y: region.top,
@@ -882,13 +929,14 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       scale: target.scale,
       viewGeneration: request.generation,
       interruptible: interruptible,
-      tiled: !target.isTypingPatch,
+      tiled: tiled,
     );
     if (!_current(request)) return;
     if (frame == null) {
       if (interruptible) _scheduleTouchRaster();
       return;
     }
+    if (preparePage && _expandedRasterCache == id) _cachedEditingPage = key;
     final image = await decodeNativeRasterFrame(frame);
     if (!_current(request) || !widget.document.isCurrent(frame.stamp)) {
       image.dispose();
@@ -1294,6 +1342,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   @override
   void didUpdateWidget(NativePagedDocumentView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.document != oldWidget.document ||
+        !_usesTouchRasters ||
+        !widget.editable) {
+      _releaseEditingCache(oldWidget.document);
+      if (widget.document != oldWidget.document) _disabledRasterCache = null;
+    }
     if (widget.gpuController != oldWidget.gpuController ||
         widget.document != oldWidget.document) {
       oldWidget.gpuController?.removeListener(_gpuChanged);
@@ -1321,8 +1375,30 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
   }
 
+  void _releaseEditingCache(NativeDocument document) {
+    final id = _expandedRasterCache;
+    _cachedEditingPage = null;
+    _expandedRasterCache = null;
+    if (id != null && !document.isDisposed && document.info?.documentId == id) {
+      unawaited(
+        document
+            .setRasterCacheLimit(_defaultNativeRasterCacheBytes)
+            .then<void>((_) {}, onError: (Object _) {}),
+      );
+    }
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    if (!_usesTouchRasters) return;
+    _disabledRasterCache = widget.document.info?.documentId;
+    _releaseEditingCache(widget.document);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _releaseEditingCache(widget.document);
     ++_serial;
     _latest = null;
     _touchSettle?.cancel();

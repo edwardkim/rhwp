@@ -125,6 +125,7 @@ struct RhwpFlutterOwner {
   Command* commands_tail;
   RhwpFlutterReply* replies;
   RhwpFlutterReply* replies_tail;
+  RhwpFlutterWake wake;
   size_t outstanding;
   size_t owned_bytes;
   int closing;
@@ -261,7 +262,9 @@ static void queue_reply(RhwpFlutterOwner* owner, RhwpFlutterReply* reply) {
   if (owner->replies_tail) owner->replies_tail->next = reply;
   else owner->replies = reply;
   owner->replies_tail = reply;
+  RhwpFlutterWake wake = owner->wake;
   mutex_unlock(&owner->mutex);
+  if (wake) wake();
 }
 static void release_native_buffer(RhwpFlutterOwner* owner, uint64_t buffer) {
   char* result = owner->api.release(buffer);
@@ -392,7 +395,9 @@ static THREAD_RESULT owner_main(void* argument) {
   mutex_lock(&owner->mutex);
   owner->finished = 1;
   if (!startup) owner->outstanding = 0;
+  RhwpFlutterWake wake = owner->wake;
   mutex_unlock(&owner->mutex);
+  if (wake) wake();
   return THREAD_DONE;
 }
 
@@ -472,6 +477,11 @@ int rhwp_flutter_owner_submit(RhwpFlutterOwner* owner, uint64_t id, int operatio
   condition_signal(&owner->ready);
   mutex_unlock(&owner->mutex);
   return 0;
+}
+void rhwp_flutter_owner_set_wake(RhwpFlutterOwner* owner, RhwpFlutterWake wake) {
+  mutex_lock(&owner->mutex);
+  owner->wake = wake;
+  mutex_unlock(&owner->mutex);
 }
 RhwpFlutterReply* rhwp_flutter_owner_poll(RhwpFlutterOwner* owner) {
   mutex_lock(&owner->mutex);

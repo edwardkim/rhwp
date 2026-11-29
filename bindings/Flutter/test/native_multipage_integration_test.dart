@@ -120,6 +120,83 @@ void main() {
   );
 
   test(
+    'queued Hangul keeps all edits, reads one caret and ignores a settled echo',
+    () async {
+      final traffic = _RasterTraffic(
+        await NativeOwnerTransport.connect(
+          dispatcherLibrary: _ownerLibrary,
+          nativeLibrary: _nativeLibrary,
+        ),
+      );
+      final document = await NativeDocument.connect(traffic);
+      addTearDown(document.dispose);
+      await document.newDocument();
+      final editor = NativeEditorController(document);
+      addTearDown(editor.dispose);
+      await editor.initialize();
+      traffic.commands.clear();
+
+      await Future.wait([
+        for (final text in ['ㅎ', '하', '한'])
+          editor.setEditingValue(
+            TextEditingValue(
+              text: text,
+              composing: const TextRange(start: 0, end: 1),
+              selection: const TextSelection.collapsed(offset: 1),
+            ),
+          ),
+        editor.setEditingValue(
+          const TextEditingValue(
+            text: '한',
+            selection: TextSelection.collapsed(offset: 1),
+          ),
+        ),
+      ]);
+      expect(
+        traffic.commands.where((op) => op == 'applyImeEdit'),
+        hasLength(4),
+      );
+      expect(
+        traffic.commands.where((op) => op == 'imeEditContext'),
+        hasLength(4),
+      );
+      expect(traffic.commands.where((op) => op == 'caretRect'), hasLength(1));
+      expect(editor.caret, isNotNull);
+      expect(document.info!.compositionId, isNull);
+      final revision = document.info!.revision;
+      final invalidations = document.rasterInvalidationGeneration;
+      traffic.commands.clear();
+      await editor.setEditingValue(editor.value);
+      expect(traffic.commands, isEmpty);
+      expect(document.info!.revision, revision);
+      expect(document.rasterInvalidationGeneration, invalidations);
+
+      // A native selection operation queued outside the controller makes the
+      // platform echo stale even before the new info snapshot is published.
+      final value = editor.value;
+      final start = {
+        ...document.info!.selection!['focus']! as Map,
+        'scalarOffset': 0,
+      };
+      final moving = document.request('setSelection', {
+        'selection': {'anchor': start, 'focus': start},
+      });
+      final rejected = expectLater(
+        editor.setEditingValue(value),
+        throwsA(anyOf(isA<FormatException>(), isA<NativeCallException>())),
+      );
+      await moving;
+      await rejected;
+      expect(document.info!.revision, revision);
+      expect(editor.value.selection.extentOffset, 0);
+      await editor.command('undo');
+      expect(editor.value.text, isEmpty);
+      expect(document.info!.details['canUndo'], isFalse);
+    },
+    skip: _ownerLibrary.isEmpty || _nativeLibrary.isEmpty,
+  );
+
+  test(
     'word selection uses the Native Hangul range without invalidating pixels',
     () async {
       final transport = await NativeOwnerTransport.connect(

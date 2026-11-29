@@ -112,6 +112,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   final _focus = FocusNode();
   NativeEditorController? _editor;
   TextInputConnection? _connection;
+  TextEditingValue? _platformValue;
   bool _keyboardRequested = false;
   StreamSubscription<NativeDocumentInfo>? _changes;
   NativePageSize? _page;
@@ -202,7 +203,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     });
     if (editor?.ready == true) {
       _openInput();
-      if (editor!.pending == 0) _connection?.setEditingState(editor.value);
+      if (editor!.pending == 0) _syncPlatformValue(editor.value);
     } else {
       _closeInput();
     }
@@ -283,7 +284,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
         enableSuggestions: false,
       ),
     );
-    connection.setEditingState(editor.value);
+    _platformValue = null;
+    _syncPlatformValue(editor.value);
     connection.show();
     _inputGeometry();
   }
@@ -291,6 +293,16 @@ class _NativeEditorViewState extends State<NativeEditorView>
   void _closeInput() {
     _connection?.close();
     _connection = null;
+    _platformValue = null;
+  }
+
+  void _syncPlatformValue(TextEditingValue value) {
+    final connection = _connection;
+    if (connection == null || !connection.attached || value == _platformValue) {
+      return;
+    }
+    connection.setEditingState(value);
+    _platformValue = value;
   }
 
   void _focusChanged() {
@@ -531,6 +543,20 @@ class _NativeEditorViewState extends State<NativeEditorView>
       _geometry = geometry;
       Widget cpuFallback(BuildContext context) =>
           NativeDocumentView(document: widget.document, page: widget.page);
+      final Widget background;
+      if (widget.backgroundBuilder != null) {
+        background = widget.backgroundBuilder!(context);
+      } else if (geometry != null && widget.viewportBuilder != null) {
+        background = widget.viewportBuilder!(
+          context,
+          widget.document,
+          widget.page,
+          geometry,
+          cpuFallback,
+        );
+      } else {
+        background = cpuFallback(context);
+      }
       final editor = _editor;
       final semantics = editor?.semantics;
       final nodes = (semantics?['nodes'] as List?) ?? const [];
@@ -654,19 +680,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (widget.backgroundBuilder != null)
-                        widget.backgroundBuilder!(context)
-                      else if (geometry != null &&
-                          widget.viewportBuilder != null)
-                        widget.viewportBuilder!(
-                          context,
-                          widget.document,
-                          widget.page,
-                          geometry,
-                          cpuFallback,
-                        )
-                      else
-                        cpuFallback(context),
+                      RepaintBoundary(child: background),
                       if ((_geometry != null || widget.pageViewports != null) &&
                           editor != null)
                         IgnorePointer(
@@ -828,8 +842,19 @@ class _NativeEditorViewState extends State<NativeEditorView>
   ) async {
     final binding = _binding, before = editor.value;
     widget.onCaretIntent?.call();
-    final edit = apply();
+    late final Future<void> edit;
+    try {
+      edit = apply();
+    } catch (_) {
+      // The platform has already applied an edit that was refused at admission.
+      _platformValue = null;
+      if (editor.pending == 0) _syncPlatformValue(editor.value);
+      rethrow;
+    }
     final after = editor.value;
+    // The IME owns this optimistic value already. Reconcile only differences
+    // when the authoritative Native context arrives.
+    _platformValue = after;
     final created = _prepareTyping(editor, before, after);
     final previous = _typingPreview;
     final pending =
@@ -940,6 +965,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       connection.connectionClosedReceived();
     }
     _connection = null;
+    _platformValue = null;
     final editor = _editor;
     if (editor != null) _perform(editor.focusLost);
   }

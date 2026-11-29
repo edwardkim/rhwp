@@ -79,6 +79,15 @@ typedef _SubmitDart = int Function(
 );
 typedef _PollNative = Pointer<_Reply> Function(Pointer<Void>);
 typedef _PollDart = Pointer<_Reply> Function(Pointer<Void>);
+typedef _Wake = Void Function();
+typedef _SetWakeNative = Void Function(
+  Pointer<Void>,
+  Pointer<NativeFunction<_Wake>>,
+);
+typedef _SetWakeDart = void Function(
+  Pointer<Void>,
+  Pointer<NativeFunction<_Wake>>,
+);
 typedef _FreeNative = Void Function(Pointer<Void>, Pointer<_Reply>);
 typedef _FreeDart = void Function(Pointer<Void>, Pointer<_Reply>);
 typedef _ClaimNative = Uint64 Function(Pointer<Void>, Pointer<_Reply>);
@@ -98,7 +107,18 @@ class _OwnedReply {
 /// native owner thread. Dart FFI only submits copies and polls completed data.
 final class NativeOwnerTransport implements NativeWorkerTransport {
   NativeOwnerTransport._(this._library, this._owner, this.nativeLibraryPath) {
-    _timer = Timer.periodic(const Duration(milliseconds: 4), (_) => _poll());
+    const symbol = 'rhwp_flutter_owner_set_wake';
+    if (_library.providesSymbol(symbol)) {
+      final wake = NativeCallable<_Wake>.listener(_poll);
+      _wake = wake;
+      _library.lookupFunction<_SetWakeNative, _SetWakeDart>(symbol)(
+        _owner,
+        wake.nativeFunction,
+      );
+      scheduleMicrotask(_poll);
+    } else {
+      _timer = Timer.periodic(const Duration(milliseconds: 4), (_) => _poll());
+    }
   }
 
   static Future<NativeOwnerTransport> connect({
@@ -224,7 +244,8 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
       .lookupFunction<_StatusNative, _StatusDart>('rhwp_flutter_owner_destroy');
   final _startup = Completer<_OwnedReply>();
   final _pending = <int, Completer<_OwnedReply>>{};
-  late final Timer _timer;
+  NativeCallable<_Wake>? _wake;
+  Timer? _timer;
   final _closed = Completer<void>();
   Map<String, Object?> _capabilities = const {};
   bool _closing = false;
@@ -378,7 +399,8 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
       final cleanup = _destroy(_owner);
       if (cleanup >= 0) {
         _destroyed = true;
-        _timer.cancel();
+        _timer?.cancel();
+        _wake?.close();
         if (!_startup.isCompleted) {
           _startup.completeError(const NativeDisposedException());
         }
@@ -485,6 +507,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
     if (!_closing) {
       _closing = true;
       _nativeClose(_owner);
+      scheduleMicrotask(_poll);
     }
     return _closed.future;
   }
