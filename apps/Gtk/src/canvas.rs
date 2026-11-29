@@ -8,11 +8,14 @@ mod imp {
     use super::*;
     use std::cell::{Cell, RefCell};
 
+    type Texture = (gdk::MemoryTexture, graphene::Rect);
+
     #[derive(Default)]
     pub struct PageCanvas {
         pub(super) size: Cell<Option<(f64, f64)>>,
         pub(super) overlay: RefCell<Option<(u32, f64, Overlay)>>,
-        pub(super) texture: RefCell<Option<(gdk::MemoryTexture, graphene::Rect)>>,
+        pub(super) texture: RefCell<Option<Texture>>,
+        pub(super) typing_band: RefCell<Option<Texture>>,
     }
 
     #[glib::object_subclass]
@@ -36,19 +39,21 @@ mod imp {
             let top = MARGIN as f32;
             let page = graphene::Rect::new(left, top, width as f32, height as f32);
             snapshot.append_color(&gdk::RGBA::WHITE, &page);
-            if let Some((texture, region)) = self.texture.borrow().as_ref() {
-                snapshot.push_clip(&page);
-                snapshot.append_texture(
-                    texture,
-                    &graphene::Rect::new(
-                        left + region.x(),
-                        top + region.y(),
-                        region.width(),
-                        region.height(),
-                    ),
-                );
-                snapshot.pop();
+            snapshot.push_clip(&page);
+            for layer in [&self.texture, &self.typing_band] {
+                if let Some((texture, region)) = layer.borrow().as_ref() {
+                    snapshot.append_texture(
+                        texture,
+                        &graphene::Rect::new(
+                            left + region.x(),
+                            top + region.y(),
+                            region.width(),
+                            region.height(),
+                        ),
+                    );
+                }
             }
+            snapshot.pop();
             if let Some((index, zoom, overlay)) = self.overlay.borrow().as_ref() {
                 snapshot.push_clip(&page);
                 for rect in overlay.rects.iter().filter(|rect| rect.page == *index) {
@@ -88,6 +93,7 @@ impl PageCanvas {
 
     pub fn set_page(&self, size: Option<PageSize>, zoom: f64) {
         self.imp().texture.replace(None);
+        self.imp().typing_band.replace(None);
         let size = size.map(|size| (size.width * zoom, size.height * zoom));
         self.imp().size.set(size);
         let (width, height) = size.unwrap_or_default();
@@ -135,7 +141,11 @@ impl PageCanvas {
         ]);
     }
 
-    pub fn set_frame(&self, frame: Frame, view: Viewport) {
+    pub fn has_frame(&self) -> bool {
+        self.imp().texture.borrow().is_some()
+    }
+
+    pub fn set_frame(&self, frame: Frame, view: Viewport, typing_band: bool) {
         let texture = gdk::MemoryTexture::new(
             frame.width,
             frame.height,
@@ -150,7 +160,12 @@ impl PageCanvas {
             frame.width as f32 * factor,
             frame.height as f32 * factor,
         );
-        self.imp().texture.replace(Some((texture, placement)));
+        if typing_band {
+            self.imp().typing_band.replace(Some((texture, placement)));
+        } else {
+            self.imp().texture.replace(Some((texture, placement)));
+            self.imp().typing_band.replace(None);
+        }
         self.queue_draw();
     }
 }

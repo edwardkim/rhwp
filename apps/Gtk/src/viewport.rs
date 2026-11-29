@@ -49,6 +49,34 @@ impl Viewport {
         })
     }
 
+    pub fn caret_band(self, x: f64, y: f64, height: f64) -> Option<Self> {
+        let r = self.region;
+        if !x.is_finite()
+            || !y.is_finite()
+            || !height.is_finite()
+            || height <= 0.0
+            || x < r.x
+            || x > r.x + r.width
+            || y + height <= r.y
+            || y >= r.y + r.height
+        {
+            return None;
+        }
+        // Include ascenders and descenders on either side of the caret box.
+        let top = (y - height * 0.5).max(r.y);
+        let bottom = (y + height * 1.5).min(r.y + r.height);
+        let pixels =
+            ((r.width * self.scale).ceil() + 1.0) * (((bottom - top) * self.scale).ceil() + 1.0);
+        (bottom - top < r.height * 0.5 && pixels <= 1_048_576.0).then_some(Self {
+            region: Rect {
+                y: top,
+                height: bottom - top,
+                ..r
+            },
+            ..self
+        })
+    }
+
     #[cfg(test)]
     fn pixel_bounds(self) -> (i32, i32, i32, i32) {
         let region = self.region;
@@ -150,6 +178,34 @@ mod tests {
         assert!(right - left <= MAX_FRAME_DIMENSION);
         assert!(bottom - top <= MAX_FRAME_DIMENSION);
         assert!(view.scale < 2.0);
+    }
+
+    #[test]
+    fn typing_band_clips_visible_line_and_preserves_scale() {
+        let view = Viewport {
+            region: Rect {
+                x: 20.0,
+                y: 100.0,
+                width: 650.0,
+                height: 450.0,
+            },
+            zoom: 1.25,
+            scale: 2.5,
+        };
+        let band = view.caret_band(30.0, 96.0, 20.0).unwrap();
+        assert_eq!(
+            band.region,
+            Rect {
+                y: 100.0,
+                height: 26.0,
+                ..view.region
+            }
+        );
+        assert_eq!(band.scale, view.scale);
+        assert_eq!(band.zoom, view.zoom);
+        assert!(view.caret_band(15.0, 110.0, 15.0).is_none());
+        assert!(view.caret_band(30.0, 40.0, 15.0).is_none());
+        assert!(view.caret_band(30.0, 175.0, 450.0).is_none());
     }
 
     #[test]
