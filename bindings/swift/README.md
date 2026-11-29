@@ -94,6 +94,18 @@ cd bindings/swift
 swift test -Xlinker -L../../target/pr-review/debug
 ```
 
+On Linux, run the SwiftPM binding tests from the repository root with an
+absolute path to the directory containing `librhwp_native_ffi.so`:
+
+```sh
+native_lib_dir=/path/to/native-library-dir
+LD_LIBRARY_PATH="$native_lib_dir" swift test --package-path bindings/swift \
+  -Xlinker -L -Xlinker "$native_lib_dir"
+```
+
+These tests use the tracked `samples/basic/KTX.hwp` fixture and exercise the
+Native text read and export paths.
+
 For app integration, package the native library as an `XCFramework` from the
 repository root:
 
