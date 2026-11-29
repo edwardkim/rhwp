@@ -5,6 +5,7 @@ mod ui_editing;
 mod ui_features;
 mod ui_objects;
 mod ui_print;
+mod ui_recent;
 mod ui_recovery;
 mod viewport;
 
@@ -301,6 +302,7 @@ struct Viewer {
     confirming_discard: Cell<bool>,
     close_approved: Cell<bool>,
     startup_recovery_checked: Cell<bool>,
+    recent: ui_recent::RecentDocuments,
     find_panel: FindPanel,
     print_job: RefCell<Option<ui_print::PrintJob>>,
 }
@@ -324,6 +326,7 @@ impl Viewer {
         let menu = gio::Menu::new();
         menu.append(Some("새 문서"), Some("win.new"));
         menu.append(Some("열기…"), Some("win.open"));
+        menu.append(Some("최근 문서…"), Some("win.recent-documents"));
         menu.append(Some("문서 닫기"), Some("win.close-document"));
         menu.append(Some("종료"), Some("win.quit"));
         bar.pack_end(
@@ -433,6 +436,7 @@ impl Viewer {
             confirming_discard: Cell::new(false),
             close_approved: Cell::new(false),
             startup_recovery_checked: Cell::new(false),
+            recent: ui_recent::RecentDocuments(glib::user_data_dir().join("rhwp-gtk")),
             find_panel,
             print_job: RefCell::new(None),
         });
@@ -442,6 +446,7 @@ impl Viewer {
         viewer.attach_recovery(app, &menu);
         viewer.attach_print(app, &menu);
         viewer.action(app, "open", &["<Primary>o"], Self::choose_file);
+        viewer.action(app, "recent-documents", &[], Self::choose_recent);
         viewer.action(app, "new", &["<Primary>n"], |ui| ui.file_action(Work::New));
         viewer.action(app, "close-document", &["<Primary>w"], |ui| {
             ui.file_action(Work::Close)
@@ -857,11 +862,10 @@ impl Viewer {
                 }
                 result => self.show_status(&failure("자동 복구 사본을 만들 수 없습니다.", result)),
             },
-            Work::KeepOpened => {
-                if let Err(error) = reply {
-                    self.show_status(&format!("문서 열기를 완료할 수 없습니다. {error:#}"));
-                }
-            }
+            Work::KeepOpened => match reply {
+                Ok(Reply::Done) => self.remember_current_document(),
+                result => self.show_status(&failure("문서 열기를 완료할 수 없습니다.", result)),
+            },
             Work::Close => match reply {
                 Ok(Reply::Done) => {
                     self.clear_recovery();
@@ -939,6 +943,7 @@ impl Viewer {
                     }
                     self.apply_edit_receipt(receipt);
                     if saved {
+                        self.remember_current_document();
                         self.clear_recovery();
                         self.show_status("저장했습니다.");
                     }
