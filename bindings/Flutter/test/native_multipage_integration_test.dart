@@ -120,6 +120,53 @@ void main() {
   );
 
   test(
+    'word selection uses the Native Hangul range without invalidating pixels',
+    () async {
+      final transport = await NativeOwnerTransport.connect(
+        dispatcherLibrary: _ownerLibrary,
+        nativeLibrary: _nativeLibrary,
+      );
+      final document = await NativeDocument.connect(transport);
+      addTearDown(document.dispose);
+      await document.newDocument();
+      final editor = NativeEditorController(document);
+      addTearDown(editor.dispose);
+      await editor.initialize();
+      await editor.setEditingValue(
+        const TextEditingValue(
+          text: '한글 문서',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
+      );
+
+      final point = editor.caret!;
+      final revision = document.info!.revision;
+      final invalidation = document.rasterInvalidationGeneration;
+      await editor.selectWordAt(
+        point['page']! as int,
+        (point['x']! as num).toDouble(),
+        (point['y']! as num) + (point['height']! as num) * .5,
+      );
+      expect(
+        editor.value.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 2),
+      );
+      expect(document.info!.revision, revision);
+      expect(document.rasterInvalidationGeneration, invalidation);
+      expect(editor.rectangles, isNotEmpty);
+
+      await editor.setEditingValue(
+        const TextEditingValue(
+          text: '새 문서',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
+      );
+      expect(editor.value.text, '새 문서');
+    },
+    skip: _ownerLibrary.isEmpty || _nativeLibrary.isEmpty,
+  );
+
+  test(
     'foreground input skips a speculative Retina-sized Native raster copy',
     () async {
       final traffic = _RasterTraffic(

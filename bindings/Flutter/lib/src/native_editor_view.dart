@@ -112,6 +112,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   final _focus = FocusNode();
   NativeEditorController? _editor;
   TextInputConnection? _connection;
+  bool _keyboardRequested = false;
   StreamSubscription<NativeDocumentInfo>? _changes;
   NativePageSize? _page;
   NativePageViewport? _geometry;
@@ -121,7 +122,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
   Size _size = Size.zero;
   Object? _dragTicket;
   bool _dragActive = false;
-  Offset? _dragLatest;
+  (Offset, Object?)? _dragLatest;
+  (PointerDeviceKind, int, Offset)? _previousTap;
+  Timer? _tapWindow;
+  Object? _wordDrag;
   NativeTypingPreview? _typingPreview;
   int? _typingOffset;
 
@@ -148,6 +152,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _dragTicket = null;
     _dragLatest = null;
     _dragActive = false;
+    _clearTap();
+    _wordDrag = null;
     final old = _editor;
     if (old != null) widget.onControllerChanged?.call(null);
     old?.removeListener(_changed);
@@ -247,13 +253,27 @@ class _NativeEditorViewState extends State<NativeEditorView>
     }
   }
 
-  void _openInput() {
-    if (!_focus.hasFocus ||
-        _editor?.ready != true ||
-        _connection?.attached == true) {
+  void _requestKeyboard() {
+    _keyboardRequested = true;
+    if (!_focus.hasFocus) _focus.requestFocus();
+    _openInput(showAttached: true);
+  }
+
+  void _openInput({bool showAttached = false}) {
+    final editor = _editor;
+    if (!_keyboardRequested ||
+        !_focus.hasFocus ||
+        editor == null ||
+        !editor.ready) {
       return;
     }
-    _connection = TextInput.attach(
+    final existing = _connection;
+    if (existing != null && existing.attached) {
+      // Android Back can hide the keyboard while leaving the client attached.
+      if (showAttached) existing.show();
+      return;
+    }
+    final connection = _connection = TextInput.attach(
       this,
       const TextInputConfiguration(
         inputType: TextInputType.multiline,
@@ -263,8 +283,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
         enableSuggestions: false,
       ),
     );
-    _connection!.setEditingState(_editor!.value);
-    _connection!.show();
+    connection.setEditingState(editor.value);
+    connection.show();
     _inputGeometry();
   }
 
@@ -275,8 +295,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
 
   void _focusChanged() {
     if (_focus.hasFocus) {
+      _keyboardRequested = true;
       _openInput();
     } else {
+      _keyboardRequested = false;
       _closeInput();
       final editor = _editor;
       if (editor != null) _perform(editor.focusLost);
@@ -384,7 +406,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
     return _geometry?.pageBounds.contains(local) == true ? widget.page : null;
   }
 
-  void _point(Offset local, {bool extend = false}) {
+  void _point(
+    Offset local, {
+    bool extend = false,
+    bool selectWord = false,
+    Object? wordDrag,
+  }) {
     final page = _pageAt(local), editor = _editor;
     if (page == null || editor == null) return;
     final geometry = _geometryFor(page);
@@ -392,19 +419,61 @@ class _NativeEditorViewState extends State<NativeEditorView>
     final point = geometry.toNative(local);
     if (!extend) widget.onPagePoint?.call(page, point.dx, point.dy);
     _caretIntent();
-    _perform(() => editor.point(page, point.dx, point.dy, extend: extend));
+    _perform(
+      () => selectWord
+          ? editor.selectWordAt(page, point.dx, point.dy, wordDrag: wordDrag)
+          : editor.point(page, point.dx, point.dy, extend: extend),
+    );
   }
 
   void _touchPoint(Offset local) {
     if (widget.allowTouchCaret?.call() == false || _pageAt(local) == null) {
       return;
     }
-    _focus.requestFocus();
+    _requestKeyboard();
     _point(local);
   }
 
-  void _drag(Offset local) {
-    _dragLatest = local;
+  void _clearTap() {
+    _tapWindow?.cancel();
+    _tapWindow = null;
+    _previousTap = null;
+  }
+
+  void _tap(TapUpDetails event) {
+    final previous = _previousTap;
+    _clearTap();
+    final touch = event.kind == PointerDeviceKind.touch;
+    if (touch && widget.allowTouchCaret?.call() == false) return;
+    final page = _pageAt(event.localPosition);
+    if (page == null) return;
+    final current = (event.kind, page, event.localPosition);
+    final tolerance = touch ? kTouchSlop : kPrecisePointerPanSlop * 2;
+    if (previous != null &&
+        (current.$1, current.$2) == (previous.$1, previous.$2) &&
+        (current.$3 - previous.$3).distanceSquared <= tolerance * tolerance) {
+      _point(event.localPosition, selectWord: true);
+      return;
+    }
+    _previousTap = current;
+    _tapWindow = Timer(kDoubleTapTimeout, _clearTap);
+    if (touch) _touchPoint(event.localPosition);
+  }
+
+  void _startWordSelection(LongPressStartDetails event) {
+    _clearTap();
+    if (widget.allowTouchCaret?.call() == false ||
+        _pageAt(event.localPosition) == null) {
+      return;
+    }
+    _wordDrag = Object();
+    _focus.requestFocus();
+    _point(event.localPosition, selectWord: true, wordDrag: _wordDrag);
+  }
+
+  void _drag(Offset local, {Object? wordDrag}) {
+    final latestPoint = (local, wordDrag);
+    _dragLatest = latestPoint;
     if (_dragTicket != null) return;
     final ticket = Object();
     _dragTicket = ticket;
@@ -420,7 +489,13 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _caretIntent();
     _perform(() async {
       try {
-        await editor.point(page, point.dx, point.dy, extend: true);
+        await editor.point(
+          page,
+          point.dx,
+          point.dy,
+          extend: true,
+          wordDrag: wordDrag,
+        );
       } finally {
         if (identical(_dragTicket, ticket)) {
           _dragTicket = null;
@@ -429,8 +504,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
           if (mounted &&
               binding == _binding &&
               latest != null &&
-              latest != local) {
-            _drag(latest);
+              latest != latestPoint) {
+            _drag(latest.$1, wordDrag: latest.$2);
           }
         }
       }
@@ -494,20 +569,45 @@ class _NativeEditorViewState extends State<NativeEditorView>
                 : null,
             child: _SelectionSemantics(
               selection: editor?.value.selection,
-              child: GestureDetector(
-                supportedDevices: const {PointerDeviceKind.touch},
-                onTapUp: widget.touchNavigation
-                    ? (event) => _touchPoint(event.localPosition)
-                    : null,
-                onLongPressStart: widget.touchNavigation
-                    ? (event) => _touchPoint(event.localPosition)
-                    : null,
-                onLongPressMoveUpdate: widget.touchNavigation
-                    ? (event) => _drag(event.localPosition)
-                    : null,
-                onLongPressEnd: widget.touchNavigation
-                    ? (event) => _drag(event.localPosition)
-                    : null,
+              child: RawGestureDetector(
+                gestures: {
+                  TapGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        TapGestureRecognizer
+                      >(
+                        TapGestureRecognizer.new,
+                        (recognizer) => recognizer
+                          ..supportedDevices = {
+                            PointerDeviceKind.mouse,
+                            if (widget.touchNavigation) PointerDeviceKind.touch,
+                          }
+                          ..onTapUp = _tap
+                          ..onTapCancel = _clearTap,
+                      ),
+                  if (widget.touchNavigation)
+                    LongPressGestureRecognizer:
+                        GestureRecognizerFactoryWithHandlers<
+                          LongPressGestureRecognizer
+                        >(
+                          () => LongPressGestureRecognizer(
+                            supportedDevices: const {PointerDeviceKind.touch},
+                          ),
+                          (recognizer) => recognizer
+                            ..onLongPressStart = _startWordSelection
+                            ..onLongPressMoveUpdate = (event) {
+                              final drag = _wordDrag;
+                              if (drag != null) {
+                                _drag(event.localPosition, wordDrag: drag);
+                              }
+                            }
+                            ..onLongPressEnd = (_) {
+                              _wordDrag = null;
+                            }
+                            ..onLongPressCancel = () {
+                              _wordDrag = null;
+                            },
+                        ),
+                },
                 child: Listener(
                   onPointerDown: (event) {
                     if (widget.touchNavigation &&
@@ -516,7 +616,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
                     }
                     if ((event.buttons & 1) != 0) {
                       _dragActive = true;
-                      _focus.requestFocus();
+                      _requestKeyboard();
                       _point(event.localPosition);
                     }
                   },
@@ -537,7 +637,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
                     if (_dragActive) {
                       _dragActive = false;
                       if (_dragTicket != null) {
-                        _dragLatest = event.localPosition;
+                        _dragLatest = (event.localPosition, null);
                       } else {
                         _point(event.localPosition, extend: true);
                       }
@@ -834,6 +934,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
   void showAutocorrectionPromptRect(int start, int end) {}
   @override
   void connectionClosed() {
+    _keyboardRequested = false;
+    final connection = _connection;
+    if (connection != null && connection.attached) {
+      connection.connectionClosedReceived();
+    }
     _connection = null;
     final editor = _editor;
     if (editor != null) _perform(editor.focusLost);
@@ -842,6 +947,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   @override
   void dispose() {
     _binding++;
+    _clearTap();
     widget.onControllerChanged?.call(null);
     _closeInput();
     unawaited(_changes?.cancel());

@@ -42,6 +42,7 @@ class NativeEditorController extends ChangeNotifier {
   Timer? _accessibilityTimer;
   NativeImeSnapshot? _ime;
   NativeDocumentInfo? _imeSource;
+  (Object, Map<String, Object?>)? _wordDrag;
   TextEditingValue value = TextEditingValue.empty;
   Object? error;
   Map<String, Object?>? caret;
@@ -411,29 +412,96 @@ class NativeEditorController extends ChangeNotifier {
     return done;
   }
 
-  Future<void> point(int page, double x, double y, {bool extend = false}) =>
-      _run(() async {
-        await _settleComposition();
-        final hit = await document.request('hitTest', {
-          'page': page,
-          'x': x,
-          'y': y,
-        });
-        final position = hit['hit']! as Map;
-        final focus = Map<String, Object?>.from(position['position']! as Map);
-        final currentSelection = document.info!.selection;
-        final anchor = extend && currentSelection != null
-            ? (currentSelection['anchor'] ?? focus)
-            : focus;
-        await document.request(
-          document.info!.editing ? 'setSelection' : 'beginEdit',
-          {
-            'selection': {'anchor': anchor, 'focus': focus},
-          },
-        );
-        preferredX = null;
-        await _synchronize();
-      });
+  Future<void> point(
+    int page,
+    double x,
+    double y, {
+    bool extend = false,
+    Object? wordDrag,
+  }) => _placeSelection(page, x, y, extend: extend, wordDrag: wordDrag);
+
+  /// Select the same Unicode word as the Native WinUI host at a page point.
+  Future<void> selectWordAt(int page, double x, double y, {Object? wordDrag}) =>
+      _placeSelection(page, x, y, selectWord: true, wordDrag: wordDrag);
+
+  Future<void> _placeSelection(
+    int page,
+    double x,
+    double y, {
+    bool extend = false,
+    bool selectWord = false,
+    Object? wordDrag,
+  }) => _run(() async {
+    await _settleComposition();
+    final info = document.info!;
+    final hit = await document.request('hitTest', {
+      'page': page,
+      'x': x,
+      'y': y,
+    }, info);
+    final position = hit['hit']! as Map;
+    final focus = Map<String, Object?>.from(position['position']! as Map);
+    final current = document.info!.selection;
+    final anchor = extend ? (current?['anchor'] ?? focus) : focus;
+    final word = _wordDrag;
+    final selection = extend && word != null && identical(word.$1, wordDrag)
+        ? _extendWord(word.$2, focus)
+        : {'anchor': anchor, 'focus': focus};
+    final nativeWord =
+        selectWord &&
+        document.transport.capabilities['textUnitSelection'] == true;
+    if (!info.editing || !nativeWord) {
+      await document.request(info.editing ? 'setSelection' : 'beginEdit', {
+        'selection': selection,
+      }, info);
+    }
+    if (nativeWord) {
+      await document.request('executeCommand', {
+        'command': {
+          'command': 'selectTextUnit',
+          'unit': 'word',
+          'position': focus,
+        },
+      }, info);
+    }
+    if (selectWord) {
+      final selected = document.info!.selection;
+      _wordDrag = wordDrag == null || selected == null
+          ? null
+          : (wordDrag, selected);
+    }
+    preferredX = null;
+    await _synchronize(deferAccessibility: selectWord || wordDrag != null);
+  });
+
+  static Map<String, Object?> _extendWord(
+    Map<String, Object?> word,
+    Map<String, Object?> focus,
+  ) {
+    final start = word['anchor']! as Map;
+    final end = word['focus']! as Map;
+    if (start['section'] != focus['section']) return word;
+    final body =
+        (start['cellPath']! as List).isEmpty &&
+        (focus['cellPath']! as List).isEmpty;
+    final paragraphOrder = (focus['paragraph']! as int).compareTo(
+      start['paragraph']! as int,
+    );
+    if (!body &&
+        (paragraphOrder != 0 ||
+            jsonEncode(start['cellPath']) != jsonEncode(focus['cellPath']))) {
+      return word;
+    }
+    final offset = focus['scalarOffset']! as int;
+    if (paragraphOrder < 0 ||
+        (paragraphOrder == 0 && offset < (start['scalarOffset']! as int))) {
+      return {'anchor': end, 'focus': focus};
+    }
+    if (paragraphOrder > 0 || offset > (end['scalarOffset']! as int)) {
+      return {'anchor': start, 'focus': focus};
+    }
+    return word;
+  }
 
   Future<void> setLocalSelection(TextSelection selection) {
     final snapshot = _ime;

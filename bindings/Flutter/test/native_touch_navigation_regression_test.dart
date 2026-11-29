@@ -14,6 +14,7 @@ class _DelayedNavigationTransport extends SelectionCaretTransport {
 
   bool holdNextCaret = false;
   int? holdPage;
+  double? caretY;
   Map<String, Object?>? _caretReply;
   Map<String, Object?>? _sizeReply;
   bool get caretHeld => _caretReply != null;
@@ -29,6 +30,12 @@ class _DelayedNavigationTransport extends SelectionCaretTransport {
     final command = request['command'] as Map?;
     final operation = command?['op'];
     final reply = await super.hostRequest(request, data: data);
+    if (operation == 'caretRect' && caretY != null) {
+      final completion = completions.firstWhere(
+        (item) => item['requestId'] == reply['requestId'],
+      );
+      completion['caret'] = {...completion['caret']! as Map, 'y': caretY};
+    }
     if (operation == 'caretRect' && holdNextCaret) {
       holdNextCaret = false;
       _caretReply = _takeCompletion(reply);
@@ -67,6 +74,7 @@ class _TouchViewport {
   final NativeDocument document;
   final _DelayedNavigationTransport transport;
   final controller = NativePagedViewportController();
+  final height = ValueNotifier<double>(size.height);
   NativeEditorController? editor;
   NativeDocumentViewport? layout;
 
@@ -86,8 +94,10 @@ class _TouchViewport {
           home: MediaQuery(
             data: const MediaQueryData(devicePixelRatio: 1),
             child: Center(
-              child: SizedBox.fromSize(
-                size: size,
+              child: ValueListenableBuilder<double>(
+                valueListenable: viewport.height,
+                builder: (_, height, child) =>
+                    SizedBox(width: size.width, height: height, child: child),
                 child: NativePagedDocumentView(
                   document: viewport.document,
                   controller: viewport.controller,
@@ -115,13 +125,17 @@ class _TouchViewport {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.runAsync(viewport.document.dispose);
       viewport.controller.dispose();
+      viewport.height.dispose();
     }
   }
 
-  Future<void> focusEditor(WidgetTester tester) async {
+  Future<void> focusEditor(
+    WidgetTester tester, {
+    Offset point = const Offset(45, 40),
+  }) async {
     final before = transport.hitTests;
     final topLeft = tester.getTopLeft(find.byType(NativeEditorView));
-    await tester.tapAt(topLeft + const Offset(45, 40));
+    await tester.tapAt(topLeft + point);
     await pumpUntil(
       tester,
       () => transport.hitTests > before && editor!.pending == 0,
@@ -232,6 +246,35 @@ void main() {
           closeTo(after.offsetForAnchor(anchor), .01),
         );
       }, editable: false);
+    },
+  );
+
+  testWidgets(
+    'a shrinking keyboard viewport reveals the tapped caret until the user scrolls',
+    (tester) async {
+      final transport = _DelayedNavigationTransport()..caretY = 136;
+      await _TouchViewport.run(tester, transport, (viewport) async {
+        await viewport.focusEditor(tester, point: const Offset(40, 140));
+        expect(viewport.controller.scrollOffset, 0);
+
+        viewport.height.value = 96;
+        await tester.pump();
+        final keyboardViewport = viewport.layout!;
+        expect(keyboardViewport.viewport.height, 96);
+        final caret = keyboardViewport
+            .geometryFor(0)
+            .caret(viewport.editor!.caret!);
+        expect(caret.bottom, lessThanOrEqualTo(84.01));
+        expect(viewport.controller.scrollOffset, greaterThan(0));
+
+        viewport.height.value = _TouchViewport.size.height;
+        await tester.pump();
+        viewport.controller.scrollTo(10);
+        await tester.pump();
+        viewport.height.value = 96;
+        await tester.pump();
+        expect(viewport.controller.scrollOffset, 10);
+      });
     },
   );
 
