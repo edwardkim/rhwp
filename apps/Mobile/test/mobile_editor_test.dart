@@ -141,6 +141,27 @@ Future<void> _pumpUntil(WidgetTester tester, bool Function() ready) async {
 }
 
 void main() {
+  testWidgets('home title and document actions stay centered after resize', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    for (final size in [const Size(390, 844), const Size(1180, 820)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(const MobileApp());
+      await tester.pump();
+      final center = tester.getRect(find.byType(Scaffold)).center.dx;
+      for (final widget in [
+        find.text('RHWP'),
+        find.widgetWithText(FilledButton, '문서 열기'),
+        find.widgetWithText(TextButton, '내 문서'),
+      ]) {
+        expect(tester.getCenter(widget).dx, closeTo(center, 1));
+      }
+    }
+  });
+
   test('private library saves in place, detects changes and keeps provider copies separate', () async {
     final directory = await Directory.systemTemp.createTemp(
       'rhwp-mobile-files-',

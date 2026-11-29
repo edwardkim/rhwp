@@ -933,6 +933,7 @@ class _MobileEditorState extends State<_MobileEditor>
       },
       child: Scaffold(
         appBar: AppBar(
+          centerTitle: info == null ? true : null,
           title: Text(
             info == null ? 'RHWP' : '$_title${info.isDirty ? ' •' : ''}',
           ),
@@ -1068,27 +1069,39 @@ class _MobileEditorState extends State<_MobileEditor>
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              if (info == null) ...[
-                const Spacer(),
-                FilledButton.icon(
-                  onPressed: _busy ? null : () => _fileAction(_FileAction.open),
-                  icon: const Icon(Icons.folder_open),
-                  label: const Text('문서 열기'),
-                ),
-                TextButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => _fileAction(_FileAction.library),
-                  icon: const Icon(Icons.folder_copy_outlined),
-                  label: const Text('내 문서'),
-                ),
-                if (_recoveries.isNotEmpty)
-                  TextButton(
-                    onPressed: _busy ? null : () => _run(_restoreRecovery),
-                    child: const Text('최근 복구 문서 열기'),
+              if (info == null)
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: _busy
+                                ? null
+                                : () => _fileAction(_FileAction.open),
+                            icon: const Icon(Icons.folder_open),
+                            label: const Text('문서 열기'),
+                          ),
+                          TextButton.icon(
+                            onPressed: _busy
+                                ? null
+                                : () => _fileAction(_FileAction.library),
+                            icon: const Icon(Icons.folder_copy_outlined),
+                            label: const Text('내 문서'),
+                          ),
+                          if (_recoveries.isNotEmpty)
+                            TextButton(
+                              onPressed: _busy ? null : () => _run(_restoreRecovery),
+                              child: const Text('최근 복구 문서 열기'),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                const Spacer(),
-              ] else ...[
+                )
+              else ...[
                 if (tablet)
                   MobileTabletToolbar(
                     onAction: _toolbarAction,
