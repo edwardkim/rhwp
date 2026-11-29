@@ -107,7 +107,24 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
   }) async {
     final dispatcherPath = await File(dispatcherLibrary).resolveSymbolicLinks();
     final nativePath = await File(nativeLibrary).resolveSymbolicLinks();
-    final library = DynamicLibrary.open(dispatcherPath);
+    return _connect(DynamicLibrary.open(dispatcherPath), nativePath);
+  }
+
+  /// Connects to the dispatcher and Native library shipped in the Android app.
+  static Future<NativeOwnerTransport> connectBundled() async {
+    if (Platform.isAndroid) {
+      return _connect(
+        DynamicLibrary.open('librhwp_flutter_owner.so'),
+        'librhwp_native_ffi.so',
+      );
+    }
+    throw UnsupportedError('Bundled Native libraries require Android.');
+  }
+
+  static Future<NativeOwnerTransport> _connect(
+    DynamicLibrary library,
+    String nativePath,
+  ) async {
     final abi = library.lookupFunction<Uint32 Function(), int Function()>(
       'rhwp_flutter_owner_abi_version',
     );
@@ -169,6 +186,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
     }
   }
 
+  /// The library path or, for an Android bundle, the library soname.
   final String nativeLibraryPath;
   final DynamicLibrary _library;
   final Pointer<Void> _owner;
