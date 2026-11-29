@@ -40,6 +40,21 @@ class ReceiptIndexTests(unittest.TestCase):
         self.store({"records": [dict(self.row, input_preprocess="scripts_disabled")], "count": 1})
         self.assertEqual(self.verify(self.entry), [{**self.entry, "records": 1}])
 
+    def test_execution_list_keeps_the_original_rows_and_field_names(self):
+        self.entry["format"] = "mcp-print-execution-list-v1"
+        row = dict(self.row, pdf_page_count=1, bytes=1024, input_preprocess="scripts_disabled")
+        self.store([row])
+        self.assertEqual(self.verify(self.entry), [{**self.entry, "records": 1}])
+        for invalid in ({"records": [row]}, [], [row, row], [dict(row, pdf_sha256="")],
+                        [dict(row, bytes=False)], [dict(row, pdf_page_count=0)]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                self.store(invalid)
+                self.verify(self.entry)
+        self.store([row])
+        for fmt in ("cases-v1", "mcp-print-references-v1"):
+            with self.subTest(fmt=fmt), self.assertRaises(ValueError):
+                self.verify(dict(self.entry, format=fmt))
+
     def test_rejects_wrong_digest_schema_paths_and_duplicates(self):
         for changes in ({"path": "../receipt.json"}, {"path": "/receipt.json"},
                         {"sha256": "c" * 64}, {"sha256": None}, {"format": "unknown"},

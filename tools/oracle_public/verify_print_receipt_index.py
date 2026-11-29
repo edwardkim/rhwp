@@ -14,7 +14,8 @@ else:
 
 
 INDEX = Path("tools/oracle_public/print_receipt_index.json")
-FORMATS = {"cases-v1": "cases", "mcp-print-references-v1": "records"}
+FORMATS = {"cases-v1": "cases", "mcp-print-references-v1": "records",
+           "mcp-print-execution-list-v1": None}
 
 
 def verify_index(root):
@@ -46,17 +47,24 @@ def verify_index(root):
         if hashlib.sha256(raw).hexdigest() != sha:
             raise ValueError(f"{name}: SHA-256 불일치")
         document = json.loads(raw)
-        rows = document.get(FORMATS[fmt]) if isinstance(document, dict) else None
+        array_key = FORMATS[fmt]
+        if array_key is None:
+            rows = document
+        else:
+            rows = document.get(array_key) if isinstance(document, dict) else None
         if not isinstance(rows, list) or not rows:
-            raise ValueError(f"{name}: {FORMATS[fmt]} 배열이 없거나 비어 있음")
+            raise ValueError(f"{name}: {array_key or '최상위'} 배열이 없거나 비어 있음")
         if fmt == "mcp-print-references-v1" and (
             type(document.get("count")) is not int or document["count"] != len(rows)
         ):
             raise ValueError(f"{name}: 기록 수 불일치")
-        # Both historical layouts identify a pair by the same two path fields.
         # This checks locators only; print_details and file verification are separate.
         index_receipts({"cases": rows})
         for row in rows:
+            if fmt == "mcp-print-execution-list-v1":
+                for field in ("pdf_page_count", "bytes"):
+                    if type(row.get(field)) is not int or row[field] <= 0:
+                        raise ValueError(f"{name}: {field} 누락 또는 형식 오류")
             for field in ("input_sha256", "pdf_sha256"):
                 value = row.get(field)
                 if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
