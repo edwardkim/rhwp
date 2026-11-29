@@ -115,7 +115,6 @@ impl PageCanvas {
         self.imp()
             .overlay
             .replace(page.map(|page| (page, zoom, overlay)));
-        self.queue_draw();
     }
 
     pub fn caret_location(&self) -> Option<gdk::Rectangle> {
