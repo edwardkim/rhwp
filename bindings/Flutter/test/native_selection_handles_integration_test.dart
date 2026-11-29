@@ -73,17 +73,20 @@ void main() {
         final transform = layout!.geometryFor(0);
         final origin = tester.getTopLeft(find.byType(NativeEditorView));
         Future<Offset> location(int scalar) async {
-          final result = (await tester.runAsync(
-            () => document.request('caretRect', {
-              'position': {
-                'section': 0,
-                'paragraph': 0,
-                'scalarOffset': scalar,
-                'cellPath': <Object?>[],
-              },
-            }),
-          ))!;
-          return origin + transform.caret(result['caret'] as Map).centerLeft;
+          Map<String, Object?>? result;
+          await finish(
+            document
+                .request('caretRect', {
+                  'position': {
+                    'section': 0,
+                    'paragraph': 0,
+                    'scalarOffset': scalar,
+                    'cellPath': <Object?>[],
+                  },
+                })
+                .then<void>((reply) => result = reply),
+          );
+          return origin + transform.caret(result!['caret'] as Map).centerLeft;
         }
 
         final word = Offset.lerp(await location(2), await location(3), .6)!;
@@ -124,11 +127,12 @@ void main() {
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
-        await tester.runAsync(document.dispose);
+        await finish(document.dispose());
         navigation.dispose();
         semantics.dispose();
       }
     },
+    timeout: const Timeout(Duration(seconds: 60)),
     skip: owner.isEmpty || native.isEmpty,
   );
 }
