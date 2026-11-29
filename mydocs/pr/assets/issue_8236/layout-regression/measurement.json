@@ -1,0 +1,51 @@
+{
+  "measured_date": "2026-11-29",
+  "profile": "print",
+  "compatibility": "2022",
+  "dpi": 96,
+  "silhouette_radius_px": 2,
+  "native_source_sha": "caebbd95aea471c4b67a27368723f9132b5bb1e1",
+  "wasm_source_sha": "4f0aea034a143d383699907946401642ff0fc6b1",
+  "input": {
+    "path": "mydocs/pr/assets/issue_8236/regulatory_sandbox/156492236-regulatory-sandbox-full.hwpx",
+    "sha256": "af198ad2dff0c1ad0458d7147ca8fcf42b45b0d2e5ceb2e10353debc8250a5b9"
+  },
+  "reference": {
+    "path": "mydocs/pr/assets/issue_8236/regulatory_sandbox/reference-full-2020.pdf",
+    "sha256": "54139a4760f911f57861f33920f5755e07eee85c1cf2cfedfd6c272e25a5c3e9"
+  },
+  "outputs": {
+    "native": {
+      "pages": 17,
+      "minimum_display": "98.34",
+      "binary_sha256": "5febd5a35e699582e67ac5503a55def8588918b344e47f3d95d610e4845fd9f6",
+      "tsv_sha256": "65cdd45e6c8aa9ae4a250872f772127947579a27adcb3a0cf035a0be3833a463"
+    },
+    "wasm": {
+      "pages": 17,
+      "minimum_display": "98.43",
+      "binary_sha256": "ec635e1ecda19f33cb47328667907bb343c21411d2a802228b766e3773a30803",
+      "tsv_sha256": "1f00bbe4c9faf8a9d5b5720903bfc77d8b9c760fc97ee01c3cc1595b7a3c557c"
+    }
+  },
+  "screenshots": {
+    "7": {
+      "path": "page-007-compare.png",
+      "sha256": "5f858e0b4a4151599784f30c1ce3049e2eef79adcd72b96c004482a087551c12",
+      "original_png_sha256": {
+        "Hancom Print": "e47d29df0bfd2b8d1fe4dffea23b15ce25e884710a78b54efcedcc69a2ebd63d",
+        "Native 99.89%": "2295ce1cb951f23b618db3ffaddf71f455c74152bc7071bf16cfdf9bdc3a4851",
+        "Fresh WASM 99.87%": "a5a51e10eb441b4c5a2890cc1a70801492062d9feeb29807bc1a0b87852a98b8"
+      }
+    },
+    "15": {
+      "path": "page-015-compare.png",
+      "sha256": "e90586d5fa64ea95b2ac94f6c9147264e217527a179ac10048747caa7d0771e5",
+      "original_png_sha256": {
+        "Hancom Print": "c6108e2a751fb95da14ca451101a1b9197399d3f2dbb2622c574c47cf412efa4",
+        "Native 99.55%": "632c553835cc4279277fef80edb2d367238bbdcf1d4fec5414f258ed90be5894",
+        "Fresh WASM 99.55%": "6bc80b35c3307d64a796afcde47ec9d6accfe56fdbd9b396b511fae8e667fa78"
+      }
+    }
+  }
+}
