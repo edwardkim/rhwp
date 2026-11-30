@@ -124,6 +124,33 @@ ANDROID = {
         }
     """,
 }
+JSON = {
+    "org/json/JSONException.java": """
+        package org.json;
+        public class JSONException extends Exception {
+            private static final long serialVersionUID = 1L;
+        }
+    """,
+    "org/json/JSONObject.java": """
+        package org.json;
+        import java.util.*;
+        public class JSONObject {
+            public static final Object NULL = new Object();
+            public JSONObject(Map<?, ?> map) {}
+            public JSONObject(String value) throws JSONException { throw new JSONException(); }
+            public Iterator<String> keys() { return Collections.emptyIterator(); }
+            public Object get(String key) throws JSONException { throw new JSONException(); }
+            public String toString() { return "{}"; }
+        }
+    """,
+    "org/json/JSONArray.java": """
+        package org.json;
+        public class JSONArray {
+            public int length() { return 0; }
+            public Object get(int i) throws JSONException { throw new JSONException(); }
+        }
+    """,
+}
 FLUTTER = {
     "io/flutter/plugin/common/MethodCall.java": """
         package io.flutter.plugin.common;
@@ -316,14 +343,14 @@ class SurfaceLifecycleTest(unittest.TestCase):
         plugin = pathlib.Path(__file__).resolve().parents[1] / "src/main/java/kr/rhwp/raster/RhwpRasterPlugin.java"
         with tempfile.TemporaryDirectory(prefix="rhwp-surface-java-") as temporary:
             root = pathlib.Path(temporary)
-            for path, source in {**ANDROID, **FLUTTER}.items():
+            for path, source in {**ANDROID, **FLUTTER, **JSON}.items():
                 target = root / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(textwrap.dedent(source))
             target = root / "kr/rhwp/raster/SurfaceLifecycleHarness.java"
             target.parent.mkdir(parents=True)
             target.write_text(textwrap.dedent(HARNESS))
-            subprocess.run(["javac", "-J-XX:-UsePerfData", "-Xlint:all", "-Werror", "-d", str(root), str(plugin),
+            subprocess.run(["javac", "-J-XX:-UsePerfData", "-Xlint:all", "-Werror", "-d", str(root), str(plugin), str(plugin.with_name("RhwpGpuPlugin.java")),
                             *map(str, root.rglob("*.java"))], check=True)
             subprocess.run(["java", "-XX:-UsePerfData", "-cp", str(root), "kr.rhwp.raster.SurfaceLifecycleHarness"], check=True)
 
