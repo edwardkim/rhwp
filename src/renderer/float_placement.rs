@@ -11203,6 +11203,7 @@ pub(crate) fn native_single_cell_rowbreak_page_fragment(
 /// [#8105] 표의 문단 기준 세로 오프셋은 첫 조각에서 소진되므로 이어지는 조각의 여백과
 /// 무관하다. 1342000 구역 1 표(오프셋 5280·752HU)의 한/글 2020 이어지는 조각 윗변은
 /// 26·27·28·29·31·34·55쪽 모두 본문 위 + 141HU 다(종전 `vertical_offset == 0` 조건은 여백을 빠뜨렸다).
+/// 반복 머리행이 시작하는 문단 기준 어울림 표도 같은 바깥 상자를 연다.
 pub(crate) fn native_multirow_rowbreak_reopens_outer_top(
     native_hwp5_layout: bool,
     table: &Table,
@@ -11215,8 +11216,17 @@ pub(crate) fn native_multirow_rowbreak_reopens_outer_top(
         && table.col_count > 1
         && !start_cut.is_empty()
         && table.outer_margin_top > 0
-        && is_para_topbottom_float(&table.common)
+        && (is_para_topbottom_float(&table.common) || native_square_repeated_header_rowbreak(table))
         && matches!(table.layout_page_break(), TablePageBreak::RowBreak)
+}
+
+pub(crate) fn native_square_repeated_header_rowbreak(table: &Table) -> bool {
+    !table.common.treat_as_char
+        && matches!(table.common.text_wrap, TextWrap::Square)
+        && matches!(table.common.vert_rel_to, VertRelTo::Para)
+        && matches!(table.layout_page_break(), TablePageBreak::RowBreak)
+        && table.repeat_header
+        && !table.leading_header_rows().is_empty()
 }
 
 /// Physical bottom of a nonterminal single-cell page fragment. Callers use
