@@ -175,6 +175,29 @@ class OwnerContracts(unittest.TestCase):
         self.assertEqual(failed['length'], 0)
         self.assertEqual(self.mock.mock_buffer_releases(), before + 1)
 
+    def test_unavailable_raster_transfer_consumes_the_buffer_on_its_owner_thread(self):
+        frame = self.create_frame()
+        before = self.mock.mock_buffer_releases()
+        self.assertEqual(self.submit(7, {'width': 4, 'height': 4, 'stride': 16},
+                                     handle=frame['buffer'], length=frame['byteLength']), 0)
+        reply = self.take()
+        self.assertFalse(reply['json']['ok'])
+        self.assertEqual(reply['json']['code'], 'rasterUnavailable')
+        self.assertTrue(reply['release']['ok'])
+        self.assertIsNone(reply['bytes'])
+        self.assertEqual(reply['length'], 0)
+        self.assertEqual(self.mock.mock_buffer_releases(), before + 1)
+        self.assertEqual(self.api.rhwp_flutter_owner_retained_bytes(self.owner), 0)
+
+    def test_rejected_raster_admission_keeps_the_buffer_for_the_cpu_route(self):
+        frame = self.create_frame()
+        before = self.mock.mock_buffer_releases()
+        self.assertEqual(self.submit(7, handle=frame['buffer'], length=frame['byteLength']), -1)
+        self.assertEqual(self.mock.mock_buffer_releases(), before)
+        self.assertEqual(self.submit(5, handle=frame['buffer'], length=frame['byteLength']), 0)
+        self.assertEqual(self.take()['bytes'], bytes(range(64)))
+        self.assertEqual(self.mock.mock_buffer_releases(), before + 1)
+
     def test_completed_unread_rpcs_keep_count_credit(self):
         for _ in range(64):
             self.assertEqual(self.submit(1, {'op': 'workerStatus', 'worker': 11}), 0)
