@@ -1,0 +1,133 @@
+// Device qualification: actual bundled Native owner -> Skia Ganesh -> EGL
+// SurfaceProducer -> Flutter texture. The GL driver is recorded verbatim;
+// software emulator rendering never counts as physical GPU qualification.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
+
+Future<void> waitFor(
+  WidgetTester tester,
+  bool Function() done, {
+  Duration timeout = const Duration(seconds: 90),
+}) async {
+  final clock = Stopwatch()..start();
+  while (!done() && clock.elapsed < timeout) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(done(), isTrue);
+}
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets(
+    'bundled Android editor renders an edited document through Skia GLES',
+    (tester) async {
+      NativeDocument? document;
+      NativeTextureController? gpu;
+      final proof = <String, Object?>{'physicalGpuVerified': false};
+      try {
+        document = await NativeDocument.connect(
+          await NativeOwnerTransport.connectBundled(),
+        );
+        await document.newDocument();
+        expect(
+          (document.transport.capabilities['gpuGl']! as Map)['available'],
+          isTrue,
+        );
+        final current = document;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: NativePagedDocumentView(
+                document: current,
+                touchNavigation: true,
+                allowLargeDocuments: true,
+              ),
+            ),
+          ),
+        );
+        await waitFor(tester, () {
+          final found = find.byType(NativeTextureView);
+          if (found.evaluate().isEmpty) return false;
+          gpu = tester.widget<NativeTextureView>(found).controller;
+          return gpu!.canDisplay ||
+              gpu!.needsCpuFallback ||
+              gpu!.phase == NativeTexturePhase.failed;
+        });
+        expect(gpu!.platform, NativeTexturePlatform.android);
+        expect(gpu!.canDisplay, isTrue, reason: '${gpu!.diagnostic}');
+        const channel = MethodChannel('rhwp_native/texture_android');
+        Future<Map<Object?, Object?>> status() async =>
+            (await channel.invokeMethod<Map<Object?, Object?>>('status', {
+              'textureId': gpu!.textureId,
+            }))!;
+        final before = await status();
+        proof['before'] = before;
+        expect(before['nativeGpuActive'], isTrue);
+        expect(before['backend'], 'openGlGanesh');
+        expect(before['wholeFrameReadbacks'], 0);
+        expect(before['wholeFrameCpuUploads'], 0);
+        expect(before['glRenderer'], isA<String>());
+        expect(before['glVersion'], contains('OpenGL ES'));
+        final hit = await current.request('hitTest', {
+          'page': 0,
+          'x': 100.0,
+          'y': 100.0,
+        }, current.info!);
+        final position = Map<String, Object?>.from(
+          (hit['hit']! as Map)['position']! as Map,
+        );
+        await current.request('beginEdit', {
+          'selection': {'anchor': position, 'focus': position},
+        }, current.info!);
+        await current.request('pasteText', {
+          'text': 'Skia GPU 가속 검사 😀',
+        }, current.info!);
+        final revision = current.info!.revision;
+        await waitFor(
+          tester,
+          () =>
+              gpu!.canDisplay ||
+              gpu!.needsCpuFallback ||
+              gpu!.phase == NativeTexturePhase.failed,
+        );
+        expect(gpu!.canDisplay, isTrue, reason: '${gpu!.diagnostic}');
+        final after = await status();
+        proof['afterEdit'] = after;
+        expect((after['renderedStamp']! as Map)['revision'], revision);
+        expect(after['nativeGpuActive'], isTrue);
+        expect(after['wholeFrameReadbacks'], 0);
+        expect(after['wholeFrameCpuUploads'], 0);
+        expect(
+          after['framesSubmitted']! as num,
+          greaterThan(before['framesSubmitted']! as num),
+        );
+        await binding.convertFlutterSurfaceToImage();
+        await tester.pump();
+        await binding.takeScreenshot('android-skia-gpu-edited');
+        proof['passed'] = true;
+      } finally {
+        if (gpu != null) {
+          proof['phase'] = gpu!.phase.name;
+          proof['diagnostic'] = gpu!.diagnostic?.toString();
+          final closing = gpu!.close();
+          await waitFor(tester, () => gpu!.phase == NativeTexturePhase.closed);
+          await closing;
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await document?.dispose();
+        binding.reportData = {...?binding.reportData, 'androidGpu': proof};
+        // A bounded, machine-readable receipt survives both flutter drive and
+        // on-device log collection without writing user document content.
+        // ignore: avoid_print
+        print('RHWP_ANDROID_GPU_PROOF ${jsonEncode(proof)}');
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 8)),
+  );
+}

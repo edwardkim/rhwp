@@ -32,12 +32,16 @@ Android와 iOS에서 HWP·HWPX 문서를 열고 편집합니다. **문서 열기
   정리하고 기존 앱이 작성한 복구본도 열 수 있습니다.
 
 Flutter 화면은 [Flutter Native 바인딩](../../bindings/Flutter/README.md)을 사용합니다.
-앱에 포함된 Rust·Skia 라이브러리는 NDK로 빌드하며, C dispatcher의 전용 스레드에서
-문서를 래스터화합니다. Android에서는 픽셀을 네이티브 Bitmap에 보관하고 별도 스레드에서
-Surface에 합성합니다. Dart에는 픽셀 대신 타일 ID와 위치만 전달하므로 타일마다 Dart로
-픽셀을 복사하고 `ui.Image`를 만드는 과정을 생략합니다. 문서 래스터화는 계속 CPU에서
-수행합니다. iOS와 기존 라이브러리는 Flutter 이미지 출력 경로를 사용합니다.
-편집이 반영되면 입력한 줄을 실제 문서 글꼴로 먼저 그립니다. 그동안 주변 타일은 유지하고,
+앱에 포함된 Rust·Skia 라이브러리는 NDK로 빌드합니다. Android는 `native-skia-gl` 기능이
+준비되면 Skia Ganesh로 문서 스냅샷을 GPU에 그려 EGL Surface로 게시합니다. 픽셀을 Dart로
+복사하거나 `ui.Image`로 디코딩하지 않습니다. 조판·셰이핑과 스냅샷 생성은 Native owner에
+남고, GPU 문맥·재생·swap은 별도 스레드에서 수행합니다. Flutter의 GPU 문맥은 공유하지 않습니다.
+입력 중 다음 프레임을 기다릴 때는 완료된 프레임을 유지합니다. 스크롤·확대 좌표는
+Native GPU 재생에서 적용하고 새 Surface 버퍼가 게시되면 화면을 갱신합니다. 글꼴·문서·기기·화면 크기가 바뀌면 이전 픽셀을 숨깁니다.
+GPU가 지원되지 않거나 장치 오류가 발생하면 네이티브 Bitmap·Surface 출력으로 돌아가고,
+그 경로도 지원되지 않으면 Flutter 이미지 출력을 사용합니다. Bitmap·이미지 경로에서는
+문서를 CPU에서 래스터화합니다. iOS는 기존 이미지 출력 경로를 사용합니다.
+CPU 출력에서 편집이 반영되면 입력한 줄을 실제 문서 글꼴로 먼저 그립니다. 그동안 주변 타일은 유지하고,
 입력이 잠시 멈추면 화면 해상도로 갱신합니다.
 커서나 선택 영역만 움직일 때는 본문의 기존 이미지를 재사용합니다.
 손으로 문서를 스크롤하면 그 위치를 유지합니다. 관성 스크롤 도중 화면을 누르면 스크롤만
@@ -88,7 +92,9 @@ flutter pub get
 
 JDK 17, Flutter에서 요구하는 Android SDK, NDK `28.2.13676358`을 준비합니다. `apps/Mobile`에서
 기기용 arm64와 에뮬레이터용 x86_64 라이브러리를 빌드합니다. 스크립트는 각 라이브러리의
-16 KiB 정렬을 확인하고, owner 라이브러리에 Android Bitmap/JNI 브리지를 함께 빌드합니다.
+16 KiB 정렬을 확인하고, owner 라이브러리에 Android Bitmap/JNI 및 EGL/GLES 브리지를 함께 빌드합니다.
+Native는 Skia Ganesh·GL을 포함하며 최종 cdylib만 생성합니다. Native release의
+최적화 수준을 유지하고 thin LTO·Rust codegen 16개로 빌드해 컴파일의 순간 메모리를 줄입니다.
 
 ```sh
 rustup target add aarch64-linux-android x86_64-linux-android
@@ -136,7 +142,8 @@ Intel Mac에서는 `aarch64-apple-ios-sim` 대신 `x86_64-apple-ios`를 사용�
 Android에서는 입력·스크롤 중 화면을 확인한 뒤 앱을 배경으로 보냈다가 다시 열고,
 화면 회전과 창 크기 변경 후에도 본문과 선택 영역이 맞는지 확인합니다. Surface를 만들 수
 없거나 출력 오류가 발생하면 같은 화면 배율의 Flutter 이미지 출력으로 돌아갑니다.
-32 MiB가 넘는 화면 버퍼가 필요한 창에서도 이미지 출력을 사용합니다. 픽셀 전송 경로를
+GPU 출력은 물리 픽셀 기준 32 MiB 화면 버퍼와 최대 네 쪽의 스냅샷을 사용합니다.
+이를 넘는 창이나 배율에서는 기존 출력으로 돌아가며, 화면 일부를 생략하지 않습니다. 픽셀 전송 경로를
 바꾼 효과와 실제 입력 지연 시간은 프로파일 APK로 기기에서 측정합니다.
 Android에서는 새 문서를 **내 문서**에 저장해 다시 열고, 같은 이름으로 두 번째 문서를
 저장했을 때 번호가 붙는지 확인합니다. 미저장 문서를 수정한 뒤 복구본이 기록될 때까지 잠시
@@ -156,4 +163,15 @@ flutter test integration_test/mobile_smoke_test.dart -d <device>
 flutter test test \
   --dart-define=RHWP_OWNER_LIBRARY=/absolute/path/to/owner-library \
   --dart-define=RHWP_NATIVE_LIBRARY=/absolute/path/to/native-library
+```
+
+Android GPU 경로를 실제 기기에서 검사하려면 다음 통합 검사를 실행합니다. 결과는 번들
+Native 로딩·자동 GPU 선택·문서 편집 뒤 게시 stamp·GPU 전용 재생 지표와 GL 드라이버를
+포함합니다. 검증 도구가 만드는 스크린샷은 제품의 렌더 경로와 별도입니다. SwiftShader나
+Mesa 소프트웨어 드라이버에서의 성공은 GPU API 경로의 실행 근거이며 실물 GPU 성능
+측정을 대신하지 않습니다.
+
+```sh
+flutter drive --profile --driver test_driver/native_gpu.dart \
+  --target integration_test/native_gpu_smoke_test.dart -d <device>
 ```

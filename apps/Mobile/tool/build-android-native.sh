@@ -73,7 +73,9 @@ build_abi() (
     "$clang" -std=c11 -O2 -fPIC -Wall -Wextra -Werror -shared -pthread \
         -Wl,-soname,librhwp_flutter_owner.so -Wl,--no-undefined \
         "$repo_dir/bindings/Flutter/src/owner_dispatcher.c" \
-        "$repo_dir/bindings/Flutter/src/android_raster.c" -ldl -landroid -ljnigraphics -o "$owner"
+        "$repo_dir/bindings/Flutter/src/android_raster.c" \
+        "$repo_dir/bindings/Flutter/src/android_gpu.c" \
+        -ldl -landroid -ljnigraphics -lEGL -o "$owner"
     require_16k_alignment "$owner"
 
     target_env=$(printf '%s' "$rust_target" | tr '[:lower:]-' '[:upper:]_')
@@ -83,8 +85,10 @@ build_abi() (
         "CC_${cc_env}=$clang" "CXX_${cc_env}=${clang}++" \
         "AR_${cc_env}=$ndk_toolchain/bin/llvm-ar" \
         "CARGO_TARGET_DIR=$target_dir" \
-        cargo build --locked --release --target "$rust_target" \
-            -p rhwp-native-ffi --features native-skia
+        cargo rustc --locked --release --target "$rust_target" \
+            --config 'profile.release.lto="thin"' \
+            --config 'profile.release.codegen-units=16' \
+            -p rhwp-native-ffi --features native-skia-gl --lib --crate-type cdylib
 
     native="$stage/librhwp_native_ffi.so"
     cp -- "$target_dir/$rust_target/release/librhwp_native_ffi.so" "$native"
