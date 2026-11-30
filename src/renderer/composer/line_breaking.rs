@@ -7811,8 +7811,30 @@ pub(crate) fn recalculate_section_vpos(
             && !is_ignored(pi)
             && prev_stored_bound.is_some_and(|bound| current_start < bound);
 
-        let delta = if is_reset {
-            // 단/쪽 리셋 경계 — 저장 좌표 유지.
+        // [#9620] 편집한 문단의 저장 첫 줄이 앞 자리차지 표의 바깥 상자 끝이면
+        // 그 끝이 글줄 원점을 소유한다. 표 호스트의 줄 전진량만으로 다시 이으면
+        // 개체가 이미 소비한 높이를 잃고 글줄이 표 안으로 올라간다.
+        let follows_stored_float = pi == start_para
+            && !is_ignored(pi)
+            && prev_idx.is_some_and(|owner| {
+                use crate::renderer::float_placement::{
+                    is_para_topbottom_float, para_relative_float_table_host,
+                    stored_float_successor_at_box_end,
+                };
+
+                let host = &paragraphs[owner];
+                owner + 1 == pi
+                    && para_relative_float_table_host(host)
+                    && host.controls.iter().any(|control| {
+                        matches!(control, Control::Table(table)
+                            if is_para_topbottom_float(&table.common)
+                                && table.common.flow_with_text
+                                && matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
+                                && stored_float_successor_at_box_end(host, table, &paragraphs[pi]))
+                    })
+            });
+        let delta = if is_reset || follows_stored_float {
+            // 단/쪽 리셋 또는 편집한 글줄의 표 끝 원점은 저장 좌표를 유지한다.
             0
         } else if skipped_unlined && !para_modified {
             // 저장 줄 없는 문단의 높이는 조판이 그때 정하고, 그 자리는 이 문단의 저장

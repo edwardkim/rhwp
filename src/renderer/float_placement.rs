@@ -10262,16 +10262,31 @@ pub(crate) fn split_float_successor_spacing_before(
             fragment_bottom,
         ));
     }
-    let stored = |seg: &&crate::model::paragraph::LineSeg| seg.tag & 0x8000_0000 == 0;
-    let host_line = fragment_host.line_segs.first().filter(stored)?;
-    let successor_line = successor.line_segs.first().filter(stored)?;
+    stored_float_successor_at_box_end(fragment_host, table, successor)
+        .then(|| float_pushed_line_spacing_before(column_top, spacing_before, fragment_bottom))
+}
+
+/// 저장된 문단 기준 표의 바깥 상자와 바로 뒤 글줄이 같은 경계에서 만나는지 확인한다.
+pub(crate) fn stored_float_successor_at_box_end(
+    host: &Paragraph,
+    table: &Table,
+    successor: &Paragraph,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+
+    let stored = |line: &&LineSeg| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0;
+    let (Some(host_line), Some(successor_line)) = (
+        host.line_segs.first().filter(stored),
+        successor.line_segs.first().filter(stored),
+    ) else {
+        return false;
+    };
     let box_end = i64::from(host_line.vertical_pos)
         + i64::from(signed_hwpunit(table.common.vertical_offset))
         + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
         + i64::from(table.outer_margin_bottom);
-    (i64::from(successor_line.vertical_pos) == box_end)
-        .then(|| float_pushed_line_spacing_before(column_top, spacing_before, fragment_bottom))
+    i64::from(successor_line.vertical_pos) == box_end
 }
 
 /// 저장 줄 없이 재조판한 host의 이어받기 표는 현재 단 위끝을 앞 간격의 원점으로 쓴다.
