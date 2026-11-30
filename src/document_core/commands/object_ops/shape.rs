@@ -1900,7 +1900,7 @@ impl DocumentCore {
             .unwrap_or(-1)
     }
 
-    /// 개체가 실제로 그려진 상자(개체 틀)의 왼쪽 위 꼭짓점 (쪽 절대 좌표, HWPUNIT).
+    /// 개체가 실제로 그려진 쪽 번호와 개체 틀의 왼쪽 위 꼭짓점 (쪽 절대 좌표, HWPUNIT).
     /// 회전·대칭된 도형은 현재 크기 상자를 틀 중심에 그리므로 노드 중심에서 틀 크기의 반을 뺀다.
     fn rendered_object_origin_hu(
         &self,
@@ -1908,7 +1908,7 @@ impl DocumentCore {
         para_idx: usize,
         control_idx: usize,
         common: &crate::model::shape::CommonObjAttr,
-    ) -> Option<(i32, i32)> {
+    ) -> Option<(u32, (i32, i32))> {
         use crate::renderer::render_tree::{RenderNode, RenderNodeType};
         fn find(node: &RenderNode, key: (usize, usize, usize)) -> Option<&RenderNode> {
             let meta = match &node.node_type {
@@ -1931,10 +1931,11 @@ impl DocumentCore {
             let node = find(&tree.root, (section_idx, para_idx, control_idx))?;
             let cx = node.bbox.x + node.bbox.width / 2.0;
             let cy = node.bbox.y + node.bbox.height / 2.0;
-            Some((
+            let origin = (
                 crate::renderer::px_to_hwpunit(cx, self.dpi) - common.width as i32 / 2,
                 crate::renderer::px_to_hwpunit(cy, self.dpi) - common.height as i32 / 2,
-            ))
+            );
+            Some((page, origin))
         })
     }
 
@@ -2011,7 +2012,7 @@ impl DocumentCore {
 
     // ─── 개체 묶기/풀기 API ──────────────────────────────
     /// 선택된 개체들을 GroupShape로 묶는다.
-    /// targets: [(para_idx, control_idx), ...] — 같은 구역 내 Shape 또는 Picture
+    /// targets: [(para_idx, control_idx), ...] — 같은 구역과 쪽의 Shape 또는 Picture
     /// 반환: JSON `{"ok":true, "paraIdx":N, "controlIdx":N}`
     pub fn group_shapes_native(
         &mut self,
@@ -2077,9 +2078,21 @@ impl DocumentCore {
         // 개체마다 기준(종이/쪽/단/문단)과 정렬이 달라 오프셋을 그대로 더하면 자리가 바뀐다.
         // 실제로 그려진 상자 자리를 공통 좌표(쪽 절대 좌표)로 쓴다. 조판 결과가 없으면
         // 종전처럼 오프셋을 쓴다.
-        let origins: Vec<(i32, i32)> = items
+        let placements: Vec<_> = items
             .iter()
             .map(|(pi, ci, s)| self.rendered_object_origin_hu(section_idx, *pi, *ci, s.common()))
+            .collect();
+        let mut pages = placements.iter().flatten().map(|(page, _)| *page);
+        if let Some(page) = pages.next() {
+            if pages.any(|other| other != page) {
+                return Err(HwpError::RenderError(
+                    "같은 쪽에 놓인 개체만 묶을 수 있습니다".to_string(),
+                ));
+            }
+        }
+        let origins: Vec<(i32, i32)> = placements
+            .into_iter()
+            .map(|placement| placement.map(|(_, origin)| origin))
             .collect::<Option<_>>()
             .unwrap_or_else(|| {
                 items
