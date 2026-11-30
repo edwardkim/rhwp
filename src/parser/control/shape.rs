@@ -312,9 +312,15 @@ pub(crate) fn parse_gso_control(ctrl_data: &[u8], child_records: &[Record]) -> C
             ShapeObject::Rectangle(rect)
         }
     };
-    if crate::model::shape::shadow::hwp_margin_extents(&shape).is_some() {
-        let margin = super::super::shadow_margin_scope::logical_margin(ctrl_data, &shape);
-        shape.common_mut().hwp_shadow_margin = Some(margin);
+    if let Some(shadow_extent) = crate::model::shape::shadow::hwp_margin_extents(&shape) {
+        let logical = super::super::shadow_margin_scope::logical_margin(ctrl_data, &shape);
+        let common = shape.common_mut();
+        common.hwp_shadow_margin = Some(crate::model::shape::StoredHwpShapeMargin {
+            physical: common.margin,
+            logical,
+            shadow_extent,
+        });
+        common.margin = logical;
     }
     Control::Shape(Box::new(shape))
 }

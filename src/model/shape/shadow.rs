@@ -242,21 +242,20 @@ pub fn hwp_margin_extents(shape: &super::ShapeObject) -> Option<[i16; 4]> {
     extents.iter().any(|&v| v != 0).then_some(extents)
 }
 
-/// HWPX와 개체 속성은 사용자가 지정한 바깥 여백을 사용한다.
-pub fn clean_margin(common: &super::CommonObjAttr) -> crate::model::Padding {
-    common.hwp_shadow_margin.unwrap_or(common.margin)
-}
-
-/// HWP에서 읽은 개체는 원래 물리 여백을 보존한다. 새 개체와 바뀐 개체는 그림자 몫을 더한다.
+/// Preserve the HWP wire value while its logical margin and shadow geometry
+/// agree with the loaded shape. Both body and cell edits update those same inputs.
 pub fn hwp_margin(shape: &super::ShapeObject) -> crate::model::Padding {
     let common = shape.common();
     let margin = common.margin;
-    if common.hwp_shadow_margin.is_some() {
-        return margin;
-    }
-    let Some([left, right, top, bottom]) = hwp_margin_extents(shape) else {
+    let Some(extents @ [left, right, top, bottom]) = hwp_margin_extents(shape) else {
         return margin;
     };
+    if let Some(stored) = common
+        .hwp_shadow_margin
+        .filter(|stored| stored.logical == margin && stored.shadow_extent == extents)
+    {
+        return stored.physical;
+    }
     crate::model::Padding {
         left: margin.left.saturating_add(left),
         right: margin.right.saturating_add(right),
@@ -280,12 +279,5 @@ pub fn hancom_logical_margin(shape: &super::ShapeObject) -> crate::model::Paddin
         right: margin.right - right,
         top: margin.top - top,
         bottom: margin.bottom - bottom,
-    }
-}
-
-/// 다음 HWP 저장에서 편집된 일반 여백에 현재 그림자 몫을 더한다.
-pub fn normalize_margin(common: &mut super::CommonObjAttr) {
-    if let Some(margin) = common.hwp_shadow_margin.take() {
-        common.margin = margin;
     }
 }

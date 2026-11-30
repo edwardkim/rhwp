@@ -2048,7 +2048,7 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
         ctrl_data_record,
         drop_cap.as_ref().map(|p| p.as_slice()),
     );
-    let logical_margin = crate::model::shape::shadow::clean_margin(common);
+    let logical_margin = common.margin;
     let physical_margin = crate::model::shape::shadow::hwp_margin(shape);
     let shadowed;
     let common = if physical_margin != common.margin {
