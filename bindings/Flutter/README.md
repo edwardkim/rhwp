@@ -98,7 +98,8 @@ Flutter DeltaTextInputClient의 UTF-16 문맥은 Native `imeEditContext`/`applyI
 전체 bounded context와 revision/font/selection/composition을 검증하며 surrogate 중간,
 16 KiB·4096 scalar 초과, 오래된 oldText, 근거 없는 조합 범위 이동은 거절하고 Native 상태로
 다시 동기화한다. 한글 preview 갱신은 같은 composition을 유지하고, 확정+새 조합은 취소 baseline을
-분리한다. 일반 focus loss와 저장 전 입력 정리는 현재 Native 조합을 확정하고 완료를 기다린다.
+분리한다. 입력기가 기존 조합 범위를 유지한 채 선택을 범위 밖으로 옮기면, 글자와 선택을 함께
+반영하면서 조합을 확정한다. 일반 focus loss와 저장 전 입력 정리도 현재 Native 조합을 확정하고 완료를 기다린다.
 참조앱은 저장 전에 focus 변경을 적용해 플랫폼 입력 연결부터 닫고, 이미 수락한 입력의 확정을 기다린다.
 닫힌 입력 연결에서 늦게 전달된 editing value·delta·action은 새 편집으로 수락하지 않는다.
 
@@ -278,6 +279,8 @@ view generation으로 보이는 페이지 영역만 순서대로 요청한다. `
 터치 화면에서 키보드가 열려도 caret가 계속 보이면 현재 위치를 유지한다.
 터치로 선택한 뒤 손을 떼면 선택 위치에 잘라내기·복사·붙여넣기·전체 선택 메뉴가 표시된다.
 편집 동작은 현재 Native 선택 범위에서 실행한다.
+터치 뷰에서 마우스 기본 버튼으로 드래그하면 화면 키보드를 열거나 페이지를 이동하지 않고
+텍스트를 선택한다. 마우스 휠은 문서를 스크롤한다.
 `gpuController`가 없는 기본값은 기존 CPU 참조 경로다. 선택적인
 `gpuController: textureController`를 주면 같은 `NativeDocumentViewport`의 보이는 최대 4쪽을
 동일한 document/revision/font/view/device stamp로 capture하고 한 GPU target의 placements로
@@ -290,7 +293,9 @@ CPU 터치 뷰의 이웃 쪽이나 세부 영역은 `renderRegion(interruptible:
 입력 중에는 마지막 Native 화면을 유지한다. IME 텍스트와 커서 높이만으로는 문서의 실제
 글꼴, 기준선, 셀 안의 줄바꿈을 재현하기 어렵다. Native가 편집을 확인하면 보이는 입력 줄의 Skia
 픽셀을 우선 표시한다. `renderPatch`를 지원하고 렌더러가 비어 있으면 커서 위치 조회 전에
-해당 줄을 요청한다. 문서·리비전·글꼴·뷰와 최신 입력 토큰이 모두 일치한 결과를 표시한다.
+해당 줄을 요청한다. 렌더러가 사용 중이었던 경우에도 쪽 수와 측정된 좌표가 유지되면 줄의
+Native 픽셀부터 표시하고 일반 타일 갱신 전에 쪽 크기를 다시 확인한다. 입력 대기·확인만으로
+부모 화면을 다시 만들지 않는다. 문서·리비전·글꼴·뷰와 최신 입력 토큰이 모두 일치한 결과를 표시한다.
 연속 입력 중에는 갱신한 줄을 유지하고 마지막 편집 뒤 150ms가 지나면 보이는 타일을 교체한다.
 기존 이미지는 다음 화면을 그린 뒤 해제한다. 타일이 준비되는 동안 해제 대기 이미지가
 4 MiB에 이르거나 전체 캐시의 44 MiB를 소진하면 다음 프레임까지 기다린다.
