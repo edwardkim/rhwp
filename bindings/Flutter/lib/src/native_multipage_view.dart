@@ -116,9 +116,12 @@ class NativePagedViewportController extends ChangeNotifier {
     double x =
         startingOffset?.dx ??
         math.min(layout.horizontalOffset, layout.maxHorizontalExtent);
-    final bottom = math.max(layout.viewport.height - bottomInset, rect.height);
+    final bottom = math.max(layout.viewport.height, rect.height);
     if (rect.top < 0) y += rect.top;
-    if (rect.bottom > bottom) y += rect.bottom - bottom;
+    if (rect.bottom > bottom) {
+      // Keyboard clearance applies when a reveal is needed.
+      y += rect.bottom - math.max(bottom - bottomInset, rect.height);
+    }
     if (rect.left < 0) x += rect.left;
     if (rect.right > layout.viewport.width) {
       x += rect.right - layout.viewport.width;

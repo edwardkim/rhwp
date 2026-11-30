@@ -193,6 +193,36 @@ void main() {
     },
   );
 
+  testWidgets('an unchanged IME value does not follow a later caret refresh', (
+    tester,
+  ) async {
+    final transport = _DelayedNavigationTransport();
+    await _TouchViewport.run(tester, transport, (viewport) async {
+      await viewport.focusEditor(tester);
+      final editor = viewport.editor!;
+      expect(tester.testTextInput.isVisible, isTrue);
+      viewport.controller.scrollTo(90);
+      await tester.pump(const Duration(milliseconds: 200));
+      await pumpUntil(tester, () => viewport.document.isIdle);
+      final readingOffset = viewport.controller.scrollOffset;
+      expect(readingOffset, 90);
+      final caret = viewport.layout!.geometryFor(0).caret(editor.caret!);
+      expect(caret.bottom, lessThan(0));
+
+      final requests = transport.editorRequests.length;
+      tester.testTextInput.updateEditingValue(editor.value);
+      await tester.pump();
+      expect(editor.pending, 0);
+      expect(transport.editorRequests, hasLength(requests));
+
+      final refresh = editor.refresh();
+      await pumpUntil(tester, () => editor.pending == 0);
+      await refresh;
+      await tester.pump();
+      expect(viewport.controller.scrollOffset, readingOffset);
+    });
+  });
+
   testWidgets(
     'a recent keyboard selection still reveals its offscreen caret on touch view',
     (tester) async {
