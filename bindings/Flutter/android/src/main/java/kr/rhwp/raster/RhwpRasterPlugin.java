@@ -239,9 +239,8 @@ public final class RhwpRasterPlugin implements FlutterPlugin, MethodChannel.Meth
         Canvas canvas = null;
         boolean completed = false;
         try {
-            if (target.canvasSurface != scene.surface || target.canvasGeneration != scene.generation) {
+            if (target.canvasSurface != scene.surface) {
                 target.canvasSurface = scene.surface;
-                target.canvasGeneration = scene.generation;
                 target.softwareCanvas = false;
             }
             if (!target.softwareCanvas) {
@@ -495,7 +494,6 @@ public final class RhwpRasterPlugin implements FlutterPlugin, MethodChannel.Meth
         boolean draining;
         boolean softwareCanvas;
         Surface canvasSurface;
-        long canvasGeneration;
         Scene pending;
 
         Target(TextureRegistry.SurfaceProducer producer, int width, int height) {
