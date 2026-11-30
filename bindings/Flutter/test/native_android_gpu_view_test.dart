@@ -1,0 +1,423 @@
+// 관계형: Android GPU 스냅샷·DPR·기존 프레임 보존·CPU 복귀를 검사한다.
+// 합성 채널 검사이며 실제 GPU 픽셀 또는 실물 성능의 근거가 아니다.
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
+
+import 'native_caret_follow_test.dart'
+    show SelectionCaretTransport, openDocument;
+import 'native_document_view_test.dart' show pumpUntil;
+import 'native_texture_multipage_test.dart' show Captures;
+import 'support/fake_gpu_presentation.dart';
+import 'native_producer_ready_test.dart' as ready;
+
+class AndroidTransport extends SelectionCaretTransport with Captures {
+  AndroidTransport() {
+    enableGpu();
+  }
+  int rasterCalls = 0;
+  @override
+  Future<Map<String, Object?>> hostRequest(
+    Map<String, Object?> request, {
+    Uint8List? data,
+  }) {
+    final command = request['command'];
+    if (command is Map &&
+        const {
+          'renderRegion',
+          'renderTiledRegion',
+          'renderPage',
+          'renderPatch',
+        }.contains(command['op'])) {
+      ++rasterCalls;
+    }
+    return super.hostRequest(request, data: data);
+  }
+}
+
+class AndroidPlugin extends FakeTexturePlugin {
+  AndroidPlugin() : super(NativeTexturePlatform.android) {
+    nextTexture = 0;
+  }
+  Map<String, Object?>? posted;
+  @override
+  Map<String, Object?> status() {
+    if (publish && acceptedStamp != null) posted = Map.of(acceptedStamp!);
+    return {
+      ...super.status(),
+      'hasFrame': posted != null && !closed && statusError == null,
+      'renderedStamp': posted,
+    };
+  }
+}
+
+Future<void> drain(WidgetTester tester) async {
+  for (var frame = 0; frame < 20; ++frame) {
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  }
+}
+
+Future<void> finish(
+  WidgetTester tester,
+  NativeDocument document,
+  NativeTextureController gpu,
+  AndroidPlugin plugin,
+) async {
+  final closed = gpu.close();
+  await pumpUntil(tester, () => gpu.phase == NativeTexturePhase.closed);
+  await closed;
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(milliseconds: 100));
+  gpu.dispose();
+  await tester.runAsync(document.dispose);
+  plugin.uninstall();
+  debugDefaultTargetPlatformOverride = null;
+  expect(NativeTextureController.retainedOwnedSnapshots, 0);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'Android accepts texture zero and a true-DPR target above 16MiB',
+    (tester) async {
+      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final document = await openDocument(tester, transport);
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      try {
+        final layout = NativeDocumentViewport(
+          pages: const [NativePageSize(1200, 1400)],
+          viewport: const Size(1200, 700),
+        );
+        gpu.configureDocument(layout, deviceScale: 3);
+        await pumpUntil(tester, () => gpu.canDisplay);
+        expect(gpu.textureId, 0);
+        final request = plugin.submissions.single;
+        expect(request['width'], 3600);
+        expect(request['height'], 2100);
+        expect((request['stamp']! as Map)['deviceScale'], 3);
+        expect(transport.rasterCalls, 0);
+        expect(transport.copied, isEmpty);
+      } finally {
+        await finish(tester, document, gpu, plugin);
+      }
+    },
+  );
+
+  testWidgets(
+    'Android touch edits retain the GPU frame and scroll without CPU pixels',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final document = await openDocument(tester, transport);
+      final pages = NativePagedViewportController();
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      var ready = 0;
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: MediaQuery(
+                data: const MediaQueryData(devicePixelRatio: 3),
+                child: SizedBox(
+                  width: 300,
+                  height: 180,
+                  child: NativePagedDocumentView(
+                    document: document,
+                    controller: pages,
+                    gpuController: gpu,
+                    touchNavigation: true,
+                    allowLargeDocuments: true,
+                    onViewportReady: (_) => ++ready,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await pumpUntil(tester, () => ready > 0 && gpu.canDisplay);
+        expect(tester.widget<Texture>(find.byType(Texture)).textureId, 0);
+        expect(plugin.submissions.last['width'], 900);
+        expect(plugin.submissions.last['height'], 540);
+        expect(transport.rasterCalls, 0);
+        expect(transport.copied, isEmpty);
+        final initial = plugin.submissions.length;
+        plugin.publish = false;
+        ++transport.revision;
+        await tester.runAsync(document.refreshInfo);
+        await pumpUntil(tester, () => plugin.submissions.length > initial);
+        expect(gpu.canDisplay, isFalse);
+        expect(gpu.retainsPreviousFrame, isTrue);
+        expect(
+          find.byKey(const ValueKey('rhwp-native-texture-cover')),
+          findsNothing,
+        );
+        final beforeScroll = plugin.submissions.length;
+        pages.scrollTo(35);
+        await pumpUntil(tester, () => plugin.submissions.length > beforeScroll);
+        expect(gpu.retainsPreviousFrame, isTrue);
+        expect(
+          (plugin.submissions.last['placements']! as List).first['originY'],
+          closeTo(-105, .01),
+        );
+        expect(transport.rasterCalls, 0);
+        plugin.publish = true;
+        await pumpUntil(tester, () => gpu.canDisplay);
+        expect(gpu.retainsPreviousFrame, isFalse);
+        expect(transport.rasterCalls, 0);
+        expect(transport.copied, isEmpty);
+        expect(tester.takeException(), isNull);
+      } finally {
+        await finish(tester, document, gpu, plugin);
+        pages.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'Android device loss resumes the same touch viewport using CPU pixels',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final document = await openDocument(tester, transport);
+      final pages = NativePagedViewportController();
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox(
+                width: 300,
+                height: 180,
+                child: NativePagedDocumentView(
+                  document: document,
+                  controller: pages,
+                  gpuController: gpu,
+                  touchNavigation: true,
+                  allowLargeDocuments: true,
+                ),
+              ),
+            ),
+          ),
+        );
+        await pumpUntil(tester, () => gpu.canDisplay);
+        pages.scrollTo(35);
+        await pumpUntil(
+          tester,
+          () => gpu.canDisplay && plugin.submissions.length > 1,
+        );
+        final scroll = pages.scrollOffset;
+        plugin.statusError = 'deviceLost';
+        await pumpUntil(tester, () => gpu.needsCpuFallback);
+        await pumpUntil(
+          tester,
+          () => transport.rasterCalls > 0 && transport.copied.isNotEmpty,
+        );
+        expect(pages.scrollOffset, scroll);
+        expect(document.isDisposed, isFalse);
+        expect(gpu.retainsPreviousFrame, isFalse);
+        expect(tester.takeException(), isNull);
+      } finally {
+        plugin.statusError = null;
+        await finish(tester, document, gpu, plugin);
+        pages.dispose();
+      }
+    },
+  );
+  testWidgets(
+    'Android rejects a target wider than the Native GLES axis limit before capture',
+    (tester) async {
+      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final document = await openDocument(tester, transport);
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+      );
+      try {
+        gpu.configureDocument(
+          NativeDocumentViewport(
+            pages: const [NativePageSize(300, 200)],
+            viewport: const Size(2048.5, 100),
+          ),
+          deviceScale: 2,
+        );
+        expect(gpu.needsCpuFallback, isTrue);
+        expect(transport.capturedPages, isEmpty);
+        expect(plugin.submissions, isEmpty);
+      } finally {
+        await finish(tester, document, gpu, plugin);
+      }
+    },
+  );
+
+  testWidgets(
+    'Android resolves a sparse jump before submitting a GPU viewport',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final transport = AndroidTransport()..pages = 383;
+      final plugin = AndroidPlugin()..install();
+      final document = await openDocument(tester, transport);
+      final pages = NativePagedViewportController();
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox(
+                width: 300,
+                height: 180,
+                child: NativePagedDocumentView(
+                  document: document,
+                  controller: pages,
+                  gpuController: gpu,
+                  touchNavigation: true,
+                  allowLargeDocuments: true,
+                ),
+              ),
+            ),
+          ),
+        );
+        await pumpUntil(tester, () => gpu.canDisplay);
+        expect(
+          transport.commands.where((v) => v == 'pageSize').length,
+          lessThan(15),
+        );
+        final before = plugin.submissions.length;
+        pages.jumpToPage(382);
+        await pumpUntil(
+          tester,
+          () => gpu.canDisplay && plugin.submissions.length > before,
+        );
+        expect(gpu.needsCpuFallback, isFalse);
+        expect(transport.capturedPages.last, 382);
+        expect(
+          plugin.submissions.every(
+            (v) => (v['placements']! as List).isNotEmpty,
+          ),
+          isTrue,
+        );
+        expect(
+          transport.commands.where((v) => v == 'pageSize').length,
+          lessThan(25),
+        );
+        expect(transport.rasterCalls, 0);
+      } finally {
+        await finish(tester, document, gpu, plugin);
+        pages.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'Android texture zero wakes on ready and duplicate-serial surface loss',
+    (tester) async {
+      final plugin = ready.ReadyPlugin(NativeTexturePlatform.android)
+        ..nextTexture = 0;
+      plugin.install();
+      final document = await openDocument(tester, AndroidTransport());
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+      );
+      try {
+        gpu.configure(
+          NativePageViewport.fit(
+            const NativePageSize(600, 800),
+            const Size(300, 240),
+          ),
+          deviceScale: 1,
+        );
+        await pumpUntil(tester, () => gpu.canDisplay && plugin.listens > 0);
+        await plugin.emit(plugin.event());
+        await tester.pump();
+        final polled = plugin.statusCalls;
+        await tester.pump(const Duration(seconds: 5));
+        expect(plugin.statusCalls, polled);
+        plugin.statusError = 'allocationFailed';
+        await plugin.emit({...plugin.event(), 'event': 'producerUnavailable'});
+        await tester.pump();
+        expect(gpu.needsCpuFallback, isTrue);
+        expect(plugin.statusCalls, greaterThan(polled));
+      } finally {
+        plugin.statusError = null;
+        await ready.finish(tester, document, gpu, plugin);
+      }
+    },
+  );
+  testWidgets(
+    'Android read-only mode keeps the same GPU surface and resumes navigation',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final document = await openDocument(tester, transport);
+      final pages = NativePagedViewportController();
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      Widget view(bool editable) => MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 300,
+            height: 180,
+            child: NativePagedDocumentView(
+              document: document,
+              controller: pages,
+              gpuController: gpu,
+              touchNavigation: true,
+              allowLargeDocuments: true,
+              editable: editable,
+            ),
+          ),
+        ),
+      );
+      try {
+        await tester.pumpWidget(view(true));
+        await pumpUntil(tester, () => gpu.canDisplay);
+        final initial = plugin.submissions.length;
+        await tester.pumpWidget(view(false));
+        await drain(tester);
+        expect(plugin.closed, isFalse);
+        expect(gpu.canDisplay, isTrue);
+        expect(plugin.calls.where((call) => call == 'create'), hasLength(1));
+        pages.scrollTo(35);
+        await pumpUntil(
+          tester,
+          () => gpu.canDisplay && plugin.submissions.length > initial,
+        );
+        expect(transport.rasterCalls, 0);
+        expect(transport.copied, isEmpty);
+      } finally {
+        await finish(tester, document, gpu, plugin);
+        pages.dispose();
+      }
+    },
+  );
+}
