@@ -1,3 +1,13 @@
+//! 관계형·고정형 — 원본 행 경계와 상자 소유를 비교하며 한/글 Print의 전체 쪽수도 확인한다.
+//! 주석 갱신: 2026-11-30 23:37 KST. 직전 변경: 2026-11-30 22:48:03 KST, 5565dfbfe8412218f737b76655cccb2f25185505.
+//! 2026-11-30 측정, 경계 보정 전 2px `silhouette_raw_match_percent`, 96 DPI.
+//! `samples/task1700/myeonjeok_wrap_10page.hwp`와 `pdf/myeonjeok_wrap_10page-2020.pdf`는 양쪽 모두 10쪽.
+//! 기준은 한/글 2020 11.0.0.9172 Hancom PDF Print다. 후보 5c85ebaae9의 5·6쪽은
+//! Native 100.00%·100.00%, fresh WASM 100.00%·100.00%다.
+//! 후보의 전쪽 최저는 Native 100.00%, fresh WASM 100.00%다.
+//! 기준 623fdeafe9의 5·6쪽은 Native 53.06%·52.47%, fresh WASM 52.90%·52.54%다.
+//! 증거: `mydocs/pr/assets/issue_8715/maintainer-repeated-header/`의 백엔드별 전쪽 TSV.
+//!
 //! 쪽 끝에 첫 줄만 들어가는 짧은 행을 언제 나누고 언제 통째로 넘기는가.
 //!
 //! 1480000-201900698 표 15·18(구역 4 `pi=278`·`pi=292`, 151×6 RowBreak, 걸침 칸 없음, 셀 저장
@@ -259,6 +269,78 @@ fn stored_restart_end_row_closes_at_its_declared_or_cut_content_box() {
         height > px(800.0 + 282.0) && height < px(2362.0) - 1.0,
         "myeonjeok 1쪽 행 29 상자는 첫 줄 내용보다 크고 선언 31.49px 보다 작다(PDF 29.7px): {height:.2}"
     );
+}
+
+#[test]
+fn square_table_repeats_header_and_keeps_saved_row_restarts() {
+    use rhwp::model::control::Control;
+    use rhwp::renderer::render_tree::RenderNodeType;
+
+    let core = core(SAMPLE_MYEONJEOK);
+    assert_eq!(core.page_count(), 10, "한/글 2020 Print의 쪽수");
+    let Control::Table(table) = &core.document().sections[0].paragraphs[1].controls[0] else {
+        panic!("저장 원본의 문단 1 개체는 표다");
+    };
+
+    for (opening_page, row) in [(3, 118), (4, 146)] {
+        assert_split_row_boundary(&core, opening_page, 1, u64::from(row));
+        let address = table
+            .cells
+            .iter()
+            .find(|cell| cell.row == row && cell.col == 7)
+            .expect("이어지는 저장 주소 칸");
+        let restart = address.paragraphs[0]
+            .line_segs
+            .iter()
+            .skip(1)
+            .position(|line| line.vertical_pos == 0)
+            .map(|offset| offset as u64 + 1)
+            .expect("주소 칸에 저장된 쪽 재시작");
+        let (_, _, _, end_cut) = table_fragment(&core, opening_page, 1);
+        assert_eq!(
+            end_cut.last(),
+            Some(&restart),
+            "{row}행의 주소는 저장된 새 원점 앞에서 자른다"
+        );
+
+        let continued_page = opening_page + 1;
+        let tree = core
+            .build_page_render_tree(continued_page)
+            .expect("계속 쪽 배치");
+        let mut nodes = Vec::new();
+        walk_nodes(&tree.root, &mut nodes);
+        let body = nodes
+            .iter()
+            .find(|node| matches!(node.node_type, RenderNodeType::Body { .. }))
+            .expect("본문");
+        let (header_top, _) = cell_box(&core, continued_page, 0, 0);
+        let margin = f64::from(table.outer_margin_top) / 75.0;
+        assert!((header_top - body.bbox.y - margin).abs() < 0.25);
+
+        let (_, header_bottom) = cell_box(&core, continued_page, 2, 0);
+        let (tail_top, tail_bottom) = cell_box(&core, continued_page, row, 0);
+        let (whole_top, _) = cell_box(&core, continued_page, row + 1, 0);
+        assert!((header_bottom - tail_top).abs() < 0.25);
+        assert!((tail_bottom - whole_top).abs() < 0.25);
+    }
+
+    let (opening_top, opening_bottom) = cell_box(&core, 3, 118, 0);
+    let (tail_top, tail_bottom) = cell_box(&core, 4, 118, 0);
+    let saved_height = table
+        .cells
+        .iter()
+        .find(|cell| cell.row == 118 && cell.col == 0)
+        .expect("행 118의 저장 물리 상자")
+        .height;
+    assert!(
+        ((opening_bottom - opening_top) + (tail_bottom - tail_top)
+            - f64::from(saved_height) / 75.0)
+            .abs()
+            < 0.25,
+        "행 118의 앞뒤 물리 상자가 저장 선언 높이를 보존한다"
+    );
+    let (longer_top, longer_bottom) = cell_box(&core, 5, 146, 0);
+    assert!(longer_bottom - longer_top > tail_bottom - tail_top);
 }
 
 /// 이어받은 행도 셀 저장 줄의 다음 새 원점 재시작에서 닫는다. 1613000 표 `pi=1133`(머리행 + 4쪽에
