@@ -1325,6 +1325,7 @@ impl DocumentCore {
                 .ok_or_else(|| MemoError::invalid_range("문단 위치를 찾을 수 없음"))?;
             insert_memo_field_in_para(para, start_char_idx, end_char_idx, field, check_overlap)?;
         }
+        self.forget_reply_links_of_new_memo(field_id);
 
         self.reflow_paragraph(section_idx, para_idx);
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
@@ -1418,6 +1419,7 @@ impl DocumentCore {
                 .map_err(|_| MemoError::invalid_range("문단 위치를 찾을 수 없음"))?;
             insert_memo_field_in_para(para, start_char_idx, end_char_idx, field, check_overlap)?;
         }
+        self.forget_reply_links_of_new_memo(field_id);
         let inner_para = path.last().map(|entry| entry.2).unwrap_or(0);
         self.reflow_cell_paragraph_by_path(section_idx, para_idx, path, inner_para);
         self.recalculate_cell_paragraph_vpos_by_path(section_idx, para_idx, path, inner_para, None);
@@ -1705,6 +1707,20 @@ impl DocumentCore {
     fn next_memo_identity(&self) -> Result<(u32, u32), MemoError> {
         let number = max_memo_number(&self.document).saturating_add(1).max(1);
         Ok((number, self.next_click_here_field_id()))
+    }
+
+    /// [#9623] 방금 넣은 메모의 필드 id 가 든 답글 관계를 지운다.
+    ///
+    /// 답글 관계(`memo_parents`)는 메모 필드의 필드 id 로 적힌다(메모 번호 `number` 가 아니다). 메모 지우기는
+    /// 제 관계를 정리하지만, 글·문단 지우기로 메모 필드가 사라지면 관계가 모델에 남는다. 새 메모의 id 는
+    /// 모든 필드 id 의 가장 큰 값 + 1 이라 사라진 id 를 다시 받을 수 있고, 그러면 남은 관계가 살아나 따로 단
+    /// 메모가 답글이 된다(저장의 `live_links` 도 두 id 가 모두 있어 거르지 못한다). 이 id 의 메모는 방금
+    /// 생겼으므로 이 id 가 든 관계는 모두 지난 메모의 것이다. 답글 넣기는 이 뒤에 제 관계를 넣는다.
+    /// 넣기가 성공한 뒤에만 부른다(넣기가 실패하면 관계를 건드리지 않는다).
+    fn forget_reply_links_of_new_memo(&mut self, field_id: u32) {
+        self.document
+            .memo_parents
+            .retain(|(reply, parent)| *reply != field_id && *parent != field_id);
     }
 }
 
