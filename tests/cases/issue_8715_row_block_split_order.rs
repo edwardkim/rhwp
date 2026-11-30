@@ -1,7 +1,7 @@
 //! [#8715] 관계형·고정형 회귀 — 행 걸침 블록이 쪽 경계에서 나뉠 때 행 순서·칸 안 문단 순서·나뉜 행의
 //! 선언 높이를 한/글처럼 지킨다.
 //!
-//! 주석 갱신: 2026-11-30 10:25 KST, 새 파일.
+//! 주석 갱신: 2026-11-30 13:59 KST, 새 파일.
 //!
 //! 입력: `samples/issue8715/20579561_sangju_ltc_designation_criteria.hwp` — 공개 자치법규 별표
 //! 「상주시 장기요양기관 지정 심사 기준」(원본 그대로). 구역 0 문단 6 의 16×3 표(쪽 나눔 RowBreak)가
@@ -25,7 +25,7 @@
 //!   조각 상자 가운데에 놓인다(7쪽 머리 내용 위·아래 여백 ≈ 4px).
 //!
 //! 측정: 2026-11-30, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`(4열
-//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), source 3a81720ad7, 전체 8쪽.
+//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), source b65e58196b, 전체 8쪽.
 //! - Native 1~8쪽: 99.82 99.97 99.94 99.98 99.97 99.96 99.90 99.79 (최저 99.79, 8쪽)
 //! - fresh WASM 1~8쪽: 99.99 99.99 99.97 99.99 99.97 99.98 99.99 100.00 (최저 99.97, 3·5쪽)
 //! - 증거: `mydocs/pr/assets/issue_8715/sangju/` 의 native·wasm TSV 와 review·overlay PNG.
