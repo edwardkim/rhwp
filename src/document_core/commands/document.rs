@@ -3324,7 +3324,17 @@ impl DocumentCore {
                 continue;
             };
             write_reflowed_nested_source_frames(cell, &nested_frames);
-            if !write_parent_frames || resets.is_empty() {
+            let body_shift = self.document.sections[section_idx].paragraphs[para_idx]
+                .controls
+                .get(control_idx)
+                .is_some_and(|control| match control {
+                    Control::Table(table) => self
+                        .render_normalization
+                        .text_reflowed_tables
+                        .owns_body_shift(&super::super::TableTextReflowKey::from_table(table)),
+                    _ => false,
+                });
+            if (!write_parent_frames && !body_shift) || resets.is_empty() {
                 continue;
             }
             let resets: BTreeSet<(usize, usize)> = storage.set_from(resets)?;
@@ -3376,6 +3386,15 @@ impl DocumentCore {
                         }
                     };
                     seg.vertical_pos = next;
+                    if body_shift {
+                        if let Some(origin) = cell_para
+                            .source_line_seg_vertical_pos
+                            .as_mut()
+                            .and_then(|origins| origins.get_mut(line_idx))
+                        {
+                            *origin = next;
+                        }
+                    }
                     previous = Some((stored, next, occupied));
                 }
             }

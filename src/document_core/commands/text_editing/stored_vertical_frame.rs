@@ -73,6 +73,105 @@ pub(super) fn terminal_float_successor_origin(
     })
 }
 
+/// 같은 단의 본문 뒤에서 시작해 내용 중간에서 끝난 표의 원래 호스트 위치.
+#[derive(Clone, Copy)]
+pub(super) struct FollowingSplitFloat {
+    pub(super) control_index: usize,
+    pub(super) source_origin: i32,
+    pub(super) tail_origin: i32,
+}
+
+pub(super) fn following_split_float_origin(
+    paragraphs: &[Paragraph],
+    preceding_index: usize,
+    pages: &[PageContent],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<FollowingSplitFloat> {
+    let host_index = preceding_index.checked_add(1)?;
+    let host = paragraphs.get(host_index)?;
+    if !para_relative_float_table_host(host) || StoredVerticalFrame::capture(host).is_none() {
+        return None;
+    }
+    let origin = host.line_segs.first()?.vertical_pos;
+    let tail_origin =
+        terminal_float_successor_origin(paragraphs, host_index + 1, pages, styles, dpi)?;
+    pages.iter().find_map(|page| {
+        let [column] = page.column_contents.as_slice() else {
+            return None;
+        };
+        if !page.footnotes.is_empty()
+            || column.zone_layout.is_some()
+            || column.start_height != 0.0
+            || column.endnote_flow
+        {
+            return None;
+        }
+        column.items.windows(2).find_map(|items| {
+            let [PageItem::FullParagraph {
+                para_index: preceding,
+            }, PageItem::PartialTable {
+                para_index,
+                control_index,
+                is_continuation: false,
+                end_cut,
+                is_block_split: false,
+                row_cursor_is_nested: false,
+                ..
+            }] = items
+            else {
+                return None;
+            };
+            (*preceding == preceding_index
+                && *para_index == host_index
+                && !end_cut.is_empty()
+                && matches!(host.controls.get(*control_index), Some(Control::Table(table))
+                    if is_para_topbottom_float(&table.common) && table.common.flow_with_text))
+            .then_some(FollowingSplitFloat {
+                control_index: *control_index,
+                source_origin: origin,
+                tail_origin,
+            })
+        })
+    })
+}
+
+/// 끝 조각이 소비한 단 상대 좌표로 그 뒤 저장 줄의 동일 쪽 이동량을 계산한다.
+pub(super) fn recut_float_tail_shift(
+    paragraphs: &[Paragraph],
+    host_index: usize,
+    source: FollowingSplitFloat,
+    pages: &[PageContent],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let successor_index = host_index + 1;
+    let next = paragraphs.get(successor_index)?;
+    if next.line_segs.first()?.vertical_pos != source.tail_origin {
+        return None;
+    }
+    let before = styles
+        .para_styles
+        .get(next.para_shape_id as usize)?
+        .spacing_before;
+    pages.iter().find_map(|page| {
+        let [column] = page.column_contents.as_slice() else {
+            return None;
+        };
+        let consecutive = column.items.windows(2).any(|items| matches!(items,
+            [PageItem::PartialTable { para_index, control_index, is_continuation: true, end_cut, .. },
+             PageItem::FullParagraph { para_index: successor }]
+            if *para_index == host_index && *control_index == source.control_index
+                && end_cut.is_empty() && *successor == successor_index));
+        if !consecutive {
+            return None;
+        }
+        let end = *column.stored_paragraph_flow_ends.get(&host_index)?;
+        let origin = ((end + before) * 7200.0 / dpi).round() as i32;
+        source.tail_origin.checked_sub(origin).filter(|delta| *delta > 0)
+    })
+}
+
 /// 지우기에 포함된 마지막 문단이 새 쪽의 첫 줄을 전부 점유했고 바로 뒤 표 호스트가
 /// 그 끝에서 시작하면, 병합이 앞 쪽에 남은 뒤 새 쪽에서 걷어낼 높이를 돌려준다.
 pub(super) fn deleted_page_prefix(

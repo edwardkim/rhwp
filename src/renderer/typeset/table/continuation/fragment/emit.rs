@@ -3164,13 +3164,16 @@ impl TypesetEngine {
                     &input.source.table.common,
                 )
                 && input.source.table.common.flow_with_text
-                && crate::renderer::float_placement::stored_float_successor_origin_at_flow_end(
-                    next,
-                    input.source.styles,
-                    st.current_height,
-                    self.dpi,
-                )
-                .is_some()
+                && (self
+                    .render_normalization
+                    .table_text_reflowed(input.source.table)
+                    || crate::renderer::float_placement::stored_float_successor_origin_at_flow_end(
+                        next,
+                        input.source.styles,
+                        st.current_height,
+                        self.dpi,
+                    )
+                    .is_some())
             {
                 st.record_stored_paragraph_flow_end(input.source.para_index, st.current_height);
             }

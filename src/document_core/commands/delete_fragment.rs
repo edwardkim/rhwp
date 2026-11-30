@@ -30,12 +30,12 @@
 //!   클래스)을 만들 이유가 없다.
 //! - 셀 내부 삭제(cell_ctx)는 아직 스냅샷 폴백이다(Stage 3에서 조각 소비자로 확대).
 
+use crate::document_core::table_reflow_owners::TableReflowSnapshot;
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::event::DocumentEvent;
 use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::raw_provenance::SectionSeal;
-use crate::renderer::render_normalization::RenderPath;
 
 #[derive(Debug, Clone)]
 struct TailLineFrame {
@@ -72,7 +72,7 @@ pub struct DeleteFragment {
     pub caret: (u32, u32),
     /// Renderer provenance projected to logical paths before paragraph clones
     /// replace their live Box identities.
-    pub text_reflowed_table_paths: std::collections::HashSet<RenderPath>,
+    pub(crate) text_reflowed_table_paths: TableReflowSnapshot,
 }
 
 impl DocumentCore {

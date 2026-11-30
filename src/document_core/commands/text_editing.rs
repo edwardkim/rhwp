@@ -4116,6 +4116,7 @@ impl DocumentCore {
         } else {
             // 셀 경로 검증 실패는 원시 저장 스트림에도 영향을 주지 않는다.
             let retained_origin = self.terminal_float_edit_origin(section_idx, start_para);
+            let mut reflowed_split_float = None;
             self.document.sections[section_idx].raw_stream = None;
             // ─── 본문 deleteRange ───
             if start_para == end_para {
@@ -4201,6 +4202,18 @@ impl DocumentCore {
                         self.dpi,
                     )
                 });
+                let following_split_float = end_stored_end.and_then(|_| {
+                    if self.dirty_sections.get(section_idx).copied() != Some(false) {
+                        return None;
+                    }
+                    stored_vertical_frame::following_split_float_origin(
+                        &self.document.sections[section_idx].paragraphs,
+                        end_para,
+                        &self.pagination.get(section_idx)?.pages,
+                        &self.styles,
+                        self.dpi,
+                    )
+                });
                 // 1) 마지막 문단 앞부분 삭제
                 self.delete_body_paragraph_range(
                     section_idx,
@@ -4267,6 +4280,25 @@ impl DocumentCore {
                     stored_end_for_reset,
                     retained_origin,
                 );
+                // 표가 같은 쪽에서 위로 이동하면 예전 셀의 재시작 좌표는
+                // 새 높이 예산의 컷을 결정할 수 없다. 저장에도 실제 컷을 전달한다.
+                if let Some(source) = following_split_float {
+                    let host = &self.document.sections[section_idx].paragraphs[start_para + 1];
+                    if host
+                        .line_segs
+                        .first()
+                        .is_some_and(|line| line.vertical_pos < source.source_origin)
+                    {
+                        if let Some(Control::Table(table)) = host.controls.get(source.control_index)
+                        {
+                            let key = super::super::TableTextReflowKey::from_table(table);
+                            self.render_normalization
+                                .text_reflowed_tables
+                                .insert_body_shift(key);
+                            reflowed_split_float = Some(source);
+                        }
+                    }
+                }
                 // [#9593] 앞 쪽에 합쳐진 줄의 높이를 새 쪽에 다시 남기지 않는다.
                 // 표 호스트부터의 저장 리셋은 유지하고 새 쪽의 남은 줄 원점만 옮긴다.
                 if let Some(prefix) = deleted_page_prefix {
@@ -4301,6 +4333,27 @@ impl DocumentCore {
 
             // 재페이지네이션
             self.paginate_if_needed();
+            if let Some(source) = reflowed_split_float {
+                let host = start_para + 1;
+                let shift = self.pagination.get(section_idx).and_then(|pagination| {
+                    stored_vertical_frame::recut_float_tail_shift(
+                        &self.document.sections[section_idx].paragraphs,
+                        host,
+                        source,
+                        &pagination.pages,
+                        &self.styles,
+                        self.dpi,
+                    )
+                });
+                if let Some(shift) = shift {
+                    stored_vertical_frame::remove_stored_page_prefix(
+                        &mut self.document.sections[section_idx].paragraphs[host + 1..],
+                        shift,
+                    );
+                    self.recompose_section(section_idx);
+                    self.paginate_if_needed();
+                }
+            }
 
             // 캐럿 위치 갱신
             self.document.doc_properties.caret_list_id = section_idx as u32;
