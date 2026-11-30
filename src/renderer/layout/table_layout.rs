@@ -17841,9 +17841,13 @@ impl LayoutEngine {
             // 가시 범위가 비어 배치 루프가 이 문단을 통째로 건너뛰고(`start_line >=
             // end_line`) 흐름이 전진하지 않는다. 그러면 측정만 커지고 내용은 제자리라
             // 조각 상자와 내용이 갈린다.
+            let owns_reduced_line_box = stored_empty_successor_geometry
+                .as_ref()
+                .is_some_and(|geometry| geometry.owns_reduced_line_box);
             let collapse_empty_rowbreak_spacer = (legacy_single_cell_empty_spacer
                 || collapse_native_float_ladder_spacer
                 || collapse_stored_square_picture_empty_run)
+                && !owns_reduced_line_box
                 && stored_overlap_spacer_advance_px.is_none()
                 && closing_empty_line_advance.is_none();
             let is_last_para = pi + 1 == para_count;
@@ -20133,7 +20137,7 @@ impl LayoutEngine {
                     mixed_nested_source_para_idx: None,
                     recursive_block_prelude_role: RecursiveBlockPreludeRole::None,
                     top_and_bottom_flow: para_top_and_bottom_flow_unit,
-                    empty_spacer: is_empty_spacer_para,
+                    empty_spacer: is_empty_spacer_para && !owns_reduced_line_box,
                     owns_stored_closing_line: closing_empty_line_advance.is_some(),
                     nested_host_closing_line_height: 0.0,
                     non_inline_control_range: None,
@@ -20309,7 +20313,7 @@ impl LayoutEngine {
                             RecursiveBlockPreludeRole::None
                         },
                         top_and_bottom_flow: para_top_and_bottom_flow_unit,
-                        empty_spacer: is_empty_spacer_para,
+                        empty_spacer: is_empty_spacer_para && !owns_reduced_line_box,
                         owns_stored_closing_line: closing_empty_line_advance.is_some(),
                         nested_host_closing_line_height: 0.0,
                         non_inline_control_range: None,

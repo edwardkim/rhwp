@@ -10262,16 +10262,69 @@ pub(crate) fn split_float_successor_spacing_before(
             fragment_bottom,
         ));
     }
-    let stored = |seg: &&crate::model::paragraph::LineSeg| seg.tag & 0x8000_0000 == 0;
-    let host_line = fragment_host.line_segs.first().filter(stored)?;
-    let successor_line = successor.line_segs.first().filter(stored)?;
-    let box_end = i64::from(host_line.vertical_pos)
+    stored_float_successor_at_box_end(fragment_host, table, successor)
+        .then(|| float_pushed_line_spacing_before(column_top, spacing_before, fragment_bottom))
+}
+
+/// 저장된 문단 기준 표의 바깥 상자와 바로 뒤 글줄이 같은 경계에서 만나는지 확인한다.
+pub(crate) fn stored_float_successor_at_box_end(
+    host: &Paragraph,
+    table: &Table,
+    successor: &Paragraph,
+) -> bool {
+    successor.line_segs.first().is_some_and(|line| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && stored_float_box_end(host, table) == Some(line.vertical_pos)
+    })
+}
+
+/// 끝 조각이 실제로 소비한 단 흐름과 뒤 문단의 저장 시작이 같은 원점인지 확인한다.
+pub(crate) fn stored_float_successor_origin_at_flow_end(
+    successor: &Paragraph,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    flow_end: f64,
+    dpi: f64,
+) -> Option<i32> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+
+    let line = successor.line_segs.first()?;
+    let style = styles.para_styles.get(successor.para_shape_id as usize)?;
+    if successor.column_type != ColumnBreakType::None
+        || successor.cell_format_vpos_dirty
+        || style.page_break_before
+        || line.is_first_line_of_page()
+        || line.is_first_line_of_column()
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height <= 0
+        || !flow_end.is_finite()
+        || flow_end <= 0.0
+        || !style.spacing_before.is_finite()
+        || style.spacing_before < 0.0
+        || successor
+            .source_line_seg_vertical_pos
+            .as_ref()
+            .is_some_and(|source| source.first() != Some(&line.vertical_pos))
+    {
+        return None;
+    }
+    // 조각의 실수 픽셀 합을 정수로 절삭하면 한 저장 단위의 차이가
+    // 두 단위로 바뀔 수 있다. 끝 조각의 원점은 절삭하기 전 좌표에서 대조한다.
+    let source_start = hwpunit_to_px(line.vertical_pos, dpi);
+    let flow_start = flow_end + style.spacing_before;
+    let tolerance = hwpunit_to_px(1, dpi) + f64::EPSILON * source_start.abs().max(1.0) * 4.0;
+    ((source_start - flow_start).abs() <= tolerance).then_some(line.vertical_pos)
+}
+
+pub(crate) fn stored_float_box_end(host: &Paragraph, table: &Table) -> Option<i32> {
+    let line = host.line_segs.first().filter(|line| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    })?;
+    let box_end = i64::from(line.vertical_pos)
         + i64::from(signed_hwpunit(table.common.vertical_offset))
         + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
         + i64::from(table.outer_margin_bottom);
-    (i64::from(successor_line.vertical_pos) == box_end)
-        .then(|| float_pushed_line_spacing_before(column_top, spacing_before, fragment_bottom))
+    i32::try_from(box_end).ok()
 }
 
 /// 저장 줄 없이 재조판한 host의 이어받기 표는 현재 단 위끝을 앞 간격의 원점으로 쓴다.

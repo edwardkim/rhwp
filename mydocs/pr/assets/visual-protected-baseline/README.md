@@ -225,3 +225,7 @@ PNG 해시가 모두 일치했다.
 ## 2026-11-27 교차 OS 보호값
 
 macOS, Windows, Linux 대표 환경에서 같은 입력과 독립 한컴 Print PDF의 Native 및 fresh WASM 전체 페이지를 비교했다. 각 환경의 4,046행을 합쳐 12,138개 실측을 확인했다. 사용자 승인에 따라 기존 하한보다 낮게 측정된 193행에 세 환경의 두 자리 실측 최저값을 적용했다. 96 DPI와 2px raw 측정 조건을 유지했다. 편람 HWP·HWPX의 WASM에는 함초롬바탕 TTF 두 파일을 같은 해시로 추가 공급했다. [페이지별 실측](updates/cross-os-20261127/page-floors.tsv) · [실행 조건과 소스 신원](updates/cross-os-20261127/conditions.json)
+
+## 2026-11-30 편집·도형 API 통합의 최종 전쪽 검증
+
+생산 커밋 `06657984e1533076787c7e08cc0c08196f7a3d8b`의 Native와 fresh WASM 4,046행에서 하락·누락이 각각 0행이었다. 같은 최종 실행에서 Native 28행과 fresh WASM 102행을 상향했다. [실행 조건과 전쪽 증거](../issue_9593/maintainer/protection/validation.json) · [갱신 영수증](updates/integration-9593-20261130.json)

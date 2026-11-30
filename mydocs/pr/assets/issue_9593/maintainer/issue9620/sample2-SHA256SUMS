@@ -1,0 +1,14 @@
+9ed59a919cc3909ee5035f1a142be68214d0818d791e9c3d207c5d96b2120372  ../../../../../../pdf/issue-9620/sample2-insert-2024.pdf
+a110782fb7c8bc1ff810566f287a2eb6544fe292c402a7acb9b53c5b74653623  tsv/sample2-insert-native.tsv
+653ce6d2b92971e2dd982c8d851f45390c1a5d27bda822798f60a9f1b3d7a580  tsv/sample2-insert-wasm.tsv
+b7742a756e9bdb09e8a8e591e22946e7fd9cf43efb3d5c83d6bea576a2f7af7d  png/sample2-insert-p09.png
+e51fb4c1dfb4eb4ac11f4ba38c27cfa818425af65cdd9e7f3a17c243c94b6afc  ../../../../../../pdf/issue-9620/sample2-single-2024.pdf
+a110782fb7c8bc1ff810566f287a2eb6544fe292c402a7acb9b53c5b74653623  tsv/sample2-single-native.tsv
+653ce6d2b92971e2dd982c8d851f45390c1a5d27bda822798f60a9f1b3d7a580  tsv/sample2-single-wasm.tsv
+fbcf062ef80ea8b2ce9b5cbb5def8847eceeb81144f40a64533d85c6a7ec70c6  png/sample2-single-p09.png
+f89c6a5efef4d4e6861dbe7fa5311478500ce33b85dc1a888408683c8954f4da  ../../../../../../pdf/issue-9620/sample2-multi-2024.pdf
+a110782fb7c8bc1ff810566f287a2eb6544fe292c402a7acb9b53c5b74653623  tsv/sample2-multi-native.tsv
+653ce6d2b92971e2dd982c8d851f45390c1a5d27bda822798f60a9f1b3d7a580  tsv/sample2-multi-wasm.tsv
+3dd83bde54e49e97c9c00c7cba37cc81eb6b8a12d38273064b539fae77550cec  png/sample2-multi-p09.png
+229c2cff376f070b972b0be91c51f920f27812b00927a78f9b5e5469b1c44116  png/sample2-multi-p10.png
+421ef828ee84d8a1ed15a5ba60ba71cd944e82d08507e425f22391f55800eee4  sample2-verification.json
