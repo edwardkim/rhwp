@@ -4,7 +4,10 @@ use crate::model::control::Control;
 use crate::model::paragraph::{ColumnBreakType, LineSeg, Paragraph};
 use crate::model::shape::VertAlign;
 use crate::renderer::composer::paragraph_flow_end;
-use crate::renderer::float_placement::{para_relative_float_table_host, stored_float_box_end};
+use crate::renderer::float_placement::{
+    is_para_topbottom_float, para_relative_float_table_host, stored_float_box_end,
+    stored_float_successor_origin_at_flow_end,
+};
 use crate::renderer::pagination::{PageContent, PageItem};
 use crate::renderer::style_resolver::ResolvedStyleSet;
 
@@ -14,6 +17,60 @@ pub(super) struct StoredVerticalFrame {
     controls: usize,
     empty: bool,
     whitespace_only: bool,
+}
+
+/// 직전 쪽에서 시작한 표를 끝까지 수용한 뒤, 실제 같은 단에 이어진 저장 원점.
+/// 표가 다시 배치되기 전에 캡처해 본문 재조판의 시작에 전달한다.
+pub(super) fn terminal_float_successor_origin(
+    paragraphs: &[Paragraph],
+    successor_index: usize,
+    pages: &[PageContent],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let host_index = successor_index.checked_sub(1)?;
+    let host = paragraphs.get(host_index)?;
+    let successor = paragraphs.get(successor_index)?;
+    if !para_relative_float_table_host(host)
+        || host.stored_text_partition_is_dirty()
+        || host.cell_format_vpos_dirty
+    {
+        return None;
+    }
+    pages.iter().find_map(|page| {
+        let [column] = page.column_contents.as_slice() else {
+            return None;
+        };
+        if column.zone_layout.is_some() || column.start_height != 0.0 || column.endnote_flow {
+            return None;
+        }
+        let end = *column.stored_paragraph_flow_ends.get(&host_index)?;
+        let consecutive = column.items.windows(2).any(|items| {
+            let [PageItem::PartialTable {
+                para_index,
+                control_index,
+                end_row,
+                end_cut,
+                is_continuation: true,
+                ..
+            }, next] = items
+            else {
+                return false;
+            };
+            *para_index == host_index
+                && end_cut.is_empty()
+                && matches!(host.controls.get(*control_index), Some(Control::Table(table))
+                    if usize::from(table.row_count) == *end_row
+                        && is_para_topbottom_float(&table.common)
+                        && table.common.flow_with_text)
+                && matches!(next,
+                    PageItem::FullParagraph { para_index }
+                    | PageItem::PartialParagraph { para_index, start_line: 0, .. }
+                    if *para_index == successor_index)
+        });
+        consecutive
+            .then(|| stored_float_successor_origin_at_flow_end(successor, styles, end, dpi))?
+    })
 }
 
 /// 지우기에 포함된 마지막 문단이 새 쪽의 첫 줄을 전부 점유했고 바로 뒤 표 호스트가

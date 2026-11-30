@@ -7696,6 +7696,35 @@ pub(crate) fn recalculate_section_vpos(
     dpi: f64,
     is_hwp3_variant: bool,
 ) {
+    recalculate_section_vpos_with_start(
+        paragraphs,
+        start_para,
+        ignore_reset_range,
+        SectionReflowStart {
+            stored_end: start_stored_end,
+            retained_origin: None,
+        },
+        styles,
+        dpi,
+        is_hwp3_variant,
+    );
+}
+
+pub(crate) struct SectionReflowStart {
+    pub(crate) stored_end: Option<i32>,
+    pub(crate) retained_origin: Option<i32>,
+}
+
+pub(crate) fn recalculate_section_vpos_with_start(
+    paragraphs: &mut [Paragraph],
+    start_para: usize,
+    ignore_reset_range: Option<std::ops::Range<usize>>,
+    start: SectionReflowStart,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) {
+    let start_stored_end = start.stored_end;
     if paragraphs.is_empty() || start_para >= paragraphs.len() {
         return;
     }
@@ -7833,7 +7862,9 @@ pub(crate) fn recalculate_section_vpos(
                                 && stored_float_successor_at_box_end(host, table, &paragraphs[pi]))
                     })
             });
-        let delta = if is_reset || follows_stored_float {
+        let retained_start =
+            pi == start_para && !is_ignored(pi) && start.retained_origin == Some(current_start);
+        let delta = if is_reset || follows_stored_float || retained_start {
             // 단/쪽 리셋 또는 편집한 글줄의 표 끝 원점은 저장 좌표를 유지한다.
             0
         } else if skipped_unlined && !para_modified {

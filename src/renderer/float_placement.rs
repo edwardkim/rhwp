@@ -10278,6 +10278,39 @@ pub(crate) fn stored_float_successor_at_box_end(
     })
 }
 
+/// 끝 조각이 실제로 소비한 단 흐름과 뒤 문단의 저장 시작이 같은 원점인지 확인한다.
+pub(crate) fn stored_float_successor_origin_at_flow_end(
+    successor: &Paragraph,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    flow_end: f64,
+    dpi: f64,
+) -> Option<i32> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+
+    let line = successor.line_segs.first()?;
+    let style = styles.para_styles.get(successor.para_shape_id as usize)?;
+    if successor.column_type != ColumnBreakType::None
+        || successor.cell_format_vpos_dirty
+        || style.page_break_before
+        || line.is_first_line_of_page()
+        || line.is_first_line_of_column()
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height <= 0
+        || !flow_end.is_finite()
+        || flow_end <= 0.0
+        || !style.spacing_before.is_finite()
+        || style.spacing_before < 0.0
+        || successor
+            .source_line_seg_vertical_pos
+            .as_ref()
+            .is_some_and(|source| source.first() != Some(&line.vertical_pos))
+    {
+        return None;
+    }
+    (line.vertical_pos == super::px_to_hwpunit(flow_end + style.spacing_before, dpi))
+        .then_some(line.vertical_pos)
+}
+
 pub(crate) fn stored_float_box_end(host: &Paragraph, table: &Table) -> Option<i32> {
     let line = host.line_segs.first().filter(|line| {
         line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
