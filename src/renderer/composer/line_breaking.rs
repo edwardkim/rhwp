@@ -7878,21 +7878,33 @@ pub(crate) fn recalculate_section_vpos(
         let orig_first = current_start;
         let orig_end = seg_end(&paragraphs[pi]);
 
+        let mut tail_delta = delta;
         if delta != 0 {
-            // 모든 LineSeg의 vpos를 delta만큼 이동
+            let mut saved_line_end = None;
             for seg in &mut paragraphs[pi].line_segs {
+                // [#9593] 바뀌지 않은 문단이 여러 쪽에 걸치면 첫 쪽의 이동량만
+                // 전달한다. 다음 저장 쪽의 줄과 그 뒤 문단은 별도 원점을 쓴다.
+                if !para_modified
+                    && is_original_lineseg
+                    && seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    && saved_line_end.is_some_and(|end| seg.vertical_pos < end)
+                {
+                    tail_delta = 0;
+                    break;
+                }
+                saved_line_end = Some(seg.vertical_pos.saturating_add(seg_advance(seg)));
                 seg.vertical_pos = seg.vertical_pos.saturating_add(delta);
             }
         }
 
         // 다음 문단의 시작 vpos 계산 (이동 후 end = 저장 end + delta)
         if let Some(end) = orig_end {
-            next_vpos = end.saturating_add(delta);
+            next_vpos = end.saturating_add(tail_delta);
         }
         orig_prev_first = Some(orig_first);
         orig_prev_end = orig_end;
         prev_modified = para_modified;
-        prev_delta = delta;
+        prev_delta = tail_delta;
         prev_idx = Some(pi);
         skipped_unlined = false;
         if !para_modified {
