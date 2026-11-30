@@ -548,6 +548,53 @@ pub fn is_tac_table_inline(
     false
 }
 
+/// 표 셀 안(중첩 표 포함)에 각주·미주가 있는가. 이런 표는 일반 컨트롤 경로가
+/// 주석을 예약·등록해야 한다.
+pub(crate) fn table_contains_notes(table: &Table) -> bool {
+    table.cells.iter().any(|cell| {
+        cell.paragraphs.iter().any(|para| {
+            para.controls.iter().any(|control| match control {
+                Control::Footnote(_) | Control::Endnote(_) => true,
+                Control::Table(nested) => table_contains_notes(nested),
+                _ => false,
+            })
+        })
+    })
+}
+
+/// 글 앞·글 뒤로 놓인 비-TAC 표는 보이지만 글줄 흐름을 점유하지 않는 장식이다.
+///
+/// 캡션·주석이 있는 표는 일반 표 경로가 그것을 예약해야 하므로 제외한다.
+/// `flow_with_text`(쪽 영역 안 제한)는 흐름 점유 속성이 아니므로 보지 않는다.
+pub(crate) fn is_non_flow_decoration_table(table: &Table) -> bool {
+    !table.common.treat_as_char
+        && table.caption.is_none()
+        && !table_contains_notes(table)
+        && matches!(
+            table.common.text_wrap,
+            TextWrap::InFrontOfText | TextWrap::BehindText
+        )
+}
+
+/// 장식 표가 같은 문단의 인라인 TAC 표 줄과 함께 있어 블록 표 문단의 근거가 되지 않는가.
+///
+/// 장식 표만 가진 문단은 블록 표 경로가 그 표를 쪽 나눔(RowBreak 등)까지 처리해야
+/// 하므로 그대로 둔다. 문단 글줄에 인라인 TAC 표가 있으면 그 줄(같은 줄의 여러 TAC 표
+/// 포함)은 일반 줄 구성이 소유하고, 장식 표는 흐름을 점유하지 않으므로 문단 기준
+/// 원점에 따로 그린다. 블록 표 경로는 TAC 표마다 흐름을 전진시켜 같은 줄의 표를
+/// 세로로 쌓는다.
+pub(crate) fn decoration_table_beside_inline_row(
+    table: &Table,
+    seg_width: i32,
+    para: &Paragraph,
+) -> bool {
+    is_non_flow_decoration_table(table)
+        && para.controls.iter().any(|c| {
+            matches!(c, Control::Table(t) if t.common.treat_as_char
+                && is_tac_table_inline_in_para(t, seg_width, para))
+        })
+}
+
 /// treat_as_char 표가 문단 문맥에서 인라인인지 판별
 ///
 /// 앵커 양쪽에 실제 텍스트(Letter/Number 가시 글자)가 있으면 텍스트 순서를
@@ -2465,7 +2512,8 @@ impl HeightMeasurer {
             // 블록 표 컨트롤 감지 (일반 표 + treat_as_char 블록형)
             let seg_width = para.line_segs.first().map(|s| s.segment_width).unwrap_or(0);
             let has_table = para.controls.iter().any(|c| {
-                matches!(c, Control::Table(t) if !t.common.treat_as_char
+                matches!(c, Control::Table(t) if (!t.common.treat_as_char
+                        && !decoration_table_beside_inline_row(t, seg_width, para))
                     || (t.common.treat_as_char && !is_tac_table_inline_in_para(t, seg_width, para)))
             });
 

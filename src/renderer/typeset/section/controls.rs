@@ -14,6 +14,8 @@ impl TypesetEngine {
         para: &Paragraph,
         paragraphs: &[Paragraph],
         styles: &ResolvedStyleSet,
+        composed: &[crate::renderer::composer::ComposedParagraph],
+        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
         section_index: usize,
         has_table: bool,
         picture_host_origin: (usize, u16, f64, bool),
@@ -25,6 +27,8 @@ impl TypesetEngine {
             para,
             paragraphs,
             styles,
+            composed,
+            measured_tables,
             section_index,
             has_table,
             picture_host_origin,
@@ -43,6 +47,8 @@ impl TypesetEngine {
         para: &Paragraph,
         paragraphs: &[Paragraph],
         styles: &ResolvedStyleSet,
+        composed: &[crate::renderer::composer::ComposedParagraph],
+        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
         section_index: usize,
         has_table: bool,
         picture_host_origin: (usize, u16, f64, bool),
@@ -188,6 +194,49 @@ impl TypesetEngine {
                 continue;
             }
             match ctrl {
+                // 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 경로를 타지 않는다
+                // (`decoration_table_beside_inline_row`).
+                // 표 경로와 같은 장식 배치를 쓰되, 앵커는 흐름이 이미 문단 끝까지 전진했으므로
+                // 문단 시작 원점(같은 쪽·단일 때)이다.
+                Control::Table(table)
+                    if !has_table
+                        && crate::renderer::height_measurer::is_non_flow_decoration_table(
+                            table,
+                        ) =>
+                {
+                    let anchor_origin = ((st.pages.len(), st.current_column)
+                        == (picture_host_origin.0, picture_host_origin.1))
+                        .then_some(picture_host_origin.2);
+                    let next_para = paragraphs.get(para_idx + 1);
+                    crate::renderer::typeset::controls::place_decoration_table_with_storage(
+                        st,
+                        para_idx,
+                        ctrl_idx,
+                        para,
+                        table,
+                        next_para,
+                        paragraphs,
+                        self.dpi,
+                        anchor_origin,
+                        |is_column_top| {
+                            self.format_table_with_storage(
+                                para,
+                                para_idx,
+                                ctrl_idx,
+                                table,
+                                measured_tables,
+                                styles,
+                                composed.get(para_idx),
+                                next_para,
+                                is_column_top,
+                                storage,
+                            )
+                        },
+                        self,
+                        styles,
+                        storage,
+                    )?;
+                }
                 // [#6266] 비-TAC 양식 개체는 자기 배치(기준·정렬·오프셋)를 갖는
                 // 개체다. 종전에는 IR 에 배치가 없어 무조건 인라인으로 흘렀고,
                 // 쪽 하단 가운데 서식 번호가 제목 줄 안에 그려졌다.

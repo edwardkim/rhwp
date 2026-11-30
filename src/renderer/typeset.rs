@@ -7151,8 +7151,12 @@ impl TypesetEngine {
     fn paragraph_has_table(&self, para: &Paragraph) -> bool {
         use crate::renderer::height_measurer::is_tac_table_inline_in_para;
         let seg_width = para.line_segs.first().map(|s| s.segment_width).unwrap_or(0);
+        // 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 문단의 근거가 아니다.
         para.controls.iter().any(|c| {
-            matches!(c, Control::Table(t) if t.attr & 0x01 == 0
+            matches!(c, Control::Table(t) if (t.attr & 0x01 == 0
+                    && !crate::renderer::height_measurer::decoration_table_beside_inline_row(
+                        t, seg_width, para,
+                    ))
                 || (t.attr & 0x01 != 0 && !is_tac_table_inline_in_para(t, seg_width, para)))
         })
     }
