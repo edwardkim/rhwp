@@ -263,16 +263,18 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         kIsWeb ||
         defaultTargetPlatform != TargetPlatform.android ||
         transport is! NativeRasterTileTransport ||
-        !transport.supportsNativeRasterTiles)
+        !(transport as NativeRasterTileTransport).supportsNativeRasterTiles) {
       return;
+    }
     final width = (size.width * dpr).ceil(),
         height = (size.height * dpr).ceil();
     if (width < 1 ||
         height < 1 ||
         width > 8192 ||
         height > 8192 ||
-        width * height > 8 * 1024 * 1024)
+        width * height > 8 * 1024 * 1024) {
       return;
+    }
     _surfaceCreating = true;
     final epoch = ++_surfaceEpoch;
     unawaited(
@@ -324,10 +326,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _surfaceFrameLayout = null;
     _surfaceFrameVersion = -1;
     surface?.removeListener(_nativeSurfaceChanged);
-    if (surface != null)
+    if (surface != null) {
       unawaited(
         surface.disposeSurface().then<void>((_) {}, onError: (Object _) {}),
       );
+    }
   }
 
   void _fallbackFromNativeSurface() {
@@ -344,8 +347,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         !surface.available ||
         layout == null ||
         _surfaceScheduled ||
-        _surfacePresenting)
+        _surfacePresenting) {
       return;
+    }
     final key = (
       layout,
       _surfaceRasterVersion,
@@ -435,12 +439,15 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         _fallbackFromNativeSurface();
       }
     } catch (_) {
-      if (mounted && identical(surface, _nativeSurface))
+      if (mounted && identical(surface, _nativeSurface)) {
         _fallbackFromNativeSurface();
+      }
     } finally {
-      for (final raster in held) raster.releaseFromSurface();
+      for (final raster in held) {
+        raster.releaseFromSurface();
+      }
       _surfacePresenting = false;
-      if (mounted && identical(surface, _nativeSurface) && surface.available) {
+      if (mounted && _nativeSurface?.available == true) {
         _scheduleNativeScene(_surfaceBackground);
       }
     }
@@ -1025,8 +1032,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final layout = _layout;
     if (_nativeSurface != null &&
         (!identical(layout, _surfaceFrameLayout) ||
-            _surfaceFrameVersion != _surfaceRasterVersion))
+            _surfaceFrameVersion != _surfaceRasterVersion)) {
       return;
+    }
     if (_touchReadyScheduled ||
         layout == null ||
         layout == _reportedTouchLayout ||
