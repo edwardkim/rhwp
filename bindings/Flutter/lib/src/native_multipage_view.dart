@@ -364,6 +364,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         unawaited(_presentNativeScene(surface, background));
       }
     });
+    // An old Surface may finish after the replacement view has become idle.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   Future<void> _presentNativeScene(
