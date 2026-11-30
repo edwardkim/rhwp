@@ -61,40 +61,65 @@ fn group_shapes_rejects_cross_page_selection_without_editing() {
         .map(|page| doc.get_page_control_layout_native(page).unwrap())
         .collect();
 
-    let error = doc.group_shapes_native(0, &[first, second]).unwrap_err();
-    assert!(error.to_string().contains("같은 쪽"));
-    assert_eq!(doc.export_hwp_native().unwrap(), before);
-    assert_eq!(doc.page_count(), 2);
-    for (page, layout) in pages_before.iter().enumerate() {
-        assert_eq!(
-            &doc.get_page_control_layout_native(page as u32).unwrap(),
-            layout
-        );
+    for targets in [[first, second], [second, first]] {
+        let error = doc.group_shapes_native(0, &targets).unwrap_err();
+        assert!(error.to_string().contains("같은 쪽"));
+        assert_eq!(doc.export_hwp_native().unwrap(), before);
+        assert_eq!(doc.page_count(), 2);
+        for (page, layout) in pages_before.iter().enumerate() {
+            assert_eq!(
+                &doc.get_page_control_layout_native(page as u32).unwrap(),
+                layout
+            );
+        }
     }
+}
+
+fn assert_group_on_second_page(doc: &DocumentCore, (paragraph, control): Target) {
+    assert_eq!(doc.page_count(), 2);
+    assert!(placed_on(doc, 1, (paragraph, control)));
+    let Control::Shape(shape) = &doc.document().sections[0].paragraphs[paragraph].controls[control]
+    else {
+        panic!("그룹 컨트롤이 없습니다");
+    };
+    let ShapeObject::Group(group) = shape.as_ref() else {
+        panic!("그룹 도형이 없습니다");
+    };
+    assert!(matches!(
+        group.children.as_slice(),
+        [ShapeObject::Rectangle(_), ShapeObject::Line(_)]
+    ));
 }
 
 #[test]
 fn group_shapes_keeps_same_page_selection_across_save_and_reopen() {
     let mut doc = DocumentCore::new_empty();
     doc.create_blank_document_native().unwrap();
-    doc.insert_text_native(0, 0, 0, "Two shapes").unwrap();
-    let first = add_shape(&mut doc, 0, 0, "rectangle");
-    let second = add_shape(&mut doc, 0, 1, "line");
-    assert!(placed_on(&doc, 0, first));
-    assert!(placed_on(&doc, 0, second));
+    doc.insert_text_native(0, 0, 0, "First page").unwrap();
+    let page_break: Value =
+        serde_json::from_str(&doc.insert_page_break_native(0, 0, 10).unwrap()).unwrap();
+    let paragraph = page_break["paraIdx"].as_u64().unwrap() as usize;
+    doc.insert_text_native(0, paragraph, 0, "Two shapes")
+        .unwrap();
+    let first = add_shape(&mut doc, paragraph, 0, "rectangle");
+    let second = add_shape(&mut doc, paragraph, 1, "line");
+    assert!(placed_on(&doc, 1, first));
+    assert!(placed_on(&doc, 1, second));
 
     let result: Value =
         serde_json::from_str(&doc.group_shapes_native(0, &[first, second]).unwrap()).unwrap();
     let control = result["controlIdx"].as_u64().unwrap() as usize;
-    for source in [
-        doc.export_hwp_native().unwrap(),
-        doc.export_hwpx_native().unwrap(),
+    assert_eq!(result["paraIdx"].as_u64(), Some(paragraph as u64));
+    let group = (paragraph, control);
+    assert_group_on_second_page(&doc, group);
+    for export in [
+        DocumentCore::export_hwp_native,
+        DocumentCore::export_hwpx_native,
     ] {
+        let source = export(&doc).unwrap();
         let reopened = DocumentCore::from_bytes(&source).unwrap();
-        assert!(placed_on(&reopened, 0, (0, control)));
-        assert!(matches!(
-            &reopened.document().sections[0].paragraphs[0].controls[control],
-            Control::Shape(shape) if matches!(shape.as_ref(), ShapeObject::Group(_))
-        ));
+        assert_group_on_second_page(&reopened, group);
+        let resaved = export(&reopened).unwrap();
+        assert_group_on_second_page(&DocumentCore::from_bytes(&resaved).unwrap(), group);
     }
 }
