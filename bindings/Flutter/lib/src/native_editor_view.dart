@@ -117,6 +117,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
     with TextInputClient, DeltaTextInputClient {
   static final _inlineLineBreak = RegExp(r'[\r\n\t\u2028\u2029]');
   final _focus = FocusNode();
+  final _selectionMenu = ContextMenuController();
+  bool _selectionMenuRequested = false;
+  bool _selectionMenuScheduled = false;
+  int _selectionMenuEpoch = 0;
+  (NativeDocumentInfo, Offset, Offset)? _selectionMenuPlacement;
   NativeEditorController? _editor;
   TextInputConnection? _connection;
   TextEditingValue? _platformValue;
@@ -169,6 +174,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _wantsSelectionHandles = false;
     _selectionHandles = null;
     _handleGeometryRequestedFor = null;
+    _dismissSelectionMenu();
     _endHandleDrag();
     final old = _editor;
     if (old != null) widget.onControllerChanged?.call(null);
@@ -256,6 +262,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (drag != null &&
         (editor?.hasNativeSelection != true ||
             !drag.editor.isSelectionHandleDragActive(drag.token))) {
+      _dismissSelectionMenu();
       _endHandleDrag();
     }
     if (!_wantsSelectionHandles ||
@@ -265,6 +272,9 @@ class _NativeEditorViewState extends State<NativeEditorView>
         info == null) {
       _selectionHandles = null;
       _handleGeometryRequestedFor = null;
+      if (editor?.pending == 0 && !editor!.hasNativeSelection) {
+        _dismissSelectionMenu();
+      }
       return;
     }
     if (editor.pending != 0 || identical(_handleGeometryRequestedFor, info)) {
@@ -290,6 +300,124 @@ class _NativeEditorViewState extends State<NativeEditorView>
     );
   }
 
+  void _dismissSelectionMenu() {
+    ++_selectionMenuEpoch;
+    _selectionMenuRequested = false;
+    _selectionMenuPlacement = null;
+    _selectionMenu.remove();
+  }
+
+  void _scheduleSelectionMenu() {
+    if (!_selectionMenuRequested || _selectionMenuScheduled) return;
+    _selectionMenuScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _selectionMenuScheduled = false;
+      if (mounted) _updateSelectionMenu();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _updateSelectionMenu() {
+    final editor = _editor, handles = _selectionHandles;
+    if (!_selectionMenuRequested ||
+        !_focus.hasFocus ||
+        _wordDrag != null ||
+        _handleDrag != null ||
+        editor == null ||
+        editor.pending != 0 ||
+        handles == null ||
+        !identical(handles.source, widget.document.info) ||
+        Overlay.maybeOf(context, rootOverlay: true) == null) {
+      _selectionMenu.remove();
+      return;
+    }
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final viewport = Offset.zero & box.size;
+    Rect? bounds;
+    void include(Rect? rect) {
+      if (rect == null || !viewport.overlaps(rect)) return;
+      final visible = viewport.intersect(rect);
+      bounds = bounds?.expandToInclude(visible) ?? visible;
+    }
+
+    for (final caret in [handles.anchor, handles.focus]) {
+      include(_geometryFor(caret['page'] as int)?.caret(caret));
+    }
+    if (bounds == null) {
+      // A selection may span every visible line, with both ends offscreen.
+      for (final region in editor.rectangles) {
+        include(
+          _geometryFor(region['page'] as int)
+              ?.rectangle(region['bounds']! as Map),
+        );
+      }
+    }
+    final visible = bounds;
+    if (visible == null) {
+      _selectionMenu.remove();
+      return;
+    }
+    final above = box.localToGlobal(visible.topCenter);
+    final below = box.localToGlobal(visible.bottomCenter);
+    final placement = (handles.source, above, below);
+    if (_selectionMenu.isShown && _selectionMenuPlacement == placement) return;
+    _selectionMenuPlacement = placement;
+
+    ContextMenuButtonItem button(
+      ContextMenuButtonType type,
+      String label,
+      Future<void> Function() perform, {
+      bool revealCaret = true,
+    }) => ContextMenuButtonItem(
+      type: type,
+      label: label,
+      onPressed: () {
+        _dismissSelectionMenu();
+        if (!mounted ||
+            !identical(editor, _editor) ||
+            !identical(handles.source, widget.document.info) ||
+            editor.pending != 0) {
+          return;
+        }
+        if (revealCaret) _caretIntent();
+        _perform(perform);
+      },
+    );
+
+    _selectionMenu.show(
+      context: context,
+      contextMenuBuilder: (_) => TapRegion(
+        onTapOutside: (_) => _dismissSelectionMenu(),
+        child: AdaptiveTextSelectionToolbar.buttonItems(
+          anchors: TextSelectionToolbarAnchors(
+            primaryAnchor: above,
+            secondaryAnchor: below,
+          ),
+          buttonItems: [
+            button(
+              ContextMenuButtonType.cut,
+              '잘라내기',
+              () => editor.copy(cut: true),
+            ),
+            button(
+              ContextMenuButtonType.copy,
+              '복사',
+              editor.copy,
+              revealCaret: false,
+            ),
+            button(ContextMenuButtonType.paste, '붙여넣기', editor.paste),
+            button(
+              ContextMenuButtonType.selectAll,
+              '전체 선택',
+              () => editor.command('selectAll'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _startHandleDrag(
     NativeEditorController editor,
     NativeSelectionHandles handles,
@@ -305,6 +433,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     }
     final token = editor.beginSelectionHandleDrag(handles, anchor: anchor);
     if (token == null) return;
+    _dismissSelectionMenu();
     _clearTyping();
     _clearTap();
     final offset = caret.centerLeft - box.globalToLocal(details.globalPosition);
@@ -389,7 +518,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
         );
       }
     } catch (_) {
-      if (identical(_handleDrag, drag)) _endHandleDrag();
+      if (identical(_handleDrag, drag)) {
+        _dismissSelectionMenu();
+        _endHandleDrag();
+      }
       rethrow;
     } finally {
       drag.pending = false;
@@ -401,10 +533,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
     final drag = _handleDrag;
     if (drag == null || drag.anchor != anchor) return;
     if (cancelled) {
+      _dismissSelectionMenu();
       _endHandleDrag();
       return;
     }
     drag.finishing = true;
+    _selectionMenuRequested = true;
     widget.onSelectionDragY?.call(null);
     if (widget.onSelectionDragY != null) _queueHandleHit(drag);
     if (!drag.pending) _endHandleDrag();
@@ -416,6 +550,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (drag != null) {
       if (!drag.finishing) widget.onSelectionDragY?.call(null);
       drag.editor.endSelectionHandleDrag(drag.token);
+      if (drag.finishing) _scheduleSelectionMenu();
     }
   }
 
@@ -592,6 +727,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       _openInput();
     } else {
       _keyboardRequested = false;
+      _dismissSelectionMenu();
       _endHandleDrag();
       _closeInput();
       final editor = _editor;
@@ -657,9 +793,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
       } else {
         return KeyEventResult.ignored;
       }
+      _dismissSelectionMenu();
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.escape) {
+      _dismissSelectionMenu();
       _clearTyping();
       _perform(() => editor.focusLost(cancel: true));
       return KeyEventResult.handled;
@@ -681,6 +819,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       LogicalKeyboardKey.enter: 'splitParagraph',
     }[event.logicalKey];
     if (command == null) return KeyEventResult.ignored;
+    _dismissSelectionMenu();
     _caretIntent();
     _perform(() => editor.command(command, extend: keyboard.isShiftPressed));
     return KeyEventResult.handled;
@@ -716,11 +855,16 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (geometry == null) return;
     final point = geometry.toNative(local);
     if (!extend) widget.onPagePoint?.call(page, point.dx, point.dy);
+    final menuEpoch = _selectionMenuEpoch;
     void placed() {
       if (!mounted || !identical(_editor, editor)) return;
       if (!extend) {
         _wantsSelectionHandles = showSelectionHandles;
         _endHandleDrag();
+        if (showSelectionHandles && menuEpoch == _selectionMenuEpoch) {
+          _selectionMenuRequested = true;
+          _scheduleSelectionMenu();
+        }
       }
       _caretIntent();
       if (keyboard) {
@@ -863,6 +1007,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
           ? null
           : NativePageViewport.fit(page, _size);
       _geometry = geometry;
+      _scheduleSelectionMenu();
       Widget cpuFallback(BuildContext context) =>
           NativeDocumentView(document: widget.document, page: widget.page);
       final Widget background;
@@ -1016,6 +1161,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
                                 }
                                 ..onLongPressEnd = (_) {
                                   _wordDrag = null;
+                                  _scheduleSelectionMenu();
                                 }
                                 ..onLongPressCancel = () {
                                   _wordDrag = null;
@@ -1024,6 +1170,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
                     },
                     child: Listener(
                       onPointerDown: (event) {
+                        _dismissSelectionMenu();
                         if (widget.touchNavigation &&
                             event.kind == PointerDeviceKind.touch) {
                           return;
@@ -1069,11 +1216,14 @@ class _NativeEditorViewState extends State<NativeEditorView>
                       onPointerCancel: (event) {
                         if (widget.touchNavigation &&
                             event.kind == PointerDeviceKind.touch) {
+                          _wordDrag = null;
+                          _dismissSelectionMenu();
                           return;
                         }
                         _pointerDrag = null;
                         _dragLatest = null;
                       },
+                      onPointerSignal: (_) => _dismissSelectionMenu(),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -1116,6 +1266,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   void didUpdateWidget(NativeEditorView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.touchNavigation && oldWidget.touchNavigation) {
+      _dismissSelectionMenu();
       _wantsSelectionHandles = false;
       _refreshSelectionHandles();
       _endHandleDrag();
@@ -1285,6 +1436,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     }
     after = editor.value;
     if (after.text != before.text || after.selection != before.selection) {
+      _dismissSelectionMenu();
       widget.onCaretIntent?.call();
     }
     // The IME owns this optimistic value already. Reconcile only differences
@@ -1418,6 +1570,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   void dispose() {
     _binding++;
     _clearTap();
+    _dismissSelectionMenu();
     _endHandleDrag();
     widget.onControllerChanged?.call(null);
     _closeInput();
