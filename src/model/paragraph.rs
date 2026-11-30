@@ -1904,16 +1904,17 @@ impl Paragraph {
             } else {
                 0
             };
-            // 문단 끝에서 끝나는 블록 책갈피의 끝 표지(같은 문단 FIELD_END 또는 다른 문단에서 열린
-            // 필드의 고아 끝) 뒤에 넣는다. 그 앞에 넣으면 원시 스트림에서 글이 블록 안에 든다.
+            // 문단 끝에서 끝나는, 경계 글을 품지 않는 필드(웹 링크·날짜·파일 경로 코드·블록 책갈피 —
+            // 아래 시작 경계와 같은 판정)의 끝 표지 뒤에 넣는다. 같은 문단 FIELD_END 와, 다른 문단에서
+            // 열린 블록 책갈피의 고아 끝이다. 필드 범위는 이 글을 품지 않으므로, 끝 표지 앞에 넣으면 원시
+            // 스트림에서만 글이 필드 안에 들어 두 정보가 어긋난다(#9630).
             let outside_ends = self
                 .field_ranges
                 .iter()
                 .filter(|range| {
                     range.start_char_idx < range.end_char_idx
                         && range.end_char_idx == text_len
-                        && matches!(self.controls.get(range.control_idx),
-                            Some(Control::Field(field)) if field.field_type == FieldType::Bookmark)
+                        && keeps_boundary_text_outside(self.controls.get(range.control_idx))
                 })
                 .count() as u32
                 + self

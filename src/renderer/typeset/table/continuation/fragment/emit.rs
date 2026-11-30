@@ -3152,6 +3152,31 @@ impl TypesetEngine {
             st.current_height,
             self.dpi,
         ) else {
+            // 실제 끝 조각이 이미 후속 저장 줄의 원점까지 흐름을 닫았다면
+            // 선언된 전체 표 높이로 다시 추정할 필요가 없다. 배치와 본문
+            // 편집이 같은 단 상대 끝 좌표를 소비한다.
+            if index == input.source.para_index + 1
+                && st.current_start_height == 0.0
+                && st.current_zone_y_offset == 0.0
+                && !st.current_endnote_flow
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && crate::renderer::float_placement::is_para_topbottom_float(
+                    &input.source.table.common,
+                )
+                && input.source.table.common.flow_with_text
+                && (self
+                    .render_normalization
+                    .table_text_reflowed(input.source.table)
+                    || crate::renderer::float_placement::stored_float_successor_origin_at_flow_end(
+                        next,
+                        input.source.styles,
+                        st.current_height,
+                        self.dpi,
+                    )
+                    .is_some())
+            {
+                st.record_stored_paragraph_flow_end(input.source.para_index, st.current_height);
+            }
             if st.deferred_table_successor_start.is_some()
                 && input.source.table.outer_margin_bottom > 0
                 && !st.profile.session_edited()

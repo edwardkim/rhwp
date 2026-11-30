@@ -1,0 +1,201 @@
+//! [#9630] 문단 끝에서 끝나는 웹 링크의 끝에 친 글은 링크 범위(`field_ranges`)로는 링크 밖이지만, 원시 위치
+//! (`char_offsets`)는 링크 끝 표지(FIELD_END) 앞, 곧 원시 스트림의 링크 안에 놓였다. 두 정보가 어긋난 채 링크의
+//! 글을 지우고(빈 링크) 친 글 사이에 개체를 넣으면, 개체 자리를 원시 위치로 정해 컨트롤 순서가 틀어지고 저장본에서
+//! 링크의 시작이 사라진다(다시 연 문서에 링크가 없다).
+//!
+//! 고침: `insert_text_at_caret` 의 문단 끝 갈래가 끝 표지를 건너뛰는 조건을 시작 경계와 같은 판정
+//! (`keeps_boundary_text_outside` — 웹 링크·날짜·파일 경로 코드·블록 책갈피)으로 넓힌다.
+//! #9630 의 다른 꼴(개체 앞에 넣기, 글 지우기 따위의 다른 편집 길)은 이 파일의 범위 밖이다.
+#![cfg(not(target_arch = "wasm32"))]
+
+use rhwp::document_core::hyperlink::HyperlinkTarget;
+use rhwp::document_core::DocumentCore;
+use rhwp::model::control::FieldType;
+
+const URI: &str = "https://example.com/a";
+
+/// 1×1 PNG
+const PNG: &[u8] = &[
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+    0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x64, 0x60, 0xf8, 0x5f,
+    0x0f, 0x00, 0x02, 0x87, 0x01, 0x80, 0xeb, 0x47, 0xba, 0x92, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45,
+    0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+];
+
+fn blank(text: &str) -> DocumentCore {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_text_native(0, 0, 0, text).unwrap();
+    core
+}
+
+fn link(core: &mut DocumentCore, start: usize, end: usize) {
+    core.insert_hyperlink_native(&HyperlinkTarget::body(0, 0), start, end, URI)
+        .unwrap();
+}
+
+/// 문단 0 의 글·원시 위치·필드 범위
+type Raw = (String, Vec<u32>, Vec<(usize, usize)>);
+
+fn raw(core: &DocumentCore) -> Raw {
+    let para = &core.document().sections[0].paragraphs[0];
+    (
+        para.text.clone(),
+        para.char_offsets.clone(),
+        para.field_ranges
+            .iter()
+            .map(|range| (range.start_char_idx, range.end_char_idx))
+            .collect(),
+    )
+}
+
+/// HWP·HWPX 저장본을 다시 연 문서
+fn reopened(core: &DocumentCore) -> [(&'static str, DocumentCore); 2] {
+    [
+        (
+            "HWP",
+            DocumentCore::from_bytes(&core.export_hwp_native().unwrap()).unwrap(),
+        ),
+        (
+            "HWPX",
+            DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).unwrap(),
+        ),
+    ]
+}
+
+/// 문서의 웹 링크: (문단, 범위)
+fn links(core: &DocumentCore) -> Vec<(usize, (usize, usize))> {
+    core.collect_all_fields()
+        .into_iter()
+        .filter(|info| info.field.field_type == FieldType::Hyperlink)
+        .map(|info| {
+            let para = &core.document().sections[0].paragraphs[info.location.para_index];
+            let range = &para.field_ranges[info.field_range_index];
+            (
+                info.location.para_index,
+                (range.start_char_idx, range.end_char_idx),
+            )
+        })
+        .collect()
+}
+
+/// `xy` 에 링크를 걸고, 문단 끝인 링크 끝에 `편글다` 를 친다.
+fn typed_at_link_end() -> DocumentCore {
+    let mut core = blank("xy");
+    link(&mut core, 0, 2);
+    core.insert_text_native(0, 0, 2, "편글다").unwrap();
+    core
+}
+
+#[test]
+fn typing_at_a_paragraph_end_link_end_keeps_the_text_outside_on_both_axes() {
+    let core = typed_at_link_end();
+    let (text, _, ranges) = raw(&core);
+    assert_eq!(text, "xy편글다");
+    assert_eq!(ranges, vec![(0, 2)], "링크 끝에 친 글은 링크 밖");
+    // 원시 위치도 링크 끝 표지 뒤: 저장해 다시 연 문서(저장기가 필드 범위로 다시 쓴 원시 위치)와 같다
+    for (format, saved) in reopened(&core) {
+        assert_eq!(
+            raw(&saved),
+            raw(&core),
+            "{format} 저장본과 메모리 문단이 같아야 한다"
+        );
+    }
+}
+
+#[test]
+fn deleting_the_link_text_and_inserting_a_picture_keeps_the_link_through_save_and_resave() {
+    let mut core = typed_at_link_end();
+    core.delete_text_native(0, 0, 0, 2).unwrap();
+    assert_eq!(
+        links(&core),
+        vec![(0, (0, 0))],
+        "글을 지운 링크는 빈 범위로 남는다"
+    );
+    core.insert_picture_native(0, 0, 1, &[], PNG, 1500, 1500, 1, 1, "png", "", None, None)
+        .unwrap();
+    assert_eq!(links(&core), vec![(0, (0, 0))]);
+    for (format, saved) in reopened(&core) {
+        assert_eq!(
+            links(&saved),
+            links(&core),
+            "{format} 저장 뒤 다시 연 문서에 링크가 남아야 한다"
+        );
+        let resaved = match format {
+            "HWP" => saved.export_hwp_native().unwrap(),
+            _ => saved.export_hwpx_native().unwrap(),
+        };
+        let again = DocumentCore::from_bytes(&resaved).unwrap();
+        assert_eq!(
+            links(&again),
+            links(&core),
+            "{format} 재저장 뒤에도 링크가 남아야 한다"
+        );
+    }
+}
+
+#[test]
+fn typing_at_a_link_end_inside_the_paragraph_is_unchanged() {
+    // 비적용 경로: 링크 끝이 문단 끝이 아니면 다음 글자의 원시 위치가 이미 끝 표지 뒤다
+    let mut core = blank("xyz");
+    link(&mut core, 0, 2);
+    core.insert_text_native(0, 0, 2, "편").unwrap();
+    let (text, _, ranges) = raw(&core);
+    assert_eq!(text, "xy편z");
+    assert_eq!(ranges, vec![(0, 2)]);
+    for (format, saved) in reopened(&core) {
+        assert_eq!(raw(&saved), raw(&core), "{format}");
+    }
+}
+
+#[test]
+fn typing_at_a_click_here_field_end_at_paragraph_end_is_unchanged() {
+    // 비적용 경로: 누름틀은 이 고침의 판정(`keeps_boundary_text_outside`)에 들지 않는다. 문단 끝인 누름틀
+    // 끝에 친 글은 누름틀 밖이고, 원시 위치도 이미 끝 표지 뒤다(고치기 전과 같음).
+    let mut core = blank("ab");
+    core.insert_click_here_field_at(0, 0, 2, "안내", "", "f", true)
+        .unwrap();
+    core.insert_text_native(0, 0, 2, "가").unwrap();
+    assert_eq!(raw(&core).2, vec![(2, 3)], "빈 누름틀에 친 글은 누름틀 안");
+    core.insert_text_native(0, 0, 3, "나").unwrap();
+    let (text, _, ranges) = raw(&core);
+    assert_eq!(text, "ab가나");
+    assert_eq!(ranges, vec![(2, 3)]);
+    for (format, saved) in reopened(&core) {
+        assert_eq!(raw(&saved), raw(&core), "{format}");
+    }
+}
+
+/// HWP 저장본을 다시 연 문단 0
+fn hwp_reopened_raw(core: &DocumentCore) -> Raw {
+    raw(&DocumentCore::from_bytes(&core.export_hwp_native().unwrap()).unwrap())
+}
+
+#[test]
+fn undo_and_redo_of_typing_at_the_link_end_return_to_the_same_document() {
+    // Studio 의 글 입력 되돌리기는 친 글을 지우고(deleteText), 다시 하기는 다시 친다(insertText).
+    // HWPX 저장본은 바이트까지 견준다. HWP 저장본은 문서 속성의 캐럿 위치 한 값만 다르다 — 글을 치면 캐럿이
+    // 옮겨 가고 친 글을 지워도 돌아오지 않는다(고치기 전과 같음) — 그래서 다시 연 문단으로 견준다.
+    let mut core = blank("xy");
+    link(&mut core, 0, 2);
+    let before = (raw(&core), core.export_hwpx_native().unwrap());
+    core.insert_text_native(0, 0, 2, "편글다").unwrap();
+    let typed = (raw(&core), core.export_hwpx_native().unwrap());
+    for round in 0..2 {
+        core.delete_text_native(0, 0, 2, 3).unwrap();
+        assert_eq!(raw(&core), before.0, "되돌리기 {round}");
+        assert_eq!(hwp_reopened_raw(&core), before.0, "되돌리기 {round} HWP");
+        assert!(
+            core.export_hwpx_native().unwrap() == before.1,
+            "되돌리기 {round}: 친 글 전 HWPX 저장본과 같아야 한다"
+        );
+        core.insert_text_native(0, 0, 2, "편글다").unwrap();
+        assert_eq!(raw(&core), typed.0, "다시 하기 {round}");
+        assert_eq!(hwp_reopened_raw(&core), typed.0, "다시 하기 {round} HWP");
+        assert!(
+            core.export_hwpx_native().unwrap() == typed.1,
+            "다시 하기 {round}: 처음 친 뒤 HWPX 저장본과 같아야 한다"
+        );
+    }
+}

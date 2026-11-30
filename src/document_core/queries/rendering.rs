@@ -5020,25 +5020,26 @@ impl DocumentCore {
 
     pub(crate) fn text_reflowed_table_paths_for_snapshot(
         &self,
-    ) -> std::collections::HashSet<crate::renderer::render_normalization::RenderPath> {
-        let mut paths = std::collections::HashSet::new();
+    ) -> super::super::table_reflow_owners::TableReflowSnapshot {
+        let mut paths = super::super::table_reflow_owners::TableReflowSnapshot::new();
+        let owners = &self.render_normalization.text_reflowed_tables;
         for (section_index, section) in self.document.sections.iter().enumerate() {
             for (paragraph_index, paragraph) in section.paragraphs.iter().enumerate() {
                 for (control_index, control) in paragraph.controls.iter().enumerate() {
                     let Control::Table(table) = control else {
                         continue;
                     };
-                    if self
-                        .render_normalization
-                        .text_reflowed_tables
-                        .contains(&super::super::TableTextReflowKey::from_table(table))
-                    {
-                        paths.insert(crate::renderer::render_normalization::RenderPath {
-                            section_index,
-                            parent_paragraph_index: paragraph_index,
-                            entries: Vec::new(),
-                            target_control_index: Some(control_index),
-                        });
+                    let key = super::super::TableTextReflowKey::from_table(table);
+                    if owners.contains(&key) {
+                        paths.insert(
+                            crate::renderer::render_normalization::RenderPath {
+                                section_index,
+                                parent_paragraph_index: paragraph_index,
+                                entries: Vec::new(),
+                                target_control_index: Some(control_index),
+                            },
+                            owners.owns_body_shift(&key),
+                        );
                     }
                 }
             }
@@ -5048,10 +5049,10 @@ impl DocumentCore {
 
     pub(crate) fn restore_text_reflowed_tables_from_snapshot(
         &mut self,
-        paths: &std::collections::HashSet<crate::renderer::render_normalization::RenderPath>,
+        paths: &super::super::table_reflow_owners::TableReflowSnapshot,
     ) {
         self.render_normalization.text_reflowed_tables.clear();
-        for path in paths {
+        for (path, body_shift) in paths {
             let Some(control_index) = path.target_control_index else {
                 continue;
             };
@@ -5062,9 +5063,13 @@ impl DocumentCore {
                 .and_then(|section| section.paragraphs.get(path.parent_paragraph_index))
                 .and_then(|paragraph| paragraph.controls.get(control_index))
             {
-                self.render_normalization
-                    .text_reflowed_tables
-                    .insert(super::super::TableTextReflowKey::from_table(table));
+                let key = super::super::TableTextReflowKey::from_table(table);
+                let owners = &mut self.render_normalization.text_reflowed_tables;
+                if *body_shift {
+                    owners.insert_body_shift(key);
+                } else {
+                    owners.insert(key);
+                }
             }
         }
     }

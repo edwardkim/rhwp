@@ -3775,7 +3775,7 @@ impl DocumentCore {
 
     /// [Task #919] 글상자/도형 컨트롤의 페이지 좌표 바운딩박스를 반환한다 (네이티브).
     ///
-    /// render_tree 의 Rectangle/Ellipse/Path 노드 중 (sec, ppi, ci) 매칭되는 것을 찾아
+    /// 렌더 트리의 도형 노드 중 (sec, ppi, ci)와 일치하는 것을 찾아
     /// bbox 를 반환. `getTableBBox` 동등 패턴. studio 의 `isShapeBorderClick` 에서 사용.
     pub(crate) fn get_shape_bbox_native(
         &self,
@@ -3817,6 +3817,8 @@ impl DocumentCore {
                     Some((e.section_index, e.para_index, e.control_index))
                 }
                 RenderNodeType::Path(p) => Some((p.section_index, p.para_index, p.control_index)),
+                RenderNodeType::Line(l) => Some((l.section_index, l.para_index, l.control_index)),
+                RenderNodeType::Group(g) => Some((g.section_index, g.para_index, g.control_index)),
                 _ => None,
             };
             if let Some((Some(si), Some(pi), Some(cidx))) = meta {

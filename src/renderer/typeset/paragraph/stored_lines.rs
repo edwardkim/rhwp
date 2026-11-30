@@ -314,10 +314,8 @@ fn stored_frame_prefix(
         .rev()
         .nth(1)
         .filter(|page| page.section_index == st.section_index)?;
-    let previous = previous_page
-        .column_contents
-        .last()
-        .and_then(|col| col.items.last())?;
+    let previous_items = &previous_page.column_contents.last()?.items;
+    let previous = previous_items.last()?;
     let first = st.current_items.first()?;
     let complete_tac_source = |para: &Paragraph| {
         matches!(para.controls.as_slice(), [crate::model::control::Control::Table(table)]
@@ -370,7 +368,8 @@ fn stored_frame_prefix(
             PageItem::PartialParagraph { para_index, end_line, .. }
             if *para_index == owner && *end_line == start)
             && position(para, start) > position(para, start - 1)
-            && (0..start).any(|line| position(para, line) == 0))
+            && ((0..start).any(|line| position(para, line) == 0)
+                || consumed_float_body_prefix(previous_items, para, owner, start)))
         .then_some(StoredFramePrefix::ConsumedOnEarlierPage);
     }
     let before_index = owner.checked_sub(1)?;
@@ -408,6 +407,42 @@ fn stored_frame_prefix(
                     .saturating_add(before.line_segs[last].line_height)
                     .saturating_add(before.line_segs[last].line_spacing))))
     .then_some(StoredFramePrefix::ConsumedOnEarlierPage)
+}
+
+/// 표 밴드가 같은 문단의 앞뒤 조각 사이에 놓이면 이전 쪽에서 저장 줄의
+/// 시작 부분을 이미 소비했다. 저장 축의 원점이 0이 아니어도 같은 프레임이다.
+fn consumed_float_body_prefix(
+    previous_items: &[crate::renderer::pagination::PageItem],
+    para: &Paragraph,
+    owner: usize,
+    start: usize,
+) -> bool {
+    use crate::renderer::pagination::PageItem;
+
+    let [.., PageItem::PartialParagraph {
+        para_index: prefix,
+        start_line: 0,
+        end_line: before_table,
+    }, PageItem::Table {
+        para_index: table_host,
+        ..
+    }, PageItem::PartialParagraph {
+        start_line: after_table,
+        ..
+    }] = previous_items
+    else {
+        return false;
+    };
+    *prefix == owner
+        && table_host.checked_add(1) == Some(owner)
+        && *after_table == *before_table
+        && start > *before_table
+        && before_table.checked_sub(1).is_some_and(|previous| {
+            para.line_segs
+                .get(previous)
+                .zip(para.line_segs.get(*before_table))
+                .is_some_and(|(before, after)| after.vertical_pos < before.vertical_pos)
+        })
 }
 
 /// 위쪽에서 시작한 큰 개체 줄도 끝까지 소비했다면 다음 저장 프레임의 경계를 따른다.

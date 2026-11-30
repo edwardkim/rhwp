@@ -3114,10 +3114,18 @@ impl TypesetEngine {
                             next, host.vertical_pos, signed_hwpunit(table.common.vertical_offset),
                         )
                     });
+                let whole_gap_successor = first_gap_successor
+                    && !st.profile.session_edited()
+                    && placement.stored_host_origin.is_some();
+                let partial_gap_successor = st.profile.hwp5_stored_pagination_layout()
+                    && crate::renderer::float_placement::ParagraphFloatPlacement::stored_head_host_lines_are_valid(
+                        para, table, ctrl_idx,
+                    )
+                    && paragraphs_all.get(para_idx + 1).is_some_and(|next| {
+                        next.line_segs.windows(2).any(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
+                    });
                 if is_first_placed
                     && is_last_placed
-                    && !st.profile.session_edited()
-                    && placement.stored_host_origin.is_some()
                     && matches!(placement.flow,
                         crate::renderer::float_placement::ParagraphFloatFlow::Exclusion
                             | crate::renderer::float_placement::ParagraphFloatFlow::NextLine)
@@ -3125,12 +3133,20 @@ impl TypesetEngine {
                         para, table, ctrl_idx,
                     )
                     && st.defer_host_line_item_para != Some(para_idx)
-                    && first_gap_successor
+                    && (whole_gap_successor || partial_gap_successor)
                     && self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles)
                 {
-                    self.fill_float_band_gap_successors(
-                        st, para_idx, para, table, placement.table_top, paragraphs_all, composed_all, styles,
-                    );
+                    if whole_gap_successor {
+                        self.fill_float_band_gap_successors(
+                            st, para_idx, para, table, placement.table_top, paragraphs_all,
+                            composed_all, styles,
+                        );
+                    } else {
+                        // 표가 통째로 들어와도 표 앞 컷과 남은 본문 줄의 소유는 같다.
+                        self.prefill_stored_float_text_prefix(
+                            st, para_idx, paragraphs_all, composed_all, styles, placement,
+                        );
+                    }
                 }
             }
             // RowBreak 표를 통째 수용해도 빈 호스트의 흐름 전용 하단여백은

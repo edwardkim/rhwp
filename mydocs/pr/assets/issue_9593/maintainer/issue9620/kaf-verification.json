@@ -1,0 +1,130 @@
+{
+  "production_head": "3d2fab59eb699821240b6989523c3b1af8a02598",
+  "dpi": 96,
+  "compat": "2022",
+  "cases": [
+    {
+      "case": "kaf-insert",
+      "operation": "글자 삽입",
+      "source": "samples/issue9000/kaf_table_section.hwp",
+      "source_sha256": "b03eaad4854504f54eafe8a1aa10eafd56e9ad75db3e40ae2ed43a31dd666c0f",
+      "printed_input_sha256": "b1806fb6527cf8289512222f79c64da5dfd450867ff84f8dd5f631f624557d19",
+      "pdf": "pdf/issue-9620/kaf-insert-2020.pdf",
+      "pdf_sha256": "c0b0bd10b866a06ab6603444dca07e110ae7d9d0ba67e999b35fb7126638b1f4",
+      "pages": 44,
+      "job_id": "c2f8a93a-7af7-4b1e-a906-0de997bb5307",
+      "print": {
+        "hancom_version": "11.0.0.9172",
+        "engine": "2020",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0
+      },
+      "metrics": {
+        "native": {
+          "file": "tsv/kaf-insert-native.tsv",
+          "minimum": "95.74",
+          "target_page": "100.00",
+          "below_98": {
+            "31": "95.74"
+          },
+          "valid_print_page_31": "98.84",
+          "valid_print_path": "pdf/issue9000/kaf_table_section-2020.pdf",
+          "valid_print_sha256": "3c526bf9968c9ec90b5174963492762c57662ab16c2c09c62ca182b55d9ed899"
+        },
+        "wasm": {
+          "file": "tsv/kaf-insert-wasm.tsv",
+          "minimum": "95.82",
+          "target_page": "100.00",
+          "below_98": {
+            "31": "95.82"
+          },
+          "valid_print_page_31": "98.79",
+          "valid_print_path": "pdf/issue9000/kaf_table_section-2020.pdf",
+          "valid_print_sha256": "3c526bf9968c9ec90b5174963492762c57662ab16c2c09c62ca182b55d9ed899"
+        }
+      }
+    },
+    {
+      "case": "kaf-single",
+      "operation": "한 문단 지우기",
+      "source": "samples/issue9000/kaf_table_section.hwp",
+      "source_sha256": "b03eaad4854504f54eafe8a1aa10eafd56e9ad75db3e40ae2ed43a31dd666c0f",
+      "printed_input_sha256": "864b55dc008f471209a99bf0a673b6002166d036605608db76405299ca5bbec0",
+      "pdf": "pdf/issue-9620/kaf-single-2020.pdf",
+      "pdf_sha256": "c2e6c299d04cf80d61e09ecd78d7efdf35dc1726efbfcc9154e41dd1fe76b1a9",
+      "pages": 44,
+      "job_id": "c8aa6556-ea7c-4bab-b760-f258da56e4c1",
+      "print": {
+        "hancom_version": "11.0.0.9172",
+        "engine": "2020",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0
+      },
+      "metrics": {
+        "native": {
+          "file": "tsv/kaf-single-native.tsv",
+          "minimum": "95.74",
+          "target_page": "100.00",
+          "below_98": {
+            "31": "95.74"
+          },
+          "valid_print_page_31": "98.84",
+          "valid_print_path": "pdf/issue9000/kaf_table_section-2020.pdf",
+          "valid_print_sha256": "3c526bf9968c9ec90b5174963492762c57662ab16c2c09c62ca182b55d9ed899"
+        },
+        "wasm": {
+          "file": "tsv/kaf-single-wasm.tsv",
+          "minimum": "95.82",
+          "target_page": "100.00",
+          "below_98": {
+            "31": "95.82"
+          },
+          "valid_print_page_31": "98.79",
+          "valid_print_path": "pdf/issue9000/kaf_table_section-2020.pdf",
+          "valid_print_sha256": "3c526bf9968c9ec90b5174963492762c57662ab16c2c09c62ca182b55d9ed899"
+        }
+      }
+    },
+    {
+      "case": "kaf-multi",
+      "operation": "여러 문단 지우기",
+      "source": "samples/issue9000/kaf_table_section.hwp",
+      "source_sha256": "b03eaad4854504f54eafe8a1aa10eafd56e9ad75db3e40ae2ed43a31dd666c0f",
+      "printed_input_sha256": "f9bcf8aaa1213e20a3da81b9b3ff95dc35deacd95bc3664b4af5e0a06d3e9b34",
+      "pdf": "pdf/issue-9620/kaf-multi-2020.pdf",
+      "pdf_sha256": "98bfd6d5a85edb209bed8723b219225a86a2b26d33329323cb42ad22dc980f76",
+      "pages": 44,
+      "job_id": "fe5c61ae-28a6-449d-941b-4787834d6a73",
+      "print": {
+        "hancom_version": "11.0.0.9172",
+        "engine": "2020",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0
+      },
+      "metrics": {
+        "native": {
+          "file": "tsv/kaf-multi-native.tsv",
+          "minimum": "95.74",
+          "target_page": "100.00",
+          "below_98": {
+            "31": "95.74"
+          },
+          "valid_print_page_31": "98.84",
+          "valid_print_path": "pdf/issue9000/kaf_table_section-2020.pdf",
+          "valid_print_sha256": "3c526bf9968c9ec90b5174963492762c57662ab16c2c09c62ca182b55d9ed899"
+        },
+        "wasm": {
+          "file": "tsv/kaf-multi-wasm.tsv",
+          "minimum": "95.82",
+          "target_page": "100.00",
+          "below_98": {
+            "31": "95.82"
+          },
+          "valid_print_page_31": "98.79",
+          "valid_print_path": "pdf/issue9000/kaf_table_section-2020.pdf",
+          "valid_print_sha256": "3c526bf9968c9ec90b5174963492762c57662ab16c2c09c62ca182b55d9ed899"
+        }
+      }
+    }
+  ]
+}
