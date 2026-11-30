@@ -1554,8 +1554,34 @@ impl DocumentCore {
                 pending.extend(replies.iter().copied());
             }
         }
+        // [#9624] 지우기는 전부 되거나 전혀 안 된다. `remove_memo_only` 는 답글 관계를 먼저 정리한 뒤
+        // 실패할 수 있는 단계(메모 자리·원시 위치·필드 범위·끝 표시 확인)를 지나고, 뒤 메모의 성공 여부는 앞
+        // 답글을 지운 뒤의 문단에 달려 있어 미리 다 확인할 수 없다. 그래서 시작할 때 문서를 떠 두고, 하나라도
+        // 실패하면 관계·앞서 지운 답글까지 통째로 되돌린다.
+        // - 첫 메모에서 실패하면 문서만 되돌린다. `remove_memo_only` 는 필드를 다 지운 뒤에야 재배치·조판을
+        //   고치므로, 그 전에 실패하면 바뀐 것은 문서 모델(답글 관계, 반쯤 지운 자리)뿐이다(표 칸 문단을 꺼낼 때의
+        //   관리 줄 캐시 인계는 구역을 dirty·정규화 무효로 둘 뿐이라 되돌린 문서에서 다시 파생된다). 덧말·
+        //   하이퍼링크가 있는 문단처럼 흔한 실패가 이 경우라, 큰 문서에서도 파생 상태를 다시 만들지 않는다.
+        // - 앞서 지운 메모가 있으면 그 재배치·조판까지 되돌려야 하므로 되돌리기 스냅샷 복원
+        //   (`restore_snapshot_native`)과 같은 순서로 파생 상태를 다시 만든다. 뜨기도 `save_snapshot_native` 와 같다.
+        self.flush_cell_format_vpos();
+        let backup = (
+            self.document.clone(),
+            self.text_reflowed_table_paths_for_snapshot(),
+        );
+        let mut removed_any = false;
         for current in order.into_iter().rev() {
-            self.remove_memo_only(current)?;
+            if let Err(error) = self.remove_memo_only(current) {
+                let (document, text_reflowed_table_paths) = backup;
+                self.document = document;
+                if removed_any {
+                    self.restore_text_reflowed_tables_from_snapshot(&text_reflowed_table_paths);
+                    self.bump_bin_data_epoch();
+                    self.rebuild_derived_state();
+                }
+                return Err(error);
+            }
+            removed_any = true;
         }
         Ok(r#"{"ok":true}"#.to_string())
     }
