@@ -1,0 +1,1056 @@
+{
+  "accepted_at": "2026-11-30T21:30:16+09:00",
+  "code_commit": "06657984e1533076787c7e08cc0c08196f7a3d8b",
+  "evidence_commit": "0d8eda9568d99251915da8f7debf8976dbaf14af",
+  "previous_table_sha256": "8141acb297ce2f39148f9014e463986431d266120629e8f368665e5917138f9d",
+  "new_table_sha256": "75fac927f700b2799fdb6d1f2c47715978771f97a08700ac9b80c58a0a05813a",
+  "manifest_sha256": "4ae2fe1249c57dbfc23a58f1bdeee6f3fd4033d319711f502a2668305bbda150",
+  "evidence_path": "mydocs/pr/assets/issue_9593/maintainer/protection/validation.json",
+  "evidence_sha256": "d01140d55da193de8722cb8f72d108cbc3707990bf5060bacd3f1c8d9a011cd9",
+  "row_count": 4046,
+  "decreased": 0,
+  "missing": 0,
+  "increased": 130,
+  "increases": [
+    {
+      "document_id": "78e1720edfe2277d",
+      "key": "nested",
+      "backend": "native",
+      "page": 8,
+      "previous": "99.80",
+      "current": "99.94"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "native",
+      "page": 757,
+      "previous": "99.56",
+      "current": "99.57"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "wasm",
+      "page": 12,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "wasm",
+      "page": 13,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "wasm",
+      "page": 15,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "wasm",
+      "page": 16,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "wasm",
+      "page": 17,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "wasm",
+      "page": 18,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "wasm",
+      "page": 20,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "key": "sample10",
+      "backend": "wasm",
+      "page": 21,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "4bac5a5d1702df5f",
+      "key": "sample16-hwp2022",
+      "backend": "native",
+      "page": 6,
+      "previous": "99.95",
+      "current": "99.96"
+    },
+    {
+      "document_id": "4bac5a5d1702df5f",
+      "key": "sample16-hwp2022",
+      "backend": "native",
+      "page": 38,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "4bac5a5d1702df5f",
+      "key": "sample16-hwp2022",
+      "backend": "native",
+      "page": 54,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "7df4af8174abd82a",
+      "key": "sample16-hwp2024",
+      "backend": "native",
+      "page": 6,
+      "previous": "99.96",
+      "current": "99.97"
+    },
+    {
+      "document_id": "7df4af8174abd82a",
+      "key": "sample16-hwp2024",
+      "backend": "native",
+      "page": 38,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "7df4af8174abd82a",
+      "key": "sample16-hwp2024",
+      "backend": "native",
+      "page": 54,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "43c0a207f6daa0bb",
+      "key": "sample16-hwpx",
+      "backend": "native",
+      "page": 6,
+      "previous": "99.96",
+      "current": "99.97"
+    },
+    {
+      "document_id": "43c0a207f6daa0bb",
+      "key": "sample16-hwpx",
+      "backend": "native",
+      "page": 38,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "43c0a207f6daa0bb",
+      "key": "sample16-hwpx",
+      "backend": "native",
+      "page": 54,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "0b7e7d0538284271",
+      "key": "yeongwol",
+      "backend": "wasm",
+      "page": 1,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "0b7e7d0538284271",
+      "key": "yeongwol",
+      "backend": "wasm",
+      "page": 3,
+      "previous": "99.95",
+      "current": "99.99"
+    },
+    {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "key": "issue8040-insert-delete",
+      "backend": "native",
+      "page": 1,
+      "previous": "99.77",
+      "current": "100.00"
+    },
+    {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "key": "issue8040-insert-delete",
+      "backend": "native",
+      "page": 2,
+      "previous": "99.95",
+      "current": "100.00"
+    },
+    {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "key": "issue8040-insert-delete",
+      "backend": "native",
+      "page": 3,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "key": "issue8040-insert-delete",
+      "backend": "native",
+      "page": 4,
+      "previous": "99.94",
+      "current": "99.99"
+    },
+    {
+      "document_id": "71f98206e45c354a",
+      "key": "issue8040-insert",
+      "backend": "native",
+      "page": 1,
+      "previous": "99.77",
+      "current": "100.00"
+    },
+    {
+      "document_id": "71f98206e45c354a",
+      "key": "issue8040-insert",
+      "backend": "native",
+      "page": 2,
+      "previous": "99.95",
+      "current": "100.00"
+    },
+    {
+      "document_id": "71f98206e45c354a",
+      "key": "issue8040-insert",
+      "backend": "native",
+      "page": 3,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "71f98206e45c354a",
+      "key": "issue8040-insert",
+      "backend": "native",
+      "page": 4,
+      "previous": "99.94",
+      "current": "99.99"
+    },
+    {
+      "document_id": "b6541b8c57c46090",
+      "key": "chemical",
+      "backend": "native",
+      "page": 3,
+      "previous": "99.06",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b6541b8c57c46090",
+      "key": "chemical",
+      "backend": "native",
+      "page": 91,
+      "previous": "99.58",
+      "current": "99.65"
+    },
+    {
+      "document_id": "b6541b8c57c46090",
+      "key": "chemical",
+      "backend": "wasm",
+      "page": 15,
+      "previous": "99.98",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b6541b8c57c46090",
+      "key": "chemical",
+      "backend": "wasm",
+      "page": 30,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b6541b8c57c46090",
+      "key": "chemical",
+      "backend": "wasm",
+      "page": 75,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "b6541b8c57c46090",
+      "key": "chemical",
+      "backend": "wasm",
+      "page": 85,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 2,
+      "previous": "99.98",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 3,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 4,
+      "previous": "99.98",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 5,
+      "previous": "99.96",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 6,
+      "previous": "99.98",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 7,
+      "previous": "99.97",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 9,
+      "previous": "99.93",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 10,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 11,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 12,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 13,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 14,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 15,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 16,
+      "previous": "99.96",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 17,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 18,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 19,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 20,
+      "previous": "99.98",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 21,
+      "previous": "99.91",
+      "current": "99.92"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 22,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 23,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 24,
+      "previous": "99.97",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 25,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 26,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 27,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 28,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 29,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 30,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 31,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 32,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 33,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 34,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 35,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 36,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 37,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 38,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 39,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 40,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 41,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 42,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 43,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 44,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 45,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 46,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 47,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 48,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 49,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 50,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 51,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 52,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 53,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 54,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 55,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 56,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 57,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 58,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 59,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 60,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 61,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 62,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 63,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 64,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 65,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 66,
+      "previous": "99.98",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 67,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "3298ed895b9a645c",
+      "key": "spec13",
+      "backend": "wasm",
+      "page": 68,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "native",
+      "page": 9,
+      "previous": "99.90",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "native",
+      "page": 23,
+      "previous": "99.97",
+      "current": "99.98"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "native",
+      "page": 32,
+      "previous": "99.93",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "native",
+      "page": 50,
+      "previous": "99.93",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "native",
+      "page": 58,
+      "previous": "99.97",
+      "current": "99.98"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "native",
+      "page": 60,
+      "previous": "99.96",
+      "current": "99.97"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "native",
+      "page": 66,
+      "previous": "99.93",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 1,
+      "previous": "99.41",
+      "current": "99.99"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 2,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 3,
+      "previous": "99.97",
+      "current": "99.99"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 10,
+      "previous": "99.94",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 12,
+      "previous": "99.86",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 14,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 16,
+      "previous": "99.98",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 23,
+      "previous": "99.98",
+      "current": "99.99"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 33,
+      "previous": "99.94",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 35,
+      "previous": "99.85",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 36,
+      "previous": "99.93",
+      "current": "99.95"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 38,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 40,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 44,
+      "previous": "99.97",
+      "current": "99.99"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 51,
+      "previous": "99.94",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 53,
+      "previous": "99.85",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 57,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 60,
+      "previous": "99.98",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 61,
+      "previous": "99.99",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 67,
+      "previous": "99.94",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 69,
+      "previous": "99.85",
+      "current": "100.00"
+    },
+    {
+      "document_id": "61c6ae96913006c5",
+      "key": "decree",
+      "backend": "wasm",
+      "page": 73,
+      "previous": "99.97",
+      "current": "99.98"
+    }
+  ]
+}
