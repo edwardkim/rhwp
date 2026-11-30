@@ -171,6 +171,11 @@ Native 로딩·자동 GPU 선택·문서 편집 뒤 게시 stamp·GPU 전용 재
 Mesa 소프트웨어 드라이버에서의 성공은 GPU API 경로의 실행 근거이며 실물 GPU 성능
 측정을 대신하지 않습니다.
 
+`viewport`에는 문서 영역의 논리 크기, Flutter 뷰의 물리 크기와 기기 픽셀 비율이 기록됩니다.
+`firstPublication`과 `editedPublication`에는 각 대기 시작부터 단계별 첫 관측 시각과 전체 대기 시간이 마이크로초로 기록됩니다.
+`firstCpuPreviewRequestedMicros`는 임시 CPU 미리보기 요청을 처음 관측한 시각이며, 관측되지 않으면 `null`입니다.
+검사가 실패했을 때 텍스처 ID가 있으면 종료 직전의 네이티브 상태도 `lastNativeStatus`에 기록합니다.
+
 ```sh
 flutter drive --profile --driver test_driver/native_gpu.dart \
   --target integration_test/native_gpu_smoke_test.dart -d <device>

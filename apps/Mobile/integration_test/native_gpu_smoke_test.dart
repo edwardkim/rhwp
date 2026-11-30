@@ -28,7 +28,46 @@ void main() {
     (tester) async {
       NativeDocument? document;
       NativeTextureController? gpu;
+      int? lastTextureId;
+      const channel = MethodChannel('rhwp_native/texture_android');
+      Future<Map<Object?, Object?>> status(int? textureId) async =>
+          (await channel.invokeMethod<Map<Object?, Object?>>('status', {
+            'textureId': textureId,
+          }))!;
       final proof = <String, Object?>{'physicalGpuVerified': false};
+      Future<void> waitForPublication(
+        String name,
+        int expectedRevision,
+        NativeTextureController? Function() controller,
+      ) async {
+        final clock = Stopwatch()..start();
+        final phases = <String, int>{};
+        var lastPhase = 'waitingForView';
+        int? firstCpuPreviewMicros;
+        try {
+          await waitFor(tester, () {
+            final gpu = controller();
+            final elapsed = clock.elapsedMicroseconds;
+            lastPhase = gpu?.phase.name ?? 'waitingForView';
+            phases.putIfAbsent(lastPhase, () => elapsed);
+            if (gpu == null) return false;
+            lastTextureId = gpu.textureId ?? lastTextureId;
+            if (gpu.needsCpuPreview) firstCpuPreviewMicros ??= elapsed;
+            return gpu.canDisplay ||
+                gpu.needsCpuFallback ||
+                gpu.phase == NativeTexturePhase.failed;
+          });
+        } finally {
+          proof[name] = {
+            'expectedRevision': expectedRevision,
+            'waitMicros': clock.elapsedMicroseconds,
+            'lastObservedPhase': lastPhase,
+            'phaseFirstObservedMicros': phases,
+            'firstCpuPreviewRequestedMicros': firstCpuPreviewMicros,
+          };
+        }
+      }
+
       try {
         document = await NativeDocument.connect(
           await NativeOwnerTransport.connectBundled(),
@@ -50,22 +89,27 @@ void main() {
             ),
           ),
         );
-        await waitFor(tester, () {
-          final found = find.byType(NativeTextureView);
-          if (found.evaluate().isEmpty) return false;
-          gpu = tester.widget<NativeTextureView>(found).controller;
-          return gpu!.canDisplay ||
-              gpu!.needsCpuFallback ||
-              gpu!.phase == NativeTexturePhase.failed;
-        });
+        final viewport = tester.getSize(find.byType(NativePagedDocumentView));
+        proof['viewport'] = {
+          'logicalWidth': viewport.width,
+          'logicalHeight': viewport.height,
+          'viewPhysicalWidth': tester.view.physicalSize.width,
+          'viewPhysicalHeight': tester.view.physicalSize.height,
+          'devicePixelRatio': tester.view.devicePixelRatio,
+        };
+        await waitForPublication(
+          'firstPublication',
+          current.info!.revision,
+          () {
+            final found = find.byType(NativeTextureView);
+            if (found.evaluate().isEmpty) return null;
+            gpu = tester.widget<NativeTextureView>(found).controller;
+            return gpu;
+          },
+        );
         expect(gpu!.platform, NativeTexturePlatform.android);
         expect(gpu!.canDisplay, isTrue, reason: '${gpu!.diagnostic}');
-        const channel = MethodChannel('rhwp_native/texture_android');
-        Future<Map<Object?, Object?>> status() async =>
-            (await channel.invokeMethod<Map<Object?, Object?>>('status', {
-              'textureId': gpu!.textureId,
-            }))!;
-        final before = await status();
+        final before = await status(gpu!.textureId);
         proof['before'] = before;
         expect(before['nativeGpuActive'], isTrue);
         expect(before['backend'], 'openGlGanesh');
@@ -94,15 +138,9 @@ void main() {
           revision,
           greaterThan((before['renderedStamp']! as Map)['revision']! as int),
         );
-        await waitFor(
-          tester,
-          () =>
-              gpu!.canDisplay ||
-              gpu!.needsCpuFallback ||
-              gpu!.phase == NativeTexturePhase.failed,
-        );
+        await waitForPublication('editedPublication', revision, () => gpu);
         expect(gpu!.canDisplay, isTrue, reason: '${gpu!.diagnostic}');
-        final after = await status();
+        final after = await status(gpu!.textureId);
         proof['afterEdit'] = after;
         expect((after['renderedStamp']! as Map)['revision'], revision);
         proof['nativeEditMicros'] = nativeEditMicros;
@@ -122,6 +160,15 @@ void main() {
         if (gpu != null) {
           proof['phase'] = gpu!.phase.name;
           proof['diagnostic'] = gpu!.diagnostic?.toString();
+          final id = gpu!.textureId ?? lastTextureId;
+          if (proof['passed'] != true && id != null) {
+            try {
+              proof['lastNativeStatus'] = await status(id)
+                  .timeout(const Duration(seconds: 1));
+            } on Object catch (error) {
+              proof['lastNativeStatusError'] = error.runtimeType.toString();
+            }
+          }
           final closing = gpu!.close();
           await waitFor(tester, () => gpu!.phase == NativeTexturePhase.closed);
           await closing;
