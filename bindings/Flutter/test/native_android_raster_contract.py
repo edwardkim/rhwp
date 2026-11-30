@@ -34,9 +34,11 @@ def run():
                         '-I', str(package / 'src'), str(package / 'src/owner_dispatcher.c'),
                         str(package / 'src/android_raster.c'), str(fixture / 'raster_fixture.c'),
                         '-ldl', '-o', str(library)], check=True)
-        subprocess.run([javac, '-d', str(stage), str(fixture / 'Bitmap.java'),
+        subprocess.run([javac, '-J-XX:-UsePerfData', f'-J-Djava.io.tmpdir={stage}',
+                        '-d', str(stage), str(fixture / 'Bitmap.java'),
                         str(fixture / 'RhwpRasterPlugin.java')], check=True)
-        result = subprocess.run([java, '-Xcheck:jni', '-cp', str(stage), 'kr.rhwp.raster.RhwpRasterPlugin',
+        result = subprocess.run([java, '-Xcheck:jni', '-XX:-UsePerfData', f'-Djava.io.tmpdir={stage}',
+                                 '-cp', str(stage), 'kr.rhwp.raster.RhwpRasterPlugin',
                                  str(library), str(mock)], check=True, text=True, capture_output=True)
         print(result.stdout, end='')
         if result.stderr or 'WARNING' in result.stdout:
