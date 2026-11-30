@@ -677,9 +677,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   }
 
   void _focusForMouseSelection() {
-    if (_inputRequest == _InputRequest.none) {
-      _inputRequest = _InputRequest.attach;
-    }
+    _inputRequest = _InputRequest.attach;
     if (!_focus.hasFocus) _focus.requestFocus();
     _openInput();
   }
