@@ -474,6 +474,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                                 measured_tables,
                                 styles,
                                 composed,
+                                para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
                                 next_para,
                                 is_column_top,
                                 storage,

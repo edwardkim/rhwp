@@ -227,6 +227,7 @@ impl TypesetEngine {
                                 measured_tables,
                                 styles,
                                 composed.get(para_idx),
+                                para_idx.checked_sub(1).and_then(|i| paragraphs.get(i)),
                                 next_para,
                                 is_column_top,
                                 storage,

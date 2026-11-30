@@ -16544,8 +16544,22 @@ impl LayoutEngine {
                 let para_style_id = comp
                     .map(|c| c.para_style_id as usize)
                     .unwrap_or(para.para_shape_id as usize);
+                // [#9673] 저장 사다리가 다음 빈 앵커 첫 줄을 이 표의 바깥 상자 아래끝에 두었으면
+                // host 뒤 간격·줄간격은 띠 안에 묻힌다(조판 `host_spacing` 과 같은 판정).
+                let stack_closes_at_outer_box = !is_tac
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                    && !self.profile.get().session_edited()
+                    && matches!(
+                        (para.controls.get(control_index), paragraphs.get(para_index + 1)),
+                        (Some(Control::Table(table)), Some(next))
+                            if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
+                                para, next, table,
+                            )
+                    );
                 if let Some(para_style) = styles.para_styles.get(para_style_id) {
                     if para_style.spacing_after > 0.0
+                        && !stack_closes_at_outer_box
                         && (is_tac || !host_after_consumed)
                         && ctx.tac_text_tail_spacing_after(para_index).is_none()
                         && ctx
@@ -16687,7 +16701,9 @@ impl LayoutEngine {
                             }
                             _ => false,
                         };
-                    let gap = if square_reserved_above {
+                    let gap = if stack_closes_at_outer_box {
+                        0
+                    } else if square_reserved_above {
                         // [#4533 ⑥] 위-예약 Square: 앵커·후속 문단 vpos 가 동일
                         // (붕괴 사다리) — 후행 간격도 사다리가 0 으로 증언한다.
                         0
@@ -16755,6 +16771,16 @@ impl LayoutEngine {
                         y_offset += advance;
                     } else if gap > 0 && !ladder_already_at_flow {
                         y_offset += hwpunit_to_px(gap, self.dpi);
+                    }
+                    // [#9673] 밀린 것은 뒤 문단의 줄이다. 흐름(문단 윗변)은 띠 아래끝에서 뒤 문단
+                    // 앞 간격만큼 위에서 닫는다(조판 `host_spacing` 과 같은 값).
+                    if stack_closes_at_outer_box {
+                        if let Some(next_style) = paragraphs
+                            .get(para_index + 1)
+                            .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                        {
+                            y_offset -= next_style.spacing_before;
+                        }
                     }
                 } else if let Some(advance) = reflow_host_tail {
                     y_offset += advance;
