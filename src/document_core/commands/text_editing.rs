@@ -13,7 +13,7 @@ use crate::error::HwpError;
 use crate::model::control::{Control, FieldType};
 use crate::model::document::Document;
 use crate::model::event::DocumentEvent;
-use crate::model::page::ColumnDef;
+use crate::model::page::{ColumnDef, PageAreas};
 use crate::model::paragraph::{normalize_text_newlines, LineSeg, ParaMeta, Paragraph};
 use crate::model::shape::{ShapeObject, TextWrap, VertRelTo};
 use crate::model::style::Alignment;
@@ -4209,7 +4209,7 @@ impl DocumentCore {
                 // 지운 문단들의 높이가 다음 위아래 배치 개체 문단의 #8440 점유로 더해진다.
                 // 시작~끝 문단 사이에 쪽·단 리셋(저장 첫 줄이 앞 문단 end 보다 위)이 있으면 끝 문단 end 는 새 쪽
                 // 좌표라, 앞 쪽에 남는 합친 문단 뒤의 리셋 판별에 쓸 수 없다 — 그때는 지금처럼 시작 문단 end.
-                let end_stored_end = {
+                let (end_stored_end, deleted_page_prefix) = {
                     let paras = &self.document.sections[section_idx].paragraphs;
                     let one_flow = (start_para + 1..=end_para).all(|k| {
                         match (
@@ -4221,9 +4221,28 @@ impl DocumentCore {
                         }
                     });
                     if one_flow {
-                        crate::renderer::composer::paragraph_flow_end(&paras[end_para])
+                        (
+                            crate::renderer::composer::paragraph_flow_end(&paras[end_para]),
+                            None,
+                        )
                     } else {
-                        None
+                        let prefix = paras.get(end_para + 1).and_then(|next| {
+                            let explicit_page_break = [&paras[end_para], next].iter().any(|para| {
+                                self.styles
+                                    .para_styles
+                                    .get(para.para_shape_id as usize)
+                                    .is_some_and(|style| style.page_break_before)
+                            });
+                            if explicit_page_break {
+                                return None;
+                            }
+                            stored_vertical_frame::deleted_page_prefix(
+                                &paras[end_para - 1],
+                                &paras[end_para],
+                                next,
+                            )
+                        });
+                        (None, prefix)
                     }
                 };
                 // 1) 마지막 문단 앞부분 삭제
@@ -4297,6 +4316,29 @@ impl DocumentCore {
                     self.dpi,
                     doc_hwp3_layout,
                 );
+                // [#9593] 앞 쪽에 합쳐진 줄의 높이를 새 쪽에 다시 남기지 않는다.
+                // 표 호스트부터의 저장 리셋은 유지하고 새 쪽의 남은 줄 원점만 옮긴다.
+                if let Some(prefix) = deleted_page_prefix {
+                    let section = &mut self.document.sections[section_idx];
+                    let body_height = PageAreas::from_page_def(&section.section_def.page_def)
+                        .body_area
+                        .height();
+                    let paragraphs = &mut section.paragraphs;
+                    let column = Self::find_column_def_for_paragraph(paragraphs, start_para);
+                    if column.column_count <= 1
+                        && crate::renderer::composer::paragraph_flow_end(&paragraphs[start_para])
+                            .is_some_and(|end| end <= body_height)
+                        && paragraphs[start_para + 1]
+                            .line_segs
+                            .first()
+                            .is_some_and(|line| line.vertical_pos == prefix)
+                    {
+                        stored_vertical_frame::remove_stored_page_prefix(
+                            &mut paragraphs[start_para + 1..],
+                            prefix,
+                        );
+                    }
+                }
                 // 병합된 문단 재구성
                 self.recompose_paragraph(section_idx, start_para);
             }
