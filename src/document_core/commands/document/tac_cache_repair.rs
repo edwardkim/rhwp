@@ -202,6 +202,64 @@ pub(super) fn repair(
     }
 }
 
+/// 이전 rhwp 저장본에서 그림자 몫이 빠진 셀의 줄을 같은 셀 상자에서 다시 짠다.
+pub(super) fn repair_legacy_cell_shape_ladders(
+    document: &mut crate::model::document::Document,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Result<(), crate::error::HwpError> {
+    use crate::model::identity::walk::{walk, Node};
+    use crate::renderer::composer::{cell_inner_text_width, reflow_line_segs, ParagraphBox};
+    use crate::renderer::hwpunit_to_px;
+
+    let repair = |node: &mut Node<'_>| {
+        let Node::Control(Control::Table(table)) = node else {
+            return Ok(());
+        };
+        for cell in &mut table.cells {
+            // The parser marks this bit only after checking the old line height
+            // and the continuous saved positions of all shape-owned paragraphs.
+            if cell.paragraphs.len() < 2
+                || !cell.paragraphs.iter().all(|p| p.cell_format_vpos_dirty)
+            {
+                continue;
+            }
+            let padding = cell.effective_padding(&table.padding);
+            let inner = cell_inner_text_width(
+                hwpunit_to_px(cell.width.min(i32::MAX as u32) as i32, dpi),
+                hwpunit_to_px(i32::from(padding.left), dpi),
+                hwpunit_to_px(i32::from(padding.right), dpi),
+                dpi,
+            );
+            let squeeze = cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE;
+            for paragraph in &mut cell.paragraphs {
+                let style = styles.para_styles.get(paragraph.para_shape_id as usize);
+                let frame = ParagraphBox::content_for_style(inner, style, dpi)
+                    .with_line_wrap_squeeze(squeeze);
+                paragraph.line_segs.clear();
+                reflow_line_segs(paragraph, frame, styles, dpi);
+                paragraph.cell_format_vpos_dirty = false;
+            }
+            super::super::text_editing::recalculate_cell_paragraph_vpos(
+                &mut cell.paragraphs,
+                0,
+                None,
+                styles,
+                dpi,
+                false,
+            );
+        }
+        Ok(())
+    };
+    for section in &mut document.sections {
+        walk(&mut section.paragraphs, repair)?;
+        for master in &mut section.section_def.master_pages {
+            walk(&mut master.paragraphs, repair)?;
+        }
+    }
+    Ok(())
+}
+
 /// A rejected host can also contain cell rows from an older padding/width box.
 /// Rebuild only a single ordinary row whose recorded box disagrees with the
 /// current cell box; font fallback estimates do not decide this admission.

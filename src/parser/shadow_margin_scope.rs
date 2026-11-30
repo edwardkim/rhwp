@@ -91,7 +91,7 @@ pub(super) fn rhwp_writer() -> bool {
 /// 이전 rhwp는 도형이 차지한 줄을 틀 높이와 일반 여백만으로 저장했다.
 /// 저장 줄이 도형만 소유하고 한 칸 안에서 연속할 때 이전 계산과 대조한다.
 /// 실제 저장 쪽 경계와 글·다른 개체가 공유하는 줄은 보존한다.
-pub(super) fn discard_legacy_cell_shape_lines(cell: &mut crate::model::table::Cell) {
+pub(super) fn invalidate_legacy_cell_shape_lines(cell: &mut crate::model::table::Cell) {
     use crate::model::control::Control;
     use crate::renderer::composer::{inline_shape_outsets_hu, shape_caption_for_layout};
 
@@ -135,8 +135,14 @@ pub(super) fn discard_legacy_cell_shape_lines(cell: &mut crate::model::table::Ce
         expected_position = next_position;
     }
     if height_omits_shadow {
-        for paragraph in &mut cell.paragraphs {
+        if let [paragraph] = cell.paragraphs.as_mut_slice() {
             paragraph.line_segs.clear();
+        } else {
+            // Reflow the whole cell ladder with the resolved paragraph styles.
+            // Leaving every source position empty would lose the row's extent.
+            for paragraph in &mut cell.paragraphs {
+                paragraph.cell_format_vpos_dirty = true;
+            }
         }
     }
 }
