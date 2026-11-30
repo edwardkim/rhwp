@@ -327,6 +327,9 @@ class NativeTextureController extends ChangeNotifier {
   _Plan? _androidPostedPlan;
   NativePresentationStamp? _androidPostedStamp;
   bool _androidHasFrame = false;
+  int? _androidPreviewGeneration;
+  static const _androidPreviewDelay = Duration(milliseconds: 250);
+  static const _androidPublicationLimit = Duration(seconds: 60);
   List<_OwnedSnapshot> _frames = const [];
   _OwnedSnapshot? get _frame => _frames.firstOrNull;
   Object? _configurationKey;
@@ -458,6 +461,13 @@ class NativeTextureController extends ChangeNotifier {
         plan.key ==
             _Plan.document(viewport, plan.clear, deviceScale: deviceScale).key;
   }
+
+  /// An accepted Android frame is still owned by the producer. The touch view
+  /// may paint CPU tiles until the current GPU stamp is confirmed.
+  bool get needsCpuPreview =>
+      _androidPreviewGeneration == _generation &&
+      _phase == NativeTexturePhase.pending &&
+      !_paused;
 
   bool get needsCpuFallback => _phase == NativeTexturePhase.fallback;
   bool get isPaused => _paused;
@@ -1357,13 +1367,28 @@ class NativeTextureController extends ChangeNotifier {
 
   void _publicationDeadline(int generation) {
     _frameTimeout?.cancel();
-    _frameTimeout = Timer(operationTimeout, () {
+    void expire() {
       if (_current(generation) && _phase != NativeTexturePhase.visible) {
         _fail(
           TimeoutException('GPU frame publication timed out.'),
           fallback: true,
         );
       }
+    }
+
+    if (platform != NativeTexturePlatform.android) {
+      _frameTimeout = Timer(operationTimeout, expire);
+      return;
+    }
+    _androidPreviewGeneration = null;
+    _frameTimeout = Timer(_androidPreviewDelay, () {
+      if (!_current(generation) || _phase != NativeTexturePhase.pending) return;
+      _frameTimeout = Timer(
+        _androidPublicationLimit - _androidPreviewDelay,
+        expire,
+      );
+      _androidPreviewGeneration = generation;
+      _signal();
     });
   }
 
@@ -1953,7 +1978,8 @@ class NativeTextureView extends StatefulWidget {
     this.invalidationGeneration = 0,
     this.coverColor = const Color(0xff55575a),
   }) : documentViewport = null,
-       deviceScale = null;
+       deviceScale = null,
+       hasCurrentCpuCover = false;
 
   const NativeTextureView.document({
     super.key,
@@ -1963,6 +1989,7 @@ class NativeTextureView extends StatefulWidget {
     this.invalidationGeneration = 0,
     this.coverColor = const Color(0xffdddddd),
     this.deviceScale,
+    this.hasCurrentCpuCover = false,
   }) : viewport = null,
        page = 0;
 
@@ -1971,6 +1998,10 @@ class NativeTextureView extends StatefulWidget {
   final NativePageViewport? viewport;
   final NativeDocumentViewport? documentViewport;
   final WidgetBuilder cpuFallback;
+
+  /// The fallback can paint the complete current document viewport over an
+  /// older Android texture while the producer finishes the next frame.
+  final bool hasCurrentCpuCover;
   final int page, invalidationGeneration;
   final Color coverColor;
   @override
@@ -2078,7 +2109,9 @@ class _NativeTextureViewState extends State<NativeTextureView> {
                 ),
           if (controller.shouldPaintTexture && !controller.useTileGroups)
             output(controller.textureId!),
-          if (!visible && !retained)
+          if (!visible &&
+              (!retained ||
+                  controller.needsCpuPreview && widget.hasCurrentCpuCover))
             Positioned.fill(
               key: const ValueKey('rhwp-native-texture-cover'),
               child: ColoredBox(
