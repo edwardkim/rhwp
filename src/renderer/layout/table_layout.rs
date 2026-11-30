@@ -8560,9 +8560,13 @@ impl LayoutEngine {
                         Control::Picture(pic) if pic.common.treat_as_char => {
                             (true, hwpunit_to_px(pic.common.width as i32, self.dpi))
                         }
-                        Control::Shape(shape) if shape.common().treat_as_char => {
-                            (true, hwpunit_to_px(shape.common().width as i32, self.dpi))
-                        }
+                        Control::Shape(shape) if shape.common().treat_as_char => (
+                            true,
+                            hwpunit_to_px(
+                                crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
+                                self.dpi,
+                            ),
+                        ),
                         Control::Equation(eq) => (
                             true,
                             hwpunit_to_px(
@@ -10013,6 +10017,15 @@ impl LayoutEngine {
                         }
                         if shape.common().treat_as_char {
                             let shape_w = hwpunit_to_px(shape.common().width as i32, self.dpi);
+                            let occupied_width = hwpunit_to_px(
+                                crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
+                                self.dpi,
+                            );
+                            let (margin_left, _, margin_top, _) =
+                                super::paragraph_layout::tac_object_outer_margins_px(
+                                    shape.common(),
+                                    self.dpi,
+                                );
                             // [Task #928] paragraph_layout 의 run_tacs 처리 (라인 2026-2034)
                             // 가 inline Shape 위치를 set_inline_shape_position 으로 등록
                             // 하므로, 본 가드는 등록 여부로 판정한다. Picture 분기와 동일
@@ -10230,6 +10243,7 @@ impl LayoutEngine {
                             // [Task #928] will_render_inline=true 인 경우 paragraph_layout 이
                             // 등록한 inline_shape_position 좌표를 사용해 도형 위치를
                             // run_tacs split 에서 reserve 한 gap 과 정확히 정합시킨다.
+                            let fallback = (inline_x + margin_left, tac_img_y + margin_top);
                             let (shape_x, shape_y) = if will_render_inline {
                                 tree.get_inline_shape_position(
                                     section_index,
@@ -10237,9 +10251,9 @@ impl LayoutEngine {
                                     ctrl_idx,
                                     cell_context.as_ref(),
                                 )
-                                .unwrap_or((inline_x, tac_img_y))
+                                .unwrap_or(fallback)
                             } else {
-                                (inline_x, tac_img_y)
+                                fallback
                             };
                             let shape_area = LayoutRect {
                                 x: shape_x,
@@ -10264,7 +10278,7 @@ impl LayoutEngine {
                                 clamp_header_negative_para_offset,
                                 table_cell_ctx,
                             );
-                            inline_x += shape_w;
+                            inline_x += occupied_width;
                         } else {
                             let shape_anchor_y = if matches!(
                                 shape.common().vert_rel_to,
@@ -12015,13 +12029,13 @@ impl LayoutEngine {
                                     }
                                 }
                             }
-                            Control::Shape(shape) => {
-                                let shape_h = hwpunit_to_px(shape.common().height as i32, self.dpi);
-                                if shape.common().treat_as_char {
-                                    if shape_h > max_inline_height {
-                                        max_inline_height = shape_h;
-                                    }
-                                }
+                            Control::Shape(shape) if shape.common().treat_as_char => {
+                                let shape_h = hwpunit_to_px(
+                                    crate::renderer::composer::inline_shape_occupied_size_hu(shape)
+                                        .1,
+                                    self.dpi,
+                                );
+                                max_inline_height = max_inline_height.max(shape_h);
                             }
                             Control::Equation(eq) => {
                                 let eq_h = hwpunit_to_px(

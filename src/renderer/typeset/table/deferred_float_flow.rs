@@ -68,8 +68,9 @@ impl TypesetEngine {
         para: &Paragraph,
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
+        allow_empty_column: bool,
     ) -> bool {
-        if st.col_count != 1 || st.current_items.is_empty() {
+        if st.col_count != 1 || (!allow_empty_column && st.current_items.is_empty()) {
             return false;
         }
         if st.pre_emitted_host_paras.contains(&para_idx) {
@@ -144,10 +145,18 @@ impl TypesetEngine {
         paragraphs_all: &[Paragraph],
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
+        allow_empty_column: bool,
     ) {
         if para_has_visible_text(para)
             || !crate::renderer::para_has_no_stored_line_segs(para)
-            || !self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles)
+            || !self.pre_emit_deferred_host_lines(
+                st,
+                para_idx,
+                para,
+                composed_all,
+                styles,
+                allow_empty_column,
+            )
         {
             return;
         }

@@ -256,6 +256,7 @@ fn try_serialize_section_inner<S: crate::storage::Storage>(
             }
         }
     }
+    super::shadow_margin_metadata::finish_section(&records);
     super::record_writer::try_write_records(&records, storage)
 }
 

@@ -3814,16 +3814,12 @@ fn header_footer_anchor_font_sizes<S: Storage>(
     )
 }
 
-/// [#8167] 글자처럼 취급한 도형이 줄에서 차지하는 상자(HU) — 도형 크기에 바깥 여백을 더한다.
-/// 한/글 저장 줄은 이 상자 높이를 줄 높이로 쓴다(samples HWPX 의 바깥 여백 있는 글자처럼
-/// 사각형 78줄 전부 `vertsize = 높이 + 위 + 아래 여백`). 배치도 같은 상자로 줄 안 폭과
-/// 기준선 자리를 센다(`tac_object_outer_margins_px`).
+/// 재조판에 쓰는 실제 흐름 크기에 일반 여백과 그림자가 차지하는 몫을 포함한다.
 fn tac_shape_box_hu(shape: &crate::model::shape::ShapeObject) -> (i32, i32) {
-    let common = shape.common();
-    let margin = &common.margin;
+    let [left, right, top, bottom] = super::inline_shape_outsets_hu(shape);
     (
-        shape.flow_width_hu() + i32::from(margin.left) + i32::from(margin.right),
-        shape.flow_height_hu() + i32::from(margin.top) + i32::from(margin.bottom),
+        shape.flow_width_hu().saturating_add(left + right),
+        shape.flow_height_hu().saturating_add(top + bottom),
     )
 }
 

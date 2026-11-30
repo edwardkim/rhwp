@@ -93,6 +93,7 @@ pub(super) fn parse_section_with_previous(
     previous: &mut [Section],
 ) -> Result<Section, BodyTextError> {
     let records = Record::read_all(data).map_err(|e| BodyTextError::RecordError(e.to_string()))?;
+    super::shadow_margin_scope::bind_records(&records);
     drawing_text_structure::validate(&records)?;
 
     // 본문 뒤 level 1 LIST_HEADER/MEMO_LIST는 독립된 저장 범위다.

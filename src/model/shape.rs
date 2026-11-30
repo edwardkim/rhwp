@@ -6,6 +6,14 @@ use super::style::{Fill, ShapeBorderLine};
 use super::*;
 
 pub mod shadow;
+pub(crate) mod shadow_margin_provenance;
+
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct StoredHwpShapeMargin {
+    pub(crate) physical: Padding,
+    pub(crate) logical: Padding,
+    pub(crate) shadow_extent: [i16; 4],
+}
 
 /// `raw_ctrl_data` (CTRL_HEADER) 바이트 오프셋 상수.
 ///
@@ -58,6 +66,9 @@ pub struct CommonObjAttr {
     pub z_order: i32,
     /// 바깥 여백 (좌, 우, 상, 하)
     pub margin: Padding,
+    /// HWP에서 읽은 물리 여백과 그 값이 유효한 조건. 조판과 편집은 일반 여백 `margin`을 사용한다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hwp_shadow_margin: Option<StoredHwpShapeMargin>,
     /// 인스턴스 ID
     pub instance_id: u32,
     /// 쪽나눔 방지 (0=off, 1=on)

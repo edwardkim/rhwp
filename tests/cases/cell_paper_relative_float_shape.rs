@@ -1,8 +1,11 @@
 //! 관계형·고정형 검사. 쪽별 개체의 소속과 칸의 포함 관계, 표 괘선과 도형의 그리기 순서를 검사한다.
-//! 2026-11-25 21:12 KST 갱신. 직전 변경은 2026-11-23 16:19:02 +0900, 47bcc944e8.
+//! 2026-12-01 01:27 KST 갱신. 직전 변경은 2026-11-25 21:13:07 +0900, 6f3b11acfa.
 //! 96 DPI, 독립 한컴 PDF 대비 2px raw. 바깥 괘선과 겹치는 square/front/behind HWPX는
 //! 각 2쪽 전부 Native·fresh WASM 100.00%다. 한컴 직접 인쇄와 측정 TSV는
 //! `pdf/pr9349-cell-floats/`, `mydocs/pr/assets/hyunmyungjanelee-20261125/maintainer/`에 둔다.
+//! #9677에서 한컴 2020 Print와 세 HWPX의 Native·fresh WASM 각 6쪽을 다시 대조했다.
+//! 둘 다 전쪽 100.00% (소수 둘째 자리 표시)였고, 겹친 영역을 확대해 괘선의 가림을 확인했다.
+//! 쪽 번호·수치와 확대 비교는 `mydocs/pr/pr_9677_review.md`에 연결했다.
 //! 영문 글꼴 표가 비어 있는 분할 HWP의 Native 최저 95.98%·WASM 96.56%는 별도 검토 중이다.
 //!
 //! 표 칸 안 문단에 매였지만 세로 기준이 종이인 떠 있는 사각형(어울림·글 앞으로)은 칸의 흐름에
@@ -39,6 +42,7 @@
 use std::path::Path;
 
 use rhwp::{
+    paint::RenderProfile,
     renderer::render_tree::{RenderNode, RenderNodeType},
     DocumentCore,
 };
@@ -293,22 +297,46 @@ fn cell_paper_square_split_keeps_fragments_hwp5() {
     check_split("paper_square_split.hwp");
 }
 
-/// 같은 부모가 그리는 괘선과 도형의 실제 순서를 확인한다. 위아래로 사각형을
-/// 가로지르는 세로 괘선만 고르므로 단순히 선이 존재하는지만 검사하지 않는다.
-fn rule_and_rectangle_order(parent: &RenderNode) -> Option<(usize, usize)> {
-    if let Some((shape_index, shape)) = parent.children.iter().enumerate().find(|(_, child)| {
-        matches!(child.node_type, RenderNodeType::Rectangle(_)) && has_text(child, "PAPER RECT")
-    }) {
-        let rule = parent.children.iter().position(|line| {
-            matches!(line.node_type, RenderNodeType::Line(_))
-                && line.bbox.height > line.bbox.width
-                && line.bbox.intersects(&shape.bbox)
-                && line.bbox.y < shape.bbox.y
-                && line.bbox.y + line.bbox.height > shape.bbox.y + shape.bbox.height
-        })?;
-        return Some((rule, shape_index));
-    }
-    parent.children.iter().find_map(rule_and_rectangle_order)
+/// 인쇄에 쓰는 SVG의 순서로 흰 사각형과 그 위아래를 가로지르는 괘선을 비교한다.
+/// 용지 기준 도형은 표와 다른 부모에 속해도 쪽에서 같은 순서로 그려진다.
+fn rule_and_rectangle_order(svg: &str) -> (usize, usize) {
+    let svg = roxmltree::Document::parse(svg).expect("유효한 인쇄 SVG");
+    let (shape_index, shape) = svg
+        .descendants()
+        .enumerate()
+        .find(|(_, node)| {
+            node.has_tag_name("rect")
+                && node.attribute("fill") == Some("#ffffff")
+                && node.attribute("stroke") == Some("#0070c0")
+        })
+        .expect("흰 채움과 파란 테두리의 PAPER RECT");
+    let coordinate = |node: roxmltree::Node<'_, '_>, name| {
+        node.attribute(name)
+            .expect("SVG 좌표 속성")
+            .parse::<f64>()
+            .expect("SVG 좌표 수치")
+    };
+    let left = coordinate(shape, "x");
+    let top = coordinate(shape, "y");
+    let right = left + coordinate(shape, "width");
+    let bottom = top + coordinate(shape, "height");
+    let rule_index = svg
+        .descendants()
+        .position(|line| {
+            if !line.has_tag_name("line") {
+                return false;
+            }
+            let x = coordinate(line, "x1");
+            let y1 = coordinate(line, "y1");
+            let y2 = coordinate(line, "y2");
+            x == coordinate(line, "x2")
+                && left < x
+                && x < right
+                && y1.min(y2) < top
+                && y1.max(y2) > bottom
+        })
+        .expect("1쪽의 도형을 가로지르는 괘선");
+    (rule_index, shape_index)
 }
 
 #[test]
@@ -319,10 +347,11 @@ fn overlapping_cell_rule_respects_foreground_and_background_shape_wrap() {
         ("paper-split-behind.hwpx", false),
     ] {
         let core = load(name);
-        let first = core.build_page_render_tree(0).unwrap();
+        let first = core
+            .render_page_svg_layer_with_profile_native(0, RenderProfile::Print)
+            .unwrap();
         let second = core.build_page_render_tree(1).unwrap();
-        let (rule, shape) =
-            rule_and_rectangle_order(&first.root).expect("1쪽의 도형을 가로지르는 괘선");
+        let (rule, shape) = rule_and_rectangle_order(&first);
         assert_eq!(shape > rule, foreground, "{name}");
         assert!(
             !has_text(&second.root, "PAPER RECT"),

@@ -6915,7 +6915,7 @@ impl TypesetEngine {
         if !para_has_visible_text(para) {
             return false;
         }
-        self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles)
+        self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles, false)
     }
 
     /// [#7677] 쪽을 넘긴 자리차지(PARA·TopAndBottom) RowBreak 표의 **마지막 조각 뒤** host 글줄을
@@ -7030,16 +7030,18 @@ impl TypesetEngine {
         paragraphs_all: &[Paragraph],
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
+        defer_only_cell: bool,
     ) {
         use table::deferred_float_flow::MAX_PREFILL;
         if st.col_count != 1 || st.current_items.is_empty() {
             return;
         }
         if !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
-            || !matches!(
-                table.layout_page_break(),
-                crate::model::table::TablePageBreak::RowBreak
-            )
+            || !(defer_only_cell
+                || matches!(
+                    table.layout_page_break(),
+                    crate::model::table::TablePageBreak::RowBreak
+                ))
         {
             return;
         }
@@ -7065,7 +7067,7 @@ impl TypesetEngine {
         }
         let pre_emit_host = |engine: &Self, st: &mut TypesetState| {
             if empty_stored_host {
-                engine.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles)
+                engine.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles, false)
             } else {
                 engine.pre_emit_visible_rowbreak_host_text(st, para_idx, para, composed_all, styles)
             }

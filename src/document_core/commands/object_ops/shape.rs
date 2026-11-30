@@ -351,8 +351,15 @@ impl DocumentCore {
         };
 
         // 연결선 종류·가운데 점 좌표와 그 점을 옮기는 축
+        // 직선은 돌리기 전 틀 크기(current)도 준다. 한/글 12.30 배치 탭은 돌린 직선의 크기 칸에 이 원래 크기를 보인다.
         let connector_json = if let crate::model::shape::ShapeObject::Line(ref line) = shape {
-            super::connector::connector_props_json(line)
+            let sa = &line.drawing.shape_attr;
+            format!(
+                ",\"frameWidth\":{},\"frameHeight\":{}{}",
+                sa.current_width,
+                sa.current_height,
+                super::connector::connector_props_json(line)
+            )
         } else {
             String::new()
         };
@@ -796,8 +803,15 @@ impl DocumentCore {
         };
 
         // 연결선 종류·가운데 점 좌표와 그 점을 옮기는 축
+        // 직선은 돌리기 전 틀 크기(current)도 준다. 한/글 12.30 배치 탭은 돌린 직선의 크기 칸에 이 원래 크기를 보인다.
         let connector_json = if let crate::model::shape::ShapeObject::Line(ref line) = shape {
-            super::connector::connector_props_json(line)
+            let sa = &line.drawing.shape_attr;
+            format!(
+                ",\"frameWidth\":{},\"frameHeight\":{}{}",
+                sa.current_width,
+                sa.current_height,
+                super::connector::connector_props_json(line)
+            )
         } else {
             String::new()
         };

@@ -101,7 +101,7 @@ use crate::model::control::Control;
 use crate::model::image::Picture;
 use crate::model::paragraph::Paragraph;
 use crate::model::shape::{
-    CommonObjAttr, HorzAlign, HorzRelTo, TextFlow, TextWrap, VertAlign, VertRelTo,
+    CommonObjAttr, HorzAlign, HorzRelTo, ShapeObject, TextFlow, TextWrap, VertAlign, VertRelTo,
 };
 use crate::model::style::Alignment;
 use crate::model::table::{Table, TablePageBreak};
@@ -2435,9 +2435,11 @@ pub(crate) fn beside_shape_top_margin_hu(common: &CommonObjAttr) -> i32 {
     }
 }
 
-/// 글 앞/뒤 도형도 위치 오프셋은 바깥 상자를 지정한다. 흐름을 깎지 않는
-/// 것과 잉크 원점의 안쪽 여백은 독립적이다 (한컴 Print container-charts).
-pub(crate) fn overlay_shape_margin_origin_hu(common: &CommonObjAttr) -> (i32, i32) {
+/// 글 앞·뒤 도형의 오프셋은 바깥 상자를 지정한다. 용지·쪽 기준의 가운데와
+/// 끝 정렬에는 그 상자의 일반 여백과 틀 밖 그림자 크기를 모두 반영한다.
+/// 도형 본체를 그림자 안쪽으로 옮기는 일은 실제 그리기에서 맡는다.
+pub(crate) fn overlay_shape_margin_origin_hu(shape: &ShapeObject) -> (i32, i32) {
+    let common = shape.common();
     if common.treat_as_char
         || !matches!(
             common.text_wrap,
@@ -2446,18 +2448,29 @@ pub(crate) fn overlay_shape_margin_origin_hu(common: &CommonObjAttr) -> (i32, i3
     {
         return (0, 0);
     }
-    (
-        if matches!(common.horz_align, HorzAlign::Left | HorzAlign::Inside) {
-            i32::from(common.margin.left)
-        } else {
-            0
-        },
-        if matches!(common.vert_align, VertAlign::Top | VertAlign::Inside) {
-            i32::from(common.margin.top)
-        } else {
-            0
-        },
-    )
+    let [shadow_left, shadow_right, shadow_top, shadow_bottom] =
+        crate::model::shape::shadow::hwp_margin_extents(shape)
+            .unwrap_or_default()
+            .map(i32::from);
+    let fixed_x = matches!(common.horz_rel_to, HorzRelTo::Paper | HorzRelTo::Page);
+    let fixed_y = matches!(common.vert_rel_to, VertRelTo::Paper | VertRelTo::Page);
+    let left = i32::from(common.margin.left);
+    let right = i32::from(common.margin.right) + shadow_left + shadow_right;
+    let top = i32::from(common.margin.top);
+    let bottom = i32::from(common.margin.bottom) + shadow_top + shadow_bottom;
+    let x = match common.horz_align {
+        HorzAlign::Left | HorzAlign::Inside => left,
+        HorzAlign::Center if fixed_x => (left - right) / 2,
+        HorzAlign::Right | HorzAlign::Outside if fixed_x => -right,
+        _ => 0,
+    };
+    let y = match common.vert_align {
+        VertAlign::Top | VertAlign::Inside => top,
+        VertAlign::Center if fixed_y => (top - bottom) / 2,
+        VertAlign::Bottom | VertAlign::Outside if fixed_y => -bottom,
+        _ => 0,
+    };
+    (x, y)
 }
 
 /// 원본 HWPX noAdjust 셀의 완전한 저장 줄 프레임이 점유하는 끝점.

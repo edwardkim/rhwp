@@ -763,7 +763,12 @@ impl LayoutEngine {
                 VertAlign::Center => ref_y + (ref_h - child_h) / 2.0 + v_offset,
                 _ => ref_y + v_offset,
             };
-            (x, y)
+            let (margin_x, margin_y) =
+                crate::renderer::float_placement::overlay_shape_margin_origin_hu(shape);
+            (
+                x + hwpunit_to_px(margin_x, self.dpi),
+                y + hwpunit_to_px(margin_y, self.dpi),
+            )
         };
 
         let empty_map = std::collections::HashMap::new();
@@ -1431,6 +1436,11 @@ impl LayoutEngine {
                                             if super::control_line_seg_index(para, ci).unwrap_or(0)
                                                 == line
                                             {
+
+                                                let width = match para.controls.get(ci) {
+                                                    Some(Control::Shape(shape)) => crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
+                                                    _ => width,
+                                                };
                                                 let width = hwpunit_to_px(width, self.dpi);
                                                 line_width += width;
                                                 if ci < ctrl_idx {
@@ -1455,7 +1465,11 @@ impl LayoutEngine {
                                                     + hwpunit_to_px(seg.vertical_pos, self.dpi)
                                             },
                                         );
-                                        (inner_area.x + align_offset + preceding_width, y)
+                                        let (left, _, top, _) =
+                                            super::paragraph_layout::tac_object_outer_margins_px(
+                                                shape.common(), self.dpi,
+                                            );
+                                        (inner_area.x + align_offset + preceding_width + left, y + top)
                                     });
                                 shape_area.x = shape_x;
                                 shape_area.width =

@@ -6384,10 +6384,14 @@ impl LayoutEngine {
                                 )
                             }
                             Control::Shape(shape) => {
-                                // [#6606] 도형·묶음도 줄 안에서 상자(폭 + 좌우 여백)를 차지한다.
-                                let (margin_left, margin_right, _, _) =
-                                    tac_object_outer_margins_px(shape.common(), self.dpi);
-                                Some(hwpunit_to_px(*w_hu, self.dpi) + margin_left + margin_right)
+                                // 줄 구성이 이미 확정한 폭에 바깥 점유량만 더한다.
+                                let [left, right, _, _] =
+                                    crate::renderer::composer::inline_shape_outsets_hu(shape);
+                                Some(
+                                    hwpunit_to_px(*w_hu, self.dpi)
+                                        + hwpunit_to_px(left, self.dpi)
+                                        + hwpunit_to_px(right, self.dpi),
+                                )
                             }
                             Control::Equation(eq) => Some(hwpunit_to_px(
                                 crate::renderer::equation::inline_box::horizontal_metrics(eq)

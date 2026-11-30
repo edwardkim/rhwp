@@ -35,6 +35,7 @@ pub mod ole_container;
 #[cfg(feature = "pdf-import")]
 pub mod pdf;
 pub mod record;
+mod shadow_margin_scope;
 pub mod tags;
 pub(crate) mod tracked_viewtext;
 
@@ -43,6 +44,7 @@ use crate::model::document::{
     Document, FileHeader as ModelFileHeader, HwpVersion as ModelHwpVersion, Preview, PreviewImage,
     PreviewImageFormat,
 };
+use crate::model::shape::shadow_margin_provenance as shadow_margins;
 
 /// 파일 포맷 종류
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -493,10 +495,26 @@ fn parse_hwp_with_cfb(
         )
         .map(|bytes| crate::model::line_seg_tags::decode(&bytes))
         .unwrap_or_default();
+    let shadow_margin_producer = if cfb_reader::CfbReader::has_rhwp_writer_timestamp(raw_data) {
+        ShadowMarginProducer::Rhwp
+    } else if cfb
+        .read_stream_raw_limited("/\u{5}HwpSummaryInformation", 64 * 1024)
+        .is_ok_and(|summary| hwp_summary::has_hwp_shadow_margin_contract(&summary))
+    {
+        ShadowMarginProducer::Hancom
+    } else {
+        ShadowMarginProducer::Unknown
+    };
+    let mut shadow_sections = cfb
+        .read_stream_raw_limited(shadow_margins::STREAM, shadow_margins::MAX_BYTES)
+        .map(|bytes| shadow_margins::decode(&bytes))
+        .unwrap_or_default();
     let section_count = cfb.section_count();
     let sections = parse_sections_strict(
         &mut cfb,
         &rhwp_line_seg_sections,
+        shadow_margin_producer,
+        &mut shadow_sections,
         section_count,
         compressed,
         distribution,
@@ -518,13 +536,15 @@ fn parse_hwp_with_cfb(
         encrypted,
         password,
     );
-    let extra_streams = collect_extra_streams(
+    let mut extra_streams = collect_extra_streams(
         &mut cfb,
         &doc_info.bin_data_list,
         &bin_data_content,
         encrypted,
         password,
     );
+
+    store_shadow_section_metadata(&mut extra_streams, shadow_sections);
 
     // Document 조립
     let model_header = ModelFileHeader {
@@ -840,13 +860,55 @@ fn decode_viewtext_paragraph_stream(
     }
 }
 
+fn store_shadow_section_metadata(
+    streams: &mut Vec<(String, Vec<u8>)>,
+    sections: shadow_margins::Sections,
+) {
+    streams.retain(|(path, _)| path != shadow_margins::STREAM);
+    if let Ok(Some(bytes)) = shadow_margins::encode(sections) {
+        streams.push((shadow_margins::STREAM.to_owned(), bytes));
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ShadowMarginProducer {
+    Rhwp,
+    Hancom,
+    Unknown,
+}
+
 fn parse_visible_section(
     data: &[u8],
     previous: &mut [crate::model::document::Section],
     doc_info: &crate::model::document::DocInfo,
+    producer: ShadowMarginProducer,
+    shadow_sections: &mut shadow_margins::Sections,
 ) -> Result<crate::model::document::Section, body_text::BodyTextError> {
     let projected = tracked_viewtext::project(data, doc_info)?;
-    body_text::parse_section_with_previous(projected.as_deref().unwrap_or(data), previous)
+    let native_hancom = producer == ShadowMarginProducer::Hancom;
+    let section_key = (native_hancom || !shadow_sections.is_empty()).then(|| {
+        (
+            previous.len(),
+            crate::model::line_seg_tags::section_digest(data),
+        )
+    });
+    let mut witness = section_key.and_then(|key| shadow_sections.get(&key).cloned());
+    if native_hancom && witness.is_none() {
+        witness = Some(shadow_margins::SectionMargins::Hancom);
+    }
+    // Change-tracking projection can change record ordinals. Only the original
+    // buffer can use the saved ordinal mapping.
+    if projected.is_some() && matches!(witness, Some(shadow_margins::SectionMargins::Explicit(_))) {
+        witness = None;
+    }
+    let shadow_scope =
+        shadow_margin_scope::Scope::enter(witness, producer == ShadowMarginProducer::Rhwp);
+    let section =
+        body_text::parse_section_with_previous(projected.as_deref().unwrap_or(data), previous)?;
+    if let Some(key) = section_key.filter(|_| shadow_scope.converted_hancom()) {
+        shadow_sections.insert(key, shadow_margins::SectionMargins::Hancom);
+    }
+    Ok(section)
 }
 
 /// CfbReader로 섹션들 파싱
@@ -854,6 +916,8 @@ fn parse_visible_section(
 fn parse_sections_strict(
     cfb: &mut cfb_reader::CfbReader,
     rhwp_line_seg_sections: &[[u8; 32]],
+    producer: ShadowMarginProducer,
+    shadow_sections: &mut shadow_margins::Sections,
     section_count: u32,
     compressed: bool,
     distribution: bool,
@@ -918,10 +982,21 @@ fn parse_sections_strict(
             .consume(section_data.len())
             .map_err(ParseError::CfbError)?;
 
-        let _rhwp_line_seg_tags = rhwp_line_seg_sections
-            .contains(&crate::model::line_seg_tags::section_digest(&section_data))
-            .then(body_text::RhwpLineSegTagScope::enter);
-        match parse_visible_section(&section_data, &mut sections, doc_info) {
+        let rhwp_section = rhwp_line_seg_sections
+            .contains(&crate::model::line_seg_tags::section_digest(&section_data));
+        let _rhwp_line_seg_tags = rhwp_section.then(body_text::RhwpLineSegTagScope::enter);
+        let section_producer = if producer == ShadowMarginProducer::Hancom && rhwp_section {
+            ShadowMarginProducer::Unknown
+        } else {
+            producer
+        };
+        match parse_visible_section(
+            &section_data,
+            &mut sections,
+            doc_info,
+            section_producer,
+            shadow_sections,
+        ) {
             Ok(mut section) => {
                 // 원본 BodyText 스트림 보존 (라운드트립용)
                 section.raw_stream = Some(section_data);
@@ -1006,6 +1081,10 @@ fn parse_hwp_with_lenient(
     // BodyText 섹션별 파싱
     let section_count = lenient.section_count();
     let mut sections = Vec::new();
+    let mut shadow_sections = lenient
+        .read_stream_raw_limited(shadow_margins::STREAM, shadow_margins::MAX_BYTES)
+        .map(|bytes| shadow_margins::decode(&bytes))
+        .unwrap_or_default();
 
     for i in 0..section_count {
         let section_output_limit = decompression_budget.stream_limit();
@@ -1060,7 +1139,13 @@ fn parse_hwp_with_lenient(
             .consume(section_data.len())
             .map_err(ParseError::CfbError)?;
 
-        match parse_visible_section(&section_data, &mut sections, &doc_info) {
+        match parse_visible_section(
+            &section_data,
+            &mut sections,
+            &doc_info,
+            ShadowMarginProducer::Unknown,
+            &mut shadow_sections,
+        ) {
             Ok(mut section) => {
                 section.raw_stream = Some(section_data);
                 sections.push(section);
@@ -1090,7 +1175,10 @@ fn parse_hwp_with_lenient(
         password,
     );
 
-    // Document 조립 (preview, extra_streams는 lenient에서 생략)
+    let mut extra_streams = Vec::new();
+    store_shadow_section_metadata(&mut extra_streams, shadow_sections);
+
+    // Document 조립 (lenient에서는 원본 미리보기를 읽지 않는다.)
     let model_header = ModelFileHeader {
         version: ModelHwpVersion {
             major: file_header.version.major,
@@ -1113,7 +1201,7 @@ fn parse_hwp_with_lenient(
         sections,
         preview: None,
         bin_data_content,
-        extra_streams: Vec::new(),
+        extra_streams,
         is_hwpx_variant: false,
         hwpx_aux_entries: Vec::new(),
         is_hwp3_variant: false,

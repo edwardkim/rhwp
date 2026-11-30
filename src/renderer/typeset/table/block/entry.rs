@@ -291,7 +291,14 @@ impl TypesetEngine {
                 // 가시 호스트도 현재 쪽에서 한 번 소비하고 표만 다음 쪽으로 넘긴다.
                 // 기존 소비 표시를 사용해 출력 단계의 호스트 중복을 막는다.
                 if (!para_has_visible_text(para) && !host_precedes_inline)
-                    || self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles)
+                    || self.pre_emit_deferred_host_lines(
+                        st,
+                        para_idx,
+                        para,
+                        composed_all,
+                        styles,
+                        false,
+                    )
                 {
                     st.defer_stored_frame(crate::renderer::typeset::DeferredStoredFrameControl {
                         target_page: following_body.and_then(|(_, page)| page),
@@ -3134,7 +3141,7 @@ impl TypesetEngine {
                     )
                     && st.defer_host_line_item_para != Some(para_idx)
                     && (whole_gap_successor || partial_gap_successor)
-                    && self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles)
+                    && self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles, false)
                 {
                     if whole_gap_successor {
                         self.fill_float_band_gap_successors(

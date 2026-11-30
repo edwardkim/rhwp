@@ -2254,11 +2254,15 @@ impl LayoutEngine {
                     .iter()
                     .flat_map(|p| p.controls.iter())
                     .filter_map(|c| match c {
-                        Control::Picture(p) if p.common.treat_as_char => Some(p.common.height),
-                        Control::Shape(s) if s.common().treat_as_char => Some(s.common().height),
+                        Control::Picture(p) if p.common.treat_as_char => {
+                            Some(p.common.height as i32)
+                        }
+                        Control::Shape(s) if s.common().treat_as_char => {
+                            Some(crate::renderer::composer::inline_shape_occupied_size_hu(s).1)
+                        }
                         _ => None,
                     })
-                    .map(|h| hwpunit_to_px(h as i32, self.dpi))
+                    .map(|h| hwpunit_to_px(h, self.dpi))
                     .fold(0.0f64, f64::max);
                 // 중첩 표가 있는 셀: LINE_SEG.line_height에 중첩 표 높이가 미포함되므로
                 // vpos 기반으로 전체 콘텐츠 높이를 계산
@@ -3492,9 +3496,10 @@ impl LayoutEngine {
                         Control::Picture(pic) if pic.common.treat_as_char => {
                             hwpunit_to_px(pic.common.width as i32, self.dpi)
                         }
-                        Control::Shape(shape) if shape.common().treat_as_char => {
-                            hwpunit_to_px(shape.common().width as i32, self.dpi)
-                        }
+                        Control::Shape(shape) if shape.common().treat_as_char => hwpunit_to_px(
+                            crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
+                            self.dpi,
+                        ),
                         Control::Equation(eq) => hwpunit_to_px(
                             crate::renderer::equation::inline_box::horizontal_metrics(eq)
                                 .occupied_width_hwp(),
@@ -3514,9 +3519,14 @@ impl LayoutEngine {
                             Control::Picture(pic) if pic.common.treat_as_char => {
                                 (true, hwpunit_to_px(pic.common.width as i32, self.dpi))
                             }
-                            Control::Shape(shape) if shape.common().treat_as_char => {
-                                (true, hwpunit_to_px(shape.common().width as i32, self.dpi))
-                            }
+                            Control::Shape(shape) if shape.common().treat_as_char => (
+                                true,
+                                hwpunit_to_px(
+                                    crate::renderer::composer::inline_shape_occupied_size_hu(shape)
+                                        .0,
+                                    self.dpi,
+                                ),
+                            ),
                             Control::Equation(eq) => (
                                 true,
                                 hwpunit_to_px(
@@ -3809,7 +3819,11 @@ impl LayoutEngine {
                                 Some(hwpunit_to_px(pic.common.width as i32, self.dpi))
                             }
                             Control::Shape(shape) if shape.common().treat_as_char => {
-                                Some(hwpunit_to_px(shape.common().width as i32, self.dpi))
+                                Some(hwpunit_to_px(
+                                    crate::renderer::composer::inline_shape_occupied_size_hu(shape)
+                                        .0,
+                                    self.dpi,
+                                ))
                             }
                             Control::Equation(eq) => Some(hwpunit_to_px(
                                 crate::renderer::equation::inline_box::horizontal_metrics(eq)
@@ -4807,6 +4821,18 @@ impl LayoutEngine {
                                     // 기존 순차 배치를 사용한다.
                                     let shape_w =
                                         hwpunit_to_px(shape.common().width as i32, self.dpi);
+                                    let occupied_width = hwpunit_to_px(
+                                        crate::renderer::composer::inline_shape_occupied_size_hu(
+                                            shape,
+                                        )
+                                        .0,
+                                        self.dpi,
+                                    );
+                                    let (margin_left, _, margin_top, _) =
+                                        super::paragraph_layout::tac_object_outer_margins_px(
+                                            shape.common(),
+                                            self.dpi,
+                                        );
                                     let (shape_x, shape_y) = tree
                                         .get_inline_shape_position(
                                             section_index,
@@ -4814,7 +4840,10 @@ impl LayoutEngine {
                                             ctrl_idx,
                                             Some(&cell_context),
                                         )
-                                        .unwrap_or((inline_x, para_y_before_compose));
+                                        .unwrap_or((
+                                            inline_x + margin_left,
+                                            para_y_before_compose + margin_top,
+                                        ));
                                     let shape_area = LayoutRect {
                                         x: shape_x,
                                         y: shape_y,
@@ -4843,7 +4872,7 @@ impl LayoutEngine {
                                         clamp_header_negative_para_offset,
                                         table_cell_ctx,
                                     );
-                                    inline_x = shape_x + shape_w;
+                                    inline_x = shape_x - margin_left + occupied_width;
                                 } else {
                                     // 비인라인 도형: 기존 동작
                                     let shape_anchor_y = if matches!(
