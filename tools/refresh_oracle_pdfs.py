@@ -33,7 +33,8 @@ TOOLS_DIR = pathlib.Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from oracle_public.audit_print_pairs import DRIVER_2024, DRIVER_FIELDS, digest, print_details
+from oracle_public.audit_print_pairs import (DRIVER_2020, DRIVER_FIELDS, digest,
+                                            needs_driver_evidence, print_details)
 from oracle_pdf_selection import (
     canonical_filename,
     canonical_pdf_path,
@@ -204,8 +205,10 @@ def make_print_receipt(source, snapshot, destination, produced, job_id, engine, 
             or type(download.get('size')) is not int
             or download['size'] != produced.stat().st_size or download.get('sha256') != pdf_sha):
         raise RuntimeError('다운로드 기록과 실제 PDF가 일치하지 않는다')
-    if result.get('pdf_output_mode') == DRIVER_2024:
-        server = download.get('server')
+    server = download.get('server')
+    current_download = (result.get('pdf_output_mode') == DRIVER_2020 and isinstance(server, dict)
+                        and 'input_preprocess' in server and 'preprocess' not in server)
+    if needs_driver_evidence(result, current_download):
         if not isinstance(server, dict):
             raise RuntimeError('다운로드 응답에 서버의 Print 기록이 없다')
         fields = (*DRIVER_FIELDS, 'bytes', 'preprocess')

@@ -91,6 +91,12 @@ PDF 게시와 영수증 게시 사이에 중단된 경우 새 영수증 유무�
 이전 2024 `frame_print_to_pdf_ex_one_up` 영수증은 기록된 `preprocess: null`로 판독한다.
 두 모드는 별도의 인쇄 경로다. [서버 응답과 동일 원본 대조](https://github.com/edwardkim/rhwp/issues/9370#issuecomment-7106131512)
 
+한컴 2020은 같은 `hancom2020_pdf_driver_one_up` 모드에 두 응답 형식이 있다.
+이전 영수증은 실제 응답에 명시된 `preprocess: null`을 사용한다. 현행 응답은
+`input_preprocess: "none"`을 사용하고 `preprocess`를 포함하지 않는다. 이 형식은
+상태와 다운로드의 동일 job·제품 빌드·쪽수·인쇄 조건, 요청 옵션, 실제 PDF의
+바이트 수와 해시를 함께 대조한다. [두 회귀 입력의 Print 기록](../pr/assets/issue5590-5595-print/receipts.json)
+
 기여자는 PR에 실제 영수증의 저장소 상대 경로를 연결한다. 리뷰어는 그 경로를 셸 변수
 `receipt_path`에 지정하고 다음 명령을 실행한 뒤
 `pairs`에서 같은 원본·PDF 경로의 `status`, `sampleHash`, `pdfHash`, `print`를 대조한다.

@@ -9,7 +9,7 @@
 - `square-*` / `flow-*`: 연속 두 표의 첫 표를 어울림 / 자리차지로 바꾼 대조군이다. 어울림 표는 앵커 줄 높이만 전진한다.
 - `width-*.hwp`: 긴 앞 문단과 뒤 중첩 표를 한컴에서 정상 저장한 HWP다. 최종 저장 5줄과 뒤 표의 위치를 독립 PDF로 검증한다. 저장 줄 1개/앵커 0으로 손상한 재조판 경계는 테스트 메모리에서 별도로 만든다.
 
-cell/body/square/flow 합성 입력은 조판 기하 계약이며 PDF 일치 증거가 아니다. width 및 overlay의 PDF 대응과 검증 범위는 아래와 PR 검토 문서에 기록한다.
+cell/body/square 합성 입력은 조판 기하 계약이다. flow 세 정렬은 [독립 한컴 Print와 세로 이동 대조](../../mydocs/pr/assets/issue9604/README.md)를 따른다. width 및 overlay의 PDF 대응과 검증 범위는 아래와 PR 검토 문서에 기록한다.
 
 ## 메인터너 보정의 overlay 대조 (PR #7200)
 
@@ -46,3 +46,7 @@ start → status succeeded → download를 확인했다. PDF 전체 일치 여�
 `pdf/pr7200/pr7200-width-*-2020.pdf`는 **과거 입력의 실패 PDF**이며 현재 입력의 oracle이 아니다.
 `damaged_width_nodes`는 현재 정상 5줄을 먼저 확인한 뒤 메모리에서 1줄로 손상시키므로, 파일을
 정상화해도 부실 저장 복구 검사를 삭제하거나 그 기대값을 완화하지 않는다.
+
+## 셀·본문·어울림 표의 독립 인쇄 대조
+
+[한컴 Print 19쪽과 비교 방법](../../mydocs/pr/assets/issue9608/README.md)에 cell 12개, body 4개, square 3개 합성 입력의 원본·PDF 해시, 인쇄 기록과 문구별 상대 이동량을 보존했다. 선행 본문 줄 간격과 어울림 표 정렬을 바꿀 때 관찰한 차이도 함께 기록한다.
