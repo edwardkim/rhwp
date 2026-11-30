@@ -204,11 +204,31 @@ fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16)) {
     }
 }
 
+/// Embedded resources retain their storage ID. Empty external links are tracked by
+/// slot because an HWP Link record does not have an embedded storage ID.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum BinDataRetentionKey {
+    Storage(u16),
+    ExternalLink(usize),
+}
+
+pub(crate) fn retention_key(doc: &Document, index: usize) -> BinDataRetentionKey {
+    let content = &doc.bin_data_content[index];
+    if crate::model::bin_data::is_link_slot(content, doc.doc_info.bin_data_list.get(index)) {
+        BinDataRetentionKey::ExternalLink(index)
+    } else {
+        BinDataRetentionKey::Storage(content.id)
+    }
+}
+
 /// 참조처에서 쓰이는 `bin_data_content` 위치(0 기준)를 모은다.
 ///
 /// 내장 글꼴이 storage id 로 쓰는 항목과 `keep_storage` 에 든 storage id 의 항목도
 /// 쓰이는 것으로 센다.
-fn live_positions(doc: &mut Document, keep_storage: &BTreeSet<u16>) -> BTreeSet<usize> {
+fn live_positions(
+    doc: &mut Document,
+    keep_loaded: &BTreeSet<BinDataRetentionKey>,
+) -> BTreeSet<usize> {
     let before = doc.bin_data_content.len();
 
     // 1. 살아 있는 1 기준 순번을 모은다. 범위 밖 값(HWPX 차트 sparse id 등)은
@@ -222,7 +242,7 @@ fn live_positions(doc: &mut Document, keep_storage: &BTreeSet<u16>) -> BTreeSet<
 
     // 1b. 내장 글꼴이 쓰는 storage id 를 가진 항목도 남긴다 — 순번 축이 아니므로
     //     참조값은 건드리지 않고 보존 대상에만 더한다.
-    let mut kept_storage: BTreeSet<u16> = doc
+    let kept_storage: BTreeSet<u16> = doc
         .doc_info
         .font_faces
         .iter()
@@ -239,10 +259,12 @@ fn live_positions(doc: &mut Document, keep_storage: &BTreeSet<u16>) -> BTreeSet<
         })
         .flatten()
         .collect();
-    kept_storage.extend(keep_storage);
-    if !kept_storage.is_empty() {
-        for (index, content) in doc.bin_data_content.iter().enumerate() {
-            if kept_storage.contains(&content.id) {
+    if !kept_storage.is_empty() || !keep_loaded.is_empty() {
+        for index in 0..before {
+            let key = retention_key(doc, index);
+            if keep_loaded.contains(&key)
+                || matches!(key, BinDataRetentionKey::Storage(id) if kept_storage.contains(&id))
+            {
                 referenced.insert(index);
             }
         }
@@ -250,17 +272,19 @@ fn live_positions(doc: &mut Document, keep_storage: &BTreeSet<u16>) -> BTreeSet<
     referenced
 }
 
-/// 어디서도 참조하지 않는 `BinData` 의 storage id 를 모은다.
+/// 어디서도 참조하지 않는 `BinData` 를 보존할 키를 모은다.
 ///
 /// [#8941] 불러온 원본이 처음부터 참조 없이 지니고 있던 항목을 가려 두려고 쓴다 —
 /// 편집으로 참조가 끊긴 항목과 달리 이것들은 저장할 때도 그대로 옮긴다.
-pub(crate) fn unreferenced_bin_data_storage_ids(doc: &mut Document) -> BTreeSet<u16> {
+pub(crate) fn unreferenced_bin_data_retention_keys(
+    doc: &mut Document,
+) -> BTreeSet<BinDataRetentionKey> {
     let live = live_positions(doc, &BTreeSet::new());
     doc.bin_data_content
         .iter()
         .enumerate()
         .filter(|(index, _)| !live.contains(index))
-        .map(|(_, content)| content.id)
+        .map(|(index, _)| retention_key(doc, index))
         .collect()
 }
 
@@ -271,17 +295,17 @@ pub(crate) fn prune_unreferenced_bin_data(doc: &mut Document) -> BinDataPruneRep
     prune_unreferenced_bin_data_except(doc, &BTreeSet::new())
 }
 
-/// [`prune_unreferenced_bin_data`] 와 같되 `keep_storage` 의 storage id 항목은 남긴다.
+/// [`prune_unreferenced_bin_data`] 와 같되 `keep_loaded` 로 식별한 원본 자원은 남긴다.
 pub(crate) fn prune_unreferenced_bin_data_except(
     doc: &mut Document,
-    keep_storage: &BTreeSet<u16>,
+    keep_loaded: &BTreeSet<BinDataRetentionKey>,
 ) -> BinDataPruneReport {
     let before = doc.bin_data_content.len();
     if before == 0 {
         return BinDataPruneReport::default();
     }
 
-    let referenced = live_positions(doc, keep_storage);
+    let referenced = live_positions(doc, keep_loaded);
 
     if referenced.len() == before {
         return BinDataPruneReport {
@@ -315,6 +339,21 @@ pub(crate) fn prune_unreferenced_bin_data_except(
         .map(|(_, c)| c.id)
         .collect();
 
+    // 바이트 없는 링크는 content id 0을 공유한다. 링크 레코드는 순번으로 구분한다.
+    let dropped_links: BTreeSet<usize> = doc
+        .bin_data_content
+        .iter()
+        .enumerate()
+        .filter_map(|(index, content)| {
+            (new_index[index].is_none()
+                && crate::model::bin_data::is_link_slot(
+                    content,
+                    doc.doc_info.bin_data_list.get(index),
+                ))
+            .then_some(index)
+        })
+        .collect();
+
     let mut i = 0usize;
     doc.bin_data_content.retain(|_| {
         let keep = new_index[i].is_some();
@@ -325,8 +364,12 @@ pub(crate) fn prune_unreferenced_bin_data_except(
     // `bin_data_list` 는 storage id 로 짝지어져 있다 — 남은 content 가 쓰지 않는
     // storage id 의 레코드만 버린다.
     let live_storage: BTreeSet<u16> = doc.bin_data_content.iter().map(|c| c.id).collect();
+    let mut index = 0;
     doc.doc_info.bin_data_list.retain(|bd| {
-        !dropped_storage.contains(&bd.storage_id) || live_storage.contains(&bd.storage_id)
+        let keep = !dropped_links.contains(&index)
+            && (!dropped_storage.contains(&bd.storage_id) || live_storage.contains(&bd.storage_id));
+        index += 1;
+        keep
     });
 
     BinDataPruneReport {
