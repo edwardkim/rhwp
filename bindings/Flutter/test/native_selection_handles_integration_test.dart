@@ -225,6 +225,44 @@ void main() {
   );
 
   testWidgets(
+    'mouse selection after a multi-paragraph selection attaches without showing the keyboard',
+    (tester) async {
+      await _withTouchEditor(tester, (view) async {
+        await tester.tapAt(await view.location(2));
+        await pumpUntil(tester, () => tester.testTextInput.isVisible);
+        final editor = view.controller!;
+        await view.finish(editor.command('selectAll'));
+        const paragraphs = 'first paragraph\nsecond paragraph';
+        await view.finish(
+          editor.setEditingValue(
+            const TextEditingValue(
+              text: paragraphs,
+              selection: TextSelection.collapsed(offset: paragraphs.length),
+            ),
+          ),
+        );
+        await view.finish(editor.command('selectAll'));
+        await tester.pump();
+        expect(editor.ready, isFalse);
+        expect(tester.testTextInput.hasAnyClients, isFalse);
+        expect(tester.testTextInput.isVisible, isFalse);
+        final mouse = await tester.startGesture(
+          await view.location(2),
+          kind: PointerDeviceKind.mouse,
+        );
+        await pumpUntil(tester, () => editor.pending == 0 && editor.ready);
+        await mouse.up();
+        await pumpUntil(tester, () => editor.pending == 0);
+        await tester.pump();
+        expect(tester.testTextInput.hasAnyClients, isTrue);
+        expect(tester.testTextInput.isVisible, isFalse);
+      });
+    },
+    timeout: const Timeout(Duration(seconds: 60)),
+    skip: _owner.isEmpty || _native.isEmpty,
+  );
+
+  testWidgets(
     'the touch toolbar edits the real native range and dismisses on a body tap',
     (tester) async {
       await _withTouchEditor(tester, (view) async {
