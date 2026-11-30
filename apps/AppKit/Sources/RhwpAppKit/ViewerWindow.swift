@@ -2,11 +2,12 @@
 import AppKit
 import UniformTypeIdentifiers
 
-final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
+final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate, NSMenuItemValidation {
     let owner = ViewerThread()
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 950, height: 760),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable],
                                   backing: .buffered, defer: false)
+    private let recentMenu = NSMenu(title: "최근 문서")
     private let scroll = NSScrollView()
     private let pageView = PageView()
     private let pageLabel = NSTextField(labelWithString: "문서를 열어 주세요.")
@@ -49,12 +50,18 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let url = urls.first else { return }
+        guard let url = urls.first, url.isFileURL, !terminating else { return }
         if !launched || busy || window.attachedSheet != nil {
             pendingURL = url
             return
         }
         open(url)
+    }
+
+    func application(_ sender: NSApplication, openFile filename: String) -> Bool {
+        guard !filename.isEmpty, !terminating else { return false }
+        application(sender, open: [URL(fileURLWithPath: filename)])
+        return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -176,6 +183,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         let file = addMenu("파일")
         addItem("새 문서", #selector(newDocument(_:)), "n", to: file)
         addItem("열기…", #selector(openDocument(_:)), "o", to: file)
+        recentMenu.delegate = self
+        menuNeedsUpdate(recentMenu)
+        let recent = NSMenuItem(title: recentMenu.title, action: nil, keyEquivalent: "")
+        recent.submenu = recentMenu
+        file.addItem(recent)
         addItem("저장", #selector(saveDocument(_:)), "s", to: file)
         addItem("다른 이름으로 저장…", #selector(saveDocumentAs(_:)), "S", to: file)
         addItem("문서 닫기", #selector(closeDocument(_:)), "w", to: file)
@@ -198,9 +210,50 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         NSApp.mainMenu = menu
     }
 
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu === recentMenu else { return }
+        menu.removeAllItems()
+        let documents = RecentDocument.menuItems(for: NSDocumentController.shared.recentDocumentURLs)
+        guard !documents.isEmpty else {
+            let empty = menu.addItem(withTitle: "최근 문서 없음", action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            return
+        }
+        let remove = NSMenu(title: "목록에서 제거")
+        for document in documents {
+            for (submenu, action) in [(menu, #selector(openRecentDocument(_:))),
+                                      (remove, #selector(removeRecentDocument(_:)))] {
+                let item = submenu.addItem(withTitle: document.title, action: action, keyEquivalent: "")
+                item.representedObject = document.url
+                item.toolTip = document.url.path
+                item.target = self
+            }
+        }
+        menu.addItem(.separator())
+        let removeItem = menu.addItem(withTitle: remove.title, action: nil, keyEquivalent: "")
+        removeItem.submenu = remove
+        let clear = menu.addItem(withTitle: "목록 비우기", action: #selector(clearRecentDocuments(_:)), keyEquivalent: "")
+        clear.target = self
+    }
+
+    @objc private func openRecentDocument(_ item: NSMenuItem) {
+        if let url = item.representedObject as? URL { open(url) }
+    }
+
+    @objc private func removeRecentDocument(_ item: NSMenuItem) {
+        guard let url = item.representedObject as? URL else { return }
+        let controller = NSDocumentController.shared
+        RecentDocument.remove(url, from: controller.recentDocumentURLs,
+                              clear: { controller.clearRecentDocuments(nil) }, note: controller.noteNewRecentDocumentURL)
+    }
+
+    @objc private func clearRecentDocuments(_ sender: Any?) {
+        NSDocumentController.shared.clearRecentDocuments(sender)
+    }
+
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(newDocument(_:)), #selector(openDocument(_:)):
+        case #selector(newDocument(_:)), #selector(openDocument(_:)), #selector(openRecentDocument(_:)):
             return !busy && window.attachedSheet == nil && !terminating
         case #selector(previousPage(_:)): return previousButton.isEnabled
         case #selector(nextPage(_:)): return nextButton.isEnabled
@@ -275,6 +328,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
                 self.editor = nil
                 self.window.isDocumentEdited = false
                 self.clearPage()
+                NSDocumentController.shared.noteNewRecentDocumentURL(url)
                 self.window.representedURL = url
                 self.window.title = url.lastPathComponent
                 self.zoom = 1
@@ -540,6 +594,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             switch result {
             case .success(let state):
                 self.clearRecovery()
+                NSDocumentController.shared.noteNewRecentDocumentURL(url)
                 self.window.representedURL = url
                 self.window.title = url.lastPathComponent
                 self.adoptEditor(state, followCaret: false)
