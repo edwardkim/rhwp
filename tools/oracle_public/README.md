@@ -172,6 +172,8 @@ python3 tools/oracle_public/verify_print_receipt_index.py --repo-root .
 기존 합동 검토의 `records[]` 원장이다. 각 행의 원본·PDF 경로와 해시, 쪽수, 제품 빌드,
 job ID, 출력 모드와 전처리 표식을 원문에서 읽는다. 이 원장에는 `scripts_disabled`인
 경우도 있으며, 현재 발급기의 요청 옵션이나 다운로드 응답이 없는 행도 있다.
+`mcp-print-execution-list-v1`은 최상위 배열에 각 작업을 기록하며,
+`pdf_page_count`와 `bytes`에 출력 쪽수와 바이트 수를 보존한다.
 색인에 포함됐다는 것은 해당 기록을 찾을 수 있다는 뜻이다. 실제 파일 두 개의 바이트,
 출력 조건과 쪽 범위는 사용 목적에 맞게 별도로 확인한다.
 

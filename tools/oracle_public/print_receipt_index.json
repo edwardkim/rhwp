@@ -2,9 +2,19 @@
   "schema_version": 1,
   "receipts": [
     {
+      "path": "mydocs/pr/assets/issue9602/receipts.json",
+      "sha256": "a41638e34d38860b8ed2707dfcf6b268ece12b41c45467a49ab23ed31a9672c4",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/all_open_prs_20261116/mcp-print-references.json",
       "sha256": "fb2cea9ed6d62cd641ac47f926126908e958e79fae02aa128efeecc73467bad2",
       "format": "mcp-print-references-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/valign-fixtures-print/receipts.json",
+      "sha256": "b41b5ffb6a1b46751b91ee40bf4745207b04b8288b2b559b8748f6755aa1e0b0",
+      "format": "cases-v1"
     },
     {
       "path": "mydocs/pr/assets/hyunmyungjanelee_20261112/mcp-print-reference/receipts.json",
@@ -12,8 +22,33 @@
       "format": "cases-v1"
     },
     {
+      "path": "mydocs/pr/assets/pr8340-maintainer-20261101/print-execution.json",
+      "sha256": "b4d36a0a1008925b77cbc431e96137d3f7e90cbeb842146e24e1df489316beb4",
+      "format": "mcp-print-execution-list-v1"
+    },
+    {
       "path": "mydocs/pr/assets/semanticist21-20261124-rework/print-receipts.json",
       "sha256": "51e6f638c7a27d98115c72896907d8ea3ef54fd1bca941e635ab076097647567",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue5590-5595-print/receipts.json",
+      "sha256": "9a92fd93634dfcc410874b472d8025e066a6086e9c82c773fa6b113b7c4f8c4b",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9604/receipts.json",
+      "sha256": "fb3fbaa52ed772f1b14f69a1525d06ff4428457071986d28ba45c58f2940939e",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9608/receipts.json",
+      "sha256": "d6c26e6d83d404e4fecfe5a93328f3eba7455ebe0d17bfe9f20fe8ad3eae620a",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9610/receipts.json",
+      "sha256": "cbee69c66e122e64d97995343d9ef248fcd943ca7b450932197c47c71f663753",
       "format": "cases-v1"
     }
   ]
