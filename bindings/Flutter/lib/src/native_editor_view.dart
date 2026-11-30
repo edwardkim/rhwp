@@ -1251,7 +1251,6 @@ class _NativeEditorViewState extends State<NativeEditorView>
     Future<void> Function(ValueChanged<NativeDocumentInfo> onApplied) apply,
   ) async {
     final binding = _binding, before = editor.value;
-    widget.onCaretIntent?.call();
     NativeTypingPreview? pending;
     late final TextEditingValue after;
     void publish(NativeDocumentInfo info) {
@@ -1285,6 +1284,9 @@ class _NativeEditorViewState extends State<NativeEditorView>
       rethrow;
     }
     after = editor.value;
+    if (after.text != before.text || after.selection != before.selection) {
+      widget.onCaretIntent?.call();
+    }
     // The IME owns this optimistic value already. Reconcile only differences
     // when the authoritative Native context arrives.
     _platformValue = after;
