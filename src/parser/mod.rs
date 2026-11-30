@@ -495,10 +495,16 @@ fn parse_hwp_with_cfb(
         )
         .map(|bytes| crate::model::line_seg_tags::decode(&bytes))
         .unwrap_or_default();
-    let native_hancom = !cfb_reader::CfbReader::has_rhwp_writer_timestamp(raw_data)
-        && cfb
-            .read_stream_raw_limited("/\u{5}HwpSummaryInformation", 64 * 1024)
-            .is_ok_and(|summary| hwp_summary::has_hwp_shadow_margin_contract(&summary));
+    let shadow_margin_producer = if cfb_reader::CfbReader::has_rhwp_writer_timestamp(raw_data) {
+        ShadowMarginProducer::Rhwp
+    } else if cfb
+        .read_stream_raw_limited("/\u{5}HwpSummaryInformation", 64 * 1024)
+        .is_ok_and(|summary| hwp_summary::has_hwp_shadow_margin_contract(&summary))
+    {
+        ShadowMarginProducer::Hancom
+    } else {
+        ShadowMarginProducer::Unknown
+    };
     let mut shadow_sections = cfb
         .read_stream_raw_limited(shadow_margins::STREAM, shadow_margins::MAX_BYTES)
         .map(|bytes| shadow_margins::decode(&bytes))
@@ -507,7 +513,7 @@ fn parse_hwp_with_cfb(
     let sections = parse_sections_strict(
         &mut cfb,
         &rhwp_line_seg_sections,
-        native_hancom,
+        shadow_margin_producer,
         &mut shadow_sections,
         section_count,
         compressed,
@@ -864,14 +870,22 @@ fn store_shadow_section_metadata(
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ShadowMarginProducer {
+    Rhwp,
+    Hancom,
+    Unknown,
+}
+
 fn parse_visible_section(
     data: &[u8],
     previous: &mut [crate::model::document::Section],
     doc_info: &crate::model::document::DocInfo,
-    native_hancom: bool,
+    producer: ShadowMarginProducer,
     shadow_sections: &mut shadow_margins::Sections,
 ) -> Result<crate::model::document::Section, body_text::BodyTextError> {
     let projected = tracked_viewtext::project(data, doc_info)?;
+    let native_hancom = producer == ShadowMarginProducer::Hancom;
     let section_key = (native_hancom || !shadow_sections.is_empty()).then(|| {
         (
             previous.len(),
@@ -887,7 +901,8 @@ fn parse_visible_section(
     if projected.is_some() && matches!(witness, Some(shadow_margins::SectionMargins::Explicit(_))) {
         witness = None;
     }
-    let shadow_scope = shadow_margin_scope::Scope::enter(witness);
+    let shadow_scope =
+        shadow_margin_scope::Scope::enter(witness, producer == ShadowMarginProducer::Rhwp);
     let section =
         body_text::parse_section_with_previous(projected.as_deref().unwrap_or(data), previous)?;
     if let Some(key) = section_key.filter(|_| shadow_scope.converted_hancom()) {
@@ -901,7 +916,7 @@ fn parse_visible_section(
 fn parse_sections_strict(
     cfb: &mut cfb_reader::CfbReader,
     rhwp_line_seg_sections: &[[u8; 32]],
-    native_hancom: bool,
+    producer: ShadowMarginProducer,
     shadow_sections: &mut shadow_margins::Sections,
     section_count: u32,
     compressed: bool,
@@ -1123,7 +1138,7 @@ fn parse_hwp_with_lenient(
             &section_data,
             &mut sections,
             &doc_info,
-            false,
+            ShadowMarginProducer::Unknown,
             &mut shadow_sections,
         ) {
             Ok(mut section) => {
