@@ -83,7 +83,7 @@ public final class GpuLifecycleHarness {
             if(!renderError.isEmpty())throw new RhwpGpuPlugin.Failure(renderError,"fixture render failure");
             Map<String,Object> nativeStamp=new HashMap<>(frame.stamp);
             if(corruptStamp)nativeStamp.put("revision",999L);
-            return Map.of("ok",true,"frame",Map.of("backend","openGlGanesh","wholeFrameReadbacks",0L,"wholeFrameCpuUploads",0L,"stamp",nativeStamp),"info",info());
+            return Map.of("ok",true,"frame",Map.of("backend","openGlGanesh","wholeFrameReadbacks",0L,"wholeFrameCpuUploads",0L,"stamp",nativeStamp,"replayMicros",132L,"flushSubmitMicros",47),"info",info());
         }
         public void swap() { check(closes==0,"swap after close");swaps++; }
         public Map<String,Object> trim(Map<String,Object> args) { return Map.of("ok",true,"before",64L,"after",0L,"trimmed",64L,"busy",false); }
@@ -139,6 +139,7 @@ public final class GpuLifecycleHarness {
         check(sink.values.get(0).get("stamp").equals(status(id).get("renderedStamp"))&&
                 ((Number)sink.values.get(0).get("serial")).longValue()==1,"ready event lacked posted stamp/serial");
         check(Boolean.TRUE.equals(status(id).get("hasFrame")),"posted frame missing");
+        check(Long.valueOf(132).equals(status(id).get("replayMicros")) && Long.valueOf(47).equals(status(id).get("flushSubmitMicros")) && ((Long)status(id).get("eglSwapMicros"))>=0,"posted frame lost its host timings");
         check(((List<?>)map(first.value).get("acceptedSnapshots")).size()==2,"batch receipt incomplete");
         Answer second=call("submit",frame(id,2,3));
         check(sink.values.size()==1,"producer-ready sent before GPU swap");
@@ -219,7 +220,7 @@ public final class GpuLifecycleHarness {
         start();id=create();api=apis.get(0);api.corruptStamp=true;
         Answer mismatch=call("submit",frame(id,1,55));finish();
         check(mismatch.accepted()&&api.swaps==0&&"backendUnavailable".equals(status(id).get("errorCode")),"Native frame stamp was not verified before swap");
-        check(!status(id).containsKey("wholeFrameReadbacks")&&Boolean.FALSE.equals(status(id).get("nativeGpuActive")),"failed replay advertised invented GPU metrics");stop();
+        check(!status(id).containsKey("wholeFrameReadbacks")&&!status(id).containsKey("eglSwapMicros")&&Boolean.FALSE.equals(status(id).get("nativeGpuActive")),"failed replay advertised invented GPU metrics");stop();
         start();id=create();call("submit",frame(id,1,59));finish();
         Producer hidden=registry.producers.get(0);hidden.callback.onSurfaceCleanup();Looper.drainMain();
         Map<?,?> unavailable=sink.values.get(sink.values.size()-1);
