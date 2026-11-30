@@ -1322,14 +1322,15 @@ class NativeDocument {
           );
         }
         copying = true;
-        final tileTransport = transport;
+        final tileTransport = transport is NativeRasterTileTransport
+            ? transport as NativeRasterTileTransport
+            : null;
         int? nativeTile;
         Uint8List bytes;
         void Function()? releaseTile;
         if (operation.nativeRaster &&
-            tileTransport is NativeRasterTileTransport &&
-            tileTransport.supportsNativeRasterTiles) {
-          nativeTile = await tileTransport.storeRasterTile(
+            tileTransport?.supportsNativeRasterTiles == true) {
+          nativeTile = await tileTransport!.storeRasterTile(
             buffer,
             length,
             width: width,
