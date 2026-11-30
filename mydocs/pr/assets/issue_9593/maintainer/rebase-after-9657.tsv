@@ -1,0 +1,19 @@
+before	after	author	summary
+ae7181160762f67a8725a5d111f63e8feeae9955	e650b6b057c0de57661e204c6af2930f9569d6ba	Rero0124	fix(edit): 여러 문단 지우기 뒤 위아래 배치 표 문단 간격 유지 (#9593)
+f71778b50b186531473ac8317a0d538a8b690420	44f8f40c65cf3fc805509bef844fdb03346b18b9	Rero0124	docs(pr): 여러 문단 지우기 표 간격 검증 증적 (#9593)
+5e705fea6ab25f12d752cf7646ed039273461d1b	7d61f6ce27b4d2d6553ca0b4b6f6da7ddafef2fb	Rero0124	fix(memo): 새 메모가 지운 메모의 답글 관계를 물려받지 않게 함 (#9623)
+5943d9501cb11af8d339df63ac38806c14e46acf	b6d798ce06b009ffa567fbc6d8d47f8b5cd1a0b3	Rero0124	fix(memo): 메모 지우기가 실패하면 답글 관계와 앞서 지운 답글을 되돌림 (#9624)
+2bf73457d519dd91327bdfd3f898ab6d42963549	683046e07f12d9202437aa9422cdb0b8774dd487	Rero0124	fix(field): 문단 끝 링크의 끝에 친 글을 원시 위치에서도 링크 밖에 둠 (#9630)
+2fa6a24697abbd6792aaccb40a471c01745a9d60	9e6dcca6168c61da5e36f42848638850e9c5ecb9	turbobit	fix(shape): 직선과 그룹의 외곽 좌표를 반환
+46675be481dc5df05cc057e7b8cbdff44619a9ad	e94c33d983c3d12efedf564051eb2a070d4f5dee	Taesup Jang	fix(edit): 앞 자리차지 표가 소유한 저장 첫 줄 위치 보존 (#9620)
+e261bca3c512f6abd1a45cb80fcfd24633dd3120	c8d9b4fac99f5d668421c9553faeae743c95e054	Taesup Jang	fix(edit): 쪽 경계 삭제 뒤 다음 쪽에 남던 줄 높이 정리 (#9593)
+bf9341092c5002e80f8394c0ad4a49a09182b9a2	f2ccd9ef82d7b1366e1a95a4edac3a08a15c2bbe	Taesup Jang	fix(edit): 표를 앞당긴 뒤 새로 들어갈 수 있는 본문 줄을 같은 쪽에 배치 (#9593)
+1a07934ad9cea76dd8f8273d3780805ede8b69ca	650ae8584b33e7d5134b0a0415ff8378df69e5de	Taesup Jang	fix(edit): 문단 안 저장 쪽 경계 뒤에는 앞 쪽의 좌표 이동을 적용하지 않음 (#9593)
+7a0f983493c985b8b9f76b0024da8dc05a980ad8	19a5e19d62be3fdc92eb55a081a76032d7c06ef1	Taesup Jang	fix(layout): 앞 표와 나뉜 저장 본문 줄의 쪽 소유 보존 (#9593)
+b17c5cbe0286573e1f66809c6a0f2db45fcc2f77	aebc00d6e3a9a8be7da6224bd0d204976829cef1	Taesup Jang	fix(layout): 분할 표가 음수 간격을 가진 저장 빈 줄의 전진량을 유지 (#9593)
+51f5af09b060f290183b7dbc785b9b4abe8126f8	2da3f3706f45d34bf84534662cc79737c27e1ace	Taesup Jang	test(edit): 여러 문단 지우기 회귀와 한컴 2020 검증 증적 보강 (#9593)
+559c0b41c1c8a156325018320797fe2053ad46f9	e18ef564c51c3bff81a1ec6273cc97b29cd923d1	Taesup Jang	fix(edit): 분할 표 끝과 만나는 후속 문단의 편집 원점 보존 (#9620)
+3c2afc23c674b17debccfa0f06c920327e183dad	7f6c4839073dc1329c0cd9a8629e4ed1844699a7	Taesup Jang	fix(edit): 표 끝 비교에서 저장 줄의 한 단위 경계 보존 (#9620)
+3d2fab59eb699821240b6989523c3b1af8a02598	8210959df9b0f1f70267f2303d401b6c843bd470	Taesup Jang	fix(edit): 앞당겨진 분할 표의 컷과 후속 저장 원점 갱신 (#9620)
+793cd683b639ced16b2a9c7adc66699bf5f47e58	31b51fd1557265518927d91920ada9ce171b5f16	Taesup Jang	test(edit): 분할 표 이후 편집과 반복 저장 회귀 및 한컴 인쇄 증적 (#9620)
+1b08e806325bde6111c54ee6ef87ae8b3b5be7c7	06657984e1533076787c7e08cc0c08196f7a3d8b	Taesup Jang	test(edit): 나머지 #9620 신고 문서의 전쪽 검증과 KAF 회귀 보강

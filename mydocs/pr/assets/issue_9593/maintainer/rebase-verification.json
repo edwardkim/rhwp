@@ -1,0 +1,272 @@
+{
+  "rebase": {
+    "old_base": "cb0e19c27152103236d7c96b0cbd9ec31a98d1d9",
+    "new_base": "2a507e9b823c01585782ec2a3433ffa3ec189a38",
+    "before": "1b08e806325bde6111c54ee6ef87ae8b3b5be7c7",
+    "after": "06657984e1533076787c7e08cc0c08196f7a3d8b"
+  },
+  "replayed_commits": 18,
+  "merge_tree": "ae2e673cd856383014de20b931ffb8db0ff6e5d6",
+  "native_sha256": "ed66edab6befd850b50b63bb2ced0fbecbe1d0d6757761643b102fc856f94f5f",
+  "optimized_wasm_sha256": "cf766261f091e2e44f69a6b9b79899aba748461b8bdc50fa3c94663cd9c4575a",
+  "issue9620_visual": {
+    "native": [
+      {
+        "case": "kaf-insert",
+        "backend": "native",
+        "pages": 44,
+        "minimum": "95.74",
+        "same_pngs": 44,
+        "decreased": {}
+      },
+      {
+        "case": "kaf-single",
+        "backend": "native",
+        "pages": 44,
+        "minimum": "95.74",
+        "same_pngs": 44,
+        "decreased": {}
+      },
+      {
+        "case": "kaf-multi",
+        "backend": "native",
+        "pages": 44,
+        "minimum": "95.74",
+        "same_pngs": 44,
+        "decreased": {}
+      },
+      {
+        "case": "sample2-insert",
+        "backend": "native",
+        "pages": 29,
+        "minimum": "98.89",
+        "same_pngs": 29,
+        "decreased": {}
+      },
+      {
+        "case": "sample2-single",
+        "backend": "native",
+        "pages": 29,
+        "minimum": "98.89",
+        "same_pngs": 29,
+        "decreased": {}
+      },
+      {
+        "case": "sample2-multi",
+        "backend": "native",
+        "pages": 29,
+        "minimum": "98.89",
+        "same_pngs": 29,
+        "decreased": {}
+      },
+      {
+        "case": "sme-insert",
+        "backend": "native",
+        "pages": 46,
+        "minimum": "98.37",
+        "same_pngs": 46,
+        "decreased": {}
+      },
+      {
+        "case": "sme-single",
+        "backend": "native",
+        "pages": 46,
+        "minimum": "98.37",
+        "same_pngs": 46,
+        "decreased": {}
+      },
+      {
+        "case": "sme-multi",
+        "backend": "native",
+        "pages": 46,
+        "minimum": "98.37",
+        "same_pngs": 46,
+        "decreased": {}
+      }
+    ],
+    "wasm": [
+      {
+        "case": "kaf-insert",
+        "backend": "wasm",
+        "pages": 44,
+        "minimum": "95.82",
+        "same_pngs": 44,
+        "decreased": {}
+      },
+      {
+        "case": "kaf-single",
+        "backend": "wasm",
+        "pages": 44,
+        "minimum": "95.82",
+        "same_pngs": 44,
+        "decreased": {}
+      },
+      {
+        "case": "kaf-multi",
+        "backend": "wasm",
+        "pages": 44,
+        "minimum": "95.82",
+        "same_pngs": 44,
+        "decreased": {}
+      },
+      {
+        "case": "sample2-insert",
+        "backend": "wasm",
+        "pages": 29,
+        "minimum": "98.91",
+        "same_pngs": 29,
+        "decreased": {}
+      },
+      {
+        "case": "sample2-single",
+        "backend": "wasm",
+        "pages": 29,
+        "minimum": "98.91",
+        "same_pngs": 29,
+        "decreased": {}
+      },
+      {
+        "case": "sample2-multi",
+        "backend": "wasm",
+        "pages": 29,
+        "minimum": "98.91",
+        "same_pngs": 29,
+        "decreased": {}
+      },
+      {
+        "case": "sme-insert",
+        "backend": "wasm",
+        "pages": 46,
+        "minimum": "98.37",
+        "same_pngs": 46,
+        "decreased": {}
+      },
+      {
+        "case": "sme-single",
+        "backend": "wasm",
+        "pages": 46,
+        "minimum": "98.37",
+        "same_pngs": 46,
+        "decreased": {}
+      },
+      {
+        "case": "sme-multi",
+        "backend": "wasm",
+        "pages": 46,
+        "minimum": "98.37",
+        "same_pngs": 46,
+        "decreased": {}
+      }
+    ]
+  },
+  "issue9593_visual": [
+    {
+      "case": "hwp-multi-001",
+      "backend": "native",
+      "pages": 9,
+      "minimum": "99.91",
+      "decreased": {}
+    },
+    {
+      "case": "issue157",
+      "backend": "native",
+      "pages": 2,
+      "minimum": "99.94",
+      "decreased": {}
+    },
+    {
+      "case": "issue5701",
+      "backend": "native",
+      "pages": 2,
+      "minimum": "97.76",
+      "decreased": {}
+    },
+    {
+      "case": "issue6101",
+      "backend": "native",
+      "pages": 11,
+      "minimum": "98.52",
+      "decreased": {}
+    },
+    {
+      "case": "issue9038",
+      "backend": "native",
+      "pages": 46,
+      "minimum": "98.37",
+      "decreased": {}
+    },
+    {
+      "case": "pic-in-head-02",
+      "backend": "native",
+      "pages": 6,
+      "minimum": "98.01",
+      "decreased": {}
+    },
+    {
+      "case": "hwp-multi-001",
+      "backend": "wasm",
+      "pages": 9,
+      "minimum": "99.91",
+      "decreased": {}
+    },
+    {
+      "case": "issue157",
+      "backend": "wasm",
+      "pages": 2,
+      "minimum": "99.97",
+      "decreased": {}
+    },
+    {
+      "case": "issue5701",
+      "backend": "wasm",
+      "pages": 2,
+      "minimum": "97.80",
+      "decreased": {}
+    },
+    {
+      "case": "issue6101",
+      "backend": "wasm",
+      "pages": 11,
+      "minimum": "98.56",
+      "decreased": {}
+    },
+    {
+      "case": "issue9038",
+      "backend": "wasm",
+      "pages": 46,
+      "minimum": "98.37",
+      "decreased": {}
+    },
+    {
+      "case": "pic-in-head-02",
+      "backend": "wasm",
+      "pages": 6,
+      "minimum": "98.03",
+      "decreased": {}
+    }
+  ],
+  "same_edit_wires": {
+    "issue9620_hwp_hwpx": 18,
+    "issue9593_hwp_hwpx": 12
+  },
+  "group_preservation": {
+    "duplicates": {
+      "case": "duplicate-and-valid-group-after-9657",
+      "pass": true
+    },
+    "shapes": {
+      "crossPageRejected": "both orders",
+      "hwpUnchangedOnReject": true,
+      "samePageGrouped": true,
+      "lineAndGroupBounds": true,
+      "reopenedTwice": [
+        "hwp",
+        "hwpx"
+      ]
+    }
+  },
+  "pic_author_comparison": {
+    "native": "native {3: ['98.00', '98.00'], 4: ['59.95', '99.97'], 5: ['99.95', '99.95']}",
+    "wasm": "wasm {3: ['98.00', '98.00'], 4: ['59.46', '99.91'], 5: ['99.93', '99.93']}"
+  }
+}

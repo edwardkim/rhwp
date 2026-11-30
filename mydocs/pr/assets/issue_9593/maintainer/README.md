@@ -41,3 +41,20 @@ fresh WASM Canvas의 Print 출력을 이 PDF에 96 DPI로 대조했다. 표의 �
 [원 PR에 첨부된 2022 참고 자료](../README.md)와 [리베이스 전후 체리픽 SHA](cherry-picks.tsv)
 
 - [#9620 분할 표 뒤 문단 편집 검증](issue9620/README.md)
+
+## #9657 반영 뒤 최종 검증
+
+[#9657](https://github.com/edwardkim/rhwp/pull/9657)을 포함한 `devel` `2a507e9b823c01585782ec2a3433ffa3ec189a38`에
+18개 커밋을 다시 적용했다. 패치 18개와 최종 파일 트리가 일치했다. [리베이스 로그](rebase-after-9657.tsv)와
+[각 원 PR의 SHA](source-prs-after-9657.tsv)를 남겼다.
+
+`06657984e1533076787c7e08cc0c08196f7a3d8b`에서 #9593의 두 출력 경로를 각각 76쪽 다시 비교했으며
+하락은 0쪽이었다. #9620의 편집본 아홉 건, 각 출력 경로 357쪽은 앞선 검증 PNG와 픽셀 단위로
+일치했다. HWP/HWPX 저장본 30개도 바이트가 일치했다. [재실행 상세 결과](rebase-verification.json)
+
+같은 head에서 정본 보호 23개 문서 2,023쪽을 두 출력 경로로 다시 비교했다. 하락·누락은 각각
+0쪽이었으며 Native에서 28쪽, fresh WASM에서 102쪽이 올랐다. [전쪽 TSV](protection/page-floors.tsv) ·
+[입력·인쇄본·글꼴 공급과 상승 쪽 목록](protection/validation.json)
+
+최소 글꼴 환경에서 [Native Skia 라이브러리와 통합 모듈](regression/native-skia.json) 4,035건과
+21개 모듈 194건, [전체 Nextest](regression/nextest.json) 14,348건이 통과했다.
