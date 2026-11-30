@@ -427,7 +427,7 @@ export function cellAxisPath(pos: DocumentPosition): CellPathEntry[] {
 }
 
 /** 셀 문단 구조 편집 뒤 flat/path 커서 위치를 같은 문단으로 맞춘다. */
-function cellParagraphPosition(
+export function cellParagraphPosition(
   pos: DocumentPosition,
   cellParaIndex: number,
   charOffset: number,
@@ -439,6 +439,7 @@ function cellParagraphPosition(
     ...pos,
     paragraphIndex: cellParaIndex,
     cellParaIndex,
+    ...cellPath?.[0],
     cellPath,
     charOffset,
     cursorRect: undefined,

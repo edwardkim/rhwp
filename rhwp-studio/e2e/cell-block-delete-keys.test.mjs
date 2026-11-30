@@ -235,6 +235,73 @@ await runTest('셀 블록 지우기 키 — Backspace/Delete/⌘⌫/⌘E/⌘Dele
   assert(!await dialogOpen(page) && fullWidthResult.dims?.rows === 3
     && fullWidthResult.cells.A2 === '' && fullWidthResult.cells.A1 === 'A1',
     '전체 폭을 덮는 병합 셀 하나의 내용만 지움');
+  await key(page, { key: 'Escape', code: 'Escape' });
+  assert(await page.evaluate(() => {
+    const cursor = window.__inputHandler.cursor;
+    const pos = cursor.getPosition();
+    return pos.paragraphIndex === 0 && pos.cellParaIndex === 0
+      && pos.cellPath?.at(-1)?.cellParaIndex === 0 && cursor.getRect() !== null;
+  }), '병합 셀의 내용을 지우고 선택을 해제하면 첫 문단에 캐럿 표시');
+  await page.keyboard.type('X');
+  assert((await snapshot(page, fullWidthCell)).cells.A2 === 'X',
+    '내용을 지운 병합 셀에 바로 입력 가능');
+
+  const nestedDoc = await buildDoc(page);
+  const nestedPath = await page.evaluate(({ paraIdx, controlIdx }) => {
+    const wasm = window.__wasm;
+    const ih = window.__inputHandler;
+    const outerCell = wasm.getTableCellBboxes(0, paraIdx, controlIdx, 0)
+      .find(cell => cell.row === 1 && cell.col === 1);
+    wasm.splitParagraphInCell(0, paraIdx, controlIdx, outerCell.cellIdx, 0, 2);
+    wasm.splitParagraphInCell(0, paraIdx, controlIdx, outerCell.cellIdx, 1, 0);
+    const outer = { controlIndex: controlIdx, cellIndex: outerCell.cellIdx, cellParaIndex: 2 };
+    const { cellPath } = wasm.createTableInCellByPath(0, paraIdx, [outer], 0, { rowCount: 1, colCount: 1 });
+    wasm.insertTextInCellByPath(0, paraIdx, JSON.stringify(cellPath), 0, 'first');
+    wasm.splitParagraphInCellByPath(0, paraIdx, JSON.stringify(cellPath), 5);
+    const lastPath = [cellPath[0], { ...cellPath[1], cellParaIndex: 1 }];
+    wasm.insertTextInCellByPath(0, paraIdx, JSON.stringify(lastPath), 0, 'last');
+    window.__canvasView.loadDocument();
+    ih.cursor.moveTo({
+      ...outer, sectionIndex: 0, parentParaIndex: paraIdx, paragraphIndex: 1, charOffset: 4, cellPath: lastPath,
+    });
+    ih.updateCaret();
+    ih.focus();
+    return cellPath;
+  }, nestedDoc);
+  const outerBefore = (await snapshot(page, nestedDoc)).cells.B2;
+  await key(page, { key: 'F5', code: 'F5' });
+  await key(page, { key: 'Delete', code: 'Delete' });
+  await key(page, { key: 'Escape', code: 'Escape' });
+  assert(await page.evaluate((path) => {
+    const cursor = window.__inputHandler.cursor;
+    const pos = cursor.getPosition();
+    return pos.paragraphIndex === 0 && pos.cellParaIndex === path[0].cellParaIndex
+      && pos.controlIndex === path[0].controlIndex && pos.cellIndex === path[0].cellIndex
+      && JSON.stringify(pos.cellPath) === JSON.stringify(path)
+      && cursor.getRect() !== null;
+  }, nestedPath), '중첩 셀을 비우면 바깥 경로를 보존하고 안쪽 첫 문단에 캐럿 표시');
+  await page.keyboard.type('X');
+  const nestedResult = await page.evaluate(({ paraIdx, path }) => {
+    const wasm = window.__wasm;
+    const pathJson = JSON.stringify(path);
+    return {
+      paragraphCount: wasm.getCellParagraphCountByPath(0, paraIdx, pathJson),
+      text: wasm.getTextInCellByPath(0, paraIdx, pathJson, 0, 100),
+    };
+  }, { ...nestedDoc, path: nestedPath });
+  const outerAfter = (await snapshot(page, nestedDoc)).cells.B2;
+  assert(nestedResult.paragraphCount === 1 && nestedResult.text === 'X' && outerAfter === outerBefore,
+    `내용을 지운 중첩 셀에만 입력 (실제 ${JSON.stringify({ ...nestedResult, outerBefore, outerAfter })})`);
+  const nestedCaret = (inner) => page.evaluate(({ outer, inner }) => {
+    const pos = window.__inputHandler.cursor.getPosition();
+    return pos.paragraphIndex === inner && pos.cellPath?.at(-1)?.cellParaIndex === inner
+      && pos.cellParaIndex === outer.cellParaIndex && pos.cellIndex === outer.cellIndex
+      && pos.controlIndex === outer.controlIndex;
+  }, { outer: nestedPath[0], inner });
+  await key(page, { key: 'Enter', code: 'Enter' });
+  assert(await nestedCaret(1), '중첩 셀에서 문단을 나누면 바깥 좌표를 유지');
+  await key(page, { key: 'Backspace', code: 'Backspace' });
+  assert(await nestedCaret(0), '중첩 셀에서 문단을 합치면 바깥 좌표를 유지');
 
   // ── (a)~(d): 부분 블록 + 내용 지우기 키들 ──
   const partial = [
