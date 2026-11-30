@@ -12548,7 +12548,8 @@ impl LayoutEngine {
                         px_to_hwpunit(col_area.width, self.dpi),
                     );
                     let has_block_table = para.controls.iter()
-                        .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char
+                        .any(|c| matches!(c, Control::Table(t) if (!t.common.treat_as_char
+                                && !crate::renderer::height_measurer::decoration_table_beside_inline_row(t, seg_width, para))
                             || (t.common.treat_as_char
                                 && !crate::renderer::height_measurer::is_tac_table_inline_in_para(t, seg_width, para))));
                     if has_block_table {

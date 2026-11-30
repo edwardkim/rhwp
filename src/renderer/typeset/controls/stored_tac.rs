@@ -377,15 +377,8 @@ pub(super) fn prepare_computed(
                 owned_table = Some((index, table));
             }
             Control::Table(table)
-                if !table.common.treat_as_char
-                    && !table.common.flow_with_text
-                    && table.caption.is_none()
-                    && !table_has_notes(table)
-                    && matches!(
-                        table.common.text_wrap,
-                        crate::model::shape::TextWrap::InFrontOfText
-                            | crate::model::shape::TextWrap::BehindText
-                    ) => {}
+                if !table.common.flow_with_text
+                    && crate::renderer::height_measurer::is_non_flow_decoration_table(table) => {}
             Control::Shape(shape)
                 if !shape.common().treat_as_char
                     && matches!(
@@ -631,15 +624,7 @@ pub(super) fn prepare_computed(
 
 /// 각주·미주는 일반 컨트롤 경로에서 예약·등록해야 하므로 통배치 단축을 쓰지 않는다.
 pub(in crate::renderer::typeset) fn table_has_notes(table: &crate::model::table::Table) -> bool {
-    table.cells.iter().any(|cell| {
-        cell.paragraphs.iter().any(|para| {
-            para.controls.iter().any(|control| match control {
-                Control::Footnote(_) | Control::Endnote(_) => true,
-                Control::Table(nested) => table_has_notes(nested),
-                _ => false,
-            })
-        })
-    })
+    crate::renderer::height_measurer::table_contains_notes(table)
 }
 
 /// 가용 높이는 원래 all 검사 위치에서 조회한다. 진단 조회를 미리 호출하지 않는다.
