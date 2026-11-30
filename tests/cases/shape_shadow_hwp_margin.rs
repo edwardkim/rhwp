@@ -1,3 +1,9 @@
+//! 관계형 저장 여백 검사와 고정형 외곽·그림자 좌표 검사.
+//! 주석 갱신 2026-11-30 22:17:39 +0900. 직전 파일 변경 2026-11-25 21:29:10 +0900, 29820219b7.
+//! 기존 rhwp HWP 1쪽은 저장 전 HWPX의 독립 Print(`pdf/pr9677/legacy-authored-2024.pdf`) 대비
+//! Native/fresh WASM 각각 96 DPI 2px 실루엣 100.00%였다(2026-11-30 KST, 두 전쪽 최저값도 100.00%).
+//! 결과는 `output/pr-review/pr9677/legacy-body-intent/`와 `focus-cell-lines/`에서 확인했다.
+//!
 //! 한/글 12.30은 그림자를 건 도형을 HWP로 저장하면 그림자가 틀 밖으로 나가는 몫을 개체 바깥 여백 칸에
 //! 더해 적고, HWPX `outMargin`에는 더하지 않는다. 기울인 도형은 그림자를 기울인 외곽에서 다시 잰다.
 //! 표본은 `shape_skew/hancom_skew.hwpx`의 사각형에 그림자를 걸어 한/글 12.30(Mac)에서 열고 HWP·HWPX로
@@ -112,6 +118,31 @@ fn hancom_hwp_shadow_margin_reads_clean_and_round_trips() {
     assert_eq!(gso_margins(&core.export_hwp_native().unwrap()), hancom);
     let hwpx = DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).expect("HWPX 열기");
     assert_eq!(gso_margins(&hwpx.export_hwp_native().unwrap()), hancom);
+}
+
+#[test]
+fn legacy_rhwp_hwp_keeps_the_authored_margins() {
+    use rhwp::model::control::Control;
+
+    let loaded = DocumentCore::from_bytes(&read("legacy_rhwp_margin.hwp")).expect("기존 HWP 열기");
+    let hwpx = loaded.export_hwpx_native().expect("HWPX 저장");
+    let reopened = DocumentCore::from_bytes(&hwpx).expect("HWPX 다시 열기");
+    for core in [loaded, reopened] {
+        let paragraph = &core.document().sections[0].paragraphs[0];
+        let shape = paragraph
+            .controls
+            .iter()
+            .find_map(|control| match control {
+                Control::Shape(shape) => Some(shape),
+                _ => None,
+            })
+            .expect("첫 도형");
+        let margin = shape.common().margin;
+        assert_eq!(
+            [margin.left, margin.right, margin.top, margin.bottom],
+            [1500; 4]
+        );
+    }
 }
 
 #[test]
