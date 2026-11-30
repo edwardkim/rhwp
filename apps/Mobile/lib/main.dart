@@ -988,10 +988,18 @@ class _MobileEditorState extends State<_MobileEditor>
 
   void _toolbarAction(MobileToolbarAction action) {
     switch (action) {
+      case MobileToolbarAction.newDocument:
+        unawaited(_fileAction(_FileAction.newDocument));
       case MobileToolbarAction.open:
         unawaited(_fileAction(_FileAction.open));
       case MobileToolbarAction.save:
         unawaited(_fileAction(_FileAction.save));
+      case MobileToolbarAction.saveAs:
+        unawaited(_fileAction(_FileAction.saveAs));
+      case MobileToolbarAction.pdf:
+        unawaited(_fileAction(_FileAction.pdf));
+      case MobileToolbarAction.print:
+        unawaited(_fileAction(_FileAction.print));
       case MobileToolbarAction.undo:
         unawaited(_editAction(_EditAction.undo));
       case MobileToolbarAction.redo:
@@ -1002,8 +1010,28 @@ class _MobileEditorState extends State<_MobileEditor>
         unawaited(_editAction(_EditAction.copy));
       case MobileToolbarAction.paste:
         unawaited(_editAction(_EditAction.paste));
+      case MobileToolbarAction.selectAll:
+        unawaited(_editAction(_EditAction.selectAll));
       case MobileToolbarAction.find:
         unawaited(_search());
+      case MobileToolbarAction.paragraphStyle:
+        unawaited(_editAction(_EditAction.paragraphStyle));
+      case MobileToolbarAction.table:
+        unawaited(_editAction(_EditAction.table));
+      case MobileToolbarAction.equation:
+        unawaited(_editAction(_EditAction.equation));
+      case MobileToolbarAction.shape:
+        unawaited(_editAction(_EditAction.shape));
+      case MobileToolbarAction.insertPicture:
+        unawaited(_editAction(_EditAction.insertPicture));
+      case MobileToolbarAction.resizeTable:
+        unawaited(_editAction(_EditAction.resizeTable));
+      case MobileToolbarAction.resizePicture:
+        unawaited(_editAction(_EditAction.resizePicture));
+      case MobileToolbarAction.previousPage:
+        _navigate(_currentPage - 1);
+      case MobileToolbarAction.nextPage:
+        _navigate(_currentPage + 1);
       case MobileToolbarAction.zoomOut:
         _pages.setZoom((_pages.zoom / 1.25).clamp(.25, 4));
       case MobileToolbarAction.zoomIn:
@@ -1014,10 +1042,18 @@ class _MobileEditorState extends State<_MobileEditor>
         _viewAction(_ViewAction.fitPage);
       case MobileToolbarAction.actualSize:
         _viewAction(_ViewAction.actualSize);
+      case MobileToolbarAction.pageSetup:
+        unawaited(_editAction(_EditAction.pageSetup));
+      case MobileToolbarAction.readPage:
+        _viewAction(_ViewAction.readPage);
       case MobileToolbarAction.bold:
       case MobileToolbarAction.italic:
       case MobileToolbarAction.underline:
+      case MobileToolbarAction.strikethrough:
+      case MobileToolbarAction.fontName:
       case MobileToolbarAction.fontSize:
+      case MobileToolbarAction.textColor:
+      case MobileToolbarAction.highlight:
       case MobileToolbarAction.paragraphAlignment:
         unawaited(
           _run(() async {
@@ -1030,9 +1066,7 @@ class _MobileEditorState extends State<_MobileEditor>
               document,
               recentFonts: widget.preferences.recentFonts,
               onFontApplied: widget.preferences.useFont,
-              requestedOption: action == MobileToolbarAction.paragraphAlignment
-                  ? 'alignment'
-                  : action.name,
+              requestedOption: action.formatOption!,
             );
             await _editor?.refresh();
           }),
@@ -1084,6 +1118,29 @@ class _MobileEditorState extends State<_MobileEditor>
     );
   }
 
+  Widget _pageIndicator(NativeDocumentInfo info, {bool compact = false}) {
+    final pages = '${_currentPage + 1} / ${info.pageCount}';
+    return TextButton(
+      onPressed: _busy || info.pageCount < 2 ? null : () => _jumpToPage(info),
+      style: compact
+          ? TextButton.styleFrom(
+              minimumSize: const Size(44, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            )
+          : null,
+      child: Text(
+        compact ? pages : '$_title · $pages',
+        key: _paintedDocument == info.documentId
+            ? const ValueKey('nativeViewportReady')
+            : null,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        semanticsLabel: '현재 ${_currentPage + 1}쪽, 전체 ${info.pageCount}쪽',
+      ),
+    );
+  }
+
   Widget _pageControls(NativeDocumentInfo info) => Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
@@ -1094,21 +1151,7 @@ class _MobileEditorState extends State<_MobileEditor>
             : null,
         icon: const Icon(Icons.chevron_left),
       ),
-      Flexible(
-        child: TextButton(
-          onPressed: _busy || info.pageCount < 2
-              ? null
-              : () => _jumpToPage(info),
-          child: Text(
-            '$_title · ${_currentPage + 1} / ${info.pageCount}',
-            key: _paintedDocument == info.documentId
-                ? const ValueKey('nativeViewportReady')
-                : null,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ),
+      Flexible(child: _pageIndicator(info)),
       IconButton(
         tooltip: '다음 쪽',
         onPressed: !_busy && _currentPage + 1 < info.pageCount
@@ -1359,24 +1402,17 @@ class _MobileEditorState extends State<_MobileEditor>
                   MobileTabletToolbar(
                     onAction: _toolbarAction,
                     enabled: !_busy,
+                    capabilities: caps,
                     disabledActions: {
                       if (!info.isDirty) MobileToolbarAction.save,
-                      if (caps['workerTextSearch'] != true)
-                        MobileToolbarAction.find,
-                      if (caps['basicTextFormatting'] != true ||
-                          caps['selectionFormatting'] != true) ...{
-                        MobileToolbarAction.bold,
-                        MobileToolbarAction.fontSize,
-                        MobileToolbarAction.paragraphAlignment,
-                      },
-                      if (caps['characterDecorationFormatting'] != true ||
-                          caps['selectionFormatting'] != true) ...{
-                        MobileToolbarAction.italic,
-                        MobileToolbarAction.underline,
-                      },
+                      if (_currentPage == 0) MobileToolbarAction.previousPage,
+                      if (_currentPage + 1 >= info.pageCount)
+                        MobileToolbarAction.nextPage,
                     },
-                  ),
-                _pageControls(info),
+                    pageIndicator: _pageIndicator(info, compact: true),
+                  )
+                else
+                  _pageControls(info),
                 Expanded(child: _viewport(document!)),
               ],
             ],

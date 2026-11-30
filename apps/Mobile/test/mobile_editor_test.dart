@@ -450,6 +450,21 @@ void main() {
           same(previous),
         );
         expect(previous.info!.documentId, sameDocumentId);
+        expect(tester.getSize(find.byType(MobileTabletToolbar)).height, 48);
+
+        // The View group reaches the same Native page setup as the edit menu.
+        await tester.tap(find.text('보기'));
+        await tester.pump();
+        final pageSetup = find.byKey(MobileToolbarAction.pageSetup.key);
+        expect(pageSetup, findsOneWidget);
+        await tester.tap(pageSetup);
+        await _pumpUntil(
+          tester,
+          () => find.byType(AlertDialog).evaluate().isNotEmpty,
+        );
+        expect(find.text('폭 (mm)'), findsOneWidget);
+        await tester.tap(find.text('취소'));
+        await _pumpUntil(tester, fileOpenComplete);
 
         // A fresh app can reopen the picker copy after the provider grant and
         // the original staged file are gone.
@@ -470,9 +485,7 @@ void main() {
         await tester.tap(recent);
         await _pumpUntil(
           tester,
-          () =>
-              find.text('$pickedName · 1 / 17').evaluate().isNotEmpty &&
-              fileOpenComplete(),
+          () => find.text('1 / 17').evaluate().isNotEmpty && fileOpenComplete(),
         );
         document = tester.widget<NativePagedDocumentView>(view).document;
         expect(document.info!.isDirty, isFalse);
