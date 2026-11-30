@@ -173,6 +173,8 @@ class _TouchRaster {
   _TouchRaster(_TouchRasterTarget target, NativeRasterFrame frame, this.image)
     : key = target.key,
       stamp = frame.stamp,
+      nativeTileId = frame.nativeTileId,
+      _releaseNativeTile = frame.releaseNativeTile,
       bytes = frame.stride * frame.height,
       region = Rect.fromLTWH(
         frame.originX / target.scale,
@@ -185,7 +187,25 @@ class _TouchRaster {
   final NativeFrameStamp stamp;
   final int bytes;
   final Rect region;
-  final ui.Image image;
+  final ui.Image? image;
+  final int? nativeTileId;
+  final void Function()? _releaseNativeTile;
+  int _surfaceHolds = 0;
+  bool _retired = false;
+
+  void retainForSurface() => _surfaceHolds++;
+  void releaseFromSurface() {
+    --_surfaceHolds;
+    if (_retired && _surfaceHolds == 0) _releaseNativeTile?.call();
+  }
+
+  void dispose() {
+    if (_retired) return;
+    _retired = true;
+    image?.dispose();
+    if (_surfaceHolds == 0) _releaseNativeTile?.call();
+  }
+
   int get page => key.$1;
   bool get preview => key.$2 == null;
   bool get isTypingPatch => key.$2 == (-1, -1);
@@ -239,15 +259,12 @@ class _TouchPagesPainter extends CustomPainter {
       for (final raster in rasters.where(
         (raster) => raster.page == entry.key,
       )) {
+        final image = raster.image;
+        if (image == null) continue;
         final region = raster.region;
         canvas.drawImageRect(
-          raster.image,
-          Rect.fromLTWH(
-            0,
-            0,
-            raster.image.width.toDouble(),
-            raster.image.height.toDouble(),
-          ),
+          image,
+          Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
           Rect.fromLTWH(
             geometry.origin.dx + region.left * geometry.zoom,
             geometry.origin.dy + region.top * geometry.zoom,
