@@ -72,7 +72,8 @@ build_abi() (
     owner="$stage/librhwp_flutter_owner.so"
     "$clang" -std=c11 -O2 -fPIC -Wall -Wextra -Werror -shared -pthread \
         -Wl,-soname,librhwp_flutter_owner.so -Wl,--no-undefined \
-        "$repo_dir/bindings/Flutter/src/owner_dispatcher.c" -ldl -o "$owner"
+        "$repo_dir/bindings/Flutter/src/owner_dispatcher.c" \
+        "$repo_dir/bindings/Flutter/src/android_raster.c" -ldl -landroid -ljnigraphics -o "$owner"
     require_16k_alignment "$owner"
 
     target_env=$(printf '%s' "$rust_target" | tr '[:lower:]-' '[:upper:]_')
