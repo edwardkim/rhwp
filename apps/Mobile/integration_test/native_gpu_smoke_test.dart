@@ -27,6 +27,7 @@ void main() {
     'bundled Android editor renders an edited document through Skia GLES',
     (tester) async {
       NativeDocument? document;
+      NativeEditorController? editor;
       NativeTextureController? gpu;
       int? lastTextureId;
       const channel = MethodChannel('rhwp_native/texture_android');
@@ -85,6 +86,7 @@ void main() {
                 document: current,
                 touchNavigation: true,
                 allowLargeDocuments: true,
+                onControllerChanged: (controller) => editor = controller,
               ),
             ),
           ),
@@ -117,6 +119,7 @@ void main() {
         expect(before['wholeFrameCpuUploads'], 0);
         expect(before['glRenderer'], isA<String>());
         expect(before['glVersion'], contains('OpenGL ES'));
+        await waitFor(tester, () => editor?.ready == true);
         final hit = await current.request('hitTest', {
           'page': 0,
           'x': 100.0,
@@ -125,12 +128,14 @@ void main() {
         final position = Map<String, Object?>.from(
           (hit['hit']! as Map)['position']! as Map,
         );
-        await current.request('beginEdit', {
-          'selection': {'anchor': position, 'focus': position},
-        }, current.info!);
+        proof['editSessionAlreadyActive'] = current.info!.editing;
+        await editor!.point(0, 100.0, 100.0);
+        expect(current.info!.selection?['anchor'], position);
+        expect(current.info!.selection?['focus'], position);
+        const insertedText = 'Skia GPU 가속 검사 😀';
         final editClock = Stopwatch()..start();
         await current.request('pasteText', {
-          'text': 'Skia GPU 가속 검사 😀',
+          'text': insertedText,
         }, current.info!);
         final nativeEditMicros = editClock.elapsedMicroseconds;
         final revision = current.info!.revision;
@@ -152,6 +157,18 @@ void main() {
           after['framesSubmitted']! as num,
           greaterThan(before['framesSubmitted']! as num),
         );
+        final reply = await current.request('imeEditContext');
+        final input = NativeImeSnapshot(
+          Map<String, Object?>.from(reply['context']! as Map),
+        );
+        expect(input.expected['revision'], revision);
+        expect(input.value.text, insertedText);
+        expect(
+          input.value.selection,
+          TextSelection.collapsed(offset: insertedText.length),
+        );
+        expect(current.info!.isDirty, isTrue);
+        proof['insertedTextVerified'] = true;
         await binding.convertFlutterSurfaceToImage();
         await tester.pump();
         await binding.takeScreenshot('android-skia-gpu-edited');
