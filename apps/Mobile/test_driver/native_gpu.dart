@@ -16,10 +16,26 @@ Future<void> main() async {
       return true;
     },
     responseDataCallback: (data) async {
+      final gpu = data?['androidGpu'];
       await File('${output.path}/gpu-integration.json').writeAsString(
-        const JsonEncoder.withIndent('  ').convert(data),
+        const JsonEncoder.withIndent('  ').convert({'androidGpu': gpu}),
         flush: true,
       );
+      final expected = Platform.environment['RHWP_EXPECT_GL_RENDERER']?.trim();
+      if (expected == null || expected.isEmpty) return;
+      final after = gpu is Map && gpu['passed'] == true
+          ? gpu['afterEdit']
+          : null;
+      if (after is! Map ||
+          after['softwareRenderer'] != false ||
+          after['glRenderer'] is! String ||
+          !(after['glRenderer'] as String).toLowerCase().contains(
+            expected.toLowerCase(),
+          )) {
+        throw StateError(
+          'Expected a hardware GL renderer matching "$expected". See gpu-integration.json.',
+        );
+      }
     },
   );
 }

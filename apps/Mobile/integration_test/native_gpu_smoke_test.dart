@@ -84,10 +84,16 @@ void main() {
         await current.request('beginEdit', {
           'selection': {'anchor': position, 'focus': position},
         }, current.info!);
+        final editClock = Stopwatch()..start();
         await current.request('pasteText', {
           'text': 'Skia GPU 가속 검사 😀',
         }, current.info!);
+        final nativeEditMicros = editClock.elapsedMicroseconds;
         final revision = current.info!.revision;
+        expect(
+          revision,
+          greaterThan((before['renderedStamp']! as Map)['revision']! as int),
+        );
         await waitFor(
           tester,
           () =>
@@ -99,6 +105,8 @@ void main() {
         final after = await status();
         proof['afterEdit'] = after;
         expect((after['renderedStamp']! as Map)['revision'], revision);
+        proof['nativeEditMicros'] = nativeEditMicros;
+        proof['editToObservedGpuFrameMicros'] = editClock.elapsedMicroseconds;
         expect(after['nativeGpuActive'], isTrue);
         expect(after['wholeFrameReadbacks'], 0);
         expect(after['wholeFrameCpuUploads'], 0);

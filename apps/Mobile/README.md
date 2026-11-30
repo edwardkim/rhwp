@@ -175,3 +175,10 @@ Mesa 소프트웨어 드라이버에서의 성공은 GPU API 경로의 실행 �
 flutter drive --profile --driver test_driver/native_gpu.dart \
   --target integration_test/native_gpu_smoke_test.dart -d <device>
 ```
+
+특정 실기기의 GPU를 검증할 때는 위 명령에 `RHWP_EXPECT_GL_RENDERER=Adreno`처럼
+해당 기기의 렌더러 이름 일부를 환경 변수로 지정합니다. 편집 프레임의 드라이버가
+일치하고 소프트웨어 렌더러 판정이 꺼져 있어야 통과합니다. `build/android-gpu-proof/`의
+`gpu-integration.json`에는 Native 편집 요청의 소요 시간과 요청 시작부터 새 revision의
+게시를 테스트에서 관측할 때까지의 시간이 마이크로초로 기록됩니다. 후자는 테스트의
+폴링 간격을 포함합니다. 편집 화면 PNG도 같은 디렉터리에 저장합니다.
