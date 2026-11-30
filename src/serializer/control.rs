@@ -2048,13 +2048,12 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
         ctrl_data_record,
         drop_cap.as_ref().map(|p| p.as_slice()),
     );
-    // 한/글 12.30은 그림자 몫을 HWP 바깥 여백 칸에 더해 적고, 읽을 때 그만큼 본체를 민다.
+    let logical_margin = crate::model::shape::shadow::clean_margin(common);
+    let physical_margin = crate::model::shape::shadow::hwp_margin(shape);
     let shadowed;
-    let common = if common.hwp_shadow_margin.is_none()
-        && crate::model::shape::shadow::hwp_margin_extents(shape).is_some()
-    {
+    let common = if physical_margin != common.margin {
         shadowed = crate::model::shape::CommonObjAttr {
-            margin: crate::model::shape::shadow::hwp_margin(shape),
+            margin: physical_margin,
             ..common.clone()
         };
         &shadowed
@@ -2064,6 +2063,9 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
     let mut header = storage.binary(&ControlPayload::Common(common))?;
     set_caption_attr_bit(&mut header, caption.is_some());
     let record = try_make_ctrl_record(tags::CTRL_GEN_SHAPE, level, &header, storage)?;
+    if physical_margin != logical_margin {
+        super::shadow_margin_metadata::record(&record, logical_margin, storage)?;
+    }
     storage.push(records, record)?;
     try_ctrl_data_record(header_data, level + 1, records, storage)?;
     if let Some(caption) = caption {

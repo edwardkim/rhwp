@@ -9,6 +9,8 @@
 //! - 미니 섹터 크기: 64바이트
 //! - 미니 스트림 컷오프: 4096바이트 (표준값)
 
+pub(crate) const RHWP_STORAGE_FILETIME: u64 = 0x01DA_5E8B_8000_0000;
+
 const SECTOR_SIZE: usize = 512;
 const MINI_SECTOR_SIZE: usize = 64;
 const MINI_STREAM_CUTOFF: usize = 4096;
@@ -771,9 +773,8 @@ fn write_dir_entry(output: &mut [u8], offset: usize, entry: &DirEntry) {
     // Creation/Modified time (FILETIME, 8 bytes each)
     // Root Entry(5)와 Storage(1)에 고정 타임스탬프 설정
     // WASM에서 SystemTime::now()를 사용할 수 없으므로 고정값 사용
-    // 2024-01-01 00:00:00 UTC ≈ 0x01DA5E8B_80000000
     if entry.obj_type == 5 || entry.obj_type == 1 {
-        let filetime: u64 = 0x01DA_5E8B_8000_0000;
+        let filetime = RHWP_STORAGE_FILETIME;
         let ft_bytes = filetime.to_le_bytes();
         buf[100..108].copy_from_slice(&ft_bytes); // Creation time
         buf[108..116].copy_from_slice(&ft_bytes); // Modified time

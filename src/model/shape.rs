@@ -6,6 +6,7 @@ use super::style::{Fill, ShapeBorderLine};
 use super::*;
 
 pub mod shadow;
+pub(crate) mod shadow_margin_provenance;
 
 /// `raw_ctrl_data` (CTRL_HEADER) 바이트 오프셋 상수.
 ///
@@ -58,10 +59,9 @@ pub struct CommonObjAttr {
     pub z_order: i32,
     /// 바깥 여백 (좌, 우, 상, 하)
     pub margin: Padding,
-    /// HWP에서 읽은 `margin`에 한/글이 더해 둔 그림자 몫 `[좌, 우, 상, 하]`.
-    /// 한/글 12.30은 HWP 저장 때 그림자 몫을 바깥 여백 칸에 더해 적고 HWPX `outMargin`에는 더하지 않는다.
+    /// HWP에서 읽은 도형의 일반 바깥 여백. 물리 여백은 `margin`에 보존한다.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hwp_shadow_margin: Option<[i16; 4]>,
+    pub hwp_shadow_margin: Option<Padding>,
     /// 인스턴스 ID
     pub instance_id: u32,
     /// 쪽나눔 방지 (0=off, 1=on)

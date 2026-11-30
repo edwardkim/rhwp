@@ -242,28 +242,12 @@ pub fn hwp_margin_extents(shape: &super::ShapeObject) -> Option<[i16; 4]> {
     extents.iter().any(|&v| v != 0).then_some(extents)
 }
 
-/// 그림자 몫을 뺀 바깥 여백(HWPX `outMargin`과 개체 속성 창이 쓰는 값).
+/// HWPX와 개체 속성은 사용자가 지정한 바깥 여백을 사용한다.
 pub fn clean_margin(common: &super::CommonObjAttr) -> crate::model::Padding {
-    let margin = common.margin;
-    let Some([left, right, top, bottom]) = common.hwp_shadow_margin else {
-        return margin;
-    };
-    let strip = |value: i16, extent: i16| {
-        if extent == 0 {
-            value
-        } else {
-            value.saturating_sub(extent).max(0)
-        }
-    };
-    crate::model::Padding {
-        left: strip(margin.left, left),
-        right: strip(margin.right, right),
-        top: strip(margin.top, top),
-        bottom: strip(margin.bottom, bottom),
-    }
+    common.hwp_shadow_margin.unwrap_or(common.margin)
 }
 
-/// HWP로 쓸 바깥 여백. HWP에서 읽은 그대로가 아니면 지금 그림자 몫을 더한다.
+/// HWP에서 읽은 개체는 원래 물리 여백을 보존한다. 새 개체와 바뀐 개체는 그림자 몫을 더한다.
 pub fn hwp_margin(shape: &super::ShapeObject) -> crate::model::Padding {
     let common = shape.common();
     let margin = common.margin;
@@ -281,25 +265,27 @@ pub fn hwp_margin(shape: &super::ShapeObject) -> crate::model::Padding {
     }
 }
 
-/// HWP에서 읽은 도형이 바깥 여백에 그림자 몫을 담고 있으면 그 몫을 적어 둔다.
-/// 조판은 지금처럼 읽은 여백을 쓰고, HWPX·개체 속성은 몫을 뺀 값을, HWP 저장은 읽은 값을 쓴다.
-/// 몫보다 작은 여백(그림자 몫을 적지 않은 예전 rhwp 저장본)은 몫이 없는 여백으로 본다.
-pub fn record_hwp_margin(shape: &mut super::ShapeObject) {
-    let Some(extents) = hwp_margin_extents(shape) else {
-        return;
+/// 독립 저장본으로 확인한 한컴 HWP의 물리 여백을 일반 여백으로 변환한다.
+pub fn hancom_logical_margin(shape: &super::ShapeObject) -> crate::model::Padding {
+    let margin = shape.common().margin;
+    let Some([left, right, top, bottom]) = hwp_margin_extents(shape) else {
+        return margin;
     };
-    let common = shape.common_mut();
-    let m = common.margin;
-    let [left, right, top, bottom] = extents;
-    if m.left >= left && m.right >= right && m.top >= top && m.bottom >= bottom {
-        common.hwp_shadow_margin = Some(extents);
+    // 확인한 한컴 저장 규칙에서 확장량을 담을 수 없는 값은 원문으로 보존한다.
+    if margin.left < left || margin.right < right || margin.top < top || margin.bottom < bottom {
+        return margin;
+    }
+    crate::model::Padding {
+        left: margin.left - left,
+        right: margin.right - right,
+        top: margin.top - top,
+        bottom: margin.bottom - bottom,
     }
 }
 
-/// 여백을 그림자 몫 없는 값으로 고친다. 그림자·크기를 고치기 전에 불러 HWP 저장이 새 몫을 다시 더하게 한다.
+/// 다음 HWP 저장에서 편집된 일반 여백에 현재 그림자 몫을 더한다.
 pub fn normalize_margin(common: &mut super::CommonObjAttr) {
-    if common.hwp_shadow_margin.is_some() {
-        common.margin = clean_margin(common);
-        common.hwp_shadow_margin = None;
+    if let Some(margin) = common.hwp_shadow_margin.take() {
+        common.margin = margin;
     }
 }

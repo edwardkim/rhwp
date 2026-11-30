@@ -22,6 +22,7 @@ pub mod mini_cfb;
 /// [#4100] 중첩 OLE CFB 의 스트림 교체 — 루트 CLSID 와 나머지 스트림을 보존한다.
 pub mod ole_container;
 pub mod record_writer;
+mod shadow_margin_metadata;
 mod shape_rendering;
 
 pub use cfb_writer::{

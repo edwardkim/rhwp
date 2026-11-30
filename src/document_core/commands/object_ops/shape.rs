@@ -409,25 +409,6 @@ impl DocumentCore {
             .and_then(crate::renderer::composer::paragraph_flow_end);
         let shape = self.resolve_shape_control_mut(section_idx, parent_para_idx, control_idx)?;
         let skew = validated_skew(shape, props_json)?;
-        // 그림자·크기·기울이기·바깥 여백을 고치면 HWP에서 읽은 그림자 몫을 덜어 둔다. HWP 저장이 새 몫을 다시 더한다.
-        if [
-            "shadowType",
-            "shadowOffsetX",
-            "shadowOffsetY",
-            "width",
-            "height",
-            "skewX",
-            "skewY",
-            "outerMarginLeft",
-            "outerMarginRight",
-            "outerMarginTop",
-            "outerMarginBottom",
-        ]
-        .iter()
-        .any(|key| props_json.contains(&format!("\"{key}\"")))
-        {
-            crate::model::shape::shadow::normalize_margin(shape.common_mut());
-        }
         let caption_width_before = shape_caption_text_width(shape);
 
         // [#8399] 어울림 배제 밴드 지문 — 그림 속성 편집(#6204)과 같은 재투영 판정.
@@ -450,6 +431,7 @@ impl DocumentCore {
             .map(|w| super::clamp_degenerate_size(w, width_before, restore_stored_zero));
         let new_h = crate::document_core::helpers::json_u32(props_json, "height")
             .map(|h| super::clamp_degenerate_size(h, height_before, restore_stored_zero));
+        normalize_shadow_margin_for_shape_edit(c, props_json, new_w, new_h);
         Self::apply_common_obj_attr_from_json(c, props_json);
 
         // ShapeComponentAttr 크기/회전/채우기 동기화
@@ -867,6 +849,7 @@ impl DocumentCore {
             .map(|w| super::clamp_degenerate_size(w, width_before, restore_stored_zero));
         let new_h = crate::document_core::helpers::json_u32(props_json, "height")
             .map(|h| super::clamp_degenerate_size(h, height_before, restore_stored_zero));
+        normalize_shadow_margin_for_shape_edit(c, props_json, new_w, new_h);
         Self::apply_common_obj_attr_from_json(c, props_json);
 
         if let Some(d) = shape.drawing_mut() {
@@ -2970,6 +2953,42 @@ pub(crate) fn skew_degrees(sa: &crate::model::shape::ShapeComponentAttr) -> (f64
 }
 
 /// 다른 속성을 쓰기 전에 요청 전체에서 최종 회전·대칭과 기울이기가 양립하는지 확인한다.
+/// Both body and table-cell shape edits write the logical margins.
+fn normalize_shadow_margin_for_shape_edit(
+    common: &mut crate::model::shape::CommonObjAttr,
+    props: &str,
+    width: Option<u32>,
+    height: Option<u32>,
+) {
+    use crate::document_core::helpers::{json_bool, json_i16, json_i32, json_u32};
+    if common.hwp_shadow_margin.is_none() {
+        return;
+    }
+    let changes_geometry = width.is_some_and(|width| width != common.width)
+        || height.is_some_and(|height| height != common.height)
+        || ["shadowOffsetX", "shadowOffsetY", "rotationAngle"]
+            .into_iter()
+            .any(|key| json_i32(props, key).is_some())
+        || json_u32(props, "shadowType").is_some()
+        || ["horzFlip", "vertFlip"]
+            .into_iter()
+            .any(|key| json_bool(props, key).is_some())
+        || ["skewX", "skewY"]
+            .into_iter()
+            .any(|key| crate::document_core::helpers::json_f64(props, key).is_some());
+    let writes_margin = [
+        "outerMarginLeft",
+        "outerMarginRight",
+        "outerMarginTop",
+        "outerMarginBottom",
+    ]
+    .into_iter()
+    .any(|key| json_i16(props, key).is_some());
+    if changes_geometry || writes_margin {
+        crate::model::shape::shadow::normalize_margin(common);
+    }
+}
+
 fn validated_skew(
     shape: &ShapeObject,
     props: &str,

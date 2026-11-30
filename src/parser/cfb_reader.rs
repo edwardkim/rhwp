@@ -55,6 +55,17 @@ impl CfbReader {
         Ok(CfbReader { compound })
     }
 
+    /// The rhwp CFB writer has assigned both root timestamps this constant since v0.5.0.
+    pub(super) fn has_rhwp_writer_timestamp(&self) -> bool {
+        const UNIX_EPOCH_FILETIME: u64 = 116_444_736_000_000_000;
+        let entry = self.compound.root_entry();
+        let expected = std::time::UNIX_EPOCH
+            + std::time::Duration::from_nanos(
+                (crate::serializer::mini_cfb::RHWP_STORAGE_FILETIME - UNIX_EPOCH_FILETIME) * 100,
+            );
+        entry.created() == expected && entry.modified() == expected
+    }
+
     /// 스트림 존재 여부 확인
     pub fn has_stream(&self, path: &str) -> bool {
         self.compound.is_stream(path)
