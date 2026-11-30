@@ -3157,7 +3157,43 @@ fn parse_table_cell(
         cell.paragraphs.push(Paragraph::new_empty());
     }
 
+    if HWPX_HWP5_ORIGIN_SOURCE.with(|source| source.get()) {
+        discard_legacy_cell_shape_line(&mut cell);
+    }
+
     Ok(cell)
+}
+
+/// 이전 rhwp HWPX의 단일 도형 셀은 일반 여백까지만 저장 줄 높이에 포함했다.
+/// 개체가 줄 전체를 소유하고 저장 높이가 그 이전 계산과 일치할 때만 줄을 다시 구성한다.
+fn discard_legacy_cell_shape_line(cell: &mut Cell) {
+    let [paragraph] = cell.paragraphs.as_mut_slice() else {
+        return;
+    };
+    let [line] = paragraph.line_segs.as_slice() else {
+        return;
+    };
+    let [Control::Shape(shape)] = paragraph.controls.as_slice() else {
+        return;
+    };
+    let common = shape.common();
+    if !common.treat_as_char
+        || paragraph.text.chars().any(|c| c != '\u{fffc}')
+        || line.text_start != 0
+        || line.vertical_pos != 0
+        || crate::renderer::composer::shape_caption_for_layout(shape).is_some()
+    {
+        return;
+    }
+    let previous_height = shape
+        .flow_height_hu()
+        .saturating_add(i32::from(common.margin.top) + i32::from(common.margin.bottom));
+    if line.line_height == previous_height
+        && line.text_height == previous_height
+        && crate::renderer::composer::inline_shape_occupied_size_hu(shape).1 > previous_height
+    {
+        paragraph.line_segs.clear();
+    }
 }
 
 // ─── Picture ───
