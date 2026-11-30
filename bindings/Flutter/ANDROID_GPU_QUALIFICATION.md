@@ -1,0 +1,68 @@
+# Android Skia GPU 검증
+
+Android는 별도 EGL ES3 context를 소유하는 render HandlerThread에서 기존 Native GL presenter를
+호출한다. Legacy worker·문서·저장·IME는 C owner 스레드에 남고, GPU에는 process-wide immutable
+presentation snapshot만 전달한다. SurfaceProducer의 Surface를 EGLWindowSurface로 사용한다.
+Core Ganesh replay → GPU scratch → FBO 0 → eglSwapBuffers 순서이며, 공통 Scene 재생을 사용한다.
+
+## 빌드와 선택
+
+[모바일 빌드 안내](https://github.com/edwardkim/rhwp/pull/9599)의 Android NDK 스크립트는
+`native-skia-gl`을 사용하고 owner에 `android_gpu.c`, EGL·ANativeWindow·Bitmap JNI를 링크한다.
+Android ABI별 Native cdylib와 owner가 모두 필요하다. 이미 빌드한 라이브러리를 쓸 때는
+`RHWP_ANDROID_JNI_LIBS`에 ABI 디렉터리가 있는 경로를 지정한다. Native·Flutter·앱 source SHA와
+실제 라이브러리·APK 해시를 함께 기록한다.
+
+```sh
+cd apps/Mobile
+tool/build-android-native.sh arm64-v8a
+flutter build apk --profile --target-platform android-arm64
+flutter drive --profile --driver test_driver/native_gpu.dart \
+  --target integration_test/native_gpu_smoke_test.dart -d <device>
+```
+
+Core의 일반 release 빌드는 높은 LTO 메모리를 요구할 수 있다. 제한된 검증 환경에서 thin LTO·
+여러 codegen unit을 사용했다면 opt-level·LTO·codegen 값과 compiler/NDK 버전을 증거에 남긴다.
+사용한 최적화 구성을 같은 조건의 성능 대조에 적용한다. 엔진 소스와 binary 옵션의 출처를 구분한다.
+
+## 출력·소유권 계약
+
+- GPU target은 축당 4096px, 8M pixels·32 MiB, 한 viewport 최대 네 쪽이다. 한도를 넘는 요청은
+  snapshot을 만들기 전에 기존 출력으로 돌아간다. 페이지 일부를 생략하거나 GPU용 DPR을 낮추지 않는다.
+- create는 실제 texture ID(0 포함)와 양수 device generation을 반환한다. ES3 context/Native presenter가
+  준비된 뒤 ready가 된다. owner와 GPU metadata loader는 같은 앱 linker namespace의 Native 모듈을 사용한다.
+- submit은 full stamp와 모든 snapshot ID의 소유권을 batch로 이전한다. acceptance·실제 render/swap은
+  별도 상태다. 성공한 Native frame의 stamp, backend, whole-frame readback/upload 지표를 검사한다.
+- `producerReady`는 실제 swap의 serial/stamp를 전달한다. `producerUnavailable`은 Surface 손실과
+  비동기 오류를 알리며 마지막 serial을 재사용할 수 있다. 두 이벤트 모두 status와 snapshot의 재검사를
+  요청한다. 이벤트 자체는 화면 소비 완료나 GPU fence가 아니다.
+- 입력·스크롤 중에는 완료된 Surface를 유지한다. 좌표 변경은 Native 재생에서 적용한다. 문서·글꼴·
+  기기·크기·DPR가 바뀐 이전 프레임은 가리고, 다른 문서의 픽셀을 넘겨주지 않는다.
+- resize/background는 EGL context를 보존하고 window surface를 교체/park한다. window 세대와
+  Native device generation을 분리한다. 실제 context loss는 기존 출력으로 복귀한다.
+- close는 accepted snapshot과 in-flight replay의 참조를 정리한 뒤 EGL context/Surface를 퇴역시킨다.
+  snapshot release가 실패해도 EGL은 정리하며, 미확정 snapshot은 최대 두 registration credit에 계속
+  과금한다. Native/GLES DSO는 process lifetime에 pin해 Rust TLS destructor의 코드 수명을 보장한다.
+  다른 renderer와 display를 공유할 수 있으므로 eglTerminate는 호출하지 않는다.
+
+## 재현 가능한 검사
+
+```sh
+python3 bindings/Flutter/android/tests/test_gpu_jni.py
+python3 bindings/Flutter/android/tests/test_gpu_lifecycle.py
+python3 bindings/Flutter/android/tests/test_surface_lifecycle.py
+```
+
+위 호스트 검사는 fixture EGL·Android/JVM으로 프로토콜·thread·참조·close·손실 이벤트를 검사한다.
+실제 GPU 실행으로 분류하지 않는다. Native의 `native_gles_contract.py`는 실제 GLES3 FBO에
+스냅샷을 재생하고 픽셀·다시 재생·stale·wrong-thread·not-current·실패 픽셀 보존을 확인한다.
+그때 쓰는 readPixels는 검증 도구의 별도 readback이다.
+
+`native_gpu_smoke_test.dart`는 실제 앱 번들 로딩과 자동 GPU 선택, 문서 편집 뒤 새 revision의
+Native GPU frame 게시, whole-frame readback/upload 0, 드라이버 정보를 확인하고 스크린샷을 만든다.
+판정은 `nativeGpuActive=true`, backend `openGlGanesh`, 실제 GL driver 및 편집 revision에 근거한다.
+
+SwiftShader·llvmpipe 등의 결과는 소프트웨어 드라이버에서 GPU API 경로를 실행한 근거다.
+실제 기기의 가속·속도는 해당 기기에서 별도로 확인한다. `glVendor`, `glRenderer`, `glVersion`,
+화면 크기/DPR, Native·Flutter·앱 source, build mode, frame/input timing을 함께 기록한다.
+드라이버 이름만으로 실물 GPU 성능 검증을 완료했다고 판정하지 않는다.

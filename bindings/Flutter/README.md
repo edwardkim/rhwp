@@ -2,7 +2,7 @@
 
 Flutter UI에서 기존 rhwp Native worker C ABI를 호출하는 범위가 제한된 참조 편집기다.
 HWP/HWPX 열기·편집·저장, IME·선택·caret·undo/redo, 다중 페이지 탐색과 CPU 표시를 연결한다.
-Android 터치 뷰는 Native 래스터를 Surface 텍스처로 표시하고, 데스크톱은 선택적으로 Native GPU viewport를 사용한다. 브라우저·WASM·platform channel의 대형 픽셀 JSON을
+Android 터치 뷰는 사용 가능한 Skia GPU 렌더러를 자동 선택하고, 네이티브 Bitmap·이미지 출력으로 대체할 수 있다. 데스크톱은 선택적으로 Native GPU viewport를 사용한다. 브라우저·WASM·platform channel의 대형 픽셀 JSON을
 사용하지 않는다. 각 경로의 상한과 실행 절차는 아래 입력·다중 페이지·GPU 및 실행 번들 문서를 따른다.
 제품용 전체 UI와 실물 OS IME·접근성·GPU/hardware qualification은 별도 범위다.
 
@@ -285,7 +285,7 @@ GPU 소비와 실제 디스플레이 표시 완료는 플랫폼별 검증에서 
 편집 동작은 현재 Native 선택 범위에서 실행한다.
 터치 뷰에서 마우스 기본 버튼으로 드래그하면 화면 키보드를 열거나 페이지를 이동하지 않고
 텍스트를 선택한다. 마우스 휠은 문서를 스크롤한다.
-`gpuController`가 없으면 CPU 래스터를 사용하며, Android 터치 뷰는 아래 Surface 출력 경로를 자동 선택한다. 선택적인
+`gpuController`가 없으면 Android 터치 뷰는 아래 Skia GPU 경로를 협상하고, 그 외에는 CPU 래스터를 사용한다. 선택적인
 `gpuController: textureController`를 주면 같은 `NativeDocumentViewport`의 보이는 최대 4쪽을
 동일한 document/revision/font/view/device stamp로 capture하고 한 GPU target의 placements로
 게시한다. 단일 페이지 `NativeTextureView` API도 유지한다. 여러 페이지의 GPU consumer 완료나
@@ -341,10 +341,32 @@ P104 lifecycle은 문서 교체 전에 입력 큐를 기다릴 수 있다.
 대기 중 page jump를 초기화한다. 같은 문서가 재조판되어 쪽수가 줄면 대기 jump를 새 쪽수에
 맞춰 처리하며, 이전 page index 때문에 viewport 오류가 고정되지 않게 한다.
 
-## Android Native Surface 출력
+## Android Skia GPU 출력
+
+Android 터치 뷰는 Native의 `gpuGl.available`과 snapshot 기능이 준비되면
+`NativeTexturePlatform.android`를 자동 선택한다. NDK의 `native-skia-gl` 빌드에 포함된
+Skia Ganesh가 GPU에서 문서 스냅샷을 재생하고, 전용 EGL context/window surface를 통해
+`SurfaceProducer`에 게시한다. 조판·셰이핑·스냅샷 생성은 기존 Native owner에서 수행한다.
+GPU 스레드는 immutable snapshot만 소비하며 Flutter의 GPU 문맥이나 SkCanvas를 공유하지 않는다.
+정상 재생은 `openGlGanesh`, `wholeFrameReadbacks=0`, `wholeFrameCpuUploads=0`인 실제 Native
+응답을 확인한 뒤 swap한다. 픽셀을 Dart로 복사하거나 `ui.Image`로 만드는 단계가 없다.
+
+터치의 sparse 쪽 크기 조회·관성·핀치·키보드 위치·마우스 선택을 유지한다. 아직 크기를 모르는
+쪽으로 이동하면 먼저 metadata를 읽고 완전한 viewport를 제출한다. 다음 입력·탐색 프레임을
+기다리는 동안 완료된 Surface를 유지하며, 스크롤·확대 좌표는 Native GPU 재생에서 적용한다.
+다른 문서·글꼴·기기·크기·DPR의 이전 프레임은 가린다. 실제 게시 이벤트는 status/full stamp와
+snapshot을 다시 검사하는 힌트로 사용한다. Surface 손실과 비동기 장치 오류도 조회를 깨운다.
+
+단일 target은 축당 4096px, 전체 8M pixels·32 MiB, 최대 네 쪽이다. DPR은 유지한다.
+한도·GPU 기능·드라이버·장치 자원 오류에는 아래 CPU Surface 경로를 사용한다. Android 번들
+Native는 `librhwp_native_ffi.so`라는 동일 linker namespace/모듈을 사용한다. Android texture ID는
+0도 유효하며, close는 EGL owner 종료와 Surface 등록 해제를 확인한다. 미해결 snapshot 퇴역은
+Native credit을 계속 보유한다. 자세한 실행·증거 구분은 [Android GPU 검증](ANDROID_GPU_QUALIFICATION.md)을 따른다.
+
+## Android CPU Surface 대체 경로
 
 Android의 `NativePagedDocumentView(touchNavigation: true)`는 owner dispatcher가 Native 타일 전송을
-지원하고 Android 플러그인이 준비되면 `SurfaceProducer`가 제공하는 텍스처 하나에 연속 페이지를 표시한다.
+지원하고 Android 플러그인이 준비되면, GPU를 사용할 수 없을 때 `SurfaceProducer` 텍스처 하나에 연속 페이지를 표시한다.
 읽기 전용 뷰도 같은 경로를 사용한다. 문서 파싱·조판·Skia CPU 래스터는 기존 Rust·NDK 라이브러리에서 실행하고,
 owner는 Native RGBA를 Android Bitmap에 복사한다. 정상 Surface 출력에서는 큰 픽셀 배열이 Dart로 전달되지 않고
 `ImmutableBuffer`·`ImageDescriptor`·codec을 통한 `ui.Image` 생성도 건너뛴다.
