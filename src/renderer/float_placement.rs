@@ -10307,8 +10307,12 @@ pub(crate) fn stored_float_successor_origin_at_flow_end(
     {
         return None;
     }
-    (line.vertical_pos == super::px_to_hwpunit(flow_end + style.spacing_before, dpi))
-        .then_some(line.vertical_pos)
+    // 조각의 실수 픽셀 합을 정수로 절삭하면 한 저장 단위의 차이가
+    // 두 단위로 바뀔 수 있다. 끝 조각의 원점은 절삭하기 전 좌표에서 대조한다.
+    let source_start = hwpunit_to_px(line.vertical_pos, dpi);
+    let flow_start = flow_end + style.spacing_before;
+    let tolerance = hwpunit_to_px(1, dpi) + f64::EPSILON * source_start.abs().max(1.0) * 4.0;
+    ((source_start - flow_start).abs() <= tolerance).then_some(line.vertical_pos)
 }
 
 pub(crate) fn stored_float_box_end(host: &Paragraph, table: &Table) -> Option<i32> {
