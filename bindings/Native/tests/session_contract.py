@@ -212,6 +212,7 @@ def run(host, expected_native_skia):
     require(caps["nativeSkia"] is expected_native_skia,
             f"wrong build artifact: expected nativeSkia={expected_native_skia}, got {caps['nativeSkia']}")
     require(caps["renderTiledRegion"] is expected_native_skia, "tiled capability mismatch")
+    require(caps["renderPatch"] is expected_native_skia, "patch capability mismatch")
     require(caps["rasterCacheControls"] is expected_native_skia, "raster cache capability mismatch")
     require(caps["cooperativeTiledCancellation"] is expected_native_skia,
             "cooperative tiled cancellation capability mismatch")
@@ -264,6 +265,15 @@ def run(host, expected_native_skia):
                          viewport["byteLength"]) == (10, 20, 40, 800), "tiled extent mismatch")
                 copy_buffer_contract(host, viewport)
                 release_buffer_contract(host, viewport)
+            patch_region = dict(tiled, op="renderPatch", scale=1.25)
+            patch = accepted(host.request(a, **patch_region))
+            reference = accepted(host.request(a, **dict(patch_region, op="renderRegion")))
+            for key in ("originX", "originY", "width", "height", "stride"):
+                require(patch[key] == reference[key], f"patch {key} mismatch")
+            require(copy_buffer_contract(host, patch) == copy_buffer_contract(host, reference),
+                    "blank patch pixels differ from page crop")
+            for owned in (patch, reference):
+                release_buffer_contract(host, owned)
             stats = accepted(host.request(a, op="rasterCacheStats"))["stats"]
             require(stats["tileHits"] > 0 and stats["tileEntries"] > 0, "tiles were not reused")
             require(stats["retainedBytes"] <= 8 * 1024 * 1024, "combined raster limit exceeded")
@@ -278,6 +288,7 @@ def run(host, expected_native_skia):
             rejected(frame, "featureDisabled")
             rejected(host.request(a, **region), "featureDisabled")
             rejected(host.request(a, **dict(region, op="renderTiledRegion")), "featureDisabled")
+            rejected(host.request(a, **dict(region, op="renderPatch")), "featureDisabled")
             rejected(host.request(a, op="rasterCacheStats"), "featureDisabled")
             rejected(host.request(a, op="setRasterCacheLimit", maxBytes=0), "featureDisabled")
             before = accepted(host.request(a, op="fontState"))

@@ -102,6 +102,35 @@ impl Default for NativeRegionCache {
 }
 
 impl NativeRegionCache {
+    fn read_page(
+        &mut self,
+        key: RegionKey,
+        region: RasterRegion,
+    ) -> Result<Option<RasterRegionPixels>, NativeHostError> {
+        let find_page = |entry: &RegionEntry| entry.key == key && entry.page().is_some();
+        if let Some(index) = self.entries.iter().position(find_page) {
+            let plan = self.entries[index]
+                .page()
+                .expect("matching page")
+                .plan_region(region)?;
+            self.evict_for_allocation(plan.output_bytes() as u64);
+            if let Some(index) = self.entries.iter().position(find_page) {
+                let output = self.entries[index]
+                    .page()
+                    .expect("matching page")
+                    .render_region(region)?;
+                let entry = self.entries.remove(index).expect("matching cache entry");
+                self.entries.push_back(entry);
+                self.stats.hits = self.stats.hits.saturating_add(1);
+                return Ok(Some(output));
+            }
+            // If the matching image was evicted, preserve the direct API's
+            // clear-only allowance without retaining it alongside the output.
+        }
+
+        Ok(None)
+    }
+
     fn evict(&mut self, index: usize) {
         if let Some(entry) = self.entries.remove(index) {
             let counter = if entry.page().is_some() {
@@ -278,25 +307,8 @@ impl NativeDocumentSession {
             scale: scale.to_bits(),
         };
         let mut cache = self.region_cache.borrow_mut();
-        let find_page = |entry: &RegionEntry| entry.key == key && entry.page().is_some();
-        if let Some(index) = cache.entries.iter().position(find_page) {
-            let plan = cache.entries[index]
-                .page()
-                .expect("matching page")
-                .plan_region(region)?;
-            cache.evict_for_allocation(plan.output_bytes() as u64);
-            if let Some(index) = cache.entries.iter().position(find_page) {
-                let output = cache.entries[index]
-                    .page()
-                    .expect("matching page")
-                    .render_region(region)?;
-                let entry = cache.entries.remove(index).expect("matching cache entry");
-                cache.entries.push_back(entry);
-                cache.stats.hits = cache.stats.hits.saturating_add(1);
-                return Ok(self.region_frame(output));
-            }
-            // If the matching image was evicted, preserve the direct API's
-            // clear-only allowance without retaining it alongside the output.
+        if let Some(output) = cache.read_page(key, region)? {
+            return Ok(self.region_frame(output));
         }
 
         let tree = self
@@ -337,6 +349,39 @@ impl NativeDocumentSession {
                 cache.stats.bypassed_oversized = cache.stats.bypassed_oversized.saturating_add(1);
             }
         }
+        Ok(self.region_frame(output))
+    }
+
+    pub(super) fn render_patch_region(
+        &self,
+        page: u32,
+        region: RasterRegion,
+        scale: f64,
+    ) -> Result<NativeFrame, NativeHostError> {
+        let key = RegionKey {
+            revision: self.revision,
+            font_generation: self.font_generation,
+            page,
+            scale: scale.to_bits(),
+        };
+        if let Some(output) = self.region_cache.borrow_mut().read_page(key, region)? {
+            return Ok(self.region_frame(output));
+        }
+        let options = RasterRenderOptions {
+            scale,
+            max_dimension: super::MAX_PATCH_DIMENSION,
+            max_pixels: super::MAX_PATCH_PIXELS,
+            transparent: false,
+            ..Default::default()
+        };
+        let tree = self
+            .core
+            .build_page_layer_tree_shared_with_profile(page, crate::paint::RenderProfile::Screen)?;
+        // Even with two-pixel guards, a bounded patch plus its output is
+        // under 9 MiB and coexists with the 64 MiB retained raster cap.
+        let output = self
+            .renderer()
+            .render_patch_pixels(&tree, region, options)?;
         Ok(self.region_frame(output))
     }
 
@@ -393,9 +438,9 @@ impl NativeDocumentSession {
                 &tree,
                 region,
                 options,
-                |bounds| {
+                |bounds, replay| {
                     cache.tile(key, bounds, plan.output_bytes(), || {
-                        renderer.prepare_tile(&tree, bounds, options)
+                        replay.rasterize(bounds)
                     })
                 },
                 should_continue,

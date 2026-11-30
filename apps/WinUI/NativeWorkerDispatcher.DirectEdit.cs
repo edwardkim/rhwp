@@ -67,6 +67,20 @@ internal sealed partial class NativeWorkerDispatcher
         return supported;
     }, cancellation);
 
+    public Task<PageCaret?[]> GetFollowingCaretsAsync(DocumentTarget target, TextPosition position, int count,
+        CancellationToken cancellation) => Dispatch(token =>
+    {
+        ulong handle = EnsureWorker();
+        var carets = new PageCaret?[count];
+        for (int i = 0; i < count; i++)
+        {
+            TextPosition next = position with { ScalarOffset = position.ScalarOffset + (uint)(i + 1) };
+            carets[i] = Submit(handle, new { op = "caretRect", target, position = next }, token, interactive: true)
+                .GetProperty("caret").Deserialize<PageCaret>(WireJson);
+        }
+        return carets;
+    }, cancellation);
+
     public Task<EditResult> NavigateTableCellAsync(DocumentTarget expected, bool previous,
         CancellationToken cancellation) => Dispatch(token =>
     {

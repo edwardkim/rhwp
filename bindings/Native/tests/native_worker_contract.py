@@ -536,13 +536,22 @@ def tiled_cancellation_contract(library):
 
 
 def viewport_budget_contract(library):
-    for operation in ("renderRegion", "renderTiledRegion"):
+    for operation in ("renderRegion", "renderPatch", "renderTiledRegion"):
         with NativeWorker(library, {"maxOutstanding": 4, "maxPendingBytes": 80}) as worker:
             info = accepted(worker, {"op": "new", "replace": None})["info"]
             target = {"documentId": info["documentId"], "revision": info["revision"]}
             command = {"op": operation, "target": target, "fontGeneration": 0, "page": 0,
                        "region": {"x": -0.3, "y": 0.2, "width": 3.4, "height": 2.9},
                        "scale": 1.25}
+            if operation == "renderPatch":
+                for width, height in ((4097, 1), (1025, 1024)):
+                    try:
+                        worker.submit(dict(command, scale=1,
+                                           region=dict(x=0, y=0, width=width, height=height)))
+                    except NativeCallError as error:
+                        assert error.code == "invalidArgument", error.response
+                    else:
+                        raise AssertionError("oversized patch admitted")
             request = worker.submit(command)
             try:
                 worker.submit(command)
