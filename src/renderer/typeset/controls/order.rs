@@ -75,6 +75,9 @@ struct RowbreakFloatStack<'a> {
     anchor: usize,
     controls: Vec<usize>,
     height: f64,
+    min_offset: f64,
+    earliest_outer_height: f64,
+    has_caption: bool,
     first: &'a Table,
     first_measurement: &'a MeasuredTable,
     first_opening_overhead: f64,
@@ -110,7 +113,7 @@ pub(super) fn rowbreak_float_stacks_in_storage_order<S: crate::storage::Storage>
         };
         let common = &table.common;
         let offset = signed_hwpunit(common.vertical_offset);
-        if common.width == 0 || offset < 0 || table.caption.is_some() {
+        if common.width == 0 || offset < 0 {
             return Ok(Vec::new());
         }
         let Some(measurement) = measured_body_table(&input, index) else {
@@ -119,6 +122,7 @@ pub(super) fn rowbreak_float_stacks_in_storage_order<S: crate::storage::Storage>
         let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
         let margin_height = hwpunit_to_px(margins, input.dpi);
         let outer_height = measurement.total_height + margin_height;
+        let offset = hwpunit_to_px(offset, input.dpi);
         let stack = stacks.iter_mut().find(|stack| {
             let first = &stack.first.common;
             stack.anchor == anchor
@@ -129,8 +133,12 @@ pub(super) fn rowbreak_float_stacks_in_storage_order<S: crate::storage::Storage>
         if let Some(stack) = stack {
             storage.push(&mut stack.controls, index)?;
             stack.height += outer_height;
+            if offset < stack.min_offset {
+                stack.min_offset = offset;
+                stack.earliest_outer_height = outer_height;
+            }
+            stack.has_caption |= table.caption.is_some();
         } else {
-            let overhead = margin_height + hwpunit_to_px(offset, input.dpi);
             let controls = storage.collect(std::iter::once(index))?;
             storage.push(
                 &mut stacks,
@@ -138,20 +146,35 @@ pub(super) fn rowbreak_float_stacks_in_storage_order<S: crate::storage::Storage>
                     anchor,
                     controls,
                     height: outer_height,
+                    min_offset: offset,
+                    earliest_outer_height: outer_height,
+                    has_caption: table.caption.is_some(),
                     first: table,
                     first_measurement: measurement,
-                    first_opening_overhead: overhead,
+                    first_opening_overhead: margin_height + offset,
                 },
             )?;
         }
     }
-    let single_stack = stacks.len() == 1;
     let mut protected = storage.vec(0)?;
-    for stack in stacks.into_iter().filter(|stack| stack.controls.len() > 1) {
-        let crosses_column = stack.height > input.column_height || {
+    for stack in stacks
+        .into_iter()
+        .filter(|stack| stack.controls.len() > 1 && !stack.has_caption)
+    {
+        let first_offset = hwpunit_to_px(
+            signed_hwpunit(stack.first.common.vertical_offset),
+            input.dpi,
+        );
+        // 오프셋 순서의 첫 표는 이 단에 들어가지만, 저장 순서의 첫 표는
+        // 원점부터 단 밖에 있다. 뒤 표를 앞 단에 먼저 놓으면 순서가 역전된다.
+        let offset_order_crosses_column = stack.min_offset < input.remaining
+            && stack.min_offset + stack.earliest_outer_height <= input.remaining
+            && first_offset >= input.remaining;
+        // 같은 가로 위치의 표는 가장 이른 오프셋부터 쌓여도 이 높이보다 작을 수 없다.
+        // 저장 순서의 첫 표가 실제로 이 단을 열 수 있는지도 따로 확인한다.
+        let crosses_column = stack.height > input.column_height || offset_order_crosses_column || {
             let physical_budget = input.remaining - stack.first_opening_overhead;
-            single_stack
-                && stack.height > input.remaining
+            stack.height + stack.min_offset > input.remaining
                 && physical_budget > 0.0
                 && (stack.first_measurement.total_height <= physical_budget
                     || first_cut_fits(stack.first, stack.first_measurement, physical_budget))
