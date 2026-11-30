@@ -6573,14 +6573,23 @@ impl LayoutEngine {
                 }
             }
 
-            // [#8715] 중첩 표가 이 조각 경계에서 행 단위로 나뉜 칸은 위 붙임(#4042)으로 배치한 뒤,
+            // [#8715] 행 블록 안에서 중첩 표가 이 조각 경계에서 행 단위로 나뉜 칸은 위 붙임(#4042)으로 배치한 뒤,
             // 이 조각에 실제로 그린 내용 범위를 칸 정렬로 조각 상자 안에 놓는다. 한/글 2020 정본
             // (상주시 별표 6~8쪽): 행 7·10 의 머리·꼬리 조각 내용은 남는 여백의 절반만큼 내려온다
             // (7쪽 행 10 머리 +4px = (304.96 − 296.9)/2). 다음 쪽으로 넘어갈 내용까지 세어 가운데
             // 두지 않는다 — 기준은 이 조각에 그린 범위다. 문단 경계에서 나뉜 칸(5쪽 행 3)은
             // 위 붙임 그대로다.
+            // 행 블록(다른 열의 걸침 칸이 이 행을 덮는다) 안의 칸만 해당한다 — 걸침 칸 없는
+            // 표(9038 44쪽 25×1 · 4889 1×1 · 6790 4×1)의 잘린 칸은 한/글도 위 붙임이다.
+            let in_row_block = table.cells.iter().any(|other| {
+                other.col != cell.col
+                    && other.row_span > 1
+                    && other.row <= cell.row
+                    && cell.row < other.row + other.row_span
+            });
             if effective_align == VerticalAlign::Top
                 && cell.vertical_align != VerticalAlign::Top
+                && in_row_block
                 && (is_in_split_row || is_rowbreak_straddle)
                 && cut_units.is_some_and(|(start, end)| {
                     let units = self.cell_units(cell, table, styles);
