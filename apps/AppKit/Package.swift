@@ -12,5 +12,6 @@ let package = Package(
             name: "RhwpAppKit",
             dependencies: [.product(name: "Rhwp", package: "swift")]
         ),
+        .testTarget(name: "RhwpAppKitTests", dependencies: ["RhwpAppKit"]),
     ]
 )
