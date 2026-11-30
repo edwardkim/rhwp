@@ -7456,6 +7456,9 @@ impl LayoutEngine {
                     .or_else(|| {
                         crate::renderer::float_placement::overlay_table_outer_margin_left_hu(table)
                     })
+                    .or_else(|| {
+                        crate::renderer::float_placement::column_relative_left_aligned_square_outer_margin_left_hu(table)
+                    })
                     .filter(|_| !topbottom_outer_margin_already_applied)
                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                     .unwrap_or(0.0);
@@ -23113,6 +23116,19 @@ impl LayoutEngine {
     /// 가시 높이만 더한 것과 같은 회계를 물리 밴드 재맞춤과 세로 정렬 높이에도 준다 —
     /// 7336 4쪽 가운데 정렬 칸은 이 여백(줄간격 452HU)을 내용으로 세어 칸 내용 전체가
     /// 3px 위로 올라갔다. 칸 끝까지 소비한 컷은 여백이 칸 상자 안에 남으므로 0 이다.
+    /// [#8715] 칸 유닛 컷 경계 `at` 이 한 중첩 표의 두 행 사이를 지나는가(표가 두 조각에 걸친다).
+    pub(super) fn cut_boundary_splits_nested_table(units: &[CellUnit], at: usize) -> bool {
+        at > 0
+            && units
+                .get(at - 1)
+                .zip(units.get(at))
+                .is_some_and(|(before, after)| {
+                    before.nested_row.is_some()
+                        && after.nested_row.is_some()
+                        && before.para_idx == after.para_idx
+                })
+    }
+
     pub(super) fn continued_cut_nested_atom_tail(
         &self,
         cell: &crate::model::table::Cell,
@@ -26645,7 +26661,20 @@ impl LayoutEngine {
         let mut row_y = 0.0;
         let mut prev_row: Option<u16> = None;
         let mut prev_row_h = 0.0;
+        // [#8715] 이 조각에서 끝까지 소비하지 못한 셀의 마지막 행. 그 아래 행에서 시작하는
+        // 셀은 앞 행이 다음 쪽으로 이어지므로 이 조각에서 진행하지 않는다(행은 위에서
+        // 아래로 차례로 놓인다). 블록 예산은 셀마다 같아 아래 행이 먼저 소비될 수 있었다.
+        let mut carried_row: Option<u16> = None;
         for (i, cell) in cells.iter().enumerate() {
+            if carried_row.is_some_and(|row| cell.row > row) {
+                let units = self.cell_units(cell, table, styles);
+                let start = start_cut.get(i).copied().unwrap_or(0).min(units.len());
+                if start < units.len() {
+                    fully_consumed = false;
+                }
+                end_cut.push(start);
+                continue;
+            }
             if prev_row.is_some_and(|row| row != cell.row) {
                 row_y += prev_row_h + cell_spacing_px;
                 prev_row_h = 0.0;
@@ -26824,6 +26853,8 @@ impl LayoutEngine {
             }
             if j < units.len() {
                 fully_consumed = false;
+                let last_row = cell.row + cell.row_span.max(1) - 1;
+                carried_row = Some(carried_row.map_or(last_row, |row| row.min(last_row)));
             }
             if h > consumed_height {
                 consumed_height = h;
@@ -27324,15 +27355,17 @@ impl LayoutEngine {
                 continue;
             }
             let follower_range = host_index + 1..host_index + 1 + followers;
-            let Some(band_first) = units
-                .iter()
-                .position(|unit| unit.para_idx == host_index && unit.mixed_nested_fragment)
-            else {
+            // 표 예약 조각: 혼합 조각이거나 행 단위로 나눈 중첩 표 행 조각(#8715).
+            let in_band = |unit: &CellUnit| {
+                unit.para_idx == host_index
+                    && (unit.mixed_nested_fragment || unit.nested_row.is_some())
+            };
+            let Some(band_first) = units.iter().position(in_band) else {
                 continue;
             };
             let band_end = units[band_first..]
                 .iter()
-                .position(|unit| !(unit.para_idx == host_index && unit.mixed_nested_fragment))
+                .position(|unit| !in_band(unit))
                 .map_or(units.len(), |offset| band_first + offset);
             let follower_end = units[band_end..]
                 .iter()
@@ -27363,6 +27396,8 @@ impl LayoutEngine {
             for unit in &mut units[band_first..band_end] {
                 let take = remaining.min(unit.height);
                 unit.height -= take;
+                // 행 조각의 앞쪽 오프셋(`carried_float_lead`)도 같은 빈 공간이다.
+                unit.carried_float_lead = (unit.carried_float_lead - take).max(0.0);
                 remaining -= take;
                 if remaining <= 0.0 {
                     break;

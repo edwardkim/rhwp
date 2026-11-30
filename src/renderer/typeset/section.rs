@@ -440,6 +440,8 @@ impl TypesetEngine {
                 para,
                 paragraphs,
                 styles,
+                composed,
+                measured_tables,
                 section_index,
                 has_table,
                 picture_host_origin,

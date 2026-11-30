@@ -204,6 +204,14 @@ pub(super) fn resolve(
         })
         .unwrap_or(false);
     let suppress_empty_anchor_spacing = is_topbottom_empty_anchor && !next_is_empty_table_anchor;
+    // 문단 기준 자리차지 표는 그리기에서 문단 앞 간격 이전 원점에 놓인다(layout
+    // `para_y_for_table`, #6267). 앞 간격을 표 위에 남기는 빈 앵커 스택은 다음 문단도
+    // 자리차지 표 앵커인 경우뿐이다 — 그리기의 스택 판정과 같은 조건이다. 다음 문단이
+    // 글자처럼 취급한 표 앵커이면 표는 앞 간격 없이 놓이므로 조판도 그 원점에서 잰다.
+    let next_is_empty_topbottom_table_anchor =
+        next_is_empty_table_anchor && next_para.is_some_and(para_is_empty_topbottom_table_anchor);
+    let keeps_stack_spacing_before =
+        is_topbottom_empty_anchor && next_is_empty_topbottom_table_anchor;
 
     // 같은 빈 호스트의 흐름 표는 각 개체의 바깥 여백을 소유하지만,
     // 호스트 줄간격은 마지막 흐름 표 뒤에서 한 번만 소비한다.
@@ -263,12 +271,10 @@ pub(super) fn resolve(
         && para.control_text_positions().get(ctrl_idx) == Some(&0);
     let before = if square_paragraph_origin
         || computed_rowbreak_precedes_text
-        || (!is_tac
-            && table_wrap_take_place
-            && !(is_topbottom_empty_anchor && next_is_empty_table_anchor))
+        || (!is_tac && table_wrap_take_place && !keeps_stack_spacing_before)
     {
         outer_top
-    } else if suppress_empty_anchor_spacing && !is_column_top {
+    } else if is_topbottom_empty_anchor && !keeps_stack_spacing_before && !is_column_top {
         outer_top
     } else {
         (if !is_column_top { sb } else { 0.0 }) + outer_top
