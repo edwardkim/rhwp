@@ -1,0 +1,49 @@
+{
+  "source_sha": "06657984e1533076787c7e08cc0c08196f7a3d8b",
+  "updated_baseline_sha256": "75fac927f700b2799fdb6d1f2c47715978771f97a08700ac9b80c58a0a05813a",
+  "native_sha256": "ed66edab6befd850b50b63bb2ced0fbecbe1d0d6757761643b102fc856f94f5f",
+  "wasm_sha256": "cf766261f091e2e44f69a6b9b79899aba748461b8bdc50fa3c94663cd9c4575a",
+  "different_documents": 4,
+  "results": [
+    {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "status": "passed"
+    },
+    {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "status": "passed"
+    },
+    {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "status": "passed"
+    },
+    {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "status": "passed"
+    },
+    {
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "status": "passed"
+    },
+    {
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "status": "passed"
+    },
+    {
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "status": "passed"
+    },
+    {
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "status": "passed"
+    }
+  ]
+}

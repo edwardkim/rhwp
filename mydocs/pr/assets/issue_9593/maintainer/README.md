@@ -58,3 +58,15 @@ fresh WASM Canvas의 Print 출력을 이 PDF에 96 DPI로 대조했다. 표의 �
 
 최소 글꼴 환경에서 [Native Skia 라이브러리와 통합 모듈](regression/native-skia.json) 4,035건과
 21개 모듈 194건, [전체 Nextest](regression/nextest.json) 14,348건이 통과했다.
+
+갱신한 정본 보호 기준으로 [기여자 공통 보호](regression/contributor-gate.json) 4문서를 Native와 fresh
+WASM에서 각각 재실행해 8건을 통과했다.
+
+## 원 PR #9621의 제출 TSV 대조
+
+같은 한컴 2022 참고 PDF와 96 DPI에서 여섯 편집본의 76쪽을 경로별로 대조했다.
+`pic-in-head-02` 3쪽은 원 PR 제출 수치보다 낮게 나와 원 PR의 실제 head
+`6a87ad726fba25412b04f43b42e4a1f7dc432cee`와 통합 후보를 같은 글꼴 공급으로 다시 측정했다.
+3쪽의 Native와 fresh WASM PNG는 각각 바이트가 일치했다. 출력이 바뀐 4쪽은 Native 59.92%에서
+99.92%로, fresh WASM 59.46%에서 99.91%로 올랐다. 같은 조건으로 확인된 하락은 0쪽이다.
+[페이지별 비교](source-comparison-9621/pages.tsv) · [원 PR·후보의 입력, 빌드, PDF, 글꼴 해시](source-comparison-9621/validation.json)

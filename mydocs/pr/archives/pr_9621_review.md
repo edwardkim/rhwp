@@ -22,6 +22,8 @@
 
 [리베이스 뒤 검증한 head와 재실행 결과](../assets/issue_9593/maintainer/rebase-verification.json) · [정본 보호 페이지별 검증 증거](../assets/issue_9593/maintainer/protection/validation.json)
 
+같은 한컴 2022 참고 PDF로 Native와 fresh WASM의 76쪽씩을 모두 비교했습니다. `pic-in-head-02` 3쪽은 원 PR의 정확한 head를 같은 글꼴로 재실행해 PNG가 양쪽 경로에서 각각 바이트 단위로 같음을 확인했습니다. 4쪽은 Native 59.92% → 99.92%, fresh WASM 59.46% → 99.91%였습니다. [원 PR 페이지별 비교와 해시](../assets/issue_9593/maintainer/source-comparison-9621/validation.json)
+
 ## Merge 후 contributor PR comment 계획
 
 기여자가 해결한 같은 흐름의 여러 문단 지우기와 메인터너가 보정한 쪽 경계·표 이어받기를 나눠 설명합니다. [최종 후보의 범위별 수치](../assets/issue_9593/maintainer/contributor-visuals/metrics.json)에 대응하는 Native review·overlay PNG를 병합 SHA로 고정해 함께 게시합니다. 대응 쪽은 `hwp-multi-001` 1쪽, `issue157` 2쪽, `issue5701` 1·2쪽, `issue6101` 5쪽, `issue9038` 4·5쪽, `pic-in-head-02` 4쪽입니다. Native와 fresh WASM의 전쪽 TSV와 2022 참고본 대비 결과를 연결합니다.
