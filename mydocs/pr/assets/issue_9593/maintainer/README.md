@@ -39,3 +39,5 @@ fresh WASM Canvas의 Print 출력을 이 PDF에 96 DPI로 대조했다. 표의 �
 이 자료의 배포 파일에 포함하지 않았다.
 
 [원 PR에 첨부된 2022 참고 자료](../README.md)와 [리베이스 전후 체리픽 SHA](cherry-picks.tsv)
+
+- [#9620 분할 표 뒤 문단 편집 검증](issue9620/README.md)

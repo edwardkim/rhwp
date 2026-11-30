@@ -1,11 +1,15 @@
 //! 관계형 — 여러 문단 지우기 뒤 표 앞 간격과 저장 줄·표 조각의 소속을 검사한다 (#9593).
-//! 갱신 2026-11-30 18:27 KST. 직전 파일 변경 `ae7181160762` (2026-11-29 21:43:25 KST, 작성 시각).
+//! 갱신 2026-11-30 20:17 KST. 직전 파일 변경 `51f5af09b0` (2026-11-30 18:41:21 KST, 작성 시각).
 //! 2026-11-30, 한컴 2020 Print와 96 DPI 2px raw 실루엣을 `b17c5cbe02`에서 대조했다.
 //! `mydocs/pr/assets/issue_9593/maintainer/`의 전쪽 TSV와 기준 PDF를 참조한다.
 //! hwp-multi-001 9쪽, 1쪽 100.00%/100.00%, 전쪽 최저 99.91%/99.91%.
 //! issue6101 11쪽, 5쪽 100.00%/100.00%, 전쪽 최저 98.52%/98.56%.
 //! issue5701 2쪽, 1쪽 97.76%/97.80%, 2쪽 99.95%/99.95%, 전쪽 최저 97.76%/97.80%.
 //! pic-in-head-02 6쪽, 4쪽 99.88%/99.97%, 전쪽 최저 98.01%/98.03%.
+//! hwpx_sample2 #9620 — `3d2fab59eb`, 한컴 2024 Print, 96 DPI 2px raw.
+//! 삽입·한 문단 지우기·여러 문단 지우기 각각 29쪽, Native/fresh WASM 전쪽 최저 98.89%/98.91%.
+//! 여러 문단 지우기 9쪽 99.98%/99.98%, 10쪽 100.00%/100.00%.
+//! 증거는 `mydocs/pr/assets/issue_9593/maintainer/issue9620/`에 있다.
 //!
 //! 여러 문단을 걸친 지우기(시작 문단 ≠ 끝 문단) 뒤, 바로 뒤 위아래 배치(글자처럼 취급 아님) 표 문단이
 //! 지운 높이만큼 올라오지 않던 문제.
@@ -333,4 +337,107 @@ fn continued_cell_keeps_the_short_stored_blank_line_between_notes() {
     };
     assert!(table.bbox.contains(&note));
     assert!(table.bbox.y + table.bbox.height <= after.y);
+}
+
+#[test]
+fn editing_after_a_split_float_keeps_its_origin_and_reflows_the_next_table() {
+    enum Edit {
+        Insert,
+        WithinParagraph,
+        AcrossParagraphs,
+    }
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/hwpx_sample2.hwp");
+    let bytes = std::fs::read(source).unwrap();
+    let original = DocumentCore::from_bytes(&bytes).unwrap();
+    let stored_origin = original.document().sections[0].paragraphs[75].line_segs[0].vertical_pos;
+    let later_table_gap = |root: &RenderNode, paragraph: usize| {
+        let mut titles = Vec::new();
+        matching_nodes(
+            root,
+            &|node| {
+                matches!(node, RenderNodeType::TextRun(run)
+                if run.cell_context.is_none() && run.text == "현장방문 신청방법")
+            },
+            &mut titles,
+        );
+        let mut tables = Vec::new();
+        matching_nodes(
+            root,
+            &|node| {
+                matches!(node, RenderNodeType::Table(table)
+                if table.para_index == Some(paragraph) && table.cell_context.is_none())
+            },
+            &mut tables,
+        );
+        let ([title], [table]) = (titles.as_slice(), tables.as_slice()) else {
+            panic!("제목과 다음 표가 각각 하나씩 배치된다")
+        };
+        assert!(title.bbox.y + title.bbox.height <= table.bbox.y);
+        table.bbox.y - title.bbox.y
+    };
+    let before = original.build_page_render_tree(9).unwrap();
+    let original_gap = later_table_gap(&before.root, 81);
+    let following_table_heading = |root: &RenderNode| {
+        let mut headings = Vec::new();
+        matching_nodes(
+            root,
+            &|node| {
+                matches!(node, RenderNodeType::TextRun(run)
+                if run.para_index == Some(16) && run.cell_context.is_some()
+                    && run.text.trim() == "유의사항")
+            },
+            &mut headings,
+        );
+        headings.len()
+    };
+    assert_eq!(following_table_heading(&before.root), 1);
+    for (edit, expected) in [
+        (Edit::Insert, "가"),
+        (Edit::WithinParagraph, "다"),
+        (Edit::AcrossParagraphs, "모바일 신청방법"),
+    ] {
+        let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+        match edit {
+            Edit::Insert => {
+                doc.insert_text_native(0, 75, 0, "가").unwrap();
+            }
+            Edit::WithinParagraph => {
+                doc.insert_text_native(0, 75, 0, "가나다").unwrap();
+                doc.delete_range_native(0, 75, 0, 75, 2, None).unwrap();
+            }
+            Edit::AcrossParagraphs => {
+                doc.delete_range_native(0, 75, 0, 76, 2, None).unwrap();
+            }
+        }
+        let check = |doc: &DocumentCore| {
+            assert_eq!(doc.page_count(), original.page_count());
+            let edited = &doc.document().sections[0].paragraphs[75];
+            assert_eq!(edited.line_segs[0].vertical_pos, stored_origin);
+            assert_eq!(edited.text, expected);
+            let ninth = doc.build_page_render_tree(8).unwrap();
+            let tenth = doc.build_page_render_tree(9).unwrap();
+            if matches!(edit, Edit::AcrossParagraphs) {
+                assert_eq!(following_table_heading(&ninth.root), 1);
+                assert_eq!(following_table_heading(&tenth.root), 0);
+                let gap = later_table_gap(&tenth.root, 80);
+                assert!(
+                    (gap - original_gap).abs() < 1.0,
+                    "이월 뒤 본문과 표의 상대 간격 유지"
+                );
+            } else {
+                assert_eq!(following_table_heading(&ninth.root), 0);
+                assert_eq!(following_table_heading(&tenth.root), 1);
+            }
+        };
+        check(&doc);
+        for export in [
+            DocumentCore::export_hwp_native,
+            DocumentCore::export_hwpx_native,
+        ] {
+            let reopened = DocumentCore::from_bytes(&export(&doc).unwrap()).unwrap();
+            check(&reopened);
+            let reopened_twice = DocumentCore::from_bytes(&export(&reopened).unwrap()).unwrap();
+            check(&reopened_twice);
+        }
+    }
 }
