@@ -1,7 +1,12 @@
 //! 도형 묶기에서는 쪽이 다른 선택을 거절하고 같은 쪽의 선택은 유지한다.
 
 use rhwp::document_core::DocumentCore;
-use rhwp::model::{control::Control, shape::ShapeObject};
+use rhwp::model::{
+    control::Control,
+    image::Picture,
+    shape::{ChartShape, ShapeObject},
+};
+use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use serde_json::Value;
 
 type Target = (usize, usize);
@@ -122,4 +127,145 @@ fn group_shapes_keeps_same_page_selection_across_save_and_reopen() {
         let resaved = export(&reopened).unwrap();
         assert_group_on_second_page(&DocumentCore::from_bytes(&resaved).unwrap(), group);
     }
+}
+
+fn chart_in(node: &RenderNode) -> bool {
+    matches!(&node.node_type, RenderNodeType::Placeholder(p) if p.label == "차트 (Chart)")
+        || node.children.iter().any(chart_in)
+}
+
+// HWP 5 저장·재열기로 이미지 없는 그림과 legacy 차트가 보존되는 입력을 만든다.
+fn reopen_with_placeholder(
+    mut doc: DocumentCore,
+    (paragraph, control): Target,
+    chart: bool,
+) -> DocumentCore {
+    let mut model = doc.document().clone();
+    let target = &mut model.sections[0].paragraphs[paragraph].controls[control];
+    let Control::Shape(shape) = target else {
+        panic!("원본 사각형을 찾을 수 없습니다");
+    };
+    let ShapeObject::Rectangle(rectangle) = shape.as_ref() else {
+        panic!("원본 개체가 사각형이어야 합니다");
+    };
+    *target = if chart {
+        Control::Shape(Box::new(ShapeObject::Chart(Box::new(ChartShape {
+            common: rectangle.common.clone(),
+            drawing: rectangle.drawing.clone(),
+            raw_chart_data: vec![1, 2, 3, 4, 5],
+            ..ChartShape::default()
+        }))))
+    } else {
+        let mut common = rectangle.common.clone();
+        common.treat_as_char = false;
+        Control::Picture(Box::new(Picture {
+            common,
+            shape_attr: rectangle.drawing.shape_attr.clone(),
+            ..Picture::default()
+        }))
+    };
+    doc.set_document(model);
+    DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap()
+}
+
+#[test]
+fn group_shapes_rejects_cross_page_placeholders_without_editing() {
+    for chart in [false, true] {
+        let mut doc = DocumentCore::new_empty();
+        doc.create_blank_document_native().unwrap();
+        doc.insert_text_native(0, 0, 0, "First page").unwrap();
+        let page_break: Value =
+            serde_json::from_str(&doc.insert_page_break_native(0, 0, 10).unwrap()).unwrap();
+        let paragraph = page_break["paraIdx"].as_u64().unwrap() as usize;
+        doc.insert_text_native(0, paragraph, 0, "Second page")
+            .unwrap();
+        let first = add_shape(&mut doc, 0, 0, "rectangle");
+        let second = add_shape(&mut doc, paragraph, 0, "rectangle");
+        let mut doc = reopen_with_placeholder(doc, second, chart);
+        assert_eq!(doc.page_count(), 2);
+        assert!(placed_on(&doc, 0, first));
+        if chart {
+            assert!(!chart_in(&doc.build_page_render_tree(0).unwrap().root));
+            assert!(chart_in(&doc.build_page_render_tree(1).unwrap().root));
+        } else {
+            let layout: Value =
+                serde_json::from_str(&doc.get_page_control_layout_native(1).unwrap()).unwrap();
+            assert!(layout["controls"].as_array().unwrap().iter().any(|entry| {
+                entry["missing"] == true
+                    && entry["paraIdx"].as_u64() == Some(paragraph as u64)
+                    && entry["controlIdx"].as_u64() == Some(second.1 as u64)
+            }));
+        }
+        let before = doc.export_hwp_native().unwrap();
+        let placements: Vec<_> = (0..2)
+            .map(|page| doc.get_page_control_layout_native(page).unwrap())
+            .collect();
+
+        for targets in [[first, second], [second, first]] {
+            let error = doc.group_shapes_native(0, &targets).unwrap_err();
+            let expected = if chart {
+                "배치된 쪽을 확인"
+            } else {
+                "같은 쪽"
+            };
+            assert!(error.to_string().contains(expected));
+            assert_eq!(doc.export_hwp_native().unwrap(), before);
+            assert_eq!(doc.page_count(), 2);
+            for (page, layout) in placements.iter().enumerate() {
+                assert_eq!(
+                    &doc.get_page_control_layout_native(page as u32).unwrap(),
+                    layout
+                );
+            }
+            assert_eq!(
+                chart_in(&doc.build_page_render_tree(1).unwrap().root),
+                chart
+            );
+        }
+    }
+}
+
+#[test]
+fn group_shapes_keeps_missing_picture_after_same_page_group_and_reopen() {
+    let mut doc = DocumentCore::new_empty();
+    doc.create_blank_document_native().unwrap();
+    doc.insert_text_native(0, 0, 0, "Two objects").unwrap();
+    let first = add_shape(&mut doc, 0, 0, "rectangle");
+    let second = add_shape(&mut doc, 0, 1, "rectangle");
+    let mut doc = reopen_with_placeholder(doc, second, false);
+    let response: Value =
+        serde_json::from_str(&doc.group_shapes_native(0, &[first, second]).unwrap()).unwrap();
+    let address = response["controlIdx"].as_u64().unwrap() as usize;
+    let reopened = DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+    assert_eq!(reopened.page_count(), 1);
+    assert!(placed_on(&reopened, 0, (0, address)));
+    let Control::Shape(shape) = &reopened.document().sections[0].paragraphs[0].controls[address]
+    else {
+        panic!("묶음이 저장되지 않았습니다");
+    };
+    let ShapeObject::Group(group) = shape.as_ref() else {
+        panic!("묶음이 저장되지 않았습니다");
+    };
+    assert!(matches!(
+        group.children.as_slice(),
+        [ShapeObject::Rectangle(_), ShapeObject::Picture(_)]
+    ));
+}
+
+#[test]
+fn group_shapes_does_not_remove_chart_or_shape_on_the_same_page() {
+    let mut doc = DocumentCore::new_empty();
+    doc.create_blank_document_native().unwrap();
+    doc.insert_text_native(0, 0, 0, "Two objects").unwrap();
+    let first = add_shape(&mut doc, 0, 0, "rectangle");
+    let second = add_shape(&mut doc, 0, 1, "rectangle");
+    let mut doc = reopen_with_placeholder(doc, second, true);
+    assert!(chart_in(&doc.build_page_render_tree(0).unwrap().root));
+    assert!(placed_on(&doc, 0, first));
+    let before = doc.export_hwp_native().unwrap();
+    let error = doc.group_shapes_native(0, &[first, second]).unwrap_err();
+    assert!(error.to_string().contains("배치된 쪽을 확인"));
+    assert_eq!(doc.export_hwp_native().unwrap(), before);
+    assert!(placed_on(&doc, 0, first));
+    assert!(chart_in(&doc.build_page_render_tree(0).unwrap().root));
 }
