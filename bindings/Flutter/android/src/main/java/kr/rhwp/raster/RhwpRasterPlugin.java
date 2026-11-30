@@ -36,12 +36,15 @@ public final class RhwpRasterPlugin implements FlutterPlugin, MethodChannel.Meth
     private Handler renderer;
     private boolean attached;
     private boolean nativeAvailable;
+    private RhwpGpuPlugin gpu;
 
     private static native Bitmap nativeGetTile(long id);
     private static native void nativeReleaseTiles(long[] ids);
 
     @Override
     public void onAttachedToEngine(FlutterPluginBinding binding) {
+        gpu = new RhwpGpuPlugin();
+        gpu.onAttachedToEngine(binding);
         textures = binding.getTextureRegistry();
         channel = new MethodChannel(binding.getBinaryMessenger(), "rhwp/native_raster");
         channel.setMethodCallHandler(this);
@@ -59,6 +62,8 @@ public final class RhwpRasterPlugin implements FlutterPlugin, MethodChannel.Meth
 
     @Override
     public void onDetachedFromEngine(FlutterPluginBinding binding) {
+        gpu.onDetachedFromEngine(binding);
+        gpu = null;
         attached = false;
         channel.setMethodCallHandler(null);
         List<Target> releasing = new ArrayList<>(targets.values());

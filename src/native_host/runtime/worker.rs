@@ -441,13 +441,24 @@ fn execute(
             page,
             region,
             scale,
+        }
+        | C::RenderPatch {
+            target,
+            font_generation,
+            page,
+            region,
+            scale,
         } => {
             let doc = document(owner)?;
             doc.check(target)?;
             if doc.session().font_generation() != font_generation {
                 return Err(invalid("stale font generation"));
             }
-            let frame = doc.session().render_region(page, region.into(), scale)?;
+            let frame = if matches!(command, C::RenderPatch { .. }) {
+                doc.session().render_patch(page, region.into(), scale)?
+            } else {
+                doc.session().render_region(page, region.into(), scale)?
+            };
             Ok(O::Frame {
                 document_id: doc.id,
                 frame,

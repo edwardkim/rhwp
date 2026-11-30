@@ -1,0 +1,7 @@
+issue	input	reference_pdf	page	dpi	native_silhouette_raw_match_percent	wasm_silhouette_raw_match_percent
+7794	samples/issue7794/multicol-heading-behind.hwpx	pdf/issue7794/multicol-heading-behind-2024.pdf	1	96	99.88	99.96
+7794	samples/issue7794/multicol-heading-topbottom.hwpx	pdf/issue7794/multicol-heading-topbottom-2024.pdf	1	96	99.88	99.96
+7797	samples/issue7797/figure-top.hwpx	pdf/issue7797/figure-top-2024.pdf	1	96	99.97	99.97
+7797	samples/issue7797/figure-center.hwpx	pdf/issue7797/figure-center-2024.pdf	1	96	99.97	99.97
+7797	samples/issue7797/figure-bottom.hwpx	pdf/issue7797/figure-bottom-2024.pdf	1	96	99.97	99.97
+7797	samples/issue7797/figure-stored-top-caption.hwpx	pdf/issue7797/figure-stored-top-caption-2024.pdf	1	96	99.97	99.97

@@ -372,7 +372,7 @@ pdf-jpeg2000 = ["pdf-import", "pdf_oxide/jpeg2000"]
 # Cargo feature는 합쳐지므로 다른 의존성이 이 feature를 켜면 다시 포함된다.
 wasm-api = ["dep:wasm-bindgen"]
 native-skia = ["dep:skia-safe", "dep:icy_sixel"]
-# Host-owned Linux GL context/FBO adapter. Default and native-skia stay CPU-only.
+# Host-owned Linux GL / Android GLES context/FBO adapter. CPU defaults stay unchanged.
 native-skia-gl = ["native-skia", "skia-safe/gl"]
 # Host-owned Metal device/queue/texture adapter, compiled only on macOS.
 native-skia-metal = ["native-skia", "skia-safe/ganesh", "skia-safe/metal"]
@@ -394,7 +394,7 @@ usvg = "0.45"
 pdf-writer = "0.12"
 read-fonts = "0.47"
 skera = "0.10"
-skia-safe = { version = "0.157.0", optional = true, default-features = false, features = ["binary-cache", "embed-icudtl", "pdf", "textlayout"] }
+skia-safe = { version = "0.158.0", optional = true, default-features = false, features = ["binary-cache", "embed-icudtl", "pdf", "textlayout"] }
 icy_sixel = { version = "=0.7.0", optional = true }
 ureq = "3.3.0"
 wuff = "0.2.9"

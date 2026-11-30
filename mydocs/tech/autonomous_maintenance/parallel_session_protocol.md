@@ -314,12 +314,18 @@ playbook §2-5 조차 이미 "한 벌"을 지출한 뒤다.
 
 ### 5-1. ① 이슈 잠금 확인 → 비었으면 즉시 할당
 
+읽기 전용 상태 확인·분류에서 실제 개선으로 전환하는 즉시 이 절차를 실행한다. 기존 브랜치에서
+개선을 시작할 때와 여러 이슈를 함께 처리할 때도 원인 조사·구현 전에 해당 이슈마다 확인한다.
+
 ```bash
-# 확인 — 출력이 비어 있으면 미착수
+# 담당자 확인 — 착수 코멘트도 확인한다.
 gh issue view <n> --repo edwardkim/rhwp --json assignees -q '.assignees[].login'
 
-# 비었으면 즉시 (브랜치 생성 전)
+# 선점되지 않았으면 즉시 할당한다. 작업지시자가 담당자를 지정했으면 @me 대신 그 계정을 쓴다.
 gh issue edit <n> --repo edwardkim/rhwp --add-assignee @me
+
+# GitHub에 지정된 계정이 표시되는지 확인한다.
+gh issue view <n> --repo edwardkim/rhwp --json assignees -q '.assignees[].login'
 ```
 
 > [!IMPORTANT]
