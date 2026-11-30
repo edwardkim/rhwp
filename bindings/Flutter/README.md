@@ -1,8 +1,8 @@
 # Flutter Native 참조 호스트
 
 Flutter UI에서 기존 rhwp Native worker C ABI를 호출하는 범위가 제한된 참조 편집기다.
-HWP/HWPX 열기·편집·저장, IME·선택·caret·undo/redo, 다중 페이지 탐색과 CPU 표시를 연결하며
-선택적으로 Native GPU viewport를 사용한다. 브라우저·WASM·platform channel의 대형 픽셀 JSON을
+HWP/HWPX 열기·편집·저장, IME·선택·caret·undo/redo, 다중 페이지 탐색과 CPU 표시를 연결한다.
+Android 터치 뷰는 Native 래스터를 Surface 텍스처로 표시하고, 데스크톱은 선택적으로 Native GPU viewport를 사용한다. 브라우저·WASM·platform channel의 대형 픽셀 JSON을
 사용하지 않는다. 각 경로의 상한과 실행 절차는 아래 입력·다중 페이지·GPU 및 실행 번들 문서를 따른다.
 제품용 전체 UI와 실물 OS IME·접근성·GPU/hardware qualification은 별도 범위다.
 
@@ -23,9 +23,12 @@ HWP/HWPX 열기·편집·저장, IME·선택·caret·undo/redo, 다중 페이지
 - 일반 Native 작업은 FIFO로 실행한다. 새 viewport는 실행 중 render에 취소를 요청하지만, 실제 completion 이전에
   다음 작업을 실행하지 않는다. 취소/skipped와 실패를 구분한다. 문서 epoch·ID·revision·font generation·view generation이
   맞지 않는 frame은 native buffer를 복사하지 않고 해제한다.
-- Native RGBA는 owner thread에서 shim 소유 메모리로 복사한 뒤 native buffer를 해제한다. Dart는 독립적인 `Uint8List`로
+- 기존 CPU 이미지 경로에서는 Native RGBA를 owner thread에서 shim 소유 메모리로 복사한 뒤 native buffer를 해제한다. Dart는 독립적인 `Uint8List`로
   복사하고 shim reply를 해제한다. native/FFI 메모리를 가리키는 `asTypedList` view가 이 경계 밖으로 나가지 않는다.
-  CPU 경로의 이 복사 비용은 존재한다. zero-copy나 Flutter/rhwp 간 Skia context 공유를 주장하지 않는다.
+  이 경로에는 픽셀 복사와 Flutter 이미지 생성 비용이 있다.
+- Android Surface 경로에서는 선택적 ABI2 연산 7이 owner thread에서 RGBA를 Native Bitmap으로 복사하고 원본 buffer를
+  해제한다. Dart에는 타일 ID와 배치 정보만 전달한다. 전달받지 않은 타일은 reply 해제 시 정리하며, 전달된 타일은
+  화면 게시 중인 참조와 캐시 참조가 모두 끝난 뒤 해제한다. 구형 dispatcher의 기존 이미지 경로도 지원한다.
 - `CpuFramePresenter`는 decode 중 한 frame과 최신 대기 frame 하나만 보유한다. Flutter의 비동기 `ImmutableBuffer`/
   `ImageDescriptor`/codec 작업 중 Dart 픽셀을 유지하고 codec·descriptor·buffer를 finally에서 해제한다.
   stale/dispose 뒤 완료된 image는 표시하지 않고 해제하며, 표시됐던 image는 해당 RawImage를 제거한 frame 뒤 해제한다.
@@ -263,9 +266,10 @@ GPU 종료 Future가 반환되어도 `retirePending`이면 view와 owner를 유�
 view generation으로 보이는 페이지 영역만 순서대로 요청한다. `NativePagedViewportController`의
 `scrollTo`, `jumpToPage`, `setZoom`과 휠/수평 휠, Ctrl/Cmd+휠을 지원한다. `editable:false`는
 읽기 전용이며 기본값은 기존 단일 `NativeEditorController`를 통한 입력이다. `onViewportReady`는
-현재 viewport의 디코딩 완료를 알리며 Flutter/GPU의 소비 완료를 뜻하지 않는다.
+현재 viewport의 CPU 이미지 디코딩 또는 Android Surface 게시가 완료되면 호출한다.
+GPU 소비와 실제 디스플레이 표시 완료는 플랫폼별 검증에서 별도로 확인한다.
 
-페이지 크기는 Native가 반환한 값을 사용하고 조판하지 않는다. 페이지 metadata는 최대 256개,
+페이지 크기는 Native가 반환한 값을 사용하고 조판하지 않는다. 기존 CPU 이미지 경로의 페이지 metadata는 최대 256개,
 보이는 영역은 최대 4쪽이며, 보이는 raster 계획과 게시할 decoded batch는 각각 16 MiB로 제한한다.
 디코딩 중 입력 RGBA와 codec의 임시 복사본도 존재하며 이 수치는 process RSS나 전체 GPU 메모리 한도가 아니다.
 현재 batch를 제거한 paint frame에서 이미지를 해제한 뒤 다음 decode를 시작하므로 스크롤로
@@ -281,7 +285,7 @@ view generation으로 보이는 페이지 영역만 순서대로 요청한다. `
 편집 동작은 현재 Native 선택 범위에서 실행한다.
 터치 뷰에서 마우스 기본 버튼으로 드래그하면 화면 키보드를 열거나 페이지를 이동하지 않고
 텍스트를 선택한다. 마우스 휠은 문서를 스크롤한다.
-`gpuController`가 없는 기본값은 기존 CPU 참조 경로다. 선택적인
+`gpuController`가 없으면 CPU 래스터를 사용하며, Android 터치 뷰는 아래 Surface 출력 경로를 자동 선택한다. 선택적인
 `gpuController: textureController`를 주면 같은 `NativeDocumentViewport`의 보이는 최대 4쪽을
 동일한 document/revision/font/view/device stamp로 capture하고 한 GPU target의 placements로
 게시한다. 단일 페이지 `NativeTextureView` API도 유지한다. 여러 페이지의 GPU consumer 완료나
@@ -336,6 +340,49 @@ P104 lifecycle은 문서 교체 전에 입력 큐를 기다릴 수 있다.
 다른 `NativeDocument` owner에 viewport/controller를 다시 연결하면 이전 문서의 탐색 위치와
 대기 중 page jump를 초기화한다. 같은 문서가 재조판되어 쪽수가 줄면 대기 jump를 새 쪽수에
 맞춰 처리하며, 이전 page index 때문에 viewport 오류가 고정되지 않게 한다.
+
+## Android Native Surface 출력
+
+Android의 `NativePagedDocumentView(touchNavigation: true)`는 owner dispatcher가 Native 타일 전송을
+지원하고 Android 플러그인이 준비되면 `SurfaceProducer`가 제공하는 텍스처 하나에 연속 페이지를 표시한다.
+읽기 전용 뷰도 같은 경로를 사용한다. 문서 파싱·조판·Skia CPU 래스터는 기존 Rust·NDK 라이브러리에서 실행하고,
+owner는 Native RGBA를 Android Bitmap에 복사한다. 정상 Surface 출력에서는 큰 픽셀 배열이 Dart로 전달되지 않고
+`ImmutableBuffer`·`ImageDescriptor`·codec을 통한 `ui.Image` 생성도 건너뛴다.
+
+Android 플러그인의 별도 `HandlerThread`가 페이지·타일의 물리 픽셀 배치를 받아 `lockHardwareCanvas`와
+`Canvas.drawBitmap`으로 합성한다. 하드웨어 Canvas를 사용할 수 없는 Surface는 소프트웨어 Canvas로 합성한다.
+owner의 문서 입력·버퍼 해제 스레드는 Surface의 버퍼 잠금을 기다리지 않는다. Native Bitmap은 등록한 뒤 수정하지
+않으며, 대기 중인 최신 장면 하나와 그리는 장면 하나만 유지한다. 새 장면이 들어오면 이전 대기 장면은 건너뛴다.
+
+게시 ACK는 장면 ID와 Surface 세대가 일치하고 `unlockCanvasAndPost`가 끝났을 때 반환한다. Dart는 이 ACK 이후에
+게시된 배치를 갱신하고 게시 중이던 타일 참조를 해제한다. 선택·커서·입력기 후보 좌표는 같은 페이지 배치를 사용한다.
+크기 변경과 백그라운드 복귀로 Surface가 교체되면 세대를 갱신하고 현재 배치를 다시 게시한다. 문서 교체·종료는
+이전 Surface를 분리하고 렌더 스레드의 대기 작업이 끝난 뒤 producer를 해제한다. ACK 시점과 디스플레이의 실제 표시
+시점은 별도로 측정한다.
+
+화면의 실제 DPR을 적용하며 Surface 한 개의 너비·높이는 각각 최대 8192 물리 픽셀, 전체는 최대 8 Mi pixels·32 MiB다.
+Native Bitmap registry는 프로세스당 최대 128개·64 MiB이며, 타일 전송 한 개는 최대 16 MiB다. 기존 Dart 터치 캐시의
+44 MiB 한도도 적용한다. 이 예산은 Android Surface 버퍼·GPU 캐시·Core·글꼴·Skia 임시 메모리를 포함한 전체 RSS
+상한과 구분한다. Surface가 지원되지 않거나 출력·메모리 한도를 넘으면 같은 DPR의 기존 CPU 타일 이미지 경로로
+전환한다.
+
+전송은 dispatcher ABI2의 선택적 연산 7과 `rhwp_flutter_owner_has_android_raster`,
+`rhwp_flutter_reply_claim_raster_tile`, `rhwp_flutter_owner_release_raster_tile` 심볼을 확인해 사용한다.
+구형 라이브러리에는 기존 픽셀 복사 경로를 적용한다. Android 앱 빌드에서 JNI 타일 브리지가 포함된 owner 라이브러리와
+Rust Native 라이브러리를 함께 패키징한다. 빌드는 [모바일 앱 PR의 빌드·실행 안내](https://github.com/edwardkim/rhwp/pull/9599)를 따른다.
+
+다음 검사는 타일 픽셀의 Native 소유권, 채널·Surface 세대, 문서 교체·fallback과 대기 장면 병합을 검사한다.
+호스트 JNI 검사에는 C 컴파일러와 JDK가 필요하다. 실제 Android에서의 Surface 픽셀 출력과 입력 지연·스크롤 성능은
+장비별로 측정하며, 이 경로의 도입만으로 특정 속도 개선 수치를 가정하지 않는다.
+
+```bash
+python3 test/native_android_raster_contract.py
+python3 android/tests/test_surface_lifecycle.py
+flutter test --no-pub test/native_raster_tile_transport_test.dart test/native_raster_surface_test.dart test/native_android_surface_view_test.dart
+```
+
+관련 플랫폼 API는 [Flutter SurfaceProducer](https://api.flutter.dev/javadoc/io/flutter/view/TextureRegistry.SurfaceProducer.html)와
+[Android Bitmap NDK](https://developer.android.com/ndk/reference/group/bitmap)를 따른다.
 
 ## 최대 두 GPU 타일 (P112)
 
