@@ -411,7 +411,7 @@ fn stored_closed_caption_extent_hu(caption: &Caption) -> Option<i32> {
 /// 왼쪽·오른쪽 캡션은 개체 옆에 자기 상자(폭 + 개체와의 간격)를 갖고, 한/글은 개체와 캡션을
 /// 합친 폭을 한 글자처럼 줄에 놓는다. 위·아래 캡션은 가로 폭을 늘리지 않는다.
 pub(crate) fn inline_shape_width_hu(shape: &ShapeObject) -> i32 {
-    let width = shape.common().width as i32;
+    let width = shape.flow_width_hu();
     match shape_caption_for_layout(shape) {
         Some(caption)
             if matches!(
@@ -438,8 +438,8 @@ pub(crate) fn inline_shape_occupied_size_hu(shape: &ShapeObject) -> (i32, i32) {
         inline_shape_width_hu(shape)
             .saturating_add(i32::from(margin.left) + i32::from(margin.right))
             .saturating_add(i32::from(left) + i32::from(right)),
-        i32::try_from(common.height)
-            .unwrap_or(i32::MAX)
+        shape
+            .flow_height_hu()
             .saturating_add(i32::from(margin.top) + i32::from(margin.bottom))
             .saturating_add(i32::from(top) + i32::from(bottom)),
     )

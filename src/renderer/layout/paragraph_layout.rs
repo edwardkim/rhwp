@@ -6383,12 +6383,10 @@ impl LayoutEngine {
                                         + margin_right,
                                 )
                             }
-                            Control::Shape(shape) => {
-                                // [#6606] 도형·묶음도 줄 안에서 상자(폭 + 좌우 여백)를 차지한다.
-                                let (margin_left, margin_right, _, _) =
-                                    tac_object_outer_margins_px(shape.common(), self.dpi);
-                                Some(hwpunit_to_px(*w_hu, self.dpi) + margin_left + margin_right)
-                            }
+                            Control::Shape(shape) => Some(hwpunit_to_px(
+                                crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
+                                self.dpi,
+                            )),
                             Control::Equation(eq) => Some(hwpunit_to_px(
                                 crate::renderer::equation::inline_box::horizontal_metrics(eq)
                                     .occupied_width_hwp(),
