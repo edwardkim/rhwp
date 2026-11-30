@@ -1811,11 +1811,13 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   @override
   void didUpdateWidget(NativePagedDocumentView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.document != oldWidget.document || !_usesTouchRasters) {
+      _closeNativeSurface();
+      if (widget.document != oldWidget.document) _surfaceDisabled = false;
+    }
     if (widget.document != oldWidget.document ||
         !_usesTouchRasters ||
         !widget.editable) {
-      _closeNativeSurface();
-      if (widget.document != oldWidget.document) _surfaceDisabled = false;
       _selectionDragChanged(null);
       _releaseEditingCache(oldWidget.document);
       if (widget.document != oldWidget.document) _disabledRasterCache = null;
