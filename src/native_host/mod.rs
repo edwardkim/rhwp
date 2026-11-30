@@ -10,12 +10,18 @@ pub mod editor;
 pub mod fonts;
 #[cfg(all(feature = "native-skia-d3d", target_os = "windows"))]
 pub mod gpu_d3d;
-#[cfg(all(feature = "native-skia-gl", target_os = "linux"))]
+#[cfg(all(
+    feature = "native-skia-gl",
+    any(target_os = "linux", target_os = "android")
+))]
 pub mod gpu_gl;
 #[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
 pub mod gpu_metal;
 #[cfg(any(
-    all(feature = "native-skia-gl", target_os = "linux"),
+    all(
+        feature = "native-skia-gl",
+        any(target_os = "linux", target_os = "android")
+    ),
     all(feature = "native-skia-metal", target_os = "macos"),
     all(feature = "native-skia-d3d", target_os = "windows"),
 ))]
