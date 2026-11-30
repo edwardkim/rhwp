@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 수용 가능 — 서로 다른 쪽 개체의 묶기 방지 범위의 로컬 검증 완료.** 같은 쪽의 그림과 일반 도형은 묶어 저장할 수 있다. 쪽을 확인할 수 없는 차트가 포함된 요청은 문서 보존을 위해 거절한다. 원격 CI와 병합은 아직 대기 중이다.
+**메인터너 보정 후 수용 가능 — 서로 다른 쪽 개체의 묶기 방지 범위의 로컬 검증 완료.** 같은 쪽의 그림과 일반 도형은 묶어 저장할 수 있다. 쪽을 확인할 수 없는 차트가 포함된 요청은 문서 보존을 위해 거절한다. 수용 PR #9672의 CI와 셀프 리뷰를 완료하고 일반 병합했다.
 
 ## 접수와 기준
 
@@ -23,7 +23,7 @@
 
 ## 보완 경계
 
-[묶기 명령](../../src/document_core/commands/object_ops/shape.rs)은 그림과 도형을 받지만, 쪽 번호 조회는 일부 렌더 노드만 인식하고 `flatten()`으로 쪽을 찾지 못한 대상을 버린다. 이미지 미지정 그림의 대체 노드는 기존에 선택에 필요한 원본 개체 주소를 갖는다. 이미 있는 주소로 쪽을 비교하고, 쪽을 확정할 수 없는 대상은 어떤 개체도 수정하기 전에 처리해야 한다. 서로 다른 쪽에서 거절했을 때 저장 바이트와 양쪽 배치가 보존되는지, 같은 쪽에서 유효하게 묶을 수 있는 대상은 저장·재열기 뒤에도 남는지 확인한다.
+[묶기 명령](../../../src/document_core/commands/object_ops/shape.rs)은 그림과 도형을 받지만, 쪽 번호 조회는 일부 렌더 노드만 인식하고 `flatten()`으로 쪽을 찾지 못한 대상을 버린다. 이미지 미지정 그림의 대체 노드는 기존에 선택에 필요한 원본 개체 주소를 갖는다. 이미 있는 주소로 쪽을 비교하고, 쪽을 확정할 수 없는 대상은 어떤 개체도 수정하기 전에 처리해야 한다. 서로 다른 쪽에서 거절했을 때 저장 바이트와 양쪽 배치가 보존되는지, 같은 쪽에서 유효하게 묶을 수 있는 대상은 저장·재열기 뒤에도 남는지 확인한다.
 
 변경은 기존 쪽 배치의 소비와 편집 명령의 입력 검사에 있다. 렌더러와 저장기가 바뀌지 않았으므로 독립 Print 및 전쪽 시각 검증 항목은 비해당이다. 전체 Rust 회귀와 lint는 원 커밋의 GitHub CI 결과를 사용했다. 보정은 적용하지 않았다.
 
@@ -47,3 +47,14 @@
 최신 후보의 nextest도 14,334건 통과, 45건 제외였다. 정식 suite 안의 집중 회귀도 5건 모두 통과했다. 후보의 새 CLI로 선택 순서를 바꿔 다른 쪽 묶기를 요청했을 때도 종료 코드 1, 원본 HWP SHA-256 일치, 출력 파일 미생성을 확인했다. 로그는 `maintainer-full.log`와 `maintainer-cli-current.log`다.
 
 포맷, 테스트 manifest, 네이티브 Clippy, WASM32 Clippy, 워크스페이스 빌드 및 전체 대상 Clippy가 모두 통과했다. 검증 당시 최신 `devel`과의 병합 트리를 다시 확인했다. 묶기 요청은 기존 배치를 소비하므로 별도 렌더러·시각 검증 항목은 비해당이다.
+
+## 수용 PR #9672 병합
+
+- 제출 커밋 `4890131e9627472bdfab1e00070339d6abcc37b2`에서 Build & Test, lint, CodeQL Rust, Adapter, Proptest와 최종 정책 감사가 성공했다. [수용 PR](https://github.com/edwardkim/rhwp/pull/9672) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/46381986892/job/141736986008) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/46381986867) · [Adapter](https://github.com/edwardkim/rhwp/actions/runs/46381986722) · [Proptest](https://github.com/edwardkim/rhwp/actions/runs/46381986699) · [정책 감사](https://github.com/edwardkim/rhwp/actions/runs/46386213109)
+- 병합 직전 `devel` `cf99980861e1e9453b3b9f1a4e6735e28edf1be0`과 병합을 시뮬레이션했다. 충돌이 없고 결과 tree가 제출 tree와 같았다. `edwardkim`의 셀프 리뷰를 같은 커밋에 남긴 뒤 merge commit `3dd8457ae794e4cdc5eb41aeca4ddca37595b2eb`로 병합했다. [병합 커밋](https://github.com/edwardkim/rhwp/commit/3dd8457ae794e4cdc5eb41aeca4ddca37595b2eb)
+- 원 PR #9655는 GitHub에서 `MERGED`로 확인했다. 원 기여 커밋 `848da684cde71a18062d4245165ea91ec61a4008`이 `devel`에 포함됐고 fork 브랜치도 같은 SHA로 확인됐다. 원 PR과 수용 PR에 종료 연결 이슈가 없다. [원 PR](https://github.com/edwardkim/rhwp/pull/9655)
+- 병합 후 nextest 실행 시간 자료가 `ci-metrics/nextest-target-durations`의 `ed41862eaea03695e432044d248cabe36bd1151d`에 게시됐다. [실행 시간 갱신](https://github.com/edwardkim/rhwp/actions/runs/46386433741)
+
+## Merge 후 contributor PR comment 계획
+
+검토 기록을 `devel`에 반영한 뒤 원 PR에 첫 기여에 대한 감사, 수용 PR과 병합 SHA, 이미지 미지정 그림과 차트의 처리 근거 및 실제 로컬·GitHub 검증을 남긴다. 검토는 합성 HWP/HWPX의 편집·저장 계약을 검사했으며 시각 비교에는 의존하지 않았다.
