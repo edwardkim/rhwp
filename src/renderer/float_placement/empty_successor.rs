@@ -5,6 +5,7 @@ use super::{hwpunit_to_px, Control, Paragraph, VertAlign, VertRelTo};
 pub(crate) struct StoredEmptySuccessorGeometry {
     pub(crate) advance: f64,
     pub(crate) trailing: f64,
+    pub(crate) owns_reduced_line_box: bool,
 }
 
 /// 기존 측정·배치는 같은 공통 결과의 전체 전진을 소비한다.
@@ -42,11 +43,11 @@ pub(crate) fn stored_empty_successor_geometry(
                 s.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
                     && s.vertical_pos >= 0
                     && s.line_height > 0
-                    && s.line_spacing >= 0
             })
     };
     if !natural(current)
         || !natural(next)
+        || next.line_segs.iter().any(|s| s.line_spacing < 0)
         || !current.controls.is_empty()
         || !current.text.trim().is_empty()
     {
@@ -77,6 +78,7 @@ pub(crate) fn stored_empty_successor_geometry(
         if next.text.trim().is_empty()
             || !next.controls.is_empty()
             || !natural(following)
+            || following.line_segs.iter().any(|s| s.line_spacing < 0)
             || !following.controls.is_empty()
             || following_line.vertical_pos
                 != last
@@ -99,6 +101,44 @@ pub(crate) fn stored_empty_successor_geometry(
         .line_height
         .checked_add(line.line_spacing)
         .and_then(|height| height.checked_add(crate::renderer::px_to_hwpunit(after + before, dpi)));
+    // 음수 줄간격이 있는 실제 빈 줄은 높이보다 짧게 전진할 수 있다.
+    // 연속된 본문 두 줄의 저장 원점이 그 짧은 슬롯의 양쪽을 닫을 때만
+    // 빈 오버레이와 구분한다. 별도 쪽/단 경계나 개체 띠는 제외한다.
+    let owns_reduced_line_box = line.line_spacing < 0;
+    if owns_reduced_line_box {
+        let previous = paragraphs.get(index.checked_sub(1)?)?;
+        let previous_line = previous.line_segs.last()?;
+        let incoming_spacing = styles
+            .para_styles
+            .get(previous.para_shape_id as usize)?
+            .spacing_after
+            + styles
+                .para_styles
+                .get(current.para_shape_id as usize)?
+                .spacing_before;
+        let incoming = previous_line
+            .vertical_pos
+            .checked_add(previous_line.line_height)?
+            .checked_add(previous_line.line_spacing)?
+            .checked_add(crate::renderer::px_to_hwpunit(incoming_spacing, dpi))?;
+        if !natural(previous)
+            || !previous.controls.is_empty()
+            || previous.text.trim().is_empty()
+            || !next.controls.is_empty()
+            || next.text.trim().is_empty()
+            || line.is_first_line_of_page()
+            || line.is_first_line_of_column()
+            || next_line.is_first_line_of_page()
+            || next_line.is_first_line_of_column()
+            || line.vertical_pos <= previous_line.vertical_pos
+            || delta <= 0
+            || line.line_height.checked_add(line.line_spacing)? <= 0
+            || incoming != line.vertical_pos
+            || plain_advance != Some(delta)
+        {
+            return None;
+        }
+    }
     let text_precedes_table = matches!(next.controls.as_slice(), [Control::Table(_)])
         && next.line_segs.get(1).is_some_and(|second| {
             let end = next.line_seg_text_start_of(second.text_start);
@@ -149,6 +189,7 @@ pub(crate) fn stored_empty_successor_geometry(
     (advance >= 0.0).then_some(StoredEmptySuccessorGeometry {
         advance: current_before + advance,
         trailing,
+        owns_reduced_line_box,
     })
 }
 
