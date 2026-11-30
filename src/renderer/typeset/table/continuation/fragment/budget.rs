@@ -471,6 +471,9 @@ impl TypesetEngine {
                 // 어긋나지 않는다 — 안 빼면 3067979 87쪽 첫 조각이 본문을 10.3px 넘는다.
                 // 호스트가 한 줄이거나 제어 문자가 첫 줄이면 0 이라 종전과 같다.
                 let raw = hwpunit_to_px(v_off_i32, self.dpi)
+                    + crate::renderer::float_placement::para_square_first_fragment_outer_top_px(
+                        para, table, self.dpi,
+                    )
                     + crate::renderer::layout::stored_float_anchor_offset_px(
                         para, table, ctrl_idx, self.dpi,
                     );

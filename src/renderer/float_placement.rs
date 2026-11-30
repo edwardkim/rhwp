@@ -11216,6 +11216,7 @@ pub(crate) fn native_single_cell_rowbreak_page_fragment(
 /// [#8105] 표의 문단 기준 세로 오프셋은 첫 조각에서 소진되므로 이어지는 조각의 여백과
 /// 무관하다. 1342000 구역 1 표(오프셋 5280·752HU)의 한/글 2020 이어지는 조각 윗변은
 /// 26·27·28·29·31·34·55쪽 모두 본문 위 + 141HU 다(종전 `vertical_offset == 0` 조건은 여백을 빠뜨렸다).
+/// 반복 머리행이 시작하는 문단 기준 어울림 표도 같은 바깥 상자를 연다.
 pub(crate) fn native_multirow_rowbreak_reopens_outer_top(
     native_hwp5_layout: bool,
     table: &Table,
@@ -11228,8 +11229,17 @@ pub(crate) fn native_multirow_rowbreak_reopens_outer_top(
         && table.col_count > 1
         && !start_cut.is_empty()
         && table.outer_margin_top > 0
-        && is_para_topbottom_float(&table.common)
+        && (is_para_topbottom_float(&table.common) || native_square_repeated_header_rowbreak(table))
         && matches!(table.layout_page_break(), TablePageBreak::RowBreak)
+}
+
+pub(crate) fn native_square_repeated_header_rowbreak(table: &Table) -> bool {
+    !table.common.treat_as_char
+        && matches!(table.common.text_wrap, TextWrap::Square)
+        && matches!(table.common.vert_rel_to, VertRelTo::Para)
+        && matches!(table.layout_page_break(), TablePageBreak::RowBreak)
+        && table.repeat_header
+        && !table.leading_header_rows().is_empty()
 }
 
 /// Physical bottom of a nonterminal single-cell page fragment. Callers use
@@ -11255,6 +11265,28 @@ pub(crate) use rowbreak_frame::{rowbreak_fragment_bounds, rowbreak_fragment_fram
 /// `#6378` 이 연 `HorzRelTo::Column` 형상과 겹치지 않게 `Para` 기준으로만 열고,
 /// 오른쪽·가운데 정렬은 `ref_w` 산식이 달라 건드리지 않는다. 여백이 0 이면
 /// 더해질 값이 없어 no-op 다.
+/// [#8715] 단 기준 왼쪽 정렬 **어울림(Square)** 표의 왼쪽 바깥여백 (HU).
+///
+/// 문단 기준 어울림 표(`#6887`)와 같은 규칙이다 — 저장 `horzOffset` 은 바깥 여백 상자의
+/// 왼끝을 가리키고 표 자신은 `outMargin.left` 만큼 안쪽이다. 빈 host 의 비분할 경로
+/// (`layout.rs` 의 `empty_square_host_geometry` 단 기준 갈래)는 이미 이 여백을 연다. 분할 표
+/// 조각은 `compute_table_x_position` 의 단 기준 갈래를 지나므로 여기서 같은 값을 준다.
+/// 정본: 상주시 별표(20579561) 5~8쪽 16×3 표(단 기준·오프셋 0·바깥 왼쪽 141HU) 의 왼 괘선이
+/// 한/글 2020 PDF 에서 77.5px(= 본문 75.6 + 1.9), 종전 rhwp 75.6.
+pub(crate) fn column_relative_left_aligned_square_outer_margin_left_hu(
+    table: &Table,
+) -> Option<i32> {
+    if table.common.treat_as_char
+        || !matches!(table.common.text_wrap, TextWrap::Square)
+        || !matches!(table.common.horz_rel_to, HorzRelTo::Column)
+        || !matches!(table.common.horz_align, HorzAlign::Left | HorzAlign::Inside)
+        || table.outer_margin_left <= 0
+    {
+        return None;
+    }
+    Some(i32::from(table.outer_margin_left))
+}
+
 pub(crate) fn para_relative_left_aligned_outer_margin_left_hu(table: &Table) -> Option<i32> {
     if table.common.treat_as_char
         || !matches!(table.common.horz_rel_to, HorzRelTo::Para)
@@ -11961,6 +11993,32 @@ pub(crate) fn ranges_overlap(a_start: f64, a_end: f64, b_start: f64, b_end: f64)
     let b0 = b_start.min(b_end);
     let b1 = b_start.max(b_end);
     a0 < b1 && b0 < a1
+}
+
+/// [#8715] 문단 기준 어울림 표의 첫 조각이 오프셋 위에 더 여는 바깥 위 여백(px).
+///
+/// 문단 기준 양수 오프셋은 표의 바깥 상자(바깥 여백 포함)를 문단 위끝에서 띄운다. 그래서
+/// 괘선 위끝은 `문단 위끝 + 오프셋 + outer_margin_top` 이다 — 자리차지 표의 비분할 경로
+/// (`compute_table_y_position`, #898·#6598)와 같은 기준이다. 정본: 상주시 장기요양기관 지정
+/// 심사 기준(20579561) 1쪽, 오프셋 1859HU·바깥 위 141HU 어울림 표의 위 괘선이 한/글 2020
+/// PDF 에서 163.5px(= 137.4 + 24.8 + 1.9)이고 rhwp 는 162.2 였다. 분할 예산과 조각 배치가
+/// 같은 값을 쓴다. 자리차지(TopAndBottom) 분할 조각은 앞 표·host 여백 갈래가 따로 정하므로
+/// 이 값을 쓰지 않는다. 글자 없는 host 의 표는 빈 host 원점 갈래가 이미 바깥 위 여백을 연다
+/// (같은 문서 5쪽 오프셋 98HU 표: 한/글 위 괘선 140 = 137.4 + 1.3 + 1.9, 종전 rhwp 와 같다).
+pub(crate) fn para_square_first_fragment_outer_top_px(
+    para: &Paragraph,
+    table: &Table,
+    dpi: f64,
+) -> f64 {
+    if !para_has_non_whitespace_text(para)
+        || table.common.treat_as_char
+        || !matches!(table.common.text_wrap, TextWrap::Square)
+        || !matches!(table.common.vert_rel_to, VertRelTo::Para)
+        || signed_hwpunit(table.common.vertical_offset) <= 0
+    {
+        return 0.0;
+    }
+    hwpunit_to_px(i32::from(table.outer_margin_top).max(0), dpi)
 }
 
 /// [#8810] 쪽 기준(`VertRelTo::Page`) 자리차지 표의 첫 조각 세로 오프셋(px, 부호 있음).

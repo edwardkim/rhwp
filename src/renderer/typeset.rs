@@ -4579,7 +4579,12 @@ impl TypesetEngine {
             // line_advance를 쓰면 HWPX lineSeg가 `표줄 + 다음 텍스트줄`로
             // 분리된 문서에서, 표 자체는 남은 영역에 들어가는데도 spacing 때문에
             // 표가 다음 페이지로 밀린다(2025 donations HWPX pi=25).
-            fmt.line_heights[0]
+            //
+            // [#9574] 문단 앞 간격은 표 줄 위에 놓인다. 저장 사다리의 표 줄 vpos 는 앞 간격
+            // 아래에서 시작하고(156749446 pi=13: 앞 문단 끝 60400 + 2000 = 62400) 그리기도
+            // 그 자리에 표를 둔다. 단일 TAC 의 `height_for_fit` 처럼 앞 간격을 함께 소비해야
+            // 뒤 줄 개체의 쪽 판정이 실제 위치를 본다.
+            fmt.spacing_before + fmt.line_heights[0]
         } else if intra_para_reset && tac_seg_idx < fmt.line_heights.len() {
             // [#2311] intra-para reset(저장 vpos==0)으로 새 쪽에 온 표는 자신의
             // 줄(매핑 lineseg)부터만 계상한다. 문단 전체 height_for_fit 을
@@ -7148,8 +7153,12 @@ impl TypesetEngine {
     fn paragraph_has_table(&self, para: &Paragraph) -> bool {
         use crate::renderer::height_measurer::is_tac_table_inline_in_para;
         let seg_width = para.line_segs.first().map(|s| s.segment_width).unwrap_or(0);
+        // 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 문단의 근거가 아니다.
         para.controls.iter().any(|c| {
-            matches!(c, Control::Table(t) if t.attr & 0x01 == 0
+            matches!(c, Control::Table(t) if (t.attr & 0x01 == 0
+                    && !crate::renderer::height_measurer::decoration_table_beside_inline_row(
+                        t, seg_width, para,
+                    ))
                 || (t.attr & 0x01 != 0 && !is_tac_table_inline_in_para(t, seg_width, para)))
         })
     }

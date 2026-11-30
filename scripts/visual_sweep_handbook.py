@@ -90,6 +90,19 @@ def _file_font_inventory(paths):
     return inventory
 
 
+def system_font_roots():
+    """Fontconfig이 없는 환경(Windows 등)에서도 Native가 읽는 OS 글꼴 디렉터리."""
+    home = Path.home()
+    roots = [home / 'Library/Fonts', Path('/Library/Fonts'),
+             home / '.local/share/fonts', home / '.fonts', Path('/usr/share/fonts'),
+             Path('/usr/local/share/fonts')]
+    if os.environ.get('WINDIR'):
+        roots.append(Path(os.environ['WINDIR']) / 'Fonts')
+    if os.environ.get('LOCALAPPDATA'):
+        roots.append(Path(os.environ['LOCALAPPDATA']) / 'Microsoft/Windows/Fonts')
+    return roots
+
+
 def installed_face(family, style, font_paths=()):
     """Fontconfig이 다른 패밀리로 대체한 결과는 설치된 것으로 간주하지 않는다."""
     try:
@@ -103,14 +116,7 @@ def installed_face(family, style, font_paths=()):
             return True
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
-    home = Path.home()
-    roots = [*font_paths, home / 'Library/Fonts', Path('/Library/Fonts'),
-             home / '.local/share/fonts', home / '.fonts', Path('/usr/share/fonts'),
-             Path('/usr/local/share/fonts')]
-    if os.environ.get('WINDIR'):
-        roots.append(Path(os.environ['WINDIR']) / 'Fonts')
-    if os.environ.get('LOCALAPPDATA'):
-        roots.append(Path(os.environ['LOCALAPPDATA']) / 'Microsoft/Windows/Fonts')
+    roots = [*font_paths, *system_font_roots()]
     ranges = {'Light': (1, 350), 'Medium': (351, 599), 'Bold': (600, 1000),
               'Regular': (351, 500)}
     low, high = ranges[style]

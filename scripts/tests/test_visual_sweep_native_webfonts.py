@@ -55,6 +55,21 @@ class NativeWebfontTests(unittest.TestCase):
             self.assertFalse(any('blocked' in name for name in names))
             self.assertTrue({'available', 'availableregular', 'availableps'} <= names)
 
+    def test_os_font_directories_are_scanned_only_without_fontconfig(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as temp:
+            os_fonts = Path(temp) / 'Windows' / 'Fonts'
+            inventory = MagicMock(return_value={('휴먼명조', 'hmmj.ttf')})
+            with patch.object(web.subprocess, 'run', side_effect=FileNotFoundError('fc-list')),                     patch.object(web.handbook, 'system_font_roots', return_value=[os_fonts]),                     patch.object(web.handbook, '_file_font_inventory', inventory):
+                names = web._installed_names(Path(temp), [])
+            self.assertIn(str(os_fonts), inventory.call_args.args[0])
+            self.assertIn('휴먼명조', names)
+
+            inventory.reset_mock()
+            with patch.object(web.subprocess, 'run', return_value=SimpleNamespace(stdout='')),                     patch.object(web.handbook, 'system_font_roots', return_value=[os_fonts]),                     patch.object(web.handbook, '_file_font_inventory', inventory):
+                web._installed_names(Path(temp), [])
+            self.assertNotIn(str(os_fonts), inventory.call_args.args[0])
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

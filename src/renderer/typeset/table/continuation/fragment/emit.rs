@@ -1849,6 +1849,8 @@ impl TypesetEngine {
             && accepted_partial_row_box.is_some_and(|(row, _)| row + 1 == end_row);
         let mut span_band_owns_end_row = false;
         let mut span_band_row_box = None;
+        // 나뉜 행 자신의 선언으로 닫는 선까지 늘린 끝 행(아래 `span_crosses_end` 가 거짓인 가지).
+        let mut own_row_end_band = false;
         // 선언 최소 공간은 저장 글줄 캐시가 아니다. 현재 내용 컷과 앞에서
         // 실제 수용한 상자를 차감하므로 다른 셀의 줄 변경으로 폐기하지 않는다.
         if (split_end_limit == 0.0 || plain_paragraph_cut || other_content_cut)
@@ -1959,6 +1961,25 @@ impl TypesetEngine {
                 };
                 let room = reserved + unreserved_page_end_band;
                 let ledger_room = reserved + ledger_page_end_band;
+                // [#8715] 끝 행을 지나 이어지는 걸침 칸이 없으면 띠의 몫은 걸침 칸이 아니라 나뉜 행 자신의
+                // 선언이 정한다(위 #8105 조건) — 머리 상자는 닫는 선까지, 선언을 넘지 않는다. 블록 분할의
+                // 머리 띠(아래)와 같은 규칙이다. 상주시 별표 5쪽 행 3(1-3): 선언 192.8px, 컷 내용 106.4px,
+                // 한/글 2020 Print 는 행을 닫는 선까지 긋는다. 걸침 칸이 이어지면 그 몫을 따른다(70833 2쪽).
+                // 나뉜 행에서 끝나는 걸침 칸은 그 행과 함께 나뉠 뿐 다음 행으로 몫을 넘기지 않는다
+                // (상주시 5쪽 0열 칸: 행 1–3, 컷 행 3에서 끝남).
+                let span_crosses_end = row_geometry_table.cells.iter().any(|cell| {
+                    let first = usize::from(cell.row);
+                    cell.row_span > 1
+                        && first < end_row
+                        && first + usize::from(cell.row_span) > end_row
+                });
+                let own_declared = super::physical_rows::declared_row_height(
+                    row_geometry_table,
+                    last_row,
+                    self.dpi,
+                );
+                // 앞 단계(저장 프레임 등)가 이미 끝 행 상자를 정했으면 그 상자가 끝 행을 소유한다.
+                let prior_row_override = end_row_height_override;
                 let ledger_band = self.crossing_span_page_end_band(
                     st,
                     continuation,
@@ -1968,6 +1989,7 @@ impl TypesetEngine {
                     (ledger_room - last_height).max(0.0),
                     cut_row_h,
                 );
+                let mut span_box: Option<f64> = None;
                 if let Some(band) = self.crossing_span_page_end_band(
                     st,
                     continuation,
@@ -1991,13 +2013,165 @@ impl TypesetEngine {
                     partial_height += ledger_box - reserved;
                     if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                         eprintln!(
-                            "DIAG_SPAN_END_BAND row={} content={:.6} physical_before={:.6} band={:.6} physical_after={:.6} fragment_after={:.6}",
-                            last_row, split_end_limit, last_height, band, row_box, partial_height,
-                        );
+                        "DIAG_SPAN_END_BAND row={} content={:.6} physical_before={:.6} band={:.6} physical_after={:.6} fragment_after={:.6}",
+                        last_row, split_end_limit, last_height, band, row_box, partial_height,
+                    );
                     }
                     span_band_owns_end_row = true;
                     ledger_end_row_trim = ledger_box - (last_height + band);
                     span_band_row_box = Some((last_row, ledger_box));
+                    span_box = Some(ledger_box);
+                }
+                // 걸침 칸 몫(원래 갈래)을 먼저 정하고, 끝을 지나는 걸침 칸이 없을 때 나뉜 행 자신의 선언
+                // 상자가 그보다 크면 그것으로 넓힌다. 걸침 칸이 나뉜 행에서 끝나며 제 내용 몫이 더 큰
+                // 조각(1613000 182쪽 행 221–222 「5.5」 칸)은 원래 몫을 그대로 쓴다.
+                // 나뉜 행이 앞에서 시작한 걸침 칸과 함께 끝나면 그 행은 행 블록의 끝이다 — 블록 머리
+                // 띠(아래)처럼 닫는 선까지 간다. 걸침 칸이 없는 단독 행(9038 44쪽 행 12: 1열 표, 선언
+                // 541.9px · 컷 내용 247px)은 한/글 2020 이 내용 상자에서 끝낸다(종전과 같다).
+                let block_ends_at_cut = row_geometry_table.cells.iter().any(|cell| {
+                    let first = usize::from(cell.row);
+                    cell.row_span > 1
+                        && first < last_row
+                        && first + usize::from(cell.row_span) == end_row
+                });
+                if !span_crosses_end && block_ends_at_cut && prior_row_override.is_none() {
+                    let row_box = room.min(own_declared).max(last_height);
+                    let ledger_box = ledger_room.min(own_declared).max(row_box);
+                    let span_reserved = span_box.unwrap_or(reserved);
+                    if ledger_box > reserved + 0.5 && ledger_box > span_reserved + 0.5 {
+                        // 블록 머리 띠처럼 상자만 늘린다. 저장 프레임 소유(`span_band_owns_end_row`)로
+                        // 올리면 배치가 나뉜 칸을 원본 정렬(가운데)로 다시 놓는다 — 한/글은 나뉜 칸을
+                        // 위에 붙인다.
+                        if let Some(previous) = span_box {
+                            partial_height -= previous - reserved;
+                        }
+                        span_band_owns_end_row = false;
+                        span_band_row_box = None;
+                        end_row_height_override = Some(ledger_box);
+                        partial_height += ledger_box - reserved;
+                        ledger_end_row_trim = ledger_box - row_box;
+                        own_row_end_band = true;
+                        if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                            eprintln!(
+                                "DIAG_ROW_END_BAND row={} content={:.6} declared={:.6} box={:.6} fragment_after={:.6}",
+                                last_row, last_height, own_declared, ledger_box, partial_height,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        // [#8715] 행블록 분할의 머리 조각도 단일 행(#8105)과 같다 — 내용 컷으로 나뉜 끝 행의 칸 선언
+        // 높이가 이 조각에서 그 행이 받은 내용 상자보다 크면 그 행이 쪽 끝 띠를 소유한다. 한/글은
+        // 머리 조각의 끝 행을 닫는 선(본문 아래 − 바깥 아래 여백 − 100HU)까지 긋고, 다음 조각이
+        // `선언 − 머리 상자`를 이어받는다(아래 잔여 원장). 상주시 장기요양기관 지정 심사 기준 한/글
+        // 2020 Print: 행 7 머리 132.0 + 꼬리 124.7 = 칸 선언 257.1px, 행 10 308.3 + 136.0 = 444.8px.
+        let mut block_band_row: Option<usize> = None;
+        // 띠를 받은 블록 행의 끝 컷(열 순 행 컷). 다음 조각에 남는 내용 높이를 잴 때 쓴다.
+        let mut block_band_row_cut: Option<Vec<usize>> = None;
+        if let Some(block_start) = split_block_start.filter(|_| {
+            !span_band_owns_end_row
+                && split_end_limit > 0.0
+                && end_row > cursor_row
+                && end_row - 1 != cursor_row
+                && table_footnotes.is_empty()
+                && stored_row_frame.is_none()
+                && mt.allows_row_break_split()
+                && !st.profile.session_edited()
+        }) {
+            let (b_start, b_end, _) = mt.row_block_for(end_row - 1);
+            // 블록이 이 조각에서 시작한 머리만 다룬다(가운데 조각은 행별 시작 컷이 따로 필요하다).
+            if b_start == block_start
+                && (b_start..b_end).contains(&(end_row - 1))
+                && (b_start > cursor_row || start_cut.is_empty())
+            {
+                // 블록 컷은 (행, 열) 순 블록 셀의 컷이다. 끝 행 자신의 칸(행 걸침 1)만 열 순 행 컷으로
+                // 옮겨 paint 의 블록→행 컷 매핑과 같은 내용 높이를 잰다.
+                let mut cells =
+                    crate::renderer::layout::LayoutEngine::row_block_cells(table, b_start, b_end);
+                cells.sort_by_key(|cell| (cell.row, cell.col));
+                // 행 순서 컷(#8715)은 잘린 행 아래 행을 이 조각에서 소비하지 않는다. 띠는 이 조각에서
+                // 실제 내용을 받은 마지막 행이 소유한다.
+                let row_end_cut = |row: usize| -> Option<(Vec<usize>, Vec<usize>)> {
+                    let mut row_cells: Vec<(u16, usize)> = cells
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, cell)| usize::from(cell.row) == row && cell.row_span == 1)
+                        .filter_map(|(index, cell)| {
+                            split_end_cut.get(index).map(|end| (cell.col, *end))
+                        })
+                        .collect();
+                    row_cells.sort_by_key(|(col, _)| *col);
+                    let row_cell_count = table
+                        .cells
+                        .iter()
+                        .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+                        .count();
+                    (!row_cells.is_empty() && row_cells.len() == row_cell_count).then(|| {
+                        let per_end: Vec<usize> = row_cells.iter().map(|(_, end)| *end).collect();
+                        (vec![0usize; per_end.len()], per_end)
+                    })
+                };
+                let band_row = (b_start.max(cursor_row + 1)..end_row)
+                    .rev()
+                    .find_map(|row| {
+                        let (per_start, per_end) = row_end_cut(row)?;
+                        let content = layout_engine
+                            .row_cut_content_height(table, row, &per_start, &per_end, styles);
+                        (content > 0.5).then_some((row, content))
+                    });
+                // 걸침 칸이 머리 상자를 정하는 블록(걸침 칸 내용이 보이는 행들의 내용 합보다 큼)은
+                // 기존 블록 합 보정이 그 상자를 소유한다 — 끝 행 자신의 내용으로 덮지 않는다
+                // (issue7336 nested_table_fragment_cut 4쪽: 행 1 상자는 걸침 칸 몫으로 쪽 끝까지 이미 찬다).
+                let rows_content: f64 =
+                    band_row.map_or(0.0, |(band_row, _)| {
+                        (b_start..=band_row)
+                            .filter_map(|row| {
+                                let (per_start, per_end) = row_end_cut(row)?;
+                                Some(layout_engine.row_cut_content_height(
+                                    table, row, &per_start, &per_end, styles,
+                                ))
+                            })
+                            .sum::<f64>()
+                            + hwpunit_to_px(table.cell_spacing as i32, self.dpi)
+                                * band_row.saturating_sub(b_start) as f64
+                    });
+                let band_row = band_row.filter(|_| split_end_limit <= rows_content + 0.5);
+                let band_row_cut = band_row
+                    .and_then(|(row, _)| row_end_cut(row))
+                    .map(|(_, end)| end);
+                if let Some((row, content)) = band_row {
+                    let declared = table
+                        .get_raw_row_heights()
+                        .get(row)
+                        .filter(|height| **height <= i32::MAX as u32)
+                        .map_or(0.0, |height| hwpunit_to_px(*height as i32, self.dpi));
+                    let outer_bottom =
+                        (hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi)
+                            - fragment_outer_bottom_overhead)
+                            .max(0.0);
+                    let room = (avail_for_rows + header_overhead
+                        - partial_height
+                        - outer_bottom
+                        - hwpunit_to_px(
+                            crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(
+                                table,
+                            ),
+                            self.dpi,
+                        ))
+                    .max(0.0);
+                    if content > 0.5 && declared > content + 0.5 && room > 0.5 {
+                        let band = room.min(declared - content);
+                        end_row_height_override = Some(content + band);
+                        partial_height += band;
+                        block_band_row = Some(row);
+                        block_band_row_cut = band_row_cut.clone();
+                        if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                            eprintln!(
+                                "DIAG_BLOCK_END_BAND row={row} content={content:.3} declared={declared:.3} band={band:.3} fragment_after={partial_height:.3}"
+                            );
+                        }
+                    }
                 }
             }
         }
@@ -2201,7 +2375,10 @@ impl TypesetEngine {
         // 선언된 첫 개체 상자와 현재 수용한 격자 프레임이 닫히면,
         // 그 안에서 선택한 글줄은 원본 세로 정렬을 소유한다. 남은 본문 전체의
         // 높이나 임의 용량 컷을 현재 프레임으로 대신하지 않는다.
+        // 나뉜 행이 자기 선언으로 닫는 선까지 늘어난 상자는 저장 글줄 프레임이 아니다 — 나뉜 칸은 위에
+        // 붙는다(상주시 5쪽 행 3 1-3 칸: 한/글 2020 Print 첫 줄이 행 위 괘선 바로 아래).
         let source_object_opening_frame = !is_continuation
+            && !own_row_end_band
             && cursor_row == 0
             && start_cut.is_empty()
             && !split_end_cut.is_empty()
@@ -2896,7 +3073,8 @@ impl TypesetEngine {
                 && (!layout_engine.row_uses_reflow_physical_frame(table, end_row.saturating_sub(1))
                     || crossing_span_owns_tail))
             .and_then(|limit| {
-            let row = end_row.checked_sub(1)?;
+            // [#8715] 행블록 머리 띠는 내용을 받은 마지막 행이 소유한다.
+            let row = block_band_row.or_else(|| end_row.checked_sub(1))?;
             // 같은 일반 행을 다시 나누는 경우 앞 조각까지 차감한 물리 상자에서
             // 이번에 수용한 상자를 뺀다. 블록 컷의 별도 소유 공간은 유지한다.
             let carried = (row == cursor_row && !start_cut_is_block)
@@ -2974,6 +3152,18 @@ impl TypesetEngine {
                     .then(|| hwpunit_to_px(declared as i32, self.dpi))
             })?;
             let tail = (full - limit).max(0.0);
+            // [#8715] 블록 머리 띠의 잔여는 다음 조각에 남은 내용보다 클 때만 넘긴다. 남은 내용이 이미
+            // 그 이상이면 상자는 내용으로 정해지고, 넘긴 잔여는 이어받는 칸의 정렬만 바꾼다(1351000
+            // 285쪽: 남은 내용 62.6px ≥ 선언 잔여 60px — 한/글은 가운데 정렬을 그대로 둔다).
+            if let (Some(band_row), Some(cut)) = (block_band_row, block_band_row_cut.as_ref()) {
+                if band_row == row {
+                    let remaining =
+                        layout_engine.row_cut_content_height(table, row, cut, &[], styles);
+                    if remaining + 0.5 >= tail {
+                        return None;
+                    }
+                }
+            }
             if complete_physical_end_cut
                 && layout_engine.stored_complete_row_tail_is_line_advance(
                     table, end_row - 1, &next_cut, tail, styles,
