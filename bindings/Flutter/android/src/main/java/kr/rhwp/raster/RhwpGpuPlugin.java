@@ -331,7 +331,9 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                 synchronized (target) {
                     if (target.closing || !target.available || target.epoch != frame.epoch) continue;
                 }
+                long swapStarted = System.nanoTime();
                 target.api.swap();
+                long swapMicros = (System.nanoTime() - swapStarted) / 1000;
                 synchronized (target) {
                     if (!target.closing && target.available && target.epoch == frame.epoch && target.latest == (frame.replay ? frame.original : frame)) {
                         target.hasFrame = true;
@@ -339,6 +341,9 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                         target.renderedStamp = actualStamp;
                         target.frames++;
                         target.readbacks = readbacks; target.cpuUploads = uploads;
+                        target.replayMicros = optionalMicros(gpuFrame.get("replayMicros"));
+                        target.flushSubmitMicros = optionalMicros(gpuFrame.get("flushSubmitMicros"));
+                        target.swapMicros = swapMicros;
                         target.backend = (String) gpuFrame.get("backend");
                         target.diagnostics = argumentsCopy(rendered.get("info"));
                     }
@@ -508,6 +513,9 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
             result.put("backend", target.backend);
             if (target.readbacks != null) result.put("wholeFrameReadbacks", target.readbacks);
             if (target.cpuUploads != null) result.put("wholeFrameCpuUploads", target.cpuUploads);
+            if (target.replayMicros != null) result.put("replayMicros", target.replayMicros);
+            if (target.flushSubmitMicros != null) result.put("flushSubmitMicros", target.flushSubmitMicros);
+            if (target.swapMicros != null) result.put("eglSwapMicros", target.swapMicros);
             result.put("nativeGpuActive", target.hasFrame && !target.closing && target.errorCode.isEmpty());
             return result;
         }
@@ -543,6 +551,11 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
     private static String message(Throwable error) {
         String value = error.getMessage();
         return value == null ? "The GPU operation failed." : value.substring(0, Math.min(value.length(), 2048));
+    }
+    private static Long optionalMicros(Object value) {
+        if (!(value instanceof Integer || value instanceof Long)) return null;
+        long micros = ((Number) value).longValue();
+        return micros < 0 ? null : micros;
     }
     private static Map<?, ?> arguments(Object value) {
         if (!(value instanceof Map)) throw new Failure("invalidArgument", "A GPU argument map is required.");
@@ -641,6 +654,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
         long epoch = 1, windowEpoch = -1, accepted, rendered, frames, trimRequest, trimBytes;
         String errorCode = "", error = "", backend = "";
         Long readbacks, cpuUploads;
+        Long replayMicros, flushSubmitMicros, swapMicros;
         Map<String, Object> renderedStamp, diagnostics = Collections.emptyMap(), trimReceipt = Collections.emptyMap();
         Target(TextureRegistry.SurfaceProducer producer, long device) {
             this.producer = producer; id = producer.id(); this.device = device;

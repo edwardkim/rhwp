@@ -61,6 +61,9 @@ python3 bindings/Flutter/android/tests/test_surface_lifecycle.py
 `native_gpu_smoke_test.dart`는 실제 앱 번들 로딩과 자동 GPU 선택, 문서 편집 뒤 새 revision의
 Native GPU frame 게시, whole-frame readback/upload 0, 드라이버 정보를 확인하고 스크린샷을 만든다.
 판정은 `nativeGpuActive=true`, backend `openGlGanesh`, 실제 GL driver 및 편집 revision에 근거한다.
+성공한 프레임의 status에는 Native가 측정한 `replayMicros`와 `flushSubmitMicros`, Android가
+`eglSwapBuffers` 호출에서 보낸 `eglSwapMicros`가 들어간다. 세 값은 렌더 스레드의 경과 시간이다.
+GPU 명령 완료나 패널 표시 시점은 별도 기기 측정이 필요하다.
 
 SwiftShader·llvmpipe 등의 결과는 소프트웨어 드라이버에서 GPU API 경로를 실행한 근거다.
 실제 기기의 가속·속도는 해당 기기에서 별도로 확인한다. `glVendor`, `glRenderer`, `glVersion`,
