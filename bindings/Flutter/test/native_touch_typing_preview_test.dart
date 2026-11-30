@@ -26,10 +26,13 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
   double caretY = 20;
   int? pendingEdit;
   bool delayCaret = false;
+  bool acceptOnSubmit = false;
+  bool repaginateOnSubmit = false;
   Map<String, Object?>? delayedCaret;
   Map<String, Object?>? submittedEdit;
   final _rasterRevisions = <int, int>{};
   final editedRequests = <Map<String, Object?>>[];
+  final presentationRequests = <String>[];
 
   @override
   Map<String, Object?> get info {
@@ -52,8 +55,12 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
     final op = command?['op'];
     if (op == 'applyImeEdit') {
       submittedEdit = Map<String, Object?>.from(command!);
-      pendingEdit = ++serial;
-      return {'ok': true, 'requestId': pendingEdit};
+      final id = pendingEdit = ++serial;
+      if (acceptOnSubmit) {
+        if (repaginateOnSubmit) pages++;
+        acceptTyping();
+      }
+      return {'ok': true, 'requestId': id};
     }
 
     if (op == 'setRasterCacheLimit') {
@@ -76,6 +83,12 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
           : request,
       data: data,
     );
+    if (op == 'pageSize' && revision != 0) {
+      presentationRequests.add('pageSize');
+      if (repaginateOnSubmit && command!['page'] == 0) {
+        _completion(reply)['size'] = {'width': 300.0, 'height': 260.0};
+      }
+    }
     if (op == 'imeEditContext' && revision != 0) {
       final result = _completion(reply);
       final envelope = result['context']! as Map;
@@ -105,7 +118,10 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
       final target = command!['target']! as Map;
       final stamp = target['revision']! as int;
       _rasterRevisions[(reply['requestId']! as int) + 100] = stamp;
-      if (stamp != 0) editedRequests.add(Map<String, Object?>.from(command));
+      if (stamp != 0) {
+        editedRequests.add(Map<String, Object?>.from(command));
+        presentationRequests.add(op as String);
+      }
     }
     return reply;
   }
@@ -335,6 +351,111 @@ void main() {
           } else {
             expect(transport.editedRequests.first['op'], 'renderRegion');
           }
+        } finally {
+          transport.finishCaret();
+          transport.acceptTyping();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(document.dispose);
+          controller.dispose();
+        }
+      },
+    );
+  }
+
+  for (final repaginated in [false, true]) {
+    testWidgets(
+      repaginated
+          ? 'repagination remeasures before the deferred native edit patch'
+          : 'accepted native ink can lead page measurement after touch',
+      (tester) async {
+        final transport = _DelayedTypingTransport(patch: true);
+        final document = await openDocument(tester, transport);
+        final boundary = GlobalKey();
+        final controller = NativePagedViewportController();
+        NativeDocumentViewport? layout;
+        NativeEditorController? editor;
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: MediaQuery(
+                data: const MediaQueryData(devicePixelRatio: 1),
+                child: Center(
+                  child: SizedBox(
+                    width: 300,
+                    height: 160,
+                    child: RepaintBoundary(
+                      key: boundary,
+                      child: NativePagedDocumentView(
+                        document: document,
+                        controller: controller,
+                        touchNavigation: true,
+                        onControllerChanged: (value) => editor = value,
+                        onViewportReady: (value) => layout = value,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await pumpUntil(
+            tester,
+            () => editor?.ready == true && layout?.hasExactPageSize(0) == true,
+          );
+          final top = tester.getTopLeft(find.byType(NativeEditorView));
+          await tester.tapAt(top + const Offset(35, 35));
+          await pumpUntil(
+            tester,
+            () => editor!.pending == 0 && tester.testTextInput.hasAnyClients,
+          );
+          await tester.pump();
+          final pointer = await tester.startGesture(
+            top + const Offset(200, 65),
+          );
+          // The gesture is recognized but stops at the top of the document.
+          await pointer.moveBy(const Offset(0, 45));
+          transport
+            ..acceptOnSubmit = true
+            ..repaginateOnSubmit = repaginated;
+          tester.testTextInput.updateEditingValue(
+            const TextEditingValue(
+              text: _DelayedTypingTransport.committedText,
+              selection: TextSelection.collapsed(
+                offset: _DelayedTypingTransport.committedText.length,
+              ),
+            ),
+          );
+          await tester.idle();
+          expect(document.info?.pageCount, repaginated ? 3 : 2);
+          expect(transport.delayedCaret, isNotNull);
+          expect(transport.editedRequests, isEmpty);
+          await pointer.cancel();
+          transport.finishCaret();
+
+          await pumpUntil(
+            tester,
+            () => transport.presentationRequests.isNotEmpty,
+          );
+          expect(
+            transport.presentationRequests.first,
+            repaginated ? 'pageSize' : 'renderPatch',
+          );
+          // Neither the prior page nor the delayed geometry is replaced with
+          // locally typeset glyphs. The only new pixels come from Native.
+          var ink = (0, 0);
+          for (var i = 0; i < 30 && ink.$2 == 0; i++) {
+            await tester.pump(const Duration(milliseconds: 5));
+            ink = await _lineInk(tester, boundary);
+          }
+          expect(ink.$1, 0);
+          expect(ink.$2, greaterThan(100));
+          if (repaginated) expect(layout?.pages.first.height, 260);
+          await tester.pump(const Duration(milliseconds: 200));
+          await pumpUntil(
+            tester,
+            () => transport.presentationRequests.contains('pageSize'),
+          );
         } finally {
           transport.finishCaret();
           transport.acceptTyping();

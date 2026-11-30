@@ -131,6 +131,21 @@ TextEditingValue nativeImeWindowEdit(
           native.composing != before.composing)) {
     throw const FormatException('Stale platform IME state.');
   }
+  final composing = after.composing;
+  if (composing.isValid &&
+      !composing.isCollapsed &&
+      (after.selection.start < composing.start ||
+          after.selection.end > composing.end)) {
+    // Some keyboards move the selection before removing the composing span.
+    // Native cannot keep that composition active. Commit the same text and
+    // selection atomically instead of dropping this edit or clamping offsets.
+    checkNativeTextBoundary(after.text, composing.start);
+    checkNativeTextBoundary(after.text, composing.end);
+    if (!composing.isNormalized) {
+      throw const FormatException('Reversed composing range.');
+    }
+    after = after.copyWith(composing: TextRange.empty);
+  }
   if (!continuingWindow &&
       !_unsupportedImeControl.hasMatch(after.text) &&
       (!after.composing.isValid || !_imeParagraphBreak.hasMatch(after.text))) {

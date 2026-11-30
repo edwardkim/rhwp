@@ -638,6 +638,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _brakeTap = _fling?.isActive == true;
       _resizeTouchCaret = null;
       if (_brakeTap) _followTouchCaret = false;
+    } else if (event.kind == PointerDeviceKind.mouse &&
+        (event.buttons & kPrimaryButton) != 0) {
+      _followTouchCaret = false;
+      _resizeTouchCaret = null;
     }
     _stopFling();
     _selectionDragChanged(null);
@@ -646,9 +650,15 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   void _showTypingPreview(NativeTypingPreview? preview) {
     if (!mounted || identical(_typingPreview, preview)) return;
     if (preview != null && !preview.matchesSource(widget.document.info)) return;
-    setState(() => _typingPreview = preview);
-    final accepted = preview?.accepted;
-    if (preview == null || accepted == null) return;
+    // Pending edits and acknowledgements change scheduling only. Repaint
+    // when a Native raster arrives, or resume work when the edit is cleared.
+    _typingPreview = preview;
+    if (preview == null) {
+      _queueTouchRaster();
+      return;
+    }
+    final accepted = preview.accepted;
+    if (accepted == null) return;
     final layout = _layout ?? _controller._layout;
     final document = widget.document;
     if (!_running &&
@@ -658,7 +668,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         identical(accepted, document.info) &&
         _identity == _sourceIdentity() &&
         layout != null &&
-        layout.pages.length == accepted.pageCount) {
+        layout.pages.length == accepted.pageCount &&
+        preview.source.pageCount == accepted.pageCount) {
       final dpr = MediaQuery.devicePixelRatioOf(context);
       final target = _TouchRasterTarget.typingLine(
         layout,
@@ -865,19 +876,27 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           accepted.documentId == info.documentId &&
           accepted.revision == info.revision &&
           accepted.fontGeneration == info.fontGeneration) {
-        if (typing.page < layout.pages.length &&
-            (layout.visiblePages.containsKey(typing.page) ||
-                layout.missingPageSizes.contains(typing.page)) &&
-            !_currentTouchPageSizes.contains(typing.page)) {
-          await _measureTouchPage(request, typing.page);
-          return;
-        }
         final patch = _TouchRasterTarget.typingLine(
           layout,
           request.dpr,
           typing,
           _touchCaret,
         );
+        // An unchanged page count can retain exact dimensions from the
+        // preceding revision. This crop uses current Native pixels at the old
+        // anchor just like the immediate path; normal tiles still remeasure.
+        final canPatchBeforeMeasure =
+            patch != null &&
+            typing.source.pageCount == accepted.pageCount &&
+            widget.document.transport.capabilities['renderPatch'] == true;
+        if (!canPatchBeforeMeasure &&
+            typing.page < layout.pages.length &&
+            (layout.visiblePages.containsKey(typing.page) ||
+                layout.missingPageSizes.contains(typing.page)) &&
+            !_currentTouchPageSizes.contains(typing.page)) {
+          await _measureTouchPage(request, typing.page);
+          return;
+        }
         if (patch != null &&
             !_touchRasters.any(
               (raster) =>

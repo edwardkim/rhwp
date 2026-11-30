@@ -125,7 +125,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   NativeEditorController? _editor;
   TextInputConnection? _connection;
   TextEditingValue? _platformValue;
-  bool _keyboardRequested = false;
+  _InputRequest _inputRequest = _InputRequest.none;
   StreamSubscription<NativeDocumentInfo>? _changes;
   NativePageSize? _page;
   NativePageViewport? _geometry;
@@ -134,8 +134,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
   int? _boundDocument;
   Size _size = Size.zero;
   Object? _dragTicket;
-  Object? _pointerDrag;
-  (Offset, Object, Object?)? _dragLatest;
+  ({int id, Object token, bool mouse})? _pointerDrag;
+  ({Offset point, Object token, Object? word, bool mouse})? _dragLatest;
   (PointerDeviceKind, int, Offset)? _previousTap;
   Timer? _tapWindow;
   Object? _wordDrag;
@@ -671,14 +671,22 @@ class _NativeEditorViewState extends State<NativeEditorView>
   }
 
   void _requestKeyboard() {
-    _keyboardRequested = true;
+    _inputRequest = _InputRequest.keyboard;
     if (!_focus.hasFocus) _focus.requestFocus();
     _openInput(showAttached: true);
   }
 
+  void _focusForMouseSelection() {
+    if (_inputRequest == _InputRequest.none) {
+      _inputRequest = _InputRequest.attach;
+    }
+    if (!_focus.hasFocus) _focus.requestFocus();
+    _openInput();
+  }
+
   void _openInput({bool showAttached = false}) {
     final editor = _editor;
-    if (!_keyboardRequested ||
+    if (_inputRequest == _InputRequest.none ||
         !_focus.hasFocus ||
         editor == null ||
         !editor.ready) {
@@ -702,7 +710,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     );
     _platformValue = null;
     _syncPlatformValue(editor.value);
-    connection.show();
+    if (_inputRequest == _InputRequest.keyboard) connection.show();
     _inputGeometry();
   }
 
@@ -723,10 +731,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
 
   void _focusChanged() {
     if (_focus.hasFocus) {
-      _keyboardRequested = true;
+      if (_inputRequest == _InputRequest.none) {
+        _inputRequest = _InputRequest.keyboard;
+      }
       _openInput();
     } else {
-      _keyboardRequested = false;
+      _inputRequest = _InputRequest.none;
       _dismissSelectionMenu();
       _endHandleDrag();
       _closeInput();
@@ -847,6 +857,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     Object? wordDrag,
     Object? pointerDrag,
     bool keyboard = false,
+    bool mouseSelection = false,
     bool showSelectionHandles = false,
   }) {
     final page = _pageAt(local), editor = _editor;
@@ -866,7 +877,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
           _scheduleSelectionMenu();
         }
       }
-      _caretIntent();
+      if (mouseSelection) {
+        _clearTyping();
+        _focusForMouseSelection();
+      } else {
+        _caretIntent();
+      }
       if (keyboard) {
         _requestKeyboard();
       } else if (selectWord) {
@@ -946,8 +962,18 @@ class _NativeEditorViewState extends State<NativeEditorView>
     );
   }
 
-  void _drag(Offset local, Object pointerDrag, {Object? wordDrag}) {
-    final latestPoint = (local, pointerDrag, wordDrag);
+  void _drag(
+    Offset local,
+    Object pointerDrag, {
+    Object? wordDrag,
+    bool mouseSelection = false,
+  }) {
+    final latestPoint = (
+      point: local,
+      token: pointerDrag,
+      word: wordDrag,
+      mouse: mouseSelection,
+    );
     _dragLatest = latestPoint;
     if (_dragTicket != null) return;
     final ticket = Object();
@@ -970,9 +996,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
           extend: true,
           wordDrag: wordDrag,
           pointerDrag: pointerDrag,
-          onTextHit: () {
-            if (mounted && binding == _binding) _caretIntent();
-          },
+          onTextHit: mouseSelection
+              ? null
+              : () {
+                  if (mounted && binding == _binding) _caretIntent();
+                },
         );
       } finally {
         if (identical(_dragTicket, ticket)) {
@@ -983,7 +1011,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
               binding == _binding &&
               latest != null &&
               latest != latestPoint) {
-            _drag(latest.$1, latest.$2, wordDrag: latest.$3);
+            _drag(
+              latest.point,
+              latest.token,
+              wordDrag: latest.word,
+              mouseSelection: latest.mouse,
+            );
           }
         }
       }
@@ -1175,14 +1208,22 @@ class _NativeEditorViewState extends State<NativeEditorView>
                             event.kind == PointerDeviceKind.touch) {
                           return;
                         }
-                        if ((event.buttons & 1) != 0) {
-                          _pointerDrag = Object();
-                          _point(
-                            event.localPosition,
-                            pointerDrag: _pointerDrag,
-                            keyboard: true,
-                          );
-                        }
+                        if ((event.buttons & kPrimaryButton) == 0) return;
+                        final mouse =
+                            widget.touchNavigation &&
+                            event.kind == PointerDeviceKind.mouse;
+                        final token = Object();
+                        _pointerDrag = (
+                          id: event.pointer,
+                          token: token,
+                          mouse: mouse,
+                        );
+                        _point(
+                          event.localPosition,
+                          pointerDrag: token,
+                          keyboard: !mouse,
+                          mouseSelection: mouse,
+                        );
                       },
                       onPointerMove: (event) {
                         if (widget.touchNavigation &&
@@ -1190,8 +1231,14 @@ class _NativeEditorViewState extends State<NativeEditorView>
                           return;
                         }
                         final drag = _pointerDrag;
-                        if (drag != null && (event.buttons & 1) != 0) {
-                          _drag(event.localPosition, drag);
+                        if (drag != null &&
+                            drag.id == event.pointer &&
+                            (event.buttons & kPrimaryButton) != 0) {
+                          _drag(
+                            event.localPosition,
+                            drag.token,
+                            mouseSelection: drag.mouse,
+                          );
                         }
                       },
                       onPointerUp: (event) {
@@ -1200,18 +1247,13 @@ class _NativeEditorViewState extends State<NativeEditorView>
                           return;
                         }
                         final drag = _pointerDrag;
-                        if (drag != null) {
-                          _pointerDrag = null;
-                          if (_dragTicket != null) {
-                            _dragLatest = (event.localPosition, drag, null);
-                          } else {
-                            _point(
-                              event.localPosition,
-                              extend: true,
-                              pointerDrag: drag,
-                            );
-                          }
-                        }
+                        if (drag == null || drag.id != event.pointer) return;
+                        _pointerDrag = null;
+                        _drag(
+                          event.localPosition,
+                          drag.token,
+                          mouseSelection: drag.mouse,
+                        );
                       },
                       onPointerCancel: (event) {
                         if (widget.touchNavigation &&
@@ -1220,8 +1262,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
                           _dismissSelectionMenu();
                           return;
                         }
-                        _pointerDrag = null;
-                        _dragLatest = null;
+                        if (_pointerDrag?.id == event.pointer) {
+                          _pointerDrag = null;
+                          _dragLatest = null;
+                        }
                       },
                       onPointerSignal: (_) => _dismissSelectionMenu(),
                       child: Stack(
@@ -1555,7 +1599,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   void showAutocorrectionPromptRect(int start, int end) {}
   @override
   void connectionClosed() {
-    _keyboardRequested = false;
+    _inputRequest = _InputRequest.none;
     final connection = _connection;
     if (connection != null && connection.attached) {
       connection.connectionClosedReceived();
@@ -1594,6 +1638,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
     super.dispose();
   }
 }
+
+enum _InputRequest { none, attach, keyboard }
 
 class _SelectionHandleDrag {
   _SelectionHandleDrag(
