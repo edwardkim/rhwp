@@ -1,6 +1,7 @@
 //! 이월한 부동 표의 호스트 글줄과 먼저 채운 본문을 같은 포맷 결과로 배치한다.
 
 use crate::model::paragraph::ColumnBreakType;
+use crate::renderer::float_placement::ParagraphFloatPlacement;
 use crate::renderer::typeset::{
     is_para_topbottom_float, is_synthetic_line_seg, next_boundary_reverts_spacing_trim,
     para_has_non_whitespace_text, para_has_visible_text, para_near_rowbreak_table,
@@ -11,6 +12,55 @@ use crate::renderer::typeset::{
 pub(in crate::renderer::typeset) const MAX_PREFILL: usize = 8;
 
 impl TypesetEngine {
+    pub(in crate::renderer::typeset) fn prefill_stored_float_text_prefix(
+        &self,
+        st: &mut TypesetState,
+        host_index: usize,
+        paragraphs: &[Paragraph],
+        composed: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+        placement: ParagraphFloatPlacement,
+    ) {
+        let next_index = host_index + 1;
+        let Some(next) = paragraphs.get(next_index) else {
+            return;
+        };
+        let style_id = composed
+            .get(next_index)
+            .map_or(next.para_shape_id, |para| para.para_style_id);
+        if st.prefilled_line_prefixes.contains_key(&next_index)
+            || st.prefilled_paras.contains(&next_index)
+            || styles
+                .para_styles
+                .get(style_id as usize)
+                .is_some_and(|style| style.page_break_before)
+        {
+            return;
+        }
+        let format = self.format_paragraph(
+            next,
+            composed.get(next_index),
+            styles,
+            Some(st.inline_flow_column().width),
+        );
+        let Some(prefix) = crate::renderer::typeset::paragraph::plan_stored_float_text_prefix(
+            &paragraphs[host_index],
+            next,
+            &format,
+            next_index,
+            placement,
+            st.current_height,
+            self.dpi,
+        ) else {
+            return;
+        };
+        let PageItem::PartialParagraph { end_line, .. } = prefix.item else {
+            return;
+        };
+        st.record_prefilled_line_prefix(next_index, end_line);
+        st.commit_split_paragraph_fragment(prefix);
+    }
+
     pub(in crate::renderer::typeset) fn pre_emit_deferred_host_lines(
         &self,
         st: &mut TypesetState,
@@ -299,6 +349,10 @@ pub(in crate::renderer::typeset) fn stored_paragraph_fits_float_gap(
         || paragraph.stored_text_partition_is_dirty()
         || paragraph.cell_format_vpos_dirty
         || paragraph.line_segs.iter().any(is_synthetic_line_seg)
+        || paragraph
+            .line_segs
+            .windows(2)
+            .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
     {
         return false;
     }
