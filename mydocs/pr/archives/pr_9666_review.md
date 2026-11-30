@@ -25,3 +25,5 @@
 ## Merge 후 contributor PR comment 계획
 
 기여에 감사드리고 통합 PR과 병합 SHA를 확인해 안내한다. 장식 표 옆 인라인 표와 회전 중첩 묶음의 두 변경을 각각 설명한다. 공공누리 제4유형 감사 서식에서 독립 재현본으로 교체한 근거와 두 HWPX의 각 1쪽 review 및 overlay를 연결한다. 병합 SHA로 고정한 raw 이미지 응답의 해시를 확인한 뒤 게시하고 원 PR을 닫는다.
+
+[통합 PR #9682](https://github.com/edwardkim/rhwp/pull/9682) · [통합 검토 및 CI](pr_9682_review.md)

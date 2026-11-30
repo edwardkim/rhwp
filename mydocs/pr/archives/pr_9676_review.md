@@ -24,3 +24,5 @@ Python 테스트는 272건이 통과했다. [Windows A/B 실행 근거](../asset
 ## Merge 후 contributor PR comment 계획
 
 기여에 감사드리고 통합 PR과 병합 SHA를 확인해 안내한다. Windows 10에서 설치 Arial 출력과 파일 직접 공급 출력의 SHA-256 일치, 집중 17건 결과를 증거에 연결한다. 병합 SHA로 고정한 raw 이미지 응답의 해시를 확인한 뒤 게시하고 원 PR을 닫는다.
+
+[통합 PR #9682](https://github.com/edwardkim/rhwp/pull/9682) · [통합 검토 및 CI](pr_9682_review.md)
