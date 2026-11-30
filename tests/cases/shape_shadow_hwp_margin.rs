@@ -1,5 +1,11 @@
-//! 관계형 저장 여백 검사와 고정형 외곽·그림자 좌표 검사.
-//! 주석 갱신 2026-11-30 22:17:39 +0900. 직전 파일 변경 2026-11-25 21:29:10 +0900, 29820219b7.
+//! 관계형 저장 여백·그리기 순서·쪽 소속 검사와 고정형 외곽·그림자 좌표·쪽수 검사.
+//! 주석 갱신 2026-12-01 00:14:32 +0900. 직전 파일 변경 2026-11-30 22:26:04 +0900, 5df46a87d7.
+//! 2026-12-01 KST 한컴 2024 독립 Print와 96 DPI 2px raw 실루엣으로 대조했다.
+//! 용지 기준 셀 도형은 Native/fresh WASM 각 1쪽과 전쪽 최저 100.00%다
+//! (pdf/pr9677/paper-anchored-cell-2024.pdf).
+//! 큰 셀은 Native/fresh WASM 각각 2쪽이고 각 쪽과 전쪽 최저 100.00%다
+//! (pdf/pr9677/oversized-cell-2024.pdf).
+//!
 //! 기존 rhwp HWP 1쪽은 저장 전 HWPX의 독립 Print(`pdf/pr9677/legacy-authored-2024.pdf`) 대비
 //! Native/fresh WASM 각각 96 DPI 2px 실루엣 100.00%였다(2026-11-30 KST, 두 전쪽 최저값도 100.00%).
 //! 결과는 `output/pr-review/pr9677/legacy-body-intent/`와 `focus-cell-lines/`에서 확인했다.
@@ -256,4 +262,90 @@ fn rotated_line_reports_its_frame_size_before_rotation() {
     ] {
         assert!(props.contains(part), "{part}: {props}");
     }
+}
+
+#[test]
+fn oversized_cellbreak_moves_the_cell_and_preserves_the_surrounding_text() {
+    use rhwp::model::{control::Control, table::TablePageBreak};
+
+    let fixture = read("cellbreak-oversized-legacy.hwpx");
+    let original = DocumentCore::from_bytes(&fixture).expect("이전 HWPX 열기");
+    let saved_hwp = original.export_hwp_native().expect("HWP 저장");
+    let saved_hwpx = original.export_hwpx_native().expect("HWPX 저장");
+    for (label, bytes) in [
+        ("이전 HWPX", fixture),
+        ("HWP 저장본", saved_hwp),
+        ("HWPX 저장본", saved_hwpx),
+    ] {
+        let core = DocumentCore::from_bytes(&bytes).expect("저장본 열기");
+        assert_eq!(core.page_count(), 2, "{label}");
+
+        let table = core.document().sections[0]
+            .paragraphs
+            .iter()
+            .flat_map(|paragraph| &paragraph.controls)
+            .find_map(|control| match control {
+                Control::Table(table) => Some(table),
+                _ => None,
+            })
+            .expect("표");
+        assert_eq!(table.layout_page_break(), TablePageBreak::CellBreak);
+        let [cell] = table.cells.as_slice() else {
+            panic!("단일 셀이 보존되어야 한다.");
+        };
+        assert_eq!(cell.paragraphs.len(), 7, "{label}");
+        assert!(cell
+            .paragraphs
+            .iter()
+            .all(|paragraph| matches!(paragraph.controls.as_slice(), [Control::Shape(_)])));
+
+        let gather = |page| {
+            let tree = core.build_page_render_tree(page).expect("렌더 트리");
+            let mut line_text = Vec::new();
+            let mut cell_shapes = Vec::new();
+            inspect_cellbreak_page(&tree.root, &mut line_text, &mut cell_shapes);
+            (line_text, cell_shapes)
+        };
+        let (text_first, shapes_first) = gather(0);
+        let (text_second, shapes_second) = gather(1);
+        assert_eq!(text_first, ["앞 문장", "뒤 문장"], "{label}");
+        assert!(shapes_first.is_empty(), "{label}");
+        assert!(text_second.is_empty(), "{label}");
+        assert_eq!(shapes_second.len(), 7, "{label}");
+        assert!(shapes_second.windows(2).all(|pair| pair[1] > pair[0]));
+    }
+}
+
+fn inspect_cellbreak_page(node: &RenderNode, text: &mut Vec<String>, shapes: &mut Vec<f64>) {
+    match &node.node_type {
+        RenderNodeType::TextRun(run) if !run.text.is_empty() => text.push(run.text.clone()),
+        RenderNodeType::Rectangle(rect) if rect.cell_index.is_some() => shapes.push(node.bbox.y),
+        _ => {}
+    }
+    for child in &node.children {
+        inspect_cellbreak_page(child, text, shapes);
+    }
+}
+
+#[test]
+fn paper_anchored_cell_shape_keeps_its_cell_and_paints_above_earlier_body_shape() {
+    let core = DocumentCore::from_bytes(&read("paper-anchored-cell.hwpx")).expect("HWPX 열기");
+    let tree = core.build_page_render_tree(0).expect("쪽 렌더 트리");
+    let shapes = &tree.root.children;
+    let cell_index = shapes
+        .iter()
+        .position(|node| {
+            matches!(&node.node_type, RenderNodeType::Rectangle(rect)
+                if rect.cell_index == Some(0) && rect.cell_para_index == Some(0))
+        })
+        .expect("쪽에 그리는 셀 사각형의 편집 주소");
+    let cell = &shapes[cell_index].bbox;
+    assert!(shapes[..cell_index].iter().any(|node| {
+        let bounds = &node.bbox;
+        matches!(&node.node_type, RenderNodeType::Rectangle(rect) if rect.cell_index.is_none())
+            && bounds.x < cell.x
+            && cell.x < bounds.x + bounds.width
+            && bounds.y < cell.y
+            && cell.y < bounds.y + bounds.height
+    }));
 }
