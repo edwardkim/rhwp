@@ -9,6 +9,8 @@ Ctrl+Q로 종료, Ctrl++·Ctrl+-·Ctrl+0으로 확대·축소·배율 초기화�
 직접 저장한 뒤에 목록에 추가됩니다. 시스템 설정에서 최근 파일 기록을 끄면 목록을 숨기고 새 경로를 추가하지 않습니다.
 이 앱의 목록은 사용자 데이터 디렉터리의 `rhwp-gtk/recent-documents.json`에 따로 저장합니다.
 
+파일 메뉴의 **RHWP 정보**를 선택하면 앱 버전, MIT 라이선스, 프로젝트 웹사이트를 확인할 수 있습니다.
+
 ## 문서 편집
 
 Ctrl+N으로 새 문서를 만듭니다. 본문이나 편집할 수 있는 표 셀을 클릭한 뒤 바로 입력합니다.
@@ -39,7 +41,7 @@ GTK 접근성 트리에서는 현재 페이지의 본문과 표 셀 텍스트를
 
 ## 빌드와 실행
 
-시스템에 GTK 4 개발 패키지와 `pkg-config`가 필요합니다. Debian 및 Ubuntu에서 GTK 개발 패키지
+시스템에 GTK 4 개발 패키지, `pkg-config`, GLib의 `glib-compile-resources`가 필요합니다. Debian 및 Ubuntu에서 GTK 개발 패키지
 이름은 `libgtk-4-dev`입니다. 편집기는 별도 Cargo 워크스페이스에서 빌드하므로 다른 rhwp 구성 요소의
 빌드에 GTK가 필요하지 않습니다.
 
@@ -70,6 +72,18 @@ RHWP_NATIVE_LIBRARY="$PWD/target/release/librhwp_native_ffi.so" \
 경로 아래의 `mime/packages/`에 복사합니다. `update-mime-database`를 데이터 경로의 `mime/`에
 실행한 다음 파일 관리자의 **다른 앱으로 열기**에 RHWP가 표시되는지 확인합니다.
 시스템에 `update-desktop-database`가 있다면 같은 데이터 경로의 `applications/`에도 실행합니다.
+
+앱 자체에는 공식 RHWP 로고가 포함되어 있습니다. 데스크톱 런처와 파일 관리자에도 같은 로고를
+표시하려면 저장소 루트에서 아이콘을 설치합니다.
+
+```sh
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+for size in 16 32 128 256 512; do
+  install -Dm644 "assets/logo/logo-$size.png" \
+    "$data_home/icons/hicolor/${size}x${size}/apps/kr.rhwp.GtkViewer.png"
+done
+touch "$data_home/icons/hicolor"
+```
 
 ## 렌더링과 확인
 

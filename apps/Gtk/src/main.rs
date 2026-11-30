@@ -27,6 +27,7 @@ use std::thread::JoinHandle;
 use ui_features::{Feature, FeatureReply, FindPanel};
 use viewport::{Rect, Viewport};
 
+const APP_ID: &str = "kr.rhwp.GtkViewer";
 const ZOOM_PERCENT: [u32; 9] = [50, 67, 80, 100, 125, 150, 200, 300, 400];
 const DEFAULT_ZOOM: usize = 3;
 
@@ -445,6 +446,21 @@ impl Viewer {
         viewer.attach_objects(app, &menu);
         viewer.attach_recovery(app, &menu);
         viewer.attach_print(app, &menu);
+        let help = gio::Menu::new();
+        help.append(Some("RHWP 정보"), Some("win.about"));
+        menu.append_section(None, &help);
+        viewer.action(app, "about", &[], |ui| {
+            gtk::show_about_dialog(
+                Some(&ui.window),
+                &[
+                    ("program-name", &"RHWP"),
+                    ("version", &env!("CARGO_PKG_VERSION")),
+                    ("logo-icon-name", &APP_ID),
+                    ("license-type", &gtk::License::MitX11),
+                    ("website", &"https://github.com/edwardkim/rhwp"),
+                ],
+            );
+        });
         viewer.action(app, "open", &["<Primary>o"], Self::choose_file);
         viewer.action(app, "recent-documents", &[], Self::choose_recent);
         viewer.action(app, "new", &["<Primary>n"], |ui| ui.file_action(Work::New));
@@ -1045,10 +1061,12 @@ fn ensure_viewer(app: &gtk::Application, viewer: &RefCell<Option<Rc<Viewer>>>) -
 }
 
 fn main() -> glib::ExitCode {
+    gio::resources_register_include!("icons.gresource").expect("invalid GTK application icons");
     let app = gtk::Application::builder()
-        .application_id("kr.rhwp.GtkViewer")
+        .application_id(APP_ID)
         .flags(gio::ApplicationFlags::HANDLES_OPEN)
         .build();
+    app.connect_startup(|_| gtk::Window::set_default_icon_name(APP_ID));
     let viewer = Rc::new(RefCell::new(None));
     let activated = viewer.clone();
     app.connect_activate(move |app| {
