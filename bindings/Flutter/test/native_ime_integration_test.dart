@@ -174,6 +174,89 @@ void main() {
     expect(editor.error, isNull);
   }, skip: _missingLibraries ? _skipReason : false);
 
+  for (final replacement in ['하', '한']) {
+    test(
+      'moving selection outside composing $replacement settles it once',
+      () async {
+        final (document, editor, _) = await _openEditor();
+        const baseline = TextEditingValue(
+          text: '앞😀뒤',
+          selection: TextSelection.collapsed(offset: 3),
+        );
+        const composing = TextRange(start: 3, end: 4);
+        const preview = TextEditingValue(
+          text: '앞😀하뒤',
+          selection: TextSelection.collapsed(offset: 4),
+          composing: composing,
+        );
+        const outside = TextSelection(baseOffset: 5, extentOffset: 1);
+        await editor.setEditingValue(baseline);
+        await editor.setEditingValue(preview);
+        expect(document.info!.compositionId, isNotNull);
+
+        // The system can move both selection ends and still report the old
+        // composing range. It can also supply the final syllable in that edit.
+        final moved = TextEditingValue(
+          text: '앞😀$replacement뒤',
+          selection: outside,
+          composing: composing,
+        );
+        await editor.applyDeltas([
+          if (replacement == '하')
+            const TextEditingDeltaNonTextUpdate(
+              oldText: '앞😀하뒤',
+              selection: outside,
+              composing: composing,
+            )
+          else
+            TextEditingDeltaReplacement(
+              oldText: preview.text,
+              replacementText: replacement,
+              replacedRange: composing,
+              selection: outside,
+              composing: composing,
+            ),
+        ]);
+        final settled = moved.copyWith(composing: TextRange.empty);
+        expect(editor.value, settled);
+        expect(document.info!.compositionId, isNull);
+        expect(
+          document.info!.selection!['anchor'],
+          containsPair('scalarOffset', 4),
+        );
+        expect(
+          document.info!.selection!['focus'],
+          containsPair('scalarOffset', 1),
+        );
+
+        // A late full-value echo must not re-open the composition or cause an
+        // extra undo entry. The next delta uses that platform value as oldText.
+        final revision = document.info!.revision;
+        await Future.wait([
+          editor.setEditingValue(moved),
+          editor.applyDeltas([
+            TextEditingDeltaReplacement(
+              oldText: moved.text,
+              replacementText: '글',
+              replacedRange: const TextRange(start: 1, end: 5),
+              selection: const TextSelection.collapsed(offset: 2),
+              composing: TextRange.empty,
+            ),
+          ]),
+        ]);
+        expect(editor.error, isNull);
+        expect(editor.value.text, '앞글');
+        expect(editor.value.composing, TextRange.empty);
+        expect(document.info!.revision, revision + 1);
+        await editor.command('undo');
+        expect(editor.value, settled);
+        await editor.command('undo');
+        expect(editor.value, baseline);
+      },
+      skip: _missingLibraries ? _skipReason : false,
+    );
+  }
+
   test(
     'owner drains a burst of replies and finishes close with work queued',
     () async {
