@@ -638,6 +638,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _brakeTap = _fling?.isActive == true;
       _resizeTouchCaret = null;
       if (_brakeTap) _followTouchCaret = false;
+    } else if (event.kind == PointerDeviceKind.mouse &&
+        (event.buttons & kPrimaryButton) != 0) {
+      _followTouchCaret = false;
+      _resizeTouchCaret = null;
     }
     _stopFling();
     _selectionDragChanged(null);

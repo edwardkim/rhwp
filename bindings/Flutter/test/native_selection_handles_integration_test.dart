@@ -180,6 +180,51 @@ void main() {
   );
 
   testWidgets(
+    'a mouse drag on the touch viewport selects without opening the keyboard',
+    (tester) async {
+      await _withTouchEditor(tester, (view) async {
+        final start = await view.location(2);
+        final end = await view.location(10);
+        final mouse = await tester.startGesture(
+          start,
+          kind: PointerDeviceKind.mouse,
+        );
+        await pumpUntil(tester, () => view.range == (2, 2));
+        final offset = view.navigation.scrollOffset;
+        await mouse.moveTo(end);
+        await pumpUntil(
+          tester,
+          () => view.range == (2, 10) && view.controller!.pending == 0,
+        );
+        await mouse.up();
+        await pumpUntil(tester, () => view.controller!.pending == 0);
+        await tester.pump();
+        expect(view.range, (2, 10));
+        expect(view.navigation.scrollOffset, offset);
+        expect(tester.testTextInput.hasAnyClients, isTrue);
+        expect(tester.testTextInput.isVisible, isFalse);
+
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            kind: PointerDeviceKind.mouse,
+            position: end,
+            scrollDelta: const Offset(0, 30),
+          ),
+        );
+        await tester.pump();
+        expect(view.navigation.scrollOffset, greaterThan(offset));
+        expect(view.range, (2, 10));
+
+        await tester.tapAt(await view.location(8));
+        await pumpUntil(tester, () => tester.testTextInput.isVisible);
+        expect(view.range, (8, 8));
+      });
+    },
+    timeout: const Timeout(Duration(seconds: 60)),
+    skip: _owner.isEmpty || _native.isEmpty,
+  );
+
+  testWidgets(
     'the touch toolbar edits the real native range and dismisses on a body tap',
     (tester) async {
       await _withTouchEditor(tester, (view) async {
