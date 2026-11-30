@@ -336,7 +336,7 @@ JNIEXPORT jbyteArray JNICALL Java_kr_rhwp_raster_RhwpGpuPlugin_nativeAttach(
   Context* context = find(handle);
   if (!context) return error(env, "invalidHandle");
   if (context->lost) return error(env, "deviceLost");
-  if (width < 1 || height < 1 || width > 8192 || height > 8192 ||
+  if (width < 1 || height < 1 || width > 4096 || height > 4096 ||
       (uint64_t)width * height > 8u * 1024u * 1024u) return error(env, "targetTooLarge");
   detach_surface(context);
   if (context->lost) return error(env, "deviceLost");

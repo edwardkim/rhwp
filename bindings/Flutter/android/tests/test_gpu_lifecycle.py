@@ -57,6 +57,7 @@ public final class GpuLifecycleHarness {
         int renders, swaps, attaches, closes, releases;
         long stale=-1, failRelease=-1;
         String renderError="";
+        boolean corruptStamp;
         Runnable duringRender;
         public Map<String,Object> info() {
             return Map.of("device",Map.of("vendor","fixture","renderer","fake","version","ES3",
@@ -80,12 +81,22 @@ public final class GpuLifecycleHarness {
             for(long id:frame.ids)check(!released.contains(id),"released snapshot used by GPU");
             if(duringRender!=null) { Runnable f=duringRender;duringRender=null;f.run(); }
             if(!renderError.isEmpty())throw new RhwpGpuPlugin.Failure(renderError,"fixture render failure");
-            return Map.of("ok",true,"frame",Map.of("backend","openGlGanesh","wholeFrameReadbacks",0L,"wholeFrameCpuUploads",0L),"info",info());
+            Map<String,Object> nativeStamp=new HashMap<>(frame.stamp);
+            if(corruptStamp)nativeStamp.put("revision",999L);
+            return Map.of("ok",true,"frame",Map.of("backend","openGlGanesh","wholeFrameReadbacks",0L,"wholeFrameCpuUploads",0L,"stamp",nativeStamp),"info",info());
         }
         public void swap() { check(closes==0,"swap after close");swaps++; }
         public Map<String,Object> trim(Map<String,Object> args) { return Map.of("ok",true,"before",64L,"after",0L,"trimmed",64L,"busy",false); }
         public void close() { closes++;check(closes==1,"native owner closed twice"); }
     }
+    static final class Sink implements EventChannel.EventSink {
+        final List<Map<?,?>> values=new ArrayList<>();
+        boolean ended;
+        public void success(Object value) { check(!ended,"event after stream ended");values.add(map(value)); }
+        public void error(String code,String message,Object details) { throw new AssertionError(code); }
+        public void endOfStream() { ended=true; }
+    }
+    static Sink sink;
     static RhwpGpuPlugin plugin;
     static Registry registry;
     static FlutterPluginBinding binding;
@@ -93,7 +104,7 @@ public final class GpuLifecycleHarness {
     static void start() {
         registry=new Registry();binding=new FlutterPluginBinding(registry);apis.clear();
         plugin=new RhwpGpuPlugin((path,generation)->{Api api=new Api();apis.add(api);return api;});
-        plugin.onAttachedToEngine(binding);
+        plugin.onAttachedToEngine(binding);sink=new Sink();plugin.onListen(null,sink);
     }
     static void finish() { Looper.drainBackground();Looper.drainMain(); }
     static Answer call(String method,Map<String,Object> args) {
@@ -123,9 +134,14 @@ public final class GpuLifecycleHarness {
         check(first.count==0&&"backpressure".equals(excessive.error),"unbounded pending submits");
         finish();check(first.count==1&&first.accepted(),"submission missing ownership receipt");
         check(api.renders==1&&api.swaps==1&&api.releases==0,"latest snapshots not retained after draw");
+        check(sink.values.size()==1&&((Number)sink.values.get(0).get("textureId")).longValue()==0,
+                "producer-ready did not deliver texture zero");
+        check(sink.values.get(0).get("stamp").equals(status(id).get("renderedStamp"))&&
+                ((Number)sink.values.get(0).get("serial")).longValue()==1,"ready event lacked posted stamp/serial");
         check(Boolean.TRUE.equals(status(id).get("hasFrame")),"posted frame missing");
         check(((List<?>)map(first.value).get("acceptedSnapshots")).size()==2,"batch receipt incomplete");
         Answer second=call("submit",frame(id,2,3));
+        check(sink.values.size()==1,"producer-ready sent before GPU swap");
         check(Boolean.TRUE.equals(status(id).get("hasFrame")),"new pending revision hid previous frame");
         finish();check(second.accepted()&&api.released.equals(Set.of(1L,2L)),"old batch not released exactly once");
         Producer producer=registry.producers.get(0);
@@ -133,10 +149,16 @@ public final class GpuLifecycleHarness {
         check(Boolean.FALSE.equals(status(id).get("hasFrame"))&&Boolean.FALSE.equals(status(id).get("ready")),"cleanup kept old Surface pixels visible");
         producer.surface=new Surface();producer.callback.onSurfaceAvailable();finish();
         check(api.renders==3&&api.swaps==3&&api.releases==2,"resume did not replay owned batch");
+        check(((Number)sink.values.get(sink.values.size()-1).get("serial")).longValue()==3,
+                "Surface replay did not advance producer notice");
         check(Boolean.TRUE.equals(status(id).get("hasFrame")),"resumed Surface not ready");
         Map<String,Object> resized=frame(id,3,4);resized.put("width",400);resized.put("height",200);
         Answer resize=call("submit",resized);check(Boolean.FALSE.equals(status(id).get("hasFrame")),"resize kept old pixel extent");
-        finish();check(resize.accepted()&&api.released.contains(3L),"resize ownership failed");
+        int notices=sink.values.size();plugin.onCancel(null);finish();
+        check(sink.values.size()==notices,"canceled event sink received late frame");
+        Sink previousSink=sink;sink=new Sink();plugin.onListen(null,sink);finish();
+        check(sink.values.size()==1&&previousSink.values.size()==notices,"new listener missed current publication or revived old listener");
+        check(resize.accepted()&&api.released.contains(3L),"resize ownership failed");
         api.stale=99;
         Answer stale=call("submit",frame(id,4,99));finish();
         check(stale.count==1&&!stale.accepted()&&Boolean.FALSE.equals(map(stale.value).get("accepted")),"preaccept failure left ownership ambiguous");
@@ -149,6 +171,7 @@ public final class GpuLifecycleHarness {
         check(Boolean.TRUE.equals(map(close.value).get("cleanupComplete"))&&Boolean.FALSE.equals(map(close.value).get("registered")),"retirement unconfirmed");
         check(((List<?>)map(close.value).get("acceptedSnapshots")).equals(List.of(4L)),"late ownership receipt lost at close");
         call("close",Map.of("textureId",id));finish();check(api.closes==1,"close not idempotent");stop();
+        check(sink.ended,"engine detach did not end ready stream");
 
         start();id=create();api=apis.get(0);final long current=id;
         final Answer[] closing={null};api.duringRender=()->closing[0]=call("close",Map.of("textureId",current));
@@ -189,8 +212,28 @@ public final class GpuLifecycleHarness {
         check("backpressure".equals(call("create",Map.of("libraryPath","librhwp_native_ffi.so")).error),"retiring context credit refunded before barrier");
         finish();check(create()==2,"retired context slot not recovered");
         Map<String,Object> large=frame(b,1,51);large.put("width",8192);large.put("height",8192);
-        check("targetTooLarge".equals(call("submit",large).error),"viewport budget not enforced");stop();
-        System.out.println("GPU snapshot ownership, queue, lifecycle, device loss and retirement contracts passed");
+        check("targetTooLarge".equals(call("submit",large).error),"viewport budget not enforced");
+        Map<String,Object> wide=frame(b,1,52);wide.put("width",4097);wide.put("height",100);
+        check("targetTooLarge".equals(call("submit",wide).error),"single-target Native dimension limit diverged");stop();
+
+        start();id=create();api=apis.get(0);api.corruptStamp=true;
+        Answer mismatch=call("submit",frame(id,1,55));finish();
+        check(mismatch.accepted()&&api.swaps==0&&"backendUnavailable".equals(status(id).get("errorCode")),"Native frame stamp was not verified before swap");
+        check(!status(id).containsKey("wholeFrameReadbacks")&&Boolean.FALSE.equals(status(id).get("nativeGpuActive")),"failed replay advertised invented GPU metrics");stop();
+        start();id=create();call("submit",frame(id,1,59));finish();
+        Producer hidden=registry.producers.get(0);hidden.callback.onSurfaceCleanup();Looper.drainMain();
+        Map<?,?> unavailable=sink.values.get(sink.values.size()-1);
+        check("producerUnavailable".equals(unavailable.get("event"))&&
+                ((Number)unavailable.get("serial")).longValue()==1&&unavailable.get("stamp").equals(status(id).get("renderedStamp")),
+                "foreground Surface loss lacked a full-stamp status hint");
+        hidden.surface=new Surface();hidden.callback.onSurfaceAvailable();finish();
+        check("producerReady".equals(sink.values.get(sink.values.size()-1).get("event")),"resumed publication lacked ready event");stop();
+
+        start();id=create();
+        call("submit",frame(id,1,61));Looper.drainBackground();
+        plugin.onDetachedFromEngine(binding);finish();
+        check(sink.ended&&sink.values.isEmpty(),"queued producer event escaped after detach");
+        System.out.println("GPU snapshot ownership, queue, lifecycle, device loss, retirement and ready-event contracts passed");
     }
 }
 """

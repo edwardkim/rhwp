@@ -176,6 +176,22 @@ FLUTTER = {
             public void invokeMethod(String method, Object args) { EVENTS.add((Map<?, ?>) args); }
         }
     """,
+    "io/flutter/plugin/common/EventChannel.java": """
+        package io.flutter.plugin.common;
+        public final class EventChannel {
+            public EventChannel(Object messenger, String name) {}
+            public interface EventSink {
+                void success(Object value);
+                void error(String code, String message, Object details);
+                void endOfStream();
+            }
+            public interface StreamHandler {
+                void onListen(Object args, EventSink sink);
+                void onCancel(Object args);
+            }
+            public void setStreamHandler(StreamHandler handler) {}
+        }
+    """,
     "io/flutter/view/TextureRegistry.java": """
         package io.flutter.view;
         import android.view.Surface;

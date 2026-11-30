@@ -5,6 +5,7 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.view.Surface;
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
+import io.flutter.plugin.common.EventChannel;
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
 import io.flutter.view.TextureRegistry;
@@ -24,7 +25,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Replays immutable Native snapshots through Ganesh GLES into a Surface queue. */
-public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodCallHandler {
+public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
     private static final int MAX_TARGETS = 2, MAX_TOMBSTONES = 8, MAX_PAGES = 4;
     private static final long MAX_PIXELS = 8L * 1024 * 1024;
     private static final AtomicLong NEXT_DEVICE = new AtomicLong(1);
@@ -36,6 +37,8 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
     private final Factory factory;
     private TextureRegistry textures;
     private MethodChannel channel;
+    private EventChannel events;
+    private EventChannel.EventSink eventSink;
     private HandlerThread thread;
     private Handler renderer;
     private boolean attached;
@@ -63,6 +66,8 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
         textures = binding.getTextureRegistry();
         channel = new MethodChannel(binding.getBinaryMessenger(), "rhwp_native/texture_android");
         channel.setMethodCallHandler(this);
+        events = new EventChannel(binding.getBinaryMessenger(), "rhwp_native/texture_android/events");
+        events.setStreamHandler(this);
         thread = new HandlerThread("RHWP GLES presentation");
         thread.start();
         renderer = new Handler(thread.getLooper());
@@ -72,11 +77,50 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
     public void onDetachedFromEngine(FlutterPluginBinding binding) {
         attached = false;
         channel.setMethodCallHandler(null);
+        EventChannel.EventSink sink = eventSink;
+        eventSink = null;
+        events.setStreamHandler(null);
+        if (sink != null) {
+            try { sink.endOfStream(); } catch (RuntimeException | LinkageError error) { /* Engine detached. */ }
+        }
         for (Target target : new ArrayList<>(targets.values())) close(target, null);
         HandlerThread stopping = thread;
         renderer.post(() -> main.post(stopping::quitSafely));
         channel = null;
+        events = null;
         textures = null;
+    }
+    @Override
+    public void onListen(Object arguments, EventChannel.EventSink sink) {
+        eventSink = sink;
+        for (Target target : targets.values()) notifyReady(target);
+    }
+    @Override
+    public void onCancel(Object arguments) { eventSink = null; }
+    private void notifyReady(Target target) {
+        synchronized (target) {
+            if (target.renderedStamp == null || target.closing || target.noticePending) return;
+            target.noticePending = true;
+        }
+        main.post(() -> {
+            Map<String, Object> notice;
+            synchronized (target) {
+                target.noticePending = false;
+                if (!attached || eventSink == null || target.closing || target.renderedStamp == null) return;
+                String kind = target.hasFrame && target.errorCode.isEmpty() ? "producerReady" : "producerUnavailable";
+                notice = map("event", kind, "textureId", target.id,
+                        "deviceGeneration", target.device, "serial", target.frames,
+                        "renderedSerial", target.rendered, "stamp", target.renderedStamp,
+                        "renderedStamp", target.renderedStamp);
+            }
+            EventChannel.EventSink sink = eventSink;
+            if (sink == null) return;
+            try { sink.success(notice); }
+            catch (RuntimeException | LinkageError error) {
+                eventSink = null;
+                try { sink.endOfStream(); } catch (RuntimeException | LinkageError ignored) { /* Polling remains valid. */ }
+            }
+        });
     }
     @Override
     public void onMethodCall(MethodCall call, MethodChannel.Result result) {
@@ -159,6 +203,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
             }
             target.pending = null;
         }
+        notifyReady(target);
         if (!available) {
             renderer.post(() -> {
                 if (target.api != null && !target.ownerFinished) {
@@ -276,6 +321,8 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                 }
                 Map<String, Object> rendered = target.api.render(frame);
                 Map<?, ?> gpuFrame = arguments(rendered.get("frame"));
+                Map<String, Object> actualStamp = fullStamp(gpuFrame.get("stamp"));
+                if (!frame.stamp.equals(actualStamp)) throw new Failure("backendUnavailable", "The Native GPU frame stamp changed.");
                 long readbacks = integer(gpuFrame, "wholeFrameReadbacks", true);
                 long uploads = integer(gpuFrame, "wholeFrameCpuUploads", true);
                 if (!"openGlGanesh".equals(gpuFrame.get("backend")) || readbacks != 0 || uploads != 0) {
@@ -289,13 +336,14 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                     if (!target.closing && target.available && target.epoch == frame.epoch && target.latest == (frame.replay ? frame.original : frame)) {
                         target.hasFrame = true;
                         target.rendered = frame.serial;
-                        target.renderedStamp = frame.stamp;
+                        target.renderedStamp = actualStamp;
                         target.frames++;
                         target.readbacks = readbacks; target.cpuUploads = uploads;
                         target.backend = (String) gpuFrame.get("backend");
                         target.diagnostics = argumentsCopy(rendered.get("info"));
                     }
                 }
+                notifyReady(target);
             } catch (RuntimeException | LinkageError | OutOfMemoryError caught) {
                 Throwable error = caught;
                 if (!frame.replied && frame.result != null) {
@@ -313,6 +361,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                     if ("notReady".equals(code(error))) {
                         synchronized (target) { target.hasFrame = false; }
                         target.windowEpoch = -1;
+                        notifyReady(target);
                     } else fail(target, error);
                 }
             }
@@ -443,7 +492,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                     "closed", cleaned, "ownerFinished", target.ownerFinished,
                     "cleanupComplete", cleaned, "acceptedSerial", target.accepted,
                     "renderedSerial", target.rendered, "framesSubmitted", target.frames,
-                    "producerReadyEvents", false, "errorCode", target.errorCode, "message", target.error);
+                    "producerReadyEvents", true, "errorCode", target.errorCode, "message", target.error);
             if (target.latest != null) {
                 result.put("acceptedStamp", target.latest.stamp);
                 result.put("acceptedSnapshots", new ArrayList<>(target.latest.ids));
@@ -463,10 +512,11 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
             return result;
         }
     }
-    private static void fail(Target target, Throwable error) {
+    private void fail(Target target, Throwable error) {
         synchronized (target) {
             target.errorCode = code(error); target.error = message(error);
         }
+        notifyReady(target);
     }
     private void reply(Frame frame, Map<String, Object> value) {
         if (frame.result == null || frame.replied) return;
@@ -522,6 +572,15 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
         }
         return number;
     }
+    private static Map<String, Object> fullStamp(Object value) {
+        Map<?, ?> source = arguments(value);
+        Map<String, Object> full = new HashMap<>();
+        for (String key : new String[]{"documentId", "revision", "fontGeneration", "viewGeneration", "deviceGeneration"}) {
+            full.put(key, integer(source, key, key.equals("revision") || key.equals("fontGeneration")));
+        }
+        full.put("deviceScale", real(source, "deviceScale", 16, true));
+        return Collections.unmodifiableMap(full);
+    }
     private static Map<String, Object> map(Object... pairs) {
         Map<String, Object> result = new HashMap<>();
         for (int index = 0; index < pairs.length; index += 2) result.put((String) pairs[index], pairs[index + 1]);
@@ -540,16 +599,10 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
         Frame original;
         Frame(Map<?, ?> args, MethodChannel.Result result) {
             long w = integer(args, "width", false), h = integer(args, "height", false);
-            if (w > 8192 || h > 8192 || w * h > MAX_PIXELS) throw new Failure("targetTooLarge", "The GPU viewport exceeds 32 MiB.");
+            if (w > 4096 || h > 4096 || w * h > MAX_PIXELS) throw new Failure("targetTooLarge", "The GPU viewport exceeds 32 MiB.");
             width = (int) w; height = (int) h; clear = integer(args, "clearColor", true);
             if (clear > 0xffffffffL) throw new Failure("invalidArgument", "Invalid clear color.");
-            Map<?, ?> source = arguments(args.get("stamp"));
-            Map<String, Object> full = new HashMap<>();
-            for (String key : new String[]{"documentId", "revision", "fontGeneration", "viewGeneration", "deviceGeneration"}) {
-                full.put(key, integer(source, key, key.equals("revision") || key.equals("fontGeneration")));
-            }
-            full.put("deviceScale", real(source, "deviceScale", 16, true));
-            stamp = Collections.unmodifiableMap(full);
+            stamp = fullStamp(args.get("stamp"));
             Object raw = args.get("placements");
             if (!(raw instanceof List) || ((List<?>) raw).isEmpty() || ((List<?>) raw).size() > MAX_PAGES) {
                 throw new Failure("invalidArgument", "One to four page snapshots are required.");
@@ -582,7 +635,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
         NativeApi api;
         Frame pending, latest;
         boolean initialized, draining, hasFrame, closing, ownerFinished, cleanupComplete, cleanupRunning;
-        boolean registered = true, available = true, trimPending, creditHeld = true;
+        boolean registered = true, available = true, trimPending, creditHeld = true, noticePending;
         Retirement retirement;
         int width = 1, height = 1;
         long epoch = 1, windowEpoch = -1, accepted, rendered, frames, trimRequest, trimBytes;
