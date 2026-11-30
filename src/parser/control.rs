@@ -417,7 +417,7 @@ fn parse_cell(records: &[Record]) -> Cell {
     // 셀 내부 문단 파싱
     cell.paragraphs = parse_paragraph_list(&records[1..]);
     if super::shadow_margin_scope::rhwp_writer() {
-        super::shadow_margin_scope::discard_legacy_cell_shape_line(&mut cell);
+        super::shadow_margin_scope::discard_legacy_cell_shape_lines(&mut cell);
     }
 
     cell

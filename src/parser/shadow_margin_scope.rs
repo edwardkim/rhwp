@@ -88,35 +88,55 @@ pub(super) fn rhwp_writer() -> bool {
     SOURCE.with_borrow(|source| source.rhwp_writer)
 }
 
-/// 이전 rhwp 저장본의 단일 도형 셀은 일반 여백까지만 저장 줄 높이에 포함했다.
-/// 개체가 줄 전체를 소유하고 저장 높이가 그 이전 계산과 일치할 때만 줄을 다시 구성한다.
-pub(super) fn discard_legacy_cell_shape_line(cell: &mut crate::model::table::Cell) {
-    let [paragraph] = cell.paragraphs.as_mut_slice() else {
-        return;
-    };
-    let [line] = paragraph.line_segs.as_slice() else {
-        return;
-    };
-    let [crate::model::control::Control::Shape(shape)] = paragraph.controls.as_slice() else {
-        return;
-    };
-    let common = shape.common();
-    if !common.treat_as_char
-        || paragraph.text.chars().any(|c| c != '\u{fffc}')
-        || line.text_start != 0
-        || line.vertical_pos != 0
-        || crate::renderer::composer::shape_caption_for_layout(shape).is_some()
-    {
-        return;
+/// 이전 rhwp는 도형이 차지한 줄을 틀 높이와 일반 여백만으로 저장했다.
+/// 저장 줄이 도형만 소유하고 한 칸 안에서 연속할 때 이전 계산과 대조한다.
+/// 실제 저장 쪽 경계와 글·다른 개체가 공유하는 줄은 보존한다.
+pub(super) fn discard_legacy_cell_shape_lines(cell: &mut crate::model::table::Cell) {
+    use crate::model::control::Control;
+    use crate::renderer::composer::{inline_shape_outsets_hu, shape_caption_for_layout};
+
+    let mut expected_position = 0;
+    let mut height_omits_shadow = false;
+    for paragraph in &cell.paragraphs {
+        let [line] = paragraph.line_segs.as_slice() else {
+            return;
+        };
+        let [Control::Shape(shape)] = paragraph.controls.as_slice() else {
+            return;
+        };
+        let common = shape.common();
+        if !common.treat_as_char
+            || paragraph.text.chars().any(|c| c != '\u{fffc}')
+            || line.text_start != 0
+            || line.vertical_pos != expected_position
+            || shape_caption_for_layout(shape).is_some()
+        {
+            return;
+        }
+
+        let shape_height = shape.flow_height_hu();
+        let previous_height = shape_height
+            .saturating_add(i32::from(common.margin.top) + i32::from(common.margin.bottom));
+        let [_, _, top, bottom] = inline_shape_outsets_hu(shape);
+        let occupied_height = shape_height.saturating_add(top + bottom);
+        if line.line_height != line.text_height
+            || (line.line_height != previous_height && line.line_height != occupied_height)
+        {
+            return;
+        }
+        height_omits_shadow |=
+            line.line_height == previous_height && occupied_height > previous_height;
+        let Some(next_position) = expected_position
+            .checked_add(line.line_height)
+            .and_then(|end| end.checked_add(line.line_spacing))
+        else {
+            return;
+        };
+        expected_position = next_position;
     }
-    let previous_height = shape
-        .flow_height_hu()
-        .saturating_add(i32::from(common.margin.top) + i32::from(common.margin.bottom));
-    let [_, _, top, bottom] = crate::renderer::composer::inline_shape_outsets_hu(shape);
-    if line.line_height == previous_height
-        && line.text_height == previous_height
-        && top + bottom > i32::from(common.margin.top) + i32::from(common.margin.bottom)
-    {
-        paragraph.line_segs.clear();
+    if height_omits_shadow {
+        for paragraph in &mut cell.paragraphs {
+            paragraph.line_segs.clear();
+        }
     }
 }

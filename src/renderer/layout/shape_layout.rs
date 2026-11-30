@@ -1366,7 +1366,7 @@ impl LayoutEngine {
                 alignment,
             );
             let overlay_margin =
-                crate::renderer::float_placement::overlay_shape_margin_origin_hu(common);
+                crate::renderer::float_placement::overlay_shape_margin_origin_hu(shape);
             x += hwpunit_to_px(overlay_margin.0, self.dpi);
             y += hwpunit_to_px(overlay_margin.1, self.dpi);
             y += hwpunit_to_px(

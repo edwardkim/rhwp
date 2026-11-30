@@ -3158,7 +3158,7 @@ fn parse_table_cell(
     }
 
     if HWPX_HWP5_ORIGIN_SOURCE.with(|source| source.get()) {
-        super::super::shadow_margin_scope::discard_legacy_cell_shape_line(&mut cell);
+        super::super::shadow_margin_scope::discard_legacy_cell_shape_lines(&mut cell);
     }
 
     Ok(cell)

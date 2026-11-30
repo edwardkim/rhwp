@@ -123,7 +123,8 @@ impl LayoutEngine {
         for child in &mut node.children {
             Self::order_cell_anchored_objects(child, active_layer, page_paint);
         }
-        if !matches!(node.node_type, RenderNodeType::TableCell(_)) {
+        let is_cell = matches!(node.node_type, RenderNodeType::TableCell(_));
+        if !is_cell && !matches!(node.node_type, RenderNodeType::Table(_)) {
             return;
         }
         let lifts = |child: &RenderNode| {
@@ -131,18 +132,24 @@ impl LayoutEngine {
                 .layer
                 .is_some_and(|layer| !matches!(layer.text_wrap, Some(TextWrap::BehindText)))
         };
-        if !node.children.iter().any(|child| child.layer.is_some()) {
+        let has_layer_to_order = |child: &RenderNode| {
+            child
+                .layer
+                .is_some_and(|layer| is_cell || layer.independent_page_paint.is_some())
+        };
+        if !node.children.iter().any(has_layer_to_order) {
             return;
         }
-        // 셀 채우기 등 순수 장식은 내용 앞에 유지한다. 셀 흐름을 따르는 그림은
-        // 이 배경 뒤, 셀 본문 앞에 놓고 그리기 계층을 표에서 상속한다.
+        // 용지·쪽에 붙는 셀 도형은 칸 클립을 벗어나도록 표에 직접 실린다.
+        // 이 묶음도 쪽에서 다른 도형과 같은 순서로 합친다.
         let content_start = node
             .children
             .iter()
             .position(|child| {
-                child.layer.is_some()
-                    || matches!(child.node_type, RenderNodeType::TextLine(_))
-                    || crate::renderer::render_tree::doc_path_for_node(child).is_some()
+                has_layer_to_order(child)
+                    || (is_cell
+                        && (matches!(child.node_type, RenderNodeType::TextLine(_))
+                            || crate::renderer::render_tree::doc_path_for_node(child).is_some()))
             })
             .unwrap_or(node.children.len());
         let content = node.children.split_off(content_start);
@@ -161,7 +168,9 @@ impl LayoutEngine {
                 continue;
             }
             previous_page_group = None;
-            if lifts(&child) {
+            if !is_cell {
+                kept.push(child);
+            } else if lifts(&child) {
                 lifted.push(child);
             } else if child
                 .layer

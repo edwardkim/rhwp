@@ -763,7 +763,12 @@ impl LayoutEngine {
                 VertAlign::Center => ref_y + (ref_h - child_h) / 2.0 + v_offset,
                 _ => ref_y + v_offset,
             };
-            (x, y)
+            let (margin_x, margin_y) =
+                crate::renderer::float_placement::overlay_shape_margin_origin_hu(shape);
+            (
+                x + hwpunit_to_px(margin_x, self.dpi),
+                y + hwpunit_to_px(margin_y, self.dpi),
+            )
         };
 
         let empty_map = std::collections::HashMap::new();
