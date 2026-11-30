@@ -2074,6 +2074,15 @@ impl DocumentCore {
             )));
         }
 
+        // 같은 인덱스를 두 번 지우면 첫 삭제 뒤에 밀린 이웃 개체까지 지운다.
+        let mut sorted_targets = targets.to_vec();
+        sorted_targets.sort_unstable_by(|a, b| b.cmp(a));
+        if sorted_targets.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(HwpError::RenderError(
+                "묶기 대상에 중복 개체가 있습니다".to_string(),
+            ));
+        }
+
         // 1) 대상 개체들을 ShapeObject로 수집 (인덱스 유효성 검사 포함)
         let section = &self.document.sections[section_idx];
         let mut items: Vec<(usize, usize, ShapeObject)> = Vec::new();
@@ -2229,9 +2238,6 @@ impl DocumentCore {
         let group_obj = ShapeObject::Group(group);
 
         // 4) 원래 개체들을 문단에서 제거 (큰 인덱스부터 제거해야 인덱스 밀림 방지)
-        let mut sorted_targets: Vec<(usize, usize)> = targets.to_vec();
-        sorted_targets.sort_by(|a, b| b.cmp(a)); // 역순 정렬
-
         for &(pi, ci) in &sorted_targets {
             let para = &mut self.document.sections[section_idx].paragraphs[pi];
 
