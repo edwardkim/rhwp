@@ -73,12 +73,13 @@ impl LayoutEngine {
     }
 
     fn inline_shape_box_height(&self, shape: &ShapeObject) -> f64 {
-        let (_, height) = crate::renderer::composer::inline_shape_occupied_size_hu(shape);
+        let [_, _, top, bottom] = crate::renderer::composer::inline_shape_outsets_hu(shape);
         tac_object_box_height_px(
-            hwpunit_to_px(height, self.dpi),
+            hwpunit_to_px(shape.flow_height_hu(), self.dpi),
             &crate::renderer::composer::shape_caption_for_layout(shape),
             self.dpi,
-        )
+        ) + hwpunit_to_px(top, self.dpi)
+            + hwpunit_to_px(bottom, self.dpi)
     }
 
     fn inline_picture_box_height(&self, picture: &Picture) -> f64 {

@@ -112,9 +112,10 @@ pub(super) fn discard_legacy_cell_shape_line(cell: &mut crate::model::table::Cel
     let previous_height = shape
         .flow_height_hu()
         .saturating_add(i32::from(common.margin.top) + i32::from(common.margin.bottom));
+    let [_, _, top, bottom] = crate::renderer::composer::inline_shape_outsets_hu(shape);
     if line.line_height == previous_height
         && line.text_height == previous_height
-        && crate::renderer::composer::inline_shape_occupied_size_hu(shape).1 > previous_height
+        && top + bottom > i32::from(common.margin.top) + i32::from(common.margin.bottom)
     {
         paragraph.line_segs.clear();
     }

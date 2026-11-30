@@ -3814,6 +3814,15 @@ fn header_footer_anchor_font_sizes<S: Storage>(
     )
 }
 
+/// 재조판에 쓰는 실제 흐름 크기에 일반 여백과 그림자가 차지하는 몫을 포함한다.
+fn tac_shape_box_hu(shape: &crate::model::shape::ShapeObject) -> (i32, i32) {
+    let [left, right, top, bottom] = super::inline_shape_outsets_hu(shape);
+    (
+        shape.flow_width_hu().saturating_add(left + right),
+        shape.flow_height_hu().saturating_add(top + bottom),
+    )
+}
+
 fn inline_control_line_height_hwp(para: &Paragraph) -> Option<i32> {
     para.controls
         .iter()
@@ -3822,7 +3831,7 @@ fn inline_control_line_height_hwp(para: &Paragraph) -> Option<i32> {
                 Some(super::inline_picture_occupied_size_hu(pic).1)
             }
             Control::Shape(shape) if shape.common().treat_as_char => {
-                Some(super::inline_shape_occupied_size_hu(shape).1)
+                Some(tac_shape_box_hu(shape).1)
             }
             Control::Table(table) if table.common.treat_as_char => Some(table.common.height as i32),
             Control::Equation(eq) if eq.common.treat_as_char => {
@@ -3853,9 +3862,7 @@ pub(crate) fn inline_control_size_hwp_with_storage<S: crate::storage::Storage>(
                     pic, storage,
                 )?
             }
-            Control::Shape(shape) if shape.common().treat_as_char => {
-                super::inline_shape_occupied_size_hu(shape)
-            }
+            Control::Shape(shape) if shape.common().treat_as_char => tac_shape_box_hu(shape),
             Control::Table(table) if table.common.treat_as_char => {
                 // [#5785 후속] 선언 폭 우선 — 원시 열 합은 행별 구획이 다른 표에서 과대집계된다.
                 let width = table.flow_width_hu_with_storage(storage)? as i32;

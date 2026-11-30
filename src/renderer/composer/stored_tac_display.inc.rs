@@ -411,7 +411,7 @@ fn stored_closed_caption_extent_hu(caption: &Caption) -> Option<i32> {
 /// 왼쪽·오른쪽 캡션은 개체 옆에 자기 상자(폭 + 개체와의 간격)를 갖고, 한/글은 개체와 캡션을
 /// 합친 폭을 한 글자처럼 줄에 놓는다. 위·아래 캡션은 가로 폭을 늘리지 않는다.
 pub(crate) fn inline_shape_width_hu(shape: &ShapeObject) -> i32 {
-    let width = shape.flow_width_hu();
+    let width = shape.common().width as i32;
     match shape_caption_for_layout(shape) {
         Some(caption)
             if matches!(
@@ -427,21 +427,26 @@ pub(crate) fn inline_shape_width_hu(shape: &ShapeObject) -> i32 {
     }
 }
 
-/// The inline frame reserves its authored margins and the part of the shadow
-/// outside the shape. The painter positions the shadow relative to this frame.
-pub(crate) fn inline_shape_occupied_size_hu(shape: &ShapeObject) -> (i32, i32) {
-    let common = shape.common();
-    let margin = common.margin;
+/// 글줄이 예약할 일반 여백과 틀 밖 그림자의 합(좌·우·상·하).
+/// 도형의 실제 위치는 일반 여백 안에서 paint가 그림자의 방향을 반영한다.
+pub(crate) fn inline_shape_outsets_hu(shape: &ShapeObject) -> [i32; 4] {
+    let margin = shape.common().margin;
     let [left, right, top, bottom] =
         crate::model::shape::shadow::hwp_margin_extents(shape).unwrap_or_default();
+    [
+        i32::from(margin.left) + i32::from(left),
+        i32::from(margin.right) + i32::from(right),
+        i32::from(margin.top) + i32::from(top),
+        i32::from(margin.bottom) + i32::from(bottom),
+    ]
+}
+
+pub(crate) fn inline_shape_occupied_size_hu(shape: &ShapeObject) -> (i32, i32) {
+    let [left, right, top, bottom] = inline_shape_outsets_hu(shape);
+    let height = i32::try_from(shape.common().height).unwrap_or(i32::MAX);
     (
-        inline_shape_width_hu(shape)
-            .saturating_add(i32::from(margin.left) + i32::from(margin.right))
-            .saturating_add(i32::from(left) + i32::from(right)),
-        shape
-            .flow_height_hu()
-            .saturating_add(i32::from(margin.top) + i32::from(margin.bottom))
-            .saturating_add(i32::from(top) + i32::from(bottom)),
+        inline_shape_width_hu(shape).saturating_add(left + right),
+        height.saturating_add(top + bottom),
     )
 }
 

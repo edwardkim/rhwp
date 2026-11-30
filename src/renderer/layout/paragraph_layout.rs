@@ -6383,10 +6383,16 @@ impl LayoutEngine {
                                         + margin_right,
                                 )
                             }
-                            Control::Shape(shape) => Some(hwpunit_to_px(
-                                crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
-                                self.dpi,
-                            )),
+                            Control::Shape(shape) => {
+                                // 줄 구성이 이미 확정한 폭에 바깥 점유량만 더한다.
+                                let [left, right, _, _] =
+                                    crate::renderer::composer::inline_shape_outsets_hu(shape);
+                                Some(
+                                    hwpunit_to_px(*w_hu, self.dpi)
+                                        + hwpunit_to_px(left, self.dpi)
+                                        + hwpunit_to_px(right, self.dpi),
+                                )
+                            }
                             Control::Equation(eq) => Some(hwpunit_to_px(
                                 crate::renderer::equation::inline_box::horizontal_metrics(eq)
                                     .occupied_width_hwp(),

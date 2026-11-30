@@ -985,11 +985,16 @@ fn parse_sections_strict(
         let rhwp_section = rhwp_line_seg_sections
             .contains(&crate::model::line_seg_tags::section_digest(&section_data));
         let _rhwp_line_seg_tags = rhwp_section.then(body_text::RhwpLineSegTagScope::enter);
+        let section_producer = if producer == ShadowMarginProducer::Hancom && rhwp_section {
+            ShadowMarginProducer::Unknown
+        } else {
+            producer
+        };
         match parse_visible_section(
             &section_data,
             &mut sections,
             doc_info,
-            native_hancom && !rhwp_section,
+            section_producer,
             shadow_sections,
         ) {
             Ok(mut section) => {
