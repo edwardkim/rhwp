@@ -15,7 +15,7 @@ import { resolveGlyphStartRect, isCompositionBoxRepresentable } from './line-sta
 import { FieldMarkerRenderer } from './field-marker-renderer';
 import { SelectionRenderer } from './selection-renderer';
 import { CommandHistory } from './history';
-import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellPathJsonForPara } from './command';
+import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellParagraphPosition, cellPathJsonForPara } from './command';
 import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot, FormValueTarget } from './command';
 import { excludedCellKey, paraFormatTargetsForCellBlock, withCellPathTarget } from './cell-block-format';
 import type { SelectedCellBlock } from './cell-block-format';
@@ -2603,14 +2603,20 @@ export class InputHandler {
         }
         // [Task #2370] 이미 빈 칸만 골랐으면 문서가 그대로다 → 기록하지 않는다.
         if (!changed) return null;
-        // 캐럿이 방금 비운 칸 안이면 그 칸의 시작으로 내린다. `moveTo` 는 클램프하지 않으므로
-        // 지우기 전 오프셋을 그대로 돌려주면 빈 칸에 범위 밖 위치가 남고, 이후 편집이
-        // 문단 길이 검사에 걸린다. 문단이 여럿이던 칸은 cellParaIndex 도 범위 밖이 된다.
-        const caretCleared = cursorBefore.cellIndex !== undefined
-          && block.cellIndices.includes(cursorBefore.cellIndex);
-        return caretCleared
-          ? { ...cursorBefore, cellParaIndex: 0, charOffset: 0 }
-          : cursorBefore;
+        const caretCell = cellAxisPath(cursorBefore).at(-1);
+        if (cursorBefore.cellIndex === undefined || !caretCell || !block.cellIndices.includes(caretCell.cellIndex)) {
+          return cursorBefore;
+        }
+        const target: DocumentPosition = {
+          ...cursorBefore,
+          sectionIndex: block.sec,
+          parentParaIndex: block.ppi,
+          controlIndex: block.ci,
+          cellIndex: caretCell.cellIndex,
+          cellPath: block.cellPath && withCellPathTarget(block.cellPath, caretCell.cellIndex),
+        };
+        return isSameSelectionCellContainer(cursorBefore, target)
+          ? cellParagraphPosition(cursorBefore, 0, 0) : cursorBefore;
       },
       selectionBefore: selection ? { mode: 'cellBlock', state: selection } : null,
     });
