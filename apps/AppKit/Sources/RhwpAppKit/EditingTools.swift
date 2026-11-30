@@ -110,26 +110,7 @@ extension NativeViewer {
               (whole || count <= 32) else {
             throw ViewerError.native("PDF로 저장할 수 있는 범위는 한 번에 최대 32쪽입니다.")
         }
-        var fields: [String: Any] = ["fontGeneration": document.fontGeneration, "maxOutputBytes": limit]
-        if !whole {
-            fields["firstPage"] = firstPage
-            fields["pageCount"] = count
-        }
-        let response = try editorRequest(whole ? "exportDocumentPdf" : "exportPdf", fields)
-        guard let buffer = response["buffer"] as? UInt64 else { throw ViewerError.invalidReply }
-        defer { try? Rhwp.sessionBufferRelease(buffer: buffer) }
-        guard response["kind"] as? String == "exportedPdf",
-              let target = response["target"] as? [String: Any],
-              target["documentId"] as? UInt64 == document.id, target["revision"] as? UInt64 == document.revision,
-              response["fontGeneration"] as? UInt64 == document.fontGeneration,
-              response["firstPage"] as? Int == firstPage, response["pageCount"] as? Int == count,
-              let length = response["byteLength"] as? Int, (1...limit).contains(length) else {
-            throw ViewerError.invalidReply
-        }
-        let data = try Rhwp.sessionBufferCopy(buffer: buffer, byteLength: length)
-        guard data.starts(with: Data("%PDF-".utf8)),
-              data.suffix(32).range(of: Data("%%EOF".utf8)) != nil else { throw ViewerError.invalidReply }
-        return data
+        return try exportedPDF(document, firstPage: firstPage, count: count, limit: limit, whole: whole)
     }
 
     private func searchRequest(_ query: String) -> [String: Any] {

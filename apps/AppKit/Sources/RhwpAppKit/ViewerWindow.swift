@@ -871,15 +871,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             if self.rasterGeneration == generation {
                 do {
                     let raster = try result.get()
-                    let bitmapInfo = CGBitmapInfo.byteOrder32Big.union(
-                        CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue))
-                    guard let provider = CGDataProvider(data: raster.bytes as CFData),
-                          let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-                          let image = CGImage(width: raster.width, height: raster.height, bitsPerComponent: 8,
-                                              bitsPerPixel: 32, bytesPerRow: raster.stride, space: colorSpace,
-                                              bitmapInfo: bitmapInfo,
-                                              provider: provider, decode: nil, shouldInterpolate: true,
-                                              intent: .defaultIntent) else { throw ViewerError.invalidReply }
+                    let image = try raster.image()
                     self.raster = raster
                     self.pageView.image = NSImage(cgImage: image, size: .zero)
                     self.placeImage()
