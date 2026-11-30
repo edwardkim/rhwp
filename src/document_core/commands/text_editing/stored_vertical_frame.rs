@@ -1,7 +1,12 @@
 //! 텍스트 편집이 원본 줄의 수직 프레임을 실제로 바꿨는지 확인한다.
 
+use crate::model::control::Control;
 use crate::model::paragraph::{ColumnBreakType, LineSeg, Paragraph};
+use crate::model::shape::VertAlign;
 use crate::renderer::composer::paragraph_flow_end;
+use crate::renderer::float_placement::{para_relative_float_table_host, stored_float_box_end};
+use crate::renderer::pagination::{PageContent, PageItem};
+use crate::renderer::style_resolver::ResolvedStyleSet;
 
 #[derive(PartialEq, Eq)]
 pub(super) struct StoredVerticalFrame {
@@ -78,6 +83,110 @@ pub(super) fn remove_stored_page_prefix(paragraphs: &mut [Paragraph], height: i3
             }
             line.vertical_pos -= height;
         }
+    }
+}
+
+/// 원본 쪽의 마지막 완전한 표 뒤에서 끊긴 본문 한 줄. 표가 소비한 높이와
+/// 실제 단의 본문 높이가 원본 저장 경계를 뒷받침할 때만 편집 뒤 다시 판정한다.
+pub(super) struct StoredFloatPageBreak {
+    previous_table_end: i32,
+    body_height: i32,
+    source_line_advance: i32,
+}
+
+impl StoredFloatPageBreak {
+    pub(super) fn capture(
+        paragraphs: &[Paragraph],
+        host_index: usize,
+        pages: &[PageContent],
+        styles: &ResolvedStyleSet,
+        dpi: f64,
+    ) -> Option<Self> {
+        let host = paragraphs.get(host_index)?;
+        let text = paragraphs.get(host_index + 1)?;
+        let next = paragraphs.get(host_index + 2)?;
+        let [Control::Table(table)] = host.controls.as_slice() else {
+            return None;
+        };
+        let [line] = text.line_segs.as_slice() else {
+            return None;
+        };
+        let source_line_advance = paragraph_flow_end(text)?;
+        let style = styles.para_styles.get(text.para_shape_id as usize)?;
+        let host_style = styles.para_styles.get(host.para_shape_id as usize)?;
+        if !para_relative_float_table_host(host)
+            || !table.common.flow_with_text
+            || table.common.vert_align != VertAlign::Top
+            || table.caption.is_some()
+            || text.text.trim().is_empty()
+            || !text.controls.is_empty()
+            || text.column_type != ColumnBreakType::None
+            || style.keep_with_next
+            || style.page_break_before
+            || style.spacing_before != 0.0
+            || host_style.spacing_after != 0.0
+            || line.vertical_pos != 0
+            || source_line_advance <= 0
+            || StoredVerticalFrame::capture(text).is_none()
+            || StoredVerticalFrame::capture(next).is_none()
+            || next.column_type != ColumnBreakType::None
+            || next.line_segs.first()?.vertical_pos != source_line_advance
+            || next
+                .source_line_seg_vertical_pos
+                .as_ref()
+                .and_then(|origins| origins.first())
+                .is_some_and(|&origin| origin != source_line_advance)
+        {
+            return None;
+        }
+
+        let saved_end = stored_float_box_end(host, table)?;
+        let (used_height, body_height) = pages.iter().find_map(|page| {
+            let [column] = page.column_contents.as_slice() else {
+                return None;
+            };
+            if page.footnotes.is_empty()
+                && column.zone_layout.is_none()
+                && !column.endnote_flow
+                && matches!(column.items.last(), Some(PageItem::Table { para_index, control_index: 0 }) if *para_index == host_index)
+            {
+                let to_hu = |px: f64| (px * 7200.0 / dpi).round() as i32;
+                return Some((to_hu(column.used_height), to_hu(page.layout.physical_body_height())));
+            }
+            None
+        })?;
+        (saved_end == used_height && saved_end.checked_add(source_line_advance)? > body_height)
+            .then_some(Self {
+                previous_table_end: saved_end,
+                body_height,
+                source_line_advance,
+            })
+    }
+
+    pub(super) fn reflow(self, paragraphs: &mut [Paragraph]) -> Option<()> {
+        let [host, text, remaining @ ..] = paragraphs else {
+            return None;
+        };
+        let [Control::Table(table)] = host.controls.as_slice() else {
+            return None;
+        };
+        let first_remaining = remaining.first()?;
+        let end = stored_float_box_end(host, table)?;
+        if end >= self.previous_table_end
+            || end.checked_add(self.source_line_advance)? > self.body_height
+            || text.line_segs.first()?.vertical_pos != 0
+            || first_remaining.line_segs.first()?.vertical_pos != self.source_line_advance
+        {
+            return None;
+        }
+
+        text.line_segs[0].vertical_pos = end;
+        if let Some([origin]) = text.source_line_seg_vertical_pos.as_deref_mut() {
+            *origin = end;
+        }
+        text.layout_stored_first_origin = text.layout_stored_first_origin.map(|_| end);
+        remove_stored_page_prefix(remaining, self.source_line_advance);
+        Some(())
     }
 }
 

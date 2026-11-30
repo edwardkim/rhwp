@@ -25,7 +25,7 @@ use crate::renderer::pagination::PageItem;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 
 mod stored_vertical_frame;
-use stored_vertical_frame::StoredVerticalFrame;
+use stored_vertical_frame::{StoredFloatPageBreak, StoredVerticalFrame};
 
 /// 복사와 같은 경계로 지울 개체를 먼저 검증하여 실패 시 원문을 지킨다.
 fn boundary_controls_to_delete(
@@ -4245,6 +4245,18 @@ impl DocumentCore {
                         (None, prefix)
                     }
                 };
+                let float_page_break = end_stored_end.and_then(|_| {
+                    if self.dirty_sections.get(section_idx).copied() != Some(false) {
+                        return None;
+                    }
+                    StoredFloatPageBreak::capture(
+                        &self.document.sections[section_idx].paragraphs,
+                        end_para + 1,
+                        &self.pagination.get(section_idx)?.pages,
+                        &self.styles,
+                        self.dpi,
+                    )
+                });
                 // 1) 마지막 문단 앞부분 삭제
                 self.delete_body_paragraph_range(
                     section_idx,
@@ -4338,6 +4350,11 @@ impl DocumentCore {
                             prefix,
                         );
                     }
+                }
+                if let Some(page_break) = float_page_break {
+                    let _ = page_break.reflow(
+                        &mut self.document.sections[section_idx].paragraphs[start_para + 1..],
+                    );
                 }
                 // 병합된 문단 재구성
                 self.recompose_paragraph(section_idx, start_para);

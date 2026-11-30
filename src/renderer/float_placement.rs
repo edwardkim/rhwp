@@ -10272,21 +10272,22 @@ pub(crate) fn stored_float_successor_at_box_end(
     table: &Table,
     successor: &Paragraph,
 ) -> bool {
-    use crate::model::paragraph::LineSeg;
+    successor.line_segs.first().is_some_and(|line| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && stored_float_box_end(host, table) == Some(line.vertical_pos)
+    })
+}
 
-    let stored = |line: &&LineSeg| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0;
-    let (Some(host_line), Some(successor_line)) = (
-        host.line_segs.first().filter(stored),
-        successor.line_segs.first().filter(stored),
-    ) else {
-        return false;
-    };
-    let box_end = i64::from(host_line.vertical_pos)
+pub(crate) fn stored_float_box_end(host: &Paragraph, table: &Table) -> Option<i32> {
+    let line = host.line_segs.first().filter(|line| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    })?;
+    let box_end = i64::from(line.vertical_pos)
         + i64::from(signed_hwpunit(table.common.vertical_offset))
         + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
         + i64::from(table.outer_margin_bottom);
-    i64::from(successor_line.vertical_pos) == box_end
+    i32::try_from(box_end).ok()
 }
 
 /// 저장 줄 없이 재조판한 host의 이어받기 표는 현재 단 위끝을 앞 간격의 원점으로 쓴다.
