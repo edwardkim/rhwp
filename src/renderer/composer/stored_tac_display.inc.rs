@@ -427,6 +427,24 @@ pub(crate) fn inline_shape_width_hu(shape: &ShapeObject) -> i32 {
     }
 }
 
+/// The inline frame reserves its authored margins and the part of the shadow
+/// outside the shape. The painter positions the shadow relative to this frame.
+pub(crate) fn inline_shape_occupied_size_hu(shape: &ShapeObject) -> (i32, i32) {
+    let common = shape.common();
+    let margin = common.margin;
+    let [left, right, top, bottom] =
+        crate::model::shape::shadow::hwp_margin_extents(shape).unwrap_or_default();
+    (
+        inline_shape_width_hu(shape)
+            .saturating_add(i32::from(margin.left) + i32::from(margin.right))
+            .saturating_add(i32::from(left) + i32::from(right)),
+        i32::try_from(common.height)
+            .unwrap_or(i32::MAX)
+            .saturating_add(i32::from(margin.top) + i32::from(margin.bottom))
+            .saturating_add(i32::from(top) + i32::from(bottom)),
+    )
+}
+
 pub(crate) fn shape_caption_for_layout(shape: &ShapeObject) -> Option<Caption> {
     match shape {
         ShapeObject::Line(s) => s.drawing.caption.clone(),

@@ -495,7 +495,7 @@ fn parse_hwp_with_cfb(
         )
         .map(|bytes| crate::model::line_seg_tags::decode(&bytes))
         .unwrap_or_default();
-    let native_hancom = !cfb.has_rhwp_writer_timestamp()
+    let native_hancom = !cfb_reader::CfbReader::has_rhwp_writer_timestamp(raw_data)
         && cfb
             .read_stream_raw_limited("/\u{5}HwpSummaryInformation", 64 * 1024)
             .is_ok_and(|summary| hwp_summary::has_hwp_shadow_margin_contract(&summary));

@@ -2314,9 +2314,17 @@ impl HeightMeasurer {
                             };
                             bottom.max(tac_bottom(&pic.common))
                         }
-                        Control::Shape(shape) => self
-                            .cell_wrap_object_visual_bottom(shape.common())
-                            .max(tac_bottom(shape.common())),
+                        Control::Shape(shape)
+                            if para_no_ls_empty && shape.common().treat_as_char =>
+                        {
+                            hwpunit_to_px(
+                                crate::renderer::composer::inline_shape_occupied_size_hu(shape).1,
+                                self.dpi,
+                            )
+                        }
+                        Control::Shape(shape) => {
+                            self.cell_wrap_object_visual_bottom(shape.common())
+                        }
                         _ => 0.0,
                     })
                     .fold(0.0f64, f64::max);
