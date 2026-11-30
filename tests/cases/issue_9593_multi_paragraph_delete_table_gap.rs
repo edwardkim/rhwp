@@ -1,4 +1,13 @@
-//! [#9593] 여러 문단을 걸친 지우기(시작 문단 ≠ 끝 문단) 뒤, 바로 뒤 위아래 배치(글자처럼 취급 아님) 표 문단이
+//! 관계형 — 여러 문단 지우기 뒤 표 앞 간격과 저장 줄·표 조각의 소속을 검사한다 (#9593).
+//! 갱신 2026-11-30 18:27 KST. 직전 파일 변경 `ae7181160762` (2026-11-29 21:43:25 KST, 작성 시각).
+//! 2026-11-30, 한컴 2020 Print와 96 DPI 2px raw 실루엣을 `b17c5cbe02`에서 대조했다.
+//! `mydocs/pr/assets/issue_9593/maintainer/`의 전쪽 TSV와 기준 PDF를 참조한다.
+//! hwp-multi-001 9쪽, 1쪽 100.00%/100.00%, 전쪽 최저 99.91%/99.91%.
+//! issue6101 11쪽, 5쪽 100.00%/100.00%, 전쪽 최저 98.52%/98.56%.
+//! issue5701 2쪽, 1쪽 97.76%/97.80%, 2쪽 99.95%/99.95%, 전쪽 최저 97.76%/97.80%.
+//! pic-in-head-02 6쪽, 4쪽 99.88%/99.97%, 전쪽 최저 98.01%/98.03%.
+//!
+//! 여러 문단을 걸친 지우기(시작 문단 ≠ 끝 문단) 뒤, 바로 뒤 위아래 배치(글자처럼 취급 아님) 표 문단이
 //! 지운 높이만큼 올라오지 않던 문제.
 //!
 //! `delete_range_internal` 의 여러 문단 분기는 끝 문단 앞부분을 지우고 끝 문단을 시작 문단에 합친 뒤
@@ -14,8 +23,10 @@
 
 use std::path::Path;
 
+use rhwp::document_core::DocumentCore;
 use rhwp::model::control::Control;
 use rhwp::model::paragraph::LineSeg;
+use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::wasm_api::HwpDocument;
 
 const SAMPLE: &str = "samples/hwp-multi-001.hwp";
@@ -164,6 +175,7 @@ fn delete_across_a_page_break_keeps_the_page_break_before_the_table() {
         .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char)));
     let pages = before.page_count();
     let mut doc = HwpDocument::from_bytes(&bytes).expect("load");
+    let fragment = doc.capture_delete_range_native(SEC, 40, 41).unwrap();
     doc.delete_range_native(SEC, 40, 0, 41, 2, None)
         .expect("문단 40 첫머리 ~ 문단 41 의 두 글자 지우기");
     let after = &doc.document().sections[SEC].paragraphs;
@@ -178,4 +190,147 @@ fn delete_across_a_page_break_keeps_the_page_break_before_the_table() {
         after[41].line_segs[0].vertical_pos
     );
     assert_eq!(doc.page_count(), pages, "쪽 수가 그대로");
+    let deleted_line = &paras[41].line_segs[0];
+    let removed_advance = deleted_line.line_height + deleted_line.line_spacing;
+    let host_origin =
+        |doc: &DocumentCore| doc.document().sections[SEC].paragraphs[41].line_segs[0].vertical_pos;
+    for export in [
+        DocumentCore::export_hwp_native,
+        DocumentCore::export_hwpx_native,
+    ] {
+        let mut saved = export(&doc).unwrap();
+        for _ in 0..2 {
+            let reopened = DocumentCore::from_bytes(&saved).unwrap();
+            assert_eq!(reopened.page_count(), pages);
+            assert_eq!(
+                host_origin(&reopened),
+                paras[42].line_segs[0].vertical_pos - removed_advance,
+                "삭제한 새 쪽 첫 줄만큼 표가 올라와 새 쪽 원점에서 시작한다"
+            );
+            saved = export(&reopened).unwrap();
+        }
+    }
+    doc.restore_delete_fragment_native(fragment).unwrap();
+    assert_eq!(
+        doc.document().sections[SEC].paragraphs[42].source_line_seg_vertical_pos,
+        paras[42].source_line_seg_vertical_pos
+    );
+    assert_eq!(
+        doc.export_hwpx_native().unwrap(),
+        before.export_hwpx_native().unwrap()
+    );
+}
+
+fn matching_nodes<'a>(
+    root: &'a RenderNode,
+    predicate: &impl Fn(&RenderNodeType) -> bool,
+    output: &mut Vec<&'a RenderNode>,
+) {
+    if predicate(&root.node_type) {
+        output.push(root);
+    }
+    for node in &root.children {
+        matching_nodes(node, predicate, output);
+    }
+}
+
+#[test]
+fn edited_rewound_float_keeps_its_prefix_and_tail_on_their_printed_pages() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue5701/1270000-202200012_slice_p76_rewound_host.hwp");
+    let mut doc = DocumentCore::from_bytes(&std::fs::read(source).unwrap()).unwrap();
+    doc.delete_range_native(0, 5, 0, 6, 2, None).unwrap();
+    let doc = DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+    assert_eq!(
+        doc.page_count(),
+        2,
+        "한컴 인쇄본의 마지막 본문 줄은 둘째 쪽에 있다"
+    );
+    let first = doc.build_page_render_tree(0).unwrap();
+    let second = doc.build_page_render_tree(1).unwrap();
+    let mut table = Vec::new();
+    matching_nodes(
+        &first.root,
+        &|node| matches!(node, RenderNodeType::Table(table) if table.para_index == Some(6) && table.cell_context.is_none()),
+        &mut table,
+    );
+    let [table] = table.as_slice() else {
+        panic!("첫 쪽 본문 표 하나")
+    };
+    let mut first_lines = Vec::new();
+    let mut last_lines = Vec::new();
+    let follower = |node: &RenderNodeType| matches!(node, RenderNodeType::TextLine(line) if line.para_index == Some(7) && line.section_index == Some(0));
+    matching_nodes(&first.root, &follower, &mut first_lines);
+    matching_nodes(&second.root, &follower, &mut last_lines);
+    let [prefix, after_table, _, _] = first_lines.as_slice() else {
+        panic!("첫 쪽에 후속 문단 네 줄")
+    };
+    assert_eq!(
+        last_lines.len(),
+        1,
+        "둘째 쪽은 후속 문단의 마지막 줄부터 시작한다"
+    );
+    assert!(prefix.bbox.y + prefix.bbox.height <= table.bbox.y);
+    assert!(table.bbox.y + table.bbox.height <= after_table.bbox.y);
+    let mut closing_text = Vec::new();
+    matching_nodes(
+        &second.root,
+        &|node| matches!(node, RenderNodeType::TextRun(run) if run.para_index == Some(17) && run.cell_context.is_none() && run.text.trim() == "하였음"),
+        &mut closing_text,
+    );
+    assert_eq!(
+        closing_text.len(),
+        1,
+        "둘째 쪽의 마지막 문단까지 중복 없이 배치한다"
+    );
+}
+
+#[test]
+fn continued_cell_keeps_the_short_stored_blank_line_between_notes() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/pic-in-head-02.hwp");
+    let mut doc = DocumentCore::from_bytes(&std::fs::read(source).unwrap()).unwrap();
+    doc.delete_range_native(0, 11, 0, 12, 2, None).unwrap();
+    let doc = DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+    assert_eq!(doc.page_count(), 6);
+    let Control::Table(model) = &doc.document().sections[0].paragraphs[32].controls[0] else {
+        panic!("이어받는 표")
+    };
+    let cell = &model.cells[0].paragraphs;
+    let source_delta =
+        cell[10].line_segs[0].vertical_pos - cell[8].line_segs.last().unwrap().vertical_pos;
+    let blank = &cell[9].line_segs[0];
+    assert!(cell[9].text.is_empty() && blank.line_spacing < 0);
+    assert!(source_delta > cell[8].line_segs.last().unwrap().line_height);
+    let page = doc.build_page_render_tree(3).unwrap();
+    let run_in_page = |needle: &str| {
+        let mut runs = Vec::new();
+        matching_nodes(
+            &page.root,
+            &|node| matches!(node, RenderNodeType::TextRun(run) if run.text.contains(needle)),
+            &mut runs,
+        );
+        let [run] = runs.as_slice() else {
+            panic!("넷째 쪽에 {needle:?}가 한 번 배치된다")
+        };
+        run.bbox
+    };
+    let preceding = run_in_page("모니터링을 실시할 수 있음");
+    let note = run_in_page("IHC 28-8 pharmDx");
+    let after = run_in_page("상기 급여기준은");
+    let advance = rhwp::renderer::hwpunit_to_px(source_delta, 96.0);
+    assert!(
+        (note.y - preceding.y - advance).abs() < 1.0,
+        "저장 빈 줄의 전진을 보존한다"
+    );
+    let mut table = Vec::new();
+    matching_nodes(
+        &page.root,
+        &|node| matches!(node, RenderNodeType::Table(table) if table.para_index == Some(32) && table.cell_context.is_none()),
+        &mut table,
+    );
+    let [table] = table.as_slice() else {
+        panic!("넷째 쪽에 이어받은 표 하나")
+    };
+    assert!(table.bbox.contains(&note));
+    assert!(table.bbox.y + table.bbox.height <= after.y);
 }
