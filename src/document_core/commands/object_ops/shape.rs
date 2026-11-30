@@ -1900,7 +1900,7 @@ impl DocumentCore {
             .unwrap_or(-1)
     }
 
-    /// 개체가 실제로 그려진 상자(개체 틀)의 왼쪽 위 꼭짓점 (쪽 절대 좌표, HWPUNIT).
+    /// 개체가 실제로 그려진 쪽 번호와 개체 틀의 왼쪽 위 꼭짓점 (쪽 절대 좌표, HWPUNIT).
     /// 회전·대칭된 도형은 현재 크기 상자를 틀 중심에 그리므로 노드 중심에서 틀 크기의 반을 뺀다.
     fn rendered_object_origin_hu(
         &self,
@@ -1908,34 +1908,75 @@ impl DocumentCore {
         para_idx: usize,
         control_idx: usize,
         common: &crate::model::shape::CommonObjAttr,
-    ) -> Option<(i32, i32)> {
-        use crate::renderer::render_tree::{RenderNode, RenderNodeType};
-        fn find(node: &RenderNode, key: (usize, usize, usize)) -> Option<&RenderNode> {
-            let meta = match &node.node_type {
-                RenderNodeType::Rectangle(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Ellipse(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Path(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Line(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Image(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Group(n) => (n.section_index, n.para_index, n.control_index),
-                _ => (None, None, None),
+    ) -> Option<(u32, (i32, i32))> {
+        use crate::renderer::render_tree::{doc_path_for_node, RenderNode, RenderNodeType};
+
+        fn find(node: &RenderNode, key: [usize; 3]) -> Option<&RenderNode> {
+            if node.node_type.is_page_area()
+                || node.header_footer_source.is_some()
+                || node.cell_frame_paint
+            {
+                return None;
+            }
+            let referenced_in_body = |source: &crate::renderer::render_tree::ObjectControlRef| {
+                [
+                    source.section_index,
+                    source.para_index,
+                    source.control_index,
+                ] == key
             };
-            if meta == (Some(key.0), Some(key.1), Some(key.2)) {
+            let owns_target = match &node.node_type {
+                RenderNodeType::Placeholder(placeholder) => {
+                    placeholder.cell_context.is_none()
+                        && placeholder.control_ref.as_ref().is_some_and(|source| {
+                            source.kind == "picture" && referenced_in_body(source)
+                        })
+                }
+                RenderNodeType::Rectangle(_)
+                | RenderNodeType::Ellipse(_)
+                | RenderNodeType::Path(_)
+                | RenderNodeType::Line(_)
+                | RenderNodeType::Image(_)
+                | RenderNodeType::Group(_) => doc_path_for_node(node)
+                    .is_some_and(|path| path.as_slice() == key.map(|i| i as u32)),
+                _ => false,
+            };
+            if owns_target {
                 return Some(node);
+            }
+            // 본문 주소는 표 셀·글상자·묶음 자식의 로컬 주소와 겹칠 수 있다.
+            if matches!(
+                node.node_type,
+                RenderNodeType::Table(_)
+                    | RenderNodeType::Group(_)
+                    | RenderNodeType::TextBox
+                    | RenderNodeType::FootnoteArea
+            ) {
+                return None;
             }
             node.children.iter().find_map(|child| find(child, key))
         }
+
         let pages = self.find_pages_for_paragraph(section_idx, para_idx).ok()?;
-        pages.into_iter().find_map(|page| {
+        let mut placement = None;
+        for page in pages {
             let tree = self.build_page_tree_cached(page).ok()?;
-            let node = find(&tree.root, (section_idx, para_idx, control_idx))?;
+            let Some(node) = find(&tree.root, [section_idx, para_idx, control_idx]) else {
+                continue;
+            };
+            // 명령에는 쪽 번호가 없으므로 여러 쪽에 배치된 주소를 특정할 수 없다.
+            if placement.is_some() {
+                return None;
+            }
             let cx = node.bbox.x + node.bbox.width / 2.0;
             let cy = node.bbox.y + node.bbox.height / 2.0;
-            Some((
+            let origin = (
                 crate::renderer::px_to_hwpunit(cx, self.dpi) - common.width as i32 / 2,
                 crate::renderer::px_to_hwpunit(cy, self.dpi) - common.height as i32 / 2,
-            ))
-        })
+            );
+            placement = Some((page, origin));
+        }
+        placement
     }
 
     /// 렌더링 행렬을 그룹 깊이에 맞는 원본 바이트(이동 + 그룹 단계별 (크기, 회전) 쌍)와
@@ -2011,7 +2052,7 @@ impl DocumentCore {
 
     // ─── 개체 묶기/풀기 API ──────────────────────────────
     /// 선택된 개체들을 GroupShape로 묶는다.
-    /// targets: [(para_idx, control_idx), ...] — 같은 구역 내 Shape 또는 Picture
+    /// targets: [(para_idx, control_idx), ...] — 같은 구역과 쪽의 Shape 또는 Picture
     /// 반환: JSON `{"ok":true, "paraIdx":N, "controlIdx":N}`
     pub fn group_shapes_native(
         &mut self,
@@ -2074,22 +2115,26 @@ impl DocumentCore {
             .unwrap();
         let fc = items[anchor].2.common().clone();
 
-        // 개체마다 기준(종이/쪽/단/문단)과 정렬이 달라 오프셋을 그대로 더하면 자리가 바뀐다.
-        // 실제로 그려진 상자 자리를 공통 좌표(쪽 절대 좌표)로 쓴다. 조판 결과가 없으면
-        // 종전처럼 오프셋을 쓴다.
-        let origins: Vec<(i32, i32)> = items
-            .iter()
-            .map(|(pi, ci, s)| self.rendered_object_origin_hu(section_idx, *pi, *ci, s.common()))
-            .collect::<Option<_>>()
-            .unwrap_or_else(|| {
-                items
-                    .iter()
-                    .map(|(_, _, s)| {
-                        let c = s.common();
-                        (c.horizontal_offset as i32, c.vertical_offset as i32)
-                    })
-                    .collect()
-            });
+        // 쪽 절대 좌표는 모든 대상이 같은 쪽에 있을 때만 함께 사용할 수 있다.
+        // 배치를 확인할 수 없는 대상도 문서를 수정하기 전에 거절한다.
+        let mut on_page = None;
+        let mut origins = Vec::with_capacity(items.len());
+        for (pi, ci, shape) in &items {
+            let (page, origin) = self
+                .rendered_object_origin_hu(section_idx, *pi, *ci, shape.common())
+                .ok_or_else(|| {
+                    HwpError::RenderError(format!(
+                        "개체 ({pi},{ci})가 배치된 쪽을 확인할 수 없습니다"
+                    ))
+                })?;
+            if on_page.is_some_and(|first| first != page) {
+                return Err(HwpError::RenderError(
+                    "같은 쪽에 놓인 개체만 묶을 수 있습니다".to_string(),
+                ));
+            }
+            on_page = Some(page);
+            origins.push(origin);
+        }
         let mut group_min_x = i32::MAX;
         let mut group_min_y = i32::MAX;
         let mut group_max_x = i32::MIN;

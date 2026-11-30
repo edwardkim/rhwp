@@ -1464,7 +1464,8 @@ MCP `hwp_insert_table`은 `atField`, `widths`, `alignments`, `repeatHeader`로 �
 각주/미주 문단에서 글자를 지운다. 코어 `delete_text_in_footnote_native`. `--count` 는 1 이상.
 
 ### `edit group-shapes <파일> --targets P,C;P,C [--section N] [-o <출력>] [--dry-run] [--verify] [--json]`
-같은 구역의 도형/그림을 하나로 묶는다. 코어 `group_shapes_native`. `--targets` 는
+같은 구역의 같은 쪽에 배치된 도형·그림을 하나로 묶는다. 코어 `group_shapes_native`.
+대상 개체의 배치 쪽을 확인할 수 없거나 여러 쪽에 걸쳐 선택하면 문서를 수정하기 전에 거절한다. `--targets`는
 `para,ctrl;para,ctrl` (0 기준, 2개 이상). `--target P,C` 를 여러 번 써도 같다.
 
 ### `edit add-bookmark <파일> --name <이름> [--section N] [--para N] [--offset N] [-o <출력>] [--dry-run] [--verify] [--json]` (#5026)
