@@ -874,6 +874,7 @@ pub(super) fn try_place_stored_tac_paragraph(
                             measured_tables,
                             styles,
                             composed,
+                            para_idx.checked_sub(1).and_then(|i| paragraphs.get(i)),
                             paragraphs.get(para_idx + 1),
                             is_column_top,
                         )
