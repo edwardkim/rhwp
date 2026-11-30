@@ -16,6 +16,7 @@ import 'native_producer_ready.dart';
 import 'native_viewport.dart';
 
 enum NativeTexturePlatform {
+  android('rhwp_native/texture_android'),
   linux('rhwp_native/texture_linux'),
   macos('rhwp_native/texture_macos'),
   macosMetalView('rhwp_native/metal_view_macos'),
@@ -25,6 +26,7 @@ enum NativeTexturePlatform {
   final String channelName;
   static NativeTexturePlatform? current({bool preferContinuous = false}) =>
       switch (defaultTargetPlatform) {
+        TargetPlatform.android => android,
         TargetPlatform.linux => linux,
         TargetPlatform.macOS => preferContinuous ? macosMetalView : macos,
         TargetPlatform.windows => windows,
@@ -117,13 +119,16 @@ class _Plan {
   _Plan(NativePageViewport viewport, this.dpr, int page, this.clear)
     : viewport = viewport.viewport,
       pages = [(page: page, viewport: viewport)];
-  _Plan.document(NativeDocumentViewport layout, this.clear)
-    : viewport = layout.viewport,
-      dpr = layout.deviceScale,
-      pages = [
-        for (final entry in layout.visiblePages.entries)
-          (page: entry.key, viewport: entry.value),
-      ];
+  _Plan.document(
+    NativeDocumentViewport layout,
+    this.clear, {
+    double? deviceScale,
+  }) : viewport = layout.viewport,
+       dpr = deviceScale ?? layout.deviceScale,
+       pages = [
+         for (final entry in layout.visiblePages.entries)
+           (page: entry.key, viewport: entry.value),
+       ];
   final Size viewport;
   final double dpr;
   final int clear;
@@ -149,7 +154,10 @@ class _Plan {
     _pageKey(2),
     _pageKey(3),
   );
-  ({int width, int height}) geometry({bool tiled = false}) {
+  ({int width, int height}) geometry({
+    bool tiled = false,
+    bool largeTarget = false,
+  }) {
     final physicalWidth = viewport.width * dpr;
     final physicalHeight = viewport.height * dpr;
     if (!dpr.isFinite ||
@@ -167,7 +175,7 @@ class _Plan {
       );
     }
     final width = physicalWidth.ceil(), height = physicalHeight.ceil();
-    if (width * height > (tiled ? 8 : 4) * 1024 * 1024 ||
+    if (width * height > (tiled || largeTarget ? 8 : 4) * 1024 * 1024 ||
         pages.isEmpty ||
         pages.length > 4 ||
         clear < 0 ||
@@ -201,8 +209,9 @@ class _Plan {
     int texture,
     List<_OwnedSnapshot> snapshots, {
     bool tiled = false,
+    bool largeTarget = false,
   }) {
-    final size = geometry(tiled: tiled);
+    final size = geometry(tiled: tiled, largeTarget: largeTarget);
     return {
       'textureId': texture,
       'stamp': snapshots.first.stamp!.toJson(),
@@ -286,6 +295,7 @@ class NativeTextureController extends ChangeNotifier {
   /// Uses two existing native producer slots with one presentation owner.
   /// Requires an explicit tile-group capability from the selected plugin.
   final bool useTileGroups;
+  bool get _largeTarget => platform == NativeTexturePlatform.android;
   NativeTileGroupChannel? get _tileChannel => channel is NativeTileGroupChannel
       ? channel as NativeTileGroupChannel
       : null;
@@ -314,6 +324,9 @@ class NativeTextureController extends ChangeNotifier {
       _closing = false,
       _notifierDisposed = false;
   _Plan? _plan;
+  _Plan? _androidPostedPlan;
+  NativePresentationStamp? _androidPostedStamp;
+  bool _androidHasFrame = false;
   List<_OwnedSnapshot> _frames = const [];
   _OwnedSnapshot? get _frame => _frames.firstOrNull;
   Object? _configurationKey;
@@ -409,6 +422,43 @@ class NativeTextureController extends ChangeNotifier {
       _phase == NativeTexturePhase.visible &&
       _frames.isNotEmpty &&
       _frames.every(_localCurrent);
+
+  /// Keeps the completed Android surface visible during same-source edits and
+  /// navigation. Native replay owns the next frame's page geometry. A texture
+  /// can receive that buffer before a Dart status receipt, so presentation never
+  /// applies another scroll/zoom transform to this asynchronous stream.
+  bool get retainsPreviousFrame {
+    final old = _androidPostedPlan, next = _plan;
+    final stamp = _androidPostedStamp, info = document.info;
+    return platform == NativeTexturePlatform.android &&
+        !canDisplay &&
+        _androidHasFrame &&
+        old != null &&
+        next != null &&
+        stamp != null &&
+        info != null &&
+        !_closing &&
+        !_stopped &&
+        !_paused &&
+        !document.isDisposed &&
+        stamp.documentId == info.documentId &&
+        stamp.fontGeneration == info.fontGeneration &&
+        stamp.deviceGeneration == _device &&
+        old.viewport == next.viewport &&
+        old.dpr == next.dpr;
+  }
+
+  bool displaysDocumentViewport(
+    NativeDocumentViewport viewport, {
+    double? deviceScale,
+  }) {
+    final plan = _plan;
+    return canDisplay &&
+        plan != null &&
+        plan.key ==
+            _Plan.document(viewport, plan.clear, deviceScale: deviceScale).key;
+  }
+
   bool get needsCpuFallback => _phase == NativeTexturePhase.fallback;
   bool get isPaused => _paused;
   bool get _nativeView => platform == NativeTexturePlatform.macosMetalView;
@@ -469,9 +519,10 @@ class NativeTextureController extends ChangeNotifier {
     NativeDocumentViewport viewport, {
     int clearColor = 0xffdddddd,
     int invalidationGeneration = 0,
+    double? deviceScale,
   }) {
     _configurePlan(
-      _Plan.document(viewport, clearColor),
+      _Plan.document(viewport, clearColor, deviceScale: deviceScale),
       invalidationGeneration,
     );
   }
@@ -501,7 +552,10 @@ class NativeTextureController extends ChangeNotifier {
     _plan = plan;
     // Geometry admission runs before a native snapshot is allocated.
     try {
-      final size = plan.geometry(tiled: useTileGroups);
+      final size = plan.geometry(
+        tiled: useTileGroups,
+        largeTarget: _largeTarget,
+      );
       _tileChannel?.plan(size.width, size.height);
       _outputDeviceScale = plan.dpr;
     } catch (error) {
@@ -1044,7 +1098,10 @@ class NativeTextureController extends ChangeNotifier {
           },
           received: (reply) {
             final id = reply['textureId'], device = reply['deviceGeneration'];
-            if (id is int && id > 0 && device is int && device > 0) {
+            if (id is int &&
+                id >= (platform == NativeTexturePlatform.android ? 0 : 1) &&
+                device is int &&
+                device > 0) {
               _negotiatedRetireAck =
                   (platform == NativeTexturePlatform.windows ||
                       platform == NativeTexturePlatform.macos) &&
@@ -1169,7 +1226,12 @@ class NativeTextureController extends ChangeNotifier {
         _trace(NativeGpuTraceStage.submitStarted, generation: generation);
         reply = await _invoke(
           'submit',
-          plan.submission(textureId!, snapshots, tiled: useTileGroups),
+          plan.submission(
+            textureId!,
+            snapshots,
+            tiled: useTileGroups,
+            largeTarget: _largeTarget,
+          ),
           received: (reply) {
             for (final owned in snapshots) {
               _submitReply(owned, reply, requireIds: requireIds);
@@ -1322,6 +1384,10 @@ class NativeTextureController extends ChangeNotifier {
   }
 
   void _checkStatus(Map<String, Object?> status) {
+    if (platform == NativeTexturePlatform.android &&
+        status['hasFrame'] == false) {
+      _androidHasFrame = false;
+    }
     final device = status['deviceGeneration'];
     if (device is! int || device <= 0 || device != _device) {
       throw const NativeCallException(
@@ -1354,6 +1420,17 @@ class NativeTextureController extends ChangeNotifier {
   }
 
   bool _canFallback(Object error) =>
+      (platform == NativeTexturePlatform.android &&
+          error is NativeCallException &&
+          const {
+            'allocationFailed',
+            'targetUnavailable',
+            'contextCreationFailed',
+            'contextUnavailable',
+            'submissionFailed',
+            'recoveryBudgetExhausted',
+            'limitExceeded',
+          }.contains(error.code)) ||
       error is MissingPluginException ||
       error is TimeoutException ||
       (error is NativeCallException &&
@@ -1469,21 +1546,28 @@ class NativeTextureController extends ChangeNotifier {
   }
 
   void _producerReady(Object? event) {
-    if (_closing ||
-        _stopped ||
-        _paused ||
-        _plan == null ||
-        event is! Map ||
-        event['event'] != 'producerReady') {
+    if (_closing || _stopped || _paused || _plan == null || event is! Map) {
       return;
     }
+    final unavailable =
+        platform == NativeTexturePlatform.android &&
+        event['event'] == 'producerUnavailable';
+    if (event['event'] != 'producerReady' && !unavailable) return;
     final id = event['textureId'], serial = event['serial'];
     if (id is! int ||
         serial is! int ||
-        serial <= 0 ||
+        serial < (unavailable ? 0 : 1) ||
         serial > 0x7fffffffffffffff ||
         !(useTileGroups ? tileTextureIds.contains(id) : textureId == id) ||
         event['deviceGeneration'] != _device) {
+      return;
+    }
+    if (unavailable) {
+      // A Surface cleanup or asynchronous device failure can reuse the latest
+      // posted serial. It is a wake-up hint, never a new publication receipt.
+      _androidHasFrame = false;
+      _readyEventPending = true;
+      _drainReadyEvent();
       return;
     }
     final info = document.info;
@@ -1587,6 +1671,11 @@ class NativeTextureController extends ChangeNotifier {
       if (_nativeView && (!await _uncoverNative(frame, generation))) return;
       if (_current(generation) && _localCurrent(frame)) {
         final changed = _phase != NativeTexturePhase.visible;
+        if (platform == NativeTexturePlatform.android) {
+          _androidPostedPlan = _plan;
+          _androidPostedStamp = frame.stamp;
+          _androidHasFrame = status['hasFrame'] == true;
+        }
         _phase = NativeTexturePhase.visible;
         _frameTimeout?.cancel();
         if (changed) {
@@ -1626,7 +1715,7 @@ class NativeTextureController extends ChangeNotifier {
       _nativeRetireReady = true;
     }
     final complete = switch (platform) {
-      NativeTexturePlatform.linux =>
+      NativeTexturePlatform.android || NativeTexturePlatform.linux =>
         status['cleanupComplete'] == true && status['registered'] == false,
       NativeTexturePlatform.macosMetalView ||
       NativeTexturePlatform.macos ||
@@ -1863,7 +1952,8 @@ class NativeTextureView extends StatefulWidget {
     this.page = 0,
     this.invalidationGeneration = 0,
     this.coverColor = const Color(0xff55575a),
-  }) : documentViewport = null;
+  }) : documentViewport = null,
+       deviceScale = null;
 
   const NativeTextureView.document({
     super.key,
@@ -1872,9 +1962,11 @@ class NativeTextureView extends StatefulWidget {
     required this.cpuFallback,
     this.invalidationGeneration = 0,
     this.coverColor = const Color(0xffdddddd),
+    this.deviceScale,
   }) : viewport = null,
        page = 0;
 
+  final double? deviceScale;
   final NativeTextureController controller;
   final NativePageViewport? viewport;
   final NativeDocumentViewport? documentViewport;
@@ -1906,6 +1998,7 @@ class _NativeTextureViewState extends State<NativeTextureView> {
         layout,
         clearColor: widget.coverColor.toARGB32(),
         invalidationGeneration: widget.invalidationGeneration,
+        deviceScale: widget.deviceScale,
       );
     } else if (widget.viewport != null) {
       widget.controller.configure(
@@ -1915,7 +2008,7 @@ class _NativeTextureViewState extends State<NativeTextureView> {
         clearColor: widget.coverColor.toARGB32(),
         invalidationGeneration: widget.invalidationGeneration,
       );
-    } else {
+    } else if (widget.controller.platform != NativeTexturePlatform.android) {
       widget.controller.suspendViewport();
     }
   }
@@ -1941,7 +2034,8 @@ class _NativeTextureViewState extends State<NativeTextureView> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final visible = controller.canDisplay;
-    Widget output(int id) => IgnorePointer(
+    final retained = controller.retainsPreviousFrame;
+    Widget texture(int id) => IgnorePointer(
       child: controller.platform == NativeTexturePlatform.macosMetalView
           ? AppKitView(
               key: ValueKey(id),
@@ -1952,6 +2046,7 @@ class _NativeTextureViewState extends State<NativeTextureView> {
             )
           : Texture(textureId: id, filterQuality: FilterQuality.low),
     );
+    Widget output(int id) => texture(id);
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
@@ -1983,7 +2078,7 @@ class _NativeTextureViewState extends State<NativeTextureView> {
                 ),
           if (controller.shouldPaintTexture && !controller.useTileGroups)
             output(controller.textureId!),
-          if (!visible)
+          if (!visible && !retained)
             Positioned.fill(
               key: const ValueKey('rhwp-native-texture-cover'),
               child: ColoredBox(
