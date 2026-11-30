@@ -222,6 +222,7 @@ public final class RhwpGpuPlugin {
         long a=create(args[1],1),b=create(args[1],2);
         error(nativeCreate(args[1],3),"backpressure");
         error(nativeAttach(a,new Surface(),8192,8192),"targetTooLarge");
+        error(nativeAttach(a,new Surface(),4097,100),"targetTooLarge");
         error(nativeRequest(a,render(a,100,60),false),"notReady");
         ok(nativeAttach(a,new Surface(),100,60));ok(nativeRequest(a,render(a,100,60),false));ok(nativeSwap(a));
         ok(nativeAttach(b,new Surface(),120,80));ok(nativeRequest(b,render(b,120,80),false));ok(nativeSwap(b));
