@@ -1,0 +1,31 @@
+before_rebase	after_rebase	subject
+7ed147f314144f042a971bc85353e9a0e1111c6c	4bfa8a76ba0046e5c48410c09632b3eca93468bc	fix(layout): 문단 첫 줄 TAC 표 뒤 줄이 있으면 문단 앞 간격도 표 줄과 함께 조판 누적에 넣는다 (#9574)
+90df251a0e9f77fd17675b5c7bca172832b1a2ab	2d5d4599f09013b42a76091ef17def5f9bac0cb4	test(layout): #9574 로고 줄 다음 쪽 이월과 들어가는 줄 반례
+3e49cc64c3038effd218f08cfbd71cf0e07d027f	7277e136f4e01895143c1965ac5222f1381a0b20	test(layout): #9574 측정 근거
+5698f1a94af8d89be3ebfceca480c5248db03519	f014684d3da72bd765dfb777c864f24b038a63a3	docs: #9574 전쪽 TSV(Native·fresh WASM, base 포함)와 2·3쪽 review·overlay
+e4d2955fd3fecd78b1987db9e8de64cce74c4813	fd59359a0ef307c9bc852acc3b5b37e47635e445	fix(layout): #9574 코드 주석의 이슈 번호를 upstream 번호로 정정
+c7c2ceebcb4f81a0abd48062ec27595297b5af3f	317f383216de2a129b7a80f38efd8fafb848223f	test(layout): #9574 측정 근거의 SHA 를 rebase 뒤 커밋으로 갱신
+a710f001be5983a99c9edf05502e59031d3bb79c	ce91feb991906040a4c92dcc586146bd041a46ce	fix(layout): 빈 앵커 자리차지 표 뒤가 TAC 표 앵커이면 문단 앞 간격을 표 위에 예약하지 않는다 (#9618)
+5252828bd38a577390eb0e537fcdaceca02a5ae3	f0ed1eaf5947e6469e14c2d6a0a4024e9d7bedaf	test(layout): #9618 TAC 표 앵커 앞 일정표 마지막 행과 자리차지 앵커 스택 반례
+7ea8152e8be3bc0a57b6ee0d36083ce45c93a031	b4c40734f68e1ad7a22ad62c1cca44c9d6b9924a	docs: #9618 전쪽 TSV(Native·fresh WASM, base 포함)와 3·4쪽 review·overlay
+498d857fb3ab90be881af8ecf590c9aa275f5684	20404f2f74a2169e1d452dd1ed009178555534d4	test(layout): #9618 측정 근거의 수정 SHA 를 서식 정리 뒤 커밋으로 갱신
+9a199e3d04695998a41cddd4edd622205ede8eb2	ce70982e46fa0a4ad944d367736cbe62500d947d	fix(layout): 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 문단의 근거가 아니다 (#9628)
+a27dd3523a31cf8865383a5250b81793d4bc102f	c0b0740cad81fc098bffcfdd62776953a73cae81	fix(render): 회전 성분이 있는 중첩 묶음 자식도 최상위 묶음 원점을 물려받는다 (#9629)
+bae51b64f3af23e8ebd7ef118cc682e25c36c67c	7c5e3a1fa3e2566dba612c45b06ba1e3d0717d62	fix(layout): 행블록 컷에서 이어지는 행 아래 셀을 같은 조각에서 소비하지 않고, 행 조각 표 앞 저장 문단을 띠 앞에 둔다 (#8715)
+7c8140fd8f14ec6e713e36a5997ee294b78a9d45	5777c2c038101d9375e9615e83925c7831a84fc2	fix(layout): 행블록 분할 행도 선언 높이로 머리·꼬리 조각을 나눈다 (#8715)
+b1df072afd30539367689b4726bea12d4d65e668	57b9b9895f631151ae62f470c3fae15773b0b233	fix(layout): 블록 머리 띠의 잔여는 남은 내용보다 클 때만 다음 조각에 넘긴다 (#8715)
+f505bb143d8076c9d91124c82c685fb436420219	7c4445ffa41f12dbc9c6ead9ba6e531c7821d8a0	fix(layout): 표를 품은 문단의 글 줄에도 문단 번호를 단다 (#8715)
+5666bf2d708c2b4c8ce216d5995ec943f28d5871	b261382b7971537b061fae00df7c4b3567985d23	fix(layout): 걸침 칸이 지나지 않는 단일 행 내용 컷도 행 선언으로 닫는 선까지 늘린다 (#8715)
+837fc838e39a03cc01d471d77eee92d23f6a1197	fe73412097265d488a5512d2e3a98ede7470d1ca	fix(typeset): 나뉜 행 자신의 띠는 행 블록 끝에서 걸침 몫보다 클 때만 연다 (#8715)
+074b9f385a1f31055fe434b323540b68da07bfab	611d56624fae4130d50816acf24371071fdc9592	fix(layout): 문단 기준 어울림 표 첫 조각은 오프셋 위에 바깥 위 여백을 연다 (#8715)
+d05a9d22aaa66150d2bb3db4abf47ac3aded303c	f3dc83943b458efae392064ebac5c3f0a0f7fda8	fix(layout): 단 기준 왼쪽 정렬 어울림 표도 바깥 왼쪽 여백을 연다 (#8715)
+81c05f24c534144247ec5c2623c85b3932d280b2	0d85f26494a83c7ada8c3735a4727bafc80a56b9	fix(layout): 중첩 표가 행 단위로 나뉜 칸 조각은 그린 범위를 칸 정렬로 놓는다 (#8715)
+2b22623a0b3709b7f02ce13b0a2fb4186831942a	b536f119c5bf1e3c64dd9e8fd9b991dbc1a30e8c	test: 상주시 장기요양기관 지정 심사 기준 행블록 분할 회귀와 시각 증거 (#8715)
+fc32a4797606c765e9cef37f12e88d60aff5ec94	31c247a60b6827210d749de3f34597dff25af5cf	fix(layout): 나뉜 칸 조각의 칸 정렬은 행 블록 안의 칸에만 적용한다 (#8715)
+e84fd4525128581a131a689dffc5ead481908429	3d1ca6d4067227ede77cc95b7a1034ba3d75b72e	test: #8715 회귀 측정 근거를 최종 코드 source 로 갱신
+5565dfbfe8412218f737b76655cccb2f25185505	32bab9241e2574707a657152df228b9b8a3eab80	test: myeonjeok 1쪽 끝 행 상자 기대값을 한/글 PDF 관계로 바로잡는다 (#8715)
+d48364cfd3e8bcaf4d7910a065c8f9bdd1fdd2a6	8a7dafb4f33bcf9680cc7202d8a2e1798be94955	fix(visual-sweep): fontconfig 이 없으면 OS 글꼴 디렉터리의 설치 face 를 로컬 공급으로 본다 (#9675)
+63fd2416d364403a5a9743ee07b19771a38205c6	3c66b24f15c1e152ef2f45cadadebba42c05ef38	검증: 장식 표와 회전 중첩 묶음의 독립 재현본으로 교체
+5c85ebaae99072a5aafaee2c3f2b862877b3323e	bf9444597e1c80fb52a27eecee3f0b3eab4cd5c4	조판: 반복 머리행을 여는 어울림 표의 이어받기 상자 보존
+4bc59d94a11ce0600fd6fff1727200d84c340594	3183440592f130ccde375271fded29cc8035ace3	검증: 어울림 표 이어받기와 반복 머리행 경계 회귀 추가
+9c8393b278eb03e348e40b1d54c8a542655c6eee	a0151b049145e932e1465e1435a73c60dcb88c07	검토: 표 조판과 Windows 글꼴 기여 PR 5건의 증거 기록

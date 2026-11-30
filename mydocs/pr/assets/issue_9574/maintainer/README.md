@@ -1,7 +1,7 @@
 # planet6897 기여 PR 통합 검증
 
-기준은 최신 `devel` `623fdeafe9986864a235f12deed7b4c52d908314`였다.
-최종 생산 코드는 `5c85ebaae99072a5aafaee2c3f2b862877b3323e`에 고정했다.
+최초 비교 기준은 `devel` `623fdeafe9986864a235f12deed7b4c52d908314`였다.
+비교용 생산 코드는 `5c85ebaae99072a5aafaee2c3f2b862877b3323e`에서 빌드했다.
 원 PR마다 실제 head를 받아 독립적으로 Native Skia와 최적화한 fresh WASM을 빌드했다.
 같은 원본, 독립 한/글 Print, DPI 96, 백엔드별 글꼴 목록과 검증 설정을 양쪽에 적용했다.
 
@@ -39,3 +39,17 @@ macOS Visual Sweep Python 테스트 272건과 Windows 10의 글꼴 집중 테스
 [Windows 실행 환경과 재현 데이터](../../issue_9675/validation.json)
 
 Rust 포맷과 Native·WASM Clippy, 워크스페이스 빌드 및 전체 타깃 Clippy도 통과했다.
+
+## #9626 반영 뒤 리베이스 검증
+
+새 `devel` `ded4a8391fbf0cc1fdcb09df71e66f9bcc219c46`에 커밋 30개를 충돌 없이 적용했다.
+리베이스 직후 검증 head는 `a0151b049145e932e1465e1435a73c60dcb88c07`이며, 렌더러와 빌드 입력의 바이트를 대조했다.
+[#9626](https://github.com/edwardkim/rhwp/pull/9626)이 추가한 두 원본과 Print PDF의 SHA-256을 확인했다.
+최신 `devel`과 후보를 각각 실행해 PDF와 같은 1쪽과 3쪽을 확인했다.
+Print 영수증 인덱스 197행, 독립 Print 50쌍의 128쪽, 쪽수 등록 원장 111쌍을 확인했다.
+Print·PDF 선택 Python 검사 156건과 새 기준을 읽는 Rust 쪽수 회귀 17건이 통과했다.
+동일한 Rust 소스에서 실행한 전체 회귀는 위에 기록했고, 리베이스 뒤 테스트 수집 48개 타깃과 `rustfmt`도 통과했다.
+
+검토 대상과 회귀 재현본 7건을 다시 렌더링했다. Native 31쪽, fresh WASM 31쪽 모두 리베이스 전후 PNG 해시 및 쪽별 일치율이 같았다.
+정본 보호 23개 문서의 입력·Print PDF·하한 TSV·측정 코드·글꼴 331종과 Native/WASM 실행 파일도 동일한 바이트임을 확인했다.
+[리베이스 전후 SHA](rebase-commits.tsv) · [Print 및 렌더링 재검증](rebase-validation.json)
