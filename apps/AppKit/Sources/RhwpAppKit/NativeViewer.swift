@@ -1,7 +1,11 @@
 import Foundation
 import Rhwp
 
-struct ViewerDocument: Equatable {
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
+
+struct ViewerDocument: Equatable, Sendable {
     let id: UInt64
     let revision: UInt64
     let fontGeneration: UInt64
@@ -24,14 +28,14 @@ struct ViewerDocument: Equatable {
     }
 }
 
-struct ViewerPage: Equatable {
+struct ViewerPage: Equatable, Sendable {
     let document: ViewerDocument
     let index: Int
     let width: Double
     let height: Double
 }
 
-struct RasterRequest: Equatable {
+struct RasterRequest: Equatable, Sendable {
     let page: ViewerPage
     let rect: CGRect
     let scale: Double
@@ -47,7 +51,7 @@ struct RasterRequest: Equatable {
     }
 }
 
-struct ViewerRaster {
+struct ViewerRaster: Sendable {
     let request: RasterRequest
     let originX: Int
     let originY: Int
@@ -55,6 +59,22 @@ struct ViewerRaster {
     let height: Int
     let stride: Int
     let bytes: Data
+
+    #if canImport(CoreGraphics)
+    func image() throws -> CGImage {
+        let bitmapInfo = CGBitmapInfo.byteOrder32Big.union(
+            CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue))
+        guard let provider = CGDataProvider(data: bytes as CFData),
+              let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8,
+                                  bitsPerPixel: 32, bytesPerRow: stride, space: colorSpace,
+                                  bitmapInfo: bitmapInfo, provider: provider, decode: nil,
+                                  shouldInterpolate: true, intent: .defaultIntent) else {
+            throw ViewerError.invalidReply
+        }
+        return image
+    }
+    #endif
 }
 
 enum ViewerError: LocalizedError {
@@ -63,6 +83,7 @@ enum ViewerError: LocalizedError {
     case unsupportedLibrary
     case invalidFileSize
     case invalidSaveFormat
+    case previewUnavailable
     case destinationChanged
     case contentLoss(Int)
     case publicationUnconfirmed(URL, URL?)
@@ -74,6 +95,7 @@ enum ViewerError: LocalizedError {
         case .unsupportedLibrary: return "CPU 타일을 지원하는 native-skia 라이브러리가 필요합니다."
         case .invalidFileSize: return "128 MiB 이하의 비어 있지 않은 문서 파일을 선택해 주세요."
         case .invalidSaveFormat: return "파일 이름에 .hwp 또는 .hwpx 확장자를 사용해 주세요."
+        case .previewUnavailable: return "지금은 문서 미리보기를 만들 수 없습니다."
         case .destinationChanged: return "열어 둔 파일이 디스크에서 변경되었습니다. 새 이름으로 저장해 주세요."
         case .contentLoss(let count): return "이 형식으로 저장하면 문서 항목 \(count)개가 손실될 수 있습니다."
         case .publicationUnconfirmed(let destination, let backup):
@@ -164,13 +186,19 @@ final class ViewerThread {
 
 final class NativeViewer {
     private var worker: UInt64?
+    private let deadline: DispatchTime?
     private var supportsWorkerWait = false
     var document: ViewerDocument?
     var source: DocumentFile?
     var preferredColumn: Double?
 
-    func open(_ url: URL) throws -> ViewerDocument {
-        let file = try DocumentFile.read(url)
+    init(deadline: DispatchTime? = nil) {
+        self.deadline = deadline
+    }
+
+    func open(_ url: URL, limit: Int = DocumentFile.byteLimit) throws -> ViewerDocument {
+        let file = try DocumentFile.read(url, limit: limit)
+        try checkDeadline()
         let worker = try ensureWorker()
         var request: [String: Any] = ["op": "workerOpen", "worker": worker]
         request["replace"] = document?.target
@@ -269,6 +297,32 @@ final class NativeViewer {
         return pixel >= (scaled - tolerance).rounded(rounding) && pixel <= (scaled + tolerance).rounded(rounding)
     }
 
+    func exportedPDF(_ document: ViewerDocument, firstPage: Int, count: Int, limit: Int,
+                     whole: Bool = false) throws -> Data {
+        var fields: [String: Any] = ["fontGeneration": document.fontGeneration, "maxOutputBytes": limit]
+        if !whole {
+            fields["firstPage"] = firstPage
+            fields["pageCount"] = count
+        }
+        fields["target"] = document.target
+        fields["op"] = whole ? "exportDocumentPdf" : "exportPdf"
+        let response = try submit(fields)
+        guard let buffer = response["buffer"] as? UInt64 else { throw ViewerError.invalidReply }
+        defer { try? Rhwp.sessionBufferRelease(buffer: buffer) }
+        guard response["kind"] as? String == "exportedPdf",
+              let target = response["target"] as? [String: Any],
+              target["documentId"] as? UInt64 == document.id, target["revision"] as? UInt64 == document.revision,
+              response["fontGeneration"] as? UInt64 == document.fontGeneration,
+              response["firstPage"] as? Int == firstPage, response["pageCount"] as? Int == count,
+              let length = response["byteLength"] as? Int, (1...limit).contains(length) else {
+            throw ViewerError.invalidReply
+        }
+        let data = try Rhwp.sessionBufferCopy(buffer: buffer, byteLength: length)
+        guard data.starts(with: Data("%PDF-".utf8)),
+              data.suffix(32).range(of: Data("%%EOF".utf8)) != nil else { throw ViewerError.invalidReply }
+        return data
+    }
+
     func closeDocument() throws {
         guard let document else { return }
         _ = try submit(["op": "closeDocument", "target": document.target])
@@ -308,6 +362,7 @@ final class NativeViewer {
     }
 
     func submit(_ command: [String: Any]) throws -> [String: Any] {
+        try checkDeadline()
         guard let worker else { throw ViewerError.invalidReply }
         let accepted = try Rhwp.hostRequest(request: ["op": "workerSubmit", "worker": worker, "command": command])
         return try poll(worker, accepted: accepted)
@@ -320,11 +375,19 @@ final class NativeViewer {
         return try poll(worker, accepted: accepted)
     }
 
+    private func checkDeadline() throws {
+        if let deadline, DispatchTime.now() >= deadline { throw ViewerError.previewUnavailable }
+    }
+
     private func poll(_ worker: UInt64, accepted: [String: Any]) throws -> [String: Any] {
         guard let id = accepted["requestId"] as? UInt64 else { throw ViewerError.invalidReply }
         var request: [String: Any] = ["op": "workerPoll", "worker": worker]
         if supportsWorkerWait { request["waitMs"] = 10 }
         while true {
+            if let deadline, DispatchTime.now() >= deadline {
+                _ = try? Rhwp.hostRequest(request: ["op": "workerCancel", "worker": worker, "requestId": id])
+                throw ViewerError.previewUnavailable
+            }
             let reply = try Rhwp.hostRequest(request: request)
             if reply["completion"] is NSNull {
                 if !supportsWorkerWait { Thread.sleep(forTimeInterval: 0.005) }

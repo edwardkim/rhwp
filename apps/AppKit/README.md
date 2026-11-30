@@ -52,6 +52,41 @@ Dock과 Finder에서 RHWP 아이콘으로 표시되며, **RHWP → RHWP 정보**
 번호, 라이선스를 확인할 수 있습니다. 테스트할 두 형식의 파일을
 직접 지정하려면 `open -a "$PWD/output/RHWP.app" /path/to/sample.hwpx`를 실행합니다.
 
+## Finder 미리보기와 썸네일
+
+`build-app.sh`는 앱 안에 **RHWP Preview**와 **RHWP Thumbnail** 확장을 함께 넣습니다.
+설치한 앱을 한 번 연 뒤 Finder에서 HWP·HWPX 파일을 선택하고 Space를 누르면 PDF
+미리보기를 표시합니다. 아이콘 보기와 갤러리에서는 실제 문서의 첫 쪽을 썸네일로 표시합니다.
+macOS가 확장 사용 승인을 요청하면 시스템 설정의 확장 관리에서 두 RHWP 확장을 켭니다.
+
+미리보기는 최대 16 MiB 파일에서 앞 12쪽, PDF 8 MiB까지 제공합니다. 썸네일은 첫 쪽의
+최대 512×512 픽셀을 요청 크기와 Retina 배율에 맞춥니다. 미리보기 응답은 5초,
+썸네일 응답은 2초 안에 준비되지 않으면 오류로 돌려주며, 작업자 정리가 끝날 때까지
+같은 프로세스의 새 요청을 받지 않습니다. 원본 문서는 읽기 전용으로 열고 최근 문서나
+편집·복구 데이터를 기록하지 않습니다.
+
+기본 빌드는 개발용 ad-hoc 서명을 사용합니다. 배포용 Developer ID가 준비된 환경에서는
+`RHWP_CODESIGN_IDENTITY`에 해당 서명 이름을 지정해 앱·라이브러리·두 확장에 같은 서명을
+적용할 수 있습니다. 배포용 공증과 실제 Finder의 확장 승인은 Mac에서 확인합니다.
+
+```sh
+qlmanage -p /path/to/sample.hwp /path/to/sample.hwpx
+qlmanage -t -s 512 -o /tmp /path/to/sample.hwp /path/to/sample.hwpx
+```
+
+확장 탐색과 실행 검증에는 macOS와 Apple SDK가 필요합니다. Linux에서 같은 Native 엔진으로
+PDF 생성·첫 쪽 래스터·입력 파일 보존을 검사할 수 있습니다.
+
+```sh
+RHWP_QUICKLOOK_HWP=/path/to/sample.hwp \
+RHWP_QUICKLOOK_HWPX=/path/to/sample.hwpx \
+LD_LIBRARY_PATH=/path/to/native-library-dir \
+  swift test --package-path apps/AppKit -Xlinker -L -Xlinker /path/to/native-library-dir
+```
+
+확장은 Apple의 [데이터 기반 Quick Look 미리보기](https://developer.apple.com/documentation/quicklookui/qlpreviewprovider)와
+[썸네일 제공 API](https://developer.apple.com/documentation/quicklookthumbnailing/providing-thumbnails-of-your-custom-file-types)를 사용합니다.
+
 ## 확인
 
 공개 HWP와 HWPX를 열어 첫 쪽을 확인하고, 두 번째 쪽이 있는 문서에서 쪽을 이동합니다.

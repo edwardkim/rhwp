@@ -9,6 +9,7 @@ fi
 package_dir=$(cd -- "$(dirname -- "$0")" && pwd -P)
 library=$1
 output=$2
+identity=${RHWP_CODESIGN_IDENTITY:--}
 if [[ ! -f $library || $output != *.app || -e $output || -L $output ]]; then
     printf 'Supply a Native dylib and a new .app path.\n' >&2
     exit 2
@@ -34,7 +35,7 @@ done
 iconutil -c icns "$icons" -o "$bundle/Contents/Resources/RHWP.icns"
 cp "$library" "$frameworks/librhwp_native_ffi.dylib"
 install_name_tool -id @rpath/librhwp_native_ffi.dylib "$frameworks/librhwp_native_ffi.dylib"
-codesign --force --sign - "$frameworks/librhwp_native_ffi.dylib"
+codesign --force --sign "$identity" "$frameworks/librhwp_native_ffi.dylib"
 
 swift build --package-path "$package_dir" --scratch-path "$scratch/build" --configuration release \
     -Xlinker -L -Xlinker "$frameworks" -Xlinker -rpath -Xlinker '@executable_path/../Frameworks'
@@ -48,7 +49,42 @@ cp -R "$package_dir/../../licenses" "$bundle/Contents/Resources/"
 
 plutil -lint "$bundle/Contents/Info.plist"
 otool -L "$bundle/Contents/MacOS/RhwpAppKit" | grep -F '@rpath/librhwp_native_ffi.dylib'
-codesign --force --sign - "$bundle"
+# Build only the non-UI Swift Native binding for the two extension executables.
+# Both extensions link the same dylib as the app through its containing bundle.
+quicklook="$scratch/quicklook"
+mkdir -p "$quicklook" "$bundle/Contents/PlugIns"
+sdk=$(xcrun --sdk macosx --show-sdk-path)
+swift_compiler=$(xcrun --sdk macosx --find swiftc)
+architecture=$(uname -m)
+c_module="$package_dir/../../bindings/swift/Sources/CRhwpNative"
+binding="$package_dir/../../bindings/swift/Sources/Rhwp"
+"$swift_compiler" -sdk "$sdk" -target "$architecture-apple-macosx12.0" -O \
+    -parse-as-library -application-extension -emit-library -static -emit-module \
+    -module-name Rhwp -emit-module-path "$quicklook/Rhwp.swiftmodule" \
+    -I "$c_module" "$binding/Rhwp.swift" "$binding/RhwpNativeHost.swift" \
+    -o "$quicklook/libRhwp.a"
+
+for extension in Preview Thumbnail; do
+    module="RHWP$extension"
+    appex="$bundle/Contents/PlugIns/$module.appex"
+    mkdir -p "$appex/Contents/MacOS"
+    cp "$package_dir/QuickLook/$extension-Info.plist" "$appex/Contents/Info.plist"
+    "$swift_compiler" -sdk "$sdk" -target "$architecture-apple-macosx12.0" -O \
+        -parse-as-library -application-extension -emit-executable -module-name "$module" \
+        -I "$quicklook" -I "$c_module" -L "$quicklook" -lRhwp -L "$frameworks" \
+        "$package_dir/Sources/RhwpAppKit/NativeViewer.swift" \
+        "$package_dir/Sources/RhwpAppKit/DocumentFile.swift" \
+        "$package_dir/Sources/RhwpAppKit/QuickLookRenderer.swift" \
+        "$package_dir/QuickLook/${extension}Provider.swift" \
+        -Xlinker -e -Xlinker _NSExtensionMain \
+        -Xlinker -rpath -Xlinker '@executable_path/../../../../Frameworks' \
+        -o "$appex/Contents/MacOS/$module"
+    plutil -lint "$appex/Contents/Info.plist"
+    otool -L "$appex/Contents/MacOS/$module" | grep -F '@rpath/librhwp_native_ffi.dylib'
+    codesign --force --sign "$identity" --entitlements "$package_dir/QuickLook/QuickLook.entitlements" "$appex"
+    codesign --verify --strict "$appex"
+done
+codesign --force --sign "$identity" "$bundle"
 codesign --verify --deep --strict "$bundle"
 if [[ -e $output || -L $output ]]; then
     printf 'The output path already exists.\n' >&2
