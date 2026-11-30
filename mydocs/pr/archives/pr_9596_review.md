@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 수용 가능 — Native 부분 렌더링과 여러 줄 IME 확정의 로컬 검증 완료.** 원 PR의 두 커밋을 골라 최신 `devel`에 맞췄다. 제출 권한이 확정되면 부분 수용 PR의 해당 커밋에서 필수 CI를 확인한다.
+**메인터너 보정 후 수용 가능 — Native 부분 렌더링과 여러 줄 IME 확정의 로컬 검증 완료.** 원 PR의 두 커밋을 골라 최신 `devel`에 맞췄다. [부분 수용 PR #9654](https://github.com/edwardkim/rhwp/pull/9654)의 제출 커밋에서 필수 CI가 통과했다.
 
 ## 검토 대상
 
@@ -34,7 +34,12 @@
 - Rust 전체 회귀 14,329건과 Native Skia 라이브러리 4,036건·CI 통합 모듈 21개 195건이 통과했다. 전체 회귀에서 sparse checkout에 없던 시험 자료로 실패한 24건은 커밋된 원본 문서·전쪽 비교표를 가져온 뒤 같은 후보·기대값으로 실행해 모두 통과했다. `cargo fmt --all -- --check`도 통과했다.
 - 후보의 중첩 표 원본 17쪽을 PR이 제출한 한컴 2024 인쇄본(96 DPI)과 비교했다. Native에서 공개 대체 글꼴 공급의 최저 일치율은 98.56%였다. 정본의 한컴 2020 PDF를 사용한 별도 로컬 공급 대조에서는 Native 최저 99.97%를 얻었다. 두 인쇄본의 수치를 구분한다. 2020 대조의 로컬 글꼴 중 일부는 정본 공급 목록과 해시가 다르므로 정본 보호 전쪽 검증 결과로 사용하지 않는다.
 - 최신 `devel`과 후보를 별도로 빌드했다. 최적화한 `rhwp_bg.wasm`과 `rhwp.js`가 각각 같은 SHA-256을 얻었다. 두 산출물을 각각 Chromium에서 실행했다.
-- 두 backend에서 한컴 2024 중첩 표 17쪽, 한컴 2020 중첩 표 17쪽, #9619의 저장 셀 그림·다단 안내 각 1쪽을 비교했다. 총 72쌍의 PNG 해시와 실루엣 점수가 모두 같았다. 원 PR의 2024 인쇄본에 대한 최저값은 Native 98.56%, WASM 98.54%다. 확대 판독에서 17쪽 제목·본문의 줄과 순서, 그림과 캡션·출처, 다단 안내와 다음 본문을 확인했다. [최신 devel 비교표](assets/pr9596/current-devel-comparison.tsv) · [원 PR 인쇄 대조표](assets/pr9596/original-print-comparison.tsv) · [17쪽 확대 비교](assets/pr9596/nested-page17-wasm.png) · [125% 화면 패치](assets/pr9596/screen-patch-125.png)
+- 두 backend에서 한컴 2024 중첩 표 17쪽, 한컴 2020 중첩 표 17쪽, #9619의 저장 셀 그림·다단 안내 각 1쪽을 비교했다. 총 72쌍의 PNG 해시와 실루엣 점수가 모두 같았다. 원 PR의 2024 인쇄본에 대한 최저값은 Native 98.56%, WASM 98.54%다. 확대 판독에서 17쪽 제목·본문의 줄과 순서, 그림과 캡션·출처, 다단 안내와 다음 본문을 확인했다. [최신 devel 비교표](../assets/pr9596/current-devel-comparison.tsv) · [원 PR 인쇄 대조표](../assets/pr9596/original-print-comparison.tsv) · [17쪽 확대 비교](../assets/pr9596/nested-page17-wasm.png) · [125% 화면 패치](../assets/pr9596/screen-patch-125.png)
 - 전체 페이지의 Print 경로와 공통 글꼴·조판 소스는 이 후보의 변경 범위 밖이다. 시각 증거는 원 PR 표본과 최신 base 보존 확인에 해당한다. 정본 보호 전쪽 하한 통과나 Windows 앱의 입력 지연 개선을 판정한 결과는 없다.
 
 - 워크스페이스 빌드, Native·WASM·워크스페이스 전체 대상 Clippy 및 테스트 suite manifest 확인이 통과했다. Skia가 없는 빌드에서 편집·저장은 동작하고 `renderPatch` 기능 비활성 응답을 확인했다.
+
+
+## Merge 후 contributor PR comment 계획
+
+통합 PR의 최종 병합 SHA에서 수용한 Native API 두 항목과 #9616 위의 고정 타일 준비 유지 근거를 확인한다. 원 PR의 한컴 2024 Print와 같은 중첩 표 17쪽의 Native·WASM TSV를 연결하고, 1·8·17쪽의 직접 비교와 겹침을 같은 병합 SHA의 이미지로 게시한다. [Native 17쪽](../assets/pr9596/hancom2024/native/review_017.png) · [WASM 17쪽](../assets/pr9596/hancom2024/wasm/review_017.png) · [셀프 리뷰](pr_9654_review.md)
