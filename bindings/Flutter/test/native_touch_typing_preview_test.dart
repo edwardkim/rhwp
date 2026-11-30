@@ -346,4 +346,93 @@ void main() {
       },
     );
   }
+
+  for (final obscured in [false, true]) {
+    testWidgets(
+      obscured
+          ? 'a late keyboard shrink reveals a first typing caret that it covers'
+          : 'a late keyboard shrink keeps a visible first typing caret still',
+      (tester) async {
+        final transport = _DelayedTypingTransport(patch: true)..caretY = 68;
+        final document = await openDocument(tester, transport);
+        final controller = NativePagedViewportController();
+        final height = ValueNotifier<double>(160);
+        NativeDocumentViewport? layout;
+        NativeEditorController? editor;
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: MediaQuery(
+                data: const MediaQueryData(devicePixelRatio: 1),
+                child: Center(
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: height,
+                    builder: (_, height, child) =>
+                        SizedBox(width: 300, height: height, child: child),
+                    child: NativePagedDocumentView(
+                      document: document,
+                      controller: controller,
+                      touchNavigation: true,
+                      onControllerChanged: (value) => editor = value,
+                      onViewportReady: (value) => layout = value,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await pumpUntil(
+            tester,
+            () => editor?.ready == true && layout?.hasExactPageSize(0) == true,
+          );
+          final view = find.byType(NativeEditorView);
+          await tester.tapAt(tester.getTopLeft(view) + const Offset(20, 70));
+          await pumpUntil(
+            tester,
+            () => editor!.pending == 0 && tester.testTextInput.isVisible,
+          );
+          // The IME opens while the view still has an intermediate height.
+          height.value = 112;
+          await pumpUntil(tester, () => layout!.viewport.height == 112);
+          expect(controller.scrollOffset, 0);
+
+          tester.testTextInput.updateEditingValue(
+            const TextEditingValue(
+              text: 'A한',
+              selection: TextSelection.collapsed(offset: 2),
+            ),
+          );
+          await pumpUntil(tester, () => transport.pendingEdit != null);
+          transport.caretY = obscured ? 84 : 70;
+          transport.acceptTyping('A한');
+          await pumpUntil(tester, () => transport.delayedCaret != null);
+          transport.finishCaret();
+          await pumpUntil(tester, () => editor!.pending == 0);
+          await tester.pump();
+          final before = layout!.geometryFor(0).caret(editor!.caret!);
+          expect(before.bottom, obscured ? 108 : 94);
+          expect(controller.scrollOffset, 0);
+
+          height.value = 100;
+          await pumpUntil(tester, () => layout!.viewport.height == 100);
+          final after = layout!.geometryFor(0).caret(editor!.caret!);
+          if (obscured) {
+            expect(controller.scrollOffset, greaterThan(0));
+            expect(after.bottom, lessThanOrEqualTo(100));
+          } else {
+            expect(controller.scrollOffset, 0);
+            expect(after, before);
+          }
+        } finally {
+          transport.finishCaret();
+          transport.acceptTyping();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.runAsync(document.dispose);
+          controller.dispose();
+          height.dispose();
+        }
+      },
+    );
+  }
 }

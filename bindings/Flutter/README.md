@@ -275,6 +275,7 @@ view generation으로 보이는 페이지 영역만 순서대로 요청한다. `
 페이지 배치·포인터 hit-test·선택/caret overlay·IME candidate는 같은 `NativePageViewport`
 변환을 사용한다. DPR은 raster 해상도에만 적용한다. Native caret가 화면 밖으로 이동하면
 같은 배치 결과로 스크롤하고, 새 문서 ID는 이전 문서의 탐색 위치를 초기화한다.
+터치 화면에서 키보드가 열려도 caret가 계속 보이면 현재 위치를 유지한다.
 `gpuController`가 없는 기본값은 기존 CPU 참조 경로다. 선택적인
 `gpuController: textureController`를 주면 같은 `NativeDocumentViewport`의 보이는 최대 4쪽을
 동일한 document/revision/font/view/device stamp로 capture하고 한 GPU target의 placements로
