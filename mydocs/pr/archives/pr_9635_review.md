@@ -22,3 +22,5 @@
 ## Merge 후 contributor PR comment 계획
 
 문단 끝에서 링크 밖에 삽입한 글자가 저장·재열기 뒤에도 링크 범위에 들어가지 않는 결과를 설명합니다. #9630의 항목 ①을 반영했다고 적습니다.
+
+[통합 PR #9680](https://github.com/edwardkim/rhwp/pull/9680) · [통합 검토와 제출 head의 CI](pr_9680_review.md)

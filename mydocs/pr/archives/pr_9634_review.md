@@ -22,3 +22,5 @@
 ## Merge 후 contributor PR comment 계획
 
 여러 답글 삭제 도중 오류가 날 때 앞서 지운 답글과 관계가 복원되는 것을 확인한 회귀 검사를 함께 전합니다.
+
+[통합 PR #9680](https://github.com/edwardkim/rhwp/pull/9680) · [통합 검토와 제출 head의 CI](pr_9680_review.md)

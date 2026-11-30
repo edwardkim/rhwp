@@ -22,3 +22,5 @@
 ## Merge 후 contributor PR comment 계획
 
 삭제한 메모 ID를 다시 할당할 때 이전 답글 관계가 복원되지 않는 점과 저장 후 재열기 결과를 집중 회귀와 함께 전합니다.
+
+[통합 PR #9680](https://github.com/edwardkim/rhwp/pull/9680) · [통합 검토와 제출 head의 CI](pr_9680_review.md)

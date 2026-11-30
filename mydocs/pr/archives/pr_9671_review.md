@@ -24,3 +24,5 @@ getShapeBBox가 직선과 그룹을 그린 노드의 외곽을 쪽 배치와 같
 ## Merge 후 contributor PR comment 계획
 
 rhwp 첫 기여에 감사드리고, 직선·그룹의 실제 페이지 외곽과 사각형 대조군, HWP/HWPX 반복 저장 결과를 함께 전합니다. #9672·#9657이 반영된 기반에서 다른 쪽 또는 중복 도형 묶기의 기존 거절 동작도 확인했습니다.
+
+[통합 PR #9680](https://github.com/edwardkim/rhwp/pull/9680) · [통합 검토와 제출 head의 CI](pr_9680_review.md)
