@@ -286,7 +286,12 @@ public final class SurfaceLifecycleHarness {
         check(!call("present",scene(1,1,100,100)).posted(),"premature canvas ack");finish();
         Answer second=call("present",scene(2,1,100,100));finish();
         check(second.posted() && registry.producer.surface.hardware==1 && registry.producer.surface.software==2,
-            "software fallback retried hardware on CPU-owned Surface");stop();
+            "software fallback retried hardware on CPU-owned Surface");
+        Answer fallbackResize=call("present",scene(3,1,200,100));
+        check(!fallbackResize.posted(),"resize accepted the old generation");
+        Answer fallbackNew=call("present",scene(4,2,200,100));finish();
+        check(fallbackNew.posted() && registry.producer.surface.hardware==1,
+            "resize switched a CPU-owned Surface back to hardware");stop();
 
         start();registry.producer.surface.failAll=true;
         Answer failed=call("present",scene(1,1,100,100));finish();
