@@ -8506,13 +8506,14 @@ impl DocumentCore {
             .pagination
             .get(section_idx)
             .ok_or_else(|| HwpError::RenderError(format!("구역 {} 범위 초과", section_idx)))?;
-        result
-            .pages
-            .first()
-            .map(|page| page.page_index)
-            .ok_or_else(|| {
-                HwpError::RenderError(format!("구역 {}에 편집할 페이지가 없습니다", section_idx))
-            })
+        if result.pages.is_empty() {
+            return Err(HwpError::RenderError(format!(
+                "구역 {}에 편집할 페이지가 없습니다",
+                section_idx
+            )));
+        }
+        // 공개 렌더 API의 쪽 번호는 문서 전체 기준이다.
+        Ok(self.global_page_base_for_section(section_idx))
     }
 
     fn header_footer_ref_for_edit_target(
