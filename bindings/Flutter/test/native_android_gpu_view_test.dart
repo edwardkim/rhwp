@@ -113,7 +113,7 @@ void main() {
   );
 
   testWidgets(
-    'Android touch edits retain the GPU frame and scroll without CPU pixels',
+    'Android keeps its last GPU frame until current edit pixels cover the viewport',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
@@ -156,6 +156,7 @@ void main() {
         expect(transport.copied, isEmpty);
         final initial = plugin.submissions.length;
         plugin.publish = false;
+        transport.gateNextBuffer = true;
         ++transport.revision;
         await tester.runAsync(document.refreshInfo);
         await pumpUntil(tester, () => plugin.submissions.length > initial);
@@ -165,20 +166,40 @@ void main() {
           find.byKey(const ValueKey('rhwp-native-texture-cover')),
           findsNothing,
         );
+        final cover = find.byKey(const ValueKey('rhwp-native-texture-cover'));
+        await pumpUntil(tester, () => transport.bufferGates.isNotEmpty);
+        expect(gpu.needsCpuPreview, isTrue);
+        expect(
+          cover,
+          findsNothing,
+          reason: 'An undecoded raster cannot cover the previous frame.',
+        );
+        transport.bufferGates.single.complete();
+        await pumpUntil(tester, () => cover.evaluate().isNotEmpty);
+        await tester.pump(const Duration(seconds: 33));
+        expect(gpu.retainsPreviousFrame, isTrue);
+        expect(gpu.needsCpuFallback, isFalse);
+        expect(cover, findsOneWidget);
         final beforeScroll = plugin.submissions.length;
         pages.scrollTo(35);
         await pumpUntil(tester, () => plugin.submissions.length > beforeScroll);
         expect(gpu.retainsPreviousFrame, isTrue);
+        expect(gpu.needsCpuPreview, isFalse);
+        expect(
+          cover,
+          findsNothing,
+          reason: 'Fast scroll must not flash cached CPU tiles.',
+        );
         expect(
           (plugin.submissions.last['placements']! as List).first['originY'],
           closeTo(-105, .01),
         );
-        expect(transport.rasterCalls, 0);
+        expect(transport.rasterCalls, greaterThan(0));
         plugin.publish = true;
         await pumpUntil(tester, () => gpu.canDisplay);
         expect(gpu.retainsPreviousFrame, isFalse);
-        expect(transport.rasterCalls, 0);
-        expect(transport.copied, isEmpty);
+        expect(cover, findsNothing);
+        expect(transport.copied, isNotEmpty);
         expect(tester.takeException(), isNull);
       } finally {
         await finish(tester, document, gpu, plugin);
@@ -242,6 +263,118 @@ void main() {
       }
     },
   );
+  testWidgets(
+    'late Android publication shows CPU pixels without replacing the accepted viewport',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final transport = AndroidTransport();
+      final plugin = AndroidPlugin()
+        ..publish = false
+        ..install();
+      final document = await openDocument(tester, transport);
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+        operationTimeout: const Duration(seconds: 10),
+      );
+      var ready = 0;
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SizedBox(
+              width: 300,
+              height: 180,
+              child: NativePagedDocumentView(
+                document: document,
+                gpuController: gpu,
+                touchNavigation: true,
+                onViewportReady: (_) => ++ready,
+              ),
+            ),
+          ),
+        );
+        await pumpUntil(tester, () => plugin.submissions.isNotEmpty);
+        final view = document.presentationGeneration;
+        final accepted = plugin.submissions.length;
+        final first = Map.of(plugin.acceptedStamp!);
+        expect(transport.rasterCalls, 0);
+        await pumpUntil(tester, () => gpu.needsCpuPreview && ready > 0);
+        expect(transport.copied, isNotEmpty);
+        expect(document.presentationGeneration, view);
+        expect(plugin.submissions.length, accepted);
+        expect(
+          find.byKey(const ValueKey('rhwp-native-texture-cover')),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 34));
+        expect(gpu.needsCpuFallback, isFalse);
+
+        ++transport.revision;
+        await tester.runAsync(document.refreshInfo);
+        await pumpUntil(
+          tester,
+          () => plugin.acceptedStamp?['revision'] == transport.revision,
+        );
+        plugin.posted = first; // Late buffer for the superseded source.
+        await tester.pump(const Duration(seconds: 33));
+        expect(gpu.canDisplay, isFalse);
+        expect(gpu.needsCpuPreview, isTrue);
+        expect(gpu.needsCpuFallback, isFalse);
+        plugin.publish = true;
+        await pumpUntil(tester, () => gpu.canDisplay);
+        expect(gpu.needsCpuPreview, isFalse);
+        expect(
+          find.byKey(const ValueKey('rhwp-native-texture-cover')),
+          findsNothing,
+        );
+        expect(
+          plugin.calls.where((method) => method == 'create'),
+          hasLength(1),
+        );
+        expect(tester.takeException(), isNull);
+      } finally {
+        await finish(tester, document, gpu, plugin);
+      }
+    },
+  );
+
+  testWidgets('Android stops waiting for a frame that never arrives', (
+    tester,
+  ) async {
+    final plugin = AndroidPlugin()
+      ..publish = false
+      ..install();
+    final document = await openDocument(tester, AndroidTransport());
+    final gpu = NativeTextureController(
+      document: document,
+      presentation: FakePresentation(),
+      platform: NativeTexturePlatform.android,
+      pollInterval: const Duration(seconds: 1),
+    );
+    try {
+      gpu.configure(
+        NativePageViewport.fit(
+          const NativePageSize(300, 200),
+          const Size(300, 180),
+        ),
+        deviceScale: 1,
+      );
+      await pumpUntil(tester, () => plugin.submissions.isNotEmpty);
+      await tester.pump(const Duration(seconds: 59));
+      expect(gpu.needsCpuPreview, isTrue);
+      expect(gpu.needsCpuFallback, isFalse);
+      await tester.pump(const Duration(seconds: 1));
+      expect(gpu.needsCpuFallback, isTrue);
+      expect(gpu.needsCpuPreview, isFalse);
+      plugin.publish = true;
+      await tester.pump(const Duration(seconds: 2));
+      expect(gpu.canDisplay, isFalse);
+    } finally {
+      await finish(tester, document, gpu, plugin);
+    }
+  });
+
   testWidgets(
     'Android rejects a target wider than the Native GLES axis limit before capture',
     (tester) async {

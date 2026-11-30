@@ -560,6 +560,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       scheduleMicrotask(() {
         if (mounted) _invalidate();
       });
+    } else if (_androidTouchGpu && gpu!.needsCpuPreview) {
+      // Reuse the current layout and view generation. Invalidating here would
+      // cancel the accepted GPU frame whose publication we are waiting for.
+      _queueTouchRaster();
     } else if (_androidTouchGpu && gpu?.canDisplay == true) {
       _reportTouchReady();
     }
@@ -1103,16 +1107,37 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     );
   }
 
+  bool _hasCurrentTouchCover(NativeDocumentViewport layout) {
+    final info = widget.document.info;
+    return info != null &&
+        layout.missingPageSizes.isEmpty &&
+        layout.visiblePages.isNotEmpty &&
+        layout.visiblePages.keys.every(
+          (page) => _touchRasters.any(
+            (raster) =>
+                raster.page == page &&
+                raster.image != null &&
+                raster.isFresh(info) &&
+                _encloses(raster.region, layout.regionFor(page)),
+          ),
+        );
+  }
+
   void _reportTouchReady() {
     final layout = _layout;
-    bool hasPixels(NativeDocumentViewport value) => _touchGpuActive
-        ? _gpu!.displaysDocumentViewport(
-            value,
-            deviceScale: _touchViewport?.dpr,
-          )
-        : _touchRasters.any(
-            (raster) => value.visiblePages.containsKey(raster.page),
-          );
+    bool hasPixels(NativeDocumentViewport value) {
+      if (_touchGpuActive) {
+        return _gpu!.displaysDocumentViewport(
+              value,
+              deviceScale: _touchViewport?.dpr,
+            ) ||
+            _gpu!.needsCpuPreview && _hasCurrentTouchCover(value);
+      }
+      return _touchRasters.any(
+        (raster) => value.visiblePages.containsKey(raster.page),
+      );
+    }
+
     if (_nativeSurface != null &&
         (!identical(layout, _surfaceFrameLayout) ||
             _surfaceFrameVersion != _surfaceRasterVersion)) {
@@ -1160,7 +1185,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final info = widget.document.info;
     if (layout == null || _touchDimensions == null || info == null) return;
     try {
-      if (_touchGpuActive) {
+      final gpuPreview = _touchGpuActive && _gpu!.needsCpuPreview;
+      if (_touchGpuActive && !gpuPreview) {
         final missing =
             layout.missingPageSizes.firstOrNull ??
             layout.visiblePages.keys
@@ -1236,7 +1262,13 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       }
       final visible = layout.visiblePages.keys;
       final missingSurface = visible
-          .where((page) => !_touchRasters.any((raster) => raster.page == page))
+          .where(
+            (page) => !_touchRasters.any(
+              (raster) =>
+                  raster.page == page &&
+                  (!gpuPreview || raster.preview && raster.isFresh(info)),
+            ),
+          )
           .firstOrNull;
       if (missingSurface != null) {
         if (_currentTouchPageSizes.contains(missingSurface)) {
@@ -1294,7 +1326,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           return;
         }
       }
-      if (_touchTypingSettle != null) return;
+      if (gpuPreview || _touchTypingSettle != null) return;
 
       final before = visible.first - 1;
       final after = visible.last + 1;
@@ -1790,11 +1822,23 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           ? Theme.of(context).colorScheme.surface
           : const Color(0xffdddddd);
       _scheduleNativeScene(backgroundColor);
+      final currentCpuCover =
+          _androidTouchGpu &&
+          _layout != null &&
+          _gpu!.retainsPreviousFrame &&
+          _hasCurrentTouchCover(_layout!);
       Widget cpuBackground(BuildContext context) => ColoredBox(
         color: backgroundColor,
         child: CustomPaint(
           painter: _usesTouchRasters
-              ? _TouchPagesPainter(_layout, List.of(_touchRasters))
+              ? _TouchPagesPainter(
+                  _layout,
+                  currentCpuCover
+                      ? _touchRasters
+                            .where((r) => r.isFresh(widget.document.info!))
+                            .toList()
+                      : List.of(_touchRasters),
+                )
               : _PagesPainter(_images),
           child: _nativeSurface != null && _surfaceFrameLayout?.viewport == size
               ? Texture(
@@ -1822,6 +1866,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
               ? MediaQuery.devicePixelRatioOf(context)
               : null,
           coverColor: backgroundColor,
+          hasCurrentCpuCover: currentCpuCover,
           cpuFallback: cpuBackground,
         );
         return _androidTouchGpu
