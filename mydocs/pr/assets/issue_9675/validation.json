@@ -1,0 +1,107 @@
+{
+  "source_pr": 9676,
+  "base_head": "623fdeafe9986864a235f12deed7b4c52d908314",
+  "origin_head": "c076b08c53ca7b568faa85796700cd518fc7ce4f",
+  "cherry_pick": "d48364cfd3e8bcaf4d7910a065c8f9bdd1fdd2a6",
+  "patch_id": "d4c98532aaeccd103d11e390f047fa2c02baf455",
+  "environment": {
+    "host": "win10-ted",
+    "os": "Windows 10",
+    "shell": "SSH PowerShell",
+    "python": "3.12.10",
+    "pillow": "12.3.0",
+    "fonttools": "4.64.0",
+    "brotli": "1.1.0",
+    "pypdfium2": "5.13.0",
+    "fc_list": false
+  },
+  "sample_sha256": "5f5b04789af382877da6c2f0c2d0129b2112a2b0d472e9497a963744913d84ab",
+  "shared_prebuilt_native_binary_sha256": "fd081f453d0d46039d3fb2ac4effa46b69102d41960a9dbc95235092a05d7bcf",
+  "explicit_arial": {
+    "program_sha256": "c9b76220a5be42ead4733611e417cd65c5fd8aeaa33eb56576ac378a37d130a1",
+    "png_sha256": "dbb42dc1c5b5f21201aee759d5c54378ccbd20515febc81c2563df070f645bfa"
+  },
+  "runs": {
+    "base": {
+      "names": {
+        "Arial": false,
+        "Times New Roman": false,
+        "Malgun Gothic": false,
+        "Batang": false,
+        "바탕": false,
+        "휴먼명조": false
+      },
+      "installed_names_count": 12,
+      "mappings": {
+        "Arial": "NotoSansKR-Regular"
+      },
+      "png_sha256": "3fa2da13bd775ca191975f7551705c6a0139ea7549067ba0834a10ede15743e4",
+      "tests": {
+        "focus": {
+          "ran": 16,
+          "errors": [],
+          "failures": [],
+          "skipped": 0
+        },
+        "suite": {
+          "ran": 271,
+          "errors": [
+            "test_visual_sweep_contributor.ContributorGateTests.test_all_pages_pass_only_without_displayed_loss",
+            "test_visual_sweep_contributor.ContributorGateTests.test_changed_input_bytes_and_reduced_catalog_fail_before_render",
+            "test_visual_sweep_contributor.ContributorGateTests.test_execution_failure_cannot_reuse_an_old_passing_report",
+            "test_visual_sweep_contributor.ContributorGateTests.test_first_run_and_resume_use_official_plan_and_resume_cli",
+            "test_visual_sweep_contributor.ContributorGateTests.test_fresh_wasm_must_be_compared_as_wasm",
+            "test_visual_sweep_contributor.ContributorGateTests.test_invalid_metric_or_missing_duplicate_extra_page_is_rejected",
+            "test_visual_sweep_contributor.ContributorGateTests.test_public_scope_matches_committed_inputs_without_os_only_styles",
+            "test_visual_sweep_contributor.ContributorGateTests.test_unidentified_existing_output_is_not_deleted",
+            "test_visual_sweep_contributor.ContributorGateTests.test_wrong_input_backend_layout_profile_or_page_count_cannot_pass",
+            "test_visual_sweep_workers.PageWorkerTests.test_parallel_tsv_keeps_exact_metrics_input_hashes_and_missing_page_gate"
+          ],
+          "failures": [
+            "test_visual_sweep_handbook.HandbookGateTests.test_consolidated_baseline_selects_only_handbook_hwpx_and_requested_backend"
+          ],
+          "skipped": 0
+        }
+      }
+    },
+    "candidate": {
+      "names": {
+        "Arial": true,
+        "Times New Roman": true,
+        "Malgun Gothic": true,
+        "Batang": true,
+        "바탕": true,
+        "휴먼명조": true
+      },
+      "installed_names_count": 4799,
+      "mappings": {},
+      "png_sha256": "dbb42dc1c5b5f21201aee759d5c54378ccbd20515febc81c2563df070f645bfa",
+      "tests": {
+        "focus": {
+          "ran": 17,
+          "errors": [],
+          "failures": [],
+          "skipped": 0
+        },
+        "suite": {
+          "ran": 272,
+          "errors": [
+            "test_visual_sweep_contributor.ContributorGateTests.test_all_pages_pass_only_without_displayed_loss",
+            "test_visual_sweep_contributor.ContributorGateTests.test_changed_input_bytes_and_reduced_catalog_fail_before_render",
+            "test_visual_sweep_contributor.ContributorGateTests.test_execution_failure_cannot_reuse_an_old_passing_report",
+            "test_visual_sweep_contributor.ContributorGateTests.test_first_run_and_resume_use_official_plan_and_resume_cli",
+            "test_visual_sweep_contributor.ContributorGateTests.test_fresh_wasm_must_be_compared_as_wasm",
+            "test_visual_sweep_contributor.ContributorGateTests.test_invalid_metric_or_missing_duplicate_extra_page_is_rejected",
+            "test_visual_sweep_contributor.ContributorGateTests.test_public_scope_matches_committed_inputs_without_os_only_styles",
+            "test_visual_sweep_contributor.ContributorGateTests.test_unidentified_existing_output_is_not_deleted",
+            "test_visual_sweep_contributor.ContributorGateTests.test_wrong_input_backend_layout_profile_or_page_count_cannot_pass"
+          ],
+          "failures": [
+            "test_visual_sweep_handbook.HandbookGateTests.test_consolidated_baseline_selects_only_handbook_hwpx_and_requested_backend"
+          ],
+          "skipped": 0
+        }
+      }
+    }
+  }
+}
