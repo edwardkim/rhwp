@@ -26,7 +26,8 @@ enum RhwpFlutterOperation {
   RHWP_FLUTTER_POLL_WORKER = 3,
   RHWP_FLUTTER_RELEASE_WORKER = 4,
   RHWP_FLUTTER_COPY_RELEASE_BUFFER = 5,
-  RHWP_FLUTTER_RELEASE_BUFFER = 6
+  RHWP_FLUTTER_RELEASE_BUFFER = 6,
+  RHWP_FLUTTER_STORE_RASTER = 7
 };
 
 typedef struct RhwpFlutterReply {
@@ -41,6 +42,7 @@ typedef struct RhwpFlutterReply {
   size_t charged_bytes;
   struct RhwpFlutterReply* next;
   uint64_t snapshot_handle;
+  uint64_t raster_tile;
 } RhwpFlutterReply;
 
 /* Creation and all operations are asynchronous. The startup reply (id 0)
@@ -61,6 +63,11 @@ RHWP_FLUTTER_EXPORT int rhwp_flutter_owner_submit(
     const uint8_t* data, size_t data_length,
     uint64_t handle, size_t buffer_length);
 RHWP_FLUTTER_EXPORT RhwpFlutterReply* rhwp_flutter_owner_poll(RhwpFlutterOwner*);
+/* Optional ABI2 Android extension. STORE_RASTER consumes an accepted Native
+ * buffer and returns tileId JSON without transferring pixels to Dart. */
+RHWP_FLUTTER_EXPORT int rhwp_flutter_owner_has_android_raster(void);
+RHWP_FLUTTER_EXPORT uint64_t rhwp_flutter_reply_claim_raster_tile(RhwpFlutterOwner*, RhwpFlutterReply*);
+RHWP_FLUTTER_EXPORT void rhwp_flutter_owner_release_raster_tile(uint64_t tile);
 /* Optional ABI2 extension. The notifier posts an asynchronous wakeup and
  * returns immediately. Its target must remain valid until owner_destroy.
  * Poll once after registration to cover already queued replies. */

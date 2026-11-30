@@ -70,7 +70,13 @@ class NativeRasterFrame {
     required this.originY,
     required this.scale,
     required this.stamp,
+    this.nativeTileId,
+    this.releaseNativeTile,
   });
+
+  /// An immutable native Android tile, with no Dart pixel allocation.
+  final int? nativeTileId;
+  final void Function()? releaseNativeTile;
 
   /// Owned Dart bytes. The legacy native buffer has already been released.
   final Uint8List pixels;
@@ -115,6 +121,7 @@ class _Operation {
     this.data,
     this.prepareSave = false,
     this.render = false,
+    this.nativeRaster = false,
     this.interruptibleRaster = false,
     this.pollAfterSubmit = false,
     this.viewGeneration = 0,
@@ -129,6 +136,7 @@ class _Operation {
   final bool prepareSave;
   NativeDocumentInfo? preparedInfo;
   final bool render;
+  final bool nativeRaster;
   final bool interruptibleRaster;
   final bool pollAfterSubmit;
   final int viewGeneration;
@@ -843,6 +851,7 @@ class NativeDocument {
     bool interruptible = false,
     bool tiled = true,
     bool patch = false,
+    bool nativeRaster = false,
   }) {
     final view = viewGeneration ?? _viewGeneration;
     final values = [x, y, width, height, scale, x + width, y + height];
@@ -895,6 +904,7 @@ class NativeDocument {
         };
       },
       render: true,
+      nativeRaster: nativeRaster,
       interruptibleRaster: interruptible,
       viewGeneration: view,
     )..scale = scale;
@@ -1312,14 +1322,40 @@ class NativeDocument {
           );
         }
         copying = true;
-        final bytes = await transport.copyAndReleaseBuffer(buffer, length);
-        if (bytes.length != length) {
-          throw const NativeCallException(
-            'invalidBufferLength',
-            'Native pixel copy is incomplete.',
+        final tileTransport = transport is NativeRasterTileTransport
+            ? transport as NativeRasterTileTransport
+            : null;
+        int? nativeTile;
+        Uint8List bytes;
+        void Function()? releaseTile;
+        if (operation.nativeRaster &&
+            tileTransport?.supportsNativeRasterTiles == true) {
+          nativeTile = await tileTransport!.storeRasterTile(
+            buffer,
+            length,
+            width: width,
+            height: height,
+            stride: stride,
           );
+          var released = false;
+          final tile = nativeTile;
+          releaseTile = () {
+            if (released) return;
+            released = true;
+            tileTransport.releaseRasterTile(tile);
+          };
+          bytes = Uint8List(0);
+        } else {
+          bytes = await transport.copyAndReleaseBuffer(buffer, length);
+          if (bytes.length != length) {
+            throw const NativeCallException(
+              'invalidBufferLength',
+              'Native pixel copy is incomplete.',
+            );
+          }
         }
         if (operation.discardRaster || !isCurrent(stamp)) {
+          releaseTile?.call();
           _finish(operation, null);
           return;
         }
@@ -1327,6 +1363,8 @@ class NativeDocument {
           operation,
           NativeRasterFrame(
             pixels: bytes.asUnmodifiableView(),
+            nativeTileId: nativeTile,
+            releaseNativeTile: releaseTile,
             width: width,
             height: height,
             stride: stride,

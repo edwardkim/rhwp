@@ -9,6 +9,9 @@ import 'native_document.dart';
 import 'native_viewport.dart';
 
 Future<ui.Image> decodeNativeRasterFrame(NativeRasterFrame frame) async {
+  if (frame.nativeTileId != null) {
+    throw StateError('A native raster tile must be displayed by its Surface.');
+  }
   ui.ImmutableBuffer? buffer;
   ui.ImageDescriptor? descriptor;
   ui.Codec? codec;

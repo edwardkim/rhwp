@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart'
+    show listEquals, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -13,6 +14,7 @@ import 'native_document_view.dart';
 import 'native_editor_controller.dart';
 import 'native_editor_view.dart';
 import 'native_ffi.dart';
+import 'native_raster_surface.dart';
 import 'native_texture_view.dart';
 import 'native_viewport.dart';
 
@@ -236,6 +238,14 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   bool _touchReadyScheduled = false;
   bool _touchMeasured = false;
   int _touchDirection = 1;
+  NativeRasterSurface? _nativeSurface;
+  bool _surfaceCreating = false, _surfaceDisabled = false;
+  bool _surfaceScheduled = false, _surfacePresenting = false;
+  int _surfaceEpoch = 0, _surfaceRasterVersion = 0;
+  Object? _surfaceRequested;
+  Color _surfaceBackground = const Color(0xffdddddd);
+  NativeDocumentViewport? _surfaceFrameLayout;
+  int _surfaceFrameVersion = -1;
 
   bool get _usesTouchRasters =>
       widget.touchNavigation && widget.gpuController == null;
@@ -243,6 +253,205 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _touchGesture ||
       _fling?.isActive == true ||
       _selectionScroll?.isActive == true;
+
+  void _considerNativeSurface(Size size, double dpr) {
+    final transport = widget.document.transport;
+    if (_nativeSurface != null ||
+        _surfaceCreating ||
+        _surfaceDisabled ||
+        !_usesTouchRasters ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android ||
+        transport is! NativeRasterTileTransport ||
+        !(transport as NativeRasterTileTransport).supportsNativeRasterTiles) {
+      return;
+    }
+    final width = (size.width * dpr).ceil(),
+        height = (size.height * dpr).ceil();
+    if (width < 1 ||
+        height < 1 ||
+        width > 8192 ||
+        height > 8192 ||
+        width * height > 8 * 1024 * 1024) {
+      return;
+    }
+    _surfaceCreating = true;
+    final epoch = ++_surfaceEpoch;
+    unawaited(
+      NativeRasterSurface.create(width, height).then<void>(
+        (surface) {
+          if (!mounted || epoch != _surfaceEpoch) {
+            unawaited(
+              surface.disposeSurface().then<void>(
+                (_) {},
+                onError: (Object _) {},
+              ),
+            );
+            return;
+          }
+          _surfaceCreating = false;
+          _nativeSurface = surface;
+          surface.addListener(_nativeSurfaceChanged);
+          _invalidate(metadata: true);
+        },
+        onError: (Object _, StackTrace _) {
+          if (!mounted || epoch != _surfaceEpoch) return;
+          _surfaceCreating = false;
+          _surfaceDisabled = true;
+          setState(() => _key = null);
+        },
+      ),
+    );
+  }
+
+  void _nativeSurfaceChanged() {
+    if (!mounted) return;
+    final surface = _nativeSurface;
+    if (surface?.error != null) {
+      _fallbackFromNativeSurface();
+      return;
+    }
+    setState(() {
+      _surfaceRequested = null;
+      if (surface?.available != true) _surfaceFrameLayout = null;
+    });
+  }
+
+  void _closeNativeSurface() {
+    ++_surfaceEpoch;
+    _surfaceCreating = false;
+    final surface = _nativeSurface;
+    _nativeSurface = null;
+    _surfaceRequested = null;
+    _surfaceFrameLayout = null;
+    _surfaceFrameVersion = -1;
+    surface?.removeListener(_nativeSurfaceChanged);
+    if (surface != null) {
+      unawaited(
+        surface.disposeSurface().then<void>((_) {}, onError: (Object _) {}),
+      );
+    }
+  }
+
+  void _fallbackFromNativeSurface() {
+    _surfaceDisabled = true;
+    _closeNativeSurface();
+    if (mounted) _invalidate(metadata: true);
+  }
+
+  void _scheduleNativeScene(Color background) {
+    _surfaceBackground = background;
+    final surface = _nativeSurface;
+    final layout = _layout;
+    if (surface == null ||
+        !surface.available ||
+        layout == null ||
+        _surfaceScheduled ||
+        _surfacePresenting) {
+      return;
+    }
+    final key = (
+      layout,
+      _surfaceRasterVersion,
+      surface.generation,
+      background.toARGB32(),
+    );
+    if (_surfaceRequested == key) return;
+    _surfaceScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _surfaceScheduled = false;
+      if (mounted && identical(surface, _nativeSurface)) {
+        unawaited(_presentNativeScene(surface, background));
+      }
+    });
+  }
+
+  Future<void> _presentNativeScene(
+    NativeRasterSurface surface,
+    Color background,
+  ) async {
+    final layout = _layout;
+    if (layout == null || _surfacePresenting || !surface.available) return;
+    final version = _surfaceRasterVersion;
+    final key = (layout, version, surface.generation, background.toARGB32());
+    if (_surfaceRequested == key) return;
+    _surfaceRequested = key;
+    _surfacePresenting = true;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final held = <_TouchRaster>[];
+    final pages = <Map<String, Object?>>[], tiles = <Map<String, Object?>>[];
+    Map<String, Object?> rect(Rect value) => {
+      'left': value.left * dpr,
+      'top': value.top * dpr,
+      'right': value.right * dpr,
+      'bottom': value.bottom * dpr,
+    };
+    final placements = {
+      for (final page in layout.missingPageSizes)
+        page: layout.geometryFor(page),
+      ...layout.visiblePages,
+    };
+    for (final entry in placements.entries) {
+      final geometry = entry.value, bounds = entry.value.pageBounds;
+      pages.add(rect(bounds));
+      for (final raster in _touchRasters.where(
+        (r) => r.page == entry.key && r.nativeTileId != null,
+      )) {
+        raster.retainForSurface();
+        held.add(raster);
+        final region = raster.region;
+        tiles.add({
+          'id': raster.nativeTileId,
+          ...rect(
+            Rect.fromLTWH(
+              geometry.origin.dx + region.left * geometry.zoom,
+              geometry.origin.dy + region.top * geometry.zoom,
+              region.width * geometry.zoom,
+              region.height * geometry.zoom,
+            ),
+          ),
+          'clipLeft': bounds.left * dpr,
+          'clipTop': bounds.top * dpr,
+          'clipRight': bounds.right * dpr,
+          'clipBottom': bounds.bottom * dpr,
+        });
+      }
+    }
+    try {
+      final posted = await surface.present(
+        width: (layout.viewport.width * dpr).ceil(),
+        height: (layout.viewport.height * dpr).ceil(),
+        background: background.toARGB32(),
+        pages: pages,
+        tiles: tiles,
+      );
+      if (!mounted || !identical(surface, _nativeSurface)) return;
+      if (posted) {
+        setState(() {
+          _surfaceFrameLayout = layout;
+          _surfaceFrameVersion = version;
+        });
+        _reportTouchReady();
+      } else if (!posted &&
+          surface.available &&
+          _surfaceRequested ==
+              (layout, version, surface.generation, background.toARGB32())) {
+        _fallbackFromNativeSurface();
+      }
+    } catch (_) {
+      if (mounted && identical(surface, _nativeSurface)) {
+        _fallbackFromNativeSurface();
+      }
+    } finally {
+      for (final raster in held) {
+        raster.releaseFromSurface();
+      }
+      _surfacePresenting = false;
+      if (mounted && _nativeSurface?.available == true) {
+        _scheduleNativeScene(_surfaceBackground);
+      }
+    }
+  }
 
   Object? _sourceIdentity() {
     final info = widget.document.info;
@@ -406,6 +615,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _clearImages();
     if (!retainTouch) {
       _clearTouchRasters();
+      _surfaceFrameLayout = null;
+      _surfaceRequested = null;
       _resizeTouchCaret = null;
       _typingPreview = null;
       _paintedTypingToken = null;
@@ -819,6 +1030,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _reportTouchReady() {
     final layout = _layout;
+    if (_nativeSurface != null &&
+        (!identical(layout, _surfaceFrameLayout) ||
+            _surfaceFrameVersion != _surfaceRasterVersion)) {
+      return;
+    }
     if (_touchReadyScheduled ||
         layout == null ||
         layout == _reportedTouchLayout ||
@@ -1104,30 +1320,51 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     // prepared page. Only consecutive crops from a confirmed page use it.
     if (tiled || _cachedEditingPage != key) _cachedEditingPage = null;
     final region = target.region;
-    final frame = await document.renderRegion(
-      page: target.page,
-      x: region.left,
-      y: region.top,
-      width: region.width,
-      height: region.height,
-      scale: target.scale,
-      viewGeneration: request.generation,
-      interruptible: interruptible,
-      tiled: tiled,
-      patch: fastPatch,
-    );
-    if (!_current(request)) return;
+    final useSurface = _nativeSurface != null;
+    NativeRasterFrame? frame;
+    try {
+      frame = await document.renderRegion(
+        page: target.page,
+        x: region.left,
+        y: region.top,
+        width: region.width,
+        height: region.height,
+        scale: target.scale,
+        viewGeneration: request.generation,
+        interruptible: interruptible,
+        tiled: tiled,
+        patch: fastPatch,
+        nativeRaster: useSurface,
+      );
+    } catch (_) {
+      if (useSurface && mounted) {
+        _fallbackFromNativeSurface();
+        return;
+      }
+      rethrow;
+    }
+    if (!_current(request)) {
+      frame?.releaseNativeTile?.call();
+      return;
+    }
     if (frame == null) {
       if (interruptible) _scheduleTouchRaster();
       return;
     }
     if (preparePage && _expandedRasterCache == id) _cachedEditingPage = key;
-    final image = await decodeNativeRasterFrame(frame);
+    if (useSurface && frame.nativeTileId == null) {
+      _fallbackFromNativeSurface();
+      return;
+    }
+    final image = frame.nativeTileId == null
+        ? await decodeNativeRasterFrame(frame)
+        : null;
     if (!_current(request) ||
         !widget.document.isCurrent(frame.stamp) ||
         (typingToken != null &&
             !identical(typingToken, _typingPreview?.token))) {
-      image.dispose();
+      image?.dispose();
+      frame.releaseNativeTile?.call();
       return;
     }
     final raster = _TouchRaster(target, frame, image);
@@ -1218,6 +1455,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       }
       _error = null;
     });
+    ++_surfaceRasterVersion;
     _retireTouchRasters(retired);
     _reportTouchReady();
     _queueTouchRaster();
@@ -1252,7 +1490,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final raster in retired) {
-        raster.image.dispose();
+        raster.dispose();
       }
       _retiringTouchBytes -= bytes;
       done?.complete();
@@ -1267,6 +1505,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         !size.isFinite) {
       return;
     }
+    _considerNativeSurface(size, dpr);
+    if (_surfaceCreating) return;
     final key = (
       _sourceIdentity(),
       size,
@@ -1452,17 +1692,25 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     builder: (context, constraints) {
       final size = Size(constraints.maxWidth, constraints.maxHeight);
       _configure(size, MediaQuery.devicePixelRatioOf(context));
+      final backgroundColor = Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).colorScheme.surface
+          : const Color(0xffdddddd);
+      _scheduleNativeScene(backgroundColor);
       Widget cpuBackground(BuildContext context) => ColoredBox(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Theme.of(context).colorScheme.surface
-            : const Color(0xffdddddd),
+        color: backgroundColor,
         child: CustomPaint(
           painter: _usesTouchRasters
               ? _TouchPagesPainter(_layout, List.of(_touchRasters))
               : _PagesPainter(_images),
+          child: _nativeSurface != null && _surfaceFrameLayout?.viewport == size
+              ? Texture(
+                  textureId: _nativeSurface!.textureId,
+                  filterQuality: FilterQuality.low,
+                )
+              : null,
         ),
       );
-      final layout = _layout;
+      final layout = _nativeSurface == null ? _layout : _surfaceFrameLayout;
       Widget background(BuildContext context) => widget.gpuController == null
           ? cpuBackground(context)
           : NativeTextureView.document(
@@ -1563,6 +1811,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   @override
   void didUpdateWidget(NativePagedDocumentView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.document != oldWidget.document || !_usesTouchRasters) {
+      _closeNativeSurface();
+      if (widget.document != oldWidget.document) _surfaceDisabled = false;
+    }
     if (widget.document != oldWidget.document ||
         !_usesTouchRasters ||
         !widget.editable) {
@@ -1614,6 +1866,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   @override
   void didHaveMemoryPressure() {
     if (!_usesTouchRasters) return;
+    if (_nativeSurface != null) _fallbackFromNativeSurface();
     _disabledRasterCache = widget.document.info?.documentId;
     _releaseEditingCache(widget.document);
   }
@@ -1621,6 +1874,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _closeNativeSurface();
     _releaseEditingCache(widget.document);
     ++_serial;
     _latest = null;
