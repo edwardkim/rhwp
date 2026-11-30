@@ -801,6 +801,9 @@ class NativeEditorController extends ChangeNotifier {
     return _handleDrag = _HandleDrag(handles, anchor);
   }
 
+  bool isSelectionHandleDragActive(Object token) =>
+      !_disposed && identical(_handleDrag, token);
+
   void endSelectionHandleDrag(Object drag) {
     if (identical(_handleDrag, drag)) _handleDrag = null;
   }
@@ -835,12 +838,19 @@ class NativeEditorController extends ChangeNotifier {
     double y,
   ) async {
     bool current() => identical(_handleDrag, drag) && _ownsInfo(drag.source);
-    if (!current()) return;
+    if (!current()) {
+      endSelectionHandleDrag(drag);
+      return;
+    }
     final Map hit;
     final Map<String, Object?> selection;
     try {
       final result = await _hitText(page, x, y);
-      if (result == null || !current()) return;
+      if (!current()) {
+        endSelectionHandleDrag(drag);
+        return;
+      }
+      if (result == null) return;
       hit = result;
       final moved = hit['position']! as Map;
       final range = drag.source.selection!;
@@ -861,6 +871,7 @@ class NativeEditorController extends ChangeNotifier {
       );
     } on NativeCallException catch (error) {
       if (error.code == 'staleSelection' || error.code == 'staleDocument') {
+        endSelectionHandleDrag(drag);
         return;
       }
       rethrow;
@@ -878,6 +889,7 @@ class NativeEditorController extends ChangeNotifier {
           actual['focus'] as Map,
           selection['focus'] as Map,
         )) {
+      endSelectionHandleDrag(drag);
       await _synchronize(deferAccessibility: true);
       return;
     }
