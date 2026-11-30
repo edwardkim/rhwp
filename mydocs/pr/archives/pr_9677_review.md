@@ -2,7 +2,7 @@
 
 ## 판정
 
-**머지 보류.** 기존 rhwp HWP의 바깥 여백 손실, 인라인 도형의 행 높이, 비인라인 셀 도형의 용지 기준 배치와 큰 단일 셀의 이월을 로컬에서 보완했다. Native와 새로 빌드한 브라우저 WASM의 변경 영역을 한컴 인쇄와 대조했다. 보호 하한에 못 미친 Native 181쪽과 WASM 34쪽은 최신 devel과 수치·PNG가 모두 같다. #9682를 반영한 후보에서도 필수 로컬 검증을 모두 통과했다. 보호값의 기존 하한 미달을 이번 PR에서 수용할지 결정할 때까지 제출을 보류한다.
+**메인터너 보정 후 수용·병합 완료.** 원 기여의 HWP 그림자 저장과 기울인 도형 출력을 보존하고, 기존 HWP 바깥 여백·셀 도형의 행 높이와 용지 기준 위치·큰 단일 셀 이월을 보완했다. 원 PR의 최종 head `0eaed32af22448578de72c6de5fe3767698943e7`에 승인 리뷰를 남겼고, 필수 CI와 최신 devel 병합 검증을 확인한 뒤 일반 merge commit `69ec365cf5810c30a85a5eabd6d4624c1132ccae`으로 통합했다. 최신 devel과 수치 및 PNG가 같은 정본 보호 기존 미달 215행만 작업지시자의 승인으로 수용했다.
 
 ## 접수와 검토 기준
 
@@ -29,7 +29,7 @@
 | 후보가 새로 작성한 HWP → 후보 | 1500 / 2383 / 1500 / 2383 | 1500 / 1500 / 1500 / 1500 |
 | 원 PR의 한컴 HWP → 후보 | 0 / 883 / 0 / 883 | 0 / 0 / 0 / 0 |
 
-[HWP 5.0 사양 표 69](../tech/한글문서파일형식_5.0_revision1.3.md#표-69-개체-공통-속성)는 이 필드를 네 방향 바깥 여백으로 정의한다. 한컴 표본은 오른쪽·아래 그림자 몫 883을 해당 필드에 저장한다. 후보의 [HWP 읽기 판정](../../src/model/shape/shadow.rs#L287)은 저장 여백이 계산한 그림자 몫 이상이면 이미 몫이 포함됐다고 판단한다. 사용자가 일반 여백에 1500을 입력한 기존 rhwp HWP도 이 조건을 만족해 [HWPX 쓰기](../../src/serializer/hwpx/shape.rs#L1648)가 883을 뺀다. [개체 속성 표시](../../src/document_core/commands/object_ops/common.rs#L351)도 같은 값을 사용한다.
+[HWP 5.0 사양 표 69](../../tech/한글문서파일형식_5.0_revision1.3.md#표-69-개체-공통-속성)는 이 필드를 네 방향 바깥 여백으로 정의한다. 한컴 표본은 오른쪽·아래 그림자 몫 883을 해당 필드에 저장한다. 후보의 [HWP 읽기 판정](../../../src/model/shape/shadow.rs#L287)은 저장 여백이 계산한 그림자 몫 이상이면 이미 몫이 포함됐다고 판단한다. 사용자가 일반 여백에 1500을 입력한 기존 rhwp HWP도 이 조건을 만족해 [HWPX 쓰기](../../../src/serializer/hwpx/shape.rs#L1648)가 883을 뺀다. [개체 속성 표시](../../../src/document_core/commands/object_ops/common.rs#L351)도 같은 값을 사용한다.
 
 보완 범위는 한컴 저장본의 그림자 몫과 기존 rhwp에서 입력한 일반 여백을 함께 보존하는 읽기·쓰기 계약이다. 기존 파일의 수치만으로 여백의 출처를 추정하면 두 경우가 겹친다. 한컴 원본과 기존 rhwp HWP를 각각 읽고, 편집과 HWP·HWPX 반복 저장에서 원래 여백을 유지하는지 검증해야 한다. 본문과 표 셀의 속성 편집도 검증 대상이다. 원 PR의 재계산은 본문에서만 호출했다. 보완에서는 같은 일반 여백·그림자 값이 본문과 셀 양쪽에서 HWP에 기록되는 물리 여백을 결정한다.
 
@@ -74,7 +74,7 @@ mkdir -p "$case_dir"
 
 `tests/fixtures/shape_shadow/legacy_rhwp_margin.hwp`는 원 PR의 공개 사각형 표본을 기반으로, 기준 devel에서 일반 여백 네 방향을 1500으로 설정한 뒤 저장한 파일이다. 원 PR 실행 파일에서 HWPX로 바꾸면 우·하가 617이었고 보정 실행 파일에서 네 방향 1500이었다. 새 회귀는 로드 및 HWPX 재열기 양쪽의 일반 여백을 검사한다.
 
-이 HWP를 한컴에서 직접 열면 저장 헤더에 그림자 몫이 들어 있다고 해석한다. 사용자가 원래 설정한 1500을 비교할 기준은 HWP 저장 전 HWPX와 그 [한컴 2024 Print](../../pdf/pr9677/legacy-authored-2024.pdf)이다. 보정이 읽은 이전 HWP의 Native·fresh WASM PNG는 보정이 만든 HWP 및 HWPX의 PNG와 각각 바이트 단위로 같았다. 저장 전 HWPX의 Print 대비 두 실행 모두 1쪽 100.00%였다.
+이 HWP를 한컴에서 직접 열면 저장 헤더에 그림자 몫이 들어 있다고 해석한다. 사용자가 원래 설정한 1500을 비교할 기준은 HWP 저장 전 HWPX와 그 [한컴 2024 Print](../../../pdf/pr9677/legacy-authored-2024.pdf)이다. 보정이 읽은 이전 HWP의 Native·fresh WASM PNG는 보정이 만든 HWP 및 HWPX의 PNG와 각각 바이트 단위로 같았다. 저장 전 HWPX의 Print 대비 두 실행 모두 1쪽 100.00%였다.
 
 ### 추가 대조에서 확인한 현상
 
@@ -153,3 +153,42 @@ mkdir -p "$case_dir"
 정본 Native·WASM 각각 2,023쪽을 전부 다시 측정했다. Native 181쪽 및 WASM 34쪽의 하한 미달은 최신 devel과 수치 및 PNG가 전부 같다. 두 편람은 양쪽의 각 383쪽에서 하한을 충족했다. sample10은 연결 그림 세 개를 공급한 WASM 763쪽이 모두 하한을 충족했다. 중첩 표는 양쪽에서 같은 전쪽 캡처로 확인해 17쪽 모두 동일했다. 수치와 해시는 `after-9682-protected-candidate/`, `after-9682-protected-native-crosscheck.log`, `after-9682-protected-wasm-base-final.tsv`에 보존했다.
 
 후보 `4f75b48f71`의 전체 Rust 회귀 14,379건을 통과했고 기존 건너뜀은 45건이다. 공식 Native Skia 라이브러리와 21개 통합 모듈의 4,231건도 통과했다. Native·WASM Clippy, workspace 빌드와 전체 타깃 Clippy, 포맷 및 테스트 구성 검사까지 통과했다. 전체 명령의 종료 코드와 로그는 `after-9682-full-rust/`에 있다. 이 검토 기록을 포함한 최종 커밋은 검증한 제품과 테스트 소스를 유지하며, 최신 devel과의 병합 시뮬레이션에서 충돌이 없다.
+
+## 병합 확인
+
+- [원 PR #9677](https://github.com/edwardkim/rhwp/pull/9677) · [승인 리뷰](https://github.com/edwardkim/rhwp/pull/9677#pullrequestreview-6122301489) ·
+  [병합 커밋](https://github.com/edwardkim/rhwp/commit/69ec365cf5810c30a85a5eabd6d4624c1132ccae)
+- 병합 직전 기준 `ab6ed8784793ca1b741574fb865a3af4f568d73b`, 원 PR head `0eaed32af22448578de72c6de5fe3767698943e7`, 병합 tree `f30e952b2d5a3e520b903990d37d73363f508162`.
+- 원 기여 커밋의 조상 관계와 기여자의 fork 브랜치 유지 여부를 원격에서 확인했다.
+- 작업지시자는 2026-12-01 KST에 기존 보호값 차이 215행의 한정 수용과 기존 PR 일반 병합·후속 처리를 승인했다.
+  새 하락·누락과 검사 실패에 예외를 적용하지 않았다.
+- 작업 시간 자료 갱신은 성공했고 묶음 B–E의 검증된 시간 자료를 `ci-metrics/nextest-target-durations`의 `f8b664012a`에 게시했다. [실행](https://github.com/edwardkim/rhwp/actions/runs/46535537855)
+- GitHub에 자동 종료 대상으로 연결된 이슈는 없다.
+
+| GitHub 검사 | 결과 |
+| --- | --- |
+| Build & Test | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318923/job/142259796046) |
+| Native Skia tests | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318923/job/142239718360) |
+| Lint (fmt, clippy, WASM check) | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318923/job/142239718356) |
+| Frontend package gates | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318923/job/142239718549) |
+| Canvas visual diff | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318623/job/142238825855) |
+| CI Impact Policy | [성공](https://github.com/edwardkim/rhwp/actions/runs/46535414194) |
+| Analyze (rust) | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318815/job/142239746568) |
+| Analyze (actions) | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318815/job/142239746497) |
+| Analyze (python) | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318815/job/142239746473) |
+| Analyze (javascript-typescript) | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318815/job/142239746554) |
+| adapter inter-diff | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318952/job/142239136788) |
+| prop roundtrip | [성공](https://github.com/edwardkim/rhwp/actions/runs/46529318748/job/142239153066) |
+
+## Merge 후 contributor PR comment 계획
+
+semanticist21님의 HWP 그림자 몫과 기울인 외곽 계산 기여에 감사하고 원 PR의 일반 병합 결과를 전달한다.
+기존 HWP 여백 손실을 막기 위해 파일의 여백 출처를 보존하고, 셀의 인라인 높이·비인라인 용지 좌표와
+큰 단일 셀 이월을 독립 한컴 Print를 근거로 보완했다는 점을 설명한다.
+
+원 기여의 한컴 그림자·전단 및 크기·기울인 외곽 HWP/HWPX 6개 각각의 1쪽을 Native Skia 검토·overlay
+두 이미지씩 표시한다. [비교 목록](../assets/pr9677/README.md)과 [실측 TSV](../assets/pr9677/pages.tsv)를
+연결한다. 브라우저 WASM과 추가 두 대조군의 이미지도 같은 목록에서 볼 수 있다. 원 표본 6쪽의
+raw 표시값은 양쪽 100.00%이며, 내용 픽셀 자동 보조값은 raw 실루엣과 구분한다. 표본 쪽수와
+그림자 방향, 도형 좌표, 여백과 후속 문단의 쪽 소속을 직접 판독했다. 보호 4,046행의 판정과 이번
+PR 한정 수용 215행을 기록한다. PNG는 자산을 담은 운영 기록 커밋으로 고정한다.

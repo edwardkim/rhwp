@@ -1,0 +1,11 @@
+stage	exit
+prepare	0
+suite-contract	0
+format	0
+whitespace	0
+nextest	0
+native-skia	0
+clippy-native	0
+clippy-wasm	0
+workspace-build	0
+clippy-workspace	0
