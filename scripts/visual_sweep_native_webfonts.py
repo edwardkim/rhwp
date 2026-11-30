@@ -67,6 +67,7 @@ def _run(command, root):
 def _installed_names(root, paths):
     """시스템 및 Native가 직접 읽는 명시 경로의 family/full/PostScript 이름."""
     names = set()
+    fontconfig = False
     try:
         p = subprocess.run(['fc-list', '--format', '%{file}\t%{family}\t%{fullname}\t%{postscriptname}\n'],
                            capture_output=True, text=True, check=True, timeout=30)
@@ -83,9 +84,14 @@ def _installed_names(root, paths):
             if readable[path]:
                 for identity in identities:
                     names.update(_normal(x) for x in identity.split(',') if x.strip())
+        fontconfig = True
     except (OSError, subprocess.SubprocessError):
         pass
     paths = [*paths, root / 'ttfs/opensource']
+    if not fontconfig:
+        # Fontconfig이 없는 Windows 등에서는 installed_face와 같은 OS 글꼴 디렉터리를
+        # 직접 스캔한다. 이 보조 경로가 없으면 설치 글꼴까지 웹폰트로 치환된다.
+        paths += handbook.system_font_roots()
     names.update(name for name, _ in handbook._file_font_inventory(tuple(str(x) for x in paths)))
     return names
 
