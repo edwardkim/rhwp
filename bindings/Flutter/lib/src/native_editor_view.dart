@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart'
     show cupertinoTextSelectionHandleControls;
@@ -75,6 +76,7 @@ class NativeEditorView extends StatefulWidget {
     this.backgroundBuilder,
     this.onCaretChanged,
     this.onCaretIntent,
+    this.onSelectionDragY,
     this.allowTouchCaret,
     this.onTypingPreview,
     this.paintedTypingToken,
@@ -97,6 +99,9 @@ class NativeEditorView extends StatefulWidget {
   final WidgetBuilder? backgroundBuilder;
   final ValueChanged<Map<String, Object?>?>? onCaretChanged;
   final VoidCallback? onCaretIntent;
+
+  /// The finger's viewport Y during a selection handle drag, or null when it ends.
+  final ValueChanged<double?>? onSelectionDragY;
   final bool Function()? allowTouchCaret;
   final ValueChanged<NativeTypingPreview?>? onTypingPreview;
   final Object? paintedTypingToken;
@@ -247,6 +252,12 @@ class _NativeEditorViewState extends State<NativeEditorView>
 
   void _refreshSelectionHandles() {
     final editor = _editor, info = widget.document.info;
+    final drag = _handleDrag;
+    if (drag != null &&
+        (editor?.hasNativeSelection != true ||
+            !drag.editor.isSelectionHandleDragActive(drag.token))) {
+      _endHandleDrag();
+    }
     if (!_wantsSelectionHandles ||
         !_focus.hasFocus ||
         editor == null ||
@@ -283,7 +294,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     NativeEditorController editor,
     NativeSelectionHandles handles,
     bool anchor,
-    Offset grip,
+    Rect caret,
     DragStartDetails details,
   ) {
     final box = context.findRenderObject();
@@ -296,15 +307,54 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (token == null) return;
     _clearTyping();
     _clearTap();
-    final offset = grip - box.globalToLocal(details.globalPosition);
-    _handleDrag = _SelectionHandleDrag(editor, token, anchor, offset);
+    final offset = caret.centerLeft - box.globalToLocal(details.globalPosition);
+    _handleDrag = _SelectionHandleDrag(
+      editor,
+      token,
+      anchor,
+      offset,
+      handles,
+      caret,
+    );
   }
 
   void _moveHandle(bool anchor, DragUpdateDetails details) {
     final drag = _handleDrag;
     if (drag == null || drag.anchor != anchor || drag.finishing) return;
-    drag.latest = details.globalPosition;
-    if (!drag.pending) _perform(() => _flushHandleDrag(drag));
+    drag.pointer = details.globalPosition;
+    final box = context.findRenderObject();
+    if (box is RenderBox) {
+      widget.onSelectionDragY?.call(
+        box.globalToLocal(details.globalPosition).dy,
+      );
+    }
+    _queueHandleHit(drag);
+  }
+
+  void _queueHandleHit(_SelectionHandleDrag drag) {
+    drag.latest = drag.pointer;
+    if (drag.latest != null && !drag.pending) {
+      _perform(() => _flushHandleDrag(drag));
+    }
+  }
+
+  void _resampleHandleAfterLayout(_SelectionHandleDrag? drag) {
+    if (drag == null ||
+        !identical(_handleDrag, drag) ||
+        drag.finishing ||
+        widget.onSelectionDragY == null) {
+      return;
+    }
+    // A stationary finger needs a new hit after scrolling. Limit these
+    // layout-driven hits to about 30/s and let pointer moves use the FIFO.
+    final frame = WidgetsBinding.instance.currentFrameTimeStamp;
+    final previous = drag.lastViewportHit;
+    if (previous != null &&
+        frame - previous < const Duration(milliseconds: 32)) {
+      return;
+    }
+    drag.lastViewportHit = frame;
+    _queueHandleHit(drag);
   }
 
   Future<void> _flushHandleDrag(_SelectionHandleDrag drag) async {
@@ -317,11 +367,20 @@ class _NativeEditorViewState extends State<NativeEditorView>
         if (global == null) break;
         final box = context.findRenderObject();
         if (box is! RenderBox) break;
-        final local = box.globalToLocal(global) + drag.offset;
+        final grip = box.globalToLocal(global) + drag.offset;
+        final local = widget.onSelectionDragY == null
+            ? grip
+            : Offset(
+                grip.dx,
+                grip.dy.clamp(0.0, math.max(0.0, _size.height - 1)),
+              );
         final page = _pageAt(local);
         final geometry = page == null ? null : _geometryFor(page);
         if (page == null || geometry == null) continue;
         final native = geometry.toNative(local);
+        final hit = (page, native);
+        if (drag.lastHit == hit) continue;
+        drag.lastHit = hit;
         await drag.editor.dragSelectionHandle(
           drag.token,
           page,
@@ -341,24 +400,31 @@ class _NativeEditorViewState extends State<NativeEditorView>
   void _finishHandle(bool anchor, {bool cancelled = false}) {
     final drag = _handleDrag;
     if (drag == null || drag.anchor != anchor) return;
-    if (cancelled || !drag.pending) {
+    if (cancelled) {
       _endHandleDrag();
-    } else {
-      drag.finishing = true;
+      return;
     }
+    drag.finishing = true;
+    widget.onSelectionDragY?.call(null);
+    if (widget.onSelectionDragY != null) _queueHandleHit(drag);
+    if (!drag.pending) _endHandleDrag();
   }
 
   void _endHandleDrag() {
     final drag = _handleDrag;
     _handleDrag = null;
-    if (drag != null) drag.editor.endSelectionHandleDrag(drag.token);
+    if (drag != null) {
+      if (!drag.finishing) widget.onSelectionDragY?.call(null);
+      drag.editor.endSelectionHandleDrag(drag.token);
+    }
   }
 
   Iterable<Widget> _selectionHandleWidgets(
     BuildContext context,
     NativeEditorController? editor,
   ) sync* {
-    final handles = _selectionHandles;
+    final drag = _handleDrag;
+    final handles = _selectionHandles ?? drag?.handles;
     if (!widget.touchNavigation ||
         !_focus.hasFocus ||
         !_wantsSelectionHandles ||
@@ -377,10 +443,14 @@ class _NativeEditorViewState extends State<NativeEditorView>
     final viewport = Offset.zero & _size;
     for (final anchor in [true, false]) {
       final caret = anchor ? handles.anchor : handles.focus;
-      final geometry = _geometryFor(caret['page'] as int);
-      if (geometry == null) continue;
-      final rect = geometry.caret(caret);
-      if (!viewport.overlaps(rect)) continue;
+      final measured = _geometryFor(caret['page'] as int)?.caret(caret);
+      final visible = measured != null && viewport.overlaps(measured);
+      // A scroll may carry the old endpoint out of view before the next
+      // native hit returns. Keep the active recognizer under its original key.
+      final rect = visible
+          ? measured
+          : (drag?.anchor == anchor ? drag?.caret : null);
+      if (rect == null) continue;
       final start = anchor == handles.anchorIsStart;
       final type = start
           ? TextSelectionHandleType.left
@@ -401,34 +471,43 @@ class _NativeEditorViewState extends State<NativeEditorView>
         key: ValueKey(anchor),
         rect: target,
         child: ExcludeSemantics(
-          child: GestureDetector(
-            key: ValueKey(
-              start ? 'nativeSelectionStartHandle' : 'nativeSelectionEndHandle',
-            ),
-            supportedDevices: const {PointerDeviceKind.touch},
-            behavior: HitTestBehavior.opaque,
-            dragStartBehavior: DragStartBehavior.down,
-            onPanStart: (details) => _startHandleDrag(
-              editor,
-              handles,
-              anchor,
-              rect.centerLeft,
-              details,
-            ),
-            onPanUpdate: (details) => _moveHandle(anchor, details),
-            onPanEnd: (_) => _finishHandle(anchor),
-            onPanCancel: () => _finishHandle(anchor, cancelled: true),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: visualOrigin.dx - target.left,
-                  top: visualOrigin.dy - target.top,
-                  child: IgnorePointer(
-                    child: controls.buildHandle(context, type, rect.height),
-                  ),
-                ),
-              ],
+          child: Listener(
+            // An accepted pan reports a raw cancellation as onPanEnd.
+            // Clear its Native token before that callback can flush.
+            onPointerCancel: (event) {
+              if (event.kind == PointerDeviceKind.touch) {
+                _finishHandle(anchor, cancelled: true);
+              }
+            },
+            child: GestureDetector(
+              key: ValueKey(
+                start
+                    ? 'nativeSelectionStartHandle'
+                    : 'nativeSelectionEndHandle',
+              ),
+              supportedDevices: const {PointerDeviceKind.touch},
+              behavior: visible
+                  ? HitTestBehavior.opaque
+                  : HitTestBehavior.deferToChild,
+              dragStartBehavior: DragStartBehavior.down,
+              onPanStart: (details) =>
+                  _startHandleDrag(editor, handles, anchor, rect, details),
+              onPanUpdate: (details) => _moveHandle(anchor, details),
+              onPanEnd: (_) => _finishHandle(anchor),
+              onPanCancel: () => _finishHandle(anchor, cancelled: true),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (visible)
+                    Positioned(
+                      left: visualOrigin.dx - target.left,
+                      top: visualOrigin.dy - target.top,
+                      child: IgnorePointer(
+                        child: controls.buildHandle(context, type, rect.height),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1063,8 +1142,11 @@ class _NativeEditorViewState extends State<NativeEditorView>
     } else if (widget.page != oldWidget.page) {
       unawaited(_bind());
     } else if (widget.pageViewports != oldWidget.pageViewports) {
+      final drag = _handleDrag;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _inputGeometry();
+        if (!mounted) return;
+        _inputGeometry();
+        _resampleHandleAfterLayout(drag);
       });
     }
   }
@@ -1359,13 +1441,24 @@ class _NativeEditorViewState extends State<NativeEditorView>
 }
 
 class _SelectionHandleDrag {
-  _SelectionHandleDrag(this.editor, this.token, this.anchor, this.offset);
+  _SelectionHandleDrag(
+    this.editor,
+    this.token,
+    this.anchor,
+    this.offset,
+    this.handles,
+    this.caret,
+  );
 
   final NativeEditorController editor;
   final Object token;
   final bool anchor;
   final Offset offset;
-  Offset? latest;
+  final NativeSelectionHandles handles;
+  final Rect caret;
+  Offset? pointer, latest;
+  (int, Offset)? lastHit;
+  Duration? lastViewportHit;
   bool pending = false;
   bool finishing = false;
 }

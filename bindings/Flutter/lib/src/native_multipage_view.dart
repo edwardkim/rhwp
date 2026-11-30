@@ -189,7 +189,7 @@ class NativePagedDocumentView extends StatefulWidget {
 }
 
 class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late NativePagedViewportController _controller;
   double _touchZoom = 1;
   StreamSubscription<NativeDocumentInfo>? _changes;
@@ -214,6 +214,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   Timer? _touchSettle;
   Timer? _touchTypingSettle;
   Ticker? _fling;
+  Ticker? _selectionScroll;
+  double? _selectionDragY;
+  Duration _lastSelectionScroll = Duration.zero;
   ClampingScrollSimulation? _flingX, _flingY;
   double _lastFlingTime = 0;
   bool _touchGesture = false;
@@ -233,7 +236,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   bool get _usesTouchRasters =>
       widget.touchNavigation && widget.gpuController == null;
-  bool get _touchMoving => _touchGesture || (_fling?.isActive ?? false);
+  bool get _touchMoving =>
+      _touchGesture ||
+      _fling?.isActive == true ||
+      _selectionScroll?.isActive == true;
 
   Object? _sourceIdentity() {
     final info = widget.document.info;
@@ -281,6 +287,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   }
 
   void _resetNavigation() {
+    _selectionDragChanged(null);
     _controller._layout = null;
     _controller._requestedPage = null;
     _controller._scroll = 0;
@@ -353,7 +360,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _followTouchCaret = false;
     _resizeTouchCaret = null;
     _touchRebase = null;
-    if (_controller._requestedPage != null) _stopFling();
+    if (_controller._requestedPage != null) {
+      _stopFling();
+      _selectionDragChanged(null);
+    }
     _scheduleTouchRaster();
     setState(() => _error = null);
   }
@@ -464,6 +474,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _beginTouch(ScaleStartDetails event) {
     _stopFling();
+    _selectionDragChanged(null);
     _resizeTouchCaret = null;
     _touchZoom = _controller.zoom;
     _touchGesture = true;
@@ -538,13 +549,72 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _flingY = null;
   }
 
+  double _selectionScrollSpeed(double y, double extent) {
+    final edge = math.min(56.0, extent / 4);
+    final top = ((edge - y) / edge).clamp(0.0, 1.0);
+    final bottom = ((y - extent + edge) / edge).clamp(0.0, 1.0);
+    return (bottom - top) * 680;
+  }
+
+  void _stopSelectionScroll() {
+    if (_selectionScroll?.isActive != true) return;
+    _selectionScroll!.stop();
+    _scheduleTouchRaster();
+  }
+
+  void _selectionDragChanged(double? y) {
+    _selectionDragY = y;
+    final layout = _layout;
+    if (y == null ||
+        layout == null ||
+        _selectionScrollSpeed(y, layout.viewport.height) == 0) {
+      _stopSelectionScroll();
+      return;
+    }
+    if (_selectionScroll?.isActive == true) return;
+    _stopFling();
+    _followTouchCaret = false;
+    _resizeTouchCaret = null;
+    _lastSelectionScroll = Duration.zero;
+    (_selectionScroll ??= createTicker(_advanceSelectionScroll)).start();
+  }
+
+  void _advanceSelectionScroll(Duration elapsed) {
+    final layout = _layout, y = _selectionDragY;
+    if (layout == null || y == null) {
+      _stopSelectionScroll();
+      return;
+    }
+    // A late frame or resume must not jump over document content.
+    final seconds =
+        ((elapsed - _lastSelectionScroll).inMicroseconds /
+                Duration.microsecondsPerSecond)
+            .clamp(0.0, .05);
+    _lastSelectionScroll = elapsed;
+    if (seconds == 0) return;
+    final speed = _selectionScrollSpeed(y, layout.viewport.height);
+    final scroll = _controller.scrollOffset;
+    final next = (scroll + speed * seconds).clamp(0.0, layout.maxScrollExtent);
+    if (next == scroll) {
+      _stopSelectionScroll();
+      return;
+    }
+    _touchDirection = speed < 0 ? -1 : 1;
+    _controller._moveTouch(
+      layout,
+      _controller.zoom,
+      Offset(_controller.horizontalOffset, next),
+    );
+  }
+
   void _caretChanged(Map<String, Object?>? caret) {
     final page = caret?['page'];
     final x = caret?['x'], y = caret?['y'];
     _touchCaret = page is int && x is num && y is num
         ? (page, Offset(x.toDouble(), y.toDouble()))
         : null;
-    if (!_usesTouchRasters || (_followTouchCaret && !_touchMoving)) {
+    if (_selectionDragY == null &&
+        (!_usesTouchRasters || (_followTouchCaret && !_touchMoving))) {
       _followTouchCaret = false;
       _controller._follow(caret);
       if (_usesTouchRasters) _resizeTouchCaret = caret;
@@ -567,6 +637,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       if (_brakeTap) _followTouchCaret = false;
     }
     _stopFling();
+    _selectionDragChanged(null);
   }
 
   void _showTypingPreview(NativeTypingPreview? preview) {
@@ -1383,6 +1454,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           _followTouchCaret = false;
           _resizeTouchCaret = null;
           _stopFling();
+          _selectionDragChanged(null);
           if (event is PointerScrollEvent) {
             if (HardwareKeyboard.instance.isControlPressed ||
                 HardwareKeyboard.instance.isMetaPressed) {
@@ -1425,6 +1497,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                   pageViewports: layout?.visiblePages ?? const {},
                   backgroundBuilder: background,
                   onCaretChanged: _caretChanged,
+                  onSelectionDragY: _usesTouchRasters
+                      ? _selectionDragChanged
+                      : null,
                   onCaretIntent: _usesTouchRasters ? _caretIntent : null,
                   allowTouchCaret: _usesTouchRasters ? () => !_brakeTap : null,
                   onTypingPreview: _usesTouchRasters
@@ -1469,6 +1544,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     if (widget.document != oldWidget.document ||
         !_usesTouchRasters ||
         !widget.editable) {
+      _selectionDragChanged(null);
       _releaseEditingCache(oldWidget.document);
       if (widget.document != oldWidget.document) _disabledRasterCache = null;
     }
@@ -1479,6 +1555,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _invalidate();
     }
     if (widget.controller != oldWidget.controller) {
+      _selectionDragChanged(null);
       _controller.removeListener(_navigate);
       if (oldWidget.controller == null) _controller.dispose();
       _bindController();
@@ -1528,6 +1605,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _touchSettle?.cancel();
     _touchTypingSettle?.cancel();
     _fling?.dispose();
+    _selectionScroll?.dispose();
+    _selectionScroll = null;
     unawaited(_changes?.cancel());
     unawaited(_invalidations?.cancel());
     widget.gpuController?.removeListener(_gpuChanged);
