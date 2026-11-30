@@ -1,5 +1,5 @@
 //! 관계형 — 여러 문단 지우기 뒤 표 앞 간격과 저장 줄·표 조각의 소속을 검사한다 (#9593).
-//! 갱신 2026-11-30 20:17 KST. 직전 파일 변경 `51f5af09b0` (2026-11-30 18:41:21 KST, 작성 시각).
+//! 갱신 2026-11-30 20:31 KST. 직전 파일 변경 `793cd683b6` (2026-11-30 20:22:45 KST, 작성 시각).
 //! 2026-11-30, 한컴 2020 Print와 96 DPI 2px raw 실루엣을 `b17c5cbe02`에서 대조했다.
 //! `mydocs/pr/assets/issue_9593/maintainer/`의 전쪽 TSV와 기준 PDF를 참조한다.
 //! hwp-multi-001 9쪽, 1쪽 100.00%/100.00%, 전쪽 최저 99.91%/99.91%.
@@ -9,6 +9,10 @@
 //! hwpx_sample2 #9620 — `3d2fab59eb`, 한컴 2024 Print, 96 DPI 2px raw.
 //! 삽입·한 문단 지우기·여러 문단 지우기 각각 29쪽, Native/fresh WASM 전쪽 최저 98.89%/98.91%.
 //! 여러 문단 지우기 9쪽 99.98%/99.98%, 10쪽 100.00%/100.00%.
+//! kaf_table_section #9620 — 같은 코드와 측정법, 한컴 2020 Print.
+//! 세 편집본 각각 44쪽, 19쪽 Native/fresh WASM 100.00%/100.00%.
+//! 전쪽 최저 95.74%/95.82%는 신규 PDF의 31쪽 CID 오류를 포함한다.
+//! 31쪽의 유효한 독립 Print 비교는 98.84%/98.79%.
 //! 증거는 `mydocs/pr/assets/issue_9593/maintainer/issue9620/`에 있다.
 //!
 //! 여러 문단을 걸친 지우기(시작 문단 ≠ 끝 문단) 뒤, 바로 뒤 위아래 배치(글자처럼 취급 아님) 표 문단이
@@ -439,5 +443,64 @@ fn editing_after_a_split_float_keeps_its_origin_and_reflows_the_next_table() {
             let reopened_twice = DocumentCore::from_bytes(&export(&reopened).unwrap()).unwrap();
             check(&reopened_twice);
         }
+    }
+}
+
+#[test]
+fn editing_after_a_multi_page_table_keeps_the_saved_body_line_below_its_last_fragment() {
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/issue9000/kaf_table_section.hwp");
+    let bytes = std::fs::read(source).unwrap();
+    let original = DocumentCore::from_bytes(&bytes).unwrap();
+    let origin = original.document().sections[1].paragraphs[9].line_segs[0].vertical_pos;
+    let check = |doc: &DocumentCore, text: &str| {
+        assert_eq!(doc.page_count(), original.page_count());
+        let paragraph = &doc.document().sections[1].paragraphs[9];
+        assert_eq!(paragraph.line_segs[0].vertical_pos, origin);
+        assert_eq!(paragraph.text, text);
+        let page = doc.build_page_render_tree(18).unwrap();
+        let mut tables = Vec::new();
+        matching_nodes(
+            &page.root,
+            &|node| {
+                matches!(node, RenderNodeType::Table(table)
+                if table.section_index == Some(1) && table.para_index == Some(8)
+                    && table.cell_context.is_none())
+            },
+            &mut tables,
+        );
+        let mut lines = Vec::new();
+        matching_nodes(
+            &page.root,
+            &|node| {
+                matches!(node, RenderNodeType::TextRun(run)
+                if run.section_index == Some(1) && run.para_index == Some(9)
+                    && run.cell_context.is_none() && run.text == text)
+            },
+            &mut lines,
+        );
+        let ([table], [line]) = (tables.as_slice(), lines.as_slice()) else {
+            panic!("표의 끝 조각과 뒤 본문 줄이 같은 쪽에 한 번씩 배치된다")
+        };
+        assert!(table.bbox.y + table.bbox.height <= line.bbox.y);
+    };
+    let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+    doc.insert_text_native(1, 9, 0, "가나다").unwrap();
+    check(&doc, "가나다");
+    doc.delete_range_native(1, 9, 0, 9, 2, None).unwrap();
+    check(&doc, "다");
+
+    let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+    doc.delete_range_native(1, 9, 0, 10, 2, None).unwrap();
+    let remaining = " 첨부문서 수정 요구사항";
+    check(&doc, remaining);
+    for export in [
+        DocumentCore::export_hwp_native,
+        DocumentCore::export_hwpx_native,
+    ] {
+        let first = DocumentCore::from_bytes(&export(&doc).unwrap()).unwrap();
+        check(&first, remaining);
+        let second = DocumentCore::from_bytes(&export(&first).unwrap()).unwrap();
+        check(&second, remaining);
     }
 }
