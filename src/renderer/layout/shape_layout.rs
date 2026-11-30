@@ -1805,7 +1805,10 @@ impl LayoutEngine {
                 let child_w = (p1x - p0x).abs();
                 let child_h = (p1y - p0y).abs();
                 let empty_map = std::collections::HashMap::new();
-                self.layout_shape_object(
+                // 자식의 render 행렬은 최상위 묶음 로컬 좌표계로 합성돼 있다. 중첩 묶음
+                // 자식도 회전 없는 분기와 같이 최상위 묶음 원점을 물려받아야 한다.
+                // 물려받지 않으면 group_level > 0 묶음이 용지 원점(0,0)에서 그려진다.
+                self.layout_shape_object_with_group_origin(
                     tree,
                     parent,
                     child,
@@ -1822,6 +1825,7 @@ impl LayoutEngine {
                     parent_cell_path,
                     None, // [Task #1138] TODO: layout_group_child_affine 에 cell ctx propagate (별도 후속)
                     true,
+                    Some((group_origin_x, group_origin_y)),
                 );
             }
         }
