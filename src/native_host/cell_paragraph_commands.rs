@@ -79,7 +79,7 @@ fn cell_required() -> NativeHostError {
     NativeHostError::Unsupported("cell paragraph commands require a table-cell position".into())
 }
 
-fn check_structural_cell_paragraph<'a>(
+pub(crate) fn check_structural_cell_paragraph<'a>(
     core: &'a DocumentCore,
     position: &NativeTextPosition,
 ) -> Result<&'a Paragraph, NativeHostError> {

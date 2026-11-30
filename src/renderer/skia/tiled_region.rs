@@ -4,7 +4,7 @@ use skia_safe::{surfaces, Image, ImageInfo};
 use std::cell::OnceCell;
 
 use super::cache::CheckedReplayPreparation;
-use super::prepared_page::clear_color;
+use super::prepared_page::{clear_color, read_region};
 use super::{SkiaLayerRenderer, SkiaRegionPlan};
 use crate::error::HwpError;
 use crate::paint::PageLayerTree;
@@ -137,6 +137,57 @@ impl SkiaLayerRenderer {
         .ok_or_else(|| HwpError::RenderError("uninterrupted tiled render stopped".into()))
     }
 
+    /// Draw a transient editing patch at the requested display scale. A single
+    /// guarded raster covers the on-page part of the request. It is discarded
+    /// after readback. As with fixed tiles, translation can affect antialiasing.
+    pub(crate) fn render_patch_pixels(
+        &self,
+        tree: &PageLayerTree,
+        region: RasterRegion,
+        options: RasterRenderOptions,
+    ) -> LayerRenderResult<RasterRegionPixels> {
+        let plan = SkiaRegionPlan::for_patch(tree.page_width, tree.page_height, region, options)?;
+        let Some((left, top, right, bottom)) = plan.patch_bounds() else {
+            return read_region(None, plan, options);
+        };
+        let bounds = SkiaTileBounds {
+            origin: (left, top),
+            left,
+            top,
+            right,
+            bottom,
+        };
+        let patch = self.prepare_tile(tree, bounds, options, None)?;
+        read_region(Some((&patch.image, (left, top))), plan, options)
+    }
+
+    fn prepare_tile(
+        &self,
+        tree: &PageLayerTree,
+        bounds: SkiaTileBounds,
+        options: RasterRenderOptions,
+        preparation: Option<&OnceCell<CheckedReplayPreparation>>,
+    ) -> LayerRenderResult<PreparedSkiaTile> {
+        let mut surface = surfaces::raster_n32_premul((
+            bounds.right - bounds.left,
+            bounds.bottom - bounds.top,
+        ))
+        .ok_or_else(|| HwpError::RenderError("Skia tile surface allocation failed".into()))?;
+        let canvas = surface.canvas();
+        canvas.clear(clear_color(options));
+        canvas.translate((-(bounds.left as f32), -(bounds.top as f32)));
+        if options.scale != 1.0 {
+            canvas.scale((options.scale as f32, options.scale as f32));
+        }
+        self.render_prepared_raster(canvas, tree, options.scale as f32, preparation)?;
+        let tile = PreparedSkiaTile {
+            image: surface.image_snapshot(),
+            bounds,
+        };
+        debug_assert_eq!(tile.retained_bytes(), bounds.retained_bytes());
+        Ok(tile)
+    }
+
     /// Poll only between complete native tile operations. Returning false drops
     /// the output window; immutable tiles already returned by the provider may
     /// stay cached. An active Skia replay/read is never forcibly interrupted.
@@ -257,28 +308,7 @@ pub(crate) struct SkiaTileReplay<'a> {
 
 impl SkiaTileReplay<'_> {
     pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {
-        let mut surface = surfaces::raster_n32_premul((
-            bounds.right - bounds.left,
-            bounds.bottom - bounds.top,
-        ))
-        .ok_or_else(|| HwpError::RenderError("Skia tile surface allocation failed".into()))?;
-        let canvas = surface.canvas();
-        canvas.clear(clear_color(self.options));
-        canvas.translate((-(bounds.left as f32), -(bounds.top as f32)));
-        if self.options.scale != 1.0 {
-            canvas.scale((self.options.scale as f32, self.options.scale as f32));
-        }
-        self.renderer.render_prepared_raster(
-            canvas,
-            self.tree,
-            self.options.scale as f32,
-            Some(&self.preparation),
-        )?;
-        let tile = PreparedSkiaTile {
-            image: surface.image_snapshot(),
-            bounds,
-        };
-        debug_assert_eq!(tile.retained_bytes(), bounds.retained_bytes());
-        Ok(tile)
+        self.renderer
+            .prepare_tile(self.tree, bounds, self.options, Some(&self.preparation))
     }
 }

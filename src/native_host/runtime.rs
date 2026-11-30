@@ -288,6 +288,14 @@ pub enum NativeRuntimeCommand {
         region: NativeRuntimeRegion,
         scale: f64,
     },
+    /// Temporary page-local overlay for recently edited text.
+    RenderPatch {
+        target: NativeRuntimeTarget,
+        font_generation: u64,
+        page: u32,
+        region: NativeRuntimeRegion,
+        scale: f64,
+    },
     /// Fixed-grid tiles for interactive viewports; not the exact full-page crop API.
     RenderTiledRegion {
         target: NativeRuntimeTarget,
@@ -369,7 +377,7 @@ impl NativeRuntimeCommand {
     fn is_render(&self) -> bool {
         matches!(
             self,
-            Self::RenderRegion { .. } | Self::RenderTiledRegion { .. }
+            Self::RenderRegion { .. } | Self::RenderPatch { .. } | Self::RenderTiledRegion { .. }
         )
     }
 
@@ -400,13 +408,19 @@ impl NativeRuntimeCommand {
             });
         }
         if let Self::RenderRegion { region, scale, .. }
+        | Self::RenderPatch { region, scale, .. }
         | Self::RenderTiledRegion { region, scale, .. } = self
         {
             NativeDocumentSession::check_scale(*scale)
                 .map_err(|_| NativeRuntimeError::InvalidArgument)?;
             let options = crate::renderer::layer_renderer::RasterRenderOptions::default();
+            let (dimension, pixels) = if matches!(self, Self::RenderPatch { .. }) {
+                (super::MAX_PATCH_DIMENSION, super::MAX_PATCH_PIXELS)
+            } else {
+                (options.max_dimension, MAX_FRAME_PIXELS)
+            };
             return RasterRegion::from(*region)
-                .pixel_window(*scale, options.max_dimension, MAX_FRAME_PIXELS)
+                .pixel_window(*scale, dimension, pixels)
                 .map(|window| window.output_bytes)
                 .map_err(|_| NativeRuntimeError::InvalidArgument);
         }

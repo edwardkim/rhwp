@@ -32,6 +32,7 @@ use super::NativeHostError;
 
 #[path = "cell_paragraph_commands.rs"]
 mod cell_paragraph_commands;
+pub(crate) use cell_paragraph_commands::check_structural_cell_paragraph;
 #[path = "table_navigation.rs"]
 mod table_navigation;
 
