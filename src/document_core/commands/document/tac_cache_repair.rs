@@ -232,13 +232,29 @@ pub(super) fn repair_legacy_cell_shape_ladders(
                 dpi,
             );
             let squeeze = cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE;
-            for paragraph in &mut cell.paragraphs {
+            let frame_for = |paragraph: &Paragraph| {
                 let style = styles.para_styles.get(paragraph.para_shape_id as usize);
-                let frame = ParagraphBox::content_for_style(inner, style, dpi)
-                    .with_line_wrap_squeeze(squeeze);
-                paragraph.line_segs.clear();
-                reflow_line_segs(paragraph, frame, styles, dpi);
+                ParagraphBox::content_for_style(inner, style, dpi).with_line_wrap_squeeze(squeeze)
+            };
+            let can_rebuild = cell.paragraphs.iter().all(|paragraph| {
+                paragraph.line_segs.len() == 1 && frame_for(paragraph).is_usable()
+            });
+            for paragraph in &mut cell.paragraphs {
                 paragraph.cell_format_vpos_dirty = false;
+                if can_rebuild {
+                    let source_tag = paragraph.line_segs[0].tag;
+                    let frame = frame_for(paragraph);
+                    paragraph.line_segs.clear();
+                    reflow_line_segs(paragraph, frame, styles, dpi);
+                    // This is the same single source-owned row with a new box.
+                    // The export must retain it as an ordinary stored row.
+                    if let [line] = paragraph.line_segs.as_mut_slice() {
+                        line.tag = source_tag;
+                    }
+                }
+            }
+            if !can_rebuild {
+                continue;
             }
             super::super::text_editing::recalculate_cell_paragraph_vpos(
                 &mut cell.paragraphs,

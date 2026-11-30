@@ -108,6 +108,7 @@ pub(super) fn invalidate_legacy_cell_shape_lines(cell: &mut crate::model::table:
         if !common.treat_as_char
             || paragraph.text.chars().any(|c| c != '\u{fffc}')
             || line.text_start != 0
+            || line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
             || line.vertical_pos != expected_position
             || shape_caption_for_layout(shape).is_some()
         {
