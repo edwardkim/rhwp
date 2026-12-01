@@ -149,14 +149,9 @@ Future<bool> editMobileObjectAt(
   required NativeDocumentInfo checkpoint,
 }) async {
   final capabilities = document.transport.capabilities;
-  if (capabilities['editableObjectAt'] == true) {
-    final reply = await document.request('editableObjectAt', {
-      'page': point.page,
-      'x': point.x,
-      'y': point.y,
-    }, checkpoint);
-    _expectObject(reply, 'editableObject', checkpoint, point.page);
-    final object = reply['object'];
+  final drawn = await _drawingAt(document, checkpoint, point);
+  if (drawn != null) {
+    final object = drawn['object'];
     if (!context.mounted) return false;
     if (object != null) {
       if (object is! Map ||
@@ -175,7 +170,7 @@ Future<bool> editMobileObjectAt(
     }
   }
   if (capabilities['pictureObjectProperties'] == true) {
-    final picture = await _pictureAt(document, checkpoint, point);
+    final picture = await _pictureAt(document, checkpoint, point, drawn);
     if (!context.mounted) return false;
     if (picture != null) {
       await _pictureProperties(context, document, point, checkpoint, picture);
@@ -213,22 +208,48 @@ Future<void> editMobilePicture(
   MobilePicturePoint point,
 ) async {
   final checkpoint = await document.refreshInfo();
-  final picture = await _pictureAt(document, checkpoint, point);
+  final drawn = await _drawingAt(document, checkpoint, point);
+  final picture = await _pictureAt(document, checkpoint, point, drawn);
   if (picture == null) throw const FormatException('속성을 볼 그림을 눌러 주세요.');
   if (!context.mounted) return;
   await _pictureProperties(context, document, point, checkpoint, picture);
+}
+
+Future<Map<String, Object?>?> _drawingAt(
+  NativeDocument document,
+  NativeDocumentInfo checkpoint,
+  MobilePicturePoint point,
+) async {
+  if (document.transport.capabilities['editableObjectAt'] != true) return null;
+  final reply = await document.request('editableObjectAt', {
+    'page': point.page,
+    'x': point.x,
+    'y': point.y,
+  }, checkpoint);
+  _expectObject(reply, 'editableObject', checkpoint, point.page);
+  return reply;
 }
 
 Future<Map?> _pictureAt(
   NativeDocument document,
   NativeDocumentInfo checkpoint,
   MobilePicturePoint point,
+  Map<String, Object?>? drawn,
 ) async {
-  final reply = await document.request('pictureObjectAt', {
-    'page': point.page,
-    'x': point.x,
-    'y': point.y,
-  }, checkpoint);
+  final address = drawn?['pictureAddress'];
+  if (drawn != null && address == null) return null;
+  final reply = await document.request(
+    drawn == null ? 'pictureObjectAt' : 'pictureObject',
+    {
+      'page': point.page,
+      if (drawn == null) ...{
+        'x': point.x,
+        'y': point.y,
+      } else
+        'address': address,
+    },
+    checkpoint,
+  );
   _expectObject(reply, 'pictureObject', checkpoint, point.page);
   final picture = reply['picture'];
   if (picture == null) return null;
