@@ -15,14 +15,20 @@ pub mod gpu_d3d;
     any(target_os = "linux", target_os = "android")
 ))]
 pub mod gpu_gl;
-#[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
+#[cfg(all(
+    feature = "native-skia-metal",
+    any(target_os = "macos", target_os = "ios")
+))]
 pub mod gpu_metal;
 #[cfg(any(
     all(
         feature = "native-skia-gl",
         any(target_os = "linux", target_os = "android")
     ),
-    all(feature = "native-skia-metal", target_os = "macos"),
+    all(
+        feature = "native-skia-metal",
+        any(target_os = "macos", target_os = "ios")
+    ),
     all(feature = "native-skia-d3d", target_os = "windows"),
 ))]
 pub(crate) mod gpu_tiles;

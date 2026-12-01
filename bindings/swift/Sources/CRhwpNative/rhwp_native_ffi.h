@@ -94,7 +94,7 @@ char *rhwp_gl_presenter_recreate(uint64_t presenter, uint64_t context_id, uint64
  * allocation/submission failure does not establish a device-loss diagnosis.
  * TLS owner teardown also abandons before native objects drop. */
 char *rhwp_gl_presenter_request(uint64_t presenter, const uint8_t *request, size_t request_len);
-/* Optional macOS Metal/Ganesh producer ABI v1. Capability probe always exists;
+/* Optional macOS/iOS Metal/Ganesh producer ABI v1. Capability probe always exists;
  * disabled builds return featureDisabled without dereferencing any pointers.
  * Device/queue/texture are typed borrowed Objective-C pointers, NEVER JSON
  * numbers. Device and queue match; Ganesh retains them. Create/render/request
