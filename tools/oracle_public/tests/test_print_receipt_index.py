@@ -167,6 +167,25 @@ class ReceiptIndexTests(unittest.TestCase):
         changes = plan(self.root, base, head)
         result = classify(changes, read)
         self.assertEqual(result, classify(changes, read))
+        same = {row['path']: row for row in classify(changes, read, '2020')['changes']}
+        other = {row['path']: row for row in classify(changes, read, '2024')['changes']}
+        self.assertEqual(same['samples/reuse.hwp']['decision'], 'reuse')
+        self.assertEqual(other['samples/reuse.hwp']['requested_profile'], {'target': 'pdf', 'engine': '2024'})
+        self.assertEqual(other['samples/reuse.hwp']['reason'], 'requested_profile_changed')
+        self.assertEqual(other['samples/unverified.hwp']['decision'], 'hold')
+        self.assertEqual(other['samples/missing.hwp']['reason'], 'indexed_reference_unverified')
+        review = other['samples/new.hwp']
+        self.assertEqual(review['source_sha256'], input_sha)
+        self.assertEqual(review['scope_review'], {'transfer': 'source_and_worker_approval_required',
+                                                'publication': 'source_publication_rights_required'})
+        self.assertNotIn('scope_review', same['samples/reuse.hwp'])
+        def inspect(source):
+            if source == 'samples/reuse.hwp':
+                raise RuntimeError('rhwp info failed')
+            return 'hancom-office-2024', '2024'
+        guarded = {row['path']: row for row in classify(changes, read, '2020', inspect)['changes']}
+        self.assertEqual(guarded['samples/reuse.hwp']['reason'], 'saved_version_unreadable')
+        self.assertEqual(guarded['samples/new.hwp']['reason'], 'saved_profile_mismatch')
         self.assertEqual(classify(plan(self.root, head, head), read)["changes"], [])
         self.assertEqual(result["decisions"], {"reuse": 1, "needs_print": 2, "hold": 5})
         by_path = {row["path"]: row for row in result["changes"]}
