@@ -5,12 +5,14 @@
 //!
 //! 고침: `insert_text_at_caret` 의 문단 끝 갈래가 끝 표지를 건너뛰는 조건을 시작 경계와 같은 판정
 //! (`keeps_boundary_text_outside` — 웹 링크·날짜·파일 경로 코드·블록 책갈피)으로 넓힌다.
-//! #9630 의 다른 꼴(개체 앞에 넣기, 글 지우기 따위의 다른 편집 길)은 이 파일의 범위 밖이다.
+//! 빈 링크 뒤에 입력해도 두 표지의 순서를 보존한다. 같은 자리에 있는 인라인 도형 직후에 입력할 때는
+//! 후행 컨트롤로 이미 센 링크 시작 표지를 중복 계산하지 않는다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::hyperlink::HyperlinkTarget;
 use rhwp::document_core::DocumentCore;
-use rhwp::model::control::FieldType;
+use rhwp::model::control::{Control, FieldType};
+use rhwp::wasm_api::HwpDocument;
 
 const URI: &str = "https://example.com/a";
 
@@ -197,5 +199,185 @@ fn undo_and_redo_of_typing_at_the_link_end_return_to_the_same_document() {
             core.export_hwpx_native().unwrap() == typed.1,
             "다시 하기 {round}: 처음 친 뒤 HWPX 저장본과 같아야 한다"
         );
+    }
+}
+
+/// `앞 글 링크` 의 `링크`(문단 끝, 4..6)에 링크를 걸고 그 글을 통째로 `새글` 로 덮어 친다. 덮어 친 글은 링크 밖이라 링크는 빈
+/// 범위 [4..4] 로 글 앞에 남는다(경계에 넣은 글은 링크 밖 — 그대로인 규칙).
+fn overwritten_link() -> DocumentCore {
+    let mut core = blank("앞 글 링크");
+    link(&mut core, 4, 6);
+    core.replace_body_text_local_native(0, 0, 4, 2, "새글")
+        .unwrap();
+    core
+}
+
+#[test]
+fn overwriting_a_paragraph_end_link_keeps_the_empty_link_through_save_and_resave() {
+    // 원시 위치가 문단 끝 빈 링크의 시작·끝 표지 앞에 들어가면 범위와 거꾸로 되어, HWPX 는 저장만으로, HWP 는 같은 문단에
+    // 그림을 넣으면 저장본에서 링크가 사라졌다.
+    for picture in [false, true] {
+        let mut core = overwritten_link();
+        assert_eq!(
+            links(&core),
+            vec![(0, (4, 4))],
+            "시험의 전제: 링크는 빈 범위로 글 앞"
+        );
+        if picture {
+            core.insert_picture_native(0, 0, 5, &[], PNG, 1500, 1500, 1, 1, "png", "", None, None)
+                .unwrap();
+        }
+        for (format, saved) in reopened(&core) {
+            assert_eq!(
+                raw(&saved),
+                raw(&core),
+                "{format} 그림 {picture}: 메모리 문단 = 저장본"
+            );
+            assert_eq!(
+                links(&saved),
+                links(&core),
+                "{format} 그림 {picture}: 빈 링크가 남는다"
+            );
+            let resaved = match format {
+                "HWP" => saved.export_hwp_native().unwrap(),
+                _ => saved.export_hwpx_native().unwrap(),
+            };
+            let again = DocumentCore::from_bytes(&resaved).unwrap();
+            assert_eq!(
+                links(&again),
+                links(&core),
+                "{format} 그림 {picture}: 재저장 뒤에도"
+            );
+        }
+    }
+}
+
+#[test]
+fn deleting_the_first_character_after_typing_behind_an_emptied_link_keeps_the_link() {
+    // #9630 본문 ③ 의 글 지우기 재현: 링크 글을 지워 문단 끝에 빈 링크가 남고, 그 뒤에 친 글이 같은 꼴로 표지 앞에 들어갔다.
+    // 첫 글자를 지우면 저장본에서 링크가 사라졌다.
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.create_table_native(0, 0, 0, 2, 2).unwrap();
+    core.insert_text_native(0, 0, 0, "동집한한").unwrap();
+    core.replace_body_text_local_native(0, 1, 0, 0, "한동")
+        .unwrap();
+    core.delete_range_native(0, 0, 3, 1, 1, None).unwrap();
+    core.insert_hyperlink_native(&HyperlinkTarget::body(0, 0), 2, 4, URI)
+        .unwrap();
+    core.delete_text_native(0, 0, 1, 6).unwrap();
+    core.insert_text_native(0, 0, 1, "글").unwrap();
+    core.delete_text_native(0, 0, 0, 1).unwrap();
+    assert_eq!(links(&core), vec![(0, (0, 0))]);
+    for (format, saved) in reopened(&core) {
+        assert_eq!(
+            links(&saved),
+            links(&core),
+            "{format}: 저장 뒤 링크가 남는다"
+        );
+    }
+}
+
+#[test]
+fn overwriting_a_whole_paragraph_link_keeps_the_empty_link_through_save_and_resave() {
+    // 링크가 문단 글 전부이면 덮어 칠 때 문단 글이 비어 "글이 빈 문단" 갈래로 간다. 그 갈래는 원시 위치를 컨트롤 수 × 8 로 두어
+    // 빈 링크의 끝 표지(컨트롤이 아님)를 세지 않았다 — 글이 원시 축에서 링크 안에 들어가, 같은 문단에 그림을 넣으면 저장본에서
+    // 링크가 사라졌다.
+    for replace in [true, false] {
+        for picture in [false, true] {
+            let mut core = blank("링크");
+            link(&mut core, 0, 2);
+            if replace {
+                core.replace_body_text_local_native(0, 0, 0, 2, "새글")
+                    .unwrap();
+            } else {
+                core.delete_text_native(0, 0, 0, 2).unwrap();
+                core.insert_text_native(0, 0, 0, "새글").unwrap();
+            }
+            assert_eq!(
+                links(&core),
+                vec![(0, (0, 0))],
+                "시험의 전제: 링크는 빈 범위로 글 앞"
+            );
+            if picture {
+                core.insert_picture_native(
+                    0,
+                    0,
+                    1,
+                    &[],
+                    PNG,
+                    1500,
+                    1500,
+                    1,
+                    1,
+                    "png",
+                    "",
+                    None,
+                    None,
+                )
+                .unwrap();
+            }
+            for (format, saved) in reopened(&core) {
+                let tag = format!("{format} 덮어 치기 {replace} 그림 {picture}");
+                assert_eq!(raw(&saved), raw(&core), "{tag}: 메모리 문단 = 저장본");
+                assert_eq!(links(&saved), links(&core), "{tag}: 빈 링크가 남는다");
+            }
+        }
+    }
+}
+
+#[test]
+fn an_emptied_paragraph_with_a_link_and_a_click_here_field_matches_the_saved_document() {
+    // 비적용 곁: 글이 빈 문단에 빈 링크와 빈 누름틀이 함께 있을 때 친 글 — 누름틀은 친 글을 품고 링크는 글 앞에 남는다. 원시
+    // 위치가 두 필드의 범위와 맞아 저장본과 같아야 한다.
+    let mut core = blank("링크");
+    link(&mut core, 0, 2);
+    core.insert_click_here_field_at(0, 0, 2, "안내", "", "f", true)
+        .unwrap();
+    core.delete_text_native(0, 0, 0, 2).unwrap();
+    assert_eq!(raw(&core).0, "", "시험의 전제: 글이 빈 문단");
+    assert_eq!(raw(&core).2.len(), 2, "시험의 전제: 빈 링크와 빈 누름틀");
+    core.insert_text_native(0, 0, 0, "새글").unwrap();
+    for (format, saved) in reopened(&core) {
+        assert_eq!(raw(&saved), raw(&core), "{format}: 메모리 문단 = 저장본");
+    }
+}
+
+#[test]
+fn typing_after_an_inline_shape_at_an_empty_link_preserves_both_through_save() {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_blank_document().unwrap();
+    doc.insert_text_native(0, 0, 0, "앞링크").unwrap();
+    link(&mut doc, 1, 3);
+    doc.create_shape_control(
+        r#"{"sectionIdx":0,"paraIdx":0,"charOffset":3,"width":3000,"height":2000,"horzOffset":0,"vertOffset":0,"treatAsChar":true,"textWrap":"Square"}"#,
+    )
+    .unwrap();
+    doc.delete_text_native(0, 0, 1, 2).unwrap();
+
+    let expected_link = vec![(0, (1, 1))];
+    let shape_position = |core: &DocumentCore| {
+        let paragraph = &core.document().sections[0].paragraphs[0];
+        paragraph
+            .controls
+            .iter()
+            .zip(paragraph.control_text_positions())
+            .find_map(|(control, position)| {
+                matches!(control, Control::Shape(_)).then_some(position)
+            })
+    };
+    assert_eq!(links(&doc), expected_link);
+    assert_eq!(shape_position(&doc), Some(1));
+    let logical_end = doc.get_logical_length(0, 0).unwrap();
+    assert_eq!(logical_end, 2, "본문 한 글자와 인라인 도형 하나");
+    doc.insert_text_logical(0, 0, logical_end, "새").unwrap();
+    let edited = raw(&doc);
+    assert_eq!(edited.0, "앞새");
+    assert_eq!(links(&doc), expected_link);
+    assert_eq!(shape_position(&doc), Some(1), "도형은 새 글자 앞에 남는다");
+    for (format, saved) in reopened(&doc) {
+        assert_eq!(links(&saved), expected_link, "{format} 빈 링크 범위");
+        assert_eq!(shape_position(&saved), Some(1), "{format} 도형 순서");
+        assert_eq!(raw(&saved), edited, "{format} 메모리와 저장본의 원시 위치");
     }
 }
