@@ -686,31 +686,28 @@ class NativeEditorController extends ChangeNotifier {
       return;
     }
     var hitSource = document.info!;
-    if (onObjectHit != null) {
-      final capabilities = document.transport.capabilities;
-      final queries = {
-        if (capabilities['editableObjectAt'] == true)
-          'editableObjectAt': 'object',
-        if (capabilities['pictureObjectProperties'] == true)
-          'pictureObjectAt': 'picture',
-      };
+    final capabilities = document.transport.capabilities;
+    final pickTopmost = capabilities['editableObjectAt'] == true;
+    if (onObjectHit != null &&
+        (pickTopmost || capabilities['pictureObjectProperties'] == true)) {
       // A text hit can snap to text behind an inline or floating object.
-      for (final query in queries.entries) {
-        try {
-          final reply = await document.request(query.key, {
-            'page': page,
-            'x': x,
-            'y': y,
-          }, hitSource);
-          if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
-          if (reply['page'] == page && reply[query.value] is Map) {
-            onObjectHit();
-            return;
-          }
-        } on NativeCallException catch (error) {
-          if (error.code != 'unsupported') rethrow;
-          if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
+      try {
+        final reply = await document.request(
+          pickTopmost ? 'editableObjectAt' : 'pictureObjectAt',
+          {'page': page, 'x': x, 'y': y},
+          hitSource,
+        );
+        if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
+        final isObject = pickTopmost
+            ? reply['object'] is Map || reply['pictureAddress'] is Map
+            : reply['picture'] is Map;
+        if (reply['page'] == page && isObject) {
+          onObjectHit();
+          return;
         }
+      } on NativeCallException catch (error) {
+        if (error.code != 'unsupported') rethrow;
+        if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
       }
     }
     var position = await _hitText(page, x, y);
