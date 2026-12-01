@@ -181,6 +181,10 @@ Mesa 소프트웨어 드라이버에서의 성공은 GPU API 경로의 실행 �
 `firstCpuPreviewRequestedMicros`는 임시 CPU 미리보기 요청을 처음 관측한 시각이며, 관측되지 않으면 `null`입니다.
 `drag`는 손가락을 떼기 전의 문서·텍스처 변위를, `release`는 손을 뗀 뒤 새 프레임이 게시될 때까지 기존 텍스처의 위치와 표시를 확인한 표본 수를 기록합니다. 프레임 고정을 지원하지 않는 Android 출력에서는 문서 전체를 덮는 현재 미리보기를 표시한 표본 수도 기록합니다. 같은 위치에서 손을 떼기 직전과 직후의 화면은 `android-skia-drag-held.png`와 `android-skia-drag-released.png`에 저장됩니다. 다음 프레임의 게시가 그 뒤에 시작되면 대기 중인 화면도 `android-skia-drag-pending.png`에 저장합니다.
 `pinch`는 두 손가락을 댄 상태에서 확대·축소한 배율과 추가로 접수·게시된 Native 프레임 수를 기록합니다.
+같은 Android 검사에서 열리는 4쪽 문서는 편집 전후의 첫 줄을 같은 좌표에서 캡처합니다.
+`document-ui.json`에는 키보드 인셋 출처, 본문과 텍스처의 높이, 화면을 누른 채 읽은 쪽 번호가 기록됩니다.
+`document-before-edit.png`, `document-edit-active.png`, `document-scroll-held.png`로 글자와 상단 도구의 실제 표시 상태를 비교할 수 있습니다.
+
 검사가 실패했을 때 텍스처 ID가 있으면 종료 직전의 네이티브 상태도 `lastNativeStatus`에 기록합니다.
 
 ```sh
