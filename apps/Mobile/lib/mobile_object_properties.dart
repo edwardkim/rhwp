@@ -63,6 +63,7 @@ Future<void> editMobileTable(
   if (!_topLevelCell(focus)) {
     throw const FormatException('속성을 볼 표의 셀에 커서를 놓아 주세요.');
   }
+  if (!context.mounted) return;
   await _tableAtPosition(context, document, checkpoint, page, focus as Map);
 }
 

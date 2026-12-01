@@ -109,8 +109,9 @@ enum MobileToolbarAction {
   ValueKey<String> get key => ValueKey('mobileTabletToolbar.$name');
 
   bool isSupported(Map<String, Object?> capabilities) {
-    if (this == objectProperties)
+    if (this == objectProperties) {
       return supportsMobileObjectProperties(capabilities);
+    }
     final feature = capability;
     return (feature == null || capabilities[feature] == true) &&
         (formatOption == null ||
