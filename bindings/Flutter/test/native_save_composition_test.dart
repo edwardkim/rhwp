@@ -368,6 +368,22 @@ void main() {
     },
   );
 
+  test(
+    'a composition settlement alone does not publish paragraph ink',
+    () async {
+      final (document, editor, transport) = await _open();
+      addTearDown(document.dispose);
+      addTearDown(editor.dispose);
+      final revision = document.info!.revision;
+      final published = <NativeDocumentInfo>[];
+      // This host acknowledges splitParagraph without advancing its revision.
+      await editor.command('splitParagraph', onApplied: published.add);
+      expect(transport.settlements, ['commitComposition']);
+      expect(document.info!.revision, revision + 1);
+      expect(published, isEmpty);
+    },
+  );
+
   for (final escape in [false, true]) {
     testWidgets(
       escape
@@ -405,6 +421,16 @@ void main() {
         );
         expect(editor!.value.composing, const TextRange(start: 0, end: 1));
         if (escape) {
+          // A hardware Enter during Korean composition is delivered to the IME.
+          final revision = document.info!.revision;
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump();
+          expect(document.info!.revision, revision);
+          expect(document.info!.compositionId, isNotNull);
+          expect(
+            transport.requests.where((r) => r['op'] == 'executeCommand'),
+            isEmpty,
+          );
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         } else {
           FocusManager.instance.primaryFocus!.unfocus();
