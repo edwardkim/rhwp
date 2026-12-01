@@ -29,10 +29,13 @@ class NativePagedViewportController extends ChangeNotifier {
   NativeDocument? _documentOwner;
   _NativePagedDocumentViewState? _view;
 
+  /// A snapshot of the active mobile renderer, including any CPU fallback.
+  Map<String, Object?>? get rendererStatus => _view?._rendererStatus();
+
   /// A snapshot of the attached Android view's renderer and last published
   /// frame. Returns null when there is no open Android document view.
   Map<String, Object?>? get androidRendererStatus =>
-      _view?._androidRendererStatus();
+      defaultTargetPlatform == TargetPlatform.android ? rendererStatus : null;
   int? _requestedPage;
   double get zoom => _zoom;
   double get scrollOffset => _scroll;
@@ -275,18 +278,23 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   bool _touchReadyScheduled = false;
   bool _touchMeasured = false;
   int _touchDirection = 1;
-  final _androidGpuViewKey = GlobalKey();
-  NativeTextureController? _ownedAndroidGpu;
-  bool _androidGpuSelecting = false;
-  Object? _androidGpuSelectionError;
+  final _mobileGpuViewKey = GlobalKey();
+  NativeTextureController? _ownedMobileGpu;
+  bool _mobileGpuSelecting = false;
+  Object? _mobileGpuSelectionError;
   static const _androidGpuEnabled = bool.fromEnvironment(
     'RHWP_ANDROID_GPU',
     defaultValue: true,
   );
-  int _androidGpuEpoch = 0;
-  NativeTextureController? get _gpu => widget.gpuController ?? _ownedAndroidGpu;
+  int _mobileGpuEpoch = 0;
+  NativeTextureController? get _gpu => widget.gpuController ?? _ownedMobileGpu;
   bool get _androidTouchGpu =>
       widget.touchNavigation && _gpu?.platform == NativeTexturePlatform.android;
+  bool get _iosTouchGpu =>
+      widget.touchNavigation &&
+      _gpu?.platform == NativeTexturePlatform.iosMetalView;
+  bool get _hasIosMetal => _iosTouchGpu && _gpu?.needsCpuFallback != true;
+  bool get _mobileTouchGpu => _androidTouchGpu || _iosTouchGpu;
   bool get _touchGpuActive =>
       _androidTouchGpu && _gpu?.needsCpuFallback != true;
 
@@ -300,7 +308,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   int _surfaceFrameVersion = -1;
 
   bool get _usesTouchRasters =>
-      widget.touchNavigation && (_gpu == null || _androidTouchGpu);
+      widget.touchNavigation && (_gpu == null || _mobileTouchGpu);
   bool get _compositingZoom =>
       _androidCommandZoom || (_touchGesture && _pinched);
   bool get _touchMoving =>
@@ -308,27 +316,32 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _fling?.isActive == true ||
       _selectionScroll?.isActive == true;
 
-  void _considerAndroidGpu() {
+  bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
+  bool get _mobileGpuEnabled => _isIos
+      ? const bool.fromEnvironment('RHWP_IOS_GPU', defaultValue: true)
+      : _androidGpuEnabled;
+
+  void _considerMobileGpu() {
     if (kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.android ||
+        (!_isIos && defaultTargetPlatform != TargetPlatform.android) ||
         !widget.touchNavigation ||
         widget.gpuController != null ||
-        _ownedAndroidGpu != null ||
-        _androidGpuSelecting ||
-        _androidGpuSelectionError != null ||
-        !_androidGpuEnabled) {
+        _ownedMobileGpu != null ||
+        _mobileGpuSelecting ||
+        _mobileGpuSelectionError != null ||
+        !_mobileGpuEnabled) {
       return;
     }
     final document = widget.document, transport = widget.document.transport;
     if (transport is! NativeOwnerTransport) return;
-    final capabilities = transport.capabilities['gpuGl'];
+    final capabilities = transport.capabilities[_isIos ? 'gpuMetal' : 'gpuGl'];
     if (capabilities is! Map || capabilities['available'] != true) return;
-    _androidGpuSelecting = true;
-    final epoch = ++_androidGpuEpoch;
+    _mobileGpuSelecting = true;
+    final epoch = ++_mobileGpuEpoch;
     unawaited(
       NativePresentation.connect(nativeLibrary: transport.nativeLibraryPath)
           .then<void>((presentation) {
-            if (!mounted || epoch != _androidGpuEpoch || document.isDisposed) {
+            if (!mounted || epoch != _mobileGpuEpoch || document.isDisposed) {
               return;
             }
             if (!presentation.available) {
@@ -337,31 +350,36 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                 'Native GPU snapshots are unavailable.',
               );
             }
-            _androidGpuSelecting = false;
+            _mobileGpuSelecting = false;
             _closeNativeSurface();
-            _ownedAndroidGpu = NativeTextureController(
+            final display = View.of(context).display.size;
+            _ownedMobileGpu = NativeTextureController(
               document: document,
               presentation: presentation,
-              platform: NativeTexturePlatform.android,
+              platform: _isIos
+                  ? NativeTexturePlatform.iosMetalView
+                  : NativeTexturePlatform.android,
+              useTileGroups:
+                  _isIos && display.width * display.height > 4 * 1024 * 1024,
               operationTimeout: const Duration(seconds: 10),
             );
             _bindGpu();
             _invalidate(metadata: true);
           })
           .catchError((Object error) {
-            if (!mounted || epoch != _androidGpuEpoch) return;
-            _androidGpuSelecting = false;
-            _androidGpuSelectionError = error;
+            if (!mounted || epoch != _mobileGpuEpoch) return;
+            _mobileGpuSelecting = false;
+            _mobileGpuSelectionError = error;
             setState(() => _key = null);
           }),
     );
   }
 
-  void _closeAndroidGpu() {
-    ++_androidGpuEpoch;
-    _androidGpuSelecting = false;
-    final previous = _ownedAndroidGpu;
-    _ownedAndroidGpu = null;
+  void _closeMobileGpu() {
+    ++_mobileGpuEpoch;
+    _mobileGpuSelecting = false;
+    final previous = _ownedMobileGpu;
+    _ownedMobileGpu = null;
     previous?.removeListener(_gpuChanged);
     previous?.dispose();
   }
@@ -373,7 +391,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         _surfaceDisabled ||
         !_usesTouchRasters ||
         _touchGpuActive ||
-        _androidGpuSelecting ||
+        _mobileGpuSelecting ||
         kIsWeb ||
         defaultTargetPlatform != TargetPlatform.android ||
         transport is! NativeRasterTileTransport ||
@@ -606,8 +624,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     if (gpu?.needsCpuFallback == true && !_cpuFallbackRequested) {
       _cpuFallbackRequested = true;
       scheduleMicrotask(() {
-        if (mounted) _invalidate();
+        if (mounted) _invalidate(retainTouch: _iosTouchGpu);
       });
+    } else if (_iosTouchGpu && gpu!.canDisplay) {
+      _reportTouchReady();
     } else if (_androidTouchGpu && gpu!.needsCpuPreview) {
       // Reuse the current layout and view generation. Invalidating here would
       // cancel the accepted GPU frame whose publication we are waiting for.
@@ -662,16 +682,16 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _controller._view = this;
   }
 
-  Map<String, Object?>? _androidRendererStatus() {
+  Map<String, Object?>? _rendererStatus() {
     if (!mounted ||
         kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.android ||
+        (!_isIos && defaultTargetPlatform != TargetPlatform.android) ||
         widget.document.isDisposed ||
         widget.document.info == null) {
       return null;
     }
     final gpu = _gpu, viewport = _touchViewport, layout = _layout;
-    final published = gpu?.androidPublishedFrame ?? const <String, Object?>{};
+    final published = gpu?.mobilePublishedFrame ?? const <String, Object?>{};
     final showRetained =
         gpu?.retainsPreviousFrame == true &&
         (_androidRetainedFrame != null && gpu!.canFreezeAndroidFrame ||
@@ -683,7 +703,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     if (gpu?.phase == NativeTexturePhase.failed) {
       output = 'failed';
     } else if (gpu?.canDisplay == true || showRetained) {
-      output = 'gpuTexture';
+      output = _iosTouchGpu ? 'metalView' : 'gpuTexture';
     } else if (_nativeSurface != null &&
         _surfaceFrameLayout != null &&
         _surfaceFrameExtent == (_androidBackingSize, viewport?.dpr)) {
@@ -691,22 +711,26 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     } else {
       output = 'cpuTiles';
     }
-    final capabilities = widget.document.transport.capabilities['gpuGl'];
-    Object? reason = gpu?.diagnostic ?? _androidGpuSelectionError;
-    if (gpu == null && reason == null && !_androidGpuSelecting) {
-      if (!_androidGpuEnabled) {
-        reason = 'RHWP_ANDROID_GPU=false';
+    final capabilities =
+        widget.document.transport.capabilities[_isIos ? 'gpuMetal' : 'gpuGl'];
+    Object? reason = gpu?.diagnostic ?? _mobileGpuSelectionError;
+    if (gpu == null && reason == null && !_mobileGpuSelecting) {
+      if (!_mobileGpuEnabled) {
+        reason = _isIos ? 'RHWP_IOS_GPU=false' : 'RHWP_ANDROID_GPU=false';
       } else if (widget.document.transport is! NativeOwnerTransport) {
         reason = 'Native presentation owner unavailable';
       } else if (capabilities is! Map || capabilities['available'] != true) {
-        reason = 'Native gpuGl unavailable';
+        reason = _isIos
+            ? 'Native gpuMetal unavailable'
+            : 'Native gpuGl unavailable';
       }
     }
     return {
       'output': output,
+      if (_isIos) 'platform': 'ios',
       'phase':
           gpu?.phase.name ??
-          (_androidGpuSelecting ? 'initializing' : 'unavailable'),
+          (_mobileGpuSelecting ? 'initializing' : 'unavailable'),
       if (reason != null) 'reason': reason.toString(),
       if (viewport != null) ...{
         'width': (viewport.size.width * viewport.dpr).ceil(),
@@ -802,7 +826,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _touchSettle?.cancel();
     _touchSettle = Timer(const Duration(milliseconds: 100), () {
       _touchSettle = null;
-      if (_androidCommandZoom) {
+      if (_androidCommandZoom || _iosTouchGpu) {
         setState(() => _androidCommandZoom = false);
       }
       _queueTouchRaster();
@@ -955,7 +979,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _endTouch(ScaleEndDetails event) {
     _touchGesture = false;
-    if (_androidScrollFrame != null) setState(() {});
+    if (_androidScrollFrame != null || _iosTouchGpu) setState(() {});
     if (!_usesTouchRasters || _pinched || _trackpadGesture || _layout == null) {
       _queueTouchRaster();
       return;
@@ -1433,6 +1457,13 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   void _reportTouchReady() {
     final layout = _layout;
     bool hasPixels(NativeDocumentViewport value) {
+      if (_iosTouchGpu &&
+          _gpu!.displaysDocumentViewport(
+            value,
+            deviceScale: _touchViewport?.dpr,
+          )) {
+        return true;
+      }
       if (_touchGpuActive) {
         return _gpu!.displaysDocumentViewport(
               value,
@@ -1508,7 +1539,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       }
       final gpuPreview =
           _touchGpuActive && (_gpu!.needsCpuPreview || frame != null);
-      if (_touchGpuActive && !gpuPreview) {
+      // iOS keeps Flutter tiles behind its native layer for immediate gesture
+      // feedback. During typing, give the owner to the Metal snapshot first.
+      if ((_touchGpuActive && !gpuPreview) ||
+          (_hasIosMetal && !_touchMoving && _touchTypingSettle != null)) {
         final missing =
             layout.missingPageSizes.firstOrNull ??
             layout.visiblePages.keys
@@ -1969,8 +2003,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         !size.isFinite) {
       return;
     }
-    _considerAndroidGpu();
-    if (_androidGpuSelecting) return;
+    _considerMobileGpu();
+    if (_mobileGpuSelecting) return;
     _considerNativeSurface(_androidBackingSize, dpr);
     if (_surfaceCreating) return;
     final key = (
@@ -2170,7 +2204,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final pixels = height * dpr;
     return height > viewport.height &&
             pixels <= 4096 &&
-            pixels.ceil() * (viewport.width * dpr).ceil() <= 8 * 1024 * 1024
+            pixels.ceil() * (viewport.width * dpr).ceil() <=
+                (_isIos && _gpu?.useTileGroups != true ? 4 : 8) * 1024 * 1024
         ? Size(viewport.width, height)
         : viewport;
   }
@@ -2182,7 +2217,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       final dpr = MediaQuery.devicePixelRatioOf(context);
       _androidBackingSize =
           !kIsWeb &&
-              defaultTargetPlatform == TargetPlatform.android &&
+              (_isIos || defaultTargetPlatform == TargetPlatform.android) &&
               widget.touchNavigation &&
               size.isFinite &&
               !size.isEmpty
@@ -2244,11 +2279,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         final output = NativeTextureView.document(
           controller: gpu,
           documentViewport:
-              _androidTouchGpu &&
-                  (!_touchMeasured ||
-                      layout == null ||
-                      layout.visiblePages.isEmpty ||
-                      layout.missingPageSizes.isNotEmpty)
+              (_iosTouchGpu && (_touchMoving || _touchSettle != null)) ||
+                  _mobileTouchGpu &&
+                      (!_touchMeasured ||
+                          layout == null ||
+                          layout.visiblePages.isEmpty ||
+                          layout.missingPageSizes.isNotEmpty)
               ? null
               : _androidScrollFrame ?? layout,
           scrollTranslation: scrollTranslation,
@@ -2260,17 +2296,17 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                   layout.scale != _androidDisplayedFrame!.scale
               ? (source: _androidDisplayedFrame!, target: layout)
               : null,
-          deviceScale: _androidTouchGpu
+          deviceScale: _mobileTouchGpu
               ? MediaQuery.devicePixelRatioOf(context)
               : null,
-          backingHeight: _androidTouchGpu ? _androidBackingSize.height : null,
+          backingHeight: _mobileTouchGpu ? _androidBackingSize.height : null,
           coverColor: backgroundColor,
           hasCurrentCpuCover: currentCpuCover,
           cpuFallback: cpuBackground,
         );
-        return _androidTouchGpu
+        return _mobileTouchGpu
             ? NativeGpuLifecycle(
-                key: _androidGpuViewKey,
+                key: _mobileGpuViewKey,
                 controller: gpu,
                 child: output,
               )
@@ -2325,7 +2361,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                       : null,
                   onCaretIntent: _usesTouchRasters ? _caretIntent : null,
                   allowTouchCaret: _usesTouchRasters ? () => !_brakeTap : null,
-                  onTypingPreview: _usesTouchRasters && !_touchGpuActive
+                  onTypingPreview:
+                      _usesTouchRasters && !_touchGpuActive && !_hasIosMetal
                       ? _showTypingPreview
                       : null,
                   paintedTypingToken: _paintedTypingToken,
@@ -2373,8 +2410,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     if (widget.document != oldWidget.document ||
         widget.gpuController != oldWidget.gpuController ||
         !widget.touchNavigation) {
-      _closeAndroidGpu();
-      _androidGpuSelectionError = null;
+      _closeMobileGpu();
+      _mobileGpuSelectionError = null;
     }
     if (widget.document != oldWidget.document || !_usesTouchRasters) {
       _closeNativeSurface();
@@ -2441,7 +2478,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _closeNativeSurface();
-    _closeAndroidGpu();
+    _closeMobileGpu();
     _releaseEditingCache(widget.document);
     ++_serial;
     _latest = null;
