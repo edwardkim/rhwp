@@ -221,6 +221,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   NativeDocumentViewport? _reportedTouchLayout;
   // While panning, Native keeps a fixed scene and Flutter moves its texture.
   NativeDocumentViewport? _androidScrollFrame;
+  // Native may be replaying a new viewport while the compositor keeps the
+  // sampled buffer at the last finger position.
+  NativeDocumentViewport? _androidRetainedFrame;
+  NativeDocumentViewport? get _androidDisplayedFrame =>
+      _androidRetainedFrame ?? _androidScrollFrame;
   _ViewportRequest? _touchViewport;
   final _touchRasters = <_TouchRaster>[];
   int _retiringTouchBytes = 0;
@@ -637,11 +642,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final gpu = _gpu, viewport = _touchViewport, layout = _layout;
     final published = gpu?.androidPublishedFrame ?? const <String, Object?>{};
     final showRetained =
-        _androidScrollFrame == null &&
         gpu?.retainsPreviousFrame == true &&
-        !(gpu!.needsCpuPreview &&
-            layout != null &&
-            _hasCurrentTouchCover(layout));
+        (_androidRetainedFrame != null && gpu!.canFreezeAndroidFrame ||
+            _androidScrollFrame == null &&
+                !(gpu!.needsCpuPreview &&
+                    layout != null &&
+                    _hasCurrentTouchCover(layout)));
     final String output;
     if (gpu?.phase == NativeTexturePhase.failed) {
       output = 'failed';
@@ -1230,15 +1236,27 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   }
 
   /// Returns the compositor offset of the scene currently assigned to Native.
-  /// A new scene is requested only when cached page pixels can cover the
-  /// handoff. A position is never applied to a texture with a different plan.
+  /// Keep the last sampled image in document coordinates through a rebase.
+  /// Legacy producers hand off to decoded page pixels at the new position.
   Offset? _androidScrollTranslation(
     NativeDocumentViewport? layout,
     double dpr,
   ) {
-    final anchor = _androidScrollFrame;
-    if (anchor == null) return null;
+    final target = _androidScrollFrame;
     final gpu = _gpu;
+    if (target == null) {
+      _androidRetainedFrame = null;
+      return null;
+    }
+    // Once the target is posted, let Flutter sample it at its own geometry
+    // before asking for another rebase during a long fling.
+    final arrived =
+        _androidRetainedFrame != null &&
+        gpu?.displaysDocumentViewport(target, deviceScale: dpr) == true;
+    if (arrived || gpu?.canFreezeAndroidFrame != true) {
+      _androidRetainedFrame = null;
+    }
+    final anchor = _androidDisplayedFrame!;
     if (layout == null ||
         gpu == null ||
         !_touchGpuActive ||
@@ -1250,6 +1268,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         gpu.outputDeviceScale != dpr ||
         anchor.visiblePages.isEmpty) {
       _androidScrollFrame = null;
+      _androidRetainedFrame = null;
       return null;
     }
     final first = anchor.visiblePages.entries.first;
@@ -1260,6 +1279,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _androidScrollFrame = null;
       return null;
     }
+    if (arrived) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
+    if (arrived || _androidRetainedFrame != null) return delta;
     final viewport = Offset.zero & layout.viewport;
     // Refresh long drags and flings before their full-resolution pixels have
     // entirely left the screen, and always refresh the final resting position.
@@ -1267,14 +1292,21 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         !_touchMoving ||
         delta.dy.abs() >= viewport.height / 2 ||
         delta.dx.abs() >= viewport.width / 2;
-    if (delta != Offset.zero &&
-        refresh &&
-        layout.missingPageSizes.isEmpty &&
-        (_hasCurrentTouchCover(layout) ||
-            !viewport.overlaps(viewport.shift(delta))) &&
-        (!_touchMoving || gpu.canDisplay)) {
+    if (delta == Offset.zero ||
+        !refresh ||
+        layout.missingPageSizes.isNotEmpty ||
+        _touchMoving && !gpu.canDisplay) {
+      return delta;
+    }
+    final retain =
+        gpu.canFreezeAndroidFrame &&
+        gpu.displaysDocumentViewport(anchor, deviceScale: dpr);
+    if (retain ||
+        _hasCurrentTouchCover(layout) ||
+        _touchMoving && !viewport.overlaps(viewport.shift(delta))) {
+      if (retain) _androidRetainedFrame = anchor;
       _androidScrollFrame = layout;
-      return Offset.zero;
+      return retain ? delta : Offset.zero;
     }
     return delta;
   }
@@ -2043,6 +2075,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
               ? null
               : _androidScrollFrame ?? layout,
           scrollTranslation: scrollTranslation,
+          freezeScrollFrame: _androidRetainedFrame != null,
           deviceScale: _androidTouchGpu
               ? MediaQuery.devicePixelRatioOf(context)
               : null,

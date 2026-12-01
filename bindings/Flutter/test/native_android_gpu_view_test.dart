@@ -45,12 +45,14 @@ class AndroidPlugin extends FakeTexturePlugin {
   AndroidPlugin() : super(NativeTexturePlatform.android) {
     nextTexture = 0;
   }
+  bool frameFreezeSupported = false;
   Map<String, Object?>? posted;
   @override
   Map<String, Object?> status() {
     if (publish && acceptedStamp != null) posted = Map.of(acceptedStamp!);
     return {
       ...super.status(),
+      'frameFreezeSupported': frameFreezeSupported,
       'hasFrame': posted != null && !closed && statusError == null,
       'renderedStamp': posted,
     };
@@ -680,11 +682,104 @@ void main() {
         find.byKey(const ValueKey('rhwp-native-texture-cover')),
         findsOneWidget,
       );
+      final fallback = find.descendant(
+        of: find.byKey(const ValueKey('rhwp-native-texture-cover')),
+        matching: find.byType(CustomPaint),
+      );
+      final position = tester
+          .widget<NativeTextureView>(find.byType(NativeTextureView))
+          .documentViewport!;
+      expect(position.scrollOffset, pages.scrollOffset);
+      for (final page in position.visiblePages.values) {
+        expect(fallback, paints..drawImageRect(destination: page.pageBounds));
+      }
       plugin.publish = true;
       await pumpUntil(tester, () => gpu.canDisplay);
       expect(tester.getTopLeft(surface), origin);
       expect(plugin.calls.where((call) => call == 'create'), hasLength(1));
     } finally {
+      await finish(tester, document, gpu, plugin);
+      pages.dispose();
+    }
+  });
+
+  testWidgets('Android keeps document pixels at the released drag position', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final transport = AndroidTransport(),
+        plugin = AndroidPlugin()
+          ..frameFreezeSupported = true
+          ..install();
+    final document = await openDocument(tester, transport);
+    final pages = NativePagedViewportController();
+    final gpu = NativeTextureController(
+      document: document,
+      presentation: FakePresentation(),
+      platform: NativeTexturePlatform.android,
+      pollInterval: const Duration(milliseconds: 10),
+    );
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 300,
+              height: 180,
+              child: NativePagedDocumentView(
+                document: document,
+                controller: pages,
+                gpuController: gpu,
+                touchNavigation: true,
+                editable: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpUntil(tester, () => gpu.canDisplay);
+      final surface = find.byType(Texture);
+      final cover = find.byKey(const ValueKey('rhwp-native-texture-cover'));
+      final id = tester.widget<Texture>(surface).textureId;
+      final origin = tester.getTopLeft(surface);
+      final initial = plugin.submissions.length;
+      plugin.publish = false;
+      // The GPU can prepare the target even while its CPU edge preview waits.
+      transport.gateNextBuffer = true;
+      final finger = await tester.startGesture(tester.getCenter(surface));
+      await finger.moveBy(const Offset(0, -32));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.moveBy(const Offset(0, -32));
+      await tester.pump(const Duration(milliseconds: 16));
+      final held = tester.getTopLeft(surface);
+      expect(held.dy, closeTo(origin.dy - pages.scrollOffset, .01));
+      expect(held.dy, lessThan(origin.dy));
+      await tester.pump(const Duration(milliseconds: 150));
+      await finger.up();
+      await pumpUntil(tester, () => plugin.submissions.length > initial);
+
+      // The new Surface buffer can arrive before Dart checks the producer's
+      // stamp. Keep the already sampled image at exactly the last finger pose.
+      for (final delay in [Duration.zero, const Duration(milliseconds: 300)]) {
+        await tester.pump(delay);
+        expect(cover, findsNothing, reason: 'Release hid the displayed frame.');
+        expect(tester.widget<Texture>(surface).freeze, isTrue);
+        expect(tester.getTopLeft(surface), held);
+        expect(tester.widget<Texture>(surface).textureId, id);
+        expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+      }
+      plugin.publish = true;
+      await pumpUntil(tester, () => gpu.canDisplay);
+      await tester.pump();
+      expect(cover, findsNothing);
+      expect(tester.getTopLeft(surface), origin);
+      expect(tester.widget<Texture>(surface).freeze, isFalse);
+      expect(tester.widget<Texture>(surface).textureId, id);
+      expect(pages.scrollOffset, closeTo(origin.dy - held.dy, .01));
+    } finally {
+      for (final gate in transport.bufferGates) {
+        if (!gate.isCompleted) gate.complete();
+      }
       await finish(tester, document, gpu, plugin);
       pages.dispose();
     }

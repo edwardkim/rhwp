@@ -526,6 +526,9 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                     "cleanupComplete", cleaned, "acceptedSerial", target.accepted,
                     "renderedSerial", target.rendered, "framesSubmitted", target.frames,
                     "producerReadyEvents", true, "errorCode", target.errorCode, "message", target.error);
+            // ImageReader producers retain the sampled image when Flutter's
+            // TextureLayer is frozen. A legacy SurfaceTexture may latch a dirty buffer.
+            result.put("frameFreezeSupported", target.producer instanceof TextureRegistry.ImageConsumer);
             if (target.latest != null) {
                 result.put("acceptedStamp", target.latest.stamp);
                 result.put("acceptedSnapshots", new ArrayList<>(target.latest.ids));
