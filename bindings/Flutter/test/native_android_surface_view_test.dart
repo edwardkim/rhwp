@@ -321,11 +321,11 @@ void main() {
           }
           throw StateError('Unexpected channel operation');
         });
-    Widget view({required bool editable}) => MaterialApp(
+    Widget view({required bool editable, double height = 180}) => MaterialApp(
       home: Center(
         child: SizedBox(
           width: 300,
-          height: 180,
+          height: height,
           child: NativePagedDocumentView(
             document: document,
             controller: viewport,
@@ -350,6 +350,18 @@ void main() {
       expect(tester.widget<Texture>(find.byType(Texture)).textureId, 0);
       expect(transport.liveTiles, cached);
       expect(transport.stores, stores);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 80);
+      await tester.pumpWidget(view(editable: true, height: 100));
+      await _drainRasterWork(tester);
+      expect(tester.getSize(find.byType(NativeEditorView)).height, 100);
+      expect(tester.getSize(find.byType(Texture)).height, 180);
+      expect(
+        scenes.last['height'],
+        (180 * tester.view.devicePixelRatio).ceil(),
+      );
+      tester.view.resetViewInsets();
+      await tester.pumpWidget(view(editable: true));
+      await _drainRasterWork(tester);
       final prior = scenes.length;
       viewport.scrollTo(35);
       await pumpUntil(tester, () => scenes.length > prior);
@@ -359,6 +371,7 @@ void main() {
       expect(destroyed, 0);
       expect(transport.copied, isEmpty);
     } finally {
+      tester.view.resetViewInsets();
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 100));
       await tester.runAsync(document.dispose);
