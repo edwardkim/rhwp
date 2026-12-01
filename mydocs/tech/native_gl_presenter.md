@@ -2,18 +2,18 @@
 kind: reference
 status: active
 canonical: mydocs/tech/native_gl_presenter.md
-last_verified: 2026-11-07
+last_verified: 2026-11-30
 ---
 
 # 호스트 GL FBO에 그리는 Native owner
 
-`native-skia-gl`은 Linux/OpenGL Ganesh를 사용하는 명시적 opt-in feature다. 기본 빌드와
+`native-skia-gl`은 Linux/OpenGL과 Android/OpenGL ES에서 Ganesh를 사용하는 명시적 opt-in feature다. 기본 빌드와
 `native-skia`만 켠 빌드는 계속 CPU renderer이며, Native FFI의 같은 feature가 core로
 전달된다. 호스트가 context 생성·current 설정·FBO·swap/present를 소유한다. Native는
 해당 context의 owner thread에서 불변 page snapshot을 GPU target에 재생한다.
 
-capability `gpuGl.available`과 `gpuGl.hostFboRendering`은 이 backend가 포함된 Linux
-빌드에서만 `true`다. `gpuGl.externalTextureExport`는 `false`이고,
+capability `gpuGl.available`과 `gpuGl.hostFboRendering`은 이 backend가 포함된 Linux·Android
+빌드에서 `true`다. `gpuGl.externalTextureExport`는 `false`이고,
 [P89 CPU presentation](native_presentation.md)의 `presentation.gpuFrames`도 계속
 `false`다. 이 API는 host FBO 직접 draw이며, 다른 context/Flutter compositor에
 GPU texture handle이나 GPU consumer lease를 넘기는 API가 아니다.
@@ -191,3 +191,30 @@ probe의 host readback은 별도로 계상한다. 기본/CPU-only library에서�
 참조: [Skia 0.156 GL interface](https://github.com/rust-skia/rust-skia/blob/0.156.0/skia-safe/src/gpu/ganesh/gl/interface.rs),
 [Skia context의 abandon/submit 계약](https://github.com/rust-skia/rust-skia/blob/0.156.0/skia-safe/src/gpu/ganesh/direct_context.rs),
 [Qt current context와 getProcAddress](https://doc.qt.io/qtforpython-6/PySide6/QtGui/QOpenGLContext.html).
+
+## Android GLES 호스트
+
+Android도 같은 불변 snapshot·전체 stamp·owner thread·GPU tile 계약을 사용한다. 호스트는
+EGL context와 EGL window surface를 만들고 render thread에서 current로 만든 뒤 GL presenter를
+생성한다. 표시 target에는 실제 EGL surface의 물리 픽셀 크기, `fbo: 0`, `format: "rgba8"`,
+`origin: "bottomLeft"`, `sampleCount: 0`과 실제 stencil bit 수(0 또는 8)를 전달한다.
+viewport GPU 재생·flush 성공 뒤 호스트가 `eglSwapBuffers`를 호출한다. Native는 Flutter나
+Android의 context를 가져오거나 GL context를 다른 thread로 이동하지 않는다.
+
+`native-skia-gl`은 skia-safe의 GL/Ganesh 기능을 켠다. Android용 skia-bindings는 EGL·GLESv2를
+링크하며, 호스트가 제공한 GL loader로 현재 context의 GLES 함수를 사용한다. EGL 함수 자체는
+Skia loader에 전달하지 않는다. Surface 교체 시 기존 context를 유지할 수 있으면 새 window
+surface만 current로 설정하고, context가 사라졌으면 기존 presenter를 abandon한 뒤 새 context
+identity·device generation으로 다시 만든다. 정상 release는 matching context가 current일 때만 한다.
+
+다음 contract는 Qt 없이 실제 EGL GLES 3 pbuffer의 기본 FBO에 snapshot을 재생하고, GPU 출력·
+반복 프레임·stale 거부·잘못된 thread/current context·strict resource 실패를 검사한다. 검증용
+`glReadPixels`는 host readback으로 별도 집계한다. presenter의 정상 경로 전체 화면 CPU readback/upload는 0이어야 한다.
+
+```bash
+python3 bindings/Native/tests/native_gles_contract.py /built/librhwp_native_ffi.so
+```
+
+호스트 Mesa/SwiftShader 결과는 GPU API 경로의 실행 근거이며 실물 GPU의 하드웨어 가속이나
+Android Surface 표시 성능을 인증하지 않는다. 실제 Android EGL window surface·재생성·종료와
+기기별 driver의 vendor/renderer/version 및 frame 시간은 Android 호스트에서 별도로 검증한다.

@@ -14,6 +14,30 @@ impl TypesetEngine {
         styles: &ResolvedStyleSet,
     ) {
         st.finish_deferred_column_shapes();
+        let inline_heading_transition = (!st.profile.session_edited()
+            && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout()))
+        .then(|| {
+            let gap = self
+                .section_column_spacing_hu
+                .get()
+                .filter(|&gap| gap >= 0)?;
+            let boundary = crate::renderer::inline_heading_boundary(paragraphs, para_idx)?;
+            let bottom = match boundary {
+                crate::renderer::InlineHeadingBoundary::Heading => st.inline_box_flow_bottom,
+                crate::renderer::InlineHeadingBoundary::Notice => st
+                    .paragraph_fragment_content_bottoms
+                    .iter()
+                    .filter(|((index, _), _)| {
+                        st.current_items
+                            .iter()
+                            .any(|item| item.para_index() == *index)
+                    })
+                    .map(|(_, bounds)| bounds.content_bottom)
+                    .fold(0.0, f64::max),
+            };
+            Some((bottom, hwpunit_to_px(gap, self.dpi)))
+        })
+        .flatten();
         let closing_column_type = st
             .current_items
             .last()
@@ -265,12 +289,24 @@ impl TypesetEngine {
             )
         });
         let candidate_offset = st.current_zone_y_offset
-            + (vpos_zone_height - blank_tail_excess - header_entry_pad.unwrap_or(0.0) * 2.0)
-                .max(0.0)
-            + tac_band_extra
-            + st.current_zone_design_spacing_px / 2.0
-            + new_ds / 2.0
-            + solo_zone_pad;
+            + inline_heading_transition.map_or_else(
+                || {
+                    (vpos_zone_height - blank_tail_excess - header_entry_pad.unwrap_or(0.0) * 2.0)
+                        .max(0.0)
+                        + tac_band_extra
+                        + st.current_zone_design_spacing_px / 2.0
+                        + new_ds / 2.0
+                        + solo_zone_pad
+                },
+                |(bottom, gap)| {
+                    // 이미 수용한 표 또는 글줄의 물리 끝에서 단 사이 간격을 한 번 소비한다.
+                    if bottom > 0.0 {
+                        bottom + gap
+                    } else {
+                        closing_content_height + gap
+                    }
+                },
+            );
         let paper_overlay_tail_overflows_page = paragraphs[para_idx].column_type
             == ColumnBreakType::Column
             && Self::upcoming_paper_overlay_tail_overflows_page(

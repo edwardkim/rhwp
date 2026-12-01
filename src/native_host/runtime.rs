@@ -29,7 +29,9 @@ use super::accessibility::{NativeAccessibilityRequest, NativeAccessibilitySnapsh
 use super::clipboard::{NativeClipboardPayload, MAX_CLIPBOARD_BYTES};
 use super::commands::{
     NativeCommandOutcome, NativeEditCommand, NativeImeContext, NativeSelectionFormatting,
+    MAX_EQUATION_SCRIPT_BYTES,
 };
+use super::editable_object::{NativeEditableObject, NativeEquationPatch};
 use super::editor::ime_edit::{NativeImeEdit, NativeImeEditContext, NativeImeReplacement};
 use super::editor::{NativeEditOutcome, NativeEditor};
 use super::page_setup::NativePageSetup;
@@ -167,6 +169,12 @@ pub enum NativeRuntimeCommand {
         target: NativeRuntimeTarget,
         bytes: Vec<u8>,
     },
+    EditableObjectAt {
+        target: NativeRuntimeTarget,
+        page: u32,
+        x: f64,
+        y: f64,
+    },
     PictureObjectAt {
         target: NativeRuntimeTarget,
         page: u32,
@@ -288,6 +296,14 @@ pub enum NativeRuntimeCommand {
         region: NativeRuntimeRegion,
         scale: f64,
     },
+    /// Temporary page-local overlay for recently edited text.
+    RenderPatch {
+        target: NativeRuntimeTarget,
+        font_generation: u64,
+        page: u32,
+        region: NativeRuntimeRegion,
+        scale: f64,
+    },
     /// Fixed-grid tiles for interactive viewports; not the exact full-page crop API.
     RenderTiledRegion {
         target: NativeRuntimeTarget,
@@ -369,7 +385,7 @@ impl NativeRuntimeCommand {
     fn is_render(&self) -> bool {
         matches!(
             self,
-            Self::RenderRegion { .. } | Self::RenderTiledRegion { .. }
+            Self::RenderRegion { .. } | Self::RenderPatch { .. } | Self::RenderTiledRegion { .. }
         )
     }
 
@@ -400,13 +416,19 @@ impl NativeRuntimeCommand {
             });
         }
         if let Self::RenderRegion { region, scale, .. }
+        | Self::RenderPatch { region, scale, .. }
         | Self::RenderTiledRegion { region, scale, .. } = self
         {
             NativeDocumentSession::check_scale(*scale)
                 .map_err(|_| NativeRuntimeError::InvalidArgument)?;
             let options = crate::renderer::layer_renderer::RasterRenderOptions::default();
+            let (dimension, pixels) = if matches!(self, Self::RenderPatch { .. }) {
+                (super::MAX_PATCH_DIMENSION, super::MAX_PATCH_PIXELS)
+            } else {
+                (options.max_dimension, MAX_FRAME_PIXELS)
+            };
             return RasterRegion::from(*region)
-                .pixel_window(*scale, options.max_dimension, MAX_FRAME_PIXELS)
+                .pixel_window(*scale, dimension, pixels)
                 .map(|window| window.output_bytes)
                 .map_err(|_| NativeRuntimeError::InvalidArgument);
         }
@@ -434,7 +456,16 @@ impl NativeRuntimeCommand {
                 .checked_add(password.as_ref().map_or(0, Vec::capacity)),
             Self::OpenRecovery { bytes, .. } => Some(bytes.capacity()),
             Self::ExecuteCommand {
-                command: NativeEditCommand::InsertEquation { script, .. },
+                command:
+                    NativeEditCommand::InsertEquation { script, .. }
+                    | NativeEditCommand::UpdateEquationObject {
+                        properties:
+                            NativeEquationPatch {
+                                script: Some(script),
+                                ..
+                            },
+                        ..
+                    },
                 ..
             } => Some(script.capacity()),
             Self::Replace { text, .. }
@@ -458,6 +489,7 @@ impl NativeRuntimeCommand {
             Self::SelectionRects { selection, .. } => {
                 selection_bytes(selection).map(|input| input.max(1024 * 1024))
             }
+            Self::EditableObjectAt { .. } => Some(MAX_EQUATION_SCRIPT_BYTES),
             Self::PrepareSave { .. } => Some(MAX_DOCUMENT_BYTES),
             Self::ImeContext { .. } | Self::ImeEditContext { .. } => Some(64 * 1024),
             Self::ApplyImeEdit { expected, edit, .. } => {
@@ -626,6 +658,13 @@ pub enum NativeRuntimeOutput {
         page: u32,
         table: NativeTableObject,
     },
+    EditableObject {
+        target: NativeRuntimeTarget,
+        font_generation: u64,
+        page: u32,
+        object: Option<NativeEditableObject>,
+        picture_address: Option<NativePictureObjectAddress>,
+    },
     PictureObject {
         target: NativeRuntimeTarget,
         font_generation: u64,
@@ -718,6 +757,7 @@ impl fmt::Debug for NativeRuntimeOutput {
             Self::ParagraphStyles { .. } => "ParagraphStyles",
             Self::PageSetup { .. } => "PageSetup",
             Self::TableObject { .. } => "TableObject",
+            Self::EditableObject { .. } => "EditableObject",
             Self::PictureObject { .. } => "PictureObject",
             Self::SystemFontFamilies { .. } => "SystemFontFamilies",
             Self::ImeContext(_) => "ImeContext",

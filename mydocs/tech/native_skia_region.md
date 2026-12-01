@@ -2,7 +2,7 @@
 kind: reference
 status: active
 canonical: mydocs/tech/native_skia_region.md
-last_verified: 2026-11-06
+last_verified: 2026-11-29
 ---
 
 # Native Skia region rendering
@@ -107,6 +107,20 @@ assert_eq!(pixels.pixels.bytes.len(), plan.output_bytes());
 겹치는 창의 일치, 마지막 페이지 픽셀·배경·padding, 실제 picture cache hit와 비활성
 경로의 일치, 큰 페이지·고배율 Native frame을 검사합니다. region plan case는 메모리
 할당 전에 큰 페이지 허용·타일 수·출력과 working 합산 한도의 거부를 검사합니다.
+
+## 편집 직후 한 줄 표시
+
+`renderPatch`를 제공하는 Native 세션은 커서 주변의 좁은 영역을 현재 표시 배율로
+그린다. Worker 요청은 `renderRegion`과 같은 문서 ID, 리비전, 글꼴 세대, 쪽, 논리 좌표와
+배율을 받는다. 반환한 RGBA는 `originX`와 `originY`가 가리키는 장치 픽셀 위치에 겹쳐 그린다.
+호스트는 응답이 도착했을 때 문서와 표시 세대를 다시 확인한다.
+
+같은 쪽·리비전·배율의 전체 래스터가 캐시에 있으면 그 안에서 잘라 낸다. 없으면 요청 영역과
+2픽셀 여백만 담는 Skia 표면에 화면용 페인트를 한 번 재생한다. 요청 한도는 장치 픽셀 기준
+한 축당 4,096, 총 1,048,576픽셀이며 `maxPatchDimension`과 `maxPatchPixels`로 조회한다.
+글자와 그림의 품질 설정은 기존 화면 렌더링과 같다. 작은 표면으로 좌표를 옮기면서
+가장자리 안티앨리어싱 값이 달라질 수 있다. 호스트가 편집한 줄을 먼저 표시하고
+현재 리비전의 주변 타일을 준비하면 그 타일로 교체한다.
 
 ## Native session retention
 

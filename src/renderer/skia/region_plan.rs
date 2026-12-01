@@ -9,6 +9,7 @@ use super::SkiaLayerRenderer;
 enum WorkingRaster {
     FullPage,
     Tiles,
+    Patch,
 }
 
 /// A validated region on the scaled full-page pixel grid.
@@ -80,6 +81,41 @@ impl SkiaRegionPlan {
         )
     }
 
+    pub(super) fn for_patch(
+        page_width: f64,
+        page_height: f64,
+        region: RasterRegion,
+        options: RasterRenderOptions,
+    ) -> LayerRenderResult<Self> {
+        Self::plan(
+            page_width,
+            page_height,
+            region,
+            options,
+            WorkingRaster::Patch,
+        )
+    }
+
+    // Device-pixel guards use exactly the same page clipping as fixed tiles.
+    fn guarded_bounds(
+        (l, t, r, b): (i32, i32, i32, i32),
+        page_width: i32,
+        page_height: i32,
+    ) -> (i32, i32, i32, i32) {
+        let guard = super::SkiaTilePlan::GUARD_PIXELS;
+        (
+            (l - guard).max(0),
+            (t - guard).max(0),
+            (r + guard).min(page_width),
+            (b + guard).min(page_height),
+        )
+    }
+
+    pub(super) fn patch_bounds(self) -> Option<(i32, i32, i32, i32)> {
+        self.intersection
+            .map(|rect| Self::guarded_bounds(rect, self.page_width, self.page_height))
+    }
+
     fn plan(
         page_width: f64,
         page_height: f64,
@@ -122,9 +158,14 @@ impl SkiaRegionPlan {
             bottom as i32,
         ));
         let limit = || HwpError::ResourceLimit("raster region working budget exceeded".into());
-        let working_bytes = if intersection.is_some() {
+        let working_bytes = if let Some(rect) = intersection {
             let (working_width, working_height) = match working {
                 WorkingRaster::FullPage => (page_width, page_height),
+                WorkingRaster::Patch => {
+                    let (left, top, right, bottom) =
+                        Self::guarded_bounds(rect, page_width, page_height);
+                    (right - left, bottom - top)
+                }
                 WorkingRaster::Tiles => {
                     let dimension = super::tiled_region::SkiaTilePlan::MAX_WORKING_DIMENSION;
                     (page_width.min(dimension), page_height.min(dimension))

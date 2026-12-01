@@ -2208,11 +2208,11 @@ impl HeightMeasurer {
         flow_heights: Option<&[f64]>,
     ) -> f64 {
         let saved_picture_extent =
-            crate::renderer::float_placement::stored_cell_flow_picture_extent_hu(
+            crate::renderer::float_placement::stored_cell_flow_picture_extent(
                 paragraphs,
                 !self.session_edited && (self.is_native_hwp5 || self.hwpx_stored_layout),
             )
-            .map(|hu| hwpunit_to_px(hu, self.dpi))
+            .map(|frame| hwpunit_to_px(frame.content_end_hu, self.dpi))
             .unwrap_or(0.0)
             .max(
                 (!self.session_edited && (self.is_native_hwp5 || self.hwpx_stored_layout))

@@ -9,8 +9,8 @@ use super::diagnostics::ReplayDiagnostics;
 use super::glyph_replay::gradient_stop_byte_cost;
 use super::replay_policy::ReplayPolicy;
 use crate::paint::{
-    ColorPaintGraphNodeKind, ColorPaintGraphPayload, LayerNode, LayerNodeKind, PageLayerTree,
-    PaintOp, ResourceArena, LAYER_TREE_SCHEMA,
+    validate_text_variant_scope, ColorPaintGraphNodeKind, ColorPaintGraphPayload, LayerNode,
+    LayerNodeKind, PageLayerTree, PaintOp, ResourceArena, TextVariantScopeError, LAYER_TREE_SCHEMA,
 };
 
 pub(super) type CacheKey = [u8; 32];
@@ -319,6 +319,27 @@ fn decoded_resource_cost(bytes: &[u8], svg_estimate: usize) -> usize {
     bytes.len().saturating_add(raster_bytes)
 }
 
+pub(super) type CheckedReplayPreparation = Result<ReplayPreparation, TextVariantScopeError>;
+
+/// Page-wide data shared by the tile misses of one immutable replay request.
+pub(super) struct ReplayPreparation {
+    culling: CullingIndex,
+    resources: Option<(CacheKey, usize)>,
+}
+
+impl ReplayPreparation {
+    pub(super) fn new(
+        tree: &PageLayerTree,
+        viewport_culling: bool,
+    ) -> Result<Self, TextVariantScopeError> {
+        validate_text_variant_scope(tree)?;
+        Ok(Self {
+            culling: CullingIndex::new(&tree.root, viewport_culling),
+            resources: resource_identity(&tree.resources),
+        })
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct ReplayCacheContext<'a> {
     pub culling: &'a CullingIndex,
@@ -330,6 +351,7 @@ pub(super) struct ReplayCacheContext<'a> {
     pub raster_target: bool,
     pub geometric_text: bool,
     pub device_clip: bool,
+    pub skip_empty_clip: bool,
     pub bitmap_paper_grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
     pub diagnostics: &'a RefCell<ReplayDiagnostics>,
 }
@@ -341,14 +363,14 @@ impl<'a> ReplayCacheContext<'a> {
         strict: bool,
         raster_target: bool,
         diagnostics: &'a RefCell<ReplayDiagnostics>,
-        culling: &'a CullingIndex,
+        preparation: &'a ReplayPreparation,
     ) -> Self {
         // Native Print는 인쇄 세대와 무관하게 원본 glyph의 소수 원점·윤곽을
         // 재생한다. 이전 세대의 draw_str 장치 격자는 같은 Print 좌표에서도
         // 획을 옮긴다(#9075). 공유 layer의 세대별 Canvas 정책은 그대로 두고,
         // Screen·벡터 출력에는 이 Native raster 정책을 적용하지 않는다.
         let geometric_text = raster_target && tree.profile == crate::paint::RenderProfile::Print;
-        let resources = resource_identity(&tree.resources);
+        let resources = preparation.resources;
         let seed = resources.as_ref().and_then(|(digest, _)| {
             debug_key(&(
                 "native-skia-replay-v2",
@@ -370,7 +392,7 @@ impl<'a> ReplayCacheContext<'a> {
         // arena's decoded image estimates and a viewport per SVG resource.
         let svg_estimate = (pixels * 4.0 * tree.resources.svg_count() as f64) as usize;
         Self {
-            culling,
+            culling: &preparation.culling,
             seed,
             page_bounds: skia_safe::Rect::from_wh(tree.page_width as f32, tree.page_height as f32),
             page_extent: (tree.page_width, tree.page_height),
@@ -381,6 +403,7 @@ impl<'a> ReplayCacheContext<'a> {
             raster_target,
             geometric_text,
             device_clip: tree.uses_raster_clip_coverage(),
+            skip_empty_clip: false,
             bitmap_paper_grid: None,
             diagnostics,
         }

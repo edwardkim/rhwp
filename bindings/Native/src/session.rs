@@ -352,6 +352,14 @@ enum Request {
         height: f64,
         scale: f64,
     },
+    RenderPatch {
+        page: u32,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        scale: f64,
+    },
     RenderTiledRegion {
         page: u32,
         x: f64,
@@ -671,6 +679,15 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
                 json!({"ok":true,"kind":"tableObject","target":target,
                     "fontGeneration":font_generation,"page":page,"table":table})
             }
+            NativeRuntimeOutput::EditableObject {
+                target,
+                font_generation,
+                page,
+                object,
+                picture_address,
+            } => {
+                json!({"ok":true,"kind":"editableObject","target":target,"fontGeneration":font_generation,"page":page,"object":object,"pictureAddress":picture_address})
+            }
             NativeRuntimeOutput::PictureObject {
                 target,
                 font_generation,
@@ -929,6 +946,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         "recoveryOpen":true,
         "tableCellTextClipboard":true,
         "atomicImeEdits":true,
+        "imeParagraphBreaks":true,
         "workerTextSearch":true,
         "workerWait":true,
         "replaceAllMatches":true,
@@ -940,6 +958,9 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         "maxLivePdfPages":rhwp_core::native_host::runtime::MAX_LIVE_PDF_PAGES,
         "maxLivePdfBytes":rhwp_core::native_host::runtime::MAX_LIVE_PDF_BYTES,
         "pixelFormat":"rgba8Premultiplied","colorSpace":"srgb"});
+        capabilities["renderPatch"] = cfg!(feature = "native-skia").into();
+        capabilities["maxPatchDimension"] = rhwp_core::native_host::MAX_PATCH_DIMENSION.into();
+        capabilities["maxPatchPixels"] = rhwp_core::native_host::MAX_PATCH_PIXELS.into();
         capabilities["tableCellParagraphSelection"] = true.into();
         capabilities["tableObjectProperties"] = true.into();
         capabilities["pageSetup"] = true.into();
@@ -958,6 +979,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["paragraphStyles"] = true.into();
         capabilities["insertPicture"] = true.into();
         capabilities["maxPictureBytes"] = MAX_PICTURE_BYTES.into();
+        capabilities["editableObjectAt"] = true.into();
         capabilities["pictureObjectProperties"] = true.into();
         capabilities["maxPictureObjectSize"] = MAX_PICTURE_SIZE.into();
         Ok(capabilities)
@@ -1150,9 +1172,14 @@ pub unsafe extern "C" fn rhwp_session_request(
                     let frame = session.render_page(page, scale)?;
                     frame_result(&mut host, frame)
                 }
-                Request::RenderRegion { page, x, y, width, height, scale } => {
-                    let frame = session.render_region(page,
-                        rhwp_core::renderer::raster_pixels::RasterRegion { x, y, width, height }, scale)?;
+                Request::RenderRegion { page, x, y, width, height, scale }
+                | Request::RenderPatch { page, x, y, width, height, scale } => {
+                    let region = rhwp_core::renderer::raster_pixels::RasterRegion { x, y, width, height };
+                    let frame = if matches!(request, Request::RenderPatch { .. }) {
+                        session.render_patch(page, region, scale)?
+                    } else {
+                        session.render_region(page, region, scale)?
+                    };
                     frame_result(&mut host, frame)
                 }
                 Request::RenderTiledRegion { page, x, y, width, height, scale } => {

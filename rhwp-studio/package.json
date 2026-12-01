@@ -110,10 +110,10 @@
     "e2e:glyph-outline-portable-geometry": "node e2e/run-with-vite.mjs -- node e2e/glyph-outline-portable-geometry.test.mjs"
   },
   "devDependencies": {
-    "@types/chrome": "^0.3.7",
-    "puppeteer-core": "^25.18.1",
+    "@types/chrome": "^0.3.8",
+    "puppeteer-core": "^25.19.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1",
     "ajv": "file:../vendor/npm/ajv"
@@ -127,7 +127,7 @@
     "brace-expansion": "5.0.12"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.11.0",
+    "@anthropic-ai/sdk": "1.14.0",
     "@noble/hashes": "^2.4.0",
     "canvaskit-wasm": "^0.42.0",
     "pixelmatch": "^8.0.0",

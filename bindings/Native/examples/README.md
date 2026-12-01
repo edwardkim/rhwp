@@ -78,6 +78,13 @@ python3 /path/to/rhwp/bindings/Native/tests/native_host_smoke.py \
   --library /path/to/librhwp_native_ffi.so
 ```
 
+본문 도형과 수식의 좌표 선택, 속성 편집, 실행 취소, HWP·HWPX 재열기는 다음 명령으로 확인한다.
+요청과 응답 형식은 [Native 본문 도형·수식 속성](../../../mydocs/tech/native_editable_objects.md)에 정리했다.
+
+```sh
+python3 bindings/Native/tests/native_editable_object_contract.py --library /path/to/librhwp_native_ffi.so
+```
+
 mock 통과와 실제 라이브러리·대상 플랫폼 실행은 구분해 보고한다.
 실행하지 않은 macOS/Windows SDK·OS UI·한컴 시각 검증을 완료로 해석하지 않는다.
 
