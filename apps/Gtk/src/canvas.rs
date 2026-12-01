@@ -7,7 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
 
-struct Layer(gdk::MemoryTexture, graphene::Rect);
+struct Layer(gdk::Texture, graphene::Rect);
 
 #[derive(Default)]
 struct Sheet {
@@ -306,14 +306,34 @@ impl PageCanvas {
             &glib::Bytes::from_owned(frame.pixels),
             frame.stride,
         );
+        self.set_texture(
+            page,
+            texture.upcast(),
+            frame.origin_x,
+            frame.origin_y,
+            view,
+            typing_band,
+        );
+    }
+    pub fn set_texture(
+        &self,
+        page: Page,
+        texture: gdk::Texture,
+        origin_x: i32,
+        origin_y: i32,
+        view: Viewport,
+        typing_band: bool,
+    ) {
+        let width = texture.width();
+        let height = texture.height();
         let unit = (1.0 / view.scale) as f32;
         let layer = Layer(
             texture,
             graphene::Rect::new(
-                frame.origin_x as f32 * unit,
-                frame.origin_y as f32 * unit,
-                frame.width as f32 * unit,
-                frame.height as f32 * unit,
+                origin_x as f32 * unit,
+                origin_y as f32 * unit,
+                width as f32 * unit,
+                height as f32 * unit,
             ),
         );
         let mut sheets = self.imp().sheets.borrow_mut();

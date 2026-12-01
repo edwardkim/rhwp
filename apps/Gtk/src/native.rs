@@ -1,4 +1,5 @@
 mod editing;
+pub mod graphics;
 
 use crate::file_store::SourceFile;
 use crate::viewport::{MAX_FRAME_DIMENSION, Viewport};
@@ -107,6 +108,7 @@ pub struct Frame {
 struct Api {
     request: HostRequest,
     capabilities: Capabilities,
+    graphics: Option<graphics::GraphicsApi>,
     copy: CopyBuffer,
     release: ReleaseBuffer,
     free: FreeString,
@@ -120,12 +122,14 @@ impl Api {
             let library = Library::new(path).with_context(|| {
                 format!("Native 라이브러리를 열 수 없습니다 ({})", path.display())
             })?;
+            let free = *library.get(b"rhwp_string_free\0")?;
             let api = Self {
+                graphics: graphics::GraphicsApi::load(&library, free),
                 request: *library.get(b"rhwp_native_host_request\0")?,
                 capabilities: *library.get(b"rhwp_session_capabilities\0")?,
                 copy: *library.get(b"rhwp_session_buffer_copy\0")?,
                 release: *library.get(b"rhwp_session_buffer_release\0")?,
-                free: *library.get(b"rhwp_string_free\0")?,
+                free,
             };
             std::mem::forget(library);
             Ok(api)
@@ -133,14 +137,7 @@ impl Api {
     }
 
     fn response(&self, pointer: *mut c_char) -> Result<Value> {
-        ensure!(!pointer.is_null(), "Native 응답이 비어 있습니다.");
-        // This ABI returns an owned NUL-terminated UTF-8 JSON string.
-        let parsed = unsafe {
-            let result = serde_json::from_slice(CStr::from_ptr(pointer).to_bytes());
-            (self.free)(pointer);
-            result
-        };
-        checked(parsed?)
+        response(self.free, pointer)
     }
 
     fn send(&self, message: Value, data: &[u8]) -> Result<Value> {
@@ -162,6 +159,17 @@ impl Api {
     }
 }
 
+fn response(free: FreeString, pointer: *mut c_char) -> Result<Value> {
+    ensure!(!pointer.is_null(), "Native 응답이 비어 있습니다.");
+    // This ABI returns an owned NUL-terminated UTF-8 JSON string.
+    let parsed = unsafe {
+        let result = serde_json::from_slice(CStr::from_ptr(pointer).to_bytes());
+        (free)(pointer);
+        result
+    };
+    checked(parsed?)
+}
+
 fn checked(value: Value) -> Result<Value> {
     ensure!(
         value["ok"].as_bool() == Some(true),
@@ -181,6 +189,7 @@ pub struct Worker {
     preferred_x: Option<f64>,
     supports_patch: bool,
     supports_wait: bool,
+    scenes: graphics::Scenes,
 }
 
 impl Worker {
@@ -193,7 +202,7 @@ impl Worker {
                 bundled.is_file().then_some(bundled)
             })
             .unwrap_or_else(|| PathBuf::from("librhwp_native_ffi.so"));
-        let api = Api::load(&library)?;
+        let mut api = Api::load(&library)?;
         let capabilities = api.response(unsafe { (api.capabilities)() })?;
         ensure!(
             capabilities["abiVersion"].as_u64() == Some(1)
@@ -201,6 +210,11 @@ impl Worker {
                 && capabilities["renderTiledRegion"].as_bool() == Some(true),
             "Native ABI 1의 native-skia 라이브러리가 필요합니다."
         );
+        if capabilities["gpuGl"]["hostFboRendering"] != true
+            || capabilities["presentation"]["crossThreadHandles"] != true
+        {
+            api.graphics = None;
+        }
         Self::start(
             api,
             capabilities["renderPatch"] == true,
@@ -223,6 +237,7 @@ impl Worker {
         Ok(Self {
             api,
             handle,
+            scenes: Default::default(),
             active: None,
             source: None,
             preferred_x: None,
@@ -329,6 +344,7 @@ impl Worker {
     }
 
     pub fn close_document(&mut self, stop: &AtomicBool) -> Result<()> {
+        self.scenes = Default::default();
         if let Some(document) = self.active {
             self.submit(
                 json!({"op": "closeDocument", "target": document.target}),

@@ -174,8 +174,7 @@ impl Viewport {
         })
     }
 
-    #[cfg(test)]
-    fn pixel_bounds(self) -> (i32, i32, i32, i32) {
+    pub fn pixel_bounds(self) -> (i32, i32, i32, i32) {
         let region = self.region;
         (
             (region.x * self.scale).floor() as i32,
