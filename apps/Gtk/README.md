@@ -127,8 +127,9 @@ touch "$data_home/icons/hicolor"
 ## 렌더링과 확인
 
 Native 라이브러리를 `native-skia-gl` 기능으로 빌드하고 GTK의 OpenGL 렌더러를 사용하면,
-문서 worker가 준비한 페이지 스냅샷을 Skia가 OpenGL 프레임버퍼에 그립니다. GTK는 완성된
-텍스처를 공유해 표시합니다. 그래픽 문맥을 만들 수 없거나 Native OpenGL을 사용할 수 없으면
+문서 worker가 준비한 페이지 스냅샷을 Skia가 OpenGL 프레임버퍼에 그립니다. GDK가 창에 맞춰
+데스크톱 OpenGL 또는 OpenGL ES 3.0 이상을 선택하며, GTK는 완성된 텍스처를 공유해 표시합니다.
+OpenGL ES 장치에서는 EGL과 GLES 드라이버를 사용합니다. 그래픽 문맥을 만들 수 없거나 Native OpenGL을 사용할 수 없으면
 기존 CPU 렌더러가 같은 영역의 픽셀을 생성합니다. `G_MESSAGES_DEBUG=rhwp`로 실행하면
 OpenGL 장치와 CPU 경로로 전환한 사유를 확인할 수 있습니다. 한 프레임의 최대 크기는 2048×2048 픽셀입니다. 창의 배율, 확대율, 스크롤이 바뀌면
 새로 보이는 쪽과 영역을 요청하고, 새 픽셀이 준비될 때까지 같은 문서의 기존 픽셀을 유지합니다. 다른 파일을 여는 중에 문제가 생기면 이전 문서를 계속 표시합니다.

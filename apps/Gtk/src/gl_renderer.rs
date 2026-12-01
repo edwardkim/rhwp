@@ -56,14 +56,79 @@ impl Drop for Current {
     }
 }
 
+type GetProcAddress = unsafe extern "C" fn(*const c_char) -> *const c_void;
+type GetCurrentContext = unsafe extern "C" fn() -> *const c_void;
+
+struct GlFunctions {
+    api: Option<Library>,
+    platform: Option<(Library, GetProcAddress)>,
+}
+
+impl GlFunctions {
+    fn load(es: bool) -> Result<Self> {
+        // GLVND can provide desktop OpenGL without libGL or GLX on an EGL
+        // display. GLES core entry points live in libGLESv2, including ES 3.x.
+        let libraries: &[&str] = if es {
+            &["libGLESv2.so.2"]
+        } else {
+            &["libOpenGL.so.0", "libGL.so.1"]
+        };
+        let api = libraries
+            .iter()
+            .find_map(|name| unsafe { Library::new(name).ok() });
+        // Some vendors export extension functions only through the window
+        // system's resolver. Ask the provider of the actual current context.
+        let platform = [
+            ("libEGL.so.1", c"eglGetCurrentContext", c"eglGetProcAddress"),
+            (
+                "libGLX.so.0",
+                c"glXGetCurrentContext",
+                c"glXGetProcAddressARB",
+            ),
+            (
+                "libGL.so.1",
+                c"glXGetCurrentContext",
+                c"glXGetProcAddressARB",
+            ),
+        ]
+        .into_iter()
+        .find_map(|(name, get_current, get_proc)| unsafe {
+            let library = Library::new(name).ok()?;
+            let current = *library
+                .get::<GetCurrentContext>(get_current.to_bytes_with_nul())
+                .ok()?;
+            if current().is_null() {
+                return None;
+            }
+            let resolver = *library
+                .get::<GetProcAddress>(get_proc.to_bytes_with_nul())
+                .ok()?;
+            Some((library, resolver))
+        });
+        ensure!(
+            api.is_some() || platform.is_some(),
+            "현재 GL 컨텍스트의 함수를 찾을 수 없습니다."
+        );
+        Ok(Self { api, platform })
+    }
+}
+
 // The presenter keeps this callback data until release/abandon; its Box never moves.
 unsafe extern "C" fn resolve(user: *mut c_void, name: *const c_char) -> *const c_void {
     if name.is_null() || user.is_null() {
         return std::ptr::null();
     }
-    let lib = unsafe { &*(user as *const Library) };
+    let functions = unsafe { &*(user as *const GlFunctions) };
     let bytes = unsafe { CStr::from_ptr(name) }.to_bytes_with_nul();
-    unsafe { lib.get::<*const c_void>(bytes) }.map_or(std::ptr::null(), |p| *p)
+    if let Some(api) = &functions.api
+        && let Ok(symbol) = unsafe { api.get::<*const c_void>(bytes) }
+    {
+        return *symbol;
+    }
+    functions
+        .platform
+        .as_ref()
+        .map_or(std::ptr::null(), |(_, get_proc)| unsafe { get_proc(name) })
 }
 unsafe extern "C" fn current(_user: *mut c_void, id: u64) -> i32 {
     i32::from(gdk::GLContext::current().is_some_and(|c| c.as_ptr() as usize as u64 == id))
@@ -126,7 +191,7 @@ pub struct GlRenderer {
     context: gdk::GLContext,
     api: GraphicsApi,
     handle: u64,
-    _library: Box<Library>,
+    _functions: Box<GlFunctions>,
     released: async_channel::Sender<u32>,
     pub device: String,
     pub software: bool,
@@ -139,18 +204,22 @@ impl GlRenderer {
             .and_then(|w| w.surface())
             .context("GTK 창 표면이 없습니다.")?;
         let context = surface.create_gl_context()?;
-        context.set_use_es(0);
-        context.set_required_version(3, 2);
+        // Let GDK choose the API shared by the window's renderer. Its desktop
+        // minimum is GL 3.2; the GLES path requires at least ES 3.0 for RGBA8.
+        context.set_required_version(3, 0);
         context.realize()?;
         let _current = Current::enter(&context)?;
-        ensure!(!context.uses_es(), "데스크톱 OpenGL이 필요합니다.");
-        let mut library = Box::new(unsafe { Library::new("libGL.so.1")? });
+        let es = context.uses_es();
+        let version = context.version();
+        let api_name = if es { "OpenGL ES" } else { "OpenGL" };
+        ensure!(!es || version >= (3, 0), "OpenGL ES 3.0 이상이 필요합니다.");
+        let mut functions = Box::new(GlFunctions::load(es)?);
         let result = unsafe {
             api.create(
                 context.as_ptr() as usize as u64,
                 resolve,
                 current,
-                (&mut *library as *mut Library).cast(),
+                (&mut *functions as *mut GlFunctions).cast(),
             )?
         };
         let handle = result["presenter"]
@@ -172,14 +241,20 @@ impl GlRenderer {
             }
             glib::g_debug!("rhwp", "Native OpenGL texture queue drained");
         });
-        glib::g_debug!("rhwp", "Native OpenGL presenter ready: {device}");
+        let device_version = result["info"]["device"]["version"]
+            .as_str()
+            .unwrap_or(api_name);
+        glib::g_debug!(
+            "rhwp",
+            "Native OpenGL presenter ready: {device} ({device_version})"
+        );
         Ok(Self {
             context,
             api,
             handle,
-            _library: library,
+            _functions: functions,
             released,
-            device,
+            device: format!("{device} · {api_name} {}.{}", version.0, version.1),
             software: result["info"]["device"]["softwareRenderer"]
                 .as_bool()
                 .unwrap_or(false),
