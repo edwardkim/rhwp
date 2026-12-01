@@ -90,11 +90,11 @@ Future<_ContextView> _open(WidgetTester tester, String fixture) async {
 }
 
 class _PictureTransport extends WordSelectionTransport {
-  _PictureTransport({this.shape = false}) {
-    if (shape) capabilities['editableObjectAt'] = true;
+  _PictureTransport({this.topmost}) {
+    if (topmost != null) capabilities['editableObjectAt'] = true;
     capabilities['pictureObjectProperties'] = true;
   }
-  final bool shape;
+  final String? topmost;
   var drawingHits = 0;
   var pictureHits = 0;
   bool hasPicture = true;
@@ -115,7 +115,10 @@ class _PictureTransport extends WordSelectionTransport {
         'page': command!['page'],
         'target': command['target'],
         'fontGeneration': fontGeneration,
-        'object': {'kind': 'shape'},
+        'object': topmost == 'shape' ? {'kind': 'shape'} : null,
+        'pictureAddress': topmost == 'picture'
+            ? {'section': 0, 'paragraph': 0, 'control': 1}
+            : null,
       });
       return {'ok': true, 'requestId': id};
     }
@@ -187,11 +190,11 @@ void main() {
     },
   );
 
-  for (final shape in [false, true]) {
+  for (final topmost in [null, 'shape', 'picture']) {
     testWidgets(
-      'only touch long press checks a picture before Native can snap to its text (shape: $shape)',
+      'long press selects the topmost object before snapped text ($topmost)',
       (tester) async {
-        final transport = _PictureTransport(shape: shape);
+        final transport = _PictureTransport(topmost: topmost);
         final view = _ContextView(
           tester,
           await openDocument(tester, transport),
@@ -212,8 +215,8 @@ void main() {
           expect(view.contexts.single, (0, point, global));
           expect(transport.hitTests, textHits);
           expect(transport.wordSelections, 0);
-          expect(transport.drawingHits, shape ? 1 : 0);
-          expect(transport.pictureHits, shape ? 0 : 1);
+          expect(transport.drawingHits, topmost == null ? 0 : 1);
+          expect(transport.pictureHits, topmost == null ? 1 : 0);
           expect(view.document.info!.selection, selection);
         } finally {
           await view.close();
