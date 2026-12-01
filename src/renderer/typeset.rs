@@ -6911,7 +6911,7 @@ impl TypesetEngine {
         para: &Paragraph,
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
-        table_moves_to_next_page: bool,
+        moved_table: Option<&crate::model::table::Table>,
     ) -> bool {
         if !para_has_visible_text(para) {
             return false;
@@ -6923,7 +6923,7 @@ impl TypesetEngine {
             composed_all,
             styles,
             false,
-            table_moves_to_next_page,
+            moved_table,
         )
     }
 
@@ -7084,7 +7084,7 @@ impl TypesetEngine {
                     para,
                     composed_all,
                     styles,
-                    true,
+                    Some(table),
                 )
             }
         };
