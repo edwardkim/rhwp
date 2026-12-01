@@ -191,7 +191,7 @@ def main():
     parser.add_argument('--font-path', type=Path, action='append', default=[])
     args = parser.parse_args()
     out = (ROOT / args.out).resolve()
-    if not out.is_relative_to(ROOT / 'output') or args.page_workers < 1:
+    if not out.is_relative_to((ROOT / 'output').resolve()) or args.page_workers < 1:
         parser.error('--out은 output 하위여야 하며 page-workers는 1 이상이어야 합니다')
     report = run(ROOT, out, args.rhwp_bin, (ROOT / args.wasm_pkg).resolve(),
                  args.page_workers, args.font_path)
