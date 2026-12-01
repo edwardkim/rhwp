@@ -3,20 +3,24 @@ use std::io::{Cursor, Read, Write};
 
 const MANIFEST: &str = "Contents/content.hpf";
 
-const REPLACEMENTS: [(image::ImageFormat, &str, &str); 5] = [
-    (image::ImageFormat::Png, "png", "image/png"),
-    (image::ImageFormat::Bmp, "bmp", "image/bmp"),
-    (image::ImageFormat::Gif, "gif", "image/gif"),
-    (image::ImageFormat::Jpeg, "jpg", "image/jpeg"),
-    (image::ImageFormat::Tiff, "tiff", "image/tiff"),
-];
-
 fn image_bytes(format: image::ImageFormat) -> Vec<u8> {
     let mut bytes = Cursor::new(Vec::new());
     image::DynamicImage::new_rgb8(2, 3)
         .write_to(&mut bytes, format)
         .unwrap();
     bytes.into_inner()
+}
+
+fn replacements() -> [(Vec<u8>, &'static str, &'static str); 6] {
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"><rect width="2" height="3" fill="red"/></svg>"#;
+    [
+        (image_bytes(image::ImageFormat::Png), "png", "image/png"),
+        (image_bytes(image::ImageFormat::Bmp), "bmp", "image/bmp"),
+        (image_bytes(image::ImageFormat::Gif), "gif", "image/gif"),
+        (image_bytes(image::ImageFormat::Jpeg), "jpg", "image/jpeg"),
+        (image_bytes(image::ImageFormat::Tiff), "tiff", "image/tiff"),
+        (svg.to_vec(), "svg", "image/svg+xml"),
+    ]
 }
 
 fn document_with_png_link() -> Vec<u8> {
@@ -100,8 +104,7 @@ fn inject_picture(source: &[u8], replacement: &[u8], by_key: bool) -> HwpDocumen
 #[test]
 fn external_injection_persists_replacement_extension_and_mime() {
     let source = document_with_png_link();
-    for (format, extension, mime) in REPLACEMENTS {
-        let replacement = image_bytes(format);
+    for (replacement, extension, mime) in replacements() {
         for by_key in [false, true] {
             let doc = inject_picture(&source, &replacement, by_key);
             let saved = doc.export_hwpx().unwrap();
@@ -113,7 +116,10 @@ fn external_injection_persists_replacement_extension_and_mime() {
                 .unwrap();
             let href = format!("BinData/image1.{extension}");
             let expected = format!(r#"href="{href}" media-type="{mime}" isEmbeded="1""#);
-            assert!(manifest.contains(&expected), "{format:?}, by key: {by_key}");
+            assert!(
+                manifest.contains(&expected),
+                "{extension}, by key: {by_key}"
+            );
             if extension != "png" {
                 assert!(!manifest.contains("BinData/image1.png"));
             }
@@ -130,8 +136,7 @@ fn external_injection_persists_replacement_extension_and_mime() {
 #[test]
 fn hwp_reopen_after_hwpx_embedding_preserves_replacement_format() {
     let source = document_with_png_link();
-    for (format, extension, _) in REPLACEMENTS {
-        let replacement = image_bytes(format);
+    for (replacement, extension, _) in replacements() {
         for by_key in [false, true] {
             let doc = inject_picture(&source, &replacement, by_key);
 
@@ -144,7 +149,7 @@ fn hwp_reopen_after_hwpx_embedding_preserves_replacement_format() {
             assert_eq!(contents[0].data.load(), replacement);
             assert!(
                 contents[0].extension.eq_ignore_ascii_case(extension),
-                "{format:?}, by key: {by_key}"
+                "{extension}, by key: {by_key}"
             );
             let reopened = HwpDocument::from_bytes(&saved).unwrap();
             assert_eq!(rendered_picture_bytes(&reopened), replacement);

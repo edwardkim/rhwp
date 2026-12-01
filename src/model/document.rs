@@ -681,6 +681,7 @@ impl Document {
             "image/png" => Some("png"),
             "image/bmp" => Some("bmp"),
             "image/gif" => Some("gif"),
+            "image/svg+xml" => Some("svg"),
             "image/jpeg" => Some(if extension.eq_ignore_ascii_case("jpeg") {
                 "jpeg"
             } else {
