@@ -18,6 +18,18 @@
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		E9B1DAFA0A586AB69E845685 /* DocumentPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21860B96FC35EA539C9F0D72 /* DocumentPreview.swift */; };
+		F5CAF104D0DC3868208FF0C7 /* Rhwp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C043F447754862051EFCE8AF /* Rhwp.swift */; };
+		91D9B3DB4E9ACE548F83A46F /* RhwpNativeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396CEF2DAC04E8D577E351D4 /* RhwpNativeHost.swift */; };
+		A3F9E6D7A4B4F1E37387F813 /* PreviewProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA16F73C97685692BE55F17 /* PreviewProvider.swift */; };
+		174A5AEC394923AC2BFB0EF9 /* RhwpNative.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A35CEFB80B8A4044A96EEA03 /* RhwpNative.xcframework */; };
+		220F55A4EE55DE3202E0AE4C /* RhwpPreview.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 861444428265BEAD7D7DEBE0 /* RhwpPreview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		013C45C094A71ED00DBCB8AE /* DocumentPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21860B96FC35EA539C9F0D72 /* DocumentPreview.swift */; };
+		1E50AB0910C4E1A65F7D8D7F /* Rhwp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C043F447754862051EFCE8AF /* Rhwp.swift */; };
+		BE6A1682CFE230617A5A9710 /* RhwpNativeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396CEF2DAC04E8D577E351D4 /* RhwpNativeHost.swift */; };
+		E412A384C54E000EDE380C67 /* ThumbnailProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91262E8EA20F9973E1FE27B9 /* ThumbnailProvider.swift */; };
+		8437293F9753819CAB7D1C04 /* RhwpNative.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A35CEFB80B8A4044A96EEA03 /* RhwpNative.xcframework */; };
+		16C46BB8BDFFEEE4B0171119 /* RhwpThumbnail.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = B3CDDCFBD4B9171456BAE148 /* RhwpThumbnail.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -29,6 +41,18 @@
 			files = (
 			);
 			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6F948DDFCE03B0F369957791 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				220F55A4EE55DE3202E0AE4C /* RhwpPreview.appex in Embed App Extensions */,
+				16C46BB8BDFFEEE4B0171119 /* RhwpThumbnail.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -52,6 +76,16 @@
 		97C146FB1CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		21860B96FC35EA539C9F0D72 /* DocumentPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPreview.swift; sourceTree = "<group>"; };
+		C043F447754862051EFCE8AF /* Rhwp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Rhwp.swift; path = ../../../bindings/swift/Sources/Rhwp/Rhwp.swift; sourceTree = SOURCE_ROOT; };
+		396CEF2DAC04E8D577E351D4 /* RhwpNativeHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RhwpNativeHost.swift; path = ../../../bindings/swift/Sources/Rhwp/RhwpNativeHost.swift; sourceTree = SOURCE_ROOT; };
+		FFA16F73C97685692BE55F17 /* PreviewProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewProvider.swift; sourceTree = "<group>"; };
+		91262E8EA20F9973E1FE27B9 /* ThumbnailProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
+		B86951A274925DFEFD211A4E /* QuickLook.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = QuickLook.xcconfig; sourceTree = "<group>"; };
+		9038095EBFF3933E0050B4D2 /* Preview-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Preview-Info.plist; sourceTree = "<group>"; };
+		861444428265BEAD7D7DEBE0 /* RhwpPreview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RhwpPreview.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C63291D1B45D0944FFB49EEB /* Thumbnail-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Thumbnail-Info.plist; sourceTree = "<group>"; };
+		B3CDDCFBD4B9171456BAE148 /* RhwpThumbnail.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RhwpThumbnail.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -61,6 +95,22 @@
 			files = (
 				A35CEFB80B8A4044A96EEA04 /* RhwpNative.xcframework in Frameworks */,
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3B66BC20B5212DAFE0ACDF1E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				174A5AEC394923AC2BFB0EF9 /* RhwpNative.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		43856D08CAE8144BD2BD7863 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8437293F9753819CAB7D1C04 /* RhwpNative.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -84,6 +134,7 @@
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
+				858632B0544828A4B7C83950 /* QuickLook */,
 				A35CEFB80B8A4044A96EEA03 /* RhwpNative.xcframework */,
 				97C146EF1CF9000F007C117D /* Products */,
 			);
@@ -93,6 +144,8 @@
 			isa = PBXGroup;
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
+				B3CDDCFBD4B9171456BAE148 /* RhwpThumbnail.appex */,
+				861444428265BEAD7D7DEBE0 /* RhwpPreview.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -115,6 +168,21 @@
 			path = Runner;
 			sourceTree = "<group>";
 		};
+		858632B0544828A4B7C83950 /* QuickLook */ = {
+			isa = PBXGroup;
+			children = (
+				21860B96FC35EA539C9F0D72 /* DocumentPreview.swift */,
+				C043F447754862051EFCE8AF /* Rhwp.swift */,
+				396CEF2DAC04E8D577E351D4 /* RhwpNativeHost.swift */,
+				FFA16F73C97685692BE55F17 /* PreviewProvider.swift */,
+				91262E8EA20F9973E1FE27B9 /* ThumbnailProvider.swift */,
+				9038095EBFF3933E0050B4D2 /* Preview-Info.plist */,
+				C63291D1B45D0944FFB49EEB /* Thumbnail-Info.plist */,
+				B86951A274925DFEFD211A4E /* QuickLook.xcconfig */,
+			);
+			path = QuickLook;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -127,11 +195,14 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				6F948DDFCE03B0F369957791 /* Embed App Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				32D48E7BDF5253FCB2F76783 /* PBXTargetDependency */,
+				51F953A81152F1EC692F77E5 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -140,6 +211,34 @@
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		1D674ED52A7725195A1B8016 /* RhwpPreview */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8629F7464D960AE64048E7F9 /* Build configuration list for PBXNativeTarget "RhwpPreview" */;
+			buildPhases = (
+				1444851595C70A9CA9B20B2E /* Sources */,
+				3B66BC20B5212DAFE0ACDF1E /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = RhwpPreview;
+			productName = RhwpPreview;
+			productReference = 861444428265BEAD7D7DEBE0 /* RhwpPreview.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B95F9F48FD8E704DD86D312B /* RhwpThumbnail */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9914123B3237C3AD7B0A646C /* Build configuration list for PBXNativeTarget "RhwpThumbnail" */;
+			buildPhases = (
+				4F118F62A6546340E4548F69 /* Sources */,
+				43856D08CAE8144BD2BD7863 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = RhwpThumbnail;
+			productName = RhwpThumbnail;
+			productReference = B3CDDCFBD4B9171456BAE148 /* RhwpThumbnail.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -174,6 +273,8 @@
 			projectRoot = "";
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
+				1D674ED52A7725195A1B8016 /* RhwpPreview */,
+				B95F9F48FD8E704DD86D312B /* RhwpThumbnail */,
 			);
 		};
 /* End PBXProject section */
@@ -236,6 +337,28 @@
 				A35CEFB80B8A4044A96EEA02 /* owner_dispatcher.c in Sources */,
 				C730DA11ECB6B347A96EEA02 /* RhwpMetalPlugin.mm in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1444851595C70A9CA9B20B2E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E9B1DAFA0A586AB69E845685 /* DocumentPreview.swift in Sources */,
+				F5CAF104D0DC3868208FF0C7 /* Rhwp.swift in Sources */,
+				91D9B3DB4E9ACE548F83A46F /* RhwpNativeHost.swift in Sources */,
+				A3F9E6D7A4B4F1E37387F813 /* PreviewProvider.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4F118F62A6546340E4548F69 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				013C45C094A71ED00DBCB8AE /* DocumentPreview.swift in Sources */,
+				1E50AB0910C4E1A65F7D8D7F /* Rhwp.swift in Sources */,
+				BE6A1682CFE230617A5A9710 /* RhwpNativeHost.swift in Sources */,
+				E412A384C54E000EDE380C67 /* ThumbnailProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -488,6 +611,66 @@
 			};
 			name = Release;
 		};
+		BFDF1E3FE7D52162F3FDAB04 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B86951A274925DFEFD211A4E /* QuickLook.xcconfig */;
+			buildSettings = {
+				INFOPLIST_FILE = QuickLook/Preview-Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = kr.rhwp.mobile.preview;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		1E1A346C9DA6DFDB8449573F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B86951A274925DFEFD211A4E /* QuickLook.xcconfig */;
+			buildSettings = {
+				INFOPLIST_FILE = QuickLook/Preview-Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = kr.rhwp.mobile.preview;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		DE42CC5E6208BD25E83721D9 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B86951A274925DFEFD211A4E /* QuickLook.xcconfig */;
+			buildSettings = {
+				INFOPLIST_FILE = QuickLook/Preview-Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = kr.rhwp.mobile.preview;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Profile;
+		};
+		FFAA70E53CFF0D7E5EB29B13 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B86951A274925DFEFD211A4E /* QuickLook.xcconfig */;
+			buildSettings = {
+				INFOPLIST_FILE = QuickLook/Thumbnail-Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = kr.rhwp.mobile.thumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		CC2CEBFAFF0050C45889C50F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B86951A274925DFEFD211A4E /* QuickLook.xcconfig */;
+			buildSettings = {
+				INFOPLIST_FILE = QuickLook/Thumbnail-Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = kr.rhwp.mobile.thumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		E261106B3BF84BBBE34DE1BC /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B86951A274925DFEFD211A4E /* QuickLook.xcconfig */;
+			buildSettings = {
+				INFOPLIST_FILE = QuickLook/Thumbnail-Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = kr.rhwp.mobile.thumbnail;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -511,6 +694,26 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		8629F7464D960AE64048E7F9 /* Build configuration list for PBXNativeTarget "RhwpPreview" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BFDF1E3FE7D52162F3FDAB04 /* Debug */,
+				1E1A346C9DA6DFDB8449573F /* Release */,
+				DE42CC5E6208BD25E83721D9 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9914123B3237C3AD7B0A646C /* Build configuration list for PBXNativeTarget "RhwpThumbnail" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FFAA70E53CFF0D7E5EB29B13 /* Debug */,
+				CC2CEBFAFF0050C45889C50F /* Release */,
+				E261106B3BF84BBBE34DE1BC /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -526,6 +729,34 @@
 			productName = FlutterGeneratedPluginSwiftPackage;
 		};
 /* End XCSwiftPackageProductDependency section */
+/* Begin PBXContainerItemProxy section */
+		6822AD7218CC9078EE8561D1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1D674ED52A7725195A1B8016;
+			remoteInfo = RhwpPreview;
+		};
+		9AEF0F429670E7503B43FF76 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B95F9F48FD8E704DD86D312B;
+			remoteInfo = RhwpThumbnail;
+		};
+/* End PBXContainerItemProxy section */
+/* Begin PBXTargetDependency section */
+		32D48E7BDF5253FCB2F76783 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1D674ED52A7725195A1B8016 /* RhwpPreview */;
+			targetProxy = 6822AD7218CC9078EE8561D1 /* PBXContainerItemProxy */;
+		};
+		51F953A81152F1EC692F77E5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B95F9F48FD8E704DD86D312B /* RhwpThumbnail */;
+			targetProxy = 9AEF0F429670E7503B43FF76 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 	};
 	rootObject = 97C146E61CF9000F007C117D /* Project object */;
 }

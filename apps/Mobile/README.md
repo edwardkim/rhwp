@@ -147,6 +147,16 @@ RHWP_GPU_TEST_OUTPUT=build/ios-metal-proof flutter drive \
   --driver=test_driver/native_gpu.dart --target=integration_test/native_gpu_smoke_test.dart -d <device>
 ```
 
+### 파일 앱 미리보기와 썸네일
+
+iOS 15 이상에서는 파일 앱에서 HWP·HWPX를 길게 누른 뒤 **훑어보기**를 선택하면
+최대 12쪽을 PDF로 미리 볼 수 있습니다. 폴더의 썸네일은 같은 문서 엔진이 첫 쪽을
+그려서 제공합니다. 확장은 16 MiB 이하의 문서를 읽으며 원본은 수정하지 않습니다.
+
+빌드 후 `python3 tool/check_ios_quicklook.py build/ios/iphonesimulator/Runner.app`으로
+두 확장의 실행 파일과 문서 형식 등록을 확인합니다. 기기 빌드는 `build/ios/iphoneos/Runner.app`을
+사용합니다. 설치 후 여러 쪽 HWP와 HWPX를 파일 앱에 저장하고 썸네일과 훑어보기를 확인합니다.
+
 ## 확인
 
 기기 스모크는 앱의 임시 디렉터리에 HWP·HWPX를 생성하고 **문서 열기**를 통해 두 형식의
