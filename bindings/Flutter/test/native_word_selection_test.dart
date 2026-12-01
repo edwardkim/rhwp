@@ -11,8 +11,8 @@ import 'native_caret_follow_test.dart'
     show SelectionCaretTransport, openDocument;
 import 'native_document_view_test.dart' show pumpUntil;
 
-class _WordTransport extends SelectionCaretTransport {
-  _WordTransport() {
+class WordSelectionTransport extends SelectionCaretTransport {
+  WordSelectionTransport() {
     capabilities['textUnitSelection'] = true;
   }
 
@@ -95,13 +95,13 @@ class _WordTransport extends SelectionCaretTransport {
 }
 
 typedef _Exercise = Future<void> Function(
-  _WordTransport transport,
+  WordSelectionTransport transport,
   NativeEditorController editor,
   Offset point,
 );
 
 Future<void> _withEditor(WidgetTester tester, _Exercise exercise) async {
-  final transport = _WordTransport();
+  final transport = WordSelectionTransport();
   final document = await openDocument(tester, transport);
   NativeEditorController? editor;
   try {
@@ -221,7 +221,7 @@ void main() {
         final field = find.bySemanticsLabel('현재 문단 입력');
         final node = tester.getSemantics(field);
         final data = node.getSemanticsData();
-        expect(data.value, _WordTransport.text);
+        expect(data.value, WordSelectionTransport.text);
         expect(
           data.textSelection,
           const TextSelection(baseOffset: 2, extentOffset: 4),

@@ -1901,6 +1901,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           }
         },
         child: GestureDetector(
+          // Read-only GPU views have no editor to hit during a pan or pinch.
+          behavior: HitTestBehavior.opaque,
           supportedDevices: const {PointerDeviceKind.touch},
           onScaleStart: widget.touchNavigation ? _beginTouch : null,
           onScaleUpdate: widget.touchNavigation
