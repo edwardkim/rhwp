@@ -100,6 +100,10 @@ final class PageView: NSView, NSTextInputClient {
         return super.resignFirstResponder()
     }
 
+    override func magnify(with event: NSEvent) {
+        controller?.magnify(by: event.magnification, at: convert(event.locationInWindow, from: nil))
+    }
+
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         guard controller?.documentHit(at: point) != nil else {

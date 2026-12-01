@@ -12,6 +12,13 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     private let pageView = PageView()
     private let pageLabel = NSTextField(labelWithString: "문서를 열어 주세요.")
     private let zoomLabel = NSTextField(labelWithString: "100%")
+    private var controls: NSStackView!
+    private var scrollBelowControls: NSLayoutConstraint!
+    private var scrollAtTop: NSLayoutConstraint!
+    private lazy var revealTools = NSButton(title: "도구 막대 표시", target: self, action: #selector(showTools(_:)))
+    private var toolbar = ScrollToolbar()
+    private var lastScrollY: CGFloat = 0
+    private var zoomWork: DispatchWorkItem?
     private var previousButton: NSButton!
     private var nextButton: NSButton!
     private var zoomOutButton: NSButton!
@@ -129,6 +136,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         NotificationCenter.default.addObserver(self, selector: #selector(scrollChanged(_:)),
                                                name: NSView.boundsDidChangeNotification, object: scroll.contentView)
 
+        NotificationCenter.default.addObserver(self, selector: #selector(userDidScroll(_:)),
+                                               name: NSScrollView.didLiveScrollNotification, object: scroll)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(accessibilityOptionsChanged(_:)),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         let openButton = NSButton(title: "열기…", target: self, action: #selector(openDocument(_:)))
         previousButton = NSButton(title: "이전 쪽", target: self, action: #selector(previousPage(_:)))
         nextButton = NSButton(title: "다음 쪽", target: self, action: #selector(nextPage(_:)))
@@ -137,7 +149,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         pageLabel.lineBreakMode = .byTruncatingTail
         pageLabel.setContentHuggingPriority(.fittingSizeCompression, for: .horizontal)
         pageLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let controls = NSStackView(views: [openButton, previousButton, nextButton, pageLabel,
+        controls = NSStackView(views: [openButton, previousButton, nextButton, pageLabel,
                                           zoomOutButton, zoomLabel, zoomInButton])
         controls.orientation = .horizontal
         controls.alignment = .centerY
@@ -148,11 +160,19 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         let content = NSView()
         content.addSubview(controls)
         content.addSubview(scroll)
+        revealTools.translatesAutoresizingMaskIntoConstraints = false
+        revealTools.isHidden = true
+        revealTools.toolTip = "문서 도구 막대를 다시 표시합니다."
+        content.addSubview(revealTools)
+        scrollBelowControls = scroll.topAnchor.constraint(equalTo: controls.bottomAnchor)
+        scrollAtTop = scroll.topAnchor.constraint(equalTo: content.topAnchor)
         NSLayoutConstraint.activate([
             controls.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             controls.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             controls.topAnchor.constraint(equalTo: content.topAnchor),
-            scroll.topAnchor.constraint(equalTo: controls.bottomAnchor),
+            scrollBelowControls,
+            revealTools.topAnchor.constraint(equalTo: content.topAnchor, constant: 4),
+            revealTools.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
             scroll.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: content.trailingAnchor),
@@ -211,6 +231,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         addItem("확대", #selector(zoomIn(_:)), "=", to: view)
         addItem("축소", #selector(zoomOut(_:)), "-", to: view)
         addItem("실제 크기", #selector(resetZoom(_:)), "0", to: view)
+        view.addItem(.separator())
+        let show = NSMenuItem(title: "문서 도구 막대 표시", action: #selector(showTools(_:)), keyEquivalent: "t")
+        show.target = self
+        show.keyEquivalentModifierMask = [.option, .command]
+        view.addItem(show)
         NSApp.mainMenu = menu
     }
 
@@ -259,6 +284,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         switch item.action {
         case #selector(newDocument(_:)), #selector(openDocument(_:)), #selector(openRecentDocument(_:)):
             return !busy && window.attachedSheet == nil && !terminating
+        case #selector(showTools(_:)): return toolbar.hidden
         case #selector(previousPage(_:)): return previousButton.isEnabled
         case #selector(nextPage(_:)): return nextButton.isEnabled
         case #selector(zoomIn(_:)): return zoomInButton.isEnabled
@@ -399,6 +425,9 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
 
     private func clearPage() {
         page = nil
+        zoomWork?.cancel()
+        zoomWork = nil
+        showTools(nil)
         neighboringPages.removeAll()
         unavailableNeighbors.removeAll()
         clearRaster()
@@ -480,6 +509,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
                 adjustingPageStrip = true
                 pageView.scrollToVisible(line.insetBy(dx: -12, dy: -12))
                 adjustingPageStrip = false
+                lastScrollY = clampedScrollY
             }
         }
         pageView.needsDisplay = true
@@ -767,7 +797,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         zoomOutButton.isEnabled = !busy && page != nil && zoom > 0.5
         zoomInButton.isEnabled = !busy && page != nil && zoom < 4
         zoomLabel.stringValue = "\(Int((zoom * 100).rounded()))%"
-        if busy {
+        if count > 0 {
+            revealTools.title = "\(index + 1) / \(count)쪽 · 도구 표시"
+            revealTools.setAccessibilityLabel("\(count)쪽 중 \(index + 1)쪽, 문서 도구 막대 표시")
+        }
+        if busy && page == nil {
             pageLabel.stringValue = "문서를 불러오는 중…"
         } else {
             pageLabel.stringValue = count > 0 ? "\(index + 1) / \(count)쪽" : "문서를 열어 주세요."
@@ -778,23 +812,45 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     @objc private func zoomIn(_ sender: Any?) { setZoom(min(zoom * 1.25, 4)) }
     @objc private func resetZoom(_ sender: Any?) { setZoom(1) }
 
-    private func setZoom(_ next: Double) {
-        guard page != nil, !busy else { return }
-        guard next != zoom else { return }
+    func magnify(by delta: CGFloat, at point: CGPoint) {
+        guard delta.isFinite, delta != 0 else { return }
+        setZoom(min(4, max(0.5, zoom * (1 + delta))), anchor: point, gesture: true)
+    }
+
+    private func setZoom(_ next: Double, anchor: CGPoint? = nil, gesture: Bool = false) {
+        guard let page, !busy, next != zoom else { return }
         let clip = scroll.contentView
-        let centerX = (clip.bounds.midX - pageView.pageRect.minX) / zoom
-        let centerY = (clip.bounds.midY - pageView.pageRect.minY) / zoom
+        let point = anchor ?? CGPoint(x: clip.bounds.midX, y: clip.bounds.midY)
+        let index = pageStrip?.page(at: point) ?? page.index
+        guard let original = pageView.pageFrames[index] else { return }
+        let relative = CGPoint(x: (point.x - original.minX) / zoom, y: (point.y - original.minY) / zoom)
+        let offset = CGPoint(x: point.x - clip.bounds.minX, y: point.y - clip.bounds.minY)
+        zoomWork?.cancel()
+        zoomWork = nil
         zoom = next
         arrangePage()
-        adjustingPageStrip = true
-        let origin = NSPoint(x: pageView.pageRect.minX + centerX * zoom - clip.bounds.width / 2,
-                             y: pageView.pageRect.minY + centerY * zoom - clip.bounds.height / 2)
-        clip.scroll(to: pageStrip?.scrollOrigin(origin) ?? origin)
-        scroll.reflectScrolledClipView(clip)
-        adjustingPageStrip = false
+        if let frame = pageView.pageFrames[index] {
+            adjustingPageStrip = true
+            let origin = CGPoint(x: frame.minX + relative.x * next - offset.x,
+                                 y: frame.minY + relative.y * next - offset.y)
+            clip.scroll(to: pageStrip?.scrollOrigin(origin) ?? origin)
+            scroll.reflectScrolledClipView(clip)
+            adjustingPageStrip = false
+            lastScrollY = clampedScrollY
+        }
         updateControls()
-        requestRaster()
-        fillPageNeighbors()
+        if gesture {
+            let work = DispatchWorkItem { [weak self] in
+                self?.zoomWork = nil
+                self?.requestRaster()
+                self?.fillPageNeighbors()
+            }
+            zoomWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(75), execute: work)
+        } else {
+            requestRaster()
+            fillPageNeighbors()
+        }
     }
 
     private var stackPages: [Int: ViewerPage] {
@@ -860,6 +916,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     private func arrangePage(retainingPositionOn index: Int? = nil) {
         let clip = scroll.contentView
         let oldViewport = clip.bounds
+        let oldY = clampedScrollY
         let previous = index.flatMap { pageView.pageFrames[$0] }
         adjustingPageStrip = true
         defer { adjustingPageStrip = false }
@@ -873,6 +930,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             clip.scroll(to: origin)
             scroll.reflectScrolledClipView(clip)
         }
+        lastScrollY += clampedScrollY - oldY
         placeImages()
         pageView.inputContext?.invalidateCharacterCoordinates()
         pageView.updateAccessibilityFrames()
@@ -886,6 +944,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         let origin = NSPoint(x: 0, y: top)
         clip.scroll(to: pageStrip?.scrollOrigin(origin) ?? origin)
         scroll.reflectScrolledClipView(clip)
+        lastScrollY = clampedScrollY
     }
 
     func activateVisibleSheet(_ requestedPage: ViewerPage) {
@@ -896,6 +955,62 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         arrangePage(retainingPositionOn: requestedPage.index)
         updateControls()
         refreshAccessibility()
+        fillPageNeighbors()
+    }
+
+    private var clampedScrollY: CGFloat {
+        let bounds = scroll.contentView.bounds
+        return max(0, min(bounds.minY, max(0, pageView.bounds.height - bounds.height)))
+    }
+
+    @objc private func userDidScroll(_ notification: Notification) {
+        let y = clampedScrollY
+        let delta = y - lastScrollY
+        lastScrollY = y
+        guard !adjustingPageStrip, page != nil, !busy, window.attachedSheet == nil else { return }
+        guard !NSWorkspace.shared.isVoiceOverEnabled else { showTools(nil); return }
+        let wasHidden = toolbar.hidden
+        toolbar.userScrolled(by: delta)
+        if toolbar.hidden != wasHidden { applyToolbarVisibility() }
+    }
+
+    @objc private func accessibilityOptionsChanged(_ notification: Notification) {
+        if NSWorkspace.shared.isVoiceOverEnabled { showTools(nil) }
+    }
+
+    @objc private func showTools(_ sender: Any?) {
+        let wasHidden = toolbar.hidden
+        toolbar.show()
+        if wasHidden { applyToolbarVisibility() }
+    }
+
+    private func applyToolbarVisibility() {
+        guard let content = window.contentView else { return }
+        let clip = scroll.contentView
+        // Keep a point in the document fixed in window coordinates as the scroll
+        // view grows upwards or shrinks. This also keeps the pointer over its text.
+        let point = CGPoint(x: clip.bounds.midX, y: clip.bounds.midY)
+        let windowPoint = pageView.convert(point, to: nil)
+        adjustingPageStrip = true
+        if toolbar.hidden {
+            scrollBelowControls.isActive = false
+            scrollAtTop.isActive = true
+        } else {
+            scrollAtTop.isActive = false
+            scrollBelowControls.isActive = true
+        }
+        controls.isHidden = toolbar.hidden
+        revealTools.isHidden = !toolbar.hidden
+        content.layoutSubtreeIfNeeded()
+        arrangePage(retainingPositionOn: visiblePageIndex)
+        adjustingPageStrip = true
+        let after = pageView.convert(windowPoint, from: nil)
+        clip.scroll(to: CGPoint(x: clip.bounds.minX + point.x - after.x,
+                                y: clip.bounds.minY + point.y - after.y))
+        scroll.reflectScrolledClipView(clip)
+        adjustingPageStrip = false
+        lastScrollY = clampedScrollY
+        requestRaster()
         fillPageNeighbors()
     }
 
@@ -1010,7 +1125,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     private func requestRaster() {
-        guard !terminating, !busy, !rendering else { return }
+        guard !terminating, !busy, !rendering, zoomWork == nil else { return }
         let required = rasterRequirements()
         let visible = Set(required.map(\.id))
         failedTiles.formIntersection(visible)
