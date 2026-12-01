@@ -79,16 +79,8 @@ def classify(report, read_file, engine=None, inspect_source=None):
             results.append({**row, "decision": "needs_print", "reason": reason})
             continue
 
-        if requested is not None:
-            compatible = [(path, record) for path, record in current
-                          if (record.get("origin") or {}).get("engine") == requested]
-            if not compatible and all((record.get("origin") or {}).get("engine") in {"2020", "2024"}
-                                      for _, record in current):
-                results.append({**row, "decision": "needs_print", "reason": "requested_profile_changed"})
-                continue
-            current = compatible
-
         verified = defaultdict(set)
+        verified_other_profile = False
         for receipt, record in current:
             pdf = record["pdf"]
             if pdf not in pdf_objects:
@@ -103,7 +95,13 @@ def classify(report, read_file, engine=None, inspect_source=None):
                 continue
             sha, size = info
             if sha == record["pdf_sha256"] and print_details(record.get("origin"), sha, size):
-                verified[pdf, sha].add(receipt)
+                if requested is not None and record["origin"]["engine"] != requested:
+                    verified_other_profile = True
+                else:
+                    verified[pdf, sha].add(receipt)
+        if not verified and verified_other_profile:
+            results.append({**row, "decision": "needs_print", "reason": "requested_profile_changed"})
+            continue
         if len(verified) != 1:
             reason = "conflicting_verified_references" if verified else "indexed_reference_unverified"
             results.append({**row, "decision": "hold", "reason": reason})
