@@ -2197,12 +2197,10 @@ fn direct_pdf_exposes_the_wingdings_bullet_between_adjacent_text() {
         LayerNode::leaf(bounds, None, vec![PaintOp::text_run(bounds, run)]),
         RenderProfile::Print,
     );
-    let options = DirectPdfExportOptions {
-        font_paths: vec![
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("ttfs/opensource/NotoSansKR-Regular.ttf")
-        ],
-        ..Default::default()
-    };
+    let mut options = DirectPdfExportOptions::default();
+    options
+        .font_paths
+        .push(Path::new(env!("CARGO_MANIFEST_DIR")).join("ttfs/opensource/NotoSansKR-Regular.ttf"));
     let bytes = layer_trees_to_pdf_with_options(&[tree], &options).unwrap();
     let pdf = pdf_oxide::PdfDocument::from_bytes_with_limits(bytes, Default::default()).unwrap();
     let extracted: String = pdf.extract_text(0).unwrap().split_whitespace().collect();
