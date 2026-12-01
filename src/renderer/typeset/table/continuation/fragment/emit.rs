@@ -1377,6 +1377,14 @@ impl TypesetEngine {
                     para_index: para_idx,
                     control_index: ctrl_idx,
                 });
+                // [#9698] 저장 되감김 뒤 호스트 줄은 넘긴 표 아래에 놓인다.
+                if let Some((start_line, end_line)) = st.take_pre_emitted_host_tail(para_idx) {
+                    st.append_item(PageItem::PartialParagraph {
+                        para_index: para_idx,
+                        start_line,
+                        end_line,
+                    });
+                }
                 // [#8149] 통째 첫 조각도 끝 조각과 같은 점유(아래 캡션·바깥 아래 여백·뒤 간격)로
                 // 흐름을 닫는다. host 간격 합(`host_spacing_total`)의 뒤 몫이 그 점유보다 작을
                 // 때만 모자란 만큼 더한다 — 한글문서파일형식 33쪽 표 199 는 뒤 몫 0 이라 캡션

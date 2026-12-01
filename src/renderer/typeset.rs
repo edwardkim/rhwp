@@ -6911,11 +6911,20 @@ impl TypesetEngine {
         para: &Paragraph,
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
+        table_moves_to_next_page: bool,
     ) -> bool {
         if !para_has_visible_text(para) {
             return false;
         }
-        self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles, false)
+        self.pre_emit_deferred_host_lines_until(
+            st,
+            para_idx,
+            para,
+            composed_all,
+            styles,
+            false,
+            table_moves_to_next_page,
+        )
     }
 
     /// [#7677] 쪽을 넘긴 자리차지(PARA·TopAndBottom) RowBreak 표의 **마지막 조각 뒤** host 글줄을
@@ -7069,7 +7078,14 @@ impl TypesetEngine {
             if empty_stored_host {
                 engine.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles, false)
             } else {
-                engine.pre_emit_visible_rowbreak_host_text(st, para_idx, para, composed_all, styles)
+                engine.pre_emit_visible_rowbreak_host_text(
+                    st,
+                    para_idx,
+                    para,
+                    composed_all,
+                    styles,
+                    true,
+                )
             }
         };
         let host_vpos = host_seg.vertical_pos;
