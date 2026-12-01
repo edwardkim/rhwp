@@ -95,6 +95,7 @@ pub struct TableObject {
 pub struct TablePropertyContext {
     page: Page,
     pub table: TableObject,
+    selection: Selection,
 }
 
 #[derive(Clone, Deserialize, PartialEq, Serialize)]
@@ -350,7 +351,8 @@ impl Worker {
             "Native 표 속성을 지원하지 않습니다."
         );
         let info = self.feature_document(page, stop)?;
-        let focus = info.selection.context("표의 셀을 클릭해 주세요.")?.focus;
+        let selection = info.selection.context("표의 셀을 클릭해 주세요.")?;
+        let focus = &selection.focus;
         let [cell] = focus.cell_path.as_slice() else {
             anyhow::bail!("속성을 볼 본문 표의 셀을 클릭해 주세요.");
         };
@@ -377,7 +379,11 @@ impl Worker {
                 },
             "Native 표의 위치가 일치하지 않습니다."
         );
-        Ok(TablePropertyContext { page, table })
+        Ok(TablePropertyContext {
+            page,
+            table,
+            selection,
+        })
     }
 
     pub fn set_table_properties(
@@ -409,13 +415,31 @@ impl Worker {
         if properties.is_empty() {
             return self.editor_receipt(page.index, false, stop);
         }
-        self.edit_object_command(
-            page,
-            json!({"command": "setTableObjectProperties",
-                "table": current.table.address, "properties": properties
-            }),
-            stop,
-        )
+        // The native table command requires a collapsed caret. Changing table
+        // spacing and headers preserves the text positions in the original range.
+        let selection = current.selection;
+        let ranged = selection.anchor != selection.focus;
+        if ranged {
+            self.edit_command(
+                json!({"op":"setSelection", "selection":{
+                    "anchor": selection.focus, "focus": selection.focus
+                }}),
+                stop,
+            )?;
+        }
+        let edit = self.edit_command(json!({"op":"executeCommand", "command":{
+            "command":"setTableObjectProperties", "table":current.table.address, "properties":properties
+        }}), stop);
+        let restored = if ranged {
+            self.edit_command(json!({"op":"setSelection", "selection":selection}), stop)
+                .map(|_| ())
+        } else {
+            Ok(())
+        };
+        edit?;
+        restored?;
+        self.preferred_x = None;
+        self.editor_receipt(page.index, true, stop)
     }
 
     pub fn edit_table_grid(
