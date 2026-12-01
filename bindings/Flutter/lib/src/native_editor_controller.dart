@@ -630,12 +630,16 @@ class NativeEditorController extends ChangeNotifier {
   );
 
   /// Select the same Unicode word as the Native WinUI host at a page point.
+  /// A context gesture may intercept pictures or unaddressable text-box hits.
+  /// [stillCurrent] drops hit results if its viewport or gesture has changed.
   Future<void> selectWordAt(
     int page,
     double x,
     double y, {
     Object? wordDrag,
     VoidCallback? onTextHit,
+    VoidCallback? onObjectHit,
+    bool Function()? stillCurrent,
   }) => _placeSelection(
     page,
     x,
@@ -644,6 +648,8 @@ class NativeEditorController extends ChangeNotifier {
     wordDrag: wordDrag,
     pointerDrag: wordDrag,
     onTextHit: onTextHit,
+    onObjectHit: onObjectHit,
+    stillCurrent: stillCurrent,
   );
 
   Future<Map?> _hitText(int page, double x, double y) async {
@@ -670,6 +676,8 @@ class NativeEditorController extends ChangeNotifier {
     Object? wordDrag,
     Object? pointerDrag,
     VoidCallback? onTextHit,
+    VoidCallback? onObjectHit,
+    bool Function()? stillCurrent,
   }) => _run(() async {
     if (!extend) _pointerAnchor = null;
     if (extend &&
@@ -678,8 +686,31 @@ class NativeEditorController extends ChangeNotifier {
       return;
     }
     var hitSource = document.info!;
+    if (onObjectHit != null &&
+        document.transport.capabilities['pictureObjectProperties'] == true) {
+      // Pictures can overlap usable text and Native text hits snap to it.
+      try {
+        final reply = await document.request('pictureObjectAt', {
+          'page': page,
+          'x': x,
+          'y': y,
+        }, hitSource);
+        if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
+        if (reply['page'] == page && reply['picture'] is Map) {
+          onObjectHit();
+          return;
+        }
+      } on NativeCallException catch (error) {
+        if (error.code != 'unsupported') rethrow;
+        if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
+      }
+    }
     var position = await _hitText(page, x, y);
-    if (position == null) return;
+    if (stillCurrent?.call() == false) return;
+    if (position == null) {
+      if (_ownsInfo(hitSource)) onObjectHit?.call();
+      return;
+    }
     if (document.info!.compositionId != null) {
       await _settleComposition();
       // Committing the preedit may move the line under the pointer.
