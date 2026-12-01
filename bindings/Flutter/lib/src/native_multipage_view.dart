@@ -27,6 +27,12 @@ class NativePagedViewportController extends ChangeNotifier {
   double _zoom = 1, _scroll = 0, _horizontal = 0;
   NativeDocumentViewport? _layout;
   NativeDocument? _documentOwner;
+  _NativePagedDocumentViewState? _view;
+
+  /// A snapshot of the attached Android view's renderer and last published
+  /// frame. Returns null when there is no open Android document view.
+  Map<String, Object?>? get androidRendererStatus =>
+      _view?._androidRendererStatus();
   int? _requestedPage;
   double get zoom => _zoom;
   double get scrollOffset => _scroll;
@@ -242,7 +248,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   int _touchDirection = 1;
   final _androidGpuViewKey = GlobalKey();
   NativeTextureController? _ownedAndroidGpu;
-  bool _androidGpuSelecting = false, _androidGpuDisabled = false;
+  bool _androidGpuSelecting = false;
+  Object? _androidGpuSelectionError;
+  static const _androidGpuEnabled = bool.fromEnvironment(
+    'RHWP_ANDROID_GPU',
+    defaultValue: true,
+  );
   int _androidGpuEpoch = 0;
   NativeTextureController? get _gpu => widget.gpuController ?? _ownedAndroidGpu;
   bool get _androidTouchGpu =>
@@ -273,8 +284,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         widget.gpuController != null ||
         _ownedAndroidGpu != null ||
         _androidGpuSelecting ||
-        _androidGpuDisabled ||
-        !const bool.fromEnvironment('RHWP_ANDROID_GPU', defaultValue: true)) {
+        _androidGpuSelectionError != null ||
+        !_androidGpuEnabled) {
       return;
     }
     final document = widget.document, transport = widget.document.transport;
@@ -306,10 +317,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
             _bindGpu();
             _invalidate(metadata: true);
           })
-          .catchError((Object _) {
+          .catchError((Object error) {
             if (!mounted || epoch != _androidGpuEpoch) return;
             _androidGpuSelecting = false;
-            _androidGpuDisabled = true;
+            _androidGpuSelectionError = error;
             setState(() => _key = null);
           }),
     );
@@ -589,6 +600,60 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _resetNavigation();
     }
     _controller._documentOwner = widget.document;
+    _controller._view = this;
+  }
+
+  Map<String, Object?>? _androidRendererStatus() {
+    if (!mounted ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android ||
+        widget.document.isDisposed ||
+        widget.document.info == null) {
+      return null;
+    }
+    final gpu = _gpu, viewport = _touchViewport, layout = _layout;
+    final published = gpu?.androidPublishedFrame ?? const <String, Object?>{};
+    final showRetained =
+        gpu?.retainsPreviousFrame == true &&
+        !(gpu!.needsCpuPreview &&
+            layout != null &&
+            _hasCurrentTouchCover(layout));
+    final String output;
+    if (gpu?.phase == NativeTexturePhase.failed) {
+      output = 'failed';
+    } else if (gpu?.canDisplay == true || showRetained) {
+      output = 'gpuTexture';
+    } else if (_nativeSurface != null &&
+        _surfaceFrameLayout != null &&
+        _surfaceFrameLayout!.viewport == viewport?.size) {
+      output = 'cpuSurface';
+    } else {
+      output = 'cpuTiles';
+    }
+    final capabilities = widget.document.transport.capabilities['gpuGl'];
+    Object? reason = gpu?.diagnostic ?? _androidGpuSelectionError;
+    if (gpu == null && reason == null && !_androidGpuSelecting) {
+      if (!_androidGpuEnabled) {
+        reason = 'RHWP_ANDROID_GPU=false';
+      } else if (widget.document.transport is! NativeOwnerTransport) {
+        reason = 'Native presentation owner unavailable';
+      } else if (capabilities is! Map || capabilities['available'] != true) {
+        reason = 'Native gpuGl unavailable';
+      }
+    }
+    return {
+      'output': output,
+      'phase':
+          gpu?.phase.name ??
+          (_androidGpuSelecting ? 'initializing' : 'unavailable'),
+      if (reason != null) 'reason': reason.toString(),
+      if (viewport != null) ...{
+        'width': (viewport.size.width * viewport.dpr).ceil(),
+        'height': (viewport.size.height * viewport.dpr).ceil(),
+        'dpr': viewport.dpr,
+      },
+      if (published.isNotEmpty) 'lastGpuFrame': published,
+    };
   }
 
   void _bindDocument() {
@@ -1977,7 +2042,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         widget.gpuController != oldWidget.gpuController ||
         !widget.touchNavigation) {
       _closeAndroidGpu();
-      _androidGpuDisabled = false;
+      _androidGpuSelectionError = null;
     }
     if (widget.document != oldWidget.document || !_usesTouchRasters) {
       _closeNativeSurface();
@@ -1999,6 +2064,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     if (widget.controller != oldWidget.controller) {
       _selectionDragChanged(null);
       _controller.removeListener(_navigate);
+      if (identical(_controller._view, this)) _controller._view = null;
       if (oldWidget.controller == null) _controller.dispose();
       _bindController();
       _invalidate();
@@ -2059,6 +2125,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _clearImages();
     _clearTouchRasters();
     _controller.removeListener(_navigate);
+    if (identical(_controller._view, this)) _controller._view = null;
     if (widget.controller == null) _controller.dispose();
     super.dispose();
   }
