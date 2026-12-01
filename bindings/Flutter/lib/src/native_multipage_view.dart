@@ -219,6 +219,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   NativePageDimensions? _touchDimensions;
   final _currentTouchPageSizes = <int>{};
   NativeDocumentViewport? _reportedTouchLayout;
+  // While panning, Native keeps a fixed scene and Flutter moves its texture.
+  NativeDocumentViewport? _androidScrollFrame;
   _ViewportRequest? _touchViewport;
   final _touchRasters = <_TouchRaster>[];
   int _retiringTouchBytes = 0;
@@ -576,6 +578,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       // cancel the accepted GPU frame whose publication we are waiting for.
       _queueTouchRaster();
     } else if (_androidTouchGpu && gpu?.canDisplay == true) {
+      if (_androidScrollFrame != null) {
+        // Publication may arrive after the last pointer or fling tick.
+        scheduleMicrotask(() {
+          if (mounted) setState(() {});
+        });
+      }
       if (_cpuFallbackRequested) {
         _cpuFallbackRequested = false;
         // Retire a bitmap fallback only after the replacement is visible.
@@ -629,6 +637,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final gpu = _gpu, viewport = _touchViewport, layout = _layout;
     final published = gpu?.androidPublishedFrame ?? const <String, Object?>{};
     final showRetained =
+        _androidScrollFrame == null &&
         gpu?.retainsPreviousFrame == true &&
         !(gpu!.needsCpuPreview &&
             layout != null &&
@@ -730,6 +739,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _resizeTouchCaret = null;
     _touchRebase = null;
     if (_controller._requestedPage != null) {
+      _androidScrollFrame = null;
       _stopFling();
       _selectionDragChanged(null);
     }
@@ -764,6 +774,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _invalidate({bool metadata = false, bool retainTouch = false}) {
     if (!mounted) return;
+    _androidScrollFrame = null;
     ++_serial;
     _latest = null;
     _key = null;
@@ -823,9 +834,20 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _controller.scrollOffset,
     );
     if (nextZoom == _controller.zoom) {
+      if (!_pinched &&
+          motion != Offset.zero &&
+          _touchGpuActive &&
+          _androidScrollFrame == null &&
+          _gpu!.displaysDocumentViewport(
+            layout,
+            deviceScale: _touchViewport?.dpr,
+          )) {
+        _androidScrollFrame = layout;
+      }
       _controller._moveTouch(layout, nextZoom, scroll - motion);
       return;
     }
+    _androidScrollFrame = null;
     final focus = event.localFocalPoint;
     final previous = focus - motion;
     final anchor = layout.anchorAt(scroll.dy + previous.dy);
@@ -854,6 +876,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _endTouch(ScaleEndDetails event) {
     _touchGesture = false;
+    if (_androidScrollFrame != null) setState(() {});
     if (!_usesTouchRasters || _pinched || _layout == null) {
       _queueTouchRaster();
       return;
@@ -915,7 +938,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   }
 
   void _stopFling() {
-    if (_fling?.isActive == true) _fling!.stop();
+    if (_fling?.isActive == true) {
+      _fling!.stop();
+      if (_androidScrollFrame != null) setState(() {});
+    }
     _flingX = null;
     _flingY = null;
   }
@@ -1203,6 +1229,56 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         );
   }
 
+  /// Returns the compositor offset of the scene currently assigned to Native.
+  /// A new scene is requested only when cached page pixels can cover the
+  /// handoff. A position is never applied to a texture with a different plan.
+  Offset? _androidScrollTranslation(
+    NativeDocumentViewport? layout,
+    double dpr,
+  ) {
+    final anchor = _androidScrollFrame;
+    if (anchor == null) return null;
+    final gpu = _gpu;
+    if (layout == null ||
+        gpu == null ||
+        !_touchGpuActive ||
+        gpu.isPaused ||
+        widget.document.isDisposed ||
+        widget.document.info == null ||
+        layout.viewport != anchor.viewport ||
+        layout.scale != anchor.scale ||
+        gpu.outputDeviceScale != dpr ||
+        anchor.visiblePages.isEmpty) {
+      _androidScrollFrame = null;
+      return null;
+    }
+    final first = anchor.visiblePages.entries.first;
+    final delta = layout.geometryFor(first.key).origin - first.value.origin;
+    if (delta == Offset.zero &&
+        !_touchMoving &&
+        gpu.displaysDocumentViewport(layout, deviceScale: dpr)) {
+      _androidScrollFrame = null;
+      return null;
+    }
+    final viewport = Offset.zero & layout.viewport;
+    // Refresh long drags and flings before their full-resolution pixels have
+    // entirely left the screen, and always refresh the final resting position.
+    final refresh =
+        !_touchMoving ||
+        delta.dy.abs() >= viewport.height / 2 ||
+        delta.dx.abs() >= viewport.width / 2;
+    if (delta != Offset.zero &&
+        refresh &&
+        layout.missingPageSizes.isEmpty &&
+        (_hasCurrentTouchCover(layout) ||
+            !viewport.overlaps(viewport.shift(delta))) &&
+        (!_touchMoving || gpu.canDisplay)) {
+      _androidScrollFrame = layout;
+      return Offset.zero;
+    }
+    return delta;
+  }
+
   void _reportTouchReady() {
     final layout = _layout;
     bool hasPixels(NativeDocumentViewport value) {
@@ -1265,7 +1341,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final info = widget.document.info;
     if (layout == null || _touchDimensions == null || info == null) return;
     try {
-      final gpuPreview = _touchGpuActive && _gpu!.needsCpuPreview;
+      final gpuPreview =
+          _touchGpuActive &&
+          (_gpu!.needsCpuPreview || _androidScrollFrame != null);
       if (_touchGpuActive && !gpuPreview) {
         final missing =
             layout.missingPageSizes.firstOrNull ??
@@ -1372,8 +1450,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         return;
       }
       if (visible.isEmpty) return;
-
-      if (!_touchMoving &&
+      final panningGpu = _androidScrollFrame != null;
+      // Only page previews are needed behind the translated texture. Native
+      // supplies full-resolution pixels for each replacement scene.
+      if (!panningGpu &&
+          !_touchMoving &&
           (_touchSettle == null || _touchTypingSettle != null)) {
         final targets = _TouchRasterTarget.details(
           layout,
@@ -1406,11 +1487,17 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           return;
         }
       }
-      if (gpuPreview || _touchTypingSettle != null) return;
+      if (_touchTypingSettle != null ||
+          gpuPreview && (!panningGpu || !_touchMoving)) {
+        return;
+      }
 
       final before = visible.first - 1;
       final after = visible.last + 1;
-      final neighbors = _touchDirection > 0 ? [after, before] : [before, after];
+      final neighbors = [
+        _touchDirection > 0 ? after : before,
+        if (!panningGpu) _touchDirection > 0 ? before : after,
+      ];
       for (final page in neighbors) {
         if (page < 0 ||
             page >= layout.pages.length ||
@@ -1431,7 +1518,16 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         return;
       }
     } catch (error) {
-      if (_current(request)) setState(() => _error = error);
+      if (_current(request)) {
+        setState(() {
+          if (_androidScrollFrame != null && _touchGpuActive) {
+            // A failed optional edge preview must not pin the previous scene.
+            _androidScrollFrame = null;
+          } else {
+            _error = error;
+          }
+        });
+      }
     }
   }
 
@@ -1907,13 +2003,17 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           _layout != null &&
           _gpu!.retainsPreviousFrame &&
           _hasCurrentTouchCover(_layout!);
+      final scrollTranslation = _androidScrollTranslation(
+        _layout,
+        MediaQuery.devicePixelRatioOf(context),
+      );
       Widget cpuBackground(BuildContext context) => ColoredBox(
         color: backgroundColor,
         child: CustomPaint(
           painter: _usesTouchRasters
               ? _TouchPagesPainter(
                   _layout,
-                  currentCpuCover
+                  currentCpuCover || scrollTranslation != null
                       ? _touchRasters
                             .where((r) => r.isFresh(widget.document.info!))
                             .toList()
@@ -1941,7 +2041,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                       layout.visiblePages.isEmpty ||
                       layout.missingPageSizes.isNotEmpty)
               ? null
-              : layout,
+              : _androidScrollFrame ?? layout,
+          scrollTranslation: scrollTranslation,
           deviceScale: _androidTouchGpu
               ? MediaQuery.devicePixelRatioOf(context)
               : null,
