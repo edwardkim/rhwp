@@ -8,6 +8,7 @@ mod ui_editing;
 mod ui_features;
 mod ui_objects;
 mod ui_print;
+mod ui_reading;
 mod ui_recent;
 mod ui_recovery;
 mod ui_settings;
@@ -73,7 +74,7 @@ enum Reply {
     Edited(EditReceipt),
     Feature(FeatureReply),
     Recovery(RecoveryFile),
-    Accessibility(String),
+    Accessibility(native::PageText),
     Done,
 }
 
@@ -328,6 +329,7 @@ struct Viewer {
     close_approved: Cell<bool>,
     startup_recovery_checked: Cell<bool>,
     recent: ui_recent::RecentDocuments,
+    reader: ui_reading::ReadingPanel,
     find_panel: FindPanel,
     print_job: RefCell<Option<ui_print::PrintJob>>,
 }
@@ -464,7 +466,10 @@ impl Viewer {
         document_area.add_overlay(&status);
         window.set_child(Some(&layout));
 
+        let reader = ui_reading::ReadingPanel::new();
+        document_area.add_overlay(&reader.frame);
         let viewer = Rc::new(Self {
+            reader,
             window,
             scroller,
             canvas,
@@ -499,6 +504,7 @@ impl Viewer {
         });
         viewer.attach_zoom_gestures();
         viewer.attach_editing(app, &menu);
+        viewer.attach_reading(app, &menu);
         viewer.attach_features(app, &menu);
         viewer.attach_objects(app, &menu);
         viewer.attach_recovery(app, &menu);
@@ -722,12 +728,16 @@ impl Viewer {
         ) {
             let mut state = self.state.borrow_mut();
             let changed = state.requested_page != index;
+            if changed {
+                state.accessibility_page = None;
+            }
             state.requested_page = index;
             if let (Some(page), Some(size)) = (state.page, self.canvas.measured(index)) {
                 state.page = Some(page.at(index, size));
             }
             drop(state);
             if changed {
+                self.reader.clear();
                 if let Some(page) = self.state.borrow().page {
                     self.canvas.set_accessible_label(index, page.count(), "");
                 }
@@ -859,6 +869,7 @@ impl Viewer {
     }
 
     fn set_canvas_page(&self, page: Option<Page>) {
+        self.reader.invalidate(page);
         if let Some(p) = page {
             self.canvas.set_geometry(p, self.state.borrow().scale());
         } else {
@@ -1148,9 +1159,15 @@ impl Viewer {
                 if state.page.is_some_and(|visible| visible.same_content(page))
                     && state.requested_page == page.index
                     && !state.editor.composing
-                    && let Ok(Reply::Accessibility(text)) = reply
                 {
-                    self.canvas.set_accessible_page(Some(page), &text);
+                    if let Ok(Reply::Accessibility(text)) = reply {
+                        self.canvas
+                            .set_accessible_page(Some(page), &text.description());
+                        self.reader
+                            .load(page, text, state.editor.selection.as_ref());
+                    } else {
+                        self.reader.unavailable(page);
+                    }
                 }
             }
             Work::Feature {
@@ -1167,12 +1184,26 @@ impl Viewer {
                 Ok(Reply::Feature(reply)) => self.apply_feature_reply(reply),
                 result => self.show_status(&failure("명령을 실행할 수 없습니다.", result)),
             },
+            Work::Edit {
+                edit: Edit::Accessible(source, _),
+                ..
+            } if self.state.borrow().requested_page != source.index => {}
             Work::Edit { edit, .. } => match reply {
                 Ok(Reply::Edited(receipt)) => {
+                    if let Edit::Accessible(_, selection) = &edit {
+                        self.reader.acknowledged(selection);
+                    }
                     let typing = matches!(edit, Edit::Insert(_) | Edit::Preedit(_));
                     self.apply_edit_receipt_with_typing(receipt, typing);
                 }
-                result => self.show_status(&failure("편집할 수 없습니다.", result)),
+                result => {
+                    if let Edit::Accessible(_, selection) = &edit {
+                        self.reader.acknowledged(selection);
+                        self.reader
+                            .update(self.state.borrow().editor.selection.as_ref(), true);
+                    }
+                    self.show_status(&failure("편집할 수 없습니다.", result));
+                }
             },
             Work::Save { path, .. } => match reply {
                 Ok(Reply::Edited(receipt)) => {
