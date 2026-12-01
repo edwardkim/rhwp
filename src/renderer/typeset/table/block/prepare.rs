@@ -1733,7 +1733,14 @@ impl TypesetEngine {
                 ))
                 || native_hwp5_host_precedes_first_fragment)
         {
-            self.pre_emit_visible_rowbreak_host_text(st, para_idx, para, composed_all, styles);
+            self.pre_emit_visible_rowbreak_host_text(
+                st,
+                para_idx,
+                para,
+                composed_all,
+                styles,
+                false,
+            );
         }
 
         #[cfg(not(target_arch = "wasm32"))]

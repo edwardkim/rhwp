@@ -70,6 +70,31 @@ impl TypesetEngine {
         styles: &ResolvedStyleSet,
         allow_empty_column: bool,
     ) -> bool {
+        self.pre_emit_deferred_host_lines_until(
+            st,
+            para_idx,
+            para,
+            composed_all,
+            styles,
+            allow_empty_column,
+            false,
+        )
+    }
+
+    /// `stop_at_stored_rewind`: 표만 다음 쪽으로 넘기는 호출자다. 저장 사다리가 호스트의 줄
+    /// `k` 에서 vpos 를 되감으면 줄 `k..` 는 한/글이 넘긴 표 아래(다음 쪽)에 둔 줄이다. 그 앞
+    /// 줄만 이 쪽에 내고 판정하며, 남은 줄은 표를 놓은 뒤 낸다(#9698).
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::renderer::typeset) fn pre_emit_deferred_host_lines_until(
+        &self,
+        st: &mut TypesetState,
+        para_idx: usize,
+        para: &Paragraph,
+        composed_all: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+        allow_empty_column: bool,
+        stop_at_stored_rewind: bool,
+    ) -> bool {
         if st.col_count != 1 || (!allow_empty_column && st.current_items.is_empty()) {
             return false;
         }
@@ -92,7 +117,20 @@ impl TypesetEngine {
             .map(|a| a.width)
             .unwrap_or(st.layout.body_area.width);
         let host_fmt = self.format_paragraph(para, composed_all.get(para_idx), styles, Some(col_w));
-        let host_lines = host_fmt.line_heights.len();
+        let all_lines = host_fmt.line_heights.len();
+        let stored_rewind = (stop_at_stored_rewind
+            && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            && !st.profile.session_edited()
+            && !para.stored_text_partition_is_dirty()
+            && para.line_segs.len() == all_lines
+            && para.line_segs.iter().all(|seg| !is_synthetic_line_seg(seg)))
+        .then(|| {
+            (1..all_lines).find(|&line| {
+                para.line_segs[line].vertical_pos < para.line_segs[line - 1].vertical_pos
+            })
+        })
+        .flatten();
+        let host_lines = stored_rewind.unwrap_or(all_lines);
         let host_h = host_fmt.line_advances_sum(0..host_lines);
         // [Task #1763] 저장 flow 로 같은 쪽 후보임이 확인된 경우와 동일하게, host
         // 줄 자체는 추가 안전마진 없이 본문 가용 높이로 판정한다.
@@ -108,10 +146,18 @@ impl TypesetEngine {
         // (한/글 쪽 아래 판정은 줄 상자가 아니라 그린 글자 아래끝). 줄 전진은 그대로 소비한다
         // (1543000-202100035 s2 pi893: 공백 한 칸 host 줄 [710.7, 725.0] 이 89쪽에 남고 뒤 빈
         // 문단 pi894 저장 vpos 55334 = host 53304 + 줄 하나).
-        let host_fit = if para_has_non_whitespace_text(para) {
-            host_fmt.height_for_fit.min(host_h)
-        } else {
+        let host_fit = if !para_has_non_whitespace_text(para) {
             0.0
+        } else if stored_rewind.is_some() {
+            host_h
+                - host_fmt
+                    .line_spacings
+                    .get(host_lines.saturating_sub(1))
+                    .copied()
+                    .unwrap_or(0.0)
+                    .max(0.0)
+        } else {
+            host_fmt.height_for_fit.min(host_h)
         };
         if host_lines == 0 || st.current_height + host_fit > st.available_height() {
             return false;
@@ -123,6 +169,9 @@ impl TypesetEngine {
         });
         st.advance_flow_by(host_h);
         st.mark_pre_emitted_host(para_idx);
+        if stored_rewind.is_some() {
+            st.record_pre_emitted_host_tail(para_idx, (host_lines, all_lines));
+        }
         // [#2015] vert_offset 이중계상 보정용 host 높이 기록.
         let host_trailing_spacing = host_fmt
             .line_spacings
