@@ -600,12 +600,19 @@ void main() {
     );
   }
 
-  for (final height in [180.0, 335.0]) {
-    testWidgets('Android composites both pinch directions at height $height', (
+  for (final (height, freeze) in [
+    (180.0, false),
+    (180.0, true),
+    (335.0, true),
+  ]) {
+    testWidgets('Android composites both pinch directions $height / $freeze', (
       tester,
     ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final transport = AndroidTransport(),
+          plugin = AndroidPlugin()
+            ..frameFreezeSupported = freeze
+            ..install();
       final document = await openDocument(tester, transport);
       final pages = NativePagedViewportController();
       final gpu = NativeTextureController(
@@ -677,10 +684,55 @@ void main() {
         await spread(35);
         expect(pages.zoom, lessThan(1));
         expectProjectedPages();
+        // The projected source may contain multiple independently clipped
+        // page layers even though all of them sample the same external image.
+        List<(Offset, Offset, Rect)> layerGeometry() {
+          return List.generate(texture.evaluate().length, (i) {
+            final layer = texture.at(i);
+            final clip = find
+                .ancestor(
+                  of: layer,
+                  matching: find.byWidgetPredicate(
+                    (w) => w is ClipRect && w.clipper != null,
+                  ),
+                )
+                .first;
+            return (
+              tester.getTopLeft(layer),
+              tester.getBottomRight(layer),
+              tester
+                  .widget<ClipRect>(clip)
+                  .clipper!
+                  .getClip(tester.getSize(clip)),
+            );
+          });
+        }
+
+        final sampled = layerGeometry();
         final finalZoom = pages.zoom;
         await right.up();
         await left.up();
         await pumpUntil(tester, () => plugin.submissions.length > initial);
+        if (freeze) {
+          void expectSameSample() {
+            expect(gpu.canDisplay, isFalse);
+            expect(
+              tester.widgetList<Texture>(texture).every((t) => t.freeze),
+              isTrue,
+            );
+            expect(layerGeometry(), sampled);
+            expect(
+              find.byKey(const ValueKey('rhwp-native-texture-cover')),
+              findsNothing,
+            );
+            expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+          }
+
+          expectSameSample();
+          await pumpUntil(tester, () => gpu.needsCpuPreview);
+          await tester.pump();
+          expectSameSample();
+        }
         plugin.publish = true;
         await pumpUntil(tester, () => gpu.canDisplay);
         await tester.pump();
@@ -690,6 +742,7 @@ void main() {
         expect(finalPlan.zoom, closeTo(finalZoom, .01));
         expect(plugin.submissions, hasLength(initial + 1));
         expect(texture, findsOneWidget);
+        expect(tester.widget<Texture>(texture).freeze, isFalse);
         expect(tester.getTopLeft(texture), origin);
       } finally {
         await finish(tester, document, gpu, plugin);
