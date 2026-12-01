@@ -491,7 +491,14 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     func textMenu(at point: CGPoint) -> NSMenu? {
-        guard documentHit(at: point) != nil else { return nil }
+        guard let hit = documentHit(at: point, settlingComposition: true) else { return nil }
+        if let picture = try? owner.performAndWait({ try $0.pictureProperties(at: hit.location, on: hit.page) }) {
+            let menu = NSMenu()
+            let item = menu.addItem(withTitle: "그림 속성…", action: #selector(showPictureProperties(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = picture
+            return menu
+        }
         let inSelection = editor?.selectionAreas.contains { area in
             pageView.pageFrames[area.page] != nil && viewRect(area.bounds.rect, on: area.page).contains(point)
         } == true

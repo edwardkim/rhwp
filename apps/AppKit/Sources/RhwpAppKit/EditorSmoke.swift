@@ -187,6 +187,53 @@ private func runObjectEditingSmoke(_ viewer: NativeViewer, directory: URL) throw
         print("AppKit table properties: cell spacing and repeat header persisted in HWP and HWPX")
     }
 
+    if capabilities["pictureObjectProperties"] as? Bool == true, capabilities["insertPicture"] as? Bool == true {
+        _ = try startBlankDocument()
+        let image = directory.appendingPathComponent("property-picture.png")
+        let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAEklEQVR42mN86KbMAANMDEgAAB/8AU6Xru/FAAAAAElFTkSuQmCC")!
+        try png.write(to: image)
+        // Split a body paragraph around the image so the picture's owning
+        // paragraph has no document-start controls.
+        _ = try viewer.replaceText("앞뒤")
+        let insertion = TextPosition(section: 0, paragraph: 0, scalarOffset: 1, cellPath: [])
+        _ = try viewer.select(TextSelection(anchor: insertion, focus: insertion))
+        _ = try viewer.insertPicture(from: image)
+        let baseline = directory.appendingPathComponent("picture-original.hwpx")
+        _ = try viewer.save(to: baseline)
+        _ = try viewer.open(baseline)
+        func pictureAtCenter() throws -> ViewerPictureProperties {
+            guard let document = viewer.document else { throw ViewerError.invalidReply }
+            let page = try viewer.page(0, document: document)
+            for paragraph: UInt32 in 0...2 {
+                let address = DocumentObjectAddress(section: 0, paragraph: paragraph, control: 0)
+                let reply = try? viewer.editorRequest("pictureObject", ["page": 0, "address": encodeRequest(address)])
+                if let value: ViewerPictureProperties.Picture = try? decodeReply(reply?["picture"]) {
+                    let center = CGPoint(x: value.bounds.rect.midX, y: value.bounds.rect.midY)
+                    guard let actual = try viewer.pictureProperties(at: center, on: page),
+                          actual.picture.address == address else { throw ViewerError.invalidReply }
+                    return actual
+                }
+            }
+            throw ViewerError.invalidReply
+        }
+        let context = try pictureAtCenter()
+        guard try viewer.pictureProperties(at: .zero, on: context.page) == nil else { throw ViewerError.invalidReply }
+        let changed = try viewer.resizePicture(context, width: 7200, height: 3600)
+        guard changed.document.revision == context.page.document.revision + 1 else { throw ViewerError.invalidReply }
+        do {
+            _ = try viewer.resizePicture(context, width: 100, height: 100)
+            throw ViewerError.invalidReply
+        } catch ViewerError.native(_) {}
+        for ext in ["hwp", "hwpx"] {
+            let path = directory.appendingPathComponent("picture-properties.\(ext)")
+            _ = try viewer.save(to: path)
+            _ = try viewer.open(path)
+            let picture = try pictureAtCenter().picture
+            guard picture.properties.width == 7200, picture.properties.height == 3600 else { throw ViewerError.invalidReply }
+        }
+        print("AppKit picture properties: pointer hit, stale target rejection, HWP and HWPX size round trips")
+    }
+
     guard ["createTable", "tableGridEditing", "insertPicture", "insertEquation",
            "characterDecorationFormatting", "documentPdfExport"].allSatisfy({
         capabilities[$0] as? Bool == true
