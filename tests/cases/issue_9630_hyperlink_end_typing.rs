@@ -5,12 +5,14 @@
 //!
 //! 고침: `insert_text_at_caret` 의 문단 끝 갈래가 끝 표지를 건너뛰는 조건을 시작 경계와 같은 판정
 //! (`keeps_boundary_text_outside` — 웹 링크·날짜·파일 경로 코드·블록 책갈피)으로 넓힌다.
-//! #9630 의 다른 꼴(개체 앞에 넣기, 글 지우기 따위의 다른 편집 길)은 이 파일의 범위 밖이다.
+//! 빈 링크 뒤에 입력해도 두 표지의 순서를 보존한다. 같은 자리에 있는 인라인 도형 직후에 입력할 때는
+//! 후행 컨트롤로 이미 센 링크 시작 표지를 중복 계산하지 않는다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::hyperlink::HyperlinkTarget;
 use rhwp::document_core::DocumentCore;
-use rhwp::model::control::FieldType;
+use rhwp::model::control::{Control, FieldType};
+use rhwp::wasm_api::HwpDocument;
 
 const URI: &str = "https://example.com/a";
 
@@ -338,5 +340,44 @@ fn an_emptied_paragraph_with_a_link_and_a_click_here_field_matches_the_saved_doc
     core.insert_text_native(0, 0, 0, "새글").unwrap();
     for (format, saved) in reopened(&core) {
         assert_eq!(raw(&saved), raw(&core), "{format}: 메모리 문단 = 저장본");
+    }
+}
+
+#[test]
+fn typing_after_an_inline_shape_at_an_empty_link_preserves_both_through_save() {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_blank_document().unwrap();
+    doc.insert_text_native(0, 0, 0, "앞링크").unwrap();
+    link(&mut doc, 1, 3);
+    doc.create_shape_control(
+        r#"{"sectionIdx":0,"paraIdx":0,"charOffset":3,"width":3000,"height":2000,"horzOffset":0,"vertOffset":0,"treatAsChar":true,"textWrap":"Square"}"#,
+    )
+    .unwrap();
+    doc.delete_text_native(0, 0, 1, 2).unwrap();
+
+    let expected_link = vec![(0, (1, 1))];
+    let shape_position = |core: &DocumentCore| {
+        let paragraph = &core.document().sections[0].paragraphs[0];
+        paragraph
+            .controls
+            .iter()
+            .zip(paragraph.control_text_positions())
+            .find_map(|(control, position)| {
+                matches!(control, Control::Shape(_)).then_some(position)
+            })
+    };
+    assert_eq!(links(&doc), expected_link);
+    assert_eq!(shape_position(&doc), Some(1));
+    let logical_end = doc.get_logical_length(0, 0).unwrap();
+    assert_eq!(logical_end, 2, "본문 한 글자와 인라인 도형 하나");
+    doc.insert_text_logical(0, 0, logical_end, "새").unwrap();
+    let edited = raw(&doc);
+    assert_eq!(edited.0, "앞새");
+    assert_eq!(links(&doc), expected_link);
+    assert_eq!(shape_position(&doc), Some(1), "도형은 새 글자 앞에 남는다");
+    for (format, saved) in reopened(&doc) {
+        assert_eq!(links(&saved), expected_link, "{format} 빈 링크 범위");
+        assert_eq!(shape_position(&saved), Some(1), "{format} 도형 순서");
+        assert_eq!(raw(&saved), edited, "{format} 메모리와 저장본의 원시 위치");
     }
 }
