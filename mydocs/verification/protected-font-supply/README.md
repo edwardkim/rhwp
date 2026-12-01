@@ -52,6 +52,10 @@
   이 파일로 바꾼 중첩 표(`nested`) Native·WASM 34행은 기존 공급본과 소수 둘째 자리
   실루엣 일치율이 모두 같았다. 최저값은 Native 99.64%, WASM 100.00%이며, 같은 글꼴을
   공급한 devel·통합 후보의 페이지별 PNG 해시도 일치했다.
+- 가상융합산업 시행령에는 한컴바탕 `HBATANG.TTF`를 공급하고, WASM에는 한양중고딕 `H2GTRM.TTF`도 공급한다.
+  한컴 2020 PDF의 원문자와 표 안의 하이픈은 `Haansoft Batang`, 표지 전화번호는 `H2gtrM`으로 인쇄됐다.
+  Native에 `H2GTRM.TTF`까지 공급하면 13쪽이 97.20%에서 97.17%로 낮아진다.
+  [백엔드별 74쪽 공급 검증](records/decree-print-fonts-validation.json)에 전후 TSV와 프로그램 해시가 있다.
 - 중첩 표의 Native·WASM은 21개 파일을 매니페스트 순서로 공급한다.
   `H2MJRE.TTF`, `HDOTUM.TTF`, `gulim.TTC`, `pala.ttf`에는 문서별 해시 쌍을 허용한다.
 - macOS의 Arial·Arial Black·Courier New·Times New Roman 대체 해시는 실제 공급한 문서에만 등록한다.
