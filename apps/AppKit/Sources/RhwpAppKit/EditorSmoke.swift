@@ -167,24 +167,46 @@ private func runObjectEditingSmoke(_ viewer: NativeViewer, directory: URL) throw
         let selected = TextSelection(anchor: anchor, focus: end)
         _ = try viewer.select(selected)
         let original = try viewer.currentTableProperties()
-        let delta: Int16 = original.table.properties.cellSpacing == 360 ? 720 : 360
-        let header = !original.table.properties.repeatHeader
-        let saved = try viewer.applyTableProperties(original, spacing: delta, repeatHeader: header)
+        var properties = original.table.properties
+        properties.cellSpacing = 240
+        properties.paddingLeft = 110
+        properties.paddingRight = 120
+        properties.paddingTop = 130
+        properties.paddingBottom = 140
+        properties.outerLeft = 150
+        properties.outerRight = 160
+        properties.outerTop = 170
+        properties.outerBottom = 180
+        properties.pageBreak = 2
+        properties.repeatHeader.toggle()
+        let saved = try viewer.applyTableProperties(original, properties: properties)
         guard saved.selection == selected, saved.document.revision == original.document.revision + 1 else { throw ViewerError.invalidReply }
         do {
-            _ = try viewer.applyTableProperties(original, spacing: 0, repeatHeader: !header)
+            _ = try viewer.applyTableProperties(original, properties: properties)
             throw ViewerError.invalidReply
         } catch ViewerError.native(_) {}
+        let after = try viewer.currentTableProperties()
+        guard try viewer.applyTableProperties(after, properties: properties).committedEdit == false else { throw ViewerError.invalidReply }
+        var width = after.table.properties.tableWidth
+        var height = after.table.properties.tableHeight
+        if after.table.canResize {
+            width += 720
+            height += 720
+            let resized = try viewer.resizeTable(after, width: Int(width), height: Int(height))
+            guard resized.selection == selected, resized.document.revision == saved.document.revision + 1 else { throw ViewerError.invalidReply }
+        }
         for ext in ["hwp", "hwpx"] {
             let path = directory.appendingPathComponent("table-properties.\(ext)")
             _ = try viewer.save(to: path)
             _ = try viewer.open(path)
             _ = try viewer.select(TextSelection(anchor: anchor, focus: anchor))
             let reopened = try viewer.currentTableProperties().table
-            guard reopened.properties.cellSpacing == delta, reopened.properties.repeatHeader == header,
+            guard reopened.properties.pageBreak == properties.pageBreak, reopened.properties.repeatHeader == properties.repeatHeader,
+                  ViewerTableProperties.Table.Properties.measurements.allSatisfy({ reopened.properties[keyPath: $0.path] == properties[keyPath: $0.path] }),
+                  reopened.properties.tableWidth == width, reopened.properties.tableHeight == height,
                   reopened.address == original.table.address else { throw ViewerError.invalidReply }
         }
-        print("AppKit table properties: cell spacing and repeat header persisted in HWP and HWPX")
+        print("AppKit table properties: HWP and HWPX margins, spacing, page break, header and dimensions (resizable: \(after.table.canResize))")
     }
 
     if capabilities["pictureObjectProperties"] as? Bool == true, capabilities["insertPicture"] as? Bool == true {

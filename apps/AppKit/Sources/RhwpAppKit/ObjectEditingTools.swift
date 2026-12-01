@@ -7,12 +7,23 @@ struct DocumentObjectAddress: Codable, Equatable {
 
 struct ViewerTableProperties {
     struct Table: Decodable {
-        struct Properties: Decodable {
-            let cellSpacing: Int16
-            let repeatHeader: Bool
+        struct Properties: Decodable, Equatable {
+            let tableWidth, tableHeight: UInt32
+            var cellSpacing, paddingLeft, paddingRight, paddingTop, paddingBottom: Int16
+            var outerLeft, outerRight, outerTop, outerBottom: Int16
+            var pageBreak: UInt8
+            var repeatHeader: Bool
+
+            static let measurements: [(key: String, title: String, path: WritableKeyPath<Self, Int16>)] = [
+                ("cellSpacing", "셀 간격", \.cellSpacing),
+                ("paddingLeft", "셀 안쪽 왼쪽", \.paddingLeft), ("paddingRight", "셀 안쪽 오른쪽", \.paddingRight),
+                ("paddingTop", "셀 안쪽 위", \.paddingTop), ("paddingBottom", "셀 안쪽 아래", \.paddingBottom),
+                ("outerLeft", "표 바깥 왼쪽", \.outerLeft), ("outerRight", "표 바깥 오른쪽", \.outerRight),
+                ("outerTop", "표 바깥 위", \.outerTop), ("outerBottom", "표 바깥 아래", \.outerBottom),
+            ]
         }
         let address: DocumentObjectAddress
-        let editable: Bool
+        let editable, canResize: Bool
         let rowCount, columnCount: Int
         let properties: Properties
     }
@@ -43,23 +54,51 @@ extension NativeViewer {
         return ViewerTableProperties(document: document, table: table, selection: selection)
     }
 
-    func applyTableProperties(_ original: ViewerTableProperties, spacing: Int16, repeatHeader: Bool) throws -> ViewerEditorState {
+    func applyTableProperties(_ original: ViewerTableProperties, properties: ViewerTableProperties.Table.Properties) throws
+        -> ViewerEditorState {
+        let current = try checkedTable(original)
+        guard current.table.editable else { throw ViewerError.native("이 표의 속성은 읽기 전용입니다.") }
+        let before = current.table.properties
+        var changes: [String: Any] = [:]
+        for (key, title, path) in ViewerTableProperties.Table.Properties.measurements {
+            let value = properties[keyPath: path]
+            if value == before[keyPath: path] { continue }
+            guard value >= 0 else { throw ViewerError.native("\(title)은 0 이상이어야 합니다.") }
+            changes[key] = Int(value)
+        }
+        if properties.pageBreak != before.pageBreak {
+            guard properties.pageBreak <= 2 else { throw ViewerError.native("쪽 나눔 방식을 선택해 주세요.") }
+            changes["pageBreak"] = Int(properties.pageBreak)
+        }
+        if properties.repeatHeader != before.repeatHeader { changes["repeatHeader"] = properties.repeatHeader }
+        if changes.isEmpty { return try editorState(committedEdit: false) }
+        return try editTable(current, command: "setTableObjectProperties", fields: ["properties": changes])
+    }
+
+    func resizeTable(_ original: ViewerTableProperties, width: Int, height: Int) throws -> ViewerEditorState {
+        let current = try checkedTable(original)
+        guard current.table.canResize else { throw ViewerError.native("이 표의 크기는 읽기 전용입니다.") }
+        let size = current.table.properties
+        if width == Int(size.tableWidth), height == Int(size.tableHeight) { return try editorState(committedEdit: false) }
+        let range = 1...Int(Int32.max)
+        guard range.contains(width), range.contains(height) else { throw ViewerError.native("표 크기를 양수로 입력해 주세요.") }
+        return try editTable(current, command: "resizeTableObject", fields: ["width": width, "height": height])
+    }
+
+    private func checkedTable(_ original: ViewerTableProperties) throws -> ViewerTableProperties {
         let current = try currentTableProperties()
         guard current.document.matchesEditingContext(original.document),
               current.table.address == original.table.address else {
             throw ViewerError.native("표나 문서가 바뀌었습니다. 표 속성을 다시 열어 주세요.")
         }
-        guard current.table.editable else { throw ViewerError.native("이 표의 속성은 읽기 전용입니다.") }
-        var changes: [String: Any] = [:]
-        if spacing != original.table.properties.cellSpacing {
-            guard spacing >= 0 else { throw ViewerError.native("셀 간격은 0 이상이어야 합니다.") }
-            changes["cellSpacing"] = Int(spacing)
-        }
-        if repeatHeader != original.table.properties.repeatHeader { changes["repeatHeader"] = repeatHeader }
-        if changes.isEmpty { return try editorState(committedEdit: false) }
-        let fields = try ["table": encodeRequest(current.table.address), "properties": changes]
+        return current
+    }
+
+    private func editTable(_ current: ViewerTableProperties, command: String, fields: [String: Any]) throws -> ViewerEditorState {
+        var fields = fields
+        fields["table"] = try encodeRequest(current.table.address)
         let selection = current.selection
-        if selection.anchor == selection.focus { return try execute("setTableObjectProperties", fields: fields) }
+        if selection.anchor == selection.focus { return try execute(command, fields: fields) }
         // The command requires a caret in the table. These properties do not
         // alter the selected text positions, so restore the user's range.
         let previous = try encodeRequest(selection)
@@ -67,7 +106,7 @@ extension NativeViewer {
         _ = try editorRequest("setSelection", ["selection": encodeRequest(caret)])
         let edited: ViewerEditorState
         do {
-            edited = try execute("setTableObjectProperties", fields: fields)
+            edited = try execute(command, fields: fields)
         } catch {
             _ = try? editorRequest("setSelection", ["selection": previous])
             throw error
@@ -127,6 +166,7 @@ extension ViewerWindow {
         }
 
         append("표 속성…", #selector(showTableProperties(_:)), in: tools)
+        append("표 크기 조절…", #selector(showTableSize(_:)), in: tools)
         append("표 삽입…", #selector(insertDocumentTable(_:)), in: tools)
         for (title, operation) in [
             ("위에 행 추가", "insertRowAbove"), ("아래에 행 추가", "insertRowBelow"),
@@ -148,40 +188,80 @@ extension ViewerWindow {
     }
 
     @objc func showTableProperties(_ sender: Any?) {
+        showTableSheet(resize: false)
+    }
+
+    @objc private func showTableSize(_ sender: Any?) {
+        showTableSheet(resize: true)
+    }
+
+    private func showTableSheet(resize: Bool) {
         guard window.attachedSheet == nil, settleComposition() else { return }
         do {
             let original = try owner.performAndWait { try $0.currentTableProperties() }
             let table = original.table
+            let editable = resize ? table.canResize : table.editable
             let alert = NSAlert()
-            alert.messageText = "표 속성"
-            alert.informativeText = "\(table.rowCount)행 × \(table.columnCount)열" +
-                (table.editable ? "" : " · 읽기 전용")
-            let label = NSTextField(labelWithString: "셀 간격 (mm)")
-            let initial = DocumentMeasurement.display(Int(table.properties.cellSpacing))
-            let spacing = NSTextField(string: initial)
-            spacing.setAccessibilityLabel(label.stringValue)
-            spacing.isEnabled = table.editable
-            let repeatHeader = NSButton(checkboxWithTitle: "제목 줄 반복", target: nil, action: nil)
-            repeatHeader.state = table.properties.repeatHeader ? .on : .off
-            repeatHeader.isEnabled = table.editable
-            let fields = NSStackView(views: [label, spacing, repeatHeader])
-            fields.orientation = .vertical
-            fields.alignment = .leading
-            fields.spacing = 6
-            spacing.widthAnchor.constraint(equalToConstant: 140).isActive = true
-            fields.frame = NSRect(origin: .zero, size: fields.fittingSize)
-            alert.accessoryView = fields
-            alert.addButton(withTitle: table.editable ? "적용" : "닫기")
-            if table.editable { alert.addButton(withTitle: "취소") }
-            alert.beginSheetModal(for: window) { [weak self] response in
-                guard let self, response == .alertFirstButtonReturn, table.editable else { return }
-                guard let units = DocumentMeasurement.read(spacing.stringValue, original: Int(table.properties.cellSpacing),
-                                                           range: 0...Int(Int16.max)) else {
-                    self.showEditorError(ViewerError.native("허용되는 범위 안에서 셀 간격(mm)을 0 이상의 숫자로 입력해 주세요."))
-                    return
+            alert.messageText = resize ? "표 크기 조절" : "표 속성"
+            alert.informativeText = "\(table.rowCount)행 × \(table.columnCount)열" + (editable ? "" : " · 읽기 전용")
+            let grid = NSGridView()
+            grid.columnSpacing = 12
+            grid.rowSpacing = 6
+            func field(_ label: String, units: Int) -> NSTextField {
+                let text = NSTextField(string: DocumentMeasurement.display(units))
+                text.setAccessibilityLabel(label + " (mm)")
+                text.isEnabled = editable
+                text.widthAnchor.constraint(equalToConstant: 104).isActive = true
+                grid.addRow(with: [NSTextField(labelWithString: label + " (mm)"), text])
+                return text
+            }
+            let apply: () throws -> Void
+            if resize {
+                let before = table.properties
+                let w = field("너비", units: Int(before.tableWidth))
+                let h = field("높이", units: Int(before.tableHeight))
+                apply = { [weak self] in
+                    let range = 1...Int(Int32.max)
+                    guard let width = DocumentMeasurement.read(w.stringValue, original: Int(before.tableWidth), range: range),
+                          let height = DocumentMeasurement.read(h.stringValue, original: Int(before.tableHeight), range: range),
+                          width > 0, height > 0 else { throw ViewerError.native("표 너비와 높이를 양수(mm)로 입력해 주세요.") }
+                    self?.performEdit { try $0.resizeTable(original, width: width, height: height) }
                 }
-                let shouldRepeat = repeatHeader.state == .on
-                self.performEdit { try $0.applyTableProperties(original, spacing: Int16(units), repeatHeader: shouldRepeat) }
+            } else {
+                let pageBreak = NSPopUpButton(frame: .zero, pullsDown: false)
+                pageBreak.addItems(withTitles: ["나누지 않음", "셀 단위로 나눔", "글줄 단위로 나눔"])
+                pageBreak.selectItem(at: Int(table.properties.pageBreak) < pageBreak.numberOfItems ? Int(table.properties.pageBreak) : -1)
+                pageBreak.setAccessibilityLabel("쪽 경계에서")
+                pageBreak.isEnabled = editable
+                grid.addRow(with: [NSTextField(labelWithString: "쪽 경계에서"), pageBreak])
+                let header = NSButton(checkboxWithTitle: "제목 줄 반복", target: nil, action: nil)
+                header.state = table.properties.repeatHeader ? .on : .off
+                header.isEnabled = editable
+                grid.addRow(with: [NSGridCell.emptyContentView, header])
+                let measurements = ViewerTableProperties.Table.Properties.measurements
+                let boxes = measurements.map { field($0.title, units: Int(table.properties[keyPath: $0.path])) }
+                apply = { [weak self] in
+                    var properties = table.properties
+                    if let mode = UInt8(exactly: pageBreak.indexOfSelectedItem) { properties.pageBreak = mode }
+                    properties.repeatHeader = header.state == .on
+                    for (field, box) in zip(measurements, boxes) {
+                        guard let value = DocumentMeasurement.read(box.stringValue, original: Int(properties[keyPath: field.path]),
+                                                                   range: 0...Int(Int16.max)) else {
+                            throw ViewerError.native("\(field.title)에 허용 범위 안의 숫자(mm)를 입력해 주세요.")
+                        }
+                        properties[keyPath: field.path] = Int16(value)
+                    }
+                    let requested = properties
+                    self?.performEdit { try $0.applyTableProperties(original, properties: requested) }
+                }
+            }
+            grid.frame = NSRect(origin: .zero, size: grid.fittingSize)
+            alert.accessoryView = grid
+            alert.addButton(withTitle: editable ? "적용" : "닫기")
+            if editable { alert.addButton(withTitle: "취소") }
+            alert.beginSheetModal(for: window) { [weak self] response in
+                guard editable, response == .alertFirstButtonReturn else { return }
+                do { try apply() } catch { self?.showEditorError(error) }
             }
         } catch { showEditorError(error) }
     }
