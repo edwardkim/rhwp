@@ -240,7 +240,12 @@ private func runObjectEditingSmoke(_ viewer: NativeViewer, directory: URL) throw
         }
         let context = try pictureAtCenter()
         guard try viewer.pictureProperties(at: .zero, on: context.page) == nil else { throw ViewerError.invalidReply }
-        let changed = try viewer.resizePicture(context, width: 7200, height: 3600)
+        guard let originalSize = context.picture.properties.originalSize(limit: context.limit) else { throw ViewerError.invalidReply }
+        let ratio = PictureAspectRatio(width: Int(context.picture.properties.width), height: Int(context.picture.properties.height))
+        guard let scaledHeight = ratio.matching(7200, editingWidth: true, limit: context.limit), scaledHeight == 3600,
+              ratio.matching(scaledHeight, editingWidth: false, limit: context.limit) == 7200,
+              ratio.matching(context.limit, editingWidth: false, limit: context.limit) == nil else { throw ViewerError.invalidReply }
+        let changed = try viewer.resizePicture(context, width: 7200, height: scaledHeight)
         guard changed.document.revision == context.page.document.revision + 1 else { throw ViewerError.invalidReply }
         do {
             _ = try viewer.resizePicture(context, width: 100, height: 100)
@@ -253,7 +258,18 @@ private func runObjectEditingSmoke(_ viewer: NativeViewer, directory: URL) throw
             let picture = try pictureAtCenter().picture
             guard picture.properties.width == 7200, picture.properties.height == 3600 else { throw ViewerError.invalidReply }
         }
-        print("AppKit picture properties: pointer hit, stale target rejection, HWP and HWPX size round trips")
+        let resized = try pictureAtCenter()
+        guard let reset = resized.picture.properties.originalSize(limit: resized.limit),
+              reset == originalSize else { throw ViewerError.invalidReply }
+        _ = try viewer.resizePicture(resized, width: reset.width, height: reset.height)
+        for ext in ["hwp", "hwpx"] {
+            let path = directory.appendingPathComponent("picture-reset.\(ext)")
+            _ = try viewer.save(to: path)
+            _ = try viewer.open(path)
+            let size = try pictureAtCenter().picture.properties
+            guard size.width == reset.width, size.height == reset.height else { throw ViewerError.invalidReply }
+        }
+        print("AppKit picture properties: aspect ratio and original dimensions persisted in HWP and HWPX")
     }
 
     guard ["createTable", "tableGridEditing", "insertPicture", "insertEquation",
