@@ -122,3 +122,26 @@ struct PageTileRequest {
         return tiles
     }
 }
+
+struct ScrollToolbar {
+    private(set) var hidden = false
+    private var distance: CGFloat = 0
+
+    mutating func show() {
+        hidden = false
+        distance = 0
+    }
+
+    mutating func userScrolled(by delta: CGFloat) {
+        guard delta.isFinite, delta != 0 else { return }
+        if hidden ? delta >= 0 : delta <= 0 {
+            distance = 0
+            return
+        }
+        distance += abs(delta)
+        if distance >= (hidden ? 20 : 44) {
+            hidden.toggle()
+            distance = 0
+        }
+    }
+}

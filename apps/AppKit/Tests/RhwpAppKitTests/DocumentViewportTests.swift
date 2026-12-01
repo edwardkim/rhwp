@@ -41,6 +41,26 @@ final class DocumentViewportTests: XCTestCase {
         XCTAssertTrue(Set(PageTileRequest.visible(on: edited, in: wide, zoom: 1.5, backingScale: 2).map(\.id)).isDisjoint(with: ids))
     }
 
+    func testToolbarFollowsAccumulatedDirectionAndCanAlwaysBeRevealed() {
+        var toolbar = ScrollToolbar()
+        toolbar.userScrolled(by: 30)
+        toolbar.userScrolled(by: -2)
+        toolbar.userScrolled(by: 30)
+        XCTAssertFalse(toolbar.hidden)
+        toolbar.userScrolled(by: 14)
+        XCTAssertTrue(toolbar.hidden)
+        toolbar.userScrolled(by: 100)
+        toolbar.userScrolled(by: -19)
+        XCTAssertTrue(toolbar.hidden)
+        toolbar.userScrolled(by: -1)
+        XCTAssertFalse(toolbar.hidden)
+        toolbar.userScrolled(by: 44)
+        toolbar.show()
+        XCTAssertFalse(toolbar.hidden)
+        toolbar.userScrolled(by: 5)
+        XCTAssertFalse(toolbar.hidden)
+    }
+
     func testNeighboringPagesMatchNativeAtPhysicalResolution() throws {
         guard let path = ProcessInfo.processInfo.environment["RHWP_QUICKLOOK_HWP"] else {
             throw XCTSkip("Set RHWP_QUICKLOOK_HWP to a multipage HWP fixture")
