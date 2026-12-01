@@ -313,6 +313,34 @@ class NativeTextureController extends ChangeNotifier {
   NativeTexturePhase _phase = NativeTexturePhase.initializing;
   NativeTexturePhase get phase => _phase;
   Object? diagnostic;
+  Map<String, Object?>? _androidPublishedStatus;
+
+  /// Metrics from the last confirmed frame for the current Android document.
+  /// Reading this does not poll or schedule work on the render thread.
+  Map<String, Object?> get androidPublishedFrame {
+    final status = _androidPublishedStatus;
+    final stamp = status?['renderedStamp'];
+    if (status == null ||
+        stamp is! Map ||
+        stamp['documentId'] != document.info?.documentId) {
+      return const {};
+    }
+    return {
+      'revision': stamp['revision'],
+      for (final key in const [
+        'backend',
+        'glRenderer',
+        'glVersion',
+        'softwareRenderer',
+        'framesSubmitted',
+        'replayMicros',
+        'flushSubmitMicros',
+        'eglSwapMicros',
+      ])
+        if (status[key] != null) key: status[key],
+    };
+  }
+
   int? textureId;
   int _device = 0, _generation = 0, _view = 0, _raster = 0, _rpc = 0;
   static int _globalRpc = 0;
@@ -1700,6 +1728,7 @@ class NativeTextureController extends ChangeNotifier {
           _androidPostedPlan = _plan;
           _androidPostedStamp = frame.stamp;
           _androidHasFrame = status['hasFrame'] == true;
+          _androidPublishedStatus = status;
         }
         _phase = NativeTexturePhase.visible;
         _frameTimeout?.cancel();
