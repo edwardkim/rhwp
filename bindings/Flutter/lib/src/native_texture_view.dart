@@ -2048,7 +2048,8 @@ class NativeTextureView extends StatefulWidget {
     this.coverColor = const Color(0xff55575a),
   }) : documentViewport = null,
        deviceScale = null,
-       hasCurrentCpuCover = false;
+       hasCurrentCpuCover = false,
+       scrollTranslation = null;
 
   const NativeTextureView.document({
     super.key,
@@ -2059,6 +2060,7 @@ class NativeTextureView extends StatefulWidget {
     this.coverColor = const Color(0xffdddddd),
     this.deviceScale,
     this.hasCurrentCpuCover = false,
+    this.scrollTranslation,
   }) : viewport = null,
        page = 0;
 
@@ -2071,6 +2073,11 @@ class NativeTextureView extends StatefulWidget {
   /// The fallback can paint the complete current document viewport over an
   /// older Android texture while the producer finishes the next frame.
   final bool hasCurrentCpuCover;
+
+  /// While Android pans a fixed native scene, Flutter moves that texture
+  /// over cached document pages. A replacement scene stays covered until its
+  /// own stamp is ready, so a late Surface buffer cannot be shifted twice.
+  final Offset? scrollTranslation;
   final int page, invalidationGeneration;
   final Color coverColor;
   @override
@@ -2146,11 +2153,24 @@ class _NativeTextureViewState extends State<NativeTextureView> {
             )
           : Texture(textureId: id, filterQuality: FilterQuality.low),
     );
-    Widget output(int id) => texture(id);
+    final translation = widget.scrollTranslation;
+    Widget output(int id) {
+      if (translation == null || translation == Offset.zero || !visible) {
+        return texture(id);
+      }
+      return Transform.translate(
+        key: const ValueKey('rhwp-android-scroll-frame'),
+        offset: translation,
+        child: texture(id),
+      );
+    }
+
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
         children: [
+          if (visible && translation != null && translation != Offset.zero)
+            Positioned.fill(child: widget.cpuFallback(context)),
           if (controller.shouldPaintTexture && controller.useTileGroups)
             for (
               var index = 0;
@@ -2179,7 +2199,8 @@ class _NativeTextureViewState extends State<NativeTextureView> {
           if (controller.shouldPaintTexture && !controller.useTileGroups)
             output(controller.textureId!),
           if (!visible &&
-              (!retained ||
+              (translation != null ||
+                  !retained ||
                   controller.needsCpuPreview && widget.hasCurrentCpuCover))
             Positioned.fill(
               key: const ValueKey('rhwp-native-texture-cover'),

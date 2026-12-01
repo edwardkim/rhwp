@@ -598,6 +598,98 @@ void main() {
     );
   }
 
+  testWidgets('Android composites a drag without replaying each pointer move', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+    final document = await openDocument(tester, transport);
+    final pages = NativePagedViewportController();
+    final gpu = NativeTextureController(
+      document: document,
+      presentation: FakePresentation(),
+      platform: NativeTexturePlatform.android,
+      pollInterval: const Duration(milliseconds: 10),
+    );
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 300,
+              height: 180,
+              child: NativePagedDocumentView(
+                document: document,
+                controller: pages,
+                gpuController: gpu,
+                touchNavigation: true,
+                editable: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpUntil(tester, () => gpu.canDisplay);
+      final initial = plugin.submissions.length;
+      final surface = find.byType(Texture);
+      final origin = tester.getTopLeft(surface);
+      plugin.publish = false;
+      final finger = await tester.startGesture(tester.getCenter(surface));
+      for (var i = 0; i < 4; ++i) {
+        await finger.moveBy(const Offset(0, -16));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(pages.scrollOffset, greaterThan(0));
+      expect(
+        tester.getTopLeft(surface).dy,
+        closeTo(origin.dy - pages.scrollOffset, .01),
+      );
+      expect(plugin.submissions, hasLength(initial));
+      expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+
+      // A long drag refreshes the texture while the finger is still down.
+      await finger.moveBy(const Offset(0, -155));
+      await tester.pump(const Duration(milliseconds: 16));
+      await pumpUntil(tester, () => plugin.submissions.length > initial);
+      final rebased = tester
+          .widget<NativeTextureView>(find.byType(NativeTextureView))
+          .documentViewport!
+          .scrollOffset;
+      expect(rebased, greaterThan(180));
+      final refreshing = plugin.submissions.length;
+      await finger.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(plugin.submissions, hasLength(refreshing));
+      expect(pages.androidRendererStatus!['output'], 'cpuTiles');
+      plugin.publish = true;
+      await pumpUntil(tester, () => gpu.canDisplay);
+      await tester.pump();
+      expect(
+        tester.getTopLeft(surface).dy,
+        closeTo(origin.dy + rebased - pages.scrollOffset, .01),
+      );
+      expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+
+      plugin.publish = false;
+      // Release after a stationary sample to settle without starting a fling.
+      await tester.pump(const Duration(milliseconds: 150));
+      await finger.up();
+      await pumpUntil(tester, () => plugin.submissions.length > refreshing);
+      expect(gpu.canDisplay, isFalse);
+      expect(
+        find.byKey(const ValueKey('rhwp-native-texture-cover')),
+        findsOneWidget,
+      );
+      plugin.publish = true;
+      await pumpUntil(tester, () => gpu.canDisplay);
+      expect(tester.getTopLeft(surface), origin);
+      expect(plugin.calls.where((call) => call == 'create'), hasLength(1));
+    } finally {
+      await finish(tester, document, gpu, plugin);
+      pages.dispose();
+    }
+  });
+
   testWidgets(
     'Android read-only mode keeps the same GPU surface and resumes navigation',
     (tester) async {
@@ -645,8 +737,12 @@ void main() {
           tester,
           () => gpu.canDisplay && plugin.submissions.length > initial,
         );
-        expect(transport.rasterCalls, 0);
-        expect(transport.copied, isEmpty);
+        // Each newly visible page supplies at most one bounded edge preview.
+        expect(
+          transport.regions.map((region) => region['page']).toSet(),
+          hasLength(transport.rasterCalls),
+        );
+        expect(transport.rasterCalls, lessThanOrEqualTo(2));
       } finally {
         await finish(tester, document, gpu, plugin);
         pages.dispose();
