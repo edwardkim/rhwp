@@ -312,6 +312,41 @@ pub(super) fn measure(
             }
         }
     }
+    // 표 앞 앵커 줄의 회수(#5524)는 한/글 2024 규칙이다. 그 밖의 저장 조판에서는 표 소유 줄의
+    // 저장 vpos 가 앞 줄들의 전진(줄 높이 + 줄간격)만큼 뒤에 있으면, 저장 사다리가 그 앵커 줄을
+    // 흐름에 둔 것이다. 이때 앞 줄도 이 문단의 흐름으로 센다([#9698] 2016 본예산 교육자료 10쪽 문단 110: 앵커 줄
+    // 0 + 1100 + 660 = 표 줄 1760, 표 줄까지만 세면 뒤 문단이 23.5px 위에서 시작한다).
+    if tac_seg_total > 0.0
+        && !profile.hangul2024_layout()
+        && !profile.session_edited()
+        && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+        && !crate::renderer::para_has_composed_object_rows(para)
+        && fmt.computed_host_lines.is_none()
+        && fmt.line_heights.len() == para.line_segs.len()
+        && fmt.line_spacings.len() == fmt.line_heights.len()
+    {
+        if let Some(&first_owned) = tac_owned_lines.iter().min() {
+            let leading = &para.line_segs[..first_owned];
+            let stored = |line: &crate::model::paragraph::LineSeg| {
+                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            };
+            let stored_advance: i64 = leading
+                .iter()
+                .map(|line| i64::from(line.line_height) + i64::from(line.line_spacing))
+                .sum();
+            if !leading.is_empty()
+                && leading.iter().all(stored)
+                && stored(&para.line_segs[first_owned])
+                && i64::from(para.line_segs[first_owned].vertical_pos)
+                    - i64::from(leading[0].vertical_pos)
+                    == stored_advance
+            {
+                tac_seg_total += (0..first_owned)
+                    .map(|index| fmt.line_heights[index] + fmt.line_spacings[index])
+                    .sum::<f64>();
+            }
+        }
+    }
     let cap = if tac_seg_total > 0.0 {
         let is_col_top = height_before < 1.0;
         let effective_sb = if is_col_top { 0.0 } else { fmt.spacing_before };
