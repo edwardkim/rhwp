@@ -14,7 +14,7 @@
 //! - fresh WASM: 1쪽 99.92 (전쪽 최저 99.92).
 //! - 눈금값·눈금선·막대·꺾은선·표식·범례·축 제목·틀 그림자를 한/글 Print 와 같은 배율로 확대 판독했다.
 //!   남은 차이는 레이블 글꼴(굴림)의 글리프다.
-//! - 정식 증거: `mydocs/pr/assets/leftover_9479/legacy_chart_auto_axis/{native,wasm}/`.
+//! - 정식 증거: `mydocs/pr/assets/issue_9479/followup/legacy_chart_auto_axis/{native,wasm}/`.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;

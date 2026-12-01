@@ -13,7 +13,7 @@
 //! - Native: 2쪽 100.00 (전 6쪽 최저 100.00). 수정 전 2쪽 86.80.
 //! - fresh WASM: 2쪽 99.99 (전 6쪽 최저 99.98).
 //! - 2쪽 제목 표·「사회적 변화 예상」·첫 본문 줄의 위치를 한/글 Print 와 같은 배율로 확대 판독했다.
-//! - 정식 증거: `mydocs/pr/assets/leftover_9479/hwpx_column_top/{native,wasm}/`.
+//! - 정식 증거: `mydocs/pr/assets/issue_9479/followup/hwpx_column_top/{native,wasm}/`.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;

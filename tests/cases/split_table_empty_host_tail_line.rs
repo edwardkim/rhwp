@@ -16,7 +16,7 @@
 //! - fresh WASM: 2쪽 97.97 (전 21쪽 최저 96.38, 5쪽).
 //! - 2쪽에 남은 차이는 글머리표(「□」·「ㅇ」·「⦁」) 글리프와 본문 글꼴이고, 표 괘선·문단 위치는 겹친다
 //!   (한/글 Print 와 같은 배율로 확대 판독).
-//! - 정식 증거: `mydocs/pr/assets/leftover_9479/split_host_tail/{native,wasm}/`.
+//! - 정식 증거: `mydocs/pr/assets/issue_9479/followup/split_host_tail/{native,wasm}/`.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
