@@ -2,13 +2,18 @@
 // SurfaceProducer -> Flutter texture. The GL driver is recorded verbatim;
 // software emulator rendering never counts as physical GPU qualification.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:rhwp_mobile/main.dart';
+import 'package:rhwp_mobile/mobile_documents.dart';
 import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
+
+part 'document_scroll_checks.dart';
 
 Future<void> waitFor(
   WidgetTester tester,
@@ -432,6 +437,11 @@ void main() {
         print('RHWP_ANDROID_GPU_PROOF ${jsonEncode(proof)}');
       }
     },
+    timeout: const Timeout(Duration(minutes: 8)),
+  );
+  testWidgets(
+    'activating the editor keeps text sharp and document chrome follows a held scroll',
+    (tester) => _checkDocumentScroll(tester, binding),
     timeout: const Timeout(Duration(minutes: 8)),
   );
 }

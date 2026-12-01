@@ -16,6 +16,12 @@ Future<void> main() async {
       return true;
     },
     responseDataCallback: (data) async {
+      if (data?['documentUi'] case final Map report) {
+        await File('${output.path}/document-ui.json').writeAsString(
+          const JsonEncoder.withIndent('  ').convert(report),
+          flush: true,
+        );
+      }
       final gpu = data?['androidGpu'];
       await File('${output.path}/gpu-integration.json').writeAsString(
         const JsonEncoder.withIndent('  ').convert({'androidGpu': gpu}),
