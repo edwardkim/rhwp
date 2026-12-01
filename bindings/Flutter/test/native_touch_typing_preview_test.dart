@@ -30,6 +30,7 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
   bool delayCaret = false;
   bool acceptOnSubmit = false;
   bool repaginateOnSubmit = false;
+  int splits = 0;
   Map<String, Object?>? delayedCaret;
   Map<String, Object?>? submittedEdit;
   final _rasterRevisions = <int, int>{};
@@ -55,6 +56,12 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
   }) async {
     final command = request['command'] as Map?;
     final op = command?['op'];
+    if (op == 'executeCommand' &&
+        (command!['command']! as Map)['command'] == 'splitParagraph') {
+      splits++;
+      revision++;
+      currentText = '';
+    }
     if (op == 'applyImeEdit') {
       submittedEdit = Map<String, Object?>.from(command!);
       final id = pendingEdit = ++serial;
@@ -212,11 +219,17 @@ Future<(int dark, int native)> _lineInk(
 }
 
 void main() {
-  for (final nextPage in [false, true]) {
+  const edits = {
+    'wrap': 'typing across a tablet line',
+    'page': 'typing across a page',
+    'hardware': 'a hardware Enter key',
+    'action': 'an action-only IME Enter',
+    'selector': 'the insertNewline selector',
+    'ime': 'an IME paragraph edit followed by its action',
+  };
+  for (final entry in edits.entries) {
     testWidgets(
-      nextPage
-          ? 'typing across a page reveals new native ink without a full tile'
-          : 'typing across a tablet line reveals new native ink without a full tile',
+      '${entry.value} reveals the new native caret line at tablet resolution before a full tile',
       (tester) async {
         const dpr = 1.8250000476837158;
         const physical = Size(2800, 1481);
@@ -261,17 +274,33 @@ void main() {
             () => editor!.pending == 0 && tester.testTextInput.isVisible,
           );
           await tester.pump();
-          tester.testTextInput.updateEditingValue(
-            const TextEditingValue(
-              text: 'AB',
-              selection: TextSelection.collapsed(offset: 2),
-            ),
-          );
-          await pumpUntil(tester, () => transport.pendingEdit != null);
+          final kind = entry.key;
           transport
-            ..caretY = nextPage ? 40 : 815
-            ..caretPage = nextPage ? 1 : 0
-            ..acceptTyping('AB');
+            ..caretY = kind == 'page' ? 40 : 815
+            ..caretPage = kind == 'page' ? 1 : 0;
+          if (kind == 'hardware') {
+            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          } else if (kind == 'action') {
+            await tester.testTextInput.receiveAction(TextInputAction.newline);
+          } else if (kind == 'selector') {
+            final client =
+                tester.state(find.byType(NativeEditorView)) as TextInputClient;
+            client.performSelector('insertNewline:');
+          } else {
+            final isBreak = kind == 'ime';
+            if (isBreak) transport.capabilities['imeParagraphBreaks'] = true;
+            tester.testTextInput.updateEditingValue(
+              TextEditingValue(
+                text: isBreak ? 'A\n' : 'AB',
+                selection: const TextSelection.collapsed(offset: 2),
+              ),
+            );
+            if (isBreak) {
+              await tester.testTextInput.receiveAction(TextInputAction.newline);
+            }
+            await pumpUntil(tester, () => transport.pendingEdit != null);
+            transport.acceptTyping(isBreak ? '' : 'AB');
+          }
           // Deliver the original line crop first, while the authoritative
           // post-wrap caret is still in flight.
           await pumpUntil(
@@ -305,6 +334,11 @@ void main() {
           expect(
             line,
             inInclusiveRange(0, (physical.height / dpr).floor() - 21),
+          );
+          expect(transport.revision, 1);
+          expect(
+            transport.splits,
+            const {'hardware', 'action', 'selector'}.contains(kind) ? 1 : 0,
           );
           final painted = await _lineInk(tester, boundary, lineTop: line);
           expect(

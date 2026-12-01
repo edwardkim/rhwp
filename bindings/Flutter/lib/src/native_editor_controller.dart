@@ -532,7 +532,11 @@ class NativeEditorController extends ChangeNotifier {
     ], onApplied: onApplied);
   }
 
-  Future<void> command(String command, {bool extend = false}) => _run(() async {
+  Future<void> command(
+    String command, {
+    bool extend = false,
+    ValueChanged<NativeDocumentInfo>? onApplied,
+  }) => _run(() async {
     if ((command == 'undo' || command == 'redo') &&
         document.info?.compositionId != null) {
       await _settleComposition(cancel: true);
@@ -540,6 +544,9 @@ class NativeEditorController extends ChangeNotifier {
       return;
     }
     await _settleComposition();
+    // Committing a preedit can advance the revision independently of the
+    // following command. Only that command's own change is published here.
+    final beforeCommand = document.info!;
     if (command == 'undo' || command == 'redo') {
       await document.request(command);
     } else {
@@ -562,6 +569,11 @@ class NativeEditorController extends ChangeNotifier {
       });
       final outcome = result['outcome']! as Map;
       preferredX = (outcome['preferredX'] as num?)?.toDouble();
+    }
+    final info = document.info!;
+    if (info.documentId == beforeCommand.documentId &&
+        info.revision > beforeCommand.revision) {
+      onApplied?.call(info);
     }
     await _synchronize();
   });

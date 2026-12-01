@@ -828,9 +828,28 @@ class _NativeEditorViewState extends State<NativeEditorView>
     }[event.logicalKey];
     if (command == null) return KeyEventResult.ignored;
     _dismissSelectionMenu();
-    _caretIntent();
-    _perform(() => editor.command(command, extend: keyboard.isShiftPressed));
+    _keyCommand(editor, command, extend: keyboard.isShiftPressed);
     return KeyEventResult.handled;
+  }
+
+  void _keyCommand(
+    NativeEditorController editor,
+    String command, {
+    bool extend = false,
+  }) {
+    _caretIntent();
+    if (command == 'splitParagraph' && widget.onTypingPreview != null) {
+      _perform(
+        () => _applyTyping(
+          editor,
+          (onApplied) =>
+              editor.command(command, extend: extend, onApplied: onApplied),
+          paragraphBreak: true,
+        ),
+      );
+    } else {
+      _perform(() => editor.command(command, extend: extend));
+    }
   }
 
   NativePageViewport? _geometryFor(int page) => widget.pageViewports == null
@@ -1370,12 +1389,13 @@ class _NativeEditorViewState extends State<NativeEditorView>
   NativeTypingPreview? _prepareTyping(
     NativeEditorController editor,
     TextEditingValue before,
-    TextEditingValue after,
-  ) {
+    TextEditingValue after, {
+    required bool paragraphBreak,
+  }) {
     final source = widget.document.info;
     if (widget.onTypingPreview == null ||
         source == null ||
-        before.text == after.text) {
+        (!paragraphBreak && before.text == after.text)) {
       return null;
     }
     final difference = nativeTextDifference(before.text, after.text);
@@ -1444,8 +1464,9 @@ class _NativeEditorViewState extends State<NativeEditorView>
 
   Future<void> _applyTyping(
     NativeEditorController editor,
-    Future<void> Function(ValueChanged<NativeDocumentInfo> onApplied) apply,
-  ) async {
+    Future<void> Function(ValueChanged<NativeDocumentInfo> onApplied) apply, {
+    bool paragraphBreak = false,
+  }) async {
     final binding = _binding, before = editor.value;
     NativeTypingPreview? pending;
     late final TextEditingValue after;
@@ -1486,8 +1507,15 @@ class _NativeEditorViewState extends State<NativeEditorView>
     }
     // The IME owns this optimistic value already. Reconcile only differences
     // when the authoritative Native context arrives.
-    _platformValue = after;
-    final created = _prepareTyping(editor, before, after);
+    if (!paragraphBreak) _platformValue = after;
+    // Command-based Enter has no optimistic IME delta. Its pre-split caret
+    // still anchors a native crop as soon as the paragraph change commits.
+    final created = _prepareTyping(
+      editor,
+      before,
+      after,
+      paragraphBreak: paragraphBreak,
+    );
     final previous = _typingPreview;
     pending =
         created ??
@@ -1558,9 +1586,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
     if (_acceptsPlatformInput &&
         action == TextInputAction.newline &&
         widget.document.transport.capabilities['imeParagraphBreaks'] != true) {
-      _caretIntent();
       final editor = _editor;
-      if (editor != null) _perform(() => editor.command('splitParagraph'));
+      if (editor != null) _keyCommand(editor, 'splitParagraph');
     }
   }
 
@@ -1587,8 +1614,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       'redo': 'redo',
     }[base];
     if (command != null) {
-      _caretIntent();
-      _perform(() => editor.command(command, extend: extend));
+      _keyCommand(editor, command, extend: extend);
     }
   }
 
