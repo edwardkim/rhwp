@@ -149,6 +149,7 @@ class _Plan {
     viewport,
     dpr,
     clear,
+    pages.length,
     _pageKey(0),
     _pageKey(1),
     _pageKey(2),
@@ -356,6 +357,7 @@ class NativeTextureController extends ChangeNotifier {
   NativePresentationStamp? _androidPostedStamp;
   bool _androidHasFrame = false;
   int? _androidPreviewGeneration;
+  int _androidSurfaceRejections = 0;
   static const _androidPreviewDelay = Duration(milliseconds: 250);
   static const _androidPublicationLimit = Duration(seconds: 60);
   List<_OwnedSnapshot> _frames = const [];
@@ -567,14 +569,25 @@ class NativeTextureController extends ChangeNotifier {
 
   /// Covers the mounted registration while a replacement layout is pending.
   /// No old geometry may be captured or exposed until a new plan is supplied.
-  void suspendViewport() {
+  void suspendViewport() => _suspendViewport();
+
+  void _suspendViewport({NativeCallException? viewportError, Object? key}) {
     if (_closing || _stopped || _plan == null) return;
     _traceSuperseded();
     _plan = null;
-    _configurationKey = null;
+    _configurationKey = key;
     ++_generation;
     _wanted = false;
-    _phase = NativeTexturePhase.pending;
+    if (viewportError != null) {
+      diagnostic = viewportError;
+      _phase = NativeTexturePhase.fallback;
+      _frames = const [];
+      _androidHasFrame = false;
+      _readyEventPending = false;
+      _trace(NativeGpuTraceStage.fallback);
+    } else {
+      _phase = NativeTexturePhase.pending;
+    }
     _frameTimeout?.cancel();
     _admissionTimeout?.cancel();
     _retryTimer?.cancel();
@@ -585,7 +598,7 @@ class NativeTextureController extends ChangeNotifier {
 
   void _configurePlan(_Plan plan, int invalidationGeneration) {
     final key = (plan.key, invalidationGeneration);
-    if (key == _configurationKey) return;
+    if (_closing || _stopped || key == _configurationKey) return;
     _configurationKey = key;
     _plan = plan;
     // Geometry admission runs before a native snapshot is allocated.
@@ -597,9 +610,18 @@ class NativeTextureController extends ChangeNotifier {
       _tileChannel?.plan(size.width, size.height);
       _outputDeviceScale = plan.dpr;
     } catch (error) {
-      _fail(error, fallback: true);
+      // Rotation, window resizing or a zoomed-out tablet can temporarily
+      // exceed this frame's bounds without losing its EGL context.
+      if (platform == NativeTexturePlatform.android &&
+          error is NativeCallException &&
+          error.code == 'viewportLimit') {
+        _suspendViewport(viewportError: error, key: key);
+      } else {
+        _fail(error, fallback: true);
+      }
       return;
     }
+    diagnostic = null;
     _invalidate(configurationChanged: true);
   }
 
@@ -613,6 +635,7 @@ class NativeTextureController extends ChangeNotifier {
     _view = document.beginPresentation();
     _raster = document.rasterInvalidationGeneration;
     _wanted = !_paused;
+    _androidSurfaceRejections = 0;
     _phase = NativeTexturePhase.pending;
     if (configurationChanged) _trace(NativeGpuTraceStage.configured);
     _trace(NativeGpuTraceStage.invalidated);
@@ -765,7 +788,7 @@ class NativeTextureController extends ChangeNotifier {
       invalidate();
     } else {
       ++_generation;
-      _phase = NativeTexturePhase.pending;
+      if (!needsCpuFallback) _phase = NativeTexturePhase.pending;
       _requestNativeCover();
       _signal();
     }
@@ -1281,16 +1304,33 @@ class NativeTextureController extends ChangeNotifier {
             }
           },
         );
+        if (platform == NativeTexturePlatform.android &&
+            reply['accepted'] == false &&
+            reply['errorCode'] == 'notReady') {
+          throw PlatformException(
+            code: 'notReady',
+            message: reply['message'] as String?,
+          );
+        }
       } catch (error) {
         // Only an explicit pre-accept rejection can release/retry a whole batch.
-        if (_retryableBackpressure(error) &&
+        final retrySurface =
+            platform == NativeTexturePlatform.android &&
+            error is PlatformException &&
+            error.code == 'notReady' &&
+            _androidSurfaceRejections < 4;
+        if ((retrySurface || _retryableBackpressure(error)) &&
             snapshots.every((s) => !s.sending && !s.ambiguous) &&
             _current(generation)) {
-          _trace(
-            NativeGpuTraceStage.backpressure,
-            generation: generation,
-            failure: NativeGpuTraceFailure.backpressure,
-          );
+          if (retrySurface) {
+            ++_androidSurfaceRejections;
+          } else {
+            _trace(
+              NativeGpuTraceStage.backpressure,
+              generation: generation,
+              failure: NativeGpuTraceFailure.backpressure,
+            );
+          }
           await Future.wait(snapshots.map((s) => s.releaseOwned()))
               .timeout(operationTimeout);
           if (_current(generation)) _retryAdmission(generation);
@@ -2008,7 +2048,8 @@ class NativeTextureView extends StatefulWidget {
     this.coverColor = const Color(0xff55575a),
   }) : documentViewport = null,
        deviceScale = null,
-       hasCurrentCpuCover = false;
+       hasCurrentCpuCover = false,
+       scrollTranslation = null;
 
   const NativeTextureView.document({
     super.key,
@@ -2019,6 +2060,7 @@ class NativeTextureView extends StatefulWidget {
     this.coverColor = const Color(0xffdddddd),
     this.deviceScale,
     this.hasCurrentCpuCover = false,
+    this.scrollTranslation,
   }) : viewport = null,
        page = 0;
 
@@ -2031,6 +2073,11 @@ class NativeTextureView extends StatefulWidget {
   /// The fallback can paint the complete current document viewport over an
   /// older Android texture while the producer finishes the next frame.
   final bool hasCurrentCpuCover;
+
+  /// While Android pans a fixed native scene, Flutter moves that texture
+  /// over cached document pages. A replacement scene stays covered until its
+  /// own stamp is ready, so a late Surface buffer cannot be shifted twice.
+  final Offset? scrollTranslation;
   final int page, invalidationGeneration;
   final Color coverColor;
   @override
@@ -2106,11 +2153,24 @@ class _NativeTextureViewState extends State<NativeTextureView> {
             )
           : Texture(textureId: id, filterQuality: FilterQuality.low),
     );
-    Widget output(int id) => texture(id);
+    final translation = widget.scrollTranslation;
+    Widget output(int id) {
+      if (translation == null || translation == Offset.zero || !visible) {
+        return texture(id);
+      }
+      return Transform.translate(
+        key: const ValueKey('rhwp-android-scroll-frame'),
+        offset: translation,
+        child: texture(id),
+      );
+    }
+
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
         children: [
+          if (visible && translation != null && translation != Offset.zero)
+            Positioned.fill(child: widget.cpuFallback(context)),
           if (controller.shouldPaintTexture && controller.useTileGroups)
             for (
               var index = 0;
@@ -2139,7 +2199,8 @@ class _NativeTextureViewState extends State<NativeTextureView> {
           if (controller.shouldPaintTexture && !controller.useTileGroups)
             output(controller.textureId!),
           if (!visible &&
-              (!retained ||
+              (translation != null ||
+                  !retained ||
                   controller.needsCpuPreview && widget.hasCurrentCpuCover))
             Positioned.fill(
               key: const ValueKey('rhwp-native-texture-cover'),

@@ -28,7 +28,7 @@ Core의 일반 release 빌드는 높은 LTO 메모리를 요구할 수 있다. �
 ## 출력·소유권 계약
 
 - GPU target은 축당 4096px, 8M pixels·32 MiB, 한 viewport 최대 네 쪽이다. 한도를 넘는 요청은
-  snapshot을 만들기 전에 기존 출력으로 돌아간다. 페이지 일부를 생략하거나 GPU용 DPR을 낮추지 않는다.
+  snapshot을 만들기 전에 CPU 출력으로 전환한다. 다시 한도에 맞는 화면이 들어오면 같은 엔진에서 GPU 출력을 재개한다. 페이지 일부를 생략하거나 GPU용 DPR을 낮추지 않는다.
 - create는 실제 texture ID(0 포함)와 양수 device generation을 반환한다. ES3 context/Native presenter가
   준비된 뒤 ready가 된다. owner와 GPU metadata loader는 같은 앱 linker namespace의 Native 모듈을 사용한다.
 - submit은 full stamp와 모든 snapshot ID의 소유권을 batch로 이전한다. acceptance·실제 render/swap은
@@ -36,8 +36,7 @@ Core의 일반 release 빌드는 높은 LTO 메모리를 요구할 수 있다. �
 - `producerReady`는 실제 swap의 serial/stamp를 전달한다. `producerUnavailable`은 Surface 손실과
   비동기 오류를 알리며 마지막 serial을 재사용할 수 있다. 두 이벤트 모두 status와 snapshot의 재검사를
   요청한다. 이벤트 자체는 화면 소비 완료나 GPU fence가 아니다.
-- 입력·스크롤 중에는 완료된 Surface를 유지한다. 좌표 변경은 Native 재생에서 적용한다. 문서·글꼴·
-  기기·크기·DPR가 바뀐 이전 프레임은 가리고, 다른 문서의 픽셀을 넘겨주지 않는다.
+- 글자를 입력하는 동안에는 다음 게시까지 완료된 Surface를 유지한다. 손가락 스크롤 중에는 게시된 텍스처를 Flutter에서 이동시키고 새로 노출된 영역은 페이지 캐시로 그린다. 긴 이동과 스크롤 종료 후에는 새 위치의 Native 프레임으로 교체한다. 문서·글꼴·기기·크기·DPR가 바뀌면 이전 프레임을 숨긴다.
 - GPU 텍스처는 화면만 그린다. 본문 뷰가 전체 영역의 포인터 입력을 받아 편집 모드에서는 탭으로 커서를 옮기고 마우스 드래그로 텍스트를 선택한다. 손가락 드래그는 읽기와 편집 모드에서 모두 문서를 스크롤한다.
 - resize/background는 EGL context를 보존하고 window surface를 교체/park한다. window 세대와
   Native device generation을 분리한다. 실제 context loss는 기존 출력으로 복귀한다.
@@ -60,7 +59,7 @@ python3 bindings/Flutter/android/tests/test_surface_lifecycle.py
 그때 쓰는 readPixels는 검증 도구의 별도 readback이다.
 
 `native_gpu_smoke_test.dart`는 실제 앱 번들 로딩과 자동 GPU 선택, 문서 편집 뒤 새 revision의
-Native GPU frame 게시, whole-frame readback/upload 0, 드라이버 정보를 확인하고 스크린샷을 만든다.
+Native GPU frame 게시, whole-frame readback/upload 0, 드라이버 정보를 확인하고 스크린샷을 만든다. 스크롤 중에는 문서 좌표와 실제 텍스처의 화면 변위, Native 프레임 제출 수를 함께 검사한다.
 판정은 `nativeGpuActive=true`, backend `openGlGanesh`, 실제 GL driver 및 편집 revision에 근거한다.
 성공한 프레임의 status에는 Native가 측정한 `replayMicros`와 `flushSubmitMicros`, Android가
 `eglSwapBuffers` 호출에서 보낸 `eglSwapMicros`가 들어간다. 세 값은 렌더 스레드의 경과 시간이다.
