@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형·고정형(독립 Print 쪽수).
-//! 주석 갱신: 2026-12-01T23:17:00+09:00.
+//! 주석 갱신: 2026-12-01T23:34:13+09:00.
 //! 2026-12-01 측정 raw(96 DPI, PDFium, 색상 경계 보정 전 2px).
 //! 쪽별 수치는 Native / fresh WASM 순서다.
 //! stack.hwp (3쪽) 1쪽 100.00% / 100.00%, 2쪽 100.00% / 100.00%, 3쪽 100.00% / 100.00%.
@@ -7,6 +7,13 @@
 //! stack.hwpx (3쪽) 1쪽 100.00% / 100.00%, 2쪽 100.00% / 100.00%, 3쪽 100.00% / 100.00%.
 //! 전쪽 최저 Native 100.00% / fresh WASM 100.00%.
 //! 근거: mydocs/pr/assets/issue8311/README.md.
+//!
+//! #8312 2026-12-01 측정:
+//! order.hwp (3쪽) 1쪽 100.00% / 100.00%, 2쪽 100.00% / 100.00%, 3쪽 100.00% / 100.00%.
+//! 전쪽 최저 Native 100.00% / fresh WASM 100.00%.
+//! order.hwpx (3쪽) 1쪽 100.00% / 100.00%, 2쪽 100.00% / 100.00%, 3쪽 100.00% / 100.00%.
+//! 전쪽 최저 Native 100.00% / fresh WASM 100.00%.
+//! 근거: mydocs/pr/assets/issue8312/README.md.
 
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
@@ -117,6 +124,17 @@ fn paragraph_anchor_offsets_do_not_restart_on_subsequent_pages() {
         assert!(document.document().sections[0].paragraphs[0]
             .text
             .starts_with("Edit: "));
+        assert_table_pages(&document);
+    }
+}
+
+#[test]
+fn coanchored_tables_keep_their_document_order_on_separate_pages() {
+    for source in [
+        &include_bytes!("../../samples/issue8312/order.hwp")[..],
+        &include_bytes!("../../samples/issue8312/order.hwpx")[..],
+    ] {
+        let document = DocumentCore::from_bytes(source).unwrap();
         assert_table_pages(&document);
     }
 }
