@@ -3217,10 +3217,29 @@ impl Renderer for WebCanvasRenderer {
                 // [#5730] 아래 밑줄은 기준선 + 0.17em (한글 2022 프로브 실측, 고정
                 // 2.0px 은 큰 글꼴에서 디센더 관통). 선 모양 내부 기하는 캔버스 경로
                 // 현행 유지 — 오프셋만 SVG/Skia 와 같은 계약을 쓴다.
+                // 이중·삼중선(shape 7~10)은 SVG/Skia 와 같은 em 비례 표(`underline_multi_lines`)를
+                // 소비한다. 고정 px 기하는 큰 글꼴에서 굵은 선을 가늘게 그렸다([#9698] 2016 본예산
+                // 교육자료 1쪽 제목: 가는+굵은 이중선의 굵은 선 2.53px 를 1.2px 로 그림).
+                let multi =
+                    crate::renderer::text_decoration::underline_multi_lines(style.underline_shape)
+                        .filter(|_| style.underline != UnderlineType::Top);
                 if let Some(top) =
                     crate::renderer::text_decoration::underline_geometry(style, font_size)
                 {
                     self.draw_top_underline_canvas(x, y, x + text_width, &ul_color, &top, left);
+                } else if let Some(lines) = multi {
+                    for (dy_em, width_em) in lines {
+                        let ly = y + font_size * dy_em;
+                        self.draw_single_canvas_line(
+                            x,
+                            ly,
+                            x + text_width,
+                            ly,
+                            &ul_color,
+                            (font_size * width_em).max(0.3),
+                            &[],
+                        );
+                    }
                 } else {
                     let ul_y = match style.underline {
                         UnderlineType::Top => y - font_size + 1.0,
