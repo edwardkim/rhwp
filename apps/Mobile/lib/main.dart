@@ -1099,13 +1099,18 @@ class _MobileEditorState extends State<_MobileEditor>
     }
   }
 
+  bool _sameObjectSource(
+    NativeDocumentInfo source,
+    NativeDocumentInfo? current,
+  ) =>
+      current != null &&
+      source.documentId == current.documentId &&
+      source.revision == current.revision &&
+      source.fontGeneration == current.fontGeneration;
+
   MobilePicturePoint? _currentObjectPoint(NativeDocumentInfo? info) {
     final last = _lastPagePoint;
-    return last != null &&
-            info != null &&
-            last.source.documentId == info.documentId &&
-            last.source.revision == info.revision &&
-            last.source.fontGeneration == info.fontGeneration
+    return last != null && _sameObjectSource(last.source, info)
         ? last.point
         : null;
   }
@@ -1120,30 +1125,32 @@ class _MobileEditorState extends State<_MobileEditor>
     final point = _currentObjectPoint(checkpoint);
     await _settleInput();
     if (!mounted) return;
-    if (cell != null) {
-      await editMobileTableSelection(
-        context,
-        document,
-        checkpoint,
-        cell.page,
-        cell.position,
-      );
-    } else {
-      final found =
-          point != null &&
-          await editMobileObjectAt(
-            context,
-            document,
-            point,
-            checkpoint: checkpoint,
-          );
-      if (!found && mounted && showHint) {
-        ScaffoldMessenger.of(context)
-          ..removeCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('속성을 볼 그림이나 표 셀을 눌러 주세요.')),
-          );
+    var found = false;
+    if (_sameObjectSource(checkpoint, document.info)) {
+      if (cell != null) {
+        await editMobileTableSelection(
+          context,
+          document,
+          checkpoint,
+          cell.page,
+          cell.position,
+        );
+        found = true;
+      } else if (point != null) {
+        found = await editMobileObjectAt(
+          context,
+          document,
+          point,
+          checkpoint: checkpoint,
+        );
       }
+    }
+    if (!found && mounted && showHint) {
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('속성을 볼 그림이나 표 셀을 눌러 주세요.')),
+        );
     }
     await _editor?.refresh();
   }
