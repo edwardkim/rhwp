@@ -675,6 +675,29 @@ impl Document {
             return false;
         }
 
+        // Link metadata describes the old file, not the replacement payload.
+        let actual_extension = match crate::renderer::image_resolver::detect_image_mime_type(&data)
+        {
+            "image/png" => Some("png"),
+            "image/bmp" => Some("bmp"),
+            "image/gif" => Some("gif"),
+            "image/jpeg" => Some(if extension.eq_ignore_ascii_case("jpeg") {
+                "jpeg"
+            } else {
+                "jpg"
+            }),
+            "image/tiff" => Some(if extension.eq_ignore_ascii_case("tif") {
+                "tif"
+            } else {
+                "tiff"
+            }),
+            _ => None,
+        };
+        let extension = match actual_extension {
+            Some(actual) if !extension.eq_ignore_ascii_case(actual) => actual.to_string(),
+            _ => extension,
+        };
+
         let idx = (bin_data_id as usize).saturating_sub(1);
         if idx < self.bin_data_content.len() {
             self.bin_data_content[idx].id = bin_data_id;
