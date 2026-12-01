@@ -500,10 +500,41 @@ impl From<DocumentCore> for HwpDocument {
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TableFormulaOptions {
+    section_idx: u32,
+    parent_para_idx: u32,
+    control_idx: u32,
+    target_row: u32,
+    target_col: u32,
+    formula: String,
+    #[serde(default)]
+    write_result: bool,
+}
+
 /// 네이티브(비-WASM) 환경용 래퍼 메서드.
-///
 /// 테스트 및 CLI 환경에서 `HwpDocument::from_bytes()` 등을 직접 호출할 수 있도록 한다.
 impl HwpDocument {
+    fn evaluate_table_formula_options(&mut self, options_json: &str) -> Result<String, HwpError> {
+        if !options_json.trim_start().starts_with('{') {
+            return Err(HwpError::RenderError(
+                "표 계산식 옵션은 JSON 객체여야 함".into(),
+            ));
+        }
+        let options: TableFormulaOptions = serde_json::from_str(options_json)
+            .map_err(|e| HwpError::RenderError(format!("표 계산식 옵션 오류: {e}")))?;
+        self.core.evaluate_table_formula(
+            options.section_idx as usize,
+            options.parent_para_idx as usize,
+            options.control_idx as usize,
+            options.target_row as usize,
+            options.target_col as usize,
+            &options.formula,
+            options.write_result,
+        )
+    }
+
     pub fn from_bytes(data: &[u8]) -> Result<HwpDocument, HwpError> {
         DocumentCore::from_bytes(data).map(|core| HwpDocument { core })
     }
@@ -9504,20 +9535,11 @@ impl HwpDocument {
     /// `evaluateTableFormula` 의 options object 변형 (#1413).
     ///
     /// options JSON 키: `{ sectionIdx, parentParaIdx, controlIdx, targetRow, targetCol,
-    /// formula: string, writeResult? }`. positional 과 동일 동작.
+    /// formula: string, writeResult? }`. `writeResult`를 생략하면 읽기 전용이다.
+    /// 필수 주소는 0 이상의 u32 정수이며, 누락되거나 잘못된 옵션은 계산 전에 거절한다.
     #[wasm_bindgen(js_name = evaluateTableFormulaEx)]
     pub fn evaluate_table_formula_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_str, json_u32};
-        self.core
-            .evaluate_table_formula(
-                json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "targetRow").unwrap_or(0) as usize,
-                json_u32(options_json, "targetCol").unwrap_or(0) as usize,
-                &json_str(options_json, "formula").unwrap_or_default(),
-                json_bool(options_json, "writeResult").unwrap_or(false),
-            )
+        self.evaluate_table_formula_options(options_json)
             .map_err(|e| e.into())
     }
 
