@@ -230,21 +230,43 @@ void main() {
         final oldFrame = after['framesSubmitted'] as int;
         final canFreeze = after['frameFreezeSupported'];
         expect(canFreeze, isA<bool>());
-        final releaseCapture = <String, Object?>{};
+        final release = <String, Object?>{
+          'scrollDelta': releasedScroll - originalScroll,
+          'frameFreezeSupported': canFreeze,
+          'replacementObserved': false,
+        };
+        proof['release'] = release;
+        Future<Map<String, Object?>> captureRelease(String name) async {
+          final sample = <String, Object?>{
+            'screenshot': name,
+            'framesBefore': gpu!.androidPublishedFrame['framesSubmitted'],
+            'phaseBefore': gpu!.phase.name,
+            'coverBefore': cover.evaluate().isNotEmpty,
+            'textureFrozenBefore': tester.widget<Texture>(texture).freeze,
+          };
+          await binding.takeScreenshot(name);
+          sample['framesAfter'] = gpu!.androidPublishedFrame['framesSubmitted'];
+          sample['phaseAfter'] = gpu!.phase.name;
+          return sample;
+        }
+
         var retainedSamples = 0;
         var coveredSamples = 0;
         final settleClock = Stopwatch()..start();
         while (settleClock.elapsed < const Duration(seconds: 90)) {
           await tester.pump(const Duration(milliseconds: 50));
-          if (releaseCapture.isEmpty) {
-            releaseCapture['framesBefore'] =
-                gpu!.androidPublishedFrame['framesSubmitted'];
-            releaseCapture['phaseBefore'] = gpu!.phase.name;
-            releaseCapture['coverBefore'] = cover.evaluate().isNotEmpty;
-            await binding.takeScreenshot('android-skia-drag-released');
-            releaseCapture['framesAfter'] =
-                gpu!.androidPublishedFrame['framesSubmitted'];
-            releaseCapture['phaseAfter'] = gpu!.phase.name;
+          if (!release.containsKey('capture')) {
+            final sample = await captureRelease('android-skia-drag-released');
+            release['capture'] = sample;
+            if (sample['phaseBefore'] == 'pending') {
+              release['pendingCapture'] = sample;
+            }
+          }
+          if (!release.containsKey('pendingCapture') &&
+              gpu!.phase == NativeTexturePhase.pending) {
+            release['pendingCapture'] = await captureRelease(
+              'android-skia-drag-pending',
+            );
           }
           final published =
               gpu!.androidPublishedFrame['framesSubmitted'] as int?;
@@ -279,14 +301,11 @@ void main() {
           greaterThan(oldFrame),
         );
         expect(pages.scrollOffset, closeTo(releasedScroll, 1));
-        proof['release'] = {
-          'scrollDelta': releasedScroll - originalScroll,
-          'frameFreezeSupported': canFreeze,
+        release.addAll({
           'retainedSamples': retainedSamples,
           'coveredSamples': coveredSamples,
-          'capture': releaseCapture,
           'replacementObserved': true,
-        };
+        });
 
         // Tap inside the text so an ignored event cannot pass with the
         // insertion caret that is already at the end of the paragraph.
