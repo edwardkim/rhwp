@@ -38,6 +38,7 @@ Core의 일반 release 빌드는 높은 LTO 메모리를 요구할 수 있다. �
   요청한다. 이벤트 자체는 화면 소비 완료나 GPU fence가 아니다.
 - 입력·스크롤 중에는 완료된 Surface를 유지한다. 좌표 변경은 Native 재생에서 적용한다. 문서·글꼴·
   기기·크기·DPR가 바뀐 이전 프레임은 가리고, 다른 문서의 픽셀을 넘겨주지 않는다.
+- GPU 텍스처는 화면만 그린다. 본문 뷰가 전체 영역의 포인터 입력을 받아 편집 모드에서는 탭으로 커서를 옮기고 마우스 드래그로 텍스트를 선택한다. 손가락 드래그는 읽기와 편집 모드에서 모두 문서를 스크롤한다.
 - resize/background는 EGL context를 보존하고 window surface를 교체/park한다. window 세대와
   Native device generation을 분리한다. 실제 context loss는 기존 출력으로 복귀한다.
 - close는 accepted snapshot과 in-flight replay의 참조를 정리한 뒤 EGL context/Surface를 퇴역시킨다.

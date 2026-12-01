@@ -1200,6 +1200,9 @@ class _NativeEditorViewState extends State<NativeEditorView>
                             ),
                     },
                     child: Listener(
+                      // The GPU texture only paints. The editor owns pointer
+                      // input across the document, including unpainted space.
+                      behavior: HitTestBehavior.opaque,
                       onPointerDown: (event) {
                         _dismissSelectionMenu();
                         if (widget.touchNavigation &&
