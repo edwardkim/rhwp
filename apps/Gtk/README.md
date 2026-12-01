@@ -54,12 +54,17 @@ GTK 접근성 트리에서는 현재 페이지의 본문과 표 셀 텍스트를
 이름은 `libgtk-4-dev`입니다. 편집기는 별도 Cargo 워크스페이스에서 빌드하므로 다른 rhwp 구성 요소의
 빌드에 GTK가 필요하지 않습니다.
 
-저장소 루트에서 각 빌드를 실행합니다. 기존 `native-skia` 라이브러리가 있으면 첫 명령은 생략합니다.
+저장소 루트에서 OpenGL을 포함하는 Native 라이브러리와 GTK 편집기를 빌드합니다.
+이미 `native-skia-gl`로 빌드한 라이브러리가 있으면 첫 명령은 생략할 수 있습니다.
 
 ```sh
-cargo build --locked --release -p rhwp-native-ffi --features native-skia
+cargo build --locked --release -p rhwp-native-ffi --features native-skia-gl
 cargo build --locked --release --manifest-path apps/Gtk/Cargo.toml
 ```
+
+CPU 전용 빌드는 첫 명령의 기능을 `--features native-skia`로 지정합니다. 편집기는 이 라이브러리에서도
+실행됩니다. OpenGL 지원 빌드에서 GTK의 GL 렌더러를 사용할 수 없거나 Native GL 초기화·그리기가 실패하면
+CPU 렌더링으로 이어집니다. 문서를 열고 **설정…**의 **문서 렌더러**에서 현재 경로와 장치명을 확인할 수 있습니다.
 
 Rust 빌드 산출물 경로는 `CARGO_TARGET_DIR` 또는 Cargo 설정을 따릅니다. 아래는 Native 빌드가
 `target`에, GTK 앱 빌드가 `apps/Gtk/target`에 있는 기본 경로를 사용한 예입니다.
