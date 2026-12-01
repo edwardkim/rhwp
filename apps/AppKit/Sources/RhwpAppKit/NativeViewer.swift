@@ -261,6 +261,19 @@ final class NativeViewer {
         return ViewerPage(document: document, index: index, width: width, height: height)
     }
 
+    func configurePresentation(_ stamp: [String: Any]) throws {
+        guard let worker else { throw ViewerError.invalidReply }
+        _ = try Rhwp.hostRequest(request: ["op": "presentationConfigure", "worker": worker, "stamp": stamp])
+    }
+
+    func exportSnapshot(_ page: ViewerPage) throws -> UInt64 {
+        let reply = try submit(["op": "exportRenderSnapshot", "target": page.document.target, "page": page.index,
+                                "fontGeneration": page.document.fontGeneration, "profile": "screen"])
+        guard reply["kind"] as? String == "renderSnapshot", let id = reply["snapshot"] as? UInt64, id > 0
+        else { throw ViewerError.invalidReply }
+        return id
+    }
+
     func render(_ request: RasterRequest) throws -> ViewerRaster {
         let document = request.page.document
         let rect = request.rect

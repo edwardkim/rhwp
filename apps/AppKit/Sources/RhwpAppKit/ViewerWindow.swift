@@ -8,6 +8,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable],
                                   backing: .buffered, defer: false)
     private let recentMenu = NSMenu(title: "최근 문서")
+    private let metalRenderer = DocumentMetalRenderer()
     private let scroll = NSScrollView()
     private let pageView = PageView()
     private let pageLabel = NSTextField(labelWithString: "문서를 열어 주세요.")
@@ -83,7 +84,10 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         }
         clearRecovery()
         terminating = true
-        owner.stop { sender.reply(toApplicationShouldTerminate: true) }
+        let renderer = metalRenderer
+        owner.perform({ _ in renderer.close() }) { [self] _ in
+            owner.stop { sender.reply(toApplicationShouldTerminate: true) }
+        }
         return .terminateLater
     }
 
@@ -97,11 +101,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         DispatchQueue.main.async { [weak self] in _ = self?.openPendingDocument() }
     }
 
-    func windowDidBecomeKey(_ notification: Notification) { pageView.needsDisplay = true }
+    func windowDidBecomeKey(_ notification: Notification) { pageView.redraw() }
 
     func windowDidResignKey(_ notification: Notification) {
         settleComposition()
-        pageView.needsDisplay = true
+        pageView.redraw()
     }
 
     func windowDidResize(_ notification: Notification) {
@@ -424,6 +428,9 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     private func clearPage() {
+        let renderer = metalRenderer
+        owner.perform({ _ in renderer.resetDocument() }) { _ in }
+        pageLabel.toolTip = nil
         page = nil
         zoomWork?.cancel()
         zoomWork = nil
@@ -533,7 +540,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
                 lastScrollY = clampedScrollY
             }
         }
-        pageView.needsDisplay = true
+        pageView.redraw()
         pageView.inputContext?.invalidateCharacterCoordinates()
         updateControls()
         requestRaster()
@@ -1043,6 +1050,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
            let neighbor = neighboringPages[index] {
             activateVisibleSheet(neighbor)
         }
+        placeImages()
         pageView.inputContext?.invalidateCharacterCoordinates()
         pageView.updateAccessibilityFrames()
         requestRaster()
@@ -1090,7 +1098,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     private struct CachedTile {
-        let image: NSImage
+        let contents: AnyObject
         let pageBounds: CGRect
         let bytes: Int
         let generation: UInt64
@@ -1103,21 +1111,22 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     private func clearRaster() {
         rasters.removeAll()
         failedTiles.removeAll()
-        pageView.tiles = [:]
-        pageView.needsDisplay = true
+        pageView.tiles = []
+        pageView.redraw()
     }
 
     private func placeImages() {
-        var tiles = [Int: [DocumentPageTile]]()
+        var tiles = [DocumentPageTile]()
         // Keep the prior scale/revision underneath replacements until every
         // visible tile is ready. New document identities are cleared on open.
         for (id, entry) in rasters.sorted(by: { $0.value.generation < $1.value.generation }) {
             guard pageView.pageFrames[id.page] != nil else { continue }
-            let tile = DocumentPageTile(image: entry.image, bounds: viewRect(entry.pageBounds, on: id.page))
-            tiles[id.page, default: []].append(tile)
+            let bounds = viewRect(entry.pageBounds, on: id.page)
+            guard bounds.intersects(pageView.visibleRect) else { continue }
+            tiles.append(DocumentPageTile(generation: entry.generation, contents: entry.contents, bounds: bounds))
         }
         pageView.tiles = tiles
-        pageView.needsDisplay = true
+        pageView.redraw()
     }
 
     private func rasterRequirements() -> [PageTileRequest] {
@@ -1166,7 +1175,9 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             return
         }
         rendering = true
-        owner.perform({ try $0.render(next.raster) }) { [weak self] result in
+        let renderer = metalRenderer
+        let backingScale = window.backingScaleFactor
+        owner.perform({ try renderer.render(next.raster, backingScale: backingScale, viewer: $0) }) { [weak self] result in
             guard let self, !self.terminating else { return }
             self.rendering = false
             defer { self.requestRaster() }
@@ -1174,13 +1185,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             guard visible.contains(next.id) else { return }
             do {
                 let raster = try result.get()
-                let scale = next.raster.scale
-                let bounds = CGRect(x: Double(raster.originX) / scale, y: Double(raster.originY) / scale,
-                                    width: Double(raster.width) / scale, height: Double(raster.height) / scale)
-                let image = try raster.image()
                 self.tileGeneration += 1
-                self.rasters[next.id] = CachedTile(image: NSImage(cgImage: image, size: .zero), pageBounds: bounds,
-                                                   bytes: raster.bytes.count, generation: self.tileGeneration)
+                self.rasters[next.id] = CachedTile(contents: raster.contents, pageBounds: raster.bounds,
+                                                   bytes: raster.bytes, generation: self.tileGeneration)
+                self.pageLabel.toolTip = raster.status
+                self.revealTools.toolTip = raster.status
                 self.trimRasterCache(visible)
                 self.placeImages()
             } catch {

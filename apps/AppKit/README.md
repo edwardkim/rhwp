@@ -54,11 +54,18 @@ macOS에서 HWP/HWPX 파일을 열고 쪽을 이동하거나 50~400%로 확대�
 전달합니다.
 
 ```sh
-cargo build --locked --release -p rhwp-native-ffi --features native-skia
+cargo build --locked --release -p rhwp-native-ffi --features native-skia-metal
 mkdir -p output
 apps/AppKit/build-app.sh /path/to/release/librhwp_native_ffi.dylib output/RHWP.app
 open output/RHWP.app
 ```
+
+기본 문서 창은 Metal 기기와 위 빌드의 Metal/Ganesh presenter를 사용할 수 있을 때
+문서 스냅샷을 GPU에서 타일로 그립니다. Native가 제출 완료와 문서 버전을 확인하면
+IOSurface 기반 출력 버퍼를 Core Animation에 전달합니다. Native CPU 타일 복사 없이
+표시하며, 편집 선택과 한글 조합은 그 위에 표시합니다. Metal 사용이 불가능하면 같은
+해상도의 CPU 타일을 사용합니다. 쪽 표시 위에 포인터를 두면 마지막으로 표시된 타일의
+기기·제출 번호 또는 CPU 전환 사유를 확인할 수 있습니다.
 
 개발용 .app은 Native 라이브러리와 공식 RHWP 아이콘을 넣어 ad-hoc 서명합니다.
 Dock과 Finder에서 RHWP 아이콘으로 표시되며, **RHWP → RHWP 정보**에서 앱 버전과 빌드
@@ -101,6 +108,15 @@ LD_LIBRARY_PATH=/path/to/native-library-dir \
 [썸네일 제공 API](https://developer.apple.com/documentation/quicklookthumbnailing/providing-thumbnails-of-your-custom-file-types)를 사용합니다.
 
 ## 확인
+
+Metal을 사용할 수 있는 Mac에서 아래 명령은 앱의 renderer로 HWPX를 GPU에서 그리고,
+테스트에서만 출력 버퍼를 읽어 CPU 기준 글자의 위치와 비교합니다. 이 검사에서
+CPU 전환은 실패로 기록됩니다.
+
+    RHWP_QUICKLOOK_HWPX="$PWD/samples/issue5599_oracle/3191107_leave_request_form.hwpx" \
+    RHWP_REQUIRE_APPKIT_METAL=1 DYLD_LIBRARY_PATH=/path/to/metal-library-dir \
+      swift test --package-path apps/AppKit --filter DocumentMetalTests \
+        -Xlinker -L -Xlinker /path/to/metal-library-dir
 
 공개 HWP와 HWPX를 열어 첫 쪽을 확인하고, 두 번째 쪽이 있는 문서에서 쪽을 이동합니다.
 ⌘=, ⌘-, ⌘0으로 배율을 바꾼 뒤 스크롤하여 Retina 배율과 쪽 방향을 확인합니다.
