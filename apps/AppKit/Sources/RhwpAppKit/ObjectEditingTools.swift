@@ -17,6 +17,7 @@ struct ViewerTableProperties {
     }
     let document: ViewerDocument
     let table: Table
+    let selection: TextSelection
 }
 
 extension NativeViewer {
@@ -24,7 +25,9 @@ extension NativeViewer {
         try requireCapability("tableObjectProperties")
         let info = try currentInfo()
         let selection: TextSelection? = try? decodeReply(info["selection"])
-        guard let document, let focus = selection?.focus, focus.cellPath.count == 1,
+        guard let document, let selection else { throw ViewerError.native("표의 셀을 클릭해 주세요.") }
+        let focus = selection.focus
+        guard focus.cellPath.count == 1,
               let cell = focus.cellPath.first, let page = try caret(at: focus)?.page else {
             throw ViewerError.native("속성을 볼 표의 셀에 커서를 놓아 주세요.")
         }
@@ -36,7 +39,7 @@ extension NativeViewer {
               target?["revision"] as? UInt64 == document.revision,
               table.address == .init(section: focus.section, paragraph: focus.paragraph, control: cell.control)
         else { throw ViewerError.invalidReply }
-        return ViewerTableProperties(document: document, table: table)
+        return ViewerTableProperties(document: document, table: table, selection: selection)
     }
 
     func applyTableProperties(_ original: ViewerTableProperties, spacing: Int16, repeatHeader: Bool) throws -> ViewerEditorState {
@@ -53,7 +56,23 @@ extension NativeViewer {
         }
         if repeatHeader != original.table.properties.repeatHeader { changes["repeatHeader"] = repeatHeader }
         if changes.isEmpty { return try editorState(committedEdit: false) }
-        return try execute("setTableObjectProperties", fields: ["table": encodeRequest(current.table.address), "properties": changes])
+        let fields = try ["table": encodeRequest(current.table.address), "properties": changes]
+        let selection = current.selection
+        if selection.anchor == selection.focus { return try execute("setTableObjectProperties", fields: fields) }
+        // The command requires a caret in the table. These properties do not
+        // alter the selected text positions, so restore the user's range.
+        let previous = try encodeRequest(selection)
+        let caret = TextSelection(anchor: selection.focus, focus: selection.focus)
+        _ = try editorRequest("setSelection", ["selection": encodeRequest(caret)])
+        let edited: ViewerEditorState
+        do {
+            edited = try execute("setTableObjectProperties", fields: fields)
+        } catch {
+            _ = try? editorRequest("setSelection", ["selection": previous])
+            throw error
+        }
+        _ = try editorRequest("setSelection", ["selection": previous])
+        return try editorState(committedEdit: edited.committedEdit)
     }
 
     func requireCapability(_ capability: String) throws {
