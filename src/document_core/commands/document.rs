@@ -2840,6 +2840,7 @@ impl DocumentCore {
         self.snapshot_store.clear();
         self.next_snapshot_id = 0;
         self.source_format = crate::parser::FileFormat::Hwp;
+        self.hml_metadata = None;
         #[cfg(feature = "pdf-import")]
         {
             self.pdf_metadata = None;
