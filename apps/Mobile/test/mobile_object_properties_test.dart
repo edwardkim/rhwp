@@ -73,6 +73,12 @@ void main() {
                     'fontSize': 1200,
                   },
           });
+          // Reopen as a viewer before selecting the object. An inline object
+          // can make the first paragraph unsuitable as a text-editing caret.
+          final saved = await document.prepareSave('hwpx');
+          await document.cancelSave(saved);
+          final viewer = await document.openBytes(saved.bytes);
+          expect(viewer.editing, isFalse);
           for (final dy in [4, 0, 8, -4, 16, 24, -8, 32, -16, 48]) {
             for (final dx in [4, 8, 16, 24, 32, 48, 64]) {
               final point = MobilePicturePoint(
