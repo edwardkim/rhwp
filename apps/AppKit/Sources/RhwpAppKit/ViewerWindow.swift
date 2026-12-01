@@ -548,6 +548,15 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
                 lastScrollY = clampedScrollY
             }
         }
+        if old?.revision != state.document.revision {
+            editedLine = nil
+            if old?.id == state.document.id, old?.fontGeneration == state.document.fontGeneration,
+               !rasters.isEmpty, let page, page.document.matchesEditingContext(state.document),
+               let caret = state.caret, let frame = pageView.pageFrames[caret.page] {
+                editedLine = PageTileRequest.editedLine(on: page, caret: caret, in: visiblePageRect(frame),
+                                                        zoom: zoom, backingScale: window.backingScaleFactor)
+            }
+        }
         pageView.redraw()
         pageView.inputContext?.invalidateCharacterCoordinates()
         updateControls()
@@ -1117,11 +1126,16 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     private var rasters = [PageTileID: CachedTile]()
+    private var editedLine: PageTileRequest?
+    private var resumeGridWork: DispatchWorkItem?
     private var failedTiles = Set<PageTileID>()
     private var tileGeneration: UInt64 = 0
 
     private func clearRaster() {
         rasters.removeAll()
+        editedLine = nil
+        resumeGridWork?.cancel()
+        resumeGridWork = nil
         failedTiles.removeAll()
         pageView.tiles = []
         pageView.redraw()
@@ -1141,18 +1155,28 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         pageView.redraw()
     }
 
+    private func visiblePageRect(_ frame: CGRect) -> CGRect {
+        let visible = pageView.visibleRect
+        return CGRect(x: (visible.minX - frame.minX) / zoom, y: (visible.minY - frame.minY) / zoom,
+                      width: visible.width / zoom, height: visible.height / zoom)
+    }
+
     private func rasterRequirements() -> [PageTileRequest] {
         guard let page else { return [] }
         let visible = pageView.visibleRect
         let indices = [page.index] + neighboringPages.keys.sorted()
-        return indices.flatMap { index -> [PageTileRequest] in
+        let grid = indices.flatMap { index -> [PageTileRequest] in
             guard let target = index == page.index ? page : neighboringPages[index],
                   target.document.matchesEditingContext(page.document),
                   let frame = pageView.pageFrames[index], frame.intersects(visible) else { return [] }
-            let rect = CGRect(x: (visible.minX - frame.minX) / zoom, y: (visible.minY - frame.minY) / zoom,
-                              width: visible.width / zoom, height: visible.height / zoom)
-            return PageTileRequest.visible(on: target, in: rect, zoom: zoom, backingScale: window.backingScaleFactor)
+            return PageTileRequest.visible(on: target, in: visiblePageRect(frame),
+                                           zoom: zoom, backingScale: window.backingScaleFactor)
         }
+        guard let line = editedLine, line.raster.page.document.matchesEditingContext(page.document),
+              line.id.scale == zoom * window.backingScaleFactor,
+              let frame = pageView.pageFrames[line.id.page],
+              line.raster.rect.intersects(visiblePageRect(frame)) else { return grid }
+        return [line] + grid
     }
 
     private func trimRasterCache(_ visible: Set<PageTileID>) {
@@ -1167,6 +1191,16 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         }
     }
 
+    private func resumeGridAfterTyping() {
+        resumeGridWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.resumeGridWork = nil
+            self?.requestRaster()
+        }
+        resumeGridWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(60), execute: work)
+    }
+
     private func requestRaster() {
         guard !terminating, !busy, !rendering, zoomWork == nil else { return }
         let required = rasterRequirements()
@@ -1178,14 +1212,17 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
                 let count = rasters.count
                 let drawnPages = Set(visible.map(\.page))
                 let scale = zoom * window.backingScaleFactor
+                editedLine = nil
                 rasters = rasters.filter { id, _ in
                     !drawnPages.contains(id.page) ||
-                    (id.revision == doc.revision && id.fontGeneration == doc.fontGeneration && id.scale == scale)
+                    (!id.isEditedLine && id.revision == doc.revision && id.fontGeneration == doc.fontGeneration && id.scale == scale)
                 }
                 if rasters.count != count { placeImages() }
             }
             return
         }
+        // Give the next keystroke a chance to use the Native owner before another full tile.
+        guard next.id.isEditedLine || resumeGridWork == nil else { return }
         rendering = true
         let renderer = metalRenderer
         let backingScale = window.backingScaleFactor
@@ -1204,7 +1241,12 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
                 self.revealTools.toolTip = raster.status
                 self.trimRasterCache(visible)
                 self.placeImages()
+                if next.id.isEditedLine { self.resumeGridAfterTyping() }
             } catch {
+                if next.id.isEditedLine {
+                    self.editedLine = nil
+                    return
+                }
                 self.failedTiles.insert(next.id)
                 self.showEditorError(error)
             }

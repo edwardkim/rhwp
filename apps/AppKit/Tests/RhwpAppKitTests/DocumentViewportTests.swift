@@ -41,6 +41,41 @@ final class DocumentViewportTests: XCTestCase {
         XCTAssertTrue(Set(PageTileRequest.visible(on: edited, in: wide, zoom: 1.5, backingScale: 2).map(\.id)).isDisjoint(with: ids))
     }
 
+    func testEditedLineMatchesFullNativeFrameAfterKoreanInput() throws {
+        let viewer = NativeViewer()
+        defer { try? viewer.shutdown() }
+        let doc = try viewer.newDocument()
+        let originalPage = try viewer.page(0, document: doc)
+        let viewport = CGRect(x: 0, y: 0, width: min(900, originalPage.width), height: min(420, originalPage.height))
+        let first = try viewer.render(try XCTUnwrap(RasterRequest(page: originalPage, visible: viewport,
+                                                                 zoom: 1, backingScale: 2)))
+        let start = TextPosition(section: 0, paragraph: 0, scalarOffset: 0, cellPath: [])
+        _ = try viewer.select(TextSelection(anchor: start, focus: start))
+        let state = try viewer.replaceText("한글 입력")
+        let page = try viewer.page(0, document: state.document)
+        let caret = try XCTUnwrap(state.caret)
+        let line = try XCTUnwrap(PageTileRequest.editedLine(on: page, caret: caret, in: viewport,
+                                                           zoom: 1, backingScale: 2))
+        let partial = try viewer.render(line.raster)
+        let full = try viewer.render(try XCTUnwrap(RasterRequest(page: page, visible: viewport, zoom: 1, backingScale: 2)))
+        XCTAssertTrue(line.id.isEditedLine)
+        XCTAssertEqual(line.raster.scale, 2)
+        XCTAssertLessThan(partial.height, full.height / 2)
+        XCTAssertEqual(first.width, full.width)
+        XCTAssertEqual(first.height, full.height)
+        var changed = 0
+        for row in 0..<partial.height {
+            let offset = (partial.originY - full.originY + row) * full.stride + (partial.originX - full.originX) * 4
+            let bytes = offset..<(offset + partial.width * 4)
+            let bandOffset = row * partial.stride
+            XCTAssertEqual(partial.bytes[bandOffset..<(bandOffset + partial.width * 4)], full.bytes[bytes])
+            changed += zip(first.bytes[bytes], full.bytes[bytes]).filter { $0 != $1 }.count
+        }
+        XCTAssertGreaterThan(changed, 0)
+        XCTAssertNil(PageTileRequest.editedLine(on: page, caret: caret,
+                                               in: viewport.offsetBy(dx: 0, dy: viewport.height), zoom: 1, backingScale: 2))
+    }
+
     func testToolbarFollowsAccumulatedDirectionAndCanAlwaysBeRevealed() {
         var toolbar = ScrollToolbar()
         toolbar.userScrolled(by: 30)

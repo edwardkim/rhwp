@@ -88,11 +88,33 @@ struct PageTileID: Hashable {
     let scale: Double
     let column: Int
     let row: Int
+    var isEditedLine = false
 }
 
 struct PageTileRequest {
     let id: PageTileID
     let raster: RasterRequest
+
+    static func editedLine(on page: ViewerPage, caret: EditorCaret, in viewport: CGRect,
+                           zoom: Double, backingScale: Double) -> Self? {
+        let scale = zoom * backingScale
+        let visible = viewport.intersection(CGRect(x: 0, y: 0, width: page.width, height: page.height))
+        guard scale.isFinite, scale > 0, caret.page == page.index, caret.height > 0,
+              caret.x >= visible.minX, caret.x <= visible.maxX,
+              caret.y + caret.height > visible.minY, caret.y < visible.maxY else { return nil }
+        // Keep the native raster at screen resolution even on wide Retina displays.
+        let width = min(visible.width, 2044 / scale)
+        let x = max(visible.minX, min(caret.x - width / 2, visible.maxX - width))
+        let margin = max(2 / scale, caret.height / 2)
+        let bounds = CGRect(x: x, y: caret.y - margin, width: width, height: caret.height + 2 * margin)
+        guard let raster = RasterRequest(page: page, visible: bounds.intersection(visible),
+                                         zoom: zoom, backingScale: backingScale),
+              raster.scale == scale else { return nil }
+        let id = PageTileID(document: page.document.id, revision: page.document.revision,
+                            fontGeneration: page.document.fontGeneration, page: page.index,
+                            scale: scale, column: 0, row: 0, isEditedLine: true)
+        return Self(id: id, raster: raster)
+    }
 
     static func visible(on page: ViewerPage, in viewport: CGRect, zoom: Double,
                         backingScale: Double) -> [Self] {
