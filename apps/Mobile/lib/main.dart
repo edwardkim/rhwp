@@ -98,6 +98,7 @@ enum _EditAction {
   paragraphStyle,
   pageSetup,
   table,
+  symbol,
   equation,
   shape,
   insertPicture,
@@ -880,6 +881,7 @@ class _MobileEditorState extends State<_MobileEditor>
         case _EditAction.paragraphStyle:
         case _EditAction.pageSetup:
         case _EditAction.table:
+        case _EditAction.symbol:
         case _EditAction.equation:
         case _EditAction.shape:
         case _EditAction.insertPicture:
@@ -1034,6 +1036,8 @@ class _MobileEditorState extends State<_MobileEditor>
         unawaited(_editAction(_EditAction.paragraphStyle));
       case MobileToolbarAction.table:
         unawaited(_editAction(_EditAction.table));
+      case MobileToolbarAction.symbol:
+        unawaited(_editAction(_EditAction.symbol));
       case MobileToolbarAction.equation:
         unawaited(_editAction(_EditAction.equation));
       case MobileToolbarAction.shape:
@@ -1366,6 +1370,7 @@ class _MobileEditorState extends State<_MobileEditor>
                   _EditAction.paragraphStyle: '문단 양식',
                 if (caps['pageSetup'] == true) _EditAction.pageSetup: '쪽 설정',
                 if (caps['createTable'] == true) _EditAction.table: '표 삽입',
+                if (caps['worker'] == true) _EditAction.symbol: '문자표',
                 if (caps['insertEquation'] == true)
                   _EditAction.equation: '수식 삽입',
                 if (caps['insertShape'] == true) _EditAction.shape: '도형 삽입',

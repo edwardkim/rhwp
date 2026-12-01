@@ -68,6 +68,7 @@ enum MobileToolbarAction {
   ),
   objectProperties('개체 속성', Icons.tune),
   table('표 삽입', Icons.table_chart_outlined, capability: 'createTable'),
+  symbol('문자표', Icons.emoji_symbols, capability: 'worker'),
   equation('수식 삽입', Icons.functions, capability: 'insertEquation'),
   shape('도형 삽입', Icons.category_outlined, capability: 'insertShape'),
   insertPicture('그림 삽입', Icons.image_outlined, capability: 'insertPicture'),
@@ -151,6 +152,7 @@ enum _ToolbarGroup {
   ]),
   insert('삽입', [
     MobileToolbarAction.table,
+    MobileToolbarAction.symbol,
     MobileToolbarAction.equation,
     MobileToolbarAction.shape,
     MobileToolbarAction.insertPicture,

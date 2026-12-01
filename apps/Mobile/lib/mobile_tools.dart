@@ -1,7 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:rhwp_native_reference/rhwp_native.dart';
+
+import 'mobile_equation_dialog.dart';
+import 'mobile_insert_palette.dart';
 
 Future<Map<String, String>?> requestDocumentFields(
   BuildContext context,
@@ -362,28 +363,23 @@ Future<void> insertMobileObject(
         'rows': rows,
         'columns': columns,
       });
-    case 'equation':
-      final equation = await requestDocumentFields(context, '수식 삽입', const [
-        (key: 'script', label: '한글 수식 스크립트', initial: '', numeric: false),
-        (key: 'size', label: '글자 크기 (pt)', initial: '10', numeric: true),
-      ]);
-      if (equation == null) return;
-      final script = equation['script']!;
-      final points = double.tryParse(equation['size']!);
-      final size =
-          points != null && points.isFinite && points <= 1000 && points > 0
-          ? (points * 100).round()
-          : 0;
-      if (script.trim().isEmpty ||
-          utf8.encode(script).length >
-              (caps['maxEquationScriptBytes'] as int? ?? 0) ||
-          size < (caps['minEquationFontSize'] as int? ?? 1) ||
-          size > (caps['maxEquationFontSize'] as int? ?? 0)) {
-        throw const FormatException('수식 스크립트와 글자 크기를 확인해 주세요.');
+    case 'symbol':
+      final selection = checkpoint.selection;
+      if (selection == null) {
+        throw const FormatException('본문이나 표 셀에 커서를 놓아 주세요.');
       }
+      final symbol = await chooseInsertSymbol(context);
+      if (symbol == null) return;
+      await document.request('replaceRange', {
+        'selection': selection,
+        'text': symbol,
+      }, checkpoint);
+    case 'equation':
+      final equation = await requestMobileEquation(context, caps);
+      if (equation == null) return;
       await _command(document, checkpoint, 'insertEquation', {
-        'script': script,
-        'fontSize': size,
+        'script': equation.script,
+        'fontSize': equation.fontSize,
       });
     case 'shape':
       final shape = await _choose(context, '도형 삽입', const {
