@@ -1,6 +1,7 @@
 // 관계형: Android GPU 스냅샷·DPR·기존 프레임 보존·CPU 복귀를 검사한다.
 // 합성 채널 검사이며 실제 GPU 픽셀 또는 실물 성능의 근거가 아니다.
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'native_caret_follow_test.dart'
     show SelectionCaretTransport, openDocument;
 import 'native_document_view_test.dart' show pumpUntil;
 import 'native_texture_multipage_test.dart' show Captures;
+import 'native_word_selection_test.dart' show WordSelectionTransport;
 import 'support/fake_gpu_presentation.dart';
 import 'native_producer_ready_test.dart' as ready;
 
@@ -36,6 +38,8 @@ class AndroidTransport extends SelectionCaretTransport with Captures {
     return super.hostRequest(request, data: data);
   }
 }
+
+class _AndroidWordTransport extends WordSelectionTransport with Captures {}
 
 class AndroidPlugin extends FakeTexturePlugin {
   AndroidPlugin() : super(NativeTexturePlatform.android) {
@@ -502,6 +506,98 @@ void main() {
       }
     },
   );
+  for (final useFallback in [false, true]) {
+    final output = useFallback ? 'CPU fallback' : 'visible texture';
+    testWidgets(
+      'Android body gestures place the caret, select and scroll on $output',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        final transport = _AndroidWordTransport()..enableGpu();
+        final plugin = AndroidPlugin()..install();
+        final document = await openDocument(tester, transport);
+        final pages = NativePagedViewportController();
+        NativeEditorController? editor;
+        final gpu = NativeTextureController(
+          document: document,
+          presentation: FakePresentation(),
+          platform: NativeTexturePlatform.android,
+          pollInterval: const Duration(milliseconds: 10),
+        );
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Center(
+                child: SizedBox(
+                  width: 300,
+                  height: 180,
+                  child: NativePagedDocumentView(
+                    document: document,
+                    controller: pages,
+                    gpuController: gpu,
+                    touchNavigation: true,
+                    onControllerChanged: (value) => editor = value,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await pumpUntil(
+            tester,
+            () => gpu.canDisplay && editor?.ready == true,
+          );
+          if (useFallback) {
+            plugin.statusError = 'deviceLost';
+            await pumpUntil(
+              tester,
+              () => gpu.needsCpuFallback && transport.copied.isNotEmpty,
+            );
+          } else {
+            expect(find.byType(Texture), findsOneWidget);
+            expect(transport.copied, isEmpty);
+          }
+          final origin = tester.getTopLeft(
+            find.byType(NativePagedDocumentView),
+          );
+          final point = origin + const Offset(80, 100);
+          await tester.tapAt(point);
+          await pumpUntil(
+            tester,
+            () => transport.focus == 3 && editor!.pending == 0,
+          );
+          expect(transport.anchor, 3);
+          expect(tester.testTextInput.isVisible, isTrue);
+
+          final mouse = await tester.startGesture(
+            point,
+            kind: PointerDeviceKind.mouse,
+          );
+          await pumpUntil(tester, () => editor!.pending == 0);
+          transport.hitScalar = 7;
+          await mouse.moveBy(const Offset(60, 0));
+          await pumpUntil(
+            tester,
+            () => transport.focus == 7 && editor!.pending == 0,
+          );
+          await mouse.up();
+          await pumpUntil(tester, () => editor!.pending == 0);
+          expect(transport.anchor, 3);
+          expect(pages.scrollOffset, 0);
+
+          final hits = transport.hitTests;
+          await tester.dragFrom(point, const Offset(0, -65));
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(pages.scrollOffset, greaterThan(0));
+          expect(transport.hitTests, hits);
+          expect(tester.takeException(), isNull);
+        } finally {
+          plugin.statusError = null;
+          await finish(tester, document, gpu, plugin);
+          pages.dispose();
+        }
+      },
+    );
+  }
+
   testWidgets(
     'Android read-only mode keeps the same GPU surface and resumes navigation',
     (tester) async {
@@ -540,7 +636,11 @@ void main() {
         expect(plugin.closed, isFalse);
         expect(gpu.canDisplay, isTrue);
         expect(plugin.calls.where((call) => call == 'create'), hasLength(1));
-        pages.scrollTo(35);
+        await tester.dragFrom(
+          tester.getCenter(find.byType(NativePagedDocumentView)),
+          const Offset(0, -65),
+        );
+        expect(pages.scrollOffset, greaterThan(0));
         await pumpUntil(
           tester,
           () => gpu.canDisplay && plugin.submissions.length > initial,
