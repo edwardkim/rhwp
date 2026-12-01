@@ -230,3 +230,20 @@ python3 tools/oracle_public/plan_print_sources.py --base "$BASE_SHA" --head "$HE
 대응하는 영수증이 없으면 `needs_print`로 분류하고, PDF 누락·검증 실패·복수 기준의
 충돌·삭제·비정규 파일은 `hold` 사유를 남긴다. 후속 인쇄 작업은 이 목록을 입력으로
 사용할 수 있다. 이 명령은 외부 인쇄 서비스에 연결하거나 PDF를 생성하지 않는다.
+
+### 검증된 Print 결과 색인 등록
+
+인쇄 작업자가 보존한 원본, PDF, 현재 형식의 `cases-v1` 영수증을 먼저 같은 커밋에 둔다.
+아래 명령은 지정한 커밋의 Git 객체를 읽고, 두 파일의 SHA-256과 인쇄 조건,
+같은 작업의 다운로드 증거, Poppler `pdfinfo`로 확인한 실제 쪽수를 대조한다.
+성공하면 공통 색인의 변경분을 표준 출력으로 보낸다.
+
+```sh
+python3 tools/oracle_public/register_print_receipt.py --commit "$RESULT_COMMIT" \
+  --receipt "$RECEIPT_PATH" > output/print-index.patch &&
+  { test ! -s output/print-index.patch || git apply output/print-index.patch; }
+```
+
+검증 실패 시 명령은 오류 사유를 표준 오류에 쓰고 종료 코드 2를 반환한다.
+같은 영수증이 이미 등록된 커밋에서는 검증을 다시 수행하고 빈 패치를 반환한다.
+변경된 영수증으로 기존 기록을 대체하거나 같은 영수증을 다른 경로에 중복 등록하려면 검토가 필요하다.
