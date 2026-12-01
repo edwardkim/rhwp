@@ -2,22 +2,22 @@ import Foundation
 import Rhwp
 
 enum DocumentMeasurement {
-    static func display(_ units: Int) -> String {
+    static func display(_ units: Int, unitsPerDisplayUnit: Double = 7200 / 25.4) -> String {
         let format = NumberFormatter()
         format.numberStyle = .decimal
         format.usesGroupingSeparator = false
         format.maximumFractionDigits = 4
-        return format.string(from: NSNumber(value: Double(units) * 25.4 / 7200))!
+        return format.string(from: NSNumber(value: Double(units) / unitsPerDisplayUnit))!
     }
 
-    static func read(_ text: String, original: Int, range: ClosedRange<Int>) -> Int? {
+    static func read(_ text: String, original: Int, range: ClosedRange<Int>, unitsPerDisplayUnit: Double = 7200 / 25.4) -> Int? {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value == display(original) { return original }
+        if value == display(original, unitsPerDisplayUnit: unitsPerDisplayUnit) { return original }
         let scanner = Scanner(string: value)
         scanner.locale = Locale.current
-        guard let mm = scanner.scanDouble(), scanner.isAtEnd, mm.isFinite, mm >= 0,
-              let units = Int(exactly: (mm * 7200 / 25.4).rounded()), range.contains(units) else { return nil }
-        return units
+        guard let number = scanner.scanDouble(), scanner.isAtEnd, number.isFinite, number >= 0,
+              let units = Int(exactly: (number * unitsPerDisplayUnit).rounded()) else { return nil }
+        return units == original || range.contains(units) ? units : nil
     }
 }
 
@@ -56,13 +56,22 @@ struct PictureAspectRatio {
     }
 }
 
+enum PictureLookup {
+    case point(CGPoint)
+    case address(DocumentObjectAddress)
+}
+
 extension NativeViewer {
-    func pictureProperties(at point: CGPoint, on page: ViewerPage) throws -> ViewerPictureProperties? {
-        let cap = try Rhwp.sessionCapabilities()
-        guard cap["pictureObjectProperties"] as? Bool == true,
-              let limit = cap["maxPictureObjectSize"] as? Int, limit > 0,
-              document?.matchesEditingContext(page.document) == true else { return nil }
-        let response = try editorRequest("pictureObjectAt", ["page": page.index, "x": Double(point.x), "y": Double(point.y)])
+    func pictureProperties(on page: ViewerPage, lookup: PictureLookup, capabilities: [String: Any]) throws -> ViewerPictureProperties? {
+        guard capabilities["pictureObjectProperties"] as? Bool == true,
+              let limit = capabilities["maxPictureObjectSize"] as? Int, limit > 0 else { return nil }
+        let response: [String: Any]
+        switch lookup {
+        case .point(let point):
+            response = try editorRequest("pictureObjectAt", ["page": page.index, "x": Double(point.x), "y": Double(point.y)])
+        case .address(let address):
+            response = try editorRequest("pictureObject", ["page": page.index, "address": encodeRequest(address)])
+        }
         let target = response["target"] as? [String: Any]
         guard response["kind"] as? String == "pictureObject", response["page"] as? Int == page.index,
               response["fontGeneration"] as? UInt64 == page.document.fontGeneration,
@@ -70,6 +79,7 @@ extension NativeViewer {
               target?["revision"] as? UInt64 == page.document.revision else { throw ViewerError.invalidReply }
         if response["picture"] is NSNull { return nil }
         let picture: ViewerPictureProperties.Picture = try decodeReply(response["picture"])
+        if case .address(let address) = lookup, picture.address != address { throw ViewerError.invalidReply }
         return ViewerPictureProperties(page: page, picture: picture, limit: limit)
     }
 
@@ -84,21 +94,26 @@ extension NativeViewer {
         }
         let size = original.picture.properties
         if width == Int(size.width), height == Int(size.height) { return try editorState(committedEdit: false) }
+        try beginObjectEditingIfNeeded(info: info, page: original.page.index)
+        return try execute("resizePictureObject", fields: [
+            "picture": encodeRequest(original.picture.address), "width": width, "height": height,
+        ])
+    }
+
+    func beginObjectEditingIfNeeded(info: [String: Any], page: Int) throws {
         if info["editing"] as? Bool != true {
-            let reply = try editorRequest("pageSetup", ["page": original.page.index])
+            let reply = try editorRequest("pageSetup", ["page": page])
             let setup = reply["pageSetup"] as? [String: Any]
             let position: TextPosition = try decodeReply(setup?["startPosition"])
             _ = try select(TextSelection(anchor: position, focus: position))
         }
-        return try execute("resizePictureObject", fields: [
-            "picture": encodeRequest(original.picture.address), "width": width, "height": height,
-        ])
     }
 }
 
 #if canImport(AppKit)
 import AppKit
 
+@MainActor
 private final class PictureSizeEditor: NSObject, NSTextFieldDelegate {
     let view = NSStackView()
     let width: NSTextField
@@ -199,7 +214,7 @@ extension ViewerWindow {
                 self.showEditorError(ViewerError.native("그림의 너비와 높이에 허용 범위 안의 양수(mm)를 입력해 주세요."))
                 return
             }
-            self.performEdit { try $0.resizePicture(original, width: w, height: h) }
+            self.performEdit(followCaret: false) { try $0.resizePicture(original, width: w, height: h) }
         }
     }
 }
