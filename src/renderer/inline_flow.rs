@@ -655,11 +655,12 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                     float_tail_hang = None;
                     float_tail_hung_from = None;
                 }
-                // 부동 앵커만 뒤에 남은 꼬리 공백은 일반 글줄의 공백 걸기를 따른다(#7168·#8639).
+                // 부동 앵커 또는 줄 머리의 표 뒤 꼬리 공백은 일반 글줄의 공백 걸기를 따른다.
                 // 넘친 첫 공백을 줄 끝에 걸고, 바로 앞이 글자나 글자처럼 개체면 하나 더 건다.
                 // 나머지는 다음 줄로 넘긴다. 한/글은 이 공백 글자 크기로 다음 줄 높이를 정한다.
                 if let InlineFlowContent::Text { range, .. } = &item.content {
-                    if spaces.float_tail.contains(&range.start)
+                    if (spaces.float_tail.contains(&range.start)
+                        || (hang_paragraph_tail && spaces.trailing.contains(&range.start)))
                         && row_metrics.width + item.width > row_width + 0.01
                         && separator_spaces::has_flow_content(&row, &chars)
                     {
@@ -753,12 +754,10 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                         InlineFlowContent::Text { range, .. } if cut == range.end));
                 // A separator consumed by a soft wrap remains in the source
                 // row. It must not create a whitespace-only row before the
-                // next word/table, nor after a line-head TAC table that is the
-                // paragraph's only flow content (Hancom hangs that tail). Space-only
-                // paragraphs and authored breaks retain their real line boxes.
+                // next word/table. Space-only paragraphs and authored breaks
+                // retain their real line boxes.
                 if matches!(&item.content, InlineFlowContent::Text { range, .. }
-                    if spaces.wrap.contains(&range.start)
-                        || (hang_paragraph_tail && spaces.trailing.contains(&range.start)))
+                    if spaces.wrap.contains(&range.start))
                     && row_metrics.width + item.width > row_width + 0.01
                     && !first_overhang_space
                     && !keep_oversized_space
