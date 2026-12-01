@@ -1,6 +1,6 @@
 //! 관계형 — [#9479] 쪽을 넘는 1×1 칸 안의 흐름은 저장 사다리를 따른다: TAC 표 host 줄의 음수 줄간격,
 //! 전진 0 겹침 빈 줄의 앞 간격, 꼬리 조각 상자의 선언 높이 나머지. 쪽수 검사는 고정형이다.
-//! 주석 갱신: 2026-12-01 KST (직전 파일 변경 커밋 f8ce6b250c, 2026-11-28 KST — 최신 devel 에서 재측정)
+//! 주석 갱신: 2026-12-01 KST (직전 파일 변경 커밋 d2d3799983, 2026-12-01 KST — 첫 조각 상자 위끝 보정 뒤 재측정)
 //!
 //! 입력: `samples/issue9479/cell_tac_negative_line_spacing.hwp` — 공개 문서(교육부 재외 한국학교장 선발 계획)
 //! 20쪽 원본의 5~6쪽을 `rhwp extract-pages --from 5 --to 6` 으로 발췌. 원본은 rhwp 20쪽 / 한/글 19쪽
@@ -8,11 +8,10 @@
 //! 기준: `pdf/issue9479/cell_tac_negative_line_spacing-2020.pdf` — 한/글 2020(11.0.0.9172) Hancom PDF Print, 3쪽.
 //!
 //! 측정: 2026-12-01, `scripts/visual_sweep.py --silhouette-only` 의 silhouette_raw_match_percent, 96 DPI,
-//! compat 2022, 3쪽 = 한/글 3쪽. head b5c9415f60(측정은 rebase 전 16ad7cd0a6, src 동일), base d8c68ada8d.
-//! - Native: 1쪽 99.02, 2쪽 99.83, 3쪽 100.00 (전쪽 최저 99.02). base 77.86 / 85.84 / 100.00.
-//! - fresh WASM: 1쪽 96.03, 2쪽 99.79, 3쪽 100.00 (전쪽 최저 96.03). base 74.86 / 86.43 / 100.00.
-//!   WASM 1쪽의 Native 대비 차이는 이 기기에 없는 한양신명조·한양중고딕 글자의 대체 글꼴 모양뿐이다
-//!   (줄·표 위치는 Native 와 같은 행, 확대 판독).
+//! compat 2022, 3쪽 = 한/글 3쪽. head 083457fcac, base d8c68ada8d.
+//! - Native: 1쪽 99.74, 2쪽 99.83, 3쪽 100.00 (전쪽 최저 99.74). base 77.86 / 85.84 / 100.00.
+//! - fresh WASM: 1쪽 99.81, 2쪽 99.79, 3쪽 100.00 (전쪽 최저 99.79). base 74.86 / 86.43 / 100.00.
+//!   1쪽 상자 위 괘선: 한/글 406.1px, rhwp 406.4px. 남은 차이는 글머리표 「•」 글리프 크기다(확대 판독).
 //! - 정식 증거: `mydocs/pr/assets/issue_9479/{native,wasm,base-native,base-wasm}/`.
 #![cfg(not(target_arch = "wasm32"))]
 
