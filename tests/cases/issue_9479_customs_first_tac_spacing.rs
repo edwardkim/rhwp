@@ -7,9 +7,10 @@
 //! 기준: `pdf/issue9479/customs_trade_first_tac_spacing-2020.pdf` — 한/글 2020 Hancom PDF Print, 1쪽.
 //!
 //! 측정: 2026-12-01, `scripts/visual_sweep.py --silhouette-only` 의 silhouette_raw_match_percent, 96 DPI,
-//! compat 2022, 1쪽 = 한/글 1쪽. head @@HEAD@@, base d8c68ada8d.
-//! - Native: 1쪽 @@NATIVE@@ (전쪽 최저 @@NATIVE@@). base @@BASE_NATIVE@@.
-//! - fresh WASM: 1쪽 @@WASM@@ (전쪽 최저 @@WASM@@). base @@BASE_WASM@@.
+//! compat 2022, 1쪽 = 한/글 1쪽. head b5c9415f60(측정은 rebase 전 16ad7cd0a6, src 동일), base d8c68ada8d.
+//! - Native: 1쪽 99.97 (전쪽 최저 99.97). base 79.99.
+//! - fresh WASM: 1쪽 99.97 (전쪽 최저 99.97). base 80.24.
+//!   남은 차이는 제목 표 2~3행 굵은 고딕 글자 폭(글꼴)뿐이고 표·괘선·문단 위치는 겹친다(확대 판독).
 //! - 정식 증거: `mydocs/pr/assets/issue_9479/customs/{native,wasm,base-native,base-wasm}/`.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -98,7 +99,10 @@ fn column_top_tac_table_keeps_the_spacing_before_its_stored_line_proves() {
     let opening_table = host_table(opening);
     let opening_seg = &opening.line_segs[0];
     assert!(opening_table.common.treat_as_char);
-    assert!(opening_seg.vertical_pos > 0, "단 위끝 줄이 앞 간격만큼 내려와 저장됐다");
+    assert!(
+        opening_seg.vertical_pos > 0,
+        "단 위끝 줄이 앞 간격만큼 내려와 저장됐다"
+    );
     assert!(opening_seg.line_spacing < 0, "fixture 의 음수 줄간격");
     assert_eq!(
         opening_seg.line_height,
@@ -152,7 +156,11 @@ fn para_float_table_after_negative_line_spacing_keeps_its_stored_host_line() {
         + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
         + i64::from(table.outer_margin_bottom);
-    assert_eq!(previous_end + outer, first_vpos(host), "host 줄은 바깥 상자 아래");
+    assert_eq!(
+        previous_end + outer,
+        first_vpos(host),
+        "host 줄은 바깥 상자 아래"
+    );
     let host_seg = &host.line_segs[0];
     assert_eq!(
         first_vpos(host) + i64::from(host_seg.line_height) + i64::from(host_seg.line_spacing),
