@@ -2028,10 +2028,31 @@ impl DocumentCore {
                     .collect(),
             );
         }
-        crate::renderer::pdf::svgs_to_pdf_with_annotations_report(
+        let mut first_selection = std::collections::HashMap::new();
+        for (index, &page) in page_nums.iter().enumerate() {
+            first_selection.entry(page).or_insert(index);
+        }
+        let outline: Vec<_> = self
+            .outline_navigation()
+            .outline
+            .into_iter()
+            .filter_map(|entry| {
+                let request_index = *first_selection.get(&entry.page.checked_sub(1)?)?;
+                let title = format!("{} {}", entry.number, entry.title)
+                    .trim()
+                    .to_owned();
+                Some(crate::renderer::pdf::PdfOutlineEntry {
+                    title,
+                    level: entry.level,
+                    request_index,
+                })
+            })
+            .collect();
+        crate::renderer::pdf::svgs_to_pdf_with_document_navigation(
             &svg_pages,
             &page_links,
             &destinations,
+            &outline,
             options,
         )
         .map_err(HwpError::RenderError)
