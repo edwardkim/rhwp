@@ -1271,7 +1271,13 @@ class _MobileEditorState extends State<_MobileEditor>
                     ),
                   );
                 } else if (action == _AppAction.about) {
-                  unawaited(showMobileAbout(context, widget.documents));
+                  unawaited(
+                    showMobileAbout(
+                      context,
+                      widget.documents,
+                      renderer: _pages.androidRendererStatus,
+                    ),
+                  );
                 }
               },
               itemBuilder: (_) => [

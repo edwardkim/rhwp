@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,7 +27,11 @@ class RhwpLogo extends StatelessWidget {
   );
 }
 
-Future<void> showMobileAbout(BuildContext context, MobileDocuments documents) {
+Future<void> showMobileAbout(
+  BuildContext context,
+  MobileDocuments documents, {
+  Map<String, Object?>? renderer,
+}) {
   final version = documents.appVersion();
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -45,6 +51,8 @@ Future<void> showMobileAbout(BuildContext context, MobileDocuments documents) {
               const SizedBox(height: 8),
               const Text('HWP·HWPX 문서 편집기', textAlign: TextAlign.center),
               const SizedBox(height: 24),
+              if (renderer != null)
+                _DocumentRenderer(report: renderer, documents: documents),
               FutureBuilder<String?>(
                 future: version,
                 builder: (context, snapshot) => Column(
@@ -77,4 +85,64 @@ Future<void> showMobileAbout(BuildContext context, MobileDocuments documents) {
       ),
     ),
   );
+}
+
+class _DocumentRenderer extends StatelessWidget {
+  const _DocumentRenderer({required this.report, required this.documents});
+
+  final Map<String, Object?> report;
+  final MobileDocuments documents;
+
+  @override
+  Widget build(BuildContext context) {
+    final frame = report['lastGpuFrame'] as Map?;
+    final gpuSurface = report['output'] == 'gpuTexture';
+    final label = switch (report['output']) {
+      'gpuTexture' when frame?['softwareRenderer'] == true =>
+        'OpenGL ES · 소프트웨어 드라이버',
+      'gpuTexture' => 'GPU 텍스처 · OpenGL ES',
+      'cpuSurface' => 'CPU 렌더링 · Android Surface',
+      'cpuTiles' => 'CPU 렌더링 · 타일',
+      _ => '문서 표시 실패',
+    };
+    final reason = report['reason'];
+    final driver = frame?['glRenderer'];
+    return ListTile(
+      title: const Text('문서 렌더링'),
+      subtitle: Text(
+        [
+          label,
+          if (!gpuSurface && report['phase'] == 'initializing') 'GPU 초기화 중',
+          if (!gpuSurface && report['phase'] == 'pending') 'GPU 프레임 대기 중',
+          if (driver != null) gpuSurface ? '$driver' : '마지막 GPU 프레임 · $driver',
+          if (report['width'] != null)
+            '${report['width']} × ${report['height']} px · DPR ${report['dpr']}',
+          if (reason != null) '$reason',
+        ].join('\n'),
+      ),
+      trailing: IconButton(
+        tooltip: '렌더링 정보 복사',
+        icon: const Icon(Icons.copy_outlined),
+        onPressed: () async {
+          try {
+            await documents.writeClipboard(
+              const JsonEncoder.withIndent('  ').convert(report),
+              null,
+            );
+          } catch (_) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('렌더링 정보를 복사할 수 없습니다.')),
+              );
+            }
+            return;
+          }
+          if (context.mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('렌더링 정보를 복사했습니다.')));
+          }
+        },
+      ),
+    );
+  }
 }
