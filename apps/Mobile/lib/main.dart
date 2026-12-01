@@ -8,6 +8,7 @@ import 'package:flutter/services.dart'
 import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 
 import 'mobile_about.dart';
+import 'mobile_document_chrome.dart';
 import 'mobile_documents.dart';
 import 'mobile_object_properties.dart';
 import 'mobile_recents.dart';
@@ -139,12 +140,14 @@ class _MobileEditorState extends State<_MobileEditor>
   _Activity? _activity;
   bool _activationPending = false;
   int? _paintedDocument;
+  int _currentPage = 0;
+  bool _chromeHidden = false, _keepChromeShown = false;
+  double _chromeTravel = 0;
   NativeDocumentViewport? _displayedLayout;
   (int, int, MobilePicturePoint)? _lastPagePoint;
 
   bool get _busy => _activity != null;
   NativeDocument? get _document => _lifecycle?.document;
-  int get _currentPage => _pages.currentPage;
 
   @override
   void initState() {
@@ -656,6 +659,10 @@ class _MobileEditorState extends State<_MobileEditor>
       _format = format;
       if (_paintedDocument != _document?.info?.documentId) {
         _displayedLayout = null;
+        _currentPage = 0;
+        _chromeHidden = false;
+        _keepChromeShown = false;
+        _chromeTravel = 0;
       }
       _lastPagePoint = null;
     });
@@ -1087,38 +1094,78 @@ class _MobileEditorState extends State<_MobileEditor>
 
   void _attachEditor(NativeEditorController? editor) => _editor = editor;
 
-  Widget _viewport(NativeDocument document) {
+  void _showChrome() {
+    // A fling already in progress must not immediately dismiss the controls.
+    _keepChromeShown = true;
+    _chromeTravel = 0;
+    if (_chromeHidden) setState(() => _chromeHidden = false);
+  }
+
+  void _userScrolled(double delta) {
+    if (_keepChromeShown ||
+        _busy ||
+        _title == null ||
+        MediaQuery.accessibleNavigationOf(context)) {
+      return;
+    }
+    if (delta == 0 || (delta > 0) == _chromeHidden) {
+      _chromeTravel = 0;
+      return;
+    }
+    _chromeTravel += delta.abs();
+    if (_chromeTravel >= 24 || _pages.scrollOffset <= 0) {
+      _chromeTravel = 0;
+      setState(() => _chromeHidden = delta > 0);
+    }
+  }
+
+  Widget _viewport(NativeDocument document, double maxHeight) {
     final documentId = document.info!.documentId;
     return IgnorePointer(
       ignoring: _busy,
-      child: NativePagedDocumentView(
-        document: document,
-        controller: _pages,
-        touchNavigation: true,
-        allowLargeDocuments: true,
-        onPagePoint: _rememberPagePoint,
-        readClipboard: widget.documents.readClipboard,
-        writeClipboard: widget.documents.writeClipboard,
-        onViewportReady: (layout) {
-          if (!mounted ||
-              !identical(_document, document) ||
-              document.info?.documentId != documentId) {
-            return;
-          }
-          final prior = _displayedLayout;
-          _displayedLayout = layout;
-          if (_paintedDocument != documentId ||
-              prior?.visiblePages.keys.firstOrNull !=
-                  layout.visiblePages.keys.firstOrNull) {
-            setState(() => _paintedDocument = documentId);
-          }
-        },
-        onControllerChanged: _attachEditor,
+      child: Listener(
+        onPointerDown: (_) => _keepChromeShown = false,
+        onPointerSignal: (_) => _keepChromeShown = false,
+        child: NativePagedDocumentView(
+          document: document,
+          controller: _pages,
+          touchNavigation: true,
+          allowLargeDocuments: true,
+          maxViewportHeight: maxHeight,
+          onUserScroll: _userScrolled,
+          onCurrentPageChanged: (page) {
+            if (mounted &&
+                identical(_document, document) &&
+                document.info?.documentId == documentId &&
+                _currentPage != page) {
+              setState(() => _currentPage = page);
+            }
+          },
+          onPagePoint: _rememberPagePoint,
+          readClipboard: widget.documents.readClipboard,
+          writeClipboard: widget.documents.writeClipboard,
+          onViewportReady: (layout) {
+            if (!mounted ||
+                !identical(_document, document) ||
+                document.info?.documentId != documentId) {
+              return;
+            }
+            _displayedLayout = layout;
+            if (_paintedDocument != documentId) {
+              setState(() => _paintedDocument = documentId);
+            }
+          },
+          onControllerChanged: _attachEditor,
+        ),
       ),
     );
   }
 
-  Widget _pageIndicator(NativeDocumentInfo info, {bool compact = false}) {
+  Widget _pageIndicator(
+    NativeDocumentInfo info, {
+    bool compact = false,
+    bool active = true,
+  }) {
     final pages = '${_currentPage + 1} / ${info.pageCount}';
     return TextButton(
       onPressed: _busy || info.pageCount < 2 ? null : () => _jumpToPage(info),
@@ -1131,7 +1178,7 @@ class _MobileEditorState extends State<_MobileEditor>
           : null,
       child: Text(
         compact ? pages : '$_title · $pages',
-        key: _paintedDocument == info.documentId
+        key: active && _paintedDocument == info.documentId
             ? const ValueKey('nativeViewportReady')
             : null,
         maxLines: 1,
@@ -1141,7 +1188,7 @@ class _MobileEditorState extends State<_MobileEditor>
     );
   }
 
-  Widget _pageControls(NativeDocumentInfo info) => Row(
+  Widget _pageControls(NativeDocumentInfo info, {required bool active}) => Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       IconButton(
@@ -1151,7 +1198,7 @@ class _MobileEditorState extends State<_MobileEditor>
             : null,
         icon: const Icon(Icons.chevron_left),
       ),
-      Flexible(child: _pageIndicator(info)),
+      Flexible(child: _pageIndicator(info, active: active)),
       IconButton(
         tooltip: '다음 쪽',
         onPressed: !_busy && _currentPage + 1 < info.pageCount
@@ -1170,170 +1217,159 @@ class _MobileEditorState extends State<_MobileEditor>
     final caps = document?.transport.capabilities ?? const {};
     final editing = info != null && !_busy;
     final error = _failure;
+    final hidden = _chromeHidden && !MediaQuery.accessibleNavigationOf(context);
+    final appBar = AppBar(
+      primary: info == null,
+      centerTitle: info == null ? true : null,
+      title: Text(info == null ? 'RHWP' : '$_title${info.isDirty ? ' •' : ''}'),
+      actions: [
+        if (info != null) ...[
+          PopupMenuButton<_ViewAction>(
+            enabled: editing,
+            tooltip: '보기',
+            onSelected: _viewAction,
+            icon: const Icon(Icons.visibility_outlined),
+            itemBuilder: (_) => [
+              for (final entry in const {
+                _ViewAction.fitWidth: '쪽 너비 맞춤',
+                _ViewAction.fitPage: '한 쪽 맞춤',
+                _ViewAction.actualSize: '100%',
+              }.entries)
+                PopupMenuItem(
+                  enabled: _displayedLayout != null,
+                  value: entry.key,
+                  child: Text(entry.value),
+                ),
+              if (caps['accessibilityPageSnapshots'] == true)
+                const PopupMenuItem(
+                  value: _ViewAction.readPage,
+                  child: Text('현재 쪽 읽기'),
+                ),
+            ],
+          ),
+          if (!tablet && caps['workerTextSearch'] == true)
+            IconButton(
+              tooltip: '찾기 및 바꾸기',
+              onPressed: editing ? _search : null,
+              icon: const Icon(Icons.search),
+            ),
+          if (!tablet)
+            IconButton(
+              tooltip: '저장',
+              onPressed: editing ? () => _fileAction(_FileAction.save) : null,
+              icon: const Icon(Icons.save_outlined),
+            ),
+          PopupMenuButton<_EditAction>(
+            enabled: editing,
+            tooltip: '편집',
+            onSelected: _editAction,
+            icon: const Icon(Icons.edit_outlined),
+            itemBuilder: (_) => [
+              for (final entry in {
+                _EditAction.undo: '실행 취소',
+                _EditAction.redo: '다시 실행',
+                _EditAction.selectAll: '모두 선택',
+                _EditAction.copy: '복사',
+                _EditAction.cut: '잘라내기',
+                _EditAction.paste: '붙여넣기',
+                if (caps['basicTextFormatting'] == true &&
+                    caps['selectionFormatting'] == true)
+                  _EditAction.format: '글자 및 문단 서식',
+                if (caps['paragraphStyles'] == true)
+                  _EditAction.paragraphStyle: '문단 양식',
+                if (caps['pageSetup'] == true) _EditAction.pageSetup: '쪽 설정',
+                if (caps['createTable'] == true) _EditAction.table: '표 삽입',
+                if (caps['insertEquation'] == true)
+                  _EditAction.equation: '수식 삽입',
+                if (caps['insertShape'] == true) _EditAction.shape: '도형 삽입',
+                if (caps['insertPicture'] == true)
+                  _EditAction.insertPicture: '그림 삽입',
+                if (caps['pictureObjectProperties'] == true)
+                  _EditAction.resizePicture: '그림 크기',
+                if (caps['tableObjectProperties'] == true)
+                  _EditAction.resizeTable: '표 속성',
+              }.entries)
+                PopupMenuItem(value: entry.key, child: Text(entry.value)),
+            ],
+          ),
+        ],
+        PopupMenuButton<Object>(
+          enabled: !_busy,
+          tooltip: '파일',
+          onSelected: (action) {
+            if (action is _FileAction) {
+              unawaited(_fileAction(action));
+            } else if (action == _AppAction.settings) {
+              unawaited(
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        MobileSettingsPage(preferences: widget.preferences),
+                  ),
+                ),
+              );
+            } else if (action == _AppAction.about) {
+              unawaited(
+                showMobileAbout(
+                  context,
+                  widget.documents,
+                  renderer: _pages.androidRendererStatus,
+                ),
+              );
+            }
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: _FileAction.newDocument,
+              child: Text('새 문서'),
+            ),
+            const PopupMenuItem(value: _FileAction.open, child: Text('문서 열기')),
+            const PopupMenuItem(
+              value: _FileAction.library,
+              child: Text('내 문서'),
+            ),
+            if (info != null) ...[
+              const PopupMenuItem(
+                value: _FileAction.recent,
+                child: Text('최근 문서'),
+              ),
+              const PopupMenuItem(
+                value: _FileAction.saveAs,
+                child: Text('다른 이름으로 저장'),
+              ),
+              const PopupMenuItem(
+                value: _FileAction.exportCopy,
+                child: Text('사본 내보내기'),
+              ),
+              if (caps['livePdfExport'] == true) ...[
+                const PopupMenuItem(
+                  value: _FileAction.pdf,
+                  child: Text('PDF로 내보내기'),
+                ),
+                const PopupMenuItem(
+                  value: _FileAction.print,
+                  child: Text('인쇄'),
+                ),
+              ],
+              const PopupMenuItem(
+                value: _FileAction.close,
+                child: Text('문서 닫기'),
+              ),
+            ],
+            const PopupMenuDivider(),
+            const PopupMenuItem(value: _AppAction.settings, child: Text('설정')),
+            const PopupMenuItem(value: _AppAction.about, child: Text('앱 정보')),
+          ],
+        ),
+      ],
+    );
     return PopScope(
       canPop: info == null && !_busy,
       onPopInvokedWithResult: (popped, _) {
         if (!popped && editing) unawaited(_fileAction(_FileAction.close));
       },
       child: Scaffold(
-        appBar: AppBar(
-          centerTitle: info == null ? true : null,
-          title: Text(
-            info == null ? 'RHWP' : '$_title${info.isDirty ? ' •' : ''}',
-          ),
-          actions: [
-            if (info != null) ...[
-              PopupMenuButton<_ViewAction>(
-                enabled: editing,
-                tooltip: '보기',
-                onSelected: _viewAction,
-                icon: const Icon(Icons.visibility_outlined),
-                itemBuilder: (_) => [
-                  for (final entry in const {
-                    _ViewAction.fitWidth: '쪽 너비 맞춤',
-                    _ViewAction.fitPage: '한 쪽 맞춤',
-                    _ViewAction.actualSize: '100%',
-                  }.entries)
-                    PopupMenuItem(
-                      enabled: _displayedLayout != null,
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                  if (caps['accessibilityPageSnapshots'] == true)
-                    const PopupMenuItem(
-                      value: _ViewAction.readPage,
-                      child: Text('현재 쪽 읽기'),
-                    ),
-                ],
-              ),
-              if (!tablet && caps['workerTextSearch'] == true)
-                IconButton(
-                  tooltip: '찾기 및 바꾸기',
-                  onPressed: editing ? _search : null,
-                  icon: const Icon(Icons.search),
-                ),
-              if (!tablet)
-                IconButton(
-                  tooltip: '저장',
-                  onPressed: editing
-                      ? () => _fileAction(_FileAction.save)
-                      : null,
-                  icon: const Icon(Icons.save_outlined),
-                ),
-              PopupMenuButton<_EditAction>(
-                enabled: editing,
-                tooltip: '편집',
-                onSelected: _editAction,
-                icon: const Icon(Icons.edit_outlined),
-                itemBuilder: (_) => [
-                  for (final entry in {
-                    _EditAction.undo: '실행 취소',
-                    _EditAction.redo: '다시 실행',
-                    _EditAction.selectAll: '모두 선택',
-                    _EditAction.copy: '복사',
-                    _EditAction.cut: '잘라내기',
-                    _EditAction.paste: '붙여넣기',
-                    if (caps['basicTextFormatting'] == true &&
-                        caps['selectionFormatting'] == true)
-                      _EditAction.format: '글자 및 문단 서식',
-                    if (caps['paragraphStyles'] == true)
-                      _EditAction.paragraphStyle: '문단 양식',
-                    if (caps['pageSetup'] == true)
-                      _EditAction.pageSetup: '쪽 설정',
-                    if (caps['createTable'] == true) _EditAction.table: '표 삽입',
-                    if (caps['insertEquation'] == true)
-                      _EditAction.equation: '수식 삽입',
-                    if (caps['insertShape'] == true) _EditAction.shape: '도형 삽입',
-                    if (caps['insertPicture'] == true)
-                      _EditAction.insertPicture: '그림 삽입',
-                    if (caps['pictureObjectProperties'] == true)
-                      _EditAction.resizePicture: '그림 크기',
-                    if (caps['tableObjectProperties'] == true)
-                      _EditAction.resizeTable: '표 속성',
-                  }.entries)
-                    PopupMenuItem(value: entry.key, child: Text(entry.value)),
-                ],
-              ),
-            ],
-            PopupMenuButton<Object>(
-              enabled: !_busy,
-              tooltip: '파일',
-              onSelected: (action) {
-                if (action is _FileAction) {
-                  unawaited(_fileAction(action));
-                } else if (action == _AppAction.settings) {
-                  unawaited(
-                    Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            MobileSettingsPage(preferences: widget.preferences),
-                      ),
-                    ),
-                  );
-                } else if (action == _AppAction.about) {
-                  unawaited(
-                    showMobileAbout(
-                      context,
-                      widget.documents,
-                      renderer: _pages.androidRendererStatus,
-                    ),
-                  );
-                }
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: _FileAction.newDocument,
-                  child: Text('새 문서'),
-                ),
-                const PopupMenuItem(
-                  value: _FileAction.open,
-                  child: Text('문서 열기'),
-                ),
-                const PopupMenuItem(
-                  value: _FileAction.library,
-                  child: Text('내 문서'),
-                ),
-                if (info != null) ...[
-                  const PopupMenuItem(
-                    value: _FileAction.recent,
-                    child: Text('최근 문서'),
-                  ),
-                  const PopupMenuItem(
-                    value: _FileAction.saveAs,
-                    child: Text('다른 이름으로 저장'),
-                  ),
-                  const PopupMenuItem(
-                    value: _FileAction.exportCopy,
-                    child: Text('사본 내보내기'),
-                  ),
-                  if (caps['livePdfExport'] == true) ...[
-                    const PopupMenuItem(
-                      value: _FileAction.pdf,
-                      child: Text('PDF로 내보내기'),
-                    ),
-                    const PopupMenuItem(
-                      value: _FileAction.print,
-                      child: Text('인쇄'),
-                    ),
-                  ],
-                  const PopupMenuItem(
-                    value: _FileAction.close,
-                    child: Text('문서 닫기'),
-                  ),
-                ],
-                const PopupMenuDivider(),
-                const PopupMenuItem(
-                  value: _AppAction.settings,
-                  child: Text('설정'),
-                ),
-                const PopupMenuItem(
-                  value: _AppAction.about,
-                  child: Text('앱 정보'),
-                ),
-              ],
-            ),
-          ],
-        ),
+        appBar: info == null ? appBar : null,
         body: SafeArea(
           child: Column(
             children: [
@@ -1403,24 +1439,39 @@ class _MobileEditorState extends State<_MobileEditor>
                     ),
                   ),
                 )
-              else ...[
-                if (tablet)
-                  MobileTabletToolbar(
-                    onAction: _toolbarAction,
-                    enabled: !_busy,
-                    capabilities: caps,
-                    disabledActions: {
-                      if (!info.isDirty) MobileToolbarAction.save,
-                      if (_currentPage == 0) MobileToolbarAction.previousPage,
-                      if (_currentPage + 1 >= info.pageCount)
-                        MobileToolbarAction.nextPage,
-                    },
-                    pageIndicator: _pageIndicator(info, compact: true),
-                  )
-                else
-                  _pageControls(info),
-                Expanded(child: _viewport(document!)),
-              ],
+              else
+                Expanded(
+                  child: MobileDocumentChrome(
+                    hidden: hidden,
+                    appBar: appBar,
+                    controls: tablet
+                        ? MobileTabletToolbar(
+                            onAction: _toolbarAction,
+                            enabled: !_busy,
+                            capabilities: caps,
+                            disabledActions: {
+                              if (!info.isDirty) MobileToolbarAction.save,
+                              if (_currentPage == 0)
+                                MobileToolbarAction.previousPage,
+                              if (_currentPage + 1 >= info.pageCount)
+                                MobileToolbarAction.nextPage,
+                            },
+                            pageIndicator: _pageIndicator(
+                              info,
+                              compact: true,
+                              active: !hidden,
+                            ),
+                          )
+                        : _pageControls(info, active: !hidden),
+                    pageIndicator: _pageIndicator(
+                      info,
+                      compact: true,
+                      active: hidden,
+                    ),
+                    onShow: _showChrome,
+                    viewport: (height) => _viewport(document!, height),
+                  ),
+                ),
             ],
           ),
         ),

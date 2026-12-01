@@ -635,6 +635,132 @@ void main() {
     },
     skip: _requiresNative,
   );
+  for (final size in [const Size(390, 640), const Size(800, 1000)]) {
+    testWidgets(
+      'scrolling updates pages and retracts the document bars at ${size.width}dp',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final directory = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('rhwp-scroll-chrome-'),
+        ))!;
+        NativeDocument? doc;
+        try {
+          final file = (await tester.runAsync(
+            () => File(_hwpFixture).copy('${directory.path}/scrolled.hwp'),
+          ))!;
+          final documents = _Documents(directory)
+            ..pending = (path: file.path, name: '스크롤.hwp');
+          await tester.pumpWidget(
+            MobileApp(connect: _connect, documents: documents),
+          );
+          final ready = find.byKey(const ValueKey('nativeViewportReady'));
+          await _pumpUntil(tester, () => ready.evaluate().isNotEmpty);
+          final viewport = find.byType(NativePagedDocumentView);
+          final view = tester.widget<NativePagedDocumentView>(viewport);
+          doc = view.document;
+          final controller = view.controller!;
+          final expanded = tester.getRect(viewport);
+          final reveal = find.byTooltip('상단 도구 표시').hitTestable();
+          final fileMenu = find.byTooltip('파일').hitTestable();
+          expect(fileMenu, findsOneWidget);
+
+          controller.jumpToPage(1);
+          await _pumpUntil(
+            tester,
+            () => tester.widget<Text>(ready).data!.contains('2 / 17'),
+          );
+          expect(fileMenu, findsOneWidget);
+          controller.jumpToPage(0);
+          await _pumpUntil(
+            tester,
+            () => tester.widget<Text>(ready).data!.contains('1 / 17'),
+          );
+
+          final finger = await tester.startGesture(tester.getCenter(viewport));
+          await finger.moveBy(const Offset(0, -64));
+          await tester.pump();
+          await finger.moveBy(const Offset(0, -64));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 240));
+          expect(reveal, findsOneWidget);
+          expect(fileMenu, findsNothing);
+          final reading = tester.getRect(viewport);
+          expect(reading.top, lessThan(expanded.top));
+          expect(reading.bottom, closeTo(expanded.bottom, .01));
+          for (var i = 0; i < 30 && controller.currentPage < 1; i++) {
+            await finger.moveBy(const Offset(0, -64));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          await tester.pump();
+          expect(controller.currentPage, greaterThan(0));
+          expect(
+            tester.widget<Text>(ready).data,
+            '${controller.currentPage + 1} / 17',
+          );
+          await finger.moveBy(const Offset(0, 80));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 240));
+          expect(fileMenu, findsOneWidget);
+          expect(reveal, findsNothing);
+          await finger.moveBy(const Offset(0, -80));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 240));
+          await finger.up();
+          await tester.tap(reveal);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 240));
+          expect(fileMenu, findsOneWidget);
+          expect(tester.getRect(viewport), expanded);
+
+          // The system keyboard changes layout without scrolling the document.
+          tester.view.viewInsets = const FakeViewPadding(bottom: 160);
+          await tester.pump();
+          expect(fileMenu, findsOneWidget);
+          tester.view.resetViewInsets();
+          await tester.pump();
+          final nextDrag = await tester.startGesture(
+            tester.getCenter(viewport),
+          );
+          await nextDrag.moveBy(const Offset(0, -70));
+          await tester.pump();
+          await nextDrag.moveBy(const Offset(0, -70));
+          await tester.pump();
+          await nextDrag.up();
+          await tester.pump(const Duration(milliseconds: 240));
+          expect(reveal, findsOneWidget);
+
+          final nextFile = (await tester.runAsync(
+            () => File(_hwpxFixture).copy('${directory.path}/replacement.hwpx'),
+          ))!;
+          documents.pending = (path: nextFile.path, name: '새로 연 문서.hwpx');
+          documents.available!.call();
+          await _pumpUntil(
+            tester,
+            () =>
+                ready.evaluate().isNotEmpty &&
+                (tester.widget<Text>(ready).data?.contains('1 / 1') ?? false),
+          );
+          await tester.pump(const Duration(milliseconds: 240));
+          expect(fileMenu, findsOneWidget);
+          expect(reveal, findsNothing);
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          final closing = doc?.dispose();
+          if (closing != null) {
+            var disposed = false;
+            unawaited(closing.then((_) => disposed = true));
+            await _pumpUntil(tester, () => disposed);
+          }
+          await tester.runAsync(() => directory.delete(recursive: true));
+        }
+      },
+      skip: _requiresNative,
+    );
+  }
   testWidgets(
     '383-page document stays continuous and measures only nearby pages',
     (tester) async {
