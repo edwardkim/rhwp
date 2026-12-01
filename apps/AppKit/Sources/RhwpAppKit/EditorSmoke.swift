@@ -150,17 +150,42 @@ private func runEditingToolsSmoke(_ viewer: NativeViewer, fixture: URL, director
 
 private func runObjectEditingSmoke(_ viewer: NativeViewer, directory: URL) throws {
     let capabilities = try Rhwp.sessionCapabilities()
-    guard ["createTable", "tableGridEditing", "insertPicture", "insertEquation",
-           "characterDecorationFormatting", "documentPdfExport"].allSatisfy({
-        capabilities[$0] as? Bool == true
-    }) else { return }
-
     func startBlankDocument() throws -> ViewerEditorState {
         guard let previous = viewer.document else { throw ViewerError.invalidReply }
         _ = try viewer.submit(["op": "new", "replace": previous.target])
         let start = TextPosition(section: 0, paragraph: 0, scalarOffset: 0, cellPath: [])
         return try viewer.select(TextSelection(anchor: start, focus: start))
     }
+
+    if capabilities["tableObjectProperties"] as? Bool == true, capabilities["createTable"] as? Bool == true {
+        _ = try startBlankDocument()
+        let table = try viewer.advancedCommand("createTable", "createTable", fields: ["rows": 2, "columns": 2])
+        guard let anchor = table.selection?.focus else { throw ViewerError.invalidReply }
+        let original = try viewer.currentTableProperties()
+        let delta: Int16 = original.table.properties.cellSpacing == 360 ? 720 : 360
+        let header = !original.table.properties.repeatHeader
+        let saved = try viewer.applyTableProperties(original, spacing: delta, repeatHeader: header)
+        guard saved.document.revision == original.document.revision + 1 else { throw ViewerError.invalidReply }
+        do {
+            _ = try viewer.applyTableProperties(original, spacing: 0, repeatHeader: !header)
+            throw ViewerError.invalidReply
+        } catch ViewerError.native(_) {}
+        for ext in ["hwp", "hwpx"] {
+            let path = directory.appendingPathComponent("table-properties.\(ext)")
+            _ = try viewer.save(to: path)
+            _ = try viewer.open(path)
+            _ = try viewer.select(TextSelection(anchor: anchor, focus: anchor))
+            let reopened = try viewer.currentTableProperties().table
+            guard reopened.properties.cellSpacing == delta, reopened.properties.repeatHeader == header,
+                  reopened.address == original.table.address else { throw ViewerError.invalidReply }
+        }
+        print("AppKit table properties: cell spacing and repeat header persisted in HWP and HWPX")
+    }
+
+    guard ["createTable", "tableGridEditing", "insertPicture", "insertEquation",
+           "characterDecorationFormatting", "documentPdfExport"].allSatisfy({
+        capabilities[$0] as? Bool == true
+    }) else { return }
 
     _ = try startBlankDocument()
     let table = try viewer.advancedCommand("createTable", "createTable", fields: ["rows": 2, "columns": 2])
