@@ -1,6 +1,7 @@
 use super::Viewer;
 use crate::native::{
-    CharacterAppearance, Page, PictureContext, TableGridAction, TablePropertyContext, Worker,
+    CharacterAppearance, Page, PictureContext, TableChange, TableGridAction, TableLayout,
+    TablePropertyContext, Worker,
 };
 use crate::ui_features::{Feature, FeatureReply};
 use anyhow::Result;
@@ -24,10 +25,10 @@ pub enum ObjectFeature {
         height: u32,
     },
     TableProperties,
+    TableSize,
     SetTableProperties {
         context: TablePropertyContext,
-        spacing: i16,
-        repeat_header: bool,
+        change: TableChange,
     },
     Style(CharacterAppearance),
     InsertPicture(PathBuf),
@@ -64,11 +65,14 @@ impl ObjectFeature {
                     .table_properties(page, stop)
                     .map(FeatureReply::TableProperties);
             }
-            Self::SetTableProperties {
-                context,
-                spacing,
-                repeat_header,
-            } => worker.set_table_properties(page, &context, spacing, repeat_header, stop),
+            Self::TableSize => {
+                return worker
+                    .table_properties(page, stop)
+                    .map(FeatureReply::TableSize);
+            }
+            Self::SetTableProperties { context, change } => {
+                worker.set_table_properties(page, &context, &change, stop)
+            }
             Self::InspectTable => {
                 let table = worker.table_grid(page, stop)?;
                 let mode = if table.grid_editable {
@@ -131,9 +135,14 @@ impl Viewer {
         self.action(app, "table-properties", &[], |ui| {
             ui.queue_feature(Feature::Object(ObjectFeature::TableProperties))
         });
+        self.action(app, "table-size", &[], |ui| {
+            ui.queue_feature(Feature::Object(ObjectFeature::TableSize))
+        });
         self.enable_object_action("table-properties", false);
+        self.enable_object_action("table-size", false);
         table.append(Some("표 속성…"), Some("win.table-properties"));
-        table.append(Some("현재 표 크기 확인"), Some("win.table-size-status"));
+        table.append(Some("표 크기…"), Some("win.table-size"));
+        table.append(Some("현재 표 행·열 수 확인"), Some("win.table-size-status"));
         self.attach_optional_styles(app, menu);
         menu.append_submenu(Some("삽입"), &insert);
         menu.append_submenu(Some("표"), &table);
@@ -235,10 +244,12 @@ impl Viewer {
         let state = self.state.borrow();
         let capabilities = state.object_capabilities;
         let editable = state.page.is_some() && state.editor.has_selection && !state.file_busy();
-        self.enable_object_action(
-            "table-properties",
-            editable && capabilities.table_object_properties && state.editor.in_cell,
-        );
+        for action in ["table-properties", "table-size"] {
+            self.enable_object_action(
+                action,
+                editable && capabilities.table_object_properties && state.editor.in_cell,
+            );
+        }
         self.enable_object_action("insert-table", editable && capabilities.create_table);
         self.enable_object_action("insert-picture", editable && capabilities.insert_picture);
         self.enable_object_action(
@@ -370,53 +381,147 @@ impl Viewer {
         dialog.present();
     }
 
+    pub(super) fn show_table_size(self: &Rc<Self>, context: TablePropertyContext) {
+        let table = &context.table;
+        let editable = table.can_resize && table.editable;
+        let dialog = self.input_dialog("표 크기", if editable { "적용" } else { "닫기" });
+        let grid = gtk::Grid::builder()
+            .column_spacing(12)
+            .row_spacing(6)
+            .sensitive(editable)
+            .build();
+        let width = table_measurement(
+            &grid,
+            0,
+            "너비 (mm)",
+            table.properties.table_width.into(),
+            1,
+            i32::MAX,
+        );
+        let height = table_measurement(
+            &grid,
+            1,
+            "높이 (mm)",
+            table.properties.table_height.into(),
+            1,
+            i32::MAX,
+        );
+        dialog.content_area().append(&grid);
+        if !editable {
+            dialog
+                .content_area()
+                .append(&gtk::Label::new(Some("이 표의 크기는 읽기 전용입니다.")));
+        }
+        self.connect_table_change(&dialog, context, editable, move || TableChange::Size {
+            width: measurement_units(&width) as u32,
+            height: measurement_units(&height) as u32,
+        });
+        dialog.present();
+    }
+
     pub(super) fn show_table_properties(self: &Rc<Self>, context: TablePropertyContext) {
         let table = &context.table;
-        let dialog = self.input_dialog("표 속성", if table.editable { "적용" } else { "닫기" });
-        let area = dialog.content_area();
-        let suffix = if table.editable {
-            ""
-        } else {
-            " · 읽기 전용"
-        };
-        area.append(&gtk::Label::new(Some(&format!(
+        let editable = table.editable;
+        let dialog = self.input_dialog("표 속성", if editable { "적용" } else { "닫기" });
+        let suffix = if editable { "" } else { " · 읽기 전용" };
+        dialog.content_area().append(&gtk::Label::new(Some(&format!(
             "{}행 × {}열{suffix}",
             table.row_count, table.column_count
         ))));
-        const MM_PER_UNIT: f64 = 25.4 / 7200.0;
-        let initial = f64::from(table.properties.cell_spacing) * MM_PER_UNIT;
-        let label = gtk::Label::with_mnemonic("셀 간격 (mm) (_S)");
-        let spacing =
-            gtk::SpinButton::with_range(initial.min(0.0), f64::from(i16::MAX) * MM_PER_UNIT, 0.1);
-        spacing.set_digits(4);
-        spacing.set_value(initial);
-        spacing.set_sensitive(table.editable);
-        label.set_mnemonic_widget(Some(&spacing));
-        spacing.update_property(&[gtk::accessible::Property::Label("셀 간격 (mm)")]);
-        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        row.append(&label);
-        row.append(&spacing);
-        area.append(&row);
+        let layout = &table.properties.layout;
+        let grid = gtk::Grid::builder()
+            .column_spacing(12)
+            .row_spacing(6)
+            .sensitive(editable)
+            .build();
+        let measurements = [
+            ("셀 간격 (mm)", layout.cell_spacing),
+            ("셀 기본 여백 왼쪽 (mm)", layout.padding_left),
+            ("셀 기본 여백 오른쪽 (mm)", layout.padding_right),
+            ("셀 기본 여백 위쪽 (mm)", layout.padding_top),
+            ("셀 기본 여백 아래쪽 (mm)", layout.padding_bottom),
+            ("표 바깥 여백 왼쪽 (mm)", layout.outer_left),
+            ("표 바깥 여백 오른쪽 (mm)", layout.outer_right),
+            ("표 바깥 여백 위쪽 (mm)", layout.outer_top),
+            ("표 바깥 여백 아래쪽 (mm)", layout.outer_bottom),
+        ];
+        let fields = std::array::from_fn(|row| {
+            let (label, value) = measurements[row];
+            table_measurement(&grid, row as i32, label, value.into(), 0, i16::MAX.into())
+        });
+        let page_break =
+            gtk::DropDown::from_strings(&["나누지 않음", "셀 단위로 나눔", "글줄 단위로 나눔"]);
+        page_break.set_selected(layout.page_break.into());
+        page_break.set_sensitive(editable);
+        let caption = gtk::Label::builder()
+            .label("쪽 경계에서")
+            .xalign(0.0)
+            .build();
+        caption.set_mnemonic_widget(Some(&page_break));
+        grid.attach(&caption, 0, 9, 1, 1);
+        grid.attach(&page_break, 1, 9, 1, 1);
         let header = gtk::CheckButton::with_label("제목 줄 반복");
-        header.set_active(table.properties.repeat_header);
-        header.set_sensitive(table.editable);
-        area.append(&header);
+        header.set_active(layout.repeat_header);
+        header.set_sensitive(editable);
+        grid.attach(&header, 0, 10, 2, 1);
+        let scroll = gtk::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_width(true)
+            .propagate_natural_height(true)
+            .max_content_height(440)
+            .child(&grid)
+            .build();
+        dialog.content_area().append(&scroll);
+        let original_page_break = layout.page_break;
+        self.connect_table_change(&dialog, context, editable, move || {
+            let [
+                cell_spacing,
+                padding_left,
+                padding_right,
+                padding_top,
+                padding_bottom,
+                outer_left,
+                outer_right,
+                outer_top,
+                outer_bottom,
+            ] = fields.each_ref().map(|spin| measurement_units(spin) as i16);
+            TableChange::Layout(TableLayout {
+                cell_spacing,
+                padding_left,
+                padding_right,
+                padding_top,
+                padding_bottom,
+                outer_left,
+                outer_right,
+                outer_top,
+                outer_bottom,
+                page_break: u8::try_from(page_break.selected()).unwrap_or(original_page_break),
+                repeat_header: header.is_active(),
+            })
+        });
+        dialog.present();
+    }
+
+    fn connect_table_change(
+        self: &Rc<Self>,
+        dialog: &gtk::Dialog,
+        context: TablePropertyContext,
+        editable: bool,
+        read: impl Fn() -> TableChange + 'static,
+    ) {
         let weak = Rc::downgrade(self);
         dialog.connect_response(move |dialog, response| {
             if response == gtk::ResponseType::Accept
-                && context.table.editable
+                && editable
                 && let Some(ui) = weak.upgrade()
             {
-                spacing.update();
                 ui.queue_feature(Feature::Object(ObjectFeature::SetTableProperties {
                     context: context.clone(),
-                    spacing: (spacing.value() / MM_PER_UNIT).round() as i16,
-                    repeat_header: header.is_active(),
+                    change: read(),
                 }));
             }
             dialog.close();
         });
-        dialog.present();
     }
 
     fn choose_table(self: &Rc<Self>) {
@@ -508,6 +613,36 @@ impl Viewer {
         });
         dialog.present();
     }
+}
+
+const MM_PER_HWPUNIT: f64 = 25.4 / 7200.0;
+
+fn table_measurement(
+    grid: &gtk::Grid,
+    row: i32,
+    label: &str,
+    units: f64,
+    min: i32,
+    max: i32,
+) -> gtk::SpinButton {
+    let spin = gtk::SpinButton::with_range(
+        f64::from(min).min(units) * MM_PER_HWPUNIT,
+        f64::from(max).max(units) * MM_PER_HWPUNIT,
+        0.1,
+    );
+    spin.set_digits(4);
+    spin.set_value(units * MM_PER_HWPUNIT);
+    spin.set_sensitive(grid.is_sensitive());
+    let caption = gtk::Label::builder().label(label).xalign(0.0).build();
+    caption.set_mnemonic_widget(Some(&spin));
+    grid.attach(&caption, 0, row, 1, 1);
+    grid.attach(&spin, 1, row, 1, 1);
+    spin
+}
+
+fn measurement_units(spin: &gtk::SpinButton) -> i64 {
+    spin.update();
+    (spin.value() / MM_PER_HWPUNIT).round() as i64
 }
 
 const TABLE_ACTIONS: [(&str, &str, TableGridAction); 6] = [
