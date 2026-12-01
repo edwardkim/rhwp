@@ -77,13 +77,14 @@ impl TypesetEngine {
             composed_all,
             styles,
             allow_empty_column,
-            false,
+            None,
         )
     }
 
-    /// `stop_at_stored_rewind`: 표만 다음 쪽으로 넘기는 호출자다. 저장 사다리가 호스트의 줄
-    /// `k` 에서 vpos 를 되감으면 줄 `k..` 는 한/글이 넘긴 표 아래(다음 쪽)에 둔 줄이다. 그 앞
-    /// 줄만 이 쪽에 내고 판정하며, 남은 줄은 표를 놓은 뒤 낸다(#9698).
+    /// `moved_table`: 표만 다음 쪽으로 넘기는 호출자의 표다. 저장 사다리가 호스트의 줄 `k` 에서
+    /// vpos 를 되감고 그 줄이 새 쪽에서 표 바깥 상자(위 여백 + 높이 + 아래 여백) 아래에서
+    /// 시작하면, 줄 `k..` 는 한/글이 넘긴 표 아래에 둔 줄이다. 그 앞 줄만 이 쪽에 내고 판정하며,
+    /// 남은 줄은 표를 놓은 뒤 낸다(#9698). 되감긴 줄이 표 위에 있으면 이 분할을 하지 않는다.
     #[allow(clippy::too_many_arguments)]
     pub(in crate::renderer::typeset) fn pre_emit_deferred_host_lines_until(
         &self,
@@ -93,7 +94,7 @@ impl TypesetEngine {
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
         allow_empty_column: bool,
-        stop_at_stored_rewind: bool,
+        moved_table: Option<&crate::model::table::Table>,
     ) -> bool {
         if st.col_count != 1 || (!allow_empty_column && st.current_items.is_empty()) {
             return false;
@@ -118,18 +119,21 @@ impl TypesetEngine {
             .unwrap_or(st.layout.body_area.width);
         let host_fmt = self.format_paragraph(para, composed_all.get(para_idx), styles, Some(col_w));
         let all_lines = host_fmt.line_heights.len();
-        let stored_rewind = (stop_at_stored_rewind
-            && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        let stored_ladder = (st.profile.hwp5_stored_pagination_layout()
+            || st.profile.hwpx_stored_layout())
             && !st.profile.session_edited()
             && !para.stored_text_partition_is_dirty()
             && para.line_segs.len() == all_lines
-            && para.line_segs.iter().all(|seg| !is_synthetic_line_seg(seg)))
-        .then(|| {
-            (1..all_lines).find(|&line| {
+            && para.line_segs.iter().all(|seg| !is_synthetic_line_seg(seg));
+        let stored_rewind = moved_table.filter(|_| stored_ladder).and_then(|table| {
+            let line = (1..all_lines).find(|&line| {
                 para.line_segs[line].vertical_pos < para.line_segs[line - 1].vertical_pos
-            })
-        })
-        .flatten();
+            })?;
+            let table_box = i64::from(table.outer_margin_top)
+                + i64::from(table.common.height)
+                + i64::from(table.outer_margin_bottom);
+            (i64::from(para.line_segs[line].vertical_pos) >= table_box).then_some(line)
+        });
         let host_lines = stored_rewind.unwrap_or(all_lines);
         let host_h = host_fmt.line_advances_sum(0..host_lines);
         // [Task #1763] 저장 flow 로 같은 쪽 후보임이 확인된 경우와 동일하게, host
@@ -170,7 +174,10 @@ impl TypesetEngine {
         st.advance_flow_by(host_h);
         st.mark_pre_emitted_host(para_idx);
         if stored_rewind.is_some() {
+            // 되감긴 줄은 넘긴 표 아래에서 시작한다. 이 쪽에 남은 앞 줄 높이는 표 쪽의 오프셋
+            // 감액(#2015)·쪽 경계 오프셋 소진 판정 근거가 아니다(#9060 과 같은 계약).
             st.record_pre_emitted_host_tail(para_idx, (host_lines, all_lines));
+            return true;
         }
         // [#2015] vert_offset 이중계상 보정용 host 높이 기록.
         let host_trailing_spacing = host_fmt

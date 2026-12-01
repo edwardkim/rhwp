@@ -1739,7 +1739,7 @@ impl TypesetEngine {
                 para,
                 composed_all,
                 styles,
-                false,
+                None,
             );
         }
 
