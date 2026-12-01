@@ -247,3 +247,20 @@ python3 tools/oracle_public/register_print_receipt.py --commit "$RESULT_COMMIT" 
 검증 실패 시 명령은 오류 사유를 표준 오류에 쓰고 종료 코드 2를 반환한다.
 같은 영수증이 이미 등록된 커밋에서는 검증을 다시 수행하고 빈 패치를 반환한다.
 변경된 영수증으로 기존 기록을 대체하거나 같은 영수증을 다른 경로에 중복 등록하려면 검토가 필요하다.
+
+### 인쇄 작업 재개
+
+전용 작업자는 `plan_print_sources.py --base "$BASE_SHA" --head "$HEAD_SHA" --engine 2020 --rhwp "$RHWP"`으로
+확인한 원본 중 운영자가 전송을 승인한 경로·SHA-256·프로필 하나를 선택한다. 공개 권한은 별도로 확인한다.
+다음 명령의 `$PRINT_STATE`는 해당 작업자들이 공유하고 재시작 후에도 보존하는 로컬 디렉터리다.
+
+```sh
+python3 tools/refresh_oracle_pdfs.py --source "$SOURCE" --approved-source-sha256 "$SOURCE_SHA256" \
+  --print-engine 2020 --server-url "$PRINT_SERVER" --env-file "$PRIVATE_ENV" \
+  --job-state-dir "$PRINT_STATE" --receipt-dir "$RECEIPTS" --rhwp "$RHWP"
+```
+
+같은 명령은 승인된 입력 바이트와 저장 제품을 확인한 뒤 같은 서버의 작업 ID로 상태 조회·다운로드를 재개한다.
+검증된 기존 PDF와 영수증이 있으면 서버 호출 없이 끝난다. 같은 경로에서 원본 바이트가 바뀌면 해당 SHA-256의 새 승인이 필요하다.
+시작 응답이 유실됐거나 다른 작업자가 제출 중이면 작업 상태를 보존하고 중단한다. 이때 운영자가 서버에서 원래 작업과 결과를 확인한 뒤 검증한 영수증을 기존 등록 절차로 연결한다. 상태 디렉터리를 교체하거나 삭제해 재전송하지 않는다.
+서버가 실패로 판정한 작업은 재실행 때도 보류되며 그 작업 ID와 실패 유형을 확인할 수 있다. 여러 호스트가 독립된 작업 상태로 같은 원본을 제출하는 구성은 지원하지 않는다.
