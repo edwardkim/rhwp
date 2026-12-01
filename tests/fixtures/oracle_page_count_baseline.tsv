@@ -613,6 +613,9 @@ samples/issue7482/tac-two-rows.hwpx	1	1
 samples/issue7482/tac-word-after-pair.hwpx	1	1
 samples/issue7482/tac-after-plain-paragraphs.hwpx	2	2
 
+# #7492: 동일 원본의 독립 한글 2024 Print PDF 전 2쪽.
+samples/issue7492/split_tac_repro.hwpx	2	2
+
 # PR #8585: 동일 공개 입력의 독립 WebHWP Print PDF 전 1쪽(pdf/issue7524/).
 samples/issue7524/textbox_tac_picture_rows.hwp	1	1
 
