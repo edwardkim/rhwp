@@ -1,4 +1,7 @@
 //! 출력 페이지의 링크 사각형과 공통 URI 표현 (#6963).
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::HashSet;
+
 use super::render_tree::BoundingBox;
 
 /// 페이지 좌상단 기준 CSS px. PDF writer에서만 72/96 배율과 y축 반전을 적용한다.
@@ -56,25 +59,49 @@ pub(crate) fn clipped_rect(rect: BoundingBox, clip: BoundingBox) -> Option<Bound
 
 /// 외부 호출자가 주는 annotation도 페이지 경계와 실행 scheme을 검사한다.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn page_links(links: &[PdfLink], width: f64, height: f64) -> Vec<PdfLink> {
+pub(crate) fn page_links(
+    links: &[PdfLink],
+    width: f64,
+    height: f64,
+    destinations: &HashSet<&str>,
+    source_index: usize,
+) -> Vec<PdfLink> {
+    let mut omitted = 0;
+    let mut first_omitted = "";
     let page = BoundingBox {
         x: 0.0,
         y: 0.0,
         width,
         height,
     };
-    links
+    let page_links = links
         .iter()
         .filter_map(|link| {
+            let rect = clipped_rect(link.rect, page)?;
+            crate::model::hyperlink::classify_destination(&link.uri)?;
+            if let Some(name) = link.uri.strip_prefix('#') {
+                if !destinations.contains(name) {
+                    if omitted == 0 {
+                        first_omitted = name;
+                    }
+                    omitted += 1;
+                    return None;
+                }
+            }
             Some(PdfLink {
-                uri: {
-                    crate::model::hyperlink::classify_destination(&link.uri)?;
-                    link.uri.clone()
-                },
-                rect: clipped_rect(link.rect, page)?,
+                uri: link.uri.clone(),
+                rect,
             })
         })
-        .collect()
+        .collect();
+    if omitted != 0 {
+        eprintln!(
+            "경고: PDF 요청 목록 {}번째 쪽에서 내부 링크 {omitted}개를 제외했습니다. 출력된 쪽에서 목적지 {:?} 등을 찾을 수 없습니다.",
+            source_index + 1,
+            first_omitted,
+        );
+    }
+    page_links
 }
 
 /// 브라우저 인쇄용 SVG에도 같은 페이지 좌표를 사용한다. 잉크는 추가하지 않는다.
@@ -110,6 +137,32 @@ pub struct PdfNamedDestination {
     pub name: String,
     pub x: f64,
     pub y: f64,
+}
+
+/// Choose the first valid occurrence of each name in the actual PDF page order.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn exported_destinations(
+    destinations: &[Vec<PdfNamedDestination>],
+    source_indices: impl IntoIterator<Item = usize>,
+) -> (Vec<Vec<&PdfNamedDestination>>, HashSet<&str>) {
+    let mut names = HashSet::new();
+    let pages = source_indices
+        .into_iter()
+        .map(|source_index| {
+            destinations
+                .get(source_index)
+                .into_iter()
+                .flatten()
+                .filter(|destination| {
+                    !destination.name.is_empty()
+                        && (destination.x as f32).is_finite()
+                        && (destination.y as f32).is_finite()
+                        && names.insert(destination.name.as_str())
+                })
+                .collect()
+        })
+        .collect();
+    (pages, names)
 }
 
 /// Portable ASCII key for a PDF named destination. Unicode source names remain

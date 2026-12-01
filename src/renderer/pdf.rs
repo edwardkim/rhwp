@@ -2304,6 +2304,10 @@ where
         renumbered_chunks.push(renumbered);
     }
 
+    let (page_destinations, destination_names) = super::hyperlinks::exported_destinations(
+        destinations,
+        page_datas.iter().map(|page| page.source_index),
+    );
     // PDF 생성
     let mut pdf = Pdf::new();
     let destinations_ref = alloc.bump();
@@ -2312,24 +2316,18 @@ where
         .destinations(destinations_ref);
     {
         let mut named = pdf.destinations(destinations_ref);
-        let mut names = std::collections::HashSet::new();
         for (index, page) in page_datas.iter().enumerate() {
-            for destination in destinations.get(page.source_index).into_iter().flatten() {
-                if destination.x.is_finite()
-                    && destination.y.is_finite()
-                    && names.insert(destination.name.as_str())
-                {
-                    named
-                        .insert(pdf_writer::Name(
-                            super::hyperlinks::pdf_destination_key(&destination.name).as_bytes(),
-                        ))
-                        .page(page_refs[index])
-                        .xyz(
-                            (destination.x * 0.75) as f32,
-                            page.height - (destination.y * 0.75) as f32,
-                            None,
-                        );
-                }
+            for destination in &page_destinations[index] {
+                named
+                    .insert(pdf_writer::Name(
+                        super::hyperlinks::pdf_destination_key(&destination.name).as_bytes(),
+                    ))
+                    .page(page_refs[index])
+                    .xyz(
+                        (destination.x * 0.75) as f32,
+                        page.height - (destination.y * 0.75) as f32,
+                        None,
+                    );
             }
         }
         named.finish();
@@ -2350,6 +2348,8 @@ where
             &links[pd.source_index],
             f64::from(pd.width) / 0.75,
             f64::from(pd.height) / 0.75,
+            &destination_names,
+            pd.source_index,
         );
         let annotation_refs: Vec<_> = page_links.iter().map(|_| alloc.bump()).collect();
         let mut page = pdf.page(page_ref);
@@ -2540,6 +2540,8 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
         raster_dpi: Some(options.raster_dpi),
         ..Default::default()
     };
+    let (page_destinations, destination_names) =
+        super::hyperlinks::exported_destinations(destinations, 0..layer_trees.len());
     let renderer = create_renderer().for_pdf();
     {
         let mut document = skia_safe::pdf::new_document(output, Some(&metadata));
@@ -2557,35 +2559,38 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
             renderer
                 .render_page_to_canvas_strict(canvas, tree, options.raster_dpi / 96.0)
                 .map_err(|error| format!("direct PDF page replay failed: {error}"))?;
-            for destination in destinations.get(page_index).into_iter().flatten() {
-                if destination.x.is_finite() && destination.y.is_finite() {
-                    let mut name =
-                        super::hyperlinks::pdf_destination_key(&destination.name).into_bytes();
-                    name.push(0);
-                    canvas.annotate_named_destination(
-                        (destination.x as f32, destination.y as f32),
-                        &skia_safe::Data::new_copy(&name),
-                    );
-                }
+            for destination in &page_destinations[page_index] {
+                let mut name =
+                    super::hyperlinks::pdf_destination_key(&destination.name).into_bytes();
+                name.push(0);
+                canvas.annotate_named_destination(
+                    (destination.x as f32, destination.y as f32),
+                    &skia_safe::Data::new_copy(&name),
+                );
             }
-            for link in super::hyperlinks::page_links(links, tree.page_width, tree.page_height) {
+            for link in super::hyperlinks::page_links(
+                links,
+                tree.page_width,
+                tree.page_height,
+                &destination_names,
+                page_index,
+            ) {
                 let r = link.rect;
-                let mut uri = super::hyperlinks::export_uri(&link.uri)
-                    .ok_or("invalid PDF link destination")?
-                    .into_bytes();
-                uri.push(0); // Skia URL annotation payload는 NUL 종료 문자열이다.
                 let rect = skia_safe::Rect::from_xywh(
                     r.x as f32,
                     r.y as f32,
                     r.width as f32,
                     r.height as f32,
                 );
-                if link.uri.starts_with('#') {
-                    let mut name =
-                        super::hyperlinks::pdf_destination_key(&link.uri[1..]).into_bytes();
+                if let Some(anchor) = link.uri.strip_prefix('#') {
+                    let mut name = super::hyperlinks::pdf_destination_key(anchor).into_bytes();
                     name.push(0);
                     canvas.annotate_link_to_destination(rect, &skia_safe::Data::new_copy(&name));
                 } else {
+                    let mut uri = super::hyperlinks::export_uri(&link.uri)
+                        .ok_or("invalid PDF link destination")?
+                        .into_bytes();
+                    uri.push(0); // Skia URL annotation payload는 NUL 종료 문자열이다.
                     canvas.annotate_rect_with_url(rect, &skia_safe::Data::new_copy(&uri));
                 }
             }
