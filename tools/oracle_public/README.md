@@ -251,7 +251,7 @@ python3 tools/oracle_public/register_print_receipt.py --commit "$RESULT_COMMIT" 
 ### 인쇄 작업 재개
 
 전용 작업자는 `plan_print_sources.py --base "$BASE_SHA" --head "$HEAD_SHA" --engine 2020 --rhwp "$RHWP"`으로
-확인한 원본 중 운영자가 전송을 승인한 경로·SHA-256·프로필 하나를 선택한다. 공개 권한은 별도로 확인한다.
+확인한 원본 중 전송이 승인된 경로·SHA-256·프로필 하나를 선택한다. 기존 자료를 재사용할 수 없는 경로의 `scope_review`에는 원본·작업자의 전송 승인과 원본의 공개 권한을 각각 확인하도록 기록한다.
 다음 명령의 `$PRINT_STATE`는 해당 작업자들이 공유하고 재시작 후에도 보존하는 로컬 디렉터리다.
 
 ```sh

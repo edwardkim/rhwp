@@ -112,6 +112,10 @@ def classify(report, read_file, engine=None, inspect_source=None):
         results.append({**row, "decision": "reuse", "pdf": pdf, "pdf_sha256": sha,
                         "receipts": sorted(verified[pdf, sha])})
 
+    for row in results:
+        if row["decision"] != "reuse" and "source_sha256" in row:
+            row["scope_review"] = {"transfer": "source_and_worker_approval_required",
+                                   "publication": "source_publication_rights_required"}
     decisions = dict(Counter(row["decision"] for row in results))
     return {**report, "changes": results, "decisions": decisions}
 

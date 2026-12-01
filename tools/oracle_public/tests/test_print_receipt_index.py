@@ -173,6 +173,11 @@ class ReceiptIndexTests(unittest.TestCase):
         self.assertEqual(other['samples/reuse.hwp']['requested_profile'], {'target': 'pdf', 'engine': '2024'})
         self.assertEqual(other['samples/reuse.hwp']['reason'], 'requested_profile_changed')
         self.assertEqual(other['samples/unverified.hwp']['decision'], 'hold')
+        review = other['samples/new.hwp']
+        self.assertEqual(review['source_sha256'], input_sha)
+        self.assertEqual(review['scope_review'], {'transfer': 'source_and_worker_approval_required',
+                                                'publication': 'source_publication_rights_required'})
+        self.assertNotIn('scope_review', same['samples/reuse.hwp'])
         def inspect(source):
             if source == 'samples/reuse.hwp':
                 raise RuntimeError('rhwp info failed')
