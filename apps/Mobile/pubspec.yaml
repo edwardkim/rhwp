@@ -24,5 +24,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/rhwp-logo.png
+    - assets/rhwp-logo.webp
     - assets/LICENSE.rhwp.txt

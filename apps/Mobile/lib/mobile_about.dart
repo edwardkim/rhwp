@@ -20,7 +20,7 @@ class RhwpLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.asset(
-    'assets/rhwp-logo.png',
+    'assets/rhwp-logo.webp',
     height: size,
     width: size,
     excludeFromSemantics: true,
