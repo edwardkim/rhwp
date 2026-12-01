@@ -1,5 +1,8 @@
 import Foundation
 import Rhwp
+#if canImport(NaturalLanguage)
+import NaturalLanguage
+#endif
 
 struct TextPosition: Codable, Equatable {
     struct CellPath: Codable, Equatable {
@@ -18,9 +21,24 @@ struct TextPosition: Codable, Equatable {
     }
 }
 
+enum TextSelectionUnit: String {
+    case word, sentence
+}
+
 struct TextSelection: Codable, Equatable {
     let anchor: TextPosition
     let focus: TextPosition
+
+    func extendingUnit(to position: TextPosition) -> Self {
+        if (position.section, position.paragraph) < (anchor.section, anchor.paragraph) {
+            return Self(anchor: focus, focus: position)
+        }
+        if position.sharesParagraph(with: anchor) {
+            if position.scalarOffset < anchor.scalarOffset { return Self(anchor: focus, focus: position) }
+            if position.scalarOffset <= focus.scalarOffset { return self }
+        }
+        return Self(anchor: anchor, focus: position)
+    }
 }
 
 struct PageBounds: Decodable {
@@ -219,6 +237,31 @@ extension NativeViewer {
         _ = try editorRequest(op, ["selection": encodeRequest(selection)])
         preferredColumn = nil
         return try editorState(committedEdit: false)
+    }
+
+    func selectTextUnit(_ unit: TextSelectionUnit, at position: TextPosition) throws -> ViewerEditorState {
+        let info = try currentInfo()
+        if try Rhwp.sessionCapabilities()["textUnitSelection"] as? Bool == true {
+            if info["editing"] as? Bool != true {
+                _ = try select(TextSelection(anchor: position, focus: position))
+            }
+            return try execute("selectTextUnit", fields: ["unit": unit.rawValue, "position": encodeRequest(position)])
+        }
+        let state = try select(TextSelection(anchor: position, focus: position))
+        #if canImport(NaturalLanguage)
+        if let input = state.input, let offset = input.offset(of: position), !input.text.isEmpty {
+            let tokenizer = NLTokenizer(unit: unit == .word ? .word : .sentence)
+            tokenizer.string = input.text
+            let end = input.text.endIndex
+            let hit = String.Index(utf16Offset: offset, in: input.text)
+            let span = tokenizer.tokenRange(at: hit == end ? input.text.index(before: end) : hit)
+            let range = NSRange(span, in: input.text)
+            if let anchor = input.position(at: range.location), let focus = input.position(at: NSMaxRange(range)) {
+                return try select(TextSelection(anchor: anchor, focus: focus))
+            }
+        }
+        #endif
+        return state
     }
 
     func execute(_ command: String, fields: [String: Any] = [:]) throws -> ViewerEditorState {

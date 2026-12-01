@@ -37,6 +37,37 @@ struct AccessibleParagraph: Decodable {
     let pageBounds: [PageBounds]?
     let cellLayout: AccessibilityCell?
 
+    func nativeSelection(_ range: NSRange) -> TextSelection? {
+        let count = text.utf16.count
+        guard range.location != NSNotFound, range.location >= 0, range.length >= 0,
+              range.location <= count, range.length <= count - range.location else { return nil }
+        func position(_ utf16: Int) -> TextPosition? {
+            let index = String.Index(utf16Offset: utf16, in: text)
+            guard let scalar = index.samePosition(in: text.unicodeScalars),
+                  let delta = UInt32(exactly: text.unicodeScalars.distance(from: text.unicodeScalars.startIndex, to: scalar))
+            else { return nil }
+            var pos = start
+            let (offset, overflow) = start.scalarOffset.addingReportingOverflow(delta)
+            guard !overflow else { return nil }
+            pos.scalarOffset = offset
+            return pos
+        }
+        guard let anchor = position(range.location), let focus = position(NSMaxRange(range)) else { return nil }
+        return TextSelection(anchor: anchor, focus: focus)
+    }
+
+    func selectedRange(_ selection: TextSelection?) -> NSRange? {
+        guard let selection, start.sharesParagraph(with: selection.anchor),
+              start.sharesParagraph(with: selection.focus) else { return nil }
+        let low = min(selection.anchor.scalarOffset, selection.focus.scalarOffset)
+        let high = max(selection.anchor.scalarOffset, selection.focus.scalarOffset)
+        guard low >= start.scalarOffset, high - start.scalarOffset <= text.unicodeScalars.count else { return nil }
+        let scalars = text.unicodeScalars
+        let first = scalars.index(scalars.startIndex, offsetBy: Int(low - start.scalarOffset))
+        let last = scalars.index(first, offsetBy: Int(high - low))
+        return NSRange(first..<last, in: text)
+    }
+
     var bounds: CGRect {
         (pageBounds ?? []).reduce(.null) { $0.union($1.rect) }
     }
@@ -121,25 +152,63 @@ func runAccessibilitySmoke(_ viewer: NativeViewer, fixture: URL) throws {
 #if canImport(AppKit)
 import AppKit
 
-private final class ReadOnlyAccessibilityText: NSAccessibilityElement {
+final class ParagraphAccessibilityText: NSAccessibilityElement {
+    weak var pageView: PageView?
+    var paragraph: AccessibleParagraph?
+    var pageIdentity: AccessibilityPageID?
+
+    private var controller: ViewerWindow? {
+        guard let controller = pageView?.controller, let page = controller.page,
+              AccessibilityPageID(page) == pageIdentity else { return nil }
+        return controller
+    }
+
+    override func accessibilityNumberOfCharacters() -> Int { paragraph?.text.utf16.count ?? 0 }
+
+    override func accessibilitySelectedTextRange() -> NSRange {
+        paragraph?.selectedRange(controller?.editor?.selection) ?? NSRange(location: NSNotFound, length: 0)
+    }
+
+    override func accessibilitySelectedText() -> String? {
+        let range = accessibilitySelectedTextRange()
+        guard range.location != NSNotFound else { return nil }
+        return paragraph.map { ($0.text as NSString).substring(with: range) }
+    }
+
+    override func setAccessibilitySelectedTextRange(_ range: NSRange) {
+        guard let controller, let selection = paragraph?.nativeSelection(range),
+              controller.settleComposition(), let page = controller.page,
+              AccessibilityPageID(page) == pageIdentity else { return }
+        pageView?.window?.makeFirstResponder(pageView)
+        controller.performEdit { try $0.select(selection) }
+    }
+
     override func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool {
-        NSStringFromSelector(selector) != "setAccessibilityValue:" && super.isAccessibilitySelectorAllowed(selector)
+        switch NSStringFromSelector(selector) {
+        case "setAccessibilitySelectedTextRange:": return controller != nil
+        case "accessibilitySelectedText", "accessibilitySelectedTextRange", "accessibilityNumberOfCharacters": return true
+        case "setAccessibilitySelectedText:", "setAccessibilityValue:": return false
+        default: return super.isAccessibilitySelectorAllowed(selector)
+        }
     }
 }
 
 struct AccessiblePageElement {
-    let element: NSAccessibilityElement
+    let element: ParagraphAccessibilityText
     let bounds: CGRect
 
-    init?(paragraph: AccessibleParagraph, parent: NSView) {
+    init(paragraph: AccessibleParagraph, parent: PageView, identity: AccessibilityPageID) {
         let cell = paragraph.role == "tableCellParagraph"
-        let text = paragraph.text.isEmpty ? (cell ? "빈 셀" : "빈 문단") : paragraph.text
         let label = paragraph.cellLayout.map { "표 \($0.row + 1)행 \($0.column + 1)열" } ?? (cell ? "표 셀" : nil)
-        guard let element = ReadOnlyAccessibilityText.element(withRole: .staticText, frame: .zero,
-                                                             label: label, parent: parent) as? NSAccessibilityElement else {
-            return nil
-        }
-        element.setAccessibilityValue(text)
+        let element = ParagraphAccessibilityText()
+        element.pageView = parent
+        element.pageIdentity = identity
+        element.paragraph = paragraph
+        element.setAccessibilityRole(.staticText)
+        element.setAccessibilityParent(parent)
+        element.setAccessibilityLabel(label)
+        element.setAccessibilityValue(paragraph.text)
+        if paragraph.text.isEmpty { element.setAccessibilityPlaceholderValue(cell ? "빈 셀" : "빈 문단") }
         var metadata: [String] = []
         if let layout = paragraph.cellLayout, layout.rowSpan > 1 || layout.columnSpan > 1 {
             metadata.append("\(layout.rowSpan)행 \(layout.columnSpan)열 병합")

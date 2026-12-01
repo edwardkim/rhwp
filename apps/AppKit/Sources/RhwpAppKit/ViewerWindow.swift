@@ -459,12 +459,32 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         return try? owner.performAndWait { try $0.hitPosition(page: hit.page.index, point: hit.location) }
     }
 
-    func selectText(at point: CGPoint, extending: Bool) {
+    func selectText(at point: CGPoint, extending: Bool, unit: TextSelection? = nil) {
         guard let focus = textPosition(at: point, settlingComposition: true) else { return }
         let anchor = extending ? editor?.selection?.anchor ?? focus : focus
-        let selection = TextSelection(anchor: anchor, focus: focus)
+        let selection = unit?.extendingUnit(to: focus) ?? TextSelection(anchor: anchor, focus: focus)
         guard editor?.selection != selection else { return }
         performEdit { try $0.select(selection) }
+    }
+
+    func selectTextUnit(_ unit: TextSelectionUnit, at point: CGPoint) -> TextSelection? {
+        guard let focus = textPosition(at: point, settlingComposition: true),
+              performEdit({ try $0.selectTextUnit(unit, at: focus) }) else { return nil }
+        return editor?.selection
+    }
+
+    func textMenu(at point: CGPoint) -> NSMenu? {
+        guard documentHit(at: point) != nil else { return nil }
+        let inSelection = editor?.selectionAreas.contains { area in
+            pageView.pageFrames[area.page] != nil && viewRect(area.bounds.rect, on: area.page).contains(point)
+        } == true
+        if !inSelection { _ = selectTextUnit(.word, at: point) }
+        let menu = NSMenu()
+        for (title, action) in [("잘라내기", #selector(cutText(_:))), ("복사", #selector(copyText(_:))),
+                                ("붙여넣기", #selector(pasteText(_:))), ("모두 선택", #selector(selectAllText(_:)))] {
+            menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
+        }
+        return menu
     }
 
     func editorCaret(at position: TextPosition?) -> EditorCaret? {
@@ -489,6 +509,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
 
     func adoptEditor(_ state: ViewerEditorState, followCaret: Bool = true) {
         let old = document
+        let previousSelection = editor?.selection
         document = state.document
         editor = state
         window.isDocumentEdited = state.document.isDirty
@@ -518,6 +539,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         requestRaster()
         fillPageNeighbors()
         refreshAccessibility()
+        pageView.selectionChanged(from: previousSelection, to: state.selection)
         if state.document.isDirty, !state.composing,
            state.committedEdit ?? (old?.revision != state.document.revision) {
             scheduleRecovery()
