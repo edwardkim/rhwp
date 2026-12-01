@@ -18,6 +18,8 @@ pub struct ObjectCapabilities {
     pub table_grid_editing: bool,
     pub table_object_properties: bool,
     pub insert_picture: bool,
+    pub picture_object_properties: bool,
+    max_picture_object_size: u32,
     pub insert_equation: bool,
     pub character_decoration_formatting: bool,
     pub character_font_color_formatting: bool,
@@ -95,7 +97,112 @@ pub struct TablePropertyContext {
     pub table: TableObject,
 }
 
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PictureAddress {
+    section: u32,
+    paragraph: u32,
+    control: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    cell_path: Vec<super::CellPathEntry>,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PictureDimensions {
+    pub width: u32,
+    pub height: u32,
+    pub original_width: u32,
+    pub original_height: u32,
+    pub size_protect: bool,
+    pub locked: bool,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PictureObject {
+    address: PictureAddress,
+    pub properties: PictureDimensions,
+    pub can_resize: bool,
+}
+
+#[derive(Clone)]
+pub struct PictureContext {
+    source: Page,
+    sheet: u32,
+    pub picture: PictureObject,
+    pub maximum: u32,
+}
+
 impl Worker {
+    pub fn picture_at(
+        &mut self,
+        source: Page,
+        sheet: u32,
+        x: f64,
+        y: f64,
+        stop: &AtomicBool,
+    ) -> Result<Option<PictureContext>> {
+        let info = self.feature_document(source, stop)?;
+        let mut reply = self.current(
+            json!({"op": "pictureObjectAt", "page": sheet, "x": x, "y": y}),
+            stop,
+        )?;
+        check_target(&reply, "pictureObject", info.document.target)?;
+        ensure!(
+            reply["page"].as_u64() == Some(sheet.into())
+                && reply["fontGeneration"].as_u64() == Some(info.document.font_generation),
+            "그림 위치를 다시 확인해 주세요."
+        );
+        if reply["picture"].is_null() {
+            return Ok(None);
+        }
+        let picture = serde_json::from_value(reply["picture"].take())?;
+        Ok(Some(PictureContext {
+            source,
+            sheet,
+            picture,
+            maximum: self.object_capabilities()?.max_picture_object_size,
+        }))
+    }
+
+    pub fn resize_picture(
+        &mut self,
+        displayed: Page,
+        context: &PictureContext,
+        width: u32,
+        height: u32,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        ensure!(
+            displayed.same_document_revision(context.source),
+            "문서가 바뀌었습니다. 그림 속성을 다시 열어 주세요."
+        );
+        let info = self.feature_document(displayed, stop)?;
+        ensure!(
+            context.picture.can_resize
+                && (1..=context.maximum).contains(&width)
+                && (1..=context.maximum).contains(&height),
+            "그림 크기를 변경할 수 없습니다."
+        );
+        let old = &context.picture.properties;
+        if width == old.width && height == old.height {
+            return self.editor_receipt(displayed.index, false, stop);
+        }
+        if info.selection.is_none() {
+            let setup = self.current(json!({"op":"pageSetup","page": context.sheet}), stop)?;
+            check_target(&setup, "pageSetup", info.document.target)?;
+            let start: super::Position =
+                serde_json::from_value(setup["pageSetup"]["startPosition"].clone())
+                    .context("그림을 편집할 본문 위치를 찾을 수 없습니다.")?;
+            self.edit_command(
+                json!({"op":"beginEdit","selection":{"anchor":start,"focus":start}}),
+                stop,
+            )?;
+        }
+        self.edit_object_command(displayed, json!({"command":"resizePictureObject","picture":context.picture.address,"width":width,"height":height}), stop)
+    }
+
     pub fn object_capabilities(&self) -> Result<ObjectCapabilities> {
         let reply = self.api.response(unsafe { (self.api.capabilities)() })?;
         Ok(serde_json::from_value(reply)?)

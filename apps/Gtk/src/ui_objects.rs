@@ -1,5 +1,7 @@
 use super::Viewer;
-use crate::native::{CharacterAppearance, Page, TableGridAction, TablePropertyContext, Worker};
+use crate::native::{
+    CharacterAppearance, Page, PictureContext, TableGridAction, TablePropertyContext, Worker,
+};
 use crate::ui_features::{Feature, FeatureReply};
 use anyhow::Result;
 use gtk::{gio, prelude::*};
@@ -15,6 +17,12 @@ pub enum ObjectFeature {
     },
     EditTable(TableGridAction),
     InspectTable,
+    PictureAt(crate::ui_editing::ContextPoint),
+    ResizePicture {
+        context: PictureContext,
+        width: u32,
+        height: u32,
+    },
     TableProperties,
     SetTableProperties {
         context: TablePropertyContext,
@@ -39,6 +47,18 @@ impl ObjectFeature {
         let edit = match self {
             Self::CreateTable { rows, columns } => worker.create_table(page, rows, columns, stop),
             Self::EditTable(action) => worker.edit_table_grid(page, action, stop),
+            Self::PictureAt(point) => {
+                if !point.source.same_document_revision(page) {
+                    return Ok(FeatureReply::PictureMenu(point, None));
+                }
+                let picture = worker.picture_at(page, point.sheet, point.x, point.y, stop)?;
+                return Ok(FeatureReply::PictureMenu(point, picture));
+            }
+            Self::ResizePicture {
+                context,
+                width,
+                height,
+            } => worker.resize_picture(page, &context, width, height, stop),
             Self::TableProperties => {
                 return worker
                     .table_properties(page, stop)
@@ -268,6 +288,86 @@ impl Viewer {
         dialog.content_area().set_margin_top(12);
         dialog.content_area().set_margin_bottom(12);
         dialog
+    }
+
+    pub(super) fn show_picture_properties(self: &Rc<Self>, context: PictureContext) {
+        let picture = &context.picture;
+        let props = &picture.properties;
+        const MM: f64 = 25.4 / 7200.0;
+        let editable = picture.can_resize && context.maximum > 0;
+        let dialog = self.input_dialog("그림 속성", if editable { "적용" } else { "닫기" });
+        let area = dialog.content_area();
+        let mut detail = format!(
+            "원본 {:.2} × {:.2} mm",
+            f64::from(props.original_width) * MM,
+            f64::from(props.original_height) * MM
+        );
+        if props.size_protect {
+            detail.push_str(" · 크기 보호");
+        }
+        if props.locked {
+            detail.push_str(" · 개체 잠금");
+        }
+        if !editable {
+            detail.push_str(" · 읽기 전용");
+        }
+        area.append(&gtk::Label::new(Some(&detail)));
+        let dimension = |label: &str, value: u32| {
+            let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let name = gtk::Label::new(Some(label));
+            let spin =
+                gtk::SpinButton::with_range(0.0, f64::from(context.maximum.max(value)) * MM, 0.1);
+            spin.set_digits(4);
+            spin.set_value(f64::from(value) * MM);
+            spin.set_sensitive(editable);
+            name.set_mnemonic_widget(Some(&spin));
+            spin.update_property(&[gtk::accessible::Property::Label(label)]);
+            row.append(&name);
+            row.append(&spin);
+            area.append(&row);
+            spin
+        };
+        let width = dimension("너비 (mm)", props.width);
+        let height = dimension("높이 (mm)", props.height);
+        if editable
+            && [props.original_width, props.original_height]
+                .iter()
+                .all(|v| (1..=context.maximum).contains(v))
+        {
+            let restore = gtk::Button::with_label("원본 크기로");
+            let fields = (width.clone(), height.clone());
+            let original = (props.original_width, props.original_height);
+            restore.connect_clicked(move |_| {
+                fields.0.set_value(f64::from(original.0) * MM);
+                fields.1.set_value(f64::from(original.1) * MM);
+            });
+            area.append(&restore);
+        }
+        let weak = Rc::downgrade(self);
+        dialog.connect_response(move |dialog, response| {
+            if response == gtk::ResponseType::Accept
+                && editable
+                && let Some(ui) = weak.upgrade()
+            {
+                width.update();
+                height.update();
+                let (w, h) = (
+                    (width.value() / MM).round() as u32,
+                    (height.value() / MM).round() as u32,
+                );
+                if w == 0 || h == 0 || w > context.maximum || h > context.maximum {
+                    ui.show_status("지원되는 범위의 너비와 높이를 입력해 주세요.");
+                    return;
+                }
+                ui.queue_feature(Feature::Object(ObjectFeature::ResizePicture {
+                    context: context.clone(),
+                    width: w,
+                    height: h,
+                }));
+            }
+            dialog.close();
+        });
+        dialog.present();
     }
 
     pub(super) fn show_table_properties(self: &Rc<Self>, context: TablePropertyContext) {

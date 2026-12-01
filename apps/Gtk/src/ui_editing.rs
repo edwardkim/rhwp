@@ -7,6 +7,17 @@ use serde_json::json;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+#[derive(Clone, Copy)]
+pub struct ContextPoint {
+    pub source: crate::native::Page,
+    pub sheet: u32,
+    pub x: f64,
+    pub y: f64,
+    screen_x: f64,
+    screen_y: f64,
+    word: bool,
+}
+
 const MAX_EDIT_QUEUE: usize = 64;
 const MAX_INPUT_BYTES: usize = 1024 * 1024;
 
@@ -142,8 +153,7 @@ impl Viewer {
             if let Some(viewer) = weak.upgrade() {
                 gesture.set_state(gtk::EventSequenceState::Claimed);
                 viewer.canvas.grab_focus();
-                viewer.place_caret(x, y, PointSelection::Word);
-                viewer.edit_menu(x, y);
+                viewer.request_context_menu(x, y, true);
             }
         });
         self.canvas.add_controller(hold);
@@ -153,24 +163,7 @@ impl Viewer {
         context_click.connect_pressed(move |_, _, x, y| {
             if let Some(viewer) = weak.upgrade() {
                 viewer.canvas.grab_focus();
-                let inside_selection =
-                    viewer
-                        .canvas
-                        .page_point(x, y)
-                        .is_some_and(|(page, px, py)| {
-                            viewer.state.borrow().editor.overlay.rects.iter().any(|r| {
-                                let b = r.bounds;
-                                r.page == page
-                                    && px >= b.x
-                                    && py >= b.y
-                                    && px <= b.x + b.width
-                                    && py <= b.y + b.height
-                            })
-                        });
-                if !inside_selection {
-                    viewer.place_caret(x, y, PointSelection::Caret);
-                }
-                viewer.edit_menu(x, y);
+                viewer.request_context_menu(x, y, false);
             }
         });
         self.canvas.add_controller(context_click);
@@ -221,10 +214,80 @@ impl Viewer {
         });
     }
 
-    fn edit_menu(&self, x: f64, y: f64) {
-        if self.state.borrow().page.is_none() {
+    fn request_context_menu(self: &Rc<Self>, x: f64, y: f64, word: bool) {
+        let Some(source) = self.state.borrow().page else {
+            return;
+        };
+        let Some((sheet, px, py)) = self.canvas.page_point(x, y) else {
+            self.edit_menu(x, y, None);
+            return;
+        };
+        let point = ContextPoint {
+            source,
+            sheet,
+            x: px,
+            y: py,
+            screen_x: x,
+            screen_y: y,
+            word,
+        };
+        if self
+            .state
+            .borrow()
+            .object_capabilities
+            .picture_object_properties
+            && self.can_queue_feature()
+        {
+            self.queue_feature(crate::ui_features::Feature::Object(
+                crate::ui_objects::ObjectFeature::PictureAt(point),
+            ));
+        } else {
+            self.show_context_menu(point, None);
+        }
+    }
+
+    pub(super) fn show_context_menu(
+        self: &Rc<Self>,
+        point: ContextPoint,
+        picture: Option<crate::native::PictureContext>,
+    ) {
+        let (x, y) = (point.screen_x, point.screen_y);
+        if !self
+            .state
+            .borrow()
+            .page
+            .is_some_and(|p| p.same_document_revision(point.source))
+            || !self.canvas.page_point(x, y).is_some_and(|(sheet, px, py)| {
+                sheet == point.sheet && (px - point.x).abs() < 0.01 && (py - point.y).abs() < 0.01
+            })
+        {
             return;
         }
+        if picture.is_none() {
+            let selected = self.state.borrow().editor.overlay.rects.iter().any(|r| {
+                let b = r.bounds;
+                r.page == point.sheet
+                    && point.x >= b.x
+                    && point.y >= b.y
+                    && point.x <= b.x + b.width
+                    && point.y <= b.y + b.height
+            });
+            if point.word || !selected {
+                self.place_caret(
+                    x,
+                    y,
+                    if point.word {
+                        PointSelection::Word
+                    } else {
+                        PointSelection::Caret
+                    },
+                );
+            }
+        }
+        self.edit_menu(x, y, picture);
+    }
+
+    fn edit_menu(self: &Rc<Self>, x: f64, y: f64, picture: Option<crate::native::PictureContext>) {
         let menu = gio::Menu::new();
         for (label, id) in [
             ("잘라내기", "cut"),
@@ -235,9 +298,27 @@ impl Viewer {
             menu.append(Some(label), Some(&format!("win.{id}")));
         }
         let popover = gtk::PopoverMenu::from_model(Some(&menu));
+        if let Some(context) = picture {
+            let actions = gio::SimpleActionGroup::new();
+            let properties = gio::SimpleAction::new("properties", None);
+            let weak = Rc::downgrade(self);
+            properties.connect_activate(move |_, _| {
+                if let Some(ui) = weak.upgrade() {
+                    ui.show_picture_properties(context.clone());
+                }
+            });
+            actions.add_action(&properties);
+            popover.insert_action_group("picture", Some(&actions));
+            menu.prepend(Some("그림 속성…"), Some("picture.properties"));
+        }
         popover.set_parent(&self.canvas);
         popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
-        popover.connect_closed(|p| p.unparent());
+        // A menu button may close the popover before dispatching its action.
+        // Keep its local action group alive until that dispatch has finished.
+        popover.connect_closed(|p| {
+            let popover = p.clone();
+            glib::idle_add_local_once(move || popover.unparent());
+        });
         popover.popup();
     }
 
@@ -254,7 +335,7 @@ impl Viewer {
     }
 
     fn key_pressed(
-        &self,
+        self: &Rc<Self>,
         controller: &gtk::EventControllerKey,
         key: gdk::Key,
         modifiers: gdk::ModifierType,
@@ -272,6 +353,7 @@ impl Viewer {
                 point.map_or(self.scroller.vadjustment().value() + 24., |r| {
                     f64::from(r.y() + r.height())
                 }),
+                None,
             );
             return glib::Propagation::Stop;
         }
