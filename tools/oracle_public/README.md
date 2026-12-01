@@ -198,3 +198,17 @@ python3 tools/oracle_public/audit_print_pairs.py --repo-root . \
 `unavailable`은 확인할 파일에 접근할 수 없는 경우, `candidate`는 증거가 부족한 경우다.
 동일 경로 쌍의 중복 기록은 입력 오류로 처리한다. 수동 확인과 MCP 출력은 `print.kind`로
 구분한다. 기록에 없는 글꼴, 용지 조건이나 페이지별 시각 일치 여부는 이 도구로 판정할 수 없다.
+
+### 추가·변경된 원본 확인
+
+기준 및 새 tree의 전체 Git 커밋 SHA를 지정하면 검증 디렉터리의 HWP/HWPX를 대조할 수 있다.
+
+```sh
+python3 tools/oracle_public/print_source_changes.py --base "$BASE_SHA" --head "$HEAD_SHA"
+```
+
+`added`와 `modified`에는 새 tree의 경로·Git blob·실제 원본 SHA-256이 있다. `removed`와
+`not_regular_file`은 별도 상태로 기록한다. 작업 목록은 두 커밋의 Git 객체에서만 읽으며
+같은 두 커밋으로 반복 실행하면 같은 결과를 낸다. 이후 해당 원본의 저장 제품과
+기존 Print 영수증, 전송·공개 범위를 확인해 [인쇄 절차](../../mydocs/manual/mcp_hwp2024Convert_usage.md)를
+적용할 수 있다.
