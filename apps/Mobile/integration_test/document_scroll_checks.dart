@@ -110,10 +110,25 @@ Future<void> _checkDocumentScroll(
       (marker.bottom * dpr).ceil(),
     ];
     final point = (await caretAt(2, 4)).centerLeft;
-    await binding.convertFlutterSurfaceToImage();
+    if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
     await tester.pump();
     await binding.takeScreenshot('document-before-edit');
-    final targetSize = tester.getSize(find.byType(Texture));
+    final presentation = Platform.isIOS
+        ? find.byType(UiKitView)
+        : find.byType(Texture);
+    final targetSize = tester.getSize(presentation.first);
+    final memberIds = List<int>.of(gpu.tileTextureIds);
+    if (Platform.isIOS) {
+      final report = pages.rendererStatus!;
+      final frame = report['lastGpuFrame'] as Map;
+      expect(report['output'], 'metalView');
+      expect(frame['backend'], 'metalGanesh');
+      expect(frame['metalDevice'], isNotEmpty);
+      expect(frame['simulator'], isA<bool>());
+      expect(frame['wholeFrameReadbacks'], 0);
+      expect(frame['revision'], doc.info!.revision);
+      proof['metalBeforeEdit'] = frame;
+    }
     await tester.tapAt(point);
     await waitFor(
       tester,
@@ -130,10 +145,21 @@ Future<void> _checkDocumentScroll(
     }
     await tester.pump();
     await waitFor(tester, () => tester.getSize(body).height < rect.height);
-    final retainedTexture = find.byType(Texture);
-    expect(retainedTexture, findsOneWidget);
-    expect(tester.widget<Texture>(retainedTexture).textureId, id);
-    expect(tester.getSize(retainedTexture), targetSize);
+    expect(gpu.textureId, id);
+    expect(gpu.tileTextureIds, memberIds);
+    if (Platform.isIOS) {
+      expect(presentation, findsNWidgets(gpu.useTileGroups ? 2 : 1));
+      final ids = gpu.useTileGroups ? memberIds : [id];
+      expect(
+        tester
+            .widgetList<UiKitView>(presentation)
+            .map((view) => (view.creationParams as Map)['handle']),
+        ids,
+      );
+    } else {
+      expect(tester.widget<Texture>(presentation).textureId, id);
+    }
+    expect(tester.getSize(presentation.first), targetSize);
     expect(
       find.byKey(const ValueKey('rhwp-native-texture-cover')),
       findsNothing,
@@ -183,6 +209,14 @@ Future<void> _checkDocumentScroll(
       );
       expect(fileMenu, findsNothing);
       proof['pageWhileHeld'] = pages.currentPage + 1;
+      if (Platform.isIOS) {
+        // Cached tiles move immediately. Do not submit a new Metal snapshot
+        // on every input frame and race the native keyboard/selection owner.
+        expect(
+          tester.widget<NativeTextureView>(output).documentViewport,
+          isNull,
+        );
+      }
       await binding.takeScreenshot('document-scroll-held');
       await finger.moveBy(const Offset(0, 178));
       await waitFor(tester, () => shows(1) && fileMenu.evaluate().isNotEmpty);
@@ -190,6 +224,18 @@ Future<void> _checkDocumentScroll(
       proof['chromeRestoredBeforeLift'] = true;
     } finally {
       await finger.up();
+    }
+    if (Platform.isIOS) {
+      final revision = doc.info!.revision;
+      await doc.request('pasteText', {'text': 'Metal 편집'});
+      await waitFor(
+        tester,
+        () =>
+            gpu.canDisplay &&
+            gpu.mobilePublishedFrame['revision'] == doc.info!.revision &&
+            doc.info!.revision > revision,
+      );
+      proof['metalAfterEdit'] = gpu.mobilePublishedFrame;
     }
     proof['passed'] = true;
   } finally {

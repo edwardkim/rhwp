@@ -438,6 +438,7 @@ void main() {
       }
     },
     timeout: const Timeout(Duration(minutes: 8)),
+    skip: !Platform.isAndroid,
   );
   testWidgets(
     'activating the editor keeps text sharp and document chrome follows a held scroll',

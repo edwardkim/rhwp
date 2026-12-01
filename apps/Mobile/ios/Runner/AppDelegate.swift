@@ -16,6 +16,9 @@ import UniformTypeIdentifiers
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RhwpUIKitMetal") {
+      RhwpMetalPlugin.register(with: registrar)
+    }
     let channel = FlutterMethodChannel(
       name: "kr.rhwp.mobile/documents",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()

@@ -96,17 +96,19 @@ class _DocumentRenderer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final frame = report['lastGpuFrame'] as Map?;
-    final gpuSurface = report['output'] == 'gpuTexture';
+    final gpuSurface =
+        report['output'] == 'gpuTexture' || report['output'] == 'metalView';
     final label = switch (report['output']) {
       'gpuTexture' when frame?['softwareRenderer'] == true =>
         'OpenGL ES · 소프트웨어 드라이버',
       'gpuTexture' => 'GPU 텍스처 · OpenGL ES',
       'cpuSurface' => 'CPU 렌더링 · Android Surface',
+      'metalView' => 'GPU 렌더링 · Metal',
       'cpuTiles' => 'CPU 렌더링 · 타일',
       _ => '문서 표시 실패',
     };
     final reason = report['reason'];
-    final driver = frame?['glRenderer'];
+    final driver = frame?['metalDevice'] ?? frame?['glRenderer'];
     return ListTile(
       title: const Text('문서 렌더링'),
       subtitle: Text(
@@ -114,6 +116,7 @@ class _DocumentRenderer extends StatelessWidget {
           label,
           if (!gpuSurface && report['phase'] == 'initializing') 'GPU 초기화 중',
           if (!gpuSurface && report['phase'] == 'pending') 'GPU 프레임 대기 중',
+          if (frame?['simulator'] == true) 'iOS 시뮬레이터',
           if (driver != null) gpuSurface ? '$driver' : '마지막 GPU 프레임 · $driver',
           if (report['width'] != null)
             '${report['width']} × ${report['height']} px · DPR ${report['dpr']}',

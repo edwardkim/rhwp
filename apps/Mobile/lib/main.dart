@@ -1313,7 +1313,7 @@ class _MobileEditorState extends State<_MobileEditor>
                 showMobileAbout(
                   context,
                   widget.documents,
-                  renderer: _pages.androidRendererStatus,
+                  renderer: _pages.rendererStatus,
                 ),
               );
             }

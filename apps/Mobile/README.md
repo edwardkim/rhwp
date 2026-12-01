@@ -36,14 +36,15 @@ Android와 iOS에서 HWP·HWPX 문서를 열고 편집합니다. **문서 열기
   정리하고 기존 앱이 작성한 복구본도 열 수 있습니다.
 
 Flutter 화면은 [Flutter Native 바인딩](../../bindings/Flutter/README.md)을 사용합니다.
-앱에 포함된 Rust·Skia 라이브러리는 NDK로 빌드합니다. Android는 `native-skia-gl` 기능이
+Android에서는 앱에 포함된 Rust·Skia 라이브러리를 NDK로 빌드합니다. Android는 `native-skia-gl` 기능이
 준비되면 Skia Ganesh로 문서 스냅샷을 GPU에 그려 EGL Surface로 게시합니다. 픽셀을 Dart로
 복사하거나 `ui.Image`로 디코딩하지 않습니다. 조판·셰이핑과 스냅샷 생성은 Native owner에
 남고, GPU 문맥·재생·swap은 별도 스레드에서 수행합니다. Flutter의 GPU 문맥은 공유하지 않습니다.
 입력 중 다음 프레임을 기다릴 때는 완료된 프레임을 유지합니다. 손가락으로 스크롤하면 이미 그린 문서가 손가락을 따라 움직이고, 새로 보이는 영역은 페이지 캐시로 채웁니다. 긴 이동과 스크롤 종료 후에는 새 위치의 GPU 프레임을 표시합니다. 글꼴·문서·기기·화면 크기가 바뀌면 이전 픽셀을 숨깁니다.
 GPU가 지원되지 않거나 장치 오류가 발생하면 네이티브 Bitmap·Surface 출력으로 돌아가고,
 그 경로도 지원되지 않으면 Flutter 이미지 출력을 사용합니다. Bitmap·이미지 경로에서는
-문서를 CPU에서 래스터화합니다. iOS는 기존 이미지 출력 경로를 사용합니다.
+문서를 CPU에서 래스터화합니다. iOS에서는 Metal 기기와 연결된 UIKit 뷰가 문서 스냅샷을 직접 표시합니다.
+게시된 프레임을 앱 정보의 **문서 렌더링**에서 확인할 수 있습니다. Metal을 사용할 수 없을 때는 Flutter 타일을 사용합니다.
 CPU 출력에서 편집이 반영되면 입력한 줄을 실제 문서 글꼴로 먼저 그립니다. 그동안 주변 타일은 유지하고,
 입력이 잠시 멈추면 화면 해상도로 갱신합니다.
 커서나 선택 영역만 움직일 때는 본문의 기존 이미지를 재사용합니다.
@@ -133,8 +134,18 @@ flutter build ios --release --no-codesign
 ```
 
 Intel Mac에서는 `aarch64-apple-ios-sim` 대신 `x86_64-apple-ios`를 사용합니다. 이미 준비한
-`native-skia` XCFramework가 있으면 `ios/Frameworks/RhwpNative.xcframework`에 배치합니다.
+`native-skia-metal` XCFramework가 있으면 `ios/Frameworks/RhwpNative.xcframework`에 배치합니다.
 실기기에서 실행하려면 Xcode에서 서명 팀을 선택한 뒤 `flutter run --release -d <device>`를 실행합니다.
+
+실제 iPhone·iPad에서 Metal 사용 여부, 키보드 전후 화면과 스크롤 중 페이지 갱신을 확인하려면
+다음 검사를 실행하세요. `document-ui.json`에 네이티브 게시 프레임의 기기 이름, 시뮬레이터
+여부, 문서 수정 전후 리비전과 전체 화면 읽기 횟수를 저장합니다. `--dart-define=RHWP_IOS_GPU=false`로
+앱을 실행하면 같은 문서를 CPU 타일 경로로 비교할 수 있습니다.
+
+```sh
+RHWP_GPU_TEST_OUTPUT=build/ios-metal-proof flutter drive \
+  --driver=test_driver/native_gpu.dart --target=integration_test/native_gpu_smoke_test.dart -d <device>
+```
 
 ## 확인
 

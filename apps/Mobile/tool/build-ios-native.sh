@@ -31,7 +31,7 @@ esac
 export CARGO_BUILD_BUILD_DIR=${CARGO_BUILD_BUILD_DIR:-"$target_dir/build"}
 export IPHONEOS_DEPLOYMENT_TARGET=15.0
 for target in "$device" "$simulator"; do
-  cargo build --locked --release -p rhwp-native-ffi --features native-skia \
+  cargo build --locked --release -p rhwp-native-ffi --features native-skia-metal \
     --target "$target" --target-dir "$target_dir"
 done
 

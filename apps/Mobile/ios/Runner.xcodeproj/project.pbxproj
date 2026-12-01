@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		A35CEFB80B8A4044A96EEA02 /* owner_dispatcher.c in Sources */ = {isa = PBXBuildFile; fileRef = A35CEFB80B8A4044A96EEA01 /* owner_dispatcher.c */; settings = {COMPILER_FLAGS = "-DRHWP_FLUTTER_LINKED_NATIVE"; }; };
+		C730DA11ECB6B347A96EEA02 /* RhwpMetalPlugin.mm in Sources */ = {isa = PBXBuildFile; fileRef = C730DA11ECB6B347A96EEA01 /* RhwpMetalPlugin.mm */; settings = {COMPILER_FLAGS = "-std=c++17"; }; };
 		A35CEFB80B8A4044A96EEA04 /* RhwpNative.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A35CEFB80B8A4044A96EEA03 /* RhwpNative.xcframework */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -35,6 +36,7 @@
 /* Begin PBXFileReference section */
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A35CEFB80B8A4044A96EEA01 /* owner_dispatcher.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = owner_dispatcher.c; path = ../../../bindings/Flutter/src/owner_dispatcher.c; sourceTree = SOURCE_ROOT; };
+		C730DA11ECB6B347A96EEA01 /* RhwpMetalPlugin.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = RhwpMetalPlugin.mm; path = ../../../bindings/Flutter/macos/Classes/RhwpMetalPlugin.mm; sourceTree = SOURCE_ROOT; };
 		A35CEFB80B8A4044A96EEA03 /* RhwpNative.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = RhwpNative.xcframework; path = Frameworks/RhwpNative.xcframework; sourceTree = SOURCE_ROOT; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -106,6 +108,7 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				A35CEFB80B8A4044A96EEA01 /* owner_dispatcher.c */,
+				C730DA11ECB6B347A96EEA01 /* RhwpMetalPlugin.mm */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -231,6 +234,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				A35CEFB80B8A4044A96EEA02 /* owner_dispatcher.c in Sources */,
+				C730DA11ECB6B347A96EEA02 /* RhwpMetalPlugin.mm in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
