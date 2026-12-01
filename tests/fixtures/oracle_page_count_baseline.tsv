@@ -910,3 +910,7 @@ mydocs/pr/assets/issue7445/table-text-anchor-wrap/table_text_anchor_wrap.hwpx	3	
 samples/SO-SUEOP.hwp	46	46
 samples/SO-SUEOP.hwpx	46	46
 samples/table_giant_cell_overfill.hwpx	48	48
+
+# #8311: 동일 원본의 독립 한글 2020 Print PDF 전 3쪽.
+samples/issue8311/stack.hwp	3	3
+samples/issue8311/stack.hwpx	3	3
