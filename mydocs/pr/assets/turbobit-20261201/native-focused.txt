@@ -1,0 +1,14 @@
+PASS [   0.008s] ( 1/13) rhwp::regression_suite_011 hml_parser::blank_document_clears_hml_open_metadata
+PASS [   0.015s] ( 2/13) rhwp wasm_api::tests::task1413_evaluate_table_formula_ex_equivalent_and_issue_4135_rendering
+PASS [   0.051s] ( 3/13) rhwp::regression_suite_020 issue_9658_picture_link::body_picture_hwp
+PASS [   0.058s] ( 4/13) rhwp::regression_suite_020 issue_9658_picture_link::body_picture_hwpx
+PASS [   0.049s] ( 5/13) rhwp::regression_suite_020 issue_9658_picture_link::cell_picture_hwp
+PASS [   0.008s] ( 6/13) rhwp::regression_suite_020 issue_9658_picture_link::refuses_a_picture_inside_the_field_without_changing_document
+PASS [   0.059s] ( 7/13) rhwp::regression_suite_020 issue_9658_picture_link::cell_picture_hwpx
+PASS [   0.017s] ( 8/13) rhwp::regression_suite_023 issue_9668_external_image_slots::pictures_with_the_same_external_name_stay_in_their_table_cells
+PASS [   0.019s] ( 9/13) rhwp::regression_suite_023 issue_9668_external_image_slots::extracting_a_page_drops_unused_links_but_undo_restores_their_retention
+PASS [   0.014s] (10/13) rhwp::regression_suite_023 issue_9668_external_image_slots::replacing_hwp_link_preserves_other_picture_addresses_in_hwpx
+PASS [   0.016s] (11/13) rhwp::regression_suite_023 issue_9668_external_image_slots::replacing_one_external_picture_preserves_unresolved_and_embedded_neighbors
+PASS [   0.021s] (12/13) rhwp::regression_suite_023 issue_9668_external_image_slots::restoring_edit_snapshots_does_not_rebind_pictures_with_the_same_name
+PASS [   0.075s] (13/13) rhwp::regression_suite_023 issue_9668_external_image_slots::external_manifest_slot_does_not_displace_an_internal_ole_marked_non_embedded
+Summary [   0.144s] 13 tests run: 13 passed, 5105 skipped
