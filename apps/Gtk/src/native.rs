@@ -7,7 +7,7 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 pub use editing::features::{FormattingValue, ParagraphAlignment, SearchResult};
 pub use editing::objects::{CharacterAppearance, ObjectCapabilities, TableGridAction};
 pub use editing::recovery::RecoveryFile;
-pub use editing::{Edit, EditReceipt, EditorView, Overlay};
+pub use editing::{Edit, EditReceipt, EditorView, Overlay, PointSelection};
 use libloading::Library;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

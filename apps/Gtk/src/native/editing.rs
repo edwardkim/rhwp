@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -75,16 +76,69 @@ pub(super) struct EditorInfo {
     selection: Option<Selection>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PointSelection {
+    Caret,
+    Extend,
+    Word,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WordContext {
+    position: Position,
+    absolute_start_scalar: u32,
+    cursor_scalar: u32,
+    text: String,
+}
+
+impl WordContext {
+    fn word_selection(self) -> Result<Selection> {
+        let cursor = self.cursor_scalar;
+        let mut start = 0;
+        let mut bounds = (0, 0);
+        for unit in self.text.split_word_bounds() {
+            // The ABI uses Unicode scalar offsets even when a word contains a
+            // combining sequence or an emoji. At EOL retain the last unit.
+            let end = start + unit.chars().count() as u32;
+            bounds = (start, end);
+            if cursor < end {
+                break;
+            }
+            start = end;
+        }
+        let mut anchor = self.position.clone();
+        let mut focus = self.position;
+        anchor.scalar_offset = self
+            .absolute_start_scalar
+            .checked_add(bounds.0)
+            .context("단어 시작 범위 오류")?;
+        focus.scalar_offset = self
+            .absolute_start_scalar
+            .checked_add(bounds.1)
+            .context("단어 끝 범위 오류")?;
+        Ok(Selection { anchor, focus })
+    }
+}
+
 #[derive(Clone)]
 pub enum Edit {
-    Point { x: f64, y: f64, extend: bool },
+    Point {
+        x: f64,
+        y: f64,
+        mode: PointSelection,
+    },
     Insert(String),
     Preedit(String),
-    FinishComposition { commit: bool },
+    FinishComposition {
+        commit: bool,
+    },
     Command(Value),
     Undo,
     Redo,
-    Clipboard { cut: bool },
+    Clipboard {
+        cut: bool,
+    },
     Paste(String),
 }
 
@@ -158,7 +212,7 @@ impl Worker {
             self.finish_composition(info.composition_id, commit, stop)?;
             return Ok(None);
         }
-        if let Edit::Point { x, y, extend } = edit {
+        if let Edit::Point { x, y, mode } = edit {
             self.finish_composition(info.composition_id, true, stop)?;
             if info.composition_id.is_some() {
                 info = self.read_editor(stop)?;
@@ -168,7 +222,7 @@ impl Worker {
             let anchor = info
                 .selection
                 .as_ref()
-                .filter(|_| extend)
+                .filter(|_| mode == PointSelection::Extend)
                 .map_or_else(|| focus.clone(), |selection| selection.anchor.clone());
             let op = if info.selection.is_some() {
                 "setSelection"
@@ -180,6 +234,12 @@ impl Worker {
                 json!({"op": op, "selection": Selection { anchor, focus }}),
                 stop,
             )?;
+            if mode == PointSelection::Word {
+                let mut reply = self.current(json!({"op":"imeContext"}), stop)?;
+                let context: WordContext = serde_json::from_value(reply["context"].take())?;
+                let selection = context.word_selection()?;
+                self.edit_command(json!({"op":"setSelection","selection":selection}), stop)?;
+            }
             return Ok(None);
         }
         ensure!(
@@ -386,5 +446,43 @@ impl Worker {
         }
         self.source = Some(source);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod word_tests {
+    use super::*;
+    #[test]
+    fn unicode_boundaries_keep_native_scalar_offsets_and_table_position() {
+        let position = Position {
+            section: 2,
+            paragraph: 7,
+            scalar_offset: 105,
+            cell_path: vec![CellPathEntry {
+                control: 3,
+                cell: 2,
+                paragraph: 1,
+            }],
+        };
+        for (cursor, expected) in [
+            (0, (100, 102)),
+            (3, (103, 106)),
+            (7, (107, 110)),
+            (10, (107, 110)),
+        ] {
+            let s = WordContext {
+                position: position.clone(),
+                absolute_start_scalar: 100,
+                cursor_scalar: cursor,
+                text: "한글 e\u{301}x 👩‍💻".into(),
+            }
+            .word_selection()
+            .unwrap();
+            assert_eq!((s.anchor.scalar_offset, s.focus.scalar_offset), expected);
+            assert_eq!(
+                (s.anchor.cell_path, s.focus.cell_path),
+                (position.cell_path.clone(), position.cell_path.clone())
+            );
+        }
     }
 }

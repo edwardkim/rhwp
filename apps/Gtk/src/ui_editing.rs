@@ -1,5 +1,5 @@
 use super::{Viewer, Work};
-use crate::native::{Edit, EditReceipt};
+use crate::native::{Edit, EditReceipt, PointSelection};
 use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
@@ -98,24 +98,77 @@ impl Viewer {
                 let extend = gesture
                     .current_event_state()
                     .contains(gdk::ModifierType::SHIFT_MASK);
-                viewer.place_caret(x, y, extend);
+                viewer.place_caret(
+                    x,
+                    y,
+                    if extend {
+                        PointSelection::Extend
+                    } else {
+                        PointSelection::Caret
+                    },
+                );
             }
         });
         let weak = Rc::downgrade(self);
         pointer.connect_drag_update(move |gesture, dx, dy| {
             if let (Some(viewer), Some((x, y))) = (weak.upgrade(), gesture.start_point()) {
-                viewer.place_caret(x + dx, y + dy, true);
+                viewer.place_caret(x + dx, y + dy, PointSelection::Extend);
             }
         });
         self.canvas.add_controller(pointer);
+        let tap = gtk::GestureClick::new();
+        tap.set_button(gdk::BUTTON_PRIMARY);
+        let weak = Rc::downgrade(self);
+        tap.connect_released(move |gesture, count, x, y| {
+            let Some(viewer) = weak.upgrade() else { return };
+            if count == 2 {
+                viewer.canvas.grab_focus();
+                viewer.place_caret(x, y, PointSelection::Word);
+            } else if count == 1
+                && gesture
+                    .current_event_device()
+                    .is_some_and(|d| d.source() == gdk::InputSource::Touchscreen)
+            {
+                viewer.canvas.grab_focus();
+                viewer.place_caret(x, y, PointSelection::Caret);
+            }
+        });
+        self.canvas.add_controller(tap);
+
+        let hold = gtk::GestureLongPress::new();
+        hold.set_touch_only(true);
+        let weak = Rc::downgrade(self);
+        hold.connect_pressed(move |gesture, x, y| {
+            if let Some(viewer) = weak.upgrade() {
+                gesture.set_state(gtk::EventSequenceState::Claimed);
+                viewer.canvas.grab_focus();
+                viewer.place_caret(x, y, PointSelection::Word);
+                viewer.edit_menu(x, y);
+            }
+        });
+        self.canvas.add_controller(hold);
         let context_click = gtk::GestureClick::new();
         context_click.set_button(gdk::BUTTON_SECONDARY);
         let weak = Rc::downgrade(self);
         context_click.connect_pressed(move |_, _, x, y| {
             if let Some(viewer) = weak.upgrade() {
                 viewer.canvas.grab_focus();
-                if !viewer.state.borrow().editor.has_selection {
-                    viewer.place_caret(x, y, false);
+                let inside_selection =
+                    viewer
+                        .canvas
+                        .page_point(x, y)
+                        .is_some_and(|(page, px, py)| {
+                            viewer.state.borrow().editor.overlay.rects.iter().any(|r| {
+                                let b = r.bounds;
+                                r.page == page
+                                    && px >= b.x
+                                    && py >= b.y
+                                    && px <= b.x + b.width
+                                    && py <= b.y + b.height
+                            })
+                        });
+                if !inside_selection {
+                    viewer.place_caret(x, y, PointSelection::Caret);
                 }
                 viewer.edit_menu(x, y);
             }
@@ -293,11 +346,21 @@ impl Viewer {
             self.show_status("한 번에 입력할 수 있는 텍스트가 너무 깁니다.");
             return;
         }
-        let replace_drag = matches!(edit, Edit::Point { extend: true, .. })
-            && state
-                .edits
-                .back()
-                .is_some_and(|(_, edit)| matches!(edit, Edit::Point { extend: true, .. }));
+        let replace_drag = matches!(
+            edit,
+            Edit::Point {
+                mode: PointSelection::Extend,
+                ..
+            }
+        ) && state.edits.back().is_some_and(|(_, edit)| {
+            matches!(
+                edit,
+                Edit::Point {
+                    mode: PointSelection::Extend,
+                    ..
+                }
+            )
+        });
         if replace_drag {
             state.edits.pop_back();
         }
@@ -311,10 +374,10 @@ impl Viewer {
         self.refresh();
     }
 
-    fn place_caret(self: &Rc<Self>, x: f64, y: f64, extend: bool) {
+    fn place_caret(self: &Rc<Self>, x: f64, y: f64, mode: PointSelection) {
         if let Some((index, x, y)) = self.canvas.page_point(x, y) {
             self.reset_ime();
-            self.enqueue_edit(index, Edit::Point { x, y, extend });
+            self.enqueue_edit(index, Edit::Point { x, y, mode });
         }
     }
 
