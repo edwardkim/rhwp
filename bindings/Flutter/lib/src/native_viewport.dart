@@ -507,6 +507,12 @@ class NativeDocumentViewport {
     return _top(page);
   }
 
+  /// Translation after scaling a previously displayed viewport about its origin.
+  /// Page gaps keep their logical size, so each page has its own translation.
+  Offset translationFrom(NativeDocumentViewport source, int page) =>
+      geometryFor(page).origin -
+      source.geometryFor(page).origin * (scale / source.scale);
+
   /// Off-screen positions are available for scrolling and prefetch. Check
   /// [hasExactPageSize] before using any off-screen position as a raster target.
   NativePageViewport geometryFor(int page) {
