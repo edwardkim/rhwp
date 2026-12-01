@@ -174,6 +174,12 @@ job ID, 출력 모드와 전처리 표식을 원문에서 읽는다. 이 원장�
 경우도 있으며, 현재 발급기의 요청 옵션이나 다운로드 응답이 없는 행도 있다.
 `mcp-print-execution-list-v1`은 최상위 배열에 각 작업을 기록하며,
 `pdf_page_count`와 `bytes`에 출력 쪽수와 바이트 수를 보존한다.
+`mcp-print-terminal-pairs-v1`은 단일 객체 또는 `outputs[]`·`records[]`의 한 행에 있는
+원본·PDF 경로와 두 해시를 읽는다. 바깥 작업 ID와 성공한 PDF 종료 결과의 작업 ID가 일치해야 한다.
+제품 빌드, 전처리, 출력 모드와 쪽수는 원문의 `result` 또는 `print_result`에 기록돼 있다.
+예를 들어 [통합 검토 원장](../../mydocs/working/assets/review_integration_20261026/hancom_print_inputs.json)의
+`scripts_disabled` 작업은 전처리된 원본을 인쇄했다. 무가공 원본과의 비교에는 별도의 근거가 필요하다.
+
 색인에 포함됐다는 것은 해당 기록을 찾을 수 있다는 뜻이다. 실제 파일 두 개의 바이트,
 출력 조건과 쪽 범위는 사용 목적에 맞게 별도로 확인한다.
 
