@@ -2160,6 +2160,57 @@ mod metafile_font_snapshot {
 
 #[cfg(feature = "pdf-import")]
 #[test]
+fn direct_pdf_exposes_the_wingdings_bullet_between_adjacent_text() {
+    use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+    use rhwp::renderer::pdf::layer_trees_to_pdf_with_options;
+    use rhwp::renderer::render_tree::{BoundingBox, TextRunNode};
+    use rhwp::renderer::TextStyle;
+
+    let run = TextRunNode {
+        text: "A\u{f09f}한".into(),
+        style: TextStyle {
+            font_family: "Noto Sans KR".into(),
+            font_size: 20.0,
+            ..Default::default()
+        },
+        baseline: 24.0,
+        char_shape_id: None,
+        para_shape_id: None,
+        section_index: None,
+        para_index: None,
+        char_start: None,
+        cell_context: None,
+        is_para_end: true,
+        is_line_break_end: false,
+        rotation: 0.0,
+        is_vertical: false,
+        char_overlap: None,
+        border_fill_id: 0,
+        field_marker: Default::default(),
+        layout_positions: None,
+        display_text: None,
+    };
+    let bounds = BoundingBox::new(0.0, 0.0, 180.0, 48.0);
+    let tree = PageLayerTree::with_profile(
+        bounds.width,
+        bounds.height,
+        LayerNode::leaf(bounds, None, vec![PaintOp::text_run(bounds, run)]),
+        RenderProfile::Print,
+    );
+    let options = DirectPdfExportOptions {
+        font_paths: vec![
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("ttfs/opensource/NotoSansKR-Regular.ttf")
+        ],
+        ..Default::default()
+    };
+    let bytes = layer_trees_to_pdf_with_options(&[tree], &options).unwrap();
+    let pdf = pdf_oxide::PdfDocument::from_bytes_with_limits(bytes, Default::default()).unwrap();
+    let extracted: String = pdf.extract_text(0).unwrap().split_whitespace().collect();
+    assert_eq!(extracted, "A•한");
+}
+
+#[cfg(feature = "pdf-import")]
+#[test]
 fn direct_pdf_subsets_the_original_font_without_losing_text_or_metrics() {
     use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
     use rhwp::renderer::pdf::layer_trees_to_pdf_with_options;
