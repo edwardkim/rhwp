@@ -105,7 +105,7 @@ impl DocumentCore {
         end: usize,
         command: String,
     ) -> Result<u32, HwpError> {
-        self.validate_hyperlink_paragraph(target)?;
+        self.validate_hyperlink_paragraph(target, false)?;
         let mut candidate = self.hyperlink_paragraph(target)?.clone();
         let len = candidate.text.chars().count();
         if start >= end || end > len {
@@ -218,7 +218,7 @@ impl DocumentCore {
         command: String,
         path: Option<&str>,
     ) -> Result<bool, HwpError> {
-        self.validate_hyperlink_paragraph(target)?;
+        self.validate_hyperlink_paragraph(target, false)?;
         let p = self.hyperlink_paragraph(target)?;
         let (_, idx) = find_link(p, field_id)?;
         let Control::Field(field) = &p.controls[idx] else {
@@ -291,7 +291,7 @@ impl DocumentCore {
         if text.trim().is_empty() || text.chars().any(char::is_control) {
             return Err(invalid("표시할 글자를 한 줄로 입력해 주세요"));
         }
-        self.validate_hyperlink_paragraph(target)?;
+        self.validate_hyperlink_paragraph(target, false)?;
         let mut candidate = self.hyperlink_paragraph(target)?.clone();
         let (range_idx, ctrl_idx) = find_link(&candidate, field_id)?;
         let mut original_format = match &candidate.controls[ctrl_idx] {
@@ -386,10 +386,38 @@ impl DocumentCore {
         field_id: u32,
         restore_format: bool,
     ) -> Result<(), HwpError> {
-        self.validate_hyperlink_paragraph(target)?;
+        self.validate_hyperlink_paragraph(target, true)?;
         let mut candidate = self.hyperlink_paragraph(target)?.clone();
         let (range_idx, ctrl_idx) = find_link(&candidate, field_id)?;
         let range = candidate.field_ranges[range_idx].clone();
+        let neighbor_positions = if candidate
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Picture(_)))
+        {
+            if candidate.controls.iter().filter(|control| {
+                matches!(control, Control::Field(field) if field.field_id == field_id)
+            }).count() != 1 {
+                return Err(invalid("같은 ID의 필드를 구분할 수 없습니다"));
+            }
+            let gaps = super::queries::field_query::raw_slot_gaps(&candidate)?;
+            let has_single_slot = |index| {
+                let (start, end): (u32, u32) = gaps[index];
+                end - start == 8
+            };
+            if range.start_char_idx == range.end_char_idx
+                || !has_single_slot(range.start_char_idx)
+                || !has_single_slot(range.end_char_idx)
+                || !candidate.markpen_marks.is_empty()
+            {
+                return Err(invalid("그림 옆 링크의 시작·끝 마커를 확인할 수 없습니다"));
+            }
+            let mut positions = candidate.control_text_positions();
+            positions.remove(ctrl_idx);
+            Some(positions)
+        } else {
+            None
+        };
         let formats = match &candidate.controls[ctrl_idx] {
             Control::Field(f) if restore_format => f
                 .hyperlink_format
@@ -420,6 +448,12 @@ impl DocumentCore {
         for range in &mut candidate.field_ranges {
             if range.control_idx > ctrl_idx {
                 range.control_idx -= 1;
+            }
+        }
+        if let Some(expected) = neighbor_positions {
+            super::queries::field_query::raw_slot_gaps(&candidate)?;
+            if candidate.control_text_positions() != expected {
+                return Err(invalid("링크 제거 후 다른 개체의 글자 위치가 달라졌습니다"));
             }
         }
         candidate.forget_para_text_if_emptied();
@@ -492,7 +526,11 @@ impl DocumentCore {
         Ok((paragraphs, para_idx))
     }
 
-    fn validate_hyperlink_paragraph(&self, target: &HyperlinkTarget) -> Result<(), HwpError> {
+    fn validate_hyperlink_paragraph(
+        &self,
+        target: &HyperlinkTarget,
+        allow_pictures: bool,
+    ) -> Result<(), HwpError> {
         let p = self.hyperlink_paragraph(target)?;
         if p.field_ranges.iter().any(|r| {
             r.start_char_idx > r.end_char_idx
@@ -501,6 +539,15 @@ impl DocumentCore {
         }) {
             return Err(invalid("필드 범위가 문단과 일치하지 않습니다"));
         }
+        let positions = if allow_pictures
+            && p.controls
+                .iter()
+                .any(|control| matches!(control, Control::Picture(_)))
+        {
+            p.control_text_positions()
+        } else {
+            Vec::new()
+        };
         if self.document.header.version.major == 3
             || !p.orphan_field_ends.is_empty()
             || !p.title_marks.is_empty()
@@ -511,6 +558,12 @@ impl DocumentCore {
                         && r.start_char_idx <= r.end_char_idx
                         && r.inner_slot_count == 0
                 }),
+                Control::Picture(_) if allow_pictures => {
+                    let position = positions[idx];
+                    p.field_ranges.iter().any(|range| {
+                        (range.start_char_idx..=range.end_char_idx).contains(&position)
+                    })
+                }
                 _ => true,
             })
             || p.char_offsets.len() != p.text.chars().count()
