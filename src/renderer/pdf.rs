@@ -105,7 +105,8 @@ impl Default for DirectPdfPreflightLimits {
 /// Stable static rejection codes. Callers must not classify human messages.
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 #[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum DirectPdfPreflightReason {
     EmptyDocument,
     InvalidRasterDpi,
@@ -221,15 +222,97 @@ pub fn preflight_direct_pdf(
     direct_pdf_validation::preflight(layer_trees, options, limits)
 }
 
+/// The phase that stopped a direct PDF export.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DirectPdfFailureStage {
+    Input,
+    LayerTree,
+    Preflight,
+    Decode,
+    Replay,
+    Output,
+}
+
+/// Direct PDF failure. `source_page` and `selection_index` are both zero-based.
+/// A suggested backend is an explicit retry option, never an attempted fallback.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DirectPdfFailure {
+    pub backend: &'static str,
+    pub stage: DirectPdfFailureStage,
+    pub source_page: Option<u32>,
+    pub selection_index: Option<usize>,
+    pub reason: Option<DirectPdfPreflightReason>,
+    pub suggested_backend: Option<&'static str>,
+    pub message: String,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+impl DirectPdfFailure {
+    pub(crate) fn new(stage: DirectPdfFailureStage, message: impl Into<String>) -> Self {
+        Self {
+            backend: PdfBackend::DirectLayer.as_str(),
+            stage,
+            source_page: None,
+            selection_index: None,
+            reason: None,
+            suggested_backend: None,
+            message: message.into(),
+        }
+    }
+
+    pub(crate) fn with_page(mut self, selection_index: usize, source_page: Option<u32>) -> Self {
+        self.selection_index = Some(selection_index);
+        self.source_page = source_page;
+        self
+    }
+
+    fn rejected(reason: DirectPdfPreflightReason, message: String) -> Self {
+        let stage = if reason == DirectPdfPreflightReason::InvalidImagePayload {
+            DirectPdfFailureStage::Decode
+        } else {
+            DirectPdfFailureStage::Preflight
+        };
+        let mut failure = Self::new(stage, message);
+        failure.reason = Some(reason);
+        if matches!(
+            reason,
+            DirectPdfPreflightReason::UnsupportedImageFormat
+                | DirectPdfPreflightReason::UnsupportedImageWatermark
+                | DirectPdfPreflightReason::UnsupportedBlackWhiteAdjustment
+                | DirectPdfPreflightReason::UnsupportedPattern8x8
+        ) {
+            failure.suggested_backend = Some(PdfBackend::CompatibilitySvg.as_str());
+        }
+        failure
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+impl std::fmt::Display for DirectPdfFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Some(source_page) = self.source_page {
+            write!(f, "direct PDF 원본 {}쪽: ", u64::from(source_page) + 1)?;
+        }
+        f.write_str(&self.message)
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+impl std::error::Error for DirectPdfFailure {}
+
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 fn validate_direct_pdf_tree(
     tree: &crate::paint::PageLayerTree,
     page_index: usize,
-) -> Result<(), String> {
+) -> Result<(), DirectPdfPreflightIssue> {
     let mut inspection = direct_pdf_validation::Inspection::first_error();
     direct_pdf_validation::validate_tree(tree, page_index, &mut inspection);
     match inspection.report.issues.into_iter().next() {
-        Some(issue) => Err(issue.message),
+        Some(issue) => Err(issue),
         None => Ok(()),
     }
 }
@@ -252,7 +335,7 @@ mod direct_pdf_validation {
     const MAX_PDF_PAGE_DIMENSION_POINTS: f64 = 14_400.0;
 
     pub(super) struct Failure {
-        reason: Reason,
+        pub(super) reason: Reason,
         pub(super) message: String,
     }
 
@@ -2475,11 +2558,25 @@ pub fn layer_trees_to_pdf_with_annotations(
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
     options: &DirectPdfExportOptions,
 ) -> Result<Vec<u8>, String> {
+    layer_trees_to_pdf_with_source_pages(layer_trees, links, destinations, &[], options)
+        .map_err(|failure| failure.to_string())
+}
+
+/// Direct recording with source page numbers in selection order.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn layer_trees_to_pdf_with_source_pages(
+    layer_trees: &[crate::paint::PageLayerTree],
+    links: &[Vec<super::hyperlinks::PdfLink>],
+    destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
+    source_pages: &[u32],
+    options: &DirectPdfExportOptions,
+) -> Result<Vec<u8>, DirectPdfFailure> {
     let mut output = Vec::new();
     write_layer_trees_pdf_with_annotations(
         layer_trees,
         links,
         destinations,
+        source_pages,
         options,
         &mut output,
         || {
@@ -2487,7 +2584,8 @@ pub fn layer_trees_to_pdf_with_annotations(
                 .with_font_paths(options.font_paths.as_slice())
         },
     )?;
-    check_complete_pdf(&output)?;
+    check_complete_pdf(&output)
+        .map_err(|error| DirectPdfFailure::new(DirectPdfFailureStage::Output, error))?;
     Ok(output)
 }
 
@@ -2496,39 +2594,66 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
     layer_trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
     links: &[Vec<super::hyperlinks::PdfLink>],
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
+    source_pages: &[u32],
     options: &DirectPdfExportOptions,
     output: &mut impl std::io::Write,
     create_renderer: impl FnOnce() -> crate::renderer::skia::SkiaLayerRenderer,
-) -> Result<(), String> {
+) -> Result<(), DirectPdfFailure> {
     if links.len() != layer_trees.len() {
-        return Err("PDF 페이지와 링크 목록의 길이가 다릅니다".into());
+        return Err(DirectPdfFailure::new(
+            DirectPdfFailureStage::Input,
+            "PDF 페이지와 링크 목록의 길이가 다릅니다",
+        ));
+    }
+    if !source_pages.is_empty() && source_pages.len() != layer_trees.len() {
+        return Err(DirectPdfFailure::new(
+            DirectPdfFailureStage::Input,
+            "PDF 페이지와 원본 쪽 번호 목록의 길이가 다릅니다",
+        ));
     }
     use direct_pdf_validation::CSS_PX_TO_PDF_POINT;
 
     if layer_trees.is_empty() {
-        return Err("direct PDF export requires at least one page".to_string());
-    }
-    if !options.raster_dpi.is_finite() || options.raster_dpi <= 0.0 {
-        return Err(format!(
-            "invalid direct PDF raster dpi: {}",
-            options.raster_dpi
+        return Err(DirectPdfFailure::rejected(
+            DirectPdfPreflightReason::EmptyDocument,
+            "direct PDF export requires at least one page".into(),
         ));
     }
+    if !options.raster_dpi.is_finite() || options.raster_dpi <= 0.0 {
+        return Err(DirectPdfFailure::rejected(
+            DirectPdfPreflightReason::InvalidRasterDpi,
+            format!("invalid direct PDF raster dpi: {}", options.raster_dpi),
+        ));
+    }
+    let with_page = |error: DirectPdfFailure, page_index| {
+        error.with_page(page_index, source_pages.get(page_index).copied())
+    };
 
     let page_sizes = layer_trees
         .iter()
         .enumerate()
         .map(|(page_index, tree)| {
             let tree = tree.borrow();
-            validate_direct_pdf_tree(tree, page_index)?;
+            validate_direct_pdf_tree(tree, page_index).map_err(|issue| {
+                with_page(
+                    DirectPdfFailure::rejected(issue.reason, issue.message),
+                    page_index,
+                )
+            })?;
+            let dimensions = |value, width| {
+                direct_pdf_validation::page_dimension(value, width).map_err(|issue| {
+                    with_page(
+                        DirectPdfFailure::rejected(issue.reason, issue.message),
+                        page_index,
+                    )
+                })
+            };
             Ok((
-                direct_pdf_validation::page_dimension(tree.page_width, true)
-                    .map_err(|error| error.message)?,
-                direct_pdf_validation::page_dimension(tree.page_height, false)
-                    .map_err(|error| error.message)?,
+                dimensions(tree.page_width, true)?,
+                dimensions(tree.page_height, false)?,
             ))
         })
-        .collect::<Result<Vec<_>, String>>()?;
+        .collect::<Result<Vec<_>, DirectPdfFailure>>()?;
 
     let metadata = skia_safe::pdf::Metadata {
         title: options.title.clone().unwrap_or_default(),
@@ -2558,7 +2683,15 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
             canvas.scale((CSS_PX_TO_PDF_POINT as f32, CSS_PX_TO_PDF_POINT as f32));
             renderer
                 .render_page_to_canvas_strict(canvas, tree, options.raster_dpi / 96.0)
-                .map_err(|error| format!("direct PDF page replay failed: {error}"))?;
+                .map_err(|error| {
+                    with_page(
+                        DirectPdfFailure::new(
+                            DirectPdfFailureStage::Replay,
+                            format!("direct PDF page replay failed: {error}"),
+                        ),
+                        page_index,
+                    )
+                })?;
             for destination in &page_destinations[page_index] {
                 let mut name =
                     super::hyperlinks::pdf_destination_key(&destination.name).into_bytes();
@@ -2588,7 +2721,15 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
                     canvas.annotate_link_to_destination(rect, &skia_safe::Data::new_copy(&name));
                 } else {
                     let mut uri = super::hyperlinks::export_uri(&link.uri)
-                        .ok_or("invalid PDF link destination")?
+                        .ok_or_else(|| {
+                            with_page(
+                                DirectPdfFailure::new(
+                                    DirectPdfFailureStage::Replay,
+                                    "invalid PDF link destination",
+                                ),
+                                page_index,
+                            )
+                        })?
                         .into_bytes();
                     uri.push(0); // Skia URL annotation payload는 NUL 종료 문자열이다.
                     canvas.annotate_rect_with_url(rect, &skia_safe::Data::new_copy(&uri));

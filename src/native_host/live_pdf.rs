@@ -8,8 +8,8 @@ use crate::paint::RenderProfile;
 use crate::renderer::hyperlinks::{PdfLink, PdfNamedDestination};
 use crate::renderer::pdf::{
     check_complete_pdf, write_layer_trees_pdf_with_annotations, DirectPdfExportOptions,
+    DirectPdfFailure, DirectPdfFailureStage,
 };
-use crate::HwpError;
 
 impl NativeDocumentSession {
     pub(super) fn export_pdf(
@@ -29,7 +29,8 @@ impl NativeDocumentSession {
         let mut links = Vec::with_capacity(page_count as usize);
         let mut destinations = Vec::with_capacity(page_count as usize);
         let mut remaining_payload = MAX_SNAPSHOT_PAYLOAD_BYTES;
-        for page in first_page..end {
+        let source_pages: Vec<_> = (first_page..end).collect();
+        for &page in &source_pages {
             let snapshot = self.render_snapshot_with_limits(
                 page,
                 RenderProfile::Print,
@@ -81,6 +82,7 @@ impl NativeDocumentSession {
             &trees,
             &links,
             &destinations,
+            &source_pages,
             &DirectPdfExportOptions::default(),
             &mut output,
             || renderer,
@@ -92,8 +94,10 @@ impl NativeDocumentSession {
                 "PDF output exceeds its reserved byte limit or could not be allocated".into(),
             ));
         }
-        result.map_err(HwpError::RenderError)?;
-        check_complete_pdf(&output.bytes).map_err(HwpError::RenderError)?;
+        result.map_err(NativeHostError::DirectPdf)?;
+        check_complete_pdf(&output.bytes).map_err(|error| {
+            NativeHostError::DirectPdf(DirectPdfFailure::new(DirectPdfFailureStage::Output, error))
+        })?;
         Ok(output.bytes.into_boxed_slice())
     }
 }

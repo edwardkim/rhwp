@@ -1225,7 +1225,7 @@ mod direct_pdf_preflight_contract {
         layer_trees_to_pdf, preflight_direct_pdf, DirectPdfExportOptions, DirectPdfPreflightLimit,
         DirectPdfPreflightLimits, DirectPdfPreflightLocation, DirectPdfPreflightReason as Reason,
     };
-    use rhwp::renderer::render_tree::{BoundingBox, ImageNode, RectangleNode};
+    use rhwp::renderer::render_tree::{BoundingBox, ImageNode, RawSvgNode, RectangleNode};
     use rhwp::renderer::{GradientFillInfo, PatternFillInfo, ShadowStyle, ShapeStyle};
 
     fn bounds() -> BoundingBox {
@@ -1378,6 +1378,74 @@ mod direct_pdf_preflight_contract {
             layer_trees_to_pdf(&pages).unwrap_err(),
             report.issues[0].message
         );
+    }
+
+    #[test]
+    fn source_page_diagnostic_is_stable_across_different_selections() {
+        use rhwp::renderer::pdf::{layer_trees_to_pdf_with_source_pages, DirectPdfFailureStage};
+        let bad = page(leaf(vec![PaintOp::image(
+            bounds(),
+            ImageNode::new(1, Some(b"unrecognized image payload".to_vec())),
+            None,
+        )]));
+        let good = page(leaf(vec![]));
+        let options = DirectPdfExportOptions::default();
+        let selected = layer_trees_to_pdf_with_source_pages(
+            std::slice::from_ref(&bad),
+            &[vec![]],
+            &[],
+            &[129],
+            &options,
+        )
+        .unwrap_err();
+        let combined = layer_trees_to_pdf_with_source_pages(
+            &[good, bad],
+            &[vec![], vec![]],
+            &[],
+            &[128, 129],
+            &options,
+        )
+        .unwrap_err();
+        assert_eq!(selected.selection_index, Some(0));
+        assert_eq!(combined.selection_index, Some(1));
+        for failure in [selected, combined] {
+            assert_eq!(failure.source_page, Some(129));
+            assert_eq!(failure.backend, "direct");
+            assert_eq!(failure.stage, DirectPdfFailureStage::Preflight);
+            assert_eq!(failure.reason, Some(Reason::UnsupportedImageFormat));
+            assert_eq!(failure.suggested_backend, Some("svg"));
+            assert!(failure.to_string().contains("원본 130쪽"));
+            let runtime = rhwp::native_host::runtime::NativeRuntimeFailure::from(
+                rhwp::native_host::NativeHostError::DirectPdf(failure.clone()),
+            );
+            assert_eq!(runtime.code, "documentError");
+            assert_eq!(runtime.pdf_diagnostic, Some(failure));
+        }
+    }
+
+    #[test]
+    fn replay_error_reports_source_page_separately_from_static_preflight() {
+        use rhwp::renderer::pdf::{layer_trees_to_pdf_with_source_pages, DirectPdfFailureStage};
+        let bad = page(leaf(vec![PaintOp::raw_svg(
+            BoundingBox::new(8.0, 8.0, 20.0, 20.0),
+            RawSvgNode::new("<path".to_owned()),
+        )]));
+        let options = DirectPdfExportOptions::default();
+        assert!(preflight_direct_pdf(
+            std::slice::from_ref(&bad),
+            &options,
+            DirectPdfPreflightLimits::default(),
+        )
+        .is_admitted());
+        let failure =
+            layer_trees_to_pdf_with_source_pages(&[bad], &[vec![]], &[], &[129], &options)
+                .unwrap_err();
+        assert_eq!(failure.source_page, Some(129));
+        assert_eq!(failure.selection_index, Some(0));
+        assert_eq!(failure.stage, DirectPdfFailureStage::Replay);
+        assert_eq!(failure.reason, None);
+        assert_eq!(failure.suggested_backend, None);
+        assert!(failure.message.contains("raw SVG raster fallback failed"));
     }
 
     #[test]

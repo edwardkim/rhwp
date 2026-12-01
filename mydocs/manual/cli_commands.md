@@ -374,6 +374,9 @@ HWP/HWPX → PDF (svg2pdf + pdf-writer).
   `direct`는 `PageLayerTree → PDF` direct/vector 경로. `direct`는 `native-skia` feature로
   빌드한 native CLI가 필요하며, 해당 feature 없이 빌드된 CLI에서 `--backend direct`를 쓰면
   종료코드 1과 함께 오류 메시지를 반환한다.
+  Direct PDF의 실패는 `--json`을 지정하면 stderr에 `pdfDiagnostic` JSON으로 출력한다.
+  `sourcePage`는 원본 쪽, `selectionIndex`는 내보내기 요청 안의 순서이며 모두 0부터 시작한다.
+  `stage`는 사전 검사·디코딩·재생 등을 구분한다. `suggestedBackend`가 있으면 해당 백엔드로 다시 요청할 수 있다.
 - `--raster-dpi <DPI>` — `direct` backend fallback raster DPI(기본값: 144). `direct` backend
   에서만 사용할 수 있다.
 - `--fallback-serif <family>` — PDF serif generic fallback family
