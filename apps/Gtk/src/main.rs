@@ -2,6 +2,7 @@ mod canvas;
 mod file_store;
 mod gl_renderer;
 mod native;
+mod thumbnail;
 mod ui_editing;
 mod ui_features;
 mod ui_objects;
@@ -1326,6 +1327,16 @@ fn ensure_viewer(app: &gtk::Application, viewer: &RefCell<Option<Rc<Viewer>>>) -
 }
 
 fn main() -> glib::ExitCode {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().as_deref() == Some(std::ffi::OsStr::new("--thumbnail")) {
+        return match thumbnail::write(args) {
+            Ok(()) => glib::ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("RHWP thumbnail: {error:#}");
+                glib::ExitCode::FAILURE
+            }
+        };
+    }
     gio::resources_register_include!("icons.gresource").expect("invalid GTK application icons");
     let app = gtk::Application::builder()
         .application_id(APP_ID)

@@ -1,0 +1,71 @@
+use crate::native::Worker;
+use crate::viewport::{MAX_FRAME_DIMENSION, Rect, Viewport};
+use anyhow::{Context, Result, ensure};
+use gtk::gdk_pixbuf::{Colorspace, Pixbuf};
+use gtk::gio::prelude::FileExt;
+use gtk::{gio, glib};
+use std::ffi::OsString;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+
+pub fn write(mut args: impl Iterator<Item = OsString>) -> Result<()> {
+    let usage = "rhwp-gtk --thumbnail SIZE INPUT OUTPUT";
+    let size = args
+        .next()
+        .and_then(|s| s.to_str()?.parse::<i32>().ok())
+        .context(usage)?;
+    let input = gio::File::for_commandline_arg(args.next().context(usage)?)
+        .path()
+        .context("the thumbnail input must be a local file")?;
+    let output = PathBuf::from(args.next().context(usage)?);
+    ensure!(
+        args.next().is_none() && (1..=MAX_FRAME_DIMENSION).contains(&size),
+        "{usage}"
+    );
+
+    let stop = AtomicBool::new(false);
+    let mut worker = Worker::create()?;
+    let page = worker.open(&input, &stop)?;
+    let scale = f64::from(size) / page.size.width.max(page.size.height);
+    let view = Viewport {
+        region: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: page.size.width,
+            height: page.size.height,
+        },
+        scale,
+        zoom: scale,
+    };
+    let mut frame = worker.render(page, view, &stop)?;
+    // Native renders premultiplied RGBA. Composite over the document's white paper.
+    for row in frame.pixels.chunks_exact_mut(frame.stride) {
+        for pixel in row[..frame.width as usize * 4].chunks_exact_mut(4) {
+            let white = 255 - pixel[3];
+            for component in &mut pixel[..3] {
+                *component = component.saturating_add(white);
+            }
+            pixel[3] = 255;
+        }
+    }
+    // Skia rounds the native page edges outwards, sometimes by one extra pixel.
+    let image = Pixbuf::from_bytes(
+        &glib::Bytes::from_owned(frame.pixels),
+        Colorspace::Rgb,
+        true,
+        8,
+        frame.width.min(size),
+        frame.height.min(size),
+        frame.stride.try_into()?,
+    );
+    let png = image.save_to_bufferv("png", &[])?;
+    let directory = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut temp = tempfile::NamedTempFile::new_in(directory)?;
+    temp.write_all(&png)?;
+    temp.persist(output)?;
+    Ok(())
+}

@@ -82,6 +82,16 @@ RHWP_NATIVE_LIBRARY="$PWD/target/release/librhwp_native_ffi.so" \
 실행한 다음 파일 관리자의 **다른 앱으로 열기**에 RHWP가 표시되는지 확인합니다.
 시스템에 `update-desktop-database`가 있다면 같은 데이터 경로의 `applications/`에도 실행합니다.
 
+파일 관리자에서 문서 첫 쪽을 썸네일로 보려면 다음 등록 파일도 설치합니다. 썸네일을
+만드는 프로세스는 창을 띄우지 않고 문서를 읽습니다. GNOME처럼 썸네일 프로세스를
+격리하는 데스크톱에서는 실행 파일과 Native 라이브러리가 샌드박스의 시스템 경로에도
+설치되어 있어야 합니다.
+
+```sh
+install -Dm644 apps/Gtk/kr.rhwp.GtkViewer.thumbnailer \
+  "${XDG_DATA_HOME:-$HOME/.local/share}/thumbnailers/kr.rhwp.GtkViewer.thumbnailer"
+```
+
 앱 자체에는 공식 RHWP 로고가 포함되어 있습니다. 데스크톱 런처와 파일 관리자에도 같은 로고를
 표시하려면 저장소 루트에서 아이콘을 설치합니다.
 
