@@ -139,7 +139,11 @@ void main() {
             ),
           ),
         );
-        await pumpUntil(tester, () => editor?.ready == true);
+        await pumpUntil(
+          tester,
+          () => editor?.ready == true,
+          nativeStartupTimeout: const Duration(seconds: 10),
+        );
         final transform = NativePageViewport.fit(
           (await tester.runAsync(() => document.pageSize(0)))!,
           size,

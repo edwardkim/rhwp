@@ -4,8 +4,20 @@ import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 
 import 'support/fake_transport.dart';
 
-Future<void> pumpUntil(WidgetTester tester, bool Function() ready) async {
-  for (var index = 0; index < 100 && !ready(); index++) {
+Future<void> pumpUntil(
+  WidgetTester tester,
+  bool Function() ready, {
+  Duration? nativeStartupTimeout,
+}) async {
+  // A real worker opens fonts and renders its first frame on another thread.
+  // Advancing the widget test clock does not advance that work.
+  final elapsed = Stopwatch()..start();
+  for (var index = 0; !ready(); index++) {
+    if (nativeStartupTimeout == null
+        ? index >= 100
+        : elapsed.elapsed >= nativeStartupTimeout) {
+      break;
+    }
     await tester.pump(const Duration(milliseconds: 10));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 1)),
