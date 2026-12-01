@@ -1,9 +1,11 @@
 //! 출력에 실제 포함된 TextRun의 문자 경계와 clip을 사용한 링크 영역 질의 (#6963).
+use std::borrow::Cow;
+
 use crate::document_core::{hyperlink::HyperlinkTarget, DocumentCore};
 use crate::error::HwpError;
 use crate::model::{
     control::{Control, FieldType},
-    hyperlink::command_uri,
+    hyperlink::{classify_destination, command_uri},
 };
 use crate::paint::{GroupKind, LayerNode, LayerNodeKind, PageLayerTree, PaintOp, RenderProfile};
 use crate::renderer::{
@@ -26,9 +28,17 @@ pub struct PageHyperlink {
 impl PageHyperlink {
     pub fn pdf_link(&self) -> PdfLink {
         PdfLink {
-            uri: self.uri.clone(),
+            uri: pdf_target_uri(&self.uri).into_owned(),
             rect: self.rect,
         }
+    }
+}
+
+/// The decoded Hancom Command uses a question mark for an in-document bookmark.
+fn pdf_target_uri(uri: &str) -> Cow<'_, str> {
+    match uri.strip_prefix('?') {
+        Some(name) => Cow::Owned(format!("#{name}")),
+        None => Cow::Borrowed(uri),
     }
 }
 
@@ -258,7 +268,7 @@ impl DocumentCore {
                             continue;
                         }
                         let uri = command_uri(&field.command);
-                        if crate::model::hyperlink::classify_destination(&uri).is_none() {
+                        if classify_destination(&pdf_target_uri(&uri)).is_none() {
                             continue;
                         }
                         // 보이지 않는 반복 셀 조각에는 클릭 영역을 만들지 않는다.

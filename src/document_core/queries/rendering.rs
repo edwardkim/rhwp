@@ -1935,8 +1935,11 @@ impl DocumentCore {
         if !profile.shows_editor_visuals() {
             let links = self
                 .hyperlinks_in_layer_tree(&layer_tree)?
-                .iter()
-                .map(|l| l.pdf_link())
+                .into_iter()
+                .map(|link| crate::renderer::hyperlinks::PdfLink {
+                    uri: link.uri,
+                    rect: link.rect,
+                })
                 .collect::<Vec<_>>();
             crate::renderer::hyperlinks::append_svg_links(&mut svg, &links);
         }
