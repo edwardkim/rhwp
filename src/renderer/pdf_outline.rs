@@ -5,6 +5,12 @@ pub(crate) struct PdfOutlineEntry {
     pub(crate) title: String,
     pub(crate) level: u8,
     pub(crate) request_index: usize,
+    #[cfg(feature = "native-skia")]
+    pub(crate) section: usize,
+    #[cfg(feature = "native-skia")]
+    pub(crate) paragraph: usize,
+    #[cfg(feature = "native-skia")]
+    pub(crate) cell_path: Option<Vec<(usize, usize, usize)>>,
 }
 
 /// Register only headings whose requested pages reached the PDF writer.
@@ -73,4 +79,113 @@ pub(super) fn write_svg_outline(
         }
     }
     Some(refs[0])
+}
+
+#[cfg(feature = "native-skia")]
+pub(crate) type PdfHeadingTags = std::collections::HashMap<u32, i32>;
+
+#[cfg(feature = "native-skia")]
+pub(super) fn skia_outline(
+    entries: &[PdfOutlineEntry],
+    trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
+) -> (
+    Option<skia_safe::pdf::StructureElementNode<'static>>,
+    Vec<PdfHeadingTags>,
+) {
+    use skia_safe::pdf::StructureElementNode;
+
+    if entries.is_empty() {
+        return (None, Vec::new());
+    }
+    let mut root = StructureElementNode::new("Document");
+    root.set_node_id(1);
+    let mut tags = vec![PdfHeadingTags::new(); trees.len()];
+    let mut levels = Vec::new();
+    let mut next_id = 2_i32;
+    for entry in entries {
+        let Some(tree) = trees.get(entry.request_index) else {
+            continue;
+        };
+        let mut sources = Vec::new();
+        find_heading_sources(&tree.borrow().root, entry, &mut sources);
+        if sources.is_empty() {
+            continue;
+        }
+        while levels.last().is_some_and(|&level| level >= entry.level) {
+            levels.pop();
+        }
+        levels.push(entry.level);
+        // Skia builds its outline hierarchy from flat H<n> nodes in source order.
+        let mut node = StructureElementNode::new(format!("H{}", levels.len()));
+        node.set_node_id(next_id).set_alt(&entry.title);
+        root.append_child(node);
+        tags[entry.request_index].extend(sources.into_iter().map(|source| (source, next_id)));
+        next_id = next_id.saturating_add(1);
+    }
+    ((next_id > 2).then_some(root), tags)
+}
+
+#[cfg(feature = "native-skia")]
+fn find_heading_sources(
+    node: &crate::paint::LayerNode,
+    entry: &PdfOutlineEntry,
+    sources: &mut Vec<u32>,
+) {
+    use crate::paint::{GroupKind, LayerNodeKind, PaintOp};
+
+    match &node.kind {
+        LayerNodeKind::Group {
+            group_kind,
+            children,
+            ..
+        } => {
+            if matches!(
+                group_kind,
+                GroupKind::Header
+                    | GroupKind::Footer
+                    | GroupKind::MasterPage
+                    | GroupKind::FootnoteArea
+            ) {
+                return;
+            }
+            for child in children {
+                find_heading_sources(child, entry, sources);
+            }
+        }
+        LayerNodeKind::ClipPath { child, .. } | LayerNodeKind::ClipRect { child, .. } => {
+            find_heading_sources(child, entry, sources);
+        }
+        LayerNodeKind::Leaf { ops } => {
+            for op in ops {
+                let PaintOp::TextRun {
+                    run,
+                    source: Some(source),
+                    ..
+                } = op
+                else {
+                    continue;
+                };
+                if run.section_index != Some(entry.section) || run.text.trim().is_empty() {
+                    continue;
+                }
+                let matches = match (&entry.cell_path, &run.cell_context) {
+                    (None, None) => run.para_index == Some(entry.paragraph),
+                    (Some(path), Some(cell)) => {
+                        cell.parent_para_index == entry.paragraph
+                            && cell
+                                .path
+                                .iter()
+                                .map(|step| {
+                                    (step.control_index, step.cell_index, step.cell_para_index)
+                                })
+                                .eq(path.iter().copied())
+                    }
+                    _ => false,
+                };
+                if matches {
+                    sources.push(source.id.0);
+                }
+            }
+        }
+    }
 }

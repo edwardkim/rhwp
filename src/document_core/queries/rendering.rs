@@ -2028,12 +2028,27 @@ impl DocumentCore {
                     .collect(),
             );
         }
+        let outline = self.pdf_outline_for_pages(page_nums);
+        crate::renderer::pdf::svgs_to_pdf_with_document_navigation(
+            &svg_pages,
+            &page_links,
+            &destinations,
+            &outline,
+            options,
+        )
+        .map_err(HwpError::RenderError)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn pdf_outline_for_pages(
+        &self,
+        page_nums: &[u32],
+    ) -> Vec<crate::renderer::pdf::PdfOutlineEntry> {
         let mut first_selection = std::collections::HashMap::new();
         for (index, &page) in page_nums.iter().enumerate() {
             first_selection.entry(page).or_insert(index);
         }
-        let outline: Vec<_> = self
-            .outline_navigation()
+        self.outline_navigation()
             .outline
             .into_iter()
             .filter_map(|entry| {
@@ -2045,17 +2060,20 @@ impl DocumentCore {
                     title,
                     level: entry.level,
                     request_index,
+                    #[cfg(feature = "native-skia")]
+                    section: entry.section,
+                    #[cfg(feature = "native-skia")]
+                    paragraph: entry.paragraph,
+                    #[cfg(feature = "native-skia")]
+                    cell_path: entry.cell.map(|cell| {
+                        cell.cell_path
+                            .into_iter()
+                            .map(|step| (step.control_index, step.cell_index, step.cell_para_index))
+                            .collect()
+                    }),
                 })
             })
-            .collect();
-        crate::renderer::pdf::svgs_to_pdf_with_document_navigation(
-            &svg_pages,
-            &page_links,
-            &destinations,
-            &outline,
-            options,
-        )
-        .map_err(HwpError::RenderError)
+            .collect()
     }
 
     /// PDF export for the full document.
@@ -2173,11 +2191,15 @@ impl DocumentCore {
             );
             layer_trees.push(tree);
         }
-        crate::renderer::pdf::layer_trees_to_pdf_with_source_pages(
+        let outline = self.pdf_outline_for_pages(page_nums);
+        crate::renderer::pdf::layer_trees_to_pdf_with_document_navigation(
             &layer_trees,
             &page_links,
-            &destinations,
-            page_nums,
+            crate::renderer::pdf::DirectPdfNavigation {
+                destinations: &destinations,
+                outline: &outline,
+                source_pages: page_nums,
+            },
             options,
         )
         .map_err(export_error)

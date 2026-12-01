@@ -2350,3 +2350,23 @@ fn direct_pdf_subsets_the_original_font_without_losing_text_or_metrics() {
         "the source font was changed"
     );
 }
+
+#[cfg(feature = "pdf-import")]
+#[test]
+fn direct_pdf_outline_keeps_headings_and_selected_output_pages() {
+    use pdf_oxide::outline::Destination;
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/pr4093/outline_navigation_panel_demo.hwpx");
+    let doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let pdf = doc.render_pages_pdf_direct_native(&[1, 0]).unwrap();
+    let pdf = pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
+    let items = pdf.get_outline().unwrap().unwrap();
+    assert_eq!(items.len(), 2, "{items:?}");
+    assert!(items[0].title.ends_with("총칙"), "{items:?}");
+    assert!(matches!(items[0].dest, Some(Destination::PageIndex(1))));
+    assert!(items[0].children[0].title.ends_with("목적"));
+    assert!(items[0].children[0].children[0].title.ends_with("배경"));
+    assert!(items[1].title.ends_with("본문 규정"));
+    assert!(matches!(items[1].dest, Some(Destination::PageIndex(0))));
+}
