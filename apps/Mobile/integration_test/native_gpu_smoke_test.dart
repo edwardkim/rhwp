@@ -120,18 +120,7 @@ void main() {
         expect(before['glRenderer'], isA<String>());
         expect(before['glVersion'], contains('OpenGL ES'));
         await waitFor(tester, () => editor?.ready == true);
-        final hit = await current.request('hitTest', {
-          'page': 0,
-          'x': 100.0,
-          'y': 100.0,
-        }, current.info!);
-        final position = Map<String, Object?>.from(
-          (hit['hit']! as Map)['position']! as Map,
-        );
         proof['editSessionAlreadyActive'] = current.info!.editing;
-        await editor!.point(0, 100.0, 100.0);
-        expect(current.info!.selection?['anchor'], position);
-        expect(current.info!.selection?['focus'], position);
         const insertedText = 'Skia GPU 가속 검사 😀';
         final editClock = Stopwatch()..start();
         await current.request('pasteText', {
@@ -172,6 +161,47 @@ void main() {
         await binding.convertFlutterSurfaceToImage();
         await tester.pump();
         await binding.takeScreenshot('android-skia-gpu-edited');
+
+        // Tap inside the text so an ignored event cannot pass with the
+        // insertion caret that is already at the end of the paragraph.
+        final inside = {
+          ...Map<String, Object?>.from(
+            current.info!.selection!['focus'] as Map,
+          ),
+          'scalarOffset': 2,
+        };
+        final caret =
+            (await current.request('caretRect', {'position': inside}))['caret']
+                as Map;
+        final body = find.byType(NativeEditorView);
+        final page = tester.widget<NativeEditorView>(body).pageViewports![0]!;
+        final local = page.caret(caret).centerLeft;
+        final native = page.toNative(local);
+        final hit = await current.request('hitTest', {
+          'page': 0,
+          'x': native.dx,
+          'y': native.dy,
+        }, current.info!);
+        final target = (hit['hit']! as Map)['position'] as Map;
+        final offset = target['scalarOffset'] as int;
+        // The first four characters are ASCII; their scalar and UTF-16 offsets match.
+        expect(offset, inInclusiveRange(1, 3));
+        expect(gpu!.canDisplay, isTrue);
+        expect(find.byType(Texture), findsOneWidget);
+        final tap = tester.getTopLeft(body) + local;
+        expect(tester.getRect(body).contains(tap), isTrue);
+        await tester.tapAt(tap);
+        await waitFor(tester, () {
+          final focus = current.info!.selection?['focus'] as Map?;
+          return focus?['scalarOffset'] == offset && editor!.pending == 0;
+        });
+        expect(current.info!.selection!['anchor'], target);
+        expect(current.info!.selection!['focus'], target);
+        expect(
+          editor!.value.selection,
+          TextSelection.collapsed(offset: offset),
+        );
+        proof['bodyTouchCaretVerified'] = true;
         proof['passed'] = true;
       } finally {
         if (gpu != null) {
