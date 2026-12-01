@@ -1,10 +1,15 @@
 //! 관계형·고정형 검사. 칸 조각의 포함 관계와 독립 인쇄에서 확인한 쪽별 행 소속을 검사한다.
-//! 2026-11-25 21:00 KST 갱신. 직전 변경은 2026-11-24 15:30:01 +0900, 02e2796772.
+//! 주석 갱신: 2026-12-01T20:47:44+09:00. 직전 파일 변경 커밋: 2026-11-25T21:13:07+09:00 6f3b11acfac1e81266c693d74e6fe6d110df9357.
 //! 96 DPI, 한컴 2020 HWPX·2024 재저장 HWP 직접 인쇄 대비 2px raw. 원본과 아래 여백
 //! 10mm 대조본은 각각 2쪽, Native·fresh WASM 전쪽 최저 100.00%였다. 두 인쇄본에서
 //! 2쪽의 첫 중첩 행은 각각 27·26이다. 긴 용지 두 대조군도 각각 2쪽이며 두 경로 전쪽
 //! 최저 100.00%다. 한컴 2020 인쇄에서 이월된 중첩 행은 각각 2개·0개다. 쪽별 결과는
 //! `mydocs/pr/assets/hyunmyungjanelee-20261125/maintainer/`에 보존한다.
+//!
+//! 2026-12-01 한컴 2020 Print 대비 96 DPI, 색상 경계 보정 전 2px 실루엣 일치율.
+//! `grow-tail-only-continuation.hwpx` 전 2쪽, 각 쪽 Native·fresh WASM 100.00%.
+//! 1쪽 바깥 표의 하단 괘선 중심은 한컴 Print의 벡터 선분에서 y=1304.37px로 측정했다.
+//! 근거: mydocs/pr/assets/pr_9632/maintainer-correction/README.md.
 //!
 //! 저장 줄 없는 칸 문단의 글 앞으로(InFrontOfText) 중첩 표가 칸 선언 높이보다 훨씬 길면, 칸은
 //! 표 끝까지 이어진다. 그 칸이 쪽에서 나뉘면 남은 몫이 다음 쪽 조각으로 간다.
@@ -171,12 +176,36 @@ fn overlay_nested_table_last_row_content_fits_before_nominal_row_end() {
     check("grow-last-row-content-fit.hwpx", 34);
 }
 
+fn outer_bottom_border_y(node: &RenderNode) -> Option<f64> {
+    if !matches!(node.node_type, RenderNodeType::Table(_)) {
+        return node.children.iter().find_map(outer_bottom_border_y);
+    }
+    node.children
+        .iter()
+        .filter_map(|child| {
+            let RenderNodeType::Line(line) = &child.node_type else {
+                return None;
+            };
+            let spans_table = (line.x1.min(line.x2) - node.bbox.x).abs() <= 0.1
+                && ((line.x2 - line.x1).abs() - node.bbox.width).abs() <= 0.1;
+            (spans_table && (line.y1 - line.y2).abs() <= 0.1).then_some(line.y1)
+        })
+        .max_by(f64::total_cmp)
+}
+
 #[test]
 fn overlay_nested_table_tail_alone_continues_after_the_last_owned_row() {
     let core = load("grow-tail-only-continuation.hwpx");
     assert_eq!(core.page_count(), 2);
     let first = page(&core, 0);
     let second = page(&core, 1);
+    let tree = core.build_page_render_tree(0).expect("1쪽 렌더 트리");
+    let bottom_border_y = outer_bottom_border_y(&tree.root).expect("바깥 표의 하단 괘선");
+    let print_bottom_border_y = 978.277 * 96.0 / 72.0;
+    assert!(
+        (bottom_border_y - print_bottom_border_y).abs() <= 2.0,
+        "1쪽 하단 괘선 중심 {bottom_border_y:.3}px, 한컴 2020 Print {print_bottom_border_y:.3}px"
+    );
     let expected: Vec<_> = (0..36).map(|row| format!("NESTED {row:02}")).collect();
     assert_eq!(first.nested_rows, expected);
     assert!(first.end_line.is_some() && first.tail_line.is_none());
