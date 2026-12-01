@@ -269,6 +269,63 @@ void main() {
     }
   });
 
+  testWidgets(
+    'a queued Android ready event cannot poll a suspended caret viewport',
+    (tester) async {
+      final plugin = ReadyPlugin(NativeTexturePlatform.android);
+      final (document, controller) = await start(tester, plugin);
+      final gate = Completer<void>();
+      try {
+        plugin.publish = true;
+        await plugin.emit(plugin.event());
+        await tester.pump();
+        expect(controller.canDisplay, isTrue);
+        final texture = controller.textureId;
+
+        // Native has accepted another generation at the current placement. Its
+        // status query starts before the producer posts the corresponding event.
+        final acceptance = plugin.submitGate = Completer<void>();
+        controller.invalidate();
+        await until(tester, () => plugin.submissions.length == 2);
+        plugin.frozenGate = gate;
+        acceptance.complete();
+        await until(tester, () => plugin.frozenGate == null);
+        final statusCalls = plugin.statusCalls;
+        await plugin.emit(plugin.event());
+        await tester.pump();
+        expect(plugin.statusCalls, statusCalls);
+
+        // Revision/layout refresh now waits for the caret. A status reply for
+        // the superseded placement must not consume the queued wake-up here.
+        controller.suspendViewport(retainAndroidFrame: true);
+        gate.complete();
+        await tester.pump();
+        expect(
+          controller.phase,
+          NativeTexturePhase.pending,
+          reason: '${controller.diagnostic}',
+        );
+        expect(plugin.statusCalls, statusCalls);
+        expect(controller.retainsPreviousFrame, isTrue);
+        controller.configure(
+          NativePageViewport.fit(
+            const NativePageSize(600, 800),
+            const Size(300, 200),
+          ),
+          deviceScale: 1.25,
+        );
+        await until(tester, () => controller.canDisplay);
+        expect(controller.textureId, texture);
+        expect(plugin.submissions, hasLength(3));
+      } finally {
+        final acceptance = plugin.submitGate;
+        if (acceptance != null && !acceptance.isCompleted) acceptance.complete();
+        if (!gate.isCompleted) gate.complete();
+        await finish(tester, document, controller, plugin);
+      }
+    },
+  );
+
   testWidgets('close detaches events before a late publication', (
     tester,
   ) async {

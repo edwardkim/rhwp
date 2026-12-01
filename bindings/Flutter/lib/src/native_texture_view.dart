@@ -649,12 +649,13 @@ class NativeTextureController extends ChangeNotifier {
     _configurationKey = key;
     ++_generation;
     _wanted = false;
+    // A hint queued behind a status RPC belongs to the suspended plan.
+    _readyEventPending = false;
     if (viewportError != null) {
       diagnostic = viewportError;
       _phase = NativeTexturePhase.fallback;
       _frames = const [];
       _androidHasFrame = false;
-      _readyEventPending = false;
       _trace(NativeGpuTraceStage.fallback);
     } else {
       _phase = NativeTexturePhase.pending;
