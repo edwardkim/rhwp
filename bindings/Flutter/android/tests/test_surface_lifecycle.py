@@ -199,6 +199,7 @@ FLUTTER = {
         public interface TextureRegistry {
             enum SurfaceLifecycle { resetInBackground }
             SurfaceProducer createSurfaceProducer(SurfaceLifecycle lifecycle);
+            interface ImageConsumer {}
             interface SurfaceProducer {
                 long id();
                 void setSize(int width, int height);
