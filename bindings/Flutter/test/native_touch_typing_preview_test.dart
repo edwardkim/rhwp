@@ -23,11 +23,14 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
   static const committedText = 'ABBBBB';
   static const committedInk = Color(0xff147ba6);
   String currentText = 'A';
-  double caretY = 20;
+  double caretY = 20, startX = 20, endX = 150;
+  int caretPage = 0;
+  Size? sheet;
   int? pendingEdit;
   bool delayCaret = false;
   bool acceptOnSubmit = false;
   bool repaginateOnSubmit = false;
+  int splits = 0;
   Map<String, Object?>? delayedCaret;
   Map<String, Object?>? submittedEdit;
   final _rasterRevisions = <int, int>{};
@@ -53,6 +56,12 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
   }) async {
     final command = request['command'] as Map?;
     final op = command?['op'];
+    if (op == 'executeCommand' &&
+        (command!['command']! as Map)['command'] == 'splitParagraph') {
+      splits++;
+      revision++;
+      currentText = '';
+    }
     if (op == 'applyImeEdit') {
       submittedEdit = Map<String, Object?>.from(command!);
       final id = pendingEdit = ++serial;
@@ -83,6 +92,12 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
           : request,
       data: data,
     );
+    if (op == 'pageSize' && sheet != null) {
+      _completion(reply)['size'] = {
+        'width': sheet!.width,
+        'height': sheet!.height,
+      };
+    }
     if (op == 'pageSize' && revision != 0) {
       presentationRequests.add('pageSize');
       if (repaginateOnSubmit && command!['page'] == 0) {
@@ -103,8 +118,8 @@ class _DelayedTypingTransport extends SelectionCaretTransport {
     } else if (op == 'caretRect') {
       final result = _completion(reply);
       result['caret'] = {
-        'page': 0,
-        'x': revision == 0 ? 20 : 150,
+        'page': caretPage,
+        'x': revision == 0 ? startX : endX,
         'y': caretY,
         'height': 24,
       };
@@ -204,6 +219,154 @@ Future<(int dark, int native)> _lineInk(
 }
 
 void main() {
+  const edits = {
+    'wrap': 'typing across a tablet line',
+    'page': 'typing across a page',
+    'hardware': 'a hardware Enter key',
+    'action': 'an action-only IME Enter',
+    'selector': 'the insertNewline selector',
+    'ime': 'an IME paragraph edit followed by its action',
+  };
+  for (final entry in edits.entries) {
+    testWidgets(
+      '${entry.value} reveals the new native caret line at tablet resolution before a full tile',
+      (tester) async {
+        const dpr = 1.8250000476837158;
+        const physical = Size(2800, 1481);
+        tester.view
+          ..physicalSize = physical
+          ..devicePixelRatio = dpr;
+        addTearDown(tester.view.reset);
+        final transport = _DelayedTypingTransport(patch: true)
+          ..sheet = const Size(1500, 1600)
+          ..startX = 1430
+          ..endX = 36
+          ..caretY = 780;
+        final document = await openDocument(tester, transport);
+        final boundary = GlobalKey();
+        final controller = NativePagedViewportController();
+        NativeDocumentViewport? layout;
+        NativeEditorController? editor;
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: RepaintBoundary(
+                key: boundary,
+                child: NativePagedDocumentView(
+                  document: document,
+                  controller: controller,
+                  touchNavigation: true,
+                  onControllerChanged: (value) => editor = value,
+                  onViewportReady: (value) => layout = value,
+                ),
+              ),
+            ),
+          );
+          await pumpUntil(
+            tester,
+            () => editor?.ready == true && layout?.hasExactPageSize(0) == true,
+          );
+          // Pre-measure the following sheet, as a warmed document would.
+          await pumpUntil(tester, () => layout!.hasExactPageSize(1));
+          await tester.tapAt(const Offset(1445, 785));
+          await pumpUntil(
+            tester,
+            () => editor!.pending == 0 && tester.testTextInput.isVisible,
+          );
+          await tester.pump();
+          final kind = entry.key;
+          transport
+            ..caretY = kind == 'page' ? 40 : 815
+            ..caretPage = kind == 'page' ? 1 : 0;
+          if (kind == 'hardware') {
+            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          } else if (kind == 'action') {
+            await tester.testTextInput.receiveAction(TextInputAction.newline);
+          } else if (kind == 'selector') {
+            final client =
+                tester.state(find.byType(NativeEditorView)) as TextInputClient;
+            client.performSelector('insertNewline:');
+          } else {
+            final isBreak = kind == 'ime';
+            if (isBreak) transport.capabilities['imeParagraphBreaks'] = true;
+            tester.testTextInput.updateEditingValue(
+              TextEditingValue(
+                text: isBreak ? 'A\n' : 'AB',
+                selection: const TextSelection.collapsed(offset: 2),
+              ),
+            );
+            if (isBreak) {
+              await tester.testTextInput.receiveAction(TextInputAction.newline);
+            }
+            await pumpUntil(tester, () => transport.pendingEdit != null);
+            transport.acceptTyping(isBreak ? '' : 'AB');
+          }
+          // Deliver the original line crop first, while the authoritative
+          // post-wrap caret is still in flight.
+          await pumpUntil(
+            tester,
+            () =>
+                transport.delayedCaret != null &&
+                transport.editedRequests.any((r) => r['op'] == 'renderPatch'),
+          );
+          for (var i = 0; i < 3; ++i) {
+            await tester.pump(const Duration(milliseconds: 1));
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 2)),
+            );
+          }
+          transport.finishCaret();
+          await pumpUntil(
+            tester,
+            () => editor!.pending == 0 && controller.scrollOffset > 0,
+          );
+          // Sample the decoded native patch before the 150ms idle tile pass.
+          for (var i = 0; i < 12; ++i) {
+            await tester.pump(const Duration(milliseconds: 1));
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 2)),
+            );
+          }
+          final region = layout!
+              .geometryFor(transport.caretPage)
+              .caret(editor!.caret!);
+          final line = (region.top + 1).floor();
+          expect(
+            line,
+            inInclusiveRange(0, (physical.height / dpr).floor() - 21),
+          );
+          expect(transport.revision, 1);
+          expect(
+            transport.splits,
+            const {'hardware', 'action', 'selector'}.contains(kind) ? 1 : 0,
+          );
+          final painted = await _lineInk(tester, boundary, lineTop: line);
+          expect(
+            painted.$2,
+            greaterThan(100),
+            reason: 'the revealed native line should paint before idle',
+          );
+          final renders = transport.editedRequests.where(
+            (r) => (r['op'] as String).startsWith('render'),
+          );
+          expect(renders.map((r) => r['op']), ['renderPatch', 'renderPatch']);
+          expect(renders.last['page'], transport.caretPage);
+          expect(
+            (renders.last['region']! as Map)['height'] as num,
+            lessThanOrEqualTo(192 / dpr),
+          );
+        } finally {
+          transport.finishCaret();
+          transport.acceptTyping();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 60));
+          await tester.runAsync(document.dispose);
+          controller.dispose();
+        }
+      },
+    );
+  }
+
   for (final hasPatch in [false, true]) {
     testWidgets(
       hasPatch

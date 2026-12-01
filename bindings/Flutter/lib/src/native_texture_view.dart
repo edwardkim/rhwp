@@ -388,6 +388,7 @@ class NativeTextureController extends ChangeNotifier {
       _closing = false,
       _notifierDisposed = false;
   _Plan? _plan;
+  _Plan? _androidDeferredPlan;
   _Plan? _androidPostedPlan;
   NativePresentationStamp? _androidPostedStamp;
   bool _androidHasFrame = false;
@@ -495,7 +496,7 @@ class NativeTextureController extends ChangeNotifier {
   /// navigation. A live Surface can receive a buffer before its Dart status
   /// receipt. Only a frozen image may retain an older gesture transform.
   bool get retainsPreviousFrame {
-    final old = _androidPostedPlan, next = _plan;
+    final old = _androidPostedPlan, next = _plan ?? _androidDeferredPlan;
     final stamp = _androidPostedStamp, info = document.info;
     return platform == NativeTexturePlatform.android &&
         !canDisplay &&
@@ -621,11 +622,28 @@ class NativeTextureController extends ChangeNotifier {
   }
 
   /// Covers the mounted registration while a replacement layout is pending.
-  /// No old geometry may be captured or exposed until a new plan is supplied.
-  void suspendViewport() => _suspendViewport();
+  /// During an Android text edit the last frame may remain at its original
+  /// placement while the native caret determines the next capture geometry.
+  void suspendViewport({bool retainAndroidFrame = false}) =>
+      _suspendViewport(retainAndroidFrame: retainAndroidFrame);
 
-  void _suspendViewport({NativeCallException? viewportError, Object? key}) {
-    if (_closing || _stopped || _plan == null) return;
+  void _suspendViewport({
+    NativeCallException? viewportError,
+    Object? key,
+    bool retainAndroidFrame = false,
+  }) {
+    if (_closing || _stopped) return;
+    if (_plan == null) {
+      if (!retainAndroidFrame && _androidDeferredPlan != null) {
+        _androidDeferredPlan = null;
+        _signal();
+      }
+      return;
+    }
+    _androidDeferredPlan =
+        retainAndroidFrame && _plan!.key == _androidPostedPlan?.key
+        ? _plan
+        : null;
     _traceSuperseded();
     _plan = null;
     _configurationKey = key;
@@ -653,6 +671,7 @@ class NativeTextureController extends ChangeNotifier {
     final key = (plan.key, invalidationGeneration);
     if (_closing || _stopped || key == _configurationKey) return;
     _configurationKey = key;
+    _androidDeferredPlan = null;
     _plan = plan;
     // Geometry admission runs before a native snapshot is allocated.
     try {

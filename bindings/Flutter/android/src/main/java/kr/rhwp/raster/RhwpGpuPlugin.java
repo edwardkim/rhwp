@@ -350,8 +350,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                 }
                 Map<String, Object> rendered = target.api.render(frame);
                 Map<?, ?> gpuFrame = arguments(rendered.get("frame"));
-                Map<String, Object> actualStamp = fullStamp(gpuFrame.get("stamp"));
-                if (!frame.stamp.equals(actualStamp)) throw new Failure("backendUnavailable", "The Native GPU frame stamp changed.");
+                frame.verifyRenderedStamp(target.api, fullStamp(gpuFrame.get("stamp")));
                 long readbacks = integer(gpuFrame, "wholeFrameReadbacks", true);
                 long uploads = integer(gpuFrame, "wholeFrameCpuUploads", true);
                 if (!"openGlGanesh".equals(gpuFrame.get("backend")) || readbacks != 0 || uploads != 0) {
@@ -367,7 +366,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                     if (!target.closing && target.available && target.epoch == frame.epoch && target.latest == (frame.replay ? frame.original : frame)) {
                         target.hasFrame = true;
                         target.rendered = frame.serial;
-                        target.renderedStamp = actualStamp;
+                        target.renderedStamp = frame.stamp;
                         target.frames++;
                         target.readbacks = readbacks; target.cpuUploads = uploads;
                         target.replayMicros = optionalMicros(gpuFrame.get("replayMicros"));
@@ -616,10 +615,13 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
         }
         return number;
     }
+    private static final String[] STAMP_IDENTIFIERS = {
+        "documentId", "revision", "fontGeneration", "viewGeneration", "deviceGeneration"
+    };
     private static Map<String, Object> fullStamp(Object value) {
         Map<?, ?> source = arguments(value);
         Map<String, Object> full = new HashMap<>();
-        for (String key : new String[]{"documentId", "revision", "fontGeneration", "viewGeneration", "deviceGeneration"}) {
+        for (String key : STAMP_IDENTIFIERS) {
             full.put(key, integer(source, key, key.equals("revision") || key.equals("fontGeneration")));
         }
         full.put("deviceScale", real(source, "deviceScale", 16, true));
@@ -668,6 +670,28 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
             width = source.width; height = source.height; clear = source.clear; stamp = source.stamp;
             placements = source.placements; ids = source.ids; result = null;
             this.surface = surface; this.epoch = epoch; serial = source.serial; replay = true; original = source;
+        }
+        void verifyRenderedStamp(NativeApi api, Map<String, Object> rendered) {
+            if (stamp.equals(rendered)) return;
+            for (String key : STAMP_IDENTIFIERS) {
+                if (!stamp.get(key).equals(rendered.get(key))) {
+                    throw new Failure("backendUnavailable", "The Native GPU frame stamp changed.");
+                }
+            }
+            // Older Native JSON readers can round a fractional deviceScale to
+            // the adjacent binary64 value. Ask Native to confirm that spelling
+            // against every snapshot already checked with the submitted stamp.
+            double expected = (Double) stamp.get("deviceScale");
+            double returned = (Double) rendered.get("deviceScale");
+            if (returned != Math.nextDown(expected) && returned != Math.nextUp(expected)) {
+                throw new Failure("backendUnavailable", "The Native GPU frame scale changed.");
+            }
+            for (long id : ids) {
+                Map<String, Object> check = api.metadata(map("op", "snapshotCheck", "snapshot", id, "stamp", rendered));
+                if (!Boolean.TRUE.equals(check.get("current"))) {
+                    throw new Failure("staleFrame", "The rendered snapshot is no longer current.");
+                }
+            }
         }
         Frame replay(Surface surface, long epoch) { return new Frame(this, surface, epoch); }
     }
