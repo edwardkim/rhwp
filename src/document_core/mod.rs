@@ -243,6 +243,8 @@ pub struct DocumentCore {
     pub(crate) styles: ResolvedStyleSet,
     native_pua_fonts: std::sync::Arc<crate::renderer::native_pua_fonts::NativePuaFonts>,
     pub(crate) canvas_metrics: Option<canvas_metrics::CanvasMetricSession>,
+    // Preserve request identity across document and font-session replacement.
+    last_canvas_metric_ticket: u64,
     pub(crate) legacy_font_outlines: crate::renderer::legacy_font_outline::HftOutlineFonts,
     pub(crate) metafile_fonts: crate::paint::metafile_fonts::MetafileFonts,
     pub(crate) font_environment: Option<crate::renderer::font_environment::FontEnvironment>,
@@ -668,6 +670,7 @@ impl DocumentCore {
             styles: ResolvedStyleSet::default(),
             native_pua_fonts: Default::default(),
             canvas_metrics: None,
+            last_canvas_metric_ticket: 0,
             legacy_font_outlines: Default::default(),
             metafile_fonts: Default::default(),
             font_environment: None,
