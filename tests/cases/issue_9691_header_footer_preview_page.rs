@@ -1,6 +1,15 @@
-use rhwp::renderer::svg::SvgRenderer;
+use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::wasm_api::HwpDocument;
 use serde_json::{json, Value};
+
+fn collect_text(node: &RenderNode, text: &mut String) {
+    if let RenderNodeType::TextRun(run) = &node.node_type {
+        text.push_str(&run.text);
+    }
+    for child in &node.children {
+        collect_text(child, text);
+    }
+}
 
 #[test]
 fn later_section_preview_uses_the_global_page_for_hwp_and_hwpx() {
@@ -37,8 +46,13 @@ fn later_section_preview_uses_the_global_page_for_hwp_and_hwpx() {
             );
         }
         let normal = doc.render_page_svg(2).unwrap();
-        assert!(normal.contains("THIRD-BODY"));
-        assert!(normal.contains("ODD-HEADER"));
+        let mut normal_text = String::new();
+        collect_text(
+            &doc.build_page_render_tree(2).unwrap().root,
+            &mut normal_text,
+        );
+        assert!(normal_text.contains("THIRD-BODY"), "{normal_text:?}");
+        assert!(normal_text.contains("ODD-HEADER"), "{normal_text:?}");
 
         for (is_header, text) in [(true, "EVEN-HEADER"), (false, "EVEN-FOOTER")] {
             assert!(doc
@@ -47,12 +61,11 @@ fn later_section_preview_uses_the_global_page_for_hwp_and_hwpx() {
             let preview = doc
                 .build_header_footer_edit_preview_tree(2, 1, is_header, 1)
                 .unwrap();
-            let mut renderer = SvgRenderer::new();
-            renderer.render_tree(&preview);
-            let svg = renderer.output();
-            assert!(svg.contains("THIRD-BODY"));
-            assert!(svg.contains(text));
-            assert!(!svg.contains("FIRST-BODY"));
+            let mut preview_text = String::new();
+            collect_text(&preview.root, &mut preview_text);
+            assert!(preview_text.contains("THIRD-BODY"), "{preview_text:?}");
+            assert!(preview_text.contains(text), "{preview_text:?}");
+            assert!(!preview_text.contains("FIRST-BODY"), "{preview_text:?}");
         }
         assert_eq!(doc.render_page_svg(2).unwrap(), normal);
     }
