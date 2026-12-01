@@ -1,5 +1,5 @@
 use super::Viewer;
-use crate::native::{CharacterAppearance, Page, TableGridAction, Worker};
+use crate::native::{CharacterAppearance, Page, TableGridAction, TablePropertyContext, Worker};
 use crate::ui_features::{Feature, FeatureReply};
 use anyhow::Result;
 use gtk::{gio, prelude::*};
@@ -9,12 +9,24 @@ use std::sync::atomic::AtomicBool;
 
 #[derive(Clone)]
 pub enum ObjectFeature {
-    CreateTable { rows: u16, columns: u16 },
+    CreateTable {
+        rows: u16,
+        columns: u16,
+    },
     EditTable(TableGridAction),
     InspectTable,
+    TableProperties,
+    SetTableProperties {
+        context: TablePropertyContext,
+        spacing: i16,
+        repeat_header: bool,
+    },
     Style(CharacterAppearance),
     InsertPicture(PathBuf),
-    InsertEquation { script: String, font_size: u32 },
+    InsertEquation {
+        script: String,
+        font_size: u32,
+    },
 }
 
 impl ObjectFeature {
@@ -27,6 +39,16 @@ impl ObjectFeature {
         let edit = match self {
             Self::CreateTable { rows, columns } => worker.create_table(page, rows, columns, stop),
             Self::EditTable(action) => worker.edit_table_grid(page, action, stop),
+            Self::TableProperties => {
+                return worker
+                    .table_properties(page, stop)
+                    .map(FeatureReply::TableProperties);
+            }
+            Self::SetTableProperties {
+                context,
+                spacing,
+                repeat_header,
+            } => worker.set_table_properties(page, &context, spacing, repeat_header, stop),
             Self::InspectTable => {
                 let table = worker.table_grid(page, stop)?;
                 let mode = if table.grid_editable {
@@ -86,6 +108,11 @@ impl Viewer {
             ui.queue_feature(Feature::Object(ObjectFeature::InspectTable))
         });
         self.enable_object_action("table-size-status", false);
+        self.action(app, "table-properties", &[], |ui| {
+            ui.queue_feature(Feature::Object(ObjectFeature::TableProperties))
+        });
+        self.enable_object_action("table-properties", false);
+        table.append(Some("표 속성…"), Some("win.table-properties"));
         table.append(Some("현재 표 크기 확인"), Some("win.table-size-status"));
         self.attach_optional_styles(app, menu);
         menu.append_submenu(Some("삽입"), &insert);
@@ -188,6 +215,10 @@ impl Viewer {
         let state = self.state.borrow();
         let capabilities = state.object_capabilities;
         let editable = state.page.is_some() && state.editor.has_selection && !state.file_busy();
+        self.enable_object_action(
+            "table-properties",
+            editable && capabilities.table_object_properties && state.editor.in_cell,
+        );
         self.enable_object_action("insert-table", editable && capabilities.create_table);
         self.enable_object_action("insert-picture", editable && capabilities.insert_picture);
         self.enable_object_action(
@@ -222,14 +253,14 @@ impl Viewer {
         }
     }
 
-    fn input_dialog(&self, title: &str) -> gtk::Dialog {
+    fn input_dialog(&self, title: &str, confirm: &str) -> gtk::Dialog {
         let dialog = gtk::Dialog::builder()
             .title(title)
             .modal(true)
             .transient_for(&self.window)
             .build();
         dialog.add_button("취소", gtk::ResponseType::Cancel);
-        dialog.add_button("삽입", gtk::ResponseType::Accept);
+        dialog.add_button(confirm, gtk::ResponseType::Accept);
         dialog.set_default_response(gtk::ResponseType::Accept);
         dialog.content_area().set_spacing(8);
         dialog.content_area().set_margin_start(16);
@@ -239,8 +270,57 @@ impl Viewer {
         dialog
     }
 
+    pub(super) fn show_table_properties(self: &Rc<Self>, context: TablePropertyContext) {
+        let table = &context.table;
+        let dialog = self.input_dialog("표 속성", if table.editable { "적용" } else { "닫기" });
+        let area = dialog.content_area();
+        let suffix = if table.editable {
+            ""
+        } else {
+            " · 읽기 전용"
+        };
+        area.append(&gtk::Label::new(Some(&format!(
+            "{}행 × {}열{suffix}",
+            table.row_count, table.column_count
+        ))));
+        const MM_PER_UNIT: f64 = 25.4 / 7200.0;
+        let initial = f64::from(table.properties.cell_spacing) * MM_PER_UNIT;
+        let label = gtk::Label::with_mnemonic("셀 간격 (mm) (_S)");
+        let spacing =
+            gtk::SpinButton::with_range(initial.min(0.0), f64::from(i16::MAX) * MM_PER_UNIT, 0.1);
+        spacing.set_digits(4);
+        spacing.set_value(initial);
+        spacing.set_sensitive(table.editable);
+        label.set_mnemonic_widget(Some(&spacing));
+        spacing.update_property(&[gtk::accessible::Property::Label("셀 간격 (mm)")]);
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        row.append(&label);
+        row.append(&spacing);
+        area.append(&row);
+        let header = gtk::CheckButton::with_label("제목 줄 반복");
+        header.set_active(table.properties.repeat_header);
+        header.set_sensitive(table.editable);
+        area.append(&header);
+        let weak = Rc::downgrade(self);
+        dialog.connect_response(move |dialog, response| {
+            if response == gtk::ResponseType::Accept
+                && context.table.editable
+                && let Some(ui) = weak.upgrade()
+            {
+                spacing.update();
+                ui.queue_feature(Feature::Object(ObjectFeature::SetTableProperties {
+                    context: context.clone(),
+                    spacing: (spacing.value() / MM_PER_UNIT).round() as i16,
+                    repeat_header: header.is_active(),
+                }));
+            }
+            dialog.close();
+        });
+        dialog.present();
+    }
+
     fn choose_table(self: &Rc<Self>) {
-        let dialog = self.input_dialog("표 삽입");
+        let dialog = self.input_dialog("표 삽입", "삽입");
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let rows = gtk::SpinButton::with_range(1.0, 32.0, 1.0);
         let columns = gtk::SpinButton::with_range(1.0, 32.0, 1.0);
@@ -298,7 +378,7 @@ impl Viewer {
     }
 
     fn choose_equation(self: &Rc<Self>) {
-        let dialog = self.input_dialog("수식 삽입");
+        let dialog = self.input_dialog("수식 삽입", "삽입");
         let script = gtk::Entry::builder()
             .width_chars(36)
             .placeholder_text("예  x = {a} over {b}")
