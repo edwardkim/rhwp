@@ -152,20 +152,23 @@ impl Worker {
         stop: &AtomicBool,
     ) -> Result<Option<ObjectContext>> {
         let info = self.feature_document(source, stop)?;
-        let hit = |op: &str, kind: &str, field: &str| -> Result<Value> {
-            let mut reply = self.current(json!({"op":op,"page":sheet,"x":x,"y":y}), stop)?;
+        let query = |request: Value, kind: &str| -> Result<Value> {
+            let reply = self.current(request, stop)?;
             check_target(&reply, kind, info.document.target)?;
             ensure!(
                 reply["fontGeneration"].as_u64() == Some(info.document.font_generation)
                     && reply["page"].as_u64() == Some(sheet.into()),
                 "개체의 위치를 다시 확인해 주세요."
             );
-            Ok(reply[field].take())
+            Ok(reply)
         };
-        if limits.editable_object_at {
-            let hit: Option<ObjectHit> =
-                serde_json::from_value(hit("editableObjectAt", "editableObject", "object")?)?;
-            if let Some(hit) = hit {
+        let selected_picture: Option<PictureAddress> = if limits.editable_object_at {
+            let mut reply = query(
+                json!({"op":"editableObjectAt","page":sheet,"x":x,"y":y}),
+                "editableObject",
+            )?;
+            if let Some(hit) = serde_json::from_value::<Option<ObjectHit>>(reply["object"].take())?
+            {
                 return Ok(Some(ObjectContext::Body(BodyObjectContext {
                     source,
                     sheet,
@@ -175,20 +178,36 @@ impl Worker {
                     limits,
                 })));
             }
+            let Some(address) = serde_json::from_value(reply["pictureAddress"].take())? else {
+                return Ok(None);
+            };
+            Some(address)
+        } else {
+            None
+        };
+        if !limits.picture_object_properties {
+            return Ok(None);
         }
-        if limits.picture_object_properties {
-            let picture: Option<PictureObject> =
-                serde_json::from_value(hit("pictureObjectAt", "pictureObject", "picture")?)?;
-            return Ok(picture.map(|picture| {
-                ObjectContext::Picture(PictureContext {
-                    source,
-                    sheet,
-                    picture,
-                    maximum: limits.max_picture_object_size,
-                })
-            }));
+        let request = match &selected_picture {
+            Some(address) => json!({"op":"pictureObject","page":sheet,"address":address}),
+            None => json!({"op":"pictureObjectAt","page":sheet,"x":x,"y":y}),
+        };
+        let mut reply = query(request, "pictureObject")?;
+        let picture: Option<PictureObject> = serde_json::from_value(reply["picture"].take())?;
+        if let Some(expected) = selected_picture {
+            ensure!(
+                picture.as_ref().is_some_and(|p| p.address == expected),
+                "선택한 그림이 바뀌었습니다."
+            );
         }
-        Ok(None)
+        Ok(picture.map(|picture| {
+            ObjectContext::Picture(PictureContext {
+                source,
+                sheet,
+                picture,
+                maximum: limits.max_picture_object_size,
+            })
+        }))
     }
 
     pub fn change_body_object(
