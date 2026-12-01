@@ -264,6 +264,42 @@ impl TypesetEngine {
                         )
                 })
         };
+        // 저장 줄 없는 빈 문단 하나가 글자처럼 취급하지 않은 위아래(TopAndBottom) 그림 한 장을
+        // 문단 기준으로 앵커한 칸(사진 칸)이 든 행도 측정 높이를 쓴다. cell_units 는 이 칸을
+        // `400HU 자리 줄 + 그림 높이` 로 쌓지만, 측정·그리기와 웹한글기안기는 같은 칸을
+        // `그림 바닥 + 안 여백` 으로 잰다. 쌓은 값으로 온전한 행을 예약하면 사진 행마다
+        // 자리 줄(5.3px)만큼 커져, 쪽 끝에 들어가는 다음 행이 다음 쪽으로 넘어간다.
+        // 칸 선언 높이가 그림을 담지 못하는 칸(그림이 행을 키우는 칸)도 같다.
+        let is_unstored_topbottom_picture_cell = |cell: &crate::model::table::Cell| {
+            let [cell_para] = cell.paragraphs.as_slice() else {
+                return false;
+            };
+            // 생성계 문서는 칸 문단에 단 정의(cold) 같은 배치 없는 조판부호를 함께 둔다.
+            let mut placed = cell_para.controls.iter().filter(|control| {
+                !matches!(control, Control::ColumnDef(_) | Control::SectionDef(_))
+            });
+            let (Some(Control::Picture(pic)), None) = (placed.next(), placed.next()) else {
+                return false;
+            };
+            crate::renderer::para_has_no_stored_line_segs(cell_para)
+                && cell_para.text.trim().is_empty()
+                && !pic.common.treat_as_char
+                && matches!(
+                    pic.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+                && matches!(pic.common.vert_rel_to, crate::model::shape::VertRelTo::Para)
+        };
+        let row_has_unstored_topbottom_picture_cell = |row: usize| {
+            not_inline_table
+                && layout_engine
+                    .cells_starting_on_row(row_geometry_table, row)
+                    .any(|cell| {
+                        cell.row as usize == row
+                            && cell.row_span == 1
+                            && is_unstored_topbottom_picture_cell(cell)
+                    })
+        };
         let cut_row_h: Vec<f64> = (0..row_count)
             .map(|r| {
                 let has_single_row_cells = layout_engine
@@ -272,6 +308,7 @@ impl TypesetEngine {
                 let row_cut_h = if row_has_stored_square_picture_flow(r)
                     || row_has_unstored_square_object_anchor(r)
                     || row_has_square_floor_moved_text(r)
+                    || row_has_unstored_topbottom_picture_cell(r)
                 {
                     // native HWP5 RowBreak stores the adjacent text LINE_SEG ladder as
                     // the authoritative row height. Recomputing this whole row from
