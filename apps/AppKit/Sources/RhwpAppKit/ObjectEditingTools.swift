@@ -1,7 +1,61 @@
 import Foundation
 import Rhwp
 
+struct ViewerTableProperties {
+    struct Address: Codable, Equatable {
+        let section, paragraph, control: UInt32
+    }
+    struct Table: Decodable {
+        struct Properties: Decodable {
+            let cellSpacing: Int16
+            let repeatHeader: Bool
+        }
+        let address: Address
+        let editable: Bool
+        let rowCount, columnCount: Int
+        let properties: Properties
+    }
+    let document: ViewerDocument
+    let table: Table
+}
+
 extension NativeViewer {
+    func currentTableProperties() throws -> ViewerTableProperties {
+        try requireCapability("tableObjectProperties")
+        let info = try currentInfo()
+        let selection: TextSelection? = try? decodeReply(info["selection"])
+        guard let document, let focus = selection?.focus, focus.cellPath.count == 1,
+              let cell = focus.cellPath.first, let page = try caret(at: focus)?.page else {
+            throw ViewerError.native("속성을 볼 표의 셀에 커서를 놓아 주세요.")
+        }
+        let reply = try editorRequest("tableObject", ["page": page, "position": encodeRequest(focus)])
+        let table: ViewerTableProperties.Table = try decodeReply(reply["table"])
+        let target = reply["target"] as? [String: Any]
+        guard reply["kind"] as? String == "tableObject", reply["page"] as? Int == page,
+              target?["documentId"] as? UInt64 == document.id,
+              target?["revision"] as? UInt64 == document.revision,
+              table.address == .init(section: focus.section, paragraph: focus.paragraph, control: cell.control)
+        else { throw ViewerError.invalidReply }
+        return ViewerTableProperties(document: document, table: table)
+    }
+
+    func applyTableProperties(_ original: ViewerTableProperties, spacing: Int16, repeatHeader: Bool) throws -> ViewerEditorState {
+        let current = try currentTableProperties()
+        guard current.document.matchesEditingContext(original.document),
+              current.table.address == original.table.address else {
+            throw ViewerError.native("표나 문서가 바뀌었습니다. 표 속성을 다시 열어 주세요.")
+        }
+        guard current.table.editable else { throw ViewerError.native("이 표의 속성은 읽기 전용입니다.") }
+        var changes: [String: Any] = [:]
+        if spacing != original.table.properties.cellSpacing {
+            guard spacing >= 0 else { throw ViewerError.native("셀 간격은 0 이상이어야 합니다.") }
+            changes["cellSpacing"] = Int(spacing)
+        }
+        if repeatHeader != original.table.properties.repeatHeader { changes["repeatHeader"] = repeatHeader }
+        if changes.isEmpty { return try editorState(committedEdit: false) }
+        return try execute("setTableObjectProperties", fields: ["table": encodeRequest(current.table.address), "properties": changes])
+    }
+
     func requireCapability(_ capability: String) throws {
         guard try Rhwp.sessionCapabilities()[capability] as? Bool == true else {
             throw ViewerError.native("이 기능을 지원하는 Native 라이브러리가 필요합니다.")
@@ -41,7 +95,7 @@ import UniformTypeIdentifiers
 extension ViewerWindow {
     func installObjectEditingTools(in editMenu: NSMenu) {
         let tools = NSMenu(title: "표 및 개체")
-        let objectItem = NSMenuItem()
+        let objectItem = NSMenuItem(title: tools.title, action: nil, keyEquivalent: "")
         objectItem.submenu = tools
         editMenu.addItem(objectItem)
 
@@ -52,6 +106,7 @@ extension ViewerWindow {
             menu.addItem(item)
         }
 
+        append("표 속성…", #selector(showTableProperties(_:)), in: tools)
         append("표 삽입…", #selector(insertDocumentTable(_:)), in: tools)
         for (title, operation) in [
             ("위에 행 추가", "insertRowAbove"), ("아래에 행 추가", "insertRowBelow"),
@@ -70,6 +125,56 @@ extension ViewerWindow {
         }
         append("글꼴…", #selector(changeDocumentFont(_:)), in: editMenu)
         append("글자색…", #selector(changeDocumentTextColor(_:)), in: editMenu)
+    }
+
+    @objc func showTableProperties(_ sender: Any?) {
+        guard window.attachedSheet == nil, settleComposition() else { return }
+        do {
+            let original = try owner.performAndWait { try $0.currentTableProperties() }
+            let table = original.table
+            let alert = NSAlert()
+            alert.messageText = "표 속성"
+            alert.informativeText = "\(table.rowCount)행 × \(table.columnCount)열" +
+                (table.editable ? "" : " · 읽기 전용")
+            let label = NSTextField(labelWithString: "셀 간격 (mm)")
+            let format = NumberFormatter()
+            format.numberStyle = .decimal
+            format.usesGroupingSeparator = false
+            format.maximumFractionDigits = 4
+            let initial = format.string(from: NSNumber(value: Double(table.properties.cellSpacing) * 25.4 / 7200))!
+            let spacing = NSTextField(string: initial)
+            spacing.setAccessibilityLabel(label.stringValue)
+            spacing.isEnabled = table.editable
+            let repeatHeader = NSButton(checkboxWithTitle: "제목 줄 반복", target: nil, action: nil)
+            repeatHeader.state = table.properties.repeatHeader ? .on : .off
+            repeatHeader.isEnabled = table.editable
+            let fields = NSStackView(views: [label, spacing, repeatHeader])
+            fields.orientation = .vertical
+            fields.alignment = .leading
+            fields.spacing = 6
+            spacing.widthAnchor.constraint(equalToConstant: 140).isActive = true
+            fields.frame = NSRect(origin: .zero, size: fields.fittingSize)
+            alert.accessoryView = fields
+            alert.addButton(withTitle: table.editable ? "적용" : "닫기")
+            if table.editable { alert.addButton(withTitle: "취소") }
+            alert.beginSheetModal(for: window) { [weak self] response in
+                guard let self, response == .alertFirstButtonReturn, table.editable else { return }
+                var units = table.properties.cellSpacing
+                let input = spacing.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                if input != initial {
+                    let scanner = Scanner(string: input)
+                    scanner.locale = Locale.current
+                    guard let mm = scanner.scanDouble(), scanner.isAtEnd, mm.isFinite, mm >= 0,
+                          let value = Int16(exactly: (mm * 7200 / 25.4).rounded()) else {
+                        self.showEditorError(ViewerError.native("허용되는 범위 안에서 셀 간격(mm)을 0 이상의 숫자로 입력해 주세요."))
+                        return
+                    }
+                    units = value
+                }
+                let shouldRepeat = repeatHeader.state == .on
+                self.performEdit { try $0.applyTableProperties(original, spacing: units, repeatHeader: shouldRepeat) }
+            }
+        } catch { showEditorError(error) }
     }
 
     @objc private func insertDocumentTable(_ sender: Any?) {

@@ -304,6 +304,8 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         case #selector(resetZoom(_:)): return page != nil && !busy && zoom != 1
         case #selector(closeDocument(_:)), #selector(saveDocument(_:)), #selector(saveDocumentAs(_:)):
             return document != nil && !busy
+        case #selector(showTableProperties(_:)):
+            return !busy && window.attachedSheet == nil && editor?.selection?.focus.cellPath.count == 1
         case #selector(undoEdit(_:)): return !busy && editor?.canUndo == true
         case #selector(redoEdit(_:)): return !busy && editor?.canRedo == true
         case #selector(cutText(_:)), #selector(copyText(_:)):
