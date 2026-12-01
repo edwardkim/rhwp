@@ -7,6 +7,8 @@ const _touchTilePixels = 512;
 const _editingPageCacheBytes = 32 * 1024 * 1024;
 const _defaultNativeRasterCacheBytes = 8 * 1024 * 1024;
 
+typedef _TouchCaret = ({int page, Rect rect});
+
 typedef _TouchRasterKey = (int page, (int, int)? tile, double scale);
 
 bool _encloses(Rect outer, Rect inner) =>
@@ -35,13 +37,13 @@ class _TouchRasterTarget {
         width * height * 4 <= _editingPageCacheBytes;
   }
 
-  bool underCaret((int, Offset)? caret) =>
+  bool underCaret(_TouchCaret? caret) =>
       caret != null &&
-      caret.$1 == page &&
+      caret.page == page &&
       tile ==
           (
-            (caret.$2.dx * scale / _touchTilePixels).floor(),
-            (caret.$2.dy * scale / _touchTilePixels).floor(),
+            (caret.rect.left * scale / _touchTilePixels).floor(),
+            (caret.rect.top * scale / _touchTilePixels).floor(),
           );
 
   factory _TouchRasterTarget.page(NativeDocumentViewport layout, int page) {
@@ -61,14 +63,49 @@ class _TouchRasterTarget {
     NativeDocumentViewport layout,
     double dpr,
     NativeTypingPreview typing,
-    (int, Offset)? caret,
+    _TouchCaret? caret,
   ) {
-    if (typing.page >= layout.pages.length ||
-        typing.height <= 0 ||
-        !layout.hasExactPageSize(typing.page)) {
+    final source = _lineAt(
+      layout,
+      dpr,
+      typing.page,
+      typing.x,
+      typing.y,
+      typing.height,
+    );
+    // Once Native reports the new caret, a wrap can put the inserted ink on
+    // another line or page. Retain the first crop and request only the new
+    // line if the original crop did not already include it.
+    if (caret == null ||
+        (source != null &&
+            source.page == caret.page &&
+            _encloses(source.region, caret.rect))) {
+      return source;
+    }
+    return _lineAt(
+      layout,
+      dpr,
+      caret.page,
+      caret.rect.left,
+      caret.rect.top,
+      caret.rect.height,
+    );
+  }
+
+  static _TouchRasterTarget? _lineAt(
+    NativeDocumentViewport layout,
+    double dpr,
+    int page,
+    double x,
+    double y,
+    double height,
+  ) {
+    if (page >= layout.pages.length ||
+        height <= 0 ||
+        !layout.hasExactPageSize(page)) {
       return null;
     }
-    final geometry = layout.geometryFor(typing.page);
+    final geometry = layout.geometryFor(page);
     final visible = geometry.pageBounds.intersect(
       Offset.zero & layout.viewport,
     );
@@ -78,28 +115,23 @@ class _TouchRasterTarget {
       geometry.toNative(visible.bottomRight),
     );
     final scale = math.min(64.0, layout.scale * dpr);
-    final inset = 1 / scale;
-    if (typing.x < local.left - inset ||
-        typing.x > local.right ||
-        typing.y + typing.height < local.top ||
-        typing.y >= local.bottom) {
+    if (x < local.left - 1 / scale ||
+        x > local.right ||
+        y + height < local.top ||
+        y >= local.bottom) {
       return null;
     }
-    final x = math.max(local.left, typing.x - 512 / scale);
-    final endX = math.min(local.right, x + 1534 / scale);
-    final y = math.max(0.0, typing.y - typing.height * .25);
-    final caretY = caret?.$1 == typing.page ? caret!.$2.dy : typing.y;
-    final endY = math.min(
+    final left = math.max(local.left, x - 512 / scale);
+    final right = math.min(local.right, left + 1534 / scale);
+    final top = math.max(0.0, y - height * .25);
+    final bottom = math.min(
       geometry.page.height,
-      math.min(
-        y + 192 / scale,
-        math.max(typing.y, caretY) + typing.height * 1.5,
-      ),
+      math.min(top + 192 / scale, y + height * 1.5),
     );
-    if (endX <= x || endY <= y) return null;
+    if (right <= left || bottom <= top) return null;
     return _TouchRasterTarget(
-      typing.page,
-      Rect.fromLTRB(x, y, endX, endY),
+      page,
+      Rect.fromLTRB(left, top, right, bottom),
       scale,
       (-1, -1),
     );
@@ -108,7 +140,7 @@ class _TouchRasterTarget {
   static List<_TouchRasterTarget> details(
     NativeDocumentViewport layout,
     double dpr,
-    (int, Offset)? caret,
+    _TouchCaret? caret,
   ) {
     final viewportCenter = layout.viewport.center(Offset.zero);
     for (var attempt = 0; attempt < 8; attempt++) {

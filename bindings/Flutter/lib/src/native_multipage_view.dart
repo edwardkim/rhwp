@@ -270,7 +270,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   bool _brakeTap = false;
   NativeTypingPreview? _typingPreview;
   Object? _paintedTypingToken;
-  (int, Offset)? _touchCaret;
+  _TouchCaret? _touchCaret;
   Map<String, Object?>? _resizeTouchCaret;
   NativeViewportAnchor? _touchRebase;
   Set<_TouchRasterKey> _desiredDetails = const {};
@@ -1109,9 +1109,17 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _caretChanged(Map<String, Object?>? caret) {
     final page = caret?['page'];
-    final x = caret?['x'], y = caret?['y'];
-    _touchCaret = page is int && x is num && y is num
-        ? (page, Offset(x.toDouble(), y.toDouble()))
+    final x = caret?['x'], y = caret?['y'], height = caret?['height'];
+    _touchCaret = page is int && x is num && y is num && height is num
+        ? (
+            page: page,
+            rect: Rect.fromLTWH(
+              x.toDouble(),
+              y.toDouble(),
+              0,
+              height.toDouble(),
+            ),
+          )
         : null;
     if (_selectionDragY == null &&
         (!_usesTouchRasters || (_followTouchCaret && !_touchMoving))) {
@@ -1157,7 +1165,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       return;
     }
     final accepted = preview.accepted;
-    if (accepted == null) return;
+    if (accepted == null) {
+      // The preview remembers the old location. Only a subsequent Native
+      // caret notification can confirm where this edit actually landed.
+      _touchCaret = null;
+      return;
+    }
     final layout = _layout ?? _controller._layout;
     final document = widget.document;
     if (!_running &&
@@ -1566,11 +1579,13 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           accepted.documentId == info.documentId &&
           accepted.revision == info.revision &&
           accepted.fontGeneration == info.fontGeneration) {
+        // A selection-only command can publish new geometry at the same revision.
+        final caret = identical(accepted, info) ? _touchCaret : null;
         final patch = _TouchRasterTarget.typingLine(
           layout,
           request.dpr,
           typing,
-          _touchCaret,
+          caret,
         );
         // An unchanged page count can retain exact dimensions from the
         // preceding revision. This crop uses current Native pixels at the old
@@ -1579,12 +1594,13 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
             patch != null &&
             typing.source.pageCount == accepted.pageCount &&
             widget.document.transport.capabilities['renderPatch'] == true;
+        final page = caret?.page ?? typing.page;
         if (!canPatchBeforeMeasure &&
-            typing.page < layout.pages.length &&
-            (layout.visiblePages.containsKey(typing.page) ||
-                layout.missingPageSizes.contains(typing.page)) &&
-            !_currentTouchPageSizes.contains(typing.page)) {
-          await _measureTouchPage(request, typing.page);
+            page < layout.pages.length &&
+            (layout.visiblePages.containsKey(page) ||
+                layout.missingPageSizes.contains(page)) &&
+            !_currentTouchPageSizes.contains(page)) {
+          await _measureTouchPage(request, page);
           return;
         }
         if (patch != null &&
@@ -1602,6 +1618,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           );
           return;
         }
+        if (patch != null && _touchCaret != null) {
+          setState(() => _retireTypingPreview(typing));
+        }
       }
       // After the edited line is visible, leave the worker available for the
       // next keystroke. A caret on a different page still needs its own pixels.
@@ -1611,7 +1630,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           _touchRasters.any(
             (raster) =>
                 raster.isTypingPatch &&
-                raster.page == _touchCaret?.$1 &&
+                raster.page == (_touchCaret?.page ?? typing?.page) &&
                 raster.isFresh(info),
           )) {
         return;
@@ -1930,27 +1949,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         retained -= evicted.bytes;
         retired.add(evicted);
       }
-      final preview = _typingPreview;
-      final accepted = preview?.accepted;
-      final caret = _touchCaret;
-      if (target.isTypingPatch &&
-          preview != null &&
-          accepted != null &&
-          caret != null &&
-          caret.$1 == preview.page &&
-          raster.page == preview.page &&
-          raster.stamp.documentId == accepted.documentId &&
-          raster.stamp.fontGeneration == accepted.fontGeneration &&
-          raster.stamp.revision >= accepted.revision &&
-          (caret.$2.dy - preview.y).abs() <= preview.height * .5 &&
-          raster.region.contains(
-            Offset(preview.x, preview.y + preview.height * .5),
-          ) &&
-          raster.region.contains(
-            Offset(caret.$2.dx, caret.$2.dy + preview.height * .5),
-          )) {
-        _retireTypingPreview(preview);
-      }
+      // The editor can anchor subsequent keystrokes to its next Native caret
+      // as soon as this edit has actual ink. Keep our request until the final
+      // caret arrives in case the edit wrapped beyond this first strip.
+      if (typingToken != null) _paintedTypingToken = typingToken;
       _error = null;
     });
     ++_surfaceRasterVersion;
