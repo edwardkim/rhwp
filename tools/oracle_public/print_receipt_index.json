@@ -55,6 +55,11 @@
       "path": "mydocs/pr/assets/issue9627/receipts.json",
       "sha256": "26708f3070af78fc356536104264b6f70365cb7a80c61bb4537065c5d6e9ab9e",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9711-print/receipts.json",
+      "sha256": "f42144f8b0b788f4ab7825cb0e97d09aed83d6af2e31dbfd28339916227498c1",
+      "format": "cases-v1"
     }
   ]
 }
