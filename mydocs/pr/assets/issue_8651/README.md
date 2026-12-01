@@ -49,3 +49,19 @@ Windows의 `visual_sweep.py`는 TSV를 CRLF로 기록한다. 저장소 규칙(`e
 | `native/…_silhouette.tsv` | `b8e17ee9882f` | `0d8a87eadaa5` |
 | `wasm/…_silhouette.tsv` | `1ac842b31c2e` | `cc0f6dc3e82b` |
 | `base-native/…_silhouette.tsv` | `82dd7b631dff` | `66085af591e0` |
+
+## 대표 review·overlay PNG
+
+같은 source(`3fa25a2de2`)에서 `--silhouette-only` 없이 `--pages 1-2`로 다시 출력했다
+(Native: `target/pr-review/debug/rhwp.exe` `--features native-skia`, fresh WASM: 위 `pkg`).
+두 경로 모두 `pr_review_gate=passed`, 쪽수 2=2, 최저 Native 99.62% · WASM 99.55%다.
+
+| 파일 | 내용 |
+|---|---|
+| `native/…_review_001.png`, `wasm/…_review_001.png` | 1쪽: 「<서식1>」 호스트 줄만 남음 |
+| `native/…_review_002.png`, `wasm/…_review_002.png` | 2쪽: 이월된 표만 놓임 |
+| `native/…_overlay_002.png`, `wasm/…_overlay_002.png` | 2쪽 overlay(회색=일치, 파랑=rhwp만, 빨강=PDF만) |
+
+직접 확대 판독(2쪽, 3배): 표 위·아래 괘선과 세로 칸선은 Native·WASM 모두 회색(일치)이다.
+남은 차이는 제목 「정책연구과제 심의 신청서」 굵은 글자의 1~2px 가로 글리프 차이로,
+문서 지정 글꼴 대신 표시 별칭 대체 글꼴을 쓴 결과이며 배치 차이는 아니다.
