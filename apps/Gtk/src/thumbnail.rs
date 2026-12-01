@@ -1,4 +1,4 @@
-use crate::native::Worker;
+use crate::native::{Page, Worker};
 use crate::viewport::{MAX_FRAME_DIMENSION, Rect, Viewport};
 use anyhow::{Context, Result, ensure};
 use gtk::gdk_pixbuf::{Colorspace, Pixbuf};
@@ -27,6 +27,18 @@ pub fn write(mut args: impl Iterator<Item = OsString>) -> Result<()> {
     let stop = AtomicBool::new(false);
     let mut worker = Worker::create()?;
     let page = worker.open(&input, &stop)?;
+    let png = page_png(&worker, page, size, &stop)?;
+    let directory = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let mut temp = tempfile::NamedTempFile::new_in(directory)?;
+    temp.write_all(&png)?;
+    temp.persist(output)?;
+    Ok(())
+}
+
+pub fn page_png(worker: &Worker, page: Page, size: i32, stop: &AtomicBool) -> Result<Vec<u8>> {
     let scale = f64::from(size) / page.size.width.max(page.size.height);
     let view = Viewport {
         region: Rect {
@@ -38,7 +50,7 @@ pub fn write(mut args: impl Iterator<Item = OsString>) -> Result<()> {
         scale,
         zoom: scale,
     };
-    let mut frame = worker.render(page, view, &stop)?;
+    let mut frame = worker.render(page, view, stop)?;
     // Native renders premultiplied RGBA. Composite over the document's white paper.
     for row in frame.pixels.chunks_exact_mut(frame.stride) {
         for pixel in row[..frame.width as usize * 4].chunks_exact_mut(4) {
@@ -59,13 +71,5 @@ pub fn write(mut args: impl Iterator<Item = OsString>) -> Result<()> {
         frame.height.min(size),
         frame.stride.try_into()?,
     );
-    let png = image.save_to_bufferv("png", &[])?;
-    let directory = output
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    let mut temp = tempfile::NamedTempFile::new_in(directory)?;
-    temp.write_all(&png)?;
-    temp.persist(output)?;
-    Ok(())
+    Ok(image.save_to_bufferv("png", &[])?)
 }
