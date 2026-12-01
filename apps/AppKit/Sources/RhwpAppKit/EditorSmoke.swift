@@ -161,11 +161,16 @@ private func runObjectEditingSmoke(_ viewer: NativeViewer, directory: URL) throw
         _ = try startBlankDocument()
         let table = try viewer.advancedCommand("createTable", "createTable", fields: ["rows": 2, "columns": 2])
         guard let anchor = table.selection?.focus else { throw ViewerError.invalidReply }
+        _ = try viewer.replaceText("표😀")
+        var end = anchor
+        end.scalarOffset += 2
+        let selected = TextSelection(anchor: anchor, focus: end)
+        _ = try viewer.select(selected)
         let original = try viewer.currentTableProperties()
         let delta: Int16 = original.table.properties.cellSpacing == 360 ? 720 : 360
         let header = !original.table.properties.repeatHeader
         let saved = try viewer.applyTableProperties(original, spacing: delta, repeatHeader: header)
-        guard saved.document.revision == original.document.revision + 1 else { throw ViewerError.invalidReply }
+        guard saved.selection == selected, saved.document.revision == original.document.revision + 1 else { throw ViewerError.invalidReply }
         do {
             _ = try viewer.applyTableProperties(original, spacing: 0, repeatHeader: !header)
             throw ViewerError.invalidReply
