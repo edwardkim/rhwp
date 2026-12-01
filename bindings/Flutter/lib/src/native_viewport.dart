@@ -351,7 +351,16 @@ class NativeDocumentViewport {
     final missing = <int>[];
     var candidates = 0;
     var bytes = 0;
-    for (var index = _pageAt(scrollY); index < pages.length; index++) {
+    final first = _pageAt(scrollY);
+    final leading =
+        first + 1 < pages.length &&
+            _top(first) + pages[first].height * scale <= scrollY
+        ? first + 1
+        : first;
+    currentPage = maxScrollExtent > 0 && scrollY == maxScrollExtent
+        ? pages.length - 1
+        : leading;
+    for (var index = leading; index < pages.length; index++) {
       final top = _top(index) - scrollY;
       if (top >= viewport.height) break;
       if (top + pages[index].height * scale <= 0) continue;
@@ -403,6 +412,10 @@ class NativeDocumentViewport {
   final NativeViewportRasterPolicy rasterPolicy;
   late final double scale, contentWidth, contentHeight;
   late final double maxScrollExtent, maxHorizontalExtent;
+
+  /// Leading sheet, including unmeasured pages. At the end of a scrollable
+  /// document the final sheet is current even when the previous one still fits.
+  late final int currentPage;
   late final Map<int, NativePageViewport> visiblePages;
   late final List<int> missingPageSizes;
   late final int rasterBytes;
