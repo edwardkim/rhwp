@@ -382,8 +382,12 @@ impl DocumentCore {
         }
 
         // 3) 끝점이 바뀐 꺾인·곡선 연결선만 제어점을 다시 계산한다.
+        let routing_updated = !routing_targets.is_empty();
         for (pi, ci, si, ei) in routing_targets {
             self.recalculate_connector_routing(section_idx, pi, ci, si, ei);
+        }
+        if geometry_updated || routing_updated {
+            self.invalidate_page_tree_cache();
         }
     }
 }
