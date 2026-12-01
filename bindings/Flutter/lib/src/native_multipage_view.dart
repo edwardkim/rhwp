@@ -232,6 +232,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   int? _expandedRasterCache, _disabledRasterCache;
   (int, int, int, int, int, double)? _cachedEditingPage;
   Timer? _touchSettle;
+  bool _androidCommandZoom = false;
   Timer? _touchTypingSettle;
   Ticker? _fling;
   Ticker? _selectionScroll;
@@ -279,6 +280,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   bool get _usesTouchRasters =>
       widget.touchNavigation && (_gpu == null || _androidTouchGpu);
+  bool get _compositingZoom =>
+      _androidCommandZoom || (_touchGesture && _pinched);
   bool get _touchMoving =>
       _touchGesture ||
       _fling?.isActive == true ||
@@ -744,8 +747,22 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _followTouchCaret = false;
     _resizeTouchCaret = null;
     _touchRebase = null;
-    if (_controller._requestedPage != null) {
-      _androidScrollFrame = null;
+    final previous = _layout;
+    if (!_touchGesture &&
+        previous != null &&
+        previous.zoom != _controller.zoom) {
+      _stopFling();
+      _retainAndroidGestureFrame(previous);
+      _androidCommandZoom = _androidScrollFrame != null;
+    }
+    final jump = _controller._requestedPage;
+    if (jump != null) {
+      // Fit-page and fit-width zoom then jump to the already visible page.
+      if (!_androidCommandZoom ||
+          previous?.visiblePages.containsKey(jump) != true) {
+        _androidScrollFrame = null;
+        _androidCommandZoom = false;
+      }
       _stopFling();
       _selectionDragChanged(null);
     }
@@ -757,6 +774,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _touchSettle?.cancel();
     _touchSettle = Timer(const Duration(milliseconds: 100), () {
       _touchSettle = null;
+      if (_androidCommandZoom) {
+        setState(() => _androidCommandZoom = false);
+      }
       _queueTouchRaster();
     });
   }
@@ -780,6 +800,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
 
   void _invalidate({bool metadata = false, bool retainTouch = false}) {
     if (!mounted) return;
+    _androidCommandZoom = false;
     _androidScrollFrame = null;
     ++_serial;
     _latest = null;
@@ -1291,8 +1312,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       });
     }
     if (arrived || _androidRetainedFrame != null) return delta;
-    // Keep the same immutable scene for both directions of every live pinch.
-    if (_touchGesture && _pinched) return delta;
+    // Keep one published scene through a pinch or a burst of zoom commands.
+    if (_compositingZoom) return delta;
     final viewport = Offset.zero & layout.viewport;
     // Refresh long drags and flings before their full-resolution pixels have
     // entirely left the screen, and always refresh the final resting position.
@@ -1385,8 +1406,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       // A pinch that only magnifies pixels we already have needs no CPU
       // raster. Zooming out can expose other paper, which uses page previews.
       if (_touchGpuActive &&
-          _touchGesture &&
-          _pinched &&
+          _compositingZoom &&
           frame != null &&
           layout.missingPageSizes.isEmpty &&
           layout.visiblePages.keys.every(
