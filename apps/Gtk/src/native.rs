@@ -7,7 +7,8 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 pub use editing::accessibility::PageText;
 pub use editing::features::{FormattingValue, ParagraphAlignment, SearchResult};
 pub use editing::objects::{
-    CharacterAppearance, ObjectCapabilities, PictureContext, TableGridAction, TablePropertyContext,
+    CharacterAppearance, ObjectCapabilities, PictureContext, TableChange, TableGridAction,
+    TableLayout, TablePropertyContext,
 };
 pub use editing::recovery::RecoveryFile;
 pub use editing::{Edit, EditReceipt, EditorView, Overlay, PointSelection, Selection};

@@ -57,6 +57,7 @@ pub enum FeatureReply {
     },
     Status(String),
     TableProperties(crate::native::TablePropertyContext),
+    TableSize(crate::native::TablePropertyContext),
     PictureMenu(
         crate::ui_editing::ContextPoint,
         Option<crate::native::PictureContext>,
@@ -525,6 +526,7 @@ impl Viewer {
             }
             FeatureReply::PictureMenu(point, picture) => self.show_context_menu(point, picture),
             FeatureReply::TableProperties(context) => self.show_table_properties(context),
+            FeatureReply::TableSize(context) => self.show_table_size(context),
             FeatureReply::Status(message) => self.show_status(&message),
             FeatureReply::PrintPrepared(path) => self.send_print(path),
             FeatureReply::Capabilities(capabilities) => {

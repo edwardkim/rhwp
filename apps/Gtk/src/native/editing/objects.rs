@@ -77,8 +77,78 @@ struct TableAddress {
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TableProperties {
+    pub table_width: u32,
+    pub table_height: u32,
+    #[serde(flatten)]
+    pub layout: TableLayout,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableLayout {
     pub cell_spacing: i16,
+    pub padding_left: i16,
+    pub padding_right: i16,
+    pub padding_top: i16,
+    pub padding_bottom: i16,
+    pub outer_left: i16,
+    pub outer_right: i16,
+    pub outer_top: i16,
+    pub outer_bottom: i16,
+    pub page_break: u8,
     pub repeat_header: bool,
+}
+
+#[derive(Clone)]
+pub enum TableChange {
+    Layout(TableLayout),
+    Size { width: u32, height: u32 },
+}
+
+impl TableChange {
+    fn command(&self, table: &TableObject) -> Result<Option<Value>> {
+        ensure!(table.editable, "이 표의 속성은 읽기 전용입니다.");
+        Ok(Some(match self {
+            Self::Layout(layout) => {
+                let previous = serde_json::to_value(&table.properties.layout)?;
+                let mut changes = json!(layout);
+                let changes = changes
+                    .as_object_mut()
+                    .context("표 속성 목록을 만들 수 없습니다.")?;
+                changes.retain(|key, value| previous.get(key) != Some(value));
+                if changes.is_empty() {
+                    return Ok(None);
+                }
+                ensure!(
+                    changes
+                        .get("pageBreak")
+                        .and_then(Value::as_u64)
+                        .is_none_or(|v| v <= 2),
+                    "쪽 나눔 방식을 확인해 주세요."
+                );
+                ensure!(
+                    changes.values().all(|v| v.as_i64().is_none_or(|n| n >= 0)),
+                    "셀 간격과 여백은 0 이상이어야 합니다."
+                );
+                json!({"command":"setTableObjectProperties","table":table.address,"properties":changes})
+            }
+            Self::Size { width, height } => {
+                ensure!(table.can_resize, "이 표의 크기는 읽기 전용입니다.");
+                if (*width, *height)
+                    == (table.properties.table_width, table.properties.table_height)
+                {
+                    return Ok(None);
+                }
+                ensure!(
+                    [*width, *height]
+                        .iter()
+                        .all(|n| (1..=i32::MAX as u32).contains(n)),
+                    "표의 너비와 높이는 0보다 큰 값이어야 합니다."
+                );
+                json!({"command":"resizeTableObject","table":table.address,"width":width,"height":height})
+            }
+        }))
+    }
 }
 
 #[derive(Clone, Deserialize)]
@@ -86,6 +156,7 @@ pub struct TableProperties {
 pub struct TableObject {
     address: TableAddress,
     pub editable: bool,
+    pub can_resize: bool,
     pub row_count: u16,
     pub column_count: u16,
     pub properties: TableProperties,
@@ -390,8 +461,7 @@ impl Worker {
         &mut self,
         page: Page,
         original: &TablePropertyContext,
-        spacing: i16,
-        repeat_header: bool,
+        change: &TableChange,
         stop: &AtomicBool,
     ) -> Result<EditReceipt> {
         ensure!(
@@ -403,20 +473,10 @@ impl Worker {
             original.table.address == current.table.address,
             "선택한 표가 바뀌었습니다."
         );
-        ensure!(current.table.editable, "이 표의 속성은 읽기 전용입니다.");
-        let mut properties = serde_json::Map::new();
-        if spacing != current.table.properties.cell_spacing {
-            ensure!(spacing >= 0, "셀 간격은 0 이상이어야 합니다.");
-            properties.insert("cellSpacing".into(), spacing.into());
-        }
-        if repeat_header != current.table.properties.repeat_header {
-            properties.insert("repeatHeader".into(), repeat_header.into());
-        }
-        if properties.is_empty() {
+        let Some(command) = change.command(&current.table)? else {
             return self.editor_receipt(page.index, false, stop);
-        }
-        // The native table command requires a collapsed caret. Changing table
-        // spacing and headers preserves the text positions in the original range.
+        };
+        // Table layout commands require a caret but keep the cell's text positions valid.
         let selection = current.selection;
         let ranged = selection.anchor != selection.focus;
         if ranged {
@@ -427,9 +487,7 @@ impl Worker {
                 stop,
             )?;
         }
-        let edit = self.edit_command(json!({"op":"executeCommand", "command":{
-            "command":"setTableObjectProperties", "table":current.table.address, "properties":properties
-        }}), stop);
+        let edit = self.edit_command(json!({"op":"executeCommand","command":command}), stop);
         let restored = if ranged {
             self.edit_command(json!({"op":"setSelection", "selection":selection}), stop)
                 .map(|_| ())
@@ -594,4 +652,47 @@ fn read_picture(path: &Path, limit: usize) -> Result<Vec<u8>> {
         "PNG 또는 JPEG 파일을 선택해 주세요."
     );
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod table_tests {
+    use super::*;
+
+    #[test]
+    fn editing_one_margin_preserves_unmodified_legacy_values() {
+        let table: TableObject = serde_json::from_value(json!({
+            "address": {"section": 0, "paragraph": 6, "control": 1},
+            "editable": true, "canResize": false, "rowCount": 2, "columnCount": 2,
+            "properties": {
+                "tableWidth": 40000, "tableHeight": 5000,
+                "cellSpacing": 0, "pageBreak": 3, "repeatHeader": false,
+                "paddingLeft": -32, "paddingRight": 0, "paddingTop": 0, "paddingBottom": 0,
+                "outerLeft": 0, "outerRight": 0, "outerTop": 0, "outerBottom": 0
+            }
+        }))
+        .unwrap();
+        let mut layout = table.properties.layout.clone();
+        assert!(
+            TableChange::Layout(layout.clone())
+                .command(&table)
+                .unwrap()
+                .is_none()
+        );
+        layout.outer_bottom = 72;
+        let command = TableChange::Layout(layout.clone())
+            .command(&table)
+            .unwrap()
+            .unwrap();
+        assert_eq!(command["properties"], json!({"outerBottom": 72}));
+        layout.outer_bottom = -1;
+        assert!(TableChange::Layout(layout).command(&table).is_err());
+        assert!(
+            TableChange::Size {
+                width: 45000,
+                height: 5000
+            }
+            .command(&table)
+            .is_err()
+        );
+    }
 }
