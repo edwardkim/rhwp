@@ -186,3 +186,39 @@ fn closing_fragment_box_takes_the_declared_remainder() {
     let next = page_line_top(&mut core, 1, "국가관이 투철하고");
     assert!(first < next);
 }
+
+#[test]
+fn first_fragment_box_opens_its_outer_top_margin_once() {
+    let mut core = open();
+    // host 문단 4: 글 한 줄 뒤 문단 기준 자리차지 1×1 RowBreak 표(세로 오프셋 3115HU, 바깥 위 140HU).
+    // 오프셋의 원점은 host 문단 위끝(앞 문단 저장 줄 끝)이고 괘선 위끝은 그 아래
+    // `오프셋 + 바깥 위 여백` 이다 — 한/글 2020 Print 406.1px, 이 식 406.4px(96 DPI).
+    let table = outer_table(&core);
+    assert!(!table.common.treat_as_char);
+    let section = &core.document().sections[0];
+    let previous_last = section.paragraphs[HOST_PARA - 1].line_segs.last().unwrap();
+    let para_top = i64::from(previous_last.vertical_pos)
+        + i64::from(previous_last.line_height)
+        + i64::from(previous_last.line_spacing);
+    let host_vpos = first_vpos(&section.paragraphs[HOST_PARA]);
+    assert!(host_vpos > para_top, "host 줄 앞에 문단 앞 간격이 있다");
+    let expected = px(para_top
+        + i64::from(table.common.vertical_offset)
+        + i64::from(table.outer_margin_top)
+        - host_vpos);
+
+    let host_line = page_line_top(&mut core, 0, "자격요건 : 다음");
+    let tree = core.build_page_render_tree(0).unwrap();
+    let mut cells = Vec::new();
+    table_cells(&tree.root, &mut cells);
+    let box_top = cells
+        .iter()
+        .map(|(y, _)| *y)
+        .find(|y| *y > host_line)
+        .expect("host 글 아래의 본문 상자 칸");
+    assert!(
+        ((box_top - host_line) - expected).abs() <= 1.0,
+        "host 줄 위끝에서 상자 위끝까지 {:.2}px 는 저장값 {expected:.2}px (±1)",
+        box_top - host_line
+    );
+}
