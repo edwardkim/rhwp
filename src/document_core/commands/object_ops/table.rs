@@ -1788,6 +1788,9 @@ impl DocumentCore {
             };
             let had_caption = pic.caption.is_some();
             let caption_width_before = super::picture::picture_caption_text_width(pic);
+            if let Some(locked) = json_bool(props_json, "locked") {
+                pic.set_locked(locked);
+            }
             let caption_created = Self::apply_picture_props_inner(pic, props_json);
             super::picture::reflow_picture_caption_if_width_changed(
                 pic,

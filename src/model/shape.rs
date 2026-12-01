@@ -134,6 +134,14 @@ pub struct CommonObjAttr {
     pub locked: bool,
 }
 
+impl CommonObjAttr {
+    pub(crate) fn set_locked(&mut self, locked: bool) {
+        self.locked = locked;
+        let lock_bit = 1 << 30;
+        self.attr = (self.attr & !lock_bit) | (u32::from(locked) << 30);
+    }
+}
+
 /// HWPX 개체 `numberingType` (캡션 번호 범주)
 #[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
 pub enum ObjectNumberingType {

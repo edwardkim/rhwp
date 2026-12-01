@@ -445,7 +445,7 @@ impl DocumentCore {
                 "\"vertOffset\":{},\"horzOffset\":{},",
                 "\"textWrap\":\"{}\",\"restrictInPage\":{},\"allowOverlap\":{},\"sizeProtect\":{},",
                 "\"brightness\":{},\"contrast\":{},\"effect\":\"{}\",\"transparency\":{},",
-                "\"description\":\"{}\",",
+                "\"description\":\"{}\",\"locked\":{},",
                 // 회전/대칭
                 "\"rotationAngle\":{},\"horzFlip\":{},\"vertFlip\":{},",
                 // 원본 크기
@@ -472,6 +472,7 @@ impl DocumentCore {
             effect,
             pic.image_attr.clamped_transparency(),
             desc_escaped,
+            pic.is_locked(),
             // 회전/대칭
             sa.rotation_angle, sa.horz_flip, sa.vert_flip,
             // 원본 크기

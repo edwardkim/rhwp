@@ -69,6 +69,15 @@ pub struct Picture {
 }
 
 impl Picture {
+    pub(crate) fn is_locked(&self) -> bool {
+        self.lock || self.common.locked
+    }
+
+    pub(crate) fn set_locked(&mut self, locked: bool) {
+        self.lock = locked;
+        self.common.set_locked(locked);
+    }
+
     /// Construct an embedded picture with the existing insertion geometry contract.
     /// `common` owns placement; the source crop and imgDim both use pixels × 75.
     pub(crate) fn from_embedded_image(
