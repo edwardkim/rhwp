@@ -37,6 +37,26 @@
       "format": "mcp-print-execution-list-v1"
     },
     {
+      "path": "mydocs/pr/assets/open_prs_20261117/reference-pdfs.json",
+      "sha256": "0bad208d71e9e313b19041221bc918d716e04abf4e6760b68b1733ae2b8fad36",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "mydocs/working/assets/review_integration_20261026/hancom_print_inputs.json",
+      "sha256": "e22691765d1365baa77bd263a4bfc04f39eb1dabd7079a11b1f03ea31763d422",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue8856/stage15-svg-note-locators/mcp-textbox-print.json",
+      "sha256": "8e839d1ffab2dd3c290aabb69fece4f324d2367c757d3c97356702e554f40849",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "tests/fixtures/issue1949/legacy-character-plane.print.json",
+      "sha256": "fe9dc1c685fa88d7c8e1a5109c6d0df4a45467d73a58df47f772da37d9eda672",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
       "path": "mydocs/pr/assets/semanticist21-20261124-rework/print-receipts.json",
       "sha256": "51e6f638c7a27d98115c72896907d8ea3ef54fd1bca941e635ab076097647567",
       "format": "cases-v1"
