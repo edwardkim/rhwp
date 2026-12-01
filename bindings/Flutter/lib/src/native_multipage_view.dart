@@ -38,8 +38,7 @@ class NativePagedViewportController extends ChangeNotifier {
   double get scrollOffset => _scroll;
   double get horizontalOffset => _horizontal;
   int get pageCount => _layout?.pages.length ?? 0;
-  int get currentPage =>
-      _layout?.visiblePages.keys.firstOrNull ?? _layout?.anchor.page ?? 0;
+  int get currentPage => _layout?.currentPage ?? 0;
   double get maxScrollExtent => _layout?.maxScrollExtent ?? 0;
   void setZoom(double value) {
     if (!value.isFinite || value < .25 || value > 4) {
@@ -171,6 +170,8 @@ class NativePagedDocumentView extends StatefulWidget {
     this.touchNavigation = false,
     this.allowLargeDocuments = false,
     this.onViewportReady,
+    this.onCurrentPageChanged,
+    this.onUserScroll,
     this.onControllerChanged,
     this.onPagePoint,
     this.readClipboard,
@@ -196,6 +197,14 @@ class NativePagedDocumentView extends StatefulWidget {
   /// The shared layout and (for CPU) decoded batch are ready for Flutter paint.
   /// GPU publication has its own controller state; this is not consumer completion.
   final ValueChanged<NativeDocumentViewport>? onViewportReady;
+
+  /// The zero-based reading page after layout, independent of pixel delivery.
+  /// Reports the initial page and each change at most once per frame.
+  final ValueChanged<int>? onCurrentPageChanged;
+
+  /// Actual vertical displacement during a finger pan, fling or scroll wheel.
+  /// Positive values move further down the document, in logical pixels.
+  final ValueChanged<double>? onUserScroll;
   @override
   State<NativePagedDocumentView> createState() =>
       _NativePagedDocumentViewState();
@@ -204,6 +213,8 @@ class NativePagedDocumentView extends StatefulWidget {
 class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late NativePagedViewportController _controller;
+  int? _reportedPage;
+  bool _pageReportScheduled = false;
   double _touchZoom = 1;
   StreamSubscription<NativeDocumentInfo>? _changes;
   StreamSubscription<int>? _invalidations;
@@ -620,6 +631,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   void _resetNavigation() {
     _selectionDragChanged(null);
     _controller._layout = null;
+    _reportedPage = null;
     _controller._requestedPage = null;
     _controller._scroll = 0;
     _controller._horizontal = 0;
@@ -855,8 +867,27 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
   }
 
-  void _moveTouchViewport(ScaleUpdateDetails event) {
+  void _reportUserScroll(double previous) {
+    final delta = _controller.scrollOffset - previous;
+    if (delta != 0) widget.onUserScroll?.call(delta);
+  }
+
+  void _updateScale(ScaleUpdateDetails event) {
     _pinched |= event.pointerCount > 1;
+    final previous = _controller.scrollOffset;
+    if (_usesTouchRasters) {
+      _moveTouchViewport(event);
+    } else {
+      _controller.setZoom((_touchZoom * event.scale).clamp(.25, 4));
+      _controller.scrollTo(
+        previous - event.focalPointDelta.dy,
+        horizontal: _controller.horizontalOffset - event.focalPointDelta.dx,
+      );
+    }
+    if (!_pinched) _reportUserScroll(previous);
+  }
+
+  void _moveTouchViewport(ScaleUpdateDetails event) {
     _followTouchCaret = false;
     final current = _layout;
     if (current == null) return;
@@ -942,14 +973,14 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final horizontal =
         _controller.horizontalOffset +
         (x == null ? 0 : x.x(t) - x.x(_lastFlingTime));
-    final vertical =
-        _controller.scrollOffset +
-        (y == null ? 0 : y.x(t) - y.x(_lastFlingTime));
+    final previous = _controller.scrollOffset;
+    final vertical = previous + (y == null ? 0 : y.x(t) - y.x(_lastFlingTime));
     _controller._moveTouch(
       layout,
       _controller.zoom,
       Offset(horizontal, vertical),
     );
+    _reportUserScroll(previous);
     _lastFlingTime = t;
     if (x?.isDone(t) == true ||
         horizontal < 0 ||
@@ -1232,6 +1263,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
     _layout = layout;
     _controller._accept(layout);
+    _schedulePageReport();
     _key = (
       _sourceIdentity(),
       request.size,
@@ -1355,6 +1387,24 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       return retain ? delta : Offset.zero;
     }
     return delta;
+  }
+
+  void _schedulePageReport() {
+    if (widget.onCurrentPageChanged == null ||
+        _pageReportScheduled ||
+        _reportedPage == _controller.currentPage) {
+      return;
+    }
+    _pageReportScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pageReportScheduled = false;
+      if (!mounted || _controller._layout == null) return;
+      final page = _controller.currentPage;
+      if (page == _reportedPage) return;
+      _reportedPage = page;
+      widget.onCurrentPageChanged?.call(page);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _reportTouchReady() {
@@ -2001,6 +2051,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         _controller._requestedPage = null;
       }
       _controller._accept(layout);
+      _schedulePageReport();
       final gpu = _gpu;
       if (gpu != null && !gpu.needsCpuFallback) {
         if (!_current(request)) return;
@@ -2173,10 +2224,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                     .clamp(.25, 4),
               );
             } else {
+              final previous = _controller.scrollOffset;
               _controller.scrollTo(
-                _controller.scrollOffset + event.scrollDelta.dy,
+                previous + event.scrollDelta.dy,
                 horizontal: _controller.horizontalOffset + event.scrollDelta.dx,
               );
+              _reportUserScroll(previous);
             }
           }
         },
@@ -2185,20 +2238,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           behavior: HitTestBehavior.opaque,
           supportedDevices: const {PointerDeviceKind.touch},
           onScaleStart: widget.touchNavigation ? _beginTouch : null,
-          onScaleUpdate: widget.touchNavigation
-              ? (event) {
-                  if (_usesTouchRasters) {
-                    _moveTouchViewport(event);
-                    return;
-                  }
-                  _controller.setZoom((_touchZoom * event.scale).clamp(.25, 4));
-                  _controller.scrollTo(
-                    _controller.scrollOffset - event.focalPointDelta.dy,
-                    horizontal:
-                        _controller.horizontalOffset - event.focalPointDelta.dx,
-                  );
-                }
-              : null,
+          onScaleUpdate: widget.touchNavigation ? _updateScale : null,
           onScaleEnd: widget.touchNavigation ? _endTouch : null,
           child: Stack(
             fit: StackFit.expand,
@@ -2253,6 +2293,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   @override
   void didUpdateWidget(NativePagedDocumentView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.onCurrentPageChanged == null &&
+        widget.onCurrentPageChanged != null &&
+        _controller._layout != null) {
+      _reportedPage = null;
+      _schedulePageReport();
+    }
     if (widget.document != oldWidget.document ||
         widget.gpuController != oldWidget.gpuController ||
         !widget.touchNavigation) {
