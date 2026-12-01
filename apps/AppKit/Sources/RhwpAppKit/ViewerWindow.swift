@@ -492,11 +492,18 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
 
     func textMenu(at point: CGPoint) -> NSMenu? {
         guard let hit = documentHit(at: point, settlingComposition: true) else { return nil }
-        if let picture = try? owner.performAndWait({ try $0.pictureProperties(at: hit.location, on: hit.page) }) {
+        if let object = try? owner.performAndWait({ try $0.contextObject(at: hit.location, on: hit.page) }) {
             let menu = NSMenu()
-            let item = menu.addItem(withTitle: "그림 속성…", action: #selector(showPictureProperties(_:)), keyEquivalent: "")
+            let item: NSMenuItem
+            switch object {
+            case .editable(let editable):
+                item = menu.addItem(withTitle: editable.title + "…", action: #selector(showEditableObjectProperties(_:)), keyEquivalent: "")
+                item.representedObject = editable
+            case .picture(let picture):
+                item = menu.addItem(withTitle: "그림 속성…", action: #selector(showPictureProperties(_:)), keyEquivalent: "")
+                item.representedObject = picture
+            }
             item.target = self
-            item.representedObject = picture
             return menu
         }
         let inSelection = editor?.selectionAreas.contains { area in
@@ -519,11 +526,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     @discardableResult
-    func performEdit(_ operation: @escaping (NativeViewer) throws -> ViewerEditorState) -> Bool {
+    func performEdit(followCaret: Bool = true, _ operation: @escaping (NativeViewer) throws -> ViewerEditorState) -> Bool {
         guard document != nil, !busy, !terminating else { return false }
         do {
             let state = try owner.performAndWait(operation)
-            adoptEditor(state)
+            adoptEditor(state, followCaret: followCaret)
             return true
         } catch {
             showEditorError(error)

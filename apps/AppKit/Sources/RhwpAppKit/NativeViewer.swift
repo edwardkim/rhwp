@@ -191,13 +191,15 @@ final class ViewerThread {
 final class NativeViewer {
     private var worker: UInt64?
     private let deadline: DispatchTime?
+    private let requiresTiledRendering: Bool
     private var supportsWorkerWait = false
     var document: ViewerDocument?
     var source: DocumentFile?
     var preferredColumn: Double?
 
-    init(deadline: DispatchTime? = nil) {
+    init(deadline: DispatchTime? = nil, requiresTiledRendering: Bool = true) {
         self.deadline = deadline
+        self.requiresTiledRendering = requiresTiledRendering
     }
 
     func open(_ url: URL, limit: Int = DocumentFile.byteLimit) throws -> ViewerDocument {
@@ -368,7 +370,7 @@ final class NativeViewer {
         let capabilities = try Rhwp.sessionCapabilities()
         guard capabilities["abiVersion"] as? Int == 1,
               capabilities["worker"] as? Bool == true,
-              capabilities["renderTiledRegion"] as? Bool == true else {
+              !requiresTiledRendering || capabilities["renderTiledRegion"] as? Bool == true else {
             throw ViewerError.unsupportedLibrary
         }
         let created = try Rhwp.hostRequest(request: ["op": "workerCreate", "config": ["maxOutstanding": 1]])
