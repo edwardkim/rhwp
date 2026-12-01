@@ -262,6 +262,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   double _lastFlingTime = 0;
   bool _touchGesture = false;
   bool _pinched = false;
+  bool _trackpadGesture = false;
   bool _followTouchCaret = false;
   bool _brakeTap = false;
   NativeTypingPreview? _typingPreview;
@@ -888,7 +889,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   }
 
   void _updateScale(ScaleUpdateDetails event) {
-    _pinched |= event.pointerCount > 1;
+    // Flutter reports two pointers for a trackpad pan as well as a pinch.
+    _pinched |= _trackpadGesture ? event.scale != 1 : event.pointerCount > 1;
     final previous = _controller.scrollOffset;
     if (_usesTouchRasters) {
       _moveTouchViewport(event);
@@ -947,13 +949,14 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _resizeTouchCaret = null;
     _touchZoom = _controller.zoom;
     _touchGesture = true;
-    _pinched = event.pointerCount > 1;
+    _trackpadGesture = event.kind == PointerDeviceKind.trackpad;
+    _pinched = !_trackpadGesture && event.pointerCount > 1;
   }
 
   void _endTouch(ScaleEndDetails event) {
     _touchGesture = false;
     if (_androidScrollFrame != null) setState(() {});
-    if (!_usesTouchRasters || _pinched || _layout == null) {
+    if (!_usesTouchRasters || _pinched || _trackpadGesture || _layout == null) {
       _queueTouchRaster();
       return;
     }
@@ -2301,7 +2304,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         child: GestureDetector(
           // Read-only GPU views have no editor to hit during a pan or pinch.
           behavior: HitTestBehavior.opaque,
-          supportedDevices: const {PointerDeviceKind.touch},
+          supportedDevices: const {
+            PointerDeviceKind.touch,
+            PointerDeviceKind.trackpad,
+          },
           onScaleStart: widget.touchNavigation ? _beginTouch : null,
           onScaleUpdate: widget.touchNavigation ? _updateScale : null,
           onScaleEnd: widget.touchNavigation ? _endTouch : null,
