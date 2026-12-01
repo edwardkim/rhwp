@@ -14,6 +14,10 @@ struct ViewerDocument: Equatable, Sendable {
 
     var target: [String: Any] { ["documentId": id, "revision": revision] }
 
+    func matchesEditingContext(_ expected: Self) -> Bool {
+        id == expected.id && revision == expected.revision && fontGeneration == expected.fontGeneration
+    }
+
     init(info: [String: Any]) throws {
         guard let id = info["documentId"] as? UInt64,
               let revision = info["revision"] as? UInt64,

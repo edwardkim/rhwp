@@ -1,13 +1,18 @@
 #if canImport(AppKit)
 import AppKit
 
+struct DocumentPageTile {
+    let image: NSImage
+    let bounds: NSRect
+}
+
 final class PageView: NSView, NSTextInputClient {
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
     weak var controller: ViewerWindow?
     var pageRect: NSRect = .zero
-    var image: NSImage?
-    var imageRect: NSRect = .zero
+    var pageFrames: [Int: NSRect] = [:]
+    var tiles = [Int: [DocumentPageTile]]()
     private var accessibleContent: [AccessiblePageElement] = []
 
     private var input: EditorInputContext? { controller?.editor?.input }
@@ -51,31 +56,37 @@ final class PageView: NSView, NSTextInputClient {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill()
         dirtyRect.fill()
-        guard !pageRect.isEmpty else { return }
-        NSColor.white.setFill()
-        pageRect.fill()
-        NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(rect: pageRect).addClip()
-        image?.draw(in: imageRect, from: .zero, operation: .sourceOver, fraction: 1,
-                    respectFlipped: true, hints: nil)
-        if let controller, let editor = controller.editor {
-            let selectionColor = isActive ? NSColor.selectedTextBackgroundColor : .unemphasizedSelectedTextBackgroundColor
-            selectionColor.withAlphaComponent(0.42).setFill()
-            for area in editor.selectionAreas where area.page == controller.visiblePageIndex {
-                controller.viewRect(area.bounds.rect).fill(using: .sourceOver)
+        for (index, sheet) in pageFrames where sheet.intersects(dirtyRect) {
+            NSColor.white.setFill()
+            sheet.fill()
+            NSGraphicsContext.saveGraphicsState()
+            NSBezierPath(rect: sheet).addClip()
+            for tile in tiles[index] ?? [] where tile.bounds.intersects(dirtyRect) {
+                tile.image.draw(in: tile.bounds, from: .zero, operation: .sourceOver, fraction: 1,
+                                respectFlipped: true, hints: nil)
             }
-            NSColor.controlAccentColor.setFill()
-            for area in editor.markedAreas where area.page == controller.visiblePageIndex {
-                let line = controller.viewRect(area.bounds.rect)
-                NSRect(x: line.minX, y: line.maxY - 1, width: line.width, height: 1).fill()
-            }
-            if isActive, let caret = editor.caret, caret.page == controller.visiblePageIndex,
-               editor.selection?.anchor == editor.selection?.focus {
-                let line = controller.viewRect(caret.rect)
-                NSRect(x: line.minX, y: line.minY, width: 1.5, height: line.height).fill()
-            }
+            drawEditingOverlay(on: index)
+            NSGraphicsContext.restoreGraphicsState()
         }
-        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    private func drawEditingOverlay(on index: Int) {
+        guard let controller, let editor = controller.editor else { return }
+        let selectionColor = isActive ? NSColor.selectedTextBackgroundColor : .unemphasizedSelectedTextBackgroundColor
+        selectionColor.withAlphaComponent(0.42).setFill()
+        for area in editor.selectionAreas where area.page == index {
+            controller.viewRect(area.bounds.rect, on: index).fill(using: .sourceOver)
+        }
+        NSColor.controlAccentColor.setFill()
+        for area in editor.markedAreas where area.page == index {
+            let line = controller.viewRect(area.bounds.rect, on: index)
+            NSRect(x: line.minX, y: line.maxY - 1, width: line.width, height: 1).fill()
+        }
+        if isActive, let caret = editor.caret, caret.page == index,
+           editor.selection?.anchor == editor.selection?.focus {
+            let line = controller.viewRect(caret.rect, on: index)
+            NSRect(x: line.minX, y: line.minY, width: 1.5, height: line.height).fill()
+        }
     }
 
     override func becomeFirstResponder() -> Bool {
@@ -91,7 +102,7 @@ final class PageView: NSView, NSTextInputClient {
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        guard pageRect.contains(point) else {
+        guard controller?.documentHit(at: point) != nil else {
             super.mouseDown(with: event)
             return
         }
@@ -101,7 +112,7 @@ final class PageView: NSView, NSTextInputClient {
 
     override func mouseDragged(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        if pageRect.contains(point) { controller?.selectText(at: point, extending: true) }
+        controller?.selectText(at: point, extending: true)
     }
 
     override func keyDown(with event: NSEvent) {
@@ -210,7 +221,7 @@ final class PageView: NSView, NSTextInputClient {
     func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
         guard let controller, let window else { return .zero }
         let position = input?.position(at: range.location)
-        guard let caret = controller.editorCaret(at: position), caret.page == controller.visiblePageIndex else {
+        guard let caret = controller.editorCaret(at: position), pageFrames[caret.page] != nil else {
             actualRange?.pointee = Self.unavailableRange
             return .zero
         }
@@ -219,7 +230,7 @@ final class PageView: NSView, NSTextInputClient {
         } else {
             actualRange?.pointee = NSRange(location: input?.selected.location ?? NSNotFound, length: 0)
         }
-        return window.convertToScreen(convert(controller.viewRect(caret.rect), to: nil))
+        return window.convertToScreen(convert(controller.viewRect(caret.rect, on: caret.page), to: nil))
     }
 
     func characterIndex(for point: NSPoint) -> Int {
