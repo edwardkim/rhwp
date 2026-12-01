@@ -256,6 +256,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   (int, int, int, int, int, double)? _cachedEditingPage;
   Timer? _touchSettle;
   bool _androidCommandZoom = false;
+  bool _androidCaretNearEdge = false;
+  (Size, double)? _deferredAndroidCaretExtent;
   Timer? _touchTypingSettle;
   Ticker? _fling;
   Ticker? _selectionScroll;
@@ -773,6 +775,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         _touchTypingSettle?.cancel();
         _touchTypingSettle = Timer(const Duration(milliseconds: 150), () {
           _touchTypingSettle = null;
+          // Keep publishing even if the native caret is unavailable or late.
+          if (_deferredAndroidCaretExtent != null) {
+            setState(() => _deferredAndroidCaretExtent = null);
+          }
           _queueTouchRaster();
         });
       }
@@ -792,6 +798,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   }
 
   void _navigate() {
+    _deferredAndroidCaretExtent = null;
     if (!_usesTouchRasters) {
       _invalidate();
       return;
@@ -858,7 +865,18 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _latest = null;
     _key = null;
     if (!widget.document.isDisposed) widget.document.beginView();
-    _gpu?.suspendViewport();
+    final gpu = _gpu;
+    final awaitCaret =
+        retainTouch &&
+        _followTouchCaret &&
+        _androidCaretNearEdge &&
+        _touchGpuActive &&
+        (gpu!.canDisplay || gpu.retainsPreviousFrame) &&
+        _touchViewport != null;
+    _deferredAndroidCaretExtent = awaitCaret
+        ? (_androidBackingSize, _touchViewport!.dpr)
+        : null;
+    gpu?.suspendViewport(retainAndroidFrame: awaitCaret);
     _clearImages();
     if (!retainTouch) {
       _clearTouchRasters();
@@ -1124,15 +1142,48 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     if (_selectionDragY == null &&
         (!_usesTouchRasters || (_followTouchCaret && !_touchMoving))) {
       _followTouchCaret = false;
+      final previous = _layout;
+      final offset = Offset(
+        _controller.horizontalOffset,
+        _controller.scrollOffset,
+      );
       _controller._follow(caret);
+      if (previous != null &&
+          _gpu?.canFreezeAndroidFrame == true &&
+          offset !=
+              Offset(_controller.horizontalOffset, _controller.scrollOffset)) {
+        _retainAndroidGestureFrame(previous);
+      }
       if (_usesTouchRasters) _resizeTouchCaret = caret;
     } else if (_resizeTouchCaret != null) {
       _resizeTouchCaret = caret;
     }
+    if (_deferredAndroidCaretExtent != null) {
+      setState(() => _deferredAndroidCaretExtent = null);
+    }
     if (_touchTypingSettle != null) _queueTouchRaster();
   }
 
+  bool _caretAtScrollableEdge() {
+    final caret = _resizeTouchCaret, layout = _layout;
+    if (caret == null || layout == null) return false;
+    final geometry = layout.visiblePages[caret['page']];
+    if (geometry == null) return true;
+    final rect = geometry.caret(caret), line = rect.height;
+    return layout.scrollOffset > 0 && rect.top <= line ||
+        layout.scrollOffset < layout.maxScrollExtent &&
+            rect.bottom >= layout.viewport.height - line ||
+        layout.horizontalOffset > 0 && rect.left <= line ||
+        layout.horizontalOffset < layout.maxHorizontalExtent &&
+            rect.right >= layout.viewport.width - line;
+  }
+
   void _caretIntent() {
+    // Interior typing can submit immediately. At a scrollable edge, a wrap
+    // or paragraph break can move the line just beyond the current viewport.
+    if (_touchGpuActive && !_followTouchCaret) {
+      _androidCaretNearEdge = _caretAtScrollableEdge();
+    }
     _followTouchCaret = true;
     _resizeTouchCaret = null;
     _stopFling();
@@ -1550,8 +1601,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           )) {
         return;
       }
+      // A frozen resting frame already covers the overlapping document. Let
+      // the GPU supply the newly exposed edge unless publication is delayed.
       final gpuPreview =
-          _touchGpuActive && (_gpu!.needsCpuPreview || frame != null);
+          _touchGpuActive &&
+          (_gpu!.needsCpuPreview ||
+              frame != null && (_touchMoving || _androidRetainedFrame == null));
       // iOS keeps Flutter tiles behind its native layer for immediate gesture
       // feedback. During typing, give the owner to the Metal snapshot first.
       if ((_touchGpuActive && !gpuPreview) ||
@@ -2225,6 +2280,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
               !size.isEmpty
           ? _backingSize(size, dpr)
           : size;
+      if (_deferredAndroidCaretExtent != (_androidBackingSize, dpr)) {
+        _deferredAndroidCaretExtent = null;
+      }
       _configure(size, dpr);
       final backgroundColor = Theme.of(context).brightness == Brightness.dark
           ? Theme.of(context).colorScheme.surface
@@ -2281,7 +2339,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         final output = NativeTextureView.document(
           controller: gpu,
           documentViewport:
-              (_iosTouchGpu && (_touchMoving || _touchSettle != null)) ||
+              _deferredAndroidCaretExtent != null ||
+                  (_iosTouchGpu && (_touchMoving || _touchSettle != null)) ||
                   _mobileTouchGpu &&
                       (!_touchMeasured ||
                           layout == null ||
