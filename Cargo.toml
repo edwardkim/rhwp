@@ -374,7 +374,7 @@ wasm-api = ["dep:wasm-bindgen"]
 native-skia = ["dep:skia-safe", "dep:icy_sixel"]
 # Host-owned Linux GL / Android GLES context/FBO adapter. CPU defaults stay unchanged.
 native-skia-gl = ["native-skia", "skia-safe/gl"]
-# Host-owned Metal device/queue/texture adapter, compiled only on macOS.
+# Host-owned Metal device/queue/texture adapter for macOS and iOS.
 native-skia-metal = ["native-skia", "skia-safe/ganesh", "skia-safe/metal"]
 # Explicit Windows D3D12/Ganesh producer; CPU/default builds do not enable it.
 native-skia-d3d = ["native-skia", "skia-safe/d3d", "dep:windows"]
