@@ -221,22 +221,49 @@ void main() {
           releasedOrigin = tester.getTopLeft(texture);
           releasedScroll = pages.scrollOffset;
           expect(releasedScroll - originalScroll, closeTo(24, 1));
+          await binding.takeScreenshot('android-skia-drag-held');
         } finally {
           await finger.up();
         }
         final cover = find.byKey(const ValueKey('rhwp-native-texture-cover'));
         final textureId = tester.widget<Texture>(texture).textureId;
         final oldFrame = after['framesSubmitted'] as int;
+        final canFreeze = after['frameFreezeSupported'];
+        expect(canFreeze, isA<bool>());
+        final releaseCapture = <String, Object?>{};
         var retainedSamples = 0;
+        var coveredSamples = 0;
         final settleClock = Stopwatch()..start();
         while (settleClock.elapsed < const Duration(seconds: 90)) {
           await tester.pump(const Duration(milliseconds: 50));
+          if (releaseCapture.isEmpty) {
+            releaseCapture['framesBefore'] =
+                gpu!.androidPublishedFrame['framesSubmitted'];
+            releaseCapture['phaseBefore'] = gpu!.phase.name;
+            releaseCapture['coverBefore'] = cover.evaluate().isNotEmpty;
+            await binding.takeScreenshot('android-skia-drag-released');
+            releaseCapture['framesAfter'] =
+                gpu!.androidPublishedFrame['framesSubmitted'];
+            releaseCapture['phaseAfter'] = gpu!.phase.name;
+          }
           final published =
               gpu!.androidPublishedFrame['framesSubmitted'] as int?;
           expect(texture, findsOneWidget);
-          expect(cover, findsNothing);
           if (gpu!.canDisplay && published != null && published > oldFrame) {
+            expect(cover, findsNothing);
             break;
+          }
+          if (cover.evaluate().isNotEmpty) {
+            // Legacy SurfaceTexture cannot freeze its producer. Its complete
+            // current document preview must cover the swap at the same pose.
+            expect(canFreeze, isFalse);
+            final view = tester.widget<NativeTextureView>(
+              find.byType(NativeTextureView),
+            );
+            expect(view.hasCurrentCpuCover, isTrue);
+            expect(pages.scrollOffset, closeTo(releasedScroll, 1));
+            coveredSamples++;
+            continue;
           }
           expect(tester.widget<Texture>(texture).textureId, textureId);
           expect(
@@ -254,7 +281,10 @@ void main() {
         expect(pages.scrollOffset, closeTo(releasedScroll, 1));
         proof['release'] = {
           'scrollDelta': releasedScroll - originalScroll,
+          'frameFreezeSupported': canFreeze,
           'retainedSamples': retainedSamples,
+          'coveredSamples': coveredSamples,
+          'capture': releaseCapture,
           'replacementObserved': true,
         };
 
