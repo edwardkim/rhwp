@@ -1,3 +1,4 @@
+mod editable;
 use super::Viewer;
 use crate::native::{
     CharacterAppearance, Page, PictureContext, TableChange, TableGridAction, TableLayout,
@@ -18,7 +19,14 @@ pub enum ObjectFeature {
     },
     EditTable(TableGridAction),
     InspectTable,
-    PictureAt(crate::ui_editing::ContextPoint),
+    ObjectAt(
+        crate::ui_editing::ContextPoint,
+        crate::native::ObjectCapabilities,
+    ),
+    ChangeBodyObject {
+        context: crate::native::BodyObjectContext,
+        change: crate::native::BodyObjectChange,
+    },
     ResizePicture {
         context: PictureContext,
         width: u32,
@@ -48,12 +56,16 @@ impl ObjectFeature {
         let edit = match self {
             Self::CreateTable { rows, columns } => worker.create_table(page, rows, columns, stop),
             Self::EditTable(action) => worker.edit_table_grid(page, action, stop),
-            Self::PictureAt(point) => {
-                if !point.source.same_document_revision(page) {
-                    return Ok(FeatureReply::PictureMenu(point, None));
-                }
-                let picture = worker.picture_at(page, point.sheet, point.x, point.y, stop)?;
-                return Ok(FeatureReply::PictureMenu(point, picture));
+            Self::ObjectAt(point, caps) => {
+                let object = if point.source.same_document_revision(page) {
+                    worker.object_at(page, point.sheet, point.x, point.y, caps, stop)?
+                } else {
+                    None
+                };
+                return Ok(FeatureReply::ObjectMenu(point, object));
+            }
+            Self::ChangeBodyObject { context, change } => {
+                worker.change_body_object(page, &context, change, stop)
             }
             Self::ResizePicture {
                 context,
@@ -390,7 +402,7 @@ impl Viewer {
             .row_spacing(6)
             .sensitive(editable)
             .build();
-        let width = table_measurement(
+        let width = object_measurement(
             &grid,
             0,
             "너비 (mm)",
@@ -398,7 +410,7 @@ impl Viewer {
             1,
             i32::MAX,
         );
-        let height = table_measurement(
+        let height = object_measurement(
             &grid,
             1,
             "높이 (mm)",
@@ -447,7 +459,7 @@ impl Viewer {
         ];
         let fields = std::array::from_fn(|row| {
             let (label, value) = measurements[row];
-            table_measurement(&grid, row as i32, label, value.into(), 0, i16::MAX.into())
+            object_measurement(&grid, row as i32, label, value.into(), 0, i16::MAX.into())
         });
         let page_break =
             gtk::DropDown::from_strings(&["나누지 않음", "셀 단위로 나눔", "글줄 단위로 나눔"]);
@@ -617,7 +629,7 @@ impl Viewer {
 
 const MM_PER_HWPUNIT: f64 = 25.4 / 7200.0;
 
-fn table_measurement(
+fn object_measurement(
     grid: &gtk::Grid,
     row: i32,
     label: &str,

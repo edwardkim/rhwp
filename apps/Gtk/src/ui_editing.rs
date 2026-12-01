@@ -231,15 +231,12 @@ impl Viewer {
             screen_y: y,
             word,
         };
-        if self
-            .state
-            .borrow()
-            .object_capabilities
-            .picture_object_properties
+        let capabilities = self.state.borrow().object_capabilities;
+        if (capabilities.picture_object_properties || capabilities.editable_object_at)
             && self.can_queue_feature()
         {
             self.queue_feature(crate::ui_features::Feature::Object(
-                crate::ui_objects::ObjectFeature::PictureAt(point),
+                crate::ui_objects::ObjectFeature::ObjectAt(point, capabilities),
             ));
         } else {
             self.show_context_menu(point, None);
@@ -249,7 +246,7 @@ impl Viewer {
     pub(super) fn show_context_menu(
         self: &Rc<Self>,
         point: ContextPoint,
-        picture: Option<crate::native::PictureContext>,
+        object: Option<crate::native::ObjectContext>,
     ) {
         let (x, y) = (point.screen_x, point.screen_y);
         if !self
@@ -263,7 +260,7 @@ impl Viewer {
         {
             return;
         }
-        if picture.is_none() {
+        if object.is_none() {
             let selected = self.state.borrow().editor.overlay.rects.iter().any(|r| {
                 let b = r.bounds;
                 r.page == point.sheet
@@ -284,10 +281,10 @@ impl Viewer {
                 );
             }
         }
-        self.edit_menu(x, y, picture);
+        self.edit_menu(x, y, object);
     }
 
-    fn edit_menu(self: &Rc<Self>, x: f64, y: f64, picture: Option<crate::native::PictureContext>) {
+    fn edit_menu(self: &Rc<Self>, x: f64, y: f64, object: Option<crate::native::ObjectContext>) {
         let menu = gio::Menu::new();
         for (label, id) in [
             ("잘라내기", "cut"),
@@ -298,18 +295,24 @@ impl Viewer {
             menu.append(Some(label), Some(&format!("win.{id}")));
         }
         let popover = gtk::PopoverMenu::from_model(Some(&menu));
-        if let Some(context) = picture {
+        if let Some(context) = object {
+            let label = context.menu_label();
             let actions = gio::SimpleActionGroup::new();
             let properties = gio::SimpleAction::new("properties", None);
             let weak = Rc::downgrade(self);
             properties.connect_activate(move |_, _| {
                 if let Some(ui) = weak.upgrade() {
-                    ui.show_picture_properties(context.clone());
+                    match context.clone() {
+                        crate::native::ObjectContext::Picture(context) => {
+                            ui.show_picture_properties(context)
+                        }
+                        crate::native::ObjectContext::Body(context) => ui.show_body_object(context),
+                    }
                 }
             });
             actions.add_action(&properties);
-            popover.insert_action_group("picture", Some(&actions));
-            menu.prepend(Some("그림 속성…"), Some("picture.properties"));
+            popover.insert_action_group("object", Some(&actions));
+            menu.prepend(Some(label), Some("object.properties"));
         }
         popover.set_parent(&self.canvas);
         popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
