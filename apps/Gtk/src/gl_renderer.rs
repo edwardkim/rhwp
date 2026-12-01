@@ -129,6 +129,7 @@ pub struct GlRenderer {
     _library: Box<Library>,
     released: async_channel::Sender<u32>,
     pub device: String,
+    pub software: bool,
 }
 
 impl GlRenderer {
@@ -179,6 +180,9 @@ impl GlRenderer {
             _library: library,
             released,
             device,
+            software: result["info"]["device"]["softwareRenderer"]
+                .as_bool()
+                .unwrap_or(false),
         })
     }
 

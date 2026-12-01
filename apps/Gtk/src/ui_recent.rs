@@ -60,7 +60,7 @@ impl Viewer {
     pub(super) fn remember_current_document(&self) {
         let state = self.state.borrow();
         if !state.needs_save_as
-            && Self::recent_enabled()
+            && self.recent_enabled()
             && let Some(path) = &state.source
             && let Err(error) = self.recent.update(&gio::File::for_path(path), true)
         {
@@ -68,13 +68,52 @@ impl Viewer {
         }
     }
 
-    fn recent_enabled() -> bool {
-        gtk::Settings::default().is_some_and(|settings| settings.is_gtk_recent_files_enabled())
+    fn recent_enabled(&self) -> bool {
+        self.preferences.get().remember_recent
+            && gtk::Settings::default()
+                .is_some_and(|settings| settings.is_gtk_recent_files_enabled())
+    }
+
+    pub(super) fn refresh_home_recent(self: &Rc<Self>) {
+        while let Some(child) = self.home_recent.first_child() {
+            self.home_recent.remove(&child);
+        }
+        if !self.recent_enabled() {
+            return;
+        }
+        let Ok(files) = self.recent.files() else {
+            return;
+        };
+        for (i, file) in files.into_iter().take(5).enumerate() {
+            let Some(path) = file.path() else { continue };
+            if i == 0 {
+                self.home_recent.append(&gtk::Label::new(Some("최근 문서")));
+            }
+            let label = path.file_name().unwrap_or_default().to_string_lossy();
+            let title = gtk::Label::builder()
+                .label(label.as_ref())
+                .ellipsize(gtk::pango::EllipsizeMode::Middle)
+                .max_width_chars(40)
+                .build();
+            let button = gtk::Button::builder()
+                .child(&title)
+                .tooltip_text(file.parse_name())
+                .build();
+            let weak = Rc::downgrade(self);
+            button.connect_clicked(move |_| {
+                if let Some(viewer) = weak.upgrade() {
+                    viewer.file_action(Work::Open(path.clone()));
+                }
+            });
+            self.home_recent.append(&button);
+        }
     }
 
     pub(super) fn choose_recent(self: &Rc<Self>) {
-        if !Self::recent_enabled() {
-            self.show_status("시스템 설정에서 최근 문서 기록을 껐습니다.");
+        if !self.recent_enabled() {
+            self.show_status(
+                "최근 문서 기록이 꺼져 있습니다. 앱 및 시스템 설정에서 변경할 수 있습니다.",
+            );
             return;
         }
         let files = match self.recent.files() {
@@ -124,7 +163,10 @@ impl Viewer {
                     }
                 }
                 gtk::ResponseType::Reject => match ui.recent.update(file, false) {
-                    Ok(()) => ui.show_status("최근 문서 목록에서 제거했습니다."),
+                    Ok(()) => {
+                        ui.refresh_home_recent();
+                        ui.show_status("최근 문서 목록에서 제거했습니다.");
+                    }
                     Err(error) => {
                         ui.show_status(&format!("목록에서 제거할 수 없습니다. {error:#}"))
                     }

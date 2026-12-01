@@ -8,6 +8,7 @@ mod ui_objects;
 mod ui_print;
 mod ui_recent;
 mod ui_recovery;
+mod ui_settings;
 mod viewport;
 
 use anyhow::{Result, bail};
@@ -299,7 +300,9 @@ struct Viewer {
     window: gtk::ApplicationWindow,
     scroller: gtk::ScrolledWindow,
     canvas: PageCanvas,
-    empty: gtk::Label,
+    empty: gtk::Box,
+    home_recent: gtk::Box,
+    preferences: Cell<ui_settings::Preferences>,
     status: gtk::Label,
     chooser: RefCell<Option<gtk::FileChooserNative>>,
     page_label: gtk::Label,
@@ -329,6 +332,8 @@ struct Viewer {
 
 impl Viewer {
     fn new(app: &gtk::Application) -> Rc<Self> {
+        let preferences = ui_settings::Preferences::load();
+        preferences.apply_theme();
         let window = gtk::ApplicationWindow::builder()
             .application(app)
             .title("RHWP")
@@ -395,12 +400,21 @@ impl Viewer {
             .child(&viewport)
             .overlay_scrolling(false)
             .build();
-        let empty = gtk::Label::builder()
-            .label("HWP 또는 HWPX 파일을 열어 주세요.")
-            .valign(gtk::Align::Center)
-            .halign(gtk::Align::Center)
-            .build();
-        empty.set_can_target(false);
+        let empty = gtk::Box::new(gtk::Orientation::Vertical, 10);
+        empty.set_halign(gtk::Align::Center);
+        empty.set_valign(gtk::Align::Center);
+        let logo = gtk::Image::from_icon_name(APP_ID);
+        logo.set_pixel_size(64);
+        empty.append(&logo);
+        empty.append(&gtk::Label::new(Some("HWP 또는 HWPX 파일을 열어 주세요.")));
+        empty.append(
+            &gtk::Button::builder()
+                .label("문서 열기…")
+                .action_name("win.open")
+                .build(),
+        );
+        let home_recent = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        empty.append(&home_recent);
         let document_area = gtk::Overlay::new();
         let css = gtk::CssProvider::new();
         css.load_from_data(
@@ -453,6 +467,8 @@ impl Viewer {
             scroller,
             canvas,
             empty,
+            home_recent,
+            preferences: Cell::new(preferences),
             status,
             chooser: RefCell::new(None),
             page_label,
@@ -485,7 +501,18 @@ impl Viewer {
         viewer.attach_objects(app, &menu);
         viewer.attach_recovery(app, &menu);
         viewer.attach_print(app, &menu);
+        viewer.refresh_home_recent();
+        if let Some(settings) = gtk::Settings::default() {
+            let weak = Rc::downgrade(&viewer);
+            settings.connect_gtk_recent_files_enabled_notify(move |_| {
+                if let Some(viewer) = weak.upgrade() {
+                    viewer.refresh_home_recent();
+                }
+            });
+        }
         let help = gio::Menu::new();
+        help.append(Some("설정…"), Some("win.preferences"));
+        viewer.action(app, "preferences", &["<Primary>comma"], Self::show_settings);
         help.append(Some("RHWP 정보"), Some("win.about"));
         menu.append_section(None, &help);
         viewer.action(app, "about", &[], |ui| {
@@ -704,7 +731,8 @@ impl Viewer {
                 }
                 self.refresh_controls();
             }
-            if moved && !self.programmatic_scroll.get() {
+            if moved && !self.programmatic_scroll.get() && self.preferences.get().auto_hide_toolbar
+            {
                 let anchor = self.scroll_anchor.get();
                 if self.toolbar.is_visible() {
                     if y - anchor >= 32. {
@@ -1041,7 +1069,7 @@ impl Viewer {
                     let mut state = self.state.borrow_mut();
                     state.accessibility_page = None;
                     state.keep_opened = true;
-                    state.zoom = DEFAULT_ZOOM;
+                    state.zoom = self.preferences.get().zoom();
                     state.source = Some(PathBuf::from(file.display_name()));
                     state.needs_save_as = true;
                     state.recovery_file = Some(file);
@@ -1077,7 +1105,7 @@ impl Viewer {
                     let mut state = self.state.borrow_mut();
                     state.page = None;
                     state.requested_page = 0;
-                    state.zoom = DEFAULT_ZOOM;
+                    state.zoom = self.preferences.get().zoom();
                     state.source = None;
                     state.needs_save_as = false;
                     state.editor = EditorView::default();
@@ -1085,6 +1113,7 @@ impl Viewer {
                     self.reset_ime();
                     self.find_panel.clear();
                     self.update_document_title();
+                    self.refresh_home_recent();
                     self.empty.set_visible(true);
                     self.set_canvas_page(None);
                     self.reset_scroll();
@@ -1249,7 +1278,7 @@ impl Viewer {
         state.accessibility_page = None;
         // Promote only a still-current open before requesting its pages.
         state.keep_opened = true;
-        state.zoom = DEFAULT_ZOOM;
+        state.zoom = self.preferences.get().zoom();
         state.source = Some(path);
         state.needs_save_as = needs_save_as;
         state.editor = EditorView::default();
