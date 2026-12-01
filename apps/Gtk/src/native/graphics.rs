@@ -108,8 +108,14 @@ impl Worker {
             .generation
             .checked_add(1)
             .context("표시 세대 범위를 초과했습니다.")?;
-        let stamp = json!({"documentId":page.document.target.document_id,"revision":page.document.target.revision,
-            "fontGeneration":page.document.font_generation,"deviceGeneration":1,"viewGeneration":self.scenes.generation,"deviceScale":device_scale});
+        let stamp = json!({
+            "documentId": page.document.target.document_id,
+            "revision": page.document.target.revision,
+            "fontGeneration": page.document.font_generation,
+            "deviceGeneration": 1,
+            "viewGeneration": self.scenes.generation,
+            "deviceScale": device_scale
+        });
         self.api.send(
             json!({"op":"presentationConfigure","worker":self.handle,"stamp":stamp}),
             &[],
@@ -125,8 +131,16 @@ impl Worker {
         {
             self.scenes.pages.remove(i).unwrap().1
         } else {
-            let result=self.submit(json!({"op":"exportRenderSnapshot","target":page.document.target,"fontGeneration":page.document.font_generation,
-                "page":page.index,"profile":"screen"}),stop)?;
+            let result = self.submit(
+                json!({
+                    "op": "exportRenderSnapshot",
+                    "target": page.document.target,
+                    "fontGeneration": page.document.font_generation,
+                    "page": page.index,
+                    "profile": "screen"
+                }),
+                stop,
+            )?;
             Arc::new(Snapshot {
                 handle: result["snapshot"]
                     .as_u64()

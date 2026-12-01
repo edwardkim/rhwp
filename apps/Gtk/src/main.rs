@@ -1240,6 +1240,7 @@ impl Viewer {
                     Ok(texture) => {
                         let (x, y, _, _) = view.pixel_bounds();
                         self.canvas.set_texture(page, texture, x, y, view, band);
+                        self.update_ime_location();
                         return;
                     }
                     Err(e) => {
