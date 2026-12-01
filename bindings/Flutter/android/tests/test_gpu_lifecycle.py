@@ -63,6 +63,7 @@ public final class GpuLifecycleHarness {
         long stale=-1, failRelease=-1;
         String renderError="";
         boolean corruptStamp;
+        Double returnedScale;
         Runnable duringRender;
         public Map<String,Object> info() {
             return Map.of("device",Map.of("vendor","fixture","renderer","fake","version","ES3",
@@ -94,6 +95,7 @@ public final class GpuLifecycleHarness {
             if(!renderError.isEmpty())throw new RhwpGpuPlugin.Failure(renderError,"fixture render failure");
             Map<String,Object> nativeStamp=new HashMap<>(frame.stamp);
             if(corruptStamp)nativeStamp.put("revision",999L);
+            if(returnedScale!=null)nativeStamp.put("deviceScale",returnedScale);
             return Map.of("ok",true,"frame",Map.of("backend","openGlGanesh","wholeFrameReadbacks",0L,"wholeFrameCpuUploads",0L,"stamp",nativeStamp,"replayMicros",132L,"flushSubmitMicros",47),"info",info());
         }
         public void swap() { check(closes==0,"swap after close");swaps++; }
@@ -246,6 +248,30 @@ public final class GpuLifecycleHarness {
         check(api.attaches==5 && api.swaps==0 && "targetUnavailable".equals(status(id).get("errorCode")),
                 "unusable Surface failed to report the bounded recovery outcome");stop();
 
+        // Android reports this 292-dpi tablet density as a promoted float.
+        // Older Native JSON readers return its immediate double neighbor.
+        double tabletScale = (double)(292f / 160f);
+        for (int steps : new int[]{0, 1, 2}) {
+            start(); id=create(); api=apis.get(0);
+            Map<String,Object> fractionalFrame=frame(id,1,71);
+            fractionalFrame.put("width",2800); fractionalFrame.put("height",1481);
+            Map<?,?> submitted=map(fractionalFrame.get("stamp"));
+            fractionalFrame.put("stamp",Map.of("documentId",5L,"revision",1L,"fontGeneration",0L,
+                    "viewGeneration",1L,"deviceGeneration",submitted.get("deviceGeneration"),"deviceScale",tabletScale));
+            api.returnedScale = steps<=1 ? Math.nextUp(tabletScale) : Math.nextUp(Math.nextUp(tabletScale));
+            if (steps==0) { final Api active=api; active.duringRender=()->active.stale=71; }
+            Answer fractional=call("submit",fractionalFrame);finish();
+            check(fractional.accepted(),"tablet geometry was rejected at admission");
+            if (steps==1) {
+                check(api.swaps==1 && Boolean.TRUE.equals(status(id).get("hasFrame")),"fractional-DPR frame was discarded");
+                check(map(status(id).get("renderedStamp")).get("deviceScale").equals(tabletScale),"Flutter cannot match its posted frame");
+            } else if (steps==0) {
+                check(api.swaps==0 && !Boolean.TRUE.equals(status(id).get("hasFrame")),"stale snapshot was published");
+            } else {
+                check(api.swaps==0 && Boolean.FALSE.equals(status(id).get("nativeGpuActive")),"different scale was published");
+            }
+            stop();
+        }
         start();id=create();api=apis.get(0);api.corruptStamp=true;
         Answer mismatch=call("submit",frame(id,1,55));finish();
         check(mismatch.accepted()&&api.swaps==0&&"backendUnavailable".equals(status(id).get("errorCode")),"Native frame stamp was not verified before swap");
