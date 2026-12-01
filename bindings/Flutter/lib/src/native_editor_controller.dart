@@ -686,17 +686,22 @@ class NativeEditorController extends ChangeNotifier {
       return;
     }
     var hitSource = document.info!;
+    final capabilities = document.transport.capabilities;
+    final pickTopmost = capabilities['editableObjectAt'] == true;
     if (onObjectHit != null &&
-        document.transport.capabilities['pictureObjectProperties'] == true) {
-      // Pictures can overlap usable text and Native text hits snap to it.
+        (pickTopmost || capabilities['pictureObjectProperties'] == true)) {
+      // A text hit can snap to text behind an inline or floating object.
       try {
-        final reply = await document.request('pictureObjectAt', {
-          'page': page,
-          'x': x,
-          'y': y,
-        }, hitSource);
+        final reply = await document.request(
+          pickTopmost ? 'editableObjectAt' : 'pictureObjectAt',
+          {'page': page, 'x': x, 'y': y},
+          hitSource,
+        );
         if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
-        if (reply['page'] == page && reply['picture'] is Map) {
+        final isObject = pickTopmost
+            ? reply['object'] is Map || reply['pictureAddress'] is Map
+            : reply['picture'] is Map;
+        if (reply['page'] == page && isObject) {
           onObjectHit();
           return;
         }

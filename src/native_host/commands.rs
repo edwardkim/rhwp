@@ -24,6 +24,7 @@ use crate::model::{
     ColorRef,
 };
 
+use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};
 use super::editor::{NativeEditOutcome, NativeEditor};
 use super::page_setup::NativePageSetupSettings;
 use super::picture_object::NativePictureObjectAddress;
@@ -231,6 +232,14 @@ pub enum NativeEditCommand {
         width: u32,
         height: u32,
     },
+    UpdateShapeObject {
+        shape: NativeObjectAddress,
+        properties: NativeShapeSizePatch,
+    },
+    UpdateEquationObject {
+        equation: NativeObjectAddress,
+        properties: NativeEquationPatch,
+    },
     ResizePictureObject {
         picture: NativePictureObjectAddress,
         width: Option<u32>,
@@ -285,6 +294,39 @@ pub struct NativeCommandOutcome {
     /// Carry this into the next vertical command to keep the preferred column.
     /// Other commands return None, so the host can reset its vertical sequence.
     pub preferred_x: Option<f64>,
+}
+
+pub(super) fn normalize_equation_script(script: String) -> Result<String, NativeHostError> {
+    if script.len() > MAX_EQUATION_SCRIPT_BYTES {
+        return Err(NativeHostError::LimitExceeded(format!(
+            "equation script exceeds {MAX_EQUATION_SCRIPT_BYTES} UTF-8 bytes"
+        )));
+    }
+    if script.trim().is_empty()
+        || script.chars().any(|c| {
+            (c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+                || matches!(c, '\u{fffe}' | '\u{ffff}')
+        })
+    {
+        return Err(NativeHostError::InvalidArgument(
+            "equation script is empty or contains unsupported characters".into(),
+        ));
+    }
+    Ok(if script.contains('\r') {
+        script.replace("\r\n", "\n").replace('\r', "\n")
+    } else {
+        script
+    })
+}
+
+pub(super) fn validate_equation_font_size(font_size: u32) -> Result<(), NativeHostError> {
+    if !(MIN_EQUATION_FONT_SIZE..=MAX_EQUATION_FONT_SIZE).contains(&font_size) {
+        return Err(NativeHostError::InvalidArgument(format!(
+                "equation font size must be {MIN_EQUATION_FONT_SIZE}..={MAX_EQUATION_FONT_SIZE} HWPUNIT"
+            )));
+    }
+
+    Ok(())
 }
 
 impl NativeEditor {
@@ -354,6 +396,13 @@ impl NativeEditor {
                 width,
                 height,
             } => self.insert_shape(expected_revision, shape, width, height)?,
+            NativeEditCommand::UpdateShapeObject { shape, properties } => {
+                self.update_shape_object(expected_revision, shape, properties)?
+            }
+            NativeEditCommand::UpdateEquationObject {
+                equation,
+                properties,
+            } => self.update_equation_object(expected_revision, equation, properties)?,
             NativeEditCommand::ResizePictureObject {
                 picture,
                 width,
@@ -928,33 +977,9 @@ impl NativeEditor {
         script: String,
         font_size: Option<u32>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
-        if script.len() > MAX_EQUATION_SCRIPT_BYTES {
-            return Err(NativeHostError::LimitExceeded(format!(
-                "equation script exceeds {MAX_EQUATION_SCRIPT_BYTES} UTF-8 bytes"
-            )));
-        }
-        if script.trim().is_empty()
-            || script.chars().any(|c| {
-                (c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
-                    || matches!(c, '\u{fffe}' | '\u{ffff}')
-            })
-        {
-            return Err(NativeHostError::InvalidArgument(
-                "equation script is empty or contains unsupported characters".into(),
-            ));
-        }
+        let script = normalize_equation_script(script)?;
         let font_size = font_size.unwrap_or(DEFAULT_EQUATION_FONT_SIZE);
-        if !(MIN_EQUATION_FONT_SIZE..=MAX_EQUATION_FONT_SIZE).contains(&font_size) {
-            return Err(NativeHostError::InvalidArgument(format!(
-                "equation font size must be {MIN_EQUATION_FONT_SIZE}..={MAX_EQUATION_FONT_SIZE} HWPUNIT"
-            )));
-        }
-
-        let script = if script.contains('\r') {
-            script.replace("\r\n", "\n").replace('\r', "\n")
-        } else {
-            script
-        };
+        validate_equation_font_size(font_size)?;
         self.insert_display_object(revision, "insertEquation", |core, section, paragraph| {
             core.insert_equation_native(section, paragraph, 0, &script, font_size, 0)?;
             Ok(())

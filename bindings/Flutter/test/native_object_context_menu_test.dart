@@ -90,9 +90,12 @@ Future<_ContextView> _open(WidgetTester tester, String fixture) async {
 }
 
 class _PictureTransport extends WordSelectionTransport {
-  _PictureTransport() {
+  _PictureTransport({this.topmost}) {
+    if (topmost != null) capabilities['editableObjectAt'] = true;
     capabilities['pictureObjectProperties'] = true;
   }
+  final String? topmost;
+  var drawingHits = 0;
   var pictureHits = 0;
   bool hasPicture = true;
   Completer<void>? pendingPicture;
@@ -102,6 +105,23 @@ class _PictureTransport extends WordSelectionTransport {
     Uint8List? data,
   }) async {
     final command = request['command'] as Map?;
+    if (command?['op'] == 'editableObjectAt') {
+      drawingHits++;
+      final id = ++serial;
+      completions.add({
+        'ok': true,
+        'requestId': id,
+        'kind': 'editableObject',
+        'page': command!['page'],
+        'target': command['target'],
+        'fontGeneration': fontGeneration,
+        'object': topmost == 'shape' ? {'kind': 'shape'} : null,
+        'pictureAddress': topmost == 'picture'
+            ? {'section': 0, 'paragraph': 0, 'control': 1}
+            : null,
+      });
+      return {'ok': true, 'requestId': id};
+    }
     if (command?['op'] != 'pictureObjectAt') {
       return super.hostRequest(request, data: data);
     }
@@ -170,37 +190,40 @@ void main() {
     },
   );
 
-  testWidgets(
-    'only touch long press checks a picture before Native can snap to its text',
-    (tester) async {
-      final transport = _PictureTransport();
-      final view = _ContextView(
-        tester,
-        await openDocument(tester, transport),
-        height: 180,
-      );
-      try {
-        await view.mount();
-        const point = Offset(84, 42);
-        final global = view.global(0, point);
-        await tester.tapAt(global);
-        await pumpUntil(tester, () => view.editor!.pending == 0);
-        expect(transport.pictureHits, 0);
-        expect(view.contexts, isEmpty);
-        final textHits = transport.hitTests;
-        final selection = view.document.info!.selection;
-        await tester.longPressAt(global);
-        await pumpUntil(tester, () => view.contexts.length == 1);
-        expect(view.contexts.single, (0, point, global));
-        expect(transport.hitTests, textHits);
-        expect(transport.wordSelections, 0);
-        expect(view.document.info!.selection, selection);
-      } finally {
-        await view.close();
-      }
-    },
-  );
-
+  for (final topmost in [null, 'shape', 'picture']) {
+    testWidgets(
+      'long press selects the topmost object before snapped text ($topmost)',
+      (tester) async {
+        final transport = _PictureTransport(topmost: topmost);
+        final view = _ContextView(
+          tester,
+          await openDocument(tester, transport),
+          height: 180,
+        );
+        try {
+          await view.mount();
+          const point = Offset(84, 42);
+          final global = view.global(0, point);
+          await tester.tapAt(global);
+          await pumpUntil(tester, () => view.editor!.pending == 0);
+          expect(transport.pictureHits, 0);
+          expect(view.contexts, isEmpty);
+          final textHits = transport.hitTests;
+          final selection = view.document.info!.selection;
+          await tester.longPressAt(global);
+          await pumpUntil(tester, () => view.contexts.length == 1);
+          expect(view.contexts.single, (0, point, global));
+          expect(transport.hitTests, textHits);
+          expect(transport.wordSelections, 0);
+          expect(transport.drawingHits, topmost == null ? 0 : 1);
+          expect(transport.pictureHits, topmost == null ? 1 : 0);
+          expect(view.document.info!.selection, selection);
+        } finally {
+          await view.close();
+        }
+      },
+    );
+  }
   for (final hasPicture in [true, false]) {
     testWidgets(
       'moving to another page supersedes a late object check (picture: $hasPicture)',
