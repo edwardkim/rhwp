@@ -17858,9 +17858,19 @@ impl LayoutEngine {
                         && (!para_has_visible_text(para)
                             // [#9479] host 글이 모두 표 위에서 끝나 앞 쪽에 있고 조판이 저장
                             // 종료식으로 꼬리 조각 상자를 예약했으면, 흐름 끝은 그 상자 끝이다.
+                            // 조판(`fragment/emit.rs`)과 같이 실제 재개 컷이 저장 쪽 프레임을
+                            // 여는 경우에만 종료식이 꼬리 조각을 소유한다. 한 줄 앞에서 나뉜
+                            // 조각(07281 122쪽: 저장 되감김 유닛 5, 실제 컷 4)은 조판이 예약하지
+                            // 않았으므로 배치도 아래 여백을 더하지 않는다.
                             || (crate::renderer::float_placement::host_text_precedes_table(
                                 para, table,
-                            ) && paragraphs.get(para_index + 1).is_some_and(|next| {
+                            ) && matches!(start_cut, [unit] if *unit > 0
+                                && table.cells.first().is_some_and(|cell| {
+                                    self.cell_unit_opens_stored_page_frame(
+                                        cell, table, styles, *unit,
+                                    )
+                                }))
+                                && paragraphs.get(para_index + 1).is_some_and(|next| {
                                 crate::renderer::float_placement::stored_single_cell_closing_frame_bottom(
                                     para, next, table, self.dpi,
                                 )
