@@ -191,12 +191,32 @@ impl GlRenderer {
         let (left, top, right, bottom) = view.pixel_bounds();
         let (width, height) = (right - left, bottom - top);
         let mut target = Target::new(width, height)?;
-        let reply=self.api.request(self.handle,json!({
-          "op":"render","stamp":scene.stamp,"clearColor":0xffffffffu32,
-          "target":{"contextId":self.context.as_ptr() as usize as u64,"deviceGeneration":1,
-            "fbo":target.fbo,"width":width,"height":height,"format":"rgba8","origin":"topLeft","sampleCount":0,"stencilBits":0},
-          "placements":[{"snapshot":scene.snapshot.handle,"scale":view.scale,"originX":-left,"originY":-top,"backgroundColor":0xffffff}]
-        }))?;
+        let reply = self.api.request(
+            self.handle,
+            json!({
+                "op": "render",
+                "stamp": scene.stamp,
+                "clearColor": 0xffffffffu32,
+                "target": {
+                    "contextId": self.context.as_ptr() as usize as u64,
+                    "deviceGeneration": 1,
+                    "fbo": target.fbo,
+                    "width": width,
+                    "height": height,
+                    "format": "rgba8",
+                    "origin": "topLeft",
+                    "sampleCount": 0,
+                    "stencilBits": 0
+                },
+                "placements": [{
+                    "snapshot": scene.snapshot.handle,
+                    "scale": view.scale,
+                    "originX": -left,
+                    "originY": -top,
+                    "backgroundColor": 0xffffff
+                }]
+            }),
+        )?;
         ensure!(
             reply["frame"]["stamp"] == scene.stamp,
             "GL 프레임 버전이 일치하지 않습니다."
@@ -221,7 +241,16 @@ impl GlRenderer {
 }
 impl Drop for GlRenderer {
     fn drop(&mut self) {
-        let result=Current::enter(&self.context).and_then(|_current|self.api.request(self.handle,json!({"op":"release","contextId":self.context.as_ptr() as usize as u64,"deviceGeneration":1})));
+        let result = Current::enter(&self.context).and_then(|_current| {
+            self.api.request(
+                self.handle,
+                json!({
+                    "op": "release",
+                    "contextId": self.context.as_ptr() as usize as u64,
+                    "deviceGeneration": 1
+                }),
+            )
+        });
         if result.is_err() {
             let _ = self.api.request(self.handle, json!({"op":"abandon"}));
         }
