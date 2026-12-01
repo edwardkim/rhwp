@@ -3329,13 +3329,12 @@ impl LayoutEngine {
                                 .get(para.para_shape_id as usize)
                                 .map(|s| s.spacing_before)
                                 .unwrap_or(0.0);
-                            // 원본 Center/Bottom이 컷 때문에 Top이 되면 첫 저장 띠와
-                            // 문단 앞 간격을 별도로 보존한다. 정렬을 유지한 셀은
-                            // 기존 저장 스냅과 compose가 간격을 한 번 소비한다.
-                            let keep_source_band = cp_idx == 0 && first_source_band_owns_position;
+                            // 원본 Center/Bottom이 컷 때문에 Top이 된 첫 조각도 같다. 첫 저장
+                            // 줄 vpos 는 앞 간격을 이미 품으므로, 간격을 빼고 스냅한 뒤
+                            // compose 가 한 번만 되돌린다(#9709: 1×1 RowBreak 가운데 정렬
+                            // 칸의 첫 줄이 앞 간격만큼 두 번 내려가 쪽 끝 줄이 상자를 넘었다).
                             if cp_idx > 0
-                                || (!keep_source_band
-                                    && spacing > 0.0
+                                || (spacing > 0.0
                                     && hwpunit_to_px(seg.vertical_pos - vpos_origin, self.dpi)
                                         >= spacing)
                             {
