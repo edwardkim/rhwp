@@ -576,6 +576,21 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       // cancel the accepted GPU frame whose publication we are waiting for.
       _queueTouchRaster();
     } else if (_androidTouchGpu && gpu?.canDisplay == true) {
+      if (_cpuFallbackRequested) {
+        _cpuFallbackRequested = false;
+        // Retire a bitmap fallback only after the replacement is visible.
+        if (_nativeSurface != null || _surfaceCreating) {
+          scheduleMicrotask(() {
+            if (!mounted || !identical(gpu, _gpu) || gpu!.needsCpuFallback) {
+              return;
+            }
+            _closeNativeSurface();
+            _clearTouchRasters();
+            setState(() {});
+            _reportTouchReady();
+          });
+        }
+      }
       _reportTouchReady();
     }
   }

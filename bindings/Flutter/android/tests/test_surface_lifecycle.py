@@ -35,6 +35,7 @@ ANDROID = {
             private final Looper loop;
             public Handler(Looper loop) { this.loop = loop; }
             public boolean post(Runnable action) { loop.queue.add(action); return true; }
+            public boolean postDelayed(Runnable action, long delay) { return post(action); }
         }
     """,
     "android/os/HandlerThread.java": """

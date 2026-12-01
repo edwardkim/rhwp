@@ -54,7 +54,7 @@ public final class GpuLifecycleHarness {
     }
     static final class Api implements RhwpGpuPlugin.NativeApi {
         final Set<Long> released=new HashSet<>();
-        int renders, swaps, attaches, closes, releases;
+        int renders, swaps, attaches, closes, releases, unavailableAttaches;
         long stale=-1, failRelease=-1;
         String renderError="";
         boolean corruptStamp;
@@ -63,7 +63,13 @@ public final class GpuLifecycleHarness {
             return Map.of("device",Map.of("vendor","fixture","renderer","fake","version","ES3",
                     "softwareRenderer",true,"hardwareAccelerationVerified",false));
         }
-        public void attach(Surface surface,int width,int height) { attaches++; }
+        public void attach(Surface surface,int width,int height) {
+            attaches++;
+            if (surface!=null && unavailableAttaches>0) {
+                unavailableAttaches--;
+                throw new RhwpGpuPlugin.Failure("notReady","resized window has its old buffer size");
+            }
+        }
         public Map<String,Object> metadata(Map<String,Object> args) {
             // P89 metadata remains usable after EGL owner shutdown.
             String op=(String)args.get("op");long id=((Number)args.get("snapshot")).longValue();
@@ -216,6 +222,22 @@ public final class GpuLifecycleHarness {
         check("targetTooLarge".equals(call("submit",large).error),"viewport budget not enforced");
         Map<String,Object> wide=frame(b,1,52);wide.put("width",4097);wide.put("height",100);
         check("targetTooLarge".equals(call("submit",wide).error),"single-target Native dimension limit diverged");stop();
+
+        start();id=create();api=apis.get(0);api.unavailableAttaches=1;
+        Map<String,Object> tablet=frame(id,1,53);tablet.put("width",2560);tablet.put("height",1600);
+        Answer delayed=call("submit",tablet);finish();
+        check(delayed.accepted() && api.swaps==0,"transient window failure lost the ownership receipt");
+        finish();
+        check(api.attaches==2 && api.renders==1 && api.swaps==1 && Boolean.TRUE.equals(status(id).get("hasFrame")),
+                "accepted tablet surface was never retried");
+        check(delayed.count==1 && api.releases==0 && Long.valueOf(1).equals(status(id).get("acceptedSerial")),
+                "window retry repeated acceptance or released snapshot");stop();
+
+        start();id=create();api=apis.get(0);api.unavailableAttaches=20;
+        call("submit",frame(id,1,54));
+        for(int i=0;i<10;i++)finish();
+        check(api.attaches==5 && api.swaps==0 && "targetUnavailable".equals(status(id).get("errorCode")),
+                "unusable Surface failed to report the bounded recovery outcome");stop();
 
         start();id=create();api=apis.get(0);api.corruptStamp=true;
         Answer mismatch=call("submit",frame(id,1,55));finish();

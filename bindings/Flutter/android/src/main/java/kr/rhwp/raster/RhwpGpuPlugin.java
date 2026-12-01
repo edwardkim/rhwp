@@ -27,6 +27,7 @@ import org.json.JSONObject;
 /** Replays immutable Native snapshots through Ganesh GLES into a Surface queue. */
 public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
     private static final int MAX_TARGETS = 2, MAX_TOMBSTONES = 8, MAX_PAGES = 4;
+    private static final int MAX_SURFACE_RETRIES = 4;
     private static final long MAX_PIXELS = 8L * 1024 * 1024;
     private static final AtomicLong NEXT_DEVICE = new AtomicLong(1);
     private static final Object CREDITS = new Object();
@@ -197,6 +198,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
             if (target.closing) return;
             target.available = available;
             target.epoch++;
+            target.surfaceRetries = 0;
             target.hasFrame = false;
             if (target.pending != null && target.pending.result != null) {
                 reject(target.pending, "notReady", "The Android Surface changed before acceptance.");
@@ -218,19 +220,45 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
     }
     private void enqueueReplay(Target target) {
         Frame latest;
+        long epoch;
         synchronized (target) {
             if (target.closing || !target.available || target.pending != null || target.latest == null) return;
             latest = target.latest;
+            epoch = target.epoch;
         }
         final Surface surface;
         try { surface = target.producer.getSurface(); }
         catch (RuntimeException | LinkageError | OutOfMemoryError error) { fail(target, error); return; }
-        if (surface == null || !surface.isValid()) return;
+        if (surface == null || !surface.isValid()) {
+            retrySurface(target, latest, epoch);
+            return;
+        }
         synchronized (target) {
-            if (target.closing || !target.available || target.pending != null) return;
+            if (target.closing || !target.available || target.pending != null || target.latest != latest || target.epoch != epoch) return;
             target.pending = latest.replay(surface, target.epoch);
             schedule(target);
         }
+    }
+    private void retrySurface(Target target, Frame original, long epoch) {
+        synchronized (target) {
+            if (target.closing || !target.available || target.epoch != epoch ||
+                    target.latest != original || target.pending != null) return;
+            target.hasFrame = false;
+            if (target.surfaceRetries >= MAX_SURFACE_RETRIES) {
+                fail(target, new Failure("targetUnavailable", "The Android GPU Surface did not become ready."));
+                return;
+            }
+            // A resized Surface can reject EGL attachment before its new
+            // buffers are ready, without another Flutter lifecycle callback.
+            long delayMillis = 16L << (2 * target.surfaceRetries++);
+            main.postDelayed(() -> {
+                synchronized (target) {
+                    if (target.epoch != epoch || target.latest != original || target.hasFrame) return;
+                }
+                enqueueReplay(target);
+            }, delayMillis);
+        }
+        notifyReady(target);
     }
     private void submit(Map<?, ?> args, MethodChannel.Result result) {
         Target target = target(args);
@@ -300,6 +328,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                         }
                         previous = target.latest;
                         target.latest = frame;
+                        target.surfaceRetries = 0;
                         target.accepted++;
                         frame.serial = target.accepted;
                         target.errorCode = target.error = "";
@@ -364,9 +393,8 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
                 // can replace it without turning a normal edit into device loss.
                 if (!"staleFrame".equals(code(error)) && !"stalePresentation".equals(code(error))) {
                     if ("notReady".equals(code(error))) {
-                        synchronized (target) { target.hasFrame = false; }
                         target.windowEpoch = -1;
-                        notifyReady(target);
+                        retrySurface(target, frame.replay ? frame.original : frame, frame.epoch);
                     } else fail(target, error);
                 }
             }
@@ -650,7 +678,7 @@ public final class RhwpGpuPlugin implements FlutterPlugin, MethodChannel.MethodC
         boolean initialized, draining, hasFrame, closing, ownerFinished, cleanupComplete, cleanupRunning;
         boolean registered = true, available = true, trimPending, creditHeld = true, noticePending;
         Retirement retirement;
-        int width = 1, height = 1;
+        int width = 1, height = 1, surfaceRetries;
         long epoch = 1, windowEpoch = -1, accepted, rendered, frames, trimRequest, trimBytes;
         String errorCode = "", error = "", backend = "";
         Long readbacks, cpuUploads;
