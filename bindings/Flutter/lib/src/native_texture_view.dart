@@ -117,19 +117,39 @@ final class _OwnedSnapshot {
 
 class _Plan {
   _Plan(NativePageViewport viewport, this.dpr, int page, this.clear)
-    : viewport = viewport.viewport,
+    : backingHeight = null,
+      viewport = viewport.viewport,
       pages = [(page: page, viewport: viewport)];
   _Plan.document(
     NativeDocumentViewport layout,
     this.clear, {
     double? deviceScale,
-  }) : viewport = layout.viewport,
+    this.backingHeight,
+  }) : viewport = Size(
+         layout.viewport.width,
+         math.max(backingHeight ?? 0, layout.viewport.height),
+       ),
        dpr = deviceScale ?? layout.deviceScale,
        pages = [
          for (final entry in layout.visiblePages.entries)
            (page: entry.key, viewport: entry.value),
-       ];
+       ] {
+    // The keyboard can expose only the top of the same surface. Preserve
+    // measured placements below the clip without issuing metadata requests.
+    if (viewport.height <= layout.viewport.height || pages.isEmpty) return;
+    for (
+      var index = pages.last.page + 1;
+      index < layout.pages.length && pages.length < 4;
+      ++index
+    ) {
+      if (!layout.hasExactPageSize(index)) break;
+      final page = layout.geometryFor(index);
+      if (!page.pageBounds.overlaps(Offset.zero & viewport)) break;
+      pages.add((page: index, viewport: page));
+    }
+  }
   final Size viewport;
+  final double? backingHeight;
   final double dpr;
   final int clear;
   final List<({int page, NativePageViewport viewport})> pages;
@@ -302,6 +322,7 @@ class NativeTextureController extends ChangeNotifier {
       : null;
   List<int> get tileTextureIds => _tileChannel?.textures ?? const [];
   List<Rect> get physicalTiles => _tileChannel?.physicalTiles ?? const [];
+  Size? get documentSurfaceSize => _plan?.viewport;
   double _outputDeviceScale = 1;
   double get outputDeviceScale => _outputDeviceScale;
 
@@ -496,7 +517,12 @@ class NativeTextureController extends ChangeNotifier {
     return canDisplay &&
         plan != null &&
         plan.key ==
-            _Plan.document(viewport, plan.clear, deviceScale: deviceScale).key;
+            _Plan.document(
+              viewport,
+              plan.clear,
+              deviceScale: deviceScale,
+              backingHeight: plan.backingHeight,
+            ).key;
   }
 
   /// An accepted Android frame is still owned by the producer. The touch view
@@ -567,9 +593,15 @@ class NativeTextureController extends ChangeNotifier {
     int clearColor = 0xffdddddd,
     int invalidationGeneration = 0,
     double? deviceScale,
+    double? backingHeight,
   }) {
     _configurePlan(
-      _Plan.document(viewport, clearColor, deviceScale: deviceScale),
+      _Plan.document(
+        viewport,
+        clearColor,
+        deviceScale: deviceScale,
+        backingHeight: backingHeight,
+      ),
       invalidationGeneration,
     );
   }
@@ -2055,6 +2087,7 @@ class NativeTextureView extends StatefulWidget {
     this.coverColor = const Color(0xff55575a),
   }) : documentViewport = null,
        deviceScale = null,
+       backingHeight = null,
        hasCurrentCpuCover = false,
        freezeScrollFrame = false,
        scrollTranslation = null,
@@ -2068,6 +2101,7 @@ class NativeTextureView extends StatefulWidget {
     this.invalidationGeneration = 0,
     this.coverColor = const Color(0xffdddddd),
     this.deviceScale,
+    this.backingHeight,
     this.hasCurrentCpuCover = false,
     this.scrollTranslation,
     this.freezeScrollFrame = false,
@@ -2094,6 +2128,9 @@ class NativeTextureView extends StatefulWidget {
   /// Source and displayed viewports while compositing a change in page scale.
   final ({NativeDocumentViewport source, NativeDocumentViewport target})?
   zoomedViewports;
+
+  /// Logical height of the Android surface behind the visible viewport.
+  final double? backingHeight;
   final int page, invalidationGeneration;
   final Color coverColor;
   @override
@@ -2122,6 +2159,7 @@ class _NativeTextureViewState extends State<NativeTextureView> {
         clearColor: widget.coverColor.toARGB32(),
         invalidationGeneration: widget.invalidationGeneration,
         deviceScale: widget.deviceScale,
+        backingHeight: widget.backingHeight,
       );
     } else if (widget.viewport != null) {
       widget.controller.configure(
@@ -2247,7 +2285,16 @@ class _NativeTextureViewState extends State<NativeTextureView> {
                   child: output(controller.tileTextureIds[index]),
                 ),
           if (controller.shouldPaintTexture && !controller.useTileGroups)
-            output(controller.textureId!),
+            if (widget.backingHeight case final height?)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: height,
+                child: output(controller.textureId!),
+              )
+            else
+              output(controller.textureId!),
           if (!visible &&
               !frozen &&
               (translation != null ||

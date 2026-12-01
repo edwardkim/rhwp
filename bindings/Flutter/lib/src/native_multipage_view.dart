@@ -166,6 +166,7 @@ class NativePagedDocumentView extends StatefulWidget {
     this.controller,
     this.gpuController,
     this.editable = true,
+    this.maxViewportHeight,
     this.maxPages = 256,
     this.touchNavigation = false,
     this.allowLargeDocuments = false,
@@ -184,6 +185,10 @@ class NativePagedDocumentView extends StatefulWidget {
   /// disposal and must await retirement before closing the Native document.
   final NativeTextureController? gpuController;
   final bool editable;
+
+  /// Maximum body height when mobile toolbars are hidden. The Android output
+  /// can reserve this height; navigation and hit testing use the visible area.
+  final double? maxViewportHeight;
   final int maxPages;
   final bool touchNavigation;
 
@@ -222,6 +227,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   List<_PageImage> _images = [];
   NativeDocumentViewport? _layout;
   double? _cpuDeviceScale;
+  (ui.FlutterView, double, double)? _androidWindow;
+  Size _androidBackingSize = Size.zero;
+  (Size, double)? _surfaceFrameExtent;
+
   Object? _identity, _key, _error;
   int _serial = 0;
   bool _running = false, _cpuFallbackRequested = false;
@@ -459,6 +468,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       _surfaceRasterVersion,
       surface.generation,
       background.toARGB32(),
+      _androidBackingSize,
     );
     if (_surfaceRequested == key) return;
     _surfaceScheduled = true;
@@ -479,7 +489,14 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final layout = _layout;
     if (layout == null || _surfacePresenting || !surface.available) return;
     final version = _surfaceRasterVersion;
-    final key = (layout, version, surface.generation, background.toARGB32());
+    final extent = _androidBackingSize;
+    final key = (
+      layout,
+      version,
+      surface.generation,
+      background.toARGB32(),
+      extent,
+    );
     if (_surfaceRequested == key) return;
     _surfaceRequested = key;
     _surfacePresenting = true;
@@ -525,8 +542,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
     try {
       final posted = await surface.present(
-        width: (layout.viewport.width * dpr).ceil(),
-        height: (layout.viewport.height * dpr).ceil(),
+        width: (extent.width * dpr).ceil(),
+        height: (extent.height * dpr).ceil(),
         background: background.toARGB32(),
         pages: pages,
         tiles: tiles,
@@ -535,13 +552,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       if (posted) {
         setState(() {
           _surfaceFrameLayout = layout;
+          _surfaceFrameExtent = (extent, dpr);
           _surfaceFrameVersion = version;
         });
         _reportTouchReady();
-      } else if (!posted &&
-          surface.available &&
-          _surfaceRequested ==
-              (layout, version, surface.generation, background.toARGB32())) {
+      } else if (!posted && surface.available && _surfaceRequested == key) {
         _fallbackFromNativeSurface();
       }
     } catch (_) {
@@ -670,7 +685,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       output = 'gpuTexture';
     } else if (_nativeSurface != null &&
         _surfaceFrameLayout != null &&
-        _surfaceFrameLayout!.viewport == viewport?.size) {
+        _surfaceFrameExtent == (_androidBackingSize, viewport?.dpr)) {
       output = 'cpuSurface';
     } else {
       output = 'cpuTiles';
@@ -1255,6 +1270,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         bottomInset: 12,
       );
       if (offset != null) {
+        if (_gpu?.documentSurfaceSize == _androidBackingSize) {
+          _retainAndroidGestureFrame(previous);
+        }
         layout = layout.repositioned(
           scrollOffset: offset.dy,
           horizontalOffset: offset.dx,
@@ -1334,7 +1352,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         gpu.isPaused ||
         widget.document.isDisposed ||
         widget.document.info == null ||
-        layout.viewport != anchor.viewport ||
+        layout.viewport != anchor.viewport &&
+            (layout.viewport.width != anchor.viewport.width ||
+                gpu.documentSurfaceSize != _androidBackingSize) ||
         gpu.outputDeviceScale != dpr ||
         anchor.visiblePages.isEmpty) {
       _androidScrollFrame = null;
@@ -1948,7 +1968,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
     _considerAndroidGpu();
     if (_androidGpuSelecting) return;
-    _considerNativeSurface(size, dpr);
+    _considerNativeSurface(_androidBackingSize, dpr);
     if (_surfaceCreating) return;
     final key = (
       _sourceIdentity(),
@@ -2131,11 +2151,41 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
   }
 
+  Size _backingSize(Size viewport, double dpr) {
+    final view = View.of(context);
+    final window = (view, viewport.width, dpr);
+    final hint = widget.maxViewportHeight;
+    var height = hint != null && hint.isFinite
+        ? math.max(hint, viewport.height)
+        : viewport.height;
+    if (_androidWindow == window && view.viewInsets.bottom > 0) {
+      height = math.max(height, _androidBackingSize.height);
+    }
+    _androidWindow = window;
+    // An optional reserve must not push a valid document over the Android
+    // target limit on large displays; the visible viewport has priority.
+    final pixels = height * dpr;
+    return height > viewport.height &&
+            pixels <= 4096 &&
+            pixels.ceil() * (viewport.width * dpr).ceil() <= 8 * 1024 * 1024
+        ? Size(viewport.width, height)
+        : viewport;
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final size = Size(constraints.maxWidth, constraints.maxHeight);
-      _configure(size, MediaQuery.devicePixelRatioOf(context));
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      _androidBackingSize =
+          !kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.android &&
+              widget.touchNavigation &&
+              size.isFinite &&
+              !size.isEmpty
+          ? _backingSize(size, dpr)
+          : size;
+      _configure(size, dpr);
       final backgroundColor = Theme.of(context).brightness == Brightness.dark
           ? Theme.of(context).colorScheme.surface
           : const Color(0xffdddddd);
@@ -2162,10 +2212,24 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                       : List.of(_touchRasters),
                 )
               : _PagesPainter(_images),
-          child: _nativeSurface != null && _surfaceFrameLayout?.viewport == size
-              ? Texture(
-                  textureId: _nativeSurface!.textureId,
-                  filterQuality: FilterQuality.low,
+          child:
+              _nativeSurface != null &&
+                  _surfaceFrameLayout != null &&
+                  _surfaceFrameExtent == (_androidBackingSize, dpr)
+              ? Stack(
+                  clipBehavior: Clip.hardEdge,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: _androidBackingSize.height,
+                      child: Texture(
+                        textureId: _nativeSurface!.textureId,
+                        filterQuality: FilterQuality.low,
+                      ),
+                    ),
+                  ],
                 )
               : null,
         ),
@@ -2196,6 +2260,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           deviceScale: _androidTouchGpu
               ? MediaQuery.devicePixelRatioOf(context)
               : null,
+          backingHeight: _androidTouchGpu ? _androidBackingSize.height : null,
           coverColor: backgroundColor,
           hasCurrentCpuCover: currentCpuCover,
           cpuFallback: cpuBackground,
