@@ -7,9 +7,43 @@ enum DocumentPreview {
     private static let pdfLimit = 8 * 1024 * 1024
     private static let slot = DispatchSemaphore(value: 1)
 
+    private static let queue = DispatchQueue(label: "kr.rhwp.mobile.quicklook", qos: .userInitiated,
+                                             autoreleaseFrequency: .workItem)
+
+    private final class Reply: @unchecked Sendable {
+        let ready = DispatchSemaphore(value: 0)
+        // The owner writes once. Only a successful wait reads the value.
+        var result: Result<Data, Error>?
+    }
+
     static func pdf(at url: URL, firstPageOnly: Bool) throws -> Data {
-        guard slot.wait(timeout: .now() + .seconds(5)) == .success else { throw CocoaError(.userCancelled) }
-        defer { slot.signal() }
+        let deadline = DispatchTime.now() + .seconds(firstPageOnly ? 5 : 10)
+        return try onOwner(before: deadline) {
+            try render(url, firstPageOnly: firstPageOnly, before: deadline)
+        }
+    }
+
+    static func onOwner(before deadline: DispatchTime,
+                        _ operation: @escaping @Sendable () throws -> Data) throws -> Data {
+        guard slot.wait(timeout: min(deadline, .now() + .seconds(5))) == .success else {
+            throw CocoaError(.userCancelled)
+        }
+        let reply = Reply()
+        queue.async {
+            defer { slot.signal() }
+            reply.result = Result {
+                guard DispatchTime.now() < deadline else { throw CocoaError(.userCancelled) }
+                return try operation()
+            }
+            reply.ready.signal()
+        }
+        guard reply.ready.wait(timeout: deadline) == .success, let result = reply.result else {
+            throw CocoaError(.userCancelled)
+        }
+        return try result.get()
+    }
+
+    private static func render(_ url: URL, firstPageOnly: Bool, before deadline: DispatchTime) throws -> Data {
         #if canImport(Darwin)
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -29,8 +63,8 @@ enum DocumentPreview {
 
         let created = try Rhwp.hostRequest(request: ["op": "workerCreate", "config": ["maxOutstanding": 1]])
         guard let worker = created["worker"] as? UInt64 else { throw RhwpNativeHostError.invalidResponse }
+        // Keep the sole slot until a claimed Native command has actually finished.
         defer { close(worker) }
-        let deadline = DispatchTime.now() + .seconds(firstPageOnly ? 5 : 10)
         let opened = try complete(worker, accepted: Rhwp.hostRequest(
             request: ["op": "workerOpen", "worker": worker], data: input), before: deadline)
         guard let info = opened["info"] as? [String: Any], let id = info["documentId"] as? UInt64,
