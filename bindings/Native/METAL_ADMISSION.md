@@ -7,6 +7,11 @@
 
 ## 생성과 반환
 
+macOS와 iOS에서 `native-skia-metal`을 켜면 호스트의 Metal 기기·커맨드 큐·텍스처에
+문서 스냅샷을 그릴 수 있습니다. 호스트는 실제 제출과 완료가 확인된 프레임을 게시합니다.
+생성에 실패하거나 Metal 출력이 불가능하면 앱은 CPU 타일로 표시합니다.
+[Flutter 호스트 설정](../Flutter/README.md)
+
 프로세스 slot을 먼저 예약하고 `NativeMetalPresenter::new`를 호출합니다. 이 constructor는
 config·pointer·generation 검증, Metal backend/Ganesh context 생성과 resource cache 설정만
 수행하며 render·flush·submit은 호출하지 않습니다. 생성 오류로 owner가 노출되기 전의 예약은
@@ -36,11 +41,12 @@ Native Metal의 presenter별 scratch·tile 예산과 Flutter producer/frame 예�
 ## 검증
 
 `tests/cases/issue_8701_metal_context_admission.rs`는 실제 private policy를 포함하는 기존 suite
-검사입니다. `rustc --test`로도 실행할 수 있으며 생성 전 rollback, 정상 release, 중복 quarantine,
+검사입니다. 생성 전 rollback, 정상 release, 중복 quarantine,
 생성 이후 panic, TLS 종료, 여러 thread의 4개 상한과 반복 abandon 뒤 admission 거절을 다룹니다.
 `bindings/Flutter/macos/tests/native_metal_disabled.py`는 새로 빌드한 비활성 Native ABI에서 추가
 metadata와 잘못된 pointer/span의 비역참조를 검사합니다.
 
-이 portable 정책·비활성 ABI 통과는 실제 Apple SDK/GPU 실행이 아닙니다. 실제 macOS에서는 정상
-생성·render·release 반복과 producer 오류 주입·abandon·thread 종료 뒤의 admission을 별도로
-확인해야 합니다. 한컴 전체 문서·물리 GPU 장시간 검증은 사용자 후속 범위입니다.
+macOS와 iOS 실기기에서는 문서를 열고 편집한 뒤 게시된 프레임의 기기명·revision과
+`metalGanesh` 백엔드를 확인합니다. 정상 생성·렌더·해제를 반복하고, producer 오류 또는
+소유 스레드 종료 후에도 presenter 제한이 유지되는지 확인합니다. 시뮬레이터와 실제 기기의
+측정 결과는 별도로 기록합니다.
