@@ -190,7 +190,6 @@ struct State {
     pending: Option<Work>,
     page: Option<Page>,
     requested_page: u32,
-    rendered: Option<Viewport>,
     needs_typing_band: bool,
     zoom: usize,
     source: Option<PathBuf>,
@@ -214,7 +213,6 @@ impl Default for State {
             pending: None,
             page: None,
             requested_page: 0,
-            rendered: None,
             needs_typing_band: false,
             zoom: DEFAULT_ZOOM,
             source: None,
@@ -290,6 +288,10 @@ struct Viewer {
     status: gtk::Label,
     chooser: RefCell<Option<gtk::FileChooserNative>>,
     page_label: gtk::Label,
+    toolbar: gtk::Box,
+    restore_toolbar: gtk::Button,
+    scroll_anchor: Cell<f64>,
+    programmatic_scroll: Cell<bool>,
     zoom_label: gtk::Label,
     previous: gtk::Button,
     next: gtk::Button,
@@ -407,8 +409,21 @@ impl Viewer {
             .visible(false)
             .build();
         let layout = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        layout.append(&controls);
-        layout.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        let toolbar = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        toolbar.append(&controls);
+        toolbar.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        layout.append(&toolbar);
+        let restore_toolbar = gtk::Button::builder()
+            .tooltip_text("문서 도구 막대 표시 (F6)")
+            .action_name("win.show-toolbar")
+            .halign(gtk::Align::End)
+            .valign(gtk::Align::Start)
+            .margin_end(18)
+            .margin_top(6)
+            .visible(false)
+            .build();
+        restore_toolbar.add_css_class("osd");
+        document_area.add_overlay(&restore_toolbar);
         let find_panel = FindPanel::new();
         layout.append(find_panel.widget());
         layout.append(&document_area);
@@ -424,6 +439,10 @@ impl Viewer {
             status,
             chooser: RefCell::new(None),
             page_label,
+            toolbar,
+            restore_toolbar,
+            scroll_anchor: Cell::new(0.),
+            programmatic_scroll: Cell::new(false),
             zoom_label,
             previous,
             next,
@@ -441,6 +460,7 @@ impl Viewer {
             find_panel,
             print_job: RefCell::new(None),
         });
+        viewer.attach_zoom_gestures();
         viewer.attach_editing(app, &menu);
         viewer.attach_features(app, &menu);
         viewer.attach_objects(app, &menu);
@@ -468,6 +488,15 @@ impl Viewer {
             ui.file_action(Work::Close)
         });
         viewer.action(app, "quit", &["<Primary>q"], |ui| ui.window.close());
+        viewer.action(app, "show-toolbar", &["F6"], |ui| {
+            ui.show_toolbar(true);
+            let first = [&ui.previous, &ui.next, &ui.zoom_out, &ui.zoom_in]
+                .into_iter()
+                .find(|w| w.is_sensitive());
+            if let Some(button) = first {
+                button.grab_focus();
+            }
+        });
         viewer.action(app, "previous", &["Page_Up"], |ui| ui.change_page(-1));
         viewer.action(app, "next", &["Page_Down"], |ui| ui.change_page(1));
         viewer.action(app, "zoom-out", &["<Primary>minus"], |ui| {
@@ -483,13 +512,14 @@ impl Viewer {
             let weak = Rc::downgrade(&viewer);
             adjustment.connect_changed(move |_| {
                 if let Some(viewer) = weak.upgrade() {
-                    viewer.queue_refresh();
+                    viewer.viewport_changed(false);
                 }
             });
             let weak = Rc::downgrade(&viewer);
+            let vertical = adjustment == viewer.scroller.vadjustment();
             adjustment.connect_value_changed(move |_| {
                 if let Some(viewer) = weak.upgrade() {
-                    viewer.queue_refresh();
+                    viewer.viewport_changed(vertical);
                 }
             });
         }
@@ -596,28 +626,80 @@ impl Viewer {
     }
 
     fn change_page(self: &Rc<Self>, delta: i32) {
-        let displayed = {
-            let mut state = self.state.borrow_mut();
+        let next = {
+            let state = self.state.borrow();
             if state.file_busy() || state.edit_busy() {
                 return;
             }
             let Some(page) = state.page else { return };
-            let next = state
+            state
                 .requested_page
                 .saturating_add_signed(delta)
-                .min(page.count() - 1);
-            if state.requested_page == next {
-                return;
-            }
-            state.requested_page = next;
-            state.rendered = None;
-            (next == page.index).then_some(page)
+                .min(page.count() - 1)
         };
-        self.set_canvas_page(displayed);
+        self.with_fixed_scroll(|| {
+            self.scroller
+                .vadjustment()
+                .set_value((self.canvas.page_top(next) - viewport::MARGIN).max(0.0))
+        });
         self.show_status("");
-        self.reset_scroll();
-        self.refresh_controls();
+        self.viewport_changed(false);
+    }
+
+    fn with_fixed_scroll(&self, act: impl FnOnce()) {
+        let old = self.programmatic_scroll.replace(true);
+        act();
+        self.programmatic_scroll.set(old);
+        self.scroll_anchor.set(self.scroller.vadjustment().value());
+    }
+
+    fn show_toolbar(&self, show: bool) {
+        self.toolbar.set_visible(show);
+        self.restore_toolbar.set_visible(!show);
+        self.scroll_anchor.set(self.scroller.vadjustment().value());
+    }
+
+    fn viewport_changed(self: &Rc<Self>, moved: bool) {
+        self.track_viewport(moved);
         self.queue_refresh();
+    }
+
+    fn track_viewport(&self, moved: bool) {
+        let vertical = self.scroller.vadjustment();
+        let y = vertical.value();
+        if let Some(index) = self.canvas.update_visible(
+            y,
+            vertical.page_size(),
+            (vertical.upper() - vertical.page_size()).max(0.),
+        ) {
+            let mut state = self.state.borrow_mut();
+            let changed = state.requested_page != index;
+            state.requested_page = index;
+            if let (Some(page), Some(size)) = (state.page, self.canvas.measured(index)) {
+                state.page = Some(page.at(index, size));
+            }
+            drop(state);
+            if changed {
+                if let Some(page) = self.state.borrow().page {
+                    self.canvas.set_accessible_label(index, page.count(), "");
+                }
+                self.refresh_controls();
+            }
+            if moved && !self.programmatic_scroll.get() {
+                let anchor = self.scroll_anchor.get();
+                if self.toolbar.is_visible() {
+                    if y - anchor >= 32. {
+                        self.show_toolbar(false);
+                    } else {
+                        self.scroll_anchor.set(anchor.min(y));
+                    }
+                } else if anchor - y >= 16. || y <= 0. {
+                    self.show_toolbar(true);
+                } else {
+                    self.scroll_anchor.set(anchor.max(y));
+                }
+            }
+        }
     }
 
     fn change_zoom(self: &Rc<Self>, delta: isize) {
@@ -630,44 +712,97 @@ impl Viewer {
         self.set_zoom(zoom);
     }
 
+    fn attach_zoom_gestures(self: &Rc<Self>) {
+        let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
+        wheel.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let weak = Rc::downgrade(self);
+        wheel.connect_scroll(move |c, _, dy| {
+            if !c
+                .current_event_state()
+                .contains(gtk::gdk::ModifierType::CONTROL_MASK)
+                || dy == 0.
+            {
+                return glib::Propagation::Proceed;
+            }
+            if let Some(ui) = weak.upgrade() {
+                ui.change_zoom(if dy > 0. { -1 } else { 1 });
+            }
+            glib::Propagation::Stop
+        });
+        self.scroller.add_controller(wheel);
+        let pinch = gtk::GestureZoom::new();
+        let start = Rc::new(Cell::new(1.));
+        let initial = start.clone();
+        let weak = Rc::downgrade(self);
+        pinch.connect_begin(move |_, _| {
+            if let Some(ui) = weak.upgrade() {
+                initial.set(ui.state.borrow().scale());
+            }
+        });
+        let weak = Rc::downgrade(self);
+        pinch.connect_scale_changed(move |gesture, factor| {
+            if let Some(ui) = weak.upgrade() {
+                let target = start.get() * factor * 100.;
+                if let Some((index, _)) =
+                    ZOOM_PERCENT.iter().enumerate().min_by(|(_, a), (_, b)| {
+                        (f64::from(**a) - target)
+                            .abs()
+                            .total_cmp(&(f64::from(**b) - target).abs())
+                    })
+                {
+                    ui.set_zoom_at(index, gesture.bounding_box_center());
+                }
+            }
+        });
+        self.scroller.add_controller(pinch);
+    }
+
     fn set_zoom(self: &Rc<Self>, zoom: usize) {
-        let (page, scale) = {
+        self.set_zoom_at(zoom, None);
+    }
+
+    fn set_zoom_at(self: &Rc<Self>, zoom: usize, center: Option<(f64, f64)>) {
+        let h = self.scroller.hadjustment();
+        let v = self.scroller.vadjustment();
+        let (cx, cy) = center.unwrap_or((h.page_size() / 2., v.page_size() / 2.));
+        let Some((index, anchor_x, anchor_y)) = self.canvas.anchor(h.value() + cx, v.value() + cy)
+        else {
+            return;
+        };
+        let (page, new_scale) = {
             let mut state = self.state.borrow_mut();
-            if state.file_busy() {
+            if state.zoom == zoom || state.file_busy() {
                 return;
             }
             let Some(page) = state.page else { return };
-            if state.zoom == zoom {
-                return;
-            }
-            let old_scale = state.scale();
             state.zoom = zoom;
-            state.rendered = None;
-            (
-                if state.requested_page == page.index {
-                    Some(page)
-                } else {
-                    None
-                },
-                state.scale() / old_scale,
-            )
+            (page, state.scale())
         };
-        let x = self.scroller.hadjustment().value();
-        let y = self.scroller.vadjustment().value();
-        self.set_canvas_page(page);
+        self.canvas.set_geometry(page, new_scale);
         let weak = Rc::downgrade(self);
-        self.canvas.add_tick_callback(move |_, _| {
-            if let Some(viewer) = weak.upgrade() {
-                let state = viewer.state.borrow();
-                if state.zoom == zoom
-                    && state
-                        .page
-                        .is_some_and(|page| page.index == state.requested_page)
-                {
-                    viewer.scroller.hadjustment().set_value(x * scale);
-                    viewer.scroller.vadjustment().set_value(y * scale);
-                }
+        self.canvas.add_tick_callback(move |canvas, _| {
+            let Some(ui) = weak.upgrade() else {
+                return glib::ControlFlow::Break;
+            };
+            if ui.state.borrow().zoom != zoom {
+                return glib::ControlFlow::Break;
             }
+            let Some((width, height)) = canvas.content_extent() else {
+                return glib::ControlFlow::Break;
+            };
+            // GTK reallocates the viewport after the zoom notification.
+            if v.page_size() > 0. && (v.upper() - height.ceil().max(v.page_size())).abs() > 1. {
+                return glib::ControlFlow::Continue;
+            }
+            let Some(size) = canvas.sheet_size(index) else {
+                return glib::ControlFlow::Break;
+            };
+            let left = viewport::page_left(width.max(h.page_size()), size.width * new_scale);
+            ui.with_fixed_scroll(|| {
+                h.set_value(left + anchor_x * new_scale - cx);
+                v.set_value(canvas.page_top(index) + anchor_y * new_scale - cy);
+            });
+            ui.viewport_changed(false);
             glib::ControlFlow::Break
         });
         self.refresh_controls();
@@ -675,8 +810,11 @@ impl Viewer {
     }
 
     fn set_canvas_page(&self, page: Option<Page>) {
-        self.canvas
-            .set_page(page.map(|page| page.size), self.state.borrow().scale());
+        if let Some(p) = page {
+            self.canvas.set_geometry(p, self.state.borrow().scale());
+        } else {
+            self.canvas.clear();
+        }
         self.refresh_overlay(page);
         let current = self.state.borrow().accessibility_page;
         if !current
@@ -688,16 +826,28 @@ impl Viewer {
     }
 
     fn reset_scroll(&self) {
-        self.scroller.hadjustment().set_value(0.0);
-        self.scroller.vadjustment().set_value(0.0);
+        self.with_fixed_scroll(|| {
+            self.scroller.hadjustment().set_value(0.0);
+            self.scroller.vadjustment().set_value(0.0);
+        });
+        self.show_toolbar(true);
     }
 
     fn refresh_controls(&self) {
         let state = self.state.borrow();
         let usable = !state.file_busy();
         if let Some(page) = state.page {
-            self.page_label
-                .set_label(&format!("{} / {}", state.requested_page + 1, page.count()));
+            let status = format!("{} / {}", state.requested_page + 1, page.count());
+            if self.page_label.label() != status.as_str() {
+                self.page_label.set_label(&status);
+                self.restore_toolbar.set_label(&status);
+                self.restore_toolbar
+                    .update_property(&[gtk::accessible::Property::Label(&format!(
+                        "현재 {}쪽, 전체 {}쪽. 도구 막대 표시",
+                        state.requested_page + 1,
+                        page.count()
+                    ))]);
+            }
             self.previous
                 .set_sensitive(usable && state.requested_page > 0);
             self.next
@@ -728,8 +878,10 @@ impl Viewer {
         Viewport::visible(
             page.size,
             Rect {
-                x: horizontal.value(),
-                y: vertical.value(),
+                x: horizontal.value()
+                    + viewport::page_left(horizontal.page_size(), page.size.width * zoom)
+                    - viewport::page_left(f64::from(self.canvas.width()), page.size.width * zoom),
+                y: vertical.value() - self.canvas.page_top(page.index) + viewport::MARGIN,
                 width: horizontal.page_size(),
                 height: vertical.page_size(),
             },
@@ -775,34 +927,40 @@ impl Viewer {
         } else if state.page.is_some() && std::mem::take(&mut state.needs_capabilities) {
             Work::ReadCapabilities
         } else if let Some(page) = state.page {
-            if page.index != state.requested_page {
-                Work::Page(state.requested_page)
+            let zoom = state.scale();
+            let scale = self.canvas.visible_pages();
+            let active = state.requested_page;
+            let action = std::iter::once(active)
+                .chain(scale.filter(|p| *p != active))
+                .find_map(|index| {
+                    if self.canvas.needs_size(index) {
+                        return Some(Work::Page(index));
+                    }
+                    let sheet = page.at(index, self.canvas.measured(index)?);
+                    let view = self.visible(sheet, zoom)?;
+                    if let Some(caret) = state.editor.overlay.caret.filter(|c| c.page == index)
+                        && std::mem::take(&mut state.needs_typing_band)
+                        && self.canvas.has_frame(index)
+                        && let Some(band) = view.caret_band(caret.x, caret.y, caret.height)
+                    {
+                        return Some(Work::TypingBand(sheet, band));
+                    }
+                    self.canvas
+                        .needs_frame(sheet, view)
+                        .then_some(Work::Render(sheet, view))
+                });
+            if let Some(work) = action {
+                work
+            } else if !state.editor.composing
+                && page.index == active
+                && state
+                    .accessibility_page
+                    .is_none_or(|loaded| !loaded.same_content(page))
+            {
+                state.accessibility_page = Some(page);
+                Work::Accessibility(page)
             } else {
-                let Some(view) = self.visible(page, state.scale()) else {
-                    return;
-                };
-                if std::mem::take(&mut state.needs_typing_band)
-                    && self.canvas.has_frame()
-                    && let Some(caret) = state
-                        .editor
-                        .overlay
-                        .caret
-                        .filter(|caret| caret.page == page.index)
-                    && let Some(band) = view.caret_band(caret.x, caret.y, caret.height)
-                {
-                    Work::TypingBand(page, band)
-                } else if state.rendered != Some(view) {
-                    Work::Render(page, view)
-                } else if !state.editor.composing
-                    && state
-                        .accessibility_page
-                        .is_none_or(|loaded| !loaded.same_content(page))
-                {
-                    state.accessibility_page = Some(page);
-                    Work::Accessibility(page)
-                } else {
-                    return;
-                }
+                return;
             }
         } else {
             return;
@@ -852,7 +1010,9 @@ impl Viewer {
             },
             Work::OpenRecovery(file) => match reply {
                 Ok(Reply::Edited(receipt)) => {
+                    self.canvas.clear();
                     let mut state = self.state.borrow_mut();
+                    state.accessibility_page = None;
                     state.keep_opened = true;
                     state.zoom = DEFAULT_ZOOM;
                     state.source = Some(PathBuf::from(file.display_name()));
@@ -888,7 +1048,6 @@ impl Viewer {
                     let mut state = self.state.borrow_mut();
                     state.page = None;
                     state.requested_page = 0;
-                    state.rendered = None;
                     state.zoom = DEFAULT_ZOOM;
                     state.source = None;
                     state.needs_save_as = false;
@@ -903,21 +1062,27 @@ impl Viewer {
                 }
                 result => self.show_status(&failure("문서를 닫을 수 없습니다.", result)),
             },
-            Work::Page(index) => {
-                if index == self.state.borrow().requested_page {
-                    match reply {
-                        Ok(Reply::Page(page)) => self.adopt_page(page),
-                        result => {
-                            let mut state = self.state.borrow_mut();
-                            let current = state.page;
-                            state.requested_page = current.map_or(0, |page| page.index);
-                            drop(state);
-                            self.set_canvas_page(current);
-                            self.show_status(&failure("쪽을 열 수 없습니다.", result));
+            Work::Page(index) => match reply {
+                Ok(Reply::Page(page)) => {
+                    let mut state = self.state.borrow_mut();
+                    if state
+                        .page
+                        .is_some_and(|current| current.same_document_revision(page))
+                    {
+                        if state.requested_page == index {
+                            state.page = Some(page);
                         }
+                        let zoom = state.scale();
+                        drop(state);
+                        self.canvas.set_geometry(page, zoom);
+                        self.viewport_changed(false);
                     }
                 }
-            }
+                result => {
+                    self.canvas.failed_size(index);
+                    self.show_status(&failure("쪽을 열 수 없습니다.", result));
+                }
+            },
             Work::Accessibility(page) => {
                 let state = self.state.borrow();
                 if state.page.is_some_and(|visible| visible.same_content(page))
@@ -968,8 +1133,10 @@ impl Viewer {
             },
             Work::TypingBand(page, band) => {
                 let state = self.state.borrow();
-                if state.requested_page == page.index
-                    && state.page.is_some_and(|current| current.same_content(page))
+                if self.canvas.visible_pages().contains(&page.index)
+                    && state
+                        .page
+                        .is_some_and(|current| current.same_document_revision(page))
                     && let Some(caret) = state.editor.overlay.caret
                     && self
                         .visible(page, state.scale())
@@ -977,26 +1144,25 @@ impl Viewer {
                         == Some(band)
                     && let Ok(Reply::Frame(frame)) = reply
                 {
-                    self.canvas.set_frame(frame, band, true);
+                    self.canvas.set_frame(page, frame, band, true);
                 }
             }
             Work::Render(page, view) => {
-                let mut state = self.state.borrow_mut();
-                if state.requested_page == page.index
-                    && state.page.is_some_and(|current| current.same_content(page))
-                    && self.visible(page, state.scale()) == Some(view)
+                let state = self.state.borrow();
+                if self.canvas.visible_pages().contains(&page.index)
+                    && state
+                        .page
+                        .is_some_and(|current| current.same_document_revision(page))
+                    && state.scale() == view.zoom
                 {
-                    // A failed viewport can be retried by resizing, scrolling, or
-                    // changing zoom without repeatedly running the same request.
-                    state.rendered = Some(view);
                     drop(state);
                     match reply {
                         Ok(Reply::Frame(frame)) => {
-                            self.canvas.set_frame(frame, view, false);
+                            self.canvas.set_frame(page, frame, view, false);
                             self.update_ime_location();
                         }
                         result => {
-                            self.set_canvas_page(Some(page));
+                            self.canvas.mark_attempt(page, view);
                             self.show_status(&failure("문서를 그릴 수 없습니다.", result));
                         }
                     }
@@ -1009,7 +1175,9 @@ impl Viewer {
 
     fn adopt_opened_page(&self, page: Page, path: PathBuf, needs_save_as: bool) {
         self.clear_recovery();
+        self.canvas.clear();
         let mut state = self.state.borrow_mut();
+        state.accessibility_page = None;
         // Promote only a still-current open before requesting its pages.
         state.keep_opened = true;
         state.zoom = DEFAULT_ZOOM;
@@ -1028,7 +1196,6 @@ impl Viewer {
         let mut state = self.state.borrow_mut();
         state.page = Some(page);
         state.requested_page = page.index;
-        state.rendered = None;
         drop(state);
         self.empty.set_visible(false);
         self.show_status("");

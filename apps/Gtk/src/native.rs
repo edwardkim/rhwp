@@ -40,7 +40,7 @@ struct Document {
     page_count: u32,
 }
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 pub struct PageSize {
     pub width: f64,
     pub height: f64,
@@ -54,19 +54,23 @@ pub struct Page {
 }
 
 impl Page {
+    pub fn same_document_revision(self, other: Self) -> bool {
+        self.document.target == other.document.target
+            && self.document.font_generation == other.document.font_generation
+    }
+
+    pub fn at(self, index: u32, size: PageSize) -> Self {
+        Self {
+            index,
+            size,
+            ..self
+        }
+    }
+
     pub fn same_content(self, other: Self) -> bool {
         self.index == other.index
             && self.document.target == other.document.target
             && self.document.font_generation == other.document.font_generation
-    }
-
-    pub fn same_layout(self, other: Self) -> bool {
-        self.index == other.index
-            && self.document.target.document_id == other.document.target.document_id
-            && self.document.font_generation == other.document.font_generation
-            && self.count() == other.count()
-            && self.size.width == other.size.width
-            && self.size.height == other.size.height
     }
 
     pub fn count(self) -> u32 {

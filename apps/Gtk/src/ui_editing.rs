@@ -86,6 +86,13 @@ impl Viewer {
         pointer.set_button(gdk::BUTTON_PRIMARY);
         let weak = Rc::downgrade(self);
         pointer.connect_drag_begin(move |gesture, x, y| {
+            if gesture
+                .current_event_device()
+                .is_some_and(|d| d.source() == gdk::InputSource::Touchscreen)
+            {
+                gesture.set_state(gtk::EventSequenceState::Denied);
+                return;
+            }
             if let Some(viewer) = weak.upgrade() {
                 viewer.canvas.grab_focus();
                 let extend = gesture
@@ -101,6 +108,19 @@ impl Viewer {
             }
         });
         self.canvas.add_controller(pointer);
+        let context_click = gtk::GestureClick::new();
+        context_click.set_button(gdk::BUTTON_SECONDARY);
+        let weak = Rc::downgrade(self);
+        context_click.connect_pressed(move |_, _, x, y| {
+            if let Some(viewer) = weak.upgrade() {
+                viewer.canvas.grab_focus();
+                if !viewer.state.borrow().editor.has_selection {
+                    viewer.place_caret(x, y, false);
+                }
+                viewer.edit_menu(x, y);
+            }
+        });
+        self.canvas.add_controller(context_click);
 
         let keys = gtk::EventControllerKey::new();
         let weak = Rc::downgrade(self);
@@ -148,6 +168,26 @@ impl Viewer {
         });
     }
 
+    fn edit_menu(&self, x: f64, y: f64) {
+        if self.state.borrow().page.is_none() {
+            return;
+        }
+        let menu = gio::Menu::new();
+        for (label, id) in [
+            ("잘라내기", "cut"),
+            ("복사", "copy"),
+            ("붙여넣기", "paste"),
+            ("모두 선택", "select-all"),
+        ] {
+            menu.append(Some(label), Some(&format!("win.{id}")));
+        }
+        let popover = gtk::PopoverMenu::from_model(Some(&menu));
+        popover.set_parent(&self.canvas);
+        popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+        popover.connect_closed(|p| p.unparent());
+        popover.popup();
+    }
+
     fn accept_editor_input(&self) -> bool {
         let state = self.state.borrow();
         state.page.is_some()
@@ -168,6 +208,20 @@ impl Viewer {
     ) -> glib::Propagation {
         // All keys are handled on the main thread. The closure queues owned strings and
         // document commands on the worker when one of the input-method signals fires.
+        if key == gdk::Key::Menu
+            || (key == gdk::Key::F10 && modifiers.contains(gdk::ModifierType::SHIFT_MASK))
+        {
+            let point = self.canvas.caret_location();
+            self.edit_menu(
+                point.map_or(self.scroller.hadjustment().value() + 24., |r| {
+                    f64::from(r.x())
+                }),
+                point.map_or(self.scroller.vadjustment().value() + 24., |r| {
+                    f64::from(r.y() + r.height())
+                }),
+            );
+            return glib::Propagation::Stop;
+        }
         if !self.accept_editor_input()
             || modifiers.intersects(
                 gdk::ModifierType::CONTROL_MASK
@@ -222,10 +276,14 @@ impl Viewer {
     }
 
     fn enqueue_without_schedule(&self, edit: Edit) {
-        let mut state = self.state.borrow_mut();
-        let Some(page) = state.page.filter(|page| page.index == state.requested_page) else {
+        let Some(page) = self.state.borrow().page else {
             return;
         };
+        self.enqueue_edit(page.index, edit);
+    }
+
+    fn enqueue_edit(&self, page: u32, edit: Edit) {
+        let mut state = self.state.borrow_mut();
         if state.file_busy() {
             return;
         }
@@ -248,16 +306,15 @@ impl Viewer {
             self.show_status("입력이 밀려 있습니다. 문서가 그려진 뒤 다시 시도해 주세요.");
             return;
         }
-        state.edits.push_back((page.index, edit));
+        state.edits.push_back((page, edit));
         drop(state);
         self.refresh();
     }
 
     fn place_caret(self: &Rc<Self>, x: f64, y: f64, extend: bool) {
-        let zoom = self.state.borrow().scale();
-        if let Some((x, y)) = self.canvas.page_point(x, y, zoom) {
+        if let Some((index, x, y)) = self.canvas.page_point(x, y) {
             self.reset_ime();
-            self.queue_edit(Edit::Point { x, y, extend });
+            self.enqueue_edit(index, Edit::Point { x, y, extend });
         }
     }
 
@@ -402,7 +459,9 @@ impl Viewer {
         let page = receipt.page;
         let (repaint, keep_frame) = {
             let mut state = self.state.borrow_mut();
-            let repaint = state.page.is_none_or(|old| !old.same_content(page));
+            let repaint = state
+                .page
+                .is_none_or(|old| !old.same_document_revision(page));
             let keep_frame = repaint
                 && typing
                 && receipt.error.is_none()
@@ -412,17 +471,18 @@ impl Viewer {
                     .overlay
                     .caret
                     .is_some_and(|caret| caret.page == page.index)
-                && state.page.is_some_and(|old| old.same_layout(page))
-                && self.canvas.has_frame();
+                && self.canvas.measured(page.index) == Some(page.size)
+                && self.canvas.has_frame(page.index);
             if repaint {
-                state.rendered = None;
+                self.canvas.invalidate_layout(page);
                 state.needs_typing_band = keep_frame;
             }
             state.page = Some(page);
-            state.requested_page = page.index;
+
             state.editor = receipt.editor;
             (repaint, keep_frame)
         };
+        self.canvas.set_geometry(page, self.state.borrow().scale());
         if keep_frame {
             self.canvas.set_accessible_page(Some(page), "");
             // Paint the new caret with its text, keeping the existing canvas
@@ -442,6 +502,7 @@ impl Viewer {
             self.show_status("");
         }
         self.follow_caret();
+        self.track_viewport(false);
         if keep_frame {
             // Start the edited line on the worker before GTK paints the old pixels.
             self.refresh();
@@ -454,13 +515,9 @@ impl Viewer {
         self.canvas.queue_draw();
     }
 
-    fn update_overlay(&self, page: Option<crate::native::Page>) {
+    fn update_overlay(&self, _page: Option<crate::native::Page>) {
         let state = self.state.borrow();
-        self.canvas.set_overlay(
-            page.map(|page| page.index),
-            state.scale(),
-            state.editor.overlay.clone(),
-        );
+        self.canvas.set_overlay(state.editor.overlay.clone());
         self.update_ime_location();
     }
 
@@ -472,12 +529,16 @@ impl Viewer {
         // away from an overlaid status message or scroll edge.
         let x = f64::from(caret.x());
         let y = f64::from(caret.y());
-        self.scroller
-            .hadjustment()
-            .clamp_page(x - 12.0, x + f64::from(caret.width()) + 12.0);
-        self.scroller
-            .vadjustment()
-            .clamp_page(y - 12.0, y + f64::from(caret.height()) + 12.0);
+        self.with_fixed_scroll(|| {
+            for (adj, origin, length) in [
+                (self.scroller.hadjustment(), x, f64::from(caret.width())),
+                (self.scroller.vadjustment(), y, f64::from(caret.height())),
+            ] {
+                if origin < adj.value() || origin + length > adj.value() + adj.page_size() {
+                    adj.clamp_page(origin - 12., origin + length + 12.);
+                }
+            }
+        });
     }
 
     pub(super) fn update_document_title(&self) {
