@@ -690,6 +690,15 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
                 json!({"ok":true,"kind":"tableObject","target":target,
                     "fontGeneration":font_generation,"page":page,"table":table})
             }
+            NativeRuntimeOutput::EditableObject {
+                target,
+                font_generation,
+                page,
+                object,
+                picture_address,
+            } => {
+                json!({"ok":true,"kind":"editableObject","target":target,"fontGeneration":font_generation,"page":page,"object":object,"pictureAddress":picture_address})
+            }
             NativeRuntimeOutput::PictureObject {
                 target,
                 font_generation,
@@ -984,6 +993,7 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["paragraphStyles"] = true.into();
         capabilities["insertPicture"] = true.into();
         capabilities["maxPictureBytes"] = MAX_PICTURE_BYTES.into();
+        capabilities["editableObjectAt"] = true.into();
         capabilities["pictureObjectProperties"] = true.into();
         capabilities["maxPictureObjectSize"] = MAX_PICTURE_SIZE.into();
         Ok(capabilities)
