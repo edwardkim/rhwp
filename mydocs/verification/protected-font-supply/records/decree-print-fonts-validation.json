@@ -1,0 +1,185 @@
+{
+  "issue": 9738,
+  "platform": "macOS 26.5.2 arm64",
+  "input": {
+    "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+    "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+    "bytes": 576512
+  },
+  "reference_pdf": {
+    "path": "pdf/78494-virtual-convergence-industry-decree-2020.pdf",
+    "sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9",
+    "bytes": 745736
+  },
+  "reference_floor": {
+    "path": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+    "sha256": "75fac927f700b2799fdb6d1f2c47715978771f97a08700ac9b80c58a0a05813a"
+  },
+  "conditions": [
+    {
+      "key": "decree",
+      "backend": "native",
+      "engine_sha": "a85b3941fb85e1331f5feaf95746c7b3c05784f2",
+      "pages": 74,
+      "dpi": 96,
+      "compat": "2022",
+      "previous_font_set": "ffed1691eeb8b824",
+      "font_set": "27aec091ebd6fdd0",
+      "ordered_source_sha256": [
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "9e43aaf13552cd66b6f73e5811be3c7858bdb03d8d35dc7662c89bf2ea54b280",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      ],
+      "supply_mode": "explicit_files",
+      "added_programs": [
+        {
+          "filename": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        }
+      ],
+      "tsv": {
+        "before": {
+          "path": "mydocs/verification/protected-font-supply/records/decree-native-print-fonts-before.tsv",
+          "sha256": "0bde9c20e9c582234df36539437f662ed64a0cc7abcf4aa15b586e014821ddbd"
+        },
+        "after": {
+          "path": "mydocs/verification/protected-font-supply/records/decree-native-print-fonts-after.tsv",
+          "sha256": "6f94cc7b337035dbac20aa7f9992ea14f2797e24e44ad0e947948e08f356385c"
+        }
+      },
+      "minimum_raw": "97.20",
+      "improved_pages": 15,
+      "unchanged_pages": 59,
+      "decreased_pages": 0,
+      "pages_below_baseline": 0,
+      "previous_validation": {
+        "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
+        "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+        "selector": {
+          "key": "decree",
+          "backend": "native"
+        }
+      },
+      "native_binary_sha256": "3e54b5d59bee5aaa7aa09eeece7904c8f166887ab62d254baf3718ecf2387576",
+      "print_glyphs": {
+        "pages": [
+          10,
+          33,
+          51,
+          67
+        ],
+        "examples": [
+          "①",
+          "②",
+          "④"
+        ],
+        "source_style": "나눔바른고딕",
+        "pdf_font": "Haansoft Batang",
+        "pdf_font_size_pt": 12
+      },
+      "control": {
+        "additional_program": "H2GTRM.TTF",
+        "page": 13,
+        "without": "97.20",
+        "with": "97.17"
+      }
+    },
+    {
+      "key": "decree",
+      "backend": "wasm",
+      "engine_sha": "ea16e1eed872bae75a0706fb28f45d52e0bf7a94",
+      "pages": 74,
+      "dpi": 96,
+      "compat": "2022",
+      "previous_font_set": "6b4fb980a6b95b1d",
+      "font_set": "191e97d57b9f25f9",
+      "ordered_source_sha256": [
+        "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6",
+        "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+        "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+        "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3",
+        "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde",
+        "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed",
+        "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+        "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+        "9e43aaf13552cd66b6f73e5811be3c7858bdb03d8d35dc7662c89bf2ea54b280",
+        "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+        "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+      ],
+      "supply_mode": "explicit_files",
+      "added_programs": [
+        {
+          "filename": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+          "browser_sha256": "e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+          "registered_families": [
+            "Haansoft Batang",
+            "한컴바탕"
+          ]
+        },
+        {
+          "filename": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+          "browser_sha256": "febb15c4b79dffd48f7424d656fa8456586575216f007a40d962801d0a5280fd",
+          "registered_families": [
+            "HYGothic-Medium",
+            "HY중고딕"
+          ]
+        }
+      ],
+      "tsv": {
+        "before": {
+          "path": "mydocs/verification/protected-font-supply/records/decree-wasm-print-fonts-before.tsv",
+          "sha256": "bb9d34942ae2cf180c154d12c01c5b6821bcf6475c16e444bfd85fc1b116ee0e"
+        },
+        "after": {
+          "path": "mydocs/verification/protected-font-supply/records/decree-wasm-print-fonts-after.tsv",
+          "sha256": "a9c8ac82ffbb65c9aaa89d1ef909c58ae4bad7e382fdb75949f2047ceadad252"
+        }
+      },
+      "minimum_raw": "99.91",
+      "improved_pages": 17,
+      "unchanged_pages": 57,
+      "decreased_pages": 0,
+      "pages_below_baseline": 0,
+      "previous_validation": {
+        "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
+        "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+        "selector": {
+          "key": "decree",
+          "backend": "wasm"
+        }
+      },
+      "browser": "Google Chrome 158.0.8127.37",
+      "engine_artifact": "https://github.com/postmelee/rhwp-fidelity-dashboard/actions/runs/46677373167/artifacts/15508573804",
+      "wasm_files_sha256": {
+        "rhwp.js": "1dd6a3a1877f11b63f11f472739f978f3cd7058b6d999100aa63f74b73ec488e",
+        "rhwp_bg.wasm": "1d81f90f7489822c740bf60416fc081880a8d018598d12827628a1e66f523110"
+      },
+      "print_glyphs": [
+        {
+          "pages": [
+            1
+          ],
+          "text": "044-202-6352",
+          "source_style": "한양중고딕",
+          "pdf_font": "H2gtrM"
+        },
+        {
+          "pages": [
+            16,
+            40,
+            57
+          ],
+          "text": "-",
+          "source_style": "한컴바탕",
+          "pdf_font": "Haansoft Batang"
+        }
+      ]
+    }
+  ]
+}

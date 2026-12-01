@@ -12650,6 +12650,38 @@
         }
       ]
     },
+    "27aec091ebd6fdd0": {
+      "files": [
+        {
+          "filename": "HMKMM.TTF",
+          "sha256": "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6"
+        },
+        {
+          "filename": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "filename": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "filename": "e50c7200521c-H2HDRM.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "filename": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "filename": "HMKMG.TTF",
+          "sha256": "9e43aaf13552cd66b6f73e5811be3c7858bdb03d8d35dc7662c89bf2ea54b280"
+        },
+        {
+          "filename": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        }
+      ]
+    },
     "6b4fb980a6b95b1d": {
       "files": [
         {
@@ -12687,6 +12719,54 @@
         {
           "filename": "HMKMG.TTF",
           "sha256": "9e43aaf13552cd66b6f73e5811be3c7858bdb03d8d35dc7662c89bf2ea54b280"
+        }
+      ]
+    },
+    "191e97d57b9f25f9": {
+      "files": [
+        {
+          "filename": "HMKMM.TTF",
+          "sha256": "d033df71fa41de48905407f7d39aca74ebd9ae87298c5420513acaa187fbefc6"
+        },
+        {
+          "filename": "49dd1ef0caa6-H2MJSM.TTF",
+          "sha256": "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc"
+        },
+        {
+          "filename": "pala.ttf",
+          "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+        },
+        {
+          "filename": "palab.ttf",
+          "sha256": "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3"
+        },
+        {
+          "filename": "palabi.ttf",
+          "sha256": "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde"
+        },
+        {
+          "filename": "palai.ttf",
+          "sha256": "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed"
+        },
+        {
+          "filename": "820d3212f688-H2GTRE.TTF",
+          "sha256": "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171"
+        },
+        {
+          "filename": "e50c7200521c-H2HDRM.TTF",
+          "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+        },
+        {
+          "filename": "HMKMG.TTF",
+          "sha256": "9e43aaf13552cd66b6f73e5811be3c7858bdb03d8d35dc7662c89bf2ea54b280"
+        },
+        {
+          "filename": "HBATANG.TTF",
+          "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+        },
+        {
+          "filename": "H2GTRM.TTF",
+          "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
         }
       ]
     },
@@ -17720,7 +17800,7 @@
       "dpi": 96,
       "backends": {
         "native": {
-          "font_set": "ffed1691eeb8b824",
+          "font_set": "27aec091ebd6fdd0",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/recorded-system-font-inventory.json",
@@ -17758,8 +17838,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/verification/protected-font-supply/records/decree-print-fonts-validation.json",
+            "sha256": "325dc0e8cb2938d460456d694d78ca9eefca5001dd41bab37135fb7ac6947b6d",
             "selector": {
               "key": "decree",
               "backend": "native"
@@ -17767,7 +17847,7 @@
           }
         },
         "wasm": {
-          "font_set": "6b4fb980a6b95b1d",
+          "font_set": "191e97d57b9f25f9",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/recorded-system-font-inventory.json",
@@ -17805,8 +17885,8 @@
           },
           "supply_mode": "explicit_files",
           "reproduction_validation": {
-            "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-nine-issues-validation.json",
-            "sha256": "c8b1b7dc98d3e0ccb0981c6650b1f2e53500f25bd9a08a01a0f4c431e61ca69c",
+            "path": "mydocs/verification/protected-font-supply/records/decree-print-fonts-validation.json",
+            "sha256": "325dc0e8cb2938d460456d694d78ca9eefca5001dd41bab37135fb7ac6947b6d",
             "selector": {
               "key": "decree",
               "backend": "wasm"

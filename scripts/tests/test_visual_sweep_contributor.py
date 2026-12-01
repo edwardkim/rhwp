@@ -8,6 +8,7 @@
 """
 import copy
 import hashlib
+import io
 import json
 import tempfile
 import unittest
@@ -130,6 +131,39 @@ class ContributorGateTests(unittest.TestCase):
             self.assertTrue(all(r['status'] == 're_review_required' for r in report['results']))
             self.assertEqual(json.loads((out / 'contributor-gate.json').read_text())['status'],
                              're_review_required')
+
+
+class ContributorOutputPathTests(unittest.TestCase):
+    def test_routed_output_keeps_results_within_the_physical_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            repo = root / 'repo'
+            repo.mkdir()
+            destination = root / 'verification'
+            destination.mkdir()
+            output = repo / 'output'
+            output.symlink_to(destination, target_is_directory=True)
+            (destination / 'outside').symlink_to(repo, target_is_directory=True)
+
+            cases = {
+                Path('output/check'): 0,
+                destination / 'check': 0,
+                Path('output/outside/check'): 2,
+                repo / 'check': 2,
+            }
+            for path, expected in cases.items():
+                with self.subTest(path=path):
+                    argv = ['gate', '--rhwp-bin', 'rhwp', '--wasm-pkg', 'pkg', '--out', str(path)]
+                    with (patch.object(gate, 'ROOT', repo), patch.object(gate.sys, 'argv', argv),
+                          patch.object(gate.sys, 'stderr', new_callable=io.StringIO),
+                          patch.object(gate, 'run', return_value={'status': 'passed'}) as run,
+                          self.assertRaises(SystemExit) as result):
+                        gate.main()
+                    self.assertEqual(result.exception.code, expected)
+                    if expected == 0:
+                        self.assertEqual(run.call_args.args[1], destination / 'check')
+                    else:
+                        run.assert_not_called()
 
 
 if __name__ == '__main__':
