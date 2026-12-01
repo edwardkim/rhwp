@@ -196,7 +196,8 @@ impl DocumentCore {
     /// 성공 뒤 기존 조회 API로 완성된 문서를 사용한다. 인증·파싱에 실패하면 현재
     /// 문서와 편집 상태를 그대로 유지한다. 성공하면 새 문서의 초기 상태로 교체한다.
     pub fn load_bytes(&mut self, data: &[u8], password: Option<&[u8]>) -> Result<(), HwpError> {
-        let replacement = Self::from_bytes_inner(data, password)?;
+        let mut replacement = Self::from_bytes_inner(data, password)?;
+        replacement.last_canvas_metric_ticket = self.last_canvas_metric_ticket;
         *self = replacement;
         Ok(())
     }
@@ -457,6 +458,7 @@ impl DocumentCore {
             pagination: Vec::new(),
             styles,
             canvas_metrics: None,
+            last_canvas_metric_ticket: 0,
             legacy_font_outlines: Default::default(),
             metafile_fonts: Default::default(),
             font_environment: None,
