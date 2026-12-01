@@ -178,6 +178,8 @@ class NativePagedDocumentView extends StatefulWidget {
     this.onUserScroll,
     this.onControllerChanged,
     this.onPagePoint,
+    this.onPageContextMenu,
+    this.onTableSelectionProperties,
     this.readClipboard,
     this.writeClipboard,
   });
@@ -199,6 +201,8 @@ class NativePagedDocumentView extends StatefulWidget {
   final bool allowLargeDocuments;
   final ValueChanged<NativeEditorController?>? onControllerChanged;
   final void Function(int page, double x, double y)? onPagePoint;
+  final NativePageContextMenu? onPageContextMenu;
+  final NativeTableSelectionProperties? onTableSelectionProperties;
   final NativeClipboardReader? readClipboard;
   final NativeClipboardWriter? writeClipboard;
 
@@ -2429,6 +2433,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                   paintedTypingToken: _paintedTypingToken,
                   onControllerChanged: widget.onControllerChanged,
                   onPagePoint: widget.onPagePoint,
+                  onPageContextMenu: widget.onPageContextMenu,
+                  onTableSelectionProperties: widget.onTableSelectionProperties,
                   readClipboard: widget.readClipboard,
                   writeClipboard: widget.writeClipboard,
                   touchNavigation: widget.touchNavigation,

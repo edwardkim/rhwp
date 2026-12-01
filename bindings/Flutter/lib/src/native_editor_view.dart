@@ -11,8 +11,24 @@ import 'package:flutter/services.dart';
 import 'native_document.dart';
 import 'native_document_view.dart';
 import 'native_editor_controller.dart';
+import 'native_ffi.dart' show NativeCallException, NativeDisposedException;
 import 'native_ime.dart' show nativeTextDifference;
+import 'native_semantic_text.dart' show NativeSemanticText;
 import 'native_viewport.dart';
+
+/// The Native page point and its Flutter global overlay anchor.
+typedef NativePageContextMenu = void Function(
+  int page,
+  double x,
+  double y,
+  Offset globalPosition,
+);
+
+/// The Native cell text address whose table contains the selected word.
+typedef NativeTableSelectionProperties = void Function(
+  int page,
+  Map<String, Object?> position,
+);
 
 typedef NativeEditorViewportBuilder = Widget Function(
   BuildContext context,
@@ -82,6 +98,8 @@ class NativeEditorView extends StatefulWidget {
     this.paintedTypingToken,
     this.touchNavigation = false,
     this.onPagePoint,
+    this.onPageContextMenu,
+    this.onTableSelectionProperties,
     this.readClipboard,
     this.writeClipboard,
   });
@@ -107,6 +125,12 @@ class NativeEditorView extends StatefulWidget {
   final Object? paintedTypingToken;
   final bool touchNavigation;
   final void Function(int page, double x, double y)? onPagePoint;
+
+  /// Secondary click on a page, or touch long press on an object.
+  final NativePageContextMenu? onPageContextMenu;
+
+  /// Adds a properties action to the touch selection menu of an editable table.
+  final NativeTableSelectionProperties? onTableSelectionProperties;
   final NativeClipboardReader? readClipboard;
   final NativeClipboardWriter? writeClipboard;
   @override
@@ -121,7 +145,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   bool _selectionMenuRequested = false;
   bool _selectionMenuScheduled = false;
   int _selectionMenuEpoch = 0;
-  (NativeDocumentInfo, Offset, Offset)? _selectionMenuPlacement;
+  (NativeDocumentInfo, Offset, Offset, bool)? _selectionMenuPlacement;
   NativeEditorController? _editor;
   TextInputConnection? _connection;
   TextEditingValue? _platformValue;
@@ -142,6 +166,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
   bool _wantsSelectionHandles = false;
   NativeDocumentInfo? _handleGeometryRequestedFor;
   NativeSelectionHandles? _selectionHandles;
+  (NativeDocumentInfo, int)? _selectedTable;
   _SelectionHandleDrag? _handleDrag;
   NativeTypingPreview? _typingPreview;
   int? _typingOffset;
@@ -174,6 +199,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
     _wantsSelectionHandles = false;
     _selectionHandles = null;
     _handleGeometryRequestedFor = null;
+    _selectedTable = null;
     _dismissSelectionMenu();
     _endHandleDrag();
     final old = _editor;
@@ -360,10 +386,26 @@ class _NativeEditorViewState extends State<NativeEditorView>
     }
     final above = box.localToGlobal(visible.topCenter);
     final below = box.localToGlobal(visible.bottomCenter);
-    final placement = (handles.source, above, below);
+    final selection = handles.source.selection!;
+    final focus = selection['focus']! as Map;
+    final page = handles.focus['page']! as int;
+    final table = _selectedTable;
+    final hasTable =
+        widget.onTableSelectionProperties != null &&
+        table != null &&
+        table.$2 == page &&
+        table.$1.documentId == handles.source.documentId &&
+        table.$1.revision == handles.source.revision &&
+        table.$1.fontGeneration == handles.source.fontGeneration &&
+        NativeSemanticText.sameContainer(
+          table.$1.selection!['focus'] as Map,
+          focus,
+        );
+    final placement = (handles.source, above, below, hasTable);
     if (_selectionMenu.isShown && _selectionMenuPlacement == placement) return;
     _selectionMenuPlacement = placement;
 
+    final menuEpoch = _selectionMenuEpoch;
     ContextMenuButtonItem button(
       ContextMenuButtonType type,
       String label,
@@ -373,6 +415,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       type: type,
       label: label,
       onPressed: () {
+        if (menuEpoch != _selectionMenuEpoch) return;
         _dismissSelectionMenu();
         if (!mounted ||
             !identical(editor, _editor) ||
@@ -412,6 +455,16 @@ class _NativeEditorViewState extends State<NativeEditorView>
               '전체 선택',
               () => editor.command('selectAll'),
             ),
+            if (hasTable)
+              button(
+                ContextMenuButtonType.custom,
+                '표 속성',
+                () async => widget.onTableSelectionProperties?.call(
+                  page,
+                  Map<String, Object?>.from(focus),
+                ),
+                revealCaret: false,
+              ),
           ],
         ),
       ),
@@ -867,6 +920,67 @@ class _NativeEditorViewState extends State<NativeEditorView>
     return _geometry?.pageBounds.contains(local) == true ? widget.page : null;
   }
 
+  void _secondaryTap(TapUpDetails event) {
+    _clearTap();
+    final page = _pageAt(event.localPosition);
+    if (page == null || _editor == null) return;
+    final point = _geometryFor(page)!.toNative(event.localPosition);
+    widget.onPageContextMenu?.call(
+      page,
+      point.dx,
+      point.dy,
+      event.globalPosition,
+    );
+  }
+
+  Future<void> _checkSelectedTable(
+    NativeEditorController editor,
+    int page,
+    Offset point,
+    int menuEpoch,
+  ) async {
+    final document = editor.document, source = editor.document.info!;
+    final focus = source.selection?['focus'];
+    if (!source.editing ||
+        document.transport.capabilities['tableObjectProperties'] != true ||
+        focus is! Map ||
+        (focus['cellPath'] as List).length != 1) {
+      return;
+    }
+    try {
+      final reply = await document.request('tableObject', {
+        'page': page,
+        'position': focus,
+      }, source);
+      if (!mounted ||
+          !identical(editor, _editor) ||
+          !identical(source, document.info) ||
+          menuEpoch != _selectionMenuEpoch ||
+          reply['page'] != page) {
+        return;
+      }
+      final table = reply['table'];
+      if (table is! Map || table['editable'] != true) return;
+      final bounds = table['bounds'];
+      if (bounds is! Map) return;
+      // Text hits snap to the nearest cell even when the finger is in the margin.
+      final rect = Rect.fromLTWH(
+        (bounds['x'] as num).toDouble(),
+        (bounds['y'] as num).toDouble(),
+        (bounds['width'] as num).toDouble(),
+        (bounds['height'] as num).toDouble(),
+      );
+      if (rect.contains(point)) {
+        _selectedTable = (source, page);
+        _scheduleSelectionMenu();
+      }
+    } on NativeCallException {
+      // Object properties are optional. The existing text range stays usable.
+    } on NativeDisposedException {
+      // Its host has closed or replaced the document.
+    }
+  }
+
   void _point(
     Offset local, {
     bool extend = false,
@@ -876,14 +990,38 @@ class _NativeEditorViewState extends State<NativeEditorView>
     bool keyboard = false,
     bool mouseSelection = false,
     bool showSelectionHandles = false,
+    Offset? objectMenuAnchor,
   }) {
     final page = _pageAt(local), editor = _editor;
     if (page == null || editor == null) return;
     final geometry = _geometryFor(page);
     if (geometry == null) return;
     final point = geometry.toNative(local);
-    if (!extend) widget.onPagePoint?.call(page, point.dx, point.dy);
+    if (!extend) {
+      _selectedTable = null;
+      widget.onPagePoint?.call(page, point.dx, point.dy);
+    }
     final menuEpoch = _selectionMenuEpoch;
+    final source = widget.document.info;
+    bool currentPoint() =>
+        mounted &&
+        identical(editor, _editor) &&
+        identical(source, widget.document.info) &&
+        menuEpoch == _selectionMenuEpoch &&
+        _pageAt(local) == page &&
+        _geometryFor(page)?.toNative(local) == point;
+    final objectMenu =
+        objectMenuAnchor != null && widget.onPageContextMenu != null;
+    void objectHit() {
+      _wordDrag = null;
+      widget.onPageContextMenu?.call(
+        page,
+        point.dx,
+        point.dy,
+        objectMenuAnchor!,
+      );
+    }
+
     void placed() {
       if (!mounted || !identical(_editor, editor)) return;
       if (!extend) {
@@ -891,6 +1029,9 @@ class _NativeEditorViewState extends State<NativeEditorView>
         _endHandleDrag();
         if (showSelectionHandles && menuEpoch == _selectionMenuEpoch) {
           _selectionMenuRequested = true;
+          if (widget.onTableSelectionProperties != null) {
+            unawaited(_checkSelectedTable(editor, page, point, menuEpoch));
+          }
           _scheduleSelectionMenu();
         }
       }
@@ -915,6 +1056,8 @@ class _NativeEditorViewState extends State<NativeEditorView>
               point.dy,
               wordDrag: wordDrag,
               onTextHit: placed,
+              onObjectHit: objectMenu ? objectHit : null,
+              stillCurrent: objectMenu ? currentPoint : null,
             )
           : editor.point(
               page,
@@ -976,6 +1119,7 @@ class _NativeEditorViewState extends State<NativeEditorView>
       selectWord: true,
       wordDrag: _wordDrag,
       showSelectionHandles: true,
+      objectMenuAnchor: event.globalPosition,
     );
   }
 
@@ -1184,6 +1328,10 @@ class _NativeEditorViewState extends State<NativeEditorView>
                                 if (widget.touchNavigation)
                                   PointerDeviceKind.touch,
                               }
+                              ..onSecondaryTapUp =
+                                  widget.onPageContextMenu == null
+                                  ? null
+                                  : _secondaryTap
                               ..onTapUp = _tap
                               ..onTapCancel = _clearTap,
                           ),
