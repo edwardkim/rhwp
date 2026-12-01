@@ -1,5 +1,6 @@
 mod canvas;
 mod file_store;
+mod gl_renderer;
 mod native;
 mod ui_editing;
 mod ui_features;
@@ -45,8 +46,8 @@ enum Work {
     Accessibility(Page),
     Close,
     Page(u32),
-    Render(Page, Viewport),
-    TypingBand(Page, Viewport),
+    Render(Page, Viewport, bool),
+    TypingBand(Page, Viewport, bool),
     Edit {
         page: u32,
         edit: Edit,
@@ -64,6 +65,8 @@ enum Work {
 enum Reply {
     Page(Page),
     Frame(Frame),
+    Scene(native::graphics::Scene),
+    GraphicsFailed(String),
     Edited(EditReceipt),
     Feature(FeatureReply),
     Recovery(RecoveryFile),
@@ -172,10 +175,22 @@ fn execute(
             Ok(Reply::Done)
         }
         Work::Page(index) => worker.page(index, stop).map(Reply::Page),
-        Work::Render(page, view) => worker.render(page, view, stop).map(Reply::Frame),
-        Work::TypingBand(page, view) => worker
-            .render_typing_band(page, view, stop)
-            .map(Reply::Frame),
+        Work::Render(page, view, gl) | Work::TypingBand(page, view, gl) => {
+            if gl {
+                match worker.scene(page, view.scale / view.zoom, stop) {
+                    Ok(Some(scene)) => return Ok(Reply::Scene(scene)),
+                    Ok(None) => {}
+                    Err(e) => return Ok(Reply::GraphicsFailed(format!("{e:#}"))),
+                }
+            }
+            if matches!(work, Work::TypingBand(..)) {
+                worker
+                    .render_typing_band(page, view, stop)
+                    .map(Reply::Frame)
+            } else {
+                worker.render(page, view, stop).map(Reply::Frame)
+            }
+        }
         Work::Edit { page, edit } => worker.edit(edit, page, stop).map(Reply::Edited),
         Work::Save { page, path } => worker.save(path.as_deref(), page, stop).map(Reply::Edited),
         Work::Feature { page, feature } => {
@@ -298,6 +313,8 @@ struct Viewer {
     zoom_out: gtk::Button,
     zoom_in: gtk::Button,
     backend: RefCell<Option<Backend>>,
+    gpu: RefCell<Option<gl_renderer::GlRenderer>>,
+    gpu_failed: Cell<bool>,
     state: RefCell<State>,
     refresh_queued: Cell<bool>,
     im: gtk::IMMulticontext,
@@ -449,6 +466,8 @@ impl Viewer {
             zoom_out,
             zoom_in,
             backend: RefCell::new(None),
+            gpu: RefCell::new(None),
+            gpu_failed: Cell::new(false),
             state: RefCell::new(State::default()),
             refresh_queued: Cell::new(false),
             im: gtk::IMMulticontext::new(),
@@ -930,6 +949,14 @@ impl Viewer {
             let zoom = state.scale();
             let scale = self.canvas.visible_pages();
             let active = state.requested_page;
+            // Cairo or Vulkan GSK cannot directly sample our desktop-GL texture on all supported GTK versions.
+            let gl = !self.gpu_failed.get()
+                && self.window.renderer().is_some_and(|r| {
+                    r.type_()
+                        .name()
+                        .to_ascii_lowercase()
+                        .ends_with("glrenderer")
+                });
             let action = std::iter::once(active)
                 .chain(scale.filter(|p| *p != active))
                 .find_map(|index| {
@@ -943,11 +970,11 @@ impl Viewer {
                         && self.canvas.has_frame(index)
                         && let Some(band) = view.caret_band(caret.x, caret.y, caret.height)
                     {
-                        return Some(Work::TypingBand(sheet, band));
+                        return Some(Work::TypingBand(sheet, band, gl));
                     }
                     self.canvas
                         .needs_frame(sheet, view)
-                        .then_some(Work::Render(sheet, view))
+                        .then_some(Work::Render(sheet, view, gl))
                 });
             if let Some(work) = action {
                 work
@@ -1044,6 +1071,8 @@ impl Viewer {
             },
             Work::Close => match reply {
                 Ok(Reply::Done) => {
+                    self.gpu.take();
+                    self.gpu_failed.set(false);
                     self.clear_recovery();
                     let mut state = self.state.borrow_mut();
                     state.page = None;
@@ -1131,7 +1160,7 @@ impl Viewer {
                 }
                 result => self.show_status(&failure("저장할 수 없습니다.", result)),
             },
-            Work::TypingBand(page, band) => {
+            Work::TypingBand(page, band, _) => {
                 let state = self.state.borrow();
                 if self.canvas.visible_pages().contains(&page.index)
                     && state
@@ -1142,12 +1171,12 @@ impl Viewer {
                         .visible(page, state.scale())
                         .and_then(|view| view.caret_band(caret.x, caret.y, caret.height))
                         == Some(band)
-                    && let Ok(Reply::Frame(frame)) = reply
                 {
-                    self.canvas.set_frame(page, frame, band, true);
+                    drop(state);
+                    self.paint(page, band, true, reply);
                 }
             }
-            Work::Render(page, view) => {
+            Work::Render(page, view, _) => {
                 let state = self.state.borrow();
                 if self.canvas.visible_pages().contains(&page.index)
                     && state
@@ -1156,21 +1185,61 @@ impl Viewer {
                     && state.scale() == view.zoom
                 {
                     drop(state);
-                    match reply {
-                        Ok(Reply::Frame(frame)) => {
-                            self.canvas.set_frame(page, frame, view, false);
-                            self.update_ime_location();
-                        }
-                        result => {
-                            self.canvas.mark_attempt(page, view);
-                            self.show_status(&failure("문서를 그릴 수 없습니다.", result));
-                        }
-                    }
+                    self.paint(page, view, false, reply);
                 }
             }
         }
         self.refresh_controls();
         self.queue_refresh();
+    }
+
+    fn paint(&self, page: Page, view: Viewport, band: bool, reply: Result<Reply>) {
+        let result = match reply {
+            Ok(Reply::Scene(scene)) => {
+                let mut renderer = self.gpu.borrow_mut();
+                let result = (|| {
+                    if renderer.is_none() {
+                        *renderer = Some(gl_renderer::GlRenderer::new(
+                            self.canvas.upcast_ref(),
+                            scene.snapshot.api,
+                        )?);
+                    }
+                    renderer.as_ref().unwrap().render(&scene, view)
+                })();
+                match result {
+                    Ok(texture) => {
+                        let (x, y, _, _) = view.pixel_bounds();
+                        self.canvas.set_texture(page, texture, x, y, view, band);
+                        return;
+                    }
+                    Err(e) => {
+                        drop(renderer);
+                        self.disable_gpu(&format!("{e:#}"));
+                        return;
+                    }
+                }
+            }
+            Ok(Reply::Frame(frame)) => {
+                self.canvas.set_frame(page, frame, view, band);
+                self.update_ime_location();
+                return;
+            }
+            Ok(Reply::GraphicsFailed(reason)) => {
+                self.disable_gpu(&reason);
+                return;
+            }
+            other => other,
+        };
+        if !band {
+            self.canvas.mark_attempt(page, view);
+            self.show_status(&failure("문서를 그릴 수 없습니다.", result));
+        }
+    }
+
+    fn disable_gpu(&self, reason: &str) {
+        glib::g_debug!("rhwp", "Native OpenGL fallback: {reason}");
+        self.gpu.take();
+        self.gpu_failed.set(true);
     }
 
     fn adopt_opened_page(&self, page: Page, path: PathBuf, needs_save_as: bool) {
