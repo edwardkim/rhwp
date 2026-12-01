@@ -1,3 +1,4 @@
+pub mod editable;
 use super::features::{FormattingValue, check_target};
 use super::{EditReceipt, EditorInfo, Page, Selection, Worker};
 use anyhow::{Context, Result, ensure};
@@ -19,6 +20,9 @@ pub struct ObjectCapabilities {
     pub table_object_properties: bool,
     pub insert_picture: bool,
     pub picture_object_properties: bool,
+    pub editable_object_at: bool,
+    pub min_shape_size: u32,
+    pub max_shape_size: u32,
     max_picture_object_size: u32,
     pub insert_equation: bool,
     pub character_decoration_formatting: bool,
@@ -31,9 +35,9 @@ pub struct ObjectCapabilities {
     max_create_table_columns: u16,
     max_create_table_cells: u32,
     max_picture_bytes: usize,
-    max_equation_script_bytes: usize,
-    min_equation_font_size: u32,
-    max_equation_font_size: u32,
+    pub max_equation_script_bytes: usize,
+    pub min_equation_font_size: u32,
+    pub max_equation_font_size: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -68,7 +72,7 @@ pub struct TableGridContext {
 }
 
 #[derive(Clone, Deserialize, PartialEq, Serialize)]
-struct TableAddress {
+struct BodyObjectAddress {
     section: u32,
     paragraph: u32,
     control: u32,
@@ -154,7 +158,7 @@ impl TableChange {
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TableObject {
-    address: TableAddress,
+    address: BodyObjectAddress,
     pub editable: bool,
     pub can_resize: bool,
     pub row_count: u16,
@@ -207,37 +211,6 @@ pub struct PictureContext {
 }
 
 impl Worker {
-    pub fn picture_at(
-        &mut self,
-        source: Page,
-        sheet: u32,
-        x: f64,
-        y: f64,
-        stop: &AtomicBool,
-    ) -> Result<Option<PictureContext>> {
-        let info = self.feature_document(source, stop)?;
-        let mut reply = self.current(
-            json!({"op": "pictureObjectAt", "page": sheet, "x": x, "y": y}),
-            stop,
-        )?;
-        check_target(&reply, "pictureObject", info.document.target)?;
-        ensure!(
-            reply["page"].as_u64() == Some(sheet.into())
-                && reply["fontGeneration"].as_u64() == Some(info.document.font_generation),
-            "그림 위치를 다시 확인해 주세요."
-        );
-        if reply["picture"].is_null() {
-            return Ok(None);
-        }
-        let picture = serde_json::from_value(reply["picture"].take())?;
-        Ok(Some(PictureContext {
-            source,
-            sheet,
-            picture,
-            maximum: self.object_capabilities()?.max_picture_object_size,
-        }))
-    }
-
     pub fn resize_picture(
         &mut self,
         displayed: Page,
@@ -261,18 +234,28 @@ impl Worker {
         if width == old.width && height == old.height {
             return self.editor_receipt(displayed.index, false, stop);
         }
+        self.begin_object_edit(&info, context.sheet, stop)?;
+        self.edit_object_command(displayed, json!({"command":"resizePictureObject","picture":context.picture.address,"width":width,"height":height}), stop)
+    }
+
+    fn begin_object_edit(
+        &mut self,
+        info: &EditorInfo,
+        sheet: u32,
+        stop: &AtomicBool,
+    ) -> Result<()> {
         if info.selection.is_none() {
-            let setup = self.current(json!({"op":"pageSetup","page": context.sheet}), stop)?;
+            let setup = self.current(json!({"op":"pageSetup","page": sheet}), stop)?;
             check_target(&setup, "pageSetup", info.document.target)?;
             let start: super::Position =
                 serde_json::from_value(setup["pageSetup"]["startPosition"].clone())
-                    .context("그림을 편집할 본문 위치를 찾을 수 없습니다.")?;
+                    .context("개체를 편집할 본문 위치를 찾을 수 없습니다.")?;
             self.edit_command(
                 json!({"op":"beginEdit","selection":{"anchor":start,"focus":start}}),
                 stop,
             )?;
         }
-        self.edit_object_command(displayed, json!({"command":"resizePictureObject","picture":context.picture.address,"width":width,"height":height}), stop)
+        Ok(())
     }
 
     pub fn object_capabilities(&self) -> Result<ObjectCapabilities> {
@@ -443,7 +426,7 @@ impl Worker {
         let table: TableObject = serde_json::from_value(reply["table"].take())?;
         ensure!(
             table.address
-                == TableAddress {
+                == BodyObjectAddress {
                     section: focus.section,
                     paragraph: focus.paragraph,
                     control: cell.control

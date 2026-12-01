@@ -6,6 +6,9 @@ use crate::viewport::{MAX_FRAME_DIMENSION, Viewport};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 pub use editing::accessibility::PageText;
 pub use editing::features::{FormattingValue, ParagraphAlignment, SearchResult};
+pub use editing::objects::editable::{
+    BodyObject, BodyObjectChange, BodyObjectContext, ObjectContext,
+};
 pub use editing::objects::{
     CharacterAppearance, ObjectCapabilities, PictureContext, TableChange, TableGridAction,
     TableLayout, TablePropertyContext,

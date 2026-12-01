@@ -58,9 +58,9 @@ pub enum FeatureReply {
     Status(String),
     TableProperties(crate::native::TablePropertyContext),
     TableSize(crate::native::TablePropertyContext),
-    PictureMenu(
+    ObjectMenu(
         crate::ui_editing::ContextPoint,
-        Option<crate::native::PictureContext>,
+        Option<crate::native::ObjectContext>,
     ),
     Capabilities(ObjectCapabilities),
     PrintPrepared(PathBuf),
@@ -524,7 +524,7 @@ impl Viewer {
                 self.apply_edit_receipt(edit);
                 self.find_panel.count.set_text(&message);
             }
-            FeatureReply::PictureMenu(point, picture) => self.show_context_menu(point, picture),
+            FeatureReply::ObjectMenu(point, object) => self.show_context_menu(point, object),
             FeatureReply::TableProperties(context) => self.show_table_properties(context),
             FeatureReply::TableSize(context) => self.show_table_size(context),
             FeatureReply::Status(message) => self.show_status(&message),
