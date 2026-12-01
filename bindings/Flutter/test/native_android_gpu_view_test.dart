@@ -600,6 +600,104 @@ void main() {
     );
   }
 
+  for (final height in [180.0, 335.0]) {
+    testWidgets('Android composites both pinch directions at height $height', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final document = await openDocument(tester, transport);
+      final pages = NativePagedViewportController();
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox(
+                width: 300,
+                height: height,
+                child: NativePagedDocumentView(
+                  document: document,
+                  controller: pages,
+                  gpuController: gpu,
+                  touchNavigation: true,
+                  editable: false,
+                ),
+              ),
+            ),
+          ),
+        );
+        await pumpUntil(tester, () => gpu.canDisplay);
+        final texture = find.byType(Texture);
+        final view = find.byType(NativePagedDocumentView);
+        final initial = plugin.submissions.length;
+        final rasterCalls = transport.rasterCalls;
+        final origin = tester.getTopLeft(view);
+        final center = origin + const Offset(150, 90);
+        final left = await tester.startGesture(center - const Offset(46, 0));
+        final right = await tester.startGesture(center + const Offset(46, 0));
+        plugin.publish = false;
+        Future<void> spread(double distance) async {
+          await left.moveTo(center - Offset(distance, 0));
+          await right.moveTo(center + Offset(distance, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+
+        void expectProjectedPages() {
+          final scale = pages.zoom;
+          final first = texture.first;
+          final width =
+              (tester.getTopRight(first) - tester.getTopLeft(first)).dx;
+          expect(width, closeTo(300 * scale, .01));
+          final projectedFocus =
+              tester.getTopLeft(first) + const Offset(150, 90) * scale;
+          if (scale > 1) {
+            expect((projectedFocus - center).distance, lessThan(.01));
+          }
+          if (height > 300) {
+            expect(texture, findsNWidgets(2));
+            final secondTop = tester.getTopLeft(texture.at(1)).dy + 216 * scale;
+            final firstBottom = tester.getTopLeft(first).dy + 200 * scale;
+            expect(secondTop - firstBottom, closeTo(16, .01));
+          }
+          expect(plugin.submissions, hasLength(initial));
+          expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+        }
+
+        await spread(66);
+        await spread(80);
+        expect(pages.zoom, greaterThan(1));
+        expectProjectedPages();
+        expect(transport.rasterCalls, rasterCalls);
+        await spread(35);
+        expect(pages.zoom, lessThan(1));
+        expectProjectedPages();
+        final finalZoom = pages.zoom;
+        await right.up();
+        await left.up();
+        await pumpUntil(tester, () => plugin.submissions.length > initial);
+        plugin.publish = true;
+        await pumpUntil(tester, () => gpu.canDisplay);
+        await tester.pump();
+        final finalPlan = tester
+            .widget<NativeTextureView>(find.byType(NativeTextureView))
+            .documentViewport!;
+        expect(finalPlan.zoom, closeTo(finalZoom, .01));
+        expect(plugin.submissions, hasLength(initial + 1));
+        expect(texture, findsOneWidget);
+        expect(tester.getTopLeft(texture), origin);
+      } finally {
+        await finish(tester, document, gpu, plugin);
+        pages.dispose();
+      }
+    });
+  }
+
   testWidgets('Android composites a drag without replaying each pointer move', (
     tester,
   ) async {

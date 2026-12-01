@@ -2057,7 +2057,8 @@ class NativeTextureView extends StatefulWidget {
        deviceScale = null,
        hasCurrentCpuCover = false,
        freezeScrollFrame = false,
-       scrollTranslation = null;
+       scrollTranslation = null,
+       zoomedViewports = null;
 
   const NativeTextureView.document({
     super.key,
@@ -2070,6 +2071,7 @@ class NativeTextureView extends StatefulWidget {
     this.hasCurrentCpuCover = false,
     this.scrollTranslation,
     this.freezeScrollFrame = false,
+    this.zoomedViewports,
   }) : viewport = null,
        page = 0;
 
@@ -2088,6 +2090,10 @@ class NativeTextureView extends StatefulWidget {
   /// or use a complete page cover until the destination stamp is ready.
   final Offset? scrollTranslation;
   final bool freezeScrollFrame;
+
+  /// Source and displayed viewports while compositing a change in page scale.
+  final ({NativeDocumentViewport source, NativeDocumentViewport target})?
+  zoomedViewports;
   final int page, invalidationGeneration;
   final Color coverColor;
   @override
@@ -2169,12 +2175,37 @@ class _NativeTextureViewState extends State<NativeTextureView> {
             ),
     );
     final translation = widget.scrollTranslation;
+    final zoom = widget.zoomedViewports;
     Widget output(int id) {
-      if (translation == null ||
-          translation == Offset.zero ||
-          !(visible || frozen)) {
-        return texture(id);
+      if (translation == null || !(visible || frozen)) return texture(id);
+      if (zoom != null) {
+        final source = zoom.source, target = zoom.target;
+        final scale = target.scale / source.scale;
+        // Each captured page scales about its own new origin. Clipping its
+        // original pixels leaves fixed-width gutters and newly exposed paper
+        // to the page preview underneath without scaling the spacing.
+        Widget projectPage(int page) {
+          final offset = target.translationFrom(source, page);
+          return ClipRect(
+            key: ValueKey(page),
+            clipper: _ProjectedPageClip(target.visiblePages[page]!.pageBounds),
+            child: Transform(
+              transform: Matrix4.translationValues(offset.dx, offset.dy, 0)
+                ..scaleByDouble(scale, scale, 1, 1),
+              child: texture(id),
+            ),
+          );
+        }
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            for (final page in source.visiblePages.keys)
+              if (target.visiblePages.containsKey(page)) projectPage(page),
+          ],
+        );
       }
+      if (translation == Offset.zero) return texture(id);
       return Transform.translate(
         key: const ValueKey('rhwp-android-scroll-frame'),
         offset: translation,
@@ -2188,7 +2219,7 @@ class _NativeTextureViewState extends State<NativeTextureView> {
         children: [
           if ((visible || frozen) &&
               translation != null &&
-              translation != Offset.zero)
+              (zoom != null || translation != Offset.zero))
             Positioned.fill(child: widget.cpuFallback(context)),
           if (controller.shouldPaintTexture && controller.useTileGroups)
             for (
@@ -2243,4 +2274,16 @@ class _NativeTextureViewState extends State<NativeTextureView> {
     unawaited(widget.controller.close());
     super.dispose();
   }
+}
+
+class _ProjectedPageClip extends CustomClipper<Rect> {
+  const _ProjectedPageClip(this.bounds);
+  final Rect bounds;
+
+  @override
+  Rect getClip(Size size) => bounds.intersect(Offset.zero & size);
+
+  @override
+  bool shouldReclip(_ProjectedPageClip oldClipper) =>
+      oldClipper.bounds != bounds;
 }
