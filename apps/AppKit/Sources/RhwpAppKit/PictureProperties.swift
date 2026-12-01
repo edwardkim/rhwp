@@ -24,7 +24,13 @@ enum DocumentMeasurement {
 struct ViewerPictureProperties {
     struct Picture: Decodable {
         struct Properties: Decodable {
-            let width, height: UInt32
+            let width, height, originalWidth, originalHeight: UInt32
+
+            func originalSize(limit: Int) -> (width: Int, height: Int)? {
+                let range = 1...limit
+                let w = Int(originalWidth), h = Int(originalHeight)
+                return range.contains(w) && range.contains(h) ? (w, h) : nil
+            }
         }
         let address: DocumentObjectAddress
         let canResize: Bool
@@ -34,6 +40,20 @@ struct ViewerPictureProperties {
     let page: ViewerPage
     let picture: Picture
     let limit: Int
+}
+
+struct PictureAspectRatio {
+    let width: Int
+    let height: Int
+
+    func matching(_ units: Int, editingWidth: Bool, limit: Int) -> Int? {
+        guard width > 0, height > 0, (1...limit).contains(units) else { return nil }
+        let numerator = editingWidth ? height : width
+        let denominator = editingWidth ? width : height
+        let result = (Double(units) * Double(numerator) / Double(denominator)).rounded()
+        guard let matched = Int(exactly: result), (1...limit).contains(matched) else { return nil }
+        return matched
+    }
 }
 
 extension NativeViewer {
@@ -79,6 +99,87 @@ extension NativeViewer {
 #if canImport(AppKit)
 import AppKit
 
+private final class PictureSizeEditor: NSObject, NSTextFieldDelegate {
+    let view = NSStackView()
+    let width: NSTextField
+    let height: NSTextField
+    let keepAspect = NSButton(checkboxWithTitle: "가로세로 비율 유지", target: nil, action: nil)
+    private let original: ViewerPictureProperties
+    private var aspect: PictureAspectRatio
+    private var editingWidth = true
+
+    init(_ original: ViewerPictureProperties) {
+        self.original = original
+        let size = original.picture.properties
+        aspect = PictureAspectRatio(width: Int(size.width), height: Int(size.height))
+        width = NSTextField(string: DocumentMeasurement.display(Int(size.width)))
+        height = NSTextField(string: DocumentMeasurement.display(Int(size.height)))
+        super.init()
+        view.orientation = .vertical
+        view.alignment = .leading
+        view.spacing = 6
+        for (label, field) in [("너비 (mm)", width), ("높이 (mm)", height)] {
+            field.setAccessibilityLabel(label)
+            field.widthAnchor.constraint(equalToConstant: 140).isActive = true
+            field.isEnabled = original.picture.canResize
+            field.delegate = self
+            view.addArrangedSubview(NSStackView(views: [NSTextField(labelWithString: label), field]))
+        }
+        keepAspect.isEnabled = original.picture.canResize && size.width > 0 && size.height > 0
+        keepAspect.state = keepAspect.isEnabled ? .on : .off
+        keepAspect.target = self
+        keepAspect.action = #selector(toggleAspect)
+        view.addArrangedSubview(keepAspect)
+        let restore = NSButton(title: "원본 크기로", target: self, action: #selector(restoreSize))
+        restore.isEnabled = original.picture.canResize && size.originalSize(limit: original.limit) != nil
+        view.addArrangedSubview(restore)
+        view.frame = NSRect(origin: .zero, size: view.fittingSize)
+    }
+
+    @objc private func restoreSize() {
+        guard let size = original.picture.properties.originalSize(limit: original.limit) else { return }
+        width.stringValue = DocumentMeasurement.display(size.width)
+        height.stringValue = DocumentMeasurement.display(size.height)
+        aspect = PictureAspectRatio(width: size.width, height: size.height)
+        editingWidth = true
+    }
+
+    @objc private func toggleAspect() {
+        guard keepAspect.state == .on else { return }
+        if let w = read(width), let h = read(height), w > 0, h > 0 {
+            aspect = PictureAspectRatio(width: w, height: h)
+        }
+        updateMatchingDimension()
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        guard let field = notification.object as? NSTextField else { return }
+        editingWidth = field === width
+        updateMatchingDimension()
+    }
+
+    private func read(_ field: NSTextField) -> Int? {
+        let size = original.picture.properties
+        let initial = field === width ? size.width : size.height
+        return DocumentMeasurement.read(field.stringValue, original: Int(initial), range: 1...original.limit)
+    }
+
+    private func updateMatchingDimension() {
+        guard keepAspect.state == .on, let units = read(editingWidth ? width : height) else { return }
+        let other = editingWidth ? height : width
+        if let value = aspect.matching(units, editingWidth: editingWidth, limit: original.limit) {
+            other.stringValue = DocumentMeasurement.display(value)
+        } else {
+            other.stringValue = ""
+        }
+    }
+
+    func values() -> (Int, Int)? {
+        guard let w = read(width), let h = read(height), w > 0, h > 0 else { return nil }
+        return (w, h)
+    }
+}
+
 extension ViewerWindow {
     @objc func showPictureProperties(_ sender: NSMenuItem) {
         guard let original = sender.representedObject as? ViewerPictureProperties,
@@ -88,31 +189,13 @@ extension ViewerWindow {
         let alert = NSAlert()
         alert.messageText = "그림 속성"
         alert.informativeText = picture.canResize ? "그림 크기" : "그림 크기 · 읽기 전용"
-        let fields = NSStackView()
-        fields.orientation = .vertical
-        fields.alignment = .leading
-        fields.spacing = 6
-        func dimension(_ name: String, _ units: UInt32) -> NSTextField {
-            let field = NSTextField(string: DocumentMeasurement.display(Int(units)))
-            field.setAccessibilityLabel(name)
-            field.isEnabled = picture.canResize
-            field.widthAnchor.constraint(equalToConstant: 140).isActive = true
-            let row = NSStackView(views: [NSTextField(labelWithString: name), field])
-            fields.addArrangedSubview(row)
-            return field
-        }
-        let width = dimension("너비 (mm)", picture.properties.width)
-        let height = dimension("높이 (mm)", picture.properties.height)
-        fields.frame = NSRect(origin: .zero, size: fields.fittingSize)
-        alert.accessoryView = fields
+        let fields = PictureSizeEditor(original)
+        alert.accessoryView = fields.view
         alert.addButton(withTitle: picture.canResize ? "적용" : "닫기")
         if picture.canResize { alert.addButton(withTitle: "취소") }
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .alertFirstButtonReturn, picture.canResize else { return }
-            let range = 1...original.limit
-            guard let w = DocumentMeasurement.read(width.stringValue, original: Int(picture.properties.width), range: range),
-                  let h = DocumentMeasurement.read(height.stringValue, original: Int(picture.properties.height), range: range)
-            else {
+            guard let (w, h) = fields.values() else {
                 self.showEditorError(ViewerError.native("그림의 너비와 높이에 허용 범위 안의 양수(mm)를 입력해 주세요."))
                 return
             }
