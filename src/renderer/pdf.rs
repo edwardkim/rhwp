@@ -820,18 +820,31 @@ mod direct_pdf_validation {
         }
     }
 
+    #[derive(Clone, Copy)]
+    enum ImageContext {
+        Placed,
+        PageBackground,
+    }
+
     fn validate_image_payload(
         data: &[u8],
         page_index: usize,
-        context: &str,
+        image_context: ImageContext,
         decode: bool,
     ) -> Result<(), Failure> {
+        let context = match image_context {
+            ImageContext::Placed => "image",
+            ImageContext::PageBackground => "page background image",
+        };
         let format = match crate::renderer::image_resolver::detect_image_mime_type(data) {
             "image/png" => image::ImageFormat::Png,
             "image/jpeg" => image::ImageFormat::Jpeg,
             "image/gif" => image::ImageFormat::Gif,
             "image/bmp" => image::ImageFormat::Bmp,
             "image/tiff" => image::ImageFormat::Tiff,
+            // A placed SVG is decoded by strict Skia replay using the existing
+            // bounded resvg rasterizer. The raster image decoder cannot validate it.
+            "image/svg+xml" if matches!(image_context, ImageContext::Placed) => return Ok(()),
             format => {
                 return Err(failure(Reason::UnsupportedImageFormat, format!(
                     "direct PDF page {} does not support {context} payload format {format}; use the svg backend",
@@ -907,7 +920,7 @@ mod direct_pdf_validation {
                     inspection.check(validate_image_payload(
                         &image.data,
                         page_index,
-                        "page background image",
+                        ImageContext::PageBackground,
                         inspection.first_error,
                     ));
                     if image.effect == ImageEffect::BlackWhite
@@ -1082,7 +1095,7 @@ mod direct_pdf_validation {
                     inspection.check(validate_image_payload(
                         data,
                         page_index,
-                        "image",
+                        ImageContext::Placed,
                         inspection.first_error,
                     ));
                 }

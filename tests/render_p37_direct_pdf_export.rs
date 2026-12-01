@@ -1255,6 +1255,34 @@ mod direct_pdf_preflight_contract {
     }
 
     #[test]
+    fn placed_svg_is_admitted_and_decoded_by_strict_direct_replay() {
+        let make_page = |source: &[u8]| {
+            page(leaf(vec![PaintOp::image(
+                BoundingBox::new(8.0, 8.0, 32.0, 32.0),
+                ImageNode::new(1, Some(source.to_vec())),
+                None,
+            )]))
+        };
+        let valid = br#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="red"/></svg>"#;
+        let malformed = br#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect"#;
+        let options = DirectPdfExportOptions::default();
+        for source in [valid.as_slice(), malformed.as_slice()] {
+            let report = preflight_direct_pdf(
+                &[make_page(source)],
+                &options,
+                DirectPdfPreflightLimits::default(),
+            );
+            assert!(report.is_admitted(), "{:?}", report.issues);
+        }
+        let pdf = layer_trees_to_pdf(&[make_page(valid)]).unwrap();
+        assert!(pdf
+            .windows(b"/Subtype /Image".len())
+            .any(|bytes| bytes == b"/Subtype /Image"));
+        let error = layer_trees_to_pdf(&[make_page(malformed)]).unwrap_err();
+        assert!(error.contains("Skia image decode failed"), "{error}");
+    }
+
+    #[test]
     fn preflight_collects_independent_failures_on_one_op_and_preserves_export_first_error() {
         let mut op = rectangle(2.0);
         let PaintOp::Rectangle { rect, .. } = &mut op else {
