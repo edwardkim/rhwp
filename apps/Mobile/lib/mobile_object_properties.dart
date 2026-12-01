@@ -634,7 +634,9 @@ Future<Map<String, Object?>?> _objectSize(
             final units =
                 (horizontal ? exactWidth : exactHeight) ??
                 _units(text, original, minimum, maximum);
-            return units != null && units >= minimum && units <= maximum
+            // A horizontal or vertical imported line can retain a zero axis.
+            return units == original ||
+                    units != null && units >= minimum && units <= maximum
                 ? null
                 : '${_mm(minimum)} 이상 ${_mm(maximum)} 이하로 입력하세요.';
           },
