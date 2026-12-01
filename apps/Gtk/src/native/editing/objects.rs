@@ -16,6 +16,7 @@ const MAX_PICTURE_BYTES: usize = 16 * 1024 * 1024;
 pub struct ObjectCapabilities {
     pub create_table: bool,
     pub table_grid_editing: bool,
+    pub table_object_properties: bool,
     pub insert_picture: bool,
     pub insert_equation: bool,
     pub character_decoration_formatting: bool,
@@ -62,6 +63,36 @@ pub struct TableGridContext {
     pub row_count: u16,
     pub column_count: u16,
     pub grid_editable: bool,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+struct TableAddress {
+    section: u32,
+    paragraph: u32,
+    control: u32,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableProperties {
+    pub cell_spacing: i16,
+    pub repeat_header: bool,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableObject {
+    address: TableAddress,
+    pub editable: bool,
+    pub row_count: u16,
+    pub column_count: u16,
+    pub properties: TableProperties,
+}
+
+#[derive(Clone)]
+pub struct TablePropertyContext {
+    page: Page,
+    pub table: TableObject,
 }
 
 impl Worker {
@@ -200,6 +231,84 @@ impl Worker {
             "Native 표의 행·열 또는 셀 위치가 일치하지 않습니다."
         );
         Ok(context)
+    }
+
+    pub fn table_properties(
+        &mut self,
+        page: Page,
+        stop: &AtomicBool,
+    ) -> Result<TablePropertyContext> {
+        ensure!(
+            self.object_capabilities()?.table_object_properties,
+            "Native 표 속성을 지원하지 않습니다."
+        );
+        let info = self.feature_document(page, stop)?;
+        let focus = info.selection.context("표의 셀을 클릭해 주세요.")?.focus;
+        let [cell] = focus.cell_path.as_slice() else {
+            anyhow::bail!("속성을 볼 본문 표의 셀을 클릭해 주세요.");
+        };
+        let caret = self.current(json!({"op": "caretRect", "position": focus}), stop)?;
+        let caret_page = caret["caret"]["page"]
+            .as_u64()
+            .context("표의 셀 위치를 찾을 수 없습니다.")?;
+        let mut reply = self.current(
+            json!({"op": "tableObject", "position": focus, "page": caret_page}),
+            stop,
+        )?;
+        check_target(&reply, "tableObject", info.document.target)?;
+        ensure!(
+            reply["page"].as_u64() == Some(caret_page),
+            "Native 표의 쪽이 일치하지 않습니다."
+        );
+        let table: TableObject = serde_json::from_value(reply["table"].take())?;
+        ensure!(
+            table.address
+                == TableAddress {
+                    section: focus.section,
+                    paragraph: focus.paragraph,
+                    control: cell.control
+                },
+            "Native 표의 위치가 일치하지 않습니다."
+        );
+        Ok(TablePropertyContext { page, table })
+    }
+
+    pub fn set_table_properties(
+        &mut self,
+        page: Page,
+        original: &TablePropertyContext,
+        spacing: i16,
+        repeat_header: bool,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        ensure!(
+            page.same_document_revision(original.page),
+            "문서가 바뀌었습니다. 표 속성을 다시 열어 주세요."
+        );
+        let current = self.table_properties(page, stop)?;
+        ensure!(
+            original.table.address == current.table.address,
+            "선택한 표가 바뀌었습니다."
+        );
+        ensure!(current.table.editable, "이 표의 속성은 읽기 전용입니다.");
+        let mut properties = serde_json::Map::new();
+        if spacing != current.table.properties.cell_spacing {
+            ensure!(spacing >= 0, "셀 간격은 0 이상이어야 합니다.");
+            properties.insert("cellSpacing".into(), spacing.into());
+        }
+        if repeat_header != current.table.properties.repeat_header {
+            properties.insert("repeatHeader".into(), repeat_header.into());
+        }
+        if properties.is_empty() {
+            return self.editor_receipt(page.index, false, stop);
+        }
+        self.edit_object_command(
+            page,
+            json!({"command": "setTableObjectProperties",
+                "table": current.table.address, "properties": properties
+            }),
+            stop,
+        )
     }
 
     pub fn edit_table_grid(

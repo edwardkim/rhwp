@@ -6,7 +6,9 @@ use crate::viewport::{MAX_FRAME_DIMENSION, Viewport};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 pub use editing::accessibility::PageText;
 pub use editing::features::{FormattingValue, ParagraphAlignment, SearchResult};
-pub use editing::objects::{CharacterAppearance, ObjectCapabilities, TableGridAction};
+pub use editing::objects::{
+    CharacterAppearance, ObjectCapabilities, TableGridAction, TablePropertyContext,
+};
 pub use editing::recovery::RecoveryFile;
 pub use editing::{Edit, EditReceipt, EditorView, Overlay, PointSelection, Selection};
 use libloading::Library;

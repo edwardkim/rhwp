@@ -56,6 +56,7 @@ pub enum FeatureReply {
         message: String,
     },
     Status(String),
+    TableProperties(crate::native::TablePropertyContext),
     Capabilities(ObjectCapabilities),
     PrintPrepared(PathBuf),
 }
@@ -518,6 +519,7 @@ impl Viewer {
                 self.apply_edit_receipt(edit);
                 self.find_panel.count.set_text(&message);
             }
+            FeatureReply::TableProperties(context) => self.show_table_properties(context),
             FeatureReply::Status(message) => self.show_status(&message),
             FeatureReply::PrintPrepared(path) => self.send_print(path),
             FeatureReply::Capabilities(capabilities) => {
