@@ -4383,6 +4383,355 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    // ── 표 구조·속성 호출의 셀 경로판 (#9146) ──
+    //
+    // `cell_path_json`은 `getTableDimensionsByPath`와 같은 표 경로 규약(`parse_table_path`)을
+    // 따른다. 앞 단계는 `controlIndex`·`cellIndex`·`cellParaIndex` 세 필드가 모두 필요하고,
+    // 마지막 단계는 대상 표를 고르므로 `controlIndex`만 필수다(`cellIndex`·`cellParaIndex`는
+    // 생략할 수 있고 주어져도 쓰지 않는다). 깊이 1이면 평면 호출로 위임하고, 첫 단계만 글상자를
+    // 허용한다. 잘못된 경로·개체 테두리 표·안쪽 표 캡션 변경은 문서를 바꾸지 않고 오류를 돌려준다.
+
+    /// 경로가 가리키는 표에 행을 삽입한다 (`insertTableRow`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = insertTableRowByPath)]
+    pub fn insert_table_row_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        row_idx: u32,
+        below: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.insert_table_row_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(row_idx)?,
+            below,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에 열을 삽입한다 (`insertTableColumn`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = insertTableColumnByPath)]
+    pub fn insert_table_column_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        col_idx: u32,
+        right: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.insert_table_column_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(col_idx)?,
+            right,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에서 행을 삭제한다 (`deleteTableRow`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = deleteTableRowByPath)]
+    pub fn delete_table_row_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        row_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.delete_table_row_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(row_idx)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에서 열을 삭제한다 (`deleteTableColumn`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = deleteTableColumnByPath)]
+    pub fn delete_table_column_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        col_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.delete_table_column_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(col_idx)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀을 병합한다 (`mergeTableCells`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = mergeTableCellsByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn merge_table_cells_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        start_row: u32,
+        start_col: u32,
+        end_row: u32,
+        end_col: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.merge_table_cells_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 병합된 셀을 나눈다 (`splitTableCell`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = splitTableCellByPath)]
+    pub fn split_table_cell_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        row: u32,
+        col: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.split_table_cell_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(row)?,
+            row_index_from_u32(col)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀을 N줄 × M칸으로 나눈다 (`splitTableCellInto`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = splitTableCellIntoByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn split_table_cell_into_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        row: u32,
+        col: u32,
+        n_rows: u32,
+        m_cols: u32,
+        equal_row_height: bool,
+        merge_first: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.split_table_cell_into_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(row)?,
+            row_index_from_u32(col)?,
+            row_index_from_u32(n_rows)?,
+            row_index_from_u32(m_cols)?,
+            equal_row_height,
+            merge_first,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 범위 셀을 N줄 × M칸으로 나눈다 (`splitTableCellsInRange`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = splitTableCellsInRangeByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn split_table_cells_in_range_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        start_row: u32,
+        start_col: u32,
+        end_row: u32,
+        end_col: u32,
+        n_rows: u32,
+        m_cols: u32,
+        equal_row_height: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.split_table_cells_in_range_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
+            row_index_from_u32(n_rows)?,
+            row_index_from_u32(m_cols)?,
+            equal_row_height,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀 속성을 수정한다 (`setCellProperties`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = setCellPropertiesByPath)]
+    pub fn set_cell_properties_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        cell_idx: u32,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.set_cell_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            cell_idx as usize,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀 고유 속성(cellzone 제외)을 조회한다 (`getCellOwnProperties`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = getCellOwnPropertiesByPath)]
+    pub fn get_cell_own_properties_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        cell_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.get_cell_own_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            cell_idx as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에 cellzone 테두리·배경을 적용한다 (`setCellZoneProperties`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = setCellZonePropertiesByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_cell_zone_properties_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        start_row: u32,
+        start_col: u32,
+        end_row: u32,
+        end_col: u32,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.set_cell_zone_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀·zone `borderFillId`를 직접 대입한다 (`applyCellBorderFillIds`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = applyCellBorderFillIdsByPath)]
+    pub fn apply_cell_border_fill_ids_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.apply_cell_border_fill_ids_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 속성을 조회한다 (`getTableProperties`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = getTablePropertiesByPath)]
+    pub fn get_table_properties_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.get_table_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 속성을 수정한다 (`setTableProperties`의 경로판).
+    /// 안쪽 표의 캡션을 넣거나 빼거나 바꾸는 JSON은 거절한다.
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = setTablePropertiesByPath)]
+    pub fn set_table_properties_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.set_table_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 표의 위치 오프셋(vertical_offset, horizontal_offset)을 이동한다.
     ///
     /// delta_h, delta_v: HWPUNIT 단위 이동량 (양수=오른쪽/아래, 음수=왼쪽/위)

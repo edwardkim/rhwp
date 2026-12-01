@@ -590,6 +590,36 @@ impl DocumentCore {
         end_row: u16,
         end_col: u16,
     ) -> Result<String, HwpError> {
+        let cell_count = self.merge_table_cells_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            (start_row, start_col, end_row, end_col),
+        )?;
+
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+
+        self.event_log.push(DocumentEvent::CellsMerged {
+            section: section_idx,
+            para: parent_para_idx,
+            ctrl: control_idx,
+        });
+        Ok(super::super::helpers::json_ok_with(&format!(
+            "\"cellCount\":{}",
+            cell_count
+        )))
+    }
+
+    /// `merge_table_cells_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기·이벤트를 맡는다.
+    pub(super) fn merge_table_cells_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        (start_row, start_col, end_row, end_col): (u16, u16, u16, u16),
+    ) -> Result<usize, HwpError> {
         self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
         table
@@ -633,20 +663,7 @@ impl DocumentCore {
                 cell_idx,
             );
         }
-
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        self.event_log.push(DocumentEvent::CellsMerged {
-            section: section_idx,
-            para: parent_para_idx,
-            ctrl: control_idx,
-        });
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"cellCount\":{}",
-            cell_count
-        )))
+        Ok(cell_count)
     }
 
     pub fn split_table_cell_native(
@@ -657,28 +674,12 @@ impl DocumentCore {
         row: u16,
         col: u16,
     ) -> Result<String, HwpError> {
-        self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        table
-            .split_cell(row, col)
-            .map_err(|e| HwpError::RenderError(e))?;
-        let cell_count = table.cells.len();
-
-        self.reflow_stale_cells_after_split(section_idx, parent_para_idx, control_idx);
-
+        let cell_count =
+            self.split_table_cells_edit(section_idx, parent_para_idx, control_idx, true, |t| {
+                t.split_cell(row, col)
+            })?;
         self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        self.event_log.push(DocumentEvent::CellSplit {
-            section: section_idx,
-            para: parent_para_idx,
-            ctrl: control_idx,
-        });
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"cellCount\":{}",
-            cell_count
-        )))
+        self.finish_table_cell_split(section_idx, parent_para_idx, control_idx, cell_count)
     }
 
     /// 셀을 N줄 × M칸으로 분할한다 (네이티브).
@@ -694,18 +695,44 @@ impl DocumentCore {
         equal_row_height: bool,
         merge_first: bool,
     ) -> Result<String, HwpError> {
-        if n_rows != 1 || m_cols != 1 {
+        let cell_count = self.split_table_cells_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            n_rows != 1 || m_cols != 1,
+            |t| t.split_cell_into(row, col, n_rows, m_cols, equal_row_height, merge_first),
+        )?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_table_cell_split(section_idx, parent_para_idx, control_idx, cell_count)
+    }
+
+    /// 셀 분할 호출의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기·이벤트를 맡는다.
+    pub(super) fn split_table_cells_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        check_topology: bool,
+        split: impl FnOnce(&mut crate::model::table::Table) -> Result<(), String>,
+    ) -> Result<usize, HwpError> {
+        if check_topology {
             self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
         }
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        table
-            .split_cell_into(row, col, n_rows, m_cols, equal_row_height, merge_first)
-            .map_err(|e| HwpError::RenderError(e))?;
+        split(table).map_err(HwpError::RenderError)?;
         let cell_count = table.cells.len();
 
         self.reflow_stale_cells_after_split(section_idx, parent_para_idx, control_idx);
+        Ok(cell_count)
+    }
 
-        self.document.sections[section_idx].raw_stream = None;
+    fn finish_table_cell_split(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        cell_count: usize,
+    ) -> Result<String, HwpError> {
         self.recompose_section(section_idx);
         self.paginate_if_needed();
 
@@ -793,38 +820,25 @@ impl DocumentCore {
         m_cols: u16,
         equal_row_height: bool,
     ) -> Result<String, HwpError> {
-        if n_rows != 1 || m_cols != 1 {
-            self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
-        }
-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        table
-            .split_cells_in_range(
-                start_row,
-                start_col,
-                end_row,
-                end_col,
-                n_rows,
-                m_cols,
-                equal_row_height,
-            )
-            .map_err(|e| HwpError::RenderError(e))?;
-        let cell_count = table.cells.len();
-
-        self.reflow_stale_cells_after_split(section_idx, parent_para_idx, control_idx);
-
+        let cell_count = self.split_table_cells_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            n_rows != 1 || m_cols != 1,
+            |t| {
+                t.split_cells_in_range(
+                    start_row,
+                    start_col,
+                    end_row,
+                    end_col,
+                    n_rows,
+                    m_cols,
+                    equal_row_height,
+                )
+            },
+        )?;
         self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        self.event_log.push(DocumentEvent::CellSplit {
-            section: section_idx,
-            para: parent_para_idx,
-            ctrl: control_idx,
-        });
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"cellCount\":{}",
-            cell_count
-        )))
+        self.finish_table_cell_split(section_idx, parent_para_idx, control_idx, cell_count)
     }
 
     /// 선택된 셀 범위를 행/열 바꿈 복사용 내부 버퍼에 저장한다.
@@ -1252,7 +1266,7 @@ impl DocumentCore {
         self.cell_properties_json(table, cell_idx, true)
     }
 
-    fn cell_properties_json(
+    pub(super) fn cell_properties_json(
         &self,
         table: &crate::model::table::Table,
         cell_idx: usize,
@@ -1290,6 +1304,28 @@ impl DocumentCore {
 
     /// 셀 속성을 수정한다 (네이티브).
     pub fn set_cell_properties_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        cell_idx: usize,
+        json: &str,
+    ) -> Result<String, HwpError> {
+        let response = self.set_cell_properties_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            cell_idx,
+            json,
+        )?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+        Ok(response)
+    }
+
+    /// `set_cell_properties_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기를 맡는다.
+    pub(super) fn set_cell_properties_edit(
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -1719,9 +1755,6 @@ impl DocumentCore {
 
         let border_paint_undo_id =
             self.commit_border_paint_plan((section_idx, parent_para_idx, control_idx), paint_plan);
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
 
         // [#5959] self-describing 변경 기록 — TS 커맨드가 undo 때 이대로 되돌린다
         // (z-order moves[] 선례). changes 는 borderFillId 전환만 담는다.
@@ -1942,7 +1975,8 @@ impl DocumentCore {
     }
 
     /// 선택 영역을 하나의 셀처럼 취급하는 cellzone 테두리/배경 속성을 적용한다.
-    pub(crate) fn set_cell_zone_properties_native(
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_cell_zone_properties_native(
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -1951,6 +1985,28 @@ impl DocumentCore {
         start_col: u16,
         end_row: u16,
         end_col: u16,
+        json: &str,
+    ) -> Result<String, HwpError> {
+        let response = self.set_cell_zone_properties_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            (start_row, start_col, end_row, end_col),
+            json,
+        )?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+        Ok(response)
+    }
+
+    /// `set_cell_zone_properties_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기를 맡는다.
+    pub(super) fn set_cell_zone_properties_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        (start_row, start_col, end_row, end_col): (u16, u16, u16, u16),
         json: &str,
     ) -> Result<String, HwpError> {
         // [#5959] 역연산 기록 기준선 — 생성 전 스타일 테이블 길이·dirty 플래그와
@@ -2001,10 +2057,6 @@ impl DocumentCore {
             });
         }
 
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
         let response = serde_json::json!({
             "ok": true,
             "startRow": sr,
@@ -2032,6 +2084,22 @@ impl DocumentCore {
         control_idx: usize,
         json: &str,
     ) -> Result<String, HwpError> {
+        self.apply_cell_border_fill_ids_edit(section_idx, parent_para_idx, control_idx, json)?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+
+        Ok("{\"ok\":true}".to_string())
+    }
+
+    /// `apply_cell_border_fill_ids_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기를 맡는다.
+    pub(super) fn apply_cell_border_fill_ids_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        json: &str,
+    ) -> Result<(), HwpError> {
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "camelCase")]
         struct CellIdPair {
@@ -2154,12 +2222,7 @@ impl DocumentCore {
             self.discard_border_paint_undo_native(id);
         }
         self.rebuild_resolved_styles();
-
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        Ok("{\"ok\":true}".to_string())
+        Ok(())
     }
 
     /// [#5959] 이번 apply 가 push 한 BorderFill 꼬리 항목 절단.
@@ -3064,7 +3127,7 @@ impl DocumentCore {
     }
 
     /// 표 속성을 조회한다 (네이티브).
-    pub(crate) fn get_table_properties_native(
+    pub fn get_table_properties_native(
         &self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -3089,7 +3152,14 @@ impl DocumentCore {
                 ))
             }
         };
+        self.table_properties_json(table)
+    }
 
+    /// `get_table_properties_native`의 응답 JSON 생성.
+    pub(super) fn table_properties_json(
+        &self,
+        table: &crate::model::table::Table,
+    ) -> Result<String, HwpError> {
         let pb = match table.page_break {
             crate::model::table::TablePageBreak::None => 0,
             crate::model::table::TablePageBreak::CellBreak => 1,
@@ -3189,6 +3259,22 @@ impl DocumentCore {
 
     /// 표 속성을 수정한다 (네이티브).
     pub fn set_table_properties_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        json: &str,
+    ) -> Result<String, HwpError> {
+        let response =
+            self.set_table_properties_edit(section_idx, parent_para_idx, control_idx, json)?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+        Ok(response)
+    }
+
+    /// `set_table_properties_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기를 맡는다.
+    pub(super) fn set_table_properties_edit(
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -3610,9 +3696,6 @@ impl DocumentCore {
                 hwp3_layout,
             );
         }
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
 
         if caption_created {
             let char_offset = {
