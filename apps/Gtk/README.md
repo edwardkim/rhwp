@@ -92,6 +92,21 @@ install -Dm644 apps/Gtk/kr.rhwp.GtkViewer.thumbnailer \
   "${XDG_DATA_HOME:-$HOME/.local/share}/thumbnailers/kr.rhwp.GtkViewer.thumbnailer"
 ```
 
+GNOME 파일에서 문서를 선택하고 **Space**를 눌러 전체 문서를 미리 볼 수 있습니다. GNOME Sushi와
+위 MIME 등록이 필요합니다. 저장소 루트에서 다음 파일을 설치하고, 실행 중인 Sushi를 닫은 뒤 다시 엽니다.
+
+```sh
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+for plugin in rhwp/preview.mjs viewers/rhwp.js plugins-1/rhwp.js; do
+  install -Dm644 "apps/Gtk/sushi/$plugin" "$data_home/sushi/$plugin"
+done
+```
+
+**이전 쪽**, **다음 쪽** 버튼으로 문서를 넘깁니다. Sushi 43–50은 GTK 3 뷰어를, 51의 플러그인
+API v1은 GTK 4 뷰어를 사용합니다. 문서당 Native 프로세스 하나가 파일을 한 번 열고 요청한 쪽만
+긴 변 1536픽셀로 그립니다. 로컬 파일과 설치된 GIO 공급자가 읽을 수 있는 URI를 지원하며 문서 크기
+한도는 128 MiB입니다. 미리보기를 닫으면 진행 중인 요청을 취소하고 프로세스를 종료합니다.
+
 앱 자체에는 공식 RHWP 로고가 포함되어 있습니다. 데스크톱 런처와 파일 관리자에도 같은 로고를
 표시하려면 저장소 루트에서 아이콘을 설치합니다.
 
@@ -115,6 +130,13 @@ OpenGL 장치와 CPU 경로로 전환한 사유를 확인할 수 있습니다. �
 
 ```sh
 cargo test --locked --manifest-path apps/Gtk/Cargo.toml
+```
+
+Sushi 플러그인의 쪽 이동·취소와 실제 렌더 픽셀은 위와 같이 실행 파일 및 라이브러리를 설치한 후
+GJS를 사용해 확인합니다.
+
+```sh
+gjs -m apps/Gtk/tests/sushi-preview.mjs samples/basic/issue2007_nested_cell_pagination_42065.hwp
 ```
 
 실행 파일을 여러 쪽 HWP로 시작해 첫 쪽과 다음 쪽, 확대 후 스크롤을 확인합니다. Ctrl+O로

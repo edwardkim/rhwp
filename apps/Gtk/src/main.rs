@@ -2,6 +2,7 @@ mod canvas;
 mod file_store;
 mod gl_renderer;
 mod native;
+mod preview;
 mod thumbnail;
 mod ui_editing;
 mod ui_features;
@@ -1329,11 +1330,16 @@ fn ensure_viewer(app: &gtk::Application, viewer: &RefCell<Option<Rc<Viewer>>>) -
 
 fn main() -> glib::ExitCode {
     let mut args = std::env::args_os().skip(1);
-    if args.next().as_deref() == Some(std::ffi::OsStr::new("--thumbnail")) {
-        return match thumbnail::write(args) {
+    let headless = match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
+        Some("--thumbnail") => Some(thumbnail::write(args)),
+        Some("--preview-pages") => Some(preview::serve(args)),
+        _ => None,
+    };
+    if let Some(result) = headless {
+        return match result {
             Ok(()) => glib::ExitCode::SUCCESS,
             Err(error) => {
-                eprintln!("RHWP thumbnail: {error:#}");
+                eprintln!("RHWP: {error:#}");
                 glib::ExitCode::FAILURE
             }
         };

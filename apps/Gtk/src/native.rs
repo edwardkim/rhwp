@@ -290,18 +290,27 @@ impl Worker {
 
     pub fn open(&mut self, path: &Path, stop: &AtomicBool) -> Result<Page> {
         let (input, source) = SourceFile::open(path)?;
+        self.open_bytes(&input, Some(source), stop)
+    }
+
+    pub fn open_bytes(
+        &mut self,
+        input: &[u8],
+        source: Option<SourceFile>,
+        stop: &AtomicBool,
+    ) -> Result<Page> {
         ensure!(!stop.load(Ordering::Relaxed), "문서 창을 닫았습니다.");
         let replace = self.active.map(|document| document.target);
         let mut opened = self.wait(
             self.api.send(
                 json!({"op": "workerOpen", "worker": self.handle, "replace": replace}),
-                &input,
+                input,
             )?,
             stop,
         )?;
         let document: Document = serde_json::from_value(opened["info"].take())?;
         self.active = Some(document);
-        self.source = Some(source);
+        self.source = source;
         self.preferred_x = None;
         self.page(0, stop)
     }
