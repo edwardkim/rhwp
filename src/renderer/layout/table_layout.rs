@@ -17075,6 +17075,12 @@ impl LayoutEngine {
             if cur.vertical_pos < 0 || prev_end <= 0 || cur.vertical_pos >= prev_end {
                 return false;
             }
+            // 음수 저장 줄 간격의 전진(줄 높이 + 줄 간격)에 정확히 놓인 다음 줄은 앞 줄이
+            // 스스로 저장한 평범한 한 걸음이다. 문단 안 줄(`line_reset_before`, #9353)과
+            // 같은 계약을 문단 경계에도 적용한다.
+            if stored_line_advance_is_negative_step(prev, cur) {
+                return false;
+            }
             // [#5585] 줄 상자가 겹치는 사다리에서는 앞 줄 바닥보다 앞선 vpos 가 평범한
             // 한 걸음이다. 되감김은 앞 줄의 시작보다 뒤로 갈 때뿐이며, `line_reset_before`
             // 와 같은 계약을 저장 프레임 경계에도 적용한다(#7840: 148738070 p64→p65).
