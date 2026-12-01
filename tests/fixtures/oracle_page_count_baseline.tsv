@@ -914,3 +914,7 @@ samples/table_giant_cell_overfill.hwpx	48	48
 # #8311: 동일 원본의 독립 한글 2020 Print PDF 전 3쪽.
 samples/issue8311/stack.hwp	3	3
 samples/issue8311/stack.hwpx	3	3
+
+# #8312: 동일 원본의 독립 한글 2020 Print PDF 전 3쪽.
+samples/issue8312/order.hwp	3	3
+samples/issue8312/order.hwpx	3	3
