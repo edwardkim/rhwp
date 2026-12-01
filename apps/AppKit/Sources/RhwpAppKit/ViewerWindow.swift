@@ -21,14 +21,18 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     private(set) var page: ViewerPage?
     private(set) var editor: ViewerEditorState?
     var visiblePageIndex: Int? { page?.index }
+    private let pagePadding: CGFloat = 20
     private var zoom = 1.0
     private var pendingURL: URL?
     private var launched = false
     private var busy = false
     private var terminating = false
     private var rendering = false
-    private var requested: RasterRequest?
-    private var rasterGeneration = 0
+    private var neighboringPages = [Int: ViewerPage]()
+    private var pageStrip: DocumentPageStrip?
+    private var adjustingPageStrip = false
+    private var loadingNeighbors = false
+    private var unavailableNeighbors = Set<Int>()
     private var closingWindow = false
     private var accessibilityPage: AccessibilityPageID?
     private var accessibilityRequested: AccessibilityPageID?
@@ -94,8 +98,9 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     func windowDidResize(_ notification: Notification) {
-        arrangePage()
+        arrangePage(retainingPositionOn: visiblePageIndex)
         requestRaster()
+        fillPageNeighbors()
     }
 
     func windowDidMove(_ notification: Notification) {
@@ -103,7 +108,6 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     }
 
     func windowDidChangeBackingProperties(_ notification: Notification) {
-        clearRaster()
         pageView.updateAccessibilityFrames()
         requestRaster()
     }
@@ -381,11 +385,10 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             guard let self, !self.terminating else { return }
             switch result {
             case .success(let page):
+                self.updatePageNeighbors(around: page)
                 self.page = page
-                self.clearRaster()
                 self.arrangePage()
-                self.scroll.contentView.scroll(to: .zero)
-                self.scroll.reflectScrolledClipView(self.scroll.contentView)
+                self.scrollToPageStart()
                 self.finishOperation()
                 self.refreshAccessibility()
             case .failure(let error):
@@ -396,28 +399,43 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
 
     private func clearPage() {
         page = nil
+        neighboringPages.removeAll()
+        unavailableNeighbors.removeAll()
         clearRaster()
         refreshAccessibility()
         arrangePage()
     }
 
-    func viewRect(_ rect: CGRect) -> NSRect {
-        NSRect(x: pageView.pageRect.minX + rect.minX * zoom,
-               y: pageView.pageRect.minY + rect.minY * zoom,
-               width: rect.width * zoom, height: rect.height * zoom)
+    func viewRect(_ rect: CGRect, on index: Int? = nil) -> NSRect {
+        let sheet = index.flatMap { pageView.pageFrames[$0] } ?? pageView.pageRect
+        return NSRect(x: sheet.minX + rect.minX * zoom, y: sheet.minY + rect.minY * zoom,
+                      width: rect.width * zoom, height: rect.height * zoom)
     }
 
-    func textPosition(at point: CGPoint) -> TextPosition? {
-        guard !busy, let index = visiblePageIndex else { return nil }
-        let rect = pageView.pageRect
-        let logical = CGPoint(x: (point.x - rect.minX) / zoom, y: (point.y - rect.minY) / zoom)
-        return try? owner.performAndWait { try $0.hitPosition(page: index, point: logical) }
+    func documentHit(at point: CGPoint, settlingComposition: Bool = false) -> DocumentSheetHit? {
+        guard !busy, let hit = pageStrip?.hit(at: point, pages: stackPages),
+              document?.matchesEditingContext(hit.page.document) == true else { return nil }
+        guard settlingComposition else { return hit }
+        // Committing marked text can reflow the document and rebalance the page strip.
+        guard settleComposition(), let document, hit.canResolve(in: document) else { return nil }
+        if document.matchesEditingContext(hit.page.document) { return hit }
+        guard let current = try? owner.performAndWait({ try $0.page(hit.page.index, document: document) }) else {
+            return nil
+        }
+        return DocumentSheetHit(page: current, location: hit.location)
+    }
+
+    func textPosition(at point: CGPoint, settlingComposition: Bool = false) -> TextPosition? {
+        guard let hit = documentHit(at: point, settlingComposition: settlingComposition) else { return nil }
+        return try? owner.performAndWait { try $0.hitPosition(page: hit.page.index, point: hit.location) }
     }
 
     func selectText(at point: CGPoint, extending: Bool) {
-        guard settleComposition(), let focus = textPosition(at: point) else { return }
+        guard let focus = textPosition(at: point, settlingComposition: true) else { return }
         let anchor = extending ? editor?.selection?.anchor ?? focus : focus
-        performEdit { try $0.select(TextSelection(anchor: anchor, focus: focus)) }
+        let selection = TextSelection(anchor: anchor, focus: focus)
+        guard editor?.selection != selection else { return }
+        performEdit { try $0.select(selection) }
     }
 
     func editorCaret(at position: TextPosition?) -> EditorCaret? {
@@ -447,26 +465,28 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         window.isDocumentEdited = state.document.isDirty
         let index = followCaret ? state.caret?.page ?? visiblePageIndex ?? 0 : visiblePageIndex ?? 0
         let boundedPage = min(index, state.document.pageCount - 1)
-        if old?.revision != state.document.revision || old?.id != state.document.id || visiblePageIndex != boundedPage {
+        if old?.matchesEditingContext(state.document) != true || visiblePageIndex != boundedPage {
             if let newPage = try? owner.performAndWait({ try $0.page(boundedPage, document: state.document) }) {
-                if visiblePageIndex != boundedPage {
-                    clearRaster()
-                } else {
-                    // Keep the preceding pixels on this page until the new revision arrives.
-                    rasterGeneration += 1
-                    requested = nil
-                }
+                if page?.document.id != newPage.document.id { clearRaster() }
+                updatePageNeighbors(around: newPage)
                 page = newPage
-                arrangePage()
+                arrangePage(retainingPositionOn: boundedPage)
             }
         }
         if followCaret, let caret = state.caret, caret.page == visiblePageIndex {
-            pageView.scrollToVisible(viewRect(caret.rect).insetBy(dx: -16, dy: -16))
+            var line = viewRect(caret.rect)
+            line.size.width = max(1, line.width)
+            if !pageView.visibleRect.contains(line) {
+                adjustingPageStrip = true
+                pageView.scrollToVisible(line.insetBy(dx: -12, dy: -12))
+                adjustingPageStrip = false
+            }
         }
         pageView.needsDisplay = true
         pageView.inputContext?.invalidateCharacterCoordinates()
         updateControls()
         requestRaster()
+        fillPageNeighbors()
         refreshAccessibility()
         if state.document.isDirty, !state.composing,
            state.committedEdit ?? (old?.revision != state.document.revision) {
@@ -727,6 +747,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             alert.beginSheetModal(for: window, completionHandler: nil)
         }
         requestRaster()
+        fillPageNeighbors()
     }
 
     private func openPendingDocument() -> Bool {
@@ -758,35 +779,133 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     @objc private func resetZoom(_ sender: Any?) { setZoom(1) }
 
     private func setZoom(_ next: Double) {
-        guard page != nil, !busy, next != zoom else { return }
+        guard page != nil, !busy else { return }
+        guard next != zoom else { return }
         let clip = scroll.contentView
         let centerX = (clip.bounds.midX - pageView.pageRect.minX) / zoom
         let centerY = (clip.bounds.midY - pageView.pageRect.minY) / zoom
         zoom = next
-        clearRaster()
         arrangePage()
-        clip.scroll(to: NSPoint(x: pageView.pageRect.minX + centerX * zoom - clip.bounds.width / 2,
-                                y: pageView.pageRect.minY + centerY * zoom - clip.bounds.height / 2))
+        adjustingPageStrip = true
+        let origin = NSPoint(x: pageView.pageRect.minX + centerX * zoom - clip.bounds.width / 2,
+                             y: pageView.pageRect.minY + centerY * zoom - clip.bounds.height / 2)
+        clip.scroll(to: pageStrip?.scrollOrigin(origin) ?? origin)
         scroll.reflectScrolledClipView(clip)
+        adjustingPageStrip = false
         updateControls()
         requestRaster()
+        fillPageNeighbors()
     }
 
-    private func arrangePage() {
-        let clipSize = scroll.contentView.bounds.size
-        let size = NSSize(width: (page?.width ?? 0) * zoom, height: (page?.height ?? 0) * zoom)
-        let pad: CGFloat = page == nil ? 0 : 20
-        let viewSize = NSSize(width: max(clipSize.width, size.width + pad * 2),
-                              height: max(clipSize.height, size.height + pad * 2))
-        pageView.pageRect = NSRect(x: (viewSize.width - size.width) / 2, y: pad,
-                                   width: size.width, height: size.height)
-        pageView.setFrameSize(viewSize)
-        placeImage()
+    private var stackPages: [Int: ViewerPage] {
+        guard let page else { return [:] }
+        return neighboringPages.merging([page.index: page]) { _, active in active }
+    }
+
+    private func pageNeighborIndices(around page: ViewerPage) -> ClosedRange<Int> {
+        let viewportHeight = scroll.contentView.bounds.height
+        let pagesInView = max(1, viewportHeight / max(page.height * zoom + pagePadding, 1))
+        let radius = min(12, max(2, Int(pagesInView.rounded(.up)) + 1))
+        let lower = max(0, page.index - radius)
+        let upper = page.index + min(radius, page.document.pageCount - 1 - page.index)
+        return lower...upper
+    }
+
+    private func updatePageNeighbors(around next: ViewerPage) {
+        let indices = pageNeighborIndices(around: next)
+        let oldPages = stackPages
+        if page?.document.matchesEditingContext(next.document) != true {
+            unavailableNeighbors.removeAll()
+        }
+        unavailableNeighbors.formIntersection(indices)
+        unavailableNeighbors.remove(next.index)
+        neighboringPages = oldPages.filter { index, page in
+            index != next.index && indices.contains(index) && page.document.id == next.document.id
+        }
+        let retained = Set(neighboringPages.keys).union([next.index])
+        rasters = rasters.filter { $0.key.document == next.document.id && retained.contains($0.key.page) }
+    }
+
+    private func fillPageNeighbors() {
+        guard !busy, !terminating, !loadingNeighbors, let page else { return }
+        let wanted = pageNeighborIndices(around: page)
+        let missing = wanted.filter {
+            $0 != page.index && neighboringPages[$0]?.document.matchesEditingContext(page.document) != true &&
+                !unavailableNeighbors.contains($0)
+        }
+        guard let index = missing.min(by: {
+            (abs($0 - page.index), $0) < (abs($1 - page.index), $1)
+        }) else { return }
+        loadingNeighbors = true
+        // Submit one lookup so raster work and direct input can run before the next neighbor.
+        owner.perform({ try $0.page(index, document: page.document) }) { [weak self] result in
+            guard let self, !self.terminating else { return }
+            self.loadingNeighbors = false
+            if !self.busy, let current = self.page,
+               current.document.matchesEditingContext(page.document),
+               index != current.index, self.pageNeighborIndices(around: current).contains(index) {
+                switch result {
+                case .success(let neighbor):
+                    self.neighboringPages[index] = neighbor
+                    self.arrangePage(retainingPositionOn: current.index)
+                    self.requestRaster()
+                case .failure:
+                    self.unavailableNeighbors.insert(index)
+                }
+            }
+            self.fillPageNeighbors()
+        }
+    }
+
+    private func arrangePage(retainingPositionOn index: Int? = nil) {
+        let clip = scroll.contentView
+        let oldViewport = clip.bounds
+        let previous = index.flatMap { pageView.pageFrames[$0] }
+        adjustingPageStrip = true
+        defer { adjustingPageStrip = false }
+        let strip = DocumentPageStrip(pages: Array(stackPages.values), viewport: oldViewport.size,
+                                      zoom: zoom, padding: page == nil ? 0 : pagePadding)
+        pageStrip = strip
+        pageView.pageFrames = strip.pageFrames
+        pageView.pageRect = visiblePageIndex.flatMap { strip.pageFrames[$0] } ?? .zero
+        pageView.setFrameSize(strip.size)
+        if let previous, let index, let origin = strip.originKeepingPage(index, from: previous, viewport: oldViewport) {
+            clip.scroll(to: origin)
+            scroll.reflectScrolledClipView(clip)
+        }
+        placeImages()
         pageView.inputContext?.invalidateCharacterCoordinates()
         pageView.updateAccessibilityFrames()
     }
 
+    private func scrollToPageStart() {
+        adjustingPageStrip = true
+        defer { adjustingPageStrip = false }
+        let clip = scroll.contentView
+        let top = max(0, pageView.pageRect.minY - pagePadding)
+        let origin = NSPoint(x: 0, y: top)
+        clip.scroll(to: pageStrip?.scrollOrigin(origin) ?? origin)
+        scroll.reflectScrolledClipView(clip)
+    }
+
+    func activateVisibleSheet(_ requestedPage: ViewerPage) {
+        guard !busy, !adjustingPageStrip, requestedPage.index != visiblePageIndex,
+              document?.matchesEditingContext(requestedPage.document) == true else { return }
+        updatePageNeighbors(around: requestedPage)
+        page = requestedPage
+        arrangePage(retainingPositionOn: requestedPage.index)
+        updateControls()
+        refreshAccessibility()
+        fillPageNeighbors()
+    }
+
     @objc private func scrollChanged(_ notification: Notification) {
+        guard !adjustingPageStrip else { return }
+        if let active = visiblePageIndex,
+           let index = pageStrip?.visiblePage(in: scroll.contentView.bounds, current: active),
+           let neighbor = neighboringPages[index] {
+            activateVisibleSheet(neighbor)
+        }
         pageView.inputContext?.invalidateCharacterCoordinates()
         pageView.updateAccessibilityFrames()
         requestRaster()
@@ -833,53 +952,104 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         }
     }
 
-    private var raster: ViewerRaster?
+    private struct CachedTile {
+        let image: NSImage
+        let pageBounds: CGRect
+        let bytes: Int
+        let generation: UInt64
+    }
+
+    private var rasters = [PageTileID: CachedTile]()
+    private var failedTiles = Set<PageTileID>()
+    private var tileGeneration: UInt64 = 0
 
     private func clearRaster() {
-        rasterGeneration += 1
-        raster = nil
-        requested = nil
-        pageView.image = nil
+        rasters.removeAll()
+        failedTiles.removeAll()
+        pageView.tiles = [:]
         pageView.needsDisplay = true
     }
 
-    private func placeImage() {
-        defer { pageView.needsDisplay = true }
-        guard let raster else { return }
-        let pixelsToView = zoom / raster.request.scale
-        pageView.imageRect = NSRect(x: pageView.pageRect.minX + Double(raster.originX) * pixelsToView,
-                                    y: pageView.pageRect.minY + Double(raster.originY) * pixelsToView,
-                                    width: Double(raster.width) * pixelsToView,
-                                    height: Double(raster.height) * pixelsToView)
+    private func placeImages() {
+        var tiles = [Int: [DocumentPageTile]]()
+        // Keep the prior scale/revision underneath replacements until every
+        // visible tile is ready. New document identities are cleared on open.
+        for (id, entry) in rasters.sorted(by: { $0.value.generation < $1.value.generation }) {
+            guard pageView.pageFrames[id.page] != nil else { continue }
+            let tile = DocumentPageTile(image: entry.image, bounds: viewRect(entry.pageBounds, on: id.page))
+            tiles[id.page, default: []].append(tile)
+        }
+        pageView.tiles = tiles
+        pageView.needsDisplay = true
+    }
+
+    private func rasterRequirements() -> [PageTileRequest] {
+        guard let page else { return [] }
+        let visible = pageView.visibleRect
+        let indices = [page.index] + neighboringPages.keys.sorted()
+        return indices.flatMap { index -> [PageTileRequest] in
+            guard let target = index == page.index ? page : neighboringPages[index],
+                  target.document.matchesEditingContext(page.document),
+                  let frame = pageView.pageFrames[index], frame.intersects(visible) else { return [] }
+            let rect = CGRect(x: (visible.minX - frame.minX) / zoom, y: (visible.minY - frame.minY) / zoom,
+                              width: visible.width / zoom, height: visible.height / zoom)
+            return PageTileRequest.visible(on: target, in: rect, zoom: zoom, backingScale: window.backingScaleFactor)
+        }
+    }
+
+    private func trimRasterCache(_ visible: Set<PageTileID>) {
+        var total = rasters.values.reduce(0) { $0 + $1.bytes }
+        let budget = 96 * 1024 * 1024
+        guard total > budget else { return }
+        let unused = rasters.filter { !visible.contains($0.key) }.sorted { $0.value.generation < $1.value.generation }
+        for (id, tile) in unused {
+            guard total > budget else { break }
+            rasters.removeValue(forKey: id)
+            total -= tile.bytes
+        }
     }
 
     private func requestRaster() {
-        guard !terminating, !busy, !rendering, let page else { return }
-        let visible = pageView.visibleRect
-        let inPage = CGRect(x: (visible.minX - pageView.pageRect.minX) / zoom,
-                            y: (visible.minY - pageView.pageRect.minY) / zoom,
-                            width: visible.width / zoom, height: visible.height / zoom)
-        guard let request = RasterRequest(page: page, visible: inPage, zoom: zoom,
-                                          backingScale: window.backingScaleFactor),
-              request != requested else { return }
-        requested = request
+        guard !terminating, !busy, !rendering else { return }
+        let required = rasterRequirements()
+        let visible = Set(required.map(\.id))
+        failedTiles.formIntersection(visible)
+        guard let next = required.first(where: { rasters[$0.id] == nil && !failedTiles.contains($0.id) }) else {
+            // Drop stale representations once a complete new visible set can be drawn.
+            if let doc = document, !visible.isEmpty, failedTiles.isEmpty {
+                let count = rasters.count
+                let drawnPages = Set(visible.map(\.page))
+                let scale = zoom * window.backingScaleFactor
+                rasters = rasters.filter { id, _ in
+                    !drawnPages.contains(id.page) ||
+                    (id.revision == doc.revision && id.fontGeneration == doc.fontGeneration && id.scale == scale)
+                }
+                if rasters.count != count { placeImages() }
+            }
+            return
+        }
         rendering = true
-        let generation = rasterGeneration
-        owner.perform({ try $0.render(request) }) { [weak self] result in
+        owner.perform({ try $0.render(next.raster) }) { [weak self] result in
             guard let self, !self.terminating else { return }
             self.rendering = false
-            if self.rasterGeneration == generation {
-                do {
-                    let raster = try result.get()
-                    let image = try raster.image()
-                    self.raster = raster
-                    self.pageView.image = NSImage(cgImage: image, size: .zero)
-                    self.placeImage()
-                } catch {
-                    if !self.busy { self.pageLabel.stringValue = "쪽 표시 실패. \(error.localizedDescription)" }
-                }
+            defer { self.requestRaster() }
+            let visible = Set(self.rasterRequirements().map(\.id))
+            guard visible.contains(next.id) else { return }
+            do {
+                let raster = try result.get()
+                let scale = next.raster.scale
+                let bounds = CGRect(x: Double(raster.originX) / scale, y: Double(raster.originY) / scale,
+                                    width: Double(raster.width) / scale, height: Double(raster.height) / scale)
+                let image = try raster.image()
+                self.tileGeneration += 1
+                self.rasters[next.id] = CachedTile(image: NSImage(cgImage: image, size: .zero), pageBounds: bounds,
+                                                   bytes: raster.bytes.count, generation: self.tileGeneration)
+                self.trimRasterCache(visible)
+                self.placeImages()
+            } catch {
+                self.failedTiles.insert(next.id)
+                self.showEditorError(error)
             }
-            self.requestRaster()
         }
     }
 }
