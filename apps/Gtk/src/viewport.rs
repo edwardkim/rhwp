@@ -1,8 +1,105 @@
 use crate::native::PageSize;
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const MARGIN: f64 = 16.0;
 pub const MAX_FRAME_DIMENSION: i32 = 2048;
+
+/// Geometry outside the measured range initially uses the first sheet's size.
+/// Only pages the viewport has visited need entries, even for very long files.
+pub struct DocumentLayout {
+    pub count: u32,
+    estimate: PageSize,
+    sizes: BTreeMap<u32, PageSize>,
+    measured_sizes: BTreeSet<u32>,
+    height_corrections: BTreeMap<u32, f64>,
+}
+
+impl DocumentLayout {
+    pub fn new(count: u32, first: PageSize) -> Self {
+        Self {
+            count,
+            estimate: first,
+            sizes: BTreeMap::new(),
+            measured_sizes: BTreeSet::new(),
+            height_corrections: BTreeMap::new(),
+        }
+    }
+
+    pub fn invalidate(&mut self, count: u32) {
+        self.count = count;
+        self.sizes.retain(|&index, _| index < count);
+        self.height_corrections.retain(|&index, _| index < count);
+        self.measured_sizes.clear();
+    }
+
+    pub fn measure(&mut self, index: u32, size: PageSize) {
+        self.measured_sizes.insert(index);
+        let previous = self.sizes.insert(index, size).unwrap_or(self.estimate);
+        let delta = size.height - previous.height;
+        if delta != 0.0 {
+            let prior = self
+                .height_corrections
+                .range(..index)
+                .next_back()
+                .map_or(0., |(_, s)| *s);
+            if size.height == self.estimate.height {
+                self.height_corrections.remove(&index);
+            } else {
+                self.height_corrections
+                    .insert(index, prior + size.height - self.estimate.height);
+            }
+            for (_, sum) in self
+                .height_corrections
+                .range_mut((std::ops::Bound::Excluded(index), std::ops::Bound::Unbounded))
+            {
+                *sum += delta;
+            }
+        }
+    }
+
+    pub fn measured(&self, index: u32) -> Option<PageSize> {
+        self.measured_sizes
+            .contains(&index)
+            .then(|| self.size(index))
+    }
+
+    pub fn size(&self, index: u32) -> PageSize {
+        self.sizes.get(&index).copied().unwrap_or(self.estimate)
+    }
+
+    pub fn top(&self, index: u32, zoom: f64) -> f64 {
+        let correction = self
+            .height_corrections
+            .range(..index)
+            .next_back()
+            .map_or(0., |(_, sum)| *sum);
+        MARGIN + f64::from(index) * (self.estimate.height * zoom + MARGIN) + correction * zoom
+    }
+
+    pub fn extent(&self, zoom: f64) -> (f64, f64) {
+        let width = self
+            .sizes
+            .values()
+            .fold(self.estimate.width, |w, size| w.max(size.width));
+        (width * zoom + 2.0 * MARGIN, self.top(self.count, zoom))
+    }
+
+    /// Current sheet is the leading visible sheet, advancing through the gutter.
+    pub fn page_at(&self, y: f64, zoom: f64) -> u32 {
+        let mut lower = 0;
+        let mut upper = self.count;
+        while lower < upper {
+            let mid = lower + (upper - lower) / 2;
+            if self.top(mid, zoom) + self.size(mid).height * zoom <= y {
+                lower = mid + 1;
+            } else {
+                upper = mid;
+            }
+        }
+        lower.min(self.count.saturating_sub(1))
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 pub struct Rect {
@@ -120,6 +217,31 @@ pub fn page_left(available_width: f64, page_width: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mixed_sheet_sizes_and_gutters_keep_page_origins_after_zoom_and_repagination() {
+        let short = PageSize {
+            width: 100.,
+            height: 100.,
+        };
+        let tall = PageSize {
+            width: 120.,
+            height: 220.,
+        };
+        let mut layout = DocumentLayout::new(4, short);
+        layout.measure(2, tall);
+        layout.measure(0, tall);
+        assert_eq!(layout.top(1, 1.), 252.);
+        assert_eq!(layout.page_at(235., 1.), 0);
+        assert_eq!(layout.page_at(236., 1.), 1);
+        assert_eq!(layout.top(3, 2.), 1144.);
+        layout.measure(0, short);
+        assert_eq!(layout.top(3, 2.), 904.);
+        layout.invalidate(3);
+        assert!(layout.measured(2).is_none());
+        assert_eq!(layout.size(2), tall);
+        assert_eq!(layout.page_at(5_000., 1.), 2);
+    }
 
     #[test]
     fn centered_page_and_hidpi_scroll_use_page_coordinates() {
