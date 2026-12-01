@@ -1,9 +1,34 @@
 #if canImport(AppKit)
 import AppKit
+import QuartzCore
 
 struct DocumentPageTile {
-    let image: NSImage
+    let generation: UInt64
+    let contents: AnyObject
     let bounds: NSRect
+}
+
+private final class TileView: NSView {
+    init(tile: DocumentPageTile) {
+        super.init(frame: tile.bounds)
+        let content = CALayer()
+        content.contents = tile.contents
+        content.contentsGravity = .resize
+        layer = content
+        wantsLayer = true
+        setAccessibilityElement(false)
+    }
+    required init?(coder: NSCoder) { nil }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+private final class EditingOverlay: NSView {
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { false }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func draw(_ dirtyRect: NSRect) {
+        (superview as? PageView)?.drawOverlay(in: dirtyRect)
+    }
 }
 
 final class PageView: NSView, NSTextInputClient {
@@ -12,7 +37,43 @@ final class PageView: NSView, NSTextInputClient {
     weak var controller: ViewerWindow?
     var pageRect: NSRect = .zero
     var pageFrames: [Int: NSRect] = [:]
-    var tiles = [Int: [DocumentPageTile]]()
+    private var tileViews = [UInt64: TileView]()
+    private lazy var overlay: EditingOverlay = {
+        let view = EditingOverlay(frame: bounds)
+        view.autoresizingMask = [.width, .height]
+        view.wantsLayer = true
+        view.setAccessibilityElement(false)
+        addSubview(view)
+        return view
+    }()
+    var tiles: [DocumentPageTile] = [] {
+        didSet {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            let current = Set(tiles.map(\.generation))
+            for id in tileViews.keys.filter({ !current.contains($0) }) {
+                tileViews.removeValue(forKey: id)?.removeFromSuperview()
+            }
+            let top = overlay
+            for tile in tiles {
+                if let view = tileViews[tile.generation] {
+                    view.frame = tile.bounds
+                } else {
+                    let view = TileView(tile: tile)
+                    tileViews[tile.generation] = view
+                    addSubview(view, positioned: .below, relativeTo: top)
+                }
+                tileViews[tile.generation]?.layer?.zPosition = CGFloat(tile.generation)
+            }
+            top.layer?.zPosition = CGFloat(tiles.last?.generation ?? 0) + 1
+            CATransaction.commit()
+        }
+    }
+
+    func redraw() {
+        needsDisplay = true
+        overlay.needsDisplay = true
+    }
     private var dragUnitSelection: TextSelection?
     private var accessibleContent: [AccessiblePageElement] = []
 
@@ -71,15 +132,16 @@ final class PageView: NSView, NSTextInputClient {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill()
         dirtyRect.fill()
-        for (index, sheet) in pageFrames where sheet.intersects(dirtyRect) {
+        for sheet in pageFrames.values where sheet.intersects(dirtyRect) {
             NSColor.white.setFill()
             sheet.fill()
+        }
+    }
+
+    fileprivate func drawOverlay(in dirtyRect: NSRect) {
+        for (index, sheet) in pageFrames where sheet.intersects(dirtyRect) {
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: sheet).addClip()
-            for tile in tiles[index] ?? [] where tile.bounds.intersects(dirtyRect) {
-                tile.image.draw(in: tile.bounds, from: .zero, operation: .sourceOver, fraction: 1,
-                                respectFlipped: true, hints: nil)
-            }
             drawEditingOverlay(on: index)
             NSGraphicsContext.restoreGraphicsState()
         }
@@ -105,13 +167,13 @@ final class PageView: NSView, NSTextInputClient {
     }
 
     override func becomeFirstResponder() -> Bool {
-        needsDisplay = true
+        redraw()
         return super.becomeFirstResponder()
     }
 
     override func resignFirstResponder() -> Bool {
         if hasMarkedText(), controller?.settleComposition() == false { return false }
-        needsDisplay = true
+        redraw()
         return super.resignFirstResponder()
     }
 
