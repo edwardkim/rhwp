@@ -43,12 +43,7 @@ impl NativeDocumentSession {
             // All page snapshots borrow the same explicit font bytes.
             remaining_payload -= usage.estimated_bytes - usage.explicit_font_bytes;
             let tree = snapshot.tree();
-            let page_links: Vec<PdfLink> = self
-                .document()
-                .hyperlinks_in_layer_tree(tree)?
-                .iter()
-                .map(|link| link.pdf_link())
-                .collect();
+            let page_links = self.document().pdf_links_in_layer_tree(tree)?;
             let page_destinations = self.document().bookmarks_in_layer_tree(tree)?;
             remaining_payload = page_links
                 .iter()
