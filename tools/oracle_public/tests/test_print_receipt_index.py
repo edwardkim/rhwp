@@ -2,10 +2,13 @@
 
 import hashlib
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+from tools.oracle_public.plan_print_sources import classify, commit_reader
+from tools.oracle_public.print_source_changes import plan
 from tools.oracle_public.verify_print_receipt_index import INDEX, verify_index
 
 
@@ -74,3 +77,65 @@ class ReceiptIndexTests(unittest.TestCase):
             self.store({"records": [row], "count": count})
             with self.assertRaises(ValueError):
                 self.verify(self.entry)
+
+
+    def test_changed_sources_are_classified_from_the_tested_commits(self):
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.root), *args], stderr=subprocess.PIPE)
+
+        def commit(message):
+            git("add", ".")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", message)
+            return git("rev-parse", "HEAD").decode().strip()
+
+        git("init", "-q")
+        for name in ("samples", "pdf"):
+            (self.root / name).mkdir()
+        (self.root / "samples/stale.hwp").write_bytes(b"before")
+        (self.root / "samples/remove.hwp").write_bytes(b"removed")
+        base = commit("base")
+        contents = b"printed input"
+        input_sha = hashlib.sha256(contents).hexdigest()
+        pdf = b"%PDF-evidence-fixture"
+        pdf_sha = hashlib.sha256(pdf).hexdigest()
+        origin = {"kind": "MCP Print", "engine": "2020", "job_id": "print-job",
+                  "print_result": {"engine": "2020", "hancom_version": "11.0.0.9136",
+                                   "pdf_print_method": 0, "preprocess": None,
+                                   "pdf_output_mode": "hancom2020_pdf_driver_one_up"}}
+        rows = []
+        for name in ("reuse", "missing", "ambiguous", "unverified", "new", "stale"):
+            path = f"samples/{name}.hwp"
+            (self.root / path).write_bytes(contents)
+            if name == "new":
+                continue
+            pdf_path = f"pdf/{name}.pdf"
+            if name != "missing":
+                (self.root / pdf_path).write_bytes(pdf)
+            old_sha = hashlib.sha256(b"before").hexdigest()
+            rows.append({"input": path, "input_sha256": old_sha if name == "stale" else input_sha,
+                         "pdf": pdf_path, "pdf_sha256": pdf_sha,
+                         "origin": None if name == "unverified" else origin})
+            if name == "ambiguous":
+                other = f"pdf/{name}-other.pdf"
+                (self.root / other).write_bytes(pdf)
+                rows.append(dict(rows[-1], pdf=other))
+        (self.root / "samples/remove.hwp").unlink()
+        (self.root / "samples/link.hwp").symlink_to("reuse.hwp")
+        self.store({"cases": rows})
+        self.verify(self.entry)
+        head = commit("head")
+        (self.root / "pdf/reuse.pdf").write_bytes(b"uncommitted replacement")
+        self.receipt.write_text("dirty worktree")
+        read = commit_reader(self.root, head)
+        changes = plan(self.root, base, head)
+        result = classify(changes, read)
+        self.assertEqual(result, classify(changes, read))
+        self.assertEqual(classify(plan(self.root, head, head), read)["changes"], [])
+        self.assertEqual(result["decisions"], {"reuse": 1, "needs_print": 2, "hold": 5})
+        by_path = {row["path"]: row for row in result["changes"]}
+        self.assertEqual(by_path["samples/reuse.hwp"]["pdf_sha256"], pdf_sha)
+        self.assertEqual(by_path["samples/stale.hwp"]["reason"], "source_hash_changed")
+        self.assertEqual(by_path["samples/missing.hwp"]["reason"], "indexed_reference_unverified")
+        self.assertEqual(by_path["samples/ambiguous.hwp"]["reason"], "conflicting_verified_references")
+        self.assertEqual(by_path["samples/remove.hwp"]["reason"], "removed")
+        self.assertEqual(by_path["samples/link.hwp"]["reason"], "not_regular_file")

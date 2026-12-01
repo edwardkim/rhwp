@@ -18,14 +18,12 @@ FORMATS = {"cases-v1": "cases", "mcp-print-references-v1": "records",
            "mcp-print-execution-list-v1": None}
 
 
-def verify_index(root):
-    root = root.resolve()
-    data = json.loads((root / INDEX).read_bytes())
+def read_index(read_file):
+    data = json.loads(read_file(INDEX))
     if (not isinstance(data, dict) or type(data.get("schema_version")) is not int
             or data["schema_version"] != 1 or not isinstance(data.get("receipts"), list)):
         raise ValueError("지원하지 않는 Print 영수증 색인 형식")
     seen = set()
-    summary = []
     for entry in data["receipts"]:
         if not isinstance(entry, dict):
             raise ValueError("영수증 항목은 객체여야 한다")
@@ -36,14 +34,11 @@ def verify_index(root):
                 or Path(name).as_posix() != name or ".." in Path(name).parts
                 or "\\" in name or Path(name).suffix != ".json" or name in seen):
             raise ValueError(f"잘못되거나 중복된 영수증 경로: {name!r}")
-        path = (root / name).resolve()
-        if not path.is_relative_to(root):
-            raise ValueError(f"저장소 밖의 영수증: {name}")
         if not isinstance(fmt, str) or fmt not in FORMATS:
             raise ValueError(f"{name}: 지원하지 않는 기록 형식")
         if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{64}", sha):
             raise ValueError(f"{name}: 잘못된 SHA-256")
-        raw = path.read_bytes()
+        raw = read_file(Path(name))
         if hashlib.sha256(raw).hexdigest() != sha:
             raise ValueError(f"{name}: SHA-256 불일치")
         document = json.loads(raw)
@@ -70,8 +65,19 @@ def verify_index(root):
                 if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
                     raise ValueError(f"{name}: {field} 누락 또는 형식 오류")
         seen.add(name)
-        summary.append({**entry, "records": len(rows)})
-    return summary
+        yield entry, rows
+
+
+def verify_index(root):
+    root = root.resolve()
+
+    def read_file(name):
+        path = (root / name).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError(f"저장소 밖의 영수증: {name}")
+        return path.read_bytes()
+
+    return [{**entry, "records": len(rows)} for entry, rows in read_index(read_file)]
 
 
 def main():

@@ -212,3 +212,15 @@ python3 tools/oracle_public/print_source_changes.py --base "$BASE_SHA" --head "$
 같은 두 커밋으로 반복 실행하면 같은 결과를 낸다. 이후 해당 원본의 저장 제품과
 기존 Print 영수증, 전송·공개 범위를 확인해 [인쇄 절차](../../mydocs/manual/mcp_hwp2024Convert_usage.md)를
 적용할 수 있다.
+
+### 새로 인쇄할 원본 분류
+
+```sh
+python3 tools/oracle_public/plan_print_sources.py --base "$BASE_SHA" --head "$HEAD_SHA"
+```
+
+두 커밋 사이에서 변한 원본을 새 커밋의 영수증 색인과 대조한다. 원본 경로와 SHA-256,
+실제 PDF의 SHA-256 및 독립 Print 조건을 함께 확인해 `reuse`를 결정한다. 현재 원본에
+대응하는 영수증이 없으면 `needs_print`로 분류하고, PDF 누락·검증 실패·복수 기준의
+충돌·삭제·비정규 파일은 `hold` 사유를 남긴다. 후속 인쇄 작업은 이 목록을 입력으로
+사용할 수 있다. 이 명령은 외부 인쇄 서비스에 연결하거나 PDF를 생성하지 않는다.
