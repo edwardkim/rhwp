@@ -87,6 +87,22 @@ fn endpoints(doc: &DocumentCore, index: usize) -> [f64; 4] {
     ["x1", "y1", "x2", "y2"].map(|field| line[field].as_f64().unwrap())
 }
 
+fn control_points(doc: &DocumentCore, index: usize) -> Vec<(i32, i32, u16)> {
+    let Control::Shape(shape) = &doc.document().sections[0].paragraphs[0].controls[index] else {
+        panic!("연결선이 아니다");
+    };
+    let ShapeObject::Line(line) = shape.as_ref() else {
+        panic!("연결선이 아니다");
+    };
+    line.connector
+        .as_ref()
+        .unwrap()
+        .control_points
+        .iter()
+        .map(|point| (point.x, point.y, point.point_type))
+        .collect()
+}
+
 #[test]
 fn connected_line_preview_matches_the_saved_endpoints() {
     let (mut doc, connector) = connected_rectangles();
@@ -130,11 +146,14 @@ fn stroke_and_arc_previews_return_to_the_public_reference_endpoints() {
         let mut edited = load(SHIFTED);
         let connector = 3;
         let expected = endpoints(&reference, connector);
+        let original_route = control_points(&reference, connector);
+        assert_eq!(control_points(&edited, connector), original_route, "{name}");
         assert_ne!(endpoints(&edited, connector), expected, "{name}");
         let stale_svg = edited.render_page_svg_native(0).unwrap();
 
         edited.update_connectors_in_section(0);
         assert_eq!(endpoints(&edited, connector), expected, "{name}");
+        assert_eq!(control_points(&edited, connector), original_route, "{name}");
         let corrected_svg = edited.render_page_svg_native(0).unwrap();
         assert_ne!(corrected_svg, stale_svg, "{name}");
         edited.update_connectors_in_section(0);
@@ -146,8 +165,18 @@ fn stroke_and_arc_previews_return_to_the_public_reference_endpoints() {
         ] {
             let reopened = DocumentCore::from_bytes(&save(&edited).unwrap()).unwrap();
             assert_eq!(endpoints(&reopened, connector), expected, "{name}");
+            assert_eq!(
+                control_points(&reopened, connector),
+                original_route,
+                "{name}"
+            );
             let reopened_again = DocumentCore::from_bytes(&save(&reopened).unwrap()).unwrap();
             assert_eq!(endpoints(&reopened_again, connector), expected, "{name}");
+            assert_eq!(
+                control_points(&reopened_again, connector),
+                original_route,
+                "{name}"
+            );
         }
     }
 }

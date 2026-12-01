@@ -336,19 +336,33 @@ impl DocumentCore {
                 let new_w = (max_x - min_x).max(1) as u32;
                 let new_h = (max_y - min_y).max(1) as u32;
 
-                let unchanged = line.common.horizontal_offset == min_x as u32
-                    && line.common.vertical_offset == min_y as u32
-                    && line.common.width == new_w
+                let start = (gsx - min_x, gsy - min_y);
+                let end = (gex - min_x, gey - min_y);
+                let same_local_geometry = line.common.width == new_w
                     && line.common.height == new_h
-                    && (line.start.x, line.start.y) == (gsx - min_x, gsy - min_y)
-                    && (line.end.x, line.end.y) == (gex - min_x, gey - min_y);
+                    && (line.start.x, line.start.y) == start
+                    && (line.end.x, line.end.y) == end;
+                let unchanged = same_local_geometry
+                    && line.common.horizontal_offset == min_x as u32
+                    && line.common.vertical_offset == min_y as u32;
+                let needs_route = conn.link_type.is_stroke() || conn.link_type.is_arc();
                 let routed = !conn.control_points.is_empty();
-                if unchanged
-                    && (routed || (!conn.link_type.is_stroke() && !conn.link_type.is_arc()))
-                {
+                if unchanged && (routed || !needs_route) {
                     continue;
                 }
-                if conn.link_type.is_stroke() || conn.link_type.is_arc() {
+                // Local points follow the line frame when only its origin moves.
+                // Preserve an existing route that still connects both anchors.
+                let preserve_route = same_local_geometry
+                    && conn.control_points.len() >= 2
+                    && conn
+                        .control_points
+                        .first()
+                        .is_some_and(|p| (p.x, p.y) == start)
+                    && conn
+                        .control_points
+                        .last()
+                        .is_some_and(|p| (p.x, p.y) == end);
+                if needs_route && !preserve_route {
                     routing_targets.push((pi, ci, si as u32, ei as u32));
                 }
 
@@ -358,10 +372,8 @@ impl DocumentCore {
                 line.common.height = new_h;
 
                 // 로컬 시작/끝 좌표
-                line.start.x = gsx - min_x;
-                line.start.y = gsy - min_y;
-                line.end.x = gex - min_x;
-                line.end.y = gey - min_y;
+                (line.start.x, line.start.y) = start;
+                (line.end.x, line.end.y) = end;
 
                 // shape_attr 동기화
                 line.drawing.shape_attr.current_width = new_w;
