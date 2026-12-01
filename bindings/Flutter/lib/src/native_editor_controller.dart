@@ -665,11 +665,13 @@ class NativeEditorController extends ChangeNotifier {
         !identical(pointerDrag, _pointerAnchor)) {
       return;
     }
+    var hitSource = document.info!;
     var position = await _hitText(page, x, y);
     if (position == null) return;
     if (document.info!.compositionId != null) {
       await _settleComposition();
       // Committing the preedit may move the line under the pointer.
+      hitSource = document.info!;
       position = await _hitText(page, x, y);
       if (position == null) {
         await _synchronize();
@@ -684,6 +686,22 @@ class NativeEditorController extends ChangeNotifier {
     final selection = extend && word != null && identical(word.$1, wordDrag)
         ? _extendWord(word.$2, focus)
         : {'anchor': anchor, 'focus': focus};
+    final dragging = extend && pointerDrag != null;
+    if (dragging &&
+        info.editing &&
+        current != null &&
+        identical(_geometrySource, info) &&
+        NativeSemanticText.samePosition(
+          current['anchor'] as Map,
+          selection['anchor'] as Map,
+        ) &&
+        NativeSemanticText.samePosition(
+          current['focus'] as Map,
+          selection['focus'] as Map,
+        )) {
+      onTextHit?.call();
+      return;
+    }
     final nativeWord =
         selectWord &&
         document.transport.capabilities['textUnitSelection'] == true;
@@ -710,7 +728,25 @@ class NativeEditorController extends ChangeNotifier {
     if (!extend) _pointerAnchor = pointerDrag;
     onTextHit?.call();
     preferredX = null;
-    await _synchronize(deferAccessibility: selectWord || wordDrag != null);
+    final updated = document.info!;
+    final hitCaret = position['caret'];
+    final actualFocus = updated.selection?['focus'];
+    // A selection-only move keeps the hit's native layout. Word snapping
+    // can change the endpoint, so use its geometry only for the exact focus.
+    final reuseHit =
+        dragging &&
+        hitCaret is Map &&
+        actualFocus is Map &&
+        updated.documentId == hitSource.documentId &&
+        updated.revision == hitSource.revision &&
+        updated.fontGeneration == hitSource.fontGeneration &&
+        NativeSemanticText.samePosition(actualFocus, focus);
+    await _synchronize(
+      deferAccessibility: dragging || selectWord || wordDrag != null,
+      knownFocus: reuseHit
+          ? (source: updated, caret: Map<String, Object?>.from(hitCaret))
+          : null,
+    );
   });
 
   // The body paragraph or the leaf paragraph within the same nested cell

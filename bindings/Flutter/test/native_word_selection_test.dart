@@ -18,6 +18,7 @@ class WordSelectionTransport extends SelectionCaretTransport {
 
   static const text = '앞 한글 문서 뒤';
   int hitScalar = 3;
+  bool includeHitCaret = false;
   int anchor = 0, focus = 0;
   int wordSelections = 0;
   Completer<void>? holdNextHit;
@@ -70,7 +71,16 @@ class WordSelectionTransport extends SelectionCaretTransport {
         (item) => item['requestId'] == reply['requestId'],
       );
       if (operation == 'hitTest') {
-        completion['hit'] = {'position': _position(observedHit)};
+        completion['hit'] = {
+          'position': _position(observedHit),
+          if (includeHitCaret)
+            'caret': {
+              'page': 0,
+              'x': 30 + 16 * observedHit,
+              'y': 20,
+              'height': 12,
+            },
+        };
       } else if (operation == 'caretRect') {
         final position = command!['position'] as Map;
         (completion['caret'] as Map)['x'] =
@@ -376,6 +386,51 @@ void main() {
       expect(transport.wordSelections, 0);
       expect(editor.value.selection.isCollapsed, isTrue);
       expect(editor.value.selection.extentOffset, 7);
+    });
+  });
+
+  testWidgets('mouse drag reuses the hit caret and skips an unchanged range', (
+    tester,
+  ) async {
+    await _withEditor(tester, (transport, editor, point) async {
+      final mouse = await tester.startGesture(
+        point,
+        kind: PointerDeviceKind.mouse,
+      );
+      await pumpUntil(
+        tester,
+        () => transport.focus == 3 && editor.pending == 0,
+      );
+      transport.includeHitCaret = true;
+      final requests = transport.editorRequests;
+      requests.clear();
+      transport.hitScalar = 6;
+      await mouse.moveBy(const Offset(40, 0));
+      await pumpUntil(
+        tester,
+        () => transport.focus == 6 && editor.pending == 0,
+      );
+      expect(editor.caret?['x'], 126);
+      expect(requests.map((r) => r['op']), isNot(contains('caretRect')));
+      expect(requests.map((r) => r['op']), isNot(contains('accessibility')));
+      expect(
+        editor.value.selection,
+        const TextSelection(baseOffset: 3, extentOffset: 6),
+      );
+
+      requests.clear();
+      await mouse.moveBy(const Offset(1, 0));
+      await pumpUntil(
+        tester,
+        () => transport.hitTests > 0 && editor.pending == 0,
+      );
+      expect(requests.map((r) => r['op']), ['hitTest']);
+      await mouse.up();
+      await tester.pump(const Duration(milliseconds: 150));
+      await pumpUntil(
+        tester,
+        () => requests.any((r) => r['op'] == 'accessibility'),
+      );
     });
   });
 
