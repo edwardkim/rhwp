@@ -41,6 +41,162 @@ Future<void> _beginAtPageStart(NativeDocument document) async {
 }
 
 void main() {
+  for (final kind in ['shape', 'equation']) {
+    testWidgets(
+      'edit existing $kind from the page and reopen HWP and HWPX',
+      (tester) async {
+        final setup = (await tester.runAsync(() async {
+          final transport = await NativeOwnerTransport.connect(
+            dispatcherLibrary: _owner,
+            nativeLibrary: _native,
+          );
+          final document = await NativeDocument.connect(transport);
+          await document.newDocument();
+          await _beginAtPageStart(document);
+          final start = document.info!.selection!['focus'];
+          final caret =
+              (await document.request('caretRect', {
+                    'position': start,
+                  }))['caret']
+                  as Map;
+          await document.request('executeCommand', {
+            'command': kind == 'shape'
+                ? {
+                    'command': 'insertShape',
+                    'shape': 'rectangle',
+                    'width': 7200,
+                    'height': 3600,
+                  }
+                : {
+                    'command': 'insertEquation',
+                    'script': 'x + y',
+                    'fontSize': 1200,
+                  },
+          });
+          for (final dy in [4, 0, 8, -4, 16, 24, -8, 32, -16, 48]) {
+            for (final dx in [4, 8, 16, 24, 32, 48, 64]) {
+              final point = MobilePicturePoint(
+                0,
+                (caret['x'] as num).toDouble() + dx,
+                (caret['y'] as num).toDouble() + dy,
+              );
+              final hit = (await document.request('editableObjectAt', {
+                'page': 0,
+                'x': point.x,
+                'y': point.y,
+              }))['object'];
+              if (hit is Map && hit['kind'] == kind) {
+                return (document: document, point: point);
+              }
+            }
+          }
+          await document.dispose();
+          throw StateError(
+            'The inserted $kind could not be located next to the initial caret.',
+          );
+        }))!;
+        final document = setup.document;
+        Object? failure;
+        var done = false;
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () async {
+                      try {
+                        expect(
+                          await editMobileObjectAt(
+                            context,
+                            document,
+                            setup.point,
+                            checkpoint: document.info!,
+                          ),
+                          isTrue,
+                        );
+                      } catch (error) {
+                        failure = error;
+                      } finally {
+                        done = true;
+                      }
+                    },
+                    child: const Text('개체 속성'),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('개체 속성'));
+          await _waitFor(
+            tester,
+            () => done || find.byType(AlertDialog).evaluate().isNotEmpty,
+          );
+          expect(failure, isNull);
+          await tester.pumpAndSettle();
+          if (kind == 'shape') {
+            await tester.enterText(
+              find.widgetWithText(TextFormField, '너비 (mm)'),
+              '30',
+            );
+          } else {
+            await tester.enterText(
+              find.widgetWithText(TextField, '한글 수식 스크립트'),
+              'a over b',
+            );
+            await tester.enterText(
+              find.widgetWithText(TextField, '글자 크기 (pt)'),
+              '18',
+            );
+          }
+          await tester.tap(find.text('적용'));
+          await _waitFor(tester, () => done);
+          expect(failure, isNull);
+          await tester.runAsync(() async {
+            for (final format in ['hwp', 'hwpx']) {
+              final prepared = await document.prepareSave(format);
+              await document.cancelSave(prepared);
+              await document.openBytes(prepared.bytes);
+              final reply = await document.request('editableObjectAt', {
+                'page': 0,
+                'x': setup.point.x,
+                'y': setup.point.y,
+              });
+              final object = reply['object'] as Map;
+              expect(object['kind'], kind, reason: format);
+              final props = object['properties'] as Map;
+              if (kind == 'shape') {
+                expect(
+                  props['width'],
+                  (30 * 7200 / 25.4).round(),
+                  reason: format,
+                );
+              } else {
+                expect(props['script'], 'a over b', reason: format);
+                expect(props['fontSize'], 1800, reason: format);
+              }
+            }
+          });
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          var disposed = false;
+          document.dispose().then<void>((_) {
+            disposed = true;
+          });
+          await _waitFor(tester, () => disposed);
+        }
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+      skip:
+          _owner.isEmpty ||
+          _native.isEmpty ||
+          !const bool.fromEnvironment('RHWP_TEST_EDITABLE_OBJECTS'),
+    );
+  }
+
   testWidgets('system image copy is inserted, resized and saved by Native', (
     tester,
   ) async {

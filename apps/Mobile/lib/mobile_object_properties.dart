@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:rhwp_native_reference/rhwp_native.dart';
 
 import 'mobile_documents.dart';
+import 'mobile_equation_dialog.dart';
 
 class MobilePicturePoint {
   const MobilePicturePoint(this.page, this.x, this.y);
@@ -148,6 +149,31 @@ Future<bool> editMobileObjectAt(
   required NativeDocumentInfo checkpoint,
 }) async {
   final capabilities = document.transport.capabilities;
+  if (capabilities['editableObjectAt'] == true) {
+    final reply = await document.request('editableObjectAt', {
+      'page': point.page,
+      'x': point.x,
+      'y': point.y,
+    }, checkpoint);
+    _expectObject(reply, 'editableObject', checkpoint, point.page);
+    final object = reply['object'];
+    if (!context.mounted) return false;
+    if (object != null) {
+      if (object is! Map ||
+          object['address'] is! Map ||
+          object['properties'] is! Map) {
+        throw const FormatException('개체 속성을 읽을 수 없습니다.');
+      }
+      await _editDrawingObject(
+        context,
+        document,
+        checkpoint,
+        point.page,
+        object,
+      );
+      return true;
+    }
+  }
   if (capabilities['pictureObjectProperties'] == true) {
     final picture = await _pictureAt(document, checkpoint, point);
     if (!context.mounted) return false;
@@ -247,24 +273,114 @@ Future<void> _pictureProperties(
     allowAspectLock: width > 0 && height > 0,
   );
   if (size == null || !context.mounted) return;
-  if (!checkpoint.editing) {
-    final setup = await document.request('pageSetup', {
-      'page': point.page,
-    }, checkpoint);
-    final pageSetup = setup['pageSetup'];
-    final start = pageSetup is Map ? pageSetup['startPosition'] : null;
-    if (start is! Map) {
-      throw const FormatException('그림을 편집할 본문 위치를 찾을 수 없습니다.');
-    }
-    await document.request('beginEdit', {
-      'selection': {'anchor': start, 'focus': start},
-    }, checkpoint);
-  }
+  await _beginObjectEdit(document, checkpoint, point.page);
   await document.request('executeCommand', {
     'command': {
       'command': 'resizePictureObject',
       'picture': picture['address'],
       ...size,
+    },
+  }, checkpoint);
+}
+
+Future<void> _beginObjectEdit(
+  NativeDocument document,
+  NativeDocumentInfo checkpoint,
+  int page,
+) async {
+  if (!checkpoint.editing) {
+    final setup = await document.request('pageSetup', {
+      'page': page,
+    }, checkpoint);
+    final pageSetup = setup['pageSetup'];
+    final start = pageSetup is Map ? pageSetup['startPosition'] : null;
+    if (start is! Map) {
+      throw const FormatException('개체를 편집할 본문 위치를 찾을 수 없습니다.');
+    }
+    await document.request('beginEdit', {
+      'selection': {'anchor': start, 'focus': start},
+    }, checkpoint);
+  }
+}
+
+Future<void> _editDrawingObject(
+  BuildContext context,
+  NativeDocument document,
+  NativeDocumentInfo checkpoint,
+  int page,
+  Map object,
+) async {
+  final kind = object['kind'];
+  final props = object['properties'] as Map;
+  final editable = object['editable'] == true;
+  final caps = document.transport.capabilities;
+  final Map<String, Object?>? changes;
+  final String command;
+  if (kind == 'equation' && props['script'] == null && !editable) {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('수식 속성'),
+        content: Text(
+          '스크립트가 편집 길이 제한을 초과합니다.\n글자 크기: ${_value(props, 'fontSize') / 100} pt',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('닫기'),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
+  if (kind == 'equation' && props['script'] is String) {
+    final original = (
+      script: props['script'] as String,
+      fontSize: _value(props, 'fontSize'),
+    );
+    final result = await requestMobileEquation(
+      context,
+      caps,
+      initial: original,
+      readOnly: !editable,
+    );
+    if (result == null || result == original) return;
+    command = 'updateEquationObject';
+    changes = {
+      if (result.script != original.script) 'script': result.script,
+      if (result.fontSize != original.fontSize) 'fontSize': result.fontSize,
+    };
+  } else if (kind == 'shape') {
+    command = 'updateShapeObject';
+    final label = switch (props['shapeType']) {
+      'rectangle' => '사각형',
+      'ellipse' => '타원',
+      'line' => '선',
+      _ => '도형',
+    };
+    final width = _value(props, 'width'), height = _value(props, 'height');
+    changes = await _objectSize(
+      context,
+      title: '도형 속성',
+      detail: editable ? label : '$label · 읽기 전용',
+      width: width,
+      height: height,
+      minimum: caps['minShapeSize'] as int? ?? 1,
+      maximum: caps['maxShapeSize'] as int? ?? 0,
+      editable: editable,
+      allowAspectLock: width > 0 && height > 0,
+    );
+  } else {
+    throw const FormatException('지원되는 도형이나 수식을 선택해 주세요.');
+  }
+  if (changes == null || changes.isEmpty || !context.mounted) return;
+  await _beginObjectEdit(document, checkpoint, page);
+  await document.request('executeCommand', {
+    'command': {
+      'command': command,
+      kind as String: object['address'],
+      'properties': changes,
     },
   }, checkpoint);
 }
@@ -481,6 +597,7 @@ Future<Map<String, Object?>?> _objectSize(
   required int width,
   required int height,
   required int maximum,
+  int minimum = 1,
   required bool editable,
   bool allowAspectLock = false,
   ({int width, int height})? originalSize,
@@ -516,10 +633,10 @@ Future<Map<String, Object?>?> _objectSize(
           validator: (text) {
             final units =
                 (horizontal ? exactWidth : exactHeight) ??
-                _units(text, original, 1, maximum);
-            return units != null && units > 0 && units <= maximum
+                _units(text, original, minimum, maximum);
+            return units != null && units >= minimum && units <= maximum
                 ? null
-                : '0보다 크고 ${_mm(maximum)} 이하로 입력하세요.';
+                : '${_mm(minimum)} 이상 ${_mm(maximum)} 이하로 입력하세요.';
           },
           onChanged: (text) {
             if (horizontal) {
@@ -528,7 +645,7 @@ Future<Map<String, Object?>?> _objectSize(
               exactHeight = null;
             }
             if (!keepAspect) return;
-            final changed = _units(text, original, 1, maximum);
+            final changed = _units(text, original, minimum, maximum);
             if (changed != null) {
               final pairedValue = horizontal
                   ? (changed * ratioHeight / ratioWidth).round()
@@ -600,10 +717,11 @@ Future<Map<String, Object?>?> _objectSize(
                 onPressed: () {
                   if (!form.currentState!.validate()) return;
                   final newWidth =
-                      exactWidth ?? _units(widthField.text, width, 1, maximum)!;
+                      exactWidth ??
+                      _units(widthField.text, width, minimum, maximum)!;
                   final newHeight =
                       exactHeight ??
-                      _units(heightField.text, height, 1, maximum)!;
+                      _units(heightField.text, height, minimum, maximum)!;
                   Navigator.pop(
                     context,
                     newWidth == width && newHeight == height

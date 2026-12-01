@@ -351,7 +351,7 @@ void main() {
           await _openPhoneObjectProperties(tester);
           await _pumpUntil(
             tester,
-            () => find.textContaining('속성을 볼 그림이나 표 셀').evaluate().isNotEmpty,
+            () => find.textContaining('표 셀을 눌러 주세요').evaluate().isNotEmpty,
           );
           expect(find.text('그림 속성'), findsNothing);
           expect(doc.info!.revision, initial);

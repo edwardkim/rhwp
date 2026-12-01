@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 bool supportsMobileObjectProperties(Map<String, Object?> capabilities) =>
+    capabilities['editableObjectAt'] == true ||
     capabilities['pictureObjectProperties'] == true ||
     capabilities['tableObjectProperties'] == true;
 

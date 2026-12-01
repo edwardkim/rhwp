@@ -10,15 +10,25 @@ Future<MobileEquation?> requestMobileEquation(
   BuildContext context,
   Map<String, Object?> capabilities, {
   MobileEquation? initial,
+  bool readOnly = false,
 }) => showDialog<MobileEquation>(
   context: context,
-  builder: (_) => _EquationDialog(capabilities: capabilities, initial: initial),
+  builder: (_) => _EquationDialog(
+    capabilities: capabilities,
+    initial: initial,
+    readOnly: readOnly,
+  ),
 );
 
 class _EquationDialog extends StatefulWidget {
-  const _EquationDialog({required this.capabilities, this.initial});
+  const _EquationDialog({
+    required this.capabilities,
+    this.initial,
+    required this.readOnly,
+  });
   final Map<String, Object?> capabilities;
   final MobileEquation? initial;
+  final bool readOnly;
 
   @override
   State<_EquationDialog> createState() => _EquationDialogState();
@@ -90,21 +100,24 @@ class _EquationDialogState extends State<_EquationDialog> {
         children: [
           TextField(
             controller: _script,
+            readOnly: widget.readOnly,
             focusNode: _focus,
             minLines: 2,
             maxLines: 5,
             decoration: const InputDecoration(labelText: '한글 수식 스크립트'),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _insertTemplate,
-              icon: const Icon(Icons.functions),
-              label: const Text('수식 서식'),
+          if (!widget.readOnly)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _insertTemplate,
+                icon: const Icon(Icons.functions),
+                label: const Text('수식 서식'),
+              ),
             ),
-          ),
           TextField(
             controller: _size,
+            readOnly: widget.readOnly,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(labelText: '글자 크기 (pt)'),
           ),
@@ -115,9 +128,10 @@ class _EquationDialogState extends State<_EquationDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('취소'),
+        child: Text(widget.readOnly ? '닫기' : '취소'),
       ),
-      FilledButton(onPressed: _submit, child: const Text('적용')),
+      if (!widget.readOnly)
+        FilledButton(onPressed: _submit, child: const Text('적용')),
     ],
   );
 }

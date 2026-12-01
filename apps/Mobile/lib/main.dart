@@ -1153,7 +1153,7 @@ class _MobileEditorState extends State<_MobileEditor>
       ScaffoldMessenger.of(context)
         ..removeCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('속성을 볼 그림이나 표 셀을 눌러 주세요.')),
+          SnackBar(content: Text(document.transport.capabilities['editableObjectAt'] == true ? '속성을 볼 개체나 표 셀을 눌러 주세요.' : '속성을 볼 그림이나 표 셀을 눌러 주세요.')),
         );
     }
     await _editor?.refresh();
