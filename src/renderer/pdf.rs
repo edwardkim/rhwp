@@ -281,6 +281,7 @@ impl DirectPdfFailure {
         if matches!(
             reason,
             DirectPdfPreflightReason::UnsupportedImageFormat
+                | DirectPdfPreflightReason::UnsupportedLineStyle
                 | DirectPdfPreflightReason::UnsupportedImageWatermark
                 | DirectPdfPreflightReason::UnsupportedBlackWhiteAdjustment
                 | DirectPdfPreflightReason::UnsupportedPattern8x8
