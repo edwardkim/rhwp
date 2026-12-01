@@ -4,7 +4,7 @@ import CRhwpNative
 @testable import RhwpAppKit
 
 #if canImport(AppKit)
-import CoreVideo
+import IOSurface
 import Metal
 #endif
 
@@ -38,6 +38,8 @@ final class DocumentMetalTests: XCTestCase {
                                     "target": geometry.target, "stamp": geometry.stamp, "producerGpuComplete": true,
                                     "origin": "topLeft", "alpha": "premultiplied", "wholeFrameReadbacks": 0,
                                     "colorSpace": "srgb", "pixelFormat": "bgra8UnormPremultiplied"]
+        let encoded = try JSONSerialization.data(withJSONObject: frame)
+        frame = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         XCTAssertTrue(geometry.accepts(frame))
         frame["producerGpuComplete"] = false
         XCTAssertFalse(geometry.accepts(frame))
@@ -69,16 +71,17 @@ final class DocumentMetalTests: XCTestCase {
             }
             throw XCTSkip(shown.status)
         }
-        XCTAssertEqual(CFGetTypeID(shown.contents), CVPixelBufferGetTypeID())
-        let buffer = shown.contents as! CVPixelBuffer
-        XCTAssertNotNil(CVPixelBufferGetIOSurface(buffer))
-        XCTAssertEqual(CVPixelBufferLockBaseAddress(buffer, .readOnly), kCVReturnSuccess)
-        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
-        let ptr = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
+        guard CFGetTypeID(shown.contents) == IOSurfaceGetTypeID() else {
+            return XCTFail("The layer contents must be the completed IOSurface")
+        }
+        let surface = shown.contents as! IOSurfaceRef
+        guard IOSurfaceLock(surface, .readOnly, nil) == 0 else { return XCTFail("IOSurfaceLock failed") }
+        defer { IOSurfaceUnlock(surface, .readOnly, nil) }
+        let ptr = IOSurfaceGetBaseAddress(surface).assumingMemoryBound(to: UInt8.self)
         let cpu = try viewer.render(request)
-        XCTAssertEqual(CVPixelBufferGetWidth(buffer), cpu.width)
-        XCTAssertEqual(CVPixelBufferGetHeight(buffer), cpu.height)
-        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+        XCTAssertEqual(IOSurfaceGetWidth(surface), cpu.width)
+        XCTAssertEqual(IOSurfaceGetHeight(surface), cpu.height)
+        let rowBytes = IOSurfaceGetBytesPerRow(surface)
         var referenceInk = 0, matchingInk = 0
         for y in 0..<cpu.height {
             for x in 0..<cpu.width where cpu.bytes[y * cpu.stride + x * 4] < 128 {

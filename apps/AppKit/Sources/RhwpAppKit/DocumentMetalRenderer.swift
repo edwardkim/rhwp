@@ -5,8 +5,8 @@ struct MetalTileGeometry {
     let y: Int
     let width: Int
     let height: Int
-    let stamp: [String: Any]
-    let target: [String: Any]
+    let stamp: [String: NSNumber]
+    let target: [String: NSNumber]
 
     init(_ request: RasterRequest, view: UInt64, backingScale: Double) {
         let rect = request.rect, scale = request.scale, doc = request.page.document
@@ -14,9 +14,10 @@ struct MetalTileGeometry {
         y = Int(floor(rect.minY * scale))
         width = Int(ceil(rect.maxX * scale)) - x
         height = Int(ceil(rect.maxY * scale)) - y
-        stamp = ["documentId": doc.id, "revision": doc.revision, "fontGeneration": doc.fontGeneration,
-                 "viewGeneration": view, "deviceGeneration": UInt64(1), "deviceScale": backingScale]
-        target = ["width": width, "height": height, "deviceGeneration": UInt64(1)]
+        stamp = ["documentId": NSNumber(value: doc.id), "revision": NSNumber(value: doc.revision),
+                 "fontGeneration": NSNumber(value: doc.fontGeneration), "viewGeneration": NSNumber(value: view),
+                 "deviceGeneration": 1, "deviceScale": NSNumber(value: backingScale)]
+        target = ["width": NSNumber(value: width), "height": NSNumber(value: height), "deviceGeneration": 1]
     }
 
     func accepts(_ frame: [String: Any]) -> Bool {
@@ -27,8 +28,8 @@ struct MetalTileGeometry {
               frame["pixelFormat"] as? String == "bgra8UnormPremultiplied",
               frame["alpha"] as? String == "premultiplied",
               let submission = frame["submission"] as? UInt64, submission > 0,
-              let actualStamp = frame["stamp"] as? NSDictionary, actualStamp.isEqual(to: stamp),
-              let actualTarget = frame["target"] as? NSDictionary, actualTarget.isEqual(to: target)
+              let actualStamp = frame["stamp"] as? [String: NSNumber], actualStamp == stamp,
+              let actualTarget = frame["target"] as? [String: NSNumber], actualTarget == target
         else { return false }
         return true
     }
@@ -39,6 +40,7 @@ import CoreGraphics
 import CoreVideo
 import CRhwpNative
 import Darwin
+import IOSurface
 import Metal
 
 struct DisplayRaster {
@@ -225,7 +227,8 @@ final class DocumentMetalRenderer {
                                          kCVPixelBufferMetalCompatibilityKey as String: true]
         var pixels: CVPixelBuffer?
         guard CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, attributes as CFDictionary,
-                                  &pixels) == kCVReturnSuccess, let pixels, CVPixelBufferGetIOSurface(pixels) != nil
+                                  &pixels) == kCVReturnSuccess, let pixels,
+              let surface = CVPixelBufferGetIOSurface(pixels)?.takeUnretainedValue()
         else { throw ViewerError.native("Metal 출력 버퍼를 할당할 수 없습니다.") }
         if let color = CGColorSpace(name: CGColorSpace.sRGB) {
             CVBufferSetAttachment(pixels, kCVImageBufferCGColorSpaceKey, color, .shouldPropagate)
@@ -259,7 +262,9 @@ final class DocumentMetalRenderer {
         let check = try api.call(["stamp": geometry.stamp, "snapshots": [id]], api.frameCheck)
         guard check["ok"] as? Bool == true, check["current"] as? Bool == true else { throw Failure.stale }
         let scale = request.scale
-        return DisplayRaster(contents: pixels, bounds: CGRect(x: Double(geometry.x) / scale, y: Double(geometry.y) / scale,
+        // This surface is never pooled or re-written. The raster and later CALayer
+        // both retain it after the temporary Core Video buffer is released.
+        return DisplayRaster(contents: surface, bounds: CGRect(x: Double(geometry.x) / scale, y: Double(geometry.y) / scale,
                              width: Double(width) / scale, height: Double(height) / scale),
                              bytes: CVPixelBufferGetBytesPerRow(pixels) * height,
                              status: "Metal/Ganesh · \(device.name) · 제출 \(frame["submission"]!) · Native 읽기 0회")
