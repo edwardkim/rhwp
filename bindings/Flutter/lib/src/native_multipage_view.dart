@@ -1259,6 +1259,21 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         );
   }
 
+  bool _hasSettledTouchCover(NativeDocumentViewport layout, double dpr) {
+    if (!_hasCurrentTouchCover(layout)) return false;
+    final info = widget.document.info!;
+    final fresh = {
+      for (final raster in _touchRasters)
+        if (raster.image != null && raster.isFresh(info)) raster.key,
+    };
+    // Use the same target grid and memory budget as the CPU painter.
+    return _TouchRasterTarget.details(
+      layout,
+      dpr,
+      _touchCaret,
+    ).every((target) => fresh.contains(target.key));
+  }
+
   /// Returns the compositor offset of the scene currently assigned to Native.
   /// Keep the last sampled image in document coordinates through a rebase.
   /// Legacy producers hand off to decoded page pixels at the new position.
@@ -1331,8 +1346,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         gpu.canFreezeAndroidFrame &&
         gpu.displaysDocumentViewport(anchor, deviceScale: dpr);
     if (retain ||
-        _hasCurrentTouchCover(layout) ||
-        _touchMoving && !viewport.overlaps(delta & (layout.viewport * scale))) {
+        (_touchMoving
+            ? _hasCurrentTouchCover(layout) ||
+                  !viewport.overlaps(delta & (layout.viewport * scale))
+            : _hasSettledTouchCover(layout, dpr))) {
       if (retain) _androidRetainedFrame = anchor;
       _androidScrollFrame = layout;
       return retain ? delta : Offset.zero;
@@ -1525,10 +1542,10 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       }
       if (visible.isEmpty) return;
       final panningGpu = _androidScrollFrame != null;
-      // Only page previews are needed behind the translated texture. Native
-      // supplies full-resolution pixels for each replacement scene.
-      if (!panningGpu &&
-          !_touchMoving &&
+      // Once a legacy SurfaceTexture settles, keep its old pose while the
+      // existing tile pipeline prepares a sharp cover for the buffer change.
+      if (!_touchMoving &&
+          (!panningGpu || !_gpu!.canFreezeAndroidFrame) &&
           (_touchSettle == null || _touchTypingSettle != null)) {
         final targets = _TouchRasterTarget.details(
           layout,
