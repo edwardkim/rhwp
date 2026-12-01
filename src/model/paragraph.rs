@@ -1925,10 +1925,35 @@ impl Paragraph {
                             && end.begin_ctrl_id == crate::parser::tags::FIELD_BOOKMARK
                     })
                     .count() as u32;
-            char_end(self.char_offsets.len() - 1) + (trailing_ctrl_count + outside_ends) * 8
+            // 글을 모두 지운 웹 링크(빈 범위)가 문단 끝에 있으면, 친 글은 범위로는 링크 밖(뒤)이므로 원시 위치도
+            // 그 시작·끝 두 표지 뒤에 넣는다(링크 글을 통째로 덮어 치면 이 꼴이 된다, #9630). 빈 블록 책갈피와
+            // 빈 날짜·파일 경로 코드는 친 글을 품으므로(아래 absorbing_ends·5-1) 여기에 들지 않는다.
+            let empty_link_slots = 2 * self
+                .field_ranges
+                .iter()
+                .filter(|range| {
+                    range.start_char_idx == text_len
+                        && range.end_char_idx == text_len
+                        && matches!(self.controls.get(range.control_idx),
+                            Some(Control::Field(field)) if field.field_type == FieldType::Hyperlink)
+                })
+                .count() as u32;
+            char_end(self.char_offsets.len() - 1)
+                + (trailing_ctrl_count + outside_ends + empty_link_slots) * 8
         } else {
-            // 텍스트가 비어있을 때: 기존 컨트롤 뒤에 삽입 (각 컨트롤 = 8 code units)
-            (self.controls.len() as u32) * 8
+            // 텍스트가 비어있을 때: 기존 컨트롤 뒤에 삽입 (각 컨트롤 = 8 code units).
+            // 글을 모두 지운 웹 링크(빈 범위)는 끝 표지(컨트롤이 아님)도 건너뛴다 — 친 글은 범위로는
+            // 링크 밖(뒤)이다(문단 글 전부인 링크를 덮어 치면 이 꼴이 된다, #9630).
+            let empty_link_ends = self
+                .field_ranges
+                .iter()
+                .filter(|range| {
+                    range.start_char_idx == range.end_char_idx
+                        && matches!(self.controls.get(range.control_idx),
+                            Some(Control::Field(field)) if field.field_type == FieldType::Hyperlink)
+                })
+                .count() as u32;
+            (self.controls.len() as u32 + empty_link_ends) * 8
         };
         let char_offset = effective_char_offset;
         // 링크 경계에 삽입하는 글자는 링크 밖에 둔다. 시작 경계에서는 링크의
