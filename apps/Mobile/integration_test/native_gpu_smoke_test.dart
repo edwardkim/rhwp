@@ -2,6 +2,7 @@
 // SurfaceProducer -> Flutter texture. The GL driver is recorded verbatim;
 // software emulator rendering never counts as physical GPU qualification.
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +27,7 @@ void main() {
   testWidgets(
     'bundled Android editor renders an edited document through Skia GLES',
     (tester) async {
+      final pages = NativePagedViewportController();
       NativeDocument? document;
       NativeEditorController? editor;
       NativeTextureController? gpu;
@@ -79,11 +81,21 @@ void main() {
           isTrue,
         );
         final current = document;
+        final pageSize = await current.pageSize(0);
+        final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+        final fitScale = math.min(1.0, screen.width / pageSize.width);
+        pages.setZoom(
+          ((screen.height + 160) / (pageSize.height * fitScale)).clamp(
+            1.6,
+            4.0,
+          ),
+        );
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
               body: NativePagedDocumentView(
                 document: current,
+                controller: pages,
                 touchNavigation: true,
                 allowLargeDocuments: true,
                 onControllerChanged: (controller) => editor = controller,
@@ -136,6 +148,12 @@ void main() {
         expect(gpu!.canDisplay, isTrue, reason: '${gpu!.diagnostic}');
         final after = await status(gpu!.textureId);
         proof['afterEdit'] = after;
+        final report = pages.androidRendererStatus!;
+        final published = report['lastGpuFrame'] as Map;
+        expect(report['output'], 'gpuTexture');
+        expect(published['backend'], 'openGlGanesh');
+        expect(published['glRenderer'], after['glRenderer']);
+        proof['rendererReportVerified'] = true;
         expect((after['renderedStamp']! as Map)['revision'], revision);
         proof['nativeEditMicros'] = nativeEditMicros;
         proof['editToObservedGpuFrameMicros'] = editClock.elapsedMicroseconds;
@@ -162,6 +180,54 @@ void main() {
         await tester.pump();
         await binding.takeScreenshot('android-skia-gpu-edited');
 
+        // Measure the actual Flutter texture while the pointer is still down.
+        // Returning to the original position also leaves the text in view.
+        final texture = find.byType(Texture);
+        final body = find.byType(NativeEditorView);
+        expect(texture, findsOneWidget);
+        expect(pages.maxScrollExtent - pages.scrollOffset, greaterThan(48));
+        final originalScroll = pages.scrollOffset;
+        final origin = tester.getTopLeft(texture);
+        final finger = await tester.startGesture(tester.getCenter(body));
+        late double scrollDelta;
+        try {
+          await finger.moveBy(const Offset(0, -32));
+          await tester.pump();
+          await finger.moveBy(const Offset(0, -48));
+          await tester.pump();
+          scrollDelta = pages.scrollOffset - originalScroll;
+          expect(scrollDelta, greaterThan(0));
+          final textureDelta = tester.getTopLeft(texture).dy - origin.dy;
+          expect(textureDelta, closeTo(-scrollDelta, 1));
+          final moving = await status(gpu!.textureId);
+          final submitted =
+              (moving['framesSubmitted'] as int) -
+              (after['framesSubmitted'] as int);
+          final accepted =
+              (moving['acceptedSerial'] as int) -
+              (after['acceptedSerial'] as int);
+          expect(submitted, 0);
+          expect(accepted, 0);
+          proof['drag'] = {
+            'scrollDelta': scrollDelta,
+            'textureDelta': textureDelta,
+            'framesSubmittedDuringDrag': submitted,
+            'framesAcceptedDuringDrag': accepted,
+          };
+          await finger.moveBy(Offset(0, scrollDelta));
+          await tester.pump();
+        } finally {
+          await finger.up();
+        }
+        await tester.pump();
+        await waitForPublication(
+          'restoredScrollPublication',
+          revision,
+          () => gpu,
+        );
+        expect(pages.scrollOffset, closeTo(originalScroll, 1));
+        expect(gpu!.canDisplay, isTrue);
+
         // Tap inside the text so an ignored event cannot pass with the
         // insertion caret that is already at the end of the paragraph.
         final inside = {
@@ -173,7 +239,6 @@ void main() {
         final caret =
             (await current.request('caretRect', {'position': inside}))['caret']
                 as Map;
-        final body = find.byType(NativeEditorView);
         final page = tester.widget<NativeEditorView>(body).pageViewports![0]!;
         final local = page.caret(caret).centerLeft;
         final native = page.toNative(local);
@@ -222,6 +287,7 @@ void main() {
         }
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
+        pages.dispose();
         await document?.dispose();
         binding.reportData = {...?binding.reportData, 'androidGpu': proof};
         // A bounded, machine-readable receipt survives both flutter drive and
