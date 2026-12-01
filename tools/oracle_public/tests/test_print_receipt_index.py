@@ -58,6 +58,43 @@ class ReceiptIndexTests(unittest.TestCase):
             with self.subTest(fmt=fmt), self.assertRaises(ValueError):
                 self.verify(dict(self.entry, format=fmt))
 
+    def test_terminal_result_locations_preserve_input_preprocessing(self):
+        from tools.oracle_public.terminal_print_pairs import terminal_pairs
+
+        job = "01234567-89ab-cdef-0123-456789abcdef"
+        result = {"job_id": job, "status": "success", "format": "pdf", "input_preprocess": "scripts_disabled"}
+        direct = dict(self.row, print_job_id=job, print_result=result)
+        aliases = {"input_path": self.row["input"], "pdf_path": self.row["pdf"],
+                   "input_sha256": self.row["input_sha256"], "pdf_sha256": self.row["pdf_sha256"],
+                   "job_id": job, "result": result}
+        self.entry["format"] = "mcp-print-terminal-pairs-v1"
+        for body in (direct, {"outputs": [aliases]}, {"records": [direct]}):
+            with self.subTest(body=body):
+                self.store(body)
+                self.assertEqual(self.verify(self.entry), [{**self.entry, "records": 1}])
+                self.assertEqual(terminal_pairs(body), [dict(self.row, job_id=job, print_result=result)])
+
+    def test_terminal_result_requires_unambiguous_paths_and_matching_unique_jobs(self):
+        self.entry["format"] = "mcp-print-terminal-pairs-v1"
+        job = "01234567-89ab-cdef-0123-456789abcdef"
+        result = {"job_id": job, "status": "success", "format": "pdf"}
+        row = dict(self.row, job_id=job, result=result)
+        second_job = "11111111-89ab-cdef-0123-456789abcdef"
+        for invalid in (
+            [], {"records": []}, {"records": [None]}, {"records": [row], "outputs": [row]},
+            dict(row, outputs=[row]), {"outputs": [dict(row, records=[row])]},
+            dict(row, print_job_id=job), dict(row, print_result=result), dict(row, input_path="a.hwp"),
+            {k: v for k, v in row.items() if k != "pdf"}, dict(row, input="../a.hwp"),
+            dict(row, input="C:/a.hwp"), dict(row, pdf_sha256=""), dict(row, job_id=second_job),
+            dict(row, status="failed"), dict(row, result=dict(result, status="failed")),
+            dict(row, result=dict(result, format="hwpx")), dict(row, result=None),
+            {"records": [row, dict(row, input="other.hwp")]},
+            {"records": [row, dict(row, job_id=second_job, result=dict(result, job_id=second_job))]},
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                self.store(invalid)
+                self.verify(self.entry)
+
     def test_rejects_wrong_digest_schema_paths_and_duplicates(self):
         for changes in ({"path": "../receipt.json"}, {"path": "/receipt.json"},
                         {"sha256": "c" * 64}, {"sha256": None}, {"format": "unknown"},

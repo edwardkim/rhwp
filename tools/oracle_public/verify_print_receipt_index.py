@@ -9,13 +9,15 @@ from pathlib import Path
 
 if __package__:
     from .audit_print_pairs import index_receipts
+    from .terminal_print_pairs import terminal_pairs
 else:
     from audit_print_pairs import index_receipts
+    from terminal_print_pairs import terminal_pairs
 
 
 INDEX = Path("tools/oracle_public/print_receipt_index.json")
 FORMATS = {"cases-v1": "cases", "mcp-print-references-v1": "records",
-           "mcp-print-execution-list-v1": None}
+           "mcp-print-execution-list-v1": None, "mcp-print-terminal-pairs-v1": None}
 
 
 def read_index(read_file):
@@ -43,7 +45,9 @@ def read_index(read_file):
             raise ValueError(f"{name}: SHA-256 불일치")
         document = json.loads(raw)
         array_key = FORMATS[fmt]
-        if array_key is None:
+        if fmt == "mcp-print-terminal-pairs-v1":
+            rows = terminal_pairs(document)
+        elif array_key is None:
             rows = document
         else:
             rows = document.get(array_key) if isinstance(document, dict) else None
