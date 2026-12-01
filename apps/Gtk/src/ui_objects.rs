@@ -7,6 +7,7 @@ use crate::native::{
 use crate::ui_features::{Feature, FeatureReply};
 use anyhow::Result;
 use gtk::{gio, prelude::*};
+use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
@@ -344,7 +345,6 @@ impl Viewer {
             spin.set_value(f64::from(value) * MM);
             spin.set_sensitive(editable);
             name.set_mnemonic_widget(Some(&spin));
-            spin.update_property(&[gtk::accessible::Property::Label(label)]);
             row.append(&name);
             row.append(&spin);
             area.append(&row);
@@ -352,6 +352,47 @@ impl Viewer {
         };
         let width = dimension("너비 (mm)", props.width);
         let height = dimension("높이 (mm)", props.height);
+        let keep_aspect = gtk::CheckButton::with_label("가로세로 비율 유지");
+        let has_ratio = props.width > 0 && props.height > 0;
+        keep_aspect.set_active(has_ratio);
+        keep_aspect.set_sensitive(editable && has_ratio);
+        area.append(&keep_aspect);
+        let aspect = Rc::new(Cell::new((props.width, props.height)));
+        let syncing = Rc::new(Cell::new(false));
+        let units = |spin: &gtk::SpinButton| (spin.value() / MM).round() as u32;
+        {
+            let aspect = aspect.clone();
+            let (w, h) = (width.downgrade(), height.downgrade());
+            keep_aspect.connect_toggled(move |toggle| {
+                if toggle.is_active()
+                    && let (Some(w), Some(h)) = (w.upgrade(), h.upgrade())
+                {
+                    aspect.set((units(&w), units(&h)));
+                }
+            });
+        }
+        for (source, other, horizontal) in [(&width, &height, true), (&height, &width, false)] {
+            let other = other.downgrade();
+            let (aspect, syncing, toggle) =
+                (aspect.clone(), syncing.clone(), keep_aspect.downgrade());
+            let limit = context.maximum;
+            source.connect_value_changed(move |source| {
+                if syncing.get() || !toggle.upgrade().is_some_and(|t| t.is_active()) {
+                    return;
+                }
+                let Some(other) = other.upgrade() else { return };
+                let (w, h) = aspect.get();
+                let (axis, cross) = if horizontal { (w, h) } else { (h, w) };
+                if let Some((requested, matched)) =
+                    proportional_picture_size(units(source), axis, cross, limit)
+                {
+                    syncing.set(true);
+                    source.set_value(f64::from(requested) * MM);
+                    other.set_value(f64::from(matched) * MM);
+                    syncing.set(false);
+                }
+            });
+        }
         if editable
             && [props.original_width, props.original_height]
                 .iter()
@@ -361,8 +402,11 @@ impl Viewer {
             let fields = (width.clone(), height.clone());
             let original = (props.original_width, props.original_height);
             restore.connect_clicked(move |_| {
+                syncing.set(true);
                 fields.0.set_value(f64::from(original.0) * MM);
                 fields.1.set_value(f64::from(original.1) * MM);
+                aspect.set(original);
+                syncing.set(false);
             });
             area.append(&restore);
         }
@@ -627,6 +671,27 @@ impl Viewer {
     }
 }
 
+fn proportional_picture_size(
+    requested: u32,
+    axis: u32,
+    cross: u32,
+    limit: u32,
+) -> Option<(u32, u32)> {
+    if [requested, axis, cross, limit].contains(&0) {
+        return None;
+    }
+    let scaled = |value, from: u32, to| {
+        (u64::from(value) * u64::from(to) + u64::from(from) / 2) / u64::from(from)
+    };
+    let requested = requested.min(limit);
+    let other = scaled(requested, axis, cross);
+    if other > u64::from(limit) {
+        Some(((scaled(limit, cross, axis) as u32).max(1), limit))
+    } else {
+        Some((requested, (other as u32).max(1)))
+    }
+}
+
 const MM_PER_HWPUNIT: f64 = 25.4 / 7200.0;
 
 fn object_measurement(
@@ -681,3 +746,15 @@ const TABLE_ACTIONS: [(&str, &str, TableGridAction); 6] = [
     ("행 삭제", "delete-row", TableGridAction::DeleteRow),
     ("열 삭제", "delete-column", TableGridAction::DeleteColumn),
 ];
+
+#[cfg(test)]
+mod picture_tests {
+    use super::proportional_picture_size;
+
+    #[test]
+    fn linked_dimensions_round_in_native_units_and_obey_both_limits() {
+        assert_eq!(proportional_picture_size(7, 3, 2, 100), Some((7, 5)));
+        assert_eq!(proportional_picture_size(90, 2, 3, 100), Some((67, 100)));
+        assert_eq!(proportional_picture_size(9, 0, 4, 100), None);
+    }
+}
