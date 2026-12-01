@@ -138,10 +138,14 @@ pub(super) fn prepare<S: crate::storage::Storage>(
                 _ => None,
             })
             .fold(0.0f64, f64::max);
-        // 저장 줄 없는 문단의 `height_for_fit` 에는 format 이 이미 같은 여백을 더했다
-        // (`tac_outer_margin_v_px`). 두 번 더하면 쪽 끝에 들어가는 표를 다음 쪽으로 민다.
-        let base = first_line_tac_height.unwrap_or(fmt.height_for_fit - fmt.tac_outer_margin_v_px)
-            + tac_outer_margin_px;
+        // 저장 줄 없는 문단의 `height_for_fit` 은 바깥 여백을 이미 다 담는다. 글자 있는 host 의
+        // 조성 줄은 `표 높이 + 바깥 여백` 으로 발행되고, 글자 없는 host 줄의 부족분은 format 이
+        // `tac_outer_margin_v_px` 로 더했다. 여기서 또 더하면 쪽 끝에 들어가는 표를 다음 쪽으로 민다.
+        let base = match first_line_tac_height {
+            Some(line) => line + tac_outer_margin_px,
+            None if crate::renderer::para_has_no_stored_line_segs(para) => fmt.height_for_fit,
+            None => fmt.height_for_fit - fmt.tac_outer_margin_v_px + tac_outer_margin_px,
+        };
         measured_tac_floor.map_or(base, |grown| base.max(grown))
     } else {
         fmt.total_height
