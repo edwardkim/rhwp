@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -140,7 +141,306 @@ Future<void> _pumpUntil(WidgetTester tester, bool Function() ready) async {
   );
 }
 
+Future<T> _documentResult<T>(WidgetTester tester, Future<T> operation) async {
+  var done = false;
+  final result = operation.whenComplete(() => done = true);
+  await _pumpUntil(tester, () => done);
+  return result;
+}
+
+// The editing caret keeps painting while a menu transition runs.
+Future<void> _pumpObjectMenu(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+}
+
+Finder get _phoneEditMenu => find
+    .byWidgetPredicate(
+      (widget) =>
+          widget is PopupMenuButton && widget.tooltip == '편집' && widget.enabled,
+    )
+    .hitTestable();
+
+Future<void> _openPhoneObjectProperties(WidgetTester tester) async {
+  await _pumpUntil(tester, () => _phoneEditMenu.evaluate().isNotEmpty);
+  await tester.tap(_phoneEditMenu);
+  await _pumpObjectMenu(tester);
+  final properties = find.text('개체 속성');
+  expect(properties, findsOneWidget);
+  await tester.ensureVisible(properties);
+  await tester.tap(properties);
+}
+
+Future<void> _withObjectApp(
+  WidgetTester tester, {
+  required bool picture,
+  required Future<void> Function(NativeDocument, Map<String, Object?>) exercise,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = picture
+      ? const Size(420, 920)
+      : const Size(1180, 900);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPhysicalSize);
+  final directory = (await tester.runAsync(
+    () => Directory.systemTemp.createTemp('rhwp-object-entry-'),
+  ))!;
+  final file = File('${directory.path}/objects.hwpx');
+  NativeDocument? opened;
+  try {
+    final target = (await tester.runAsync(() async {
+      final doc = await NativeDocument.connect(await _connect());
+      try {
+        final initial = await doc.newDocument();
+        final setup = await doc.request('pageSetup', {'page': 0}, initial);
+        final start = (setup['pageSetup'] as Map)['startPosition'] as Map;
+        await doc.request('beginEdit', {
+          'selection': {'anchor': start, 'focus': start},
+        });
+        await doc.request('pasteText', {
+          'text': '본문에서 누른 위치와 그림은 별개입니다. 본문 끝에 커서를 놓습니다.',
+        });
+        await doc.request('executeCommand', {
+          'command': {'command': 'splitParagraph'},
+        });
+        Map<String, Object?> target;
+        if (picture) {
+          final focus = (await doc.refreshInfo()).selection!['focus'] as Map;
+          target = {
+            'section': focus['section'],
+            'paragraph': focus['paragraph'],
+            'control': 0,
+          };
+          const png =
+              'iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAEklEQVR42mN86KbMAANMDEgAAB/8AU6Xru/FAAAAAElFTkSuQmCC';
+          await doc.insertPicture(base64Decode(png), doc.info!);
+          await doc.request('executeCommand', {
+            'command': {
+              'command': 'resizePictureObject',
+              'picture': target,
+              'width': 18000,
+              'height': 9000,
+            },
+          });
+        } else {
+          await doc.request('executeCommand', {
+            'command': {'command': 'createTable', 'rows': 2, 'columns': 2},
+          });
+          target = Map<String, Object?>.from(
+            (await doc.refreshInfo()).selection!['focus'] as Map,
+          );
+        }
+        final prepared = await doc.prepareSave('hwpx');
+        await doc.cancelSave(prepared);
+        await file.writeAsBytes(prepared.bytes);
+        return target;
+      } finally {
+        await doc.dispose();
+      }
+    }))!;
+    final documents = _Documents(directory)
+      ..pending = (path: file.path, name: 'objects.hwpx');
+    await tester.pumpWidget(MobileApp(documents: documents, connect: _connect));
+    final view = find.byType(NativeEditorView);
+    await _pumpUntil(
+      tester,
+      () =>
+          view.evaluate().isNotEmpty &&
+          tester.widget<NativeEditorView>(view).pageViewports?.containsKey(0) ==
+              true,
+    );
+    opened = tester.widget<NativeEditorView>(view).document;
+    await _pumpUntil(
+      tester,
+      () => find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is PopupMenuButton &&
+                widget.tooltip == '파일' &&
+                widget.enabled,
+          )
+          .evaluate()
+          .isNotEmpty,
+    );
+    await exercise(opened, target);
+  } finally {
+    await tester.pumpWidget(const SizedBox.shrink());
+    if (opened != null) {
+      var disposed = false;
+      opened.dispose().then<void>((_) {
+        disposed = true;
+      });
+      await _pumpUntil(tester, () => disposed);
+    }
+    await tester.runAsync(() => directory.delete(recursive: true));
+  }
+}
+
 void main() {
+  testWidgets(
+    'phone object properties target the tapped picture and restore its original size',
+    (tester) async {
+      await _withObjectApp(
+        tester,
+        picture: true,
+        exercise: (doc, target) async {
+          Future<Map> pictureProperties(NativeDocument document) async {
+            final reply = await document.request('pictureObject', {
+              'page': 0,
+              'address': target,
+            });
+            return reply['picture'] as Map;
+          }
+
+          final picture = await _documentResult(tester, pictureProperties(doc));
+          final props = picture['properties'] as Map;
+          expect(props['width'], isNot(props['originalWidth']));
+          final initial = doc.info!.revision;
+          final editor = find.byType(NativeEditorView);
+          NativePageViewport getPage() =>
+              tester.widget<NativeEditorView>(editor).pageViewports![0]!;
+          Offset pictureCenter() =>
+              tester.getTopLeft(editor) +
+              getPage().rectangle(picture['bounds'] as Map).center;
+          await tester.tapAt(pictureCenter());
+          await _openPhoneObjectProperties(tester);
+          await _pumpUntil(
+            tester,
+            () => find.text('그림 속성').evaluate().isNotEmpty,
+          );
+          expect(
+            find.textContaining(
+              props['treatAsChar'] == true ? '글자처럼 취급' : '떠 있는 그림',
+            ),
+            findsOneWidget,
+          );
+          await tester.tap(find.text('취소'));
+          await _pumpObjectMenu(tester);
+          expect(doc.info!.revision, initial);
+
+          final caret = await _documentResult(
+            tester,
+            doc.request('caretRect', {
+              'position': {
+                'section': 0,
+                'paragraph': 0,
+                'scalarOffset': 28,
+                'cellPath': [],
+              },
+            }),
+          );
+          await _pumpUntil(
+            tester,
+            () =>
+                find.text('그림 속성').evaluate().isEmpty &&
+                _phoneEditMenu.evaluate().isNotEmpty,
+          );
+          final page = getPage();
+          final body = page.caret(caret['caret'] as Map).center;
+          final nativeBody = page.toNative(body);
+          final bodyHit = await _documentResult(
+            tester,
+            doc.request('pictureObjectAt', {
+              'page': 0,
+              'x': nativeBody.dx,
+              'y': nativeBody.dy,
+            }),
+          );
+          expect(bodyHit['picture'], isNull);
+          await tester.tapAt(tester.getTopLeft(editor) + body);
+          await _openPhoneObjectProperties(tester);
+          await _pumpUntil(
+            tester,
+            () => find.textContaining('속성을 볼 그림이나 표 셀').evaluate().isNotEmpty,
+          );
+          expect(find.text('그림 속성'), findsNothing);
+          expect(doc.info!.revision, initial);
+          await _pumpUntil(tester, () => _phoneEditMenu.evaluate().isNotEmpty);
+          await _pumpObjectMenu(tester);
+
+          await tester.tapAt(pictureCenter());
+          await _openPhoneObjectProperties(tester);
+          await _pumpUntil(
+            tester,
+            () => find.text('그림 속성').evaluate().isNotEmpty,
+          );
+          await _pumpObjectMenu(tester);
+          await tester.tap(find.text('원본 크기로'));
+          await tester.pump();
+          await tester.tap(find.text('적용'));
+          await _pumpUntil(tester, () => doc.info!.revision > initial);
+          final restored = await _documentResult(tester, () async {
+            final saved = await doc.prepareSave('hwpx');
+            await doc.cancelSave(saved);
+            await doc.openBytes(saved.bytes);
+            return (await pictureProperties(doc))['properties'] as Map;
+          }());
+          expect(restored['width'], props['originalWidth']);
+          expect(restored['height'], props['originalHeight']);
+        },
+      );
+    },
+    skip: _requiresNative,
+  );
+
+  testWidgets(
+    'tablet object properties open the tapped table cell from the editing toolbar',
+    (tester) async {
+      await _withObjectApp(
+        tester,
+        picture: false,
+        exercise: (doc, position) async {
+          final caret = await _documentResult(
+            tester,
+            doc.request('caretRect', {'position': position}),
+          );
+          final editor = find.byType(NativeEditorView);
+          final page = tester
+              .widget<NativeEditorView>(editor)
+              .pageViewports![0]!;
+          await tester.tapAt(
+            tester.getTopLeft(editor) +
+                page.caret(caret['caret'] as Map).center,
+          );
+          final toolbar = find.byType(MobileTabletToolbar);
+          await tester.tap(
+            find.descendant(of: toolbar, matching: find.text('편집')),
+          );
+          await _pumpObjectMenu(tester);
+          final command = find.byTooltip('개체 속성');
+          expect(command, findsOneWidget);
+          await tester.tap(command);
+          await _pumpUntil(
+            tester,
+            () => find.text('표 속성').evaluate().isNotEmpty,
+          );
+          expect(find.textContaining('2행 × 2열'), findsOneWidget);
+          await tester.tap(find.text('셀 간격, 여백 및 쪽 나눔'));
+          await _pumpObjectMenu(tester);
+          await tester.enterText(
+            find.widgetWithText(TextFormField, '셀 간격 (mm)'),
+            '1.25',
+          );
+          final before = doc.info!.revision;
+          await tester.tap(find.text('적용'));
+          await _pumpUntil(tester, () => doc.info!.revision > before);
+          final spacing = await _documentResult(tester, () async {
+            final saved = await doc.prepareSave('hwpx');
+            await doc.cancelSave(saved);
+            await doc.openBytes(saved.bytes);
+            final reply = await doc.request('tableObject', {
+              'page': 0,
+              'position': position,
+            });
+            return ((reply['table'] as Map)['properties']
+                as Map)['cellSpacing'];
+          }());
+          expect(spacing, (1.25 * 7200 / 25.4).round());
+        },
+      );
+    },
+    skip: _requiresNative,
+  );
   testWidgets('home title and document actions stay centered after resize', (
     tester,
   ) async {
