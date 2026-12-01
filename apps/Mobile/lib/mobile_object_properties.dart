@@ -59,17 +59,29 @@ Future<void> editMobileTable(
   required int page,
 }) async {
   final checkpoint = await document.refreshInfo();
-  final selection = checkpoint.selection;
-  final focus = selection?['focus'];
-  if (focus is! Map ||
-      focus['cellPath'] is! List ||
-      (focus['cellPath'] as List).length != 1 ||
-      selection?['anchor'] is! Map) {
+  final focus = checkpoint.selection?['focus'];
+  if (!_topLevelCell(focus)) {
     throw const FormatException('속성을 볼 표의 셀에 커서를 놓아 주세요.');
   }
+  await _tableAtPosition(context, document, checkpoint, page, focus as Map);
+}
+
+bool _topLevelCell(Object? position) =>
+    position is Map &&
+    position['cellPath'] is List &&
+    (position['cellPath'] as List).length == 1;
+
+Future<bool> _tableAtPosition(
+  BuildContext context,
+  NativeDocument document,
+  NativeDocumentInfo checkpoint,
+  int page,
+  Map position, {
+  MobilePicturePoint? point,
+}) async {
   final reply = await document.request('tableObject', {
     'page': page,
-    'position': focus,
+    'position': position,
   }, checkpoint);
   _expectObject(reply, 'tableObject', checkpoint, page);
   final table = reply['table'];
@@ -78,7 +90,20 @@ Future<void> editMobileTable(
       table['address'] is! Map) {
     throw const FormatException('표 속성을 읽을 수 없습니다.');
   }
-  if (!context.mounted) return;
+  // A text hit can snap to the nearest cell even outside the table.
+  if (point != null) {
+    final bounds = table['bounds'];
+    if (bounds is! Map ||
+        !Rect.fromLTWH(
+          (bounds['x'] as num).toDouble(),
+          (bounds['y'] as num).toDouble(),
+          (bounds['width'] as num).toDouble(),
+          (bounds['height'] as num).toDouble(),
+        ).contains(Offset(point.x, point.y))) {
+      return false;
+    }
+  }
+  if (!context.mounted) return false;
   final properties = Map<String, Object?>.from(table['properties'] as Map);
   final edit = await _tableProperties(
     context,
@@ -87,7 +112,12 @@ Future<void> editMobileTable(
     editable: table['editable'] == true,
     canResize: table['canResize'] == true,
   );
-  if (edit == null || !context.mounted) return;
+  if (edit == null || !context.mounted) return true;
+  // Native table edits require a collapsed caret in the same table. Keep
+  // the user's existing word selection intact when the dialog is cancelled.
+  await document.request(checkpoint.editing ? 'setSelection' : 'beginEdit', {
+    'selection': {'anchor': position, 'focus': position},
+  }, checkpoint);
   await document.request('executeCommand', {
     'command': {
       'command': edit.command,
@@ -95,6 +125,59 @@ Future<void> editMobileTable(
       ...edit.fields,
     },
   }, checkpoint);
+  return true;
+}
+
+Future<void> editMobileTableSelection(
+  BuildContext context,
+  NativeDocument document,
+  NativeDocumentInfo checkpoint,
+  int page,
+  Map<String, Object?> position,
+) async {
+  if (_topLevelCell(position)) {
+    await _tableAtPosition(context, document, checkpoint, page, position);
+  }
+}
+
+Future<bool> editMobileObjectAt(
+  BuildContext context,
+  NativeDocument document,
+  MobilePicturePoint point, {
+  required NativeDocumentInfo checkpoint,
+}) async {
+  final capabilities = document.transport.capabilities;
+  if (capabilities['pictureObjectProperties'] == true) {
+    final picture = await _pictureAt(document, checkpoint, point);
+    if (!context.mounted) return false;
+    if (picture != null) {
+      await _pictureProperties(context, document, point, checkpoint, picture);
+      return true;
+    }
+  }
+  if (capabilities['tableObjectProperties'] != true) return false;
+  final Map<String, Object?> reply;
+  try {
+    reply = await document.request('hitTest', {
+      'page': point.page,
+      'x': point.x,
+      'y': point.y,
+    }, checkpoint);
+  } on NativeCallException catch (error) {
+    if (error.code == 'unsupported') return false;
+    rethrow;
+  }
+  final hit = reply['hit'];
+  final position = hit is Map ? hit['position'] : null;
+  if (!context.mounted || !_topLevelCell(position)) return false;
+  return _tableAtPosition(
+    context,
+    document,
+    checkpoint,
+    point.page,
+    position as Map,
+    point: point,
+  );
 }
 
 Future<void> editMobilePicture(
@@ -102,7 +185,18 @@ Future<void> editMobilePicture(
   NativeDocument document,
   MobilePicturePoint point,
 ) async {
-  var checkpoint = await document.refreshInfo();
+  final checkpoint = await document.refreshInfo();
+  final picture = await _pictureAt(document, checkpoint, point);
+  if (picture == null) throw const FormatException('속성을 볼 그림을 눌러 주세요.');
+  if (!context.mounted) return;
+  await _pictureProperties(context, document, point, checkpoint, picture);
+}
+
+Future<Map?> _pictureAt(
+  NativeDocument document,
+  NativeDocumentInfo checkpoint,
+  MobilePicturePoint point,
+) async {
   final reply = await document.request('pictureObjectAt', {
     'page': point.page,
     'x': point.x,
@@ -110,11 +204,22 @@ Future<void> editMobilePicture(
   }, checkpoint);
   _expectObject(reply, 'pictureObject', checkpoint, point.page);
   final picture = reply['picture'];
+  if (picture == null) return null;
   if (picture is! Map ||
       picture['properties'] is! Map ||
       picture['address'] is! Map) {
-    throw const FormatException('속성을 볼 그림을 눌러 주세요.');
+    throw const FormatException('그림 속성을 읽을 수 없습니다.');
   }
+  return picture;
+}
+
+Future<void> _pictureProperties(
+  BuildContext context,
+  NativeDocument document,
+  MobilePicturePoint point,
+  NativeDocumentInfo checkpoint,
+  Map picture,
+) async {
   final properties = picture['properties'] as Map;
   final originalWidth = _value(properties, 'originalWidth');
   final originalHeight = _value(properties, 'originalHeight');
@@ -125,7 +230,14 @@ Future<void> editMobilePicture(
   final size = await _objectSize(
     context,
     title: '그림 속성',
-    detail: '원본 ${_mm(originalWidth)} × ${_mm(originalHeight)} mm',
+    detail: [
+      '원본 ${_mm(originalWidth)} × ${_mm(originalHeight)} mm',
+      if (properties['treatAsChar'] is bool)
+        properties['treatAsChar'] == true ? '글자처럼 취급' : '떠 있는 그림',
+      if (properties['sizeProtect'] == true) '크기 보호',
+      if (properties['locked'] == true) '개체 잠금',
+    ].join('\n'),
+    originalSize: (width: originalWidth, height: originalHeight),
     width: width,
     height: height,
     maximum: maxDimension is int ? maxDimension : 0,
@@ -146,7 +258,6 @@ Future<void> editMobilePicture(
     await document.request('beginEdit', {
       'selection': {'anchor': start, 'focus': start},
     }, checkpoint);
-    checkpoint = await document.refreshInfo();
   }
   await document.request('executeCommand', {
     'command': {
@@ -371,11 +482,21 @@ Future<Map<String, Object?>?> _objectSize(
   required int maximum,
   required bool editable,
   bool allowAspectLock = false,
+  ({int width, int height})? originalSize,
 }) async {
   final widthField = TextEditingController(text: _mm(width));
   final heightField = TextEditingController(text: _mm(height));
   final form = GlobalKey<FormState>();
   var keepAspect = allowAspectLock;
+  int? exactWidth = width, exactHeight = height;
+  var ratioWidth = width, ratioHeight = height;
+  final canRestore =
+      editable &&
+      originalSize != null &&
+      originalSize.width > 0 &&
+      originalSize.width <= maximum &&
+      originalSize.height > 0 &&
+      originalSize.height <= maximum;
   final route = DialogRoute<Map<String, Object?>>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -385,20 +506,38 @@ Future<Map<String, Object?>?> _objectSize(
           required TextEditingController input,
           required TextEditingController paired,
           required int original,
-          required int otherOriginal,
+          required bool horizontal,
         }) => TextFormField(
           controller: input,
           readOnly: !editable,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: '$label (mm)'),
-          validator: (text) => _units(text, original, 1, maximum) == null
-              ? '0보다 크고 ${_mm(maximum)} 이하로 입력하세요.'
-              : null,
+          validator: (text) {
+            final units =
+                (horizontal ? exactWidth : exactHeight) ??
+                _units(text, original, 1, maximum);
+            return units != null && units > 0 && units <= maximum
+                ? null
+                : '0보다 크고 ${_mm(maximum)} 이하로 입력하세요.';
+          },
           onChanged: (text) {
+            if (horizontal) {
+              exactWidth = null;
+            } else {
+              exactHeight = null;
+            }
             if (!keepAspect) return;
             final changed = _units(text, original, 1, maximum);
             if (changed != null) {
-              paired.text = _mm((changed * otherOriginal / original).round());
+              final pairedValue = horizontal
+                  ? (changed * ratioHeight / ratioWidth).round()
+                  : (changed * ratioWidth / ratioHeight).round();
+              if (horizontal) {
+                exactHeight = pairedValue;
+              } else {
+                exactWidth = pairedValue;
+              }
+              paired.text = _mm(pairedValue);
             }
           },
         );
@@ -417,15 +556,27 @@ Future<Map<String, Object?>?> _objectSize(
                     input: widthField,
                     paired: heightField,
                     original: width,
-                    otherOriginal: height,
+                    horizontal: true,
                   ),
                   dimension(
                     label: '높이',
                     input: heightField,
                     paired: widthField,
                     original: height,
-                    otherOriginal: width,
+                    horizontal: false,
                   ),
+                  if (canRestore)
+                    TextButton(
+                      onPressed: () {
+                        ratioWidth = originalSize.width;
+                        ratioHeight = originalSize.height;
+                        exactWidth = ratioWidth;
+                        exactHeight = ratioHeight;
+                        widthField.text = _mm(ratioWidth);
+                        heightField.text = _mm(ratioHeight);
+                      },
+                      child: const Text('원본 크기로'),
+                    ),
                   if (allowAspectLock && editable)
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
@@ -447,13 +598,11 @@ Future<Map<String, Object?>?> _objectSize(
               FilledButton(
                 onPressed: () {
                   if (!form.currentState!.validate()) return;
-                  final newWidth = _units(widthField.text, width, 1, maximum)!;
-                  final newHeight = _units(
-                    heightField.text,
-                    height,
-                    1,
-                    maximum,
-                  )!;
+                  final newWidth =
+                      exactWidth ?? _units(widthField.text, width, 1, maximum)!;
+                  final newHeight =
+                      exactHeight ??
+                      _units(heightField.text, height, 1, maximum)!;
                   Navigator.pop(
                     context,
                     newWidth == width && newHeight == height

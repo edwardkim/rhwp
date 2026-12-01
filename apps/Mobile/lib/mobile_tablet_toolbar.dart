@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+bool supportsMobileObjectProperties(Map<String, Object?> capabilities) =>
+    capabilities['pictureObjectProperties'] == true ||
+    capabilities['tableObjectProperties'] == true;
+
 enum MobileToolbarAction {
   open('문서 열기', Icons.folder_open_outlined),
   save('저장', Icons.save_outlined),
@@ -62,6 +66,7 @@ enum MobileToolbarAction {
     Icons.format_list_bulleted,
     capability: 'paragraphStyles',
   ),
+  objectProperties('개체 속성', Icons.tune),
   table('표 삽입', Icons.table_chart_outlined, capability: 'createTable'),
   equation('수식 삽입', Icons.functions, capability: 'insertEquation'),
   shape('도형 삽입', Icons.category_outlined, capability: 'insertShape'),
@@ -104,6 +109,8 @@ enum MobileToolbarAction {
   ValueKey<String> get key => ValueKey('mobileTabletToolbar.$name');
 
   bool isSupported(Map<String, Object?> capabilities) {
+    if (this == objectProperties)
+      return supportsMobileObjectProperties(capabilities);
     final feature = capability;
     return (feature == null || capabilities[feature] == true) &&
         (formatOption == null ||
@@ -116,6 +123,7 @@ enum _ToolbarGroup {
   edit('편집', [
     MobileToolbarAction.open,
     MobileToolbarAction.save,
+    MobileToolbarAction.objectProperties,
     MobileToolbarAction.undo,
     MobileToolbarAction.redo,
     MobileToolbarAction.find,

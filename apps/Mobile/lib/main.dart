@@ -85,7 +85,7 @@ enum _AppAction { settings, about }
 
 enum _ViewAction { fitWidth, fitPage, actualSize, readPage }
 
-enum _Activity { documentOperation, choosingPage }
+enum _Activity { documentOperation, choosingPage, objectProperties }
 
 enum _EditAction {
   undo,
@@ -101,6 +101,7 @@ enum _EditAction {
   equation,
   shape,
   insertPicture,
+  objectProperties,
   resizePicture,
   resizeTable,
 }
@@ -144,7 +145,7 @@ class _MobileEditorState extends State<_MobileEditor>
   bool _chromeHidden = false, _keepChromeShown = false;
   double _chromeTravel = 0;
   NativeDocumentViewport? _displayedLayout;
-  (int, int, MobilePicturePoint)? _lastPagePoint;
+  ({NativeDocumentInfo source, MobilePicturePoint point})? _lastPagePoint;
 
   bool get _busy => _activity != null;
   NativeDocument? get _document => _lifecycle?.document;
@@ -853,64 +854,71 @@ class _MobileEditorState extends State<_MobileEditor>
     }
   });
 
-  Future<void> _editAction(_EditAction action) => _run(() async {
-    final document = _document;
-    if (document == null) return;
-    final editor = _editor;
-    switch (action) {
-      case _EditAction.undo:
-      case _EditAction.redo:
-      case _EditAction.selectAll:
-        await editor?.command(action.name);
-      case _EditAction.copy:
-        await editor?.copy();
-      case _EditAction.cut:
-        await editor?.copy(cut: true);
-      case _EditAction.paste:
-        await editor?.paste();
-      case _EditAction.format:
-      case _EditAction.paragraphStyle:
-      case _EditAction.pageSetup:
-      case _EditAction.table:
-      case _EditAction.equation:
-      case _EditAction.shape:
-      case _EditAction.insertPicture:
-      case _EditAction.resizePicture:
-      case _EditAction.resizeTable:
-        await _settleInput();
-        if (!mounted) return;
-        switch (action) {
-          case _EditAction.format:
-            await formatMobileSelection(
-              context,
-              document,
-              recentFonts: widget.preferences.recentFonts,
-              onFontApplied: widget.preferences.useFont,
-            );
-          case _EditAction.paragraphStyle:
-            await applyMobileParagraphStyle(context, document);
-          case _EditAction.pageSetup:
-            await setMobilePageSetup(context, document, _currentPage);
-          case _EditAction.insertPicture:
-            await insertMobilePicture(context, document, widget.documents);
-          case _EditAction.resizeTable:
-            await editMobileTable(context, document, page: _currentPage);
-          case _EditAction.resizePicture:
-            final point = _lastPagePoint;
-            final info = document.info;
-            if (point == null ||
-                info == null ||
-                point.$1 != info.documentId ||
-                point.$2 != info.revision) {
-              throw const FormatException('크기를 바꿀 그림을 먼저 눌러 주세요.');
-            }
-            await editMobilePicture(context, document, point.$3);
-          default:
-            await insertMobileObject(context, document, action.name);
-        }
-        await _editor?.refresh();
-    }
-  });
+  Future<void> _editAction(
+    _EditAction action, {
+    ({int page, Map<String, Object?> position})? cell,
+    bool showHint = true,
+  }) => _run(
+    () async {
+      final document = _document;
+      if (document == null) return;
+      final editor = _editor;
+      switch (action) {
+        case _EditAction.objectProperties:
+          await _inspectObject(cell: cell, showHint: showHint);
+        case _EditAction.undo:
+        case _EditAction.redo:
+        case _EditAction.selectAll:
+          await editor?.command(action.name);
+        case _EditAction.copy:
+          await editor?.copy();
+        case _EditAction.cut:
+          await editor?.copy(cut: true);
+        case _EditAction.paste:
+          await editor?.paste();
+        case _EditAction.format:
+        case _EditAction.paragraphStyle:
+        case _EditAction.pageSetup:
+        case _EditAction.table:
+        case _EditAction.equation:
+        case _EditAction.shape:
+        case _EditAction.insertPicture:
+        case _EditAction.resizePicture:
+        case _EditAction.resizeTable:
+          await _settleInput();
+          if (!mounted) return;
+          switch (action) {
+            case _EditAction.format:
+              await formatMobileSelection(
+                context,
+                document,
+                recentFonts: widget.preferences.recentFonts,
+                onFontApplied: widget.preferences.useFont,
+              );
+            case _EditAction.paragraphStyle:
+              await applyMobileParagraphStyle(context, document);
+            case _EditAction.pageSetup:
+              await setMobilePageSetup(context, document, _currentPage);
+            case _EditAction.insertPicture:
+              await insertMobilePicture(context, document, widget.documents);
+            case _EditAction.resizeTable:
+              await editMobileTable(context, document, page: _currentPage);
+            case _EditAction.resizePicture:
+              final point = _currentObjectPoint(document.info);
+              if (point == null) {
+                throw const FormatException('크기를 바꿀 그림을 먼저 눌러 주세요.');
+              }
+              await editMobilePicture(context, document, point);
+            default:
+              await insertMobileObject(context, document, action.name);
+          }
+          await _editor?.refresh();
+      }
+    },
+    activity: action == _EditAction.objectProperties
+        ? _Activity.objectProperties
+        : _Activity.documentOperation,
+  );
 
   Future<void> _search() => _run(() async {
     final document = _document;
@@ -988,6 +996,7 @@ class _MobileEditorState extends State<_MobileEditor>
     final count = _document?.info?.pageCount ?? 0;
     if (page < 0 || page >= count) return;
     if (_pages.pageCount == 0 || page < _pages.pageCount) {
+      _lastPagePoint = null;
       _pages.jumpToPage(page);
       setState(() {});
     }
@@ -1031,6 +1040,8 @@ class _MobileEditorState extends State<_MobileEditor>
         unawaited(_editAction(_EditAction.shape));
       case MobileToolbarAction.insertPicture:
         unawaited(_editAction(_EditAction.insertPicture));
+      case MobileToolbarAction.objectProperties:
+        unawaited(_editAction(_EditAction.objectProperties));
       case MobileToolbarAction.resizeTable:
         unawaited(_editAction(_EditAction.resizeTable));
       case MobileToolbarAction.resizePicture:
@@ -1084,12 +1095,57 @@ class _MobileEditorState extends State<_MobileEditor>
   void _rememberPagePoint(int page, double x, double y) {
     final info = _document?.info;
     if (info != null) {
-      _lastPagePoint = (
-        info.documentId,
-        info.revision,
-        MobilePicturePoint(page, x, y),
-      );
+      _lastPagePoint = (source: info, point: MobilePicturePoint(page, x, y));
     }
+  }
+
+  MobilePicturePoint? _currentObjectPoint(NativeDocumentInfo? info) {
+    final last = _lastPagePoint;
+    return last != null &&
+            info != null &&
+            last.source.documentId == info.documentId &&
+            last.source.revision == info.revision &&
+            last.source.fontGeneration == info.fontGeneration
+        ? last.point
+        : null;
+  }
+
+  Future<void> _inspectObject({
+    ({int page, Map<String, Object?> position})? cell,
+    bool showHint = true,
+  }) async {
+    final document = _document;
+    final checkpoint = document?.info;
+    if (document == null || checkpoint == null) return;
+    final point = _currentObjectPoint(checkpoint);
+    await _settleInput();
+    if (!mounted) return;
+    if (cell != null) {
+      await editMobileTableSelection(
+        context,
+        document,
+        checkpoint,
+        cell.page,
+        cell.position,
+      );
+    } else {
+      final found =
+          point != null &&
+          await editMobileObjectAt(
+            context,
+            document,
+            point,
+            checkpoint: checkpoint,
+          );
+      if (!found && mounted && showHint) {
+        ScaffoldMessenger.of(context)
+          ..removeCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('속성을 볼 그림이나 표 셀을 눌러 주세요.')),
+          );
+      }
+    }
+    await _editor?.refresh();
   }
 
   void _attachEditor(NativeEditorController? editor) => _editor = editor;
@@ -1102,6 +1158,7 @@ class _MobileEditorState extends State<_MobileEditor>
   }
 
   void _userScrolled(double delta) {
+    if (delta != 0) _lastPagePoint = null;
     if (_keepChromeShown ||
         _busy ||
         _title == null ||
@@ -1124,7 +1181,10 @@ class _MobileEditorState extends State<_MobileEditor>
     return IgnorePointer(
       ignoring: _busy,
       child: Listener(
-        onPointerDown: (_) => _keepChromeShown = false,
+        onPointerDown: (_) {
+          _keepChromeShown = false;
+          _lastPagePoint = null;
+        },
         onPointerSignal: (_) => _keepChromeShown = false,
         child: NativePagedDocumentView(
           document: document,
@@ -1142,6 +1202,24 @@ class _MobileEditorState extends State<_MobileEditor>
             }
           },
           onPagePoint: _rememberPagePoint,
+          onPageContextMenu:
+              supportsMobileObjectProperties(document.transport.capabilities)
+              ? (page, x, y, _) {
+                  _rememberPagePoint(page, x, y);
+                  unawaited(
+                    _editAction(_EditAction.objectProperties, showHint: false),
+                  );
+                }
+              : null,
+          onTableSelectionProperties:
+              document.transport.capabilities['tableObjectProperties'] == true
+              ? (page, position) => unawaited(
+                  _editAction(
+                    _EditAction.objectProperties,
+                    cell: (page: page, position: position),
+                  ),
+                )
+              : null,
           readClipboard: widget.documents.readClipboard,
           writeClipboard: widget.documents.writeClipboard,
           onViewportReady: (layout) {
@@ -1266,6 +1344,8 @@ class _MobileEditorState extends State<_MobileEditor>
             icon: const Icon(Icons.edit_outlined),
             itemBuilder: (_) => [
               for (final entry in {
+                if (supportsMobileObjectProperties(caps))
+                  _EditAction.objectProperties: '개체 속성',
                 _EditAction.undo: '실행 취소',
                 _EditAction.redo: '다시 실행',
                 _EditAction.selectAll: '모두 선택',
