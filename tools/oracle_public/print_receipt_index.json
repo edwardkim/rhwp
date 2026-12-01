@@ -7,6 +7,11 @@
       "format": "cases-v1"
     },
     {
+      "path": "mydocs/pr/assets/issue9724-print/receipts.json",
+      "sha256": "bdb0515f9e52e436c49c7a8aac3f1c82d28df5a3cf0eec80cace2400cb1ef85c",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/all_open_prs_20261116/mcp-print-references.json",
       "sha256": "fb2cea9ed6d62cd641ac47f926126908e958e79fae02aa128efeecc73467bad2",
       "format": "mcp-print-references-v1"
