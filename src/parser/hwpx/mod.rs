@@ -884,13 +884,14 @@ fn parse_hwpx_package(
 
     let mut bin_data_content = Vec::new();
     for (i, item) in package_info.bin_data_items.iter().enumerate() {
-        // [Task #873] isEmbeded="0" (외부 file 참조) 는 ZIP 영역 영역 부재. skip.
-        // populate_link_image_paths + populate_external_images_from_dir 가 후처리.
+        // 외부 그림은 ZIP에 바이트가 없어도 manifest 순번을 사용한다.
+        // 빈 슬롯을 남겨 뒤쪽의 내장 그림이 원래 순번을 유지하도록 한다.
         //
         // Issue #1283: 일부 HWPX는 ZIP 내부 OLE(`BinData/*.ole`)에도 isEmbeded="0"을
         // 기록한다. 이 경우는 외부 링크가 아니므로 로드해야 기존 OLE `/Contents`
         // 차트 렌더러가 동작한다.
         if !item.is_embedded && !is_internal_ole_package_item(item) {
+            bin_data_content.push(crate::model::bin_data::link_slot());
             continue;
         }
         bin_data_content.push(BinDataContent {

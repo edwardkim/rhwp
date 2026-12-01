@@ -82,6 +82,8 @@ impl DocumentCore {
         // 장만 남겨도 `BinData` 가 그대로 따라가 파일이 거의 줄지 않고(6.5MB → 5.2MB),
         // 지운 쪽에 있던 그림 원본이 산출물 안에 남는다 — 부분 제출에서는 유출이다.
         let bin_data = super::bin_data_prune::prune_unreferenced_bin_data(&mut self.document);
+        // The extraction discarded unused inputs and can renumber external slots.
+        self.loaded_unreferenced_bin_data = Default::default();
 
         self.invalidate_page_tree_cache();
         self.paginate_if_needed();

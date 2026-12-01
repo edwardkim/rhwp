@@ -540,11 +540,11 @@ impl NativeEditor {
     }
 
     fn available_history_capacity(session: &NativeDocumentSession) -> usize {
-        DocumentCore::MAX_SNAPSHOTS.saturating_sub(session.core.snapshot_store.len() + 2) / 2
+        DocumentCore::MAX_SNAPSHOTS.saturating_sub(session.core.snapshot_count() + 2) / 2
     }
 
     fn check_snapshot_slots(&self, count: usize) -> Result<(), NativeHostError> {
-        if self.session.core.snapshot_store.len() + count > DocumentCore::MAX_SNAPSHOTS
+        if self.session.core.snapshot_count() + count > DocumentCore::MAX_SNAPSHOTS
             || self
                 .session
                 .core
