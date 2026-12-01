@@ -338,9 +338,15 @@ HWP/HWPX → PNG(Skia raster, AI 파이프라인/VLM 연동). 상세: [export_pn
 
 ### `export-pdf <파일> [옵션]`
 HWP/HWPX → PDF (svg2pdf + pdf-writer).
-- `--json` (#3596): 산출물 매니페스트를 stdout 에 JSON 으로 출력한다(렌더 동작 무변경).
-  `{"schemaVersion":"1.0","source","format":"pdf","backend","output","bytes","pageCount","renderedCount"}`
-  실패 경로의 stdout 은 비운다(export-svg 규약).
+- `--json` (#3596): PDF 산출물의 매니페스트를 stdout에 JSON으로 출력한다.
+  `pageCount`는 원본 전체 쪽 수, `requestedCount`는 요청한 쪽 수, `renderedCount`는
+  PDF에 실제로 기록한 쪽 수다. `pageResults`의 `sourcePage`와 `outputPage`는 0부터 시작한다.
+  SVG 변환은 `status`에 `embeddingEnabled`, `pathsRequested`, `pathsFallback`,
+  `skippedSubsetError`를 기록한다. 특히 `pathsFallback` 쪽의 글자는 윤곽선으로 출력된다.
+  Direct 변환에서 기록한 쪽의 상태는 `rendered`다.
+- 일부 쪽만 SVG PDF에 기록하면 파일을 보존하고 종료 코드 1을 반환한다. JSON에서는
+  `exportStatus: "partial"`과 생략한 쪽의 `outputPage: null`을 확인할 수 있다.
+  전체 쪽을 기록하면 `exportStatus`는 `complete`다. PDF 생성 자체가 실패하면 stdout은 비운다.
 - `-o <파일>`, `--output <파일>` — 출력 PDF 파일(기본 `output/<입력명>.pdf`)
 - `-p <번호>`, `--page <번호>` — 0-based 단일 페이지 선택. 생략하면 전체 문서를 다중 페이지 PDF로 내보낸다.
 - `--compat 2022|2024` — 목표 한글 조판 세대. [조판 세대](#조판-세대-compat)
