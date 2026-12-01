@@ -1,16 +1,17 @@
 import Foundation
 import Rhwp
 
+struct DocumentObjectAddress: Codable, Equatable {
+    let section, paragraph, control: UInt32
+}
+
 struct ViewerTableProperties {
-    struct Address: Codable, Equatable {
-        let section, paragraph, control: UInt32
-    }
     struct Table: Decodable {
         struct Properties: Decodable {
             let cellSpacing: Int16
             let repeatHeader: Bool
         }
-        let address: Address
+        let address: DocumentObjectAddress
         let editable: Bool
         let rowCount, columnCount: Int
         let properties: Properties
@@ -156,11 +157,7 @@ extension ViewerWindow {
             alert.informativeText = "\(table.rowCount)행 × \(table.columnCount)열" +
                 (table.editable ? "" : " · 읽기 전용")
             let label = NSTextField(labelWithString: "셀 간격 (mm)")
-            let format = NumberFormatter()
-            format.numberStyle = .decimal
-            format.usesGroupingSeparator = false
-            format.maximumFractionDigits = 4
-            let initial = format.string(from: NSNumber(value: Double(table.properties.cellSpacing) * 25.4 / 7200))!
+            let initial = DocumentMeasurement.display(Int(table.properties.cellSpacing))
             let spacing = NSTextField(string: initial)
             spacing.setAccessibilityLabel(label.stringValue)
             spacing.isEnabled = table.editable
@@ -178,20 +175,13 @@ extension ViewerWindow {
             if table.editable { alert.addButton(withTitle: "취소") }
             alert.beginSheetModal(for: window) { [weak self] response in
                 guard let self, response == .alertFirstButtonReturn, table.editable else { return }
-                var units = table.properties.cellSpacing
-                let input = spacing.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                if input != initial {
-                    let scanner = Scanner(string: input)
-                    scanner.locale = Locale.current
-                    guard let mm = scanner.scanDouble(), scanner.isAtEnd, mm.isFinite, mm >= 0,
-                          let value = Int16(exactly: (mm * 7200 / 25.4).rounded()) else {
-                        self.showEditorError(ViewerError.native("허용되는 범위 안에서 셀 간격(mm)을 0 이상의 숫자로 입력해 주세요."))
-                        return
-                    }
-                    units = value
+                guard let units = DocumentMeasurement.read(spacing.stringValue, original: Int(table.properties.cellSpacing),
+                                                           range: 0...Int(Int16.max)) else {
+                    self.showEditorError(ViewerError.native("허용되는 범위 안에서 셀 간격(mm)을 0 이상의 숫자로 입력해 주세요."))
+                    return
                 }
                 let shouldRepeat = repeatHeader.state == .on
-                self.performEdit { try $0.applyTableProperties(original, spacing: units, repeatHeader: shouldRepeat) }
+                self.performEdit { try $0.applyTableProperties(original, spacing: Int16(units), repeatHeader: shouldRepeat) }
             }
         } catch { showEditorError(error) }
     }
