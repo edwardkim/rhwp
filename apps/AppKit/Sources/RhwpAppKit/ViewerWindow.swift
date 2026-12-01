@@ -48,10 +48,16 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     private var accessibilityTimer: DispatchWorkItem?
     private var recoveryLease: RecoveryLease?
     private var recoveryTimer: DispatchWorkItem?
+    private let preferences = ReaderPreferences()
+    private lazy var settingsWindow = ReaderSettingsWindow(preferences: preferences) { [weak self] in
+        self?.scheduleRecovery()
+    }
+
     private var checkpointedRevision: UInt64?
     private var recoveredName: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        preferences.applyAppearance()
         buildWindow()
         buildMenu()
         window.center()
@@ -205,6 +211,8 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
                                keyEquivalent: "")
         about.target = NSApp
         application.addItem(about)
+        application.addItem(.separator())
+        addItem("설정…", #selector(showSettings(_:)), ",", to: application)
         application.addItem(.separator())
         application.addItem(withTitle: "RHWP 종료", action: #selector(NSApplication.terminate(_:)),
                             keyEquivalent: "q")
@@ -698,16 +706,20 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         }
     }
 
+    @objc private func showSettings(_ sender: Any?) { settingsWindow.show() }
+
     private func scheduleRecovery() {
         recoveryTimer?.cancel()
+        recoveryTimer = nil
+        guard preferences.savesRecovery, document?.isDirty == true else { return }
         let task = DispatchWorkItem { [weak self] in self?.checkpointRecovery() }
         recoveryTimer = task
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(650), execute: task)
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(preferences.recoveryDelay), execute: task)
     }
 
     private func checkpointRecovery() {
         recoveryTimer = nil
-        guard !terminating, let expected = document, expected.isDirty,
+        guard preferences.savesRecovery, !terminating, let expected = document, expected.isDirty,
               checkpointedRevision != expected.revision else { return }
         if busy || editor?.composing == true || window.attachedSheet != nil {
             scheduleRecovery()
