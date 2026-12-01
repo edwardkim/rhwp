@@ -12,14 +12,32 @@ pub(crate) fn stored_unconsumed_rowbreak_host_advance_hu(
     native_stored_layout: bool,
     para: &Paragraph,
     table: &Table,
+    prev_para: Option<&Paragraph>,
     next_para: Option<&Paragraph>,
     host_line_consumed: bool,
     is_continuation: bool,
 ) -> Option<i32> {
     // 표 제어만 있는 줄의 전진은 머리 조각의 앵커가 소비한다.
     // 실제 공백 문자를 저장한 줄은 이어받는 조각 뒤에도 별도 흐름을 소유할 수 있다.
+    // 글자 없는 host 라도 저장 줄이 앞 문단 줄보다 위로 되감겨 있으면 그 줄은 머리
+    // 조각의 쪽이 아니라 꼬리 조각이 끝나는 쪽에 저장된 것이다(156403546 pi=5: 앞 문단 vpos
+    // 22923, host vpos 17787 = 2쪽 꼬리 조각 끝, 다음 문단 20923 = host + lh 1900 + ls 1236).
+    // 한/글 2020 Print 2쪽: 꼬리 조각 아래끝 뒤 41.8px 에서 다음 문단 표가 시작한다.
+    let host_line_rewinds_to_tail_page = prev_para.is_some_and(|prev| {
+        !prev.stored_text_partition_is_dirty()
+            && !prev.cell_format_vpos_dirty
+            && matches!(
+                (prev.line_segs.last(), para.line_segs.first()),
+                (Some(before), Some(host))
+                    if before.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                        && host.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                        && host.vertical_pos > 0
+                        && host.vertical_pos < before.vertical_pos
+            )
+    });
     if host_line_consumed
         || (is_continuation
+            && !host_line_rewinds_to_tail_page
             && !para
                 .text
                 .chars()

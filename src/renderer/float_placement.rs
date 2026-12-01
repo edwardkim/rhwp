@@ -10868,7 +10868,12 @@ fn rowbreak_empty_host_line_advance_hu(
             })
             .count()
             != 1
-        || !has_non_whitespace_text(next)
+        // 끝 조각 뒤의 다음 문단이 글자처럼 표 하나만 든 줄이어도 그 저장 줄은 실제
+        // 흐름 줄이다(156403546 pi=6: 1×3 글자처럼 표, vpos 20923 = host 17787 + 1900 + 1236).
+        || !(has_non_whitespace_text(next)
+            || (!leading_offset_contract
+                && matches!(next.controls.as_slice(), [Control::Table(inline)]
+                    if inline.common.treat_as_char)))
     {
         return None;
     }
