@@ -841,8 +841,36 @@ void main() {
           .widget<NativeTextureView>(find.byType(NativeTextureView))
           .documentViewport!;
       expect(position.scrollOffset, pages.scrollOffset);
+      final sharpPixels = Path();
+      final dpr = tester.view.devicePixelRatio;
+      expect(
+        fallback,
+        paints..everything((method, args) {
+          if (method == #drawImageRect) {
+            final source = args[1] as Rect, destination = args[2] as Rect;
+            if (source.width / destination.width >= dpr - .001 &&
+                source.height / destination.height >= dpr - .001) {
+              sharpPixels.addRect(destination);
+            }
+          }
+          return true;
+        }),
+      );
       for (final page in position.visiblePages.values) {
-        expect(fallback, paints..drawImageRect(destination: page.pageBounds));
+        final paper = page.pageBounds.intersect(
+          Offset.zero & position.viewport,
+        );
+        final missing = Path.combine(
+          PathOperation.difference,
+          Path()..addRect(paper.deflate(.01)),
+          sharpPixels,
+        );
+        expect(
+          missing.getBounds().isEmpty,
+          isTrue,
+          reason:
+              'Legacy release replaced sharp document pixels with a preview.',
+        );
       }
       plugin.publish = true;
       await pumpUntil(tester, () => gpu.canDisplay);
@@ -863,7 +891,7 @@ void main() {
           ..frameFreezeSupported = true
           ..install();
     final document = await openDocument(tester, transport);
-    final pages = NativePagedViewportController();
+    final pages = NativePagedViewportController()..setZoom(2);
     final gpu = NativeTextureController(
       document: document,
       presentation: FakePresentation(),
@@ -907,7 +935,7 @@ void main() {
       expect(held.dy, lessThan(origin.dy));
       await tester.pump(const Duration(milliseconds: 150));
       await finger.up();
-      await pumpUntil(tester, () => plugin.submissions.length > initial);
+      await pumpUntil(tester, () => tester.widget<Texture>(surface).freeze);
 
       // The new Surface buffer can arrive before Dart checks the producer's
       // stamp. Keep the already sampled image at exactly the last finger pose.
@@ -919,6 +947,10 @@ void main() {
         expect(tester.widget<Texture>(surface).textureId, id);
         expect(pages.androidRendererStatus!['output'], 'gpuTexture');
       }
+      for (final gate in transport.bufferGates) {
+        if (!gate.isCompleted) gate.complete();
+      }
+      await pumpUntil(tester, () => plugin.submissions.length > initial);
       plugin.publish = true;
       await pumpUntil(tester, () => gpu.canDisplay);
       await tester.pump();
@@ -937,10 +969,13 @@ void main() {
   });
 
   testWidgets(
-    'Android read-only mode keeps the same GPU surface and resumes navigation',
+    'Android read-only mode keeps the ImageReader surface and resumes navigation',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final transport = AndroidTransport(),
+          plugin = AndroidPlugin()
+            ..frameFreezeSupported = true
+            ..install();
       final document = await openDocument(tester, transport);
       final pages = NativePagedViewportController();
       final gpu = NativeTextureController(
