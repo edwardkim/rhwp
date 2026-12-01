@@ -17206,8 +17206,30 @@ impl LayoutEngine {
                                             - 10
                                     && t.outer_margin_top as i64 + t.outer_margin_bottom as i64 > 0
                         );
+                        // 저장 줄 전진은 줄 윗변부터 잰다. 단 위끝 문단이라도 저장 첫 줄 vpos 가
+                        // 자기 앞 간격과 같으면(쪽 원점 0 + 앞 간격) 표는 그 앞 간격 아래에 놓였다 —
+                        // 조판 상한(`tac_reconcile`)과 같은 증거로 그 몫을 원점에 넣는다.
+                        // [#9479] 02634 첫 문단 4×5 표: vpos 500 = 앞 간격, lh 16866 ls −1300.
+                        let stored_column_top_spacing_before = if stored_lh_covers_om
+                            && (para_y_for_table - col_area.y).abs() < 1.0
+                            && (self.profile.get().hwpx_stored_layout()
+                                || self.profile.get().hwp5_stored_pagination_layout())
+                            && !self.profile.get().session_edited()
+                            && crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
+                                para,
+                                paragraphs.get(para_index + 1),
+                                styles,
+                                self.dpi,
+                            ) {
+                            styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_before.max(0.0))
+                        } else {
+                            0.0
+                        };
                         y_offset = if stored_lh_covers_om {
-                            para_y_for_table + advance
+                            para_y_for_table + stored_column_top_spacing_before + advance
                         } else {
                             tac_table_y_before + advance
                         };
