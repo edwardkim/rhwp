@@ -176,7 +176,7 @@ fn locked(control: &Control) -> bool {
     match control {
         Control::Table(table) => table.common.locked,
         Control::Shape(shape) => shape.common().locked,
-        Control::Picture(picture) => picture.lock || picture.common.locked,
+        Control::Picture(picture) => picture.is_locked(),
         Control::Equation(equation) => equation.common.locked,
         _ => false,
     }
