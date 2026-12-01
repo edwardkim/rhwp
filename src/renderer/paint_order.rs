@@ -22,6 +22,15 @@ impl<'a> Iterator for Children<'a> {
     }
 }
 
+impl DoubleEndedIterator for Children<'_> {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        match self {
+            Self::Document(children) => children.next_back(),
+            Self::Paint(children) => children.next_back(),
+        }
+    }
+}
+
 fn key(node: &RenderNode) -> (u8, i32, DocPath) {
     let wrap = node.layer.and_then(|layer| layer.text_wrap);
     let plane = match wrap {

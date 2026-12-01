@@ -155,6 +155,20 @@ fn execute(
                 .insert_picture(target.revision, &bytes)
                 .map(O::Edited)
         }
+        C::EditableObjectAt { target, page, x, y } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let session = doc.session();
+            let editor_active = matches!(doc.owner, DocumentOwner::Editor(_));
+            let hit = session.editable_object_at(target.revision, page, x, y, editor_active)?;
+            Ok(O::EditableObject {
+                target,
+                font_generation: session.font_generation(),
+                page,
+                object: hit.object,
+                picture_address: hit.picture_address,
+            })
+        }
         C::PictureObjectAt { target, page, x, y } => {
             let doc = document(owner)?;
             doc.check(target)?;
@@ -788,6 +802,9 @@ pub(super) fn worker_loop(
                 .saturating_add(context.context.selected_text.capacity()),
             Ok(NativeRuntimeOutput::Frame { frame, .. }) => frame.pixels.bytes.capacity(),
             Ok(NativeRuntimeOutput::ExportedPdf { bytes, .. }) => bytes.len(),
+            Ok(NativeRuntimeOutput::EditableObject { object, .. }) => {
+                object.as_ref().map_or(0, |o| o.retained_bytes())
+            }
             Ok(NativeRuntimeOutput::PreparedSave { prepared, .. }) => prepared.bytes.len(),
             Ok(NativeRuntimeOutput::SelectionRects { rects, .. }) => rects
                 .capacity()

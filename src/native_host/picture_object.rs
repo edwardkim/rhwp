@@ -130,7 +130,7 @@ impl NativeDocumentSession {
     }
 }
 
-fn picture_address(node: &RenderNode) -> Option<NativePictureObjectAddress> {
+pub(super) fn picture_address(node: &RenderNode) -> Option<NativePictureObjectAddress> {
     let (section, paragraph, control) = match &node.node_type {
         RenderNodeType::Image(image)
             if image.fill_mode.is_none()
