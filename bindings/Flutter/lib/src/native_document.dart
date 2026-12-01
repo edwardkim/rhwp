@@ -614,6 +614,7 @@ class NativeDocument {
       'tableObject',
       'pictureObject',
       'pictureObjectAt',
+      'editableObjectAt',
     };
     const mutations = {
       'beginEdit',
@@ -673,6 +674,8 @@ class NativeDocument {
               'insertShape',
               'setTableObjectProperties',
               'resizePictureObject',
+              'updateShapeObject',
+              'updateEquationObject',
               'resizeTableObject',
             }.contains(
               (owned['command'] is Map
