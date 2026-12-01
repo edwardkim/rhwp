@@ -19,13 +19,9 @@
     if ((_tileGroup.valid() && !_tileTerminal) || _views.size()) {
       result([FlutterError errorWithCode:@"backpressure" message:@"A tile pair needs both existing view/producer slots." details:nil]);return;
     }
-    NSString* input = args[@"libraryPath"];
-    if (![input isKindOfClass:[NSString class]] || !input.isAbsolutePath || input.length > 4096) {
-      result([FlutterError errorWithCode:@"arguments" message:@"An absolute Native library path is required." details:nil]);return;
-    }
-    NSString* path = input.stringByResolvingSymlinksInPath;
-    if (!path.UTF8String) {
-      result([FlutterError errorWithCode:@"arguments" message:@"The Native library path must be UTF-8." details:nil]);return;
+    NSString* path = MetalModulePath(args[@"libraryPath"]);
+    if (!path || !path.UTF8String) {
+      result([FlutterError errorWithCode:@"arguments" message:@"Invalid Native module identity." details:nil]);return;
     }
     std::array<std::shared_ptr<int>, 2> slots;
     for (auto& slot : slots) slot = std::shared_ptr<int>(new int(0), [](int* value) {
@@ -187,7 +183,7 @@
   }
 
   NSMutableArray* members = [NSMutableArray arrayWithCapacity:2];
-  std::array<NSView*, 2> native{};
+  std::array<RhwpPlatformView*, 2> native{};
   bool hide = false;
   const bool covering = [call.method isEqualToString:@"setCoveredGroup"];
   const bool retiring = [call.method isEqualToString:@"retireGroupAck"];
@@ -239,7 +235,7 @@
   }
   // One CA transaction applies both changes; producer readiness remains
   // distinct from Core Animation/consumer GPU completion.
-  {ScopedMetalViewAnimations immediate;for (NSView* view : native) view.hidden = hide;}
+  {ScopedMetalViewAnimations immediate;for (RhwpPlatformView* view : native) view.hidden = hide;}
   NSDictionary* reply = @{@"groupId":@(group),@"deviceGeneration":@(generation),@"members":members};
   if (retiring) {
     // Allocate both receipts in a private copy before retiring either owner.

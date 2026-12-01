@@ -1,7 +1,9 @@
 #import "RhwpMetalPlugin.h"
 #import <CoreGraphics/CoreGraphics.h>
+#if !TARGET_OS_IOS
 #import <CoreVideo/CoreVideo.h>
 #import <IOSurface/IOSurface.h>
+#endif
 #import <Metal/Metal.h>
 
 #include "MetalFrameLifetime.hpp"
@@ -68,6 +70,7 @@ struct SnapshotLease {
   }
 };
 
+#if !TARGET_OS_IOS
 struct PixelResources {
   CVPixelBufferRef buffer = nullptr;
   CVMetalTextureRef cvTexture = nullptr;
@@ -77,6 +80,7 @@ struct PixelResources {
     if (buffer) CVPixelBufferRelease(buffer);
   }
 };
+#endif
 struct Job {
   uint64_t sequence = 0;
   Stamp stamp;
@@ -89,7 +93,9 @@ struct Job {
 };
 struct PublishedFrame {
   std::shared_ptr<Job> job;
+#if !TARGET_OS_IOS
   std::shared_ptr<PixelResources> pixels;
+#endif
   rhwp::metrics::CacheMetrics cacheMetrics;
 };
 
@@ -256,6 +262,7 @@ void RunCacheTrim(const std::shared_ptr<State>& state, const std::shared_ptr<Nat
   } catch (...) {state->cacheTrim.fail(trim.request);}
 }
 
+#if !TARGET_OS_IOS
 std::shared_ptr<PixelResources> CreatePixels(id<MTLDevice> device, CVMetalTextureCacheRef cache,
                                           const Job& job) {
   auto pixels = std::make_shared<PixelResources>();
@@ -394,6 +401,8 @@ void RunProducer(const std::shared_ptr<State>& state) {
   }
 }
 
+#endif
+
 bool Unsigned(id value, uint64_t& output, uint64_t maximum = INT64_MAX) {
   if (![value isKindOfClass:[NSNumber class]] || CFGetTypeID((__bridge CFTypeRef)value) == CFBooleanGetTypeID()) return false;
   const char type = [value objCType][0];
@@ -504,6 +513,13 @@ NSDictionary* CreditStatus() {
 }  // namespace
 
 #include "MetalNativeView.hpp"
+#if TARGET_OS_IOS
+@implementation RhwpMetalPlugin
++ (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
+  [RhwpMetalViewPlugin registerWithRegistrar:registrar];
+}
+@end
+#else
 
 namespace {
 struct CVCloseState { uint64_t textureId; std::shared_ptr<State> state; };
@@ -791,3 +807,5 @@ NSDictionary* CVClosedStatus(const CVCloseReceipt& receipt) {
   if ([NSThread isMainThread]) unregister(); else dispatch_async(dispatch_get_main_queue(), unregister);
 }
 @end
+
+#endif

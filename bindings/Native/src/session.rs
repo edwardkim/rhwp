@@ -949,6 +949,9 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         "maxLivePdfPages":rhwp_core::native_host::runtime::MAX_LIVE_PDF_PAGES,
         "maxLivePdfBytes":rhwp_core::native_host::runtime::MAX_LIVE_PDF_BYTES,
         "pixelFormat":"rgba8Premultiplied","colorSpace":"srgb"});
+        capabilities["gpuMetal"] = json!({
+            "available": cfg!(all(feature = "native-skia-metal", any(target_os = "macos", target_os = "ios")))
+        });
         capabilities["renderPatch"] = cfg!(feature = "native-skia").into();
         capabilities["maxPatchDimension"] = rhwp_core::native_host::MAX_PATCH_DIMENSION.into();
         capabilities["maxPatchPixels"] = rhwp_core::native_host::MAX_PATCH_PIXELS.into();

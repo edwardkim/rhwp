@@ -109,6 +109,31 @@ void main() {
         await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
         await tester.pump();
         expect(motion, [90, -90]);
+        final pad = await tester.createGesture(
+          kind: PointerDeviceKind.trackpad,
+        );
+        await pad.panZoomStart(center);
+        await pad.panZoomUpdate(center, pan: const Offset(0, -45));
+        await tester.pump();
+        await pad.panZoomUpdate(center, pan: const Offset(0, -95));
+        await tester.pump();
+        expect(pages.scrollOffset, greaterThan(0));
+        expect(
+          motion.last,
+          greaterThan(0),
+          reason: 'Two-finger pan hides document chrome.',
+        );
+        final scrollEvents = motion.length;
+        await pad.panZoomUpdate(center, pan: const Offset(0, -95), scale: 1.5);
+        await tester.pump();
+        expect(pages.zoom, greaterThan(1));
+        expect(
+          motion.length,
+          scrollEvents,
+          reason: 'Pinch anchoring does not hide chrome.',
+        );
+        await pad.panZoomEnd();
+        await tester.pump();
         pages.setZoom(1);
         pages.scrollTo(130);
         await tester.pump();

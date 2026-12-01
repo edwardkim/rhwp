@@ -20,14 +20,18 @@ enum NativeTexturePlatform {
   linux('rhwp_native/texture_linux'),
   macos('rhwp_native/texture_macos'),
   macosMetalView('rhwp_native/metal_view_macos'),
+  iosMetalView('rhwp_native/metal_view_ios'),
   windows('rhwp_native/texture_windows');
 
   const NativeTexturePlatform(this.channelName);
   final String channelName;
+  bool get isMetalView => this == macosMetalView || this == iosMetalView;
+
   static NativeTexturePlatform? current({bool preferContinuous = false}) =>
       switch (defaultTargetPlatform) {
         TargetPlatform.android => android,
         TargetPlatform.linux => linux,
+        TargetPlatform.iOS => iosMetalView,
         TargetPlatform.macOS => preferContinuous ? macosMetalView : macos,
         TargetPlatform.windows => windows,
         _ => null,
@@ -335,12 +339,18 @@ class NativeTextureController extends ChangeNotifier {
   NativeTexturePhase _phase = NativeTexturePhase.initializing;
   NativeTexturePhase get phase => _phase;
   Object? diagnostic;
-  Map<String, Object?>? _androidPublishedStatus;
+  Map<String, Object?>? _mobilePublishedStatus;
 
   /// Metrics from the last confirmed frame for the current Android document.
+  Map<String, Object?> get androidPublishedFrame =>
+      platform == NativeTexturePlatform.android
+      ? mobilePublishedFrame
+      : const {};
+
+  /// Current document's last published frame as reported by its mobile renderer.
   /// Reading this does not poll or schedule work on the render thread.
-  Map<String, Object?> get androidPublishedFrame {
-    final status = _androidPublishedStatus;
+  Map<String, Object?> get mobilePublishedFrame {
+    final status = _mobilePublishedStatus;
     final stamp = status?['renderedStamp'];
     if (status == null ||
         stamp is! Map ||
@@ -351,6 +361,10 @@ class NativeTextureController extends ChangeNotifier {
       'revision': stamp['revision'],
       for (final key in const [
         'backend',
+        'metalDevice',
+        'simulator',
+        'wholeFrameReadbacks',
+        'frames',
         'glRenderer',
         'glVersion',
         'softwareRenderer',
@@ -504,7 +518,7 @@ class NativeTextureController extends ChangeNotifier {
   /// Only ImageReader-backed Android textures keep sampling the same buffer
   /// while frozen. Only navigation within the posted revision may reuse it.
   bool get canFreezeAndroidFrame =>
-      _androidPublishedStatus?['frameFreezeSupported'] == true &&
+      _mobilePublishedStatus?['frameFreezeSupported'] == true &&
       _androidHasFrame &&
       _androidPostedStamp?.revision == document.info?.revision &&
       (canDisplay || retainsPreviousFrame);
@@ -534,7 +548,7 @@ class NativeTextureController extends ChangeNotifier {
 
   bool get needsCpuFallback => _phase == NativeTexturePhase.fallback;
   bool get isPaused => _paused;
-  bool get _nativeView => platform == NativeTexturePlatform.macosMetalView;
+  bool get _nativeView => platform.isMetalView;
   bool get _requiresRetireAck => _nativeView || _negotiatedRetireAck;
 
   /// Tracks owner/registration close only, not immutable consumer GPU credits.
@@ -651,7 +665,8 @@ class NativeTextureController extends ChangeNotifier {
     } catch (error) {
       // Rotation, window resizing or a zoomed-out tablet can temporarily
       // exceed this frame's bounds without losing its EGL context.
-      if (platform == NativeTexturePlatform.android &&
+      if ((platform == NativeTexturePlatform.android ||
+              platform == NativeTexturePlatform.iosMetalView) &&
           error is NativeCallException &&
           error.code == 'viewportLimit') {
         _suspendViewport(viewportError: error, key: key);
@@ -1245,7 +1260,7 @@ class NativeTextureController extends ChangeNotifier {
                 created['ready'] != false)) {
           throw const NativeCallException(
             'unsupportedPresentation',
-            'The macOS plugin did not negotiate a native Metal view.',
+            'The plugin did not negotiate a native Metal view.',
           );
         }
         if (created['producerReadyEvents'] == true && !_closing && !_stopped) {
@@ -1552,6 +1567,13 @@ class NativeTextureController extends ChangeNotifier {
   }
 
   bool _canFallback(Object error) =>
+      (platform == NativeTexturePlatform.iosMetalView &&
+          error is NativeCallException &&
+          const {
+            'resourceError',
+            'limitExceeded',
+            'nativeTextureError',
+          }.contains(error.code)) ||
       (platform == NativeTexturePlatform.android &&
           error is NativeCallException &&
           const {
@@ -1807,7 +1829,10 @@ class NativeTextureController extends ChangeNotifier {
           _androidPostedPlan = _plan;
           _androidPostedStamp = frame.stamp;
           _androidHasFrame = status['hasFrame'] == true;
-          _androidPublishedStatus = status;
+        }
+        if (platform == NativeTexturePlatform.android ||
+            platform == NativeTexturePlatform.iosMetalView) {
+          _mobilePublishedStatus = status;
         }
         _phase = NativeTexturePhase.visible;
         _frameTimeout?.cancel();
@@ -1850,6 +1875,7 @@ class NativeTextureController extends ChangeNotifier {
     final complete = switch (platform) {
       NativeTexturePlatform.android || NativeTexturePlatform.linux =>
         status['cleanupComplete'] == true && status['registered'] == false,
+      NativeTexturePlatform.iosMetalView ||
       NativeTexturePlatform.macosMetalView ||
       NativeTexturePlatform.macos ||
       NativeTexturePlatform.windows =>
@@ -2198,7 +2224,15 @@ class _NativeTextureViewState extends State<NativeTextureView> {
     final retained = controller.retainsPreviousFrame;
     final frozen = widget.freezeScrollFrame && controller.canFreezeAndroidFrame;
     Widget texture(int id) => IgnorePointer(
-      child: controller.platform == NativeTexturePlatform.macosMetalView
+      child: controller.platform == NativeTexturePlatform.iosMetalView
+          ? UiKitView(
+              key: ValueKey(id),
+              viewType: 'rhwp_native/metal_view',
+              creationParams: {'handle': id},
+              creationParamsCodec: const StandardMessageCodec(),
+              hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+            )
+          : controller.platform == NativeTexturePlatform.macosMetalView
           ? AppKitView(
               key: ValueKey(id),
               viewType: 'rhwp_native/metal_view',
