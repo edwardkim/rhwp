@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import sys
 import tempfile
+from threading import Event, Thread
 import unittest
 from unittest.mock import Mock, patch
 
@@ -55,6 +56,85 @@ class PrintReceipts(unittest.TestCase):
             return self.download
         with patch.object(refresh, 'run_mcp', side_effect=client):
             refresh.convert_one(self.args, str(self.source), engine, self.pdf, Mock(), 'env', 0)
+
+    def durable(self, client):
+        self.args.job_state_dir = Path('state')
+        self.args.server_url = ['https://worker.invalid/mcp']
+        self.args.rhwp = 'rhwp'
+        self.args.print_engine = '2020'
+        with patch.object(refresh, 'source_metadata', return_value=(None, '2020')), \
+                patch.object(refresh, 'run_mcp', side_effect=client):
+            refresh.convert_one(self.args, str(self.source), '2020', self.pdf, Mock(), 'env', 0)
+
+    def test_lost_start_and_concurrent_reservation_never_repeat_start(self):
+        self.args.approved_source_sha256 = refresh.digest(self.source)
+        entered, release = Event(), Event()
+        errors = []
+
+        def lost_start(*_):
+            entered.set()
+            release.wait(10)
+            raise RuntimeError('lost response')
+
+        def first():
+            try:
+                self.durable(lost_start)
+            except RuntimeError as error:
+                errors.append(str(error))
+
+        thread = Thread(target=first)
+        thread.start()
+        try:
+            self.assertTrue(entered.wait(10))
+            with self.assertRaisesRegex(RuntimeError, '재전송을 보류'):
+                self.durable(Mock(side_effect=AssertionError('duplicate submission')))
+        finally:
+            release.set()
+            thread.join(10)
+        self.assertEqual(errors, ['lost response'])
+        with self.assertRaisesRegex(RuntimeError, '재전송을 보류'):
+            self.durable(Mock(side_effect=AssertionError('duplicate submission')))
+
+    def test_known_job_resumes_and_repairs_existing_pdf_without_receipt(self):
+        calls = []
+        self.args.approved_source_sha256 = refresh.digest(self.source)
+
+        def client(argv, *_):
+            action = argv[argv.index('hwp2024-mcp-convert') + 1]
+            calls.append(action)
+            if action == 'start':
+                return {'job_id': 'job'}
+            self.assertEqual(argv[argv.index('--job-id') + 1], 'job')
+            if calls == ['start', 'status']:
+                raise RuntimeError('interrupted')
+            if action == 'status':
+                return self.status
+            (Path(argv[argv.index('--output-dir') + 1]) / self.pdf.name).write_bytes(b'output')
+            return self.download
+
+        with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+            self.durable(client)
+        self.durable(client)
+        self.durable(client)
+        receipt, = self.out.glob('*.json')
+        receipt.unlink()
+        self.durable(client)
+        self.assertEqual(calls, ['start', 'status', 'status', 'download', 'status', 'download'])
+        self.assertTrue(receipt.exists())
+        self.source.write_bytes(b'replacement')
+        with self.assertRaisesRegex(RuntimeError, 'SHA-256'):
+            self.durable(Mock(side_effect=AssertionError('unapproved bytes')))
+        self.args.approved_source_sha256 = refresh.digest(self.source)
+        self.durable(client)
+        self.assertEqual(calls.count('start'), 2)
+
+    def test_terminal_failure_survives_restart(self):
+        self.args.approved_source_sha256 = refresh.digest(self.source)
+        client = Mock(side_effect=[{'job_id': 'job'}, {'job_id': 'job', 'status': 'failed', 'terminal': True}])
+        with self.assertRaisesRegex(RuntimeError, '비성공 종료'):
+            self.durable(client)
+        with self.assertRaisesRegex(RuntimeError, 'job .*failed'):
+            self.durable(Mock(side_effect=AssertionError('failed job resubmitted')))
 
     def test_receipt_matches_installed_pair_and_detects_replacement(self):
         self.convert()
