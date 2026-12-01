@@ -686,23 +686,31 @@ class NativeEditorController extends ChangeNotifier {
       return;
     }
     var hitSource = document.info!;
-    if (onObjectHit != null &&
-        document.transport.capabilities['pictureObjectProperties'] == true) {
-      // Pictures can overlap usable text and Native text hits snap to it.
-      try {
-        final reply = await document.request('pictureObjectAt', {
-          'page': page,
-          'x': x,
-          'y': y,
-        }, hitSource);
-        if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
-        if (reply['page'] == page && reply['picture'] is Map) {
-          onObjectHit();
-          return;
+    if (onObjectHit != null) {
+      final capabilities = document.transport.capabilities;
+      final queries = {
+        if (capabilities['editableObjectAt'] == true)
+          'editableObjectAt': 'object',
+        if (capabilities['pictureObjectProperties'] == true)
+          'pictureObjectAt': 'picture',
+      };
+      // A text hit can snap to text behind an inline or floating object.
+      for (final query in queries.entries) {
+        try {
+          final reply = await document.request(query.key, {
+            'page': page,
+            'x': x,
+            'y': y,
+          }, hitSource);
+          if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
+          if (reply['page'] == page && reply[query.value] is Map) {
+            onObjectHit();
+            return;
+          }
+        } on NativeCallException catch (error) {
+          if (error.code != 'unsupported') rethrow;
+          if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
         }
-      } on NativeCallException catch (error) {
-        if (error.code != 'unsupported') rethrow;
-        if (!_ownsInfo(hitSource) || stillCurrent?.call() == false) return;
       }
     }
     var position = await _hitText(page, x, y);
