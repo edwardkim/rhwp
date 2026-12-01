@@ -13,13 +13,19 @@ final class PageView: NSView, NSTextInputClient {
     var pageRect: NSRect = .zero
     var pageFrames: [Int: NSRect] = [:]
     var tiles = [Int: [DocumentPageTile]]()
+    private var dragUnitSelection: TextSelection?
     private var accessibleContent: [AccessiblePageElement] = []
 
     private var input: EditorInputContext? { controller?.editor?.input }
     private var isActive: Bool { window?.isKeyWindow == true && window?.firstResponder === self }
 
     func exposeAccessibility(_ snapshot: PageAccessibilitySnapshot?, page: Int?, announce: Bool = true) {
-        accessibleContent = snapshot?.nodes.compactMap { AccessiblePageElement(paragraph: $0, parent: self) } ?? []
+        if let snapshot, let active = controller?.page {
+            let identity = AccessibilityPageID(active)
+            accessibleContent = snapshot.nodes.map { AccessiblePageElement(paragraph: $0, parent: self, identity: identity) }
+        } else {
+            accessibleContent = []
+        }
         setAccessibilityElement(page != nil)
         setAccessibilityRole(.group)
         setAccessibilityLabel(page.map { "\($0 + 1)쪽" })
@@ -28,6 +34,15 @@ final class PageView: NSView, NSTextInputClient {
         setAccessibilityVisibleChildren([])
         updateAccessibilityFrames()
         if announce { NSAccessibility.post(element: self, notification: .layoutChanged) }
+    }
+
+    func selectionChanged(from previous: TextSelection?, to next: TextSelection?) {
+        guard previous != next else { return }
+        for node in accessibleContent {
+            guard let paragraph = node.element.paragraph,
+                  paragraph.selectedRange(previous) != paragraph.selectedRange(next) else { continue }
+            NSAccessibility.post(element: node.element, notification: .selectedTextChanged)
+        }
     }
 
     func updateAccessibilityFrames() {
@@ -104,19 +119,36 @@ final class PageView: NSView, NSTextInputClient {
         controller?.magnify(by: event.magnification, at: convert(event.locationInWindow, from: nil))
     }
 
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let point = convert(event.locationInWindow, from: nil)
+        return controller?.textMenu(at: point) ?? super.menu(for: event)
+    }
+
     override func mouseDown(with event: NSEvent) {
+        dragUnitSelection = nil
         let point = convert(event.locationInWindow, from: nil)
         guard controller?.documentHit(at: point) != nil else {
             super.mouseDown(with: event)
             return
         }
         window?.makeFirstResponder(self)
+        let modified = !event.modifierFlags.intersection([.shift, .option, .command, .control]).isEmpty
+        if !modified, event.clickCount >= 2,
+           let selected = controller?.selectTextUnit(event.clickCount == 2 ? .word : .sentence, at: point) {
+            dragUnitSelection = selected
+            return
+        }
         controller?.selectText(at: point, extending: event.modifierFlags.contains(.shift))
     }
 
     override func mouseDragged(with event: NSEvent) {
-        let point = convert(event.locationInWindow, from: nil)
-        controller?.selectText(at: point, extending: true)
+        _ = autoscroll(with: event)
+        controller?.selectText(at: convert(event.locationInWindow, from: nil), extending: true, unit: dragUnitSelection)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        dragUnitSelection = nil
+        super.mouseUp(with: event)
     }
 
     override func keyDown(with event: NSEvent) {

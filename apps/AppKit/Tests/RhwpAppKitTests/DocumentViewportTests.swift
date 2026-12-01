@@ -61,6 +61,46 @@ final class DocumentViewportTests: XCTestCase {
         XCTAssertFalse(toolbar.hidden)
     }
 
+    func testAccessibilityConvertsExactUTF16SelectionInNestedParagraph() throws {
+        let cell = TextPosition.CellPath(control: 2, cell: 3, paragraph: 0)
+        let start = TextPosition(section: 0, paragraph: 1, scalarOffset: 8, cellPath: [cell])
+        let node = AccessibleParagraph(key: "cell", role: "tableCellParagraph", text: "한😀글",
+                                       start: start, textComplete: true, pageBounds: nil, cellLayout: nil)
+        let emoji = NSRange(location: 1, length: 2)
+        let selected = try XCTUnwrap(node.nativeSelection(emoji))
+        XCTAssertEqual(selected.anchor.scalarOffset, 9)
+        XCTAssertEqual(selected.focus.scalarOffset, 10)
+        XCTAssertEqual(node.selectedRange(TextSelection(anchor: selected.focus, focus: selected.anchor)), emoji)
+        XCTAssertNil(node.nativeSelection(NSRange(location: 2, length: 0)))
+        XCTAssertNil(node.nativeSelection(NSRange(location: NSNotFound, length: 0)))
+        XCTAssertNil(node.nativeSelection(NSRange(location: 1, length: Int.max)))
+    }
+
+    func testKoreanWordAndSentenceSelectionCopyNativeText() throws {
+        let viewer = NativeViewer()
+        defer { try? viewer.shutdown() }
+        _ = try viewer.newDocument()
+        let start = TextPosition(section: 0, paragraph: 0, scalarOffset: 0, cellPath: [])
+        _ = try viewer.select(TextSelection(anchor: start, focus: start))
+        let inserted = try viewer.replaceText("첫 문장입니다. 둘째 문장입니다.")
+        var point = start
+        point.scalarOffset = 3
+        for (unit, text) in [(TextSelectionUnit.word, "문장입니다"), (.sentence, "첫 문장입니다.")] {
+            let state = try viewer.selectTextUnit(unit, at: point)
+            XCTAssertEqual(state.document.revision, inserted.document.revision)
+            let selected = try XCTUnwrap(state.selection)
+            XCTAssertEqual(selected.extendingUnit(to: point), selected)
+            if selected.anchor == start {
+                XCTAssertEqual(selected.extendingUnit(to: start), selected)
+            } else {
+                XCTAssertEqual(selected.extendingUnit(to: start), TextSelection(anchor: selected.focus, focus: start))
+            }
+            let reply = try viewer.editorRequest("copySelection")
+            let payload = try XCTUnwrap(reply["payload"] as? [String: Any])
+            XCTAssertEqual(payload["plainText"] as? String, text)
+        }
+    }
+
     func testNeighboringPagesMatchNativeAtPhysicalResolution() throws {
         guard let path = ProcessInfo.processInfo.environment["RHWP_QUICKLOOK_HWP"] else {
             throw XCTSkip("Set RHWP_QUICKLOOK_HWP to a multipage HWP fixture")
