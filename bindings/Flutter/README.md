@@ -288,7 +288,7 @@ GPU 소비와 실제 디스플레이 표시 완료는 플랫폼별 검증에서 
 편집 동작은 현재 Native 선택 범위에서 실행한다.
 터치 뷰에서 마우스 기본 버튼으로 드래그하면 화면 키보드를 열거나 페이지를 이동하지 않고
 텍스트를 선택한다. 마우스 휠은 문서를 스크롤한다.
-`gpuController`가 없으면 Android 터치 뷰는 아래 Skia GPU 경로를 협상하고, 그 외에는 CPU 래스터를 사용한다. 선택적인
+`gpuController`가 없으면 Android 터치 뷰는 아래 Skia GLES 경로를, iOS 터치 뷰는 UIKit Metal 경로를 협상한다. 기기가 지원하지 않으면 기존 CPU 래스터를 사용한다. 선택적인
 `gpuController: textureController`를 주면 같은 `NativeDocumentViewport`의 보이는 최대 4쪽을
 동일한 document/revision/font/view/device stamp로 capture하고 한 GPU target의 placements로
 게시한다. 단일 페이지 `NativeTextureView` API도 유지한다. 여러 페이지의 GPU consumer 완료나
@@ -343,6 +343,22 @@ P104 lifecycle은 문서 교체 전에 입력 큐를 기다릴 수 있다.
 다른 `NativeDocument` owner에 viewport/controller를 다시 연결하면 이전 문서의 탐색 위치와
 대기 중 page jump를 초기화한다. 같은 문서가 재조판되어 쪽수가 줄면 대기 jump를 새 쪽수에
 맞춰 처리하며, 이전 page index 때문에 viewport 오류가 고정되지 않게 한다.
+
+## iOS Metal 출력
+
+iPhone·iPad의 문서 뷰는 번들에 링크된 Native 소유자의 `gpuMetal.available`을 확인하고,
+같은 프로세스의 문서 스냅샷을 Metal/Ganesh로 재생한다. UIKit의 입력을 받지 않는
+`CAMetalLayer`가 현재 프레임을 표시하고 Flutter의 편집기와 접근성 트리가 터치,
+마우스 선택, 키보드와 문맥 메뉴를 처리한다. 트랙패드의 두 손가락 이동은 스크롤로,
+배율 변화는 확대·축소로 처리한다. 생산자 완료와 현재 스냅샷을 확인해야 프레임을 노출한다.
+입력기나 도구 모음에 의한 높이 변화에는 같은 배율의 그리기 영역을 보유하고,
+보이는 범위로 자른다. 비동기 교체 중에는 보관한 Flutter 타일이 스크롤을 따른다.
+
+기기 화면이 4메가픽셀을 넘으면 최대 두 개의 Metal 레이어로 최대 8메가픽셀을 표시한다.
+허용 범위를 벗어난 화면, Metal 미지원 또는 드라이버 실패에는 CPU 타일을 사용한다.
+`NativePagedViewportController.rendererStatus`의 `output`은 게시된 UIKit 프레임에서
+`metalView`이며, 마지막 프레임에는 Metal 기기 이름, 시뮬레이터 여부, 전체 화면 읽기 횟수가
+포함된다. `RHWP_IOS_GPU=false`로 CPU 경로를 선택할 수 있다.
 
 ## Android Skia GPU 출력
 
