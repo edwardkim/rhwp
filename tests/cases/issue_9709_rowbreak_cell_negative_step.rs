@@ -2,7 +2,7 @@
 //! 저장 쪽 되감김이 아니고, 잘려 위 정렬이 된 가운데 정렬 칸의 첫 줄은 저장 vpos 에 한 번만
 //! 놓인다. 쪽수 검사는 고정형이고, 칸 문단의 쪽 소속·칸 위끝과 첫 줄의 간격·칸 안 포함 검사는
 //! 관계형이다.
-//! 주석 갱신: 2026-12-01 22:30 KST (새 파일)
+//! 주석 갱신: 2026-12-02 00:25 KST (새 파일)
 //!
 //! 입력: `samples/issue9709/rowbreak_cell_negative_step.hwp` — 공개 문서 「제21대 대통령선거
 //! 경선후보자 및 그 후원회의 정치자금 회계실무 [별지서식]」(HWP 5.1.0.1, 한/글 2018 저장)에서
@@ -23,8 +23,8 @@
 //!
 //! 측정: 2026-12-01, `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 이웃 raw 실루엣,
 //! 96 DPI), 글꼴 `~/Library/Fonts`. 전체 3쪽(한/글 2020 Print 3쪽과 같음).
-//! - Native(head `caeabfa0d5`): 1쪽 98.23, 2쪽 98.59, 3쪽 100.00 — 전쪽 최저 98.23.
-//! - fresh WASM: WASM_RESULT
+//! - Native(조판 코드 head `caeabfa0d5`): 1쪽 98.23, 2쪽 98.59, 3쪽 100.00 — 전쪽 최저 98.23.
+//! - fresh WASM(같은 head): 1쪽 98.32, 2쪽 98.59, 3쪽 100.00 — 전쪽 최저 98.32.
 //! - 수정 전 Native(base `a85b3941fb`): 4쪽(쪽수 불일치), 1쪽 33.06, 2쪽 26.85, 3쪽 5.11.
 //!
 //! 증거: `mydocs/pr/assets/issue_9709/{native,wasm,base-native}/rowbreak_cell_negative_step_silhouette.tsv`
