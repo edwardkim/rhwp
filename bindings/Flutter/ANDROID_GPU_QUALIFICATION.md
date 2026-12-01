@@ -36,7 +36,7 @@ Core의 일반 release 빌드는 높은 LTO 메모리를 요구할 수 있다. �
 - `producerReady`는 실제 swap의 serial/stamp를 전달한다. `producerUnavailable`은 Surface 손실과
   비동기 오류를 알리며 마지막 serial을 재사용할 수 있다. 두 이벤트 모두 status와 snapshot의 재검사를
   요청한다. 이벤트 자체는 화면 소비 완료나 GPU fence가 아니다.
-- 글자를 입력하는 동안에는 다음 게시까지 완료된 Surface를 유지한다. 손가락 스크롤 중에는 게시된 텍스처를 Flutter에서 이동시키고 새로 노출된 영역은 페이지 캐시로 그린다. 긴 이동과 스크롤 종료 후에는 새 위치의 Native 프레임으로 교체한다. 문서·글꼴·기기·크기·DPR가 바뀌면 이전 프레임을 숨긴다.
+- 글자를 입력하는 동안에는 다음 게시까지 완료된 Surface를 유지한다. 손가락 스크롤 중에는 게시된 텍스처를 Flutter에서 이동시키고 새로 노출된 영역은 페이지 캐시로 그린다. 긴 이동과 스크롤 종료 후에는 새 위치의 Native 프레임으로 교체한다. ImageReader 출력은 교체가 확인될 때까지 Flutter가 이미 읽은 이미지를 손을 뗀 위치에 고정한다. 이전 SurfaceTexture 출력에서는 스크롤이 멈추면 현재 위치의 보이는 페이지를 타일로 준비한 뒤 교체한다. 타일은 기기의 픽셀 밀도를 기준으로 하며 기존 40MiB 예산을 넘으면 배율을 낮춘다. 문서·글꼴·기기·크기·DPR가 바뀌면 이전 프레임을 숨긴다.
 - GPU 텍스처는 화면만 그린다. 본문 뷰가 전체 영역의 포인터 입력을 받아 편집 모드에서는 탭으로 커서를 옮기고 마우스 드래그로 텍스트를 선택한다. 손가락 드래그는 읽기와 편집 모드에서 모두 문서를 스크롤한다.
 - resize/background는 EGL context를 보존하고 window surface를 교체/park한다. window 세대와
   Native device generation을 분리한다. 실제 context loss는 기존 출력으로 복귀한다.

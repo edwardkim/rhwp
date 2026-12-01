@@ -35,7 +35,7 @@ public final class GpuLifecycleHarness {
         public void notImplemented() { error="notImplemented"; count++; }
         boolean accepted() { return value instanceof Map && Boolean.TRUE.equals(map(value).get("accepted")); }
     }
-    static final class Producer implements TextureRegistry.SurfaceProducer {
+    static class Producer implements TextureRegistry.SurfaceProducer {
         final long id;
         Surface surface=new Surface(); Callback callback;
         boolean released; int width,height;
@@ -46,10 +46,15 @@ public final class GpuLifecycleHarness {
         public Surface getSurface() { return surface; }
         public void release() { check(!released,"producer released twice");released=true; }
     }
+    static final class ImageProducer extends Producer implements TextureRegistry.ImageConsumer {
+        ImageProducer(long id) { super(id); }
+    }
     static final class Registry implements TextureRegistry {
         final List<Producer> producers=new ArrayList<>();
         public SurfaceProducer createSurfaceProducer(SurfaceLifecycle mode) {
-            Producer p=new Producer(producers.size());producers.add(p);return p;
+            long id = producers.size();
+            Producer p = id == 0 ? new ImageProducer(id) : new Producer(id);
+            producers.add(p); return p;
         }
     }
     static final class Api implements RhwpGpuPlugin.NativeApi {
@@ -122,6 +127,8 @@ public final class GpuLifecycleHarness {
         check(Boolean.FALSE.equals(map(answer.value).get("ready")),"ready before EGL initialization");
         long id=((Number)map(answer.value).get("textureId")).longValue();finish();
         check(Boolean.TRUE.equals(status(id).get("ready")),"context failed to initialize");
+        check(Boolean.valueOf(id == 0).equals(status(id).get("frameFreezeSupported")),
+                "frame freeze must match the image-consuming SurfaceProducer");
         return id;
     }
     static Map<?,?> status(long id) { return map(call("status",Map.of("textureId",id)).value); }

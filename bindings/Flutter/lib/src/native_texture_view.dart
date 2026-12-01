@@ -457,9 +457,8 @@ class NativeTextureController extends ChangeNotifier {
       _frames.every(_localCurrent);
 
   /// Keeps the completed Android surface visible during same-source edits and
-  /// navigation. Native replay owns the next frame's page geometry. A texture
-  /// can receive that buffer before a Dart status receipt, so presentation never
-  /// applies another scroll/zoom transform to this asynchronous stream.
+  /// navigation. A live Surface can receive a buffer before its Dart status
+  /// receipt. Only a frozen image may retain an older gesture transform.
   bool get retainsPreviousFrame {
     final old = _androidPostedPlan, next = _plan;
     final stamp = _androidPostedStamp, info = document.info;
@@ -480,6 +479,14 @@ class NativeTextureController extends ChangeNotifier {
         old.viewport == next.viewport &&
         old.dpr == next.dpr;
   }
+
+  /// Only ImageReader-backed Android textures keep sampling the same buffer
+  /// while frozen. Only navigation within the posted revision may reuse it.
+  bool get canFreezeAndroidFrame =>
+      _androidPublishedStatus?['frameFreezeSupported'] == true &&
+      _androidHasFrame &&
+      _androidPostedStamp?.revision == document.info?.revision &&
+      (canDisplay || retainsPreviousFrame);
 
   bool displaysDocumentViewport(
     NativeDocumentViewport viewport, {
@@ -2049,7 +2056,9 @@ class NativeTextureView extends StatefulWidget {
   }) : documentViewport = null,
        deviceScale = null,
        hasCurrentCpuCover = false,
-       scrollTranslation = null;
+       freezeScrollFrame = false,
+       scrollTranslation = null,
+       zoomedViewports = null;
 
   const NativeTextureView.document({
     super.key,
@@ -2061,6 +2070,8 @@ class NativeTextureView extends StatefulWidget {
     this.deviceScale,
     this.hasCurrentCpuCover = false,
     this.scrollTranslation,
+    this.freezeScrollFrame = false,
+    this.zoomedViewports,
   }) : viewport = null,
        page = 0;
 
@@ -2075,9 +2086,14 @@ class NativeTextureView extends StatefulWidget {
   final bool hasCurrentCpuCover;
 
   /// While Android pans a fixed native scene, Flutter moves that texture
-  /// over cached document pages. A replacement scene stays covered until its
-  /// own stamp is ready, so a late Surface buffer cannot be shifted twice.
+  /// over cached document pages. During a rebase, freeze the sampled image
+  /// or use a complete page cover until the destination stamp is ready.
   final Offset? scrollTranslation;
+  final bool freezeScrollFrame;
+
+  /// Source and displayed viewports while compositing a change in page scale.
+  final ({NativeDocumentViewport source, NativeDocumentViewport target})?
+  zoomedViewports;
   final int page, invalidationGeneration;
   final Color coverColor;
   @override
@@ -2142,6 +2158,7 @@ class _NativeTextureViewState extends State<NativeTextureView> {
     final controller = widget.controller;
     final visible = controller.canDisplay;
     final retained = controller.retainsPreviousFrame;
+    final frozen = widget.freezeScrollFrame && controller.canFreezeAndroidFrame;
     Widget texture(int id) => IgnorePointer(
       child: controller.platform == NativeTexturePlatform.macosMetalView
           ? AppKitView(
@@ -2151,13 +2168,44 @@ class _NativeTextureViewState extends State<NativeTextureView> {
               creationParamsCodec: const StandardMessageCodec(),
               hitTestBehavior: PlatformViewHitTestBehavior.transparent,
             )
-          : Texture(textureId: id, filterQuality: FilterQuality.low),
+          : Texture(
+              textureId: id,
+              freeze: frozen,
+              filterQuality: FilterQuality.low,
+            ),
     );
     final translation = widget.scrollTranslation;
+    final zoom = widget.zoomedViewports;
     Widget output(int id) {
-      if (translation == null || translation == Offset.zero || !visible) {
-        return texture(id);
+      if (translation == null || !(visible || frozen)) return texture(id);
+      if (zoom != null) {
+        final source = zoom.source, target = zoom.target;
+        final scale = target.scale / source.scale;
+        // Each captured page scales about its own new origin. Clipping its
+        // original pixels leaves fixed-width gutters and newly exposed paper
+        // to the page preview underneath without scaling the spacing.
+        Widget projectPage(int page) {
+          final offset = target.translationFrom(source, page);
+          return ClipRect(
+            key: ValueKey(page),
+            clipper: _ProjectedPageClip(target.visiblePages[page]!.pageBounds),
+            child: Transform(
+              transform: Matrix4.translationValues(offset.dx, offset.dy, 0)
+                ..scaleByDouble(scale, scale, 1, 1),
+              child: texture(id),
+            ),
+          );
+        }
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            for (final page in source.visiblePages.keys)
+              if (target.visiblePages.containsKey(page)) projectPage(page),
+          ],
+        );
       }
+      if (translation == Offset.zero) return texture(id);
       return Transform.translate(
         key: const ValueKey('rhwp-android-scroll-frame'),
         offset: translation,
@@ -2169,7 +2217,9 @@ class _NativeTextureViewState extends State<NativeTextureView> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (visible && translation != null && translation != Offset.zero)
+          if ((visible || frozen) &&
+              translation != null &&
+              (zoom != null || translation != Offset.zero))
             Positioned.fill(child: widget.cpuFallback(context)),
           if (controller.shouldPaintTexture && controller.useTileGroups)
             for (
@@ -2199,6 +2249,7 @@ class _NativeTextureViewState extends State<NativeTextureView> {
           if (controller.shouldPaintTexture && !controller.useTileGroups)
             output(controller.textureId!),
           if (!visible &&
+              !frozen &&
               (translation != null ||
                   !retained ||
                   controller.needsCpuPreview && widget.hasCurrentCpuCover))
@@ -2223,4 +2274,16 @@ class _NativeTextureViewState extends State<NativeTextureView> {
     unawaited(widget.controller.close());
     super.dispose();
   }
+}
+
+class _ProjectedPageClip extends CustomClipper<Rect> {
+  const _ProjectedPageClip(this.bounds);
+  final Rect bounds;
+
+  @override
+  Rect getClip(Size size) => bounds.intersect(Offset.zero & size);
+
+  @override
+  bool shouldReclip(_ProjectedPageClip oldClipper) =>
+      oldClipper.bounds != bounds;
 }

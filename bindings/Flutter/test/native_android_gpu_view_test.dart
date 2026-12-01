@@ -45,12 +45,14 @@ class AndroidPlugin extends FakeTexturePlugin {
   AndroidPlugin() : super(NativeTexturePlatform.android) {
     nextTexture = 0;
   }
+  bool frameFreezeSupported = false;
   Map<String, Object?>? posted;
   @override
   Map<String, Object?> status() {
     if (publish && acceptedStamp != null) posted = Map.of(acceptedStamp!);
     return {
       ...super.status(),
+      'frameFreezeSupported': frameFreezeSupported,
       'hasFrame': posted != null && !closed && statusError == null,
       'renderedStamp': posted,
     };
@@ -598,6 +600,157 @@ void main() {
     );
   }
 
+  for (final (height, freeze) in [
+    (180.0, false),
+    (180.0, true),
+    (335.0, true),
+  ]) {
+    testWidgets('Android composites both pinch directions $height / $freeze', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final transport = AndroidTransport(),
+          plugin = AndroidPlugin()
+            ..frameFreezeSupported = freeze
+            ..install();
+      final document = await openDocument(tester, transport);
+      final pages = NativePagedViewportController();
+      final gpu = NativeTextureController(
+        document: document,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.android,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox(
+                width: 300,
+                height: height,
+                child: NativePagedDocumentView(
+                  document: document,
+                  controller: pages,
+                  gpuController: gpu,
+                  touchNavigation: true,
+                  editable: false,
+                ),
+              ),
+            ),
+          ),
+        );
+        await pumpUntil(tester, () => gpu.canDisplay);
+        final texture = find.byType(Texture);
+        final view = find.byType(NativePagedDocumentView);
+        final initial = plugin.submissions.length;
+        final rasterCalls = transport.rasterCalls;
+        final origin = tester.getTopLeft(view);
+        final center = origin + const Offset(150, 90);
+        final left = await tester.startGesture(center - const Offset(46, 0));
+        final right = await tester.startGesture(center + const Offset(46, 0));
+        plugin.publish = false;
+        Future<void> spread(double distance) async {
+          await left.moveTo(center - Offset(distance, 0));
+          await right.moveTo(center + Offset(distance, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+
+        void expectProjectedPages() {
+          final scale = pages.zoom;
+          final first = texture.first;
+          final width =
+              (tester.getTopRight(first) - tester.getTopLeft(first)).dx;
+          expect(width, closeTo(300 * scale, .01));
+          final projectedFocus =
+              tester.getTopLeft(first) + const Offset(150, 90) * scale;
+          if (scale > 1) {
+            expect((projectedFocus - center).distance, lessThan(.01));
+          }
+          if (height > 300) {
+            expect(texture, findsNWidgets(2));
+            final secondTop = tester.getTopLeft(texture.at(1)).dy + 216 * scale;
+            final firstBottom = tester.getTopLeft(first).dy + 200 * scale;
+            expect(secondTop - firstBottom, closeTo(16, .01));
+          }
+          expect(plugin.submissions, hasLength(initial));
+          expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+        }
+
+        await spread(66);
+        await spread(80);
+        expect(pages.zoom, greaterThan(1));
+        expectProjectedPages();
+        expect(transport.rasterCalls, rasterCalls);
+        await spread(35);
+        expect(pages.zoom, lessThan(1));
+        expectProjectedPages();
+        // The projected source may contain multiple independently clipped
+        // page layers even though all of them sample the same external image.
+        List<(Offset, Offset, Rect)> layerGeometry() {
+          return List.generate(texture.evaluate().length, (i) {
+            final layer = texture.at(i);
+            final clip = find
+                .ancestor(
+                  of: layer,
+                  matching: find.byWidgetPredicate(
+                    (w) => w is ClipRect && w.clipper != null,
+                  ),
+                )
+                .first;
+            return (
+              tester.getTopLeft(layer),
+              tester.getBottomRight(layer),
+              tester
+                  .widget<ClipRect>(clip)
+                  .clipper!
+                  .getClip(tester.getSize(clip)),
+            );
+          });
+        }
+
+        final sampled = layerGeometry();
+        final finalZoom = pages.zoom;
+        await right.up();
+        await left.up();
+        await pumpUntil(tester, () => plugin.submissions.length > initial);
+        if (freeze) {
+          void expectSameSample() {
+            expect(gpu.canDisplay, isFalse);
+            expect(
+              tester.widgetList<Texture>(texture).every((t) => t.freeze),
+              isTrue,
+            );
+            expect(layerGeometry(), sampled);
+            expect(
+              find.byKey(const ValueKey('rhwp-native-texture-cover')),
+              findsNothing,
+            );
+            expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+          }
+
+          expectSameSample();
+          await pumpUntil(tester, () => gpu.needsCpuPreview);
+          await tester.pump();
+          expectSameSample();
+        }
+        plugin.publish = true;
+        await pumpUntil(tester, () => gpu.canDisplay);
+        await tester.pump();
+        final finalPlan = tester
+            .widget<NativeTextureView>(find.byType(NativeTextureView))
+            .documentViewport!;
+        expect(finalPlan.zoom, closeTo(finalZoom, .01));
+        expect(plugin.submissions, hasLength(initial + 1));
+        expect(texture, findsOneWidget);
+        expect(tester.widget<Texture>(texture).freeze, isFalse);
+        expect(tester.getTopLeft(texture), origin);
+      } finally {
+        await finish(tester, document, gpu, plugin);
+        pages.dispose();
+      }
+    });
+  }
+
   testWidgets('Android composites a drag without replaying each pointer move', (
     tester,
   ) async {
@@ -680,6 +833,45 @@ void main() {
         find.byKey(const ValueKey('rhwp-native-texture-cover')),
         findsOneWidget,
       );
+      final fallback = find.descendant(
+        of: find.byKey(const ValueKey('rhwp-native-texture-cover')),
+        matching: find.byType(CustomPaint),
+      );
+      final position = tester
+          .widget<NativeTextureView>(find.byType(NativeTextureView))
+          .documentViewport!;
+      expect(position.scrollOffset, pages.scrollOffset);
+      final sharpPixels = Path();
+      final dpr = tester.view.devicePixelRatio;
+      expect(
+        fallback,
+        paints..everything((method, args) {
+          if (method == #drawImageRect) {
+            final source = args[1] as Rect, destination = args[2] as Rect;
+            if (source.width / destination.width >= dpr - .001 &&
+                source.height / destination.height >= dpr - .001) {
+              sharpPixels.addRect(destination);
+            }
+          }
+          return true;
+        }),
+      );
+      for (final page in position.visiblePages.values) {
+        final paper = page.pageBounds.intersect(
+          Offset.zero & position.viewport,
+        );
+        final missing = Path.combine(
+          PathOperation.difference,
+          Path()..addRect(paper.deflate(.01)),
+          sharpPixels,
+        );
+        expect(
+          missing.getBounds().isEmpty,
+          isTrue,
+          reason:
+              'Legacy release replaced sharp document pixels with a preview.',
+        );
+      }
       plugin.publish = true;
       await pumpUntil(tester, () => gpu.canDisplay);
       expect(tester.getTopLeft(surface), origin);
@@ -690,11 +882,100 @@ void main() {
     }
   });
 
+  testWidgets('Android keeps document pixels at the released drag position', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final transport = AndroidTransport(),
+        plugin = AndroidPlugin()
+          ..frameFreezeSupported = true
+          ..install();
+    final document = await openDocument(tester, transport);
+    final pages = NativePagedViewportController()..setZoom(2);
+    final gpu = NativeTextureController(
+      document: document,
+      presentation: FakePresentation(),
+      platform: NativeTexturePlatform.android,
+      pollInterval: const Duration(milliseconds: 10),
+    );
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 300,
+              height: 180,
+              child: NativePagedDocumentView(
+                document: document,
+                controller: pages,
+                gpuController: gpu,
+                touchNavigation: true,
+                editable: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpUntil(tester, () => gpu.canDisplay);
+      final surface = find.byType(Texture);
+      final cover = find.byKey(const ValueKey('rhwp-native-texture-cover'));
+      final id = tester.widget<Texture>(surface).textureId;
+      final origin = tester.getTopLeft(surface);
+      final initial = plugin.submissions.length;
+      plugin.publish = false;
+      // The GPU can prepare the target even while its CPU edge preview waits.
+      transport.gateNextBuffer = true;
+      final finger = await tester.startGesture(tester.getCenter(surface));
+      await finger.moveBy(const Offset(0, -32));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.moveBy(const Offset(0, -32));
+      await tester.pump(const Duration(milliseconds: 16));
+      final held = tester.getTopLeft(surface);
+      expect(held.dy, closeTo(origin.dy - pages.scrollOffset, .01));
+      expect(held.dy, lessThan(origin.dy));
+      await tester.pump(const Duration(milliseconds: 150));
+      await finger.up();
+      await pumpUntil(tester, () => tester.widget<Texture>(surface).freeze);
+
+      // The new Surface buffer can arrive before Dart checks the producer's
+      // stamp. Keep the already sampled image at exactly the last finger pose.
+      for (final delay in [Duration.zero, const Duration(milliseconds: 300)]) {
+        await tester.pump(delay);
+        expect(cover, findsNothing, reason: 'Release hid the displayed frame.');
+        expect(tester.widget<Texture>(surface).freeze, isTrue);
+        expect(tester.getTopLeft(surface), held);
+        expect(tester.widget<Texture>(surface).textureId, id);
+        expect(pages.androidRendererStatus!['output'], 'gpuTexture');
+      }
+      for (final gate in transport.bufferGates) {
+        if (!gate.isCompleted) gate.complete();
+      }
+      await pumpUntil(tester, () => plugin.submissions.length > initial);
+      plugin.publish = true;
+      await pumpUntil(tester, () => gpu.canDisplay);
+      await tester.pump();
+      expect(cover, findsNothing);
+      expect(tester.getTopLeft(surface), origin);
+      expect(tester.widget<Texture>(surface).freeze, isFalse);
+      expect(tester.widget<Texture>(surface).textureId, id);
+      expect(pages.scrollOffset, closeTo(origin.dy - held.dy, .01));
+    } finally {
+      for (final gate in transport.bufferGates) {
+        if (!gate.isCompleted) gate.complete();
+      }
+      await finish(tester, document, gpu, plugin);
+      pages.dispose();
+    }
+  });
+
   testWidgets(
-    'Android read-only mode keeps the same GPU surface and resumes navigation',
+    'Android read-only mode keeps the ImageReader surface and resumes navigation',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final transport = AndroidTransport(), plugin = AndroidPlugin()..install();
+      final transport = AndroidTransport(),
+          plugin = AndroidPlugin()
+            ..frameFreezeSupported = true
+            ..install();
       final document = await openDocument(tester, transport);
       final pages = NativePagedViewportController();
       final gpu = NativeTextureController(
