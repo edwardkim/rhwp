@@ -4,10 +4,11 @@ pub mod graphics;
 use crate::file_store::SourceFile;
 use crate::viewport::{MAX_FRAME_DIMENSION, Viewport};
 use anyhow::{Context, Result, anyhow, bail, ensure};
+pub use editing::accessibility::PageText;
 pub use editing::features::{FormattingValue, ParagraphAlignment, SearchResult};
 pub use editing::objects::{CharacterAppearance, ObjectCapabilities, TableGridAction};
 pub use editing::recovery::RecoveryFile;
-pub use editing::{Edit, EditReceipt, EditorView, Overlay, PointSelection};
+pub use editing::{Edit, EditReceipt, EditorView, Overlay, PointSelection, Selection};
 use libloading::Library;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -189,6 +190,7 @@ pub struct Worker {
     preferred_x: Option<f64>,
     supports_patch: bool,
     supports_wait: bool,
+    accessibility: editing::accessibility::Capabilities,
     scenes: graphics::Scenes,
 }
 
@@ -219,14 +221,25 @@ impl Worker {
             api,
             capabilities["renderPatch"] == true,
             capabilities["workerWait"] == true,
+            editing::accessibility::Capabilities::from_reply(&capabilities),
         )
     }
 
     pub fn sibling(&self) -> Result<Self> {
-        Self::start(self.api, self.supports_patch, self.supports_wait)
+        Self::start(
+            self.api,
+            self.supports_patch,
+            self.supports_wait,
+            self.accessibility,
+        )
     }
 
-    fn start(api: Api, supports_patch: bool, supports_wait: bool) -> Result<Self> {
+    fn start(
+        api: Api,
+        supports_patch: bool,
+        supports_wait: bool,
+        accessibility: editing::accessibility::Capabilities,
+    ) -> Result<Self> {
         let response = api.send(
             json!({"op": "workerCreate", "config": {"maxOutstanding": 1}}),
             &[],
@@ -243,6 +256,7 @@ impl Worker {
             preferred_x: None,
             supports_patch,
             supports_wait,
+            accessibility,
         })
     }
 

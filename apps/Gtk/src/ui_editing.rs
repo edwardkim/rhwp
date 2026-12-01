@@ -325,6 +325,11 @@ impl Viewer {
     }
 
     pub(super) fn queue_edit(self: &Rc<Self>, edit: Edit) {
+        if self.reader.has_focus()
+            && !matches!(&edit, Edit::Accessible(..) | Edit::Clipboard { cut: false })
+        {
+            return;
+        }
         self.enqueue_without_schedule(edit);
     }
 
@@ -361,10 +366,17 @@ impl Viewer {
                 }
             )
         });
-        if replace_drag {
+        let replace_marks = matches!(&edit, Edit::Accessible(..))
+            && state.edits.back().is_some_and(|(previous_page, previous)| {
+                *previous_page == page && matches!(previous, Edit::Accessible(..))
+            });
+        if replace_drag || replace_marks {
             state.edits.pop_back();
         }
         if state.edits.len() >= MAX_EDIT_QUEUE {
+            if let Edit::Accessible(_, selection) = &edit {
+                self.reader.acknowledged(selection);
+            }
             drop(state);
             self.show_status("입력이 밀려 있습니다. 문서가 그려진 뒤 다시 시도해 주세요.");
             return;
@@ -545,6 +557,14 @@ impl Viewer {
             state.editor = receipt.editor;
             (repaint, keep_frame)
         };
+        if self.state.borrow().editor.composing {
+            self.state.borrow_mut().accessibility_page = None;
+            self.reader.clear();
+        } else {
+            self.reader.invalidate(Some(page));
+        }
+        self.reader
+            .update(self.state.borrow().editor.selection.as_ref(), true);
         self.canvas.set_geometry(page, self.state.borrow().scale());
         if keep_frame {
             self.canvas.set_accessible_page(Some(page), "");

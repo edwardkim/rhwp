@@ -1,4 +1,4 @@
-mod accessibility;
+pub mod accessibility;
 pub(super) mod features;
 pub(super) mod objects;
 pub(super) mod recovery;
@@ -31,7 +31,7 @@ struct Position {
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
-struct Selection {
+pub struct Selection {
     anchor: Position,
     focus: Position,
 }
@@ -58,6 +58,7 @@ pub struct Overlay {
 
 #[derive(Clone, Debug, Default)]
 pub struct EditorView {
+    pub selection: Option<Selection>,
     pub overlay: Overlay,
     pub dirty: bool,
     pub composing: bool,
@@ -123,6 +124,7 @@ impl WordContext {
 
 #[derive(Clone)]
 pub enum Edit {
+    Accessible(Page, Selection),
     Point {
         x: f64,
         y: f64,
@@ -208,6 +210,23 @@ impl Worker {
 
     fn apply_edit(&mut self, edit: Edit, page: u32, stop: &AtomicBool) -> Result<Option<String>> {
         let mut info = self.read_editor(stop)?;
+        if let Edit::Accessible(snapshot, selection) = edit {
+            ensure!(
+                snapshot.index == page
+                    && info.document.target == snapshot.document.target
+                    && info.document.font_generation == snapshot.document.font_generation
+                    && info.composition_id.is_none(),
+                "문서가 변경되어 이전 문단의 선택을 적용할 수 없습니다."
+            );
+            let op = if info.selection.is_some() {
+                "setSelection"
+            } else {
+                "beginEdit"
+            };
+            self.preferred_x = None;
+            self.edit_command(json!({"op":op,"selection":selection}), stop)?;
+            return Ok(None);
+        }
         if let Edit::FinishComposition { commit } = edit {
             self.finish_composition(info.composition_id, commit, stop)?;
             return Ok(None);
@@ -288,7 +307,9 @@ impl Worker {
                 json!({"op": if cut { "cutSelection" } else { "copySelection" }})
             }
             Edit::Paste(text) => json!({"op": "pasteText", "text": text}),
-            Edit::FinishComposition { .. } | Edit::Point { .. } => unreachable!(),
+            Edit::Accessible(..) | Edit::FinishComposition { .. } | Edit::Point { .. } => {
+                unreachable!()
+            }
         };
         if info.composition_id.is_some() && command["op"] != "updateComposition" {
             self.finish_composition(info.composition_id, true, stop)?;
@@ -329,6 +350,7 @@ impl Worker {
         Ok(EditReceipt {
             page: self.page(page, stop)?,
             editor: EditorView {
+                selection: info.selection.clone(),
                 overlay,
                 dirty: info.is_dirty,
                 composing: info.composition_id.is_some(),
