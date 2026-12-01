@@ -175,6 +175,8 @@ Mesa 소프트웨어 드라이버에서의 성공은 GPU API 경로의 실행 �
 `viewport`에는 문서 영역의 논리 크기, Flutter 뷰의 물리 크기와 기기 픽셀 비율이 기록됩니다.
 `firstPublication`과 `editedPublication`에는 각 대기 시작부터 단계별 첫 관측 시각과 전체 대기 시간이 마이크로초로 기록됩니다.
 `firstCpuPreviewRequestedMicros`는 임시 CPU 미리보기 요청을 처음 관측한 시각이며, 관측되지 않으면 `null`입니다.
+`drag`는 손가락을 떼기 전의 문서·텍스처 변위를, `release`는 손을 뗀 뒤 새 프레임이 게시될 때까지 기존 텍스처의 위치와 표시를 확인한 표본 수를 기록합니다.
+`pinch`는 두 손가락을 댄 상태에서 확대·축소한 배율과 추가로 접수·게시된 Native 프레임 수를 기록합니다.
 검사가 실패했을 때 텍스처 ID가 있으면 종료 직전의 네이티브 상태도 `lastNativeStatus`에 기록합니다.
 
 ```sh

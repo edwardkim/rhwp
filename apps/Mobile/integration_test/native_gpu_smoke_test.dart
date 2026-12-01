@@ -181,7 +181,7 @@ void main() {
         await binding.takeScreenshot('android-skia-gpu-edited');
 
         // Measure the actual Flutter texture while the pointer is still down.
-        // Returning to the original position also leaves the text in view.
+        // Keep the text in view while releasing at a nonzero displacement.
         final texture = find.byType(Texture);
         final body = find.byType(NativeEditorView);
         expect(texture, findsOneWidget);
@@ -190,6 +190,8 @@ void main() {
         final origin = tester.getTopLeft(texture);
         final finger = await tester.startGesture(tester.getCenter(body));
         late double scrollDelta;
+        late Offset releasedOrigin;
+        late double releasedScroll;
         try {
           await finger.moveBy(const Offset(0, -32));
           await tester.pump();
@@ -214,19 +216,47 @@ void main() {
             'framesSubmittedDuringDrag': submitted,
             'framesAcceptedDuringDrag': accepted,
           };
-          await finger.moveBy(Offset(0, scrollDelta));
+          await finger.moveBy(Offset(0, scrollDelta - 24));
           await tester.pump();
+          releasedOrigin = tester.getTopLeft(texture);
+          releasedScroll = pages.scrollOffset;
+          expect(releasedScroll - originalScroll, closeTo(24, 1));
         } finally {
           await finger.up();
         }
-        await tester.pump();
-        await waitForPublication(
-          'restoredScrollPublication',
-          revision,
-          () => gpu,
-        );
-        expect(pages.scrollOffset, closeTo(originalScroll, 1));
+        final cover = find.byKey(const ValueKey('rhwp-native-texture-cover'));
+        final textureId = tester.widget<Texture>(texture).textureId;
+        final oldFrame = after['framesSubmitted'] as int;
+        var retainedSamples = 0;
+        final settleClock = Stopwatch()..start();
+        while (settleClock.elapsed < const Duration(seconds: 90)) {
+          await tester.pump(const Duration(milliseconds: 50));
+          final published =
+              gpu!.androidPublishedFrame['framesSubmitted'] as int?;
+          expect(texture, findsOneWidget);
+          expect(cover, findsNothing);
+          if (gpu!.canDisplay && published != null && published > oldFrame) {
+            break;
+          }
+          expect(tester.widget<Texture>(texture).textureId, textureId);
+          expect(
+            (tester.getTopLeft(texture) - releasedOrigin).distance,
+            lessThan(1),
+          );
+          expect(pages.androidRendererStatus?['output'], 'gpuTexture');
+          retainedSamples++;
+        }
         expect(gpu!.canDisplay, isTrue);
+        expect(
+          gpu!.androidPublishedFrame['framesSubmitted'],
+          greaterThan(oldFrame),
+        );
+        expect(pages.scrollOffset, closeTo(releasedScroll, 1));
+        proof['release'] = {
+          'scrollDelta': releasedScroll - originalScroll,
+          'retainedSamples': retainedSamples,
+          'replacementObserved': true,
+        };
 
         // Tap inside the text so an ignored event cannot pass with the
         // insertion caret that is already at the end of the paragraph.
@@ -267,6 +297,63 @@ void main() {
           TextSelection.collapsed(offset: offset),
         );
         proof['bodyTouchCaretVerified'] = true;
+        final initialZoom = pages.zoom;
+        final width =
+            tester.getTopRight(texture).dx - tester.getTopLeft(texture).dx;
+        final beforePinch = await status(gpu!.textureId);
+        final center = tester.getCenter(body);
+        final left = await tester.startGesture(center - const Offset(48, 0));
+        final right = await tester.startGesture(center + const Offset(48, 0));
+        try {
+          Future<double> checkSpan(double halfSpan) async {
+            await left.moveTo(center - Offset(halfSpan, 0));
+            await right.moveTo(center + Offset(halfSpan, 0));
+            await tester.pump();
+            expect(texture, findsOneWidget);
+            expect(cover, findsNothing);
+            final ratio = pages.zoom / initialZoom;
+            final transformedWidth =
+                tester.getTopRight(texture).dx - tester.getTopLeft(texture).dx;
+            expect(transformedWidth, closeTo(width * ratio, 1));
+            return ratio;
+          }
+
+          // Cross gesture slop, then sample motion in both directions.
+          await left.moveBy(const Offset(-14, 0));
+          await right.moveBy(const Offset(14, 0));
+          await tester.pump();
+          final contracted = await checkSpan(38);
+          final zoomIn = await checkSpan(84);
+          final zoomOut = await checkSpan(40);
+          expect(zoomIn, greaterThan(contracted + .1));
+          expect(zoomOut, lessThan(zoomIn - .1));
+          final moving = await status(gpu!.textureId);
+          final submitted =
+              (moving['framesSubmitted'] as int) -
+              (beforePinch['framesSubmitted'] as int);
+          final accepted =
+              (moving['acceptedSerial'] as int) -
+              (beforePinch['acceptedSerial'] as int);
+          expect(submitted, 0);
+          expect(accepted, 0);
+          proof['pinch'] = {
+            'zoomInRatio': zoomIn,
+            'zoomOutRatio': zoomOut,
+            'framesSubmittedDuringPinch': submitted,
+            'framesAcceptedDuringPinch': accepted,
+          };
+        } finally {
+          await right.up();
+          await left.up();
+        }
+        await tester.pump();
+        await waitFor(tester, () {
+          final posted = gpu!.androidPublishedFrame['framesSubmitted'];
+          return gpu!.canDisplay &&
+              posted is int &&
+              posted > (beforePinch['framesSubmitted'] as int);
+        });
+        proof['pinchReleasePublished'] = true;
         proof['passed'] = true;
       } finally {
         if (gpu != null) {
