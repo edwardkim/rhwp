@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형 — 원본 결측 기호의 폭과 독립 Print 공급 프로그램의 전진을 대조한다.
-//! 주석 갱신: 2026-11-18 02:41 KST.
+//! 주석 갱신: 2026-12-02 09:10 KST (직전 변경 2775373d8c 2026-11-24T21:26:51+09:00). HFT ⦁ 기대값을 독립 Print의 전각으로 바로잡았다.
 //! 시행령 13쪽 보정 전 Native 96.51000%이며 최신 fresh WASM 전쪽은 미검증이다.
 //! PDF 절대 좌표는 고정하지 않는다. 맑은 고딕 보통·굵은 프로그램에는 U+2981이 없다.
 //! 독립 한컴 2020 Hancom PDF Print는 HCRDotum의 같은 glyph 윤곽과 hmtx 970/1000em을 사용한다.
@@ -79,10 +79,13 @@ fn explicit_legacy_does_not_borrow_a_truetype_programs_missing_glyph_contract() 
         source_font_is_hft: true,
         ..Default::default()
     };
+    // HFT 글자모양의 ⦁는 한/글 2020 Print에서 1em 전진한다(issue7198 3쪽: 한양중고딕
+    // 13pt·자간 −5%에서 16.47px = 17.33 × 0.95). 종전 기대값 16.0(반각)은 확인하지 못한
+    // 폭의 추정이었다. TrueType 공급자의 970/1000em(31.04)을 빌리지 않는다는 뜻은 그대로다.
     assert_eq!(
         EmbeddedTextMeasurer.estimate_text_width("⦁", &style),
-        16.0,
-        "원본에서 폭을 확인하지 못해도 다른 TrueType의 문자표로 대체하지 않는다"
+        32.0,
+        "HFT의 ⦁는 전각이며 다른 TrueType의 문자표(970/1000em)로 대체하지 않는다"
     );
 }
 
