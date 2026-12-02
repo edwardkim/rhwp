@@ -35,6 +35,8 @@ class NativeCellBlock {
 
   Map<String, Object?> get anchor =>
       _selection['anchor']! as Map<String, Object?>;
+  Map<String, Object?> get focus =>
+      _selection['focus']! as Map<String, Object?>;
   Map<String, Object?> get _targetFields => {
     'selection': _selection,
     if (_cells.isNotEmpty) 'cells': _cells,
