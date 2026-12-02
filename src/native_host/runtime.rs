@@ -43,7 +43,7 @@ use super::save::{NativeSaveFormat, NativeSaveStatus, NativeSaveToken, PreparedS
 use super::search::{NativeReplaceAllResult, NativeSearchRequest, NativeSearchResult};
 use super::table_cell_selection::{
     NativeCellGridRange, NativeTableCellMove, NativeTableCellPoint, NativeTableCellSelection,
-    CELL_SELECTION_RESERVATION,
+    CELL_SELECTION_RESERVATION, CELL_SUMMARY_RESERVATION,
 };
 use super::table_object::NativeTableObject;
 use super::NativePageSize;
@@ -231,6 +231,8 @@ pub enum NativeRuntimeCommand {
         point: Option<NativeTableCellPoint>,
         outer_border_tolerance: Option<f64>,
         grid_range: Option<NativeCellGridRange>,
+        #[serde(default)]
+        summary_only: bool,
         movement: Option<NativeTableCellMove>,
         #[serde(default)]
         extend: bool,
@@ -488,6 +490,7 @@ impl NativeRuntimeCommand {
         };
         let bytes = match self {
             Self::TableCellSelection {
+                summary_only,
                 anchor,
                 focus,
                 cells,
@@ -507,7 +510,13 @@ impl NativeRuntimeCommand {
                     .and_then(|n| {
                         n.checked_add(cells.capacity().checked_mul(std::mem::size_of::<u32>())?)
                     })
-                    .map(|n| n.max(CELL_SELECTION_RESERVATION))
+                    .map(|n| {
+                        n.max(if *summary_only {
+                            CELL_SUMMARY_RESERVATION
+                        } else {
+                            CELL_SELECTION_RESERVATION
+                        })
+                    })
             }
             Self::TableCellAppearance {
                 selection, cells, ..
