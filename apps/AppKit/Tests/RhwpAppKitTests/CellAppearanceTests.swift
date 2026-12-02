@@ -53,7 +53,14 @@ final class CellAppearanceTests: XCTestCase {
             _ = try viewer.save(to: url)
             _ = try viewer.open(url)
             XCTAssertEqual(try viewer.cellAppearance(block()).values, changed, ext)
-            XCTAssertEqual(try viewer.cellAppearance(viewer.currentCellBlock()).values, outside, ext)
+            // The neighboring cell shares its right edge with the formatted block.
+            let neighbor = try viewer.cellAppearance(viewer.currentCellBlock()).values
+            XCTAssertEqual(neighbor.borderRight, .init(type: 1, width: 6, color: "#883311"), ext)
+            XCTAssertEqual(neighbor.borderLeft, outside.borderLeft, ext)
+            XCTAssertEqual(neighbor.borderTop, outside.borderTop, ext)
+            XCTAssertEqual(neighbor.borderBottom, outside.borderBottom, ext)
+            XCTAssertEqual(neighbor.fillType, outside.fillType, ext)
+            XCTAssertEqual(neighbor.fillColor, outside.fillColor, ext)
         }
     }
 }
