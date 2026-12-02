@@ -85,6 +85,14 @@ python3 /path/to/rhwp/bindings/Native/tests/native_host_smoke.py \
 python3 bindings/Native/tests/native_editable_object_contract.py --library /path/to/librhwp_native_ffi.so
 ```
 
+셀 범위를 지정할 때는 `tableCellGridRange` 기능을 확인하고 `tableCellSelection`에 현재 셀의 `anchor`, 쪽과 글꼴 세대, `gridRange`를 보낸다. `startRow`, `startColumn`, `endRow`, `endColumn`은 모두 0부터 시작하며 끝 좌표를 포함한다. 응답의 `gridRange`는 걸쳐 있는 병합 셀 전체를 포함하고, `bounds`는 요청한 쪽의 강조 영역을 담는다.
+
+직사각형 범위의 `anchor`와 `focus`를 그대로 `tableCellAppearance`와 `executeCommand`의 `formatTableCells`에 사용한다. 예를 들어 배경은 `properties: {"fillType":"solid","fillColor":"#336699"}`로 지정한다. 테두리 방향은 `borderLeft`, `borderRight`, `borderTop`, `borderBottom`이며 `borderScope`는 `each`, `outer`, `inner`, `asOne`을 지원한다. 같은 범위의 변경은 한 번에 실행 취소할 수 있다. 선택 안에 보호 셀이 있거나 요청한 테두리가 보호된 이웃 셀과 공유되면 수정 요청을 거부한다.
+
+```sh
+python3 bindings/Native/tests/native_cell_block_format_contract.py --library /path/to/librhwp_native_ffi.so
+```
+
 mock 통과와 실제 라이브러리·대상 플랫폼 실행은 구분해 보고한다.
 실행하지 않은 macOS/Windows SDK·OS UI·한컴 시각 검증을 완료로 해석하지 않는다.
 
