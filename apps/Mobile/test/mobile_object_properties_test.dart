@@ -480,8 +480,9 @@ void main() {
         final hasExport =
             setup.document.transport.capabilities['exportPictureOriginal'] ==
             true;
-        if (const bool.fromEnvironment('RHWP_TEST_OBJECT_ACTIONS'))
+        if (const bool.fromEnvironment('RHWP_TEST_OBJECT_ACTIONS')) {
           expect(hasExport, isTrue);
+        }
         final action = find.text(hasExport ? '원본 그림 내보내기' : '닫기');
         await tester.ensureVisible(action);
         await tester.tap(action);
