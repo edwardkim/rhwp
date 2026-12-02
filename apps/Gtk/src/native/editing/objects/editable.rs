@@ -200,14 +200,30 @@ impl Worker {
                 "선택한 그림이 바뀌었습니다."
             );
         }
-        Ok(picture.map(|picture| {
-            ObjectContext::Picture(PictureContext {
-                source,
-                sheet,
-                picture,
-                maximum: limits.max_picture_object_size,
-            })
-        }))
+        let Some(mut picture) = picture else {
+            return Ok(None);
+        };
+        let mut edit_start = None;
+        if info.selection.is_none()
+            && (picture.can_resize
+                || (limits.delete_table_and_picture_objects && picture.can_delete))
+        {
+            // The original bytes are readable even when the section has no editable paragraph.
+            edit_start = self
+                .section_edit_start(&info, picture.address.section, stop)
+                .ok()
+                .flatten();
+            if edit_start.is_none() {
+                picture.can_resize = false;
+                picture.can_delete = false;
+            }
+        }
+        Ok(Some(ObjectContext::Picture(PictureContext {
+            source,
+            edit_start,
+            picture,
+            maximum: limits.max_picture_object_size,
+        })))
     }
 
     pub fn change_body_object(
