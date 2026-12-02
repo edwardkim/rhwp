@@ -111,7 +111,7 @@ extension NativeTableCellSelection on NativeDocument {
     final reply = await request('tableCellSelection', {
       'page': page,
       'fontGeneration': source.fontGeneration,
-      if (anchor != null) 'anchor': anchor,
+      'anchor': ?anchor,
       if (range != null)
         'gridRange': {
           'startRow': range.startRow,
