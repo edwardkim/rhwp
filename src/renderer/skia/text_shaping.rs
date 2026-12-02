@@ -42,6 +42,7 @@ pub(super) fn prepare_shaped_spans(
     visual: Option<&crate::renderer::text_direction::VisualTextPositions<'_>>,
     shaper: &OnceCell<Option<Shaper>>,
     font_mgr: &FontMgr,
+    observe_font_selections: bool,
     make_font: impl Fn(&str) -> Option<Font>,
 ) -> Vec<ShapedSpan> {
     const MAX_CHARS: usize = crate::paint::MAX_PORTABLE_GLYPHS_PER_RUN;
@@ -52,6 +53,11 @@ pub(super) fn prepare_shaped_spans(
             .sum::<usize>()
             > MAX_CHARS
     {
+        return Vec::new();
+    }
+    // Nominal Hangul syllables and Latin clusters cannot start a shaped span.
+    // Keep probing every cluster when the caller requests font diagnostics.
+    if !observe_font_selections && !clusters.iter().any(|(_, text)| shaping_profile(text).0) {
         return Vec::new();
     }
     // Spaces retain layout advances, and current special symbol/PUA/halfwidth

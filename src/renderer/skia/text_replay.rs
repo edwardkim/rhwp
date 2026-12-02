@@ -394,6 +394,7 @@ impl SkiaTextReplay<'_> {
                         visual_positions.as_ref(),
                         self.text_shaper,
                         self.font_mgr,
+                        self.font_fallback_observer.is_some(),
                         |text| font_for_text(text, font_size),
                     )
                 };
