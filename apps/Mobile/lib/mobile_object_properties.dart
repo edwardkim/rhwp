@@ -119,15 +119,18 @@ Future<bool> _tableAtPosition(
         table['canDelete'] == true,
   );
   if (edit == null || !context.mounted) return true;
-  // Native table edits require a collapsed caret in the same table. Keep
-  // the user's existing word selection intact when the dialog is cancelled.
-  await document.request(checkpoint.editing ? 'setSelection' : 'beginEdit', {
-    'selection': {'anchor': position, 'focus': position},
-  }, checkpoint);
+  // Size and property edits require a caret in the target table. Deletion
+  // takes its own position and records the live selection for undo.
+  final deleting = edit.command == 'deleteTableObject';
+  if (!checkpoint.editing || !deleting) {
+    await document.request(checkpoint.editing ? 'setSelection' : 'beginEdit', {
+      'selection': {'anchor': position, 'focus': position},
+    }, checkpoint);
+  }
   await document.request('executeCommand', {
     'command': {
       'command': edit.command,
-      if (edit.command == 'deleteTableObject')
+      if (deleting)
         'position': position
       else
         'table': table['address'],

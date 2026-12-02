@@ -401,10 +401,12 @@ void main() {
       await document.request('executeCommand', {
         'command': {'command': 'createTable', 'rows': 2, 'columns': 2},
       });
+      await document.request('replace', {'text': '표'});
       return document;
     }))!;
     final initial = document.info!;
-    final focus = initial.selection!['focus'];
+    final focus = Map<String, Object?>.from(initial.selection!['focus'] as Map);
+    final word = {'anchor': {...focus, 'scalarOffset': 0}, 'focus': focus};
     var finished = false;
     Object? failure;
     try {
@@ -459,9 +461,8 @@ void main() {
       if (document.transport.capabilities['deleteTableAndPictureObjects'] ==
           true) {
         await tester.runAsync(() async {
-          await document.request('beginEdit', {
-            'selection': {'anchor': focus, 'focus': focus},
-          });
+          expect(focus['scalarOffset'], 1);
+          await document.request('beginEdit', {'selection': word});
         });
         finished = false;
         await tester.tap(find.text('표 편집'));
@@ -480,6 +481,7 @@ void main() {
             isEmpty,
           );
           await document.request('undo');
+          expect(document.info!.selection, word);
           final table =
               (await document.request('tableObject', {
                     'page': 0,
