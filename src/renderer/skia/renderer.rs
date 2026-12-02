@@ -2333,11 +2333,13 @@ impl SkiaLayerRenderer {
                             }
                             let mut builder = PathBuilder::new();
                             let mut current = (0.0, 0.0);
+                            let mut subpath_start = current;
                             for command in &path.commands {
                                 match *command {
                                     PathCommand::MoveTo(x, y) => {
                                         builder.move_to((x as f32, y as f32));
                                         current = (x, y);
+                                        subpath_start = current;
                                     }
                                     PathCommand::LineTo(x, y) => {
                                         builder.line_to((x as f32, y as f32));
@@ -2372,12 +2374,15 @@ impl SkiaLayerRenderer {
                                                     (x2 as f32, y2 as f32),
                                                     (ex as f32, ey as f32),
                                                 );
-                                                current = (ex, ey);
+                                            } else if let PathCommand::LineTo(ex, ey) = segment {
+                                                builder.line_to((ex as f32, ey as f32));
                                             }
                                         }
+                                        current = (x, y);
                                     }
                                     PathCommand::ClosePath => {
                                         builder.close();
+                                        current = subpath_start;
                                     }
                                 }
                             }
