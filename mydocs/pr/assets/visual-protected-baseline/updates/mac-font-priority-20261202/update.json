@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "user_approved": true,
+  "accepted_at": "2026-12-02T17:54:23+09:00",
+  "pr": null,
+  "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
+  "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
+  "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
+  "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
+  "previous_table_sha256": "75fac927f700b2799fdb6d1f2c47715978771f97a08700ac9b80c58a0a05813a",
+  "table_sha256": "44ead9a175533ec10e616f7cd50fdace4eedd86c7af0ea1d1b22e203b7b0c064",
+  "previous_manifest_sha256": "4ae2fe1249c57dbfc23a58f1bdeee6f3fd4033d319711f502a2668305bbda150",
+  "manifest_sha256": "1047b82841af2cdd9e8f1439f689a54fccfffe506c26be4efe77bc3d7683a13c",
+  "font_supply_manifest_sha256": "cc8d3f2058cfab8429a933e45582459628c3b5c8ddeaef0ed205830c6d1f271d",
+  "source": {
+    "pr": null,
+    "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
+    "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
+    "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
+    "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
+    "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
+    "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+    "metric_column": "silhouette_raw_match_percent",
+    "page_column": "page",
+    "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값"
+  },
+  "comparison": {
+    "rows": 4046,
+    "raised": 72,
+    "lowered": 43,
+    "equal": 3931,
+    "missing": 0
+  },
+  "changed_pages": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/changed-pages.tsv",
+  "changed_pages_sha256": "2e58a8b1b9f4ec37185229a585565ed9ca2f218ed010132c8275f44c2ed784a5",
+  "declined_images": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/declined-images.tsv",
+  "declined_images_sha256": "00c47d0427cc94d137b6e001f5b3ffea992f34d70ea985cb2cbc003ddba352c5"
+}
