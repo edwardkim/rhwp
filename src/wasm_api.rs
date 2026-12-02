@@ -10787,14 +10787,22 @@ impl HwpViewer {
     #[wasm_bindgen(constructor)]
     pub fn new(document: HwpDocument) -> Self {
         let page_count = document.page_count();
-        let scheduler = RenderScheduler::new(page_count);
+        let mut scheduler = RenderScheduler::new(page_count);
+        let heights: Vec<f64> = document
+            .core
+            .pagination
+            .iter()
+            .flat_map(|result| &result.pages)
+            .map(|page| page.layout.page_height)
+            .collect();
+        scheduler.set_page_heights(&heights);
         Self {
             document,
             scheduler,
         }
     }
 
-    /// 뷰포트 업데이트 (스크롤/리사이즈 시 호출)
+    /// 확대된 문서의 CSS px 단위로 뷰포트를 업데이트한다 (쪽 간격은 기준 배율에서 10px).
     #[wasm_bindgen(js_name = updateViewport)]
     pub fn update_viewport(&mut self, scroll_x: f64, scroll_y: f64, width: f64, height: f64) {
         let event = RenderEvent::ViewportChanged(Viewport {
@@ -10802,7 +10810,7 @@ impl HwpViewer {
             scroll_y,
             width,
             height,
-            zoom: self.scheduler_zoom(),
+            zoom: self.scheduler.zoom(),
         });
         self.scheduler.on_event(&event);
     }
@@ -10859,12 +10867,6 @@ impl HwpViewer {
     #[wasm_bindgen(js_name = renderPageHtml)]
     pub fn render_page_html(&self, page_num: u32) -> Result<String, JsValue> {
         self.document.render_page_html(page_num)
-    }
-}
-
-impl HwpViewer {
-    fn scheduler_zoom(&self) -> f64 {
-        1.0
     }
 }
 
