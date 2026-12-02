@@ -512,6 +512,32 @@ fn native_glyph_replay_renders_outline_fill_rule_transform_and_stroke_order() {
 }
 
 #[test]
+fn native_glyph_outline_preserves_degenerate_arc_edges() {
+    use PathCommand::{ArcTo, ClosePath, LineTo, MoveTo};
+
+    // The first two arcs lower to lines due to their radius. For the third,
+    // the endpoints differ by less than the converter's coincidence tolerance.
+    // Magnify its source coordinates so a missing edge stays visible in pixels.
+    for (scale, rx, ry) in [(1.0, 1e-8, 4.0), (1.0, 4.0, -1e-8), (1e8, 1.0, 1.0)] {
+        let (lo, hi) = (10.0 / scale, 40.0 / scale);
+        let mut tree = outline_tree();
+        let outline = outline_mut(&mut tree);
+        outline.placement.run_to_page.a = scale;
+        outline.placement.run_to_page.d = scale;
+        outline.paths[0].commands = vec![
+            MoveTo(lo, lo),
+            LineTo(hi, lo),
+            LineTo(hi, hi),
+            LineTo(lo, hi),
+            ClosePath,
+        ];
+        let expected = assert_selected(&tree);
+        outline_mut(&mut tree).paths[0].commands[1] = ArcTo(rx, ry, 0.0, false, true, hi, lo);
+        assert_same_pixels(assert_selected(&tree), expected);
+    }
+}
+
+#[test]
 fn native_glyph_replay_requires_every_variant_part_and_every_path() {
     let mut invalid_style = outline_tree();
     outline_mut(&mut invalid_style).paint_style.font_size = 0.0;
