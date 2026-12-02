@@ -146,18 +146,19 @@ final class PageView: NSView, NSTextInputClient {
         for (index, sheet) in pageFrames where sheet.intersects(dirtyRect) {
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: sheet).addClip()
-            drawEditingOverlay(on: index)
+            drawEditingOverlay(on: index, in: dirtyRect)
             NSGraphicsContext.restoreGraphicsState()
         }
     }
 
-    private func drawEditingOverlay(on index: Int) {
+    private func drawEditingOverlay(on index: Int, in dirtyRect: NSRect) {
         guard let controller, let editor = controller.editor else { return }
         if let preview = controller.cellFormattingPreview, preview.page == index,
            editor.document.matchesEditingContext(preview.document) {
             NSColor.controlAccentColor.withAlphaComponent(0.24).setFill()
             for bounds in preview.selection.bounds {
-                controller.viewRect(bounds.rect, on: index).fill(using: .sourceOver)
+                let rect = controller.viewRect(bounds.rect, on: index)
+                if rect.intersects(dirtyRect) { rect.fill(using: .sourceOver) }
             }
             return
         }
