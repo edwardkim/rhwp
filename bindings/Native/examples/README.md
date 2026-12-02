@@ -81,6 +81,22 @@ python3 /path/to/rhwp/bindings/Native/tests/native_host_smoke.py \
 mock 통과와 실제 라이브러리·대상 플랫폼 실행은 구분해 보고한다.
 실행하지 않은 macOS/Windows SDK·OS UI·한컴 시각 검증을 완료로 해석하지 않는다.
 
+## 장문서의 Native Skia CPU 타일 탐색
+
+아래 명령은 실제 worker에서 첫 쪽·가운데 쪽·끝 쪽과 문서에 포함된 256·257쪽을 두 번씩 방문한다.
+각 쪽의 왼쪽 위 최대 512×512 픽셀을 96 DPI로 렌더하고 RGBA 버퍼를 복사·해제한다.
+
+```sh
+python3 bindings/Native/examples/native_long_document_probe.py \
+  --library /path/to/librhwp_native_ffi.so 'samples/2025 행정업무운영 편람(최종).hwp'
+```
+
+JSON에는 문서·라이브러리 해시, 실제 쪽수, 입력 바이트를 준비한 뒤 worker 생성부터 첫 타일 복사까지 걸린 시간,
+각 쪽의 크기 조회부터 타일 복사까지 걸린 시간, 캐시를 0바이트로 줄이기 전후의 통계가 들어간다.
+같은 쪽의 두 RGBA 해시가 다르거나 캐시가 설정한 한도를 넘으면 명령이 실패한다.
+Linux와 macOS에서는 Python 프로세스 전체의 최대 RSS를 바이트로 기록한다. 다른 플랫폼에서는 이 값이 `null`이다.
+타일의 반복 일치와 한컴 기준 전쪽 시각 대조는 별도로 판정한다.
+
 ## 지원 범위
 
 이 예제의 편집 데모는 지원되는 본문 텍스트 범위다. cell 편집·inline control affinity,
