@@ -12,7 +12,7 @@
 
 - [final.tsv](final.tsv): 입력·기준 PDF·backend·페이지별 공식 두 자리 raw 보호값.
 - [manifest.json](manifest.json): 입력/PDF SHA-256·크기·측정 조건·전쪽 수·출처 commit/TSV/열/해시와 중복 제거 내역.
-- TSV SHA-256: `44ead9a175533ec10e616f7cd50fdace4eedd86c7af0ea1d1b22e203b7b0c064`.
+- TSV SHA-256: `34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf`.
 - 입력 23개, Native/fresh WASM 각 23개 데이터셋·2,023쪽, 총 46개 데이터셋·4,046행.
 - 최초 통합 당시 수용 자료 56개 데이터셋 중 중복 20개를 정리했다. 이전 자료보다 공식 표시값이 낮아진 페이지는 0쪽이다.
 
@@ -28,10 +28,10 @@ HWP와 HWPX는 같은 제목이어도 별도 입력이다. 아래 최저값은 �
 | [2025 행정업무운영 편람(최종).hwp](<../../../../samples/2025 행정업무운영 편람(최종).hwp>) | 383 | 99.97% | 99.96% |
 | [2025 행정업무운영 편람(최종).hwpx](<../../../../samples/2025 행정업무운영 편람(최종).hwpx>) | 383 | 99.97% | 99.96% |
 | [issue2007_nested_cell_pagination_42065.hwp](<../../../../samples/basic/issue2007_nested_cell_pagination_42065.hwp>) | 17 | 98.35% | 98.35% |
-| [hwp3-sample10.hwp](<../../../../samples/hwp3-sample10.hwp>) | 763 | 99.57% | 97.56% |
-| [hwp3-sample16-hwp5-2022.hwp](<../../../../samples/hwp3-sample16-hwp5-2022.hwp>) | 64 | 99.78% | 99.97% |
-| [hwp3-sample16-hwp5-2024.hwp](<../../../../samples/hwp3-sample16-hwp5-2024.hwp>) | 64 | 99.97% | 99.97% |
-| [hwp3-sample16-hwp5.hwpx](<../../../../samples/hwp3-sample16-hwp5.hwpx>) | 64 | 99.97% | 99.97% |
+| [hwp3-sample10.hwp](<../../../../samples/hwp3-sample10.hwp>) | 763 | 97.56% | 97.56% |
+| [hwp3-sample16-hwp5-2022.hwp](<../../../../samples/hwp3-sample16-hwp5-2022.hwp>) | 64 | 99.44% | 99.97% |
+| [hwp3-sample16-hwp5-2024.hwp](<../../../../samples/hwp3-sample16-hwp5-2024.hwp>) | 64 | 99.43% | 99.97% |
+| [hwp3-sample16-hwp5.hwpx](<../../../../samples/hwp3-sample16-hwp5.hwpx>) | 64 | 99.43% | 99.97% |
 | [20099369_yeongwol_forms.hwp](<../../../../samples/issue5699/20099369_yeongwol_forms.hwp>) | 4 | 100.00% | 100.00% |
 | [pic-crop-01.hwp](<../../../../samples/pic-crop-01.hwp>) | 1 | 100.00% | 100.00% |
 | [exam-social-insert-delete.hwp](<../../../../samples/pr8040/exam-social-insert-delete.hwp>) | 4 | 99.99% | 99.79% |
@@ -242,3 +242,18 @@ macOS, Windows, Linux 대표 환경에서 같은 입력과 독립 한컴 Print P
 [하락 43쪽 이미지 목록](updates/mac-font-priority-20261202/declined-images.tsv) ·
 [측정 조건](updates/mac-font-priority-20261202/conditions.json) ·
 [갱신 영수증](updates/mac-font-priority-20261202/update.json)
+
+## 2026-12-02 macOS rhwp-hft-v4 보호값 갱신
+
+개선 OTF `rhwp-hft-v4`와 보완 글꼴 `hancom-windows-font`를 사용해 보호문서 23개를
+Native와 fresh WASM에서 각 2,023쪽 비교했다. 사용자 요청에 따라 이 실행의 상승·하락을
+정본에 반영했다. 상승 7쪽, 하락 32쪽, 동일 4,007쪽이며
+누락은 0쪽이다.
+
+[전쪽 실측](updates/mac-hft-v4-20261202/observed-pages.tsv) ·
+[상승·하락 39쪽](updates/mac-hft-v4-20261202/changed-pages.tsv) ·
+[하락 쪽 이미지 목록](updates/mac-hft-v4-20261202/declined-images.tsv) ·
+[측정 조건](updates/mac-hft-v4-20261202/conditions.json) ·
+[하락 원인 분석](updates/mac-hft-v4-20261202/decline-analysis.json) ·
+[이전 글꼴·실행 파일 대조](updates/mac-hft-v4-20261202/decline-controls.tsv) ·
+[갱신 기록](updates/mac-hft-v4-20261202/update.json)

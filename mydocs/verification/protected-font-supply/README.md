@@ -3,10 +3,10 @@
 [manifest.json](manifest.json)은 정본 보호 검증에서 사용하는
 문서별 Native·WASM 글꼴 공급 조건이다. 경로는 저장소 루트를 기준으로 해석한다.
 
-2026-12-02 정본의 공급 조합은 Mac의 `rhwp-hft-v3`를 우선했다. 같은 파일명은 두 백엔드에서
-동일한 SHA-256을 사용했다. `ENGGT.otf`는 `be6b3f3013b6…` 설치본으로 고정했다. WASM의 글꼴
-등록 용량에 맞추기 위해 선택한 소형본 18종도 두 백엔드에 공통으로 적용했다. 현재 정본을 재현할
-때는 각 `font_set`의 순서와 [실측 당시 공급 해시](../../pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json)를 확인한다.
+2026-12-02 정본은 macOS 사용자 글꼴의 `rhwp-hft-v4` OTF를 우선 공급한다. 빠진 Windows 글꼴은 `hancom-windows-font`에 확보한 파일을 공급한다.
+WASM의 글꼴 등록 한도 때문에 기존 소형본 16종을 같은 v4 ZIP에 포함한 `*-small.otf` 파일로 공급한다.
+같은 파일명에는 Native와 fresh WASM에서 같은 SHA-256을 사용한다. 각 `font_set`의 배열 순서와 글꼴 해시는
+[실측 공급 조건](../../pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json)에 기록했다.
 
 - Native·fresh WASM 공급 및 실제 선택에서 `excluded_filename_suffixes`에 해당하는 `_MAC.otf`,
   `Konghan-HFT.otf`, `RHWPLegacyEquation-Original.otf`를 제외한다. 경로와 링크 대상의 파일명을
