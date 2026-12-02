@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:rhwp_native_reference/rhwp_native.dart';
 
+import 'mobile_cell_formatting.dart';
 import 'mobile_documents.dart';
 import 'mobile_equation_dialog.dart';
 
@@ -111,6 +112,10 @@ Future<bool> _tableAtPosition(
     context,
     properties,
     dimensions: '${table['rowCount']}행 × ${table['columnCount']}열',
+    onCells: document.supportsCellRangeFormatting
+        ? () => editMobileCellBlock(context, document, checkpoint, page,
+            Map<String, Object?>.from(position))
+        : null,
     editable: table['editable'] == true,
     canResize: table['canResize'] == true,
     canDelete:
@@ -518,12 +523,13 @@ int? _units(String? text, int initial, int minimum, int maximum) {
 
 typedef _TableEdit = ({String command, Map<String, Object?> fields});
 
-enum _TableAction { properties, resize, delete }
+enum _TableAction { properties, cells, resize, delete }
 
 Future<_TableEdit?> _tableProperties(
   BuildContext context,
   Map<String, Object?> current, {
   required String dimensions,
+  required Future<void> Function()? onCells,
   required bool editable,
   required bool canResize,
   required bool canDelete,
@@ -543,6 +549,11 @@ Future<_TableEdit?> _tableProperties(
           onPressed: () => Navigator.pop(context, _TableAction.properties),
           child: const Text('셀 간격, 여백 및 쪽 나눔'),
         ),
+        if (onCells != null)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, _TableAction.cells),
+            child: const Text('셀 테두리와 배경'),
+          ),
         if (canResize)
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, _TableAction.resize),
@@ -557,6 +568,10 @@ Future<_TableEdit?> _tableProperties(
     ),
   );
   if (choice == null || !context.mounted) return null;
+  if (choice == _TableAction.cells) {
+    await onCells!();
+    return null;
+  }
   if (choice == _TableAction.delete) {
     return (command: 'deleteTableObject', fields: <String, Object?>{});
   }

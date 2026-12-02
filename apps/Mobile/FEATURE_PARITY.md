@@ -12,7 +12,7 @@
 | 그림 원본 크기 복원과 비율을 유지한 크기 변경 | 그림 속성에서 지원 | 그림 속성에서 지원 |
 | 문서에 들어 있는 그림 원본 꺼내기 | 그림 속성에서 **원본 그림 내보내기**, 최대 16 MiB | 그림 속성에서 원본 저장 |
 | 그림의 배치 기준과 캡션 편집 | 후속 항목 | 후속 항목 |
-| 여러 셀을 블록으로 선택해 테두리·배경 변경 | 후속 항목 | AppKit·GTK 모두 후속 항목 |
+| 여러 셀을 블록으로 선택해 테두리·배경 변경 | **표 속성 → 셀 테두리와 배경**. 행·열 범위와 작은 표의 터치 미리 보기, 각 셀·바깥·안쪽·한 셀처럼 적용 | 표 속성에서 선택 범위의 테두리·배경 변경 |
 | 선택한 표·그림 개체 삭제 | 개체 속성에서 **표 삭제** 또는 **그림 삭제**, 실행 취소 지원 | 개체 속성에서 삭제, 실행 취소 지원 |
 | 도형의 채우기·선, 글상자 내부 텍스트와 배치 편집 | 후속 항목 | 후속 항목 |
 | 머리말·꼬리말 편집 | 후속 항목 | 후속 항목 |
@@ -25,9 +25,9 @@
 
 Windows 쪽 비교 지점은 `apps/WinUI/SymbolPicker.cs`, `EquationTemplates.cs`, `TableObjectDialog.cs`, `DocumentEditor.PictureExport.cs`, `DocumentEditor.CellAppearance.cs`, `DocumentEditor.ObjectDeletion.cs`, `DocumentEditor.ShapeProperties.cs`, `DocumentEditor.HeaderFooter.cs`이다. 기존 수식 재편집은 모바일·데스크톱에서 요청된 기능이다. Windows에서 확인한 수식 기능은 삽입 대화상자와 서식 검색이다.
 
-표 구조 편집 메뉴는 Native가 셀 선택과 격자 편집 기능을 제공할 때 활성화된다. 이 조건에서 GTK는 현재 셀을 기준으로 행·열을 삽입하거나 삭제할 수 있다. AppKit은 셀 나누기와 병합 해제도 제공한다. 이 앱 스택에 포함된 공용 Native에는 아직 해당 기능이 없다.
+표 구조 편집 메뉴는 Native가 셀 선택과 격자 편집 기능을 제공할 때 활성화된다. 이 조건에서 GTK는 현재 셀을 기준으로 행·열을 삽입하거나 삭제할 수 있다. AppKit은 셀 나누기와 병합 해제도 제공한다. 이 앱 스택은 셀 범위 서식을 지원한다. 행·열의 구조 변경에는 별도의 격자 편집 기능이 필요하다.
 
-다음 편집 항목은 셀 블록의 테두리·배경이다. WinUI 작업본의 `tableCellSelection`과 `tableCellAppearance` 조회, `formatTableCells` 명령을 공용 Native에 연결한다. 병합 셀 때문에 확장된 선택 범위를 화면 강조와 서식에 함께 사용하고, 보호 셀, 실행 취소와 HWP·HWPX 재개방을 확인한다.
+셀 범위 서식은 Native가 병합 셀까지 확장한 선택에 적용한다. 보호 셀이 포함된 범위는 읽기 전용이며, 적용한 변경은 한 번에 실행 취소할 수 있다. 비연속 셀 선택과 표 구조 변경은 별도 항목이다.
 
 Galaxy Tab S8의 GPU 선택과 확대·드래그 지연, iOS의 소프트 키보드·VoiceOver, macOS의 Retina·VoiceOver, Linux의 Wayland·Orca는 별도의 실제 환경 검증 항목이다. 기능 표는 장비별 프레임 속도를 나타내지 않는다.
 

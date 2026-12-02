@@ -508,6 +508,145 @@ void main() {
     skip: _owner.isEmpty || _native.isEmpty,
   );
 
+  testWidgets(
+    'table properties apply only the chosen cell block and keep a cancelled viewer unchanged',
+    (tester) async {
+      final setup = (await tester.runAsync(() async {
+        final transport = await NativeOwnerTransport.connect(
+          dispatcherLibrary: _owner,
+          nativeLibrary: _native,
+        );
+        final document = await NativeDocument.connect(transport);
+        await document.newDocument();
+        await _beginAtPageStart(document);
+        await document.request('executeCommand', {
+          'command': {'command': 'createTable', 'rows': 2, 'columns': 2},
+        });
+        final focus = Map<String, Object?>.from(
+          document.info!.selection!['focus'] as Map,
+        );
+        final saved = await document.prepareSave('hwpx');
+        await document.cancelSave(saved);
+        await document.openBytes(saved.bytes);
+        return (doc: document, focus: focus);
+      }))!;
+      final doc = setup.doc;
+      final initial = doc.info!;
+      final rules = find.text('셀 테두리와 배경');
+      var done = false;
+      Object? error;
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  child: const Text('셀 작업'),
+                  onPressed: () {
+                    done = false;
+                    editMobileTableSelection(
+                      context,
+                      doc,
+                      doc.info!,
+                      0,
+                      setup.focus,
+                    ).then<void>(
+                      (_) => done = true,
+                      onError: (Object e) {
+                        error = e;
+                        done = true;
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        Future<void> open() async {
+          await tester.tap(find.text('셀 작업'));
+          await _waitFor(tester, () => done || rules.evaluate().isNotEmpty);
+          expect(error, isNull);
+          await tester.pumpAndSettle();
+          await tester.tap(rules);
+          await _waitFor(
+            tester,
+            () => done || find.text('셀 범위 선택').evaluate().isNotEmpty,
+          );
+          expect(error, isNull);
+          await tester.pumpAndSettle();
+        }
+
+        await open();
+        await tester.tap(find.text('취소'));
+        await _waitFor(tester, () => done);
+        expect(doc.info!.revision, initial.revision);
+        expect(doc.info!.editing, isFalse);
+        await tester.pumpAndSettle();
+        await open();
+        await tester.enterText(find.widgetWithText(TextField, '끝 열'), '2');
+        await tester.tap(find.text('다음'));
+        await _waitFor(
+          tester,
+          () => done || find.text('1행 1열 – 1행 2열 · 2셀').evaluate().isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+        expect(error, isNull);
+        await tester.tap(find.byKey(const ValueKey('배경')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('색 채우기').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextField, '배경색'),
+          '#bbaacc',
+        );
+        await tester.tap(find.text('적용'));
+        await _waitFor(tester, () => done);
+        expect(error, isNull);
+        await tester.runAsync(() async {
+          Future<Object?> colour(int row, int col) async {
+            final b = (await doc.selectTableCells(
+              doc.info!,
+              page: 0,
+              anchor: setup.focus,
+              range: (
+                startRow: row,
+                startColumn: col,
+                endRow: row,
+                endColumn: col,
+              ),
+            ))!;
+            return (await b.appearance()).values['fillColor'];
+          }
+
+          expect(await colour(0, 0), '#bbaacc');
+          expect(await colour(0, 1), '#bbaacc');
+          expect(await colour(1, 0), isNot('#bbaacc'));
+          await doc.request('undo');
+          expect(await colour(0, 1), isNot('#bbaacc'));
+          await doc.request('redo');
+          expect(await colour(0, 1), '#bbaacc');
+          for (final f in ['hwp', 'hwpx']) {
+            final saved = await doc.prepareSave(f);
+            await doc.cancelSave(saved);
+            await doc.openBytes(saved.bytes);
+            expect(await colour(0, 1), '#bbaacc', reason: f);
+          }
+        });
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        var disposed = false;
+        doc.dispose().then<void>((_) => disposed = true);
+        await _waitFor(tester, () => disposed);
+      }
+    },
+    variant: platforms,
+    skip:
+        _owner.isEmpty ||
+        _native.isEmpty ||
+        !const bool.fromEnvironment('RHWP_TEST_CELL_FORMAT'),
+  );
+
   testWidgets('table spacing and repeated header persist in an HWPX file', (
     tester,
   ) async {
