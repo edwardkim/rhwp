@@ -34,6 +34,7 @@ struct ViewerPictureProperties {
         }
         let address: DocumentObjectAddress
         let canResize: Bool
+        let canDelete: Bool?
         let properties: Properties
         let bounds: PageBounds
     }
@@ -41,6 +42,7 @@ struct ViewerPictureProperties {
     let picture: Picture
     let limit: Int
     let canExportOriginal: Bool
+    let supportsDeletion: Bool
 }
 
 struct OriginalPictureFile {
@@ -87,7 +89,8 @@ extension NativeViewer {
         let picture: ViewerPictureProperties.Picture = try decodeReply(response["picture"])
         if case .address(let address) = lookup, picture.address != address { throw ViewerError.invalidReply }
         return ViewerPictureProperties(page: page, picture: picture, limit: limit,
-                                       canExportOriginal: capabilities["exportPictureOriginal"] as? Bool == true)
+                                       canExportOriginal: capabilities["exportPictureOriginal"] as? Bool == true,
+                                       supportsDeletion: capabilities["deleteTableAndPictureObjects"] as? Bool == true)
     }
 
     func originalPicture(_ original: ViewerPictureProperties) throws -> OriginalPictureFile {
@@ -120,6 +123,16 @@ extension NativeViewer {
         guard destination.standardizedFileURL != source?.url else { throw ViewerError.destinationChanged }
         let existing = FileManager.default.fileExists(atPath: destination.path) ? try DocumentFile.read(destination, allowEmpty: true) : nil
         _ = try DocumentFile.publish(file.bytes, to: destination, replacing: existing)
+    }
+
+    func deletePicture(_ original: ViewerPictureProperties) throws -> ViewerEditorState {
+        let info = try currentInfo()
+        guard document?.matchesEditingContext(original.page.document) == true,
+              original.supportsDeletion, original.picture.canDelete == true else {
+            throw ViewerError.native("이 그림을 삭제할 수 없습니다. 그림을 다시 선택해 주세요.")
+        }
+        try beginObjectEditingIfNeeded(info: info, page: original.page.index)
+        return try execute("deletePictureObject", fields: ["picture": encodeRequest(original.picture.address)])
     }
 
     func resizePicture(_ original: ViewerPictureProperties, width: Int, height: Int) throws -> ViewerEditorState {
@@ -256,6 +269,11 @@ extension ViewerWindow {
                 }
             } catch { self.showEditorError(error) }
         }
+    }
+
+    @objc func deletePictureObject(_ sender: NSMenuItem) {
+        guard let original = sender.representedObject as? ViewerPictureProperties, window.attachedSheet == nil else { return }
+        performEdit(followCaret: false) { try $0.deletePicture(original) }
     }
 
     @objc func showPictureProperties(_ sender: NSMenuItem) {

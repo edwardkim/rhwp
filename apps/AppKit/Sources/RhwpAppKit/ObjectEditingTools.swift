@@ -24,6 +24,7 @@ struct ViewerTableProperties {
         }
         let address: DocumentObjectAddress
         let editable, canResize: Bool
+        let canDelete: Bool?
         let rowCount, columnCount: Int
         let properties: Properties
     }
@@ -83,6 +84,13 @@ extension NativeViewer {
         let range = 1...Int(Int32.max)
         guard range.contains(width), range.contains(height) else { throw ViewerError.native("표 크기를 양수로 입력해 주세요.") }
         return try editTable(current, command: "resizeTableObject", fields: ["width": width, "height": height])
+    }
+
+    func deleteCurrentTable() throws -> ViewerEditorState {
+        try requireCapability("deleteTableAndPictureObjects")
+        let current = try currentTableProperties()
+        guard current.table.canDelete == true else { throw ViewerError.native("이 표는 삭제할 수 없습니다.") }
+        return try execute("deleteTableObject", fields: ["position": encodeRequest(current.selection.focus)])
     }
 
     private func checkedTable(_ original: ViewerTableProperties) throws -> ViewerTableProperties {
@@ -167,6 +175,9 @@ extension ViewerWindow {
 
         append("표 속성…", #selector(showTableProperties(_:)), in: tools)
         append("표 크기 조절…", #selector(showTableSize(_:)), in: tools)
+        if (try? owner.performAndWait({ try $0.requireCapability("deleteTableAndPictureObjects") })) != nil {
+            append("표 삭제", #selector(deleteSelectedTable(_:)), in: tools)
+        }
         append("표 삽입…", #selector(insertDocumentTable(_:)), in: tools)
         for (title, operation) in [
             ("위에 행 추가", "insertRowAbove"), ("아래에 행 추가", "insertRowBelow"),
@@ -185,6 +196,11 @@ extension ViewerWindow {
         }
         append("글꼴…", #selector(changeDocumentFont(_:)), in: editMenu)
         append("글자색…", #selector(changeDocumentTextColor(_:)), in: editMenu)
+    }
+
+    @objc func deleteSelectedTable(_ sender: Any?) {
+        guard window.attachedSheet == nil, settleComposition() else { return }
+        performEdit(followCaret: false) { try $0.deleteCurrentTable() }
     }
 
     @objc func showTableProperties(_ sender: Any?) {
