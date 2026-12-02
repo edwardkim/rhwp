@@ -351,9 +351,7 @@ pub(super) fn inline_picture_owned_by_line_window(
     cut_composed: Option<&ComposedParagraph>,
 ) -> Option<bool> {
     if let Some(composed) = cut_composed.filter(|composed| {
-        !lines.is_empty()
-            && !composed.lines.is_empty()
-            && composed.uses_reflowed_control_lines(para)
+        !composed.lines.is_empty() && composed.uses_reflowed_control_lines(para)
     }) {
         return composed
             .reflowed_inline_control_line(para, control_index)
