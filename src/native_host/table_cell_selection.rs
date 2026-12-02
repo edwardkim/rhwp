@@ -16,6 +16,9 @@ use super::table_object::can_edit_table;
 use super::{NativeDocumentSession, NativeHostError};
 
 pub(crate) const CELL_SELECTION_RESERVATION: usize = 1024 * 1024;
+// Only the two resolved cell paths survive in a summary response.
+pub(crate) const CELL_SUMMARY_RESERVATION: usize =
+    2 * NATIVE_CELL_PATH_MAX_DEPTH * std::mem::size_of::<NativeCellPathEntry>();
 const MAX_PAGE_CELL_RECTS: usize = 16_384;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
@@ -58,6 +61,7 @@ impl From<CellRange> for NativeCellGridRange {
 #[derive(Debug)]
 pub struct NativeTableCellQuery {
     pub grid_range: Option<NativeCellGridRange>,
+    pub summary_only: bool,
     pub page: u32,
     pub font_generation: u64,
     pub anchor: Option<NativeTextPosition>,
@@ -111,6 +115,11 @@ impl NativeDocumentSession {
                 && (query.point.is_some() || query.movement.is_some() || query.all || query.extend))
         {
             return Err(invalid("invalid table cell selection operation"));
+        }
+        if query.summary_only
+            && (query.anchor.is_none() || query.grid_range.is_none() || query.focus.is_some())
+        {
+            return Err(invalid("summaryOnly requires an anchor and gridRange"));
         }
         if query.grid_range.is_some()
             && (query.point.is_some()
@@ -240,21 +249,25 @@ impl NativeDocumentSession {
                 }
             }
         }
-        let bounds = core.with_page_tree_cached(query.page, |tree| {
-            let mut bounds = Vec::new();
-            walk_table_cells(&tree.root, tree.root.bbox, &mut |owner, index, clip, _| {
-                if owner.matches(&anchor) && selected.contains(table, index) {
-                    bounds.push(NativeInteractionBounds {
-                        x: clip.x,
-                        y: clip.y,
-                        width: clip.width,
-                        height: clip.height,
-                    });
-                }
-                bounds.len() < MAX_PAGE_CELL_RECTS
-            });
-            Ok(bounds)
-        })?;
+        let bounds = if query.summary_only {
+            Vec::new()
+        } else {
+            core.with_page_tree_cached(query.page, |tree| {
+                let mut bounds = Vec::new();
+                walk_table_cells(&tree.root, tree.root.bbox, &mut |owner, index, clip, _| {
+                    if owner.matches(&anchor) && selected.contains(table, index) {
+                        bounds.push(NativeInteractionBounds {
+                            x: clip.x,
+                            y: clip.y,
+                            width: clip.width,
+                            height: clip.height,
+                        });
+                    }
+                    bounds.len() < MAX_PAGE_CELL_RECTS
+                });
+                Ok(bounds)
+            })?
+        };
         let selected_cell_count = selected.count(table);
         let focus_merged = is_merged(&table.cells[cell_index(&focus)?]);
         let grid_editable = selected.rectangular
@@ -269,7 +282,7 @@ impl NativeDocumentSession {
             selected_cell_count,
             grid_editable,
             focus_merged,
-            cell_indices: if selected_cell_count <= MAX_PAGE_CELL_RECTS {
+            cell_indices: if !query.summary_only && selected_cell_count <= MAX_PAGE_CELL_RECTS {
                 selected
                     .cells(table)
                     .map(|(index, _)| index as u32)
