@@ -2021,12 +2021,7 @@ impl DocumentCore {
             let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
             svg_pages.push(self.render_layer_tree_svg(&tree)?);
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+            page_links.push(self.pdf_links_in_layer_tree(&tree)?);
         }
         crate::renderer::pdf::svgs_to_pdf_with_annotations_report(
             &svg_pages,
@@ -2095,33 +2090,65 @@ impl DocumentCore {
         profile: RenderProfile,
         options: &crate::renderer::pdf::DirectPdfExportOptions,
     ) -> Result<Vec<u8>, HwpError> {
-        if page_nums.is_empty() {
-            return Err(HwpError::RenderError(
-                "PDF export requires at least one page".to_string(),
-            ));
-        }
+        self.render_pages_pdf_direct_with_source_diagnostic(
+            page_nums,
+            profile,
+            options,
+            |_, _, error| error,
+            |failure| HwpError::RenderError(failure.to_string()),
+        )
+    }
 
+    /// Direct PDF export with structured source-page diagnostics.
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    pub fn render_pages_pdf_direct_native_with_diagnostics(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::DirectPdfExportOptions,
+    ) -> Result<Vec<u8>, crate::renderer::pdf::DirectPdfFailure> {
+        use crate::renderer::pdf::{DirectPdfFailure, DirectPdfFailureStage};
+        self.render_pages_pdf_direct_with_source_diagnostic(
+            page_nums,
+            profile,
+            options,
+            |index, page, error| {
+                DirectPdfFailure::new(DirectPdfFailureStage::LayerTree, error.to_string())
+                    .with_page(index, Some(page))
+            },
+            std::convert::identity,
+        )
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    fn render_pages_pdf_direct_with_source_diagnostic<E>(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::DirectPdfExportOptions,
+        page_error: impl Fn(usize, u32, HwpError) -> E,
+        export_error: impl Fn(crate::renderer::pdf::DirectPdfFailure) -> E,
+    ) -> Result<Vec<u8>, E> {
         let mut layer_trees = Vec::with_capacity(page_nums.len());
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
-        for &page_num in page_nums {
-            let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
-            destinations.push(self.bookmarks_in_layer_tree(&tree)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+        for (index, &page_num) in page_nums.iter().enumerate() {
+            let prepare_error = |error| page_error(index, page_num, error);
+            let tree = self
+                .build_page_layer_tree_with_profile(page_num, profile)
+                .map_err(prepare_error)?;
+            destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
+            page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);
             layer_trees.push(tree);
         }
-        crate::renderer::pdf::layer_trees_to_pdf_with_annotations(
+        crate::renderer::pdf::layer_trees_to_pdf_with_source_pages(
             &layer_trees,
             &page_links,
             &destinations,
+            page_nums,
             options,
         )
-        .map_err(HwpError::RenderError)
+        .map_err(export_error)
     }
 
     /// Direct PageLayerTree PDF export for the full document.
@@ -8521,13 +8548,14 @@ impl DocumentCore {
             .pagination
             .get(section_idx)
             .ok_or_else(|| HwpError::RenderError(format!("구역 {} 범위 초과", section_idx)))?;
-        result
-            .pages
-            .first()
-            .map(|page| page.page_index)
-            .ok_or_else(|| {
-                HwpError::RenderError(format!("구역 {}에 편집할 페이지가 없습니다", section_idx))
-            })
+        if result.pages.is_empty() {
+            return Err(HwpError::RenderError(format!(
+                "구역 {}에 편집할 페이지가 없습니다",
+                section_idx
+            )));
+        }
+        // 공개 렌더 API의 쪽 번호는 문서 전체 기준이다.
+        Ok(self.global_page_base_for_section(section_idx))
     }
 
     fn header_footer_ref_for_edit_target(

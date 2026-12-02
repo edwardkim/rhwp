@@ -206,12 +206,14 @@ impl DocumentCore {
         let entries = collector.entries;
         let requests = entries.values().map(|(r, _)| r.clone()).collect();
         let source = self.canvas_metric_source_revision();
-        let session = self.canvas_metrics.as_mut().unwrap();
-        session.next_request = session
-            .next_request
+        // Ticket numbers cross the WASM boundary as JavaScript numbers.
+        const MAX_SAFE_TICKET: u64 = (1 << 53) - 1;
+        let revision = self
+            .last_canvas_metric_ticket
             .checked_add(1)
+            .filter(|ticket| *ticket <= MAX_SAFE_TICKET)
             .ok_or(MetricError::LimitExceeded)?;
-        let revision = session.next_request;
+        self.last_canvas_metric_ticket = revision;
         self.canvas_metrics.as_mut().unwrap().pending = Some(PendingCanvasRequests {
             context,
             revision,

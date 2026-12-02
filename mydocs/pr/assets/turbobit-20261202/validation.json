@@ -1,0 +1,396 @@
+{
+  "comparison": {
+    "base": {
+      "source": "ca27cfa3a9faaed2829e69e8178f4fe43239fe2a",
+      "native": "5d09e3908d809b6af6db73e1fe61810b759b9a41decc8e6828bb3f80070318d7",
+      "wasm": "1288673fd11e9830af8730c4c6b0a8512f15e03f7f87abe749f34961a97f27e0"
+    },
+    "candidate": {
+      "source": "b12c034fd2672ab42ad126d146db52b31b2045f1",
+      "native": "5a6b0f6110162d257e17374650470e376796b1d5befb5b910b9c0e3d0e614aee",
+      "wasm": "e2b56573ca77f515ee768589f14b9825898b73d6eb2b300044da1cba039e8d65",
+      "native_recompiled": [
+        {
+          "source": "src/lib.rs",
+          "fresh": false,
+          "manifest": "Cargo.toml"
+        },
+        {
+          "source": "src/main.rs",
+          "fresh": false,
+          "manifest": "Cargo.toml"
+        }
+      ]
+    }
+  },
+  "original_prs": [
+    {
+      "number": 9733,
+      "head": "aa2905fd4104ac0155c95a40bf84f3b7db8a8698",
+      "commits": [
+        "aa2905fd4104ac0155c95a40bf84f3b7db8a8698"
+      ],
+      "url": "https://github.com/edwardkim/rhwp/pull/9733"
+    },
+    {
+      "number": 9740,
+      "head": "62f1b85a4030239e9590000cd8314791cbfa2a2c",
+      "commits": [
+        "a7517af6aef484df99f73e8e4adf5a1b94e3ca5f",
+        "62f1b85a4030239e9590000cd8314791cbfa2a2c"
+      ],
+      "url": "https://github.com/edwardkim/rhwp/pull/9740"
+    },
+    {
+      "number": 9742,
+      "head": "717dc1b82f21e0e6b97c22eac591890d862f3fe9",
+      "commits": [
+        "717dc1b82f21e0e6b97c22eac591890d862f3fe9"
+      ],
+      "url": "https://github.com/edwardkim/rhwp/pull/9742"
+    },
+    {
+      "number": 9745,
+      "head": "1d49fddf4e489c60ab12e7a8a6f468f53a0fe9e5",
+      "commits": [
+        "0735720b5326a9d2a8829ac02f9c3b78bbe06560",
+        "3c95c2d129545980c4e81116a19d24130898bbaa",
+        "1d49fddf4e489c60ab12e7a8a6f468f53a0fe9e5"
+      ],
+      "url": "https://github.com/edwardkim/rhwp/pull/9745"
+    },
+    {
+      "number": 9746,
+      "head": "f311e48a3496d7362c3d460bfb305f35d97b81d5",
+      "commits": [
+        "f311e48a3496d7362c3d460bfb305f35d97b81d5"
+      ],
+      "url": "https://github.com/edwardkim/rhwp/pull/9746"
+    },
+    {
+      "number": 9753,
+      "head": "428fb4dac265189ae6f37fc76478379a18bc9fc2",
+      "commits": [
+        "e2eaa88ef1cbcfb2e2116a44198f7ab9e72cf671",
+        "428fb4dac265189ae6f37fc76478379a18bc9fc2"
+      ],
+      "url": "https://github.com/edwardkim/rhwp/pull/9753"
+    },
+    {
+      "number": 9757,
+      "head": "061f9213c35d5faf1e07f208d4e03152e0a38dea",
+      "commits": [
+        "ee53bdd07a44572beec38b1b5af28cf9189f56b7",
+        "061f9213c35d5faf1e07f208d4e03152e0a38dea"
+      ],
+      "url": "https://github.com/edwardkim/rhwp/pull/9757"
+    }
+  ],
+  "native_build": "기준 패키지를 캐싱한 공용 target에서 처음 복사한 후보는 폐기했다. 현재 작업 경로에서 lib와 bin을 모두 다시 컴파일했으며, 후보 측정에는 재빌드한 실행 파일을 사용했다.",
+  "rust_tests_font_environment": "macOS 최소 글꼴, CoreText에서 개인·공유 추가 글꼴 제외",
+  "visual_font_environment": "Visual Sweep은 각 문서의 공식 공급 환경으로 실행",
+  "studio": {
+    "unit_tests": [
+      "ℹ tests 2843",
+      "ℹ pass 2841",
+      "ℹ fail 0",
+      "ℹ skipped 2"
+    ],
+    "typecheck": "passed"
+  },
+  "gates_passed": {
+    "candidate-wasm-build": {
+      "log": "candidate-wasm-build.log",
+      "summary": [
+        "Finished `release` profile [optimized] target(s) in 6m 05s"
+      ]
+    },
+    "focused-nextest": {
+      "log": "focused-nextest.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 10m 01s",
+        "Summary [   0.080s] 15 tests run: 15 passed, 14437 skipped"
+      ]
+    },
+    "full-nextest": {
+      "log": "full-nextest.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 12m 10s",
+        "Summary [ 599.551s] 14407 tests run: 14407 passed (1 slow), 45 skipped"
+      ]
+    },
+    "native-skia-lib": {
+      "log": "native-skia-lib.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 6m 03s",
+        "test result: ok. 3853 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 22.88s",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: ok. 165 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    "skia-cli_exit_codes_native": {
+      "log": "skia-cli_exit_codes_native.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 5m 49s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.51s"
+      ]
+    },
+    "skia-issue_1144_native": {
+      "log": "skia-issue_1144_native.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 8.93s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s"
+      ]
+    },
+    "skia-issue_2225_missing_picture_placeholder": {
+      "log": "skia-issue_2225_missing_picture_placeholder.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 18.96s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 363 filtered out; finished in 1.82s"
+      ]
+    },
+    "skia-render_p37_direct_pdf_export": {
+      "log": "skia-render_p37_direct_pdf_export.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 16.66s",
+        "test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 318 filtered out; finished in 3.56s"
+      ]
+    },
+    "skia-issue_7950_pdf_paint": {
+      "log": "skia-issue_7950_pdf_paint.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 18.93s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 339 filtered out; finished in 5.94s"
+      ]
+    },
+    "skia-issue_2083_hide_fill_page_background": {
+      "log": "skia-issue_2083_hide_fill_page_background.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 22.50s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 387 filtered out; finished in 0.00s"
+      ]
+    },
+    "skia-issue_2292_chart_png_clip": {
+      "log": "skia-issue_2292_chart_png_clip.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 23.24s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 392 filtered out; finished in 0.25s"
+      ]
+    },
+    "skia-issue_2293_chart_png_text": {
+      "log": "skia-issue_2293_chart_png_text.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 13.74s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 366 filtered out; finished in 0.57s"
+      ]
+    },
+    "skia-issue_7820_sixel_contract": {
+      "log": "skia-issue_7820_sixel_contract.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 21.62s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 371 filtered out; finished in 0.96s"
+      ]
+    },
+    "skia-issue_8150_kitty_contract": {
+      "log": "skia-issue_8150_kitty_contract.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 1.13s",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 360 filtered out; finished in 0.93s"
+      ]
+    },
+    "skia-issue_4961_font_decision_trace": {
+      "log": "skia-issue_4961_font_decision_trace.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 0.61s",
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 366 filtered out; finished in 0.55s"
+      ]
+    },
+    "skia-issue_7902_original_frame_and_content": {
+      "log": "skia-issue_7902_original_frame_and_content.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 21.80s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 369 filtered out; finished in 6.02s"
+      ]
+    },
+    "skia-issue_8160_hwp2022_paragraph_relations": {
+      "log": "skia-issue_8160_hwp2022_paragraph_relations.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 0.77s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 375 filtered out; finished in 0.66s"
+      ]
+    },
+    "skia-native_fractional_glyph_origin": {
+      "log": "skia-native_fractional_glyph_origin.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 29.13s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 352 filtered out; finished in 0.33s"
+      ]
+    },
+    "skia-skia_native_glyph_replay": {
+      "log": "skia-skia_native_glyph_replay.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 19.97s",
+        "test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 341 filtered out; finished in 2.78s"
+      ]
+    },
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": {
+      "log": "skia-issue_8153_opaque_mixed_axis_image_sampling.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 13.18s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 366 filtered out; finished in 1.44s"
+      ]
+    },
+    "skia-issue_8153_print_glyph_geometry": {
+      "log": "skia-issue_8153_print_glyph_geometry.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 1.07s",
+        "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 378 filtered out; finished in 0.20s"
+      ]
+    },
+    "skia-issue_8153_symbol_fallback": {
+      "log": "skia-issue_8153_symbol_fallback.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 23.16s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 401 filtered out; finished in 0.16s"
+      ]
+    },
+    "skia-issue_536_native_region_cache": {
+      "log": "skia-issue_536_native_region_cache.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 17.56s",
+        "test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 340 filtered out; finished in 2.54s"
+      ]
+    },
+    "skia-skia_region_plan": {
+      "log": "skia-skia_region_plan.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 21.86s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 369 filtered out; finished in 0.07s"
+      ]
+    },
+    "skia-skia_host_surface": {
+      "log": "skia-skia_host_surface.log",
+      "summary": [
+        "Finished `release-test` profile [optimized] target(s) in 28.57s",
+        "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 372 filtered out; finished in 0.18s"
+      ]
+    },
+    "clippy-native": {
+      "log": "clippy-native.log",
+      "summary": [
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 08s"
+      ]
+    },
+    "clippy-wasm": {
+      "log": "clippy-wasm.log",
+      "summary": [
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 41s"
+      ]
+    },
+    "workspace-build": {
+      "log": "workspace-build.log",
+      "summary": [
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 09s"
+      ]
+    },
+    "clippy-workspace": {
+      "log": "clippy-workspace.log",
+      "summary": [
+        "Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 29s"
+      ]
+    },
+    "release-lib": {
+      "log": "release-lib.log",
+      "summary": [
+        "Finished `release` profile [optimized] target(s) in 11m 30s",
+        "test result: ok. 3797 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 12.40s",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 165 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    "doc-tests": {
+      "log": "doc-tests.log",
+      "summary": [
+        "Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 45s",
+        "test result: ok. 8 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.62s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    "candidate-native-build": {
+      "log": "candidate-native-rebuild.log",
+      "summary": [
+        "Finished `release` profile [optimized] target(s) in 11m 29s"
+      ]
+    }
+  },
+  "contributor_visual": [
+    {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "document_id": "52ee61fe7201e36b",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "document_id": "52ee61fe7201e36b",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "document_id": "59f6ab1155623bda",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "document_id": "59f6ab1155623bda",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "samples/pic-crop-01.hwp",
+      "document_id": "cdacd874b6e6ac66",
+      "backend": "native",
+      "minimum": "99.99756",
+      "status": "passed"
+    },
+    {
+      "input": "samples/pic-crop-01.hwp",
+      "document_id": "cdacd874b6e6ac66",
+      "backend": "wasm",
+      "minimum": "99.99756",
+      "status": "passed"
+    },
+    {
+      "input": "samples/shape-group-02.hwp",
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed"
+    },
+    {
+      "input": "samples/shape-group-02.hwp",
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed"
+    }
+  ],
+  "protected": {
+    "conditions": 46,
+    "pages_both_backends": 4046,
+    "declines": 0,
+    "unchanged": 4046,
+    "improved": 0,
+    "comparison": "protected-comparison.tsv"
+  }
+}

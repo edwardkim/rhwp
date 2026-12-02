@@ -1,0 +1,534 @@
+{
+  "browser": "Chrome/158.0.8127.89",
+  "wasm_sha256": "1288673fd11e9830af8730c4c6b0a8512f15e03f7f87abe749f34961a97f27e0",
+  "cases": {
+    "stroke": {
+      "reference": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "62d67dbbd1bcf4bb350adba323d35d7b6e1d7e37521029b77b8c54593e37ebf6",
+        "canvas": "51e5c5acdcc66c852a42a7a50fe5074537babaf28b3f7e73b36d756f1fa3ede6"
+      },
+      "before": {
+        "endpoints": [
+          150.7,
+          103,
+          404,
+          329.7
+        ],
+        "svg": "4139d23c0bb9bf33e251a59fb1c4eba4d7105c2b0f7eabf5d3e102b9feaab6e7",
+        "canvas": "51c116a40418308f704609f14ba99e0cf56619f47587f1ffb550f8313d9a5859"
+      },
+      "first": {
+        "endpoints": [
+          150.7,
+          103,
+          404,
+          329.7
+        ],
+        "svg": "4139d23c0bb9bf33e251a59fb1c4eba4d7105c2b0f7eabf5d3e102b9feaab6e7",
+        "canvas": "51c116a40418308f704609f14ba99e0cf56619f47587f1ffb550f8313d9a5859"
+      },
+      "repeat": {
+        "endpoints": [
+          150.7,
+          103,
+          404,
+          329.7
+        ],
+        "svg": "4139d23c0bb9bf33e251a59fb1c4eba4d7105c2b0f7eabf5d3e102b9feaab6e7",
+        "canvas": "51c116a40418308f704609f14ba99e0cf56619f47587f1ffb550f8313d9a5859"
+      },
+      "reopens": {
+        "hwp": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "81ad17c2abf94ec783182ce664e6d9addb0ef58352042f8a57b604d267420e70",
+            "canvas": "76372d072785f51d2f9bd15f950f34c1678eb1a5c28483e7a4c037997230ce14"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "81ad17c2abf94ec783182ce664e6d9addb0ef58352042f8a57b604d267420e70",
+            "canvas": "76372d072785f51d2f9bd15f950f34c1678eb1a5c28483e7a4c037997230ce14"
+          }
+        ],
+        "hwpx": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "81ad17c2abf94ec783182ce664e6d9addb0ef58352042f8a57b604d267420e70",
+            "canvas": "76372d072785f51d2f9bd15f950f34c1678eb1a5c28483e7a4c037997230ce14"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "81ad17c2abf94ec783182ce664e6d9addb0ef58352042f8a57b604d267420e70",
+            "canvas": "76372d072785f51d2f9bd15f950f34c1678eb1a5c28483e7a4c037997230ce14"
+          }
+        ]
+      }
+    },
+    "arc": {
+      "reference": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "56de407e7c8fe6947359c12c23dcef96183b961a25c1347441e8e375207fddf2",
+        "canvas": "1d8296a882cd08b2f9658d2dbda2bc8ace6fef8f0b85b39c7e684dae091b4aaf"
+      },
+      "before": {
+        "endpoints": [
+          150.7,
+          103,
+          404,
+          329.7
+        ],
+        "svg": "1ed26e0ce6b1da12d682ed8331f41409cf5216cb0d7da993034f260993f614d6",
+        "canvas": "464e2b357552a6557677e27f89810b9d48f71f44c45c53a1b2e09a5b87af602d"
+      },
+      "first": {
+        "endpoints": [
+          150.7,
+          103,
+          404,
+          329.7
+        ],
+        "svg": "1ed26e0ce6b1da12d682ed8331f41409cf5216cb0d7da993034f260993f614d6",
+        "canvas": "464e2b357552a6557677e27f89810b9d48f71f44c45c53a1b2e09a5b87af602d"
+      },
+      "repeat": {
+        "endpoints": [
+          150.7,
+          103,
+          404,
+          329.7
+        ],
+        "svg": "1ed26e0ce6b1da12d682ed8331f41409cf5216cb0d7da993034f260993f614d6",
+        "canvas": "464e2b357552a6557677e27f89810b9d48f71f44c45c53a1b2e09a5b87af602d"
+      },
+      "reopens": {
+        "hwp": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "242453e1c9b31d8c5b53594f044d600b005af0cf90412ab554c2e94b6347a32d",
+            "canvas": "410aa548cd2d49b234334b42f38d3bfb62d634c467219387dec15d9ac6e8f8a3"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "242453e1c9b31d8c5b53594f044d600b005af0cf90412ab554c2e94b6347a32d",
+            "canvas": "410aa548cd2d49b234334b42f38d3bfb62d634c467219387dec15d9ac6e8f8a3"
+          }
+        ],
+        "hwpx": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "242453e1c9b31d8c5b53594f044d600b005af0cf90412ab554c2e94b6347a32d",
+            "canvas": "410aa548cd2d49b234334b42f38d3bfb62d634c467219387dec15d9ac6e8f8a3"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "242453e1c9b31d8c5b53594f044d600b005af0cf90412ab554c2e94b6347a32d",
+            "canvas": "410aa548cd2d49b234334b42f38d3bfb62d634c467219387dec15d9ac6e8f8a3"
+          }
+        ]
+      }
+    },
+    "stale-start": {
+      "reference": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "62d67dbbd1bcf4bb350adba323d35d7b6e1d7e37521029b77b8c54593e37ebf6",
+        "canvas": "51e5c5acdcc66c852a42a7a50fe5074537babaf28b3f7e73b36d756f1fa3ede6"
+      },
+      "before": {
+        "endpoints": [
+          162.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "d36f4d42c09ac7591ec9ddc2e035c64a33c7200e08d074b360e9a6abe3241d26",
+        "canvas": "2c29f0e445a1a09b390b936cabd60f54069994705088aba5d11a2bcebca4e781"
+      },
+      "first": {
+        "endpoints": [
+          162.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "d36f4d42c09ac7591ec9ddc2e035c64a33c7200e08d074b360e9a6abe3241d26",
+        "canvas": "2c29f0e445a1a09b390b936cabd60f54069994705088aba5d11a2bcebca4e781"
+      },
+      "repeat": {
+        "endpoints": [
+          162.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "d36f4d42c09ac7591ec9ddc2e035c64a33c7200e08d074b360e9a6abe3241d26",
+        "canvas": "2c29f0e445a1a09b390b936cabd60f54069994705088aba5d11a2bcebca4e781"
+      },
+      "reopens": {
+        "hwp": [
+          {
+            "endpoints": [
+              162.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "d36f4d42c09ac7591ec9ddc2e035c64a33c7200e08d074b360e9a6abe3241d26",
+            "canvas": "2c29f0e445a1a09b390b936cabd60f54069994705088aba5d11a2bcebca4e781"
+          },
+          {
+            "endpoints": [
+              162.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "d36f4d42c09ac7591ec9ddc2e035c64a33c7200e08d074b360e9a6abe3241d26",
+            "canvas": "2c29f0e445a1a09b390b936cabd60f54069994705088aba5d11a2bcebca4e781"
+          }
+        ],
+        "hwpx": [
+          {
+            "endpoints": [
+              162.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "d36f4d42c09ac7591ec9ddc2e035c64a33c7200e08d074b360e9a6abe3241d26",
+            "canvas": "2c29f0e445a1a09b390b936cabd60f54069994705088aba5d11a2bcebca4e781"
+          },
+          {
+            "endpoints": [
+              162.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "d36f4d42c09ac7591ec9ddc2e035c64a33c7200e08d074b360e9a6abe3241d26",
+            "canvas": "2c29f0e445a1a09b390b936cabd60f54069994705088aba5d11a2bcebca4e781"
+          }
+        ]
+      }
+    },
+    "stale-end": {
+      "reference": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "62d67dbbd1bcf4bb350adba323d35d7b6e1d7e37521029b77b8c54593e37ebf6",
+        "canvas": "51e5c5acdcc66c852a42a7a50fe5074537babaf28b3f7e73b36d756f1fa3ede6"
+      },
+      "before": {
+        "endpoints": [
+          146.7,
+          96.7,
+          416,
+          323.3
+        ],
+        "svg": "972d39efd46d820cb21c0cdbbe1c62f2552d02009cb846aa1d8920146e3b6a15",
+        "canvas": "811644e1055a65d05cde78951b3bef5a369365306dfb7fec565dbaf5249610f8"
+      },
+      "first": {
+        "endpoints": [
+          146.7,
+          96.7,
+          416,
+          323.3
+        ],
+        "svg": "972d39efd46d820cb21c0cdbbe1c62f2552d02009cb846aa1d8920146e3b6a15",
+        "canvas": "811644e1055a65d05cde78951b3bef5a369365306dfb7fec565dbaf5249610f8"
+      },
+      "repeat": {
+        "endpoints": [
+          146.7,
+          96.7,
+          416,
+          323.3
+        ],
+        "svg": "972d39efd46d820cb21c0cdbbe1c62f2552d02009cb846aa1d8920146e3b6a15",
+        "canvas": "811644e1055a65d05cde78951b3bef5a369365306dfb7fec565dbaf5249610f8"
+      },
+      "reopens": {
+        "hwp": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              416,
+              323.3
+            ],
+            "svg": "972d39efd46d820cb21c0cdbbe1c62f2552d02009cb846aa1d8920146e3b6a15",
+            "canvas": "811644e1055a65d05cde78951b3bef5a369365306dfb7fec565dbaf5249610f8"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              416,
+              323.3
+            ],
+            "svg": "972d39efd46d820cb21c0cdbbe1c62f2552d02009cb846aa1d8920146e3b6a15",
+            "canvas": "811644e1055a65d05cde78951b3bef5a369365306dfb7fec565dbaf5249610f8"
+          }
+        ],
+        "hwpx": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              416,
+              323.3
+            ],
+            "svg": "972d39efd46d820cb21c0cdbbe1c62f2552d02009cb846aa1d8920146e3b6a15",
+            "canvas": "811644e1055a65d05cde78951b3bef5a369365306dfb7fec565dbaf5249610f8"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              416,
+              323.3
+            ],
+            "svg": "972d39efd46d820cb21c0cdbbe1c62f2552d02009cb846aa1d8920146e3b6a15",
+            "canvas": "811644e1055a65d05cde78951b3bef5a369365306dfb7fec565dbaf5249610f8"
+          }
+        ]
+      }
+    },
+    "arc-implicit": {
+      "reference": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "56de407e7c8fe6947359c12c23dcef96183b961a25c1347441e8e375207fddf2",
+        "canvas": "1d8296a882cd08b2f9658d2dbda2bc8ace6fef8f0b85b39c7e684dae091b4aaf"
+      },
+      "before": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "2c56add34721bd946ff51c84d36de9b3473c1721446a0dd163ca9363bd8ae1eb",
+        "canvas": "f561575f30720bc81b36b6e0548f10247cb7a50783d54d3f9b8ac3686e3619a3"
+      },
+      "first": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "2c56add34721bd946ff51c84d36de9b3473c1721446a0dd163ca9363bd8ae1eb",
+        "canvas": "f561575f30720bc81b36b6e0548f10247cb7a50783d54d3f9b8ac3686e3619a3"
+      },
+      "repeat": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "2c56add34721bd946ff51c84d36de9b3473c1721446a0dd163ca9363bd8ae1eb",
+        "canvas": "f561575f30720bc81b36b6e0548f10247cb7a50783d54d3f9b8ac3686e3619a3"
+      },
+      "reopens": {
+        "hwp": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "2c56add34721bd946ff51c84d36de9b3473c1721446a0dd163ca9363bd8ae1eb",
+            "canvas": "f561575f30720bc81b36b6e0548f10247cb7a50783d54d3f9b8ac3686e3619a3"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "2c56add34721bd946ff51c84d36de9b3473c1721446a0dd163ca9363bd8ae1eb",
+            "canvas": "f561575f30720bc81b36b6e0548f10247cb7a50783d54d3f9b8ac3686e3619a3"
+          }
+        ],
+        "hwpx": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "2c56add34721bd946ff51c84d36de9b3473c1721446a0dd163ca9363bd8ae1eb",
+            "canvas": "f561575f30720bc81b36b6e0548f10247cb7a50783d54d3f9b8ac3686e3619a3"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "2c56add34721bd946ff51c84d36de9b3473c1721446a0dd163ca9363bd8ae1eb",
+            "canvas": "f561575f30720bc81b36b6e0548f10247cb7a50783d54d3f9b8ac3686e3619a3"
+          }
+        ]
+      }
+    },
+    "arc-markers": {
+      "reference": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "56de407e7c8fe6947359c12c23dcef96183b961a25c1347441e8e375207fddf2",
+        "canvas": "1d8296a882cd08b2f9658d2dbda2bc8ace6fef8f0b85b39c7e684dae091b4aaf"
+      },
+      "before": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "c03b001b428358ec378f2a9c9b6862a62f14395a773b0f0a4125db7f2497b5f2",
+        "canvas": "b1de84dd07a634a99809a36ad5ea00d76fea730aa2140957ed27a5ed17424a35"
+      },
+      "first": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "c03b001b428358ec378f2a9c9b6862a62f14395a773b0f0a4125db7f2497b5f2",
+        "canvas": "b1de84dd07a634a99809a36ad5ea00d76fea730aa2140957ed27a5ed17424a35"
+      },
+      "repeat": {
+        "endpoints": [
+          146.7,
+          96.7,
+          400,
+          323.3
+        ],
+        "svg": "c03b001b428358ec378f2a9c9b6862a62f14395a773b0f0a4125db7f2497b5f2",
+        "canvas": "b1de84dd07a634a99809a36ad5ea00d76fea730aa2140957ed27a5ed17424a35"
+      },
+      "reopens": {
+        "hwp": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "c03b001b428358ec378f2a9c9b6862a62f14395a773b0f0a4125db7f2497b5f2",
+            "canvas": "b1de84dd07a634a99809a36ad5ea00d76fea730aa2140957ed27a5ed17424a35"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "c03b001b428358ec378f2a9c9b6862a62f14395a773b0f0a4125db7f2497b5f2",
+            "canvas": "b1de84dd07a634a99809a36ad5ea00d76fea730aa2140957ed27a5ed17424a35"
+          }
+        ],
+        "hwpx": [
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "c03b001b428358ec378f2a9c9b6862a62f14395a773b0f0a4125db7f2497b5f2",
+            "canvas": "b1de84dd07a634a99809a36ad5ea00d76fea730aa2140957ed27a5ed17424a35"
+          },
+          {
+            "endpoints": [
+              146.7,
+              96.7,
+              400,
+              323.3
+            ],
+            "svg": "c03b001b428358ec378f2a9c9b6862a62f14395a773b0f0a4125db7f2497b5f2",
+            "canvas": "b1de84dd07a634a99809a36ad5ea00d76fea730aa2140957ed27a5ed17424a35"
+          }
+        ]
+      }
+    }
+  }
+}
