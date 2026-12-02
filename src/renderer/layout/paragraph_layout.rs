@@ -2954,7 +2954,9 @@ fn compute_line_extra_spacing_with_dash_plan(
                 // 줄바꿈은 LINE_SEG/리플로우가 결정하고, 그린 글자는 셀 경계에서만 클리핑한다.
                 (0.0, 0.0, 0.0)
             } else {
-                if alignment == Alignment::Justify && slack < 0.0 && !has_tabs {
+                // 탭 줄도 넘치면 같은 압축(공백 20% → 글자)을 쓴다. 탭 정지는 줄 원점
+                // 기준 절대 위치라 앞 글자의 압축이 탭 뒤 원점을 옮기지 않는다(#9756).
+                if alignment == Alignment::Justify && slack < 0.0 {
                     let (word, character) = justification_spacing::compress(
                         leading_space_plan,
                         styles,
@@ -3147,6 +3149,23 @@ fn compute_line_extra_spacing_with_dash_plan(
                 (0.0, raw.max(min_sp), 0.0)
             }
         }
+    } else if fit_width > available_width
+        && fit_char_count > 1
+        && has_tabs
+        && alignment == Alignment::Justify
+    {
+        // [#9756] 양쪽 정렬 문단의 마지막 줄이 탭을 품고 넘치면 한/글은 줄 끝을
+        // 오른쪽 여백에 맞춰 낱말 공백(20%까지)과 글자 사이를 줄인다. 배분 줄의
+        // 음수 여유와 같은 압축을 쓴다.
+        let (word, character) = justification_spacing::compress(
+            leading_space_plan,
+            styles,
+            trailing_fit_count,
+            tab_width,
+            available_width - fit_width,
+            (-terminal_tracking).max(0.0),
+        );
+        (word, character, 0.0)
     } else if fit_width > available_width && fit_char_count > 1 && !has_tabs {
         // 평문 말미 공백은 전진으로 남지만 앞의 가시 글자를 압축하지 않는다.
         // 본문·셀의 같은 점유 계약이며 가운데 정렬은 별도의 공통 측정을 쓴다.
