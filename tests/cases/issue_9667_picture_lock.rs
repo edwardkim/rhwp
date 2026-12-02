@@ -139,8 +139,14 @@ fn picture_lock_survives_hwp_and_hwpx_with_exact_cell_address() {
         r#"{"metadata":{"locked":true}}"#,
         r#"{"metadata":{"locked":true},"locked":false}"#,
     ] {
-        doc.set_cell_picture_properties_by_path_native(0, parent, &cell_path, target_control, props)
-            .unwrap();
+        doc.set_cell_picture_properties_by_path_native(
+            0,
+            parent,
+            &cell_path,
+            target_control,
+            props,
+        )
+        .unwrap();
         check(&doc, false);
     }
     let unlocked_svg = doc.render_page_svg(0).unwrap();
