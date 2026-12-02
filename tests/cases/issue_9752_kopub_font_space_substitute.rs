@@ -106,3 +106,56 @@ fn installed_latin_slot_keeps_its_own_space() {
         "설치된 글꼴은 자기 공백을 쓴다: {em:.3}em"
     );
 }
+
+/// 기준 PDF 출력 환경: 문서의 KoPub 계열 글꼴이 모두 없어 한컴바탕으로 그린다.
+const HANCOM_PRINT_WITHOUT_KOPUB: &str = r#"{
+  "id": "hancom2020-print-without-kopub",
+  "preserveSourceMetrics": false,
+  "substitutions": {
+    "KoPub돋움체 Bold": "Haansoft Batang",
+    "KoPub돋움체 Light": "Haansoft Batang",
+    "KoPub돋움체 Medium": "Haansoft Batang",
+    "KoPub바탕체 Light": "Haansoft Batang",
+    "KoPub바탕체 Bold": "Haansoft Batang"
+  }
+}"#;
+
+/// 머리 「【작성예시 1-4】」의 「시」 다음 공백 전진 / 글자 크기(em)와 글꼴 이름.
+fn label_space_em(core: &DocumentCore) -> (f64, String) {
+    fn find(node: &RenderNode) -> Option<TextRunNode> {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.text.contains("작성예시") {
+                return Some(run.clone());
+            }
+        }
+        node.children.iter().find_map(find)
+    }
+    let tree = core.build_page_render_tree(0).expect("1쪽");
+    let run = find(&tree.root).expect("머리 글줄");
+    let chars: Vec<char> = run.text.chars().collect();
+    let space = chars
+        .windows(2)
+        .position(|pair| pair == ['시', ' '])
+        .expect("「시」 다음 공백")
+        + 1;
+    let positions = EmbeddedTextMeasurer.compute_char_positions(&run.text, &run.style);
+    (
+        (positions[space + 1] - positions[space]) / run.style.font_size,
+        run.style.font_family.clone(),
+    )
+}
+
+#[test]
+fn kopub_dotum_label_drawn_by_substitute_uses_half_width_space() {
+    let bytes = std::fs::read("samples/issue9752/kopub_title_font_space.hwp").expect("fixture");
+    let mut core = DocumentCore::from_bytes(&bytes).expect("fixture 를 연다");
+    core.set_font_environment(Some(
+        FontEnvironment::from_json(HANCOM_PRINT_WITHOUT_KOPUB).expect("글꼴 환경"),
+    ))
+    .expect("글꼴 환경 적용");
+    let (em, family) = label_space_em(&core);
+    assert!(
+        (em - 0.5).abs() <= 0.01,
+        "KoPub 돋움 원 글꼴이 없어 대체로 그린 머리 공백도 반각이다: {em:.3}em ({family})"
+    );
+}
