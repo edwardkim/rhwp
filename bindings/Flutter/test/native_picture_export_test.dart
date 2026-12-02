@@ -98,6 +98,22 @@ void main() {
     expect(transport.released, [47]);
   });
 
+  test('rejects a nested or out-of-range address before submitting', () {
+    for (final invalid in [
+      {
+        ...address,
+        'cellPath': [0],
+      },
+      {...address, 'section': 0x100000000},
+    ]) {
+      expect(
+        () => document.exportPictureOriginal(invalid, opened),
+        throwsFormatException,
+      );
+    }
+    expect(transport.submitted, isNull);
+  });
+
   test('does not submit disabled or obsolete requests', () async {
     transport.capabilities.remove('exportPictureOriginal');
     expect(
