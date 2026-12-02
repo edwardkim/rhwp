@@ -784,7 +784,7 @@ void main() {
             await _waitFor(
               tester,
               () => find
-                  .text('1행 1열 – ${size}행 ${size}열 · ${size * size}셀')
+                  .text('1행 1열 – $size행 $size열 · ${size * size}셀')
                   .evaluate()
                   .isNotEmpty,
             );
