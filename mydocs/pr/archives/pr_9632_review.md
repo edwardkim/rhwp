@@ -2,12 +2,23 @@
 
 ## 판정
 
-머지 보류. 원 PR 영향 범위의 조판 보정과 대조군을 실제 Native·fresh WASM 및 Studio에서 확인했다. 특별 정본 보호와 최신 원격 code head의 필수 검증을 완료해야 한다.
+**병합 보류.** #9769 및 #9772 병합 뒤 보호 문서 23종을 다시 측정했다. Native와 fresh WASM 각각 2,023쪽을 아래 기준 devel과 같은 글꼴 공급·독립 한컴 Print로 대조했다.
 
-## 검토 대상
+| 검증 경로 | 측정 쪽 | 특별 하한 미달 | devel과 점수 또는 출력 PNG가 다른 쪽 |
+| --- | ---: | ---: | ---: |
+| Native Skia | 2,023 | 216 | 0 |
+| fresh WASM Canvas2D | 2,023 | 6 | 0 |
+
+원 PR head는 `caafbceb146bc3595d295c46e2aa9b165266e71b`, 기준 devel은 `d54705fe79251a355cf583e95783db4f2c39011d`, 보정 코드를 포함한 실제 검증 커밋은 `023fb14328c641447d1503484d4b4e8c084b43d6`이다. 정본 TSV의 SHA-256은 `34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf`다. 96 DPI, Print, 2px 실루엣의 공식 소수 둘째 자리 값을 페이지별로 비교했다. [페이지별 점수 및 PNG SHA-256](../assets/pr_9632/maintainer-correction/protected-9772.tsv)
+
+편람 HWPX 383쪽은 위 Native 표에 포함했다. 정상 대조군과 보정 범위의 관측을 최초 보정 기록에 이어 확인했다.
+
+특별 하한의 공식 판정은 [정본 보호 TSV의 공식 표시값 보존](../../manual/verification/visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)을 따른다. #9677의 기존 미달 수용은 해당 PR과 검증한 215행에 대한 작업지시자의 한정 결정이다.
+
+## 최초 보정의 검토 대상
 
 - 원 PR [#9632](https://github.com/edwardkim/rhwp/pull/9632), 원 head `caafbceb146bc3595d295c46e2aa9b165266e71b`
-- 최신 devel 기준 `a85b3941fb85e1331f5feaf95746c7b3c05784f2`
+- 최초 보정 시 devel 기준 `a85b3941fb85e1331f5feaf95746c7b3c05784f2`
 - 조판 코드 보정 `f27e5149fbf5628a34bb3c333186636018fca16f`
 - 화면·Print 실측 검증 commit `e0994db754e28bf66849fc29736f21937df0e934`, tree `4716d159f100bc409b07260a24e84b6e2a98db73`
 
