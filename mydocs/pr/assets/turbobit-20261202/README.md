@@ -17,3 +17,5 @@
 ## 보호문서
 
 23개 문서의 Native 2,023쪽과 fresh WASM 2,023쪽을 같은 한컴 기준 PDF와 해당 문서에 지정된 글꼴 공급으로 재검증했다. 4,046개 공식 표시값이 모두 기존 하한과 같았고 누락된 쪽은 없었다. [페이지별 기준·후보 TSV](protected-comparison.tsv)
+
+최소 글꼴 환경의 전체 Rust 회귀 14,407건과 Studio 단위 테스트 2,841건이 통과했다. macOS에서 다시 빌드한 Native 및 로컬 fresh WASM의 해시와 검사별 결과를 확인할 수 있다. [통합 검증 기록](validation.json)
