@@ -15,6 +15,19 @@ const _png =
 class _ImagePicker extends MobileDocuments {
   _ImagePicker(this.file);
   final File file;
+  List<int>? exported;
+  String? exportedName;
+
+  @override
+  Future<Directory> dataDirectory() async => file.parent;
+
+  @override
+  Future<bool> export(String path, String name) async {
+    expect(File(path).uri.pathSegments.last, name);
+    exported = await File(path).readAsBytes();
+    exportedName = name;
+    return false; // Cancelling a provider destination must preserve the viewer.
+  }
 
   @override
   Future<({String path, String name})?> pickImage() async =>
@@ -254,8 +267,14 @@ void main() {
                     child: const Text('그림 넣기'),
                   ),
                   TextButton(
-                    onPressed: () =>
-                        run(editMobilePicture(context, document, point!)),
+                    onPressed: () => run(
+                      editMobilePicture(
+                        context,
+                        document,
+                        point!,
+                        documents: documents,
+                      ),
+                    ),
                     child: const Text('그림 편집'),
                   ),
                 ],
@@ -311,6 +330,52 @@ void main() {
         expect(properties['width'], closeTo(20 * 7200 / 25.4, 1));
         expect(properties['height'], closeTo(10 * 7200 / 25.4, 1));
       });
+      if (document.transport.capabilities['exportPictureOriginal'] == true) {
+        final viewer = document.info!;
+        expect(viewer.editing, isFalse);
+        Future<void> choose(String label) async {
+          await tester.tap(find.text('그림 편집'));
+          await _waitFor(
+            tester,
+            () => find.text(label).evaluate().isNotEmpty || finished,
+          );
+          expect(failure, isNull);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text(label));
+          await tester.tap(find.text(label));
+          await _waitFor(tester, () => finished);
+          expect(failure, isNull);
+          await tester.pumpAndSettle();
+        }
+
+        await choose('원본 그림 내보내기');
+        expect(documents.exported, base64Decode(_png));
+        expect(documents.exportedName, endsWith('.png'));
+        expect(document.info!.revision, viewer.revision);
+        expect(document.info!.editing, isFalse);
+        expect(document.info!.isDirty, isFalse);
+        await choose('그림 삭제');
+        await tester.runAsync(() async {
+          Future<Map?> picture() async =>
+              (await document.request('pictureObject', {
+                    'page': 0,
+                    'address': address,
+                  }))['picture']
+                  as Map?;
+          expect(await picture(), isNull);
+          await document.request('undo');
+          expect(await picture(), isNotNull);
+          await document.request('redo');
+          for (final format in ['hwp', 'hwpx']) {
+            final copy = await document.prepareSave(format);
+            await document.cancelSave(copy);
+            await document.openBytes(copy.bytes);
+            expect(await picture(), isNull, reason: format);
+          }
+        });
+      } else if (const bool.fromEnvironment('RHWP_TEST_OBJECT_ACTIONS')) {
+        fail('Native runtime must support original picture export');
+      }
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
       var disposed = false;
@@ -393,6 +458,58 @@ void main() {
         expect(properties['cellSpacing'], (1.25 * 7200 / 25.4).round());
         expect(properties['repeatHeader'], isTrue);
       });
+      if (document.transport.capabilities['deleteTableAndPictureObjects'] ==
+          true) {
+        await tester.runAsync(() async {
+          await document.request('beginEdit', {
+            'selection': {'anchor': focus, 'focus': focus},
+          });
+        });
+        finished = false;
+        await tester.tap(find.text('표 편집'));
+        await _waitFor(
+          tester,
+          () => finished || find.text('표 삭제').evaluate().isNotEmpty,
+        );
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('표 삭제'));
+        await _waitFor(tester, () => finished);
+        expect(failure, isNull);
+        await tester.runAsync(() async {
+          expect(
+            (document.info!.selection!['focus'] as Map)['cellPath'],
+            isEmpty,
+          );
+          await document.request('undo');
+          final table =
+              (await document.request('tableObject', {
+                    'page': 0,
+                    'position': focus,
+                  }))['table']
+                  as Map;
+          expect(table['rowCount'], 2);
+          expect((table['properties'] as Map)['repeatHeader'], isTrue);
+          await document.request('redo');
+          for (final format in ['hwp', 'hwpx']) {
+            final copy = await document.prepareSave(format);
+            await document.cancelSave(copy);
+            final reopened = await document.openBytes(copy.bytes);
+            final setup =
+                (await document.request('pageSetup', {
+                      'page': 0,
+                    }, reopened))['pageSetup']
+                    as Map;
+            expect(
+              (setup['startPosition'] as Map)['cellPath'],
+              isEmpty,
+              reason: format,
+            );
+          }
+        });
+      } else if (const bool.fromEnvironment('RHWP_TEST_OBJECT_ACTIONS')) {
+        fail('Native runtime must support table deletion');
+      }
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
       var disposed = false;

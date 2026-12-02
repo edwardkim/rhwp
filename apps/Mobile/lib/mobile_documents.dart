@@ -172,11 +172,14 @@ class MobileDocuments {
     int? printPages,
   }) async {
     final directory = await dataDirectory();
+    if (!RegExp(r'^[a-z0-9]{1,8}$').hasMatch(extension) ||
+        !name.toLowerCase().endsWith('.$extension') ||
+        name.contains(RegExp(r'[/\\\x00-\x1f]'))) {
+      throw const FormatException('올바른 저장 파일 이름을 입력하세요.');
+    }
     final staging = await directory.createTemp('rhwp-export-');
     try {
-      final file = File(
-        '${staging.path}${Platform.pathSeparator}document.$extension',
-      );
+      final file = File('${staging.path}${Platform.pathSeparator}$name');
       await file.writeAsBytes(bytes, flush: true);
       return await (printPages == null
           ? export(file.path, name)

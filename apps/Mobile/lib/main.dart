@@ -889,6 +889,7 @@ class _MobileEditorState extends State<_MobileEditor>
         case _EditAction.resizeTable:
           await _settleInput();
           if (!mounted) return;
+          final beforeDialog = document.info;
           switch (action) {
             case _EditAction.format:
               await formatMobileSelection(
@@ -910,11 +911,16 @@ class _MobileEditorState extends State<_MobileEditor>
               if (point == null) {
                 throw const FormatException('크기를 바꿀 그림을 먼저 눌러 주세요.');
               }
-              await editMobilePicture(context, document, point);
+              await editMobilePicture(
+                context, document, point, documents: widget.documents,
+              );
             default:
               await insertMobileObject(context, document, action.name);
           }
-          await _editor?.refresh();
+          final inspected = action == _EditAction.resizePicture || action == _EditAction.resizeTable;
+          if (!inspected || beforeDialog == null || !_sameObjectSource(beforeDialog, document.info)) {
+            await _editor?.refresh();
+          }
       }
     },
     activity: action == _EditAction.objectProperties
@@ -1146,6 +1152,7 @@ class _MobileEditorState extends State<_MobileEditor>
           document,
           point,
           checkpoint: checkpoint,
+          documents: widget.documents,
         );
       }
     }
@@ -1156,7 +1163,7 @@ class _MobileEditorState extends State<_MobileEditor>
           SnackBar(content: Text(document.transport.capabilities['editableObjectAt'] == true ? '속성을 볼 개체나 표 셀을 눌러 주세요.' : '속성을 볼 그림이나 표 셀을 눌러 주세요.')),
         );
     }
-    await _editor?.refresh();
+    if (!_sameObjectSource(checkpoint, document.info)) await _editor?.refresh();
   }
 
   void _attachEditor(NativeEditorController? editor) => _editor = editor;

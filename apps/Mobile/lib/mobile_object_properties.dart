@@ -113,6 +113,10 @@ Future<bool> _tableAtPosition(
     dimensions: '${table['rowCount']}행 × ${table['columnCount']}열',
     editable: table['editable'] == true,
     canResize: table['canResize'] == true,
+    canDelete:
+        document.transport.capabilities['deleteTableAndPictureObjects'] ==
+            true &&
+        table['canDelete'] == true,
   );
   if (edit == null || !context.mounted) return true;
   // Native table edits require a collapsed caret in the same table. Keep
@@ -123,7 +127,10 @@ Future<bool> _tableAtPosition(
   await document.request('executeCommand', {
     'command': {
       'command': edit.command,
-      'table': table['address'],
+      if (edit.command == 'deleteTableObject')
+        'position': position
+      else
+        'table': table['address'],
       ...edit.fields,
     },
   }, checkpoint);
@@ -147,6 +154,7 @@ Future<bool> editMobileObjectAt(
   NativeDocument document,
   MobilePicturePoint point, {
   required NativeDocumentInfo checkpoint,
+  MobileDocuments documents = const MobileDocuments(),
 }) async {
   final capabilities = document.transport.capabilities;
   final drawn = await _drawingAt(document, checkpoint, point);
@@ -173,7 +181,14 @@ Future<bool> editMobileObjectAt(
     final picture = await _pictureAt(document, checkpoint, point, drawn);
     if (!context.mounted) return false;
     if (picture != null) {
-      await _pictureProperties(context, document, point, checkpoint, picture);
+      await _pictureProperties(
+        context,
+        document,
+        documents,
+        point,
+        checkpoint,
+        picture,
+      );
       return true;
     }
   }
@@ -205,14 +220,22 @@ Future<bool> editMobileObjectAt(
 Future<void> editMobilePicture(
   BuildContext context,
   NativeDocument document,
-  MobilePicturePoint point,
-) async {
+  MobilePicturePoint point, {
+  MobileDocuments documents = const MobileDocuments(),
+}) async {
   final checkpoint = await document.refreshInfo();
   final drawn = await _drawingAt(document, checkpoint, point);
   final picture = await _pictureAt(document, checkpoint, point, drawn);
   if (picture == null) throw const FormatException('속성을 볼 그림을 눌러 주세요.');
   if (!context.mounted) return;
-  await _pictureProperties(context, document, point, checkpoint, picture);
+  await _pictureProperties(
+    context,
+    document,
+    documents,
+    point,
+    checkpoint,
+    picture,
+  );
 }
 
 Future<Map<String, Object?>?> _drawingAt(
@@ -261,9 +284,12 @@ Future<Map?> _pictureAt(
   return picture;
 }
 
+enum _PictureAction { export, delete }
+
 Future<void> _pictureProperties(
   BuildContext context,
   NativeDocument document,
+  MobileDocuments documents,
   MobilePicturePoint point,
   NativeDocumentInfo checkpoint,
   Map picture,
@@ -273,7 +299,10 @@ Future<void> _pictureProperties(
   final originalHeight = _value(properties, 'originalHeight');
   final width = _value(properties, 'width');
   final height = _value(properties, 'height');
-  final maxDimension = document.transport.capabilities['maxPictureObjectSize'];
+  final caps = document.transport.capabilities;
+  final maxDimension = caps['maxPictureObjectSize'];
+  final address = Map<String, Object?>.from(picture['address'] as Map);
+  _PictureAction? action;
   if (!context.mounted) return;
   final size = await _objectSize(
     context,
@@ -292,14 +321,46 @@ Future<void> _pictureProperties(
     editable:
         maxDimension is int && maxDimension > 0 && picture['canResize'] == true,
     allowAspectLock: width > 0 && height > 0,
+    extraControls: (dialog) => [
+      if (caps['exportPictureOriginal'] == true)
+        TextButton.icon(
+          icon: const Icon(Icons.save_alt),
+          label: const Text('원본 그림 내보내기'),
+          onPressed: () {
+            action = _PictureAction.export;
+            Navigator.pop(dialog);
+          },
+        ),
+      if (caps['deleteTableAndPictureObjects'] == true &&
+          picture['canDelete'] == true)
+        TextButton.icon(
+          icon: const Icon(Icons.delete_outline),
+          label: const Text('그림 삭제'),
+          onPressed: () {
+            action = _PictureAction.delete;
+            Navigator.pop(dialog);
+          },
+        ),
+    ],
   );
-  if (size == null || !context.mounted) return;
+  if (!context.mounted) return;
+  if (action == _PictureAction.export) {
+    final original = await document.exportPictureOriginal(address, checkpoint);
+    if (!context.mounted) return;
+    final name =
+        "그림-${address['section']}-${address['paragraph']}-${address['control']}.${original.extension}";
+    await documents.exportBytes(original.bytes, name, original.extension);
+    return;
+  }
+  if (size == null && action != _PictureAction.delete) return;
   await _beginObjectEdit(document, checkpoint, point.page);
   await document.request('executeCommand', {
     'command': {
-      'command': 'resizePictureObject',
-      'picture': picture['address'],
-      ...size,
+      'command': action == _PictureAction.delete
+          ? 'deletePictureObject'
+          : 'resizePictureObject',
+      'picture': address,
+      ...?size,
     },
   }, checkpoint);
 }
@@ -450,16 +511,19 @@ int? _units(String? text, int initial, int minimum, int maximum) {
 
 typedef _TableEdit = ({String command, Map<String, Object?> fields});
 
+enum _TableAction { properties, resize, delete }
+
 Future<_TableEdit?> _tableProperties(
   BuildContext context,
   Map<String, Object?> current, {
   required String dimensions,
   required bool editable,
   required bool canResize,
+  required bool canDelete,
 }) async {
   final width = _value(current, 'tableWidth');
   final height = _value(current, 'tableHeight');
-  final choice = await showDialog<bool>(
+  final choice = await showDialog<_TableAction>(
     context: context,
     builder: (context) => SimpleDialog(
       title: const Text('표 속성'),
@@ -469,19 +533,27 @@ Future<_TableEdit?> _tableProperties(
           child: Text('$dimensions · ${_mm(width)} × ${_mm(height)} mm'),
         ),
         SimpleDialogOption(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () => Navigator.pop(context, _TableAction.properties),
           child: const Text('셀 간격, 여백 및 쪽 나눔'),
         ),
         if (canResize)
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(context, _TableAction.resize),
             child: const Text('표 크기 조절'),
+          ),
+        if (canDelete)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, _TableAction.delete),
+            child: const Text('표 삭제'),
           ),
       ],
     ),
   );
   if (choice == null || !context.mounted) return null;
-  if (choice) {
+  if (choice == _TableAction.delete) {
+    return (command: 'deleteTableObject', fields: <String, Object?>{});
+  }
+  if (choice == _TableAction.resize) {
     final size = await _objectSize(
       context,
       title: '표 크기 조절',
@@ -621,6 +693,7 @@ Future<Map<String, Object?>?> _objectSize(
   int minimum = 1,
   required bool editable,
   bool allowAspectLock = false,
+  List<Widget> Function(BuildContext)? extraControls,
   ({int width, int height})? originalSize,
 }) async {
   final widthField = TextEditingController(text: _mm(width));
@@ -726,6 +799,7 @@ Future<Map<String, Object?>?> _objectSize(
                       onChanged: (value) =>
                           setDialogState(() => keepAspect = value == true),
                     ),
+                  ...?extraControls?.call(context),
                 ],
               ),
             ),

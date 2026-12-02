@@ -422,7 +422,22 @@ public final class MainActivity extends FlutterActivity {
             case "hwp": return "application/x-hwp";
             case "hwpx": return "application/hwp+zip";
             case "pdf": return "application/pdf";
-            default: throw new IOException("HWP, HWPX 또는 PDF 파일 이름을 입력하세요.");
+            case "png": return "image/png";
+            case "jpg":
+            case "jpeg": return "image/jpeg";
+            case "gif": return "image/gif";
+            case "webp": return "image/webp";
+            case "bmp": return "image/bmp";
+            case "tif":
+            case "tiff": return "image/tiff";
+            case "svg": return "image/svg+xml";
+            case "wmf": return "image/x-wmf";
+            case "emf": return "image/x-emf";
+            case "pcx": return "image/x-pcx";
+            case "ai":
+            case "eps": return "application/postscript";
+            case "bin": return "application/octet-stream";
+            default: throw new IOException("지원되는 내보내기 파일 이름을 입력하세요.");
         }
     }
 
