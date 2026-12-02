@@ -240,6 +240,9 @@ pub enum NativeEditCommand {
         equation: NativeObjectAddress,
         properties: NativeEquationPatch,
     },
+    DeletePictureObject {
+        picture: NativePictureObjectAddress,
+    },
     ResizePictureObject {
         picture: NativePictureObjectAddress,
         width: Option<u32>,
@@ -275,6 +278,9 @@ pub enum NativeEditCommand {
     SetPageSetup {
         section: u32,
         settings: NativePageSetupSettings,
+    },
+    DeleteTableObject {
+        position: NativeTextPosition,
     },
     SetTableObjectProperties {
         table: NativeTableObjectAddress,
@@ -403,6 +409,9 @@ impl NativeEditor {
                 equation,
                 properties,
             } => self.update_equation_object(expected_revision, equation, properties)?,
+            NativeEditCommand::DeletePictureObject { picture } => {
+                self.delete_picture_object(expected_revision, picture)?
+            }
             NativeEditCommand::ResizePictureObject {
                 picture,
                 width,
@@ -434,6 +443,9 @@ impl NativeEditor {
             }
             NativeEditCommand::SetPageSetup { section, settings } => {
                 self.set_page_setup(expected_revision, section, settings)?
+            }
+            NativeEditCommand::DeleteTableObject { position } => {
+                self.delete_table_object(expected_revision, position)?
             }
             NativeEditCommand::SetTableObjectProperties { table, properties } => {
                 self.set_table_object_properties(expected_revision, table, properties)?

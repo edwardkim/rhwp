@@ -18,7 +18,9 @@ use rhwp_core::native_host::commands::{
 };
 use rhwp_core::native_host::editor::ime_edit::{NativeImeEdit, NativeImeEditContext};
 use rhwp_core::native_host::editor::{NativeCompositionFocusLoss, NativeEditOutcome, NativeEditor};
-use rhwp_core::native_host::picture_object::{MAX_PICTURE_BYTES, MAX_PICTURE_SIZE};
+use rhwp_core::native_host::picture_object::{
+    NativePictureObjectAddress, NativePictureOriginal, MAX_PICTURE_BYTES, MAX_PICTURE_SIZE,
+};
 use rhwp_core::native_host::presentation::{NativePresentationId, NativePresentationStamp};
 use rhwp_core::native_host::runtime::{
     NativeRequestId, NativeRuntime, NativeRuntimeCommand, NativeRuntimeConfig, NativeRuntimeOutput,
@@ -193,6 +195,11 @@ thread_local! {
     deny_unknown_fields
 )]
 enum Request {
+    ExportPictureOriginal {
+        expected_revision: u64,
+        address: NativePictureObjectAddress,
+        max_output_bytes: Option<usize>,
+    },
     ExecuteCommand {
         command: rhwp_core::native_host::commands::NativeEditCommand,
         expected_revision: u64,
@@ -699,6 +706,11 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             } => {
                 json!({"ok":true,"kind":"editableObject","target":target,"fontGeneration":font_generation,"page":page,"object":object,"pictureAddress":picture_address})
             }
+            NativeRuntimeOutput::PictureOriginal { target, original } => {
+                let mut value = picture_original_result(host, original)?;
+                value["target"] = json!(target);
+                value
+            }
             NativeRuntimeOutput::PictureObject {
                 target,
                 font_generation,
@@ -919,6 +931,17 @@ fn retain_buffer(host: &mut Host, bytes: Vec<u8>) -> Result<u64, NativeHostError
     Ok(id)
 }
 
+fn picture_original_result(
+    host: &mut Host,
+    original: NativePictureOriginal,
+) -> Result<Value, NativeHostError> {
+    let byte_length = original.bytes.len();
+    let buffer = retain_buffer(host, original.bytes.into_vec())?;
+    Ok(
+        json!({"ok":true,"kind":"pictureOriginal","buffer":buffer,"byteLength":byte_length,"mimeType":original.mime_type,"extension":original.extension}),
+    )
+}
+
 fn frame_result(
     host: &mut Host,
     frame: rhwp_core::native_host::NativeFrame,
@@ -993,6 +1016,8 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["paragraphStyles"] = true.into();
         capabilities["insertPicture"] = true.into();
         capabilities["maxPictureBytes"] = MAX_PICTURE_BYTES.into();
+        capabilities["exportPictureOriginal"] = true.into();
+        capabilities["deleteTableAndPictureObjects"] = true.into();
         capabilities["editableObjectAt"] = true.into();
         capabilities["pictureObjectProperties"] = true.into();
         capabilities["maxPictureObjectSize"] = MAX_PICTURE_SIZE.into();
@@ -1056,6 +1081,19 @@ pub unsafe extern "C" fn rhwp_session_request(
             .map_err(|_| NativeHostError::InvalidArgument("invalid native request JSON".into()))?;
         HOST.with(|host| {
             let mut host = host.borrow_mut();
+            if let Request::ExportPictureOriginal { expected_revision, address, max_output_bytes } = request {
+                let limit = max_output_bytes.unwrap_or(MAX_BUFFER_BYTES);
+                if !(1..=MAX_BUFFER_BYTES).contains(&limit) {
+                    return Err(NativeHostError::InvalidArgument("invalid original image byte limit".into()));
+                }
+                let record = host.sessions.get(&handle).ok_or_else(invalid_handle)?;
+                let original = record.session().picture_original(expected_revision, &address, limit, |bytes| {
+                    host.buffers.len() < MAX_BUFFERS && bytes <= MAX_BUFFER_BYTES.saturating_sub(host.buffer_bytes)
+                })?;
+                let mut value = picture_original_result(&mut host, original)?;
+                value["revision"] = json!(expected_revision);
+                return Ok(value);
+            }
             if let Request::BeginEdit { selection, expected_revision } = request {
                 return host.begin_edit(handle, expected_revision, selection);
             }
@@ -1133,6 +1171,7 @@ pub unsafe extern "C" fn rhwp_session_request(
                     let status = record.cancel_save(token)?;
                     Ok(json!({"ok":true,"isDirty":status.dirty,"status":status}))
                 }
+                Request::ExportPictureOriginal { .. } => unreachable!("handled before borrowing session"),
                 Request::BeginEdit { .. } => unreachable!("handled before borrowing session"),
                 Request::SetSelection { selection, expected_revision } => Ok(edit_result(record.editor_mut()?.set_selection(expected_revision,selection)?)),
                 Request::ReplaceSelection { text, expected_revision } => Ok(edit_result(record.editor_mut()?.replace_selection(expected_revision,&text)?)),
