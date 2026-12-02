@@ -8,6 +8,7 @@ import 'support/fake_transport.dart';
 class _Cells extends FakeTransport {
   bool stale = false;
   final edits = <Map>[];
+  final selections = <Map>[];
 
   @override
   Map<String, Object?> get info => {...super.info, 'editing': true};
@@ -38,6 +39,8 @@ class _Cells extends FakeTransport {
     };
     switch (op) {
       case 'tableCellSelection':
+        selections.add(command!);
+        final summary = command['summaryOnly'] == true;
         reply.addAll({
           'page': 0,
           'fontGeneration': fontGeneration,
@@ -48,8 +51,10 @@ class _Cells extends FakeTransport {
             'rowCount': 2,
             'columnCount': 2,
             'selectedCellCount': 3,
-            'cellIndices': [0, 1, 2],
-            'bounds': [],
+            'cellIndices': summary ? [] : [0, 1, 2],
+            'bounds': [
+              if (!summary) {'x': 1, 'y': 2, 'width': 30, 'height': 20},
+            ],
             'gridRange': {
               'startRow': 0,
               'startColumn': 0,
@@ -74,6 +79,51 @@ class _Cells extends FakeTransport {
 }
 
 void main() {
+  test(
+    'numeric summaries opt in on capable engines and keep legacy rectangles',
+    () async {
+      final transport = _Cells();
+      final doc = await NativeDocument.connect(transport);
+      addTearDown(doc.dispose);
+      final source = await doc.newDocument();
+      const anchor = {'physical': 0};
+      const range = (startRow: 0, startColumn: 0, endRow: 1, endColumn: 1);
+      Future<NativeCellBlock> choose({bool summary = false}) async =>
+          (await doc.selectTableCells(
+            source,
+            page: 0,
+            anchor: anchor,
+            range: range,
+            summaryOnly: summary,
+          ))!;
+
+      final legacy = await choose(summary: true);
+      expect(transport.selections.last.containsKey('summaryOnly'), isFalse);
+      expect(legacy.bounds, isNotEmpty);
+      transport.capabilities['tableCellSelectionSummary'] = true;
+      final compact = await choose(summary: true);
+      expect(transport.selections.last['summaryOnly'], isTrue);
+      expect(compact.bounds, isEmpty);
+      expect(compact.range, legacy.range);
+      expect(compact.count, legacy.count);
+      expect(compact.anchor, legacy.anchor);
+      expect(compact.focus, legacy.focus);
+      expect((await choose()).bounds, legacy.bounds);
+      expect(transport.selections.last.containsKey('summaryOnly'), isFalse);
+      await expectLater(
+        doc.selectTableCells(
+          source,
+          page: 0,
+          anchor: anchor,
+          point: (x: 1.0, y: 2.0),
+          summaryOnly: true,
+        ),
+        throwsArgumentError,
+      );
+      expect(transport.selections, hasLength(3));
+    },
+  );
+
   test('merged range supplies normalized endpoints; queries never invalidate the renderer', () async {
     final transport = _Cells();
     final doc = await NativeDocument.connect(transport);
