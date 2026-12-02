@@ -384,6 +384,7 @@ impl SkiaTextReplay<'_> {
                     let (fs, r) = style.ratio_draw_params(font_size as f64);
                     (fs as f32, r as f32)
                 };
+                let pdf_bullet_font = std::cell::OnceCell::new();
                 let has_ratio = style.has_horizontal_ratio();
                 let shaped_spans = if suppress_glyphs {
                     Vec::new()
@@ -587,6 +588,35 @@ impl SkiaTextReplay<'_> {
                                     }
                                     outline.set_fill_type(skia_safe::PathFillType::EvenOdd);
                                     canvas.draw_path(&outline.detach(), &text_paint);
+                                }
+                            }
+                            if self.pdf_fonts.is_some()
+                                && symbol_sources
+                                    .as_deref()
+                                    .and_then(|source| source.get(*char_idx))
+                                    == Some(&'\u{f09f}')
+                            {
+                                if let Some(font) = pdf_bullet_font.get_or_init(|| {
+                                    super::pdf_fonts::semantic_bullet_font(
+                                        self.font_mgr,
+                                        self.bundled_typefaces,
+                                        font_size,
+                                    )
+                                }) {
+                                    let mut semantic_paint = Paint::default();
+                                    semantic_paint.set_alpha(0);
+                                    let mut font = font.clone();
+                                    let width = font.measure_str("•", None).0;
+                                    let advance = cluster_advance(*char_idx, cluster);
+                                    if width > 0.0 && advance > 0.0 {
+                                        font.set_scale_x(advance / width);
+                                    }
+                                    canvas.draw_str(
+                                        "•",
+                                        (char_x, y as f32 + dy),
+                                        &font,
+                                        &semantic_paint,
+                                    );
                                 }
                             }
                             continue;
