@@ -88,3 +88,26 @@ fn normal_unicode_bullet_keeps_its_own_font_contract() {
     assert_eq!(marker(&core).0, "•");
     assert_ne!(marker_width_source(&core), "implicitSymbolProgram");
 }
+
+#[test]
+fn wingdings_diamond_uses_its_print_advance_and_ink_only_for_the_original_pua() {
+    let mut core = load();
+    let mut document = core.document().clone();
+    for ch in ['\u{f077}', '♦', '⬥'] {
+        document.doc_info.bullets[0].bullet_char = ch;
+        core.set_document(document.clone());
+        let (text, width, size) = marker(&core);
+        assert_eq!(text, ch.to_string());
+        let svg = core.render_page_svg_native(4).unwrap();
+        if ch == '\u{f077}' {
+            // ssec2609의 한컴 2020 Print 10·26쪽에서 확인한 전진폭.
+            assert!((width - size * 1183.0 / 2048.0).abs() < 1.0 / 75.0);
+            assert_eq!(marker_width_source(&core), "implicitSymbolProgram");
+            assert!(svg.contains("<polygon points="));
+            assert!(!svg.contains(">⬥</text>"));
+        } else {
+            assert_ne!(marker_width_source(&core), "implicitSymbolProgram");
+            assert!(svg.contains(&format!(">{ch}</text>")));
+        }
+    }
+}

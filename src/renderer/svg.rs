@@ -46,6 +46,13 @@ fn implicit_symbol_svg(
         super::implicit_symbol::InkShape::Ellipse => format!(
             "<ellipse cx=\"{cx:.4}\" cy=\"{cy:.4}\" rx=\"{rx:.4}\" ry=\"{ry:.4}\" {attrs}/>\n"
         ),
+        super::implicit_symbol::InkShape::Diamond => {
+            let [(lx, ly), (tx, ty), (rx, ry), (bx, by)] =
+                super::implicit_symbol::diamond_vertices(cx, cy, rx, ry);
+            format!(
+                "<polygon points=\"{lx:.4},{ly:.4} {tx:.4},{ty:.4} {rx:.4},{ry:.4} {bx:.4},{by:.4}\" {attrs}/>\n"
+            )
+        }
         super::implicit_symbol::InkShape::Rectangle => format!(
             "<rect x=\"{:.4}\" y=\"{:.4}\" width=\"{:.4}\" height=\"{:.4}\" {attrs}/>\n",
             cx - rx,

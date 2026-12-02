@@ -566,6 +566,16 @@ impl SkiaTextReplay<'_> {
                                 crate::renderer::implicit_symbol::InkShape::Rectangle => {
                                     canvas.draw_rect(bounds, &text_paint);
                                 }
+                                crate::renderer::implicit_symbol::InkShape::Diamond => {
+                                    let points =
+                                        crate::renderer::implicit_symbol::diamond_vertices(
+                                            cx, cy, rx, ry,
+                                        )
+                                        .map(|(x, y)| skia_safe::Point::new(x as f32, y as f32));
+                                    let mut outline = skia_safe::PathBuilder::new();
+                                    outline.add_polygon(&points, true);
+                                    canvas.draw_path(&outline.detach(), &text_paint);
+                                }
                                 crate::renderer::implicit_symbol::InkShape::Ring { inner }
                                 | crate::renderer::implicit_symbol::InkShape::Frame { inner } => {
                                     let (irx, iry) = (rx * inner, ry * inner);
