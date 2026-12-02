@@ -54,6 +54,7 @@ Future<void> _beginAtPageStart(NativeDocument document) async {
 }
 
 void main() {
+  final platforms = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
   for (final kind in ['shape', 'equation']) {
     testWidgets(
       'edit existing $kind from the page and reopen HWP and HWPX',
@@ -205,10 +206,7 @@ void main() {
           await _waitFor(tester, () => disposed);
         }
       },
-      variant: TargetPlatformVariant({
-        TargetPlatform.android,
-        TargetPlatform.iOS,
-      }),
+      variant: platforms,
       skip:
           _owner.isEmpty ||
           _native.isEmpty ||
@@ -387,7 +385,7 @@ void main() {
         await environment.directory.delete(recursive: true);
       });
     }
-  }, skip: _owner.isEmpty || _native.isEmpty);
+  }, variant: platforms, skip: _owner.isEmpty || _native.isEmpty);
 
   testWidgets('table spacing and repeated header persist in an HWPX file', (
     tester,
@@ -518,5 +516,5 @@ void main() {
       });
       await _waitFor(tester, () => disposed);
     }
-  }, skip: _owner.isEmpty || _native.isEmpty);
+  }, variant: platforms, skip: _owner.isEmpty || _native.isEmpty);
 }
