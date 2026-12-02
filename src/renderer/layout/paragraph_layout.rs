@@ -2768,6 +2768,9 @@ fn compute_line_extra_spacing_with_dash_plan(
     justify_spaces_only: bool,
     needs_distribute: bool,
     has_tabs: bool,
+    // [#9756] 줄의 탭이 모두 왼쪽 탭이다. 오른쪽·가운데·소수점 탭은 정지 위치까지의
+    // 폭을 줄 폭에 넣어 재므로 넘침 판정을 믿을 수 없다(목차의 채움 탭 줄).
+    left_tabs_only: bool,
     renders_synthetic_wrap_trailing_space: bool,
     suppress_cell_overflow_spacing: bool,
     converge_auto_shrink_cell: bool,
@@ -3026,7 +3029,7 @@ fn compute_line_extra_spacing_with_dash_plan(
             } else {
                 // 탭 줄도 넘치면 같은 압축(공백 20% → 글자)을 쓴다. 탭 정지는 줄 원점
                 // 기준 절대 위치라 앞 글자의 압축이 탭 뒤 원점을 옮기지 않는다(#9756).
-                if alignment == Alignment::Justify && slack < 0.0 {
+                if alignment == Alignment::Justify && slack < 0.0 && (!has_tabs || left_tabs_only) {
                     let (word, character) = justification_spacing::compress(
                         leading_space_plan,
                         styles,
@@ -3222,6 +3225,7 @@ fn compute_line_extra_spacing_with_dash_plan(
     } else if fit_width > available_width
         && fit_char_count > 1
         && has_tabs
+        && left_tabs_only
         && alignment == Alignment::Justify
     {
         // [#9756] 양쪽 정렬 문단의 마지막 줄이 탭을 품고 넘치면 한/글은 줄 끝을
@@ -8381,6 +8385,24 @@ impl LayoutEngine {
             let needs_distribute = !lone_footnote_number && alignment == Alignment::Distribute;
 
             let has_tabs = comp_line.runs.iter().any(|r| r.text.contains('\t'));
+            // [#9756] 이 줄의 탭이 모두 왼쪽 탭인지. 저장 탭 확장 정보가 없으면 기본 탭(왼쪽)이다.
+            let left_tabs_only = has_tabs && {
+                let start = stored_tab_index_before_line(composed, comp_line);
+                let count = comp_line
+                    .runs
+                    .iter()
+                    .flat_map(|run| run.text.chars())
+                    .filter(|&ch| ch == '\t')
+                    .count();
+                composed.tab_extended.is_empty()
+                    || composed
+                        .tab_extended
+                        .get(start..start + count)
+                        .is_some_and(|tabs| {
+                            tabs.iter()
+                                .all(|ext| super::text_measurement::inline_tab_type(ext) == 0)
+                        })
+            };
             let renders_synthetic_wrap_trailing_space = !physical_frame_rows
                 && !computed_body_rows
                 && !is_last_line_of_para
@@ -8767,6 +8789,7 @@ impl LayoutEngine {
                         false,
                         needs_distribute,
                         has_tabs,
+                        left_tabs_only,
                         renders_synthetic_wrap_trailing_space,
                         suppress_cell_overflow_spacing,
                         converge_auto_shrink_cell,
@@ -13313,6 +13336,7 @@ mod issue_2809_split_alignment_tests {
             justify_spaces_only,
             needs_distribute,
             has_tabs,
+            false,
             renders_synthetic_wrap_trailing_space,
             suppress_cell_overflow_spacing,
             converge_auto_shrink_cell,
