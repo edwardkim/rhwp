@@ -379,6 +379,33 @@ void main() {
         [(20, 20), (500, 280), (20, 340), (500, 440)],
         [_oldInk, _oldInk, _secondPageDetail, _secondPageDetail],
       );
+
+      // The first tile row is now above the screen, but the lower portion of
+      // page zero still draws from the same cached tiles.
+      controller.scrollTo(190);
+      await tester.pump();
+      final canvas = TestRecordingCanvas();
+      final paints = tester.widgetList<CustomPaint>(
+        find.descendant(
+          of: find.byKey(boundary),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      final clip = Offset.zero & layout.viewport;
+      for (final paint in paints) {
+        paint.painter?.paint(canvas, layout.viewport);
+      }
+      final destinations = canvas.invocations
+          .map((call) => call.invocation)
+          .where((call) => call.memberName == #drawImageRect)
+          .map((call) => call.positionalArguments[2] as Rect);
+      expect(destinations, isNotEmpty);
+      expect(destinations.every(clip.overlaps), isTrue);
+      expect(
+        destinations.any((rect) => rect.top < 0 && rect.bottom > 0),
+        isTrue,
+      );
+      await _expectPaint(tester, boundary, [(20, 20)], [_oldInk]);
     } finally {
       await _close(tester, transport, document, controller);
     }

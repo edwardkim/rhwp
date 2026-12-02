@@ -288,6 +288,122 @@ void main() {
     },
   );
 
+  testWidgets('zoomed drag submits only tiles that intersect the surface', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final transport = _TileTransport()..pages = 1;
+    final document = await openDocument(tester, transport);
+    final viewport = NativePagedViewportController();
+    final scenes = <Map>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = call.arguments! as Map;
+      switch (call.method) {
+        case 'create':
+          return {'textureId': 0, 'generation': 1, 'available': true};
+        case 'present':
+          scenes.add(args);
+          return {
+            'textureId': 0,
+            'generation': args['generation'],
+            'frameId': args['frameId'],
+            'posted': true,
+          };
+        case 'destroy':
+          return null;
+      }
+      throw StateError('Unexpected channel operation');
+    });
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 300,
+              height: 180,
+              child: NativePagedDocumentView(
+                document: document,
+                controller: viewport,
+                editable: false,
+                touchNavigation: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpUntil(tester, () => transport.stores > 0);
+      viewport.setZoom(4);
+      // Populate several disjoint columns of the same page.
+      for (final x in [0.0, 240.0, 480.0, 720.0, 0.0]) {
+        viewport.scrollTo(0, horizontal: x);
+        await _drainRasterWork(tester);
+      }
+      final firstTiles = {
+        for (final tile in scenes.last['tiles'] as List) tile['id'],
+      };
+      final stores = transport.stores;
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(NativePagedDocumentView)),
+      );
+      await gesture.moveBy(const Offset(-30, 0));
+      await tester.pump();
+      final startX = viewport.horizontalOffset;
+      int submitted = 0, visible = 0, bytes = 0;
+      final exposed = <Object?>{};
+      for (final dx in [-96.0, -96.0, -96.0, 96.0, 96.0, 96.0]) {
+        final previous = scenes.length;
+        await gesture.moveBy(Offset(dx, 0));
+        await pumpUntil(tester, () => scenes.length > previous);
+        final scene = scenes.last;
+        final clip = Rect.fromLTRB(
+          0,
+          0,
+          (scene['width'] as int).toDouble(),
+          (scene['height'] as int).toDouble(),
+        );
+        bytes += const StandardMethodCodec()
+            .encodeMethodCall(MethodCall('present', scene))
+            .lengthInBytes;
+        for (final tile in scene['tiles'] as List) {
+          submitted++;
+          final bounds = Rect.fromLTRB(
+            tile['left'] as double,
+            tile['top'] as double,
+            tile['right'] as double,
+            tile['bottom'] as double,
+          );
+          if (clip.overlaps(bounds)) {
+            visible++;
+            exposed.add(tile['id']);
+          }
+        }
+      }
+      await gesture.up();
+      debugPrint(
+        'zoomed drag: $submitted submitted, $visible visible, $bytes bytes',
+      );
+      expect(submitted, visible);
+      expect(viewport.horizontalOffset, closeTo(startX, 0.01));
+      expect(firstTiles, isNotEmpty);
+      expect(exposed.difference(firstTiles), isNotEmpty);
+      expect(
+        (scenes.last['tiles'] as List).map((tile) => tile['id']),
+        containsAll(firstTiles),
+      );
+      expect(transport.stores, stores);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(document.dispose);
+      viewport.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    }
+    expect(transport.liveTiles, isEmpty);
+  });
+
   testWidgets('read-only mode retains the Android Surface and cached tiles', (
     tester,
   ) async {
