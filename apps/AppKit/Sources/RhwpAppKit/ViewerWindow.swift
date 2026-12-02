@@ -239,6 +239,9 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         addItem("붙여넣기", #selector(pasteText(_:)), "v", to: edit)
         addItem("모두 선택", #selector(selectAllText(_:)), "a", to: edit)
         installEditingTools(in: edit, fileMenu: file)
+        let insert = addMenu("삽입")
+        addItem("문자표…", #selector(insertDocumentSymbol(_:)), "", to: insert)
+        addItem("수식 삽입…", #selector(insertDocumentEquation(_:)), "", to: insert)
         let view = addMenu("보기")
         addItem("이전 쪽", #selector(previousPage(_:)), "[", to: view)
         addItem("다음 쪽", #selector(nextPage(_:)), "]", to: view)
@@ -309,6 +312,12 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             return document != nil && !busy
         case #selector(showTableProperties(_:)), #selector(deleteSelectedTable(_:)):
             return !busy && window.attachedSheet == nil && editor?.selection?.focus.cellPath.count == 1
+        case #selector(insertDocumentEquation(_:)):
+            guard let selection = editor?.selection else { return false }
+            return !terminating && !busy && window.attachedSheet == nil &&
+                selection.anchor == selection.focus && selection.focus.cellPath.isEmpty
+        case #selector(insertDocumentSymbol(_:)):
+            return !terminating && !busy && window.attachedSheet == nil && editor?.selection != nil
         case #selector(undoEdit(_:)): return !busy && editor?.canUndo == true
         case #selector(redoEdit(_:)): return !busy && editor?.canRedo == true
         case #selector(cutText(_:)), #selector(copyText(_:)):

@@ -90,7 +90,7 @@ extension NativeViewer {
             guard range.contains(fontSize) else { throw ViewerError.native("수식 글자 크기가 허용 범위를 벗어났습니다.") }
             changes["fontSize"] = fontSize
         }
-        if script != previous {
+        if script != (previous ?? "") {
             guard !script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, script.utf8.count <= bytes else {
                 throw ViewerError.native("수식을 입력하고 길이를 확인해 주세요.")
             }
@@ -114,6 +114,7 @@ extension NativeViewer {
 #if canImport(AppKit)
 import AppKit
 
+@MainActor
 extension ViewerWindow {
     @objc func showEditableObjectProperties(_ item: NSMenuItem) {
         guard let object = item.representedObject as? ViewerEditableObject,
@@ -146,30 +147,18 @@ extension ViewerWindow {
                 self?.performEdit(followCaret: false) { try $0.resizeShape(object, width: requestedWidth, height: requestedHeight) }
             }
         case let .equation(script, fontSize, range, _):
-            fields.addArrangedSubview(NSTextField(labelWithString: "수식 스크립트"))
-            let scroll = NSTextView.scrollableTextView()
-            guard let input = scroll.documentView as? NSTextView else { return }
-            input.isRichText = false
-            input.isEditable = object.editable
-            input.allowsUndo = true
-            input.isAutomaticTextReplacementEnabled = false
-            input.isAutomaticSpellingCorrectionEnabled = false
-            input.isContinuousSpellCheckingEnabled = false
-            input.isAutomaticQuoteSubstitutionEnabled = false
-            input.isAutomaticDashSubstitutionEnabled = false
-            input.setAccessibilityLabel("수식 스크립트")
-            input.string = script ?? ""
+            let controls: InsertPaletteSheet
+            do { controls = try InsertPaletteSheet(kind: .equations, palette: InsertPalette.shared.get()) }
+            catch { showEditorError(error); return }
+            fields.addArrangedSubview(controls.controls(initialScript: script ?? "", editable: object.editable))
             if script == nil { alert.informativeText = "수식이 길어 스크립트를 표시할 수 없습니다." }
-            scroll.widthAnchor.constraint(equalToConstant: 310).isActive = true
-            scroll.heightAnchor.constraint(equalToConstant: 90).isActive = true
-            fields.addArrangedSubview(scroll)
             let size = field("글자 크기 (pt)", text: DocumentMeasurement.display(fontSize, unitsPerDisplayUnit: 100))
             apply = { [weak self] in
                 guard let points = DocumentMeasurement.read(size.stringValue, original: fontSize, range: range,
                                                             unitsPerDisplayUnit: 100) else {
                     throw ViewerError.native("수식 글자 크기를 허용 범위 안의 숫자(pt)로 입력해 주세요.")
                 }
-                let text = input.string
+                let text = controls.script.string
                 self?.performEdit(followCaret: false) { try $0.editEquation(object, script: text, fontSize: points) }
             }
         }

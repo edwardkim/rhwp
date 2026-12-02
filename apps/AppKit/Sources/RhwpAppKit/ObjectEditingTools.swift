@@ -315,15 +315,6 @@ extension ViewerWindow {
         }
     }
 
-    @objc private func insertDocumentEquation(_ sender: Any?) {
-        requestInput(title: "수식 삽입", explanation: "한글 수식 문법으로 수식을 입력해 주세요.",
-                     example: "x^2 + y^2") { [weak self] script in
-            self?.performEdit {
-                try $0.advancedCommand("insertEquation", "insertEquation", fields: ["script": script])
-            }
-        }
-    }
-
     @objc private func toggleDocumentDecoration(_ sender: NSMenuItem) {
         guard let property = sender.representedObject as? String else { return }
         performEdit { try $0.toggleTextStyle(property) }
