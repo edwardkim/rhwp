@@ -332,7 +332,7 @@ impl Viewer {
             && (state.editor.has_selection || state.placing_caret())
     }
 
-    fn maybe_composing(&self) -> bool {
+    pub(super) fn maybe_composing(&self) -> bool {
         let state = self.state.borrow();
         state.editor.composing || state.has_pending_composition()
     }
@@ -612,10 +612,15 @@ impl Viewer {
     }
 
     pub(super) fn apply_edit_receipt(&self, receipt: EditReceipt) {
-        self.apply_edit_receipt_with_typing(receipt, false);
+        self.update_edit_receipt(receipt, false, true);
     }
 
-    pub(super) fn apply_edit_receipt_with_typing(&self, receipt: EditReceipt, typing: bool) {
+    pub(super) fn update_edit_receipt(
+        &self,
+        receipt: EditReceipt,
+        typing: bool,
+        follow_caret: bool,
+    ) {
         let page = receipt.page;
         let (repaint, keep_frame) = {
             let mut state = self.state.borrow_mut();
@@ -669,7 +674,9 @@ impl Viewer {
         } else {
             self.show_status("");
         }
-        self.follow_caret();
+        if follow_caret {
+            self.follow_caret();
+        }
         self.track_viewport(false);
         if keep_frame {
             // Start the edited line on the worker before GTK paints the old pixels.

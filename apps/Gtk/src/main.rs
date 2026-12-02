@@ -1194,7 +1194,8 @@ impl Viewer {
                         self.reader.acknowledged(selection);
                     }
                     let typing = matches!(edit, Edit::Insert(_) | Edit::Preedit(_));
-                    self.apply_edit_receipt_with_typing(receipt, typing);
+                    let follow_caret = !matches!(edit, Edit::FinishComposition { .. });
+                    self.update_edit_receipt(receipt, typing, follow_caret);
                 }
                 result => {
                     if let Edit::Accessible(_, selection) = &edit {
