@@ -134,6 +134,15 @@ fn picture_lock_survives_hwp_and_hwpx_with_exact_cell_address() {
         }
     };
     check(&doc, false);
+    // 중첩 메타데이터에만 들어 있는 값은 그림 잠금을 바꾸지 않는다.
+    for props in [
+        r#"{"metadata":{"locked":true}}"#,
+        r#"{"metadata":{"locked":true},"locked":false}"#,
+    ] {
+        doc.set_cell_picture_properties_by_path_native(0, parent, &cell_path, target_control, props)
+            .unwrap();
+        check(&doc, false);
+    }
     let unlocked_svg = doc.render_page_svg(0).unwrap();
     doc.set_control_lock(Some(0), Some(body_control), true)
         .unwrap();
@@ -169,7 +178,7 @@ fn picture_lock_survives_hwp_and_hwpx_with_exact_cell_address() {
                 parent,
                 &cell_path,
                 target_control,
-                r#"{"locked":false}"#,
+                r#"{"metadata":{"locked":true},"locked":false}"#,
             )
             .unwrap();
         check(&reopened, false);
