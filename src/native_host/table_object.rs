@@ -377,7 +377,7 @@ fn table_properties(
     serde_json::from_str(&json).map_err(table_json_error)
 }
 
-fn can_edit_table(table: &Table) -> bool {
+pub(super) fn can_edit_table(table: &Table) -> bool {
     !table.common.locked && !table.cells.iter().any(|cell| cell.cell_protect())
 }
 

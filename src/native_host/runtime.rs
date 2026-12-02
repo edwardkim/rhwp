@@ -41,6 +41,10 @@ use super::render_snapshot::{NativeRenderSnapshot, NativeRenderSnapshotLimits};
 use super::save::NativeSaveCaretPolicy;
 use super::save::{NativeSaveFormat, NativeSaveStatus, NativeSaveToken, PreparedSave};
 use super::search::{NativeReplaceAllResult, NativeSearchRequest, NativeSearchResult};
+use super::table_cell_selection::{
+    NativeCellGridRange, NativeTableCellMove, NativeTableCellPoint, NativeTableCellSelection,
+    CELL_SELECTION_RESERVATION,
+};
 use super::table_object::NativeTableObject;
 use super::NativePageSize;
 use super::{
@@ -209,6 +213,31 @@ pub enum NativeRuntimeCommand {
         target: NativeRuntimeTarget,
         position: NativeTextPosition,
         page: u32,
+    },
+    TableCellAppearance {
+        target: NativeRuntimeTarget,
+        selection: NativeTextSelection,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+    },
+    TableCellSelection {
+        target: NativeRuntimeTarget,
+        font_generation: u64,
+        page: u32,
+        anchor: Option<NativeTextPosition>,
+        focus: Option<NativeTextPosition>,
+        point: Option<NativeTableCellPoint>,
+        outer_border_tolerance: Option<f64>,
+        grid_range: Option<NativeCellGridRange>,
+        movement: Option<NativeTableCellMove>,
+        #[serde(default)]
+        extend: bool,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
     },
     SystemFontFamilies {
         target: NativeRuntimeTarget,
@@ -458,6 +487,47 @@ impl NativeRuntimeCommand {
                 >())
         };
         let bytes = match self {
+            Self::TableCellSelection {
+                anchor,
+                focus,
+                cells,
+                ..
+            } => {
+                let paths = [anchor, focus]
+                    .into_iter()
+                    .flatten()
+                    .map(|p| p.cell_path.capacity())
+                    .try_fold(0usize, usize::checked_add);
+                paths
+                    .and_then(|n| {
+                        n.checked_mul(std::mem::size_of::<
+                            crate::document_core::native_interaction::NativeCellPathEntry,
+                        >())
+                    })
+                    .and_then(|n| {
+                        n.checked_add(cells.capacity().checked_mul(std::mem::size_of::<u32>())?)
+                    })
+                    .map(|n| n.max(CELL_SELECTION_RESERVATION))
+            }
+            Self::TableCellAppearance {
+                selection, cells, ..
+            } => selection_bytes(selection).and_then(|n| {
+                n.checked_add(cells.capacity().checked_mul(std::mem::size_of::<u32>())?)
+            }),
+            Self::ExecuteCommand {
+                command:
+                    NativeEditCommand::FormatTableCells {
+                        selection,
+                        cells,
+                        properties,
+                        ..
+                    },
+                ..
+            } => selection_bytes(selection)
+                .and_then(|n| {
+                    n.checked_add(cells.capacity().checked_mul(std::mem::size_of::<u32>())?)
+                })
+                .and_then(|n| n.checked_add(super::commands::property_bytes(properties))),
             Self::InsertPicture { bytes, .. } => {
                 if bytes.len() > MAX_PICTURE_BYTES {
                     return Err(NativeRuntimeError::InvalidArgument);
@@ -680,6 +750,16 @@ pub enum NativeRuntimeOutput {
         object: Option<NativeEditableObject>,
         picture_address: Option<NativePictureObjectAddress>,
     },
+    TableCellAppearance {
+        target: NativeRuntimeTarget,
+        appearance: super::commands::NativeTableCellAppearance,
+    },
+    TableCellSelection {
+        target: NativeRuntimeTarget,
+        font_generation: u64,
+        page: u32,
+        selection: Option<NativeTableCellSelection>,
+    },
     PictureObject {
         target: NativeRuntimeTarget,
         font_generation: u64,
@@ -776,6 +856,8 @@ impl fmt::Debug for NativeRuntimeOutput {
             Self::ParagraphStyles { .. } => "ParagraphStyles",
             Self::PageSetup { .. } => "PageSetup",
             Self::TableObject { .. } => "TableObject",
+            Self::TableCellAppearance { .. } => "TableCellAppearance",
+            Self::TableCellSelection { .. } => "TableCellSelection",
             Self::EditableObject { .. } => "EditableObject",
             Self::PictureObject { .. } => "PictureObject",
             Self::SystemFontFamilies { .. } => "SystemFontFamilies",
