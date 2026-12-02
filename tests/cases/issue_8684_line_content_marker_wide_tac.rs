@@ -2,7 +2,7 @@
 //! 뒤에 남은 줄 폭보다 넓은 글자처럼 취급 표가 와도 한/글은 제어 문자만 담은 첫 줄을 두고
 //! 표를 다음 줄에서 시작한다. 한/글이 다시 저장한 책갈피 줄도 같은 자리에 그린다.
 //!
-//! 주석 갱신: 2026-11-28 15:23 KST(+09:00), 새 파일.
+//! 주석 갱신: 2026-12-02T12:36:09+09:00 (직전 변경 e2e99bbc0f, 2026-12-02T10:36:29+09:00).
 //!
 //! 입력(모두 `samples/issue8773/field_led_wide_table.hwpx` = 공개 결재문서 36479199 에서 만든
 //! 합성본, 문단 5 의 누름틀 시작·끝 제어만 바꾸고 다른 저장값은 그대로):
@@ -13,26 +13,23 @@
 //! - `samples/issue8684/bookmark_*_wide_table_hancom.hwp` — 위 책갈피 두 입력을 원격 한/글
 //!   2020(11.0.0.9172)이 HWP 로 다시 저장한 것. 저장 줄 2개(첫 줄 ts 0 글자 높이 1100HU, 표 줄
 //!   ts 8 vpos +1320HU). 책갈피 첫 줄은 lh 57408(표 높이)·th 1100 으로 적힌다.
-//! - `samples/issue8684/field_only_wide_table_hancom.hwp` — 같은 실험의 누름틀만 있는 글자 없는
-//!   host 재저장본(첫 줄 lh = th = 1100). base devel 과 같이 표가 첫 줄 원점에 남는 기존 누름틀
-//!   경로의 결함이라 이 검사에 넣지 않고 측정만 기록한다(아래).
+//! - 같은 실험의 누름틀만 있는 글자 없는 host 재저장본은 기존 누름틀 prefix 줄 경로의 결함이라 #9517 로
+//!   분리했고, 그 입력·기준 PDF·검사는 `samples/issue9517/`·`pdf/issue9517/` 에서 다룬다.
 //!
 //! 독립 기준: `pdf/issue8684/<입력>-2020.pdf` — 원격 한/글 2020 11.0.0.9172 Print → Hancom PDF
 //! 1.3.0.550, 각 2쪽. 1쪽 표 위치는 모든 입력이 #8773 누름틀 원본의 한/글 출력과 같다(래스터 동일).
 //! 같은 실험에서 하이퍼링크·새 번호·감추기·쪽 번호 위치·쪽 번호 제어도 두 줄, 단 정의는 한 줄이다.
 //!
-//! 측정: 2026-11-28, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`(4열
-//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), base devel `ca96e9f342`,
-//! 수정 `47238a00cf`. 값은 1쪽 Native / fresh WASM(수정 전 Native / fresh WASM), 2쪽은 모두 같다.
+//! 측정: 2026-12-02, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`(4열
+//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣). 측정 소스는 `b6c5524603` 위의 영문 슬롯
+//! 구두점 변경(커밋 전 작업 트리). 수정 전 값은 2026-11-28 base devel `ca96e9f342` 에서 잰 것이다.
 //! - `bookmark_led_wide_table.hwpx`·`bookmark_only_wide_table.hwpx`·`indexmark_only_wide_table.hwpx`:
-//!   1쪽 100.00 / 98.89(49.05 / 50.23), 2쪽 94.15 / 94.50(수정 전과 같음).
-//! - `bookmark_led_wide_table_hancom.hwp`·`bookmark_only_wide_table_hancom.hwp`: 1쪽 100.00 / 98.89
-//!   (50.52 / 51.52), 2쪽 94.15 / 94.50.
-//! - `field_only_wide_table_hancom.hwp`(검사 밖): 1쪽 50.52 / 51.52, 수정 전과 같음.
-//! - 모든 입력 전체 2쪽 = PDF 2쪽. 검사 입력의 전쪽 최저 Native 94.15·fresh WASM 94.50(둘 다 2쪽).
-//!   2쪽은 이 수정이 바꾸지 않은 #8773 원본과 같은 쪽이며 HY 계열 본문 글꼴을 공급하지 못한
-//!   글꼴 차이만 남는다(#8773 증거 94.25 / 94.28). 같은 날 같은 fresh WASM 으로 잰 #8773 누름틀
-//!   원본 1쪽도 base·수정 모두 98.89 라, WASM 1쪽 98.89 는 이 수정과 무관한 현재 WASM 글꼴 값이다.
+//!   1쪽 Native 100.00 / fresh WASM 99.97(수정 전 49.05 / 50.23), 2쪽 100.00 / 100.00.
+//! - `bookmark_led_wide_table_hancom.hwp`·`bookmark_only_wide_table_hancom.hwp`: 1쪽 100.00 / 99.97
+//!   (수정 전 50.52 / 51.52), 2쪽 100.00 / 100.00.
+//! - 모든 입력 전체 2쪽 = PDF 2쪽. 전쪽 최저 Native 100.00·fresh WASM 99.97(1쪽).
+//! - 2쪽은 앞서 94.15 / 94.50 이었다. 글꼴 차이가 아니라 제목 괄호를 한글 슬롯 폭으로 잰 결함이었고
+//!   `truetype_latin_slot_ascii_punctuation.rs` 가 그 쪽을 검사한다.
 //! - 증거: `mydocs/pr/assets/issue_8684/{native,native-base,wasm,wasm-base}/`(TSV·review·overlay PNG).
 //!
 //! 검사: 원시 순서(제어 문자가 표 앞)와 저장 줄 조건을 입력 조건으로 확인한다. 표 위끝 = #8773
