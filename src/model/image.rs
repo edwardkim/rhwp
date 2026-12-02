@@ -122,6 +122,32 @@ impl Picture {
         }
     }
 
+    /// 교체한 그림의 전체 자르기 창과 HWP 원본 크기를 같은 단위로 갱신한다.
+    pub(crate) fn set_replacement_size(&mut self, width: u32, height: u32) {
+        self.img_dim = (width, height);
+        self.crop = CropInfo {
+            left: 0,
+            top: 0,
+            right: width as i32,
+            bottom: height as i32,
+        };
+
+        let extra = &mut self.raw_picture_extra;
+        // 구형 레코드가 테두리 투명도나 인스턴스 ID에서 끝나면, 생략한 효과 플래그는 0이다.
+        if matches!(extra.len(), 1 | 5) {
+            extra.resize(9, 0);
+        }
+        if let Some(layout) = known_picture_extra_layout(extra) {
+            if let Some(offset) = layout.dim_offset {
+                extra[offset..offset + 4].copy_from_slice(&width.to_le_bytes());
+                extra[offset + 4..offset + 8].copy_from_slice(&height.to_le_bytes());
+            } else {
+                extra.extend_from_slice(&width.to_le_bytes());
+                extra.extend_from_slice(&height.to_le_bytes());
+            }
+        }
+    }
+
     /// 저장된 자르기 폭이 있으면 높이가 비어 있어도 그 선택을 보존한다.
     /// 빈 선택을 자르기 없음으로 바꾸면 한컴이 그리지 않는 원본 전체가 나타난다.
     pub fn render_crop_rect(&self) -> Option<(i32, i32, i32, i32)> {
@@ -429,27 +455,25 @@ const PICTURE_EFFECT_SOFT_EDGE: u32 = 0x4;
 /// 확인한 효과의 가변 색상 레코드를 건너뛰어 크기·alpha의 공용 위치를 구한다.
 /// 기존 soft-edge 처리와 파서·직렬화기의 단일 판정을 유지한다.
 pub(crate) fn picture_extra_layout(extra: &[u8]) -> PictureExtraLayout {
-    let legacy = PictureExtraLayout {
+    known_picture_extra_layout(extra).unwrap_or_else(|| PictureExtraLayout {
         dim_offset: (extra.len() >= 17).then_some(9),
         alpha_offset: (extra.len() >= 18).then(|| extra.len() - 1),
-    };
-    let Some(offset) = picture_dimensions_offset(extra) else {
-        return legacy;
-    };
-    match extra.len().checked_sub(offset) {
-        Some(0) => PictureExtraLayout {
+    })
+}
+
+// 효과 끝을 확인한 레코드만 편집한다. 과거 읽기 호환용 고정 위치는 쓰기에 사용하지 않는다.
+fn known_picture_extra_layout(extra: &[u8]) -> Option<PictureExtraLayout> {
+    let offset = picture_dimensions_offset(extra)?;
+    match extra.len() - offset {
+        0 => Some(PictureExtraLayout {
             dim_offset: None,
             alpha_offset: None,
-        },
-        Some(8) => PictureExtraLayout {
+        }),
+        8 | 9 => Some(PictureExtraLayout {
             dim_offset: Some(offset),
-            alpha_offset: None,
-        },
-        Some(9) => PictureExtraLayout {
-            dim_offset: Some(offset),
-            alpha_offset: Some(offset + 8),
-        },
-        _ => legacy,
+            alpha_offset: (extra.len() - offset == 9).then_some(offset + 8),
+        }),
+        _ => None,
     }
 }
 
@@ -480,15 +504,16 @@ fn picture_dimensions_offset(extra: &[u8]) -> Option<usize> {
 
 fn skip_picture_effect_color(bytes: &[u8]) -> Option<&[u8]> {
     let kind = u32::from_le_bytes(bytes.get(..4)?.try_into().ok()?);
-    if kind != 0 {
-        return None;
-    }
-    let count = u32::from_le_bytes(bytes.get(8..12)?.try_into().ok()?);
-    let length = usize::try_from(count)
-        .ok()?
-        .checked_mul(8)?
-        .checked_add(12)?;
-    bytes.get(length..)
+    // 표 113과 한컴 EFFECTCOLORTYPE 순서. ScRGB와 HSL은 실수 성분 3개를 저장한다.
+    let value_size = match kind {
+        0..=4 => 4,  // RGB, CMYK, scheme, system, preset
+        5 | 6 => 12, // ScRGB, HSL
+        _ => return None,
+    };
+    let effects = bytes.get(4 + value_size..)?;
+    let count = u32::from_le_bytes(effects.get(..4)?.try_into().ok()?);
+    let length = usize::try_from(count).ok()?.checked_mul(8)?;
+    effects.get(4..)?.get(length..)
 }
 
 /// 이미지 효과

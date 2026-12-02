@@ -1606,22 +1606,7 @@ impl DocumentCore {
             };
             pic.image_attr.bin_data_id = position_id;
             pic.image_attr.external_path = None;
-            let img_dim = (natural_width_px * 75, natural_height_px * 75);
-            pic.crop = crate::model::image::CropInfo {
-                left: 0,
-                top: 0,
-                right: img_dim.0 as i32,
-                bottom: img_dim.1 as i32,
-            };
-            pic.img_dim = img_dim;
-            // HWP writes the retained picture tail when present. Keep its
-            // size fields in sync without rebuilding effects or transparency.
-            let layout = crate::model::image::picture_extra_layout(&pic.raw_picture_extra);
-            if let Some(offset) = layout.dim_offset {
-                pic.raw_picture_extra[offset..offset + 4].copy_from_slice(&img_dim.0.to_le_bytes());
-                pic.raw_picture_extra[offset + 4..offset + 8]
-                    .copy_from_slice(&img_dim.1.to_le_bytes());
-            }
+            pic.set_replacement_size(natural_width_px * 75, natural_height_px * 75);
         }
 
         let section = &mut self.document.sections[section_idx];
