@@ -20,7 +20,6 @@ class NativeCellBlock {
     this.count,
     this.bounds,
     this._selection,
-    this._cells,
   );
 
   final NativeDocument _document;
@@ -31,7 +30,6 @@ class NativeCellBlock {
   final int count;
   final List<NativeCellBounds> bounds;
   final Map<String, Object?> _selection;
-  final List<int> _cells;
 
   Map<String, Object?> get anchor =>
       _selection['anchor']! as Map<String, Object?>;
@@ -39,7 +37,6 @@ class NativeCellBlock {
       _selection['focus']! as Map<String, Object?>;
   Map<String, Object?> get _targetFields => {
     'selection': _selection,
-    if (_cells.isNotEmpty) 'cells': _cells,
   };
 
   Future<({bool editable, Map<String, Object?> values})> appearance() async {
@@ -63,7 +60,7 @@ class NativeCellBlock {
   }
 
   /// Opens editing only once the user applies the patch. The saved endpoints
-  /// and physical cells still refer to the same document revision.
+  /// refer to the same merged rectangle at the same document revision.
   Future<void> format(
     Map<String, Object?> patch, {
     required String borderScope,
@@ -152,17 +149,13 @@ extension NativeTableCellSelection on NativeDocument {
     final rows = selected['rowCount'] as int;
     final columns = selected['columnCount'] as int;
     final count = selected['selectedCellCount'] as int;
-    final indices =
-        (selected['cellIndices'] as List?)?.cast<int>() ?? const <int>[];
     if (count < 1 ||
         parsed.startRow < 0 ||
         parsed.endRow >= rows ||
         parsed.startRow > parsed.endRow ||
         parsed.startColumn < 0 ||
         parsed.endColumn >= columns ||
-        parsed.startColumn > parsed.endColumn ||
-        indices.length > 16384 ||
-        indices.isNotEmpty && indices.length != count) {
+        parsed.startColumn > parsed.endColumn) {
       throw const FormatException('Invalid cell selection range');
     }
     final bounds = <NativeCellBounds>[];
@@ -191,7 +184,6 @@ extension NativeTableCellSelection on NativeDocument {
       count,
       bounds,
       {'anchor': selected['anchor'], 'focus': selected['focus']},
-      indices,
     );
   }
 }
