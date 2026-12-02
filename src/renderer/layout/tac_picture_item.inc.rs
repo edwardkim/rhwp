@@ -213,6 +213,21 @@ impl LayoutEngine {
                 )
             })
         });
+        // 문단의 일부 줄만 이 쪽에 낸 항목도 그 줄에 실린 그림의 줄 전진을 이미 소비한다.
+        // 줄 높이를 여기서 다시 더하면 같은 그림 줄이 두 번 전진한다(07612 52쪽 문단 240:
+        // 저장 vpos 0 으로 되감긴 줄 1 의 글자처럼 취급한 그림 — 뒤 문단 241 이 338px 아래로).
+        let owner_line = control_line_seg_index(para, control_index);
+        let line_owner_item = has_full_para_item
+            || page_content.column_contents.iter().any(|cc| {
+                cc.items.iter().any(|it| {
+                    matches!(
+                        it,
+                        PageItem::PartialParagraph { para_index: pi, start_line, end_line }
+                            if *pi == para_index
+                                && owner_line.is_some_and(|line| *start_line <= line && line < *end_line)
+                    )
+                })
+            });
         // [Task #418/#376] paragraph_layout 의 빈 문단 + TAC Picture 분기에서
         // 이미 ImageNode 가 emit 되어 inline_shape_position 이 등록된 경우,
         // 여기서 또 push 하면 이중 emit 이 된다. 등록된 경우 push 를 스킵하고
@@ -343,7 +358,7 @@ impl LayoutEngine {
                 // [Task #1151 v9 결함 D] 가로 분배 시퀀스의 중간 picture 는 result_y
                 // 진행 안 함 (y_offset 유지). 시퀀스 마지막 picture 또는 단일 picture
                 // 에서만 advance — 다음 paragraph 가 가로 분배 영역 아래로 진행.
-                if !has_full_para_item {
+                if !line_owner_item {
                     let line_advance = para
                         .line_segs
                         .first()
@@ -364,7 +379,7 @@ impl LayoutEngine {
                     // 중간 picture: result_y = y_offset (그대로 유지, line 4527 의 default)
                 }
             }
-        } else if !has_real_text && !has_full_para_item {
+        } else if !has_real_text && !line_owner_item {
             // [Task #418/#376] paragraph_layout 가 이미 emit 함 — push 스킵, result_y 만 갱신
             // [Task #462] 동일하게 LINE_SEG 기반 advance 사용
             // [Task #1151 v9 결함 D] 가로 분배 시퀀스의 중간 picture 는 result_y
