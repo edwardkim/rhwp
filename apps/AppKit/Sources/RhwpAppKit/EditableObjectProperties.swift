@@ -36,11 +36,11 @@ struct ViewerEditableObject {
 }
 
 extension NativeViewer {
-    func contextObject(at point: CGPoint, on page: ViewerPage) throws -> ViewerContextObject? {
+    func contextObject(at point: CGPoint, on page: ViewerPage, editing: Bool? = nil) throws -> ViewerContextObject? {
         guard document?.matchesEditingContext(page.document) == true else { return nil }
         let caps = try Rhwp.sessionCapabilities()
         if caps["editableObjectAt"] as? Bool != true {
-            return try pictureProperties(on: page, lookup: .point(point), capabilities: caps).map(ViewerContextObject.picture)
+            return try pictureProperties(on: page, lookup: .point(point), capabilities: caps, editing: editing).map(ViewerContextObject.picture)
         }
         let response = try editorRequest("editableObjectAt", ["page": page.index, "x": Double(point.x), "y": Double(point.y)])
         let target = response["target"] as? [String: Any]
@@ -51,7 +51,7 @@ extension NativeViewer {
         if response["object"] is NSNull {
             guard let value = response["pictureAddress"], !(value is NSNull) else { return nil }
             let address: DocumentObjectAddress = try decodeReply(value)
-            return try pictureProperties(on: page, lookup: .address(address), capabilities: caps).map(ViewerContextObject.picture)
+            return try pictureProperties(on: page, lookup: .address(address), capabilities: caps, editing: editing).map(ViewerContextObject.picture)
         }
         guard let object = response["object"] as? [String: Any],
               let editable = object["editable"] as? Bool,
@@ -106,7 +106,7 @@ extension NativeViewer {
         }
         guard object.editable else { throw ViewerError.native("이 개체는 읽기 전용입니다.") }
         if changes.isEmpty { return try editorState(committedEdit: false) }
-        try beginObjectEditingIfNeeded(info: info, page: object.page.index)
+        try beginObjectEditingIfNeeded(info: info, start: objectEditStart(section: object.address.section, document: object.page.document))
         return try execute(command, fields: [key: encodeRequest(object.address), "properties": changes])
     }
 }
