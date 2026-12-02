@@ -35,9 +35,7 @@ class NativeCellBlock {
       _selection['anchor']! as Map<String, Object?>;
   Map<String, Object?> get focus =>
       _selection['focus']! as Map<String, Object?>;
-  Map<String, Object?> get _targetFields => {
-    'selection': _selection,
-  };
+  Map<String, Object?> get _targetFields => {'selection': _selection};
 
   Future<({bool editable, Map<String, Object?> values})> appearance() async {
     final reply = await _document.request(
