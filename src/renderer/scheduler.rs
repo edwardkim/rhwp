@@ -153,8 +153,8 @@ pub struct RenderScheduler {
     next_task_id: u32,
     /// 현재 뷰포트
     viewport: Viewport,
-    /// 배율 1에서의 페이지별 상단·하단 Y 경계
-    page_bounds: Vec<(f64, f64)>,
+    /// 배율 1에서의 페이지별 상단·하단 Y 경계. 높이를 받기 전까지는 첫 쪽을 예약한다.
+    page_bounds: Option<Vec<(f64, f64)>>,
     /// 페이지 간 간격 (px)
     page_gap: f64,
     /// 프리페치 범위 (뷰포트 위/아래 페이지 수)
@@ -175,7 +175,7 @@ impl RenderScheduler {
             task_queue: BTreeMap::new(),
             next_task_id: 0,
             viewport: Viewport::new(0.0, 0.0),
-            page_bounds: Vec::new(),
+            page_bounds: None,
             page_gap: 10.0,
             prefetch_range: 2,
             total_pages,
@@ -184,9 +184,10 @@ impl RenderScheduler {
 
     /// 페이지 높이 목록으로 오프셋 계산
     pub fn set_page_heights(&mut self, heights: &[f64]) {
-        self.page_bounds.clear();
+        let page_bounds = self.page_bounds.get_or_insert_with(Vec::new);
+        page_bounds.clear();
         let mut top = 0.0;
-        self.page_bounds.extend(heights.iter().map(|&height| {
+        page_bounds.extend(heights.iter().map(|&height| {
             let bottom = top
                 + if height.is_finite() {
                     height.max(0.0)
@@ -230,6 +231,13 @@ impl RenderScheduler {
 
     /// 현재 뷰포트에서 보이는 페이지 인덱스 목록
     pub fn visible_pages(&self) -> Vec<u32> {
+        let Some(page_bounds) = &self.page_bounds else {
+            return if self.total_pages > 0 {
+                vec![0]
+            } else {
+                Vec::new()
+            };
+        };
         let zoom = self.viewport.zoom;
         if self.viewport.height <= 0.0
             || !self.viewport.height.is_finite()
@@ -242,10 +250,8 @@ impl RenderScheduler {
 
         let vp_top = self.viewport.scroll_y / zoom;
         let vp_bottom = (self.viewport.scroll_y + self.viewport.height) / zoom;
-        let start = self
-            .page_bounds
-            .partition_point(|&(_, bottom)| bottom <= vp_top);
-        self.page_bounds[start..]
+        let start = page_bounds.partition_point(|&(_, bottom)| bottom <= vp_top);
+        page_bounds[start..]
             .iter()
             .take_while(|&&(top, _)| top < vp_bottom)
             .enumerate()

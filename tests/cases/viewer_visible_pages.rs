@@ -53,6 +53,39 @@ fn scroll(scheduler: &mut RenderScheduler, page: u32) {
     });
 }
 #[test]
+fn scheduler_starts_with_first_page_until_page_heights_arrive() {
+    let mut scheduler = RenderScheduler::new(2);
+    scheduler.update_viewport(Viewport::new(800.0, 600.0));
+    assert_eq!(scheduler.visible_pages(), [0]);
+    assert_eq!(scheduler.pending_count(), 2);
+    let task = scheduler.next_task().unwrap();
+    assert_eq!(
+        (task.page_index, task.priority),
+        (0, RenderPriority::Immediate)
+    );
+
+    scheduler.set_page_heights(&[100.0, 100.0]);
+    scheduler.update_viewport(Viewport {
+        scroll_y: 102.0,
+        ..Viewport::new(800.0, 4.0)
+    });
+    assert!(scheduler.visible_pages().is_empty());
+    assert_eq!(scheduler.pending_count(), 0);
+    scroll(&mut scheduler, 1);
+    assert_eq!(scheduler.visible_pages(), [1]);
+
+    scheduler.set_page_heights(&[]);
+    scroll(&mut scheduler, 0);
+    assert!(scheduler.visible_pages().is_empty());
+    assert_eq!(scheduler.pending_count(), 0);
+
+    let mut empty = RenderScheduler::new(0);
+    empty.update_viewport(Viewport::new(800.0, 600.0));
+    assert!(empty.visible_pages().is_empty());
+    assert_eq!(empty.pending_count(), 0);
+}
+
+#[test]
 fn scroll_keeps_only_nearby_tasks_and_promotes_the_visible_page() {
     let mut scheduler = RenderScheduler::new(1_000);
     scheduler.set_page_heights(&vec![100.0; 1_000]);
