@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "baseline": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
-  "baseline_sha256": "75fac927f700b2799fdb6d1f2c47715978771f97a08700ac9b80c58a0a05813a",
+  "baseline_sha256": "34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf",
   "qualification_source": "4e0b20d2922953ee7ab9a1716ac819b921fe484b",
   "documents": [
     {

@@ -3,6 +3,11 @@
 [manifest.json](manifest.json)은 정본 보호 검증에서 사용하는
 문서별 Native·WASM 글꼴 공급 조건이다. 경로는 저장소 루트를 기준으로 해석한다.
 
+2026-12-02 정본은 macOS 사용자 글꼴의 `rhwp-hft-v4` OTF를 우선 공급한다. 빠진 Windows 글꼴은 `hancom-windows-font`에 확보한 파일을 공급한다.
+WASM의 글꼴 등록 한도 때문에 기존 소형본 16종을 같은 v4 ZIP에 포함한 `*-small.otf` 파일로 공급한다.
+바탕 TTC 5.02와 맑은 고딕 3종 6.68은 두 Windows 호스트에서 확인한 같은 파일을 공급한다. 각 `font_set`의 배열 순서와 Native·fresh WASM의 글꼴 해시는
+[실측 공급 조건](../../pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json)에 기록했다.
+
 - Native·fresh WASM 공급 및 실제 선택에서 `excluded_filename_suffixes`에 해당하는 `_MAC.otf`,
   `Konghan-HFT.otf`, `RHWPLegacyEquation-Original.otf`를 제외한다. 경로와 링크 대상의 파일명을
   대소문자 구분 없이 검사한다. `excluded_sha256`에 등록된 구형 수식 OTF와 `HYHWPEQ.TTF` 1.10은
@@ -14,7 +19,8 @@
   `HANBatangB.ttf`를 순서대로 공급한다. 세 OS에서 두 형식의 200쪽을 100.00%로 확인했다.
   [공급 확인 근거](../../pr/assets/issue_7114/protected-mac-20261127/README.md) ·
   [교차 OS 전쪽 실측](../../pr/assets/visual-protected-baseline/updates/cross-os-20261127/page-floors.tsv)
-- Arial 4종, 바탕 TTC, HY신명조는 `accepted_sha256_pairs`에 파일별로 등록한 두 SHA-256을 모두 허용한다.
+- Arial 4종과 HY신명조는 `accepted_sha256_pairs`에 파일별로 등록한 두 SHA-256을 모두 허용한다.
+  바탕 TTC의 이전 해시 쌍은 과거 공급 기록에 해당하며, 현재 공급에는 위의 5.02 해시를 적용한다.
   공급 목록이 쌍의 한 해시를 지정하면 같은 쌍의 다른 해시도 그 순서와 face에 공급할 수 있다.
   실제 파일을 해시하여 선택한 SHA-256을 기록하고, 같은 공급 조건에서 기준과 후보의 쪽별 하한을 검증한다.
 - 문서 항목의 `accepted_sha256_pairs`는 그 문서의 Native·WASM 공급 목록에서만 적용한다.
@@ -39,8 +45,8 @@
 - 개요 번호(`outline`)와 종합부동산세법(`issue7905`)은 매니페스트에 기록한 OTF 글꼴을 사용한다.
   개요 번호의 OTF 33종과 법령의 OTF 12종은 각 문서의 `accepted_sha256_pairs`에 원래 지정한 해시,
   로컬 소형 OTF의 해시, 로컬 원본 크기 OTF의 해시를 파일별로 등록했다. 지정 순서로 공급하고 같은
-  공급본에서 기준과 후보를 비교한다. Native에서는 두 로컬 공급본을 각각 검증했다. 브라우저에서는
-  단일 글꼴 32 MiB·등록 요청당 64 MiB 한도를 충족하는 소형 공급본으로 전쪽을 검증했다.
+  공급본에서 기준과 후보를 비교한다. 이전 검증에서는 Native의 두 로컬 공급본과 브라우저의 소형
+  공급본을 각각 확인했다. 브라우저는 단일 글꼴 32 MiB·등록 요청당 64 MiB 한도를 적용한다.
 - 개요 탐색 예제 두 문서(`outline-demo`, `outline-minimal`)는 함초롬바탕·함초롬돋움 TTF
   4종과 `KHANB.otf`, `KHANENGB.otf`, `KHANENGL.otf`, `KHANENGM.otf`,
   `KHANL.otf`, `KHANM.otf`를 매니페스트 순서로 공급한다.
