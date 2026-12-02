@@ -4,6 +4,7 @@ use crate::native::{
     Overlay, SelectionRect,
 };
 use crate::ui_features::Feature;
+use crate::viewport::Rect;
 use gtk::prelude::*;
 use std::rc::Rc;
 
@@ -34,16 +35,44 @@ fn range_label(range: GridRange, count: usize) -> String {
     )
 }
 
+// A rectangular block can contain thousands of cells. Join only touching
+// edges: keep gaps between cells and clipped fragments visible.
+fn cell_highlight_bands(bounds: &[Rect]) -> Vec<Rect> {
+    let mut rows: Vec<Rect> = Vec::new();
+    for &r in bounds {
+        if let Some(last) = rows.last_mut()
+            && last.y == r.y
+            && last.height == r.height
+            && last.x + last.width == r.x
+        {
+            last.width = (r.x + r.width) - last.x;
+        } else {
+            rows.push(r);
+        }
+    }
+    let mut bands: Vec<Rect> = Vec::new();
+    for r in rows {
+        if let Some(last) = bands.last_mut()
+            && last.x == r.x
+            && last.width == r.width
+            && last.y + last.height == r.y
+        {
+            last.height = (r.y + r.height) - last.y;
+        } else {
+            bands.push(r);
+        }
+    }
+    bands
+}
+
 impl Viewer {
     fn preview_cells(self: &Rc<Self>, dialog: &gtk::Dialog, context: &CellBlockContext) {
         let page = context.page;
-        let rects = context
-            .block
-            .bounds
-            .iter()
+        let rects = cell_highlight_bands(&context.block.bounds)
+            .into_iter()
             .map(|bounds| SelectionRect {
                 page: page.index,
-                bounds: *bounds,
+                bounds,
             })
             .collect();
         self.state.borrow_mut().cell_preview = Some((page, Overlay { caret: None, rects }));
@@ -283,5 +312,44 @@ impl Viewer {
             dialog.close();
         });
         dialog.present();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn highlight_coalesces_regular_ranges_and_preserves_gaps() {
+        let mut cells: Vec<_> = (0..32)
+            .flat_map(|y| {
+                (0..32).map(move |x| Rect {
+                    x: f64::from(x),
+                    y: f64::from(y),
+                    width: 1.0,
+                    height: 1.0,
+                })
+            })
+            .collect();
+        assert_eq!(
+            cell_highlight_bands(&cells),
+            vec![Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 32.0,
+                height: 32.0
+            }]
+        );
+        cells.remove(16 * 32 + 16);
+        let bands = cell_highlight_bands(&cells);
+        assert_eq!(
+            bands.iter().map(|r| r.width * r.height).sum::<f64>(),
+            1023.0
+        );
+        assert!(
+            !bands.iter().any(|r| r.x <= 16.5
+                && 16.5 < r.x + r.width
+                && r.y <= 16.5
+                && 16.5 < r.y + r.height)
+        );
     }
 }
