@@ -1,0 +1,9 @@
+document	backend	page	devel_raw_percent	source_pr_raw_percent	candidate_raw_percent
+connector-arc-hwp	native	1	77.48	100.00	100.00
+connector-arc-hwp	wasm	1	77.48	100.00	100.00
+connector-arc-hwpx	native	1	77.48	100.00	100.00
+connector-arc-hwpx	wasm	1	77.48	100.00	100.00
+connector-stroke-hwp	native	1	70.57	100.00	100.00
+connector-stroke-hwp	wasm	1	70.57	100.00	100.00
+connector-stroke-hwpx	native	1	70.57	100.00	100.00
+connector-stroke-hwpx	wasm	1	70.57	100.00	100.00
