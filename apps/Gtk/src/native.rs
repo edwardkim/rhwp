@@ -10,8 +10,8 @@ pub use editing::objects::editable::{
     BodyObject, BodyObjectChange, BodyObjectContext, ObjectContext,
 };
 pub use editing::objects::{
-    CharacterAppearance, ObjectCapabilities, PictureContext, TableChange, TableGridAction,
-    TableLayout, TablePropertyContext,
+    CharacterAppearance, ObjectCapabilities, OriginalPicture, PictureContext, TableChange,
+    TableGridAction, TableLayout, TablePropertyContext,
 };
 pub use editing::recovery::RecoveryFile;
 pub use editing::{Edit, EditReceipt, EditorView, Overlay, PointSelection, Selection};

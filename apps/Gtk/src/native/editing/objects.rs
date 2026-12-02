@@ -21,6 +21,7 @@ pub struct ObjectCapabilities {
     pub insert_picture: bool,
     pub picture_object_properties: bool,
     pub editable_object_at: bool,
+    pub export_picture_original: bool,
     pub min_shape_size: u32,
     pub max_shape_size: u32,
     max_picture_object_size: u32,
@@ -210,7 +211,120 @@ pub struct PictureContext {
     pub maximum: u32,
 }
 
+#[derive(Clone)]
+pub struct OriginalPicture {
+    pub extension: String,
+    pub source: Page,
+    bytes: std::sync::Arc<Vec<u8>>,
+}
+
 impl Worker {
+    pub fn original_picture(
+        &mut self,
+        page: Page,
+        context: &PictureContext,
+        stop: &AtomicBool,
+    ) -> Result<OriginalPicture> {
+        ensure!(
+            page.same_document_revision(context.source),
+            "문서가 바뀌었습니다. 그림을 다시 선택해 주세요."
+        );
+        let target = self.feature_document(page, stop)?.document.target;
+        let limit = crate::file_store::MAX_DOCUMENT_BYTES;
+        let reply = self.current(json!({"op":"exportPictureOriginal","address":context.picture.address,"maxOutputBytes":limit}), stop)?;
+        let buffer = reply["buffer"]
+            .as_u64()
+            .context("원본 그림 버퍼가 없습니다.")?;
+        let copied = (|| {
+            check_target(&reply, "pictureOriginal", target)?;
+            let extension = reply["extension"]
+                .as_str()
+                .filter(|ext| {
+                    !ext.is_empty()
+                        && ext.len() <= 16
+                        && ext.bytes().all(|b| b.is_ascii_alphanumeric())
+                })
+                .context("원본 그림의 확장자를 확인할 수 없습니다.")?;
+            let length = reply["byteLength"]
+                .as_u64()
+                .filter(|n| (1..=limit).contains(n))
+                .context("원본 그림의 크기가 올바르지 않습니다.")?
+                as usize;
+            let mut bytes = vec![0; length];
+            let copy = self
+                .api
+                .response(unsafe { (self.api.copy)(buffer, bytes.as_mut_ptr(), length) })?;
+            ensure!(
+                copy["byteLength"].as_u64() == Some(length as u64),
+                "원본 그림을 읽을 수 없습니다."
+            );
+            Ok::<_, anyhow::Error>(OriginalPicture {
+                extension: extension.to_owned(),
+                source: page,
+                bytes: bytes.into(),
+            })
+        })();
+        let released = self.api.release_buffer(buffer);
+        let picture = copied?;
+        released?;
+        Ok(picture)
+    }
+
+    pub fn save_original_picture(
+        &mut self,
+        page: Page,
+        picture: &OriginalPicture,
+        path: &Path,
+        stop: &AtomicBool,
+    ) -> Result<()> {
+        ensure!(
+            page.same_document_revision(picture.source),
+            "문서가 바뀌었습니다. 그림을 다시 선택해 주세요."
+        );
+        self.feature_document(page, stop)?;
+        ensure!(
+            path.extension()
+                .and_then(|s| s.to_str())
+                .is_some_and(|s| s.eq_ignore_ascii_case(&picture.extension)),
+            "원본 그림의 확장자는 .{}입니다.",
+            picture.extension
+        );
+        use gtk::gio::{self, prelude::*};
+        let destination = gio::File::for_path(path);
+        match destination.query_info(
+            "standard::type,etag::value",
+            gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS,
+            gio::Cancellable::NONE,
+        ) {
+            Ok(info) => {
+                ensure!(
+                    info.file_type() == gio::FileType::Regular,
+                    "일반 파일에만 저장할 수 있습니다."
+                );
+                let path = path.canonicalize()?;
+                ensure!(
+                    self.source.as_ref().is_none_or(|doc| doc.path != path),
+                    "열려 있는 문서에 그림을 저장할 수 없습니다."
+                );
+                let tag = info
+                    .etag()
+                    .context("저장할 파일의 변경 여부를 확인할 수 없습니다.")?;
+                destination.replace_contents(
+                    &picture.bytes,
+                    Some(tag.as_str()),
+                    false,
+                    gio::FileCreateFlags::NONE,
+                    gio::Cancellable::NONE,
+                )?;
+            }
+            Err(error) if error.matches(gio::IOErrorEnum::NotFound) => {
+                crate::file_store::SourceFile::publish(None, path, &picture.bytes)?;
+            }
+            Err(error) => return Err(error.into()),
+        }
+        Ok(())
+    }
+
     pub fn resize_picture(
         &mut self,
         displayed: Page,

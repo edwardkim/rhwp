@@ -33,6 +33,8 @@ pub enum ObjectFeature {
         width: u32,
         height: u32,
     },
+    ExportOriginal(PictureContext),
+    SaveOriginal(crate::native::OriginalPicture, PathBuf),
     TableProperties,
     TableSize,
     SetTableProperties {
@@ -73,6 +75,15 @@ impl ObjectFeature {
                 width,
                 height,
             } => worker.resize_picture(page, &context, width, height, stop),
+            Self::ExportOriginal(context) => {
+                return worker
+                    .original_picture(page, &context, stop)
+                    .map(FeatureReply::OriginalPicture);
+            }
+            Self::SaveOriginal(original, path) => {
+                worker.save_original_picture(page, &original, &path, stop)?;
+                return Ok(FeatureReply::Status("원본 그림을 저장했습니다.".into()));
+            }
             Self::TableProperties => {
                 return worker
                     .table_properties(page, stop)
@@ -605,6 +616,52 @@ impl Viewer {
             dialog.close();
         });
         dialog.present();
+    }
+
+    pub(super) fn choose_original_destination(
+        self: &Rc<Self>,
+        original: crate::native::OriginalPicture,
+    ) {
+        if self.chooser.borrow().is_some()
+            || !self
+                .state
+                .borrow()
+                .page
+                .is_some_and(|p| p.same_document_revision(original.source))
+        {
+            return;
+        }
+        let chooser = gtk::FileChooserNative::builder()
+            .title("그림 원본 저장")
+            .transient_for(&self.window)
+            .modal(true)
+            .action(gtk::FileChooserAction::Save)
+            .accept_label("저장")
+            .cancel_label("취소")
+            .build();
+        chooser.set_current_name(&format!("그림.{}", original.extension));
+        let filter = gtk::FileFilter::new();
+        filter.set_name(Some(&format!(
+            "{} 원본 그림",
+            original.extension.to_ascii_uppercase()
+        )));
+        filter.add_pattern(&format!("*.{}", original.extension));
+        chooser.add_filter(&filter);
+        let weak = Rc::downgrade(self);
+        chooser.connect_response(move |dialog, response| {
+            let Some(ui) = weak.upgrade() else { return };
+            ui.chooser.take();
+            if response == gtk::ResponseType::Accept
+                && let Some(path) = dialog.file().and_then(|f| f.path())
+            {
+                ui.queue_feature(Feature::Object(ObjectFeature::SaveOriginal(
+                    original.clone(),
+                    path,
+                )));
+            }
+        });
+        self.chooser.replace(Some(chooser.clone()));
+        chooser.show();
     }
 
     fn choose_picture(self: &Rc<Self>) {
