@@ -304,6 +304,10 @@ class MemoryAcceptanceContracts(unittest.TestCase):
         with self.assertRaises(ValueError): self.validate(value, stages)
         value.update(ok=True, nonce="owned", captures=3, callerReleases=0,
                      stats=dict.fromkeys(linux_cases.result()["stats"], 0))
+        value["closed"]["groupId"] = 4
+        for stage in stages:
+            stage["group"] = {"groupId": 4, "deviceGeneration": 1,
+                              "members": [{"textureId": texture} for texture in stage["tileTextureIds"]]}
         for member in value["closed"]["members"]:
             member.update(registered=False, cleanupComplete=True,
                 **dict.fromkeys(("liveRasterSlots", "pendingRetireSlots", "orphanedRasterSlots", "abandonedTargets",
@@ -311,7 +315,7 @@ class MemoryAcceptanceContracts(unittest.TestCase):
         self.assertEqual(linux_group.validate_result(value, "owned", memory_cycles=2,
             stages=stages, pid=42)["resumedPublications"], [2, 3])
         del value["memoryAcceptance"]
-        self.assertIsNone(linux_group.validate_result(value, "owned"))
+        self.assertIsNone(linux_group.validate_result(value, "owned", stages=stages))
         with self.assertRaises(ValueError): linux_group.validate_result(value, "owned",
             memory_cycles=2, stages=stages, pid=42)
 
