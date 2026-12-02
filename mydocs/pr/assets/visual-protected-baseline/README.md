@@ -257,3 +257,16 @@ Native와 fresh WASM에서 각 2,023쪽 비교했다. 사용자 요청에 따라
 [하락 원인 분석](updates/mac-hft-v4-20261202/decline-analysis.json) ·
 [이전 글꼴·실행 파일 대조](updates/mac-hft-v4-20261202/decline-controls.tsv) ·
 [갱신 기록](updates/mac-hft-v4-20261202/update.json)
+
+## Windows와 바탕·맑은 고딕 공급을 일치시킨 보호값
+
+두 Windows 호스트에서 해시가 일치한 바탕 TTC 5.02와 맑은 고딕 3종 6.68을 macOS와
+Linux 사용자 글꼴에 적용했다. 새 공급으로 보호문서 23개를 Native와 fresh WASM에서
+각 2,023쪽 재실행하고 사용자 요청에 따라 새로운 실측값을 정본에 반영했다. 상승 0쪽, 하락 0쪽, 동일 4,046쪽이며
+누락은 0쪽이다.
+
+[전쪽 실측](updates/mac-windows-font-alignment-20261202/observed-pages.tsv) ·
+[상승·하락 0쪽](updates/mac-windows-font-alignment-20261202/changed-pages.tsv) ·
+[하락 쪽 이미지 목록](updates/mac-windows-font-alignment-20261202/declined-images.tsv) ·
+[측정 조건](updates/mac-windows-font-alignment-20261202/conditions.json) ·
+[갱신 기록](updates/mac-windows-font-alignment-20261202/update.json)

@@ -48,8 +48,25 @@
         "radius_px": 2
       },
       "page_count": 4,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "0b7e7d0538284271",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -60,23 +77,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "0b7e7d0538284271",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "0b7e7d0538284271",
           "backend": "native"
@@ -178,6 +178,22 @@
             "document_id": "0b7e7d0538284271",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "0b7e7d0538284271",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -205,8 +221,25 @@
         "radius_px": 2
       },
       "page_count": 4,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "0b7e7d0538284271",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -217,23 +250,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "0b7e7d0538284271",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "0b7e7d0538284271",
           "backend": "wasm"
@@ -351,6 +367,22 @@
             "document_id": "0b7e7d0538284271",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "0b7e7d0538284271",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -378,8 +410,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "2b43ec3782a748e1",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -390,23 +439,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "2b43ec3782a748e1",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "2b43ec3782a748e1",
           "backend": "native"
@@ -492,6 +524,22 @@
             "document_id": "2b43ec3782a748e1",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "2b43ec3782a748e1",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -519,8 +567,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "2b43ec3782a748e1",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -531,23 +596,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "2b43ec3782a748e1",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "2b43ec3782a748e1",
           "backend": "wasm"
@@ -633,6 +681,22 @@
             "document_id": "2b43ec3782a748e1",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "2b43ec3782a748e1",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -660,8 +724,25 @@
         "radius_px": 2
       },
       "page_count": 383,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "2fb2575d58042dcf",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "99.97",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -672,23 +753,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "2fb2575d58042dcf",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "99.97",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "2fb2575d58042dcf",
           "backend": "native"
@@ -774,6 +838,22 @@
             "document_id": "2fb2575d58042dcf",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "2fb2575d58042dcf",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -801,8 +881,25 @@
         "radius_px": 2
       },
       "page_count": 383,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "2fb2575d58042dcf",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "99.96",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -813,23 +910,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "2fb2575d58042dcf",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "99.96",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "2fb2575d58042dcf",
           "backend": "wasm"
@@ -915,6 +995,22 @@
             "document_id": "2fb2575d58042dcf",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "2fb2575d58042dcf",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -942,8 +1038,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "4314830495cfde87",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -954,23 +1067,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "4314830495cfde87",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "4314830495cfde87",
           "backend": "native"
@@ -1056,6 +1152,22 @@
             "document_id": "4314830495cfde87",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "4314830495cfde87",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -1083,8 +1195,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "4314830495cfde87",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -1095,23 +1224,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "4314830495cfde87",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "4314830495cfde87",
           "backend": "wasm"
@@ -1197,6 +1309,22 @@
             "document_id": "4314830495cfde87",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "4314830495cfde87",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -1224,8 +1352,25 @@
         "radius_px": 2
       },
       "page_count": 64,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "43c0a207f6daa0bb",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "99.43",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -1236,23 +1381,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "43c0a207f6daa0bb",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "99.43",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "43c0a207f6daa0bb",
           "backend": "native"
@@ -1383,6 +1511,22 @@
             "document_id": "43c0a207f6daa0bb",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "43c0a207f6daa0bb",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -1410,8 +1554,25 @@
         "radius_px": 2
       },
       "page_count": 64,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "43c0a207f6daa0bb",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "99.97",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -1422,23 +1583,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "43c0a207f6daa0bb",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "99.97",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "43c0a207f6daa0bb",
           "backend": "wasm"
@@ -1537,6 +1681,22 @@
             "document_id": "43c0a207f6daa0bb",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "43c0a207f6daa0bb",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -1564,8 +1724,25 @@
         "radius_px": 2
       },
       "page_count": 64,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "4bac5a5d1702df5f",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "99.44",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -1576,23 +1753,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "4bac5a5d1702df5f",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "99.44",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "4bac5a5d1702df5f",
           "backend": "native"
@@ -1723,6 +1883,22 @@
             "document_id": "4bac5a5d1702df5f",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "4bac5a5d1702df5f",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -1750,8 +1926,25 @@
         "radius_px": 2
       },
       "page_count": 64,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "4bac5a5d1702df5f",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "99.97",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -1762,23 +1955,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "4bac5a5d1702df5f",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "99.97",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "4bac5a5d1702df5f",
           "backend": "wasm"
@@ -1877,6 +2053,22 @@
             "document_id": "4bac5a5d1702df5f",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "4bac5a5d1702df5f",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -1904,8 +2096,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "52ee61fe7201e36b",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -1916,23 +2125,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "52ee61fe7201e36b",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "52ee61fe7201e36b",
           "backend": "native"
@@ -2018,6 +2210,22 @@
             "document_id": "52ee61fe7201e36b",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "52ee61fe7201e36b",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -2045,8 +2253,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "52ee61fe7201e36b",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -2057,23 +2282,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "52ee61fe7201e36b",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "52ee61fe7201e36b",
           "backend": "wasm"
@@ -2159,6 +2367,22 @@
             "document_id": "52ee61fe7201e36b",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "52ee61fe7201e36b",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -2186,8 +2410,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "59f6ab1155623bda",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -2198,23 +2439,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "59f6ab1155623bda",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "59f6ab1155623bda",
           "backend": "native"
@@ -2300,6 +2524,22 @@
             "document_id": "59f6ab1155623bda",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "59f6ab1155623bda",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -2327,8 +2567,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "59f6ab1155623bda",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -2339,23 +2596,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "59f6ab1155623bda",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "59f6ab1155623bda",
           "backend": "wasm"
@@ -2441,6 +2681,22 @@
             "document_id": "59f6ab1155623bda",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "59f6ab1155623bda",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -2468,8 +2724,25 @@
         "radius_px": 2
       },
       "page_count": 9,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "69bcf084e2ae31a5",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -2480,23 +2753,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "69bcf084e2ae31a5",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "69bcf084e2ae31a5",
           "backend": "native"
@@ -2582,6 +2838,22 @@
             "document_id": "69bcf084e2ae31a5",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "69bcf084e2ae31a5",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -2609,8 +2881,25 @@
         "radius_px": 2
       },
       "page_count": 9,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "69bcf084e2ae31a5",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -2621,23 +2910,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "69bcf084e2ae31a5",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "69bcf084e2ae31a5",
           "backend": "wasm"
@@ -2723,6 +2995,22 @@
             "document_id": "69bcf084e2ae31a5",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "69bcf084e2ae31a5",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -2750,8 +3038,25 @@
         "radius_px": 2
       },
       "page_count": 4,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "71f98206e45c354a",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "99.99",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -2762,23 +3067,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "71f98206e45c354a",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "99.99",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "71f98206e45c354a",
           "backend": "native"
@@ -2896,6 +3184,22 @@
             "document_id": "71f98206e45c354a",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "71f98206e45c354a",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -2923,8 +3227,25 @@
         "radius_px": 2
       },
       "page_count": 4,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "71f98206e45c354a",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "99.79",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -2935,23 +3256,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "71f98206e45c354a",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "99.79",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "71f98206e45c354a",
           "backend": "wasm"
@@ -3037,6 +3341,22 @@
             "document_id": "71f98206e45c354a",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "71f98206e45c354a",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -3064,8 +3384,25 @@
         "radius_px": 2
       },
       "page_count": 17,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "78e1720edfe2277d",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "98.35",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -3076,23 +3413,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "78e1720edfe2277d",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "98.35",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "78e1720edfe2277d",
           "backend": "native"
@@ -3262,6 +3582,22 @@
             "document_id": "78e1720edfe2277d",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "78e1720edfe2277d",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -3289,8 +3625,25 @@
         "radius_px": 2
       },
       "page_count": 17,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "78e1720edfe2277d",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "98.35",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -3301,23 +3654,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "78e1720edfe2277d",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "98.35",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "78e1720edfe2277d",
           "backend": "wasm"
@@ -3442,6 +3778,22 @@
             "document_id": "78e1720edfe2277d",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "78e1720edfe2277d",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -3469,8 +3821,25 @@
         "radius_px": 2
       },
       "page_count": 64,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "7df4af8174abd82a",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "99.43",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -3481,23 +3850,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "7df4af8174abd82a",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "99.43",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "7df4af8174abd82a",
           "backend": "native"
@@ -3628,6 +3980,22 @@
             "document_id": "7df4af8174abd82a",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "7df4af8174abd82a",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -3655,8 +4023,25 @@
         "radius_px": 2
       },
       "page_count": 64,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "7df4af8174abd82a",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "99.97",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -3667,23 +4052,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "7df4af8174abd82a",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "99.97",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "7df4af8174abd82a",
           "backend": "wasm"
@@ -3782,6 +4150,22 @@
             "document_id": "7df4af8174abd82a",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "7df4af8174abd82a",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -3809,8 +4193,25 @@
         "radius_px": 2
       },
       "page_count": 383,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "941fe0c3549c0017",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "99.97",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -3821,23 +4222,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "941fe0c3549c0017",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "99.97",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "941fe0c3549c0017",
           "backend": "native"
@@ -3923,6 +4307,22 @@
             "document_id": "941fe0c3549c0017",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "941fe0c3549c0017",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -3950,8 +4350,25 @@
         "radius_px": 2
       },
       "page_count": 383,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "941fe0c3549c0017",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "99.96",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -3962,23 +4379,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "941fe0c3549c0017",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "99.96",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "941fe0c3549c0017",
           "backend": "wasm"
@@ -4064,6 +4464,22 @@
             "document_id": "941fe0c3549c0017",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "941fe0c3549c0017",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -4091,8 +4507,25 @@
         "radius_px": 2
       },
       "page_count": 6,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "a8e95b4accc79fa8",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "98.86",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -4103,23 +4536,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "a8e95b4accc79fa8",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "98.86",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "a8e95b4accc79fa8",
           "backend": "native"
@@ -4218,6 +4634,22 @@
             "document_id": "a8e95b4accc79fa8",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "a8e95b4accc79fa8",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -4245,8 +4677,25 @@
         "radius_px": 2
       },
       "page_count": 6,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "a8e95b4accc79fa8",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "98.86",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -4257,23 +4706,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "a8e95b4accc79fa8",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "98.86",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "a8e95b4accc79fa8",
           "backend": "wasm"
@@ -4372,6 +4804,22 @@
             "document_id": "a8e95b4accc79fa8",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "a8e95b4accc79fa8",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -4399,8 +4847,25 @@
         "radius_px": 2
       },
       "page_count": 763,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "b1a9055c4c7e6f09",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "97.56",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -4411,23 +4876,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "b1a9055c4c7e6f09",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "97.56",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "b1a9055c4c7e6f09",
           "backend": "native"
@@ -4558,6 +5006,22 @@
             "document_id": "b1a9055c4c7e6f09",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "b1a9055c4c7e6f09",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -4585,8 +5049,25 @@
         "radius_px": 2
       },
       "page_count": 763,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "b1a9055c4c7e6f09",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "97.56",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -4597,23 +5078,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "b1a9055c4c7e6f09",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "97.56",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "b1a9055c4c7e6f09",
           "backend": "wasm"
@@ -4731,6 +5195,22 @@
             "document_id": "b1a9055c4c7e6f09",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "b1a9055c4c7e6f09",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -4758,8 +5238,25 @@
         "radius_px": 2
       },
       "page_count": 4,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "ccd0cd0b7e76fe2f",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "99.99",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -4770,23 +5267,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "ccd0cd0b7e76fe2f",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "99.99",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "ccd0cd0b7e76fe2f",
           "backend": "native"
@@ -4904,6 +5384,22 @@
             "document_id": "ccd0cd0b7e76fe2f",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "ccd0cd0b7e76fe2f",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -4931,8 +5427,25 @@
         "radius_px": 2
       },
       "page_count": 4,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "ccd0cd0b7e76fe2f",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "99.79",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -4943,23 +5456,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "ccd0cd0b7e76fe2f",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "99.79",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "ccd0cd0b7e76fe2f",
           "backend": "wasm"
@@ -5045,6 +5541,22 @@
             "document_id": "ccd0cd0b7e76fe2f",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "ccd0cd0b7e76fe2f",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -5072,8 +5584,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "cdacd874b6e6ac66",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -5084,23 +5613,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "cdacd874b6e6ac66",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "cdacd874b6e6ac66",
           "backend": "native"
@@ -5186,6 +5698,22 @@
             "document_id": "cdacd874b6e6ac66",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "cdacd874b6e6ac66",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -5213,8 +5741,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "cdacd874b6e6ac66",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -5225,23 +5770,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "cdacd874b6e6ac66",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "cdacd874b6e6ac66",
           "backend": "wasm"
@@ -5327,6 +5855,22 @@
             "document_id": "cdacd874b6e6ac66",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "cdacd874b6e6ac66",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -5354,8 +5898,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "d03a9dde3d5dc7ac",
+          "backend": "native"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -5366,23 +5927,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "d03a9dde3d5dc7ac",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "d03a9dde3d5dc7ac",
           "backend": "native"
@@ -5468,6 +6012,22 @@
             "document_id": "d03a9dde3d5dc7ac",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "d03a9dde3d5dc7ac",
+            "backend": "native"
+          }
         }
       ]
     },
@@ -5495,8 +6055,25 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+        "document_filter": {
+          "document_id": "d03a9dde3d5dc7ac",
+          "backend": "wasm"
+        }
+      },
+      "minimum_display": "100.00",
+      "previous_source": {
         "pr": null,
         "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
         "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
@@ -5507,23 +6084,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
-        "document_filter": {
-          "document_id": "d03a9dde3d5dc7ac",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "100.00",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
         "document_filter": {
           "document_id": "d03a9dde3d5dc7ac",
           "backend": "wasm"
@@ -5609,6 +6169,22 @@
             "document_id": "d03a9dde3d5dc7ac",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "d03a9dde3d5dc7ac",
+            "backend": "wasm"
+          }
         }
       ]
     },
@@ -5636,18 +6212,18 @@
         "radius_px": 2
       },
       "page_count": 103,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "b6541b8c57c46090",
           "backend": "native"
@@ -5768,19 +6344,35 @@
             "document_id": "b6541b8c57c46090",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "b6541b8c57c46090",
+            "backend": "native"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "b6541b8c57c46090",
           "backend": "native"
@@ -5811,18 +6403,18 @@
         "radius_px": 2
       },
       "page_count": 103,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "b6541b8c57c46090",
           "backend": "wasm"
@@ -5969,19 +6561,35 @@
             "document_id": "b6541b8c57c46090",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "b6541b8c57c46090",
+            "backend": "wasm"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "b6541b8c57c46090",
           "backend": "wasm"
@@ -6012,18 +6620,18 @@
         "radius_px": 2
       },
       "page_count": 71,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "3298ed895b9a645c",
           "backend": "native"
@@ -6073,19 +6681,35 @@
             "document_id": "3298ed895b9a645c",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "3298ed895b9a645c",
+            "backend": "native"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "3298ed895b9a645c",
           "backend": "native"
@@ -6116,18 +6740,18 @@
         "radius_px": 2
       },
       "page_count": 71,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "3298ed895b9a645c",
           "backend": "wasm"
@@ -6209,19 +6833,35 @@
             "document_id": "3298ed895b9a645c",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "3298ed895b9a645c",
+            "backend": "wasm"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "3298ed895b9a645c",
           "backend": "wasm"
@@ -6252,18 +6892,18 @@
         "radius_px": 2
       },
       "page_count": 3,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "6456507d769ec90b",
           "backend": "native"
@@ -6300,19 +6940,35 @@
             "document_id": "6456507d769ec90b",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "6456507d769ec90b",
+            "backend": "native"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "6456507d769ec90b",
           "backend": "native"
@@ -6343,18 +6999,18 @@
         "radius_px": 2
       },
       "page_count": 3,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "6456507d769ec90b",
           "backend": "wasm"
@@ -6391,19 +7047,35 @@
             "document_id": "6456507d769ec90b",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "6456507d769ec90b",
+            "backend": "wasm"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "6456507d769ec90b",
           "backend": "wasm"
@@ -6434,18 +7106,18 @@
         "radius_px": 2
       },
       "page_count": 74,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "61c6ae96913006c5",
           "backend": "native"
@@ -6566,19 +7238,35 @@
             "document_id": "61c6ae96913006c5",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "61c6ae96913006c5",
+            "backend": "native"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "61c6ae96913006c5",
           "backend": "native"
@@ -6609,18 +7297,18 @@
         "radius_px": 2
       },
       "page_count": 74,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "61c6ae96913006c5",
           "backend": "wasm"
@@ -6728,19 +7416,35 @@
             "document_id": "61c6ae96913006c5",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "61c6ae96913006c5",
+            "backend": "wasm"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "61c6ae96913006c5",
           "backend": "wasm"
@@ -6771,18 +7475,18 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "12ba0f8dcb5ba0f5",
           "backend": "native"
@@ -6819,19 +7523,35 @@
             "document_id": "12ba0f8dcb5ba0f5",
             "backend": "native"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "12ba0f8dcb5ba0f5",
+            "backend": "native"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "12ba0f8dcb5ba0f5",
           "backend": "native"
@@ -6862,18 +7582,18 @@
         "radius_px": 2
       },
       "page_count": 1,
-      "accepted_at": "2026-12-02T19:32:38+09:00",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
       "source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "pr": 9769,
+        "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+        "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+        "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
         "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+        "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
         "document_filter": {
           "document_id": "12ba0f8dcb5ba0f5",
           "backend": "wasm"
@@ -6910,19 +7630,35 @@
             "document_id": "12ba0f8dcb5ba0f5",
             "backend": "wasm"
           }
+        },
+        {
+          "pr": null,
+          "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+          "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+          "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "12ba0f8dcb5ba0f5",
+            "backend": "wasm"
+          }
         }
       ],
       "previous_source": {
         "pr": null,
-        "evidence_commit": "d0313928e445d9b051e137b37c922d227d7a85f9",
-        "code_commit": "fc1121218c3d59b171f249f8c2b8c79f7d85f873",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/conditions.json",
-        "condition_evidence_sha256": "d733f2dce45a129b859c5a62f7b97e6e3c7f3cba1dd0a29937197d0a09c58bf4",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-font-priority-20261202/observed-pages.tsv",
-        "sha256": "8f5312eee9de0f8c145ea0de2c30b1a6a234073d8a6ef9b93c24793262db6346",
+        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
+        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
+        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
+        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
+        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
+        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
-        "precision": "Mac 단일 글꼴 공급의 전쪽 Visual Sweep TSV에 기록된 두 자리 표시값",
+        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "12ba0f8dcb5ba0f5",
           "backend": "wasm"
@@ -7804,9 +8540,22 @@
       "evaluated_row_count": 4046,
       "decreased_row_count": 32,
       "increased_row_count": 7
+    },
+    {
+      "pr": 9769,
+      "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+      "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+      "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+      "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+      "accepted_at": "2026-12-02T20:24:56+09:00",
+      "acceptance_basis": "사용자 요청에 따라 두 Windows 호스트에서 같은 SHA-256을 확인한 바탕 TTC와 맑은 고딕 3종을 표준 공급으로 사용하고 Native·fresh WASM 전쪽 표시값을 수용했다.",
+      "registration_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/update.json",
+      "evaluated_row_count": 4046,
+      "decreased_row_count": 0,
+      "increased_row_count": 0
     }
   ],
-  "updated_at": "2026-12-02T19:32:38+09:00",
-  "previous_table_sha256": "44ead9a175533ec10e616f7cd50fdace4eedd86c7af0ea1d1b22e203b7b0c064",
+  "updated_at": "2026-12-02T20:24:56+09:00",
+  "previous_table_sha256": "34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf",
   "deduplication_scope": "source_dataset_count·removed_duplicate_datasets·deduplicated_sources는 최초 통합의 이력이다. 현행 46개 데이터셋은 기존 18문서·36개 데이터셋의 수용 출처와 후속 상승 기록을 보존하고, 2026-11-18의 동일 최종 전쪽 실행에서 다섯 원본·10개 데이터셋을 추가한 결과다. 각 데이터셋의 source와 source_history를 따른다."
 }

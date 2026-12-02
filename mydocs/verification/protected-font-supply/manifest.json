@@ -12,7 +12,7 @@
   "baseline": {
     "manifest": {
       "path": "mydocs/pr/assets/visual-protected-baseline/manifest.json",
-      "sha256": "d392d45a05abb8672297300be201eed9d3f45a53486272ed10d107f006304d43"
+      "sha256": "55b494f8ea4f8951daf3210eda51ec034b3d262069c5bc9e693487240ed7b07b"
     },
     "table": {
       "path": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
@@ -3834,7 +3834,7 @@
         }
       ]
     },
-    "f806141dd9bbf320": {
+    "4021d3d20c413d5b": {
       "files": [
         {
           "filename": "ENGGT.otf",
@@ -3890,7 +3890,7 @@
         },
         {
           "filename": "batang.ttc",
-          "sha256": "0ea38ac53e8d293a9598d913cb49740808164dfef972b10bfd3115159c5ac2c8"
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
         },
         {
           "filename": "cour.ttf",
@@ -4270,7 +4270,7 @@
         }
       ]
     },
-    "369e2f273abbeea0": {
+    "a117fa4e30f2b636": {
       "files": [
         {
           "filename": "ENCORN.otf",
@@ -4538,7 +4538,7 @@
         },
         {
           "filename": "batang.ttc",
-          "sha256": "0ea38ac53e8d293a9598d913cb49740808164dfef972b10bfd3115159c5ac2c8"
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
         },
         {
           "filename": "cour.ttf",
@@ -10068,7 +10068,7 @@
         }
       ]
     },
-    "5cb0fe7d892bb12d": {
+    "d1e005ddf5bdb4dd": {
       "files": [
         {
           "filename": "ENBASKVL.otf",
@@ -10871,16 +10871,16 @@
           "sha256": "c676038d3cf13121dd974c2e7ee99c0c81eea04a4a493bc3dc60c9f32b791dc6"
         },
         {
-          "filename": "7a183cf1c6c5-malgun.ttf",
-          "sha256": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f"
+          "filename": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
         },
         {
-          "filename": "e8cbc0b2afcc-malgunbd.ttf",
-          "sha256": "e8cbc0b2afcc14fb45dfb6086d5102c0b23a96e7b6e708f3122acde1b86c9082"
+          "filename": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
         },
         {
-          "filename": "c0ca810a242c-malgunsl.ttf",
-          "sha256": "c0ca810a242c4482594182db40f0f9d35a3d51bb2eeac750e6e867b2110eb00e"
+          "filename": "a7217a2e590c-malgunsl.ttf",
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
         },
         {
           "filename": "ca4da082cd97-SimSun.ttf",
@@ -10888,7 +10888,7 @@
         }
       ]
     },
-    "84c6f7ffa1524291": {
+    "c69177556df257de": {
       "files": [
         {
           "filename": "ENBASKVL.otf",
@@ -11691,16 +11691,16 @@
           "sha256": "c676038d3cf13121dd974c2e7ee99c0c81eea04a4a493bc3dc60c9f32b791dc6"
         },
         {
-          "filename": "7a183cf1c6c5-malgun.ttf",
-          "sha256": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f"
+          "filename": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
         },
         {
-          "filename": "e8cbc0b2afcc-malgunbd.ttf",
-          "sha256": "e8cbc0b2afcc14fb45dfb6086d5102c0b23a96e7b6e708f3122acde1b86c9082"
+          "filename": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
         },
         {
-          "filename": "c0ca810a242c-malgunsl.ttf",
-          "sha256": "c0ca810a242c4482594182db40f0f9d35a3d51bb2eeac750e6e867b2110eb00e"
+          "filename": "a7217a2e590c-malgunsl.ttf",
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
         }
       ]
     },
@@ -11712,7 +11712,7 @@
         }
       ]
     },
-    "8236d6fe64aa3f7c": {
+    "35328d025fff455d": {
       "files": [
         {
           "filename": "ENGGT.otf",
@@ -11867,16 +11867,16 @@
           "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
         },
         {
-          "filename": "7a183cf1c6c5-malgun.ttf",
-          "sha256": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f"
+          "filename": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
         },
         {
-          "filename": "e8cbc0b2afcc-malgunbd.ttf",
-          "sha256": "e8cbc0b2afcc14fb45dfb6086d5102c0b23a96e7b6e708f3122acde1b86c9082"
+          "filename": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
         },
         {
-          "filename": "c0ca810a242c-malgunsl.ttf",
-          "sha256": "c0ca810a242c4482594182db40f0f9d35a3d51bb2eeac750e6e867b2110eb00e"
+          "filename": "a7217a2e590c-malgunsl.ttf",
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
         },
         {
           "filename": "KoPub Batang Bold.ttf",
@@ -11932,7 +11932,7 @@
         }
       ]
     },
-    "191f9673fde11403": {
+    "5d15030b54a62528": {
       "files": [
         {
           "filename": "ENGGT.otf",
@@ -12159,8 +12159,8 @@
           "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
         },
         {
-          "filename": "0ea38ac53e8d-batang.TTC",
-          "sha256": "0ea38ac53e8d293a9598d913cb49740808164dfef972b10bfd3115159c5ac2c8"
+          "filename": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
         },
         {
           "filename": "arial.ttf",
@@ -12180,7 +12180,7 @@
         }
       ]
     },
-    "f2705ea8fa9caa8a": {
+    "b437fb76688a0795": {
       "files": [
         {
           "filename": "ENGGT.otf",
@@ -12347,8 +12347,8 @@
           "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
         },
         {
-          "filename": "0ea38ac53e8d-batang.TTC",
-          "sha256": "0ea38ac53e8d293a9598d913cb49740808164dfef972b10bfd3115159c5ac2c8"
+          "filename": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
         },
         {
           "filename": "native.ttf",
@@ -13244,7 +13244,7 @@
         }
       ]
     },
-    "d9db34499cc5cc3c": {
+    "2f3b9ed11dbaa13b": {
       "files": [
         {
           "filename": "SPJGT-small.otf",
@@ -13368,15 +13368,15 @@
         },
         {
           "filename": "malgun.ttf",
-          "sha256": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f"
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
         },
         {
           "filename": "malgunbd.ttf",
-          "sha256": "e8cbc0b2afcc14fb45dfb6086d5102c0b23a96e7b6e708f3122acde1b86c9082"
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
         },
         {
           "filename": "malgunsl.ttf",
-          "sha256": "c0ca810a242c4482594182db40f0f9d35a3d51bb2eeac750e6e867b2110eb00e"
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
         },
         {
           "filename": "HMKMG.TTF",
@@ -13427,8 +13427,8 @@
           "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
         },
         {
-          "filename": "0ea38ac53e8d-batang.TTC",
-          "sha256": "0ea38ac53e8d293a9598d913cb49740808164dfef972b10bfd3115159c5ac2c8"
+          "filename": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
         },
         {
           "filename": "ENJGT-small.otf",
@@ -13436,7 +13436,7 @@
         }
       ]
     },
-    "446cc00b728ddbad": {
+    "26f3d648e98bb125": {
       "files": [
         {
           "filename": "SPJGT-small.otf",
@@ -13560,15 +13560,15 @@
         },
         {
           "filename": "malgun.ttf",
-          "sha256": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f"
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
         },
         {
           "filename": "malgunbd.ttf",
-          "sha256": "e8cbc0b2afcc14fb45dfb6086d5102c0b23a96e7b6e708f3122acde1b86c9082"
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
         },
         {
           "filename": "malgunsl.ttf",
-          "sha256": "c0ca810a242c4482594182db40f0f9d35a3d51bb2eeac750e6e867b2110eb00e"
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
         },
         {
           "filename": "HMKMG.TTF",
@@ -13619,8 +13619,8 @@
           "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
         },
         {
-          "filename": "0ea38ac53e8d-batang.TTC",
-          "sha256": "0ea38ac53e8d293a9598d913cb49740808164dfef972b10bfd3115159c5ac2c8"
+          "filename": "84b0ba79a5d1-batang.TTC",
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
         },
         {
           "filename": "ENJGT-small.otf",
@@ -13720,7 +13720,7 @@
         }
       ]
     },
-    "f9c9fd800f564180": {
+    "e5e6c93a1bf12a7b": {
       "files": [
         {
           "filename": "HMKMG.otf",
@@ -13772,7 +13772,7 @@
         },
         {
           "filename": "MALGUN.TTF",
-          "sha256": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f"
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
         },
         {
           "filename": "SPMJ-small.otf",
@@ -13792,7 +13792,7 @@
         },
         {
           "filename": "batang.TTC",
-          "sha256": "0ea38ac53e8d293a9598d913cb49740808164dfef972b10bfd3115159c5ac2c8"
+          "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
         },
         {
           "filename": "gulim.TTC",
@@ -13808,7 +13808,7 @@
         }
       ]
     },
-    "e9ba843c240ef314": {
+    "033011f9baddcd23": {
       "files": [
         {
           "filename": "ENGGT.otf",
@@ -13963,16 +13963,16 @@
           "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
         },
         {
-          "filename": "7a183cf1c6c5-malgun.ttf",
-          "sha256": "7a183cf1c6c56b9609fcc16eda8b5229fbc11758a21e669ec00343239b02192f"
+          "filename": "0086c19e81d2-malgun.ttf",
+          "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
         },
         {
-          "filename": "e8cbc0b2afcc-malgunbd.ttf",
-          "sha256": "e8cbc0b2afcc14fb45dfb6086d5102c0b23a96e7b6e708f3122acde1b86c9082"
+          "filename": "a541834fb9cd-malgunbd.ttf",
+          "sha256": "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa"
         },
         {
-          "filename": "c0ca810a242c-malgunsl.ttf",
-          "sha256": "c0ca810a242c4482594182db40f0f9d35a3d51bb2eeac750e6e867b2110eb00e"
+          "filename": "a7217a2e590c-malgunsl.ttf",
+          "sha256": "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9"
         },
         {
           "filename": "KoPub Batang Bold.ttf",
@@ -14097,7 +14097,7 @@
       },
       "backends": {
         "native": {
-          "font_set": "5cb0fe7d892bb12d",
+          "font_set": "d1e005ddf5bdb4dd",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -14259,7 +14259,7 @@
           }
         },
         "wasm": {
-          "font_set": "84c6f7ffa1524291",
+          "font_set": "c69177556df257de",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -14567,7 +14567,7 @@
       "dpi": 96,
       "backends": {
         "native": {
-          "font_set": "8236d6fe64aa3f7c",
+          "font_set": "35328d025fff455d",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -14651,7 +14651,7 @@
           }
         },
         "wasm": {
-          "font_set": "e9ba843c240ef314",
+          "font_set": "033011f9baddcd23",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -14950,7 +14950,7 @@
       },
       "backends": {
         "native": {
-          "font_set": "191f9673fde11403",
+          "font_set": "5d15030b54a62528",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -15046,7 +15046,7 @@
           }
         },
         "wasm": {
-          "font_set": "191f9673fde11403",
+          "font_set": "5d15030b54a62528",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -15188,7 +15188,7 @@
       },
       "backends": {
         "native": {
-          "font_set": "191f9673fde11403",
+          "font_set": "5d15030b54a62528",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -15284,7 +15284,7 @@
           }
         },
         "wasm": {
-          "font_set": "191f9673fde11403",
+          "font_set": "5d15030b54a62528",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -15664,7 +15664,7 @@
       "dpi": 96,
       "backends": {
         "native": {
-          "font_set": "f2705ea8fa9caa8a",
+          "font_set": "b437fb76688a0795",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -15756,7 +15756,7 @@
           }
         },
         "wasm": {
-          "font_set": "f2705ea8fa9caa8a",
+          "font_set": "b437fb76688a0795",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -16218,7 +16218,7 @@
       "dpi": 96,
       "backends": {
         "native": {
-          "font_set": "f9c9fd800f564180",
+          "font_set": "e5e6c93a1bf12a7b",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/nested-table-wasm-original-programs-validation.json",
@@ -16262,7 +16262,7 @@
           }
         },
         "wasm": {
-          "font_set": "f9c9fd800f564180",
+          "font_set": "e5e6c93a1bf12a7b",
           "inventory_kind": "ordered_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/nested-table-wasm-original-programs-validation.json",
@@ -16380,7 +16380,7 @@
       },
       "backends": {
         "native": {
-          "font_set": "191f9673fde11403",
+          "font_set": "5d15030b54a62528",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -16476,7 +16476,7 @@
           }
         },
         "wasm": {
-          "font_set": "191f9673fde11403",
+          "font_set": "5d15030b54a62528",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -16588,7 +16588,7 @@
       "dpi": 96,
       "backends": {
         "native": {
-          "font_set": "8236d6fe64aa3f7c",
+          "font_set": "35328d025fff455d",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -16672,7 +16672,7 @@
           }
         },
         "wasm": {
-          "font_set": "e9ba843c240ef314",
+          "font_set": "033011f9baddcd23",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -16910,7 +16910,7 @@
       "dpi": 96,
       "backends": {
         "native": {
-          "font_set": "f806141dd9bbf320",
+          "font_set": "4021d3d20c413d5b",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -16952,7 +16952,7 @@
           }
         },
         "wasm": {
-          "font_set": "f806141dd9bbf320",
+          "font_set": "4021d3d20c413d5b",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -17078,7 +17078,7 @@
       "dpi": 96,
       "backends": {
         "native": {
-          "font_set": "369e2f273abbeea0",
+          "font_set": "a117fa4e30f2b636",
           "inventory_kind": "recorded_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/protected-font-supply-accepted-validation.json",
@@ -17692,7 +17692,7 @@
       "dpi": 96,
       "backends": {
         "native": {
-          "font_set": "d9db34499cc5cc3c",
+          "font_set": "2f3b9ed11dbaa13b",
           "inventory_kind": "ordered_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/chemical-native-original-programs-validation.json",
@@ -17748,7 +17748,7 @@
           }
         },
         "wasm": {
-          "font_set": "446cc00b728ddbad",
+          "font_set": "26f3d648e98bb125",
           "inventory_kind": "ordered_supply",
           "inventory_source": {
             "path": "mydocs/verification/protected-font-supply/records/chemical-wasm-original-programs-validation.json",
