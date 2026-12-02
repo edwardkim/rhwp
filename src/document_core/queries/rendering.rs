@@ -2021,12 +2021,7 @@ impl DocumentCore {
             let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
             svg_pages.push(self.render_layer_tree_svg(&tree)?);
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+            page_links.push(self.pdf_links_in_layer_tree(&tree)?);
         }
         crate::renderer::pdf::svgs_to_pdf_with_annotations_report(
             &svg_pages,
@@ -2143,13 +2138,7 @@ impl DocumentCore {
                 .build_page_layer_tree_with_profile(page_num, profile)
                 .map_err(prepare_error)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)
-                    .map_err(prepare_error)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+            page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);
             layer_trees.push(tree);
         }
         crate::renderer::pdf::layer_trees_to_pdf_with_source_pages(
