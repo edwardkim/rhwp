@@ -517,17 +517,18 @@ void main() {
           nativeLibrary: _native,
         );
         final document = await NativeDocument.connect(transport);
-        await document.newDocument();
-        await _beginAtPageStart(document);
-        await document.request('executeCommand', {
-          'command': {'command': 'createTable', 'rows': 2, 'columns': 2},
-        });
-        final focus = Map<String, Object?>.from(
-          document.info!.selection!['focus'] as Map,
+        final fixture = File(
+          '../../samples/semanticist21-20261123/merged-grid-source.hwpx',
         );
-        final saved = await document.prepareSave('hwpx');
-        await document.cancelSave(saved);
-        await document.openBytes(saved.bytes);
+        await document.openBytes(await fixture.readAsBytes());
+        final focus = <String, Object?>{
+          'section': 0,
+          'paragraph': 0,
+          'scalarOffset': 0,
+          'cellPath': [
+            {'control': 2, 'cell': 0, 'paragraph': 0},
+          ],
+        };
         return (doc: document, focus: focus);
       }))!;
       final doc = setup.doc;
@@ -588,7 +589,7 @@ void main() {
         await tester.tap(find.text('다음'));
         await _waitFor(
           tester,
-          () => done || find.text('1행 1열 – 1행 2열 · 2셀').evaluate().isNotEmpty,
+          () => done || find.text('1행 1열 – 1행 3열 · 2셀').evaluate().isNotEmpty,
         );
         await tester.pumpAndSettle();
         expect(error, isNull);
@@ -600,11 +601,14 @@ void main() {
           find.widgetWithText(TextField, '배경색'),
           '#bbaacc',
         );
+        final stroke = find.widgetWithText(TextField, '선 색');
+        await tester.ensureVisible(stroke);
+        await tester.enterText(stroke, '#6719ab');
         await tester.tap(find.text('적용'));
         await _waitFor(tester, () => done);
         expect(error, isNull);
         await tester.runAsync(() async {
-          Future<Object?> colour(int row, int col) async {
+          Future<Map<String, Object?>> values(int row, int col) async {
             final b = (await doc.selectTableCells(
               doc.info!,
               page: 0,
@@ -616,10 +620,21 @@ void main() {
                 endColumn: col,
               ),
             ))!;
-            return (await b.appearance()).values['fillColor'];
+            return (await b.appearance()).values;
           }
 
+          Future<Object?> colour(int row, int col) async =>
+              (await values(row, col))['fillColor'];
+          expect(
+            ((await values(0, 2))['borderRight'] as Map)['color'],
+            '#6719ab',
+          );
+          expect(
+            ((await values(1, 0))['borderRight'] as Map)['color'],
+            isNot('#6719ab'),
+          );
           expect(await colour(0, 0), '#bbaacc');
+          expect(await colour(0, 2), '#bbaacc');
           expect(await colour(0, 1), '#bbaacc');
           expect(await colour(1, 0), isNot('#bbaacc'));
           await doc.request('undo');
@@ -631,6 +646,11 @@ void main() {
             await doc.cancelSave(saved);
             await doc.openBytes(saved.bytes);
             expect(await colour(0, 1), '#bbaacc', reason: f);
+            expect(
+              ((await values(0, 2))['borderRight'] as Map)['color'],
+              '#6719ab',
+              reason: f,
+            );
           }
         });
       } finally {
