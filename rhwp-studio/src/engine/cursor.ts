@@ -109,6 +109,7 @@ export class CursorState {
   private excludedCells = new Set<string>();
   /** 셀 선택 모드 시 표의 식별 정보 (sec/ppi/ci/dims) */
   private cellTableCtx: { sec: number; ppi: number; ci: number; rowCount: number; colCount: number; cellPath?: CellPathEntry[] } | null = null;
+  private selectionCellCache: { context: NonNullable<CursorState['cellTableCtx']>; cells: CellInfo[] } | null = null;
 
   // ─── F5 본문 블록 선택 모드 (#220) ────────────────────────
   private _blockSelectionMode = false;
@@ -1578,6 +1579,7 @@ export class CursorState {
     this.cellFocus = null;
     this.excludedCells.clear();
     this.cellTableCtx = null;
+    this.invalidateSelectionCellCache();
   }
 
   /** 셀 선택 단계를 반환한다. */
@@ -1881,8 +1883,13 @@ export class CursorState {
     };
   }
 
+  invalidateSelectionCellCache(): void {
+    this.selectionCellCache = null;
+  }
+
   private readCellSelectionCells(): CellInfo[] | null {
     if (!this.cellTableCtx) return null;
+    if (this.selectionCellCache?.context === this.cellTableCtx) return this.selectionCellCache.cells;
     const { sec, ppi, ci, cellPath } = this.cellTableCtx;
     const path = cellPath && cellPath.length > 1 ? cellPath : undefined;
     try {
@@ -1890,9 +1897,11 @@ export class CursorState {
         ? this.wasm.getTableDimensionsByPath(sec, ppi, JSON.stringify(path))
         : this.wasm.getTableDimensions(sec, ppi, ci);
       if (!Number.isInteger(cellCount) || cellCount < 1) return null;
-      return Array.from({ length: cellCount }, (_, index) => path
+      const cells = Array.from({ length: cellCount }, (_, index) => path
         ? this.wasm.getCellInfoByPath(sec, ppi, JSON.stringify(withCellPathTarget(path, index)))
         : this.wasm.getCellInfo(sec, ppi, ci, index));
+      this.selectionCellCache = { context: this.cellTableCtx, cells };
+      return cells;
     } catch {
       return null;
     }

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createServer } from 'vite';
 import { codeOnly } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -280,4 +281,40 @@ test('모양 붙여넣기도 같은 셀 산출 함수를 쓴다', () => {
   const body = ih.slice(start, ih.indexOf('\n  }\n', start));
   assert.match(body, /getSelectedCellBlock\(/,
     '모양 붙여넣기가 셀 산출을 따로 구현하고 있다');
+});
+
+
+test('F5 navigation reuses table geometry until a structural edit', async () => {
+  const server = await createServer({
+    root: rootDir, appType: 'custom', logLevel: 'silent', server: { middlewareMode: true },
+  });
+  try {
+    const { CursorState } = await server.ssrLoadModule('/src/engine/cursor.ts');
+    let cellCount = 10_000;
+    let reads = 0;
+    const cursor = new CursorState({
+      getTableDimensions: () => ({ rowCount: 100, colCount: 100, cellCount }),
+      getCellInfo: (_sec: number, _para: number, _table: number, i: number) => {
+        reads++;
+        const slot = cellCount < 10_000 && i > 0 ? i + 1 : i;
+        return { row: Math.floor(slot / 100), col: slot % 100, rowSpan: 1,
+          colSpan: cellCount < 10_000 && i === 0 ? 2 : 1 };
+      },
+    });
+    const origin = { row: 0, col: 0 };
+    assert.ok(cursor.restoreCellSelection({
+      sec: 0, ppi: 0, ci: 0, anchor: origin, focus: origin, phase: 2, reason: 'manual', excluded: [],
+    }));
+    for (let col = 1; col <= 2; col++) {
+      cursor.expandCellSelection(0, 1);
+      assert.equal(cursor.getResolvedCellSelection().range.endCol, col);
+      assert.equal(reads, 10_000);
+    }
+    cellCount--;
+    cursor.invalidateSelectionCellCache();
+    assert.deepEqual(cursor.getResolvedCellSelection().cellIndices, [0, 1]);
+    assert.equal(reads, 19_999);
+  } finally {
+    await server.close();
+  }
 });

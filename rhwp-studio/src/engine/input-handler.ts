@@ -946,6 +946,7 @@ export class InputHandler {
 
   /** 문서 스냅샷 전환 뒤 표 resize 런타임 캐시를 비운다. */
   private clearTableResizeRuntimeCache(): void {
+    this.cursor.invalidateSelectionCellCache();
     this.cachedTableRef = null;
     this.cachedCellBboxes = null;
     // 본문 표 앵커(선택 하이라이트용)도 문서 순서가 바뀌면 무효다.
