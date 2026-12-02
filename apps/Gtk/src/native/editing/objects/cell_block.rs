@@ -34,8 +34,6 @@ pub struct CellBlock {
     pub column_count: u16,
     pub grid_range: GridRange,
     pub selected_cell_count: usize,
-    #[serde(default)]
-    cell_indices: Vec<u32>,
 }
 
 #[derive(Clone)]
@@ -170,7 +168,7 @@ impl Worker {
         let target = ctx.page.document.target;
         let mut response = self.submit(
             json!({"op":"tableCellAppearance","target":target,
-            "selection":ctx.block.endpoints,"cells":ctx.block.cell_indices}),
+            "selection":ctx.block.endpoints}),
             stop,
         )?;
         check_target(&response, "tableCellAppearance", target)?;
@@ -197,7 +195,7 @@ impl Worker {
         self.edit_object_command(
             page,
             json!({"command":"formatTableCells",
-            "selection":ctx.block.endpoints,"cells":ctx.block.cell_indices,"properties":change.properties()?,
+            "selection":ctx.block.endpoints,"properties":change.properties()?,
             "borderScope":change.border.as_ref().map_or(BorderScope::Each,|border|border.scope)}),
             stop,
         )
