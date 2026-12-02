@@ -348,7 +348,7 @@ void main() {
 
         await choose('원본 그림 내보내기');
         expect(documents.exported, base64Decode(_png));
-        expect(documents.exportedName, endsWith('.png'));
+        expect(documents.exportedName, '그림 ${(address!['control'] as int) + 1}.png');
         expect(document.info!.revision, viewer.revision);
         expect(document.info!.editing, isFalse);
         expect(document.info!.isDirty, isFalse);

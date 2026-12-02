@@ -347,8 +347,8 @@ Future<void> _pictureProperties(
   if (action == _PictureAction.export) {
     final original = await document.exportPictureOriginal(address, checkpoint);
     if (!context.mounted) return;
-    final name =
-        "그림-${address['section']}-${address['paragraph']}-${address['control']}.${original.extension}";
+    final number = (address['control'] as int) + 1;
+    final name = '그림 $number.${original.extension}';
     await documents.exportBytes(original.bytes, name, original.extension);
     return;
   }

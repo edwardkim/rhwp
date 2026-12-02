@@ -180,7 +180,8 @@ class MobileDocuments {
     final staging = await directory.createTemp('rhwp-export-');
     try {
       final file = File('${staging.path}${Platform.pathSeparator}$name');
-      await file.writeAsBytes(bytes, flush: true);
+      // The picker reads this closed, temporary file before returning.
+      await file.writeAsBytes(bytes);
       return await (printPages == null
           ? export(file.path, name)
           : printPdf(file.path, name, printPages));
