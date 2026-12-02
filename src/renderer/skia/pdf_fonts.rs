@@ -5,7 +5,7 @@
 use super::cache::BoundedCache;
 use crate::renderer::font_paths::{MAX_NATIVE_CUSTOM_FONT_BYTES, MAX_NATIVE_CUSTOM_FONT_FILES};
 use crate::renderer::text_font_presentation::{copy_outline_tables, MAX_FONT_BYTES, MAX_TABLES};
-use skia_safe::{Data, FontMgr, Typeface};
+use skia_safe::{Data, Font, FontMgr, FontStyle, Typeface};
 use std::cell::RefCell;
 use ttf_parser::{Permissions, Tag};
 
@@ -41,6 +41,32 @@ pub(super) fn for_output(
     cache
         .and_then(|cache| cache.for_embedding(font_mgr, &face))
         .unwrap_or(face)
+}
+
+/// Use an embeddable standard bullet for the invisible PDF text corresponding
+/// to the separately painted Wingdings outline.
+pub(super) fn semantic_bullet_font(
+    font_mgr: &FontMgr,
+    bundled: &super::font_catalog::TypefaceCatalog,
+    size: f32,
+) -> Option<Font> {
+    let style = FontStyle::normal();
+    let character = '•' as i32;
+    let mut candidates = ["Noto Sans KR", "Noto Sans Symbols 2"]
+        .into_iter()
+        .filter_map(|family| super::font_lookup::match_supplied_family(bundled, family, style));
+    let suitable = |face: &Typeface| {
+        let mut os2 = [0u8; 10];
+        face.unichar_to_glyph(character) != 0
+            && face.get_table_data(u32::from_be_bytes(*b"OS/2"), &mut os2) == os2.len()
+            && u16::from_be_bytes([os2[8], os2[9]]) & 0x0302 == 0
+    };
+    let face = candidates.find(&suitable).or_else(|| {
+        font_mgr
+            .match_family_style_character("sans-serif", style, &[], character)
+            .filter(suitable)
+    })?;
+    Some(Font::new(face, size))
 }
 
 fn prepare(font_mgr: &FontMgr, original: &Typeface) -> Option<(Typeface, usize)> {

@@ -5,8 +5,8 @@
 
 use rhwp::renderer::pdf::{
     classify_svg2pdf_page_error, svg2pdf_invalid_image_error, svg2pdf_subset_error_stub,
-    svg2pdf_to_chunk, svgs_to_pdf, svgs_to_pdf_with_to_chunk, PdfExportOptions,
-    Svg2pdfPageIsolation,
+    svg2pdf_to_chunk, svgs_to_pdf, svgs_to_pdf_with_report_and_to_chunk, svgs_to_pdf_with_to_chunk,
+    PdfExportOptions, Svg2pdfPageIsolation, SvgPdfPageStatus,
 };
 
 fn page_svg(label: &str, width: u32, height: u32) -> String {
@@ -63,18 +63,23 @@ fn issue_3773_subset_error_retries_without_embed_text() {
         page_svg("subset-fail", 200, 80),
         page_svg("good-3", 120, 80),
     ];
-    let pdf =
-        svgs_to_pdf_with_to_chunk(&pages, &PdfExportOptions::default(), |tree, embed_text| {
+    let export = svgs_to_pdf_with_report_and_to_chunk(
+        &pages,
+        &PdfExportOptions::default(),
+        |tree, embed_text| {
             if is_isolated_page(tree.size().width()) && embed_text {
                 return Err(svg2pdf_subset_error_stub());
             }
             svg2pdf_to_chunk(tree, embed_text)
-        })
-        .expect("한 페이지 SubsetError 가 전체 PDF 를 죽이면 안 된다");
+        },
+    )
+    .expect("한 페이지 SubsetError 가 전체 PDF 를 죽이면 안 된다");
 
-    assert!(pdf.starts_with(b"%PDF-"), "PDF 헤더가 없다");
+    assert!(export.bytes.starts_with(b"%PDF-"), "PDF 헤더가 없다");
+    assert_eq!(export.pages[1].output_index, Some(1));
+    assert_eq!(export.pages[1].status, SvgPdfPageStatus::PathsFallback);
     assert_eq!(
-        pdf_page_count(&pdf),
+        pdf_page_count(&export.bytes),
         3,
         "재시도 성공 페이지를 포함해야 한다"
     );
@@ -87,17 +92,37 @@ fn issue_3773_subset_error_skips_only_the_failing_page() {
         page_svg("subset-fail", 200, 80),
         page_svg("good-3", 120, 80),
     ];
-    let pdf =
-        svgs_to_pdf_with_to_chunk(&pages, &PdfExportOptions::default(), |tree, embed_text| {
+    let export = svgs_to_pdf_with_report_and_to_chunk(
+        &pages,
+        &PdfExportOptions::default(),
+        |tree, embed_text| {
             if is_isolated_page(tree.size().width()) {
                 return Err(svg2pdf_subset_error_stub());
             }
             svg2pdf_to_chunk(tree, embed_text)
-        })
-        .expect("실패한 페이지만 건너뛰고 나머지를 유지해야 한다");
+        },
+    )
+    .expect("실패한 페이지만 건너뛰고 나머지를 유지해야 한다");
 
-    assert!(pdf.starts_with(b"%PDF-"), "PDF 헤더가 없다");
-    assert_eq!(pdf_page_count(&pdf), 2, "SubsetError 페이지만 빠져야 한다");
+    assert!(export.bytes.starts_with(b"%PDF-"), "PDF 헤더가 없다");
+    assert_eq!(
+        pdf_page_count(&export.bytes),
+        2,
+        "SubsetError 페이지만 빠져야 한다"
+    );
+    let mapping = export
+        .pages
+        .iter()
+        .map(|page| (page.request_index, page.output_index, page.status))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        mapping,
+        [
+            (0, Some(0), SvgPdfPageStatus::EmbeddingEnabled),
+            (1, None, SvgPdfPageStatus::SkippedSubsetError),
+            (2, Some(1), SvgPdfPageStatus::EmbeddingEnabled),
+        ]
+    );
 }
 
 #[test]
@@ -123,4 +148,14 @@ fn issue_3773_two_good_pages_still_export() {
     let pdf = svgs_to_pdf(&pages).expect("정상 페이지 PDF 변환이 실패했다");
     assert!(pdf.starts_with(b"%PDF-"));
     assert_eq!(pdf_page_count(&pdf), 2);
+}
+
+#[test]
+fn issue_3773_all_skipped_pages_return_an_error() {
+    let pages = [page_svg("subset fail", 200, 80)];
+    let result =
+        svgs_to_pdf_with_report_and_to_chunk(&pages, &PdfExportOptions::default(), |_, _| {
+            Err(svg2pdf_subset_error_stub())
+        });
+    assert!(matches!(result, Err(message) if message.contains("모든 페이지")));
 }
