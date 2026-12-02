@@ -81,6 +81,18 @@ python3 /path/to/rhwp/bindings/Native/tests/native_host_smoke.py \
 mock 통과와 실제 라이브러리·대상 플랫폼 실행은 구분해 보고한다.
 실행하지 않은 macOS/Windows SDK·OS UI·한컴 시각 검증을 완료로 해석하지 않는다.
 
+## 표 안의 한글 입력 시간 측정
+
+저장소의 17쪽 중첩 표 HWP와 1쪽 휴가 신청서 HWPX를 열고 셀에 `한글입력확인`을 한 글자씩 확정한다. 문서 열기와 입력 위치 설정을 마친 뒤 각 `applyImeEdit` 호출의 경과 시간과 호출 스레드의 CPU 시간을 밀리초 단위로 기록한다. 화면에 새 프레임이 표시될 때까지의 시간은 별도로 측정해야 한다.
+
+```sh
+python3 bindings/Native/examples/benchmark_cell_typing.py \
+  --baseline-library /path/to/baseline/librhwp_native_ffi.so \
+  --library /path/to/candidate/librhwp_native_ffi.so --rounds 16 > typing.json
+```
+
+두 라이브러리를 같은 컴파일러와 빌드 옵션으로 준비한다. 각 회차는 버전마다 새 프로세스로 시작하며 기준과 후보의 실행 순서를 번갈아 배치한다. JSON에는 문서·버전별 중앙값과 음절별 원본 측정값이 담긴다. 하나의 빌드만 측정하려면 `--baseline-library`를 생략한다.
+
 ## 지원 범위
 
 이 예제의 편집 데모는 지원되는 본문 텍스트 범위다. cell 편집·inline control affinity,
