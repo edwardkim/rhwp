@@ -3580,7 +3580,7 @@ fn parse_picture(
     pic.caption = caption;
     pic.img_dim = img_dim;
     pic.reverse = reverse;
-    pic.lock = lock;
+    pic.set_locked(lock);
 
     Ok(Control::Picture(Box::new(pic)))
 }

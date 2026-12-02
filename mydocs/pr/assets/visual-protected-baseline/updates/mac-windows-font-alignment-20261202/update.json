@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "user_approved": true,
+  "accepted_at": "2026-12-02T20:24:56+09:00",
+  "pr": 9769,
+  "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+  "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+  "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+  "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+  "previous_table_sha256": "34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf",
+  "table_sha256": "34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf",
+  "previous_manifest_sha256": "d392d45a05abb8672297300be201eed9d3f45a53486272ed10d107f006304d43",
+  "manifest_sha256": "55b494f8ea4f8951daf3210eda51ec034b3d262069c5bc9e693487240ed7b07b",
+  "font_supply_manifest_sha256": "4d6286c6a642e4a06a002af4972808568dbed52c029a96df72f2f066e766fa65",
+  "source": {
+    "pr": 9769,
+    "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+    "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+    "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+    "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+    "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+    "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+    "metric_column": "silhouette_raw_match_percent",
+    "page_column": "page",
+    "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값"
+  },
+  "comparison": {
+    "rows": 4046,
+    "raised": 0,
+    "lowered": 0,
+    "equal": 4046,
+    "missing": 0
+  },
+  "changed_pages": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/changed-pages.tsv",
+  "changed_pages_sha256": "4e53f13ff11f81e9831b150a01fb3713f9651ab83ae10031a257253babef15cb",
+  "declined_images": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/declined-images.tsv",
+  "declined_images_sha256": "4e53f13ff11f81e9831b150a01fb3713f9651ab83ae10031a257253babef15cb"
+}

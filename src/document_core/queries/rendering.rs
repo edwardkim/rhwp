@@ -1996,6 +1996,18 @@ impl DocumentCore {
         profile: RenderProfile,
         options: &crate::renderer::pdf::PdfExportOptions,
     ) -> Result<Vec<u8>, HwpError> {
+        self.render_pages_pdf_native_with_report(page_nums, profile, options)
+            .map(|export| export.bytes)
+    }
+
+    /// SVG compatibility PDF and the outcome of each requested page.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_pages_pdf_native_with_report(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::PdfExportOptions,
+    ) -> Result<crate::renderer::pdf::SvgPdfExport, HwpError> {
         if page_nums.is_empty() {
             return Err(HwpError::RenderError(
                 "PDF export requires at least one page".to_string(),
@@ -2011,7 +2023,7 @@ impl DocumentCore {
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
         }
-        crate::renderer::pdf::svgs_to_pdf_with_annotations(
+        crate::renderer::pdf::svgs_to_pdf_with_annotations_report(
             &svg_pages,
             &page_links,
             &destinations,
@@ -8536,13 +8548,14 @@ impl DocumentCore {
             .pagination
             .get(section_idx)
             .ok_or_else(|| HwpError::RenderError(format!("구역 {} 범위 초과", section_idx)))?;
-        result
-            .pages
-            .first()
-            .map(|page| page.page_index)
-            .ok_or_else(|| {
-                HwpError::RenderError(format!("구역 {}에 편집할 페이지가 없습니다", section_idx))
-            })
+        if result.pages.is_empty() {
+            return Err(HwpError::RenderError(format!(
+                "구역 {}에 편집할 페이지가 없습니다",
+                section_idx
+            )));
+        }
+        // 공개 렌더 API의 쪽 번호는 문서 전체 기준이다.
+        Ok(self.global_page_base_for_section(section_idx))
     }
 
     fn header_footer_ref_for_edit_target(
