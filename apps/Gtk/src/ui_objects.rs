@@ -35,6 +35,8 @@ pub enum ObjectFeature {
     },
     ExportOriginal(PictureContext),
     SaveOriginal(crate::native::OriginalPicture, PathBuf),
+    DeletePicture(PictureContext),
+    DeleteTable,
     TableProperties,
     TableSize,
     SetTableProperties {
@@ -83,6 +85,16 @@ impl ObjectFeature {
             Self::SaveOriginal(original, path) => {
                 worker.save_original_picture(page, &original, &path, stop)?;
                 return Ok(FeatureReply::Status("원본 그림을 저장했습니다.".into()));
+            }
+            Self::DeletePicture(context) => {
+                return worker
+                    .delete_picture(page, &context, stop)
+                    .map(FeatureReply::ObjectDeleted);
+            }
+            Self::DeleteTable => {
+                return worker
+                    .delete_table(page, stop)
+                    .map(FeatureReply::ObjectDeleted);
             }
             Self::TableProperties => {
                 return worker
@@ -162,6 +174,11 @@ impl Viewer {
         self.action(app, "table-size", &[], |ui| {
             ui.queue_feature(Feature::Object(ObjectFeature::TableSize))
         });
+        self.action(app, "delete-table", &[], |ui| {
+            ui.queue_feature(Feature::Object(ObjectFeature::DeleteTable))
+        });
+        self.enable_object_action("delete-table", false);
+        table.append(Some("표 삭제"), Some("win.delete-table"));
         self.enable_object_action("table-properties", false);
         self.enable_object_action("table-size", false);
         table.append(Some("표 속성…"), Some("win.table-properties"));
@@ -268,6 +285,16 @@ impl Viewer {
         let state = self.state.borrow();
         let capabilities = state.object_capabilities;
         let editable = state.page.is_some() && state.editor.has_selection && !state.file_busy();
+        self.enable_object_action(
+            "delete-table",
+            editable
+                && capabilities.delete_table_and_picture_objects
+                && state
+                    .editor
+                    .selection
+                    .as_ref()
+                    .is_some_and(|s| s.focus_in_body_table()),
+        );
         for action in ["table-properties", "table-size"] {
             self.enable_object_action(
                 action,

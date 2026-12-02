@@ -22,6 +22,7 @@ pub struct ObjectCapabilities {
     pub picture_object_properties: bool,
     pub editable_object_at: bool,
     pub export_picture_original: bool,
+    pub delete_table_and_picture_objects: bool,
     pub min_shape_size: u32,
     pub max_shape_size: u32,
     max_picture_object_size: u32,
@@ -160,6 +161,8 @@ impl TableChange {
 #[serde(rename_all = "camelCase")]
 pub struct TableObject {
     address: BodyObjectAddress,
+    #[serde(default)]
+    can_delete: bool,
     pub editable: bool,
     pub can_resize: bool,
     pub row_count: u16,
@@ -199,6 +202,8 @@ pub struct PictureDimensions {
 #[serde(rename_all = "camelCase")]
 pub struct PictureObject {
     address: PictureAddress,
+    #[serde(default)]
+    pub can_delete: bool,
     pub properties: PictureDimensions,
     pub can_resize: bool,
 }
@@ -323,6 +328,39 @@ impl Worker {
             Err(error) => return Err(error.into()),
         }
         Ok(())
+    }
+
+    pub fn delete_picture(
+        &mut self,
+        page: Page,
+        context: &PictureContext,
+        stop: &AtomicBool,
+    ) -> Result<EditReceipt> {
+        ensure!(
+            page.same_document_revision(context.source),
+            "문서가 바뀌었습니다. 그림을 다시 선택해 주세요."
+        );
+        ensure!(
+            context.picture.can_delete,
+            "잠긴 그림은 삭제할 수 없습니다."
+        );
+        let info = self.feature_document(page, stop)?;
+        self.begin_object_edit(&info, context.sheet, stop)?;
+        self.edit_command(json!({"op":"executeCommand","command":{"command":"deletePictureObject","picture":context.picture.address}}), stop)?;
+        self.preferred_x = None;
+        self.editor_receipt(page.index, false, stop)
+    }
+
+    pub fn delete_table(&mut self, page: Page, stop: &AtomicBool) -> Result<EditReceipt> {
+        let current = self.table_properties(page, stop)?;
+        ensure!(
+            current.table.can_delete,
+            "잠긴 표 또는 보호된 개체가 있는 표는 삭제할 수 없습니다."
+        );
+        let focus = current.selection.focus;
+        self.edit_command(json!({"op":"executeCommand","command":{"command":"deleteTableObject","position":focus}}), stop)?;
+        self.preferred_x = None;
+        self.editor_receipt(page.index, false, stop)
     }
 
     pub fn resize_picture(

@@ -298,21 +298,37 @@ impl Viewer {
         if let Some(context) = object {
             let label = context.menu_label();
             let actions = gio::SimpleActionGroup::new();
-            if let crate::native::ObjectContext::Picture(picture) = &context
-                && self.state.borrow().object_capabilities.export_picture_original
-            {
-                let command = gio::SimpleAction::new("export-original", None);
-                let weak = Rc::downgrade(self);
-                let picture = picture.clone();
-                command.connect_activate(move |_, _| {
-                    if let Some(ui) = weak.upgrade() {
-                        ui.queue_feature(crate::ui_features::Feature::Object(
-                            crate::ui_objects::ObjectFeature::ExportOriginal(picture.clone()),
-                        ));
+            if let crate::native::ObjectContext::Picture(picture) = &context {
+                use crate::ui_features::Feature;
+                use crate::ui_objects::ObjectFeature;
+                let caps = self.state.borrow().object_capabilities;
+                for (name, title, supported, action) in [
+                    (
+                        "export-original",
+                        "그림 원본 저장…",
+                        caps.export_picture_original,
+                        ObjectFeature::ExportOriginal as fn(_) -> _,
+                    ),
+                    (
+                        "delete",
+                        "그림 삭제",
+                        caps.delete_table_and_picture_objects && picture.picture.can_delete,
+                        ObjectFeature::DeletePicture as fn(_) -> _,
+                    ),
+                ] {
+                    if supported {
+                        let command = gio::SimpleAction::new(name, None);
+                        let weak = Rc::downgrade(self);
+                        let picture = picture.clone();
+                        command.connect_activate(move |_, _| {
+                            if let Some(ui) = weak.upgrade() {
+                                ui.queue_feature(Feature::Object(action(picture.clone())));
+                            }
+                        });
+                        actions.add_action(&command);
+                        menu.prepend(Some(title), Some(&format!("object.{name}")));
                     }
-                });
-                actions.add_action(&command);
-                menu.prepend(Some("그림 원본 저장…"), Some("object.export-original"));
+                }
             }
             let properties = gio::SimpleAction::new("properties", None);
             let weak = Rc::downgrade(self);
