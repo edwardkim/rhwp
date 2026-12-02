@@ -105,6 +105,9 @@ pub(super) fn rowbreak_float_stacks_in_storage_order<S: crate::storage::Storage>
     }
     let mut stacks: Vec<RowbreakFloatStack<'_>> = storage.vec(0)?;
     for (index, control) in para.controls.iter().enumerate() {
+        if crate::renderer::float_placement::control_leaves_table_anchor_empty(control) {
+            continue;
+        }
         let (Control::Table(table), Some(anchor)) =
             (control, rowbreak_float_anchor_line(para, index))
         else {

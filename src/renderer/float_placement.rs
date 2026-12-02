@@ -10258,7 +10258,8 @@ pub(crate) fn rowbreak_float_anchor_line(para: &Paragraph, control_index: usize)
     (para.line_segs.len() <= 1
         && para.text.chars().all(|c| matches!(c, ' ' | '\u{FFFC}'))
         && para.controls.iter().all(|control| {
-            matches!(control, Control::Table(table) if is_para_topbottom_float(&table.common))
+            control_leaves_table_anchor_empty(control)
+                || matches!(control, Control::Table(table) if is_para_topbottom_float(&table.common))
         }))
     .then_some(0)
 }
