@@ -12,7 +12,7 @@ use crate::{DocumentCore, HwpError};
 
 use super::commands::MAX_CREATE_TABLE_CELLS;
 use super::editor::{NativeEditOutcome, NativeEditor};
-use super::object_deletion::{object_start, selection_after_delete};
+use super::object_deletion::{can_delete_table, object_start, selection_after_delete};
 use super::{NativeDocumentSession, NativeHostError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -212,7 +212,7 @@ impl NativeDocumentSession {
             bounds,
             properties: table_properties(core, address)?,
             editable,
-            can_delete: editable && descendants_deletable(table),
+            can_delete: editable && can_delete_table(table),
             can_resize: editable && fixed_grid(table).is_some(),
         })
     }
@@ -249,7 +249,7 @@ impl NativeEditor {
         core.validate_native_text_position(&position)?;
         let address = NativeTableObjectAddress::from_cell(&position)?;
         let table = address.resolve(core)?;
-        if !can_edit_table(table) || !descendants_deletable(table) {
+        if !can_delete_table(table) {
             return Err(unsupported(
                 "locked tables and tables containing protected content cannot be deleted",
             ));
@@ -375,26 +375,6 @@ fn table_properties(
     let (section, paragraph, control) = address.indices();
     let json = core.get_table_properties_native(section, paragraph, control)?;
     serde_json::from_str(&json).map_err(table_json_error)
-}
-
-// Removing an outer table also removes every nested table and protected cell.
-fn descendants_deletable(table: &Table) -> bool {
-    table
-        .cells
-        .iter()
-        .flat_map(|cell| &cell.paragraphs)
-        .flat_map(|paragraph| &paragraph.controls)
-        .all(|control| match control {
-            Control::Table(child) => can_edit_table(child) && descendants_deletable(child),
-            Control::Picture(picture) => !picture.common.locked && !picture.lock,
-            Control::Shape(shape) => match shape.as_ref() {
-                crate::model::shape::ShapeObject::Picture(picture) => {
-                    !picture.common.locked && !picture.lock
-                }
-                _ => true,
-            },
-            _ => true,
-        })
 }
 
 fn can_edit_table(table: &Table) -> bool {

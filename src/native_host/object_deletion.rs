@@ -1,10 +1,82 @@
 //! Restore a scalar caret after removing a whole display object.
 
 use crate::document_core::native_interaction::{NativeTextPosition, NativeTextSelection};
-use crate::model::{control::Control, paragraph::Paragraph};
+use crate::model::{
+    control::Control,
+    image::Picture,
+    paragraph::Paragraph,
+    shape::{Caption, ShapeObject},
+    table::Table,
+};
 use crate::DocumentCore;
 
 use super::NativeHostError;
+
+/// Deleting an owner also removes every object, including those in captions and text boxes.
+pub(super) fn can_delete_table(table: &Table) -> bool {
+    !table.common.locked
+        && caption_deletable(table.caption.as_ref())
+        && table
+            .cells
+            .iter()
+            .all(|cell| !cell.cell_protect() && paragraphs_deletable(&cell.paragraphs))
+}
+
+pub(super) fn can_delete_picture(picture: &Picture) -> bool {
+    !picture.common.locked && !picture.lock && caption_deletable(picture.caption.as_ref())
+}
+
+fn caption_deletable(caption: Option<&Caption>) -> bool {
+    caption.is_none_or(|caption| paragraphs_deletable(&caption.paragraphs))
+}
+
+fn shape_deletable(shape: &ShapeObject) -> bool {
+    if shape.common().locked {
+        return false;
+    }
+    let caption = match shape {
+        ShapeObject::Picture(picture) => return can_delete_picture(picture),
+        ShapeObject::Group(group) => {
+            return group.children.iter().all(shape_deletable)
+                && caption_deletable(group.caption.as_ref())
+        }
+        ShapeObject::Ole(ole) => ole.caption.as_ref(),
+        ShapeObject::Chart(chart) => chart.caption.as_ref(),
+        _ => None,
+    };
+    caption_deletable(caption)
+        && shape.drawing().is_none_or(|drawing| {
+            drawing
+                .text_box
+                .as_ref()
+                .is_none_or(|text_box| paragraphs_deletable(&text_box.paragraphs))
+                && caption_deletable(drawing.caption.as_ref())
+        })
+}
+
+fn paragraphs_deletable(paragraphs: &[Paragraph]) -> bool {
+    paragraphs
+        .iter()
+        .flat_map(|paragraph| &paragraph.controls)
+        .all(|control| match control {
+            Control::Table(table) => can_delete_table(table),
+            Control::Picture(picture) => can_delete_picture(picture),
+            Control::Shape(shape) => shape_deletable(shape),
+            Control::Equation(equation) => !equation.common.locked,
+            Control::Form(form) => !form.common.locked,
+            Control::Header(header) => paragraphs_deletable(&header.paragraphs),
+            Control::Footer(footer) => paragraphs_deletable(&footer.paragraphs),
+            Control::Footnote(note) => paragraphs_deletable(&note.paragraphs),
+            Control::Endnote(note) => paragraphs_deletable(&note.paragraphs),
+            Control::HiddenComment(comment) => paragraphs_deletable(&comment.paragraphs),
+            Control::Field(field) => paragraphs_deletable(&field.memo_paragraphs),
+            Control::SectionDef(section) => section
+                .master_pages
+                .iter()
+                .all(|page| paragraphs_deletable(&page.paragraphs)),
+            _ => true,
+        })
+}
 
 pub(super) fn object_start(
     owner: &Paragraph,
