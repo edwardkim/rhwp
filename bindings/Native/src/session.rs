@@ -30,6 +30,9 @@ use rhwp_core::native_host::save::{
     NativeSaveFormat, NativeSaveStatus, NativeSaveToken, PreparedSave,
 };
 use rhwp_core::native_host::search::NativeSearchRequest;
+use rhwp_core::native_host::table_cell_selection::{
+    NativeCellGridRange, NativeTableCellMove, NativeTableCellPoint, NativeTableCellQuery,
+};
 use rhwp_core::native_host::view::{
     NativePagePoint, NativeView, NativeViewConfig, NativeViewPoint, NativeViewRect, NativeViewState,
 };
@@ -222,6 +225,31 @@ enum Request {
         expected_revision: u64,
         position: NativeTextPosition,
         page: u32,
+    },
+    TableCellAppearance {
+        expected_revision: u64,
+        selection: NativeTextSelection,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+    },
+    TableCellSelection {
+        expected_revision: u64,
+        font_generation: u64,
+        page: u32,
+        anchor: Option<NativeTextPosition>,
+        focus: Option<NativeTextPosition>,
+        point: Option<NativeTableCellPoint>,
+        grid_range: Option<NativeCellGridRange>,
+        outer_border_tolerance: Option<f64>,
+        movement: Option<NativeTableCellMove>,
+        #[serde(default)]
+        extend: bool,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
     },
     SystemFontFamilies {
         expected_revision: u64,
@@ -700,6 +728,18 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
                 value["target"] = json!(target);
                 value
             }
+            NativeRuntimeOutput::TableCellAppearance { target, appearance } => {
+                json!({"ok":true,"kind":"tableCellAppearance","target":target,"appearance":appearance})
+            }
+            NativeRuntimeOutput::TableCellSelection {
+                target,
+                font_generation,
+                page,
+                selection,
+            } => {
+                json!({"ok":true,"kind":"tableCellSelection","target":target,
+                    "fontGeneration":font_generation,"page":page,"selection":selection})
+            }
             NativeRuntimeOutput::PictureObject {
                 target,
                 font_generation,
@@ -1003,6 +1043,10 @@ pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
         capabilities["insertPicture"] = true.into();
         capabilities["maxPictureBytes"] = MAX_PICTURE_BYTES.into();
         capabilities["exportPictureOriginal"] = true.into();
+        capabilities["tableCellSelection"] = true.into();
+        capabilities["tableCellGridRange"] = true.into();
+        capabilities["tableCellAppearance"] = true.into();
+        capabilities["nonContiguousTableCells"] = true.into();
         capabilities["deleteTableAndPictureObjects"] = true.into();
         capabilities["editableObjectAt"] = true.into();
         capabilities["pictureObjectProperties"] = true.into();
@@ -1112,6 +1156,17 @@ pub unsafe extern "C" fn rhwp_session_request(
                     let table=session.table_object(expected_revision,&position,page)?;
                     Ok(json!({"ok":true,"kind":"tableObject","revision":expected_revision,
                         "fontGeneration":session.font_generation(),"page":page,"table":table}))
+                },
+                Request::TableCellAppearance { expected_revision, selection, all, cells } => {
+                    let appearance = session.table_cell_appearance_for_cells(expected_revision, &selection, all, &cells)?;
+                    Ok(json!({"ok":true,"kind":"tableCellAppearance","revision":expected_revision,"appearance":appearance}))
+                },
+                Request::TableCellSelection { expected_revision, font_generation, page, anchor, focus, point, grid_range, outer_border_tolerance, movement, extend, all, cells } => {
+                    let selection = session.table_cell_selection(expected_revision, NativeTableCellQuery {
+                        font_generation, page, anchor, focus, point, grid_range, outer_border_tolerance, movement, extend, all, cells,
+                    })?;
+                    Ok(json!({"ok":true,"kind":"tableCellSelection","revision":expected_revision,
+                        "fontGeneration":font_generation,"page":page,"selection":selection}))
                 },
                 Request::SystemFontFamilies { expected_revision } => {
                     let families = session.system_font_families(expected_revision)?;
