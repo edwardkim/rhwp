@@ -28,3 +28,31 @@ Native worker의 `capabilities.editableObjectAt`가 참이면 앱은 열린 문�
 본문 문단에 직접 속한 개체가 대상이다. 표 셀, 묶음, 머리말과 꼬리말, 주석 안의 개체에는 별도의 소유 주소가 필요하다. 잠금, 크기 보호 또는 상대 크기가 설정된 개체는 읽기 전용이다. 기존 수식이 `maxEquationScriptBytes`를 초과하면 스크립트는 `null`이고 개체는 읽기 전용이다. 변경값의 허용 범위는 `minShapeSize`, `maxShapeSize`, `minEquationFontSize`, `maxEquationFontSize`, `maxEquationScriptBytes`에서 읽는다.
 
 처음 연 파일에서는 `pageSetup`의 `startPosition`으로 해당 구역에서 편집을 시작한다. 구역 전체가 인라인 개체가 들어 있는 문단으로만 구성되어 Native 텍스트 커서를 둘 수 없으면 속성을 읽기 전용으로 표시한다. 이미 편집 중인 문서에서는 다른 구역에 있는 유효한 선택도 유지하면서 속성을 바꿀 수 있다.
+
+## 그림 원본 저장과 개체 삭제
+
+`capabilities.exportPictureOriginal`이 참이면 사용자가 원본 저장을 요청할 때 그림 주소로 바이너리 버퍼를 받는다. 그림 조회, 스크롤, 렌더링에서는 이 요청을 생략한다.
+
+```json
+{"op":"exportPictureOriginal","target":{"documentId":1,"revision":2},"address":{"section":0,"paragraph":1,"control":0},"maxOutputBytes":16777216}
+```
+
+`pictureOriginal` 응답은 같은 `target`과 `mimeType`, 점을 제외한 `extension`, `buffer`, `byteLength`를 제공한다. 버퍼에는 HWP 또는 HWPX에 내장된 이미지 파일의 바이트가 그대로 들어 있다. 앱은 저장 위치 선택을 취소한 경우에도 버퍼를 해제한다. `maxOutputBytes`는 생략할 수 있으며 최대 128 MiB다. Native worker는 공유 버퍼 예산 안에서 원본을 읽는다.
+
+`capabilities.deleteTableAndPictureObjects`가 참이면 `pictureObject`와 `tableObject` 결과의 `canDelete`를 사용한다. 그림은 본문 문단의 주소를, 표는 그 표의 셀에 있는 유효한 텍스트 위치를 전달한다.
+
+```json
+{"op":"executeCommand","target":{"documentId":1,"revision":2},"command":{"command":"deletePictureObject","picture":{"section":0,"paragraph":1,"control":0}}}
+```
+
+```json
+{"op":"executeCommand","target":{"documentId":1,"revision":2},"command":{"command":"deleteTableObject","position":{"section":0,"paragraph":0,"scalarOffset":0,"cellPath":[{"control":2,"cell":0,"paragraph":0}]}}}
+```
+
+삭제는 한 번의 실행 취소 작업으로 기록한다. 응답의 `outcome.selection`은 삭제한 개체의 위치 또는 인접한 편집 가능 문단을 가리킨다. 잠긴 그림, 잠긴 표, 보호 셀 또는 잠긴 그림·표를 포함한 표는 삭제할 수 없다. 잠긴 그림에서도 원본 파일을 저장할 수 있다.
+
+Linux에서 HWP·HWPX 원본 바이트, 저장 후 재열기, 실행 취소·다시 실행, 보호된 개체 및 작은 버퍼 예산을 확인하려면 다음 계약 테스트를 실행한다.
+
+```sh
+python3 bindings/Native/tests/native_object_file_actions_contract.py --library /path/to/librhwp_native_ffi.so
+```

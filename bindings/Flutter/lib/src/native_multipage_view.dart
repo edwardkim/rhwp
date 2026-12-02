@@ -534,6 +534,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
       'right': value.right * dpr,
       'bottom': value.bottom * dpr,
     };
+    final width = (extent.width * dpr).ceil();
+    final height = (extent.height * dpr).ceil();
+    // The Android backing surface can extend below the visible widget while
+    // the keyboard is open. Its reserved rows still need their cached tiles.
+    final clip = Rect.fromLTWH(0, 0, width / dpr, height / dpr);
     final placements = {
       for (final page in layout.missingPageSizes)
         page: layout.geometryFor(page),
@@ -541,23 +546,19 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     };
     for (final entry in placements.entries) {
       final geometry = entry.value, bounds = entry.value.pageBounds;
+      final pageClip = bounds.intersect(clip);
+      if (pageClip.isEmpty) continue;
       pages.add(rect(bounds));
       for (final raster in _touchRasters.where(
         (r) => r.page == entry.key && r.nativeTileId != null,
       )) {
+        final destination = raster.visibleDestination(geometry, pageClip);
+        if (destination == null) continue;
         raster.retainForSurface();
         held.add(raster);
-        final region = raster.region;
         tiles.add({
           'id': raster.nativeTileId,
-          ...rect(
-            Rect.fromLTWH(
-              geometry.origin.dx + region.left * geometry.zoom,
-              geometry.origin.dy + region.top * geometry.zoom,
-              region.width * geometry.zoom,
-              region.height * geometry.zoom,
-            ),
-          ),
+          ...rect(destination),
           'clipLeft': bounds.left * dpr,
           'clipTop': bounds.top * dpr,
           'clipRight': bounds.right * dpr,
@@ -567,8 +568,8 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     }
     try {
       final posted = await surface.present(
-        width: (extent.width * dpr).ceil(),
-        height: (extent.height * dpr).ceil(),
+        width: width,
+        height: height,
         background: background.toARGB32(),
         pages: pages,
         tiles: tiles,

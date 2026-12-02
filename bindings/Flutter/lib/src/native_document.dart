@@ -115,6 +115,12 @@ class NativePreparedSave {
   bool get requiresLossAcceptance => (report['count']! as int) > 0;
 }
 
+typedef NativeOriginalPicture = ({
+  Uint8List bytes,
+  String extension,
+  String mimeType,
+});
+
 class _Operation {
   _Operation(
     this.build, {
@@ -130,6 +136,7 @@ class _Operation {
     this.beforeSubmit,
     this.releaseSnapshot,
     this.pdf,
+    this.originalPicture,
   });
   final Map<String, Object?>? Function() build;
   final Uint8List? data;
@@ -145,6 +152,7 @@ class _Operation {
   final Future<void> Function(Map<String, Object?>)? beforeSubmit;
   final Future<void> Function(int)? releaseSnapshot;
   final (NativeDocumentInfo, int, int, int)? pdf;
+  final NativeDocumentInfo? originalPicture;
   Map<String, Object?>? presentationStamp;
   bool refreshing = false;
   Map<String, Object?>? result;
@@ -674,6 +682,8 @@ class NativeDocument {
               'insertShape',
               'setTableObjectProperties',
               'resizePictureObject',
+              'deletePictureObject',
+              'deleteTableObject',
               'updateShapeObject',
               'updateEquationObject',
               'resizeTableObject',
@@ -708,6 +718,37 @@ class NativeDocument {
       ),
       invalidate: raster,
     ).then((result) => Map<String, Object?>.from(result! as Map));
+  }
+
+  /// Copies an embedded original only when explicitly requested. The address
+  /// belongs to the document revision in which the picture was selected.
+  Future<NativeOriginalPicture> exportPictureOriginal(
+    Map<String, Object?> address,
+    NativeDocumentInfo checkpoint,
+  ) {
+    if (transport.capabilities['exportPictureOriginal'] != true) {
+      throw const NativeCallException('unsupported', '그림 원본을 내보낼 수 없습니다.');
+    }
+    final location = <String, int>{};
+    for (final key in ['section', 'paragraph', 'control']) {
+      final index = address[key];
+      if (index is! int || index < 0) {
+        throw const FormatException('그림 위치가 올바르지 않습니다.');
+      }
+      location[key] = index;
+    }
+    _checkReplacement(checkpoint);
+    return _enqueue(
+      _Operation(() {
+        _checkReplacement(checkpoint);
+        return {
+          'op': 'exportPictureOriginal',
+          'target': checkpoint.target,
+          'address': location,
+          'maxOutputBytes': maxReferenceBytes,
+        };
+      }, originalPicture: checkpoint),
+    ).then((value) => value! as NativeOriginalPicture);
   }
 
   /// Renders live print bytes for exactly the requested document checkpoint.
@@ -1147,6 +1188,47 @@ class NativeDocument {
                 'Document request was cancelled.',
               ),
       );
+      return;
+    }
+    final picture = operation.originalPicture;
+    if (picture != null) {
+      final target = result['target'];
+      final length = result['byteLength'];
+      final extension = result['extension'];
+      final mime = result['mimeType'];
+      var copying = false;
+      try {
+        if (result['kind'] != 'pictureOriginal' ||
+            target is! Map ||
+            target['documentId'] != picture.documentId ||
+            target['revision'] != picture.revision ||
+            buffer is! int ||
+            buffer < 1 ||
+            length is! int ||
+            length < 1 ||
+            length > maxReferenceBytes ||
+            extension is! String ||
+            !RegExp(r'^[a-z0-9]{1,8}$').hasMatch(extension) ||
+            mime is! String ||
+            !RegExp(r'^(image|application)/[a-z0-9.+-]{1,64}$')
+                .hasMatch(mime)) {
+          throw const FormatException('그림 원본 응답이 올바르지 않습니다.');
+        }
+        copying = true;
+        final bytes = await transport.copyAndReleaseBuffer(buffer, length);
+        if (_disposed) throw const NativeDisposedException();
+        if (bytes.length != length) {
+          throw const FormatException('그림 원본을 완전히 읽을 수 없습니다.');
+        }
+        _finish(operation, (
+          bytes: bytes.asUnmodifiableView(),
+          extension: extension,
+          mimeType: mime,
+        ));
+      } catch (error, stack) {
+        if (!copying && buffer is int) await transport.releaseBuffer(buffer);
+        _finish(operation, null, error, stack);
+      }
       return;
     }
     final pdf = operation.pdf;

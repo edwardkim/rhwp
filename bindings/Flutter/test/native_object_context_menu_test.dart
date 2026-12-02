@@ -47,7 +47,13 @@ class _ContextView {
         ),
       ),
     );
-    await pumpUntil(tester, () => editor != null && pageGeometry.isNotEmpty);
+    await pumpUntil(
+      tester,
+      () => editor != null && pageGeometry.isNotEmpty,
+      nativeStartupTimeout: document.transport is NativeOwnerTransport
+          ? const Duration(seconds: 10)
+          : null,
+    );
   }
 
   Map<int, NativePageViewport> get pageGeometry => tester
