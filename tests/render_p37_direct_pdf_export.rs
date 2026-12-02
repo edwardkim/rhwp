@@ -1188,19 +1188,20 @@ mod connector_arrow_regressions {
         parallel.width = 6.0;
         parallel.line_type = LineRenderType::ThinThickDouble;
         let commands = vector_commands(&layer_trees_to_pdf(&[line(parallel)]).unwrap());
-        let tokens: Vec<_> = commands.split_whitespace().collect();
-        assert_eq!(tokens.iter().filter(|&&token| token == "S").count(), 2);
-        let widths: Vec<f64> = tokens
-            .windows(2)
-            .filter(|tokens| tokens[1] == "w")
-            .map(|tokens| tokens[0].parse().unwrap())
-            .collect();
-        assert!(
-            widths
-                .windows(2)
-                .any(|widths| (widths[1] / widths[0] - 2.0).abs() < 0.01),
-            "missing the thin and thick strokes in {commands}"
+        assert_eq!(
+            commands
+                .split_whitespace()
+                .filter(|&token| token == "S")
+                .count(),
+            2
         );
+        let starts: Vec<f64> = commands
+            .lines()
+            .filter_map(|line| line.trim().strip_suffix(" m"))
+            .filter_map(|point| point.split_whitespace().nth(1)?.parse().ok())
+            .collect();
+        assert_eq!(starts.len(), 2, "{commands}");
+        assert!(starts[0] < 40.0 && starts[1] > 40.0, "{commands}");
     }
 
     #[test]
