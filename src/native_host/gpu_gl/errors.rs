@@ -137,7 +137,9 @@ impl From<NativeHostError> for NativeGlError {
         let kind = match &error {
             NativeHostError::InvalidArgument(_) => NativeGlFailureKind::InvalidArgument,
             NativeHostError::LimitExceeded(_) => NativeGlFailureKind::LimitExceeded,
-            NativeHostError::Core(_) => NativeGlFailureKind::DocumentResource,
+            NativeHostError::Core(_) | NativeHostError::DirectPdf(_) => {
+                NativeGlFailureKind::DocumentResource
+            }
             NativeHostError::StaleRevision { .. } => NativeGlFailureKind::StaleFrame,
             NativeHostError::Unsupported(_) => NativeGlFailureKind::SourceUnavailable,
             NativeHostError::FeatureDisabled => NativeGlFailureKind::BackendUnavailable,

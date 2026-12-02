@@ -450,11 +450,21 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
                 #[cfg(feature = "native-skia")]
                 {
                     direct_pdf_options.font_paths = pdf_options.font_paths.clone();
-                    doc.render_pages_pdf_direct_native_with_profile_and_options(
+                    match doc.render_pages_pdf_direct_native_with_diagnostics(
                         &pages,
                         render_profile.unwrap_or(rhwp::paint::RenderProfile::Print),
                         &direct_pdf_options,
-                    )
+                    ) {
+                        Ok(bytes) => Ok(bytes),
+                        Err(failure) => {
+                            if json_mode {
+                                eprintln!("{}", serde_json::json!({"pdfDiagnostic": failure}));
+                            } else {
+                                eprintln!("오류: PDF 변환 실패 - {failure}");
+                            }
+                            return EXIT_RUNTIME;
+                        }
+                    }
                 }
                 #[cfg(not(feature = "native-skia"))]
                 {
