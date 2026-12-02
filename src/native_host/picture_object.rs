@@ -20,7 +20,7 @@ use crate::renderer::{
 use crate::{DocumentCore, HwpError};
 
 use super::editor::{NativeEditOutcome, NativeEditor};
-use super::object_deletion::{object_start, selection_after_delete};
+use super::object_deletion::{can_delete_picture, object_start, selection_after_delete};
 use super::{NativeDocumentSession, NativeHostError};
 
 pub const MAX_PICTURE_BYTES: usize = 16 * 1024 * 1024;
@@ -280,7 +280,7 @@ fn find_picture(
             size_protect: picture.common.size_protect,
             locked: picture.common.locked || picture.lock,
         },
-        can_delete: !picture.common.locked && !picture.lock,
+        can_delete: can_delete_picture(picture),
         can_resize: can_resize(picture),
     })
 }
@@ -364,9 +364,10 @@ impl NativeEditor {
         let picture = address.resolve(core).ok_or_else(|| {
             NativeHostError::InvalidArgument("picture address is outside the document".into())
         })?;
-        if picture.common.locked || picture.lock {
+        if !can_delete_picture(picture) {
             return Err(NativeHostError::Unsupported(
-                "locked pictures cannot be deleted".into(),
+                "locked pictures and pictures containing protected content cannot be deleted"
+                    .into(),
             ));
         }
         let (section, paragraph, control) = address.indices();
