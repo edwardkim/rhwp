@@ -3706,10 +3706,13 @@ impl LayoutEngine {
 
         let object_height = hwpunit_to_px(common.height as i32, self.dpi);
         let top_offset = if matches!(common.vert_rel_to, VertRelTo::Para) {
-            hwpunit_to_px(
-                crate::renderer::float_placement::cell_wrap_vertical_offset_hu(common),
-                self.dpi,
-            )
+            let offset = match common.text_wrap {
+                TextWrap::InFrontOfText | TextWrap::BehindText => {
+                    crate::renderer::float_placement::para_overlay_vertical_offset_hu(common)
+                }
+                _ => crate::renderer::float_placement::cell_wrap_vertical_offset_hu(common),
+            };
+            hwpunit_to_px(offset, self.dpi)
         } else {
             0.0
         };

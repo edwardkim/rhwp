@@ -18,8 +18,8 @@ use rhwp::model::shape::{
     CommonObjAttr, DrawingObjAttr, RectangleShape, ShapeObject, TextBox, TextWrap,
 };
 use rhwp::model::style::{Alignment, ParaShape};
-use rhwp::model::table::{Cell, Table};
-use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+use rhwp::model::table::{Cell, Table, VerticalAlign};
+use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 use rhwp::serializer::hwpx::serialize_hwpx;
 
 const INNER_LABEL: &str = "NESTED-CELL-SHAPE";
@@ -170,6 +170,75 @@ fn textbox_embedded_table_cell_inline_shape_keeps_its_textbox_content() {
 #[test]
 fn textbox_embedded_table_cell_floating_shape_keeps_its_textbox_content() {
     assert_nested_shape_content(false);
+}
+
+fn embedded_floating_shape_boxes(
+    alignment: VerticalAlign,
+    restrict: bool,
+    offset_hu: i32,
+) -> (BoundingBox, BoundingBox) {
+    let mut document = document_with_shape_inside_textbox_table_cell(false);
+    let Control::Shape(outer) = &mut document.sections[0].paragraphs[0].controls[0] else {
+        unreachable!();
+    };
+    let textbox = outer.drawing_mut().unwrap().text_box.as_mut().unwrap();
+    let Control::Table(table) = &mut textbox.paragraphs[0].controls[0] else {
+        unreachable!();
+    };
+    let cell = &mut table.cells[0];
+    cell.vertical_align = alignment;
+    let anchor = &mut cell.paragraphs[0];
+    anchor.line_segs.push(LineSeg {
+        line_height: 1000,
+        text_height: 1000,
+        baseline_distance: 850,
+        segment_width: 24000,
+        ..Default::default()
+    });
+    let Control::Shape(inner) = &mut anchor.controls[0] else {
+        unreachable!();
+    };
+    let common = inner.common_mut();
+    common.flow_with_text = restrict;
+    common.vertical_offset = offset_hu as u32;
+    common.vert_rel_to = rhwp::model::shape::VertRelTo::Para;
+    common.vert_align = rhwp::model::shape::VertAlign::Top;
+
+    let mut core = DocumentCore::new_empty();
+    core.set_document(document);
+    let tree = core.build_page_render_tree(0).unwrap();
+    fn find_cell(node: &RenderNode) -> Option<(BoundingBox, BoundingBox)> {
+        if matches!(node.node_type, RenderNodeType::TableCell(_)) {
+            for child in &node.children {
+                if matches!(child.node_type, RenderNodeType::Rectangle(_)) {
+                    let mut text = String::new();
+                    collect_text(child, &mut text);
+                    if text == INNER_LABEL {
+                        return Some((node.bbox, child.bbox));
+                    }
+                }
+            }
+        }
+        node.children.iter().find_map(find_cell)
+    }
+    find_cell(&tree.root).expect("embedded cell and its floating textbox")
+}
+
+#[test]
+fn embedded_cell_centers_the_floating_shape_instead_of_its_empty_line() {
+    let (cell, shape) = embedded_floating_shape_boxes(VerticalAlign::Center, true, 0);
+    let top = shape.y - cell.y;
+    let bottom = cell.y + cell.height - shape.y - shape.height;
+    assert!(top > 0.0 && (top - bottom).abs() < 0.5, "{top} vs {bottom}");
+}
+
+#[test]
+fn embedded_cell_restricts_negative_paragraph_overlay_offset() {
+    let (_, at_anchor) = embedded_floating_shape_boxes(VerticalAlign::Top, true, 0);
+    let (_, restricted) = embedded_floating_shape_boxes(VerticalAlign::Top, true, -900);
+    let (_, unrestricted) = embedded_floating_shape_boxes(VerticalAlign::Top, false, -900);
+    assert!((restricted.y - at_anchor.y).abs() < 0.01);
+    assert!((unrestricted.y - at_anchor.y + rhwp::renderer::hwpunit_to_px(900, 96.0)).abs() < 0.01);
 }
 
 fn inline_pair_positions(
