@@ -480,8 +480,11 @@ impl Viewer {
         if !self.can_queue_feature() {
             return;
         }
+        let composing = self.maybe_composing();
         self.reset_ime();
-        self.queue_edit(Edit::FinishComposition { commit: true });
+        if composing {
+            self.queue_edit(Edit::FinishComposition { commit: true });
+        }
         self.state.borrow_mut().feature = Some(feature);
         self.queue_refresh();
     }
