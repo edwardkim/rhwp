@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhwp_mobile/mobile_documents.dart';
@@ -331,6 +332,13 @@ void main() {
       if (document.transport.capabilities['exportPictureOriginal'] == true) {
         final viewer = document.info!;
         expect(viewer.editing, isFalse);
+        final setup = await tester.runAsync(
+          () => document.request('pageSetup', {
+            'section': address!['section'],
+          }, viewer),
+        );
+        // The paragraph following the inserted inline picture can start an edit.
+        expect((setup!['pageSetup'] as Map)['startPosition'], isA<Map>());
         Future<void> choose(String label) async {
           await tester.tap(find.text('그림 편집'));
           await _waitFor(
@@ -386,6 +394,118 @@ void main() {
       });
     }
   }, variant: platforms, skip: _owner.isEmpty || _native.isEmpty);
+
+  testWidgets(
+    'an inline-only section can export its original picture from a read-only viewer',
+    (tester) async {
+      final setup = (await tester.runAsync(() async {
+        final transport = await NativeOwnerTransport.connect(
+          dispatcherLibrary: _owner,
+          nativeLibrary: _native,
+        );
+        final document = await NativeDocument.connect(transport);
+        final fixture = File(
+          '../../samples/issue7190/3011411_tac_picture_second_line.hwpx',
+        );
+        final viewer = await document.openBytes(await fixture.readAsBytes());
+        final geometry = await document.request('pageSetup', {
+          'section': 0,
+        }, viewer);
+        expect((geometry['pageSetup'] as Map)['startPosition'], isNull);
+        final picture =
+            (await document.request('pictureObject', {
+                  'page': 0,
+                  'address': {'section': 0, 'paragraph': 0, 'control': 2},
+                }, viewer))['picture']
+                as Map;
+        expect(picture['canResize'], isTrue);
+        final bounds = picture['bounds'] as Map;
+        final point = MobilePicturePoint(
+          0,
+          (bounds['x'] as num).toDouble() + (bounds['width'] as num) / 2,
+          (bounds['y'] as num).toDouble() + (bounds['height'] as num) / 2,
+        );
+        final directory = await Directory.systemTemp.createTemp(
+          'rhwp-viewer-picture-',
+        );
+        return (
+          document: document,
+          viewer: viewer,
+          point: point,
+          directory: directory,
+        );
+      }))!;
+      final documents = _ImagePicker(File('${setup.directory.path}/image.bmp'));
+      var finished = false;
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () async {
+                    expect(
+                      await editMobileObjectAt(
+                        context,
+                        setup.document,
+                        setup.point,
+                        checkpoint: setup.viewer,
+                        documents: documents,
+                      ),
+                      isTrue,
+                    );
+                    finished = true;
+                  },
+                  child: const Text('개체 속성'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('개체 속성'));
+        await _waitFor(tester, () => find.text('그림 속성').evaluate().isNotEmpty);
+        await tester.pumpAndSettle();
+        expect(find.text('그림 삭제'), findsNothing);
+        expect(find.text('적용'), findsNothing);
+        expect(
+          tester.widgetList<TextFormField>(find.byType(TextFormField)).length,
+          2,
+        );
+        expect(
+          tester
+              .widgetList<TextField>(find.byType(TextField))
+              .every((field) => field.readOnly),
+          isTrue,
+        );
+        final hasExport =
+            setup.document.transport.capabilities['exportPictureOriginal'] ==
+            true;
+        if (const bool.fromEnvironment('RHWP_TEST_OBJECT_ACTIONS'))
+          expect(hasExport, isTrue);
+        final action = find.text(hasExport ? '원본 그림 내보내기' : '닫기');
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await _waitFor(tester, () => finished);
+        if (hasExport) {
+          expect(documents.exportedName, '그림 3.bmp');
+          // SHA-256 of BinData/image1.bmp in the original HWPX archive.
+          expect(
+            sha256.convert(documents.exported!).toString(),
+            'baf32c14b27c2dfd28e30811c81addc5a59ead01fc1325b795485e72d52ea7bc',
+          );
+        }
+        expect(setup.document.info!.revision, setup.viewer.revision);
+        expect(setup.document.info!.editing, isFalse);
+        expect(setup.document.info!.isDirty, isFalse);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(setup.document.dispose);
+        await tester.runAsync(() => setup.directory.delete(recursive: true));
+      }
+    },
+    variant: platforms,
+    skip: _owner.isEmpty || _native.isEmpty,
+  );
 
   testWidgets('table spacing and repeated header persist in an HWPX file', (
     tester,

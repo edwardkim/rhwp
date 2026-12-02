@@ -170,13 +170,7 @@ Future<bool> editMobileObjectAt(
           object['properties'] is! Map) {
         throw const FormatException('개체 속성을 읽을 수 없습니다.');
       }
-      await _editDrawingObject(
-        context,
-        document,
-        checkpoint,
-        point.page,
-        object,
-      );
+      await _editDrawingObject(context, document, checkpoint, object);
       return true;
     }
   }
@@ -188,7 +182,6 @@ Future<bool> editMobileObjectAt(
         context,
         document,
         documents,
-        point,
         checkpoint,
         picture,
       );
@@ -231,14 +224,7 @@ Future<void> editMobilePicture(
   final picture = await _pictureAt(document, checkpoint, point, drawn);
   if (picture == null) throw const FormatException('속성을 볼 그림을 눌러 주세요.');
   if (!context.mounted) return;
-  await _pictureProperties(
-    context,
-    document,
-    documents,
-    point,
-    checkpoint,
-    picture,
-  );
+  await _pictureProperties(context, document, documents, checkpoint, picture);
 }
 
 Future<Map<String, Object?>?> _drawingAt(
@@ -293,7 +279,6 @@ Future<void> _pictureProperties(
   BuildContext context,
   NativeDocument document,
   MobileDocuments documents,
-  MobilePicturePoint point,
   NativeDocumentInfo checkpoint,
   Map picture,
 ) async {
@@ -305,6 +290,17 @@ Future<void> _pictureProperties(
   final caps = document.transport.capabilities;
   final maxDimension = caps['maxPictureObjectSize'];
   final address = Map<String, Object?>.from(picture['address'] as Map);
+  final canResize =
+      maxDimension is int && maxDimension > 0 && picture['canResize'] == true;
+  final canDelete =
+      caps['deleteTableAndPictureObjects'] == true &&
+      picture['canDelete'] == true;
+  // A picture's flags describe the object. A viewer also needs a supported
+  // text position in its section before it can start an edit.
+  final start = !checkpoint.editing && (canResize || canDelete)
+      ? await _viewerEditStart(document, checkpoint, address)
+      : null;
+  final canEdit = checkpoint.editing || start != null;
   _PictureAction? action;
   if (!context.mounted) return;
   final size = await _objectSize(
@@ -321,8 +317,7 @@ Future<void> _pictureProperties(
     width: width,
     height: height,
     maximum: maxDimension is int ? maxDimension : 0,
-    editable:
-        maxDimension is int && maxDimension > 0 && picture['canResize'] == true,
+    editable: canEdit && canResize,
     allowAspectLock: width > 0 && height > 0,
     extraControls: (dialog) => [
       if (caps['exportPictureOriginal'] == true)
@@ -334,8 +329,7 @@ Future<void> _pictureProperties(
             Navigator.pop(dialog);
           },
         ),
-      if (caps['deleteTableAndPictureObjects'] == true &&
-          picture['canDelete'] == true)
+      if (canEdit && canDelete)
         TextButton.icon(
           icon: const Icon(Icons.delete_outline),
           label: const Text('그림 삭제'),
@@ -356,7 +350,7 @@ Future<void> _pictureProperties(
     return;
   }
   if (size == null && action != _PictureAction.delete) return;
-  await _beginObjectEdit(document, checkpoint, point.page);
+  await _beginObjectEdit(document, checkpoint, address, viewerStart: start);
   await document.request('executeCommand', {
     'command': {
       'command': action == _PictureAction.delete
@@ -368,18 +362,29 @@ Future<void> _pictureProperties(
   }, checkpoint);
 }
 
+Future<Map?> _viewerEditStart(
+  NativeDocument document,
+  NativeDocumentInfo checkpoint,
+  Map address,
+) async {
+  final setup = await document.request('pageSetup', {
+    'section': address['section'],
+  }, checkpoint);
+  final pageSetup = setup['pageSetup'];
+  final start = pageSetup is Map ? pageSetup['startPosition'] : null;
+  return start is Map ? start : null;
+}
+
 Future<void> _beginObjectEdit(
   NativeDocument document,
   NativeDocumentInfo checkpoint,
-  int page,
-) async {
+  Map address, {
+  Map? viewerStart,
+}) async {
   if (!checkpoint.editing) {
-    final setup = await document.request('pageSetup', {
-      'page': page,
-    }, checkpoint);
-    final pageSetup = setup['pageSetup'];
-    final start = pageSetup is Map ? pageSetup['startPosition'] : null;
-    if (start is! Map) {
+    final start =
+        viewerStart ?? await _viewerEditStart(document, checkpoint, address);
+    if (start == null) {
       throw const FormatException('개체를 편집할 본문 위치를 찾을 수 없습니다.');
     }
     await document.request('beginEdit', {
@@ -392,7 +397,6 @@ Future<void> _editDrawingObject(
   BuildContext context,
   NativeDocument document,
   NativeDocumentInfo checkpoint,
-  int page,
   Map object,
 ) async {
   final kind = object['kind'];
@@ -460,7 +464,7 @@ Future<void> _editDrawingObject(
     throw const FormatException('지원되는 도형이나 수식을 선택해 주세요.');
   }
   if (changes == null || changes.isEmpty || !context.mounted) return;
-  await _beginObjectEdit(document, checkpoint, page);
+  await _beginObjectEdit(document, checkpoint, object['address'] as Map);
   await document.request('executeCommand', {
     'command': {
       'command': command,
