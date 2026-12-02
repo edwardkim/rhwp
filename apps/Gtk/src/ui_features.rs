@@ -46,7 +46,12 @@ pub enum Feature {
 
 pub enum FeatureReply {
     Edit(EditReceipt),
-    ObjectDeleted(EditReceipt),
+    ObjectEditInPlace(EditReceipt),
+    CellRange(crate::native::CellBlockContext),
+    CellAppearance(
+        crate::native::CellBlockContext,
+        crate::native::CellAppearance,
+    ),
     OriginalPicture(crate::native::OriginalPicture),
     Find {
         result: SearchResult,
@@ -494,7 +499,7 @@ impl Viewer {
     pub(super) fn apply_feature_reply(self: &Rc<Self>, reply: FeatureReply) {
         match reply {
             FeatureReply::OriginalPicture(original) => self.choose_original_destination(original),
-            FeatureReply::ObjectDeleted(edit) => {
+            FeatureReply::ObjectEditInPlace(edit) => {
                 self.find_panel.clear();
                 self.update_edit_receipt(edit, false, false);
             }
@@ -536,6 +541,10 @@ impl Viewer {
             }
             FeatureReply::ObjectMenu(point, object) => self.show_context_menu(point, object),
             FeatureReply::TableProperties(context) => self.show_table_properties(context),
+            FeatureReply::CellRange(context) => self.choose_cell_range(context),
+            FeatureReply::CellAppearance(context, appearance) => {
+                self.show_cell_appearance(context, appearance)
+            }
             FeatureReply::TableSize(context) => self.show_table_size(context),
             FeatureReply::Status(message) => self.show_status(&message),
             FeatureReply::PrintPrepared(path) => self.send_print(path),

@@ -1,3 +1,4 @@
+mod cell_block;
 mod editable;
 use super::Viewer;
 use crate::native::{
@@ -20,6 +21,9 @@ pub enum ObjectFeature {
     },
     EditTable(TableGridAction),
     InspectTable,
+    SelectCellRange,
+    InspectCells(crate::native::CellBlockContext, crate::native::GridRange),
+    FormatCells(crate::native::CellBlockContext, crate::native::CellChange),
     ObjectAt(
         crate::ui_editing::ContextPoint,
         crate::native::ObjectCapabilities,
@@ -89,12 +93,12 @@ impl ObjectFeature {
             Self::DeletePicture(context) => {
                 return worker
                     .delete_picture(page, &context, stop)
-                    .map(FeatureReply::ObjectDeleted);
+                    .map(FeatureReply::ObjectEditInPlace);
             }
             Self::DeleteTable => {
                 return worker
                     .delete_table(page, stop)
-                    .map(FeatureReply::ObjectDeleted);
+                    .map(FeatureReply::ObjectEditInPlace);
             }
             Self::TableProperties => {
                 return worker
@@ -108,6 +112,21 @@ impl ObjectFeature {
             }
             Self::SetTableProperties { context, change } => {
                 worker.set_table_properties(page, &context, &change, stop)
+            }
+            Self::SelectCellRange => {
+                return worker
+                    .cell_block(page, None, stop)
+                    .map(FeatureReply::CellRange);
+            }
+            Self::InspectCells(context, range) => {
+                let block = worker.cell_block(page, Some(&(context, range)), stop)?;
+                let appearance = worker.cell_appearance(&block, stop)?;
+                return Ok(FeatureReply::CellAppearance(block, appearance));
+            }
+            Self::FormatCells(context, change) => {
+                return worker
+                    .format_cells(page, &context, &change, stop)
+                    .map(FeatureReply::ObjectEditInPlace);
             }
             Self::InspectTable => {
                 let table = worker.table_grid(page, stop)?;
@@ -152,6 +171,11 @@ impl Viewer {
             insert.append(Some(label), Some(&format!("win.{action}")));
         }
         let table = gio::Menu::new();
+        self.action(app, "cell-block-format", &[], |ui| {
+            ui.queue_feature(Feature::Object(ObjectFeature::SelectCellRange));
+        });
+        self.enable_object_action("cell-block-format", false);
+        table.append(Some("셀 범위 테두리·배경…"), Some("win.cell-block-format"));
         for (label, name, action) in TABLE_ACTIONS {
             let command = gio::SimpleAction::new(name, None);
             command.set_enabled(false);
@@ -294,6 +318,10 @@ impl Viewer {
                     .selection
                     .as_ref()
                     .is_some_and(|s| s.focus_in_body_table()),
+        );
+        self.enable_object_action(
+            "cell-block-format",
+            editable && capabilities.supports_cell_blocks() && state.editor.in_cell,
         );
         for action in ["table-properties", "table-size"] {
             self.enable_object_action(
