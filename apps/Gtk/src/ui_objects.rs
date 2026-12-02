@@ -1,5 +1,6 @@
 mod cell_block;
 mod editable;
+mod palette;
 use super::Viewer;
 use crate::native::{
     CharacterAppearance, Page, PictureContext, TableChange, TableGridAction, TableLayout,
@@ -163,6 +164,7 @@ impl Viewer {
                 "insert-table",
                 Self::choose_table as fn(&Rc<Self>),
             ),
+            ("문자표…", "insert-symbol", Self::choose_symbol),
             ("그림 삽입…", "insert-picture", Self::choose_picture),
             ("수식 삽입…", "insert-equation", Self::choose_equation),
         ] {
@@ -329,6 +331,7 @@ impl Viewer {
                 editable && capabilities.table_object_properties && state.editor.in_cell,
             );
         }
+        self.enable_object_action("insert-symbol", editable);
         self.enable_object_action("insert-table", editable && capabilities.create_table);
         self.enable_object_action("insert-picture", editable && capabilities.insert_picture);
         self.enable_object_action(
@@ -751,29 +754,44 @@ impl Viewer {
     }
 
     fn choose_equation(self: &Rc<Self>) {
+        let Some(target) = self.insertion_target() else {
+            return;
+        };
         let dialog = self.input_dialog("수식 삽입", "삽입");
-        let script = gtk::Entry::builder()
-            .width_chars(36)
-            .placeholder_text("예  x = {a} over {b}")
+        let script = gtk::TextView::builder()
+            .wrap_mode(gtk::WrapMode::WordChar)
             .build();
-        dialog
-            .content_area()
-            .append(&gtk::Label::new(Some("한글 수식 스크립트")));
-        dialog.content_area().append(&script);
+        let label = gtk::Label::new(Some("한글 수식 스크립트"));
+        label.set_mnemonic_widget(Some(&script));
+        script.update_property(&[gtk::accessible::Property::Label("한글 수식 스크립트")]);
+        dialog.content_area().append(&label);
+        let scroll = gtk::ScrolledWindow::builder()
+            .min_content_width(300)
+            .min_content_height(80)
+            .child(&script)
+            .build();
+        dialog.content_area().append(&scroll);
+        self.add_template_button(&dialog, &script);
         let size = gtk::SpinButton::with_range(1.0, 200.0, 0.5);
         size.set_value(11.0);
         size.set_digits(2);
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        row.append(&gtk::Label::new(Some("글자 크기 (pt)")));
+        let size_label = gtk::Label::new(Some("글자 크기 (pt)"));
+        size_label.set_mnemonic_widget(Some(&size));
+        row.append(&size_label);
         row.append(&size);
         dialog.content_area().append(&row);
         let weak = Rc::downgrade(self);
         dialog.connect_response(move |dialog, response| {
             if response == gtk::ResponseType::Accept
                 && let Some(ui) = weak.upgrade()
+                && ui.insert_target_matches(&target)
             {
+                let buffer = script.buffer();
+                let (start, end) = buffer.bounds();
+                size.update();
                 ui.queue_feature(Feature::Object(ObjectFeature::InsertEquation {
-                    script: script.text().to_string(),
+                    script: buffer.text(&start, &end, true).to_string(),
                     font_size: (size.value() * 100.0).round() as u32,
                 }));
             }
