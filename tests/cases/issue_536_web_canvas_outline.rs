@@ -59,6 +59,48 @@ fn pixels(context: &CanvasRenderingContext2d) -> image::RgbaImage {
     image::RgbaImage::from_raw(WIDTH, HEIGHT, data).unwrap()
 }
 
+#[wasm_bindgen_test]
+fn elliptical_arc_after_close_starts_at_the_latest_subpath_origin() {
+    use rhwp::renderer::{Renderer, ShapeStyle};
+    use PathCommand::{ArcTo, ClosePath, CurveTo, LineTo, MoveTo};
+
+    let draw = |prefix: &[PathCommand], explicit_origin| {
+        let (canvas, context) = canvas();
+        let mut commands = prefix.to_vec();
+        commands.extend([LineTo(68.0, 60.0), ClosePath]);
+        if explicit_origin {
+            commands.push(MoveTo(30.0, 50.0));
+        }
+        commands.push(ArcTo(40.0, 22.0, 0.0, false, true, 110.0, 50.0));
+        WebCanvasRenderer::new(&canvas).unwrap().draw_path(
+            &commands,
+            &ShapeStyle {
+                fill_color: None,
+                stroke_color: Some(0),
+                stroke_width: 3.0,
+                ..Default::default()
+            },
+        );
+        pixels(&context)
+    };
+    for prefix in [
+        vec![
+            MoveTo(8.0, 8.0),
+            LineTo(14.0, 8.0),
+            ClosePath,
+            MoveTo(30.0, 50.0),
+            LineTo(42.0, 68.0),
+        ],
+        vec![LineTo(30.0, 50.0)],
+        vec![CurveTo(30.0, 50.0, 42.0, 68.0, 55.0, 60.0)],
+        vec![ArcTo(0.0, 22.0, 0.0, false, true, 30.0, 50.0)],
+    ] {
+        let control = draw(&prefix, true);
+        assert!(control.get_pixel(70, 28)[3] > 200, "위쪽 반타원의 중점");
+        assert_same_pixels(&draw(&prefix, false), &control);
+    }
+}
+
 fn render(
     tree: &PageLayerTree,
     strict: bool,
