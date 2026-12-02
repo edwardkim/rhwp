@@ -2051,12 +2051,15 @@ impl DocumentCore {
         self.outline_navigation()
             .outline
             .into_iter()
-            .filter_map(|entry| {
-                let request_index = *first_selection.get(&entry.page.checked_sub(1)?)?;
+            .map(|entry| {
+                let request_index = entry
+                    .page
+                    .checked_sub(1)
+                    .and_then(|page| first_selection.get(&page).copied());
                 let title = format!("{} {}", entry.number, entry.title)
                     .trim()
                     .to_owned();
-                Some(crate::renderer::pdf::PdfOutlineEntry {
+                crate::renderer::pdf::PdfOutlineEntry {
                     title,
                     level: entry.level,
                     request_index,
@@ -2071,7 +2074,7 @@ impl DocumentCore {
                             .map(|step| (step.control_index, step.cell_index, step.cell_para_index))
                             .collect()
                     }),
-                })
+                }
             })
             .collect()
     }

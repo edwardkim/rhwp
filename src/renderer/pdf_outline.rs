@@ -4,13 +4,42 @@ use pdf_writer::{Pdf, Ref, TextStr};
 pub(crate) struct PdfOutlineEntry {
     pub(crate) title: String,
     pub(crate) level: u8,
-    pub(crate) request_index: usize,
+    pub(crate) request_index: Option<usize>,
     #[cfg(feature = "native-skia")]
     pub(crate) section: usize,
     #[cfg(feature = "native-skia")]
     pub(crate) paragraph: usize,
     #[cfg(feature = "native-skia")]
     pub(crate) cell_path: Option<Vec<(usize, usize, usize)>>,
+}
+
+/// Walk the original hierarchy even when a heading has no destination in the PDF.
+/// A surviving heading keeps its nearest surviving ancestor, or moves to the root.
+fn select_outline<'a, Destination>(
+    entries: &'a [PdfOutlineEntry],
+    mut resolve: impl FnMut(&'a PdfOutlineEntry) -> Option<Destination>,
+) -> Vec<(usize, Destination)> {
+    let mut selected = Vec::new();
+    let mut ancestors: Vec<(u8, Option<usize>)> = Vec::new();
+    for entry in entries {
+        while ancestors
+            .last()
+            .is_some_and(|&(level, _)| level >= entry.level)
+        {
+            ancestors.pop();
+        }
+        let selected_index = resolve(entry).map(|destination| {
+            let parent = ancestors
+                .iter()
+                .rev()
+                .find_map(|&(_, index)| index)
+                .unwrap_or(0);
+            selected.push((parent, destination));
+            selected.len()
+        });
+        ancestors.push((entry.level, selected_index));
+    }
+    selected
 }
 
 /// Register only headings whose requested pages reached the PDF writer.
@@ -23,36 +52,25 @@ pub(super) fn write_svg_outline(
     let pages = output_pages
         .into_iter()
         .collect::<std::collections::HashMap<_, _>>();
-    let included: Vec<_> = entries
-        .iter()
-        .filter_map(|entry| pages.get(&entry.request_index).map(|&page| (entry, page)))
-        .collect();
+    let included = select_outline(entries, |entry| {
+        let page = *pages.get(&entry.request_index?)?;
+        Some((entry, page))
+    });
     if included.is_empty() {
         return None;
     }
 
-    // Index 0 is the outline root. Promote a heading when its parent page is absent.
+    // Index 0 is the outline root.
     let refs: Vec<_> = (0..=included.len()).map(|_| alloc.bump()).collect();
-    let mut parents = vec![0; refs.len()];
     let mut children = vec![Vec::new(); refs.len()];
-    let mut ancestors = Vec::<(u8, usize)>::new();
-    for (offset, (entry, _)) in included.iter().enumerate() {
-        while ancestors
-            .last()
-            .is_some_and(|&(level, _)| level >= entry.level)
-        {
-            ancestors.pop();
-        }
-        let parent = ancestors.last().map_or(0, |&(_, index)| index);
-        let id = offset + 1;
-        children[parent].push(id);
-        parents[id] = parent;
-        ancestors.push((entry.level, id));
+    for (offset, &(parent, _)) in included.iter().enumerate() {
+        children[parent].push(offset + 1);
     }
     let mut descendants = vec![0_i32; refs.len()];
     for index in (1..refs.len()).rev() {
         let count = 1_i32.saturating_add(descendants[index]);
-        descendants[parents[index]] = descendants[parents[index]].saturating_add(count);
+        let parent = included[index - 1].0;
+        descendants[parent] = descendants[parent].saturating_add(count);
     }
     pdf.outline(refs[0])
         .first(refs[children[0][0]])
@@ -61,7 +79,7 @@ pub(super) fn write_svg_outline(
 
     for (parent, siblings) in children.iter().enumerate() {
         for (position, &id) in siblings.iter().enumerate() {
-            let (entry, page) = included[id - 1];
+            let (_, (entry, page)) = included[id - 1];
             let mut item = pdf.outline_item(refs[id]);
             item.title(TextStr(&entry.title)).parent(refs[parent]);
             if position > 0 {
@@ -100,26 +118,23 @@ pub(super) fn skia_outline(
     let mut root = StructureElementNode::new("Document");
     root.set_node_id(1);
     let mut tags = vec![PdfHeadingTags::new(); trees.len()];
-    let mut levels = Vec::new();
-    let mut next_id = 2_i32;
-    for entry in entries {
-        let Some(tree) = trees.get(entry.request_index) else {
-            continue;
-        };
+    let included = select_outline(entries, |entry| {
+        let request_index = entry.request_index?;
+        let tree = trees.get(request_index)?;
         let mut sources = Vec::new();
         find_heading_sources(&tree.borrow().root, entry, &mut sources);
-        if sources.is_empty() {
-            continue;
-        }
-        while levels.last().is_some_and(|&level| level >= entry.level) {
-            levels.pop();
-        }
-        levels.push(entry.level);
+        (!sources.is_empty()).then_some((entry, request_index, sources))
+    });
+    let mut depths = vec![0];
+    let mut next_id = 2_i32;
+    for (parent, (entry, request_index, sources)) in included {
+        let depth = depths[parent] + 1;
+        depths.push(depth);
         // Skia builds its outline hierarchy from flat H<n> nodes in source order.
-        let mut node = StructureElementNode::new(format!("H{}", levels.len()));
+        let mut node = StructureElementNode::new(format!("H{depth}"));
         node.set_node_id(next_id).set_alt(&entry.title);
         root.append_child(node);
-        tags[entry.request_index].extend(sources.into_iter().map(|source| (source, next_id)));
+        tags[request_index].extend(sources.into_iter().map(|source| (source, next_id)));
         next_id = next_id.saturating_add(1);
     }
     ((next_id > 2).then_some(root), tags)

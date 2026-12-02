@@ -2370,3 +2370,39 @@ fn direct_pdf_outline_keeps_headings_and_selected_output_pages() {
     assert!(items[1].title.ends_with("본문 규정"));
     assert!(matches!(items[1].dest, Some(Destination::PageIndex(0))));
 }
+
+#[cfg(feature = "pdf-import")]
+#[test]
+fn pdf_outlines_do_not_adopt_headings_from_an_omitted_section() {
+    use pdf_oxide::outline::Destination;
+    use rhwp::DocumentCore;
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/pr4093/outline_navigation_panel_demo.hwpx");
+    let mut core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let mut document = core.document().clone();
+    let paragraphs = &mut document.sections[0].paragraphs;
+    let body_shape = paragraphs[0].para_shape_id;
+    let heading = paragraphs
+        .iter_mut()
+        .find(|paragraph| paragraph.text == "표가 낀 구간")
+        .unwrap();
+    // Keep the page break so the first heading on page 3 belongs to a
+    // section that starts on the omitted page 2.
+    heading.para_shape_id = body_shape;
+    core.set_document(document);
+
+    for bytes in [
+        core.render_pages_pdf_native(&[0, 2]).unwrap(),
+        core.render_pages_pdf_direct_native(&[0, 2]).unwrap(),
+    ] {
+        let pdf =
+            pdf_oxide::PdfDocument::from_bytes_with_limits(bytes, Default::default()).unwrap();
+        let roots = pdf.get_outline().unwrap().unwrap();
+        assert_eq!(roots.len(), 3, "{roots:?}");
+        assert!(roots[0].title.ends_with("총칙"), "{roots:?}");
+        assert!(roots[1].title.ends_with("표 뒤 하위 개요"), "{roots:?}");
+        assert!(matches!(roots[1].dest, Some(Destination::PageIndex(1))));
+        assert!(roots[2].title.ends_with("부칙"), "{roots:?}");
+    }
+}
