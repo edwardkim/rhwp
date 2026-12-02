@@ -211,7 +211,7 @@ pub struct PictureObject {
 #[derive(Clone)]
 pub struct PictureContext {
     source: Page,
-    sheet: u32,
+    edit_start: Option<super::Position>,
     pub picture: PictureObject,
     pub maximum: u32,
 }
@@ -345,7 +345,7 @@ impl Worker {
             "잠긴 그림은 삭제할 수 없습니다."
         );
         let info = self.feature_document(page, stop)?;
-        self.begin_object_edit(&info, context.sheet, stop)?;
+        self.begin_object_edit_at(&info, context.edit_start.as_ref(), stop)?;
         self.edit_command(json!({"op":"executeCommand","command":{"command":"deletePictureObject","picture":context.picture.address}}), stop)?;
         self.preferred_x = None;
         self.editor_receipt(page.index, false, stop)
@@ -386,7 +386,7 @@ impl Worker {
         if width == old.width && height == old.height {
             return self.editor_receipt(displayed.index, false, stop);
         }
-        self.begin_object_edit(&info, context.sheet, stop)?;
+        self.begin_object_edit_at(&info, context.edit_start.as_ref(), stop)?;
         self.edit_object_command(displayed, json!({"command":"resizePictureObject","picture":context.picture.address,"width":width,"height":height}), stop)
     }
 
@@ -402,12 +402,49 @@ impl Worker {
             let start: super::Position =
                 serde_json::from_value(setup["pageSetup"]["startPosition"].clone())
                     .context("개체를 편집할 본문 위치를 찾을 수 없습니다.")?;
+            self.begin_object_edit_at(info, Some(&start), stop)?;
+        }
+        Ok(())
+    }
+
+    fn begin_object_edit_at(
+        &mut self,
+        info: &EditorInfo,
+        start: Option<&super::Position>,
+        stop: &AtomicBool,
+    ) -> Result<()> {
+        if info.selection.is_none() {
+            let start = start.context("개체를 편집할 본문 위치가 없습니다.")?;
             self.edit_command(
                 json!({"op":"beginEdit","selection":{"anchor":start,"focus":start}}),
                 stop,
             )?;
         }
         Ok(())
+    }
+
+    fn section_edit_start(
+        &self,
+        info: &EditorInfo,
+        section: u32,
+        stop: &AtomicBool,
+    ) -> Result<Option<super::Position>> {
+        let reply = self.current(json!({"op":"pageSetup","section":section}), stop)?;
+        check_target(&reply, "pageSetup", info.document.target)?;
+        let setup = &reply["pageSetup"];
+        ensure!(
+            setup["section"].as_u64() == Some(section.into()),
+            "개체의 구역이 바뀌었습니다."
+        );
+        let position: Option<super::Position> =
+            serde_json::from_value(setup["startPosition"].clone())?;
+        ensure!(
+            position
+                .as_ref()
+                .is_none_or(|p| p.section == section && p.cell_path.is_empty()),
+            "개체를 편집할 본문 위치가 올바르지 않습니다."
+        );
+        Ok(position)
     }
 
     pub fn object_capabilities(&self) -> Result<ObjectCapabilities> {
