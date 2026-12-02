@@ -763,7 +763,6 @@ impl Viewer {
             .build();
         let label = gtk::Label::new(Some("한글 수식 스크립트"));
         label.set_mnemonic_widget(Some(&script));
-        script.update_property(&[gtk::accessible::Property::Label("한글 수식 스크립트")]);
         dialog.content_area().append(&label);
         let scroll = gtk::ScrolledWindow::builder()
             .min_content_width(300)
