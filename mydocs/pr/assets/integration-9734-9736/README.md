@@ -24,3 +24,9 @@
 sample10의 첫 WASM 측정에 연결 그림 3개가 누락돼 표지 값이 31.60%였다. 검증 설정에 원본이 참조하는 oracle.gif, rdb02.gif, s1.jpg를 공급했다. 각 파일의 SHA-256이 devel 검증과 일치하는지 확인하고 763쪽 전체를 다시 측정했다. 표지는 두 빌드 모두 99.96%였으며 그림이 복원됐다.
 
 글꼴 공급 파일은 문서·backend별 매니페스트의 순서와 SHA-256을 확인했다. Native 표의 selection_count는 실제 fallback 관찰 레코드 수이며, program_hash_count와 브라우저 비교는 WASM에 적용한다. 기준 및 후보 WASM의 프로그램·face·Chrome 버전이 일치했다.
+
+## 로컬 빌드와 회귀 검사
+
+macOS에서 추가 설치 글꼴을 차단하고 전체 Rust 회귀를 실행해 14,411건 통과, 45건 건너뜀을 확인했다. Native Skia 라이브러리 3,853건과 CI 통합 모듈 21개의 테스트 197건이 통과했다. [모듈별 실행 건수](native-skia.tsv)
+
+Studio 테스트 2,842건 통과, 2건 건너뜀을 확인했다. 실제 Chrome의 편집 검사 119건과 TypeScript 검사도 통과했다. Cargo 포맷, Native·WASM·워크스페이스 전체 대상 Clippy, 워크스페이스 빌드와 Rust suite 정책 검사를 통과했다.
