@@ -94,6 +94,45 @@ fn stored_textbox_topbottom_table_follows_vertical_offset() {
     }
 }
 
+#[test]
+fn centered_stored_textbox_positions_square_table_from_its_saved_anchor() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/textbox_stored_table/textbox_stored_center_front_v2000.hwpx");
+    let original = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let front_tree = original.build_page_render_tree(0).unwrap();
+    let mut document = original.document().clone();
+    let table = document.sections[0]
+        .paragraphs
+        .iter_mut()
+        .flat_map(|para| &mut para.controls)
+        .find_map(|control| match control {
+            Control::Shape(shape) => shape.drawing_mut()?.text_box.as_mut(),
+            _ => None,
+        })
+        .unwrap()
+        .paragraphs
+        .iter_mut()
+        .flat_map(|para| &mut para.controls)
+        .find_map(|control| match control {
+            Control::Table(table) => Some(table),
+            _ => None,
+        })
+        .unwrap();
+    let mut square = DocumentCore::new_empty();
+    table.common.flow_with_text = true;
+    table.common.text_wrap = rhwp::model::shape::TextWrap::Square;
+    square.set_document(document);
+    let square_tree = square.build_page_render_tree(0).unwrap();
+    for text in ["T1", "BOX"] {
+        let expected = first_y(&front_tree.root, text).unwrap();
+        let found = first_y(&square_tree.root, text).unwrap();
+        assert!(
+            (found - expected).abs() < 0.5,
+            "{text}: {found} vs {expected}"
+        );
+    }
+}
+
 /// 관계형: 98% 미만인 밀린 앵커 문서는 측정한 77.8/104.3px 거리를 고정하지 않는다.
 /// Native/fresh WASM: 오프셋 0은 97.48/97.37%, 2000HU는 97.40/97.30%다.
 /// 원본의 이전 줄 끝·표 오프셋·바깥 여백과 실제 표/글의 소속을 비교한다.
