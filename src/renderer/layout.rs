@@ -13195,6 +13195,51 @@ impl LayoutEngine {
                                 })
                         })
                         .flatten();
+                    // [#9698] 저장 되감김으로 넘긴 통째 표 아래의 호스트 꼬리 줄도 같은 계약이다.
+                    // typeset 이 표 바깥 아래 여백을 확정 앞 간격으로 넘긴다. 문단 중간 줄이라
+                    // 문단 앞 간격 자리가 없으므로 그 줄의 시작 위치에 더한다.
+                    let tail_push = (*start_line > 0
+                        && page_content.column_contents.iter().any(|cc| {
+                            cc.items.iter().any(|it| {
+                                matches!(it, PageItem::Table { para_index: pi, .. }
+                                    if *pi == *para_index)
+                            })
+                        }))
+                    .then(|| ctx.float_pushed_line_spacings.get(para_index))
+                    .flatten()
+                    .map_or(0.0, |line| line.spacing_before.max(0.0));
+                    let pp_y_in = pp_y_in + tail_push;
+                    // 표 아래로 밀린 호스트 글줄(typeset 이 넘긴 표의 확정 원점을 남긴 경우)은 그
+                    // 표 바깥 상자 아래에서 시작한다. 표 항목이 흐름을 전진시키지 않아도 글줄이
+                    // 표 위에 겹치지 않게 같은 확정 결과를 하한으로 쓴다(07612 59쪽 문단 318).
+                    let pp_y_in = page_content
+                        .column_contents
+                        .iter()
+                        .flat_map(|cc| cc.items.iter())
+                        .find_map(|it| match it {
+                            PageItem::Table {
+                                para_index: pi,
+                                control_index,
+                            } if *pi == *para_index => ctx
+                                .paragraph_float_placements
+                                .get(&(*para_index, *control_index))
+                                .filter(|placement| {
+                                    placement.flow
+                                        == super::float_placement::ParagraphFloatFlow::NextLine
+                                })
+                                .zip(ctx.float_pushed_line_spacings.get(para_index))
+                                .map(|(placement, pushed)| {
+                                    col_area.y + placement.occupied_bottom
+                                        - pushed.spacing_before.max(0.0)
+                                        + if *start_line > 0 {
+                                            pushed.spacing_before.max(0.0)
+                                        } else {
+                                            0.0
+                                        }
+                                }),
+                            _ => None,
+                        })
+                        .map_or(pp_y_in, |floor| pp_y_in.max(floor));
                     let pp_y_out = self.layout_partial_paragraph_with_spacing_before(
                         tree,
                         col_node,
@@ -15749,6 +15794,20 @@ impl LayoutEngine {
                 || !table.common.treat_as_char
                 || !tac_has_only_in_front_decoration_shapes_before(para, control_index)
             {
+                return None;
+            }
+            // 저장 줄 차이는 문단 원점에서 표 줄까지의 거리다. 같은 문단의 앞 글줄을 이 쪽에서
+            // 이미 그렸으면 흐름이 그 줄만큼 전진해 표 줄 위에 있으므로 다시 더하지 않는다
+            // (05037 1쪽 문단 7: 「…귀하」 줄 뒤 표 줄 — 한/글 2020 Print 표 위끝 = 저장 줄
+            // 18367 + 바깥 위 283, 거리를 두 번 더하면 18.3px 아래).
+            let owned_line = control_line_seg_index(para, control_index)?;
+            let host_text_drawn = page_content.column_contents.iter().any(|cc| {
+                cc.items.iter().any(|item| {
+                    matches!(item, PageItem::PartialParagraph { para_index: pi, start_line: 0, end_line }
+                        if *pi == para_index && *end_line == owned_line)
+                })
+            });
+            if host_text_drawn {
                 return None;
             }
             let first = para.line_segs.first()?;

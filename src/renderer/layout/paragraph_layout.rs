@@ -6758,8 +6758,61 @@ impl LayoutEngine {
                     })
                 })
             });
+        // 자기 문단의 자리차지 표가 문단 안 뒤 줄을 표 아래로 밀었는지도 저장 사다리가 말해
+        // 준다: 줄 사이 점프의 끝이 문단 첫 줄 + 세로 오프셋 + 표 바깥 상자와 정확히 같다
+        // (07612 161쪽 문단 1271: 줄1 vpos 7961 = 0 + 1392 + 141 + 6287 + 141, 한/글 2020
+        // Print 도 줄1 을 표 아래에 둔다). 이때만 그림 자리차지와 같은 저장 vpos 배치를 쓴다.
+        let has_own_table_band_jump = cell_ctx.is_none()
+            && !has_para_topbottom_float
+            && !has_spanning_float_frame_jump
+            && para.is_some_and(|p| {
+                let authored = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+                if p.stored_text_partition_dirty
+                    || p.line_segs.iter().any(|seg| seg.tag & authored != 0)
+                {
+                    return false;
+                }
+                let Some(first) = p.line_segs.first() else {
+                    return false;
+                };
+                let bands: Vec<i64> = p
+                    .controls
+                    .iter()
+                    .filter_map(|ctrl| match ctrl {
+                        Control::Table(t)
+                            if !t.common.treat_as_char
+                                && matches!(t.common.text_wrap, TextWrap::TopAndBottom)
+                                && matches!(t.common.vert_rel_to, VertRelTo::Para)
+                                && (t.common.vertical_offset as i32) >= 0 =>
+                        {
+                            Some(
+                                i64::from(first.vertical_pos)
+                                    + i64::from(t.common.vertical_offset as i32)
+                                    + i64::from(t.outer_margin_top)
+                                    + i64::from(t.common.height)
+                                    + i64::from(t.outer_margin_bottom),
+                            )
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                !bands.is_empty()
+                    && p.line_segs.get(start_line..end).is_some_and(|range| {
+                        range.windows(2).any(|w| {
+                            let flow_end = i64::from(w[0].vertical_pos)
+                                + i64::from(w[0].line_height)
+                                + i64::from(w[0].line_spacing);
+                            let next = i64::from(w[1].vertical_pos);
+                            next > flow_end && bands.contains(&next)
+                        })
+                    })
+            });
         let para_topbottom_line_vpos_base: Option<(i32, f64)> = {
-            if cell_ctx.is_none() && (has_para_topbottom_float || has_spanning_float_frame_jump) {
+            if cell_ctx.is_none()
+                && (has_para_topbottom_float
+                    || has_spanning_float_frame_jump
+                    || has_own_table_band_jump)
+            {
                 para.and_then(|p| {
                     if p.stored_text_partition_dirty {
                         return None;

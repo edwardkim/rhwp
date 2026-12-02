@@ -6596,9 +6596,17 @@ pub(crate) fn stored_picture_next_page_placement(
     // [#8732] 아래 캡션은 그림과 함께 다음 쪽으로 간다. 다음 쪽 본문의 저장 재시작은
     // 그림 틀 + 캡션 간격 + 캡션 문단의 저장 줄 끝에서 시작한다(1480000-201500223
     // 51쪽: 20765 + 850 + 1100 = 22715). 다른 방향 캡션은 이 등식의 근거가 없다.
+    // 위 캡션도 같은 틀에 든다 — 다음 쪽 재시작 = 캡션 간격 + 캡션 줄 끝 + 그림(07612 34쪽
+    // 문단 115: 35쪽 첫 줄 27330 = 그림 25380 + 위 캡션 1950).
     let caption_extent = match picture.caption.as_ref() {
         None => 0,
-        Some(caption) if caption.direction == crate::model::shape::CaptionDirection::Bottom => {
+        Some(caption)
+            if matches!(
+                caption.direction,
+                crate::model::shape::CaptionDirection::Bottom
+                    | crate::model::shape::CaptionDirection::Top
+            ) =>
+        {
             let last = caption.paragraphs.last()?.line_segs.last()?;
             i32::from(caption.spacing)
                 .checked_add(last.vertical_pos)?

@@ -2316,7 +2316,26 @@ impl TypesetEngine {
                         para,
                         table,
                         ctrl_idx,
-                        anchor_text_origin,
+                        // 저장 사다리가 표 바깥 상자를 문단 앞 간격 앞의 문단 위끝에서 잰 자리로
+                        // 증언하면 그 원점을 쓴다. 07612 66쪽 문단 386: 첫 줄 19916 − 앞 간격 1200
+                        // + 오프셋 4076 + 바깥 285 + 표 21920 + 바깥 285 = 다음 문단 45282
+                        // (한/글 2020 Print 표 위끝도 같은 자리). 증언이 없으면 종전처럼 글줄
+                        // 위끝에서 잰다(03575 28쪽 문단 313 등).
+                        if !has_preceding_coanchored_float
+                            && placement_para_start_height > 0.0
+                            && stored_successor_proves_paragraph_top_offset(
+                                para,
+                                paragraphs_all.get(para_idx + 1),
+                                table,
+                                fmt.spacing_before,
+                                styles,
+                                self.dpi,
+                            )
+                        {
+                            anchor_text_origin - fmt.spacing_before
+                        } else {
+                            anchor_text_origin
+                        },
                         whole_placement_height,
                         self.dpi,
                     )
@@ -3434,4 +3453,60 @@ fn stored_frame_inside_tac_host_line(
         .map(|line| line.vertical_pos.saturating_add(line.line_height))
         .max()
         .is_some_and(|host_end| origin < host_end)
+}
+
+/// 표만 가진 글 문단의 저장 사다리가 문단 기준 세로 오프셋의 원점을 문단 앞 간격 앞의
+/// 문단 위끝으로 증언하는가. 다음 문단의 저장 첫 줄(자기 앞 간격 제외)이 그 원점에서 잰
+/// 표 바깥 상자 아래끝과 같고, 글줄 위끝에서 잰 자리와는 다를 때만 참이다.
+fn stored_successor_proves_paragraph_top_offset(
+    para: &crate::model::paragraph::Paragraph,
+    next: Option<&crate::model::paragraph::Paragraph>,
+    table: &crate::model::table::Table,
+    spacing_before_px: f64,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let Some(next) = next else {
+        return false;
+    };
+    let valid = |p: &crate::model::paragraph::Paragraph| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && !p.line_segs.is_empty()
+            && p.line_segs
+                .iter()
+                .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+    };
+    if !valid(para)
+        || !valid(next)
+        || para.line_segs.len() != 1
+        || para.controls.len() != 1
+        || table.common.treat_as_char
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || !(spacing_before_px > 0.0)
+        || !dpi.is_finite()
+        || dpi <= 0.0
+    {
+        return false;
+    }
+    let to_hu = |px: f64| (px * 7200.0 / dpi).round() as i64;
+    let first = i64::from(para.line_segs[0].vertical_pos);
+    let next_first = i64::from(next.line_segs[0].vertical_pos);
+    if next_first <= first {
+        return false;
+    }
+    let next_spacing = styles
+        .para_styles
+        .get(next.para_shape_id as usize)
+        .map_or(0.0, |style| style.spacing_before.max(0.0));
+    let box_hu = i64::from(crate::renderer::float_placement::signed_hwpunit(
+        table.common.vertical_offset,
+    )) + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    let successor = next_first - to_hu(next_spacing);
+    let from_para_top = first - to_hu(spacing_before_px) + box_hu;
+    let from_line_top = first + box_hu;
+    (successor - from_para_top).abs() <= 2 && (successor - from_line_top).abs() > 2
 }
