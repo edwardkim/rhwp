@@ -1392,7 +1392,7 @@ impl TypesetEngine {
                             .and_then(|prev| input.source.paragraphs_all.get(prev)),
                         table,
                     ))
-                .then(|| (0, input.source.paragraph.line_segs.len()));
+                .then_some((0, input.source.paragraph.line_segs.len()));
                 let host_tail = host_tail.or(lead_host);
                 let tail_opens_page =
                     host_tail.is_some() && st.current_items.is_empty() && st.current_height < 0.5;
