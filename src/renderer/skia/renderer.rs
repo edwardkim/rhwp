@@ -4341,27 +4341,23 @@ mod tests {
             renderer.font_mgr = FontMgr::empty();
             renderer.system_families = Default::default();
             let bounds = BoundingBox::new(4.0, 4.0, 60.0, 28.0);
-            let mut tree = PageLayerTree::new(
-                72.0,
-                36.0,
-                LayerNode::leaf(
-                    bounds,
-                    None,
-                    vec![PaintOp::text_control_mark(bounds, empty)],
-                ),
-            );
-            let render = |tree: &PageLayerTree| {
+            let render = |visible| {
+                let mut ops = vec![PaintOp::text_run(bounds, empty.clone())];
+                if visible {
+                    ops.push(PaintOp::text_control_mark(bounds, empty.clone()));
+                }
+                let tree = PageLayerTree::new(72.0, 36.0, LayerNode::leaf(bounds, None, ops))
+                    .with_output_options(LayerOutputOptions {
+                        show_paragraph_marks: visible,
+                        ..Default::default()
+                    });
                 let output = renderer
-                    .render_raster_with_options(tree, RasterRenderOptions::default())
+                    .render_raster_with_options(&tree, RasterRenderOptions::default())
                     .unwrap();
                 count_ink(&decode_rgba(&output.bytes))
             };
-            assert_eq!(render(&tree), 0);
-            tree = tree.with_output_options(LayerOutputOptions {
-                show_paragraph_marks: true,
-                ..Default::default()
-            });
-            assert!(render(&tree) > 0, "빈 문단에서도 U+21B5를 그려야 한다");
+            assert_eq!(render(false), 0);
+            assert!(render(true) > 0, "빈 문단에서도 U+21B5를 그려야 한다");
         })
         .join()
         .unwrap();
