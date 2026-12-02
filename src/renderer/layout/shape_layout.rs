@@ -161,6 +161,16 @@ fn textbox_child_uses_paper_origin(common: &CommonObjAttr) -> bool {
     !common.treat_as_char && common.vert_rel_to == VertRelTo::Paper
 }
 
+/// 글상자의 저장 줄에 놓인 제한 묶음은 본문처럼 앵커 문단의 위끝을 따른다.
+/// 내용 높이와 실제 묶음 배치가 같은 유효 오프셋을 사용한다.
+fn textbox_child_shape_vertical_offset_hu(shape: &ShapeObject, para: &Paragraph) -> i32 {
+    if matches!(shape, ShapeObject::Group(_)) && !para.line_segs.is_empty() {
+        crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(shape.common())
+    } else {
+        shape.common().vertical_offset as i32
+    }
+}
+
 fn textbox_vpos_origin_hu(common: &CommonObjAttr, matrix_positioned: bool) -> Option<i32> {
     if matrix_positioned || common.treat_as_char {
         return None;
@@ -4221,22 +4231,25 @@ impl LayoutEngine {
                             })
                             .unwrap_or(0);
                         for ctrl in &para.controls {
-                            let common = match ctrl {
+                            let child_frame = match ctrl {
                                 Control::Picture(pic) if !pic.common.treat_as_char => {
-                                    Some(&pic.common)
+                                    Some((pic.common.vertical_offset as i32, pic.common.height))
                                 }
                                 Control::Shape(shape)
                                     if !shape.common().treat_as_char
                                         && !textbox_child_uses_paper_origin(shape.common()) =>
                                 {
-                                    Some(shape.common())
+                                    Some((
+                                        textbox_child_shape_vertical_offset_hu(shape, para),
+                                        shape.common().height,
+                                    ))
                                 }
                                 _ => None,
                             };
 
-                            if let Some(common) = common {
-                                let top = para_vpos.saturating_add(common.vertical_offset as i32);
-                                let bottom = top.saturating_add(common.height as i32);
+                            if let Some((offset, height)) = child_frame {
+                                let top = para_vpos.saturating_add(offset);
+                                let bottom = top.saturating_add(height as i32);
                                 total_content_height =
                                     total_content_height.max(hwpunit_to_px(bottom, self.dpi));
                             }
@@ -4898,7 +4911,10 @@ impl LayoutEngine {
                                         self.dpi,
                                     ),
                                 anchor_y
-                                    + hwpunit_to_px(child_common.vertical_offset as i32, self.dpi),
+                                    + hwpunit_to_px(
+                                        textbox_child_shape_vertical_offset_hu(shape, para),
+                                        self.dpi,
+                                    ),
                             )
                         };
 
