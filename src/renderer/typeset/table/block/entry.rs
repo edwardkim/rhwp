@@ -3472,7 +3472,7 @@ fn stored_successor_proves_paragraph_top_offset(
         || para.controls.len() != 1
         || table.common.treat_as_char
         || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
-        || !(spacing_before_px > 0.0)
+        || spacing_before_px.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater)
         || !dpi.is_finite()
         || dpi <= 0.0
     {
