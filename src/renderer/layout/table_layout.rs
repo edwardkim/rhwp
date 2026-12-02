@@ -28681,13 +28681,19 @@ impl LayoutEngine {
             if u.para_idx >= ranges.len() {
                 continue;
             }
+            let range = &mut ranges[u.para_idx];
             if !seen[u.para_idx] {
-                ranges[u.para_idx] = (u.vis_start, u.vis_end);
+                *range = (u.vis_start, u.vis_end);
                 seen[u.para_idx] = true;
-            } else {
-                let r = &mut ranges[u.para_idx];
-                r.0 = r.0.min(u.vis_start);
-                r.1 = r.1.max(u.vis_end);
+            } else if u.vis_start < u.vis_end {
+                // A control-only unit occupies space but owns no text lines.
+                // Preserve its empty anchor only until a line owner is found.
+                if range.0 == range.1 {
+                    *range = (u.vis_start, u.vis_end);
+                } else {
+                    range.0 = range.0.min(u.vis_start);
+                    range.1 = range.1.max(u.vis_end);
+                }
             }
         }
         ranges
