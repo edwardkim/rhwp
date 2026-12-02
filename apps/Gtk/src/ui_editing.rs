@@ -722,9 +722,14 @@ impl Viewer {
         self.canvas.queue_draw();
     }
 
-    fn update_overlay(&self, _page: Option<crate::native::Page>) {
+    fn update_overlay(&self, page: Option<crate::native::Page>) {
         let state = self.state.borrow();
-        self.canvas.set_overlay(state.editor.overlay.clone());
+        let preview = state
+            .cell_preview
+            .as_ref()
+            .filter(|(source, _)| page.is_some_and(|page| page.same_document_revision(*source)));
+        let overlay = preview.map_or(&state.editor.overlay, |(_, overlay)| overlay);
+        self.canvas.set_overlay(overlay.clone());
         self.update_ime_location();
     }
 

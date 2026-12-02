@@ -4,8 +4,12 @@ pub mod graphics;
 use crate::file_store::SourceFile;
 use crate::viewport::{MAX_FRAME_DIMENSION, Viewport};
 use anyhow::{Context, Result, anyhow, bail, ensure};
+pub use editing::SelectionRect;
 pub use editing::accessibility::PageText;
 pub use editing::features::{FormattingValue, ParagraphAlignment, SearchResult};
+pub use editing::objects::cell_block::{
+    BorderChange, BorderScope, CellAppearance, CellBlockContext, CellChange, FillChange, GridRange,
+};
 pub use editing::objects::editable::{
     BodyObject, BodyObjectChange, BodyObjectContext, ObjectContext,
 };

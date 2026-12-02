@@ -1,3 +1,4 @@
+pub mod cell_block;
 pub mod editable;
 use super::features::{FormattingValue, check_target};
 use super::{EditReceipt, EditorInfo, Page, Selection, Worker};
@@ -32,6 +33,8 @@ pub struct ObjectCapabilities {
     pub character_highlight_formatting: bool,
     create_table_in_cell: bool,
     table_cell_selection: bool,
+    pub table_cell_appearance: bool,
+    pub table_cell_grid_range: bool,
     insert_picture_in_cell: bool,
     max_create_table_rows: u16,
     max_create_table_columns: u16,
@@ -221,6 +224,12 @@ pub struct OriginalPicture {
     pub extension: String,
     pub source: Page,
     bytes: std::sync::Arc<Vec<u8>>,
+}
+
+impl ObjectCapabilities {
+    pub fn supports_cell_blocks(self) -> bool {
+        self.table_cell_selection && self.table_cell_grid_range && self.table_cell_appearance
+    }
 }
 
 impl Worker {
