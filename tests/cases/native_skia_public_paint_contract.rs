@@ -31,6 +31,83 @@ fn count_ink(image: &image::RgbaImage) -> usize {
 }
 
 #[test]
+fn hwpx_flat_path_arc_draws_alongside_a_regular_arc() {
+    // This one-page fixture uses saved/blank_hwpx.hwpx with two hp:arc objects.
+    // At 96 dpi the flat red arc runs from (96, 96) to (192, 96).
+    let document = rhwp::document_core::DocumentCore::from_bytes(include_bytes!(
+        "../fixtures/native_skia_paths/collapsed-arc.hwpx"
+    ))
+    .unwrap();
+    let image = decode_rgba(&document.render_page_png_native(0).unwrap());
+    let red = image.get_pixel(144, 96).0;
+    assert!(red[0] > 220 && red[1] < 30 && red[2] < 30, "{red:?}");
+    assert!(image
+        .pixels()
+        .any(|pixel| pixel[2] > 220 && pixel[0] < 30 && pixel[1] < 30));
+}
+
+fn stroked_path_pixels(commands: Vec<PathCommand>) -> Vec<u8> {
+    let bounds = BoundingBox::new(0.0, 0.0, 64.0, 64.0);
+    let path = PathNode::new(
+        commands,
+        ShapeStyle {
+            stroke_color: Some(0),
+            stroke_width: 2.0,
+            ..Default::default()
+        },
+        None,
+    );
+    let tree = PageLayerTree::new(
+        bounds.width,
+        bounds.height,
+        LayerNode::leaf(bounds, None, vec![PaintOp::path(bounds, path)]),
+    );
+    SkiaLayerRenderer::new()
+        .render_pixels_with_options(&tree, RasterRenderOptions::default())
+        .unwrap()
+        .bytes
+}
+
+#[test]
+fn degenerate_path_arc_preserves_the_line_and_following_arc_origin() {
+    use PathCommand::{ArcTo, LineTo, MoveTo};
+
+    let start = MoveTo(8.0, 12.0);
+    let tail = ArcTo(12.0, 12.0, 0.0, false, true, 44.0, 24.0);
+    let expected = stroked_path_pixels(vec![start, LineTo(32.0, 12.0), tail]);
+    assert!(expected.chunks_exact(4).any(|pixel| pixel[3] > 0));
+    for (rx, ry) in [(0.0, 8.0), (8.0, 0.0), (1e-8, 8.0)] {
+        let actual = stroked_path_pixels(vec![
+            start,
+            ArcTo(rx, ry, 0.0, false, true, 32.0, 12.0),
+            tail,
+        ]);
+        assert!(actual == expected, "arc radii ({rx}, {ry})");
+    }
+}
+
+#[test]
+fn path_arc_after_close_starts_at_the_latest_move() {
+    use PathCommand::{ArcTo, ClosePath, LineTo, MoveTo};
+
+    // A second contour ensures that ClosePath returns to its own start.
+    let outline = vec![
+        MoveTo(4.0, 4.0),
+        LineTo(8.0, 4.0),
+        MoveTo(16.0, 32.0),
+        LineTo(16.0, 44.0),
+        LineTo(24.0, 44.0),
+        ClosePath,
+    ];
+    let arc = ArcTo(12.0, 12.0, 0.0, false, true, 40.0, 32.0);
+    let mut explicit = outline.clone();
+    explicit.extend([MoveTo(16.0, 32.0), arc]);
+    let mut implicit = outline;
+    implicit.push(arc);
+    assert!(stroked_path_pixels(implicit) == stroked_path_pixels(explicit));
+}
+
+#[test]
 fn implicit_source_marker_ink_is_independent_of_display_face_and_scales_in_em() {
     // 독립 Print glyph3: UPEM2048, bbox(173,444)..(765,1036).
     // 원본의 em 계약을 서로 다른 합성 크기·장평·face에서 실제 raster로 소비한다.
