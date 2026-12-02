@@ -88,6 +88,9 @@ impl Viewer {
                     .child(&editor)
                     .build();
                 area.append(&scroll);
+                if editable {
+                    self.add_template_button(&dialog, &editor);
+                }
                 let pt = |units: u32| f64::from(units) / 100.0;
                 let font = gtk::SpinButton::with_range(
                     pt(context.limits.min_equation_font_size.min(*font_size)),
