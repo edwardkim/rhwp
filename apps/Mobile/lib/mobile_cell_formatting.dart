@@ -31,13 +31,15 @@ Future<void> editMobileCellBlock(
     builder: (_) => _CellRangeDialog(
       first: first,
       overview: overview,
-      query: ({anchor, range, point}) => document.selectTableCells(
-        source,
-        page: page,
-        anchor: anchor,
-        range: range,
-        point: point,
-      ),
+      query: ({anchor, range, point, summaryOnly = false}) =>
+          document.selectTableCells(
+            source,
+            page: page,
+            anchor: anchor,
+            range: range,
+            point: point,
+            summaryOnly: summaryOnly,
+          ),
     ),
   );
   if (block == null || !context.mounted) return;
@@ -58,6 +60,7 @@ typedef _CellQuery = Future<NativeCellBlock?> Function({
   Map<String, Object?>? anchor,
   NativeCellRange? range,
   _Point? point,
+  bool summaryOnly,
 });
 typedef _CellPatch = ({String scope, Map<String, Object?> properties});
 
@@ -166,7 +169,11 @@ class _CellRangeDialogState extends State<_CellRangeDialog> {
       endColumn: coords[3] - 1,
     );
     await _resolve(
-      () => widget.query(anchor: widget.first.anchor, range: r),
+      () => widget.query(
+        anchor: widget.first.anchor,
+        range: r,
+        summaryOnly: true,
+      ),
       accept: true,
     );
   }
@@ -240,6 +247,7 @@ class _CellRangeDialogState extends State<_CellRangeDialog> {
                             overview ??
                             await widget.query(
                               anchor: widget.first.anchor,
+                              summaryOnly: true,
                               range: (
                                 startRow: 0,
                                 startColumn: 0,

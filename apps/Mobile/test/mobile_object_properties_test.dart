@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rhwp_mobile/mobile_cell_formatting.dart';
 import 'package:rhwp_mobile/mobile_documents.dart';
 import 'package:rhwp_mobile/mobile_object_properties.dart';
 import 'package:rhwp_native_reference/rhwp_native.dart';
@@ -12,6 +13,38 @@ const _owner = String.fromEnvironment('RHWP_OWNER_LIBRARY');
 const _native = String.fromEnvironment('RHWP_NATIVE_LIBRARY');
 const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAEklEQVR42mN86KbMAANMDEgAAB/8AU6Xru/FAAAAAElFTkSuQmCC';
+
+class _CellQueryProbe extends Fake implements NativeDocument {
+  _CellQueryProbe(this.document);
+  final NativeDocument document;
+  final queries =
+      <
+        ({
+          Map<String, Object?> fields,
+          Map<String, Object?> selection,
+          int bytes,
+        })
+      >[];
+
+  @override
+  NativeWorkerTransport get transport => document.transport;
+  @override
+  Future<Map<String, Object?>> request(
+    String operation, [
+    Map<String, Object?> fields = const {},
+    NativeDocumentInfo? expected,
+  ]) async {
+    final reply = await document.request(operation, fields, expected);
+    if (operation == 'tableCellSelection') {
+      queries.add((
+        fields: fields,
+        selection: reply['selection'] as Map<String, Object?>,
+        bytes: utf8.encode(jsonEncode(reply)).length,
+      ));
+    }
+    return reply;
+  }
+}
 
 class _ImagePicker extends MobileDocuments {
   _ImagePicker(this.file);
@@ -666,6 +699,154 @@ void main() {
         _native.isEmpty ||
         !const bool.fromEnvironment('RHWP_TEST_CELL_FORMAT'),
   );
+
+  for (final size in [2, 32]) {
+    testWidgets(
+      'confirm a ${size}x$size coordinate range without fetching unused outlines',
+      (tester) async {
+        final document = (await tester.runAsync(() async {
+          final transport = await NativeOwnerTransport.connect(
+            dispatcherLibrary: _owner,
+            nativeLibrary: _native,
+          );
+          final doc = await NativeDocument.connect(transport);
+          await doc.newDocument();
+          await _beginAtPageStart(doc);
+          await doc.request('executeCommand', {
+            'command': {
+              'command': 'createTable',
+              'rows': size,
+              'columns': size,
+            },
+          });
+          return doc;
+        }))!;
+        final initial = document.info!;
+        final anchor = initial.selection!['focus'] as Map<String, Object?>;
+        final probe = _CellQueryProbe(document);
+        final compact =
+            document.transport.capabilities['tableCellSelectionSummary'] ==
+            true;
+        if (const bool.fromEnvironment('RHWP_TEST_CELL_SUMMARY')) {
+          expect(compact, isTrue);
+        }
+        var finished = false;
+        Object? failure;
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Builder(
+                builder: (context) => TextButton(
+                  child: const Text('범위'),
+                  onPressed: () =>
+                      editMobileCellBlock(
+                        context,
+                        probe,
+                        initial,
+                        0,
+                        anchor,
+                      ).then<void>(
+                        (_) => finished = true,
+                        onError: (Object e) {
+                          failure = e;
+                          finished = true;
+                        },
+                      ),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('범위'));
+          await _waitFor(
+            tester,
+            () => finished || find.text('셀 범위 선택').evaluate().isNotEmpty,
+          );
+          expect(failure, isNull);
+          await tester.pumpAndSettle();
+          expect(probe.queries.first.fields, isNot(contains('summaryOnly')));
+          expect(probe.queries.first.selection['bounds'], isNotEmpty);
+          if (size == 2) {
+            final preview = probe.queries.last;
+            expect(preview.fields['all'], isTrue);
+            expect(preview.fields, isNot(contains('summaryOnly')));
+            expect(preview.selection['bounds'], hasLength(4));
+            await tester.enterText(
+              find.widgetWithText(TextField, '끝 행'),
+              '$size',
+            );
+            await tester.enterText(
+              find.widgetWithText(TextField, '끝 열'),
+              '$size',
+            );
+          } else {
+            expect(probe.queries, hasLength(1));
+            await tester.tap(find.text('표 전체 선택'));
+            await _waitFor(
+              tester,
+              () => find
+                  .text('1행 1열 – ${size}행 ${size}열 · ${size * size}셀')
+                  .evaluate()
+                  .isNotEmpty,
+            );
+          }
+          await tester.tap(find.text('다음'));
+          await _waitFor(
+            tester,
+            () =>
+                finished ||
+                find.byKey(const ValueKey('배경')).evaluate().isNotEmpty,
+          );
+          expect(failure, isNull);
+          await tester.pumpAndSettle();
+          final requested = probe.queries.last;
+          expect(requested.fields.containsKey('summaryOnly'), compact);
+          if (compact) expect(requested.fields['summaryOnly'], isTrue);
+          expect(requested.selection['selectedCellCount'], size * size);
+          await tester.runAsync(
+            () => probe.selectTableCells(
+              initial,
+              page: 0,
+              anchor: anchor,
+              range: (
+                startRow: 0,
+                startColumn: 0,
+                endRow: size - 1,
+                endColumn: size - 1,
+              ),
+            ),
+          );
+          final full = probe.queries.last;
+          for (final key in [
+            'anchor',
+            'focus',
+            'gridRange',
+            'selectedCellCount',
+          ]) {
+            expect(requested.selection[key], full.selection[key], reason: key);
+          }
+          expect(full.selection['bounds'], isNotEmpty);
+          if (compact) {
+            expect(requested.selection['bounds'], isEmpty);
+            expect(requested.selection['cellIndices'], isEmpty);
+            if (size == 32) expect(requested.bytes * 10, lessThan(full.bytes));
+          } else {
+            expect(requested.selection['bounds'], full.selection['bounds']);
+          }
+          await tester.tap(find.text('취소'));
+          await _waitFor(tester, () => finished);
+          expect(document.info!.revision, initial.revision);
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.runAsync(document.dispose);
+        }
+      },
+      variant: platforms,
+      skip:
+          _owner.isEmpty ||
+          _native.isEmpty ||
+          !const bool.fromEnvironment('RHWP_TEST_CELL_FORMAT'),
+    );
+  }
 
   testWidgets('table spacing and repeated header persist in an HWPX file', (
     tester,

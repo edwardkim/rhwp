@@ -28,6 +28,8 @@ class NativeCellBlock {
   final int rows;
   final int columns;
   final int count;
+
+  /// Page rectangles for painting. A summary-only response omits the geometry.
   final List<NativeCellBounds> bounds;
   final Map<String, Object?> _selection;
 
@@ -107,7 +109,14 @@ extension NativeTableCellSelection on NativeDocument {
     NativeCellRange? range,
     ({double x, double y})? point,
     bool all = false,
+    bool summaryOnly = false,
   }) async {
+    if (summaryOnly &&
+        (anchor == null || range == null || point != null || all)) {
+      throw ArgumentError(
+        'A cell range summary requires an anchor and gridRange.',
+      );
+    }
     final reply = await request('tableCellSelection', {
       'page': page,
       'fontGeneration': source.fontGeneration,
@@ -121,6 +130,9 @@ extension NativeTableCellSelection on NativeDocument {
         },
       if (point != null) 'point': {'x': point.x, 'y': point.y},
       if (all) 'all': true,
+      if (summaryOnly &&
+          transport.capabilities['tableCellSelectionSummary'] == true)
+        'summaryOnly': true,
     }, source);
     _checkTarget(reply, 'tableCellSelection', source);
     if (reply['page'] != page ||
