@@ -23,44 +23,42 @@ pub(super) fn draw(
     if !output_options.show_paragraph_marks && !output_options.show_control_codes {
         return;
     }
+    let mut inline_marks = text
+        .chars()
+        .enumerate()
+        .filter(|(_, ch)| matches!(ch, ' ' | '\t'))
+        .peekable();
+    let has_inline_marks = !is_marker && inline_marks.peek().is_some();
+    let has_end_mark = is_para_end || is_line_break_end;
+    if !has_inline_marks && !has_end_mark {
+        return;
+    }
     let font_size = style.effective_font_size() as f32;
-    let make_mark_font = |size: f32| {
-        let mut font = match_system_family_style(
-            replay.font_mgr,
-            replay.system_families,
-            "DejaVu Sans",
-            FontStyle::normal(),
-        )
-        .or_else(|| legacy_typeface_for_style(replay.font_mgr, FontStyle::normal()))
-        .or_else(|| {
-            ["RHWP Public Batang", "Noto Sans KR"]
-                .into_iter()
-                .find_map(|family| {
-                    match_supplied_family(replay.custom_typefaces, family, FontStyle::normal())
-                        .or_else(|| {
-                            match_supplied_family(
-                                replay.bundled_typefaces,
-                                family,
-                                FontStyle::normal(),
-                            )
-                        })
-                })
-        })
+    let typeface = match_system_family_style(
+        replay.font_mgr,
+        replay.system_families,
+        "DejaVu Sans",
+        FontStyle::normal(),
+    )
+    .or_else(|| legacy_typeface_for_style(replay.font_mgr, FontStyle::normal()))
+    .or_else(|| {
+        ["RHWP Public Batang", "Noto Sans KR"]
+            .into_iter()
+            .find_map(|family| {
+                match_supplied_family(replay.custom_typefaces, family, FontStyle::normal()).or_else(
+                    || match_supplied_family(replay.bundled_typefaces, family, FontStyle::normal()),
+                )
+            })
+    });
+    let mut font = typeface
         .map(|tf| {
             Font::new(
                 super::super::pdf_fonts::for_output(replay.pdf_fonts, replay.font_mgr, tf),
-                size,
+                font_size,
             )
         })
-        .unwrap_or_else(|| {
-            let mut font = Font::default();
-            font.set_size(size);
-            font
-        });
-        font.set_edging(font::Edging::AntiAlias);
-        font
-    };
-    let font = make_mark_font(font_size * 0.5);
+        .unwrap_or_default();
+    font.set_edging(font::Edging::AntiAlias);
     let mut mark_paint = Paint::default();
     mark_paint.set_anti_alias(true);
     mark_paint.set_color(Color::from_argb(255, 0, 102, 255));
@@ -83,7 +81,8 @@ pub(super) fn draw(
             ),
         );
     }
-    if !text.is_empty() && !is_marker {
+    if has_inline_marks {
+        font.set_size(font_size * 0.5);
         let char_positions =
             crate::renderer::replay_positions_or_compute(text, style, layout_positions);
         let visual = crate::renderer::text_direction::VisualTextPositions::for_style(
@@ -97,7 +96,7 @@ pub(super) fn draw(
                 .and_then(|p| p.span_origin(index, index + 1))
                 .unwrap_or_else(|| char_positions.get(index).copied().unwrap_or(0.0))
         };
-        for (index, ch) in text.chars().enumerate() {
+        for (index, ch) in inline_marks {
             if ch == ' ' {
                 let x = bbox.x + origin(index);
                 let next_x = if index + 1 < char_positions.len() {
@@ -107,14 +106,15 @@ pub(super) fn draw(
                 };
                 let mark_x = ((x + next_x) / 2.0) as f32 - font_size * 0.125;
                 canvas.draw_str("\u{2228}", (mark_x, y as f32), &font, &mark_paint);
-            } else if ch == '\t' {
+            } else {
                 let mark_x = bbox.x as f32 + origin(index) as f32;
                 canvas.draw_str("\u{2192}", (mark_x, y as f32), &font, &mark_paint);
             }
         }
     }
-    if is_para_end || is_line_break_end {
-        let end_font = make_mark_font(font_size);
+    if has_end_mark {
+        let mut end_font = font;
+        end_font.set_size(font_size);
         let mark = if is_line_break_end {
             "\u{2193}"
         } else {
