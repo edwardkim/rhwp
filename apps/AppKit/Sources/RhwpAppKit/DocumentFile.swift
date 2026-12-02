@@ -35,7 +35,7 @@ struct DocumentFile {
         }
     }
 
-    static func read(_ url: URL, limit: Int = byteLimit) throws -> DocumentFile {
+    static func read(_ url: URL, limit: Int = byteLimit, allowEmpty: Bool = false) throws -> DocumentFile {
         let url = url.standardizedFileURL
         let descriptor = try url.withUnsafeFileSystemRepresentation { path -> Int32 in
             guard let path else { throw ViewerError.invalidFileSize }
@@ -53,10 +53,10 @@ struct DocumentFile {
         var opened = stat()
         guard fstat(descriptor, &opened) == 0 else { throw lastError() }
         guard opened.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
-              opened.st_size > 0, opened.st_size <= limit else { throw ViewerError.invalidFileSize }
+              opened.st_size >= (allowEmpty ? 0 : 1), opened.st_size <= limit else { throw ViewerError.invalidFileSize }
         let identity = Identity(opened)
-        guard let bytes = try file.read(upToCount: Int(identity.size) + 1),
-              bytes.count == identity.size, fstat(descriptor, &opened) == 0,
+        let bytes = try file.read(upToCount: Int(identity.size) + 1) ?? Data()
+        guard bytes.count == identity.size, fstat(descriptor, &opened) == 0,
               Identity(opened) == identity else { throw ViewerError.destinationChanged }
         var current = stat()
         guard url.withUnsafeFileSystemRepresentation({ path in
@@ -75,7 +75,7 @@ struct DocumentFile {
         guard !bytes.isEmpty, bytes.count <= byteLimit else { throw ViewerError.invalidFileSize }
         let destination = destination.standardizedFileURL
         if let original {
-            guard let current = try? read(destination), original.matches(current) else {
+            guard let current = try? read(destination, allowEmpty: original.bytes.isEmpty), original.matches(current) else {
                 throw ViewerError.destinationChanged
             }
         }
@@ -101,12 +101,12 @@ struct DocumentFile {
 
         if let original {
             // Keep the displaced directory entry until we verify both revisions.
-            guard let current = try? read(destination), original.matches(current) else {
+            guard let current = try? read(destination, allowEmpty: original.bytes.isEmpty), original.matches(current) else {
                 throw ViewerError.destinationChanged
             }
             try swapFiles(stage, destination)
             preserveDisplacedFile = true
-            guard let displaced = try? read(stage), original.matches(displaced) else {
+            guard let displaced = try? read(stage, allowEmpty: original.bytes.isEmpty), original.matches(displaced) else {
                 throw ViewerError.publicationUnconfirmed(destination, stage)
             }
         } else {

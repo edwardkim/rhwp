@@ -310,5 +310,16 @@ func runPicturePropertySmoke(_ viewer: NativeViewer, directory: URL) throws {
         let size = try pictureAtCenter().picture.properties
         guard size.width == reset.width, size.height == reset.height else { throw ViewerError.invalidReply }
     }
+    let finalPicture = try pictureAtCenter()
+    if finalPicture.canExportOriginal {
+        let file = try viewer.originalPicture(finalPicture)
+        guard file.fileExtension == "png", file.bytes == png else { throw ViewerError.invalidReply }
+        let destination = directory.appendingPathComponent("extracted.png")
+        try viewer.saveOriginalPicture(file, from: finalPicture, to: destination)
+        try Data().write(to: destination)
+        try viewer.saveOriginalPicture(file, from: finalPicture, to: destination)
+        guard try Data(contentsOf: destination) == png else { throw ViewerError.invalidReply }
+        print("AppKit original picture export and confirmed overwrite preserved the exact PNG")
+    }
     print("AppKit picture properties: aspect ratio and original dimensions persisted in HWP and HWPX")
 }

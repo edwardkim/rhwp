@@ -502,6 +502,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             case .picture(let picture):
                 item = menu.addItem(withTitle: "그림 속성…", action: #selector(showPictureProperties(_:)), keyEquivalent: "")
                 item.representedObject = picture
+                if picture.canExportOriginal {
+                    let command = menu.addItem(withTitle: "그림 원본 저장…", action: #selector(savePictureOriginal(_:)), keyEquivalent: "")
+                    command.target = self
+                    command.representedObject = picture
+                }
             }
             item.target = self
             return menu

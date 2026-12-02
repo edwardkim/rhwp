@@ -40,6 +40,12 @@ struct ViewerPictureProperties {
     let page: ViewerPage
     let picture: Picture
     let limit: Int
+    let canExportOriginal: Bool
+}
+
+struct OriginalPictureFile {
+    let bytes: Data
+    let fileExtension: String
 }
 
 struct PictureAspectRatio {
@@ -80,7 +86,40 @@ extension NativeViewer {
         if response["picture"] is NSNull { return nil }
         let picture: ViewerPictureProperties.Picture = try decodeReply(response["picture"])
         if case .address(let address) = lookup, picture.address != address { throw ViewerError.invalidReply }
-        return ViewerPictureProperties(page: page, picture: picture, limit: limit)
+        return ViewerPictureProperties(page: page, picture: picture, limit: limit,
+                                       canExportOriginal: capabilities["exportPictureOriginal"] as? Bool == true)
+    }
+
+    func originalPicture(_ original: ViewerPictureProperties) throws -> OriginalPictureFile {
+        guard original.canExportOriginal, document?.matchesEditingContext(original.page.document) == true else {
+            throw ViewerError.native("문서가 바뀌었습니다. 그림을 다시 선택해 주세요.")
+        }
+        let reply = try editorRequest("exportPictureOriginal", [
+            "address": encodeRequest(original.picture.address), "maxOutputBytes": DocumentFile.byteLimit,
+        ])
+        guard let buffer = reply["buffer"] as? UInt64 else { throw ViewerError.invalidReply }
+        defer { try? Rhwp.sessionBufferRelease(buffer: buffer) }
+        let target = reply["target"] as? [String: Any]
+        guard reply["kind"] as? String == "pictureOriginal",
+              target?["documentId"] as? UInt64 == original.page.document.id,
+              target?["revision"] as? UInt64 == original.page.document.revision,
+              let ext = reply["extension"] as? String, (1...16).contains(ext.utf8.count),
+              ext.utf8.allSatisfy({ (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) }),
+              let length = reply["byteLength"] as? Int, (1...DocumentFile.byteLimit).contains(length)
+        else { throw ViewerError.invalidReply }
+        return OriginalPictureFile(bytes: try Rhwp.sessionBufferCopy(buffer: buffer, byteLength: length), fileExtension: ext)
+    }
+
+    func saveOriginalPicture(_ file: OriginalPictureFile, from context: ViewerPictureProperties, to destination: URL) throws {
+        guard document?.matchesEditingContext(context.page.document) == true else {
+            throw ViewerError.native("문서가 바뀌었습니다. 그림을 다시 선택해 주세요.")
+        }
+        guard destination.pathExtension.caseInsensitiveCompare(file.fileExtension) == .orderedSame else {
+            throw ViewerError.native("원본 그림의 확장자는 .\(file.fileExtension)입니다.")
+        }
+        guard destination.standardizedFileURL != source?.url else { throw ViewerError.destinationChanged }
+        let existing = FileManager.default.fileExists(atPath: destination.path) ? try DocumentFile.read(destination, allowEmpty: true) : nil
+        _ = try DocumentFile.publish(file.bytes, to: destination, replacing: existing)
     }
 
     func resizePicture(_ original: ViewerPictureProperties, width: Int, height: Int) throws -> ViewerEditorState {
@@ -112,6 +151,7 @@ extension NativeViewer {
 
 #if canImport(AppKit)
 import AppKit
+import UniformTypeIdentifiers
 
 @MainActor
 private final class PictureSizeEditor: NSObject, NSTextFieldDelegate {
@@ -196,6 +236,28 @@ private final class PictureSizeEditor: NSObject, NSTextFieldDelegate {
 }
 
 extension ViewerWindow {
+    @objc func savePictureOriginal(_ sender: NSMenuItem) {
+        guard let original = sender.representedObject as? ViewerPictureProperties,
+              original.canExportOriginal, document?.matchesEditingContext(original.page.document) == true,
+              window.attachedSheet == nil else { return }
+        owner.perform({ try $0.originalPicture(original) }) { [weak self] result in
+            guard let self, self.window.isVisible, self.window.attachedSheet == nil,
+                  self.document?.matchesEditingContext(original.page.document) == true else { return }
+            do {
+                let file = try result.get()
+                let panel = NSSavePanel()
+                if let type = UTType(filenameExtension: file.fileExtension) { panel.allowedContentTypes = [type] }
+                panel.nameFieldStringValue = "그림." + file.fileExtension
+                panel.beginSheetModal(for: self.window) { [weak self] response in
+                    guard response == .OK, let self, let destination = panel.url else { return }
+                    self.owner.perform({ try $0.saveOriginalPicture(file, from: original, to: destination) }) { [weak self] result in
+                        if case .failure(let error) = result { self?.showEditorError(error) }
+                    }
+                }
+            } catch { self.showEditorError(error) }
+        }
+    }
+
     @objc func showPictureProperties(_ sender: NSMenuItem) {
         guard let original = sender.representedObject as? ViewerPictureProperties,
               document?.matchesEditingContext(original.page.document) == true,
