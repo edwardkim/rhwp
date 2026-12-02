@@ -297,6 +297,11 @@ pub(crate) fn resolve_styles_with_environment(
                     .iter()
                     .filter_map(|(lang, id, request)| {
                         crate::renderer::layout::kopub_declared_space_em(&request.source)?;
+                        // 원 글꼴 메트릭을 보존하는 환경(로컬 설치 글꼴로 만든 자동 관측 등)은
+                        // 원 글꼴이 있는 출력 기기를 흉내 낸다. 반각은 출력 기기에 원 글꼴이
+                        // 없어 대체 프로그램의 자연 전진으로 그릴 때만 생긴다.
+                        env.selects_natural_program_for(&request.source)
+                            .then_some(())?;
                         let target = env.replacement_for(&request.source, *lang, *id)?;
                         (crate::renderer::layout::kopub_declared_space_em(target).is_none()
                             && !request
