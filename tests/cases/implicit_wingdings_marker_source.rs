@@ -103,11 +103,16 @@ fn wingdings_diamond_uses_its_print_advance_and_ink_only_for_the_original_pua() 
             // ssec2609의 한컴 2020 Print 10·26쪽에서 확인한 전진폭.
             assert!((width - size * 1183.0 / 2048.0).abs() < 1.0 / 75.0);
             assert_eq!(marker_width_source(&core), "implicitSymbolProgram");
-            assert!(svg.contains("<polygon points="));
-            assert!(!svg.contains(">⬥</text>"));
+            assert!(svg.lines().zip(svg.lines().skip(1)).any(|(ink, text)| {
+                ink.trim_start().starts_with("<polygon points=")
+                    && text.ends_with("fill-opacity=\"0\">⬥</text>")
+            }));
         } else {
             assert_ne!(marker_width_source(&core), "implicitSymbolProgram");
-            assert!(svg.contains(&format!(">{ch}</text>")));
+            let ending = format!(">{ch}</text>");
+            assert!(svg
+                .lines()
+                .any(|line| { line.ends_with(&ending) && !line.contains("fill-opacity=\"0\"") }));
         }
     }
 }
