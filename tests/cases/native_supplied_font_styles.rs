@@ -34,12 +34,12 @@ impl Drop for FontDir {
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
-fn tree(bold: bool, profile: RenderProfile) -> PageLayerTree {
+fn tree(family: &str, bold: bool, profile: RenderProfile) -> PageLayerTree {
     let bbox = BoundingBox::new(10.0, 10.0, 200.0, 40.0);
     let run = TextRunNode {
         text: "AW 총투자".into(),
         style: TextStyle {
-            font_family: "RHWP Supplied Style Contract".into(),
+            font_family: family.into(),
             font_size: 24.0,
             bold,
             shade_color: 0x00FF_FFFF,
@@ -104,7 +104,7 @@ fn supplied_family_matches_style_within_the_first_directory() {
     );
     for profile in [RenderProfile::Screen, RenderProfile::Print] {
         for bold in [false, true] {
-            let tree = tree(bold, profile);
+            let tree = tree("RHWP Supplied Style Contract", bold, profile);
             let reference = pixels(&tree, &[if bold { &heavy.0 } else { &regular.0 }]);
             let other = pixels(&tree, &[if bold { &regular.0 } else { &heavy.0 }]);
             assert!(reference != other, "독립 프로그램의 윤곽이 실제로 다르다");
@@ -119,5 +119,38 @@ fn supplied_family_matches_style_within_the_first_directory() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn replacing_supplied_print_faces_preserves_each_programs_pixels() {
+    let programs = [
+        vec![
+            include_bytes!("../fixtures/native_font_styles/RHWPSuppliedStyle-Regular.ttf").to_vec(),
+        ],
+        vec![include_bytes!("../fixtures/native_font_styles/RHWPSuppliedStyle-Bold.ttf").to_vec()],
+    ];
+    let page = tree("HY견고딕", false, RenderProfile::Print);
+    let render = |program| {
+        SkiaLayerRenderer::new()
+            .try_with_font_data(program)
+            .unwrap()
+            .with_font_family_alias("HY견고딕", "RHWP Supplied Style Contract")
+            .unwrap()
+            .render_pixels_with_options(&page, Default::default())
+            .unwrap()
+    };
+    let expected = [render(&programs[0]), render(&programs[1])];
+    assert!(
+        expected[0] != expected[1],
+        "the two supplied faces must draw distinct outlines"
+    );
+    // Reopen both programs on this thread until the 256-face decision caches have rolled over.
+    for generation in 0..260 {
+        let index = generation % programs.len();
+        assert!(
+            render(&programs[index]) == expected[index],
+            "wrong face after replacement {generation}"
+        );
     }
 }
