@@ -1,0 +1,17 @@
+version	backend	format	page	raw	submitted
+base	native	hwp	1	100.00	100.00
+base	native	hwp	2	62.31	62.33
+base	native	hwpx	1	100.00	100.00
+base	native	hwpx	2	62.31	62.33
+base	wasm	hwp	1	100.00	100.00
+base	wasm	hwp	2	62.34	62.39
+base	wasm	hwpx	1	100.00	100.00
+base	wasm	hwpx	2	62.31	62.39
+candidate	native	hwp	1	100.00	100.00
+candidate	native	hwp	2	100.00	100.00
+candidate	native	hwpx	1	100.00	100.00
+candidate	native	hwpx	2	100.00	100.00
+candidate	wasm	hwp	1	100.00	100.00
+candidate	wasm	hwp	2	100.00	100.00
+candidate	wasm	hwpx	1	100.00	100.00
+candidate	wasm	hwpx	2	100.00	100.00
