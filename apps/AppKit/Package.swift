@@ -10,7 +10,8 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "RhwpAppKit",
-            dependencies: [.product(name: "Rhwp", package: "swift")]
+            dependencies: [.product(name: "Rhwp", package: "swift")],
+            resources: [.embedInCode("Resources/InsertPalette.json")]
         ),
         .testTarget(name: "RhwpAppKitTests", dependencies: ["RhwpAppKit"]),
     ]
