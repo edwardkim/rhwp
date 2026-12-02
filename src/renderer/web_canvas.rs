@@ -2492,16 +2492,16 @@ impl WebCanvasRenderer {
         let mut min_y = f64::MAX;
         let mut max_x = f64::MIN;
         let mut max_y = f64::MIN;
-        // ArcTo 변환을 위해 현재 경로 위치 추적
-        let mut cur_x = 0.0_f64;
-        let mut cur_y = 0.0_f64;
+        let mut current = (0.0, 0.0);
+        // 빈 Canvas 경로는 첫 lineTo의 끝점 또는 첫 Bézier의 제어점에서 시작한다.
+        let mut subpath_start = None;
 
         for cmd in commands {
             match cmd {
                 PathCommand::MoveTo(x, y) => {
                     self.ctx.move_to(*x, *y);
-                    cur_x = *x;
-                    cur_y = *y;
+                    current = (*x, *y);
+                    subpath_start = Some(current);
                     min_x = min_x.min(*x);
                     min_y = min_y.min(*y);
                     max_x = max_x.max(*x);
@@ -2509,8 +2509,8 @@ impl WebCanvasRenderer {
                 }
                 PathCommand::LineTo(x, y) => {
                     self.ctx.line_to(*x, *y);
-                    cur_x = *x;
-                    cur_y = *y;
+                    current = (*x, *y);
+                    subpath_start.get_or_insert(current);
                     min_x = min_x.min(*x);
                     min_y = min_y.min(*y);
                     max_x = max_x.max(*x);
@@ -2518,8 +2518,8 @@ impl WebCanvasRenderer {
                 }
                 PathCommand::CurveTo(cp1x, cp1y, cp2x, cp2y, x, y) => {
                     self.ctx.bezier_curve_to(*cp1x, *cp1y, *cp2x, *cp2y, *x, *y);
-                    cur_x = *x;
-                    cur_y = *y;
+                    current = (*x, *y);
+                    subpath_start.get_or_insert((*cp1x, *cp1y));
                     min_x = min_x.min(*x);
                     min_y = min_y.min(*y);
                     max_x = max_x.max(*x);
@@ -2528,26 +2528,27 @@ impl WebCanvasRenderer {
                 PathCommand::ArcTo(rx, ry, x_rot, large_arc, sweep, x, y) => {
                     // SVG arc → cubic bezier 변환
                     let beziers = super::svg_arc_to_beziers(
-                        cur_x, cur_y, *rx, *ry, *x_rot, *large_arc, *sweep, *x, *y,
+                        current.0, current.1, *rx, *ry, *x_rot, *large_arc, *sweep, *x, *y,
                     );
                     for bcmd in &beziers {
                         if let PathCommand::CurveTo(cp1x, cp1y, cp2x, cp2y, ex, ey) = bcmd {
                             self.ctx
                                 .bezier_curve_to(*cp1x, *cp1y, *cp2x, *cp2y, *ex, *ey);
+                            subpath_start.get_or_insert((*cp1x, *cp1y));
                             min_x = min_x.min(*ex);
                             min_y = min_y.min(*ey);
                             max_x = max_x.max(*ex);
                             max_y = max_y.max(*ey);
                         } else if let PathCommand::LineTo(lx, ly) = bcmd {
                             self.ctx.line_to(*lx, *ly);
+                            subpath_start.get_or_insert((*lx, *ly));
                             min_x = min_x.min(*lx);
                             min_y = min_y.min(*ly);
                             max_x = max_x.max(*lx);
                             max_y = max_y.max(*ly);
                         }
                     }
-                    cur_x = *x;
-                    cur_y = *y;
+                    current = (*x, *y);
                     min_x = min_x.min(*x);
                     min_y = min_y.min(*y);
                     max_x = max_x.max(*x);
@@ -2555,6 +2556,9 @@ impl WebCanvasRenderer {
                 }
                 PathCommand::ClosePath => {
                     self.ctx.close_path();
+                    if let Some(start) = subpath_start {
+                        current = start;
+                    }
                 }
             }
         }
