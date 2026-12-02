@@ -4374,34 +4374,59 @@ mod tests {
             layout_positions: None,
             display_text: None,
         };
-        let bounds = BoundingBox::new(4.0, 4.0, 60.0, 28.0);
-        let tree = PageLayerTree::new(
-            72.0,
-            36.0,
-            LayerNode::leaf(
-                BoundingBox::new(0.0, 0.0, 72.0, 36.0),
-                None,
-                vec![
-                    PaintOp::text_run(bounds, run.clone()),
-                    PaintOp::text_control_mark(bounds, run),
-                ],
-            ),
-        )
-        .with_output_options(LayerOutputOptions {
-            show_control_codes: true,
-            ..Default::default()
-        });
-        let output = SkiaLayerRenderer::new()
+        let renderer = SkiaLayerRenderer::new()
             .try_with_font_data(&[include_bytes!(
                 "../../../ttfs/opensource/RHWPPublicBatang-Regular.ttf"
             )
             .to_vec()])
-            .expect("load licensed test font")
-            .render_raster_with_options(&tree, RasterRenderOptions::default())
-            .expect("render control marks");
-        let image = decode_rgba(&output.bytes);
+            .expect("load licensed test font");
+        let mark_pixels = |run: TextRunNode| {
+            let bounds = BoundingBox::new(4.0, 4.0, 60.0, 28.0);
+            let tree = PageLayerTree::new(
+                88.0,
+                36.0,
+                LayerNode::leaf(
+                    BoundingBox::new(0.0, 0.0, 88.0, 36.0),
+                    None,
+                    vec![
+                        PaintOp::text_run(bounds, run.clone()),
+                        PaintOp::text_control_mark(bounds, run),
+                    ],
+                ),
+            )
+            .with_output_options(LayerOutputOptions {
+                show_control_codes: true,
+                ..Default::default()
+            });
+            let output = renderer
+                .render_raster_with_options(&tree, RasterRenderOptions::default())
+                .expect("render control marks");
+            decode_rgba(&output.bytes)
+                .enumerate_pixels()
+                .filter(|(_, _, p)| p[3] > 0 && p[2] > p[0])
+                .map(|(x, y, p)| (x, y, p.0))
+                .collect::<std::collections::BTreeSet<_>>()
+        };
 
-        assert!(count_ink(&image) > 0);
+        let paragraph = mark_pixels(run.clone());
+        let inline_only = mark_pixels(TextRunNode {
+            is_para_end: false,
+            ..run.clone()
+        });
+        let line_end = TextRunNode {
+            is_para_end: false,
+            is_line_break_end: true,
+            ..run
+        };
+        let combined = mark_pixels(line_end.clone());
+        let end_only = mark_pixels(TextRunNode {
+            text: "A".into(),
+            ..line_end
+        });
+        assert!(!inline_only.is_empty() && !end_only.is_empty());
+        assert!(inline_only.is_subset(&paragraph));
+        assert!(inline_only.is_disjoint(&end_only));
+        assert_eq!(combined, inline_only.union(&end_only).copied().collect());
     }
 
     #[test]
