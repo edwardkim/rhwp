@@ -174,6 +174,12 @@ job ID, 출력 모드와 전처리 표식을 원문에서 읽는다. 이 원장�
 경우도 있으며, 현재 발급기의 요청 옵션이나 다운로드 응답이 없는 행도 있다.
 `mcp-print-execution-list-v1`은 최상위 배열에 각 작업을 기록하며,
 `pdf_page_count`와 `bytes`에 출력 쪽수와 바이트 수를 보존한다.
+`mcp-print-terminal-pairs-v1`은 단일 객체 또는 `outputs[]`·`records[]`의 한 행에 있는
+원본·PDF 경로와 두 해시를 읽는다. 바깥 작업 ID와 성공한 PDF 종료 결과의 작업 ID가 일치해야 한다.
+제품 빌드, 전처리, 출력 모드와 쪽수는 원문의 `result` 또는 `print_result`에 기록돼 있다.
+예를 들어 [통합 검토 원장](../../mydocs/working/assets/review_integration_20261026/hancom_print_inputs.json)의
+`scripts_disabled` 작업은 전처리된 원본을 인쇄했다. 무가공 원본과의 비교에는 별도의 근거가 필요하다.
+
 색인에 포함됐다는 것은 해당 기록을 찾을 수 있다는 뜻이다. 실제 파일 두 개의 바이트,
 출력 조건과 쪽 범위는 사용 목적에 맞게 별도로 확인한다.
 
@@ -224,3 +230,37 @@ python3 tools/oracle_public/plan_print_sources.py --base "$BASE_SHA" --head "$HE
 대응하는 영수증이 없으면 `needs_print`로 분류하고, PDF 누락·검증 실패·복수 기준의
 충돌·삭제·비정규 파일은 `hold` 사유를 남긴다. 후속 인쇄 작업은 이 목록을 입력으로
 사용할 수 있다. 이 명령은 외부 인쇄 서비스에 연결하거나 PDF를 생성하지 않는다.
+
+### 검증된 Print 결과 색인 등록
+
+인쇄 작업자가 보존한 원본, PDF, 현재 형식의 `cases-v1` 영수증을 먼저 같은 커밋에 둔다.
+아래 명령은 지정한 커밋의 Git 객체를 읽고, 두 파일의 SHA-256과 인쇄 조건,
+같은 작업의 다운로드 증거, Poppler `pdfinfo`로 확인한 실제 쪽수를 대조한다.
+성공하면 공통 색인의 변경분을 표준 출력으로 보낸다.
+
+```sh
+python3 tools/oracle_public/register_print_receipt.py --commit "$RESULT_COMMIT" \
+  --receipt "$RECEIPT_PATH" > output/print-index.patch &&
+  { test ! -s output/print-index.patch || git apply output/print-index.patch; }
+```
+
+검증 실패 시 명령은 오류 사유를 표준 오류에 쓰고 종료 코드 2를 반환한다.
+같은 영수증이 이미 등록된 커밋에서는 검증을 다시 수행하고 빈 패치를 반환한다.
+변경된 영수증으로 기존 기록을 대체하거나 같은 영수증을 다른 경로에 중복 등록하려면 검토가 필요하다.
+
+### 인쇄 작업 재개
+
+전용 작업자는 `plan_print_sources.py --base "$BASE_SHA" --head "$HEAD_SHA" --engine 2020 --rhwp "$RHWP"`으로
+확인한 원본 중 전송이 승인된 경로·SHA-256·프로필 하나를 선택한다. 기존 자료를 재사용할 수 없는 경로의 `scope_review`에는 원본·작업자의 전송 승인과 원본의 공개 권한을 각각 확인하도록 기록한다.
+다음 명령의 `$PRINT_STATE`는 해당 작업자들이 공유하고 재시작 후에도 보존하는 로컬 디렉터리다.
+
+```sh
+python3 tools/refresh_oracle_pdfs.py --source "$SOURCE" --approved-source-sha256 "$SOURCE_SHA256" \
+  --print-engine 2020 --server-url "$PRINT_SERVER" --env-file "$PRIVATE_ENV" \
+  --job-state-dir "$PRINT_STATE" --receipt-dir "$RECEIPTS" --rhwp "$RHWP"
+```
+
+같은 명령은 승인된 입력 바이트와 저장 제품을 확인한 뒤 같은 서버의 작업 ID로 상태 조회·다운로드를 재개한다.
+검증된 기존 PDF와 영수증이 있으면 서버 호출 없이 끝난다. 같은 경로에서 원본 바이트가 바뀌면 해당 SHA-256의 새 승인이 필요하다.
+시작 응답이 유실됐거나 다른 작업자가 제출 중이면 작업 상태를 보존하고 중단한다. 이때 운영자가 서버에서 원래 작업과 결과를 확인한 뒤 검증한 영수증을 기존 등록 절차로 연결한다. 상태 디렉터리를 교체하거나 삭제해 재전송하지 않는다.
+서버가 실패로 판정한 작업은 재실행 때도 보류되며 그 작업 ID와 실패 유형을 확인할 수 있다. 여러 호스트가 독립된 작업 상태로 같은 원본을 제출하는 구성은 지원하지 않는다.

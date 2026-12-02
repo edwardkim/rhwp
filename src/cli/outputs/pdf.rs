@@ -427,16 +427,26 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
             None => (0..page_count).collect(),
         };
 
+        let svg_page_report;
         let pdf_result = match pdf_backend {
-            rhwp::renderer::pdf::PdfBackend::CompatibilitySvg => match render_profile {
-                Some(profile) => doc.render_pages_pdf_native_with_profile_and_options(
+            rhwp::renderer::pdf::PdfBackend::CompatibilitySvg => {
+                match doc.render_pages_pdf_native_with_report(
                     &pages,
-                    profile,
+                    render_profile.unwrap_or(rhwp::paint::RenderProfile::Print),
                     &pdf_options,
-                ),
-                None => doc.render_pages_pdf_native_with_options(&pages, &pdf_options),
-            },
+                ) {
+                    Ok(export) => {
+                        svg_page_report = Some(export.pages);
+                        Ok(export.bytes)
+                    }
+                    Err(error) => {
+                        svg_page_report = None;
+                        Err(error)
+                    }
+                }
+            }
             rhwp::renderer::pdf::PdfBackend::DirectLayer => {
+                svg_page_report = None;
                 #[cfg(feature = "native-skia")]
                 {
                     direct_pdf_options.font_paths = pdf_options.font_paths.clone();
@@ -466,7 +476,38 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
             eprintln!("오류: PDF 저장 실패 - {}", e);
             return 1;
         }
+        let rendered_count = svg_page_report.as_ref().map_or(pages.len(), |outcomes| {
+            outcomes
+                .iter()
+                .filter(|page| page.output_index.is_some())
+                .count()
+        });
+        let partial = rendered_count != pages.len();
         if json_mode {
+            let page_results: Vec<_> = if let Some(outcomes) = svg_page_report {
+                outcomes
+                    .into_iter()
+                    .map(|outcome| {
+                        serde_json::json!({
+                            "sourcePage": pages[outcome.request_index],
+                            "outputPage": outcome.output_index,
+                            "status": outcome.status,
+                        })
+                    })
+                    .collect()
+            } else {
+                pages
+                    .iter()
+                    .enumerate()
+                    .map(|(output_index, source_page)| {
+                        serde_json::json!({
+                            "sourcePage": source_page,
+                            "outputPage": output_index,
+                            "status": "rendered",
+                        })
+                    })
+                    .collect()
+            };
             let backend_name = match pdf_backend {
                 rhwp::renderer::pdf::PdfBackend::CompatibilitySvg => "svg",
                 rhwp::renderer::pdf::PdfBackend::DirectLayer => "direct",
@@ -482,7 +523,10 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
                         "output": output_file,
                         "bytes": pdf_bytes.len(),
                         "pageCount": page_count,
-                        "renderedCount": pages.len(),
+                        "requestedCount": pages.len(),
+                        "renderedCount": rendered_count,
+                        "exportStatus": if partial { "partial" } else { "complete" },
+                        "pageResults": page_results,
                         "nativeFontSupply": font_supply.report,
                         "fontEnvironment": doc.font_environment(),
                     }),
@@ -494,14 +538,24 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
                 "  → {} ({}KB, {}페이지)",
                 output_file,
                 pdf_bytes.len() / 1024,
-                pages.len()
+                rendered_count,
             );
             if pdf_backend == rhwp::renderer::pdf::PdfBackend::DirectLayer {
                 println!("PDF backend: direct");
             }
-            println!("PDF 내보내기 완료");
+            if !partial {
+                println!("PDF 내보내기 완료");
+            }
         }
-        0
+        if partial {
+            eprintln!(
+                "경고: 요청한 {}쪽 중 {rendered_count}쪽만 내보냈습니다. 부분 PDF는 {output_file}에 저장했습니다.",
+                pages.len(),
+            );
+            EXIT_RUNTIME
+        } else {
+            0
+        }
     }
 }
 

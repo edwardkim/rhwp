@@ -2034,13 +2034,48 @@ pub fn svg2pdf_to_chunk(
     svg2pdf::to_chunk(tree, conversion)
 }
 
+/// The outcome of a requested page in the SVG compatibility backend.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SvgPdfPageStatus {
+    EmbeddingEnabled,
+    PathsRequested,
+    PathsFallback,
+    SkippedSubsetError,
+}
+
+/// Page numbers in this report are zero based. `request_index` refers to the
+/// input slice, so callers can map selections, duplicates and reordered pages.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SvgPdfPageReport {
+    pub request_index: usize,
+    pub output_index: Option<usize>,
+    pub status: SvgPdfPageStatus,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub struct SvgPdfExport {
+    pub bytes: Vec<u8>,
+    pub pages: Vec<SvgPdfPageReport>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+struct ConvertedSvgPage {
+    chunk: pdf_writer::Chunk,
+    svg_ref: pdf_writer::Ref,
+    status: SvgPdfPageStatus,
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn convert_page_chunk<F>(
     tree: &usvg::Tree,
     embed_text: bool,
     page_index: usize,
     to_chunk: &mut F,
-) -> Result<Option<(pdf_writer::Chunk, pdf_writer::Ref)>, String>
+) -> Result<Option<ConvertedSvgPage>, String>
 where
     F: FnMut(
         &usvg::Tree,
@@ -2048,7 +2083,15 @@ where
     ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
 {
     match to_chunk(tree, embed_text) {
-        Ok(ok) => Ok(Some(ok)),
+        Ok((chunk, svg_ref)) => Ok(Some(ConvertedSvgPage {
+            chunk,
+            svg_ref,
+            status: if embed_text {
+                SvgPdfPageStatus::EmbeddingEnabled
+            } else {
+                SvgPdfPageStatus::PathsRequested
+            },
+        })),
         Err(err) => match classify_svg2pdf_page_error(&err, embed_text, false) {
             Svg2pdfPageIsolation::Fatal => Err(format!("SVG→chunk 변환 실패: {:?}", err)),
             Svg2pdfPageIsolation::RetryWithoutEmbedText => {
@@ -2057,7 +2100,11 @@ where
                     page_index + 1
                 );
                 match to_chunk(tree, false) {
-                    Ok(ok) => Ok(Some(ok)),
+                    Ok((chunk, svg_ref)) => Ok(Some(ConvertedSvgPage {
+                        chunk,
+                        svg_ref,
+                        status: SvgPdfPageStatus::PathsFallback,
+                    })),
                     Err(err2) => match classify_svg2pdf_page_error(&err2, false, true) {
                         Svg2pdfPageIsolation::SkipPage => {
                             eprintln!(
@@ -2141,11 +2188,30 @@ where
         bool,
     ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
 {
-    svgs_to_pdf_with_links_and_to_chunk(
+    svgs_to_pdf_with_report_and_to_chunk(svg_pages, export_options, to_chunk)
+        .map(|export| export.bytes)
+}
+
+/// Injection point to verify the report for svg2pdf conversion failures.
+#[cfg(not(target_arch = "wasm32"))]
+#[doc(hidden)]
+pub fn svgs_to_pdf_with_report_and_to_chunk<F>(
+    svg_pages: &[String],
+    export_options: &PdfExportOptions,
+    to_chunk: F,
+) -> Result<SvgPdfExport, String>
+where
+    F: FnMut(
+        &usvg::Tree,
+        bool,
+    ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
+{
+    svgs_to_pdf_annotations_impl(
         svg_pages,
         &vec![Vec::new(); svg_pages.len()],
         export_options,
         to_chunk,
+        &[],
     )
 }
 
@@ -2174,13 +2240,8 @@ where
         bool,
     ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
 {
-    svgs_to_pdf_annotations_impl(
-        svg_pages,
-        links,
-        export_options,
-        to_chunk,
-        &vec![Vec::new(); svg_pages.len()],
-    )
+    svgs_to_pdf_annotations_impl(svg_pages, links, export_options, to_chunk, &[])
+        .map(|export| export.bytes)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2190,6 +2251,18 @@ pub fn svgs_to_pdf_with_annotations(
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
     options: &PdfExportOptions,
 ) -> Result<Vec<u8>, String> {
+    svgs_to_pdf_with_annotations_report(svg_pages, links, destinations, options)
+        .map(|export| export.bytes)
+}
+
+/// Export the PDF and report which requested pages and text modes made it into the file.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn svgs_to_pdf_with_annotations_report(
+    svg_pages: &[String],
+    links: &[Vec<super::hyperlinks::PdfLink>],
+    destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
+    options: &PdfExportOptions,
+) -> Result<SvgPdfExport, String> {
     svgs_to_pdf_annotations_impl(svg_pages, links, options, svg2pdf_to_chunk, destinations)
 }
 
@@ -2200,7 +2273,7 @@ fn svgs_to_pdf_annotations_impl<F>(
     export_options: &PdfExportOptions,
     mut to_chunk: F,
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
-) -> Result<Vec<u8>, String>
+) -> Result<SvgPdfExport, String>
 where
     F: FnMut(
         &usvg::Tree,
@@ -2239,6 +2312,7 @@ where
     }
 
     let mut page_datas: Vec<PageData> = Vec::new();
+    let mut page_reports = Vec::with_capacity(svg_pages.len());
 
     for (page_index, svg) in svg_pages.iter().enumerate() {
         let svg_with_fallback = apply_pdf_font_options(svg, export_options);
@@ -2260,11 +2334,24 @@ where
         // [Task #2264] 텍스트 임베드(폰트 서브셋)가 PDF 변환 메모리의 지배항이다.
         // `embed_text=false` 면 글리프를 path 로 변환해 서브셋 경로를 통째로 건너뛴다.
         // [#3773] SubsetError 는 페이지 단위로 격리한다.
-        let Some((chunk, svg_ref)) =
-            convert_page_chunk(&tree, export_options.embed_text, page_index, &mut to_chunk)?
+        let Some(ConvertedSvgPage {
+            chunk,
+            svg_ref,
+            status,
+        }) = convert_page_chunk(&tree, export_options.embed_text, page_index, &mut to_chunk)?
         else {
+            page_reports.push(SvgPdfPageReport {
+                request_index: page_index,
+                output_index: None,
+                status: SvgPdfPageStatus::SkippedSubsetError,
+            });
             continue;
         };
+        page_reports.push(SvgPdfPageReport {
+            request_index: page_index,
+            output_index: Some(page_datas.len()),
+            status,
+        });
 
         let dpi_ratio = 72.0 / 96.0; // 96 DPI → 72 pt
         let w = tree.size().width() * dpi_ratio;
@@ -2304,6 +2391,10 @@ where
         renumbered_chunks.push(renumbered);
     }
 
+    let (page_destinations, destination_names) = super::hyperlinks::exported_destinations(
+        destinations,
+        page_datas.iter().map(|page| page.source_index),
+    );
     // PDF 생성
     let mut pdf = Pdf::new();
     let destinations_ref = alloc.bump();
@@ -2312,24 +2403,18 @@ where
         .destinations(destinations_ref);
     {
         let mut named = pdf.destinations(destinations_ref);
-        let mut names = std::collections::HashSet::new();
         for (index, page) in page_datas.iter().enumerate() {
-            for destination in destinations.get(page.source_index).into_iter().flatten() {
-                if destination.x.is_finite()
-                    && destination.y.is_finite()
-                    && names.insert(destination.name.as_str())
-                {
-                    named
-                        .insert(pdf_writer::Name(
-                            super::hyperlinks::pdf_destination_key(&destination.name).as_bytes(),
-                        ))
-                        .page(page_refs[index])
-                        .xyz(
-                            (destination.x * 0.75) as f32,
-                            page.height - (destination.y * 0.75) as f32,
-                            None,
-                        );
-                }
+            for destination in &page_destinations[index] {
+                named
+                    .insert(pdf_writer::Name(
+                        super::hyperlinks::pdf_destination_key(&destination.name).as_bytes(),
+                    ))
+                    .page(page_refs[index])
+                    .xyz(
+                        (destination.x * 0.75) as f32,
+                        page.height - (destination.y * 0.75) as f32,
+                        None,
+                    );
             }
         }
         named.finish();
@@ -2350,6 +2435,8 @@ where
             &links[pd.source_index],
             f64::from(pd.width) / 0.75,
             f64::from(pd.height) / 0.75,
+            &destination_names,
+            pd.source_index,
         );
         let annotation_refs: Vec<_> = page_links.iter().map(|_| alloc.bump()).collect();
         let mut page = pdf.page(page_ref);
@@ -2430,7 +2517,10 @@ where
     // [#3824] 텍스트 표면만 표준 코드포인트로 맞춘다 — 렌더 결정은 불변.
     let mut bytes = pdf.finish();
     remap_pua_in_tounicode(&mut bytes);
-    Ok(bytes)
+    Ok(SvgPdfExport {
+        bytes,
+        pages: page_reports,
+    })
 }
 
 /// Record PageLayerTree pages directly into a native Skia PDF document.
@@ -2540,6 +2630,8 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
         raster_dpi: Some(options.raster_dpi),
         ..Default::default()
     };
+    let (page_destinations, destination_names) =
+        super::hyperlinks::exported_destinations(destinations, 0..layer_trees.len());
     let renderer = create_renderer().for_pdf();
     {
         let mut document = skia_safe::pdf::new_document(output, Some(&metadata));
@@ -2557,35 +2649,38 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
             renderer
                 .render_page_to_canvas_strict(canvas, tree, options.raster_dpi / 96.0)
                 .map_err(|error| format!("direct PDF page replay failed: {error}"))?;
-            for destination in destinations.get(page_index).into_iter().flatten() {
-                if destination.x.is_finite() && destination.y.is_finite() {
-                    let mut name =
-                        super::hyperlinks::pdf_destination_key(&destination.name).into_bytes();
-                    name.push(0);
-                    canvas.annotate_named_destination(
-                        (destination.x as f32, destination.y as f32),
-                        &skia_safe::Data::new_copy(&name),
-                    );
-                }
+            for destination in &page_destinations[page_index] {
+                let mut name =
+                    super::hyperlinks::pdf_destination_key(&destination.name).into_bytes();
+                name.push(0);
+                canvas.annotate_named_destination(
+                    (destination.x as f32, destination.y as f32),
+                    &skia_safe::Data::new_copy(&name),
+                );
             }
-            for link in super::hyperlinks::page_links(links, tree.page_width, tree.page_height) {
+            for link in super::hyperlinks::page_links(
+                links,
+                tree.page_width,
+                tree.page_height,
+                &destination_names,
+                page_index,
+            ) {
                 let r = link.rect;
-                let mut uri = super::hyperlinks::export_uri(&link.uri)
-                    .ok_or("invalid PDF link destination")?
-                    .into_bytes();
-                uri.push(0); // Skia URL annotation payload는 NUL 종료 문자열이다.
                 let rect = skia_safe::Rect::from_xywh(
                     r.x as f32,
                     r.y as f32,
                     r.width as f32,
                     r.height as f32,
                 );
-                if link.uri.starts_with('#') {
-                    let mut name =
-                        super::hyperlinks::pdf_destination_key(&link.uri[1..]).into_bytes();
+                if let Some(anchor) = link.uri.strip_prefix('#') {
+                    let mut name = super::hyperlinks::pdf_destination_key(anchor).into_bytes();
                     name.push(0);
                     canvas.annotate_link_to_destination(rect, &skia_safe::Data::new_copy(&name));
                 } else {
+                    let mut uri = super::hyperlinks::export_uri(&link.uri)
+                        .ok_or("invalid PDF link destination")?
+                        .into_bytes();
+                    uri.push(0); // Skia URL annotation payload는 NUL 종료 문자열이다.
                     canvas.annotate_rect_with_url(rect, &skia_safe::Data::new_copy(&uri));
                 }
             }

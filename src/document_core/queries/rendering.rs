@@ -1935,8 +1935,11 @@ impl DocumentCore {
         if !profile.shows_editor_visuals() {
             let links = self
                 .hyperlinks_in_layer_tree(&layer_tree)?
-                .iter()
-                .map(|l| l.pdf_link())
+                .into_iter()
+                .map(|link| crate::renderer::hyperlinks::PdfLink {
+                    uri: link.uri,
+                    rect: link.rect,
+                })
                 .collect::<Vec<_>>();
             crate::renderer::hyperlinks::append_svg_links(&mut svg, &links);
         }
@@ -1993,6 +1996,18 @@ impl DocumentCore {
         profile: RenderProfile,
         options: &crate::renderer::pdf::PdfExportOptions,
     ) -> Result<Vec<u8>, HwpError> {
+        self.render_pages_pdf_native_with_report(page_nums, profile, options)
+            .map(|export| export.bytes)
+    }
+
+    /// SVG compatibility PDF and the outcome of each requested page.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_pages_pdf_native_with_report(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::PdfExportOptions,
+    ) -> Result<crate::renderer::pdf::SvgPdfExport, HwpError> {
         if page_nums.is_empty() {
             return Err(HwpError::RenderError(
                 "PDF export requires at least one page".to_string(),
@@ -2013,7 +2028,7 @@ impl DocumentCore {
                     .collect(),
             );
         }
-        crate::renderer::pdf::svgs_to_pdf_with_annotations(
+        crate::renderer::pdf::svgs_to_pdf_with_annotations_report(
             &svg_pages,
             &page_links,
             &destinations,
