@@ -17,7 +17,7 @@ import { SelectionRenderer } from './selection-renderer';
 import { CommandHistory } from './history';
 import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellParagraphPosition, cellPathJsonForPara } from './command';
 import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot, FormValueTarget } from './command';
-import { excludedCellKey, paraFormatTargetsForCellBlock, withCellPathTarget } from './cell-block-format';
+import { excludedCellKey, paraFormatTargetsForCellBlock, positionInParentCell, readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
 import type { SelectedCellBlock } from './cell-block-format';
 import { chartTargetFromSelection, matchChartRef } from '@/core/chart-data-target';
 import type { SelectedOleRefLike } from '@/core/chart-data-target';
@@ -5959,7 +5959,12 @@ export class InputHandler {
       } else {
         this.cursor.moveOutOfSelectedTable();
         this.executeOperation({ kind: 'snapshot', operationType: 'cutTable', operation: (wasm: WasmBridge) => {
-          wasm.deleteTableControl(ref.sec, ref.ppi, ref.ci);
+          if (ref.cellPath && ref.cellPath.length > 1) {
+            const innerCtrl = ref.cellPath[ref.cellPath.length - 1].controlIndex;
+            wasm.deleteCellTableControlByPath(ref.sec, ref.ppi, ref.cellPath.slice(0, -1), innerCtrl);
+          } else {
+            wasm.deleteTableControl(ref.sec, ref.ppi, ref.ci);
+          }
           return this.cursor.getPosition();
         }});
         this.eventBus.emit('table-object-selection-changed', false);
@@ -5990,8 +5995,14 @@ export class InputHandler {
       const ref = this.cursor.getSelectedTableRef();
       if (!ref) return;
       if (ref.cellPath && ref.cellPath.length > 1) {
+        const outerPath = ref.cellPath.slice(0, -1);
+        const innerCtrl = ref.cellPath[ref.cellPath.length - 1].controlIndex;
         this.cursor.moveOutOfSelectedTable();
         this.eventBus.emit('table-object-selection-changed', false);
+        this.executeOperation({ kind: 'snapshot', operationType: 'deleteTable', operation: (wasm: WasmBridge) => {
+          wasm.deleteCellTableControlByPath(ref.sec, ref.ppi, outerPath, innerCtrl);
+          return this.cursor.getPosition();
+        }});
         this.updateCaret();
         return;
       }
@@ -6026,15 +6037,19 @@ export class InputHandler {
       this.updateCellSelection();
     };
 
-    const nested = (ctx.cellPath?.length ?? 0) > 1;
+    const nestedPath = ctx.cellPath && ctx.cellPath.length > 1 ? ctx.cellPath : undefined;
     let structural: 'table' | 'rows' | 'cols' | null = null;
-    if (!nested && this.cursor.getExcludedCells().size === 0) {
-      const dims = this.wasm.getTableDimensions(ctx.sec, ctx.ppi, ctx.ci);
+    if (this.cursor.getExcludedCells().size === 0) {
+      const dims = nestedPath
+        ? this.wasm.getTableDimensionsByPath(ctx.sec, ctx.ppi, JSON.stringify(nestedPath))
+        : this.wasm.getTableDimensions(ctx.sec, ctx.ppi, ctx.ci);
       const fullRows = range.startCol === 0 && range.endCol === dims.colCount - 1;
       const fullCols = range.startRow === 0 && range.endRow === dims.rowCount - 1;
       if (fullRows || fullCols) {
-        const bboxes = this.wasm.getTableCellBboxes(ctx.sec, ctx.ppi, ctx.ci);
-        const straddles = bboxes.some((b) => {
+        const cells = nestedPath
+          ? readTableCellInfosByPath(this.wasm, ctx.sec, ctx.ppi, nestedPath)
+          : this.wasm.getTableCellBboxes(ctx.sec, ctx.ppi, ctx.ci);
+        const straddles = cells.some((b) => {
           if (fullRows) {
             const inside = b.row >= range.startRow && b.row + b.rowSpan - 1 <= range.endRow;
             const touches = b.row <= range.endRow && b.row + b.rowSpan - 1 >= range.startRow;
@@ -6063,33 +6078,44 @@ export class InputHandler {
 
     const selection = this.cursor.captureCellSelection();
     const pos = this.cursor.getPosition();
-    const bodyPos: DocumentPosition = { sectionIndex: ctx.sec, paragraphIndex: ctx.ppi, charOffset: 0 };
+    const fallbackPos: DocumentPosition = nestedPath
+      ? positionInParentCell(ctx.sec, ctx.ppi, nestedPath, pos.isTextBox)
+      : { sectionIndex: ctx.sec, paragraphIndex: ctx.ppi, charOffset: 0 };
     this.executeOperation({
       kind: 'snapshot',
       operationType: 'deleteCellBlock',
       operation: (wasm: WasmBridge) => {
         if (structural === 'table') {
-          wasm.deleteTableControl(ctx.sec, ctx.ppi, ctx.ci);
-          return bodyPos;
+          if (nestedPath) {
+            const innerCtrl = nestedPath[nestedPath.length - 1].controlIndex;
+            wasm.deleteCellTableControlByPath(ctx.sec, ctx.ppi, nestedPath.slice(0, -1), innerCtrl);
+          } else {
+            wasm.deleteTableControl(ctx.sec, ctx.ppi, ctx.ci);
+          }
+          return fallbackPos;
         }
         let result: { ok: boolean; rowCount: number; colCount: number } | null = null;
         if (structural === 'rows') {
           for (let r = range.endRow; r >= range.startRow; r -= 1) {
-            result = wasm.deleteTableRow(ctx.sec, ctx.ppi, ctx.ci, r);
+            result = nestedPath
+              ? wasm.deleteTableRowByPath(ctx.sec, ctx.ppi, nestedPath, r)
+              : wasm.deleteTableRow(ctx.sec, ctx.ppi, ctx.ci, r);
             if (!result?.ok) throw new Error('셀 블록 행 삭제 실패');
           }
         } else {
           for (let c = range.endCol; c >= range.startCol; c -= 1) {
-            result = wasm.deleteTableColumn(ctx.sec, ctx.ppi, ctx.ci, c);
+            result = nestedPath
+              ? wasm.deleteTableColumnByPath(ctx.sec, ctx.ppi, nestedPath, c)
+              : wasm.deleteTableColumn(ctx.sec, ctx.ppi, ctx.ci, c);
             if (!result?.ok) throw new Error('셀 블록 열 삭제 실패');
           }
         }
         const corrected = result && clampedCellAfterDelete(
           wasm, ctx.sec, ctx.ppi, ctx.ci,
           range.startRow, range.startCol, result.rowCount, result.colCount,
-          pos.cellPath,
+          nestedPath ?? pos.cellPath,
         );
-        if (!corrected) return bodyPos;
+        if (!corrected) return fallbackPos;
         return { ...pos, charOffset: 0, ...corrected };
       },
       selectionBefore: selection ? { mode: 'cellBlock', state: selection } : null,
@@ -6155,7 +6181,14 @@ export class InputHandler {
     const pos = this.cursor.getPosition();
     const cellProps = pos.parentParaIndex !== undefined
       ? pickDefined(
-          this.wasm.getCellOwnProperties(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!, pos.cellIndex!),
+          (pos.cellPath?.length ?? 0) > 1
+            ? this.wasm.getCellOwnPropertiesByPath(
+                pos.sectionIndex,
+                pos.parentParaIndex,
+                pos.cellPath!,
+                pos.cellPath![pos.cellPath!.length - 1].cellIndex,
+              )
+            : this.wasm.getCellOwnProperties(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!, pos.cellIndex!),
           FORMAT_COPY_CELL_KEYS,
         ) as Partial<CellProperties>
       : undefined;

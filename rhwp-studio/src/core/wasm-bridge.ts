@@ -2188,6 +2188,21 @@ export class WasmBridge {
     return JSON.parse(this.doc.deleteTableControl(sec, parentPara, controlIdx));
   }
 
+  /** 표 셀·글상자 안의 표 컨트롤을 소유 경로로 삭제한다. */
+  deleteCellTableControlByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    innerControlIdx: number,
+  ): { ok: boolean } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.deleteCellTableControlByPath(
+        sec, parentPara, JSON.stringify(cellPath), innerControlIdx,
+      ),
+    );
+  }
+
   getCellProperties(sec: number, parentPara: number, controlIdx: number, cellIdx: number): CellProperties {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.getCellProperties(sec, parentPara, controlIdx, cellIdx));
@@ -2204,6 +2219,19 @@ export class WasmBridge {
       getCellOwnProperties(sec: number, parentPara: number, controlIdx: number, cellIdx: number): string;
     };
     return JSON.parse(doc.getCellOwnProperties(sec, parentPara, controlIdx, cellIdx));
+  }
+
+  getCellOwnPropertiesByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    cellIdx: number,
+  ): CellProperties {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    const doc = this.doc as unknown as {
+      getCellOwnPropertiesByPath(sec: number, parentPara: number, pathJson: string, cellIdx: number): string;
+    };
+    return JSON.parse(doc.getCellOwnPropertiesByPath(sec, parentPara, JSON.stringify(cellPath), cellIdx));
   }
 
   setCellProperties(
@@ -2236,15 +2264,36 @@ export class WasmBridge {
     return JSON.parse(this.doc.setCellProperties(sec, parentPara, controlIdx, cellIdx, JSON.stringify(props)));
   }
 
+  setCellPropertiesByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    cellIdx: number,
+    props: Partial<CellProperties>,
+  ): ReturnType<WasmBridge['setCellProperties']> {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.setCellPropertiesByPath(
+        sec, parentPara, JSON.stringify(cellPath), cellIdx, JSON.stringify(props),
+      ),
+    );
+  }
+
   /**
    * [#5959] 셀 테두리/배경 역연산 경로가 이 wasm 조합에 실려 있는가.
    *
    * 구버전 wasm 은 applyCellBorderFillIds 가 없다 — probe 통과 전에 캡처·뮤테이션을
    * 하면 undo 불능 상태로 문서만 오염된다(#5951 스크우 probe 선례).
    */
-  hasCellBorderFillInverse(): boolean {
-    const doc = this.doc as unknown as { applyCellBorderFillIds?: unknown };
-    return !!doc && typeof doc.applyCellBorderFillIds === 'function';
+  hasCellBorderFillInverse(nested = false): boolean {
+    const doc = this.doc as unknown as {
+      applyCellBorderFillIds?: unknown;
+      applyCellBorderFillIdsByPath?: unknown;
+    };
+    if (!doc) return false;
+    return nested
+      ? typeof doc.applyCellBorderFillIdsByPath === 'function'
+      : typeof doc.applyCellBorderFillIds === 'function';
   }
 
   /** [#5959] execute 의 변경 기록을 되돌린다 — 스타일 테이블은 건드리지 않는다. */
@@ -2269,6 +2318,22 @@ export class WasmBridge {
       applyCellBorderFillIds(sec: number, parentPara: number, controlIdx: number, json: string): string;
     };
     return JSON.parse(doc.applyCellBorderFillIds(sec, parentPara, controlIdx, JSON.stringify(payload)));
+  }
+
+  /** [#9146] 중첩 표 셀·zone border_fill_id 직접 대입 (undo·redo 전용). */
+  applyCellBorderFillIdsByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    payload: Parameters<WasmBridge['applyCellBorderFillIds']>[3],
+  ): { ok: boolean } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    const doc = this.doc as unknown as {
+      applyCellBorderFillIdsByPath(sec: number, parentPara: number, pathJson: string, json: string): string;
+    };
+    return JSON.parse(
+      doc.applyCellBorderFillIdsByPath(sec, parentPara, JSON.stringify(cellPath), JSON.stringify(payload)),
+    );
   }
 
   discardBorderPaintUndo(id: number): void {
@@ -2327,6 +2392,38 @@ export class WasmBridge {
     ));
   }
 
+  setCellZonePropertiesByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    range: { startRow: number; startCol: number; endRow: number; endCol: number },
+    props: Partial<CellProperties>,
+  ): ReturnType<WasmBridge['setCellZoneProperties']> {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    const doc = this.doc as unknown as {
+      setCellZonePropertiesByPath(
+        sec: number,
+        parentPara: number,
+        pathJson: string,
+        startRow: number,
+        startCol: number,
+        endRow: number,
+        endCol: number,
+        json: string,
+      ): string;
+    };
+    return JSON.parse(doc.setCellZonePropertiesByPath(
+      sec,
+      parentPara,
+      JSON.stringify(cellPath),
+      range.startRow,
+      range.startCol,
+      range.endRow,
+      range.endCol,
+      JSON.stringify(props),
+    ));
+  }
+
   resizeTableCells(
     sec: number, parentPara: number, controlIdx: number,
     updates: TableCellResizeUpdate[],
@@ -2362,6 +2459,11 @@ export class WasmBridge {
     return JSON.parse(this.doc.getTableProperties(sec, parentPara, controlIdx));
   }
 
+  getTablePropertiesByPath(sec: number, parentPara: number, cellPath: CellPathLike): TableProperties {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.getTablePropertiesByPath(sec, parentPara, JSON.stringify(cellPath)));
+  }
+
   getTableSignature(sec: number, parentPara: number, controlIdx: number): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     const d = this.doc as unknown as { getTableSignature?: (a: number, b: number, c: number) => string };
@@ -2376,14 +2478,56 @@ export class WasmBridge {
     return JSON.parse(this.doc.setTableProperties(sec, parentPara, controlIdx, JSON.stringify(props)));
   }
 
+  setTablePropertiesByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    props: Partial<TableProperties>,
+  ): { ok: boolean } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.setTablePropertiesByPath(sec, parentPara, JSON.stringify(cellPath), JSON.stringify(props)),
+    );
+  }
+
   mergeTableCells(sec: number, parentPara: number, controlIdx: number, startRow: number, startCol: number, endRow: number, endCol: number): { ok: boolean; cellCount: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.mergeTableCells(sec, parentPara, controlIdx, startRow, startCol, endRow, endCol));
   }
 
+  mergeTableCellsByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    startRow: number,
+    startCol: number,
+    endRow: number,
+    endCol: number,
+  ): { ok: boolean; cellCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.mergeTableCellsByPath(
+        sec, parentPara, JSON.stringify(cellPath), startRow, startCol, endRow, endCol,
+      ),
+    );
+  }
+
   splitTableCell(sec: number, parentPara: number, controlIdx: number, row: number, col: number): { ok: boolean; cellCount: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.splitTableCell(sec, parentPara, controlIdx, row, col));
+  }
+
+  splitTableCellByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    row: number,
+    col: number,
+  ): { ok: boolean; cellCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.splitTableCellByPath(sec, parentPara, JSON.stringify(cellPath), row, col),
+    );
   }
 
   splitTableCellInto(
@@ -2397,6 +2541,25 @@ export class WasmBridge {
     return JSON.parse((this.doc as any).splitTableCellInto(sec, parentPara, controlIdx, row, col, nRows, mCols, equalRowHeight, mergeFirst));
   }
 
+  splitTableCellIntoByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    row: number,
+    col: number,
+    nRows: number,
+    mCols: number,
+    equalRowHeight: boolean,
+    mergeFirst: boolean,
+  ): { ok: boolean; cellCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.splitTableCellIntoByPath(
+        sec, parentPara, JSON.stringify(cellPath), row, col, nRows, mCols, equalRowHeight, mergeFirst,
+      ),
+    );
+  }
+
   splitTableCellsInRange(
     sec: number, parentPara: number, controlIdx: number,
     startRow: number, startCol: number, endRow: number, endCol: number,
@@ -2405,6 +2568,26 @@ export class WasmBridge {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return JSON.parse((this.doc as any).splitTableCellsInRange(sec, parentPara, controlIdx, startRow, startCol, endRow, endCol, nRows, mCols, equalRowHeight));
+  }
+
+  splitTableCellsInRangeByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    startRow: number,
+    startCol: number,
+    endRow: number,
+    endCol: number,
+    nRows: number,
+    mCols: number,
+    equalRowHeight: boolean,
+  ): { ok: boolean; cellCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.splitTableCellsInRangeByPath(
+        sec, parentPara, JSON.stringify(cellPath), startRow, startCol, endRow, endCol, nRows, mCols, equalRowHeight,
+      ),
+    );
   }
 
   copyTableCellsTransposed(
@@ -2498,6 +2681,56 @@ export class WasmBridge {
   deleteTableColumn(sec: number, parentPara: number, controlIdx: number, colIdx: number): { ok: boolean; rowCount: number; colCount: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.deleteTableColumn(sec, parentPara, controlIdx, colIdx));
+  }
+
+  insertTableRowByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    rowIdx: number,
+    below: boolean,
+  ): { ok: boolean; rowCount: number; colCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.insertTableRowByPath(sec, parentPara, JSON.stringify(cellPath), rowIdx, below),
+    );
+  }
+
+  insertTableColumnByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    colIdx: number,
+    right: boolean,
+  ): { ok: boolean; rowCount: number; colCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.insertTableColumnByPath(sec, parentPara, JSON.stringify(cellPath), colIdx, right),
+    );
+  }
+
+  deleteTableRowByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    rowIdx: number,
+  ): { ok: boolean; rowCount: number; colCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.deleteTableRowByPath(sec, parentPara, JSON.stringify(cellPath), rowIdx),
+    );
+  }
+
+  deleteTableColumnByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    colIdx: number,
+  ): { ok: boolean; rowCount: number; colCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(
+      this.doc.deleteTableColumnByPath(sec, parentPara, JSON.stringify(cellPath), colIdx),
+    );
   }
 
   createTable(sec: number, para: number, charOffset: number, rows: number, cols: number): { ok: boolean; paraIdx: number; controlIdx: number } {

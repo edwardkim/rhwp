@@ -20,6 +20,8 @@ import {
 } from '@/ui/table-row-column-dialog';
 import { t } from '../../i18n/index.ts';
 import { clampedCellAfterDelete } from '@/engine/table-cell-clamp';
+import { positionInParentCell, withCellPathTarget } from '@/engine/cell-block-format';
+import { isSameNestedTablePath } from '@/engine/table-bbox-cache';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { CellPathEntry, DocumentPosition } from '@/core/types';
 const inTable = (ctx: EditorContext) => ctx.inTable;
@@ -201,11 +203,31 @@ function blockCalcCommand(
   };
 }
 
+function isNestedPath(cellPath?: CellPathEntry[]): cellPath is CellPathEntry[] {
+  return (cellPath?.length ?? 0) > 1;
+}
+
+function cellInfoForPosition(
+  wasm: CommandServices['wasm'],
+  pos: DocumentPosition,
+): ReturnType<CommandServices['wasm']['getCellInfo']> {
+  if (isNestedPath(pos.cellPath)) {
+    return wasm.getCellInfoByPath(pos.sectionIndex, pos.parentParaIndex!, JSON.stringify(pos.cellPath));
+  }
+  return wasm.getCellInfo(
+    pos.sectionIndex,
+    pos.parentParaIndex!,
+    pos.controlIndex!,
+    pos.cellIndex!,
+  );
+}
+
 function openFormulaDialog(services: Parameters<CommandDef['execute']>[0]): void {
   const ih = services.getInputHandler();
   if (!ih) return;
   const pos = ih.getCursorPosition();
   if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
+  if (isNestedPath(pos.cellPath)) return;
   const dialog = new FormulaDialog(services.wasm, services.eventBus, {
     sec: pos.sectionIndex,
     ppi: pos.parentParaIndex,
@@ -220,12 +242,7 @@ function currentTableCellContext(services: CommandServices): TableCellCommandCon
   if (!ih) return null;
   const pos = ih.getCursorPosition();
   if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return null;
-  const cellInfo = services.wasm.getCellInfo(
-    pos.sectionIndex,
-    pos.parentParaIndex,
-    pos.controlIndex,
-    pos.cellIndex,
-  );
+  const cellInfo = cellInfoForPosition(services.wasm, pos);
   return { ih, pos, cellInfo };
 }
 
@@ -242,6 +259,7 @@ function applyTableInsertRowColumn(
   const ctx = currentTableCellContext(services);
   if (!ctx) return;
   const { ih, pos, cellInfo } = ctx;
+  const nested = isNestedPath(pos.cellPath);
   safeTableOp(() => ih.executeOperation({
     kind: 'snapshot',
     operationType: mode.startsWith('row') ? 'insertTableRow' : 'insertTableColumn',
@@ -249,16 +267,20 @@ function applyTableInsertRowColumn(
       for (let i = 0; i < count; i += 1) {
         switch (mode) {
           case 'row-above':
-            wasm.insertTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row, false);
+            if (nested) wasm.insertTableRowByPath(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!, cellInfo.row, false);
+            else wasm.insertTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row, false);
             break;
           case 'row-below':
-            wasm.insertTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row, true);
+            if (nested) wasm.insertTableRowByPath(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!, cellInfo.row, true);
+            else wasm.insertTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row, true);
             break;
           case 'col-left':
-            wasm.insertTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col, false);
+            if (nested) wasm.insertTableColumnByPath(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!, cellInfo.col, false);
+            else wasm.insertTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col, false);
             break;
           case 'col-right':
-            wasm.insertTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col, true);
+            if (nested) wasm.insertTableColumnByPath(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!, cellInfo.col, true);
+            else wasm.insertTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col, true);
             break;
         }
       }
@@ -276,13 +298,18 @@ function applyTableDeleteRowColumn(
   const ctx = currentTableCellContext(services);
   if (!ctx) return;
   const { ih, pos, cellInfo } = ctx;
+  const nested = isNestedPath(pos.cellPath);
   safeTableOp(() => ih.executeOperation({
     kind: 'snapshot',
     operationType: mode === 'row' ? 'deleteTableRow' : 'deleteTableColumn',
     operation: (wasm) => {
       const res = mode === 'row'
-        ? wasm.deleteTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row)
-        : wasm.deleteTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col);
+        ? (nested
+            ? wasm.deleteTableRowByPath(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!, cellInfo.row)
+            : wasm.deleteTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row))
+        : (nested
+            ? wasm.deleteTableColumnByPath(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!, cellInfo.col)
+            : wasm.deleteTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col));
       if (!res.ok) return pos;
       // 삭제 후 셀 수가 줄면 기존 cellIndex가 범위를 벗어날 수 있어 보정한다 (#1483).
       const corrected = clampedCellAfterDelete(
@@ -291,8 +318,10 @@ function applyTableDeleteRowColumn(
         pos.cellPath,
       );
       if (!corrected) {
-        // 표 소멸 → 표 밖 본문 위치로 폴백.
-        return { sectionIndex: pos.sectionIndex, paragraphIndex: pos.parentParaIndex ?? 0, charOffset: 0 };
+        // 표 소멸 → 표 밖 본문(중첩 표는 부모 칸) 위치로 폴백.
+        return nested
+          ? positionInParentCell(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!, pos.isTextBox)
+          : { sectionIndex: pos.sectionIndex, paragraphIndex: pos.parentParaIndex ?? 0, charOffset: 0 };
       }
       return { ...pos, charOffset: 0, ...corrected };
     },
@@ -398,7 +427,7 @@ export const tableCommands: CommandDef[] = [
       if (ih.isInTableObjectSelection()) {
         const ref = ih.getSelectedTableRef();
         if (!ref) return;
-        const tableCtx = { sec: ref.sec, ppi: ref.ppi, ci: ref.ci };
+        const tableCtx = { sec: ref.sec, ppi: ref.ppi, ci: ref.ci, cellPath: ref.cellPath };
         const dialog = new TableCellPropsDialog(services.wasm, services.eventBus, tableCtx, 0, 'table', services);
         dialog.show();
         return;
@@ -406,7 +435,7 @@ export const tableCommands: CommandDef[] = [
 
       const pos = ih.getCursorPosition();
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const tableCtx = { sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex };
+      const tableCtx = { sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex, cellPath: pos.cellPath };
       const dialog = new TableCellPropsDialog(services.wasm, services.eventBus, tableCtx, pos.cellIndex, 'cell', services);
       dialog.show();
     },
@@ -421,7 +450,8 @@ export const tableCommands: CommandDef[] = [
       if (!ih) return;
       const pos = ih.getCursorPosition();
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const tableCtx = { sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex };
+      const cellPath = ih.isInCellSelectionMode?.() ? ih.getCellTableContext?.()?.cellPath ?? pos.cellPath : pos.cellPath;
+      const tableCtx = { sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex, cellPath };
       const selectionRange = ih.isInCellSelectionMode?.() ? ih.getSelectedCellRange?.() ?? null : null;
       const dialog = new CellBorderBgDialog(
         services.wasm,
@@ -446,7 +476,8 @@ export const tableCommands: CommandDef[] = [
       if (!ih.hasMultiCellSelection()) return;
       const pos = ih.getCursorPosition();
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const tableCtx = { sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex };
+      const cellPath = ih.getCellTableContext?.()?.cellPath ?? pos.cellPath;
+      const tableCtx = { sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex, cellPath };
       const dialog = new CellBorderBgDialog(
         services.wasm,
         services.eventBus,
@@ -494,19 +525,7 @@ export const tableCommands: CommandDef[] = [
     label: t('command.table.insertRowAbove.registryLabel'),
     canExecute: inTable,
     execute(services) {
-      const ih = services.getInputHandler();
-      if (!ih) return;
-      const pos = ih.getCursorPosition();
-      if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
-      safeTableOp(() => ih.executeOperation({
-        kind: 'snapshot',
-        operationType: 'insertTableRow',
-        operation: (wasm) => {
-          wasm.insertTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row, false);
-          return pos;
-        },
-      }), '줄 추가');
+      applyTableInsertRowColumn(services, 'row-above', 1);
     },
   },
   {
@@ -514,19 +533,7 @@ export const tableCommands: CommandDef[] = [
     label: t('command.table.insertRowBelow.registryLabel'),
     canExecute: inTable,
     execute(services) {
-      const ih = services.getInputHandler();
-      if (!ih) return;
-      const pos = ih.getCursorPosition();
-      if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
-      safeTableOp(() => ih.executeOperation({
-        kind: 'snapshot',
-        operationType: 'insertTableRow',
-        operation: (wasm) => {
-          wasm.insertTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row, true);
-          return pos;
-        },
-      }), '줄 추가');
+      applyTableInsertRowColumn(services, 'row-below', 1);
     },
   },
   {
@@ -534,19 +541,7 @@ export const tableCommands: CommandDef[] = [
     label: t('command.table.insertColLeft.registryLabel'),
     canExecute: inTable,
     execute(services) {
-      const ih = services.getInputHandler();
-      if (!ih) return;
-      const pos = ih.getCursorPosition();
-      if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
-      safeTableOp(() => ih.executeOperation({
-        kind: 'snapshot',
-        operationType: 'insertTableColumn',
-        operation: (wasm) => {
-          wasm.insertTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col, false);
-          return pos;
-        },
-      }), '칸 추가');
+      applyTableInsertRowColumn(services, 'col-left', 1);
     },
   },
   {
@@ -554,19 +549,7 @@ export const tableCommands: CommandDef[] = [
     label: t('command.table.insertColRight.registryLabel'),
     canExecute: inTable,
     execute(services) {
-      const ih = services.getInputHandler();
-      if (!ih) return;
-      const pos = ih.getCursorPosition();
-      if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
-      safeTableOp(() => ih.executeOperation({
-        kind: 'snapshot',
-        operationType: 'insertTableColumn',
-        operation: (wasm) => {
-          wasm.insertTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col, true);
-          return pos;
-        },
-      }), '칸 추가');
+      applyTableInsertRowColumn(services, 'col-right', 1);
     },
   },
   {
@@ -574,19 +557,7 @@ export const tableCommands: CommandDef[] = [
     label: t('command.table.deleteRow.registryLabel'),
     canExecute: inTable,
     execute(services) {
-      const ih = services.getInputHandler();
-      if (!ih) return;
-      const pos = ih.getCursorPosition();
-      if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
-      safeTableOp(() => ih.executeOperation({
-        kind: 'snapshot',
-        operationType: 'deleteTableRow',
-        operation: (wasm) => {
-          wasm.deleteTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row);
-          return pos;
-        },
-      }), '줄 지우기');
+      applyTableDeleteRowColumn(services, 'row');
     },
   },
   {
@@ -594,19 +565,7 @@ export const tableCommands: CommandDef[] = [
     label: t('command.table.deleteCol.registryLabel'),
     canExecute: inTable,
     execute(services) {
-      const ih = services.getInputHandler();
-      if (!ih) return;
-      const pos = ih.getCursorPosition();
-      if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
-      safeTableOp(() => ih.executeOperation({
-        kind: 'snapshot',
-        operationType: 'deleteTableColumn',
-        operation: (wasm) => {
-          wasm.deleteTableColumn(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.col);
-          return pos;
-        },
-      }), '칸 지우기');
+      applyTableDeleteRowColumn(services, 'col');
     },
   },
   {
@@ -624,13 +583,15 @@ export const tableCommands: CommandDef[] = [
       // F5 셀 선택 모드: 범위 선택 여부 확인
       const selection = ih.getResolvedCellSelection();
       const range = selection?.range;
-      const tableCtx = ih.getCellTableContext?.();
-      if (selection && (!selection.cellIndices.length || hasNonRectangularCellSelection(ih) ||
-          (tableCtx?.cellPath?.length ?? 0) > 1)) return;
+      const tableCtx = selection ? ih.getCellTableContext() : null;
+      if (selection && (!tableCtx || !selection.cellIndices.length || hasNonRectangularCellSelection(ih))) return;
+      const { sec, ppi, ci, cellPath } = tableCtx ?? {
+        sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex, cellPath: pos.cellPath,
+      };
       const isMultiCell = (selection?.cellIndices.length ?? 0) > 1;
-
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex,
-        selection?.cellIndices[0] ?? pos.cellIndex);
+      const cellInfo = selection
+        ? selection.cells[selection.cellIndices[0]]
+        : cellInfoForPosition(services.wasm, pos);
       const isMerged = !isMultiCell && (cellInfo.rowSpan > 1 || cellInfo.colSpan > 1);
 
       const dialog = new CellSplitDialog(isMerged);
@@ -641,15 +602,29 @@ export const tableCommands: CommandDef[] = [
           kind: 'snapshot',
           operationType: 'splitTableCell',
           operation: (wasm) => {
-            if (isMultiCell && range && tableCtx) {
-              wasm.splitTableCellsInRange(
-                tableCtx.sec, tableCtx.ppi, tableCtx.ci,
-                range.startRow, range.startCol, range.endRow, range.endCol,
-                nRows, mCols, equalHeight,
+            if (isMultiCell && range) {
+              if (isNestedPath(cellPath)) {
+                wasm.splitTableCellsInRangeByPath(
+                  sec, ppi, cellPath,
+                  range.startRow, range.startCol, range.endRow, range.endCol,
+                  nRows, mCols, equalHeight,
+                );
+              } else {
+                wasm.splitTableCellsInRange(
+                  sec, ppi, ci,
+                  range.startRow, range.startCol, range.endRow, range.endCol,
+                  nRows, mCols, equalHeight,
+                );
+              }
+            } else if (isNestedPath(cellPath)) {
+              wasm.splitTableCellIntoByPath(
+                sec, ppi, cellPath,
+                cellInfo.row, cellInfo.col,
+                nRows, mCols, equalHeight, mergeFirst,
               );
             } else {
               wasm.splitTableCellInto(
-                pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!,
+                sec, ppi, ci,
                 cellInfo.row, cellInfo.col,
                 nRows, mCols, equalHeight, mergeFirst,
               );
@@ -675,34 +650,44 @@ export const tableCommands: CommandDef[] = [
       const selection = ih.getResolvedCellSelection();
       const tableCtx = ih.getCellTableContext();
       if (!selection || selection.cellIndices.length < 2 || !tableCtx ||
-          hasNonRectangularCellSelection(ih) || (tableCtx.cellPath?.length ?? 0) > 1) return;
+          hasNonRectangularCellSelection(ih)) return;
       const { range } = selection;
-      const { sec, ppi, ci } = tableCtx;
+      const { sec, ppi, ci, cellPath } = tableCtx;
+      const nestedPath = isNestedPath(cellPath) ? cellPath : undefined;
       const cursor = ih.getCursorPosition();
       let merged = false;
       const succeeded = safeTableOp(() => ih.executeOperation({
         kind: 'snapshot',
         operationType: 'mergeTableCells',
         operation: (wasm) => {
-          const currentCell = cursor.cellIndex !== undefined && cursor.sectionIndex === sec &&
-            cursor.parentParaIndex === ppi && cursor.controlIndex === ci
-            ? wasm.getCellInfo(sec, ppi, ci, cursor.cellIndex) : undefined;
+          const sameTable = cursor.cellIndex !== undefined && cursor.sectionIndex === sec &&
+            cursor.parentParaIndex === ppi && cursor.controlIndex === ci &&
+            (nestedPath ? isSameNestedTablePath(nestedPath, cursor.cellPath) : !isNestedPath(cursor.cellPath));
+          const currentCell = sameTable ? cellInfoForPosition(wasm, cursor) : undefined;
           const keepsCaret = currentCell?.row === range.startRow && currentCell.col === range.startCol;
-          const cellParaIndex = keepsCaret ? cursor.cellParaIndex ?? 0 : 0;
-          const result = wasm.mergeTableCells(sec, ppi, ci, range.startRow, range.startCol, range.endRow, range.endCol);
-          if (!result.ok) throw new Error('셀 합치기 실패');
+          const cellParaIndex = keepsCaret ? cursor.cellPath?.at(-1)?.cellParaIndex ?? cursor.cellParaIndex ?? 0 : 0;
+          const { startRow, startCol, endRow, endCol } = range;
+          const result = nestedPath
+            ? wasm.mergeTableCellsByPath(sec, ppi, nestedPath, startRow, startCol, endRow, endCol)
+            : wasm.mergeTableCells(sec, ppi, ci, startRow, startCol, endRow, endCol);
+          if (!result.ok) throw new Error('? ??? ??');
           for (let cellIndex = 0; cellIndex < result.cellCount; cellIndex++) {
-            const cell = wasm.getCellInfo(sec, ppi, ci, cellIndex);
-            if (cell.row !== range.startRow || cell.col !== range.startCol) continue;
+            const targetPath = cellPath && withCellPathTarget(cellPath, cellIndex, cellParaIndex);
+            const cell = nestedPath
+              ? wasm.getCellInfoByPath(sec, ppi, JSON.stringify(targetPath))
+              : wasm.getCellInfo(sec, ppi, ci, cellIndex);
+            if (cell.row !== startRow || cell.col !== startCol) continue;
             merged = true;
             return {
               sectionIndex: sec, parentParaIndex: ppi, controlIndex: ci,
               paragraphIndex: cellParaIndex, charOffset: keepsCaret ? cursor.charOffset : 0,
-              cellIndex, cellParaIndex,
-              cellPath: tableCtx.cellPath?.map((entry) => ({ ...entry, cellIndex, cellParaIndex })),
+              cellIndex: targetPath?.[0].cellIndex ?? cellIndex,
+              cellParaIndex: targetPath?.[0].cellParaIndex ?? cellParaIndex,
+              cellPath: targetPath,
+              ...(nestedPath && cursor.isTextBox ? { isTextBox: true } : {}),
             };
           }
-          throw new Error('합쳐진 셀을 찾을 수 없습니다.');
+          throw new Error('??? ?? ?? ? ????.');
         },
       }), '셀 합치기');
       if (succeeded && merged) ih.exitCellSelectionMode();
@@ -912,13 +897,14 @@ export const tableCommands: CommandDef[] = [
       let sec: number, ppi: number, ci: number;
       const ref = ih.getSelectedTableRef();
       if (ref) {
+        if (isNestedPath(ref.cellPath)) return;
         sec = ref.sec; ppi = ref.ppi; ci = ref.ci;
       } else {
         const pos = ih.getCursorPosition();
         if (pos?.parentParaIndex === undefined || pos.controlIndex === undefined) return;
         // 중첩 표(cellPath 깊이 2+)는 flat 인덱스가 바깥 표를 가리켜 오동작한다 —
         // path 기반 API 가 생기기 전까지는 최상위 표에서만 허용.
-        if ((pos.cellPath?.length ?? 0) > 1) return;
+        if (isNestedPath(pos.cellPath)) return;
         sec = pos.sectionIndex; ppi = pos.parentParaIndex; ci = pos.controlIndex;
       }
       safeTableOp(() => {
@@ -940,24 +926,37 @@ export const tableCommands: CommandDef[] = [
     execute(services) {
       const ih = services.getInputHandler();
       if (!ih) return;
+      const pos = ih.getCursorPosition();
       const ref = ih.getSelectedTableRef();
       if (ref) {
+        const nested = isNestedPath(ref.cellPath);
         safeTableOp(() => ih.executeOperation({
           kind: 'snapshot',
           operationType: 'deleteTable',
           operation: (wasm) => {
+            if (nested) {
+              const innerCtrl = ref.cellPath![ref.cellPath!.length - 1].controlIndex;
+              wasm.deleteCellTableControlByPath(ref.sec, ref.ppi, ref.cellPath!.slice(0, -1), innerCtrl);
+              return positionInParentCell(ref.sec, ref.ppi, ref.cellPath!, pos.isTextBox);
+            }
             wasm.deleteTableControl(ref.sec, ref.ppi, ref.ci);
             return { sectionIndex: ref.sec, paragraphIndex: ref.ppi, charOffset: 0 };
           },
         }), '표 지우기');
+        ih.exitTableObjectSelection?.();
         return;
       }
-      const pos = ih.getCursorPosition();
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined) return;
+      const nested = isNestedPath(pos.cellPath);
       safeTableOp(() => ih.executeOperation({
         kind: 'snapshot',
         operationType: 'deleteTable',
         operation: (wasm) => {
+          if (nested) {
+            const innerCtrl = pos.cellPath![pos.cellPath!.length - 1].controlIndex;
+            wasm.deleteCellTableControlByPath(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!.slice(0, -1), innerCtrl);
+            return positionInParentCell(pos.sectionIndex, pos.parentParaIndex!, pos.cellPath!, pos.isTextBox);
+          }
           wasm.deleteTableControl(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!);
           return { sectionIndex: pos.sectionIndex, paragraphIndex: pos.parentParaIndex!, charOffset: 0 };
         },
@@ -975,10 +974,12 @@ export const tableCommands: CommandDef[] = [
       let sec: number, ppi: number, ci: number;
       const ref = ih.getSelectedTableRef();
       if (ref) {
+        if (isNestedPath(ref.cellPath)) return;
         sec = ref.sec; ppi = ref.ppi; ci = ref.ci;
       } else {
         const pos = ih.getCursorPosition();
         if (pos.parentParaIndex === undefined || pos.controlIndex === undefined) return;
+        if (isNestedPath(pos.cellPath)) return;
         sec = pos.sectionIndex; ppi = pos.parentParaIndex; ci = pos.controlIndex;
       }
       // 현재 캡션 상태 조회
@@ -1048,6 +1049,7 @@ export const tableCommands: CommandDef[] = [
       if (!ih) return;
       const pos = ih.getCursorPosition();
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
+      if (isNestedPath(pos.cellPath)) return;
       const sec = pos.sectionIndex, ppi = pos.parentParaIndex, ci = pos.controlIndex, cei = pos.cellIndex;
       const cpi = pos.cellParaIndex ?? 0;
       try {
@@ -1097,6 +1099,7 @@ export const tableCommands: CommandDef[] = [
       if (!ih) return;
       const pos = ih.getCursorPosition();
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
+      if (isNestedPath(pos.cellPath)) return;
       const sec = pos.sectionIndex, ppi = pos.parentParaIndex, ci = pos.controlIndex, cei = pos.cellIndex;
       const cpi = pos.cellParaIndex ?? 0;
       try {
@@ -1142,6 +1145,7 @@ export const tableCommands: CommandDef[] = [
       if (!ih) return;
       const pos = ih.getCursorPosition();
       if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
+      if (isNestedPath(pos.cellPath)) return;
       const sec = pos.sectionIndex, ppi = pos.parentParaIndex, ci = pos.controlIndex, cei = pos.cellIndex;
       const cpi = pos.cellParaIndex ?? 0;
       try {

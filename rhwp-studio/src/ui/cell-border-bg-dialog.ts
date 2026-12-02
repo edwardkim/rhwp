@@ -3,7 +3,8 @@ import { applyCommandThroughRouter } from './dialog-apply';
 import { SetCellBorderFillCommand } from '@/engine/command';
 import type { CellBorderFillTarget } from '@/engine/command';
 import type { WasmBridge } from '@/core/wasm-bridge';
-import type { CellBbox, CellProperties } from '@/core/types';
+import type { CellInfo, CellPathEntry, CellProperties } from '@/core/types';
+import { readTableCellInfosByPath } from '@/engine/cell-block-format';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandServices } from '@/command/types';
 
@@ -85,7 +86,7 @@ type CellRange = { startRow: number; startCol: number; endRow: number; endCol: n
 export class CellBorderBgDialog extends ModalDialog {
   private wasm: WasmBridge;
   private eventBus: EventBus;
-  private tableCtx: { sec: number; ppi: number; ci: number };
+  private tableCtx: { sec: number; ppi: number; ci: number; cellPath?: CellPathEntry[] };
   private cellIdx: number;
   private applyMode: 'each' | 'asOne';
   private selectionRange: CellRange | null;
@@ -138,7 +139,7 @@ export class CellBorderBgDialog extends ModalDialog {
   constructor(
     wasm: WasmBridge,
     eventBus: EventBus,
-    tableCtx: { sec: number; ppi: number; ci: number },
+    tableCtx: { sec: number; ppi: number; ci: number; cellPath?: CellPathEntry[] },
     cellIdx: number,
     applyMode: 'each' | 'asOne' = 'each',
     selectionRange: CellRange | null = null,
@@ -148,7 +149,10 @@ export class CellBorderBgDialog extends ModalDialog {
     this.wasm = wasm;
     this.eventBus = eventBus;
     this.tableCtx = tableCtx;
-    this.cellIdx = cellIdx;
+    const isNested = (tableCtx.cellPath?.length ?? 0) > 1;
+    this.cellIdx = isNested
+      ? tableCtx.cellPath![tableCtx.cellPath!.length - 1].cellIndex
+      : cellIdx;
     this.applyMode = applyMode;
     this.selectionRange = selectionRange;
     this.services = services;
@@ -157,10 +161,15 @@ export class CellBorderBgDialog extends ModalDialog {
   show(): void {
     super.show();
     this.dialog.classList.add('tcp-border-bg-dialog');
-    const { sec, ppi, ci } = this.tableCtx;
-    this.cellProps = this.applyMode === 'each'
-      ? this.wasm.getCellOwnProperties(sec, ppi, ci, this.cellIdx)
-      : this.wasm.getCellProperties(sec, ppi, ci, this.cellIdx);
+    const { sec, ppi, ci, cellPath } = this.tableCtx;
+    const isNested = (cellPath?.length ?? 0) > 1;
+    this.cellProps = isNested
+      ? (this.applyMode === 'each'
+          ? this.wasm.getCellOwnPropertiesByPath(sec, ppi, cellPath!, this.cellIdx)
+          : this.wasm.getCellPropertiesByPath(sec, ppi, JSON.stringify(cellPath), this.cellIdx))
+      : (this.applyMode === 'each'
+          ? this.wasm.getCellOwnProperties(sec, ppi, ci, this.cellIdx)
+          : this.wasm.getCellProperties(sec, ppi, ci, this.cellIdx));
     this.populateFields();
   }
 
@@ -976,9 +985,9 @@ export class CellBorderBgDialog extends ModalDialog {
   }
 
   private selectedCellIndicesForRange(range: CellRange): number[] {
-    const { sec, ppi, ci } = this.tableCtx;
+    const { sec, ppi, ci, cellPath } = this.tableCtx;
     const indices = new Set<number>();
-    const overlaps = (bbox: CellBbox): boolean => {
+    const overlaps = (bbox: CellInfo): boolean => {
       const endRow = bbox.row + Math.max(1, bbox.rowSpan) - 1;
       const endCol = bbox.col + Math.max(1, bbox.colSpan) - 1;
       return bbox.row <= range.endRow &&
@@ -987,6 +996,10 @@ export class CellBorderBgDialog extends ModalDialog {
         endCol >= range.startCol;
     };
 
+    if (cellPath && cellPath.length > 1) {
+      return readTableCellInfosByPath(this.wasm, sec, ppi, cellPath)
+        .flatMap((cell, index) => overlaps(cell) ? [index] : []);
+    }
     for (const bbox of this.wasm.getTableCellBboxes(sec, ppi, ci)) {
       if (overlaps(bbox)) indices.add(bbox.cellIdx);
     }
@@ -1032,11 +1045,16 @@ export class CellBorderBgDialog extends ModalDialog {
         ? this.diagScopeRadios
         : this.borderScopeRadios;
     const scope = scopeRadios?.find(r => r.checked)?.value ?? 'selected';
+    const { cellPath } = this.tableCtx;
+    const isNested = (cellPath?.length ?? 0) > 1;
+    const getDims = () => isNested
+      ? this.wasm.getTableDimensionsByPath(sec, ppi, JSON.stringify(cellPath))
+      : this.wasm.getTableDimensions(sec, ppi, ci);
     // [#5959] 적용 대상을 데이터로 고정한다 — 커맨드 execute 가 다시 읽지 않는다.
     const buildTargets = (): CellBorderFillTarget => {
       if (this.applyMode === 'asOne') {
         if (scope === 'all') {
-          const dims = this.wasm.getTableDimensions(sec, ppi, ci);
+          const dims = getDims();
           return {
             kind: 'zone',
             range: {
@@ -1051,7 +1069,7 @@ export class CellBorderBgDialog extends ModalDialog {
         return { kind: 'cells', cellIdxes: [this.cellIdx] };
       }
       if (scope === 'all') {
-        const dims = this.wasm.getTableDimensions(sec, ppi, ci);
+        const dims = getDims();
         const all = Array.from({ length: dims.cellCount }, (_, i) => i);
         return { kind: 'cells', cellIdxes: all };
       }
@@ -1068,13 +1086,21 @@ export class CellBorderBgDialog extends ModalDialog {
     const applyDirect = () => {
       const t = buildTargets();
       if (t.kind === 'zone') {
-        this.wasm.setCellZoneProperties(sec, ppi, ci, t.range, newProps as Partial<CellProperties>);
+        if (isNested) {
+          this.wasm.setCellZonePropertiesByPath(sec, ppi, cellPath!, t.range, newProps as Partial<CellProperties>);
+        } else {
+          this.wasm.setCellZoneProperties(sec, ppi, ci, t.range, newProps as Partial<CellProperties>);
+        }
         return;
       }
       // 셀 수만큼 setCellProperties 를 호출하므로 재페이지네이션을 묶는다(#4118).
       this.wasm.runInBatch(() => {
         for (const cellIdx of t.cellIdxes) {
-          this.wasm.setCellProperties(sec, ppi, ci, cellIdx, newProps as Partial<CellProperties>);
+          if (isNested) {
+            this.wasm.setCellPropertiesByPath(sec, ppi, cellPath!, cellIdx, newProps as Partial<CellProperties>);
+          } else {
+            this.wasm.setCellProperties(sec, ppi, ci, cellIdx, newProps as Partial<CellProperties>);
+          }
         }
       });
     };
@@ -1086,7 +1112,7 @@ export class CellBorderBgDialog extends ModalDialog {
         command: () => ({
           kind: 'command',
           command: new SetCellBorderFillCommand(
-            sec, ppi, ci, buildTargets(), newProps, ih.getCursorPosition(),
+            sec, ppi, ci, buildTargets(), newProps, ih.getCursorPosition(), cellPath,
           ),
         }),
         fallback: applyDirect,
