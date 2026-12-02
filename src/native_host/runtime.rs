@@ -175,6 +175,11 @@ pub enum NativeRuntimeCommand {
         x: f64,
         y: f64,
     },
+    ExportPictureOriginal {
+        target: NativeRuntimeTarget,
+        address: NativePictureObjectAddress,
+        max_output_bytes: Option<usize>,
+    },
     PictureObjectAt {
         target: NativeRuntimeTarget,
         page: u32,
@@ -394,6 +399,16 @@ impl NativeRuntimeCommand {
             limits
                 .validate()
                 .map_err(|_| NativeRuntimeError::InvalidArgument)?;
+            return Ok(0);
+        }
+        if let Self::ExportPictureOriginal {
+            max_output_bytes, ..
+        } = self
+        {
+            if !(1..=MAX_DOCUMENT_BYTES).contains(&max_output_bytes.unwrap_or(MAX_DOCUMENT_BYTES)) {
+                return Err(NativeRuntimeError::InvalidArgument);
+            }
+            // The worker reserves the embedded resource's byte bound before loading it.
             return Ok(0);
         }
         if let Self::ExportPdf {
@@ -725,6 +740,10 @@ pub enum NativeRuntimeOutput {
         rects: Vec<NativeSelectionRect>,
     },
     Edited(NativeEditOutcome),
+    PictureOriginal {
+        target: NativeRuntimeTarget,
+        original: super::picture_object::NativePictureOriginal,
+    },
     ExportedPdf {
         target: NativeRuntimeTarget,
         font_generation: u64,
@@ -776,6 +795,7 @@ impl fmt::Debug for NativeRuntimeOutput {
             Self::HitTest { .. } => "HitTest",
             Self::SelectionRects { .. } => "SelectionRects",
             Self::Edited(_) => "Edited",
+            Self::PictureOriginal { .. } => "PictureOriginal",
             Self::ExportedPdf { .. } => "ExportedPdf",
             Self::Frame { .. } => "Frame",
             Self::PreparedSave { .. } => "PreparedSave",

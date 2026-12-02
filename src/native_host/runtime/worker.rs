@@ -105,6 +105,7 @@ fn execute(
     command: NativeRuntimeCommand,
     shared: &Shared,
     phase: &AtomicU8,
+    reservation: &ByteReservation,
 ) -> Result<NativeRuntimeOutput, NativeHostError> {
     use NativeRuntimeCommand as C;
     use NativeRuntimeOutput as O;
@@ -168,6 +169,21 @@ fn execute(
                 object: hit.object,
                 picture_address: hit.picture_address,
             })
+        }
+        C::ExportPictureOriginal {
+            target,
+            address,
+            max_output_bytes,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let original = doc.session().picture_original(
+                target.revision,
+                &address,
+                max_output_bytes.unwrap_or(MAX_DOCUMENT_BYTES),
+                |bytes| reservation.grow_to(bytes),
+            )?;
+            Ok(O::PictureOriginal { target, original })
         }
         C::PictureObjectAt { target, page, x, y } => {
             let doc = document(owner)?;
@@ -790,6 +806,7 @@ pub(super) fn worker_loop(
                 request.command,
                 shared,
                 &request.phase,
+                &request.reservation,
             )
             .map_err(NativeRuntimeFailure::from)
         };
@@ -801,6 +818,7 @@ pub(super) fn worker_loop(
                 .capacity()
                 .saturating_add(context.context.selected_text.capacity()),
             Ok(NativeRuntimeOutput::Frame { frame, .. }) => frame.pixels.bytes.capacity(),
+            Ok(NativeRuntimeOutput::PictureOriginal { original, .. }) => original.bytes.len(),
             Ok(NativeRuntimeOutput::ExportedPdf { bytes, .. }) => bytes.len(),
             Ok(NativeRuntimeOutput::EditableObject { object, .. }) => {
                 object.as_ref().map_or(0, |o| o.retained_bytes())
