@@ -143,6 +143,35 @@ impl<'a> CellBlock<'a> {
         self.selected.cells(self.table)
     }
 
+    // A merged edge can touch several physical cells. Resolve the logical slots
+    // once for both sparse selections and shared-edge protection.
+    fn neighbor_indices(&self, cell: &Cell, side: usize) -> impl Iterator<Item = usize> + '_ {
+        let (start, span, neighbor, horizontal) = match side {
+            0 => (cell.row, cell.row_span, cell.col.checked_sub(1), false),
+            1 => (
+                cell.row,
+                cell.row_span,
+                cell.col.checked_add(cell.col_span),
+                false,
+            ),
+            2 => (cell.col, cell.col_span, cell.row.checked_sub(1), true),
+            _ => (
+                cell.col,
+                cell.col_span,
+                cell.row.checked_add(cell.row_span),
+                true,
+            ),
+        };
+        (start..start.saturating_add(span)).filter_map(move |slot| {
+            let at = neighbor?;
+            let (row, col) = if horizontal { (at, slot) } else { (slot, at) };
+            if row >= self.table.row_count || col >= self.table.col_count {
+                return None;
+            }
+            self.table.cell_index_at(row, col)
+        })
+    }
+
     fn border_mask(
         &self,
         cell: &Cell,
@@ -158,44 +187,16 @@ impl<'a> CellBlock<'a> {
         }
         let mut masks = [false; 4];
         for (side, mask) in masks.iter_mut().enumerate() {
-            let horizontal = side >= 2;
-            let from = if horizontal { cell.col } else { cell.row };
-            let to = from
-                + if horizontal {
-                    cell.col_span
-                } else {
-                    cell.row_span
-                };
-            let adjacent = match side {
-                0 => cell.col.checked_sub(1),
-                1 => cell
-                    .col
-                    .checked_add(cell.col_span)
-                    .filter(|&col| col < self.table.col_count),
-                2 => cell.row.checked_sub(1),
-                _ => cell
-                    .row
-                    .checked_add(cell.row_span)
-                    .filter(|&row| row < self.table.row_count),
-            };
-            let mut covered = 0u16;
-            if let Some(adjacent) = adjacent {
-                for slot in from..to {
-                    let (row, col) = if horizontal {
-                        (adjacent, slot)
-                    } else {
-                        (slot, adjacent)
-                    };
-                    if self
-                        .table
-                        .cell_index_at(row, col)
-                        .is_some_and(|index| self.selected.contains(self.table, index))
-                    {
-                        covered += 1;
-                    }
-                }
-            }
-            if covered != 0 && covered != to - from {
+            let span = if side >= 2 {
+                cell.col_span
+            } else {
+                cell.row_span
+            } as usize;
+            let covered = self
+                .neighbor_indices(cell, side)
+                .filter(|&index| self.selected.contains(self.table, index))
+                .count();
+            if covered != 0 && covered != span {
                 return Err(NativeHostError::Unsupported(
                     "a partially adjacent merged-cell edge requires per-cell borders".into(),
                 ));
@@ -593,6 +594,17 @@ impl NativeEditor {
                 },
             )?;
             let mut visual = cell_patch(&current, &appearance, mask);
+            for (side, key) in EDGES.iter().enumerate() {
+                if visual.contains_key(*key)
+                    && block
+                        .neighbor_indices(cell, side)
+                        .any(|index| block.table.cells.get(index).is_some_and(Cell::cell_protect))
+                {
+                    return Err(NativeHostError::Unsupported(
+                        "shared border belongs to a protected neighbor".into(),
+                    ));
+                }
+            }
             any_visual_difference |= !visual.is_empty();
             let cell_zone = if visual.is_empty() || scope == NativeCellBorderScope::AsOne {
                 None
