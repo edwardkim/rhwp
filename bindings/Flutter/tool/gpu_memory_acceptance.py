@@ -70,6 +70,9 @@ def owner(value, stage):
     members = value.get("memberTextureIds")
     if not isinstance(members, list) or len(members) not in (0, 2):
         raise ValueError("memory owner must identify zero or two tile members")
+    tiled = stage.get("tileGroup") is True or "tileTextureIds" in stage or "groupId" in stage
+    if tiled != bool(members):
+        raise ValueError("memory owner must match the publication's single texture or tile group")
     for identity in members:
         integer(identity, 1)
     if members and (members[0] == members[1] or members != stage.get("tileTextureIds") or
@@ -196,6 +199,8 @@ def validate_memory_acceptance(result, *, cycles, stages, pid,
             result.get("consumerGpuCompletionVerified") is not False:
         raise ValueError("memory evidence does not cover all externally sampled publications")
     session_owner = owner(stages[0].get("memoryOwner"), stages[0])
+    if publication_profile == "linuxThreeStageTileGroup" and not session_owner["memberTextureIds"]:
+        raise ValueError("Linux tile memory acceptance requires a two-member owner")
     if any(owner(stage.get("memoryOwner"), stage) != session_owner for stage in stages):
         raise ValueError("memory session replaced its native owner")
     observations = memory.get("cycles")

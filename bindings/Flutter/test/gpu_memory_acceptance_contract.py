@@ -125,6 +125,22 @@ class MemoryAcceptanceContracts(unittest.TestCase):
         self.assertEqual(summary["resumedPublications"], [4, 18])
         self.assertIsNone(summary["physicalVramBytes"])
 
+    def test_single_texture_receipts_cannot_cover_a_tiled_publication(self):
+        for profile in ("continuous32To64", "linuxThreeStageTileGroup"):
+            value, stages = evidence(publication_profile=profile)
+            for stage in stages:
+                stage.update(groupId=4, tileTextureIds=[4, 5])
+            with self.subTest(profile=profile), self.assertRaises(ValueError):
+                memory.validate_memory_acceptance(value, cycles=2, stages=stages, pid=42,
+                                                  publication_profile=profile)
+
+    def test_linux_tile_profile_requires_members_even_if_publication_omits_tile_fields(self):
+        profile = "linuxThreeStageTileGroup"
+        value, stages = evidence(publication_profile=profile)
+        with self.assertRaises(ValueError):
+            memory.validate_memory_acceptance(value, cycles=2, stages=stages, pid=42,
+                                              publication_profile=profile)
+
     def test_missing_unsupported_pending_foreign_or_invalid_trim_is_rejected(self):
         changes = [("supported", False), ("pending", True), ("textureId", 5),
                    ("deviceGeneration", 2), ("requestId", False), ("requestId", 0),
