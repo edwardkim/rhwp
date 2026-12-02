@@ -12000,11 +12000,27 @@ impl LayoutEngine {
                     }
                 }
                 for para in &cell.paragraphs {
-                    text_height += self.cell_paragraph_top_and_bottom_flow_height(
+                    let band_height = self.cell_paragraph_top_and_bottom_flow_height(
                         para,
                         &para.controls,
                         inner_width,
                     );
+                    // 저장된 단독 도형이 빈 호스트 줄을 덮으면 둘은 같은 세로 공간을 쓴다.
+                    // 줄 높이를 다시 더하면 가운데 정렬된 도형이 그만큼 위로 밀린다.
+                    let absorbed_shape_host = cell.paragraphs.len() == 1
+                        && current_frame_cell.is_none()
+                        && !para.stored_text_partition_is_dirty()
+                        && !para.cell_format_vpos_dirty
+                        && !para.cell_lines_edited
+                        && matches!(para.controls.as_slice(), [Control::Shape(shape)]
+                        if crate::renderer::empty_host_line_absorbed_by_topbottom_float(
+                            para, shape.common(),
+                        ));
+                    if absorbed_shape_host {
+                        text_height = text_height.max(band_height);
+                    } else {
+                        text_height += band_height;
+                    }
                     for ctrl in &para.controls {
                         match ctrl {
                             Control::Picture(pic) => {
