@@ -346,24 +346,21 @@ impl DocumentCore {
                     && line.common.horizontal_offset == min_x as u32
                     && line.common.vertical_offset == min_y as u32;
                 let needs_route = conn.link_type.is_stroke() || conn.link_type.is_arc();
-                let routed = !conn.control_points.is_empty();
-                if unchanged && (routed || !needs_route) {
-                    continue;
-                }
-                // Local points follow the line frame when only its origin moves.
-                // Preserve an existing route that still connects both anchors.
+                // 명시된 시작·끝 표식만 앵커 좌표를 가진다. 생략한 표식의 좌표는
+                // 렌더러가 line.start/end에서 보충하므로 안쪽 제어점은 그대로 둔다.
+                let points = &conn.control_points;
                 let preserve_route = same_local_geometry
-                    && conn.control_points.len() >= 2
-                    && conn
-                        .control_points
+                    && points
                         .first()
-                        .is_some_and(|p| (p.x, p.y) == start)
-                    && conn
-                        .control_points
+                        .is_some_and(|p| p.point_type != 3 || (p.x, p.y) == start)
+                    && points
                         .last()
-                        .is_some_and(|p| (p.x, p.y) == end);
+                        .is_some_and(|p| p.point_type != 26 || (p.x, p.y) == end);
                 if needs_route && !preserve_route {
                     routing_targets.push((pi, ci, si as u32, ei as u32));
+                }
+                if unchanged {
+                    continue;
                 }
 
                 line.common.horizontal_offset = min_x as u32;

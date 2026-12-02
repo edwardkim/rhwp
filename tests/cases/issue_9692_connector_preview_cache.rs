@@ -180,3 +180,64 @@ fn stroke_and_arc_previews_return_to_the_public_reference_endpoints() {
         }
     }
 }
+
+#[test]
+fn a_stationary_connector_repairs_stale_explicit_anchors() {
+    let original =
+        include_bytes!("../../samples/semanticist21-20261124-rework/connector-stroke.hwpx");
+    let pristine = DocumentCore::from_bytes(original).unwrap();
+    let expected = endpoints(&pristine, 3);
+    for stale_index in [0, 3] {
+        let mut doc = DocumentCore::from_bytes(original).unwrap();
+        let Control::Shape(shape) = &mut doc.document_mut().sections[0].paragraphs[0].controls[3]
+        else {
+            panic!("연결선이 아니다");
+        };
+        let ShapeObject::Line(line) = shape.as_mut() else {
+            panic!("연결선이 아니다");
+        };
+        line.connector.as_mut().unwrap().control_points[stale_index].x += 1200;
+        let stale_svg = doc.render_page_svg_native(0).unwrap();
+        assert_ne!(endpoints(&doc, 3), expected);
+        doc.update_connectors_in_section(0);
+        assert_eq!(endpoints(&doc, 3), expected);
+        assert_ne!(doc.render_page_svg_native(0).unwrap(), stale_svg);
+        let route = control_points(&doc, 3);
+        doc.update_connectors_in_section(0);
+        assert_eq!(control_points(&doc, 3), route);
+        for bytes in [
+            doc.export_hwp_with_adapter_snapshot().unwrap(),
+            doc.export_hwpx_native().unwrap(),
+        ] {
+            let loaded = DocumentCore::from_bytes(&bytes).unwrap();
+            assert_eq!(control_points(&loaded, 3), route);
+            assert_eq!(endpoints(&loaded, 3), expected);
+        }
+    }
+}
+
+#[test]
+fn a_stationary_arc_keeps_implicit_or_marker_only_endpoints() {
+    let original = include_bytes!("../../samples/semanticist21-20261124-rework/connector-arc.hwpx");
+    for marker_only in [true, false] {
+        let mut doc = DocumentCore::from_bytes(original).unwrap();
+        let Control::Shape(shape) = &mut doc.document_mut().sections[0].paragraphs[0].controls[3]
+        else {
+            panic!("연결선이 아니다");
+        };
+        let ShapeObject::Line(line) = shape.as_mut() else {
+            panic!("연결선이 아니다");
+        };
+        line.connector
+            .as_mut()
+            .unwrap()
+            .control_points
+            .retain(|p| (p.point_type != 2) == marker_only);
+        let route = control_points(&doc, 3);
+        assert_eq!(route.len(), 2);
+        let before = doc.render_page_svg_native(0).unwrap();
+        doc.update_connectors_in_section(0);
+        assert_eq!(control_points(&doc, 3), route);
+        assert_eq!(doc.render_page_svg_native(0).unwrap(), before);
+    }
+}
