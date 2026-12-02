@@ -2,6 +2,7 @@
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from hashlib import sha256
 import json
 from multiprocessing import get_context
 from pathlib import Path
@@ -20,7 +21,7 @@ CASES = {
 TEXT = "한글입력확인"
 
 
-def measure(library, fixture):
+def measure(library, fixture, render_patch):
     host = NativeHost(library)
     handle = host.open_bytes((SAMPLES / fixture).read_bytes())
     try:
@@ -53,7 +54,20 @@ def measure(library, fixture):
             wall_ms = (perf_counter_ns() - wall) / 1_000_000
             if outcome["revision"] != revision + 1 or not outcome["documentChanged"]:
                 raise RuntimeError(f"IME commit failed for {fixture} at revision {revision}")
-            samples.append({"wall_ms": wall_ms, "thread_cpu_ms": cpu_ms})
+            sample = {"wall_ms": wall_ms, "thread_cpu_ms": cpu_ms}
+            if render_patch:
+                caret = host.request(handle, op="caret", position=outcome["selection"]["focus"])["caret"]
+                patch = host.request(
+                    handle, op="renderPatch", page=caret["page"], scale=1,
+                    x=max(0, int(caret["x"]) - 192), y=max(0, int(caret["y"]) - 8),
+                    width=256, height=max(32, int(caret["height"]) + 16),
+                )
+                pixels = host.copy_buffer(patch)
+                sample["commit_to_pixels_ms"] = (perf_counter_ns() - wall) / 1_000_000
+                if not pixels or len(pixels) != patch["stride"] * patch["height"]:
+                    raise RuntimeError("incomplete caret patch")
+                sample["patch_sha256"] = sha256(pixels).hexdigest()
+            samples.append(sample)
             revision = outcome["revision"]
 
         final = host.request(handle, op="imeEditContext", expectedRevision=revision)["context"]["context"]
@@ -70,6 +84,8 @@ def main():
     parser.add_argument("--library", type=Path, required=True)
     parser.add_argument("--baseline-library", type=Path)
     parser.add_argument("--rounds", type=int, default=4, help="fresh processes per library and document")
+    parser.add_argument("--render-patch", action="store_true",
+                        help="also time caret lookup and copying a Native Skia RGBA patch around the caret")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
@@ -85,7 +101,7 @@ def main():
             for label in order:
                 # Native font and layout caches have process-wide state. Give each arm a fresh process.
                 with ProcessPoolExecutor(max_workers=1, mp_context=get_context("spawn")) as worker:
-                    results[label].append(worker.submit(measure, libraries[label], fixture).result())
+                    results[label].append(worker.submit(measure, libraries[label], fixture, args.render_patch).result())
 
         report[fixture] = {}
         for label, runs in results.items():
@@ -96,6 +112,10 @@ def main():
                 "median_thread_cpu_ms": median(row["thread_cpu_ms"] for row in commits),
                 "runs": runs,
             }
+            if args.render_patch:
+                report[fixture][label]["median_commit_to_pixels_ms"] = median(
+                    row["commit_to_pixels_ms"] for row in commits
+                )
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

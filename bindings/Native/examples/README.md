@@ -91,7 +91,7 @@ python3 bindings/Native/examples/benchmark_cell_typing.py \
   --library /path/to/candidate/librhwp_native_ffi.so --rounds 16 > typing.json
 ```
 
-두 라이브러리를 같은 컴파일러와 빌드 옵션으로 준비한다. 각 회차는 버전마다 새 프로세스로 시작하며 기준과 후보의 실행 순서를 번갈아 배치한다. JSON에는 문서·버전별 중앙값과 음절별 원본 측정값이 담긴다. 하나의 빌드만 측정하려면 `--baseline-library`를 생략한다.
+두 라이브러리를 같은 컴파일러와 빌드 옵션으로 준비한다. 각 회차는 버전마다 새 프로세스로 시작하며 기준과 후보의 실행 순서를 번갈아 배치한다. JSON에는 문서·버전별 중앙값과 음절별 원본 측정값이 담긴다. 하나의 빌드만 측정하려면 `--baseline-library`를 생략한다. Native Skia 빌드에 `--render-patch`를 추가하면 한 글자를 확정하기 직전부터 새 캐럿을 찾아 그 주변의 RGBA 픽셀을 호스트 메모리로 복사하기까지의 시간도 기록한다.
 
 ## 지원 범위
 
