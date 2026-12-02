@@ -1,4 +1,6 @@
 //! 관계형·고정형: 공개 Native raster 경로의 기존 단위 검사를 integration 경로로 이관한다.
+//! 주석 갱신: 2026-12-03 01:03 +0900. 직전 파일 변경 dc5f347ae87f (2026-11-19T03:00:33+09:00).
+//! 한컴 바탕 HWP의 일반 한글·영문에 대해 글꼴 관측 설정 양쪽의 전체 쪽 RGBA를 대조한다.
 //! 주석 갱신: 2026-11-07 13:59 +0900. 직전 파일 변경 1ab72b32062a5d694d1ad4e981434eaed365e731
 //! (2026-11-05T13:04:12+09:00). 원 기호의 합성 paint 반례를 같은 공개 raster 경로에 추가한다.
 //! 주석 갱신: 2026-11-05 11:40 (+0900). 직전 파일 변경 6097253468 (2026-10-24 15:11:35 +0900).
@@ -388,4 +390,40 @@ fn renders_raw_svg_fragment_as_colored_ink() {
         green_ink > 100,
         "raw SVG fragment should render as green ink"
     );
+}
+
+#[test]
+fn plain_hwp_pixels_match_the_observed_font_lookup_path() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let input = std::fs::read(root.join("samples/re-font-batang-hancom.hwp")).unwrap();
+    let document = rhwp::DocumentCore::from_bytes(&input).unwrap();
+    let font = std::fs::read(root.join("ttfs/opensource/NotoSansKR-Regular.ttf")).unwrap();
+    let renderer = |observe| {
+        SkiaLayerRenderer::new()
+            .try_with_font_data(std::slice::from_ref(&font))
+            .unwrap()
+            .with_font_fallback_reporting(observe)
+    };
+    let fast = renderer(false);
+    let observed = renderer(true);
+    assert!(document.page_count() > 0);
+    for page in 0..document.page_count() {
+        let tree = document.build_page_layer_tree(page).unwrap();
+        let render = |renderer: &SkiaLayerRenderer| {
+            renderer
+                .render_pixels_with_options(&tree, Default::default())
+                .unwrap()
+        };
+        let pixels = render(&fast);
+        let reference = render(&observed);
+        assert_eq!(
+            (pixels.width, pixels.height),
+            (reference.width, reference.height)
+        );
+        assert!(pixels
+            .bytes
+            .chunks_exact(4)
+            .any(|rgba| rgba[3] != 0 && rgba[0] < 128));
+        assert!(pixels.bytes == reference.bytes, "page {}", page + 1);
+    }
 }
