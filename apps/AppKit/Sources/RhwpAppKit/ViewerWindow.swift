@@ -492,7 +492,8 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
 
     func textMenu(at point: CGPoint) -> NSMenu? {
         guard let hit = documentHit(at: point, settlingComposition: true) else { return nil }
-        if let object = try? owner.performAndWait({ try $0.contextObject(at: hit.location, on: hit.page) }) {
+        let editing = editor?.selection != nil
+        if let object = try? owner.performAndWait({ try $0.contextObject(at: hit.location, on: hit.page, editing: editing) }) {
             let menu = NSMenu()
             let item: NSMenuItem
             switch object {
