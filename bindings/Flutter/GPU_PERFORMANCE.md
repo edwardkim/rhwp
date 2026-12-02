@@ -111,3 +111,27 @@ close·context 종료는 남은 큐를 취소하며 미확정 GPU 자원을 해�
 
 검증은 실제 공통 Rc pin 제거 정책, bounded 요청 큐, Linux owner-thread/공개 front 보존 및
 두 타일 Dart 라우팅을 다룹니다. 실제 OS SDK·GPU cache on/off·장시간 메모리·한컴 최종 검증은 후속입니다.
+
+## 확대 후 드래그할 때 화면 밖 타일 제외
+
+같은 쪽 안에서 이동하면 이전 위치에서 읽은 타일도 캐시에 남는다. Flutter의
+CPU 타일 표시 경로는 쪽과 화면의 교차 영역에 걸치는 타일만 그린다. Android의
+네이티브 타일 Surface는 같은 검사 후 타일 참조를 유지하고 플랫폼 채널에 보낸다.
+키보드가 떠 있으면 실제 Surface 높이를 기준으로 아래쪽 예비 영역도 그린다.
+경계에 걸친 타일은 원래 목적지와 필터를 유지한다. 다시 돌아왔을 때 캐시에서
+같은 타일을 표시할 수 있다.
+
+Linux 호스트에서 Android Surface 채널을 대역으로 연결하고, 가로 300 × 세로
+180인 뷰를 4배 확대한 뒤 여러 위치의 타일을 채웠다. 같은 쪽을 좌우로 여섯 번
+움직였을 때의 합계는 다음과 같다.
+
+| 측정 항목 | 변경 전 | 변경 후 |
+| --- | ---: | ---: |
+| Surface로 전송한 타일 수 | 102 | 46 |
+| 이 중 화면에 걸치는 타일 수 | 46 | 46 |
+| `present` 호출의 인코딩 크기 | 19,968 B | 9,664 B |
+
+변경 후 여섯 번의 이동 동안 새 타일 저장은 0회였다. 이 측정은 Dart에서 전송한
+작업량을 다룬다. 실기기 프레임 시간과 Native GPU 문서 전체 프레임 경로는 별도
+측정 대상이다. 재현하려면 `bindings/Flutter`에서
+`flutter test test/native_android_surface_view_test.dart --plain-name 'zoomed drag submits only tiles that intersect the surface'`를 실행한다.

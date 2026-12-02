@@ -225,6 +225,18 @@ class _TouchRaster {
   int _surfaceHolds = 0;
   bool _retired = false;
 
+  // Keep the full destination so partially visible bitmaps retain their source
+  // mapping and filtering at tile edges. The canvas still clips to the page.
+  Rect? visibleDestination(NativePageViewport geometry, Rect clip) {
+    final destination = Rect.fromLTWH(
+      geometry.origin.dx + region.left * geometry.zoom,
+      geometry.origin.dy + region.top * geometry.zoom,
+      region.width * geometry.zoom,
+      region.height * geometry.zoom,
+    );
+    return destination.overlaps(clip) ? destination : null;
+  }
+
   void retainForSurface() => _surfaceHolds++;
   void releaseFromSurface() {
     --_surfaceHolds;
@@ -274,7 +286,8 @@ class _TouchPagesPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final viewport = layout;
     if (viewport == null) return;
-    canvas.clipRect(Offset.zero & size);
+    final clip = Offset.zero & size;
+    canvas.clipRect(clip);
     final paper = Paint()..color = const Color(0xffffffff);
     final imagePaint = Paint()..filterQuality = FilterQuality.low;
     final pages = {
@@ -285,6 +298,8 @@ class _TouchPagesPainter extends CustomPainter {
     for (final entry in pages.entries) {
       final geometry = entry.value;
       final bounds = geometry.pageBounds;
+      final pageClip = bounds.intersect(clip);
+      if (pageClip.isEmpty) continue;
       canvas.drawRect(bounds, paper);
       canvas.save();
       canvas.clipRect(bounds);
@@ -293,16 +308,12 @@ class _TouchPagesPainter extends CustomPainter {
       )) {
         final image = raster.image;
         if (image == null) continue;
-        final region = raster.region;
+        final destination = raster.visibleDestination(geometry, pageClip);
+        if (destination == null) continue;
         canvas.drawImageRect(
           image,
           Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-          Rect.fromLTWH(
-            geometry.origin.dx + region.left * geometry.zoom,
-            geometry.origin.dy + region.top * geometry.zoom,
-            region.width * geometry.zoom,
-            region.height * geometry.zoom,
-          ),
+          destination,
           imagePaint,
         );
       }
