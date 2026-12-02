@@ -21,6 +21,28 @@ pub struct NativeParagraphStyles {
 }
 
 impl NativeParagraphStyles {
+    pub(super) fn from_document(doc_info: &DocInfo, current_style_id: Option<u8>) -> Self {
+        let styles = (0..=u8::MAX)
+            .map_while(|id| doc_info.styles.get(id as usize).map(|style| (id, style)))
+            .filter(|(_, style)| is_applicable_style(doc_info, style))
+            .map(|(id, style)| {
+                let name = if style.local_name.trim().is_empty() {
+                    &style.english_name
+                } else {
+                    &style.local_name
+                };
+                NativeParagraphStyle {
+                    id,
+                    name: name.clone(),
+                }
+            })
+            .collect();
+        Self {
+            current_style_id,
+            styles,
+        }
+    }
+
     pub(super) fn retained_bytes(&self) -> usize {
         self.styles
             .iter()
@@ -42,30 +64,15 @@ impl NativeEditor {
         }
         let paragraph = self.paragraph_style_paragraph()?;
         let doc_info = &self.session().document().document().doc_info;
-        let styles = (0..=u8::MAX)
-            .map_while(|id| doc_info.styles.get(id as usize).map(|style| (id, style)))
-            .filter(|(_, style)| is_applicable_style(doc_info, style))
-            .map(|(id, style)| {
-                let name = if style.local_name.trim().is_empty() {
-                    &style.english_name
-                } else {
-                    &style.local_name
-                };
-                NativeParagraphStyle {
-                    id,
-                    name: name.clone(),
-                }
-            })
-            .collect();
         let current_style_id = doc_info
             .styles
             .get(paragraph.style_id as usize)
             .filter(|style| is_applicable_style(doc_info, style))
             .map(|_| paragraph.style_id);
-        Ok(NativeParagraphStyles {
+        Ok(NativeParagraphStyles::from_document(
+            doc_info,
             current_style_id,
-            styles,
-        })
+        ))
     }
 
     pub(super) fn apply_paragraph_style(
@@ -120,7 +127,7 @@ impl NativeEditor {
     }
 }
 
-fn is_applicable_style(doc_info: &DocInfo, style: &Style) -> bool {
+pub(super) fn is_applicable_style(doc_info: &DocInfo, style: &Style) -> bool {
     style.style_type == 0
         && (style.para_shape_id as usize) < doc_info.para_shapes.len()
         && (style.char_shape_id as usize) < doc_info.char_shapes.len()
