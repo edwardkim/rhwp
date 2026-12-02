@@ -729,10 +729,14 @@ class NativeDocument {
     if (transport.capabilities['exportPictureOriginal'] != true) {
       throw const NativeCallException('unsupported', '그림 원본을 내보낼 수 없습니다.');
     }
+    const keys = ['section', 'paragraph', 'control'];
+    if (address.length != keys.length) {
+      throw const FormatException('본문 그림 위치가 올바르지 않습니다.');
+    }
     final location = <String, int>{};
-    for (final key in ['section', 'paragraph', 'control']) {
+    for (final key in keys) {
       final index = address[key];
-      if (index is! int || index < 0) {
+      if (index is! int || index < 0 || index > 0xffffffff) {
         throw const FormatException('그림 위치가 올바르지 않습니다.');
       }
       location[key] = index;
