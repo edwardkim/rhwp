@@ -49,10 +49,11 @@ Native worker의 `capabilities.editableObjectAt`가 참이면 앱은 열린 문�
 {"op":"executeCommand","target":{"documentId":1,"revision":2},"command":{"command":"deleteTableObject","position":{"section":0,"paragraph":0,"scalarOffset":0,"cellPath":[{"control":2,"cell":0,"paragraph":0}]}}}
 ```
 
-삭제는 한 번의 실행 취소 작업으로 기록한다. 응답의 `outcome.selection`은 삭제한 개체의 위치 또는 인접한 편집 가능 문단을 가리킨다. 잠긴 그림, 잠긴 표, 보호 셀 또는 잠긴 그림·표를 포함한 표는 삭제할 수 없다. 잠긴 그림에서도 원본 파일을 저장할 수 있다.
+삭제는 한 번의 실행 취소 작업으로 기록한다. 응답의 `outcome.selection`은 삭제한 개체의 위치 또는 인접한 편집 가능 문단을 가리킨다. Native는 삭제할 개체가 소유한 표 셀, 묶음의 자식, 글상자와 캡션도 검사한다. 보호 셀이나 잠긴 그림·도형·수식·폼·표를 포함하는 개체는 삭제할 수 없다. 크기만 보호한 개체는 삭제할 수 있다. 잠긴 그림에서도 원본 파일을 저장할 수 있다.
 
 Linux에서 HWP·HWPX 원본 바이트, 저장 후 재열기, 실행 취소·다시 실행, 보호된 개체 및 작은 버퍼 예산을 확인하려면 다음 계약 테스트를 실행한다.
 
 ```sh
 python3 bindings/Native/tests/native_object_file_actions_contract.py --library /path/to/librhwp_native_ffi.so
+python3 bindings/Native/tests/native_protected_object_deletion_contract.py --library /path/to/librhwp_native_ffi.so
 ```
