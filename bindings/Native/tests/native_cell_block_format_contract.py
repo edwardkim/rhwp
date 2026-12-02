@@ -30,7 +30,8 @@ def run(library):
     with NativeWorker(library) as worker:
         caps = worker.host.call("capabilities")
         assert all(caps[name] for name in ("tableCellSelection", "tableCellGridRange",
-                                            "tableCellAppearance", "nonContiguousTableCells"))
+                                            "tableCellAppearance", "nonContiguousTableCells",
+                                            "tableCellSelectionSummary"))
         def request(op, **fields):
             return worker.wait(worker.submit(dict(op=op, **fields)))
 
@@ -91,6 +92,16 @@ def run(library):
         assert block["gridRange"] == area(0, 0, 1, 1) and block["selectedCellCount"] == 3, block
         assert sorted(block["cellIndices"]) == [0, 2, 3] and len(block["bounds"]) == 3
         assert select(area(0, 1, 0, 1))["gridRange"] == area(0, 0, 0, 1)
+        summary = select(area(0, 1, 1, 1), summaryOnly=True)
+        assert summary == {**block, "bounds": [], "cellIndices": []}
+        assert block == select(area(0, 1, 1, 1), summaryOnly=False)
+        fields = dict(target=target, page=0, fontGeneration=font, anchor=template,
+                      gridRange=area(0, 1, 1, 1), summaryOnly=True)
+        for invalid in ({"anchor": None}, {"gridRange": None}, {"focus": template},
+                        {"point": {"x": 0, "y": 0}}, {"movement": "left"}, {"all": True},
+                        {"extend": True}, {"cells": [0]}, {"outerBorderTolerance": 1},
+                        {"page": 500}, {"fontGeneration": font + 1}, {"gridRange": area(1, 0, 3, 0)}):
+            assert request("tableCellSelection", **(fields | invalid))["code"] == "invalidArgument"
         before = appearance(block)
         assert before["editable"] and before["selectedCellCount"] == 3
         assert request("tableCellSelection", target=target, page=0, fontGeneration=font,
@@ -103,7 +114,8 @@ def run(library):
                        anchor=template, cells=[0]*16385)["code"] == "invalidArgument"
         checked("beginEdit", target=target, selection=dict(anchor=template, focus=template))
         stale = dict(target)
-        assert apply(block)["historyChanged"]
+        assert apply(summary)["historyChanged"]
+        assert request("tableCellSelection", **(fields | {"target": stale}))["code"] == "staleRevision"
         assert not apply(block)["documentChanged"]
         assert request("executeCommand", target=stale, command=dict(command="formatTableCells",
                        selection=endpoints(block), properties=patch))["code"] == "staleRevision"
@@ -122,7 +134,8 @@ def run(library):
             assert appearance(selected)["values"]["fillColor"] == "#576abc"
             assert appearance(select(area(0,0,0,0)))["values"]["borderTop"]["color"] == "#ab3456"
         font = reopen(rewrite_section(original, lambda xml: merged_and_protected(xml, protect=True)))
-        protected = select(area(0,1,1,1))
+        protected = select(area(0,1,1,1), summaryOnly=True)
+        assert protected == {**select(area(0,1,1,1)), "bounds": [], "cellIndices": []}
         assert not appearance(protected)["editable"]
         checked("beginEdit", target=target, selection=dict(anchor=template, focus=template))
         rejected = request("executeCommand", target=target, command=dict(command="formatTableCells",

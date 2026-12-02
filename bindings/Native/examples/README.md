@@ -87,6 +87,8 @@ python3 bindings/Native/tests/native_editable_object_contract.py --library /path
 
 셀 범위를 지정할 때는 `tableCellGridRange` 기능을 확인하고 `tableCellSelection`에 현재 셀의 `anchor`, 쪽과 글꼴 세대, `gridRange`를 보낸다. `startRow`, `startColumn`, `endRow`, `endColumn`은 모두 0부터 시작하며 끝 좌표를 포함한다. 응답의 `gridRange`는 걸쳐 있는 병합 셀 전체를 포함하고, `bounds`는 요청한 쪽의 강조 영역을 담는다.
 
+좌표 입력창처럼 강조 영역을 그리지 않는 화면은 `tableCellSelectionSummary` 지원 여부를 확인한 뒤 `anchor`와 `gridRange`가 있는 요청에 `"summaryOnly": true`를 추가할 수 있다. 이 요청은 페이지 그리기 트리를 조회하지 않으며, `bounds`와 `cellIndices`에 빈 배열을 반환한다. 병합 범위와 양 끝점, 실제 선택된 셀 수, 쪽·글꼴 세대·문서 버전 검증은 일반 범위 요청과 같다. 점, 이동 방향, 별도 `focus`, 전체 표 또는 개별 셀 목록으로 선택할 때는 일반 요청을 사용한다.
+
 직사각형 범위의 `anchor`와 `focus`를 그대로 `tableCellAppearance`와 `executeCommand`의 `formatTableCells`에 사용한다. 예를 들어 배경은 `properties: {"fillType":"solid","fillColor":"#336699"}`로 지정한다. 테두리 방향은 `borderLeft`, `borderRight`, `borderTop`, `borderBottom`이며 `borderScope`는 `each`, `outer`, `inner`, `asOne`을 지원한다. 같은 범위의 변경은 한 번에 실행 취소할 수 있다. 선택 안에 보호 셀이 있거나 요청한 테두리가 보호된 이웃 셀과 공유되면 수정 요청을 거부한다.
 
 ```sh
