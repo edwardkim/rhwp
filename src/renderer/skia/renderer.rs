@@ -4358,7 +4358,7 @@ mod tests {
     }
 
     #[test]
-    fn renders_tab_leader_for_empty_text_run() {
+    fn renders_tab_leader_and_paragraph_mark_for_empty_text_run() {
         let run = TextRunNode {
             text: String::new(),
             style: TextStyle {
@@ -4388,6 +4388,44 @@ mod tests {
             layout_positions: None,
             display_text: None,
         };
+        let mut empty = run.clone();
+        empty.is_para_end = true;
+        empty.style.tab_leaders.clear();
+        // Isolate the thread-local system font caches as well as the platform manager.
+        std::thread::spawn(move || {
+            let mut renderer = SkiaLayerRenderer::new()
+                .try_with_font_data(&[include_bytes!(
+                    "../../../ttfs/opensource/RHWPPublicBatang-Regular.ttf"
+                )
+                .to_vec()])
+                .unwrap();
+            renderer.font_mgr = FontMgr::empty();
+            renderer.system_families = Default::default();
+            let bounds = BoundingBox::new(4.0, 4.0, 60.0, 28.0);
+            let mut tree = PageLayerTree::new(
+                72.0,
+                36.0,
+                LayerNode::leaf(
+                    bounds,
+                    None,
+                    vec![PaintOp::text_control_mark(bounds, empty)],
+                ),
+            );
+            let render = |tree: &PageLayerTree| {
+                let output = renderer
+                    .render_raster_with_options(tree, RasterRenderOptions::default())
+                    .unwrap();
+                count_ink(&decode_rgba(&output.bytes))
+            };
+            assert_eq!(render(&tree), 0);
+            tree = tree.with_output_options(LayerOutputOptions {
+                show_paragraph_marks: true,
+                ..Default::default()
+            });
+            assert!(render(&tree) > 0, "빈 문단에서도 U+21B5를 그려야 한다");
+        })
+        .join()
+        .unwrap();
         let bounds = BoundingBox::new(4.0, 4.0, 80.0, 28.0);
         let tree = PageLayerTree::new(
             88.0,
