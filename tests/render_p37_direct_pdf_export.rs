@@ -1183,6 +1183,27 @@ mod connector_arrow_regressions {
     }
 
     #[test]
+    fn direct_pdf_records_a_solid_parallel_line_as_two_vector_strokes() {
+        let mut parallel = style(ArrowStyle::None);
+        parallel.width = 6.0;
+        parallel.line_type = LineRenderType::ThinThickDouble;
+        let commands = vector_commands(&layer_trees_to_pdf(&[line(parallel)]).unwrap());
+        let tokens: Vec<_> = commands.split_whitespace().collect();
+        assert_eq!(tokens.iter().filter(|&&token| token == "S").count(), 2);
+        let widths: Vec<f64> = tokens
+            .windows(2)
+            .filter(|tokens| tokens[1] == "w")
+            .map(|tokens| tokens[0].parse().unwrap())
+            .collect();
+        assert!(
+            widths
+                .windows(2)
+                .any(|widths| (widths[1] / widths[0] - 2.0).abs() < 0.01),
+            "missing the thin and thick strokes in {commands}"
+        );
+    }
+
+    #[test]
     fn direct_pdf_keeps_unproved_line_styles_and_connector_tangents_closed() {
         let mut multiline = style(ArrowStyle::Arrow);
         multiline.line_type = LineRenderType::Double;
