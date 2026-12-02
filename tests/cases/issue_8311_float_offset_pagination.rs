@@ -1,5 +1,6 @@
 //! 검사 유형: 관계형·고정형(독립 Print 쪽수).
-//! 주석 갱신: 2026-12-01T23:34:13+09:00.
+//! 주석 갱신: 2026-12-03T03:09:25+09:00.
+//! 직전 파일 변경: 2026-12-03T02:13:03+09:00 d9b90198090649a2ad4b8d1cd919cf89a1a2001b.
 //! 2026-12-01 측정 raw(96 DPI, PDFium, 색상 경계 보정 전 2px).
 //! 쪽별 수치는 Native / fresh WASM 순서다.
 //! stack.hwp (3쪽) 1쪽 100.00% / 100.00%, 2쪽 100.00% / 100.00%, 3쪽 100.00% / 100.00%.
@@ -14,6 +15,9 @@
 //! order.hwpx (3쪽) 1쪽 100.00% / 100.00%, 2쪽 100.00% / 100.00%, 3쪽 100.00% / 100.00%.
 //! 전쪽 최저 Native 100.00% / fresh WASM 100.00%.
 //! 근거: mydocs/pr/assets/issue8312/README.md.
+//! order-bookmark.hwpx(3쪽), 2026-12-03, 같은 96 DPI raw 측정.
+//! 1~3쪽 각각 Native / fresh WASM 100.00% / 100.00%, 전쪽 최저 100.00% / 100.00%.
+//! 근거: mydocs/pr/assets/integration-9734-9736/README.md.
 
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
@@ -133,6 +137,7 @@ fn coanchored_tables_keep_their_document_order_on_separate_pages() {
     for source in [
         &include_bytes!("../../samples/issue8312/order.hwp")[..],
         &include_bytes!("../../samples/issue8312/order.hwpx")[..],
+        &include_bytes!("../../samples/issue8312/order-bookmark.hwpx")[..],
     ] {
         let document = DocumentCore::from_bytes(source).unwrap();
         assert_table_pages(&document);
