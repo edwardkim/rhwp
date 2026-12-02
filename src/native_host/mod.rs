@@ -6,22 +6,30 @@
 pub mod accessibility;
 pub mod clipboard;
 pub mod commands;
+pub mod editable_object;
 pub mod editor;
 pub mod fonts;
 #[cfg(all(feature = "native-skia-d3d", target_os = "windows"))]
 pub mod gpu_d3d;
-#[cfg(all(feature = "native-skia-gl", target_os = "linux"))]
+#[cfg(all(
+    feature = "native-skia-gl",
+    any(target_os = "linux", target_os = "android")
+))]
 pub mod gpu_gl;
 #[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
 pub mod gpu_metal;
 #[cfg(any(
-    all(feature = "native-skia-gl", target_os = "linux"),
+    all(
+        feature = "native-skia-gl",
+        any(target_os = "linux", target_os = "android")
+    ),
     all(feature = "native-skia-metal", target_os = "macos"),
     all(feature = "native-skia-d3d", target_os = "windows"),
 ))]
 pub(crate) mod gpu_tiles;
 #[cfg(feature = "native-skia")]
 mod live_pdf;
+mod object_deletion;
 pub mod page_setup;
 pub mod paragraph_style;
 pub mod picture_object;
@@ -32,6 +40,7 @@ pub mod render_snapshot;
 pub mod runtime;
 pub mod save;
 pub mod search;
+pub mod table_cell_selection;
 pub mod table_object;
 pub mod view;
 

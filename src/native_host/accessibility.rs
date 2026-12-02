@@ -714,7 +714,7 @@ fn page_text_position(run: &TextRunNode) -> Option<NativeTextPosition> {
     })
 }
 
-fn clip_box(bounds: BoundingBox, clip: BoundingBox) -> Option<BoundingBox> {
+pub(super) fn clip_box(bounds: BoundingBox, clip: BoundingBox) -> Option<BoundingBox> {
     let left = bounds.x.max(clip.x);
     let top = bounds.y.max(clip.y);
     let right = (bounds.x + bounds.width).min(clip.x + clip.width);

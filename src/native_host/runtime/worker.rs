@@ -105,6 +105,7 @@ fn execute(
     command: NativeRuntimeCommand,
     shared: &Shared,
     phase: &AtomicU8,
+    reservation: &ByteReservation,
 ) -> Result<NativeRuntimeOutput, NativeHostError> {
     use NativeRuntimeCommand as C;
     use NativeRuntimeOutput as O;
@@ -154,6 +155,35 @@ fn execute(
             doc.editor()?
                 .insert_picture(target.revision, &bytes)
                 .map(O::Edited)
+        }
+        C::EditableObjectAt { target, page, x, y } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let session = doc.session();
+            let editor_active = matches!(doc.owner, DocumentOwner::Editor(_));
+            let hit = session.editable_object_at(target.revision, page, x, y, editor_active)?;
+            Ok(O::EditableObject {
+                target,
+                font_generation: session.font_generation(),
+                page,
+                object: hit.object,
+                picture_address: hit.picture_address,
+            })
+        }
+        C::ExportPictureOriginal {
+            target,
+            address,
+            max_output_bytes,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let original = doc.session().picture_original(
+                target.revision,
+                &address,
+                max_output_bytes.unwrap_or(MAX_DOCUMENT_BYTES),
+                |bytes| reservation.grow_to(bytes),
+            )?;
+            Ok(O::PictureOriginal { target, original })
         }
         C::PictureObjectAt { target, page, x, y } => {
             let doc = document(owner)?;
@@ -233,6 +263,63 @@ fn execute(
                 font_generation: session.font_generation(),
                 page,
                 table: session.table_object(target.revision, &position, page)?,
+            })
+        }
+        C::TableCellAppearance {
+            target,
+            selection,
+            all,
+            cells,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            Ok(O::TableCellAppearance {
+                target,
+                appearance: doc.session().table_cell_appearance_for_cells(
+                    target.revision,
+                    &selection,
+                    all,
+                    &cells,
+                )?,
+            })
+        }
+        C::TableCellSelection {
+            target,
+            font_generation,
+            page,
+            anchor,
+            focus,
+            point,
+            grid_range,
+            outer_border_tolerance,
+            movement,
+            extend,
+            all,
+            cells,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let selection = doc.session().table_cell_selection(
+                target.revision,
+                crate::native_host::table_cell_selection::NativeTableCellQuery {
+                    font_generation,
+                    page,
+                    anchor,
+                    focus,
+                    point,
+                    grid_range,
+                    outer_border_tolerance,
+                    movement,
+                    extend,
+                    all,
+                    cells,
+                },
+            )?;
+            Ok(O::TableCellSelection {
+                target,
+                font_generation,
+                page,
+                selection,
             })
         }
         C::SystemFontFamilies { target } => {
@@ -758,6 +845,7 @@ pub(super) fn worker_loop(
             &request.command,
             NativeRuntimeCommand::ExportRenderSnapshot { .. }
                 | NativeRuntimeCommand::ParagraphStyles { .. }
+                | NativeRuntimeCommand::TableCellAppearance { .. }
         );
         let mut result = if request
             .phase
@@ -776,6 +864,7 @@ pub(super) fn worker_loop(
                 request.command,
                 shared,
                 &request.phase,
+                &request.reservation,
             )
             .map_err(NativeRuntimeFailure::from)
         };
@@ -787,7 +876,11 @@ pub(super) fn worker_loop(
                 .capacity()
                 .saturating_add(context.context.selected_text.capacity()),
             Ok(NativeRuntimeOutput::Frame { frame, .. }) => frame.pixels.bytes.capacity(),
+            Ok(NativeRuntimeOutput::PictureOriginal { original, .. }) => original.bytes.len(),
             Ok(NativeRuntimeOutput::ExportedPdf { bytes, .. }) => bytes.len(),
+            Ok(NativeRuntimeOutput::EditableObject { object, .. }) => {
+                object.as_ref().map_or(0, |o| o.retained_bytes())
+            }
             Ok(NativeRuntimeOutput::PreparedSave { prepared, .. }) => prepared.bytes.len(),
             Ok(NativeRuntimeOutput::SelectionRects { rects, .. }) => rects
                 .capacity()
@@ -795,6 +888,29 @@ pub(super) fn worker_loop(
                 .unwrap_or(usize::MAX),
             Ok(NativeRuntimeOutput::Accessibility { snapshot, .. }) => {
                 accessibility_retained_bytes(snapshot)
+            }
+            Ok(NativeRuntimeOutput::TableCellAppearance { appearance, .. }) => {
+                appearance.retained_bytes()
+            }
+            Ok(NativeRuntimeOutput::TableCellSelection { selection, .. }) => {
+                selection.as_ref().map_or(0, |s| {
+                    s.bounds
+                        .capacity()
+                        .saturating_mul(std::mem::size_of::<
+                            crate::document_core::native_interaction::NativeInteractionBounds,
+                        >())
+                        .saturating_add(
+                            s.cell_indices
+                                .capacity()
+                                .saturating_mul(std::mem::size_of::<u32>()),
+                        )
+                        .saturating_add(
+                            (s.anchor.cell_path.capacity() + s.focus.cell_path.capacity())
+                                .saturating_mul(std::mem::size_of::<
+                                    crate::document_core::native_interaction::NativeCellPathEntry,
+                                >()),
+                        )
+                })
             }
             Ok(NativeRuntimeOutput::SearchText { result, .. }) => result.retained_bytes(),
             Ok(NativeRuntimeOutput::ParagraphStyles {
