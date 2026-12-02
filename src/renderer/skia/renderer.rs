@@ -3857,6 +3857,8 @@ mod tests {
 
     #[test]
     fn custom_font_paths_select_style_within_the_first_family_owner() {
+        use skia_safe::ConditionallySend;
+
         const FAMILY: &str = "RHWP Supplied Style Contract";
         const REGULAR: &[u8] = include_bytes!(
             "../../../tests/fixtures/native_font_styles/RHWPSuppliedStyle-Regular.ttf"
@@ -3880,6 +3882,23 @@ mod tests {
         std::fs::write(regular_dir.join("regular.ttf"), REGULAR).unwrap();
         let renderer =
             SkiaLayerRenderer::new().with_font_paths(&[bold_dir.clone(), regular_dir.clone()]);
+        let regular = renderer
+            .font_mgr
+            .new_from_data(skia_safe::Data::new_copy(REGULAR), None)
+            .unwrap();
+        // Skia의 can_send는 이 face의 참조가 하나인지 확인한다. 첫 판정과
+        // 캐시 적중 모두 입력 글꼴에 대한 영구 참조를 추가하지 않아야 한다.
+        assert!(regular.can_send(), "독립 데이터로 연 face의 초기 소유권");
+        for _ in 0..2 {
+            let physical = super::super::synthetic_typeface::unemboldened_typeface(
+                &renderer.font_mgr,
+                &regular,
+            )
+            .unwrap();
+            assert_eq!(physical.unique_id(), regular.unique_id());
+            drop(physical);
+            assert!(regular.can_send(), "캐시가 원본 글꼴을 붙들고 있다");
+        }
         let declared_bold = renderer
             .font_mgr
             .new_from_data(skia_safe::Data::new_copy(BOLD), None)
