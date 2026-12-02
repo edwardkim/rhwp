@@ -330,6 +330,7 @@ mod direct_pdf_validation {
     use crate::renderer::render_tree::{BoundingBox, PathNode, ShapeTransform};
     use crate::renderer::{
         ArrowStyle, GradientFillInfo, LineRenderType, LineStyle, PathCommand, ShapeStyle,
+        StrokeDash,
     };
 
     pub(super) const CSS_PX_TO_PDF_POINT: f64 = 72.0 / 96.0;
@@ -491,12 +492,23 @@ mod direct_pdf_validation {
 
     fn validate_line_style(
         style: &LineStyle,
+        can_replay_parallel_lines: bool,
         page_index: usize,
         op: &str,
         inspection: &mut Inspection,
     ) -> bool {
         let mut valid = true;
-        if style.line_type != LineRenderType::Single || style.shadow.is_some() {
+        // Skia replays straight parallel strokes as vectors. Connector paths,
+        // dashed shafts, arrow heads and shadows have separate replay contracts.
+        let solid_parallel_line = can_replay_parallel_lines
+            && style.width > 0.0
+            && style.dash == StrokeDash::Solid
+            && style.dash_pattern.is_none()
+            && style.start_arrow == ArrowStyle::None
+            && style.end_arrow == ArrowStyle::None;
+        if style.shadow.is_some()
+            || (style.line_type != LineRenderType::Single && !solid_parallel_line)
+        {
             inspection.reject(unsupported(
                 page_index,
                 op,
@@ -904,18 +916,31 @@ mod direct_pdf_validation {
         }
     }
 
+    #[derive(Clone, Copy)]
+    enum ImageContext {
+        Placed,
+        PageBackground,
+    }
+
     fn validate_image_payload(
         data: &[u8],
         page_index: usize,
-        context: &str,
+        image_context: ImageContext,
         decode: bool,
     ) -> Result<(), Failure> {
+        let context = match image_context {
+            ImageContext::Placed => "image",
+            ImageContext::PageBackground => "page background image",
+        };
         let format = match crate::renderer::image_resolver::detect_image_mime_type(data) {
             "image/png" => image::ImageFormat::Png,
             "image/jpeg" => image::ImageFormat::Jpeg,
             "image/gif" => image::ImageFormat::Gif,
             "image/bmp" => image::ImageFormat::Bmp,
             "image/tiff" => image::ImageFormat::Tiff,
+            // A placed SVG is decoded by strict Skia replay using the existing
+            // bounded resvg rasterizer. The raster image decoder cannot validate it.
+            "image/svg+xml" if matches!(image_context, ImageContext::Placed) => return Ok(()),
             format => {
                 return Err(failure(Reason::UnsupportedImageFormat, format!(
                     "direct PDF page {} does not support {context} payload format {format}; use the svg backend",
@@ -991,7 +1016,7 @@ mod direct_pdf_validation {
                     inspection.check(validate_image_payload(
                         &image.data,
                         page_index,
-                        "page background image",
+                        ImageContext::PageBackground,
                         inspection.first_error,
                     ));
                     if image.effect == ImageEffect::BlackWhite
@@ -1024,12 +1049,14 @@ mod direct_pdf_validation {
             }
             PaintOp::Line { line, .. } => {
                 inspection.check(validate_transform(line.transform, page_index, "line"));
-                let valid_style = validate_line_style(&line.style, page_index, "line", inspection);
+                let valid_style =
+                    validate_line_style(&line.style, true, page_index, "line", inspection);
                 let valid_geometry = [line.x1, line.y1, line.x2, line.y2]
                     .iter()
                     .all(|value| is_valid_skia_scalar(*value))
                     && !((line.style.start_arrow != ArrowStyle::None
-                        || line.style.end_arrow != ArrowStyle::None)
+                        || line.style.end_arrow != ArrowStyle::None
+                        || line.style.line_type != LineRenderType::Single)
                         && same_skia_point((line.x1, line.y1), (line.x2, line.y2)));
                 if !valid_geometry {
                     inspection.reject(failure(
@@ -1117,7 +1144,7 @@ mod direct_pdf_validation {
                 }
                 if let Some(style) = &path.line_style {
                     let valid_style =
-                        validate_line_style(style, page_index, "connector", inspection);
+                        validate_line_style(style, false, page_index, "connector", inspection);
                     let has_arrows = style.start_arrow != ArrowStyle::None
                         || style.end_arrow != ArrowStyle::None;
                     let valid_tangent = !has_arrows
@@ -1166,7 +1193,7 @@ mod direct_pdf_validation {
                     inspection.check(validate_image_payload(
                         data,
                         page_index,
-                        "image",
+                        ImageContext::Placed,
                         inspection.first_error,
                     ));
                 }

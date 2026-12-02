@@ -1183,6 +1183,28 @@ mod connector_arrow_regressions {
     }
 
     #[test]
+    fn direct_pdf_records_a_solid_parallel_line_as_two_vector_strokes() {
+        let mut parallel = style(ArrowStyle::None);
+        parallel.width = 6.0;
+        parallel.line_type = LineRenderType::ThinThickDouble;
+        let commands = vector_commands(&layer_trees_to_pdf(&[line(parallel)]).unwrap());
+        assert_eq!(
+            commands
+                .split_whitespace()
+                .filter(|&token| token == "S")
+                .count(),
+            2
+        );
+        let starts: Vec<f64> = commands
+            .lines()
+            .filter_map(|line| line.trim().strip_suffix(" m"))
+            .filter_map(|point| point.split_whitespace().nth(1)?.parse().ok())
+            .collect();
+        assert_eq!(starts.len(), 2, "{commands}");
+        assert!(starts[0] < 40.0 && starts[1] > 40.0, "{commands}");
+    }
+
+    #[test]
     fn direct_pdf_keeps_unproved_line_styles_and_connector_tangents_closed() {
         let mut multiline = style(ArrowStyle::Arrow);
         multiline.line_type = LineRenderType::Double;
@@ -1252,6 +1274,34 @@ mod direct_pdf_preflight_contract {
 
     fn leaf(ops: Vec<PaintOp>) -> LayerNode {
         LayerNode::leaf(bounds(), None, ops)
+    }
+
+    #[test]
+    fn placed_svg_is_admitted_and_decoded_by_strict_direct_replay() {
+        let make_page = |source: &[u8]| {
+            page(leaf(vec![PaintOp::image(
+                BoundingBox::new(8.0, 8.0, 32.0, 32.0),
+                ImageNode::new(1, Some(source.to_vec())),
+                None,
+            )]))
+        };
+        let valid = br#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="red"/></svg>"#;
+        let malformed = br#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect"#;
+        let options = DirectPdfExportOptions::default();
+        for source in [valid.as_slice(), malformed.as_slice()] {
+            let report = preflight_direct_pdf(
+                &[make_page(source)],
+                &options,
+                DirectPdfPreflightLimits::default(),
+            );
+            assert!(report.is_admitted(), "{:?}", report.issues);
+        }
+        let pdf = layer_trees_to_pdf(&[make_page(valid)]).unwrap();
+        assert!(pdf
+            .windows(b"/Subtype /Image".len())
+            .any(|bytes| bytes == b"/Subtype /Image"));
+        let error = layer_trees_to_pdf(&[make_page(malformed)]).unwrap_err();
+        assert!(error.contains("Skia image decode failed"), "{error}");
     }
 
     #[test]
