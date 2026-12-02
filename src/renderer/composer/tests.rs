@@ -1,6 +1,26 @@
 use super::*;
 use crate::model::paragraph::{CharShapeRef, LineSeg, Paragraph};
 
+#[test]
+fn leader_width_probe_requires_four_consecutive_display_scalars_in_one_run() {
+    for (text, display, expected) in [
+        ("문장 끝...", None, false),
+        ("··· ···", None, false),
+        ("....", None, true),
+        ("가운데.·․‥끝", None, true),
+        ("…‧⋯.", None, true),
+        ("....", Some("..."), false),
+        ("필드", Some("항목․․․․"), true),
+    ] {
+        let run = ComposedTextRun {
+            text: text.to_owned(),
+            display_text: display.map(str::to_owned),
+            ..Default::default()
+        };
+        assert_eq!(has_leader_fill(&run), expected, "{text:?}, {display:?}");
+    }
+}
+
 /// [#2632] NO_LS 문단에 글자모양이 섞여 있으면 compose_lines fallback 이 만든
 /// 단일 run 을 char shape 별로 재분할해야 한다 — 측정이 렌더와 같은 값을 내려면
 /// 필수다. 종전엔 본문 경로만 그 역할을 했고, 셀 경로는 `char_shapes[0]` 하나로
