@@ -46,6 +46,7 @@ pub enum Feature {
 
 pub enum FeatureReply {
     Edit(EditReceipt),
+    ObjectDeleted(EditReceipt),
     OriginalPicture(crate::native::OriginalPicture),
     Find {
         result: SearchResult,
@@ -493,6 +494,10 @@ impl Viewer {
     pub(super) fn apply_feature_reply(self: &Rc<Self>, reply: FeatureReply) {
         match reply {
             FeatureReply::OriginalPicture(original) => self.choose_original_destination(original),
+            FeatureReply::ObjectDeleted(edit) => {
+                self.find_panel.clear();
+                self.update_edit_receipt(edit, false, false);
+            }
             FeatureReply::Edit(edit) => {
                 self.find_panel.clear();
                 self.apply_edit_receipt(edit);

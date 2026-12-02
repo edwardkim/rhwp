@@ -36,6 +36,12 @@ pub struct Selection {
     focus: Position,
 }
 
+impl Selection {
+    pub fn focus_in_body_table(&self) -> bool {
+        self.focus.cell_path.len() == 1
+    }
+}
+
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Caret {
     pub page: u32,
