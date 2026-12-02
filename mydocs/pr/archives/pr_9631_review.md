@@ -2,12 +2,23 @@
 
 ## 판정
 
-머지 보류. 원 PR 영향 범위의 조판 보정과 대조군을 실제 Native·fresh WASM 및 Studio에서 확인했다. 메인테이너의 특별 정본 보호 검사와 새 합성 회귀 증거의 수용 조건이 남아 있다.
+**병합 보류.** #9769 및 #9772 병합 뒤 보호 문서 23종을 다시 측정했다. Native와 fresh WASM 각각 2,023쪽을 아래 기준 devel과 같은 글꼴 공급·독립 한컴 Print로 대조했다.
 
-## 검토 대상
+| 검증 경로 | 측정 쪽 | 특별 하한 미달 | devel과 점수 또는 출력 PNG가 다른 쪽 |
+| --- | ---: | ---: | ---: |
+| Native Skia | 2,023 | 216 | 0 |
+| fresh WASM Canvas2D | 2,023 | 6 | 0 |
+
+원 PR head는 `e04995fe1e922ccf29e0deed3b56b37e8726fbbb`, 기준 devel은 `d54705fe79251a355cf583e95783db4f2c39011d`, 보정 코드를 포함한 실제 검증 커밋은 `d68d6262f5c4c6244ebc433bdafc85503691f4b9`이다. 정본 TSV의 SHA-256은 `34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf`다. 96 DPI, Print, 2px 실루엣의 공식 소수 둘째 자리 값을 페이지별로 비교했다. [페이지별 점수 및 PNG SHA-256](../assets/pr_9631/maintainer-correction/protected-9772.tsv)
+
+편람 HWPX 383쪽은 위 Native 표에 포함했다. 정상 대조군과 보정 범위의 관측을 최초 보정 기록에 이어 확인했다.
+
+특별 하한의 공식 판정은 [정본 보호 TSV의 공식 표시값 보존](../../manual/verification/visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)을 따른다. #9677의 기존 미달 수용은 해당 PR과 검증한 215행에 대한 작업지시자의 한정 결정이다.
+
+## 최초 보정의 검토 대상
 
 - 원 PR [#9631](https://github.com/edwardkim/rhwp/pull/9631), 원 head `e04995fe1e922ccf29e0deed3b56b37e8726fbbb`
-- 최신 devel 기준 `a85b3941fb85e1331f5feaf95746c7b3c05784f2`
+- 최초 보정 시 devel 기준 `a85b3941fb85e1331f5feaf95746c7b3c05784f2`
 - 조판 코드 보정 `fb5441b35e55c9da49e81612b6bf7ca756546f54`
 - 화면·Print 실측 검증 commit `d94b1039091c807626cd986e1250ea2fed1b84e8`, tree `0cfa2da9a9bcce91889ba598e3344f9a862d68d9`
 
@@ -20,6 +31,6 @@
 - 기등록 #8581 단일 표 HWP5 대조군 전 1쪽 Native/fresh WASM 100.00% / 100.00%. 한컴 2020·2024 Print를 각각 대조했고 다음 문단은 268.3px에 유지됐다.
 - 합성 후행 공백 15개 세 입력 전 1쪽 Native/fresh WASM 각각 100.00%. 실제 Studio에서 모두 1쪽이었으며 후속 문단 상단은 표 상단에서 89.3px 아래였다.
 - 새 합성 Print는 로컬 검증 범위에 있다. 공개 정식 fixture와 함께 근거를 등록할 수 있는 배포 범위 확정이 필요하다.
-- 정본 보호 글꼴 공급, 실제 선택, 각 등록 쪽 하한 및 최신 원격 code head Full CI를 확인한 뒤 판정을 갱신한다.
+- 위 전쪽 재검증 결과와 최종 원격 head의 필수 CI를 병합 판단에 사용한다.
 
 [Native·WASM 전쪽 TSV와 대표 판독](../assets/pr_9631/maintainer-correction/README.md)
