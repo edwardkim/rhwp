@@ -2635,10 +2635,16 @@ export class SetCellBorderFillCommand implements EditCommand {
     private target: CellBorderFillTarget,
     private props: Record<string, unknown>,
     private cursorPos: DocumentPosition,
+    private cellPath?: import('@/core/types').CellPathEntry[],
   ) {}
 
+  private isNested(): boolean {
+    return (this.cellPath?.length ?? 0) > 1;
+  }
+
   execute(wasm: WasmBridge): DocumentPosition {
-    if (!wasm.hasCellBorderFillInverse()) {
+    const nested = this.isNested();
+    if (!wasm.hasCellBorderFillInverse(nested)) {
       throw new Error(`${this.type} 불가 — 구버전 wasm 에 역연산 경로가 없다`);
     }
 
@@ -2658,10 +2664,15 @@ export class SetCellBorderFillCommand implements EditCommand {
     this.captureId = wasm.captureSectionRaw(this.sec);
     try {
       if (this.target.kind === 'zone') {
-        const r = wasm.setCellZoneProperties(
-          this.sec, this.ppi, this.ci, this.target.range,
-          this.props as Partial<CellProperties>,
-        );
+        const r = nested
+          ? wasm.setCellZonePropertiesByPath(
+              this.sec, this.ppi, this.cellPath!, this.target.range,
+              this.props as Partial<CellProperties>,
+            )
+          : wasm.setCellZoneProperties(
+              this.sec, this.ppi, this.ci, this.target.range,
+              this.props as Partial<CellProperties>,
+            );
         mutated = true;
         lenBefore = r.borderFillLenBefore ?? -1;
         dirtyBefore = r.docInfoDirtyBefore ?? false;
@@ -2683,10 +2694,15 @@ export class SetCellBorderFillCommand implements EditCommand {
         // 셀 수만큼 setCellProperties 를 호출하므로 재페이지네이션을 묶는다(#4118).
         wasm.runInBatch(() => {
           for (const cellIdx of target.cellIdxes) {
-            const r = wasm.setCellProperties(
-              this.sec, this.ppi, this.ci, cellIdx,
-              cellProps as Partial<CellProperties>,
-            );
+            const r = nested
+              ? wasm.setCellPropertiesByPath(
+                  this.sec, this.ppi, this.cellPath!, cellIdx,
+                  cellProps as Partial<CellProperties>,
+                )
+              : wasm.setCellProperties(
+                  this.sec, this.ppi, this.ci, cellIdx,
+                  cellProps as Partial<CellProperties>,
+                );
             mutated = true;
             if (r.borderPaintUndoId != null) {
               borderPaintUndoIds.push(r.borderPaintUndoId);
@@ -2753,7 +2769,7 @@ export class SetCellBorderFillCommand implements EditCommand {
     if (this.captureId === null || !this.state) {
       throw new Error(`${this.type} undo 불가 — 살아있는 변경 기록이 없다`);
     }
-    wasm.applyCellBorderFillIds(this.sec, this.ppi, this.ci, {
+    const payload = {
       cells: this.state.cellBefores,
       borderPaintUndoIds: this.state.borderPaintUndoIds,
       zones: [
@@ -2762,7 +2778,12 @@ export class SetCellBorderFillCommand implements EditCommand {
           : []),
         ...this.state.zoneRestores,
       ],
-    });
+    };
+    if (this.isNested()) {
+      wasm.applyCellBorderFillIdsByPath(this.sec, this.ppi, this.cellPath!, payload);
+    } else {
+      wasm.applyCellBorderFillIds(this.sec, this.ppi, this.ci, payload);
+    }
     wasm.removeBorderFillTails(this.state.borderFillLenBefore, this.state.docInfoDirtyBefore);
     wasm.restoreSectionRaw(this.captureId);
     this.captureId = null;
@@ -2803,7 +2824,7 @@ export class SetCellBorderFillCommand implements EditCommand {
       this.captureId = null;
       return;
     }
-    wasm.applyCellBorderFillIds(this.sec, this.ppi, this.ci, {
+    const payload = {
       cells: [...cellBefores.entries()].map(([cellIdx, id]) => ({ cellIdx, id })),
       borderPaintUndoIds,
       zones: [
@@ -2812,7 +2833,12 @@ export class SetCellBorderFillCommand implements EditCommand {
           : []),
         ...[...zoneBefores.values()],
       ],
-    });
+    };
+    if (this.isNested()) {
+      wasm.applyCellBorderFillIdsByPath(this.sec, this.ppi, this.cellPath!, payload);
+    } else {
+      wasm.applyCellBorderFillIds(this.sec, this.ppi, this.ci, payload);
+    }
     if (lenBefore >= 0) wasm.removeBorderFillTails(lenBefore, dirtyBefore);
     wasm.restoreSectionRaw(this.captureId);
     this.captureId = null;

@@ -490,6 +490,54 @@ await runTest('셀 블록 지우기 키 — Backspace/Delete/⌘⌫/⌘E/⌘Dele
       `${axis}: 커서 이동 뒤 입력이 남은 셀에 반영`);
   }
 
+  const tabDoc = await buildDoc(page);
+  const tabPath = await page.evaluate(({ paraIdx, controlIdx }) => {
+    const wasm = window.__wasm;
+    const ih = window.__inputHandler;
+    const outerCell = wasm.getTableCellBboxes(0, paraIdx, controlIdx, 0)
+      .find(cell => cell.row === 1 && cell.col === 1);
+    wasm.splitParagraphInCell(0, paraIdx, controlIdx, outerCell.cellIdx, 0, 2);
+    const outer = { controlIndex: controlIdx, cellIndex: outerCell.cellIdx, cellParaIndex: 1 };
+    const { cellPath } = wasm.createTableInCellByPath(0, paraIdx, [outer], 0, { rowCount: 2, colCount: 2 });
+    window.__canvasView.loadDocument();
+    ih.cursor.moveToCellByIndex(0, paraIdx, controlIdx, cellPath, 3, 'start');
+    ih.updateCaret();
+    ih.focus();
+    return cellPath;
+  }, tabDoc);
+  const tabState = () => page.evaluate(({ paraIdx, controlIdx, path }) => {
+    const wasm = window.__wasm;
+    const cursor = window.__inputHandler.cursor;
+    const pos = cursor.getPosition();
+    const inner = wasm.getTableDimensionsByPath(0, paraIdx, JSON.stringify(path));
+    const outer = wasm.getTableDimensions(0, paraIdx, controlIdx);
+    const caret = wasm.getCellInfoByPath(0, paraIdx, JSON.stringify(pos.cellPath));
+    return { inner, outer, caret, pos, rect: cursor.getRect() };
+  }, { ...tabDoc, path: tabPath });
+
+  const beforeTab = await tabState();
+  assert(beforeTab.inner.rowCount === 2 && beforeTab.caret.row === 1 && beforeTab.caret.col === 1,
+    'Tab 시작: 안쪽 2×2 표의 마지막 셀');
+  await page.keyboard.press('Tab');
+  const inserted = await tabState();
+  assert(inserted.inner.rowCount === 3 && inserted.outer.rowCount === 3 && inserted.outer.colCount === 3,
+    '마지막 안쪽 셀 Tab: 안쪽 표에만 한 행 추가');
+  assert(inserted.caret.row === 2 && inserted.caret.col === 0 && inserted.rect &&
+    inserted.pos.cellIndex === tabPath[0].cellIndex &&
+    inserted.pos.cellParaIndex === tabPath[0].cellParaIndex, 'Tab 뒤 안쪽 표 새 행의 첫 셀에 캐럿 표시');
+  await key(page, { key: 'z', code: 'KeyZ', meta: true });
+  assert((await tabState()).inner.rowCount === 2, 'Tab 행 추가 Undo');
+  await key(page, { key: 'z', code: 'KeyZ', meta: true, shift: true });
+  assert((await tabState()).inner.rowCount === 3, 'Tab 행 추가 Redo');
+
+  await key(page, { key: 'F5', code: 'F5' });
+  await key(page, { key: 'F5', code: 'F5' });
+  await key(page, { key: 'ArrowRight', code: 'ArrowRight' });
+  await key(page, { key: 'm', code: 'KeyM' });
+  const mergedNested = await tabState();
+  assert(mergedNested.inner.cellCount === 5 && mergedNested.outer.cellCount === 9 && mergedNested.caret.colSpan === 2,
+    'F5 블록 M: 안쪽 셀만 합치고 합친 셀에 캐럿 유지');
+
   await screenshot(page, 'cell-block-delete-keys');
   assert(pageErrors.length === 0, `pageerror 0건 (실제: ${JSON.stringify(pageErrors.slice(0, 3))})`);
   await page.close();

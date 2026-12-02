@@ -3,7 +3,7 @@ import type { WasmBridge } from '@/core/wasm-bridge';
 // [#2756] 셀 좌표 축 헬퍼는 command.ts 와 단일 정의를 공유한다(축 유도 복제 금지).
 import { cellAxisPath, cellPathForEdit, type FocusedCellCursorGeometry } from './command';
 // 제외 셀 Set 의 키 형식은 조립하는 쪽과 조회하는 쪽이 반드시 같아야 한다 → 단일 정의.
-import { excludedCellKey, includeMergedCells, selectCellIndicesInRange, withCellPathTarget, type CellBlockRange } from './cell-block-format';
+import { excludedCellKey, includeMergedCells, positionInParentCell, selectCellIndicesInRange, withCellPathTarget, type CellBlockRange } from './cell-block-format';
 import type { CellSelectionPhase, CellSelectionPoint } from './cell-selection-phase';
 
 type CellSelectionReason = 'manual' | 'protected';
@@ -2003,25 +2003,7 @@ export class CursorState {
     const { sec, ppi, cellPath } = this.selectedTableRef;
 
     if (cellPath && cellPath.length > 1) {
-      // 중첩 표 객체 선택 → 외부 셀로 이동 (한 단계 위)
-      // [Task #919] 글상자 안 표였으면 (가장 바깥이 글상자 = isTextBox) 유지.
-      const wasInTextBox = this.position.isTextBox === true;
-      const outerPath = cellPath.slice(0, -1);
-      const lastOuter = outerPath[outerPath.length - 1];
-      // outerPath.length === 1 이고 글상자였으면 isTextBox 유지 → 다음 Esc 시
-      // 글상자 객체 선택으로 전이 가능
-      const stillInTextBox = wasInTextBox && outerPath.length === 1;
-      this.position = {
-        sectionIndex: sec,
-        paragraphIndex: lastOuter.cellParaIndex,
-        charOffset: 0,
-        parentParaIndex: ppi,
-        controlIndex: outerPath[0].controlIndex,
-        cellIndex: lastOuter.cellIndex,
-        cellParaIndex: lastOuter.cellParaIndex,
-        cellPath: outerPath,
-        isTextBox: stillInTextBox ? true : undefined,
-      };
+      this.position = positionInParentCell(sec, ppi, cellPath, this.position.isTextBox);
     } else {
       // 단일 표 객체 선택 → 표 밖으로 이동
       const paraCount = this.wasm.getParagraphCount(sec);

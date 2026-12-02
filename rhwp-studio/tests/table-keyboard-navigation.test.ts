@@ -42,7 +42,7 @@ function exitTableBlock(): string {
 test('Tab in a table cell uses cell navigation before inserting a tab character', () => {
   const tabCase = tabCaseBlock();
 
-  assert.match(tabCase, /this\.cursor\.isInCell\(\)\s*&&\s*!this\.cursor\.isInTextBox\(\)/);
+  assert.match(tabCase, /this\.cursor\.isInCell\(\)\s*&&\s*\(!this\.cursor\.isInTextBox\(\)\s*\|\|\s*isNestedCellPosition\(this\.cursor\.getPosition\(\)\)\)/);
   assert.match(tabCase, /e\.shiftKey[\s\S]*this\.cursor\.moveToCellPrev\(\)[\s\S]*insertRowAfterLastTableCellByTab\.call\(this\)[\s\S]*this\.cursor\.moveToCellNext\(\)/);
   assert.match(tabCase, /this\.updateCaret\(\)/);
   assert.ok(tabCase.indexOf('moveToCellNext') < tabCase.indexOf('new InsertTabCommand'));

@@ -486,9 +486,15 @@ export const formatCommands: CommandDef[] = [
 
       // 표 선택 시
       if (ih.isInTableObjectSelection()) {
+        const ref = ih.getSelectedTableRef();
         const pos = ih.getCursorPosition();
         if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-        const tableCtx = { sec: pos.sectionIndex, ppi: pos.parentParaIndex, ci: pos.controlIndex };
+        const tableCtx = {
+          sec: ref?.sec ?? pos.sectionIndex,
+          ppi: ref?.ppi ?? pos.parentParaIndex,
+          ci: ref?.ci ?? pos.controlIndex,
+          cellPath: ref?.cellPath ?? pos.cellPath,
+        };
         const dialog = new TableCellPropsDialog(services.wasm, services.eventBus, tableCtx, pos.cellIndex, 'table', services);
         dialog.show();
       }
