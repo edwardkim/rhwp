@@ -114,7 +114,10 @@ fn assert_split_pictures(source: &[u8], mixed: bool) {
         for pair in pictures.windows(2) {
             let (upper, _) = pair[0];
             let (lower, _) = pair[1];
-            assert!(upper.bbox.y + upper.bbox.height <= lower.bbox.y + 1e-6);
+            // The stored line origin is rounded to HWPUNIT. At 96 DPI one unit is
+            // 96/7200 px; the two adjacent red pictures differ by 0.4 unit.
+            let unit = rhwp::renderer::hwpunit_to_px(1, 96.0);
+            assert!(upper.bbox.y + upper.bbox.height <= lower.bbox.y + unit);
         }
         if mixed {
             let (_, floating) = pictures[0];
