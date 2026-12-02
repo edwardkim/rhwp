@@ -3540,6 +3540,7 @@ impl LayoutEngine {
             let composed =
                 crate::renderer::composer::compose_paragraph_in_context(&projected, styles);
             self.layout_composed_paragraph_in_frame(
+                None,
                 tree,
                 col_node,
                 &composed,
@@ -5604,6 +5605,7 @@ impl LayoutEngine {
             )
             .or(stored_axis_spacing);
             return self.layout_composed_paragraph_in_frame(
+                None,
                 tree,
                 col_node,
                 comp_ref,
@@ -6186,6 +6188,7 @@ impl LayoutEngine {
         wrap_anchor: Option<&crate::renderer::pagination::WrapAnchorRef>,
     ) -> f64 {
         self.layout_composed_paragraph_in_frame(
+            None,
             tree,
             col_node,
             composed,
@@ -6214,6 +6217,7 @@ impl LayoutEngine {
 
     pub(crate) fn layout_composed_paragraph_in_frame(
         &self,
+        reflow_picture_lead: Option<super::table_inline_picture_origin::ReflowPictureLead>,
         tree: &mut PageLayoutContext,
         col_node: &mut RenderNode,
         composed: &ComposedParagraph,
@@ -6856,6 +6860,9 @@ impl LayoutEngine {
         let source_emphasis_graphemes =
             std::cell::OnceCell::<crate::renderer::emphasis::SourceGraphemes>::new();
         for line_idx in start_line..end {
+            if let Some(band) = reflow_picture_lead.filter(|band| band.line == line_idx) {
+                y += band.height;
+            }
             let source_line_tacs;
             let tac_offsets_px = if let Some(assign) = stored_tac_assignment.as_ref() {
                 source_line_tacs = tac_offsets_px

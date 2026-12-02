@@ -350,9 +350,9 @@ pub(super) fn inline_picture_owned_by_line_window(
     lines: std::ops::Range<usize>,
     cut_composed: Option<&ComposedParagraph>,
 ) -> Option<bool> {
-    if let Some(composed) = cut_composed.filter(|composed| {
-        !composed.lines.is_empty() && composed.uses_reflowed_control_lines(para)
-    }) {
+    if let Some(composed) = cut_composed
+        .filter(|composed| !composed.lines.is_empty() && composed.uses_reflowed_control_lines(para))
+    {
         return composed
             .reflowed_inline_control_line(para, control_index)
             .map(|owner| lines.contains(&owner));
@@ -3253,6 +3253,7 @@ impl LayoutEngine {
 
                 // 재조판 좌표 뷰의 임시 복사본을 원본 주소 기반 캐시에 넘기지 않는다.
                 let source_controls = &para.controls;
+                let reflow_lead = self.reflow_picture_lead(cell, table, styles, cp_idx, cut_units);
                 let frame_paragraph = composed.paragraph_with_frame_geometry(para);
                 let para = frame_paragraph.as_ref();
                 // 칸 맨 앞부터 그리는 조각만 칸 원점이 이어지는 흐름과 같다.
@@ -3731,6 +3732,7 @@ impl LayoutEngine {
                         .stored_partitioned_picture_closing_line(cell, table, styles, cut_units);
                     let lines_before = cell_node.children.len();
                     para_y = self.layout_composed_paragraph_in_frame(
+                        reflow_lead,
                         tree,
                         &mut cell_node,
                         composed_for_layout,
@@ -4464,7 +4466,9 @@ impl LayoutEngine {
                                     // 그림 자체 pos vert_align 은 무시한다. compute_object_position
                                     // 은 그림 pos vert_align 을 따르므로 콘텐츠 box·그림 높이 기준
                                     // 셀 valign 위치를 강제한다.
-                                    let pic_y = if continued_square_picture == Some(cp_idx) {
+                                    let pic_y = if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
+                                        band.picture_top(&cell_node, section_index, cp_idx, para_y)
+                                    } else if continued_square_picture == Some(cp_idx) {
                                         cell_y + pad_top
                                     } else if fragment_owned_square_flow {
                                         // 조각의 원점에도 측정이 사용한 양수 흐름 앞 공간을
@@ -6150,7 +6154,10 @@ impl LayoutEngine {
                         .stored_partitioned_picture_fragment_height(cell, table, styles, cut_units)
                     {
                         para_y = cell_y + pad_top + height;
-                    } else if rendered_top_and_bottom_non_inline {
+                    } else if rendered_top_and_bottom_non_inline
+                        && !reflow_lead
+                            .is_some_and(|band| (start_line..end_line).contains(&band.line))
+                    {
                         if self.cell_cut_owns_deferred_picture_band(
                             cell, table, styles, cut_units, cp_idx,
                         ) {
