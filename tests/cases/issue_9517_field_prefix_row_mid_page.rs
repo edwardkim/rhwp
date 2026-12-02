@@ -1,7 +1,7 @@
 //! [#9517] 관계형·고정형 회귀 — 글자 없는 누름틀 host 의 한/글 저장 prefix 줄 뒤 넓은 글자처럼
 //! 취급 표가 쪽 중간에 있을 때, 그 prefix 줄의 전진을 버리지 않고 표를 둘째 저장 줄에 둔다.
 //!
-//! 주석 갱신: 2026-11-28 23:40 KST(+09:00), 새 파일.
+//! 주석 갱신: 2026-12-02T14:36:26+09:00 (직전 변경 32c7ce4140, 2026-12-02T13:51:30+09:00).
 //!
 //! 입력: `samples/issue9517/field_only_wide_table_hancom.hwp` — #8773 원본(공개 결재문서 36479199,
 //! `samples/issue8773/field_led_wide_table.hwpx`) 문단 5 에서 끝 공백을 지운 글자 없는 누름틀 host
@@ -19,18 +19,20 @@
 //! 였으면(`prev_tac_seg_applied`) 이 조각을 표 뒤 공백 꼬리로 보고 전진 없이 돌려보냈다 — 쪽 맨
 //! 위에서는 직전 TAC 가 없어 맞고, 앞 문단에 결재 표가 있는 쪽 중간에서만 표가 첫 줄 원점에 남았다.
 //!
-//! 측정: 2026-11-28, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`(4열
-//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣).
-//! base devel `274ae9d4c8`, 수정 `86b164b59a`. 전체 2쪽 = PDF 2쪽.
-//! - 1쪽: Native 100.00 / fresh WASM 98.89 (수정 전 50.52 / 51.52).
-//! - 2쪽: Native 94.15 / fresh WASM 94.50 (수정 전과 같음). 이 수정이 바꾸지 않은 #8773 원본과 같은 쪽이며
-//!   HY 계열 본문 글꼴(HY헤드라인M·HY견고딕·HY그래픽·휴먼명조 등)을 공급하지 못한 글꼴 차이만 남는다.
-//!   같은 fresh WASM 으로 잰 #8773 누름틀 원본 1쪽도 base·수정 모두 98.89 다.
-//! - 전쪽 최저 Native 94.15 · fresh WASM 94.50 (둘 다 2쪽, 글꼴).
+//! 측정: 2026-12-02, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`(4열
+//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣). 측정 소스는 `32c7ce4140` 위의 영문 슬롯
+//! 구두점 변경(커밋 전 작업 트리). 수정 전 값은 2026-11-28 base devel `274ae9d4c8` 에서 잰 것이다.
+//! 전체 2쪽 = PDF 2쪽.
+//! - 1쪽: Native 100.00 / fresh WASM 99.97 (수정 전 50.52 / 51.52).
+//! - 2쪽: Native 100.00 / fresh WASM 100.00 (수정 전 94.15 / 94.50). 앞서 글꼴 차이로 적었으나 제목
+//!   괄호를 한글 슬롯 폭으로 잰 결함이었다: 한/글은 한글 HY헤드라인M·영문 HY견고딕(둘 다 TTF)인 제목의
+//!   괄호를 HY견고딕으로 찍어 14.71px 전진하고, rhwp 는 HY헤드라인M 의 9.31px 로 쟀다.
+//! - 전쪽 최저 Native 100.00 · fresh WASM 99.97 (1쪽).
 //! - 증거: `mydocs/pr/assets/issue_9517/{native,native-base,wasm,wasm-base}/`(TSV·review·overlay PNG).
 //!
 //! 검사: 원시 순서와 저장 줄 조건(입력 조건), 표 위끝 = #8773 누름틀 원본 표 위끝(관계형, ±1px),
-//! 표는 앞 결재 표 아래이고 뒤 문단 6 의 글줄은 표 아래(관계형), 쪽수 = 한/글 2쪽(고정형).
+//! 표는 앞 결재 표 아래이고 뒤 문단 6 의 글줄은 표 아래(관계형), 쪽수 = 한/글 2쪽(고정형),
+//! 2쪽 제목 시작 x·폭 = 한/글 Print 글자 원점(고정형, ±2px).
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -154,5 +156,52 @@ fn hancom_field_prefix_row_keeps_the_mid_page_table_on_the_second_row() {
     assert!(
         first_following.is_finite() && first_following >= bottom - 0.5,
         "문단 6 첫 글줄 {first_following:.1} 는 표 아래끝 {bottom:.1} 아래"
+    );
+}
+
+fn collect_runs<'a>(node: &'a RenderNode, out: &mut Vec<(&'a RenderNode, &'a str)>) {
+    if let RenderNodeType::TextRun(run) = &node.node_type {
+        out.push((node, run.text.as_str()));
+    }
+    for child in &node.children {
+        collect_runs(child, out);
+    }
+}
+
+fn title_line(node: &RenderNode) -> Option<&RenderNode> {
+    if matches!(node.node_type, RenderNodeType::TextLine(_)) {
+        let mut runs = Vec::new();
+        collect_runs(node, &mut runs);
+        let text: String = runs.iter().map(|(_, text)| *text).collect();
+        return text.contains("내 역 서").then_some(node);
+    }
+    node.children.iter().find_map(title_line)
+}
+
+/// 2쪽 제목 「물 품 검 사 (수) 내 역 서」(24pt, 한글 HY헤드라인M·영문 HY견고딕, 둘 다 TTF).
+/// 한/글 Print 의 글자 원점: 「물」 199.89px, 「서」 564.97px, 괄호는 HY견고딕으로 14.71px 전진.
+#[test]
+fn second_page_title_parentheses_advance_with_the_latin_face() {
+    const HANCOM_LEFT_PX: f64 = 199.89;
+    const HANCOM_WIDTH_PX: f64 = 564.97 + 32.0 - 199.89;
+    let core = load(SAMPLE);
+    let page = core.build_page_render_tree(1).expect("2쪽");
+    let line = title_line(&page.root).expect("2쪽 제목 줄");
+    let mut runs = Vec::new();
+    collect_runs(line, &mut runs);
+    let visible: Vec<_> = runs
+        .iter()
+        .filter(|(_, text)| !text.trim().is_empty())
+        .collect();
+    let left = visible.first().expect("제목 글자").0.bbox.x;
+    let last = visible.last().expect("제목 글자").0;
+    let width = last.bbox.x + last.bbox.width - left;
+    assert!(
+        (left - HANCOM_LEFT_PX).abs() <= 2.0,
+        "제목 시작 x {left:.2}px = 한/글 {HANCOM_LEFT_PX:.2}px (±2)"
+    );
+    assert!(
+        (width - HANCOM_WIDTH_PX).abs() <= 2.0,
+        "제목 폭 {width:.2}px = 한/글 {HANCOM_WIDTH_PX:.2}px (±2), 괄호는 영문 슬롯 전진"
     );
 }
