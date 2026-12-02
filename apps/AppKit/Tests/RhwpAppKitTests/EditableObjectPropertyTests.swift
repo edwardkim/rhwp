@@ -4,6 +4,30 @@ import XCTest
 @testable import RhwpAppKit
 
 final class EditableObjectPropertyTests: XCTestCase {
+    func testPictureWithoutEditableBodyKeepsInspectionAndOriginalExport() throws {
+        let viewer = NativeViewer()
+        defer { try? viewer.shutdown() }
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/picture-without-editable-body.hwpx")
+        let document = try viewer.open(url)
+        let page = try viewer.page(0, document: document)
+        let capabilities = try Rhwp.sessionCapabilities()
+        guard capabilities["pictureObjectProperties"] as? Bool == true else { throw XCTSkip("Requires picture properties") }
+        let address = DocumentObjectAddress(section: 0, paragraph: 0, control: 2)
+        let object = try XCTUnwrap(viewer.pictureProperties(on: page, lookup: .address(address), capabilities: capabilities, editing: false))
+        XCTAssertGreaterThan(object.picture.properties.width, 0)
+        XCTAssertFalse(object.picture.canResize)
+        XCTAssertNotEqual(object.picture.canDelete, true)
+        XCTAssertNil(object.editStart)
+        if capabilities["exportPictureOriginal"] as? Bool == true {
+            let original = try viewer.originalPicture(object)
+            XCTAssertEqual(original.fileExtension, "png")
+            XCTAssertEqual(original.bytes.count, 211)
+            XCTAssertTrue(original.bytes.starts(with: [0x89, 0x50, 0x4e, 0x47]))
+        }
+        XCTAssertEqual(try viewer.currentInfo()["editing"] as? Bool, false)
+    }
+
     func testResizingOneAxisPreservesHorizontalAndVerticalLines() throws {
         let range = 200...200_000
         let zero = try XCTUnwrap(DocumentMeasurement.read("0", original: 0, range: range))

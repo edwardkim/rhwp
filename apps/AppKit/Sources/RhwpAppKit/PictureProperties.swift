@@ -33,14 +33,15 @@ struct ViewerPictureProperties {
             }
         }
         let address: DocumentObjectAddress
-        let canResize: Bool
-        let canDelete: Bool?
+        var canResize: Bool
+        var canDelete: Bool?
         let properties: Properties
         let bounds: PageBounds
     }
     let page: ViewerPage
     let picture: Picture
     let limit: Int
+    let editStart: TextPosition?
     let canExportOriginal: Bool
     let supportsDeletion: Bool
 }
@@ -70,7 +71,7 @@ enum PictureLookup {
 }
 
 extension NativeViewer {
-    func pictureProperties(on page: ViewerPage, lookup: PictureLookup, capabilities: [String: Any]) throws -> ViewerPictureProperties? {
+    func pictureProperties(on page: ViewerPage, lookup: PictureLookup, capabilities: [String: Any], editing: Bool?) throws -> ViewerPictureProperties? {
         guard capabilities["pictureObjectProperties"] as? Bool == true,
               let limit = capabilities["maxPictureObjectSize"] as? Int, limit > 0 else { return nil }
         let response: [String: Any]
@@ -86,11 +87,24 @@ extension NativeViewer {
               target?["documentId"] as? UInt64 == page.document.id,
               target?["revision"] as? UInt64 == page.document.revision else { throw ViewerError.invalidReply }
         if response["picture"] is NSNull { return nil }
-        let picture: ViewerPictureProperties.Picture = try decodeReply(response["picture"])
+        var picture: ViewerPictureProperties.Picture = try decodeReply(response["picture"])
         if case .address(let address) = lookup, picture.address != address { throw ViewerError.invalidReply }
-        return ViewerPictureProperties(page: page, picture: picture, limit: limit,
+        let deletion = capabilities["deleteTableAndPictureObjects"] as? Bool == true
+        var start: TextPosition?
+        if picture.canResize || (deletion && picture.canDelete == true) {
+            let active = try editing ?? (currentInfo()["editing"] as? Bool == true)
+            if !active {
+                // Keep inspection and export available when the picture's own section is view-only.
+                start = try? objectEditStart(section: picture.address.section, document: page.document)
+                if start == nil {
+                    picture.canResize = false
+                    picture.canDelete = false
+                }
+            }
+        }
+        return ViewerPictureProperties(page: page, picture: picture, limit: limit, editStart: start,
                                        canExportOriginal: capabilities["exportPictureOriginal"] as? Bool == true,
-                                       supportsDeletion: capabilities["deleteTableAndPictureObjects"] as? Bool == true)
+                                       supportsDeletion: deletion)
     }
 
     func originalPicture(_ original: ViewerPictureProperties) throws -> OriginalPictureFile {
@@ -131,7 +145,7 @@ extension NativeViewer {
               original.supportsDeletion, original.picture.canDelete == true else {
             throw ViewerError.native("이 그림을 삭제할 수 없습니다. 그림을 다시 선택해 주세요.")
         }
-        try beginObjectEditingIfNeeded(info: info, page: original.page.index)
+        try beginObjectEditingIfNeeded(info: info, start: original.editStart)
         return try execute("deletePictureObject", fields: ["picture": encodeRequest(original.picture.address)])
     }
 
@@ -146,17 +160,28 @@ extension NativeViewer {
         }
         let size = original.picture.properties
         if width == Int(size.width), height == Int(size.height) { return try editorState(committedEdit: false) }
-        try beginObjectEditingIfNeeded(info: info, page: original.page.index)
+        try beginObjectEditingIfNeeded(info: info, start: original.editStart)
         return try execute("resizePictureObject", fields: [
             "picture": encodeRequest(original.picture.address), "width": width, "height": height,
         ])
     }
 
-    func beginObjectEditingIfNeeded(info: [String: Any], page: Int) throws {
+    func objectEditStart(section: UInt32, document: ViewerDocument) throws -> TextPosition? {
+        let reply = try editorRequest("pageSetup", ["section": section])
+        let target = reply["target"] as? [String: Any]
+        guard reply["kind"] as? String == "pageSetup",
+              target?["documentId"] as? UInt64 == document.id, target?["revision"] as? UInt64 == document.revision,
+              let setup = reply["pageSetup"] as? [String: Any], setup["section"] as? UInt32 == section
+        else { throw ViewerError.invalidReply }
+        if setup["startPosition"] is NSNull { return nil }
+        let position: TextPosition = try decodeReply(setup["startPosition"])
+        guard position.section == section, position.cellPath.isEmpty else { throw ViewerError.invalidReply }
+        return position
+    }
+
+    func beginObjectEditingIfNeeded(info: [String: Any], start: @autoclosure () throws -> TextPosition?) throws {
         if info["editing"] as? Bool != true {
-            let reply = try editorRequest("pageSetup", ["page": page])
-            let setup = reply["pageSetup"] as? [String: Any]
-            let position: TextPosition = try decodeReply(setup?["startPosition"])
+            guard let position = try start() else { throw ViewerError.native("개체를 편집할 본문 위치가 없습니다.") }
             _ = try select(TextSelection(anchor: position, focus: position))
         }
     }
