@@ -304,7 +304,7 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
         case #selector(resetZoom(_:)): return page != nil && !busy && zoom != 1
         case #selector(closeDocument(_:)), #selector(saveDocument(_:)), #selector(saveDocumentAs(_:)):
             return document != nil && !busy
-        case #selector(showTableProperties(_:)):
+        case #selector(showTableProperties(_:)), #selector(deleteSelectedTable(_:)):
             return !busy && window.attachedSheet == nil && editor?.selection?.focus.cellPath.count == 1
         case #selector(undoEdit(_:)): return !busy && editor?.canUndo == true
         case #selector(redoEdit(_:)): return !busy && editor?.canRedo == true
@@ -502,8 +502,11 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
             case .picture(let picture):
                 item = menu.addItem(withTitle: "그림 속성…", action: #selector(showPictureProperties(_:)), keyEquivalent: "")
                 item.representedObject = picture
-                if picture.canExportOriginal {
-                    let command = menu.addItem(withTitle: "그림 원본 저장…", action: #selector(savePictureOriginal(_:)), keyEquivalent: "")
+                for (title, action, available) in [
+                    ("그림 원본 저장…", #selector(savePictureOriginal(_:)), picture.canExportOriginal),
+                    ("그림 삭제", #selector(deletePictureObject(_:)), picture.supportsDeletion && picture.picture.canDelete == true),
+                ] where available {
+                    let command = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
                     command.target = self
                     command.representedObject = picture
                 }

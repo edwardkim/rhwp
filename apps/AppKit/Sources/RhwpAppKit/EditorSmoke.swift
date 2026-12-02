@@ -206,6 +206,17 @@ private func runObjectEditingSmoke(_ viewer: NativeViewer, directory: URL) throw
                   reopened.properties.tableWidth == width, reopened.properties.tableHeight == height,
                   reopened.address == original.table.address else { throw ViewerError.invalidReply }
         }
+        if capabilities["deleteTableAndPictureObjects"] as? Bool == true {
+            let before = try viewer.currentTableProperties()
+            guard before.table.canDelete == true else { throw ViewerError.invalidReply }
+            let deleted = try viewer.deleteCurrentTable()
+            guard deleted.document.revision == before.document.revision + 1,
+                  deleted.selection?.focus.cellPath.isEmpty == true else { throw ViewerError.invalidReply }
+            _ = try viewer.history(false)
+            _ = try viewer.select(TextSelection(anchor: anchor, focus: anchor))
+            guard try viewer.currentTableProperties().table.address == before.table.address else { throw ViewerError.invalidReply }
+            print("AppKit table deletion and undo restored the selected table")
+        }
         print("AppKit table properties: HWP and HWPX margins, spacing, page break, header and dimensions (resizable: \(after.table.canResize))")
     }
 
@@ -320,6 +331,17 @@ func runPicturePropertySmoke(_ viewer: NativeViewer, directory: URL) throws {
         try viewer.saveOriginalPicture(file, from: finalPicture, to: destination)
         guard try Data(contentsOf: destination) == png else { throw ViewerError.invalidReply }
         print("AppKit original picture export and confirmed overwrite preserved the exact PNG")
+    }
+    if finalPicture.supportsDeletion {
+        let deleted = try viewer.deletePicture(finalPicture)
+        guard deleted.document.revision == finalPicture.page.document.revision + 1 else { throw ViewerError.invalidReply }
+        do {
+            _ = try viewer.deletePicture(finalPicture)
+            throw ViewerError.invalidReply
+        } catch ViewerError.native(_) {}
+        _ = try viewer.history(false)
+        guard try pictureAtCenter().picture.address == finalPicture.picture.address else { throw ViewerError.invalidReply }
+        print("AppKit picture deletion rejected a stale address and undo restored the picture")
     }
     print("AppKit picture properties: aspect ratio and original dimensions persisted in HWP and HWPX")
 }
