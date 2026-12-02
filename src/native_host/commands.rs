@@ -24,6 +24,11 @@ use crate::model::{
     ColorRef,
 };
 
+#[path = "cell_appearance.rs"]
+mod cell_appearance;
+pub(crate) use cell_appearance::property_bytes;
+pub use cell_appearance::{NativeCellBorderScope, NativeTableCellAppearance};
+
 use super::editable_object::{NativeEquationPatch, NativeObjectAddress, NativeShapeSizePatch};
 use super::editor::{NativeEditOutcome, NativeEditor};
 use super::page_setup::NativePageSetupSettings;
@@ -282,6 +287,16 @@ pub enum NativeEditCommand {
     DeleteTableObject {
         position: NativeTextPosition,
     },
+    FormatTableCells {
+        selection: NativeTextSelection,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+        #[serde(default)]
+        border_scope: NativeCellBorderScope,
+        properties: serde_json::Map<String, serde_json::Value>,
+    },
     SetTableObjectProperties {
         table: NativeTableObjectAddress,
         properties: NativeTableObjectPropertyChanges,
@@ -447,6 +462,20 @@ impl NativeEditor {
             NativeEditCommand::DeleteTableObject { position } => {
                 self.delete_table_object(expected_revision, position)?
             }
+            NativeEditCommand::FormatTableCells {
+                selection,
+                all,
+                cells,
+                border_scope,
+                properties,
+            } => self.format_table_cells(
+                expected_revision,
+                selection,
+                all,
+                border_scope,
+                properties,
+                &cells,
+            )?,
             NativeEditCommand::SetTableObjectProperties { table, properties } => {
                 self.set_table_object_properties(expected_revision, table, properties)?
             }
@@ -584,81 +613,7 @@ impl NativeEditor {
                 .map(|run| run.char_shape_id)
                 .collect()
         };
-        let shape_for = |id: u32| {
-            doc_info.char_shapes.get(id as usize).ok_or_else(|| {
-                NativeHostError::InvalidArgument("unknown character shape in selection".into())
-            })
-        };
-        let font_name = |shape: &CharShape, language: usize| {
-            doc_info
-                .font_faces
-                .get(language)
-                .and_then(|fonts| fonts.get(shape.font_ids[language] as usize))
-                .map(|font| font.name.as_str())
-        };
-        let mut ids = ids.into_iter();
-        let first = ids.next().ok_or_else(|| {
-            NativeHostError::InvalidArgument("invalid character format range".into())
-        })?;
-        let first = shape_for(first)?;
-        let mut bold = NativeFormattingValue::Uniform(first.bold);
-        let mut italic = NativeFormattingValue::Uniform(first.italic);
-        let mut underline =
-            NativeFormattingValue::Uniform(first.underline_type != UnderlineType::None);
-        let mut strikethrough = NativeFormattingValue::Uniform(first.strikethrough);
-        let mut font_size = NativeFormattingValue::Uniform(first.base_size);
-        let mut font_names = std::array::from_fn(|language| {
-            NativeFormattingValue::Uniform(font_name(first, language))
-        });
-        let mut text_color = NativeFormattingValue::Uniform(opaque_rgb(first.text_color));
-        let mut shade_color = NativeFormattingValue::Uniform(highlight_color(first.shade_color));
-        for id in ids {
-            let shape = shape_for(id)?;
-            bold.include(shape.bold);
-            italic.include(shape.italic);
-            underline.include(shape.underline_type != UnderlineType::None);
-            strikethrough.include(shape.strikethrough);
-            font_size.include(shape.base_size);
-            for (language, name) in font_names.iter_mut().enumerate() {
-                name.include(font_name(shape, language));
-            }
-            text_color.include(opaque_rgb(shape.text_color));
-            shade_color.include(highlight_color(shape.shade_color));
-        }
-        let alignment = doc_info
-            .para_shapes
-            .get(paragraph.para_shape_id as usize)
-            .ok_or_else(|| {
-                NativeHostError::InvalidArgument("unknown paragraph shape in selection".into())
-            })?
-            .alignment
-            .into();
-        Ok(NativeSelectionFormatting {
-            bold,
-            italic,
-            underline,
-            strikethrough,
-            font_size,
-            font_names: font_names.map(|name| match name {
-                NativeFormattingValue::Uniform(name) => {
-                    NativeFormattingValue::Uniform(name.map(str::to_owned))
-                }
-                NativeFormattingValue::Mixed => NativeFormattingValue::Mixed,
-            }),
-            text_color: match text_color {
-                NativeFormattingValue::Uniform(color) => {
-                    NativeFormattingValue::Uniform(color.map(color_ref_to_css))
-                }
-                NativeFormattingValue::Mixed => NativeFormattingValue::Mixed,
-            },
-            shade_color: match shade_color {
-                NativeFormattingValue::Uniform(color) => {
-                    NativeFormattingValue::Uniform(color.map(color_ref_to_css))
-                }
-                NativeFormattingValue::Mixed => NativeFormattingValue::Mixed,
-            },
-            alignment,
-        })
+        shape_formatting(doc_info, paragraph, ids)
     }
 
     fn format_characters(
@@ -1283,4 +1238,84 @@ impl NativeEditor {
             selection_truncated: truncated,
         })
     }
+}
+
+fn shape_formatting(
+    doc_info: &crate::model::document::DocInfo,
+    paragraph: &Paragraph,
+    ids: impl IntoIterator<Item = u32>,
+) -> Result<NativeSelectionFormatting, NativeHostError> {
+    let shape_for = |id: u32| {
+        doc_info.char_shapes.get(id as usize).ok_or_else(|| {
+            NativeHostError::InvalidArgument("unknown character shape in selection".into())
+        })
+    };
+    let font_name = |shape: &CharShape, language: usize| {
+        doc_info
+            .font_faces
+            .get(language)
+            .and_then(|fonts| fonts.get(shape.font_ids[language] as usize))
+            .map(|font| font.name.as_str())
+    };
+    let mut ids = ids.into_iter();
+    let first = ids
+        .next()
+        .ok_or_else(|| NativeHostError::InvalidArgument("invalid character format range".into()))?;
+    let first = shape_for(first)?;
+    let mut bold = NativeFormattingValue::Uniform(first.bold);
+    let mut italic = NativeFormattingValue::Uniform(first.italic);
+    let mut underline = NativeFormattingValue::Uniform(first.underline_type != UnderlineType::None);
+    let mut strikethrough = NativeFormattingValue::Uniform(first.strikethrough);
+    let mut font_size = NativeFormattingValue::Uniform(first.base_size);
+    let mut font_names =
+        std::array::from_fn(|language| NativeFormattingValue::Uniform(font_name(first, language)));
+    let mut text_color = NativeFormattingValue::Uniform(opaque_rgb(first.text_color));
+    let mut shade_color = NativeFormattingValue::Uniform(highlight_color(first.shade_color));
+    for id in ids {
+        let shape = shape_for(id)?;
+        bold.include(shape.bold);
+        italic.include(shape.italic);
+        underline.include(shape.underline_type != UnderlineType::None);
+        strikethrough.include(shape.strikethrough);
+        font_size.include(shape.base_size);
+        for (language, name) in font_names.iter_mut().enumerate() {
+            name.include(font_name(shape, language));
+        }
+        text_color.include(opaque_rgb(shape.text_color));
+        shade_color.include(highlight_color(shape.shade_color));
+    }
+    let alignment = doc_info
+        .para_shapes
+        .get(paragraph.para_shape_id as usize)
+        .ok_or_else(|| {
+            NativeHostError::InvalidArgument("unknown paragraph shape in selection".into())
+        })?
+        .alignment
+        .into();
+    Ok(NativeSelectionFormatting {
+        bold,
+        italic,
+        underline,
+        strikethrough,
+        font_size,
+        font_names: font_names.map(|name| match name {
+            NativeFormattingValue::Uniform(name) => {
+                NativeFormattingValue::Uniform(name.map(str::to_owned))
+            }
+            NativeFormattingValue::Mixed => NativeFormattingValue::Mixed,
+        }),
+        text_color: match text_color {
+            NativeFormattingValue::Uniform(color) => {
+                NativeFormattingValue::Uniform(color.map(color_ref_to_css))
+            }
+            NativeFormattingValue::Mixed => NativeFormattingValue::Mixed,
+        },
+        shade_color: match shade_color {
+            NativeFormattingValue::Uniform(color) => {
+                NativeFormattingValue::Uniform(color.map(color_ref_to_css))
+            }
+            NativeFormattingValue::Mixed => NativeFormattingValue::Mixed,
+        },
+        alignment,
+    })
 }

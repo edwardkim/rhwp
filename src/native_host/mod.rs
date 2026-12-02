@@ -46,6 +46,7 @@ pub mod render_snapshot;
 pub mod runtime;
 pub mod save;
 pub mod search;
+pub mod table_cell_selection;
 pub mod table_object;
 pub mod view;
 

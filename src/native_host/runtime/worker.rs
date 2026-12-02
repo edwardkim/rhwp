@@ -265,6 +265,63 @@ fn execute(
                 table: session.table_object(target.revision, &position, page)?,
             })
         }
+        C::TableCellAppearance {
+            target,
+            selection,
+            all,
+            cells,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            Ok(O::TableCellAppearance {
+                target,
+                appearance: doc.session().table_cell_appearance_for_cells(
+                    target.revision,
+                    &selection,
+                    all,
+                    &cells,
+                )?,
+            })
+        }
+        C::TableCellSelection {
+            target,
+            font_generation,
+            page,
+            anchor,
+            focus,
+            point,
+            grid_range,
+            outer_border_tolerance,
+            movement,
+            extend,
+            all,
+            cells,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            let selection = doc.session().table_cell_selection(
+                target.revision,
+                crate::native_host::table_cell_selection::NativeTableCellQuery {
+                    font_generation,
+                    page,
+                    anchor,
+                    focus,
+                    point,
+                    grid_range,
+                    outer_border_tolerance,
+                    movement,
+                    extend,
+                    all,
+                    cells,
+                },
+            )?;
+            Ok(O::TableCellSelection {
+                target,
+                font_generation,
+                page,
+                selection,
+            })
+        }
         C::SystemFontFamilies { target } => {
             let doc = document(owner)?;
             doc.check(target)?;
@@ -788,6 +845,7 @@ pub(super) fn worker_loop(
             &request.command,
             NativeRuntimeCommand::ExportRenderSnapshot { .. }
                 | NativeRuntimeCommand::ParagraphStyles { .. }
+                | NativeRuntimeCommand::TableCellAppearance { .. }
         );
         let mut result = if request
             .phase
@@ -830,6 +888,29 @@ pub(super) fn worker_loop(
                 .unwrap_or(usize::MAX),
             Ok(NativeRuntimeOutput::Accessibility { snapshot, .. }) => {
                 accessibility_retained_bytes(snapshot)
+            }
+            Ok(NativeRuntimeOutput::TableCellAppearance { appearance, .. }) => {
+                appearance.retained_bytes()
+            }
+            Ok(NativeRuntimeOutput::TableCellSelection { selection, .. }) => {
+                selection.as_ref().map_or(0, |s| {
+                    s.bounds
+                        .capacity()
+                        .saturating_mul(std::mem::size_of::<
+                            crate::document_core::native_interaction::NativeInteractionBounds,
+                        >())
+                        .saturating_add(
+                            s.cell_indices
+                                .capacity()
+                                .saturating_mul(std::mem::size_of::<u32>()),
+                        )
+                        .saturating_add(
+                            (s.anchor.cell_path.capacity() + s.focus.cell_path.capacity())
+                                .saturating_mul(std::mem::size_of::<
+                                    crate::document_core::native_interaction::NativeCellPathEntry,
+                                >()),
+                        )
+                })
             }
             Ok(NativeRuntimeOutput::SearchText { result, .. }) => result.retained_bytes(),
             Ok(NativeRuntimeOutput::ParagraphStyles {

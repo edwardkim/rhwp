@@ -314,6 +314,20 @@ pub(crate) fn plan(
     }
     Ok(changes)
 }
+pub(super) fn apply_to_parent(parent: &mut Paragraph, control: usize, changes: &[ParagraphChange]) {
+    for change in changes.iter().filter(|change| change.cell.is_none()) {
+        *parent = restore_parent(change.after.clone(), parent);
+    }
+    let Control::Table(table) = &mut parent.controls[control] else {
+        unreachable!("validated table")
+    };
+    for change in changes {
+        if let Some(cell) = change.cell {
+            table.cells[cell].paragraphs[change.paragraph] = change.after.clone();
+        }
+    }
+}
+
 impl DocumentCore {
     pub(crate) fn commit_border_paint_plan(
         &mut self,
@@ -323,21 +337,12 @@ impl DocumentCore {
         if changes.is_empty() {
             return None;
         }
-        for change in &changes {
-            if change.cell.is_none() {
-                let p = &mut self.document.sections[target.0].paragraphs[target.1];
-                *p = restore_parent(change.after.clone(), p);
-            }
-        }
-        let table = self
-            .get_table_mut(target.0, target.1, target.2)
-            .expect("validated table");
+        let parent = &mut self.document.sections[target.0].paragraphs[target.1];
+        apply_to_parent(parent, target.2, &changes);
+        let Control::Table(table) = &parent.controls[target.2] else {
+            unreachable!("validated table")
+        };
         let table_id = table.common.instance_id;
-        for change in &changes {
-            if let Some(cell) = change.cell {
-                table.cells[cell].paragraphs[change.paragraph] = change.after.clone();
-            }
-        }
         let id = self.next_border_paint_id;
         self.next_border_paint_id += 1;
         self.border_paint_store.push((
