@@ -28,6 +28,9 @@ final class ViewerWindow: NSObject, NSApplicationDelegate, NSWindowDelegate, NSM
     private(set) var document: ViewerDocument?
     private(set) var page: ViewerPage?
     private(set) var editor: ViewerEditorState?
+    var cellFormattingPreview: ViewerCellBlock? {
+        didSet { pageView.redrawOverlay() }
+    }
     var visiblePageIndex: Int? { page?.index }
     private let pagePadding: CGFloat = 20
     private var zoom = 1.0

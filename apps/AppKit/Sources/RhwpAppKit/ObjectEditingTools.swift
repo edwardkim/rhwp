@@ -174,6 +174,9 @@ extension ViewerWindow {
         }
 
         append("표 속성…", #selector(showTableProperties(_:)), in: tools)
+        if (try? owner.performAndWait({ try $0.supportsCellAppearance() })) == true {
+            append("셀 테두리와 배경…", #selector(showCellAppearance(_:)), in: tools)
+        }
         append("표 크기 조절…", #selector(showTableSize(_:)), in: tools)
         if (try? owner.performAndWait({ try $0.requireCapability("deleteTableAndPictureObjects") })) != nil {
             append("표 삭제", #selector(deleteSelectedTable(_:)), in: tools)

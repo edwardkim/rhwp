@@ -72,6 +72,10 @@ final class PageView: NSView, NSTextInputClient {
 
     func redraw() {
         needsDisplay = true
+        redrawOverlay()
+    }
+
+    func redrawOverlay() {
         overlay.needsDisplay = true
     }
     private var dragUnitSelection: TextSelection?
@@ -149,6 +153,14 @@ final class PageView: NSView, NSTextInputClient {
 
     private func drawEditingOverlay(on index: Int) {
         guard let controller, let editor = controller.editor else { return }
+        if let preview = controller.cellFormattingPreview, preview.page == index,
+           editor.document.matchesEditingContext(preview.document) {
+            NSColor.controlAccentColor.withAlphaComponent(0.24).setFill()
+            for bounds in preview.selection.bounds {
+                controller.viewRect(bounds.rect, on: index).fill(using: .sourceOver)
+            }
+            return
+        }
         let selectionColor = isActive ? NSColor.selectedTextBackgroundColor : .unemphasizedSelectedTextBackgroundColor
         selectionColor.withAlphaComponent(0.42).setFill()
         for area in editor.selectionAreas where area.page == index {
