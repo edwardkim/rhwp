@@ -10,6 +10,7 @@
 //!   핵심 쪽 Native/fresh WASM 1쪽 100.00% / 100.00%.
 //! - 후행 공백 15개인 단일 표의 접두부 대조군 tac-no-prefix, tac-leading-space, tac-leading-text는
 //!   각각 한컴 2020 Print 전 1쪽, Native/fresh WASM 1쪽 및 최저 100.00% / 100.00%.
+//!
 //! 근거: mydocs/pr/assets/pr_9631/maintainer-correction/README.md.
 //!
 //! # 무엇이 깨져 있었나

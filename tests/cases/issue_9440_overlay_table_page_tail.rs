@@ -5,6 +5,7 @@
 //!   핵심 쪽 Native/fresh WASM 1쪽 100.00% / 100.00%, 2쪽 100.00% / 100.00%.
 //! - `overlay-tail-cell-taller` 전 1쪽. Native/fresh WASM 최저 100.00% / 99.99%.
 //!   핵심 쪽 Native/fresh WASM 1쪽 100.00% / 99.99%.
+//!
 //! 근거: mydocs/pr/assets/pr_9632/maintainer-correction/README.md.
 //!
 //! # 무엇이 깨져 있었나
