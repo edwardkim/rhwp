@@ -2918,7 +2918,16 @@ impl TypesetEngine {
                 st.layout.body_area.height,
             )
         });
+        let stored_host_suffix_requires_split = st.profile.hwp5_stored_pagination_layout()
+            && !st.profile.session_edited()
+            && st.col_count == 1
+            && !self.render_normalization.table_text_reflowed(table)
+            && paragraphs_all.get(para_idx + 1).is_some_and(|next| {
+                crate::renderer::float_placement::same_host_rowbreak_suffix_start(para, next, table)
+                    .is_some()
+            });
         let stored_cell_frames_require_split = stored_completed_row_frames.is_some()
+            || stored_host_suffix_requires_split
             || self.stored_cell_page_frames_require_split(table, styles);
         let legacy_whole_fits = !painted_rowbreak_exceeds_paper
             && !stored_cell_frames_require_split

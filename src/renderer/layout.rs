@@ -13202,6 +13202,11 @@ impl LayoutEngine {
                         && page_content.column_contents.iter().any(|cc| {
                             cc.items.iter().any(|it| {
                                 matches!(it, PageItem::Table { para_index: pi, .. }
+                                    | PageItem::PartialTable {
+                                        para_index: pi,
+                                        is_continuation: true,
+                                        ..
+                                    }
                                     if *pi == *para_index)
                             })
                         }))

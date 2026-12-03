@@ -305,6 +305,44 @@ impl TypesetEngine {
                                 });
                                 continue;
                             }
+                            let blocked_by_opening_stack =
+                                para_idx.checked_sub(1).and_then(|owner| {
+                                    let previous = paragraphs.get(owner)?;
+                                    let index = previous.controls.len().checked_sub(1)?;
+                                    if !st.current_items.iter().any(|item| {
+                                        matches!(item,
+                                            PageItem::Shape { para_index, control_index }
+                                            if *para_index == owner && *control_index == index
+                                        )
+                                    }) {
+                                        return None;
+                                    }
+                                    crate::renderer::float_placement::picture_after_opening_stack(
+                                        previous,
+                                        para,
+                                        paragraphs.get(para_idx + 1)?,
+                                        *st.paragraph_float_placements.get(&(owner, index))?,
+                                        crate::renderer::px_to_hwpunit(
+                                            st.inline_flow_column().width,
+                                            self.dpi,
+                                        ),
+                                        st.available_height(),
+                                        self.dpi,
+                                    )
+                                });
+                            if let Some(placement) = blocked_by_opening_stack {
+                                // 앞 호스트가 소유한 그림 무리는 2행을 같은 쪽에 쌓고,
+                                // 이 그림과 뒤 빈 문단은 다음 물리 쪽에 둔다(#9698).
+                                st.defer_stored_frame(crate::renderer::typeset::DeferredStoredFrameControl {
+                                    target_page: Some(st.pages.len() + 1),
+                                    following_body_para_index: Some(para_idx + 1),
+                                    kind: crate::renderer::typeset::DeferredStoredFrameKind::Picture,
+                                    para_index: para_idx,
+                                    control_index: ctrl_idx,
+                                    placement,
+                                });
+                                continue;
+                            }
                             // [#8732] 다음 쪽 저장 재시작 문단은 그림과 같은 쪽에서 시작한다.
                             // 빈 문단의 되감김도 이 등식이 쪽 소유를 증명하므로 명시한다.
                             let preceding_frame =
@@ -481,20 +519,41 @@ impl TypesetEngine {
                         }
                         // 빈 저장 호스트 앞을 같은 앵커의 겹침 금지 그림들이 닫으면,
                         // 측정한 전체 프레임 예약과 각 그림의 개별 원점을 함께 발행한다.
+                        let opening_picture_stack = st.col_count == 1
+                            && st.current_start_height == 0.0
+                            && st.current_zone_y_offset == 0.0
+                            && matches!(st.current_items.first(),
+                                Some(PageItem::FullParagraph { para_index })
+                                if *para_index == para_idx);
                         if !self.profile.get().session_edited()
                             && (self.profile.get().hwp5_stored_pagination_layout()
                                 || self.profile.get().hwpx_stored_layout())
-                            && (st.pages.len(), st.current_column)
-                                == (picture_host_origin.0, picture_host_origin.1)
+                            && (opening_picture_stack
+                                || (st.pages.len(), st.current_column)
+                                    == (picture_host_origin.0, picture_host_origin.1))
                         {
                             let host_style = styles.para_styles.get(para.para_shape_id as usize);
                             if let Some(placements) =
                                 crate::renderer::float_placement::stored_picture_stack_before_host(
                                     para,
-                                    st.vpos_page_base.unwrap_or(0),
-                                    picture_host_origin.2,
+                                    if opening_picture_stack {
+                                        0
+                                    } else {
+                                        st.vpos_page_base.unwrap_or(0)
+                                    },
+                                    if opening_picture_stack {
+                                        0.0
+                                    } else {
+                                        picture_host_origin.2
+                                    },
                                     host_style.map_or(0.0, |s| s.margin_left),
                                     host_style.map_or(0.0, |s| s.spacing_after),
+                                    opening_picture_stack.then(|| {
+                                        crate::renderer::px_to_hwpunit(
+                                            st.inline_flow_column().width,
+                                            self.dpi,
+                                        )
+                                    }),
                                     self.dpi,
                                 )
                             {
