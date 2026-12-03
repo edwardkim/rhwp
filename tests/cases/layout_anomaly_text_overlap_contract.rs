@@ -177,6 +177,71 @@ fn table(x: f64, y: f64, w: f64, h: f64, children: Vec<RenderNode>) -> RenderNod
 }
 
 #[test]
+fn textbox_overlaps_follow_the_visible_print_area() {
+    let page = BoundingBox::new(0.0, 0.0, 200.0, 200.0);
+    let hidden = BoundingBox::new(0.0, 0.0, 80.0, 5.0);
+    for (edit, print, expected) in [
+        (page, Some(hidden), 0),
+        (hidden, Some(page), 1),
+        (page, None, 1),
+    ] {
+        let mut textbox = RenderNode::new(2, RenderNodeType::TextBox, edit);
+        textbox.print_clip_bbox = print;
+        for (x, y, text) in [(10.0, 10.0, "갑"), (20.0, 12.0, "을")] {
+            let mut line = text_line(x, y, 40.0, 12.0);
+            line.children.push(text_run_at(text, x, y, 40.0, 12.0));
+            textbox.children.push(line);
+        }
+        let root = page_root(200.0, 200.0, body_node(page, vec![textbox]));
+        let result = scan_page(0, &root, 1, &AnomalyOptions::default());
+        assert_eq!(result.text_overlap.len(), expected, "print clip {print:?}");
+    }
+}
+
+#[test]
+fn grouped_labels_keep_saved_lines_and_clip_the_overflowing_suffix() {
+    // The Hancom 2020 and 2022 Prints retain the second line in PDF text
+    // extraction but clip its ink at the shape boundary.
+    let core = rhwp::DocumentCore::from_bytes(include_bytes!("../../samples/group-drawing-02.hwp"))
+        .unwrap();
+    let tree = core.build_page_render_tree(0).unwrap();
+    let mut boxes = vec![&tree.root];
+    let mut clipped = 0;
+    let mut joined = 0;
+    while let Some(node) = boxes.pop() {
+        boxes.extend(&node.children);
+        if !matches!(node.node_type, RenderNodeType::TextBox) {
+            continue;
+        }
+        let mut children: Vec<_> = node.children.iter().rev().collect();
+        let mut runs = Vec::new();
+        while let Some(child) = children.pop() {
+            children.extend(child.children.iter().rev());
+            if let RenderNodeType::TextRun(run) = &child.node_type {
+                runs.push((run.text.trim(), child.bbox));
+            }
+        }
+        let clip = node.print_clip_bbox.unwrap_or(node.bbox);
+        match runs.as_slice() {
+            [("item", first), ("id", last)] => {
+                assert!(first.y < clip.y + clip.height);
+                assert!(last.y >= clip.y + clip.height);
+                clipped += 1;
+            }
+            [("item id", run)] => {
+                assert!(run.y < clip.y + clip.height);
+                joined += 1;
+            }
+            _ => {}
+        }
+    }
+    assert!(
+        clipped > 0 && joined > 0,
+        "both narrow and wide labels must be exercised"
+    );
+}
+
+#[test]
 fn overlapping_text_runs_inside_table_are_text_overlap_not_generic_overlap() {
     let mut line_a = text_line(10.0, 10.0, 40.0, 12.0);
     line_a
