@@ -214,6 +214,7 @@ fn embedded_advance_is_independent_of_unique_family_spelling_in_hwpx() {
             assert_eq!(record["source"]["character"], ch.to_string());
             let metric = &record["layoutMetric"];
             assert_eq!(metric["requestedFace"], requested);
+            assert_eq!(metric["aliasResolvedFace"], "DejaVu Sans");
             assert_eq!(metric["widthSource"], "embeddedMetric");
             let advance = source
                 .glyph_hor_advance(source.glyph_index(ch).unwrap())
@@ -226,6 +227,17 @@ fn embedded_advance_is_independent_of_unique_family_spelling_in_hwpx() {
             );
             assert_eq!(record["paint"]["native"]["resolved"], "DejaVu Sans");
         }
+        let coverage: serde_json::Value =
+            serde_json::from_str(&core.get_font_metric_coverage_analysis_native("{}").unwrap())
+                .unwrap();
+        let row = coverage["decisionUsage"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["metricRequestedFace"] == requested)
+            .unwrap();
+        assert_eq!(row["metricResolvedFace"], "DejaVu Sans");
+        assert!(row["relationType"].is_null());
         let tree = core
             .build_page_layer_tree_with_profile(0, RenderProfile::Print)
             .unwrap();
