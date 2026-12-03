@@ -10267,6 +10267,40 @@ pub(crate) fn empty_topbottom_sibling_host(para: &Paragraph, table: &Table) -> b
         }).take(2).count() >= 2
 }
 
+/// 행 단위로 나뉘는 자리차지 표의 문단 앵커를 확인한다.
+pub(crate) fn rowbreak_float_anchor_line(para: &Paragraph, control_index: usize) -> Option<usize> {
+    let Control::Table(table) = para.controls.get(control_index)? else {
+        return None;
+    };
+    if !is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || !table.common.flow_with_text
+        || table.common.allow_overlap
+        || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+        || para_has_non_whitespace_text(para)
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+    {
+        return None;
+    }
+    if !para.line_segs.is_empty()
+        && para.line_segs.iter().all(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        })
+    {
+        return crate::renderer::layout::control_line_seg_index(para, control_index);
+    }
+
+    // 저장 줄이 없는 HWPX에서도 개행 없이 자리차지 표만 있는 문단의 앵커는 하나다.
+    (para.line_segs.len() <= 1
+        && para.text.chars().all(|c| matches!(c, ' ' | '\u{FFFC}'))
+        && para.controls.iter().all(|control| {
+            control_leaves_table_anchor_empty(control)
+                || matches!(control, Control::Table(table) if is_para_topbottom_float(&table.common))
+        }))
+    .then_some(0)
+}
+
 /// 글앞·글뒤의 비-TAC 그림·도형은 보이지만 흐름을 전진시키지 않는 장식이다.
 pub(crate) fn is_non_flow_decoration(control: &Control) -> bool {
     let common = match control {

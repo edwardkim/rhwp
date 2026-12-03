@@ -104,7 +104,7 @@ function mockHost(ctx: any) {
     updatesSeen,
     cursor: {
       getCellTableContext: () => ctx,
-      getSelectedCellRange: () => ({ startRow: 0, startCol: 0, endRow: 0, endCol: 0 }),
+      getCellSelectionAnchorRange: () => ({ startRow: 0, startCol: 0, endRow: 0, endCol: 0 }),
       getPosition: () => ({ sectionIndex: 0, paragraphIndex: 0, charOffset: 0 }),
     },
     wasm: {

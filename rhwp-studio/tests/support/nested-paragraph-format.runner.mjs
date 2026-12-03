@@ -20,6 +20,7 @@ try {
 const { WasmBridge } = await vite.ssrLoadModule('/src/core/wasm-bridge.ts');
 const { CommandHistory } = await vite.ssrLoadModule('/src/engine/history.ts');
 const { InputHandler } = await vite.ssrLoadModule('/src/engine/input-handler.ts');
+const { CursorState } = await vite.ssrLoadModule('/src/engine/cursor.ts');
 const { ApplyParaFormatCommand } = await vite.ssrLoadModule('/src/engine/command.ts');
 
 for (const depth of [2, 3]) {
@@ -45,6 +46,7 @@ for (const depth of [2, 3]) {
   });
   let current = position(path), block = true, selection = null;
   const excluded = new Set();
+  const cursor = new CursorState(wasm);
   const handler = Object.create(InputHandler.prototype);
   handler.wasm = wasm;
   handler.cursor = {
@@ -53,7 +55,15 @@ for (const depth of [2, 3]) {
     isInFootnote: () => false,
     isInCellSelectionMode: () => block,
     getCellTableContext: () => ({ sec: anchor.sec, ppi: anchor.para, ci: path[0].controlIndex, cellPath: path }),
-    getSelectedCellRange: () => ({ startRow: 0, endRow: 0, startCol: 0, endCol: 1 }),
+    getResolvedCellSelection: () => {
+      if (!block) return null;
+      assert.ok(cursor.restoreCellSelection({
+        sec: anchor.sec, ppi: anchor.para, ci: path[0].controlIndex, cellPath: path,
+        anchor: { row: 0, col: 0 }, focus: { row: 0, col: 1 },
+        phase: 2, reason: 'manual', excluded: [...excluded],
+      }));
+      return cursor.getResolvedCellSelection();
+    },
     getExcludedCells: () => excluded,
     getSelectionOrdered: () => selection,
   };

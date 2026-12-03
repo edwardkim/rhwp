@@ -2,6 +2,29 @@
 
 use super::{Paragraph, RenderNode, RenderNodeType};
 
+/// The cut ledger supplies the same exclusion height to text and picture placement.
+#[derive(Clone, Copy)]
+pub(crate) struct ReflowPictureLead {
+    pub(super) control: usize,
+    pub(super) line: usize,
+    pub(super) height: f64,
+    pub(super) inset: f64,
+}
+
+impl ReflowPictureLead {
+    pub(super) fn picture_top(
+        self,
+        cell: &RenderNode,
+        section: usize,
+        para: usize,
+        flow_end: f64,
+    ) -> f64 {
+        rendered_line_origin(cell, section, para, self.line)
+            .map_or(flow_end, |bottom| bottom - self.height)
+            + self.inset
+    }
+}
+
 /// 오른쪽 정렬된 그림만 있는 저장 줄의 오른쪽 경계를 반환한다.
 pub(super) fn picture_only_saved_right_edge(
     para: &Paragraph,

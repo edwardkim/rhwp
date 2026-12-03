@@ -1154,10 +1154,22 @@ impl TypesetEngine {
                     para_idx, st.section_index, st.current_height
                 );
             }
+            let anchor_line =
+                crate::renderer::float_placement::rowbreak_float_anchor_line(para, ctrl_idx);
+            let placed_sibling_owns_anchor = anchor_line.is_some_and(|line| {
+                st.current_items.iter().any(|item| {
+                    matches!(item, PageItem::Table { para_index, control_index }
+                        | PageItem::PartialTable { para_index, control_index, .. }
+                        if *para_index == para_idx && *control_index != ctrl_idx
+                            && crate::renderer::float_placement::rowbreak_float_anchor_line(
+                                para, *control_index,
+                            ) == Some(line))
+                })
+            });
             sibling_anchor_stays_in_previous_column = !para_has_visible_text(para)
                 && table.common.flow_with_text
                 && !table.common.allow_overlap
-                && placed_sibling_exceeds_saved_cell();
+                && (placed_sibling_owns_anchor || placed_sibling_exceeds_saved_cell());
             st.advance_column_or_new_page();
             placement_para_start_height = st.current_height;
         }
