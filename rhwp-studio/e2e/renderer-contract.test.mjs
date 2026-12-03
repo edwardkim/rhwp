@@ -3537,6 +3537,27 @@ const missingInkDiff = await comparePngBuffers(
 );
 assert.equal(missingInkDiff.passed, false, 'new unmatched ink should fail the ink-mask gate');
 assert.equal(missingInkDiff.inkMaskDiffPixels, 1);
+assert.deepEqual(missingInkDiff.unmatchedInkBands, [
+  { top: 0, bottom: 0, left: 2, right: 2, expectedOnly: 0, actualOnly: 1 },
+]);
+assert.deepEqual(augmentingInkDiff.unmatchedInkBands, []);
+
+const bandExpected = new PNG({ width: 5, height: 21 });
+const bandActual = new PNG({ width: 5, height: 21 });
+bandExpected.data.fill(255);
+bandActual.data.fill(255);
+for (let y = 0; y < 21; y += 2) bandExpected.data.set([0, 0, 0, 255], y * 5 * 4);
+bandActual.data.set([0, 0, 0, 255], (19 * 5 + 4) * 4);
+const bandDiff = await comparePngBuffers(PNG.sync.write(bandExpected), PNG.sync.write(bandActual), {
+  inkMaskNeighborhoodRadius: 0, inkMaskMaxDiffPixels: 0,
+});
+assert.equal(bandDiff.inkMaskDiffPixels, 12);
+assert.equal(bandDiff.unmatchedInkBands.length, 8);
+assert.deepEqual(bandDiff.unmatchedInkBands[0], {
+  top: 18, bottom: 20, left: 0, right: 4, expectedOnly: 2, actualOnly: 1,
+});
+assert.deepEqual(bandDiff.unmatchedInkBands.slice(1).map(band => band.top), [0, 2, 4, 6, 8, 10, 12]);
+
 const noBudgetDiff = await comparePngBuffers(
   PNG.sync.write(missingInkExpected),
   PNG.sync.write(missingInkExpected),
