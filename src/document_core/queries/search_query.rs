@@ -252,24 +252,26 @@ fn push_container_hits(
     // 수식 스크립트 — 렌더 트리(EquationNode)가 아니라 IR을 직접 순회하므로
     // #3419(export-text/markdown 쪽 수식 텍스트화)와는 별개 경로. 셀/글상자와
     // 별도 equation_control 로 표시해 커서 이동 대상에서는 제외한다.
-    let mut positions = None;
+    let mut anchors = None;
     for (equation_index, control) in container.controls.iter().enumerate() {
         if let Control::Equation(equation) = control {
             let matches = pattern.find_matches(&equation.script);
             if matches.is_empty() {
                 continue;
             }
-            let positions = positions.get_or_insert_with(|| container.control_text_positions());
-            let position = positions[equation_index];
-            let preceding = container
-                .controls
-                .iter()
-                .enumerate()
-                .filter(|(i, ctrl)| {
-                    ctrl.is_logical_inline() && (positions[*i], *i) < (position, equation_index)
-                })
-                .count();
-            let anchor = position + preceding;
+            let anchors = anchors.get_or_insert_with(|| {
+                let mut positions = container.control_text_positions();
+                let text_length = container.text.chars().count();
+                let mut order: Vec<_> = (0..positions.len()).collect();
+                order.sort_unstable_by_key(|&i| (positions[i].min(text_length), i));
+                let mut inline_count = 0;
+                for i in order {
+                    positions[i] = positions[i].min(text_length) + inline_count;
+                    inline_count += usize::from(container.controls[i].is_logical_inline());
+                }
+                positions
+            });
+            let anchor = anchors[equation_index];
             for (offset, length) in matches {
                 results.push(SearchHit {
                     sec: sec_idx,
