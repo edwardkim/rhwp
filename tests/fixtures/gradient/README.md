@@ -2,6 +2,8 @@
 
 Issue: #7642
 
+[중심·회전 방향별 Print 색 측정](conical-print-measurement.md)
+
 `radial-corner-print-contract.hwpx`는 한컴이 저장한 정상 HWPX 구조를 바탕으로 만든
 6쪽 통제 입력이다. 글자/용지 속성을 보존하고 저장 줄 캐시를 제거했으며, 각 쪽의
 단일 셀에 `RADIAL`, `step=50`, `stepCenter=50`, `#C8CCF8 → #FFFFFF`를 명시했다.
