@@ -6298,6 +6298,17 @@ impl LayoutEngine {
         let alignment = para_style
             .map(|s| s.alignment)
             .unwrap_or(Alignment::Justify);
+        let stored_minimum_cell_width = self.profile.get().native_hwp5_layout()
+            && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox)
+            && para.is_some_and(|source| {
+                crate::renderer::composer::stored_minimum_cell_row_width(
+                    source,
+                    col_area.width,
+                    para_style,
+                    self.dpi,
+                )
+                .is_some()
+            });
         let spacing_before = crate::renderer::hwp3_variant_flow_spacing_before(
             para_style.map(|s| s.spacing_before).unwrap_or(0.0),
             self.use_hwp3_origin_flow_spacing_before.get(),
@@ -7613,7 +7624,17 @@ impl LayoutEngine {
                     comp_line.segment_width,
                     col_area_w_hu,
                 );
+            let uses_minimum_cell_frame = stored_minimum_cell_width
+                && stored_geometry_source
+                && para.is_some_and(|source| {
+                    source.line_segs.len() == composed.lines.len()
+                        && source.line_segs.get(line_idx).is_some_and(|line| {
+                            line.column_start == comp_line.column_start
+                                && line.segment_width == comp_line.segment_width
+                        })
+                });
             let uses_stored_segment_geometry = physical_frame_rows
+                || uses_minimum_cell_frame
                 || stored_textbox_line
                 || synthetic_band_carved_row
                 || (stored_geometry_source
@@ -7714,7 +7735,8 @@ impl LayoutEngine {
                 // 유효한 저장 줄의 시작·폭은 완성된 프레임이다. 문단 여백을
                 // 다시 적용하지 않고 별도 줄 들여쓰기만 소비한다.
                 (line_indent, 0.0)
-            } else if hwp3_password_stored_segment_line_box
+            } else if uses_minimum_cell_frame
+                || hwp3_password_stored_segment_line_box
                 || stored_segment_line_box_cannot_hold_margins
             {
                 (0.0, 0.0)

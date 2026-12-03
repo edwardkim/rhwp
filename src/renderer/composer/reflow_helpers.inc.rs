@@ -624,16 +624,21 @@ pub(crate) fn recompose_horizontal_cell_lines_for_width_with_storage<S: crate::s
     storage: &S,
 ) -> Result<(), S::Error> {
     let _: () = {
+        let stored_geometry_policy = stored_geometry_policy.into();
+        let style = styles.para_styles.get(para.para_shape_id as usize);
+        let stored_minimum_width = (repair_stored_overflow
+            && !stored_geometry_policy.requires_realign)
+            .then(|| stored_minimum_cell_row_width(para, cell_inner_width_px, style, dpi))
+            .flatten();
+        let cell_box = stored_minimum_width.map_or_else(
+            || ParagraphBox::content_for_style(cell_inner_width_px, style, dpi),
+            |minimum| ParagraphBox::content(0..minimum),
+        );
         recompose_cell_lines_in_frame_with_storage(
             composed,
             para,
             // [#7422] 위와 같은 계약. 렌더/측정 공통 경로도 문단 여백을 뺀다.
-            ParagraphBox::content_for_style(
-                cell_inner_width_px,
-                styles.para_styles.get(para.para_shape_id as usize),
-                dpi,
-            )
-            .with_line_wrap_squeeze(line_wrap_squeeze),
+            cell_box.with_line_wrap_squeeze(line_wrap_squeeze),
             styles,
             dpi,
             stored_geometry_policy,
