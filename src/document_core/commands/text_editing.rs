@@ -1018,6 +1018,61 @@ impl CellRefill {
     }
 }
 
+/// Each piece must contain both ends of any field it carries. Only fields whose
+/// native representations travel with the paragraph are eligible.
+fn validate_paragraph_move_group(paragraphs: &[Paragraph]) -> Result<(), HwpError> {
+    use crate::document_core::queries::memo_query::is_memo_field;
+    use crate::model::paragraph::ColumnBreakType;
+    use std::collections::HashSet;
+
+    let invalid_field =
+        || HwpError::RenderError("이동 경계를 넘거나 참조가 불분명한 필드입니다.".to_string());
+    let mut open_fields = HashSet::new();
+    for para in paragraphs {
+        if matches!(
+            para.column_type,
+            ColumnBreakType::Section | ColumnBreakType::MultiColumn
+        ) || para.raw_break_type & 3 != 0
+        {
+            return Err(HwpError::RenderError(
+                "구역 또는 다단 정의는 이동할 수 없습니다.".to_string(),
+            ));
+        }
+        // End markers here close a field opened in a strictly earlier paragraph.
+        for end in &para.orphan_field_ends {
+            if !open_fields.remove(&end.begin_id_ref) {
+                return Err(invalid_field());
+            }
+        }
+        for (index, control) in para.controls.iter().enumerate() {
+            match control {
+                Control::Table(_)
+                | Control::Bookmark(_)
+                | Control::Footnote(_)
+                | Control::Endnote(_) => {}
+                Control::Field(field)
+                    if field.field_type == FieldType::Bookmark || is_memo_field(field) =>
+                {
+                    if !para.field_ranges.iter().any(|r| r.control_idx == index)
+                        && (field.field_id == 0 || !open_fields.insert(field.field_id))
+                    {
+                        return Err(invalid_field());
+                    }
+                }
+                _ => {
+                    return Err(HwpError::RenderError(
+                        "지원하지 않는 개체가 이동 범위에 있습니다.".to_string(),
+                    ))
+                }
+            }
+        }
+    }
+    if !open_fields.is_empty() {
+        return Err(invalid_field());
+    }
+    Ok(())
+}
+
 impl DocumentCore {
     /// Return the completed Picture band which currently owns a body
     /// paragraph, together with the host's physical column width.
@@ -5998,36 +6053,8 @@ impl DocumentCore {
                 "이웃한 두 문단 범위를 지정하세요.".to_string(),
             ));
         }
-        use crate::model::paragraph::ColumnBreakType;
-        for para in &section.paragraphs[first..end] {
-            if matches!(
-                para.column_type,
-                ColumnBreakType::Section | ColumnBreakType::MultiColumn
-            ) || para.raw_break_type & 3 != 0
-            {
-                return Err(HwpError::RenderError(
-                    "구역 또는 다단 정의는 이동할 수 없습니다.".to_string(),
-                ));
-            }
-            if !para.orphan_field_ends.is_empty() {
-                return Err(HwpError::RenderError(
-                    "문단 경계를 넘는 필드 끝이 이동 범위에 있습니다.".to_string(),
-                ));
-            }
-            if para.controls.iter().any(|c| {
-                !matches!(
-                    c,
-                    Control::Table(_)
-                        | Control::Bookmark(_)
-                        | Control::Footnote(_)
-                        | Control::Endnote(_)
-                )
-            }) {
-                return Err(HwpError::RenderError(
-                    "지원하지 않는 개체가 이동 범위에 있습니다.".to_string(),
-                ));
-            }
-        }
+        validate_paragraph_move_group(&section.paragraphs[first..middle])?;
+        validate_paragraph_move_group(&section.paragraphs[middle..end])?;
         self.flush_cell_format_vpos();
         let hwp3 = self.document.layout_profile().hwp3_layout();
         let section = &mut self.document.sections[section_idx];
