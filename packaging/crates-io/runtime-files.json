@@ -18,6 +18,7 @@
     {"consumer": "src/renderer/enclosed_pua_geometry.rs", "path": "assets/fonts/enclosed-pua-metrics.json"},
     {"consumer": "src/renderer/native_webfonts.rs", "path": "assets/font-rules/font_rule_registry_v2.json"},
     {"consumer": "src/renderer/equation/variable_outline.rs", "path": "assets/fonts/LatinModernMath-VariableOutline-subset.otf"},
+    {"consumer": "src/renderer/skia/text_replay/marks.rs", "path": "assets/native-skia/RHWPParagraphMark-Regular.ttf"},
     {"consumer": "vendor/rhwp-hayro-jpeg2000/src/lib.rs", "path": "vendor/rhwp-hayro-jpeg2000/assets/LAB.icc"}
   ]
 }
