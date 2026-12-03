@@ -197,6 +197,15 @@ impl DocumentCore {
             self.document.sections[index].raw_provenance = None;
         }
         self.rebuild_derived_state();
+        self.event_log.push(
+            crate::model::event::DocumentEvent::ParagraphRangeTransferred {
+                source,
+                first,
+                end,
+                target,
+                before,
+            },
+        );
         Ok(())
     }
 
