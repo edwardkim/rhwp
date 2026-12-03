@@ -7212,9 +7212,15 @@ fn try_reflow_line_segs_impl<S: Storage>(
     let text_len = text_chars.len();
     // The synthesized row for a leading TAC table owns its outer width before
     // the common fill decides which of its trailing spaces fit on that row.
+    // A floating table shares the host in #9062. Its separate placement already
+    // reserves the space below the inline title and the following text.
     let inline_controls = if para.line_segs.is_empty()
         && crate::renderer::tac_table_host_text_is_line_tail(para)
         && text_chars.iter().all(|ch| *ch == ' ')
+        && !para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Table(table) if !table.common.treat_as_char))
     {
         flow_inline_controls_with_tac_tables_with_storage(para, styles, dpi, storage)?
     } else {
