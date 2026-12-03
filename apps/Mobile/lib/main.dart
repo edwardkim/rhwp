@@ -936,7 +936,12 @@ class _MobileEditorState extends State<_MobileEditor>
                 context, document, point, documents: widget.documents,
               );
             default:
-              await insertMobileObject(context, document, action.name);
+              await insertMobileObject(
+                context,
+                document,
+                action.name,
+                connectPreview: widget.connect,
+              );
           }
           final inspected = action == _EditAction.resizePicture || action == _EditAction.resizeTable;
           if (!inspected || beforeDialog == null || !_sameObjectSource(beforeDialog, document.info)) {

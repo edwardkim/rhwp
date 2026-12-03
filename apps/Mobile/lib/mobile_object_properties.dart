@@ -522,6 +522,7 @@ Future<void> _editDrawingObject(
     final original = (
       script: props['script'] as String,
       fontSize: _value(props, 'fontSize'),
+      color: null,
     );
     final result = await requestMobileEquation(
       context,

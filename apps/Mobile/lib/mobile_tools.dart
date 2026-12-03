@@ -5,6 +5,7 @@ import 'package:rhwp_native_reference/rhwp_native.dart';
 
 import 'mobile_character_slots.dart';
 import 'mobile_equation_dialog.dart';
+import 'mobile_equation_preview.dart';
 import 'mobile_insert_palette.dart';
 
 Future<Map<String, String>?> requestDocumentFields(
@@ -359,8 +360,9 @@ Future<void> setMobilePageSetup(
 Future<void> insertMobileObject(
   BuildContext context,
   NativeDocument document,
-  String kind,
-) async {
+  String kind, {
+  Future<NativeWorkerTransport> Function()? connectPreview,
+}) async {
   final checkpoint = await document.refreshInfo();
   if (!context.mounted) return;
   final caps = document.transport.capabilities;
@@ -398,11 +400,22 @@ Future<void> insertMobileObject(
         'text': symbol,
       }, checkpoint);
     case 'equation':
-      final equation = await requestMobileEquation(context, caps);
+      final equation = await requestMobileEquation(
+        context,
+        caps,
+        preview: connectPreview != null && caps['nativeSkia'] == true
+            ? (input) => renderMobileEquationPreview(connectPreview, {
+                'script': input.script,
+                'fontSize': input.fontSize,
+                if (input.color != null) 'color': input.color,
+              })
+            : null,
+      );
       if (equation == null) return;
       await _command(document, checkpoint, 'insertEquation', {
         'script': equation.script,
         'fontSize': equation.fontSize,
+        if (equation.color != null) 'color': equation.color,
       });
     case 'shape':
       final shape = await _choose(context, '도형 삽입', const {
