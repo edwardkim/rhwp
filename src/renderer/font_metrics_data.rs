@@ -481,6 +481,26 @@ fn metric_index() -> &'static HashMap<&'static str, [MetricSelection; 4]> {
     })
 }
 
+/// Only real table names participate. An ambiguous spelling or an exact alias keeps its own rules.
+fn unique_metric_family_spelling(name: &str) -> Option<&'static str> {
+    static FAMILIES: OnceLock<HashMap<String, Option<&'static str>>> = OnceLock::new();
+    let families = FAMILIES.get_or_init(|| {
+        let mut families = HashMap::new();
+        for &family in metric_index().keys() {
+            families
+                .entry(family.to_ascii_lowercase())
+                .and_modify(|choice| *choice = None)
+                .or_insert_with(|| {
+                    static_metric_alias(family)
+                        .is_none_or(|target| target == family)
+                        .then_some(family)
+                });
+        }
+        families
+    });
+    families.get(&name.to_ascii_lowercase()).copied().flatten()
+}
+
 pub fn find_metric(name: &str, bold: bool, italic: bool) -> Option<MetricMatch> {
     let decision = find_metric_decision(name, bold, italic)?;
     Some(MetricMatch {
@@ -496,6 +516,7 @@ struct MetricNameResolution {
     alias: Option<&'static str>,
     alias_rule_id: Option<&'static str>,
     slots: Option<&'static [MetricSelection; 4]>,
+    unique_spelling: Option<&'static str>,
 }
 
 /// 글자마다 불리므로 최근 이름 몇 개의 해석을 보관한다. 결과는 이름만으로 정해진다.
@@ -511,10 +532,17 @@ fn resolve_metric_name(name: &str) -> MetricNameResolution {
             return *resolution;
         }
         let (alias_resolved_name, alias_rule_id) = resolve_projected_metric_alias(name);
+        let alias = static_metric_alias(name);
+        let slots = metric_index().get(alias_resolved_name);
         let resolution = MetricNameResolution {
-            alias: static_metric_alias(name),
+            alias,
             alias_rule_id,
-            slots: metric_index().get(alias_resolved_name),
+            slots,
+            unique_spelling: if slots.is_none() && alias.is_none() {
+                unique_metric_family_spelling(name)
+            } else {
+                None
+            },
         };
         if recent.len() >= RECENT {
             recent.remove(0);
@@ -543,10 +571,17 @@ pub(crate) fn find_metric_decision<'a>(
     let mut lookup_name = name;
     let mut bold = bold;
     if resolution.slots.is_none() {
-        let (family, suffix_bold) = strip_postscript_weight_suffix(name)?;
-        lookup_name = family;
-        resolution = resolve_metric_name(family);
-        bold |= suffix_bold;
+        let exact_base = strip_postscript_weight_suffix(name)
+            .map(|(family, suffix_bold)| (family, suffix_bold, resolve_metric_name(family)))
+            .filter(|(_, _, base)| base.slots.is_some());
+        if let Some((family, suffix_bold, base)) = exact_base {
+            lookup_name = family;
+            resolution = base;
+            bold |= suffix_bold;
+        } else {
+            lookup_name = resolution.unique_spelling?;
+            resolution = resolve_metric_name(lookup_name);
+        }
     }
     let alias_resolved_name = resolution.alias.unwrap_or(lookup_name);
     let alias_rule_id = resolution.alias_rule_id;
@@ -1039,6 +1074,26 @@ mod tests {
                     }
                 }
             }
+        }
+        // Only an unambiguous table spelling can supply a case-insensitive match.
+        for (name, expected) in [
+            ("dejavu sans", Some("DejaVu Sans")),
+            ("DEJAVU SANS", Some("DejaVu Sans")),
+            ("pretendard", Some("Pretendard")),
+            (
+                "D2Codingligature Nerd Font",
+                Some("D2Codingligature Nerd Font"),
+            ),
+            (
+                "D2CodingLigature Nerd Font",
+                Some("D2CodingLigature Nerd Font"),
+            ),
+            ("d2codingligature nerd font", None),
+        ] {
+            assert_eq!(
+                find_metric(name, false, false).map(|m| m.metric.name),
+                expected
+            );
         }
     }
 }
