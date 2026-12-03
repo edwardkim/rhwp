@@ -33,8 +33,8 @@
 - 필수 편람 HWPX Native는 전 383쪽 최저 99.97%로 통과했다. Native·fresh WASM 공개 보호 대상 4문서도 전 8개 측정 조합에서 공식 하한을 충족했다.
 - 원 PR 두 표 입력 전 2쪽 Native/fresh WASM 100.00% / 100.00%. Native Rust의 두 표와 한 표 집중 검사 3건도 통과했다.
 - 기등록 #8581 단일 표 HWP5 대조군 전 1쪽 Native/fresh WASM 100.00% / 100.00%. 한컴 2020·2024 Print를 각각 대조했고 다음 문단은 268.3px에 유지됐다.
-- 합성 후행 공백 15개 세 입력 전 1쪽 Native/fresh WASM 각각 100.00%. 실제 Studio에서 모두 1쪽이었으며 후속 문단 상단은 표 상단에서 89.3px 아래였다.
-- 새 합성 Print는 로컬 검증 범위에 있다. 공개 정식 fixture와 함께 근거를 등록할 수 있는 배포 범위 확정이 필요하다.
+- 합성 후행 공백 15개 세 입력 전 1쪽 Native/fresh WASM 각각 100.00%. 실제 Studio에서 모두 1쪽이었으며 후속 문단 글줄 상단은 표 안 글줄 상단에서 89.3px 아래였다.
+- 합성 HWP 3개와 대응하는 한컴 2020 Print PDF 3개는 커밋 `30ba0095c72e`에 포함했다. [합성 원본](../../../samples/issue9423) · [독립 Print PDF](../../../pdf/issue9423).
 - 위 전쪽 재검증 결과와 최종 원격 head의 필수 CI를 병합 판단에 사용한다.
 
 [Native·WASM 전쪽 TSV와 대표 판독](../assets/pr_9631/maintainer-correction/README.md)

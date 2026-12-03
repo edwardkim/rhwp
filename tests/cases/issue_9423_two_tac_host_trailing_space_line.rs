@@ -1,6 +1,6 @@
 //! 관계형·고정형: 저장 줄 없는 문단에 글자처럼 취급 표가 둘이면, 둘째 표 뒤 넘친 문단 끝 공백은
-//! 표 아래 자기 줄로 넘어간다(줄 머리 표 하나뿐인 문단의 공백 걸기와 구분).
-//! 주석 갱신: 2026-12-01T20:07:32+09:00. 직전 파일 변경 커밋: 2026-11-26T12:56:43+09:00 1757f67412ed1d9e1c5eb13098ae9cc88fa0f30c.
+//! 표 아래 자기 줄로 넘어간다. 단일 표 뒤의 한 칸 및 15칸 공백도 각각 확인한다.
+//! 주석 갱신: 2026-12-03T11:16:16+09:00. 직전 파일 변경 커밋: 2026-12-01T20:10:08+09:00 31cecf4a52eac7caffb54a3a463bf29e8b42d7d7.
 //! 2026-12-01 한컴 직접 Print 대비 96 DPI, 색상 경계 보정 전 2px 실루엣 일치율.
 //! - `two_tac_trailing_spaces-2020` 전 2쪽, 최저 Native/fresh WASM 100.00% / 100.00%.
 //!   핵심 쪽 Native/fresh WASM 1쪽 100.00% / 100.00%, 2쪽 100.00% / 100.00%.
@@ -8,6 +8,8 @@
 //!   핵심 쪽 Native/fresh WASM 1쪽 100.00% / 100.00%.
 //! - `tac_trailing_space_nols-2024` 전 1쪽, 최저 Native/fresh WASM 100.00% / 100.00%.
 //!   핵심 쪽 Native/fresh WASM 1쪽 100.00% / 100.00%.
+//! - 후행 공백 15개인 단일 표의 접두부 대조군 tac-no-prefix, tac-leading-space, tac-leading-text는
+//!   각각 한컴 2020 Print 전 1쪽, Native/fresh WASM 1쪽 및 최저 100.00% / 100.00%.
 //! 근거: mydocs/pr/assets/pr_9631/maintainer-correction/README.md.
 //!
 //! # 무엇이 깨져 있었나
@@ -166,4 +168,34 @@ fn single_leading_tac_table_tail_still_hangs() {
         below.is_empty(),
         "줄 머리 표 하나 + 끝 공백 문단에 공백 줄이 생겼다: {below:?}"
     );
+}
+
+#[test]
+fn single_table_with_fifteen_trailing_spaces_reserves_a_line_before_the_next_paragraph() {
+    for sample in [
+        "samples/issue9423/tac-no-prefix.hwp",
+        "samples/issue9423/tac-leading-space.hwp",
+        "samples/issue9423/tac-leading-text.hwp",
+    ] {
+        let doc = load(sample);
+        assert_eq!(doc.page_count(), 1, "{sample}");
+        let first = page(&doc, 0);
+        let [(_, table_bottom)] = first.tables.as_slice() else {
+            panic!("{sample}: 본문 표 하나를 예상함: {:?}", first.tables);
+        };
+        let (_, _, tail_bottom) = first
+            .lines
+            .iter()
+            .find(|(para, top, _)| *para == HOST_PARA && top >= table_bottom)
+            .unwrap_or_else(|| panic!("{sample}: 표 아래에 후행 공백 줄이 없음"));
+        let (_, next_top, _) = first
+            .lines
+            .iter()
+            .find(|(para, _, _)| *para == NEXT_PARA)
+            .unwrap_or_else(|| panic!("{sample}: 후속 문단 누락"));
+        assert!(
+            next_top >= tail_bottom,
+            "{sample}: 후속 문단과 후행 공백 줄이 겹침"
+        );
+    }
 }
