@@ -1024,7 +1024,6 @@ pub(super) fn validate_paragraph_move_group(
     paragraphs: &[Paragraph],
     leading: Option<usize>,
 ) -> Result<(), HwpError> {
-    use crate::document_core::queries::memo_query::is_memo_field;
     use crate::model::paragraph::ColumnBreakType;
     use std::collections::HashSet;
 
@@ -1052,12 +1051,19 @@ pub(super) fn validate_paragraph_move_group(
         for (index, control) in para.controls.iter().enumerate().skip(header.unwrap_or(0)) {
             match control {
                 Control::Table(_)
+                | Control::Shape(_)
+                | Control::Picture(_)
+                | Control::Equation(_)
+                | Control::Form(_)
+                | Control::Hyperlink(_)
+                | Control::IndexMark(_)
+                | Control::HiddenComment(_)
+                | Control::Ruby(_)
+                | Control::CharOverlap(_)
                 | Control::Bookmark(_)
                 | Control::Footnote(_)
                 | Control::Endnote(_) => {}
-                Control::Field(field)
-                    if field.field_type == FieldType::Bookmark || is_memo_field(field) =>
-                {
+                Control::Field(field) => {
                     if !para.field_ranges.iter().any(|r| r.control_idx == index)
                         && (field.field_id == 0 || !open_fields.insert(field.field_id))
                     {
