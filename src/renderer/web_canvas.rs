@@ -2141,6 +2141,28 @@ impl WebCanvasRenderer {
             return self.apply_square_gradient_fill(grad, x, y, w, h);
         }
 
+        if let Some((cx, cy)) = super::gradient_geometry::conical_center(grad, (x, y, w, h)) {
+            // web-sys does not yet bind CanvasRenderingContext2D.createConicGradient.
+            if let Some(canvas_grad) =
+                js_sys::Reflect::get(&self.ctx, &"createConicGradient".into())
+                    .ok()
+                    .and_then(|value| value.dyn_into::<js_sys::Function>().ok())
+                    .and_then(|method| {
+                        method
+                            .call3(&self.ctx, &0.0.into(), &cx.into(), &cy.into())
+                            .ok()
+                    })
+                    .and_then(|value| value.dyn_into::<web_sys::CanvasGradient>().ok())
+            {
+                let (colors, stops) = super::gradient_geometry::mirrored_sweep_stops(grad);
+                for (color, stop) in colors.into_iter().zip(stops) {
+                    let _ = canvas_grad.add_color_stop(stop as f32, &color_to_css(color));
+                }
+                self.ctx.set_fill_style_canvas_gradient(&canvas_grad);
+                return true;
+            }
+        }
+
         let canvas_grad = match grad.gradient_type {
             2..=3 => {
                 // Radial / Conical / Square → radialGradient

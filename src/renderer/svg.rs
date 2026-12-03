@@ -1687,8 +1687,40 @@ impl SvgRenderer {
             ..grad.clone()
         });
 
-        let def = match grad.gradient_type {
-            4 if bbox.2 > 0.0 && bbox.3 > 0.0 => {
+        let def = match (
+            grad.gradient_type,
+            super::gradient_geometry::conical_center(grad, bbox),
+        ) {
+            (3, Some((cx, cy))) => {
+                let (x, y, w, h) = bbox;
+                // Nested circular sectors cover the whole box without white
+                // seams between adjacent antialiased edges.
+                let radius = (cx - x).max(x + w - cx).hypot((cy - y).max(y + h - cy)) + 1.0;
+                let first = color_to_svg(grad.colors[0]);
+                let mut pattern = format!(
+                    r#"<pattern id="{id}" patternUnits="userSpaceOnUse" x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{first}"/>"#
+                );
+                for (colors, stops) in grad
+                    .colors
+                    .chunks_exact(2)
+                    .zip(grad.positions.chunks_exact(2))
+                    .skip(1)
+                {
+                    let (sin, cos) = (std::f64::consts::PI * stops[0]).sin_cos();
+                    let px = cx + radius * cos;
+                    let y1 = cy + radius * sin;
+                    let y2 = cy - radius * sin;
+                    let large = u8::from(stops[0] < 0.5);
+                    let color = color_to_svg(colors[0]);
+                    let _ = write!(
+                        pattern,
+                        r#"<path d="M{cx} {cy}L{px} {y1}A{radius} {radius} 0 {large} 1 {px} {y2}Z" fill="{color}"/>"#
+                    );
+                }
+                pattern.push_str("</pattern>");
+                pattern
+            }
+            (4, _) if bbox.2 > 0.0 && bbox.3 > 0.0 => {
                 let (bx, by, bw, bh) = bbox;
                 let (cx, cy, radius, cos, sin) =
                     super::square_gradient_geometry(grad, bx, by, bw, bh);
@@ -1713,7 +1745,7 @@ impl SvgRenderer {
                 pattern.push_str("</pattern>\n");
                 pattern
             }
-            2 => {
+            (2, _) => {
                 // 원형 (Radial)
                 if let Some((cx, cy, radius)) =
                     super::gradient_geometry::radial_circle(bbox, grad.center_x, grad.center_y)
