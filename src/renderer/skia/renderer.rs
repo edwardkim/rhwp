@@ -986,6 +986,7 @@ impl SkiaLayerRenderer {
                 options.scale as f32,
                 false,
                 None,
+                None,
             )?;
 
             let encode_start = Instant::now();
@@ -1087,8 +1088,25 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, fallback_raster_scale, true, None)
-            .map(|_| ())
+        self.render_pdf_page_to_canvas(canvas, tree, fallback_raster_scale, None)
+    }
+
+    pub(crate) fn render_pdf_page_to_canvas(
+        &self,
+        canvas: &Canvas,
+        tree: &PageLayerTree,
+        fallback_raster_scale: f32,
+        pdf_headings: Option<&crate::renderer::pdf::PdfHeadingTags>,
+    ) -> LayerRenderResult<()> {
+        self.render_page_to_canvas_with_options(
+            canvas,
+            tree,
+            fallback_raster_scale,
+            true,
+            None,
+            pdf_headings,
+        )
+        .map(|_| ())
     }
 
     /// Shared non-strict raster replay for immutable prepared-page snapshots.
@@ -1099,7 +1117,7 @@ impl SkiaLayerRenderer {
         scale: f32,
         preparation: Option<&OnceCell<CheckedReplayPreparation>>,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, scale, false, preparation)
+        self.render_page_to_canvas_with_options(canvas, tree, scale, false, preparation, None)
             .map(|_| ())
     }
 
@@ -1110,6 +1128,7 @@ impl SkiaLayerRenderer {
         fallback_raster_scale: f32,
         strict_resource_failures: bool,
         preparation: Option<&OnceCell<CheckedReplayPreparation>>,
+        pdf_headings: Option<&crate::renderer::pdf::PdfHeadingTags>,
     ) -> LayerRenderResult<PageReplayOutput> {
         let setup_start = Instant::now();
         if !fallback_raster_scale.is_finite() || fallback_raster_scale <= 0.0 {
@@ -1143,6 +1162,7 @@ impl SkiaLayerRenderer {
             preparation,
         );
         cache_context.skip_empty_clip = skip_empty_clip;
+        cache_context.pdf_headings = pdf_headings;
         let matrix = canvas.local_to_device_as_3x3();
         if tree.profile == crate::paint::RenderProfile::Print
             && cache_context.raster_target
@@ -1182,6 +1202,9 @@ impl SkiaLayerRenderer {
                 strict_resource_failures,
                 &cache_context,
             )?;
+        }
+        if pdf_headings.is_some() {
+            skia_safe::pdf::set_node_id(canvas, 0);
         }
         let replay_time = replay_start.elapsed();
         let mut diagnostics = diagnostics.into_inner();
@@ -1481,6 +1504,7 @@ impl SkiaLayerRenderer {
                 };
                 let current_matrix = canvas.local_to_device_as_3x3();
                 let cache_key = (*cache_hint == CacheHint::StaticSubtree
+                    && cache_context.pdf_headings.is_none()
                     && self.picture_cache.borrow().enabled())
                 .then_some(cache_context.seed)
                 .flatten()
@@ -1912,6 +1936,19 @@ impl SkiaLayerRenderer {
                         let mut diagnostics = cache_context.diagnostics.borrow_mut();
                         diagnostics.output.paint_ops_replayed =
                             diagnostics.output.paint_ops_replayed.saturating_add(1);
+                    }
+                    if let Some(tags) = cache_context.pdf_headings {
+                        let source = match op {
+                            PaintOp::TextRun { source, .. } => source.as_ref(),
+                            PaintOp::GlyphRun { run, .. } => Some(&run.source),
+                            PaintOp::GlyphOutline { outline, .. } => Some(&outline.source),
+                            _ => None,
+                        };
+                        let node_id = source
+                            .and_then(|source| tags.get(&source.id.0))
+                            .copied()
+                            .unwrap_or(0);
+                        skia_safe::pdf::set_node_id(canvas, node_id);
                     }
                     if !op.glyph_paint_transform_is_valid() {
                         return Err(crate::error::HwpError::RenderError(

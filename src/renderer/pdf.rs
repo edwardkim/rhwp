@@ -7,6 +7,11 @@
 // 같은 판정 소스를 각 usvg 버전이 실제 선택한 face에 적용한다.
 use usvg as style_usvg;
 
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) use super::pdf_outline::PdfHeadingTags;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use super::pdf_outline::PdfOutlineEntry;
+
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "pdf_synthetic_bold.rs"]
 mod synthetic_bold;
@@ -2323,6 +2328,7 @@ where
         export_options,
         to_chunk,
         &[],
+        &[],
     )
 }
 
@@ -2351,7 +2357,7 @@ where
         bool,
     ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
 {
-    svgs_to_pdf_annotations_impl(svg_pages, links, export_options, to_chunk, &[])
+    svgs_to_pdf_annotations_impl(svg_pages, links, export_options, to_chunk, &[], &[])
         .map(|export| export.bytes)
 }
 
@@ -2374,7 +2380,25 @@ pub fn svgs_to_pdf_with_annotations_report(
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
     options: &PdfExportOptions,
 ) -> Result<SvgPdfExport, String> {
-    svgs_to_pdf_annotations_impl(svg_pages, links, options, svg2pdf_to_chunk, destinations)
+    svgs_to_pdf_with_document_navigation(svg_pages, links, destinations, &[], options)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn svgs_to_pdf_with_document_navigation(
+    svg_pages: &[String],
+    links: &[Vec<super::hyperlinks::PdfLink>],
+    destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
+    outline: &[PdfOutlineEntry],
+    options: &PdfExportOptions,
+) -> Result<SvgPdfExport, String> {
+    svgs_to_pdf_annotations_impl(
+        svg_pages,
+        links,
+        options,
+        svg2pdf_to_chunk,
+        destinations,
+        outline,
+    )
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2384,6 +2408,7 @@ fn svgs_to_pdf_annotations_impl<F>(
     export_options: &PdfExportOptions,
     mut to_chunk: F,
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
+    outline: &[PdfOutlineEntry],
 ) -> Result<SvgPdfExport, String>
 where
     F: FnMut(
@@ -2509,9 +2534,21 @@ where
     // PDF 생성
     let mut pdf = Pdf::new();
     let destinations_ref = alloc.bump();
-    pdf.catalog(catalog_ref)
-        .pages(page_tree_ref)
-        .destinations(destinations_ref);
+    let outline_ref = super::pdf_outline::write_svg_outline(
+        &mut pdf,
+        &mut alloc,
+        outline,
+        page_datas
+            .iter()
+            .map(|page| page.source_index)
+            .zip(page_refs.iter().copied()),
+    );
+    let mut catalog = pdf.catalog(catalog_ref);
+    catalog.pages(page_tree_ref).destinations(destinations_ref);
+    if let Some(outline_ref) = outline_ref {
+        catalog.outlines(outline_ref);
+    }
+    catalog.finish();
     {
         let mut named = pdf.destinations(destinations_ref);
         for (index, page) in page_datas.iter().enumerate() {
@@ -2689,12 +2726,37 @@ pub fn layer_trees_to_pdf_with_source_pages(
     source_pages: &[u32],
     options: &DirectPdfExportOptions,
 ) -> Result<Vec<u8>, DirectPdfFailure> {
+    layer_trees_to_pdf_with_document_navigation(
+        layer_trees,
+        links,
+        DirectPdfNavigation {
+            destinations,
+            outline: &[],
+            source_pages,
+        },
+        options,
+    )
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) struct DirectPdfNavigation<'a> {
+    pub(crate) destinations: &'a [Vec<super::hyperlinks::PdfNamedDestination>],
+    pub(crate) outline: &'a [PdfOutlineEntry],
+    pub(crate) source_pages: &'a [u32],
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn layer_trees_to_pdf_with_document_navigation(
+    layer_trees: &[crate::paint::PageLayerTree],
+    links: &[Vec<super::hyperlinks::PdfLink>],
+    navigation: DirectPdfNavigation<'_>,
+    options: &DirectPdfExportOptions,
+) -> Result<Vec<u8>, DirectPdfFailure> {
     let mut output = Vec::new();
     write_layer_trees_pdf_with_annotations(
         layer_trees,
         links,
-        destinations,
-        source_pages,
+        navigation,
         options,
         &mut output,
         || {
@@ -2711,12 +2773,16 @@ pub fn layer_trees_to_pdf_with_source_pages(
 pub(crate) fn write_layer_trees_pdf_with_annotations(
     layer_trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
     links: &[Vec<super::hyperlinks::PdfLink>],
-    destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
-    source_pages: &[u32],
+    navigation: DirectPdfNavigation<'_>,
     options: &DirectPdfExportOptions,
     output: &mut impl std::io::Write,
     create_renderer: impl FnOnce() -> crate::renderer::skia::SkiaLayerRenderer,
 ) -> Result<(), DirectPdfFailure> {
+    let DirectPdfNavigation {
+        destinations,
+        outline,
+        source_pages,
+    } = navigation;
     if links.len() != layer_trees.len() {
         return Err(DirectPdfFailure::new(
             DirectPdfFailureStage::Input,
@@ -2773,7 +2839,15 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
         })
         .collect::<Result<Vec<_>, DirectPdfFailure>>()?;
 
+    let (outline_root, outline_tags) = super::pdf_outline::skia_outline(outline, layer_trees);
+    let outline_mode = if outline_root.is_some() {
+        skia_safe::pdf::Outline::StructureElementHeaders
+    } else {
+        skia_safe::pdf::Outline::None
+    };
     let metadata = skia_safe::pdf::Metadata {
+        outline: outline_mode,
+        structure_element_tree_root: outline_root,
         title: options.title.clone().unwrap_or_default(),
         author: options.author.clone().unwrap_or_default(),
         subject: options.subject.clone().unwrap_or_default(),
@@ -2800,7 +2874,12 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
             canvas.clear(skia_safe::Color::WHITE);
             canvas.scale((CSS_PX_TO_PDF_POINT as f32, CSS_PX_TO_PDF_POINT as f32));
             renderer
-                .render_page_to_canvas_strict(canvas, tree, options.raster_dpi / 96.0)
+                .render_pdf_page_to_canvas(
+                    canvas,
+                    tree,
+                    options.raster_dpi / 96.0,
+                    outline_tags.get(page_index).filter(|tags| !tags.is_empty()),
+                )
                 .map_err(|error| {
                     with_page(
                         DirectPdfFailure::new(

@@ -354,6 +354,7 @@ pub(super) struct ReplayCacheContext<'a> {
     pub skip_empty_clip: bool,
     pub bitmap_paper_grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
     pub diagnostics: &'a RefCell<ReplayDiagnostics>,
+    pub pdf_headings: Option<&'a crate::renderer::pdf::PdfHeadingTags>,
 }
 
 impl<'a> ReplayCacheContext<'a> {
@@ -406,6 +407,7 @@ impl<'a> ReplayCacheContext<'a> {
             skip_empty_clip: false,
             bitmap_paper_grid: None,
             diagnostics,
+            pdf_headings: None,
         }
     }
 
