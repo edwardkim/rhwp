@@ -105,3 +105,7 @@
 | 9730 | fresh WASM | 3 | 0 | 0 | [TSV](../assets/planet6897_20261203/final/original-compare/9730/wasm/9730.tsv) |
 
 [원 PR 제출 TSV와 동일 조건 재측정 기록](../assets/planet6897_20261203/final/original-compare/summary.json)
+
+## 통합 검증
+
+[통합 PR #9806 검토](pr_9806_review.md)에 코드 CI와 보호문서 전쪽 검증을 연결했다.

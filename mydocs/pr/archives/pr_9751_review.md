@@ -51,3 +51,7 @@
 | 9751 | 2 | wasm | 99.65% | [review](../assets/planet6897_20261203/final/claims/9751/wasm/review_002.png) · [overlay](../assets/planet6897_20261203/final/claims/9751/wasm/overlay_002.png) |
 
 리베이스한 head의 파일 트리는 검증한 빌드 소스와 완전히 같다. [리베이스 전후 트리 확인](../assets/planet6897_20261203/final/rebase-tree-identity.json)
+
+## 통합 검증
+
+[통합 PR #9806 검토](pr_9806_review.md)에 코드 CI와 보호문서 전쪽 검증을 연결했다.
