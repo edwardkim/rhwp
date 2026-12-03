@@ -330,6 +330,51 @@ mod image_adjustment_regressions {
         images
     }
 
+    #[test]
+    fn six_hancom_shape_hatches_export_as_tiling_patterns() {
+        // HWP and the matching Hancom 2024 HWPX contain six hatch rows and
+        // a solid control. Both independent Print references are in pdf/issue8978.
+        for bytes in [
+            include_bytes!("../samples/issue8978/fill-patterns-0-6.hwp").as_slice(),
+            include_bytes!("../samples/issue8978/fill-patterns-0-6.hancom2024.hwpx").as_slice(),
+        ] {
+            let doc = rhwp::DocumentCore::from_bytes(bytes).unwrap();
+            let pdf = doc.render_page_pdf_direct_native(0).unwrap();
+            let tiles: Vec<_> = issue_4764_pdf_image_streams(&pdf)
+                .into_iter()
+                .filter(|image| (image.width, image.height) == (8, 8))
+                .collect();
+            assert_eq!(tiles.len(), 6);
+            assert_eq!(
+                pdf.windows(b"/PatternType 1".len())
+                    .filter(|w| *w == b"/PatternType 1")
+                    .count(),
+                6
+            );
+            for hatch in 0..6 {
+                assert!(
+                    tiles
+                        .iter()
+                        .any(
+                            |tile| tile.pixels.chunks_exact(3).enumerate().all(|(i, rgb)| {
+                                let (x, y) = (i % 8, i / 8);
+                                let ink = match hatch {
+                                    0 => y == 0,
+                                    1 => x == 0,
+                                    2 => x == y,
+                                    3 => (x + y).is_multiple_of(8),
+                                    4 => y == 0 || x == 0,
+                                    _ => x == y || (x + y).is_multiple_of(8),
+                                };
+                                rgb == [if ink { 0 } else { 255 }; 3]
+                            })
+                        ),
+                    "missing hatch {hatch}"
+                );
+            }
+        }
+    }
+
     fn issue_4764_pdf_images_contain_rgb(
         images: &[Issue4764PdfImageStream],
         expected: [u8; 3],
@@ -1302,6 +1347,37 @@ mod direct_pdf_preflight_contract {
             .any(|bytes| bytes == b"/Subtype /Image"));
         let error = layer_trees_to_pdf(&[make_page(malformed)]).unwrap_err();
         assert!(error.contains("Skia image decode failed"), "{error}");
+    }
+
+    #[test]
+    fn malformed_hatches_still_fail_preflight_and_export() {
+        for (pattern_type, tile_size) in [
+            (-1, 7.68),
+            (6, 7.68),
+            (0, 0.0),
+            (0, -8.0),
+            (0, f64::NAN),
+            (0, f64::INFINITY),
+            (0, f64::MAX),
+            (0, f64::MIN_POSITIVE),
+        ] {
+            let mut op = rectangle(1.0);
+            let PaintOp::Rectangle { rect, .. } = &mut op else {
+                unreachable!()
+            };
+            rect.style.pattern = Some(PatternFillInfo {
+                pattern_type,
+                tile_size,
+                background_color: 0xffffff,
+                pattern_color: 0,
+            });
+            let pages = [page(leaf(vec![op]))];
+            let report = preflight_direct_pdf(&pages, &Default::default(), Default::default());
+            assert_eq!(report.issues[0].reason, Reason::UnsupportedPatternFill);
+            assert!(layer_trees_to_pdf(&pages)
+                .unwrap_err()
+                .contains("pattern fill"));
+        }
     }
 
     #[test]
