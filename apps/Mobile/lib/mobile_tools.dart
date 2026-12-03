@@ -7,6 +7,7 @@ import 'mobile_character_slots.dart';
 import 'mobile_equation_dialog.dart';
 import 'mobile_equation_preview.dart';
 import 'mobile_insert_palette.dart';
+import 'mobile_page_setup.dart';
 
 Future<Map<String, String>?> requestDocumentFields(
   BuildContext context,
@@ -270,7 +271,6 @@ Future<void> applyMobileParagraphStyle(
   }
 }
 
-double _toMillimeters(int units) => units * 25.4 / 7200;
 int _millimeters(String text) {
   final value = double.tryParse(text);
   if (value == null || !value.isFinite || value < 0 || value > 10000) {
@@ -294,58 +294,16 @@ Future<void> setMobilePageSetup(
     throw const FormatException('쪽 설정이 올바르지 않습니다.');
   }
   if (!context.mounted) return;
-  const dimensions = {
-    'width': '폭 (mm)',
-    'height': '높이 (mm)',
-    'marginLeft': '왼쪽 여백 (mm)',
-    'marginRight': '오른쪽 여백 (mm)',
-    'marginTop': '위쪽 여백 (mm)',
-    'marginBottom': '아래쪽 여백 (mm)',
-    'marginHeader': '머리말 여백 (mm)',
-    'marginFooter': '꼬리말 여백 (mm)',
-    'marginGutter': '제본 여백 (mm)',
-  };
-  final form = await requestDocumentFields(context, '쪽 설정', [
-    for (final entry in dimensions.entries)
-      (
-        key: entry.key,
-        label: entry.value,
-        initial: _toMillimeters(settings[entry.key] as int).toStringAsFixed(2),
-        numeric: true,
-      ),
-    (
-      key: 'landscape',
-      label: '방향 (0 세로, 1 가로)',
-      initial: settings['landscape'] == true ? '1' : '0',
-      numeric: true,
-    ),
-    (
-      key: 'binding',
-      label: '제본 방향 (0~2)',
-      initial: '${settings['binding']}',
-      numeric: true,
-    ),
-  ]);
-  if (form == null) return;
-  final binding = int.tryParse(form['binding']!);
-  final landscape = form['landscape'];
-  if (binding == null ||
-      binding < 0 ||
-      binding > 2 ||
-      (landscape != '0' && landscape != '1')) {
-    throw const FormatException('용지 방향과 제본 방향을 확인해 주세요.');
-  }
-  final next = <String, Object?>{
-    for (final key in dimensions.keys)
-      key: form[key] == _toMillimeters(settings[key] as int).toStringAsFixed(2)
-          ? settings[key]
-          : _millimeters(form[key]!),
-    'landscape': landscape == '1',
-    'binding': binding,
-  };
-  if (next.entries.every((entry) => settings[entry.key] == entry.value)) return;
+  final start = (setup as Map)['startPosition'];
+  final next = await requestMobilePageSettings(
+    context,
+    original: Map<String, Object?>.from(settings),
+    page: page,
+    section: section,
+    editable: checkpoint.editing || start is Map,
+  );
+  if (next == null || !context.mounted) return;
   if (!checkpoint.editing) {
-    final start = (setup as Map)['startPosition'];
     if (start is! Map) throw const FormatException('현재 구역에 편집 가능한 본문이 없습니다.');
     await document.request('beginEdit', {
       'selection': {'anchor': start, 'focus': start},
