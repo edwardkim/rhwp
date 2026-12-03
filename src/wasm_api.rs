@@ -3620,6 +3620,25 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    #[wasm_bindgen(js_name = moveParagraphsBetweenSections)]
+    pub fn move_paragraphs_between_sections(
+        &mut self,
+        source: u32,
+        first: u32,
+        end: u32,
+        target: u32,
+        before: u32,
+    ) -> Result<(), JsValue> {
+        self.move_paragraphs_between_sections_native(
+            source as usize,
+            first as usize,
+            end as usize,
+            target as usize,
+            before as usize,
+        )
+        .map_err(Into::into)
+    }
+
     #[wasm_bindgen(js_name = swapParagraphRanges)]
     pub fn swap_paragraph_ranges(
         &mut self,

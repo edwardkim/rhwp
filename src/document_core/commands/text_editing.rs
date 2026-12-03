@@ -1020,7 +1020,7 @@ impl CellRefill {
 
 /// Each piece must contain both ends of any field it carries. Only fields whose
 /// native representations travel with the paragraph are eligible.
-fn validate_paragraph_move_group(paragraphs: &[Paragraph]) -> Result<(), HwpError> {
+pub(super) fn validate_paragraph_move_group(paragraphs: &[Paragraph]) -> Result<(), HwpError> {
     use crate::document_core::queries::memo_query::is_memo_field;
     use crate::model::paragraph::ColumnBreakType;
     use std::collections::HashSet;

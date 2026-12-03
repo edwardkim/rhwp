@@ -23,6 +23,82 @@ const SECTION_COLUMN_DEF_MASK: u32 = 1 << 0x0002;
 const EXTENDED_CONTROL_UNITS: u32 = 8;
 
 impl DocumentCore {
+    /// Transfer an owned group to another section of the same document. The source and
+    /// destination retain their own page definitions and their section order.
+    pub fn move_paragraphs_between_sections_native(
+        &mut self,
+        source: usize,
+        first: usize,
+        end: usize,
+        target: usize,
+        before: usize,
+    ) -> Result<(), HwpError> {
+        let bad = || HwpError::RenderError("원본과 목적지 문단을 확인하세요.".to_string());
+        let from = self.document.sections.get(source).ok_or_else(bad)?;
+        let to = self.document.sections.get(target).ok_or_else(bad)?;
+        if source == target
+            || first >= end
+            || end > from.paragraphs.len()
+            || before > to.paragraphs.len()
+        {
+            return Err(bad());
+        }
+        if first == 0 || before == 0 {
+            return Err(HwpError::RenderError(
+                "구역 시작 정의는 원래 구역에 남겨야 합니다.".to_string(),
+            ));
+        }
+        super::text_editing::validate_paragraph_move_group(&from.paragraphs[first..end])?;
+        // Inserting into an existing multi-paragraph field would change its contents.
+        let invalid_anchor = |paragraphs: &[Paragraph], boundary: usize| {
+            let begins: std::collections::HashSet<_> = paragraphs[..boundary]
+                .iter()
+                .flat_map(|p| &p.controls)
+                .filter_map(|c| match c {
+                    Control::Field(field) => Some(field.field_id),
+                    _ => None,
+                })
+                .collect();
+            paragraphs[boundary..]
+                .iter()
+                .flat_map(|p| &p.orphan_field_ends)
+                .any(|end| end.begin_id_ref == 0 || begins.contains(&end.begin_id_ref))
+        };
+        if invalid_anchor(&from.paragraphs, first) || invalid_anchor(&to.paragraphs, before) {
+            return Err(HwpError::RenderError(
+                "필드 범위를 가로지르는 구역 간 이동입니다.".to_string(),
+            ));
+        }
+
+        self.flush_cell_format_vpos();
+        let rewrap =
+            (self.body_wrap_width(source) - self.body_wrap_width(target)).abs() > f64::EPSILON;
+        let mut origin = std::mem::take(&mut self.document.sections[source].paragraphs);
+        let mut destination = std::mem::take(&mut self.document.sections[target].paragraphs);
+        let mut moved: Vec<_> = origin.drain(first..end).collect();
+        if rewrap {
+            for para in &mut moved {
+                para.invalidate_layout_inputs();
+            }
+        }
+        destination.splice(before..before, moved);
+        if first < origin.len() {
+            self.reconnect_moved_lines(&mut origin, first, false);
+        }
+        self.reconnect_moved_lines(&mut destination, before, false);
+        if before + end - first < destination.len() {
+            self.reconnect_moved_lines(&mut destination, before + end - first, false);
+        }
+        self.document.sections[source].paragraphs = origin;
+        self.document.sections[target].paragraphs = destination;
+        for index in [source, target] {
+            self.document.sections[index].raw_stream = None;
+            self.document.sections[index].raw_provenance = None;
+        }
+        self.rebuild_derived_state();
+        Ok(())
+    }
+
     /// 본문 캐럿 자리에서 구역을 나눈다. 돌려주는 `section`·`para`는 새 구역의 첫 문단이다.
     pub fn split_section_native(
         &mut self,
