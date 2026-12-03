@@ -109,6 +109,21 @@ fn system_style_list_keeps_requested_family_before_other_truetype() {
                 assert_eq!(native["failures"], serde_json::json!([]));
             }
         }
+        let renderer = SkiaLayerRenderer::new();
+        for spelling in [OTHER.to_ascii_lowercase(), OTHER.to_ascii_uppercase()] {
+            let native = observe(&renderer, false, &spelling);
+            assert_eq!(native["source"], "system");
+            assert_eq!(native["resolved"], OTHER);
+            assert_eq!(native["failures"], serde_json::json!([]));
+        }
+        // PostScript ID 6 is case-sensitive even after a matching family has been cached.
+        let postscript = observe(&renderer, false, "RhwpFamilyContract-Regular");
+        assert_eq!(postscript["source"], "system");
+        assert_eq!(postscript["resolved"], OTHER);
+        let wrong_case = observe(&renderer, false, "rhwpfamilycontract-regular");
+        let missing = observe(&renderer, false, "RHWP unknown system family");
+        assert_eq!(wrong_case["source"], missing["source"]);
+        assert_eq!(wrong_case["resolved"], missing["resolved"]);
         return;
     }
 
