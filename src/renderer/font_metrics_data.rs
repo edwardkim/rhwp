@@ -366,12 +366,21 @@ struct MetricSelection {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct MetricLookupDecision<'a> {
     pub(crate) requested_name: &'a str,
+    lookup_name: &'a str,
     pub(crate) alias_resolved_name: &'a str,
     pub(crate) alias_rule_id: Option<&'static str>,
     pub(crate) metric: &'static FontMetric,
     pub(crate) bold_fallback: bool,
     pub(crate) match_kind: MetricMatchKind,
     pub(crate) entry_index: usize,
+}
+
+impl<'a> MetricLookupDecision<'a> {
+    /// A family spelling or PostScript suffix can select the lookup key before alias projection.
+    pub(crate) fn alias_mapping(&self) -> Option<(&'a str, &'a str)> {
+        (self.lookup_name != self.alias_resolved_name)
+            .then_some((self.lookup_name, self.alias_resolved_name))
+    }
 }
 
 /// Canonical font rule projection에서 metric alias와 W2 ruleId를 함께 해소한다.
@@ -589,6 +598,7 @@ pub(crate) fn find_metric_decision<'a>(
     let selected = slots[metric_slot_index(bold, italic)];
     Some(MetricLookupDecision {
         requested_name: name,
+        lookup_name,
         alias_resolved_name,
         alias_rule_id,
         metric: selected.metric,

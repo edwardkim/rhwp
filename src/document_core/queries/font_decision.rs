@@ -1036,14 +1036,13 @@ impl DocumentCore {
                     }
                 }
                 if let Some(metric) = width.metric {
-                    if metric.requested_name != metric.alias_resolved_name {
+                    if let Some((source, target)) = metric.alias_mapping() {
                         provenance.push(metric_alias_provenance(
-                            metric.requested_name,
-                            metric.alias_resolved_name,
+                            source,
+                            target,
                             metric.alias_rule_id.ok_or_else(|| {
                                 HwpError::RenderError(format!(
-                                    "font trace provenance: generated metric ruleId missing for {}",
-                                    metric.requested_name
+                                    "font trace provenance: generated metric ruleId missing for {source}"
                                 ))
                             })?,
                         )?);
