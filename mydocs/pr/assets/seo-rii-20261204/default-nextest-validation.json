@@ -1,0 +1,14 @@
+{
+  "head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "os": "macOS arm64",
+  "profile": "release-test",
+  "restricted_coretext_fonts": 175,
+  "full_coretext_fonts": 909,
+  "count": 14454,
+  "passed": 14454,
+  "failed": 0,
+  "slow": 1,
+  "skipped": 45,
+  "elapsed_seconds": 646.877,
+  "source_log_sha256": "bfef4cf344bbb1c04c7d5a33388bfa0c843f969722e6b3710052af175c2d197b"
+}

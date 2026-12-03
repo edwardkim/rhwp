@@ -1036,17 +1036,8 @@ impl DocumentCore {
                     }
                 }
                 if let Some(metric) = width.metric {
-                    if metric.requested_name != metric.alias_resolved_name {
-                        provenance.push(metric_alias_provenance(
-                            metric.requested_name,
-                            metric.alias_resolved_name,
-                            metric.alias_rule_id.ok_or_else(|| {
-                                HwpError::RenderError(format!(
-                                    "font trace provenance: generated metric ruleId missing for {}",
-                                    metric.requested_name
-                                ))
-                            })?,
-                        )?);
+                    if let Some((source, target, rule_id)) = metric.projected_alias() {
+                        provenance.push(metric_alias_provenance(source, target, rule_id)?);
                     }
                     provenance.push(metric_entry_provenance(
                         &metric,

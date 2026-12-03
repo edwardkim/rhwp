@@ -109,6 +109,21 @@ fn system_style_list_keeps_requested_family_before_other_truetype() {
                 assert_eq!(native["failures"], serde_json::json!([]));
             }
         }
+        let renderer = SkiaLayerRenderer::new();
+        for spelling in [OTHER.to_ascii_lowercase(), OTHER.to_ascii_uppercase()] {
+            let native = observe(&renderer, false, &spelling);
+            assert_eq!(native["source"], "system");
+            assert_eq!(native["resolved"], OTHER);
+            assert_eq!(native["failures"], serde_json::json!([]));
+        }
+        // PostScript ID 6 is case-sensitive even after a matching family has been cached.
+        let postscript = observe(&renderer, false, "RhwpFamilyContract-Regular");
+        assert_eq!(postscript["source"], "system");
+        assert_eq!(postscript["resolved"], OTHER);
+        let wrong_case = observe(&renderer, false, "rhwpfamilycontract-regular");
+        let missing = observe(&renderer, false, "RHWP unknown system family");
+        assert_eq!(wrong_case["source"], missing["source"]);
+        assert_eq!(wrong_case["resolved"], missing["resolved"]);
         return;
     }
 
@@ -187,4 +202,79 @@ fn supplied_style_list_keeps_requested_family_before_other_truetype_on_each_nati
             assert_eq!(native["failures"], serde_json::json!([]));
         }
     }
+}
+
+#[test]
+fn embedded_advance_is_independent_of_unique_family_spelling_in_hwpx() {
+    use rhwp::paint::RenderProfile;
+
+    // One 18 pt Latin run. The unzipped documents differ only in the seven language-slot font names.
+    let font =
+        include_bytes!("../../vendor/rhwp-pdf-import-backend/src/fonts/assets/DejaVuSans.ttf");
+    let source = ttf_parser::Face::parse(font, 0).unwrap();
+    let renderer = SkiaLayerRenderer::new()
+        .try_with_font_data(&[font.to_vec()])
+        .unwrap();
+    let render = |bytes: &[u8], requested: &str| {
+        let core = DocumentCore::from_bytes(bytes).unwrap();
+        let trace: serde_json::Value = serde_json::from_str(
+            &renderer
+                .get_font_decision_trace(&core, 0, r#"{"maxCharacters":8}"#)
+                .unwrap(),
+        )
+        .unwrap();
+        let records = trace["records"].as_array().unwrap();
+        assert_eq!(records.len(), 2);
+        for (record, ch) in records.iter().zip(['A', 'g']) {
+            assert_eq!(record["source"]["character"], ch.to_string());
+            let metric = &record["layoutMetric"];
+            assert_eq!(metric["requestedFace"], requested);
+            assert_eq!(metric["aliasResolvedFace"], "DejaVu Sans");
+            assert_eq!(metric["widthSource"], "embeddedMetric");
+            let advance = source
+                .glyph_hor_advance(source.glyph_index(ch).unwrap())
+                .unwrap();
+            let hwp = 1800.0 * f64::from(advance) / f64::from(source.units_per_em());
+            let measured = metric["finalAdvanceHwpunit"].as_f64().unwrap();
+            assert!(
+                (measured - hwp).abs() <= 2.0,
+                "{ch}: {measured} vs OpenType {hwp}"
+            );
+            assert_eq!(record["paint"]["native"]["resolved"], "DejaVu Sans");
+        }
+        let coverage: serde_json::Value =
+            serde_json::from_str(&core.get_font_metric_coverage_analysis_native("{}").unwrap())
+                .unwrap();
+        let row = coverage["decisionUsage"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["metricRequestedFace"] == requested)
+            .unwrap();
+        assert_eq!(row["metricResolvedFace"], "DejaVu Sans");
+        assert!(row["relationType"].is_null());
+        let tree = core
+            .build_page_layer_tree_with_profile(0, RenderProfile::Print)
+            .unwrap();
+        let pixels = renderer
+            .render_pixels_with_options(&tree, Default::default())
+            .unwrap();
+        assert!(pixels
+            .bytes
+            .chunks_exact(4)
+            .any(|rgba| rgba[0] > 100 && rgba[1] < 90 && rgba[2] < 90 && rgba[3] > 150));
+        (pixels.width, pixels.height, pixels.bytes)
+    };
+    let canonical = render(
+        include_bytes!("../fixtures/native_metric_family_case/canonical.hwpx"),
+        "DejaVu Sans",
+    );
+    let variant = render(
+        include_bytes!("../fixtures/native_metric_family_case/lower.hwpx"),
+        "dejavu sans",
+    );
+    assert!(
+        canonical == variant,
+        "same font program and OpenType advances must yield the same Print page"
+    );
 }

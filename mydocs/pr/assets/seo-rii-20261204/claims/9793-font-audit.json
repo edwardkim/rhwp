@@ -1,0 +1,14 @@
+{
+  "source_sha256": "6836027b99d29fd0e6f668cf0c2e89107de4131b91116cd96516ad4a7e19d66d",
+  "tracked_sha256": "e011ec30331900dd5395e6efd0fb872af45eef88025ef44dec34f231103c0ff7",
+  "byte_identical_rebuild": true,
+  "cmap": [
+    "U+21B5"
+  ],
+  "units_per_em": 1000,
+  "hmtx": [
+    604,
+    115
+  ],
+  "outline_identical": true
+}

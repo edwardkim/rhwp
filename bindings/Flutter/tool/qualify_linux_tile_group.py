@@ -117,14 +117,30 @@ def compare_stage(stage, output, captured, index):
     return comparisons
 
 
-def validate_result(result, nonce, *, memory_cycles=0, stages=(), pid=None):
+def validate_result(result, nonce, *, stages, memory_cycles=0, pid=None):
     require(result.get("ok") is True and result.get("nonce") == nonce and
             result.get("publications") == result.get("captures") == 3 and result.get("callerReleases") == 0,
             "actual group lifecycle result")
-    for member in result["closed"]["members"]:
+    require(len(stages) == 3, "missing sampled tile publications")
+    closed = result.get("closed")
+    require(isinstance(closed, dict) and type(closed.get("groupId")) is int and
+            type(closed.get("deviceGeneration")) is int, "missing tile retirement identity")
+    members = closed.get("members")
+    require(isinstance(members, list) and len(members) == 2, "both native tile retirements are required")
+    for member in members:
+        require(isinstance(member, dict) and type(member.get("textureId")) is int and
+                type(member.get("deviceGeneration")) is int and
+                member["deviceGeneration"] == closed["deviceGeneration"], "tile retirement owner changed")
         require(member["registered"] is False and member["cleanupComplete"] is True, "both registrations retired")
         for key in ("liveRasterSlots", "pendingRetireSlots", "orphanedRasterSlots", "abandonedTargets", "orphanedOwners", "snapshotReleaseFailures", "wholeFrameReadbacks"):
-            require(member[key] == 0, "native tile teardown " + key)
+            require(type(member.get(key)) is int and member[key] == 0, "native tile teardown " + key)
+    retired = [member["textureId"] for member in members]
+    for stage in stages:
+        published = stage["group"]
+        require(published["groupId"] == closed["groupId"] and
+                published["deviceGeneration"] == closed["deviceGeneration"] and
+                [member["textureId"] for member in published["members"]] == retired,
+                "tile retirement does not cover the published owners")
     for key in ("sources", "snapshotHandles", "retainedSnapshots", "snapshotEstimatedBytes", "frameHandles", "retainedFrames", "frameBytes", "leases", "inFlightReplays"):
         require(result["stats"][key] == 0, "Native owner teardown " + key)
     return memory_acceptance.validate_memory_acceptance(result, cycles=memory_cycles,

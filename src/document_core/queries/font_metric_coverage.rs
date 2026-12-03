@@ -582,10 +582,8 @@ fn analyze_paragraph(
                     None
                 };
                 let (relation_type, relation_evidence_status) = metric
-                    .filter(|metric| metric.requested_name != metric.alias_resolved_name)
-                    .map(|metric| {
-                        metric_alias_relation(metric.requested_name, metric.alias_resolved_name)
-                    })
+                    .and_then(|metric| metric.projected_alias())
+                    .map(|(source, target, _)| metric_alias_relation(source, target))
                     .map(|(relation, evidence)| (Some(relation), Some(evidence)))
                     .unwrap_or((None, None));
                 let classification =

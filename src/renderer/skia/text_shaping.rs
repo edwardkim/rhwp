@@ -28,6 +28,8 @@ fn shaping_profile(text: &str) -> (bool, bool) {
         needs_shaping |= matches!(
             codepoint,
             0x0300..=0x036F | 0x0900..=0x0DFF | 0x0E00..=0x0E7F
+                // Lao dependent signs, including AM, shape with their preceding base.
+                | 0x0EB1 | 0x0EB3..=0x0EBC | 0x0EC8..=0x0ECE
                 | 0x1100..=0x11FF | 0xA960..=0xA97F | 0xD7B0..=0xD7FF
                 | 0x1780..=0x17FF | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF
                 | 0x200C..=0x200D | 0x20D0..=0x20FF | 0xFE00..=0xFE0F
@@ -42,6 +44,7 @@ pub(super) fn prepare_shaped_spans(
     visual: Option<&crate::renderer::text_direction::VisualTextPositions<'_>>,
     shaper: &OnceCell<Option<Shaper>>,
     font_mgr: &FontMgr,
+    observe_font_selections: bool,
     make_font: impl Fn(&str) -> Option<Font>,
 ) -> Vec<ShapedSpan> {
     const MAX_CHARS: usize = crate::paint::MAX_PORTABLE_GLYPHS_PER_RUN;
@@ -52,6 +55,11 @@ pub(super) fn prepare_shaped_spans(
             .sum::<usize>()
             > MAX_CHARS
     {
+        return Vec::new();
+    }
+    // Nominal Hangul syllables and Latin clusters cannot start a shaped span.
+    // Keep probing every cluster when the caller requests font diagnostics.
+    if !observe_font_selections && !clusters.iter().any(|(_, text)| shaping_profile(text).0) {
         return Vec::new();
     }
     // Spaces retain layout advances, and current special symbol/PUA/halfwidth

@@ -1,0 +1,9 @@
+{
+  "original_head": "f2c24307aec3fed31caffc64dbd1544814130e9a",
+  "candidate_head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "original_cli_sha256": "1db3fa68bec49e15802e6499050b02afd804b3e3b8479308fed58453f77ee657",
+  "candidate_cli_sha256": "a25e979a905793450992ca075f308e029794276e0f86342a3729e46fb28f7eb2",
+  "conditions": 13,
+  "differing_pages": 0,
+  "original_to_candidate_difference_pixels": 0
+}
