@@ -57,9 +57,9 @@ for (const format of saveFormats) {
       ];
       const invalidJson = invalid.map(([label, options]) => [label, JSON.stringify(options)]);
       invalidJson.push(
-        ['끝 쉼표', JSON.stringify(complete).replace(/}$/, ',}')],
-        ['중복 구역 필드', JSON.stringify(complete).replace('{', '{"sectionIdx":0,')],
-        ['중복 컨트롤 필드', JSON.stringify(complete).replace('"controlIdx":0', '"controlIdx":0,"controlIdx":0')],
+        ['끝 쉼표', JSON.stringify(complete).slice(0, -1) + ',}'],
+        ['중복 구역 필드', `{"sectionIdx":0,"sectionIdx":0,"targets":${JSON.stringify(addresses)}}`],
+        ['중복 컨트롤 필드', `{"sectionIdx":0,"targets":[{"paraIdx":1,"controlIdx":0,"controlIdx":0},${JSON.stringify(addresses[1])}]}`],
       );
       for (const [label, optionsJson] of invalidJson) {
         assert.throws(
