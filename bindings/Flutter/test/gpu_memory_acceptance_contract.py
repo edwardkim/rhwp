@@ -35,6 +35,11 @@ def evidence(cycles=2, group=False, publication_profile="continuous32To64"):
                        "nativeStatus": {"textureId": 4, "deviceGeneration": 1},
                        **({"tileTextureIds": [4, 5], "groupId": 4} if group else {})})
 
+    if group and publication_profile == "linuxThreeStageTileGroup":
+        for stage in stages:
+            stage["group"] = {"groupId": 4, "deviceGeneration": 1,
+                              "members": [{"textureId": 4}, {"textureId": 5}]}
+
     def sample(after, ordinal):
         stamp = copy.deepcopy(stages[after - 1]["stamp"])
         result = {"owner": copy.deepcopy(identity), "stamp": stamp, "rssBytes": 120000000,
@@ -133,6 +138,19 @@ class MemoryAcceptanceContracts(unittest.TestCase):
             with self.subTest(profile=profile), self.assertRaises(ValueError):
                 memory.validate_memory_acceptance(value, cycles=2, stages=stages, pid=42,
                                                   publication_profile=profile)
+
+    def test_linux_memory_owner_matches_native_group_at_every_publication(self):
+        profile = "linuxThreeStageTileGroup"
+        for index in range(3):
+            for change in (lambda group: group.update(groupId=8),
+                           lambda group: group.update(deviceGeneration=2),
+                           lambda group: group["members"][1].update(textureId=6),
+                           lambda group: group.update(members=[])):
+                value, stages = evidence(group=True, publication_profile=profile)
+                change(stages[index]["group"])
+                with self.subTest(index=index, group=stages[index]["group"]), self.assertRaises(ValueError):
+                    memory.validate_memory_acceptance(value, cycles=2, stages=stages, pid=42,
+                                                      publication_profile=profile)
 
     def test_linux_tile_profile_requires_members_even_if_publication_omits_tile_fields(self):
         profile = "linuxThreeStageTileGroup"
