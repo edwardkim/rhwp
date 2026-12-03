@@ -1,8 +1,18 @@
 # PR #9632 리뷰
 
-## 판정
+## 통합 후보 검토 · 2026-12-03
 
-**후속 검증 중.** #9769 및 #9772 병합 뒤 보호 문서 23종을 다시 측정했다. Native와 fresh WASM 각각 2,023쪽을 아래 기준 devel과 같은 글꼴 공급·독립 한컴 Print로 대조했다.
+**메인터너 보정 후 수용 후보.** 기준 `upstream/devel`은 `ceacbcce3d9a7408a685bc61056f18a61174a9c7`, 실제 검증한 코드 커밋은 `35783c10404e9367eed733b3d8944fb93be8ed27`이다. Native Skia 실행 파일 SHA-256은 `2265cf9e7a4ad98d081404e64fcc8a4c07b4289cd24cc620b77851ee3a5c3cc7`, 새로 빌드한 WASM SHA-256은 `b73f0094e9e64de068218d352acd7cd92278f417fa5e54960d60c7eb223b17e7`이다.
+
+96 DPI Print 보호 문서 23종의 Native·WASM 각 2,023쪽을 재측정했다. 4,046행의 점수와 출력 PNG SHA-256이 기준 devel과 모두 같다. 특별 하한 미달 행은 기존 수용 범위인 Native 216행과 WASM 6행이었다. 새로 측정한 하한·점수·출력 PNG와 정답지 PNG 해시는 행별로 기존에 보관한 TSV와도 모두 일치했다. [보호 전쪽 TSV](../assets/pr_9631/maintainer-correction/protected-9772.tsv)
+
+Rust 전체 nextest는 14,442개 통과, 원래 제외 대상 45개였다. Native·WASM Clippy, workspace 빌드, all-targets Clippy, fmt 및 테스트 목록 검사를 통과했다. Studio에서 실제로 로드한 WASM 해시를 확인하고 파일 열기 10개 사례를 검사했다. 통합 PR의 원격 CI 및 승인 판정은 별도 절차다.
+
+원 PR에서 생긴 중첩 표 하단 괘선 차이는 셀 행의 기존 분할 위치를 우선 적용한 뒤 두 쪽 모두 Native·fresh WASM 100.00%였다. 두 원 PR의 발표 TSV 14행 중 WASM 두 행이 100.00%에서 99.99%로 표시돼 원 #9632 head와 최종 후보를 동일 환경에서 대조했다. `cold-cell-row-page-end` 1쪽은 devel 79.40132%, 원 head와 후보 99.99427%(1픽셀)다. `overlay-tail-cell-taller` 1쪽은 각각 92.65537%, 99.98804%, 99.98804%(3픽셀)다. 두 쪽 모두 원 head와 최종 후보의 PNG 파일 해시가 같았다. Studio에서 첫 문서의 END는 2쪽에, 둘째 문서의 R6는 1쪽에 남았다. [원 PR 제출 전쪽 비교](../assets/issue_9440/integration-original-pages.tsv) · [같은 환경의 원 head·devel·최종 후보 SHA 및 정밀 수치](../assets/issue_9440/integration-wasm-recheck.tsv)
+
+## 이전 개별 후보 검증
+
+#9769 및 #9772 병합 뒤 보호 문서 23종을 다시 측정했다. Native와 fresh WASM 각각 2,023쪽을 아래 기준 devel과 같은 글꼴 공급·독립 한컴 Print로 대조했다.
 
 | 검증 경로 | 측정 쪽 | 특별 하한 미달 | devel과 점수 또는 출력 PNG가 다른 쪽 |
 | --- | ---: | ---: | ---: |

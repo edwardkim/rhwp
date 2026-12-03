@@ -1,8 +1,18 @@
 # PR #9631 리뷰
 
-## 판정
+## 통합 후보 검토 · 2026-12-03
 
-**후속 검증 중.** #9769 및 #9772 병합 뒤 보호 문서 23종을 다시 측정했다. Native와 fresh WASM 각각 2,023쪽을 아래 기준 devel과 같은 글꼴 공급·독립 한컴 Print로 대조했다.
+**메인터너 보정 후 수용 후보.** 기준 `upstream/devel`은 `ceacbcce3d9a7408a685bc61056f18a61174a9c7`, 실제 검증한 코드 커밋은 `35783c10404e9367eed733b3d8944fb93be8ed27`이다. Native Skia 실행 파일 SHA-256은 `2265cf9e7a4ad98d081404e64fcc8a4c07b4289cd24cc620b77851ee3a5c3cc7`, 새로 빌드한 WASM SHA-256은 `b73f0094e9e64de068218d352acd7cd92278f417fa5e54960d60c7eb223b17e7`이다.
+
+96 DPI Print 보호 문서 23종의 Native·WASM 각 2,023쪽을 재측정했다. 4,046행의 점수와 출력 PNG SHA-256이 기준 devel과 모두 같다. 특별 하한 미달 행은 기존 수용 범위인 Native 216행과 WASM 6행이었다. 새로 측정한 하한·점수·출력 PNG와 정답지 PNG 해시는 행별로 기존에 보관한 TSV와도 모두 일치했다. [보호 전쪽 TSV](../assets/pr_9631/maintainer-correction/protected-9772.tsv)
+
+Rust 전체 nextest는 14,442개 통과, 원래 제외 대상 45개였다. Native·WASM Clippy, workspace 빌드, all-targets Clippy, fmt 및 테스트 목록 검사를 통과했다. Studio에서 실제로 로드한 WASM 해시를 확인하고 파일 열기 10개 사례를 검사했다. 통합 PR의 원격 CI 및 승인 판정은 별도 절차다.
+
+#9062의 2→3쪽과 #497의 밑줄 공백 정렬 회귀는 원 #9631과 #9632를 각각 적용한 빌드에서 재현되지 않았다. #9631의 15공백 메인터너 보정에서 재현됐고 최종 통합 코드에서 복구됐다. 15공백 합성 세 사례의 Studio 후속 문단 상대 위치는 각각 89.3px, 한 공백 대조군의 후속 문단 y는 268.3px였다. [원인과 보정 검증](pr_9631_review_impl.md) · [원 PR 제출 전쪽 비교](../assets/issue_9440/integration-original-pages.tsv)
+
+## 이전 개별 후보 검증
+
+#9769 및 #9772 병합 뒤 보호 문서 23종을 다시 측정했다. Native와 fresh WASM 각각 2,023쪽을 아래 기준 devel과 같은 글꼴 공급·독립 한컴 Print로 대조했다.
 
 | 검증 경로 | 측정 쪽 | 특별 하한 미달 | devel과 점수 또는 출력 PNG가 다른 쪽 |
 | --- | ---: | ---: | ---: |
