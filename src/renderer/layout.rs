@@ -18183,7 +18183,12 @@ impl LayoutEngine {
                             });
                         if margin > 0.0
                             && stored_successor.is_some_and(|target| {
-                                (target - y_offset - margin).abs() <= hwpunit_to_px(1, self.dpi)
+                                let expected = y_offset + margin;
+                                // 단 원점과 물리 여백을 각각 픽셀로 변환하면서 생긴
+                                // 오차로 정확히 1 HWPUNIT인 경계를 탈락시키지 않는다.
+                                let roundoff =
+                                    f64::EPSILON * target.abs().max(expected.abs()).max(1.0) * 8.0;
+                                (target - expected).abs() <= hwpunit_to_px(1, self.dpi) + roundoff
                             })
                         {
                             y_offset += margin;
