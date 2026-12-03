@@ -9,6 +9,7 @@ use crate::document_core::DocumentCore;
 use crate::model::control::Control;
 use crate::model::document::Document;
 use crate::model::paragraph::{LineSeg, Paragraph};
+use crate::model::shape::{TextWrap, VertRelTo};
 use crate::renderer::composer::paragraph_flow_end;
 use crate::renderer::layout::control_line_seg_index;
 use crate::renderer::pagination::{PageContent, PageItem};
@@ -235,6 +236,63 @@ pub(crate) fn move_host_row(
         }
     }
     shift_source_positions(para, row + 1, delta);
+    Some(shift_following(paragraphs, para_idx + 1, old_end, delta))
+}
+
+/// 한 문단 목록 안에서 `paragraphs[para_idx]`에 문단 기준으로 붙은 위아래 배치 표
+/// (글자처럼 취급 아님)가 `declared`에서 `height`로 높이가 바뀌었을 때, 옛 표 아래 끝보다
+/// 아래에 저장된 그 문단의 줄과 같은 저장 흐름의 뒤 문단 vpos를 같은 차이만큼 옮긴다.
+/// 표 높이(sz)는 바꾸지 않는다. 옮긴 뒤 문단 번호 목록을 돌려주며, 옮길 것이 없으면 None이다.
+pub(crate) fn move_block_below(
+    paragraphs: &mut [Paragraph],
+    para_idx: usize,
+    control_idx: usize,
+    declared: i64,
+    height: i64,
+) -> Option<Vec<usize>> {
+    let para = paragraphs.get(para_idx)?;
+    let Some(Control::Table(table)) = para.controls.get(control_idx) else {
+        return None;
+    };
+    if table.common.treat_as_char
+        || table.common.text_wrap != TextWrap::TopAndBottom
+        || table.common.vert_rel_to != VertRelTo::Para
+        || declared <= 0
+    {
+        return None;
+    }
+    let delta = i32::try_from(height - declared).ok()?;
+    if i64::from(delta).abs() <= ROUNDING_HU {
+        return None;
+    }
+    // 표 윗변은 앵커 문단 첫 줄에서 세로 오프셋만큼 내려온 자리다.
+    let first = para.line_segs.first()?;
+    let old_bottom =
+        i64::from(first.vertical_pos) + i64::from(table.common.vertical_offset as i32) + declared;
+    let below = |seg: &LineSeg| {
+        seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && i64::from(seg.vertical_pos) >= old_bottom
+    };
+    let host_rows = para.line_segs.iter().position(below);
+    let next_below = paragraphs
+        .get(para_idx + 1)
+        .and_then(|next| next.line_segs.first())
+        .is_some_and(below);
+    if host_rows.is_none() && !next_below {
+        return None;
+    }
+    let old_end = paragraph_flow_end(&paragraphs[para_idx]);
+    let para = &mut paragraphs[para_idx];
+    if let Some(row) = host_rows {
+        for seg in para.line_segs.iter_mut().skip(row) {
+            seg.vertical_pos = seg.vertical_pos.saturating_add(delta);
+        }
+        shift_source_positions(para, row, delta);
+        para.stored_flow_shifted = true;
+    }
+    if !next_below {
+        return Some(Vec::new());
+    }
     Some(shift_following(paragraphs, para_idx + 1, old_end, delta))
 }
 

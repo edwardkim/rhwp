@@ -11,10 +11,11 @@
 //! 두고(`with_nested_table`) 그 모델 부분을 부른다. 글자처럼 취급 안쪽 표의 높이가 바뀌면
 //! 표가 놓인 칸(글상자) 문단의 저장 줄 높이와 같은 칸 뒤 문단의 vpos를 `move_host_row`로
 //! 같은 차이만큼 옮긴다. 줄·칸 구조 편집(`with_nested_structure`)은 편집한 표와 그 표를
-//! 품은 표들의 높이를 편집 전후 행 내용 높이의 차이만큼 바꾼다(#9754 리뷰).
+//! 품은 표들의 높이를 편집 전후 행 내용 높이의 차이만큼 바꾸고, 문단 기준 위아래 배치
+//! 표는 `move_block_below`로 표 아래 저장 줄과 뒤 문단 vpos를 같은 차이만큼 옮긴다(#9754 리뷰).
 use super::border_paint_structure::{table_has_border_paint, StructureEdit};
 use crate::document_core::helpers::{get_textbox_at, get_textbox_at_mut};
-use crate::document_core::tac_host_rows::move_host_row;
+use crate::document_core::tac_host_rows::{move_block_below, move_host_row};
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::control::Control;
@@ -273,7 +274,8 @@ impl DocumentCore {
     /// 전후에 같은 측정기로 잰 행 높이 합의 차이를 편집 전 높이에 더해 안쪽에서 바깥쪽으로
     /// 적는다. 원래 높이가 행 합보다 큰 표는 그 여유를 그대로 둔다. 글자처럼 취급 표는
     /// 놓인 저장 줄과 같은 컨테이너 뒤 문단 vpos도 같은 차이만큼 옮겨, 바깥 표의 다음
-    /// 측정이 바뀐 줄을 본다. 첫 단계가 글상자면 글상자 크기는 바꾸지 않는다.
+    /// 측정이 바뀐 줄을 본다. 문단 기준 위아래 배치 표는 표 아래 뒤 문단 vpos를 옮긴다.
+    /// 첫 단계가 글상자면 글상자 크기는 바꾸지 않는다.
     fn with_nested_structure<R>(
         &mut self,
         section_idx: usize,
@@ -413,7 +415,8 @@ impl DocumentCore {
     }
 
     /// 경로 `depth`번째 표의 높이를 `declared`에서 `height`로 적는다. 글자처럼 취급 표는
-    /// 놓인 저장 줄과 같은 컨테이너 뒤 문단 vpos를 같은 차이만큼 옮긴다.
+    /// 놓인 저장 줄과 같은 컨테이너 뒤 문단 vpos를, 문단 기준 위아래 배치 표는 표 아래
+    /// 저장 줄과 뒤 문단 vpos를 같은 차이만큼 옮긴다.
     fn settle_path_table_height(
         &mut self,
         section_idx: usize,
@@ -438,6 +441,8 @@ impl DocumentCore {
         );
         if treat_as_char && height != declared {
             move_host_row(paragraphs, host_idx, control_idx, declared, height);
+        } else if height != declared {
+            move_block_below(paragraphs, host_idx, control_idx, declared, height);
         }
         if let Some(Control::Table(table)) = paragraphs
             .get_mut(host_idx)
