@@ -424,25 +424,27 @@ fn lao_vowel_and_tone_stay_attached_to_the_tall_base_in_hwpx() {
         .unwrap();
     let image = decode_rgba(&output.bytes);
 
-    // Red is the tall base, green adds the vowel, and blue adds a tone to
-    // that vowel. The face raises the vowel on this base and positions the
-    // tone over the same syllable as the vowel. The purple control is excluded.
+    // 관계형 검사. 같은 DejaVu Sans로 그린 자음·모음·성조를 비교한다.
+    // 기준은 이 fixture의 잉크이며 한컴 Print 일치율이나 페이지 절대 좌표를 고정하지 않는다.
+    let ink_pixels = |channel: usize| {
+        image.enumerate_pixels().filter(move |&(_, _, pixel)| {
+            let rgb = &pixel.0[..3];
+            pixel[3] > 128
+                && (0..3).all(|i| i == channel || rgb[channel].saturating_sub(rgb[i]) > 65)
+        })
+    };
     let ink_extent = |channel: usize| {
         let (mut top, mut bottom, mut right) = (u32::MAX, 0, 0);
-        for (x, y, pixel) in image.enumerate_pixels() {
-            let rgb = &pixel.0[..3];
-            if pixel[3] > 128
-                && (0..3).all(|i| i == channel || rgb[channel].saturating_sub(rgb[i]) > 65)
-            {
-                top = top.min(y);
-                bottom = bottom.max(y);
-                right = right.max(x);
-            }
+        for (x, y, _) in ink_pixels(channel) {
+            top = top.min(y);
+            bottom = bottom.max(y);
+            right = right.max(x);
         }
         assert!(top < bottom, "missing fixture ink in channel {channel}");
-        (right, bottom - top)
+        (right, top, bottom)
     };
-    let (base_right, base_height) = ink_extent(0);
+    let (_, base_top, base_bottom) = ink_extent(0);
+    let base_height = base_bottom - base_top;
     let vowel = ink_extent(1);
     let toned = ink_extent(2);
     assert!(
@@ -451,12 +453,20 @@ fn lao_vowel_and_tone_stay_attached_to_the_tall_base_in_hwpx() {
         vowel.0,
         toned.0
     );
-    for (right, height) in [vowel, toned] {
+    for (channel, (right, top, bottom)) in [(1, vowel), (2, toned)] {
+        let height = bottom - top;
         assert!(
             height >= base_height + 14,
             "base {base_height}, marked {height}"
         );
-        assert!(right <= base_right + 5, "base {base_right}, marked {right}");
+        // 음절 셰이핑은 자음 자체의 위치도 바꿀 수 있다. 해당 음절의 아래쪽
+        // 자음 몸통을 기준으로 결합 부호가 오른쪽으로 이탈하는지 검사한다.
+        let stem_right = ink_pixels(channel)
+            .filter(|&(_, y, _)| y >= bottom - base_height / 2)
+            .map(|(x, _, _)| x)
+            .max()
+            .expect("missing consonant ink");
+        assert!(right <= stem_right + 1, "stem {stem_right}, marked {right}");
     }
 }
 
