@@ -6527,6 +6527,44 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    #[wasm_bindgen(js_name = getCellEquationPropertiesByPath)]
+    pub fn get_cell_equation_properties_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        equation_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(cell_path_json)?;
+        self.get_cell_equation_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            equation_idx as usize,
+        )
+        .map_err(Into::into)
+    }
+
+    #[wasm_bindgen(js_name = setCellEquationPropertiesByPath)]
+    pub fn set_cell_equation_properties_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        equation_idx: u32,
+        props_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(cell_path_json)?;
+        self.set_cell_equation_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            equation_idx as usize,
+            props_json,
+        )
+        .map_err(Into::into)
+    }
+
     /// 각주/미주 내부 수식 컨트롤의 속성을 조회한다.
     #[wasm_bindgen(js_name = getNoteEquationProperties)]
     pub fn get_note_equation_properties(
