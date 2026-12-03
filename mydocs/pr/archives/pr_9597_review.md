@@ -40,6 +40,8 @@ Native·fresh WASM에서 23종 4,046개 페이지 표시값을 대조했다. 하
 | 비교 | ![Native review](../assets/seo-rii-20261203/nested-native-review-008.png) | ![WASM review](../assets/seo-rii-20261203/nested-wasm-review-008.png) |
 | 오버레이 | ![Native overlay](../assets/seo-rii-20261203/nested-native-overlay-008.png) | ![WASM overlay](../assets/seo-rii-20261203/nested-wasm-overlay-008.png) |
 
-## 병합 후 안내
+## Merge 후 contributor PR comment 계획
 
 원 PR에 통합 커밋과 세 OS 검증, 보호 문서 대조 증적을 연결해 종료한다. #8701은 공용 Native와 여러 플랫폼의 후속 작업을 추적하는 이슈로 열린 상태를 유지한다.
+
+원 PR의 기능 검증 결과와 별도로 보호 문서의 대표 대조군인 중첩 표 8쪽 Native review·overlay를 병합 SHA로 고정해 표시한다. 대응한 데스크톱 한글 2020 Hancom PDF Print와 기존 98.35% 보호값을 적고, Native·fresh WASM 전쪽 TSV와 Visual Sweep 절차를 연결한다.
