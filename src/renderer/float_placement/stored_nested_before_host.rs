@@ -15,6 +15,22 @@ pub(super) fn original_lines(para: &Paragraph) -> bool {
 }
 
 fn original_line_metrics(para: &Paragraph) -> bool {
+    original_line_metrics_with(para, |line| line.line_spacing >= 0)
+}
+
+/// 음수 줄간격도 저장된 줄 전진이다. 줄 끝(`높이 + 줄간격`)이 줄 윗변 아래에 남는 줄만
+/// 받아, 앞 문단의 저장 끝을 프레임 등식의 시작점으로 쓸 수 있게 한다.
+/// [#9479] 02634 본문 상자 p[4]: lh 1100, ls −220 → 끝 12640 = 뒤 표 바깥 상자 시작.
+fn original_lines_with_signed_spacing(para: &Paragraph) -> bool {
+    para.raw_break_type == 0
+        && original_line_metrics_with(para, |line| {
+            line.line_height
+                .checked_add(line.line_spacing)
+                .is_some_and(|advance| advance > 0)
+        })
+}
+
+fn original_line_metrics_with(para: &Paragraph, spacing: impl Fn(&LineSeg) -> bool) -> bool {
     !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
         && !para.line_segs.is_empty()
@@ -22,7 +38,7 @@ fn original_line_metrics(para: &Paragraph) -> bool {
             line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
                 && line.vertical_pos >= 0
                 && line.line_height > 0
-                && line.line_spacing >= 0
+                && spacing(line)
         })
         && para
             .line_segs
@@ -279,7 +295,7 @@ fn stored_table_between_host_frames(
                     _ => false,
                 }))
         || !original_lines(para)
-        || !original_lines(previous)
+        || !original_lines_with_signed_spacing(previous)
         || !original_lines(next)
     {
         return None;
@@ -295,6 +311,8 @@ fn stored_table_between_host_frames(
         .enumerate()
         .all(|(index, paragraph)| {
             original_lines(paragraph)
+                // host 앞 문단들의 음수 줄간격은 아래 단조 vpos 검사가 받치는 저장 전진이다.
+                || (index < para_index && original_lines_with_signed_spacing(paragraph))
                 || (visible_host
                     && index == 0
                     && paragraph.raw_break_type == 0x02

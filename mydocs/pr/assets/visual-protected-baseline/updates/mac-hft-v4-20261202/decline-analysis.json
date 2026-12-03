@@ -1,0 +1,42 @@
+{
+  "currentProducerCommit": "248d6124d69a7f2ff2b94df00707572141647922",
+  "originalNativeBinarySha256": "675cc1186aa90a14fc294a5b19e0002dfc8aa9752e7334c7af9e6b3b29463584",
+  "currentNativeBinarySha256": "edeba84c22ee669815eabd5dde9b931ea9a7b7a9bfae186052297d40aedd4691",
+  "pages": 32,
+  "currentV4MatchesCurrentWithOriginalSupply": 32,
+  "currentV4MatchesOriginalBinaryWithOriginalSupply": 32,
+  "referenceRasterMatchesPreviousCapture": 32,
+  "unchangedRenderTrees": 9,
+  "documents": {
+    "sample10": 23,
+    "sample16-hwp2022": 3,
+    "sample16-hwp2024": 3,
+    "sample16-hwpx": 3
+  },
+  "visualFindings": [
+    {
+      "document": "sample10",
+      "page": 729,
+      "finding": "ORACLE PERMISSION 제목 run의 폭은 288.1px이며 x 좌표가 285.1px에서 280.8px로 이동했다.",
+      "deltaBBoxPx": [
+        138,
+        133,
+        654,
+        363
+      ]
+    },
+    {
+      "document": "sample16-hwpx",
+      "page": 51,
+      "finding": "원문의 기호 슬롯은 한양신명조 HFT이고 한컴 Print에서는 T9 타입 3 글꼴의 ○○가 쓰였다. 현재 RHWP의 원 윤곽이 더 크며 두 출력의 텍스트 run 위치와 폭은 같다.",
+      "deltaBBoxPx": [
+        229,
+        127,
+        283,
+        153
+      ]
+    }
+  ],
+  "assessment": "원래 글꼴 공급과 원래 Native 실행 파일도 현재 Mac에서 하락 결과를 재현했다. v4 변환 또는 압축에 의한 하락은 관찰되지 않았다. 이전 캡처와 현재 재생의 환경 차이 중 실제 선택 프로그램을 확정하지 못했다.",
+  "perPageEvidenceSha256": "5fe99f0cfc00ee5f0c76e2d8e68ae4e78ff9a3686142093ef3ef39494849e372"
+}

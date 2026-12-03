@@ -825,21 +825,13 @@ impl DocumentCore {
                             continue;
                         }
                     }
-                    let common = match ctrl {
-                        Control::Table(t) => Some(&mut t.common),
-                        Control::Shape(s) => Some(s.common_mut()),
-                        Control::Picture(p) => Some(&mut p.common),
-                        _ => None,
-                    };
-                    let Some(c) = common else { continue };
-                    touched_sections.push(si);
-                    c.locked = locked;
-                    // 저장으로도 살아남게 원본 비트까지 맞춘다(파서가 읽는 자리와 같다).
-                    if locked {
-                        c.attr |= 1 << 30;
-                    } else {
-                        c.attr &= !(1u32 << 30);
+                    match ctrl {
+                        Control::Table(table) => table.common.set_locked(locked),
+                        Control::Shape(shape) => shape.common_mut().set_locked(locked),
+                        Control::Picture(picture) => picture.set_locked(locked),
+                        _ => continue,
                     }
+                    touched_sections.push(si);
                     touched += 1;
                 }
             }

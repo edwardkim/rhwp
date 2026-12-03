@@ -1,0 +1,1750 @@
+{
+  "pull": 9746,
+  "sourceHead": "f311e48a3496d7362c3d460bfb305f35d97b81d5",
+  "base": {
+    "source": "ca27cfa3a9faaed2829e69e8178f4fe43239fe2a",
+    "representativePng": {
+      "file": "base-chrome.png",
+      "sha256": "eb47797d2fc7bcef9f9eaef40d9a84197cf1df1acc921420e5d5e998a1dc8d3d"
+    },
+    "chrome": {
+      "engine": "Chrome/158.0.8127.89",
+      "wasmSha256": "1288673fd11e9830af8730c4c6b0a8512f15e03f7f87abe749f34961a97f27e0",
+      "jsSha256": "1dd6a3a1877f11b63f11f472739f978f3cd7058b6d999100aa63f74b73ec488e",
+      "sourceImageSha256": "a5b61ea54391bb7ceb3202e1d9ff974259f21efad60c1f60434ada1b2c1669b5",
+      "paths": {
+        "body": 2,
+        "table": {
+          "ok": true,
+          "paraIdx": 1,
+          "controlIdx": 0
+        },
+        "target": 0,
+        "sibling": 0,
+        "path": [
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          },
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          }
+        ],
+        "siblingPath": [
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          },
+          {
+            "controlIndex": 0,
+            "cellIndex": 1,
+            "cellParaIndex": 0
+          }
+        ]
+      },
+      "targetOrder": [
+        "body",
+        "nestedCell0",
+        "nestedCell1"
+      ],
+      "widthsHwpunitAtEveryStep": [
+        2500,
+        2300,
+        2100
+      ],
+      "imageBytesMatchedAtEveryStep": true,
+      "steps": [
+        {
+          "stage": "initial",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "unlocked-hwp-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "unlocked-hwp-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "locked-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "locked-hwpx-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "b05828ad9c75767c2bf018afac36f9d64ed7530b1c66c51aa05d2f5b15df9dbe"
+        },
+        {
+          "stage": "locked-hwpx-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwpx-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "b05828ad9c75767c2bf018afac36f9d64ed7530b1c66c51aa05d2f5b15df9dbe"
+        },
+        {
+          "stage": "unlocked-hwpx-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "nested-shadow-unlock",
+          "expected": [
+            true,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-only-preserves-unlocked",
+          "expected": [
+            true,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-lock",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-only-preserves-locked",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-roundtrip-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-roundtrip-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        }
+      ]
+    },
+    "webkit": {
+      "engine": "26.5",
+      "wasmSha256": "1288673fd11e9830af8730c4c6b0a8512f15e03f7f87abe749f34961a97f27e0",
+      "jsSha256": "1dd6a3a1877f11b63f11f472739f978f3cd7058b6d999100aa63f74b73ec488e",
+      "sourceImageSha256": "a5b61ea54391bb7ceb3202e1d9ff974259f21efad60c1f60434ada1b2c1669b5",
+      "paths": {
+        "body": 2,
+        "table": {
+          "ok": true,
+          "paraIdx": 1,
+          "controlIdx": 0
+        },
+        "target": 0,
+        "sibling": 0,
+        "path": [
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          },
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          }
+        ],
+        "siblingPath": [
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          },
+          {
+            "controlIndex": 0,
+            "cellIndex": 1,
+            "cellParaIndex": 0
+          }
+        ]
+      },
+      "targetOrder": [
+        "body",
+        "nestedCell0",
+        "nestedCell1"
+      ],
+      "widthsHwpunitAtEveryStep": [
+        2500,
+        2300,
+        2100
+      ],
+      "imageBytesMatchedAtEveryStep": true,
+      "steps": [
+        {
+          "stage": "initial",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "unlocked-hwp-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "unlocked-hwp-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "locked-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "locked-hwpx-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "b05828ad9c75767c2bf018afac36f9d64ed7530b1c66c51aa05d2f5b15df9dbe"
+        },
+        {
+          "stage": "locked-hwpx-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwpx-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "b05828ad9c75767c2bf018afac36f9d64ed7530b1c66c51aa05d2f5b15df9dbe"
+        },
+        {
+          "stage": "unlocked-hwpx-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "nested-shadow-unlock",
+          "expected": [
+            true,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-only-preserves-unlocked",
+          "expected": [
+            true,
+            false,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-lock",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-only-preserves-locked",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-roundtrip-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-roundtrip-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            null,
+            null,
+            null
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        }
+      ]
+    }
+  },
+  "candidate": {
+    "source": "b12c034fd2672ab42ad126d146db52b31b2045f1",
+    "representativePng": {
+      "file": "candidate-chrome.png",
+      "sha256": "6dc77056b1b42a933f1e15e76145bb2f4a5c899396994fad7e3070e77d6504b4"
+    },
+    "chrome": {
+      "engine": "Chrome/158.0.8127.89",
+      "wasmSha256": "e2b56573ca77f515ee768589f14b9825898b73d6eb2b300044da1cba039e8d65",
+      "jsSha256": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+      "sourceImageSha256": "a5b61ea54391bb7ceb3202e1d9ff974259f21efad60c1f60434ada1b2c1669b5",
+      "paths": {
+        "body": 2,
+        "table": {
+          "ok": true,
+          "paraIdx": 1,
+          "controlIdx": 0
+        },
+        "target": 0,
+        "sibling": 0,
+        "path": [
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          },
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          }
+        ],
+        "siblingPath": [
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          },
+          {
+            "controlIndex": 0,
+            "cellIndex": 1,
+            "cellParaIndex": 0
+          }
+        ]
+      },
+      "targetOrder": [
+        "body",
+        "nestedCell0",
+        "nestedCell1"
+      ],
+      "widthsHwpunitAtEveryStep": [
+        2500,
+        2300,
+        2100
+      ],
+      "imageBytesMatchedAtEveryStep": true,
+      "steps": [
+        {
+          "stage": "initial",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "unlocked-hwp-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "unlocked-hwp-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "locked-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "locked-hwpx-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "b05828ad9c75767c2bf018afac36f9d64ed7530b1c66c51aa05d2f5b15df9dbe"
+        },
+        {
+          "stage": "locked-hwpx-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwpx-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "b05828ad9c75767c2bf018afac36f9d64ed7530b1c66c51aa05d2f5b15df9dbe"
+        },
+        {
+          "stage": "unlocked-hwpx-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "nested-shadow-unlock",
+          "expected": [
+            true,
+            false,
+            false
+          ],
+          "props": [
+            true,
+            false,
+            false
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-only-preserves-unlocked",
+          "expected": [
+            true,
+            false,
+            false
+          ],
+          "props": [
+            true,
+            false,
+            false
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-lock",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-only-preserves-locked",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-roundtrip-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-roundtrip-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        }
+      ]
+    },
+    "webkit": {
+      "engine": "26.5",
+      "wasmSha256": "e2b56573ca77f515ee768589f14b9825898b73d6eb2b300044da1cba039e8d65",
+      "jsSha256": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+      "sourceImageSha256": "a5b61ea54391bb7ceb3202e1d9ff974259f21efad60c1f60434ada1b2c1669b5",
+      "paths": {
+        "body": 2,
+        "table": {
+          "ok": true,
+          "paraIdx": 1,
+          "controlIdx": 0
+        },
+        "target": 0,
+        "sibling": 0,
+        "path": [
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          },
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          }
+        ],
+        "siblingPath": [
+          {
+            "controlIndex": 0,
+            "cellIndex": 0,
+            "cellParaIndex": 0
+          },
+          {
+            "controlIndex": 0,
+            "cellIndex": 1,
+            "cellParaIndex": 0
+          }
+        ]
+      },
+      "targetOrder": [
+        "body",
+        "nestedCell0",
+        "nestedCell1"
+      ],
+      "widthsHwpunitAtEveryStep": [
+        2500,
+        2300,
+        2100
+      ],
+      "imageBytesMatchedAtEveryStep": true,
+      "steps": [
+        {
+          "stage": "initial",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "locked-hwp-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "unlocked-hwp-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "unlocked-hwp-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "locked-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "locked-hwpx-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "b05828ad9c75767c2bf018afac36f9d64ed7530b1c66c51aa05d2f5b15df9dbe"
+        },
+        {
+          "stage": "locked-hwpx-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "unlocked-hwpx-hwp",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "b05828ad9c75767c2bf018afac36f9d64ed7530b1c66c51aa05d2f5b15df9dbe"
+        },
+        {
+          "stage": "unlocked-hwpx-hwpx",
+          "expected": [
+            false,
+            false,
+            false
+          ],
+          "props": [
+            false,
+            false,
+            false
+          ],
+          "controlLocks": [
+            0,
+            0,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        },
+        {
+          "stage": "nested-shadow-unlock",
+          "expected": [
+            true,
+            false,
+            false
+          ],
+          "props": [
+            true,
+            false,
+            false
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-only-preserves-unlocked",
+          "expected": [
+            true,
+            false,
+            false
+          ],
+          "props": [
+            true,
+            false,
+            false
+          ],
+          "controlLocks": [
+            1,
+            0,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-lock",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-only-preserves-locked",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-roundtrip-hwp",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "6db2847febb21704fe30023cec92e4990d1228f86b24ba528af648a1562b605b"
+        },
+        {
+          "stage": "nested-shadow-roundtrip-hwpx",
+          "expected": [
+            true,
+            true,
+            false
+          ],
+          "props": [
+            true,
+            true,
+            false
+          ],
+          "controlLocks": [
+            1,
+            1,
+            0
+          ],
+          "svg": "7e8147a7a1b8bcdc33791c43a7621a091635e26e3b843ddc6053a88f9086becb"
+        }
+      ]
+    }
+  }
+}

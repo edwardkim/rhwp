@@ -2021,12 +2021,7 @@ impl DocumentCore {
             let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
             svg_pages.push(self.render_layer_tree_svg(&tree)?);
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+            page_links.push(self.pdf_links_in_layer_tree(&tree)?);
         }
         let outline = self.pdf_outline_for_pages(page_nums);
         crate::renderer::pdf::svgs_to_pdf_with_document_navigation(
@@ -2185,13 +2180,7 @@ impl DocumentCore {
                 .build_page_layer_tree_with_profile(page_num, profile)
                 .map_err(prepare_error)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)
-                    .map_err(prepare_error)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+            page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);
             layer_trees.push(tree);
         }
         let outline = self.pdf_outline_for_pages(page_nums);
@@ -8605,13 +8594,14 @@ impl DocumentCore {
             .pagination
             .get(section_idx)
             .ok_or_else(|| HwpError::RenderError(format!("구역 {} 범위 초과", section_idx)))?;
-        result
-            .pages
-            .first()
-            .map(|page| page.page_index)
-            .ok_or_else(|| {
-                HwpError::RenderError(format!("구역 {}에 편집할 페이지가 없습니다", section_idx))
-            })
+        if result.pages.is_empty() {
+            return Err(HwpError::RenderError(format!(
+                "구역 {}에 편집할 페이지가 없습니다",
+                section_idx
+            )));
+        }
+        // 공개 렌더 API의 쪽 번호는 문서 전체 기준이다.
+        Ok(self.global_page_base_for_section(section_idx))
     }
 
     fn header_footer_ref_for_edit_target(

@@ -6417,7 +6417,7 @@ impl DocumentCore {
         Ok(format!("[{}]", rects.join(",")))
     }
 
-    fn global_page_base_for_section(&self, section_idx: usize) -> u32 {
+    pub(super) fn global_page_base_for_section(&self, section_idx: usize) -> u32 {
         self.pagination
             .iter()
             .take(section_idx)

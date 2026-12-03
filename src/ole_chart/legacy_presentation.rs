@@ -59,6 +59,8 @@ pub(super) struct PieLayout {
 pub(super) struct Presentation {
     pub chart_type: usize,
     pub axes: [Axis; 2],
+    /// 저장 축 범위가 없어 자료에서 눈금을 계산해야 한다.
+    pub automatic_axes: bool,
     pub series: Vec<Series>,
     pub extent: [f64; 4],
     pub plot: [f64; 4],
@@ -74,6 +76,8 @@ pub(super) struct Presentation {
     pub plot_section: Section,
     pub axis_styles: [AxisStyle; 4],
     pub labels: [Option<Text>; 4],
+    /// 축 제목. 축 순서는 `labels` 와 같다.
+    pub axis_titles: [Option<Text>; 4],
     pub pie: Option<PieLayout>,
 }
 
@@ -155,6 +159,7 @@ struct StoredPlot {
     gaps: [f64; 2],
     axis_styles: [AxisStyle; 4],
     labels: [Option<Text>; 4],
+    titles: [Option<Text>; 4],
     pie: Option<PieLayout>,
 }
 
@@ -162,7 +167,13 @@ enum Node {
     Empty,
     Count(usize),
     Array(Vec<Rc<Node>>),
-    Axis(Option<Axis>, Option<Font>, AxisStyle, Option<Text>),
+    Axis(
+        Option<Axis>,
+        Option<Font>,
+        AxisStyle,
+        Option<Text>,
+        Option<Text>,
+    ),
     Series(Series),
     SeriesPoint(Option<Rc<PointLabel>>),
     PointLabelPosition(u16),
@@ -627,7 +638,12 @@ impl<'a> Reader<'a> {
                     tick_length,
                 };
                 // 첫 참조는 축 제목, 둘째 참조는 눈금/범주 레이블이다.
-                self.object()?;
+                let title = self.object()?;
+                let title = match title.as_ref() {
+                    Node::Text(text) => Some(text.clone()),
+                    Node::Title(text, _) => text.clone(),
+                    _ => None,
+                };
                 let label = self.object()?;
                 let label_font = axis_label_font(label.as_ref());
                 self.skip(34)?;
@@ -662,6 +678,7 @@ impl<'a> Reader<'a> {
                     label_font,
                     style,
                     axis_label(label.as_ref()),
+                    title,
                 ));
             }
             "VtCLineItem" => {
@@ -697,15 +714,17 @@ impl<'a> Reader<'a> {
                 let mut fonts = std::array::from_fn(|_| None);
                 let mut axis_styles = [AxisStyle::default(); 4];
                 let mut labels = std::array::from_fn(|_| None);
+                let mut titles = std::array::from_fn(|_| None);
                 for (index, (axis, font)) in axes.iter_mut().zip(&mut fonts).enumerate() {
                     let object = self.object()?;
-                    let Node::Axis(value, label_font, style, label) = object.as_ref() else {
+                    let Node::Axis(value, label_font, style, label, title) = object.as_ref() else {
                         return Err(());
                     };
                     *axis = *value;
                     *font = label_font.clone();
                     axis_styles[index] = *style;
                     labels[index] = label.clone();
+                    titles[index] = title.clone();
                 }
                 // VtChartPlot의 방향 플래그와 시작 각도. 90도는 위쪽이다.
                 let clockwise = self.u16()?;
@@ -729,6 +748,7 @@ impl<'a> Reader<'a> {
                     gaps,
                     axis_styles,
                     labels,
+                    titles,
                     pie,
                 })));
             }
@@ -870,6 +890,7 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
         gaps,
         axis_styles,
         labels,
+        titles: axis_titles,
         pie,
     } = plot.as_ref();
     let (title, title_section) = match title.as_ref() {
@@ -918,6 +939,7 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
             return Err(());
         }
     }
+    let mut automatic_axes = false;
     let axes = match chart_type {
         // 원형 차트에는 수치 축이 없어 범주·조각 레이블만 그린다.
         14 => {
@@ -934,6 +956,17 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
                 divisions: 10,
             }; 2]
         }
+        // 혼합 차트의 자동 눈금은 자료에서 다시 계산한다. 축 자리만 채워 둔다.
+        9 if axes[1].is_none()
+            && (axes[2].is_none() || !styles.iter().any(|series| series.secondary)) =>
+        {
+            automatic_axes = true;
+            [Axis {
+                min: 0.0,
+                max: 1.0,
+                divisions: 1,
+            }; 2]
+        }
         _ => {
             let primary = axes[1].ok_or(())?;
             let secondary = if styles.iter().any(|series| series.secondary) {
@@ -947,6 +980,7 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
     Ok(Presentation {
         chart_type: chart_type as usize,
         axes,
+        automatic_axes,
         series: styles,
         extent,
         plot: plot_section.rect,
@@ -961,6 +995,7 @@ fn parse_inner(data: &[u8]) -> Result<Presentation> {
         plot_section: plot_section.clone(),
         axis_styles: *axis_styles,
         labels: labels.clone(),
+        axis_titles: axis_titles.clone(),
         pie: *pie,
     })
 }

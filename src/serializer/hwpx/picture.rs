@@ -89,7 +89,7 @@ where
     let reverse = bool01(pic.reverse);
     // [#2875] 개체 잠금 — 종전 하드코딩 "0" 은 lock="1" 로 저장된 그림의 잠금 정보를
     // 왕복 시 소실시켰다 (#2861 reverse, #2855 hp:tbl lock 과 동일 패턴).
-    let lock = bool01(pic.lock);
+    let lock = bool01(pic.is_locked());
     // [#2697 동형] numberingType 은 IR(common.numbering_type)을 보존한다. 종전 "PICTURE"
     // 하드코딩은 그림에 번호 범주를 변경한(예: NONE) 문서에서 저장 시 원본 속성이 유실됐다.
     // 도형·표 계열은 이미 #1379/#2697 에서 IR 보존으로 정리됐다.
