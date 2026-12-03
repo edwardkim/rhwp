@@ -13025,12 +13025,24 @@ impl LayoutEngine {
                             para,
                             px_to_hwpunit(col_area.width, self.dpi),
                         );
-                        let has_tac_block = para.controls.iter().any(|c| {
+                        let is_tac_block = |c: &Control| {
                             matches!(c, Control::Table(t) if t.common.treat_as_char
                                 && !crate::renderer::height_measurer::is_tac_table_inline_in_para(
                                     t, seg_width, para))
-                        });
-                        if has_tac_block {
+                        };
+                        let has_tac_block = para.controls.iter().any(is_tac_block);
+                        // [#9517] 이 조각의 줄이 모두 이 문단의 첫 블록 표 줄보다 앞이면 표 앞
+                        // prefix 줄이다(쪽 나눔이 `owned_tac_prefix_rows` 로 높이를 예약해 내보냄).
+                        // 직전 항목이 다른 문단의 TAC 였다는 이유로 그 줄의 전진을 버리지 않는다.
+                        let pre_table_prefix = para
+                            .controls
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, c)| is_tac_block(c))
+                            .filter_map(|(ci, _)| control_line_seg_index(para, ci))
+                            .min()
+                            .is_some_and(|first_table_line| *end_line <= first_table_line);
+                        if has_tac_block && !pre_table_prefix {
                             let pp_text_only_ws = if let Some(comp) = source_comp {
                                 // 쪽 나눔이 정한 줄 범위가 현재 조합 줄 수보다 길 수 있다. 남은 줄만 본다.
                                 let end = (*end_line).min(comp.lines.len());
@@ -14505,7 +14517,8 @@ impl LayoutEngine {
                     let table_y_start = if is_tac
                         && inline_pos.is_none()
                         && flow_placement.is_none()
-                        && self.profile.get().hwp5_stored_pagination_layout()
+                        && (self.profile.get().hwp5_stored_pagination_layout()
+                            || self.profile.get().hwpx_stored_layout())
                         && (para_y_for_table - col_area.y).abs() < 1.0
                     {
                         let spacing_before = para_style.map(|st| st.spacing_before).unwrap_or(0.0);
@@ -17206,8 +17219,30 @@ impl LayoutEngine {
                                             - 10
                                     && t.outer_margin_top as i64 + t.outer_margin_bottom as i64 > 0
                         );
+                        // 저장 줄 전진은 줄 윗변부터 잰다. 단 위끝 문단이라도 저장 첫 줄 vpos 가
+                        // 자기 앞 간격과 같으면(쪽 원점 0 + 앞 간격) 표는 그 앞 간격 아래에 놓였다 —
+                        // 조판 상한(`tac_reconcile`)과 같은 증거로 그 몫을 원점에 넣는다.
+                        // [#9479] 02634 첫 문단 4×5 표: vpos 500 = 앞 간격, lh 16866 ls −1300.
+                        let stored_column_top_spacing_before = if stored_lh_covers_om
+                            && (para_y_for_table - col_area.y).abs() < 1.0
+                            && (self.profile.get().hwpx_stored_layout()
+                                || self.profile.get().hwp5_stored_pagination_layout())
+                            && !self.profile.get().session_edited()
+                            && crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
+                                para,
+                                paragraphs.get(para_index + 1),
+                                styles,
+                                self.dpi,
+                            ) {
+                            styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_before.max(0.0))
+                        } else {
+                            0.0
+                        };
                         y_offset = if stored_lh_covers_om {
-                            para_y_for_table + advance
+                            para_y_for_table + stored_column_top_spacing_before + advance
                         } else {
                             tac_table_y_before + advance
                         };
@@ -17856,6 +17891,26 @@ impl LayoutEngine {
                         && end_cut.is_empty()
                         && end_row >= table.row_count as usize
                         && (!para_has_visible_text(para)
+                            // [#9479] host 글이 모두 표 위에서 끝나 앞 쪽에 있고 조판이 저장
+                            // 종료식으로 꼬리 조각 상자를 예약했으면, 흐름 끝은 그 상자 끝이다.
+                            // 조판(`fragment/emit.rs`)과 같이 실제 재개 컷이 저장 쪽 프레임을
+                            // 여는 경우에만 종료식이 꼬리 조각을 소유한다. 한 줄 앞에서 나뉜
+                            // 조각(07281 122쪽: 저장 되감김 유닛 5, 실제 컷 4)은 조판이 예약하지
+                            // 않았으므로 배치도 아래 여백을 더하지 않는다.
+                            || (crate::renderer::float_placement::host_text_precedes_table(
+                                para, table,
+                            ) && matches!(start_cut, [unit] if *unit > 0
+                                && table.cells.first().is_some_and(|cell| {
+                                    self.cell_unit_opens_stored_page_frame(
+                                        cell, table, styles, *unit,
+                                    )
+                                }))
+                                && paragraphs.get(para_index + 1).is_some_and(|next| {
+                                crate::renderer::float_placement::stored_single_cell_closing_frame_bottom(
+                                    para, next, table, self.dpi,
+                                )
+                                .is_some()
+                            }))
                             || ctx
                                 .paragraph_float_placements
                                 .get(&(para_index, control_index))
@@ -18056,6 +18111,9 @@ impl LayoutEngine {
                             self.profile.get().hwp5_stored_pagination_layout(),
                             para,
                             table,
+                            para_index
+                                .checked_sub(1)
+                                .and_then(|prev| paragraphs.get(prev)),
                             paragraphs.get(para_index + 1),
                             host_pre_emitted,
                             is_continuation,

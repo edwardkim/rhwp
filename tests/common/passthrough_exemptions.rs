@@ -5,6 +5,12 @@
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
+        "commands/table_ops.rs",
+        "set_cell_properties_native",
+        Exempt::DelegatesTo("set_cell_properties_by_path_native"),
+        "최상위 셀을 경로 기반 편집 함수로 전달한다. 그 함수가 구역 원본 스트림을 무효화한다.",
+    ),
+    (
         "queries/memo_query.rs",
         "remove_memo",
         Exempt::DelegatesTo("remove_memo_only"),

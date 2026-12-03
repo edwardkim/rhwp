@@ -282,13 +282,15 @@ impl DocumentCore {
     ///
     /// 이 질의는 `HeadType::Outline`만 표시하며 일반 문단의 번호 문자열을 분석하지 않는다.
     pub fn get_outline_navigation_native(&self) -> Result<String, HwpError> {
-        let paragraph_pages = self.build_paragraph_page_index();
-        let table_row_pages = self.build_table_row_page_index();
-        let navigation =
-            build_outline_navigation(&self.document, &paragraph_pages, &table_row_pages);
-        serde_json::to_string(&navigation).map_err(|error| {
+        serde_json::to_string(&self.outline_navigation()).map_err(|error| {
             HwpError::RenderError(format!("개요 탐색 JSON 직렬화에 실패했습니다: {error}"))
         })
+    }
+
+    pub(super) fn outline_navigation(&self) -> OutlineNavigation {
+        let paragraph_pages = self.build_paragraph_page_index();
+        let table_row_pages = self.build_table_row_page_index();
+        build_outline_navigation(&self.document, &paragraph_pages, &table_row_pages)
     }
 }
 

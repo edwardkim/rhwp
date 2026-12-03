@@ -9,6 +9,13 @@
 #include <mutex>
 #include <string>
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+#if TARGET_OS_IOS
+#include "rhwp_native_ffi.h"
+#endif
+
 namespace rhwp::metal {
 struct MetalApiSymbols {
   using Capabilities = char* (*)();
@@ -44,6 +51,20 @@ struct MetalApiLoad {
 
 template <class Api>
 MetalApiLoad<Api> LoadMetalApi(const std::string& path) {
+#if TARGET_OS_IOS
+  // The worker and presenter use the same archive linked into Runner. Direct
+  // references keep the Metal exports alive through release-mode dead stripping.
+  if (!path.empty()) return {{}, "nativeModuleMismatch", "Expected linked Native module."};
+  auto api = std::make_shared<Api>();
+  api->capabilities = rhwp_metal_capabilities;
+  api->create = rhwp_metal_presenter_create;
+  api->render = rhwp_metal_presenter_render;
+  api->request = rhwp_metal_presenter_request;
+  api->checkFrame = rhwp_metal_frame_check;
+  api->presentation = rhwp_presentation_request;
+  api->freeString = rhwp_string_free;
+  return {api};
+#else
   // P89 snapshot IDs cannot cross native module instances.
   static std::mutex mutex;
   static std::string pinnedPath;
@@ -76,6 +97,7 @@ MetalApiLoad<Api> LoadMetalApi(const std::string& path) {
   pinned = api;
   (void)library.release();  // Keep the shared Native and TLS module loaded.
   return {pinned};
+#endif
 }
 }  // namespace rhwp::metal
 

@@ -8,7 +8,7 @@ use crate::paint::RenderProfile;
 use crate::renderer::hyperlinks::{PdfLink, PdfNamedDestination};
 use crate::renderer::pdf::{
     check_complete_pdf, write_layer_trees_pdf_with_annotations, DirectPdfExportOptions,
-    DirectPdfFailure, DirectPdfFailureStage,
+    DirectPdfFailure, DirectPdfFailureStage, DirectPdfNavigation,
 };
 
 impl NativeDocumentSession {
@@ -28,8 +28,24 @@ impl NativeDocumentSession {
         let mut trees = Vec::with_capacity(page_count as usize);
         let mut links = Vec::with_capacity(page_count as usize);
         let mut destinations = Vec::with_capacity(page_count as usize);
-        let mut remaining_payload = MAX_SNAPSHOT_PAYLOAD_BYTES;
         let source_pages: Vec<_> = (first_page..end).collect();
+        let outline = self.document().pdf_outline_for_pages(&source_pages);
+        let mut remaining_payload = outline
+            .iter()
+            .try_fold(MAX_SNAPSHOT_PAYLOAD_BYTES, |remaining, entry| {
+                remaining.checked_sub(
+                    std::mem::size_of_val(entry)
+                        + entry.title.capacity()
+                        + entry.cell_path.as_ref().map_or(0, |path| {
+                            path.capacity() * std::mem::size_of::<(usize, usize, usize)>()
+                        }),
+                )
+            })
+            .ok_or_else(|| {
+                NativeHostError::LimitExceeded(
+                    "PDF outline exceeds the retained print input limit".into(),
+                )
+            })?;
         for &page in &source_pages {
             let snapshot = self.render_snapshot_with_limits(
                 page,
@@ -43,12 +59,7 @@ impl NativeDocumentSession {
             // All page snapshots borrow the same explicit font bytes.
             remaining_payload -= usage.estimated_bytes - usage.explicit_font_bytes;
             let tree = snapshot.tree();
-            let page_links: Vec<PdfLink> = self
-                .document()
-                .hyperlinks_in_layer_tree(tree)?
-                .iter()
-                .map(|link| link.pdf_link())
-                .collect();
+            let page_links = self.document().pdf_links_in_layer_tree(tree)?;
             let page_destinations = self.document().bookmarks_in_layer_tree(tree)?;
             remaining_payload = page_links
                 .iter()
@@ -81,8 +92,11 @@ impl NativeDocumentSession {
         let result = write_layer_trees_pdf_with_annotations(
             &trees,
             &links,
-            &destinations,
-            &source_pages,
+            DirectPdfNavigation {
+                destinations: &destinations,
+                outline: &outline,
+                source_pages: &source_pages,
+            },
             &DirectPdfExportOptions::default(),
             &mut output,
             || renderer,

@@ -137,6 +137,36 @@ class NativeFileStore {
     String? destination,
     NativeLossApproval? approveLoss,
     NativeOverwriteApproval? approveOverwrite,
+  }) => _save(
+    destination: destination,
+    approveLoss: approveLoss,
+    approveOverwrite: approveOverwrite,
+  );
+
+  /// Save an observed revision after its platform input has been settled.
+  /// [privatePublication] is for an app-private directory where every writer
+  /// uses the same pathname lock. Android can publish this way without hard links.
+  Future<NativeSaveResult> saveCheckpoint({
+    required String destination,
+    required NativeDocumentInfo checkpoint,
+    NativeLossApproval? approveLoss,
+    bool requireNew = false,
+    bool privatePublication = false,
+  }) => _save(
+    destination: destination,
+    approveLoss: approveLoss,
+    checkpoint: checkpoint,
+    requireNew: requireNew,
+    privatePublication: privatePublication,
+  );
+
+  Future<NativeSaveResult> _save({
+    String? destination,
+    NativeLossApproval? approveLoss,
+    NativeOverwriteApproval? approveOverwrite,
+    NativeDocumentInfo? checkpoint,
+    bool requireNew = false,
+    bool privatePublication = false,
   }) => _serial(() async {
     final acceptedDocument = _acceptedDocument();
     final target = destination ?? sourcePath;
@@ -152,7 +182,9 @@ class NativeFileStore {
     await document.refreshInfo();
     _sameDocument(acceptedDocument);
     NativeFileStamp? expected;
-    if (path == sourcePath) {
+    if (requireNew) {
+      await _checkExpected(path, null);
+    } else if (path == sourcePath) {
       expected = _sourceStamp;
       await _checkExpected(path, expected);
     } else {
@@ -163,7 +195,11 @@ class NativeFileStore {
       }
     }
     _sameDocument(acceptedDocument);
-    final prepared = await document.prepareSave(format);
+    final prepared = await document.prepareSave(
+      format,
+      checkpoint: checkpoint,
+      requireSettled: checkpoint != null,
+    );
     var published = false;
     Object? failure;
     try {
@@ -172,7 +208,12 @@ class NativeFileStore {
         return NativeSaveResult(info: document.info!, cancelled: true);
       }
       _sameDocument(prepared.documentId);
-      final observed = await _publish(path, prepared.bytes, expected);
+      final observed = await _publish(
+        path,
+        prepared.bytes,
+        expected,
+        privatePublication: privatePublication,
+      );
       published = true;
       final current = await document.acknowledgeSave(prepared);
       _sourcePath = path;
@@ -201,16 +242,31 @@ class NativeFileStore {
 
   /// One recovery artifact per dirty revision. The caller owns its timer and
   /// chooses a dedicated directory; no automatic deletion or source overwrite.
-  Future<String?> writeRecovery(String directory) => _serial(() async {
+  /// [privatePublication] uses an exclusively allocated child of an app-private
+  /// directory. It is suitable for platforms that prohibit hard links.
+  Future<String?> writeRecovery(
+    String directory, {
+    bool lossless = false,
+    bool requireSettled = false,
+    bool privatePublication = false,
+  }) => _serial(() async {
     final acceptedDocument = _acceptedDocument();
     final info = await document.refreshInfo();
     _sameDocument(acceptedDocument);
     final key = (info.documentId, info.revision);
-    if (!info.isDirty || _lastRecovery == key) return null;
-    final prepared = await document.prepareSave('hwpx');
+    if (!info.isDirty ||
+        _lastRecovery == key ||
+        (requireSettled && info.compositionId != null)) {
+      return null;
+    }
+    final prepared = await document.prepareSave(
+      'hwpx',
+      requireSettled: requireSettled,
+    );
     String? publishedPath;
     Object? failure;
     try {
+      if (lossless && prepared.requiresLossAcceptance) return null;
       final header = <String, Object?>{
         'version': 1,
         'format': 'hwpx',
@@ -247,13 +303,10 @@ class NativeFileStore {
         if (++entries > 256) {
           throw StateError('Use a dedicated recovery directory.');
         }
-        if (!entry.path.endsWith('.rhwp-recovery')) continue;
-        if (await FileSystemEntity.type(entry.path, followLinks: false) !=
-            FileSystemEntityType.file) {
-          throw ArgumentError('Recovery entries must be regular files.');
-        }
+        final artifact = await _recoveryFile(entry, strict: true);
+        if (artifact == null) continue;
         ++count;
-        total += (await entry.stat()).size;
+        total += (await artifact.stat()).size;
       }
       if (count >= 32 || total + bytes.length > 256 * 1024 * 1024) {
         throw StateError(
@@ -261,18 +314,9 @@ class NativeFileStore {
         );
       }
       _sameDocument(prepared.documentId);
-      final nonce = List.generate(
-        16,
-        (_) => Random.secure().nextInt(256),
-      ).map((v) => v.toRadixString(16).padLeft(2, '0')).join();
-      final path =
-          '${folder.path}${Platform.pathSeparator}$nonce.rhwp-recovery';
-      await _publish(
-        path,
-        bytes,
-        null,
-        limit: maxReferenceBytes + _maxHeader + 12,
-      );
+      final path = privatePublication
+          ? await _publishPrivateRecovery(folder, bytes)
+          : await _publishFlatRecovery(folder, bytes);
       publishedPath = path;
       _lastRecovery = (prepared.documentId, prepared.revision);
       return path;
@@ -291,6 +335,32 @@ class NativeFileStore {
       }
     }
   });
+
+  /// Finds complete private checkpoints and existing flat RHWP-R1 files.
+  static Stream<File> recoveryFiles(String directory) async* {
+    final folder = Directory(directory).absolute;
+    if (await FileSystemEntity.type(folder.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      return;
+    }
+    await for (final entry in folder.list(followLinks: false)) {
+      final artifact = await _recoveryFile(entry);
+      if (artifact != null) yield artifact;
+    }
+  }
+
+  /// Removes a previously discovered recovery, including its empty owned child.
+  static Future<void> removeRecovery(String path) async {
+    final file = File(path).absolute;
+    if (!_name(file).endsWith(_recoveryExtension)) {
+      throw ArgumentError('Invalid recovery file name.');
+    }
+    await file.delete();
+    if (_name(file) == _privateRecoveryFile &&
+        _name(file.parent).startsWith(_privateRecoveryPrefix)) {
+      await file.parent.delete();
+    }
+  }
 
   int _acceptedDocument() {
     final info = document.info;
@@ -315,6 +385,34 @@ class NativeFileStore {
 
 const _maxHeader = 64 * 1024;
 final _magic = utf8.encode('RHWP-R1\n');
+const _recoveryExtension = '.rhwp-recovery';
+const _privateRecoveryPrefix = '.rhwp-checkpoint-';
+const _privateRecoveryFile = 'checkpoint$_recoveryExtension';
+const _recoveryLimit = maxReferenceBytes + _maxHeader + 12;
+
+String _name(FileSystemEntity entry) =>
+    entry.path.split(Platform.pathSeparator).last;
+
+Future<File?> _recoveryFile(
+  FileSystemEntity entry, {
+  bool strict = false,
+}) async {
+  final name = _name(entry);
+  final File file;
+  if (name.endsWith(_recoveryExtension)) {
+    file = File(entry.path);
+  } else if (entry is Directory && name.startsWith(_privateRecoveryPrefix)) {
+    file = File('${entry.path}${Platform.pathSeparator}$_privateRecoveryFile');
+  } else {
+    return null;
+  }
+  final type = await FileSystemEntity.type(file.path, followLinks: false);
+  if (type == FileSystemEntityType.file) return file;
+  if (strict && type != FileSystemEntityType.notFound) {
+    throw ArgumentError('Recovery entries must be regular files.');
+  }
+  return null;
+}
 
 class _Read {
   const _Read(this.bytes, this.stamp);
@@ -443,6 +541,77 @@ typedef _OpenNative = Int32 Function(Pointer<Utf8>, Int32);
 typedef _OpenDart = int Function(Pointer<Utf8>, int);
 typedef _FdNative = Int32 Function(Int32);
 typedef _FdDart = int Function(int);
+typedef _FlockNative = Int32 Function(Int32, Int32);
+typedef _FlockDart = int Function(int, int);
+typedef _ErrnoNative = Pointer<Int32> Function();
+typedef _ErrnoDart = Pointer<Int32> Function();
+
+Future<int> _acquirePrivatePublication(Directory parent) async {
+  final lock = File(
+    '${parent.path}${Platform.pathSeparator}.rhwp-publish.lock',
+  );
+  try {
+    await lock.create(exclusive: true);
+  } on FileSystemException {
+    if (await FileSystemEntity.type(lock.path, followLinks: false) !=
+        FileSystemEntityType.file) {
+      rethrow;
+    }
+  }
+  final path = lock.path;
+  return Isolate.run(() => _lockPublication(path));
+}
+
+int _lockPublication(String path) {
+  final library = DynamicLibrary.process();
+  final open = library.lookupFunction<_OpenNative, _OpenDart>('open');
+  final flock = library.lookupFunction<_FlockNative, _FlockDart>('flock');
+  final errno = library.lookupFunction<_ErrnoNative, _ErrnoDart>(
+    Platform.isAndroid ? '__errno' : '__errno_location',
+  );
+  final name = path.toNativeUtf8();
+  // O_NOFOLLOW differs on the Linux and Android ARM ABIs.
+  final noFollow =
+      const {
+        Abi.androidArm,
+        Abi.androidArm64,
+        Abi.linuxArm,
+        Abi.linuxArm64,
+      }.contains(Abi.current())
+      ? 0x8000
+      : 0x20000;
+  // O_RDWR | O_NOFOLLOW | O_CLOEXEC
+  final flags = 2 | noFollow | 0x80000;
+  const exclusive = 2;
+  final descriptor = open(name, flags);
+  final openError = descriptor < 0 ? errno().value : 0;
+  calloc.free(name);
+  if (descriptor < 0) {
+    throw FileSystemException(
+      'Could not open the app-private publication lock.',
+      path,
+      OSError('open', openError),
+    );
+  }
+  while (flock(descriptor, exclusive) != 0) {
+    final error = errno().value;
+    if (error == 4) continue; // EINTR
+    _closeDescriptor(descriptor);
+    throw FileSystemException(
+      'Could not lock app-private publication.',
+      path,
+      OSError('flock', error),
+    );
+  }
+  return descriptor;
+}
+
+void _closeDescriptor(int descriptor) {
+  DynamicLibrary.process().lookupFunction<_FdNative, _FdDart>('close')(
+    descriptor,
+  );
+}
+
 void _privateMode(String path) {
   final mode = DynamicLibrary.process().lookupFunction<_OpenNative, _OpenDart>(
     'chmod',
@@ -497,29 +666,36 @@ Future<NativeFileStamp> _publish(
   Uint8List bytes,
   NativeFileStamp? expected, {
   int limit = maxReferenceBytes,
+  bool privatePublication = false,
 }) async {
   if (bytes.length > limit) {
     throw StateError('Serialized document exceeds the byte limit.');
   }
   await _checkExpected(path, expected, limit: limit);
   final parent = File(path).parent;
+  if (privatePublication) {
+    if (!Platform.isAndroid && !Platform.isLinux) {
+      throw UnsupportedError('Private publication requires Android or Linux.');
+    }
+    if (await FileSystemEntity.type(parent.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      throw ArgumentError('Private publication location must be a directory.');
+    }
+  }
   // createTemp uses an exclusive random name in the destination filesystem.
   final stagingDirectory = await parent.createTemp('.rhwp-save-');
   final staged = File(
     '${stagingDirectory.path}${Platform.pathSeparator}document',
   );
   var published = false;
+  int? lock;
   try {
-    final output = await staged.open(mode: FileMode.writeOnly);
-    try {
-      if (!Platform.isWindows) _privateMode(staged.path);
-      await output.writeFrom(bytes);
-      await output.flush();
-    } finally {
-      await output.close();
+    await _writeStagingFile(staged, bytes);
+    if (privatePublication) {
+      lock = await _acquirePrivatePublication(parent);
     }
     await _checkExpected(path, expected, limit: limit);
-    if (expected == null) {
+    if (expected == null && lock == null) {
       _linkExclusive(staged.path, path);
       published = true;
       // Removing the second hard link changes ctime; observe the destination
@@ -529,7 +705,11 @@ Future<NativeFileStamp> _publish(
       await staged.rename(path);
       published = true;
     }
-    await Isolate.run(() => _syncDirectory(parent.path));
+    final folder = parent.path, ancestor = parent.parent.path;
+    await Isolate.run(() {
+      _syncDirectory(folder);
+      if (privatePublication) _syncDirectory(ancestor);
+    });
     final observed = (await _read(path, limit: limit)).stamp;
     if (observed.digest != sha256.convert(bytes).toString()) {
       throw NativeFileChanged(path);
@@ -539,12 +719,76 @@ Future<NativeFileStamp> _publish(
     if (published) throw NativePublicationError(path, error);
     rethrow;
   } finally {
+    if (lock != null) _closeDescriptor(lock);
     try {
       await stagingDirectory.delete(recursive: true);
     } catch (error) {
       if (published) throw NativePublicationError(path, error);
       rethrow;
     }
+  }
+}
+
+Future<void> _writeStagingFile(File staged, Uint8List bytes) async {
+  final output = await staged.open(mode: FileMode.writeOnly);
+  try {
+    if (!Platform.isWindows) _privateMode(staged.path);
+    await output.writeFrom(bytes);
+    await output.flush();
+  } finally {
+    await output.close();
+  }
+}
+
+Future<String> _publishFlatRecovery(Directory folder, Uint8List bytes) async {
+  final random = Random.secure();
+  final nonce = List.generate(
+    16,
+    (_) => random.nextInt(256),
+  ).map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+  final path =
+      '${folder.path}${Platform.pathSeparator}$nonce$_recoveryExtension';
+  await _publish(path, bytes, null, limit: _recoveryLimit);
+  return path;
+}
+
+Future<String> _publishPrivateRecovery(
+  Directory folder,
+  Uint8List bytes,
+) async {
+  if (bytes.length > _recoveryLimit) {
+    throw StateError('Serialized document exceeds the byte limit.');
+  }
+  final owned = await folder.createTemp(_privateRecoveryPrefix);
+  final child = owned.path;
+  final staged = File('$child${Platform.pathSeparator}writing');
+  final path = '$child${Platform.pathSeparator}$_privateRecoveryFile';
+  var published = false;
+  try {
+    await _writeStagingFile(staged, bytes);
+    // Nobody else can reserve this newly created directory, so even concurrent
+    // checkpoint writers use distinct final names. The partial file is hidden.
+    await staged.rename(path);
+    published = true;
+    final root = folder.path, parent = folder.parent.path;
+    await Isolate.run(() {
+      _syncDirectory(child);
+      _syncDirectory(root);
+      _syncDirectory(parent);
+    });
+    final observed = (await _read(path, limit: _recoveryLimit)).stamp;
+    if (observed.digest != sha256.convert(bytes).toString()) {
+      throw NativeFileChanged(path);
+    }
+    return path;
+  } catch (error) {
+    if (published) throw NativePublicationError(path, error);
+    try {
+      await owned.delete(recursive: true);
+    } on FileSystemException {
+      // Keep the original write error; an incomplete child is undiscoverable.
+    }
+    rethrow;
   }
 }
 

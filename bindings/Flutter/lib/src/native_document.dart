@@ -70,7 +70,13 @@ class NativeRasterFrame {
     required this.originY,
     required this.scale,
     required this.stamp,
+    this.nativeTileId,
+    this.releaseNativeTile,
   });
+
+  /// An immutable native Android tile, with no Dart pixel allocation.
+  final int? nativeTileId;
+  final void Function()? releaseNativeTile;
 
   /// Owned Dart bytes. The legacy native buffer has already been released.
   final Uint8List pixels;
@@ -109,37 +115,53 @@ class NativePreparedSave {
   bool get requiresLossAcceptance => (report['count']! as int) > 0;
 }
 
+typedef NativeOriginalPicture = ({
+  Uint8List bytes,
+  String extension,
+  String mimeType,
+});
+
 class _Operation {
   _Operation(
     this.build, {
-    this.openBytes,
-    this.recoveryOpen = false,
+    this.data,
     this.prepareSave = false,
     this.render = false,
+    this.nativeRaster = false,
+    this.interruptibleRaster = false,
+    this.pollAfterSubmit = false,
     this.viewGeneration = 0,
     this.inputBytes = 0,
     this.refreshAfter = false,
     this.beforeSubmit,
     this.releaseSnapshot,
+    this.pdf,
+    this.originalPicture,
   });
   final Map<String, Object?>? Function() build;
-  final Uint8List? openBytes;
-  final bool recoveryOpen;
+  final Uint8List? data;
   final bool prepareSave;
   NativeDocumentInfo? preparedInfo;
   final bool render;
+  final bool nativeRaster;
+  final bool interruptibleRaster;
+  final bool pollAfterSubmit;
   final int viewGeneration;
   final int inputBytes;
   final bool refreshAfter;
   final Future<void> Function(Map<String, Object?>)? beforeSubmit;
   final Future<void> Function(int)? releaseSnapshot;
+  final (NativeDocumentInfo, int, int, int)? pdf;
+  final NativeDocumentInfo? originalPicture;
   Map<String, Object?>? presentationStamp;
   bool refreshing = false;
   Map<String, Object?>? result;
-  int get retainedBytes => (openBytes?.length ?? 0) + inputBytes;
+  int get retainedBytes => (data?.length ?? 0) + inputBytes;
   final done = Completer<Object?>();
   int? requestId;
   bool cancelRequested = false;
+  bool discardRaster = false;
+  bool rasterCompleted = false;
   bool creditReleased = false;
   NativeFrameStamp? stamp;
   double scale = 1;
@@ -148,9 +170,7 @@ class _Operation {
 /// One document worker and one current viewport. Native Core is constructed and
 /// run by Rust NativeRuntime; neither UI isolate nor dispatcher parses HWP.
 class NativeDocument {
-  NativeDocument._(this.transport, this.worker) {
-    _timer = Timer.periodic(const Duration(milliseconds: 4), (_) => _poll());
-  }
+  NativeDocument._(this.transport, this.worker);
   static Future<NativeDocument> connect(NativeWorkerTransport transport) async {
     try {
       if (transport.capabilities['worker'] != true) {
@@ -172,7 +192,8 @@ class NativeDocument {
   final _changes = StreamController<NativeDocumentInfo>.broadcast();
   final _rasterInvalidations = StreamController<int>.broadcast(sync: true);
   int _rasterInvalidationGeneration = 0;
-  late final Timer _timer;
+  Timer? _timer;
+  bool _waitingForWorker = false;
   _Operation? _pending;
   bool _pumping = false;
   bool _polling = false;
@@ -192,6 +213,7 @@ class NativeDocument {
 
   NativeDocumentInfo? get info => _info;
   bool get isDisposed => _disposed;
+  bool get isIdle => _pending == null && _queue.isEmpty;
   int get viewGeneration => _viewGeneration;
   int get editorGeneration => _editorGeneration;
   int get presentationGeneration => _presentationGeneration;
@@ -313,14 +335,13 @@ class NativeDocument {
     beginView();
     final owned = Uint8List.fromList(bytes);
     return _enqueueRasterIntent(
-      _Operation(
-        () {
-          _checkReplacement(replacing);
-          return {'op': 'open', 'replace': replacing?.target ?? _info?.target};
-        },
-        openBytes: owned,
-        recoveryOpen: recovery,
-      ),
+      _Operation(() {
+        _checkReplacement(replacing);
+        return {
+          'op': recovery ? 'workerOpenRecovery' : 'workerOpen',
+          'replace': replacing?.target ?? _info?.target,
+        };
+      }, data: owned),
       invalidate: true,
     ).then((value) => value! as NativeDocumentInfo);
   }
@@ -329,9 +350,52 @@ class NativeDocument {
       _enqueue(_Operation(() => const {'op': 'info'}))
           .then((value) => value! as NativeDocumentInfo);
 
+  /// Inserts a private, bounded copy of a PNG/JPEG at the captured caret.
+  Future<void> insertPicture(Uint8List bytes, NativeDocumentInfo expected) {
+    final caps = transport.capabilities;
+    final max = caps['maxPictureBytes'];
+    if (caps['insertPicture'] != true ||
+        max is! int ||
+        bytes.isEmpty ||
+        bytes.length > math.min(max, maxReferenceBytes)) {
+      throw const NativeCallException(
+        'pictureLimit',
+        '지원하는 PNG/JPEG 용량을 확인해 주세요.',
+      );
+    }
+    final selection = jsonEncode(expected.selection);
+    void checkCaret() {
+      _checkReplacement(expected);
+      final current = _requireInfo();
+      if (current.compositionId != null ||
+          jsonEncode(current.selection) != selection) {
+        throw const NativeCallException('staleSelection', '그림을 넣을 위치가 바뀌었습니다.');
+      }
+    }
+
+    checkCaret();
+    _checkAdmission(bytes.length);
+    return _enqueueRasterIntent(
+      _Operation(
+        () {
+          checkCaret();
+          return {'op': 'workerInsertPicture', 'target': expected.target};
+        },
+        data: Uint8List.fromList(bytes),
+        refreshAfter: true,
+      ),
+      invalidate: true,
+    ).then((_) {});
+  }
+
   /// Serialize the current FIFO revision once; the bytes and report stay paired
   /// while the host obtains loss/overwrite approval and publishes the file.
-  Future<NativePreparedSave> prepareSave(String format) {
+  Future<NativePreparedSave> prepareSave(
+    String format, {
+    bool requireSettled = false,
+    NativeDocumentInfo? checkpoint,
+  }) {
+    _checkReplacement(checkpoint);
     if (format != 'hwp' && format != 'hwpx') {
       throw ArgumentError.value(format, 'format', 'Expected hwp or hwpx.');
     }
@@ -357,11 +421,18 @@ class NativeDocument {
     final documentId = _requireInfo().documentId;
     late _Operation operation;
     operation = _Operation(() {
+      _checkReplacement(checkpoint);
       final info = _requireInfo();
       if (info.documentId != documentId) {
         throw const NativeCallException(
           'staleDocument',
           'Save source changed.',
+        );
+      }
+      if (requireSettled && info.compositionId != null) {
+        throw const NativeCallException(
+          'compositionActive',
+          'Wait for the pending input composition before saving.',
         );
       }
       operation.preparedInfo = info;
@@ -513,7 +584,28 @@ class NativeDocument {
   Future<Map<String, Object?>> request(
     String operation, [
     Map<String, Object?> fields = const {},
-  ]) {
+    NativeDocumentInfo? expected,
+  ]) => _request(operation, fields, expected);
+
+  /// Check the displayed selection and gesture at FIFO dispatch, including
+  /// selection-only changes which retain the document revision.
+  Future<Map<String, Object?>> setSelectionIfCurrent(
+    Map<String, Object?> selection,
+    NativeDocumentInfo expected, {
+    required bool Function() stillCurrent,
+  }) => _request(
+    'setSelection',
+    {'selection': selection},
+    expected,
+    stillCurrent: stillCurrent,
+  );
+
+  Future<Map<String, Object?>> _request(
+    String operation,
+    Map<String, Object?> fields,
+    NativeDocumentInfo? expected, {
+    bool Function()? stillCurrent,
+  }) {
     const reads = {
       'imeContext',
       'imeEditContext',
@@ -522,6 +614,17 @@ class NativeDocument {
       'caretRect',
       'hitTest',
       'selectionRects',
+      'searchText',
+      'selectionFormatting',
+      'paragraphStyles',
+      'pageSetup',
+      'systemFontFamilies',
+      'tableObject',
+      'tableCellSelection',
+      'tableCellAppearance',
+      'pictureObject',
+      'pictureObjectAt',
+      'editableObjectAt',
     };
     const mutations = {
       'beginEdit',
@@ -532,6 +635,8 @@ class NativeDocument {
       'pasteText',
       'pasteHtml',
       'replace',
+      'replaceRange',
+      'replaceAllMatches',
       'undo',
       'redo',
       'cancelComposition',
@@ -545,6 +650,7 @@ class NativeDocument {
         'Operation and target are owned by the document FIFO.',
       );
     }
+    _checkReplacement(expected);
     final acceptedDocument = _requireInfo().documentId;
     final encoded = jsonEncode(fields);
     final bytes = utf8.encode(encoded).length;
@@ -554,10 +660,11 @@ class NativeDocument {
         'Editor request exceeds 256 KiB.',
       );
     }
+    final interactive = operation != 'accessibility';
+    if (interactive) _preemptInterruptibleRasters();
     _checkAdmission(bytes);
     final owned = Map<String, Object?>.from(jsonDecode(encoded) as Map);
     final mutation = mutations.contains(operation);
-    if (mutation) _cancelRender();
     final raster =
         mutation &&
         operation != 'beginEdit' &&
@@ -568,14 +675,37 @@ class NativeDocument {
               'deleteForward',
               'splitParagraph',
               'joinPreviousParagraph',
+              'formatCharacters',
+              'setParagraphAlignment',
+              'applyParagraphStyle',
+              'setPageSetup',
+              'createTable',
+              'insertEquation',
+              'insertShape',
+              'setTableObjectProperties',
+              'formatTableCells',
+              'resizePictureObject',
+              'deletePictureObject',
+              'deleteTableObject',
+              'updateShapeObject',
+              'updateEquationObject',
+              'resizeTableObject',
             }.contains(
               (owned['command'] is Map
                   ? (owned['command']! as Map)['command']
                   : null),
             ));
+    if (raster) _cancelRender();
     return _enqueueRasterIntent(
       _Operation(
         () {
+          if (stillCurrent != null && !stillCurrent()) {
+            throw const NativeCallException(
+              'staleSelection',
+              'Selection changed.',
+            );
+          }
+          _checkReplacement(expected);
           final info = _requireInfo();
           if (info.documentId != acceptedDocument) {
             throw const NativeCallException(
@@ -585,11 +715,85 @@ class NativeDocument {
           }
           return {'op': operation, ...owned, 'target': info.target};
         },
+        pollAfterSubmit: interactive,
         inputBytes: bytes,
         refreshAfter: mutation,
       ),
       invalidate: raster,
     ).then((result) => Map<String, Object?>.from(result! as Map));
+  }
+
+  /// Copies an embedded original only when explicitly requested. The address
+  /// belongs to the document revision in which the picture was selected.
+  Future<NativeOriginalPicture> exportPictureOriginal(
+    Map<String, Object?> address,
+    NativeDocumentInfo checkpoint,
+  ) {
+    if (transport.capabilities['exportPictureOriginal'] != true) {
+      throw const NativeCallException('unsupported', '그림 원본을 내보낼 수 없습니다.');
+    }
+    const keys = ['section', 'paragraph', 'control'];
+    if (address.length != keys.length) {
+      throw const FormatException('본문 그림 위치가 올바르지 않습니다.');
+    }
+    final location = <String, int>{};
+    for (final key in keys) {
+      final index = address[key];
+      if (index is! int || index < 0 || index > 0xffffffff) {
+        throw const FormatException('그림 위치가 올바르지 않습니다.');
+      }
+      location[key] = index;
+    }
+    _checkReplacement(checkpoint);
+    return _enqueue(
+      _Operation(() {
+        _checkReplacement(checkpoint);
+        return {
+          'op': 'exportPictureOriginal',
+          'target': checkpoint.target,
+          'address': location,
+          'maxOutputBytes': maxReferenceBytes,
+        };
+      }, originalPicture: checkpoint),
+    ).then((value) => value! as NativeOriginalPicture);
+  }
+
+  /// Renders live print bytes for exactly the requested document checkpoint.
+  Future<Uint8List> exportPdf({
+    required int firstPage,
+    required int pageCount,
+  }) {
+    final caps = transport.capabilities;
+    final maxPages = caps['maxLivePdfPages'];
+    final nativeBytes = caps['maxLivePdfBytes'];
+    final snapshot = _requireInfo();
+    if (caps['livePdfExport'] != true ||
+        maxPages is! int ||
+        nativeBytes is! int ||
+        nativeBytes < 1 ||
+        pageCount < 1 ||
+        pageCount > maxPages ||
+        firstPage < 0 ||
+        firstPage + pageCount > snapshot.pageCount) {
+      throw const NativeCallException(
+        'pdfUnavailable',
+        '지원하지 않는 PDF 출력 범위입니다.',
+      );
+    }
+    final limit = math.min(nativeBytes, maxReferenceBytes);
+    return _enqueue(
+      _Operation(() {
+        _checkReplacement(snapshot);
+        return {
+          'op': 'exportPdf',
+          'target': snapshot.target,
+          'fontGeneration': snapshot.fontGeneration,
+          'firstPage': firstPage,
+          'pageCount': pageCount,
+          'maxOutputBytes': limit,
+        };
+      }, pdf: (snapshot, firstPage, pageCount, limit)),
+    ).then((value) => value! as Uint8List);
   }
 
   /// Capture owned immutable render input on the legacy owner dispatcher.
@@ -656,12 +860,37 @@ class NativeDocument {
         .then((result) => Map<String, Object?>.from(result! as Map));
   }
 
+  /// Change this Native session's shared page/tile raster budget.
+  Future<bool> setRasterCacheLimit(int bytes) async {
+    RangeError.checkValueInInterval(bytes, 0, 64 * 1024 * 1024, 'bytes');
+    if (transport.capabilities['rasterCacheControls'] != true) return false;
+    final id = _requireInfo().documentId;
+    final result = await _enqueue(
+      _Operation(() {
+        final info = _info;
+        if (info == null || info.documentId != id) return null;
+        return {
+          'op': 'setRasterCacheLimit',
+          'target': info.target,
+          'maxBytes': bytes,
+        };
+      }, pollAfterSubmit: true),
+    );
+    return result is Map &&
+        result['kind'] == 'rasterCacheLimit' &&
+        result['maxBytes'] == bytes;
+  }
+
   Future<NativePageSize> pageSize(int page) => _enqueue(
     _Operation(
       () => {'op': 'pageSize', 'target': _requireInfo().target, 'page': page},
     ),
   ).then((value) => value! as NativePageSize);
 
+  /// An interruptible raster yields to editor requests and may complete
+  /// without pixels even when the viewport generation has not changed.
+  /// [patch] requests a bounded transient Skia replay when supported. Older
+  /// engines use the existing [tiled] or direct region path.
   Future<NativeRasterFrame?> renderRegion({
     required int page,
     required double x,
@@ -670,6 +899,10 @@ class NativeDocument {
     required double height,
     required double scale,
     int? viewGeneration,
+    bool interruptible = false,
+    bool tiled = true,
+    bool patch = false,
+    bool nativeRaster = false,
   }) {
     final view = viewGeneration ?? _viewGeneration;
     final values = [x, y, width, height, scale, x + width, y + height];
@@ -689,9 +922,15 @@ class NativeDocument {
     if (endpoints.any((value) => !value.isFinite || value.abs() > 16777216)) {
       throw ArgumentError('Viewport exceeds exact native pixel coordinates.');
     }
-    final pixels =
-        (endpoints[2].ceil() - endpoints[0].floor()) *
-        (endpoints[3].ceil() - endpoints[1].floor());
+    final pixelWidth = endpoints[2].ceil() - endpoints[0].floor();
+    final pixelHeight = endpoints[3].ceil() - endpoints[1].floor();
+    final pixels = pixelWidth * pixelHeight;
+    final usePatch =
+        patch &&
+        transport.capabilities['renderPatch'] == true &&
+        pixelWidth <= 4096 &&
+        pixelHeight <= 4096 &&
+        pixels <= 1024 * 1024;
     if (pixels <= 0 || pixels * 4 > maxReferenceBytes) {
       throw const NativeCallException(
         'frameLimit',
@@ -703,7 +942,9 @@ class NativeDocument {
         if (view != _viewGeneration) return null;
         final info = _requireInfo();
         return {
-          'op': transport.capabilities['renderTiledRegion'] == true
+          'op': usePatch
+              ? 'renderPatch'
+              : tiled && transport.capabilities['renderTiledRegion'] == true
               ? 'renderTiledRegion'
               : 'renderRegion',
           'target': info.target,
@@ -714,6 +955,8 @@ class NativeDocument {
         };
       },
       render: true,
+      nativeRaster: nativeRaster,
+      interruptibleRaster: interruptible,
       viewGeneration: view,
     )..scale = scale;
     return _enqueue(operation).then((value) => value as NativeRasterFrame?);
@@ -753,22 +996,26 @@ class NativeDocument {
             _finish(operation, null, const NativeDisposedException());
             continue;
           }
-          final accepted = operation.openBytes != null
+          final accepted = operation.data != null
               ? await transport.hostRequest({
-                  'op': operation.recoveryOpen
-                      ? 'workerOpenRecovery'
-                      : 'workerOpen',
                   'worker': worker,
-                  'replace': command['replace'],
-                }, data: operation.openBytes)
+                  ...command,
+                }, data: operation.data)
               : await transport.hostRequest({
                   'op': 'workerSubmit',
                   'worker': worker,
                   'command': command,
                 });
           operation.requestId = accepted['requestId']! as int;
-          if (operation.render && operation.viewGeneration != _viewGeneration) {
+          if (operation.render &&
+              (operation.discardRaster ||
+                  operation.viewGeneration != _viewGeneration)) {
             _cancelRender();
+          }
+          if (operation.pollAfterSubmit) {
+            unawaited(_poll());
+          } else {
+            _schedulePoll(Duration.zero);
           }
         } catch (error, stack) {
           _finish(operation, null, error, stack);
@@ -804,6 +1051,7 @@ class NativeDocument {
     if (pending == null ||
         !pending.render ||
         pending.cancelRequested ||
+        pending.rasterCompleted ||
         pending.requestId == null ||
         _disposed) {
       return;
@@ -822,13 +1070,54 @@ class NativeDocument {
     );
   }
 
+  void _preemptInterruptibleRasters() {
+    final pending = _pending;
+    if (pending != null && pending.interruptibleRaster) {
+      pending.discardRaster = true;
+      _cancelRender();
+    }
+    _queue.removeWhere((operation) {
+      if (!operation.interruptibleRaster) return false;
+      _finish(operation, null);
+      return true;
+    });
+  }
+
+  void _schedulePoll(Duration delay) {
+    if (_disposed ||
+        _pending?.requestId == null ||
+        _timer != null ||
+        _polling) {
+      return;
+    }
+    _timer = Timer(delay, () {
+      _timer = null;
+      unawaited(_poll());
+    });
+  }
+
   Future<void> _poll() async {
     if (_polling || _disposed || _pending?.requestId == null) return;
     _polling = true;
     try {
-      final polling = _pending;
-      final completion = await transport.pollWorker(worker);
-      if (completion != null) await _complete(completion, polling);
+      while (!_disposed) {
+        final polling = _pending;
+        if (polling == null || polling.requestId == null) break;
+        final requestId = polling.requestId;
+        final completion = await transport.pollWorker(worker);
+        if (completion == null) break;
+        _waitingForWorker = false;
+        await _complete(completion, polling);
+        // Interactive mutations can immediately poll their same-slot info
+        // reply after admission.
+        final next = _pending;
+        if (next == null ||
+            !next.pollAfterSubmit ||
+            next.requestId == null ||
+            (identical(next, polling) && next.requestId == requestId)) {
+          break;
+        }
+      }
     } catch (error, stack) {
       if (!_disposed) {
         final pending = _pending;
@@ -845,6 +1134,10 @@ class NativeDocument {
       }
     } finally {
       _polling = false;
+      if (_pending?.requestId != null) {
+        _schedulePoll(Duration(milliseconds: _waitingForWorker ? 4 : 1));
+        _waitingForWorker = true;
+      }
       unawaited(_pump());
     }
   }
@@ -869,6 +1162,12 @@ class NativeDocument {
           'Worker completion ID mismatch.',
         );
       }
+      return;
+    }
+    if (operation.render) operation.rasterCompleted = true;
+    if (operation.discardRaster) {
+      if (buffer is int) await transport.releaseBuffer(buffer);
+      _finish(operation, null);
       return;
     }
     if (result['ok'] != true) {
@@ -896,6 +1195,92 @@ class NativeDocument {
                 'Document request was cancelled.',
               ),
       );
+      return;
+    }
+    final picture = operation.originalPicture;
+    if (picture != null) {
+      final target = result['target'];
+      final length = result['byteLength'];
+      final extension = result['extension'];
+      final mime = result['mimeType'];
+      var copying = false;
+      try {
+        if (result['kind'] != 'pictureOriginal' ||
+            target is! Map ||
+            target['documentId'] != picture.documentId ||
+            target['revision'] != picture.revision ||
+            buffer is! int ||
+            buffer < 1 ||
+            length is! int ||
+            length < 1 ||
+            length > maxReferenceBytes ||
+            extension is! String ||
+            !RegExp(r'^[a-z0-9]{1,8}$').hasMatch(extension) ||
+            mime is! String ||
+            !RegExp(r'^(image|application)/[a-z0-9.+-]{1,64}$')
+                .hasMatch(mime)) {
+          throw const FormatException('그림 원본 응답이 올바르지 않습니다.');
+        }
+        copying = true;
+        final bytes = await transport.copyAndReleaseBuffer(buffer, length);
+        if (_disposed) throw const NativeDisposedException();
+        if (bytes.length != length) {
+          throw const FormatException('그림 원본을 완전히 읽을 수 없습니다.');
+        }
+        _finish(operation, (
+          bytes: bytes.asUnmodifiableView(),
+          extension: extension,
+          mimeType: mime,
+        ));
+      } catch (error, stack) {
+        if (!copying && buffer is int) await transport.releaseBuffer(buffer);
+        _finish(operation, null, error, stack);
+      }
+      return;
+    }
+    final pdf = operation.pdf;
+    if (pdf != null) {
+      final (expected, firstPage, pageCount, limit) = pdf;
+      final target = result['target'];
+      final length = result['byteLength'];
+      var copying = false;
+      try {
+        if (result['kind'] != 'exportedPdf' ||
+            target is! Map ||
+            target['documentId'] != expected.documentId ||
+            target['revision'] != expected.revision ||
+            result['fontGeneration'] != expected.fontGeneration ||
+            result['firstPage'] != firstPage ||
+            result['pageCount'] != pageCount ||
+            buffer is! int ||
+            buffer < 1 ||
+            length is! int ||
+            length < 10 ||
+            length > limit) {
+          throw const NativeCallException(
+            'pdfReply',
+            'PDF 응답의 문서 또는 범위가 다릅니다.',
+          );
+        }
+        copying = true;
+        final bytes = await transport.copyAndReleaseBuffer(buffer, length);
+        if (_disposed) throw const NativeDisposedException();
+        var end = bytes.length;
+        while (end > 0 && const [9, 10, 12, 13, 32].contains(bytes[end - 1])) {
+          end--;
+        }
+        if (bytes.length != length ||
+            end < 10 ||
+            ascii.decode(bytes.sublist(0, 5), allowInvalid: true) != '%PDF-' ||
+            ascii.decode(bytes.sublist(end - 5, end), allowInvalid: true) !=
+                '%%EOF') {
+          throw const NativeCallException('pdfBytes', 'PDF 데이터가 완전하지 않습니다.');
+        }
+        _finish(operation, bytes.asUnmodifiableView());
+      } catch (error, stack) {
+        if (!copying && buffer is int) await transport.releaseBuffer(buffer);
+        _finish(operation, null, error, stack);
+      }
       return;
     }
     if (operation.prepareSave) {
@@ -1029,14 +1414,40 @@ class NativeDocument {
           );
         }
         copying = true;
-        final bytes = await transport.copyAndReleaseBuffer(buffer, length);
-        if (bytes.length != length) {
-          throw const NativeCallException(
-            'invalidBufferLength',
-            'Native pixel copy is incomplete.',
+        final tileTransport = transport is NativeRasterTileTransport
+            ? transport as NativeRasterTileTransport
+            : null;
+        int? nativeTile;
+        Uint8List bytes;
+        void Function()? releaseTile;
+        if (operation.nativeRaster &&
+            tileTransport?.supportsNativeRasterTiles == true) {
+          nativeTile = await tileTransport!.storeRasterTile(
+            buffer,
+            length,
+            width: width,
+            height: height,
+            stride: stride,
           );
+          var released = false;
+          final tile = nativeTile;
+          releaseTile = () {
+            if (released) return;
+            released = true;
+            tileTransport.releaseRasterTile(tile);
+          };
+          bytes = Uint8List(0);
+        } else {
+          bytes = await transport.copyAndReleaseBuffer(buffer, length);
+          if (bytes.length != length) {
+            throw const NativeCallException(
+              'invalidBufferLength',
+              'Native pixel copy is incomplete.',
+            );
+          }
         }
-        if (!isCurrent(stamp)) {
+        if (operation.discardRaster || !isCurrent(stamp)) {
+          releaseTile?.call();
           _finish(operation, null);
           return;
         }
@@ -1044,6 +1455,8 @@ class NativeDocument {
           operation,
           NativeRasterFrame(
             pixels: bytes.asUnmodifiableView(),
+            nativeTileId: nativeTile,
+            releaseNativeTile: releaseTile,
             width: width,
             height: height,
             stride: stride,
@@ -1091,7 +1504,7 @@ class NativeDocument {
     _disposed = true;
     _rasterInvalidations.add(++_rasterInvalidationGeneration);
     ++_viewGeneration;
-    _timer.cancel();
+    _timer?.cancel();
     final operations = [..._queue, ?_pending];
     _queue.clear();
     _pending = null;

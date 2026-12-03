@@ -7,6 +7,11 @@
 // 같은 판정 소스를 각 usvg 버전이 실제 선택한 face에 적용한다.
 use usvg as style_usvg;
 
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) use super::pdf_outline::PdfHeadingTags;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use super::pdf_outline::PdfOutlineEntry;
+
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "pdf_synthetic_bold.rs"]
 mod synthetic_bold;
@@ -330,6 +335,7 @@ mod direct_pdf_validation {
     use crate::renderer::render_tree::{BoundingBox, PathNode, ShapeTransform};
     use crate::renderer::{
         ArrowStyle, GradientFillInfo, LineRenderType, LineStyle, PathCommand, ShapeStyle,
+        StrokeDash,
     };
 
     pub(super) const CSS_PX_TO_PDF_POINT: f64 = 72.0 / 96.0;
@@ -491,12 +497,23 @@ mod direct_pdf_validation {
 
     fn validate_line_style(
         style: &LineStyle,
+        can_replay_parallel_lines: bool,
         page_index: usize,
         op: &str,
         inspection: &mut Inspection,
     ) -> bool {
         let mut valid = true;
-        if style.line_type != LineRenderType::Single || style.shadow.is_some() {
+        // Skia replays straight parallel strokes as vectors. Connector paths,
+        // dashed shafts, arrow heads and shadows have separate replay contracts.
+        let solid_parallel_line = can_replay_parallel_lines
+            && style.width > 0.0
+            && style.dash == StrokeDash::Solid
+            && style.dash_pattern.is_none()
+            && style.start_arrow == ArrowStyle::None
+            && style.end_arrow == ArrowStyle::None;
+        if style.shadow.is_some()
+            || (style.line_type != LineRenderType::Single && !solid_parallel_line)
+        {
             inspection.reject(unsupported(
                 page_index,
                 op,
@@ -904,18 +921,31 @@ mod direct_pdf_validation {
         }
     }
 
+    #[derive(Clone, Copy)]
+    enum ImageContext {
+        Placed,
+        PageBackground,
+    }
+
     fn validate_image_payload(
         data: &[u8],
         page_index: usize,
-        context: &str,
+        image_context: ImageContext,
         decode: bool,
     ) -> Result<(), Failure> {
+        let context = match image_context {
+            ImageContext::Placed => "image",
+            ImageContext::PageBackground => "page background image",
+        };
         let format = match crate::renderer::image_resolver::detect_image_mime_type(data) {
             "image/png" => image::ImageFormat::Png,
             "image/jpeg" => image::ImageFormat::Jpeg,
             "image/gif" => image::ImageFormat::Gif,
             "image/bmp" => image::ImageFormat::Bmp,
             "image/tiff" => image::ImageFormat::Tiff,
+            // A placed SVG is decoded by strict Skia replay using the existing
+            // bounded resvg rasterizer. The raster image decoder cannot validate it.
+            "image/svg+xml" if matches!(image_context, ImageContext::Placed) => return Ok(()),
             format => {
                 return Err(failure(Reason::UnsupportedImageFormat, format!(
                     "direct PDF page {} does not support {context} payload format {format}; use the svg backend",
@@ -991,7 +1021,7 @@ mod direct_pdf_validation {
                     inspection.check(validate_image_payload(
                         &image.data,
                         page_index,
-                        "page background image",
+                        ImageContext::PageBackground,
                         inspection.first_error,
                     ));
                     if image.effect == ImageEffect::BlackWhite
@@ -1024,12 +1054,14 @@ mod direct_pdf_validation {
             }
             PaintOp::Line { line, .. } => {
                 inspection.check(validate_transform(line.transform, page_index, "line"));
-                let valid_style = validate_line_style(&line.style, page_index, "line", inspection);
+                let valid_style =
+                    validate_line_style(&line.style, true, page_index, "line", inspection);
                 let valid_geometry = [line.x1, line.y1, line.x2, line.y2]
                     .iter()
                     .all(|value| is_valid_skia_scalar(*value))
                     && !((line.style.start_arrow != ArrowStyle::None
-                        || line.style.end_arrow != ArrowStyle::None)
+                        || line.style.end_arrow != ArrowStyle::None
+                        || line.style.line_type != LineRenderType::Single)
                         && same_skia_point((line.x1, line.y1), (line.x2, line.y2)));
                 if !valid_geometry {
                     inspection.reject(failure(
@@ -1117,7 +1149,7 @@ mod direct_pdf_validation {
                 }
                 if let Some(style) = &path.line_style {
                     let valid_style =
-                        validate_line_style(style, page_index, "connector", inspection);
+                        validate_line_style(style, false, page_index, "connector", inspection);
                     let has_arrows = style.start_arrow != ArrowStyle::None
                         || style.end_arrow != ArrowStyle::None;
                     let valid_tangent = !has_arrows
@@ -1166,7 +1198,7 @@ mod direct_pdf_validation {
                     inspection.check(validate_image_payload(
                         data,
                         page_index,
-                        "image",
+                        ImageContext::Placed,
                         inspection.first_error,
                     ));
                 }
@@ -2296,6 +2328,7 @@ where
         export_options,
         to_chunk,
         &[],
+        &[],
     )
 }
 
@@ -2324,7 +2357,7 @@ where
         bool,
     ) -> Result<(pdf_writer::Chunk, pdf_writer::Ref), svg2pdf::ConversionError>,
 {
-    svgs_to_pdf_annotations_impl(svg_pages, links, export_options, to_chunk, &[])
+    svgs_to_pdf_annotations_impl(svg_pages, links, export_options, to_chunk, &[], &[])
         .map(|export| export.bytes)
 }
 
@@ -2347,7 +2380,25 @@ pub fn svgs_to_pdf_with_annotations_report(
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
     options: &PdfExportOptions,
 ) -> Result<SvgPdfExport, String> {
-    svgs_to_pdf_annotations_impl(svg_pages, links, options, svg2pdf_to_chunk, destinations)
+    svgs_to_pdf_with_document_navigation(svg_pages, links, destinations, &[], options)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn svgs_to_pdf_with_document_navigation(
+    svg_pages: &[String],
+    links: &[Vec<super::hyperlinks::PdfLink>],
+    destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
+    outline: &[PdfOutlineEntry],
+    options: &PdfExportOptions,
+) -> Result<SvgPdfExport, String> {
+    svgs_to_pdf_annotations_impl(
+        svg_pages,
+        links,
+        options,
+        svg2pdf_to_chunk,
+        destinations,
+        outline,
+    )
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -2357,6 +2408,7 @@ fn svgs_to_pdf_annotations_impl<F>(
     export_options: &PdfExportOptions,
     mut to_chunk: F,
     destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
+    outline: &[PdfOutlineEntry],
 ) -> Result<SvgPdfExport, String>
 where
     F: FnMut(
@@ -2482,9 +2534,21 @@ where
     // PDF 생성
     let mut pdf = Pdf::new();
     let destinations_ref = alloc.bump();
-    pdf.catalog(catalog_ref)
-        .pages(page_tree_ref)
-        .destinations(destinations_ref);
+    let outline_ref = super::pdf_outline::write_svg_outline(
+        &mut pdf,
+        &mut alloc,
+        outline,
+        page_datas
+            .iter()
+            .map(|page| page.source_index)
+            .zip(page_refs.iter().copied()),
+    );
+    let mut catalog = pdf.catalog(catalog_ref);
+    catalog.pages(page_tree_ref).destinations(destinations_ref);
+    if let Some(outline_ref) = outline_ref {
+        catalog.outlines(outline_ref);
+    }
+    catalog.finish();
     {
         let mut named = pdf.destinations(destinations_ref);
         for (index, page) in page_datas.iter().enumerate() {
@@ -2662,12 +2726,37 @@ pub fn layer_trees_to_pdf_with_source_pages(
     source_pages: &[u32],
     options: &DirectPdfExportOptions,
 ) -> Result<Vec<u8>, DirectPdfFailure> {
+    layer_trees_to_pdf_with_document_navigation(
+        layer_trees,
+        links,
+        DirectPdfNavigation {
+            destinations,
+            outline: &[],
+            source_pages,
+        },
+        options,
+    )
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) struct DirectPdfNavigation<'a> {
+    pub(crate) destinations: &'a [Vec<super::hyperlinks::PdfNamedDestination>],
+    pub(crate) outline: &'a [PdfOutlineEntry],
+    pub(crate) source_pages: &'a [u32],
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn layer_trees_to_pdf_with_document_navigation(
+    layer_trees: &[crate::paint::PageLayerTree],
+    links: &[Vec<super::hyperlinks::PdfLink>],
+    navigation: DirectPdfNavigation<'_>,
+    options: &DirectPdfExportOptions,
+) -> Result<Vec<u8>, DirectPdfFailure> {
     let mut output = Vec::new();
     write_layer_trees_pdf_with_annotations(
         layer_trees,
         links,
-        destinations,
-        source_pages,
+        navigation,
         options,
         &mut output,
         || {
@@ -2684,12 +2773,16 @@ pub fn layer_trees_to_pdf_with_source_pages(
 pub(crate) fn write_layer_trees_pdf_with_annotations(
     layer_trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
     links: &[Vec<super::hyperlinks::PdfLink>],
-    destinations: &[Vec<super::hyperlinks::PdfNamedDestination>],
-    source_pages: &[u32],
+    navigation: DirectPdfNavigation<'_>,
     options: &DirectPdfExportOptions,
     output: &mut impl std::io::Write,
     create_renderer: impl FnOnce() -> crate::renderer::skia::SkiaLayerRenderer,
 ) -> Result<(), DirectPdfFailure> {
+    let DirectPdfNavigation {
+        destinations,
+        outline,
+        source_pages,
+    } = navigation;
     if links.len() != layer_trees.len() {
         return Err(DirectPdfFailure::new(
             DirectPdfFailureStage::Input,
@@ -2746,7 +2839,15 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
         })
         .collect::<Result<Vec<_>, DirectPdfFailure>>()?;
 
+    let (outline_root, outline_tags) = super::pdf_outline::skia_outline(outline, layer_trees);
+    let outline_mode = if outline_root.is_some() {
+        skia_safe::pdf::Outline::StructureElementHeaders
+    } else {
+        skia_safe::pdf::Outline::None
+    };
     let metadata = skia_safe::pdf::Metadata {
+        outline: outline_mode,
+        structure_element_tree_root: outline_root,
         title: options.title.clone().unwrap_or_default(),
         author: options.author.clone().unwrap_or_default(),
         subject: options.subject.clone().unwrap_or_default(),
@@ -2773,7 +2874,12 @@ pub(crate) fn write_layer_trees_pdf_with_annotations(
             canvas.clear(skia_safe::Color::WHITE);
             canvas.scale((CSS_PX_TO_PDF_POINT as f32, CSS_PX_TO_PDF_POINT as f32));
             renderer
-                .render_page_to_canvas_strict(canvas, tree, options.raster_dpi / 96.0)
+                .render_pdf_page_to_canvas(
+                    canvas,
+                    tree,
+                    options.raster_dpi / 96.0,
+                    outline_tags.get(page_index).filter(|tags| !tags.is_empty()),
+                )
                 .map_err(|error| {
                     with_page(
                         DirectPdfFailure::new(

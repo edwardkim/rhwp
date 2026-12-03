@@ -296,6 +296,107 @@ void main() {
     await expectLater(store.openRecovery(artifact), throwsFormatException);
   });
 
+  test(
+    'app-private recovery publishes without links and preserves older records',
+    () async {
+      final (_, first, firstTransport) = await fixture();
+      final (_, second, secondTransport) = await fixture();
+      final root = await Directory(path('private-recoveries')).create();
+      final previous = File(
+        (await first.writeRecovery(root.path, privatePublication: true))!,
+      );
+      final oldPayload = await previous.readAsBytes();
+      final legacy = await previous.copy('${root.path}/legacy.rhwp-recovery');
+      final incomplete = await root.createTemp('.rhwp-checkpoint-');
+      await File('${incomplete.path}/writing').writeAsString('partial bytes');
+      firstTransport.revision++;
+      firstTransport.serialized = Uint8List.fromList(
+        utf8.encode('new checkpoint'),
+      );
+      secondTransport.serialized = Uint8List.fromList(
+        utf8.encode('other writer'),
+      );
+
+      final results = await Future.wait([
+        first.writeRecovery(root.path, privatePublication: true),
+        second.writeRecovery(root.path, privatePublication: true),
+      ]);
+      expect(results.toSet(), hasLength(2));
+      final paths = await NativeFileStore.recoveryFiles(root.path)
+          .map((file) => file.path)
+          .toList();
+      expect(paths, unorderedEquals([legacy.path, previous.path, ...results]));
+      expect(await previous.readAsBytes(), orderedEquals(oldPayload));
+      expect(firstTransport.acks + secondTransport.acks, 0);
+      await first.openRecovery(legacy.path);
+      expect(utf8.decode(firstTransport.opened.last), 'prepared document');
+      await first.openRecovery(results.first!);
+      expect(utf8.decode(firstTransport.opened.last), 'new checkpoint');
+      await NativeFileStore.removeRecovery(previous.path);
+      expect(await previous.parent.exists(), isFalse);
+      expect(await legacy.exists(), isTrue);
+      expect(await incomplete.exists(), isTrue);
+    },
+  );
+
+  test(
+    'app-private library lock prevents concurrent first save overwrite',
+    () async {
+      final (firstDocument, first, firstTransport) = await fixture();
+      final (secondDocument, second, secondTransport) = await fixture();
+      final target = path('exclusive-private.hwpx');
+      final firstBytes = Uint8List.fromList(utf8.encode('first writer'));
+      final secondBytes = Uint8List.fromList(utf8.encode('second writer'));
+      firstTransport.saveCopyGate = Completer<Uint8List>();
+      secondTransport.saveCopyGate = Completer<Uint8List>();
+      firstTransport.serialized = firstBytes;
+      secondTransport.serialized = secondBytes;
+
+      Future<Object> save(NativeFileStore store) async {
+        try {
+          return await store.saveCheckpoint(
+            destination: target,
+            checkpoint: store.document.info!,
+            requireNew: true,
+            privatePublication: true,
+          );
+        } on NativeFileChanged catch (error) {
+          return error;
+        }
+      }
+
+      final racing = Future.wait([save(first), save(second)]);
+      await waitFor(
+        () =>
+            firstTransport.copied.contains(70) &&
+            secondTransport.copied.contains(70),
+      );
+      firstTransport.saveCopyGate!.complete(firstBytes);
+      secondTransport.saveCopyGate!.complete(secondBytes);
+      final results = await racing;
+      expect(results.whereType<NativeSaveResult>(), hasLength(1));
+      expect(results.whereType<NativeFileChanged>().single.path, target);
+      final winner = firstTransport.acks == 1 ? first : second;
+      final winnerDocument = winner == first ? firstDocument : secondDocument;
+      expect(firstTransport.acks + secondTransport.acks, 1);
+      expect(
+        await File(target).readAsBytes(),
+        orderedEquals(winner == first ? firstBytes : secondBytes),
+      );
+      await File(target).writeAsString('external modification');
+      await expectLater(
+        winner.saveCheckpoint(
+          destination: target,
+          checkpoint: winnerDocument.info!,
+          privatePublication: true,
+        ),
+        throwsA(isA<NativeFileChanged>()),
+      );
+      expect(await File(target).readAsString(), 'external modification');
+    },
+    skip: !Platform.isLinux && !Platform.isAndroid,
+  );
+
   test('replacement snapshot rejects stale source before open and queued mutation before execution', () async {
     final (document, store, transport) = await fixture();
     final expected = document.info!;

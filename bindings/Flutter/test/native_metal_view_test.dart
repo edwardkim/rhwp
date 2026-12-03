@@ -7,14 +7,17 @@ import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhwp_native_reference/src/native_document.dart';
+import 'package:rhwp_native_reference/src/native_multipage_view.dart';
 import 'package:rhwp_native_reference/src/native_editor_controller.dart';
 import 'package:rhwp_native_reference/src/native_texture_view.dart';
 import 'package:rhwp_native_reference/src/native_viewport.dart';
 
+import 'native_texture_multipage_test.dart' show MultiTransport, opened;
+import 'native_document_view_test.dart' show pumpUntil;
 import 'support/fake_gpu_presentation.dart';
 
 class MetalPlugin extends FakeTexturePlugin {
-  MetalPlugin() : super(NativeTexturePlatform.macosMetalView) {
+  MetalPlugin([super.platform = NativeTexturePlatform.macosMetalView]) {
     ready = false;
   }
   bool holdClose = false, ownerComplete = false, layerComplete = true;
@@ -140,7 +143,7 @@ Future<Fixture> fixture(
   final controller = NativeTextureController(
     document: owner,
     presentation: metadata,
-    platform: NativeTexturePlatform.macosMetalView,
+    platform: plugin.platform,
     pollInterval: const Duration(milliseconds: 10),
     operationTimeout: timeout,
   );
@@ -149,13 +152,18 @@ Future<Fixture> fixture(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('native Metal view selection is explicit and macOS only', () {
+  test('Apple Metal view selects the matching platform host', () {
     try {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       expect(NativeTexturePlatform.current(), NativeTexturePlatform.macos);
       expect(
         NativeTexturePlatform.current(preferContinuous: true),
         NativeTexturePlatform.macosMetalView,
+      );
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(
+        NativeTexturePlatform.current(),
+        NativeTexturePlatform.iosMetalView,
       );
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       expect(
@@ -171,6 +179,124 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  testWidgets(
+    'iOS reveals the UIKit drawable only after current Native publication',
+    (tester) async {
+      final f = await fixture(
+        tester,
+        plugin: MetalPlugin(NativeTexturePlatform.iosMetalView)
+          ..publish = false,
+      );
+      try {
+        await tester.pumpWidget(viewport(f.controller));
+        await until(tester, () => f.plugin.submissions.isNotEmpty);
+        final view = tester.widget<UiKitView>(find.byType(UiKitView));
+        expect(view.creationParams, {'handle': f.controller.textureId});
+        expect(view.hitTestBehavior, PlatformViewHitTestBehavior.transparent);
+        expect(find.byType(Texture), findsNothing);
+        expect(f.plugin.covered, isTrue);
+        f.plugin.publish = true;
+        await until(tester, () => f.controller.canDisplay);
+        expect(f.plugin.covers.last['stamp'], f.plugin.acceptedStamp);
+        expect(f.plugin.covers.last['covered'], isFalse);
+        await f.controller.pause();
+        await tester.pump();
+        expect(f.plugin.covered, isTrue);
+      } finally {
+        await f.close(tester);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'iOS keeps its native view through keyboard resize and draws cached tiles during motion',
+    (tester) async {
+      final plugin = MetalPlugin(NativeTexturePlatform.iosMetalView)..install();
+      final views = PlatformViewsMock(plugin);
+      final transport = MultiTransport()..pages = 4;
+      final owner = await opened(tester, transport);
+      final pages = NativePagedViewportController();
+      final gpu = NativeTextureController(
+        document: owner,
+        presentation: FakePresentation(),
+        platform: NativeTexturePlatform.iosMetalView,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      double height = 280;
+      Future<void> show() => tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: MediaQuery(
+              data: const MediaQueryData(devicePixelRatio: 2),
+              child: SizedBox(
+                width: 300,
+                height: height,
+                child: NativePagedDocumentView(
+                  document: owner,
+                  controller: pages,
+                  gpuController: gpu,
+                  maxViewportHeight: 280,
+                  touchNavigation: true,
+                  editable: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      try {
+        await show();
+        await pumpUntil(
+          tester,
+          () => gpu.canDisplay && transport.copied.isNotEmpty,
+        );
+        final count = plugin.submissions.length;
+        height = 180;
+        await show();
+        expect(gpu.canDisplay, isTrue);
+        expect(views.creates, hasLength(1));
+        expect(plugin.submissions, hasLength(count));
+        expect(pages.rendererStatus!['output'], 'metalView');
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byType(NativePagedDocumentView)),
+        );
+        await finger.moveBy(const Offset(0, -40));
+        await tester.pump();
+        await finger.moveBy(const Offset(0, -90));
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(pages.scrollOffset, greaterThan(0));
+        expect(
+          tester
+              .widget<NativeTextureView>(find.byType(NativeTextureView))
+              .documentViewport,
+          isNull,
+        );
+        expect(plugin.submissions, hasLength(count));
+        expect(pages.rendererStatus!['output'], 'cpuTiles');
+        await finger.up();
+        await pumpUntil(
+          tester,
+          () => gpu.canDisplay && plugin.submissions.length > count,
+        );
+        expect(pages.rendererStatus!['output'], 'metalView');
+        expect(views.creates, hasLength(1));
+      } finally {
+        final closing = gpu.close();
+        await pumpUntil(tester, () => gpu.phase == NativeTexturePhase.closed);
+        await closing;
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 150));
+        gpu.dispose();
+        pages.dispose();
+        await tester.runAsync(owner.dispose);
+        views.uninstall();
+        plugin.uninstall();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 
   testWidgets(
     'factory binds the native handle beneath an opaque cover without a Texture',

@@ -1183,6 +1183,28 @@ mod connector_arrow_regressions {
     }
 
     #[test]
+    fn direct_pdf_records_a_solid_parallel_line_as_two_vector_strokes() {
+        let mut parallel = style(ArrowStyle::None);
+        parallel.width = 6.0;
+        parallel.line_type = LineRenderType::ThinThickDouble;
+        let commands = vector_commands(&layer_trees_to_pdf(&[line(parallel)]).unwrap());
+        assert_eq!(
+            commands
+                .split_whitespace()
+                .filter(|&token| token == "S")
+                .count(),
+            2
+        );
+        let starts: Vec<f64> = commands
+            .lines()
+            .filter_map(|line| line.trim().strip_suffix(" m"))
+            .filter_map(|point| point.split_whitespace().nth(1)?.parse().ok())
+            .collect();
+        assert_eq!(starts.len(), 2, "{commands}");
+        assert!(starts[0] < 40.0 && starts[1] > 40.0, "{commands}");
+    }
+
+    #[test]
     fn direct_pdf_keeps_unproved_line_styles_and_connector_tangents_closed() {
         let mut multiline = style(ArrowStyle::Arrow);
         multiline.line_type = LineRenderType::Double;
@@ -1252,6 +1274,34 @@ mod direct_pdf_preflight_contract {
 
     fn leaf(ops: Vec<PaintOp>) -> LayerNode {
         LayerNode::leaf(bounds(), None, ops)
+    }
+
+    #[test]
+    fn placed_svg_is_admitted_and_decoded_by_strict_direct_replay() {
+        let make_page = |source: &[u8]| {
+            page(leaf(vec![PaintOp::image(
+                BoundingBox::new(8.0, 8.0, 32.0, 32.0),
+                ImageNode::new(1, Some(source.to_vec())),
+                None,
+            )]))
+        };
+        let valid = br#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="red"/></svg>"#;
+        let malformed = br#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect"#;
+        let options = DirectPdfExportOptions::default();
+        for source in [valid.as_slice(), malformed.as_slice()] {
+            let report = preflight_direct_pdf(
+                &[make_page(source)],
+                &options,
+                DirectPdfPreflightLimits::default(),
+            );
+            assert!(report.is_admitted(), "{:?}", report.issues);
+        }
+        let pdf = layer_trees_to_pdf(&[make_page(valid)]).unwrap();
+        assert!(pdf
+            .windows(b"/Subtype /Image".len())
+            .any(|bytes| bytes == b"/Subtype /Image"));
+        let error = layer_trees_to_pdf(&[make_page(malformed)]).unwrap_err();
+        assert!(error.contains("Skia image decode failed"), "{error}");
     }
 
     #[test]
@@ -2349,4 +2399,60 @@ fn direct_pdf_subsets_the_original_font_without_losing_text_or_metrics() {
         std::fs::read(path).unwrap() == source,
         "the source font was changed"
     );
+}
+
+#[cfg(feature = "pdf-import")]
+#[test]
+fn direct_pdf_outline_keeps_headings_and_selected_output_pages() {
+    use pdf_oxide::outline::Destination;
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/pr4093/outline_navigation_panel_demo.hwpx");
+    let doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let pdf = doc.render_pages_pdf_direct_native(&[1, 0]).unwrap();
+    let pdf = pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
+    let items = pdf.get_outline().unwrap().unwrap();
+    assert_eq!(items.len(), 2, "{items:?}");
+    assert!(items[0].title.ends_with("총칙"), "{items:?}");
+    assert!(matches!(items[0].dest, Some(Destination::PageIndex(1))));
+    assert!(items[0].children[0].title.ends_with("목적"));
+    assert!(items[0].children[0].children[0].title.ends_with("배경"));
+    assert!(items[1].title.ends_with("본문 규정"));
+    assert!(matches!(items[1].dest, Some(Destination::PageIndex(0))));
+}
+
+#[cfg(feature = "pdf-import")]
+#[test]
+fn pdf_outlines_do_not_adopt_headings_from_an_omitted_section() {
+    use pdf_oxide::outline::Destination;
+    use rhwp::DocumentCore;
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/pr4093/outline_navigation_panel_demo.hwpx");
+    let mut core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let mut document = core.document().clone();
+    let paragraphs = &mut document.sections[0].paragraphs;
+    let body_shape = paragraphs[0].para_shape_id;
+    let heading = paragraphs
+        .iter_mut()
+        .find(|paragraph| paragraph.text == "표가 낀 구간")
+        .unwrap();
+    // Keep the page break so the first heading on page 3 belongs to a
+    // section that starts on the omitted page 2.
+    heading.para_shape_id = body_shape;
+    core.set_document(document);
+
+    for bytes in [
+        core.render_pages_pdf_native(&[0, 2]).unwrap(),
+        core.render_pages_pdf_direct_native(&[0, 2]).unwrap(),
+    ] {
+        let pdf =
+            pdf_oxide::PdfDocument::from_bytes_with_limits(bytes, Default::default()).unwrap();
+        let roots = pdf.get_outline().unwrap().unwrap();
+        assert_eq!(roots.len(), 3, "{roots:?}");
+        assert!(roots[0].title.ends_with("총칙"), "{roots:?}");
+        assert!(roots[1].title.ends_with("표 뒤 하위 개요"), "{roots:?}");
+        assert!(matches!(roots[1].dest, Some(Destination::PageIndex(1))));
+        assert!(roots[2].title.ends_with("부칙"), "{roots:?}");
+    }
 }

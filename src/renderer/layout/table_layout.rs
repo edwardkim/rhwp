@@ -9691,7 +9691,34 @@ impl LayoutEngine {
                                 // 이 형상은 cell의 Center 값이 현 물리 페이지의 정렬 계약이
                                 // 아니라 stale 음수 offset과 짝을 이룬 이전 페이지 ladder다.
                                 // page-local content top이 한컴 PDF의 그림 상단이다.
-                                content_cell_y + pad_top
+                                // 표 오프셋 없이 그림에만 낡은 쪽 단위 음수 오프셋이 남은 형상
+                                // (#3738 p25)은 오프셋만 무효이고 칸의 세로 정렬은 그대로다.
+                                // 여유는 **칸 선언 높이**에서 잰다. 그 사례는 칸 선언 높이
+                                // (282HU)가 안 여백뿐이라 여유가 없어 그림이 위끝에 있다(표
+                                // 선언 높이로 늘어난 행 높이는 여유가 아니다 — 한/글 2024
+                                // Print 25쪽과 0px). 칸 선언 높이가 그림보다 크면 한/글
+                                // Print는 그 여유를 칸 정렬로 나눈다 — issue7198 5쪽: 칸
+                                // 14213HU, 그림 13239HU, 안 여백 282HU, 가운데 정렬 → 그림이
+                                // 위끝보다 4.6px(여유 692HU의 절반) 아래.
+                                let stale_offset_only =
+                                    signed_hwpunit(table.common.vertical_offset) == 0;
+                                // `cell_h − inner_height` 는 이 칸의 위·아래 안 여백이다.
+                                let declared_slack =
+                                    hwpunit_to_px(signed_hwpunit(cell.height), self.dpi)
+                                        - (cell_h - inner_height)
+                                        - pic_h;
+                                let slack = if stale_offset_only {
+                                    declared_slack.max(0.0)
+                                } else {
+                                    0.0
+                                };
+                                content_cell_y
+                                    + pad_top
+                                    + match effective_valign {
+                                        VerticalAlign::Top => 0.0,
+                                        VerticalAlign::Center => slack / 2.0,
+                                        VerticalAlign::Bottom => slack,
+                                    }
                             } else if let Some(top) = (row_filter.is_none()
                                 && !single_row_fragment
                                 && !self.profile.get().session_edited()
@@ -20141,6 +20168,20 @@ impl LayoutEngine {
                         spacing_before + occupied + spacing_after
                     } else if has_visible_text_with_nested && nested_h > 0.0 {
                         line_based_h + nested_h + 4.0
+                    } else if let Some(advance) = (nested_h > 0.0)
+                        .then(|| cell.paragraphs.get(pi + 1))
+                        .flatten()
+                        .and_then(|next| {
+                            crate::renderer::float_placement::stored_inline_table_successor_advance(
+                                p, next, styles, self.dpi,
+                            )
+                        })
+                    {
+                        // 저장 줄 하나가 TAC 표만 품고 다음 문단의 저장 델타가 그 줄의
+                        // `lh + ls` 와 같으면 흐름 전진은 그 저장 전진이다. 칸 배치
+                        // (`table_partial` 의 같은 helper)와 같은 값을 쓴다. 음수 줄간격이면
+                        // 다음 줄이 표 바깥 상자 아래끝보다 위에서 시작한다.
+                        spacing_before + advance
                     } else {
                         nested_h.max(line_based_h)
                     }

@@ -17,6 +17,9 @@ dev_dependencies:
 flutter:
   plugin:
     platforms:
+      android:
+        package: kr.rhwp.raster
+        pluginClass: RhwpRasterPlugin
       linux:
         pluginClass: RhwpTexturePlugin
       macos:
