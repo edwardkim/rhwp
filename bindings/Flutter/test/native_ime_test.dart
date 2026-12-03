@@ -34,6 +34,36 @@ NativeImeSnapshot snapshot(
 
 void main() {
   test(
+    'paragraph window preserves bounded text and rejects an edit outside it',
+    () {
+      TextEditingValue caret(String text, int index) => TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: index),
+      );
+      final native = caret('앞가😀나뒤', 4);
+      final platform = caret('이전\r\n가😀나', 7);
+      expect(
+        nativeImeWindowEdit(
+          native,
+          platform,
+          caret('이전\r\n가😀한나', 8),
+          continuingWindow: true,
+        ),
+        caret('앞가😀한나뒤', 5),
+      );
+      expect(
+        () => nativeImeWindowEdit(
+          native,
+          platform,
+          caret('이\r\n가😀나', 6),
+          continuingWindow: true,
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
     'non-BMP difference preserves whole scalar and unchanged prefix/suffix',
     () {
       final difference = nativeTextDifference('가😀나', '가😁나');

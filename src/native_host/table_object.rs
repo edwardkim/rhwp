@@ -12,6 +12,7 @@ use crate::{DocumentCore, HwpError};
 
 use super::commands::MAX_CREATE_TABLE_CELLS;
 use super::editor::{NativeEditOutcome, NativeEditor};
+use super::object_deletion::{can_delete_table, object_start, selection_after_delete};
 use super::{NativeDocumentSession, NativeHostError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -175,6 +176,7 @@ pub struct NativeTableObject {
     pub bounds: Option<NativeInteractionBounds>,
     pub properties: NativeTableObjectProperties,
     pub editable: bool,
+    pub can_delete: bool,
     pub can_resize: bool,
 }
 
@@ -210,6 +212,7 @@ impl NativeDocumentSession {
             bounds,
             properties: table_properties(core, address)?,
             editable,
+            can_delete: editable && can_delete_table(table),
             can_resize: editable && fixed_grid(table).is_some(),
         })
     }
@@ -235,6 +238,31 @@ impl NativeEditor {
             ));
         }
         Ok(table)
+    }
+
+    pub(super) fn delete_table_object(
+        &mut self,
+        revision: u64,
+        mut position: NativeTextPosition,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
+        let core = self.session().document();
+        core.validate_native_text_position(&position)?;
+        let address = NativeTableObjectAddress::from_cell(&position)?;
+        let table = address.resolve(core)?;
+        if !can_delete_table(table) {
+            return Err(unsupported(
+                "locked tables and tables containing protected content cannot be deleted",
+            ));
+        }
+        position.cell_path.clear();
+        position.scalar_offset = 0;
+        let (section, paragraph, control) = address.indices();
+        let owner = core.native_editable_text_paragraph(&position)?;
+        let caret = object_start(owner, position, control)?;
+        self.edit_explicit_ranges_transaction(revision, |core| {
+            core.delete_table_control_native(section, paragraph, control)?;
+            selection_after_delete(core, caret)
+        })
     }
 
     pub(super) fn set_table_object_properties(
@@ -349,7 +377,7 @@ fn table_properties(
     serde_json::from_str(&json).map_err(table_json_error)
 }
 
-fn can_edit_table(table: &Table) -> bool {
+pub(super) fn can_edit_table(table: &Table) -> bool {
     !table.common.locked && !table.cells.iter().any(|cell| cell.cell_protect())
 }
 

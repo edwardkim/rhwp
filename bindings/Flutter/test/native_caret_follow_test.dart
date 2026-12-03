@@ -210,12 +210,28 @@ void main() {
             ),
           ),
         );
-        await pumpUntil(tester, () => editor?.ready == true && visible != null);
-        await tester.tapAt(
-          tester.getTopLeft(find.byType(NativeEditorView)) +
-              const Offset(40, 40),
+        final view = find.byType(NativeEditorView);
+        await pumpUntil(
+          tester,
+          () =>
+              editor?.ready == true &&
+              visible != null &&
+              tester
+                  .widget<NativeEditorView>(view)
+                  .pageViewports!
+                  .containsKey(0),
         );
-        await pumpUntil(tester, () => editor!.pending == 0);
+        final origin = tester
+            .widget<NativeEditorView>(view)
+            .pageViewports![0]!
+            .origin;
+        await tester.tapAt(
+          tester.getTopLeft(view) + origin + const Offset(24, 24),
+        );
+        await pumpUntil(
+          tester,
+          () => editor!.pending == 0 && tester.testTextInput.isVisible,
+        );
         expect(pages.scrollOffset, 0);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);

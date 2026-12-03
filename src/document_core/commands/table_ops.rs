@@ -1252,7 +1252,7 @@ impl DocumentCore {
         self.cell_properties_json(table, cell_idx, true)
     }
 
-    fn cell_properties_json(
+    pub(crate) fn cell_properties_json(
         &self,
         table: &crate::model::table::Table,
         cell_idx: usize,
@@ -1297,6 +1297,28 @@ impl DocumentCore {
         cell_idx: usize,
         json: &str,
     ) -> Result<String, HwpError> {
+        self.set_cell_properties_by_path_native(
+            section_idx,
+            parent_para_idx,
+            &[(control_idx, cell_idx, 0)],
+            cell_idx,
+            json,
+            true,
+        )
+    }
+
+    pub(crate) fn set_cell_properties_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        cell_idx: usize,
+        json: &str,
+        capture_inverse: bool,
+    ) -> Result<String, HwpError> {
+        let (&(control_idx, _, _), container) = path
+            .split_last()
+            .ok_or_else(|| HwpError::RenderError("셀 경로가 비어 있습니다".into()))?;
         let parsed: serde_json::Value =
             serde_json::from_str(json).unwrap_or(serde_json::Value::Null);
         let obj = parsed.as_object();
@@ -1345,7 +1367,7 @@ impl DocumentCore {
             let normalized = self.normalize_cell_border_fill_json_for_edit(
                 section_idx,
                 parent_para_idx,
-                control_idx,
+                path,
                 cell_idx,
                 json,
             );
@@ -1353,7 +1375,7 @@ impl DocumentCore {
                 serde_json::from_str(&normalized).unwrap_or_default();
             if value.get("borderFillId").is_none() {
                 let id = self
-                    .get_table_mut(section_idx, parent_para_idx, control_idx)?
+                    .resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?
                     .cells
                     .get(cell_idx)
                     .ok_or_else(|| HwpError::RenderError("셀 인덱스 범위 초과".into()))?
@@ -1371,7 +1393,7 @@ impl DocumentCore {
         let mut paint_sides = [false; 4];
         if let Some(value) = cell_border_fill_json.as_deref() {
             let value: serde_json::Value = serde_json::from_str(value).unwrap_or_default();
-            let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
             let id = table
                 .cells
                 .get(cell_idx)
@@ -1413,8 +1435,12 @@ impl DocumentCore {
             }
         }
         let paint_plan = {
-            self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-            let parent = &self.document.sections[section_idx].paragraphs[parent_para_idx];
+            self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
+            let parent = if container.is_empty() {
+                &self.document.sections[section_idx].paragraphs[parent_para_idx]
+            } else {
+                self.resolve_paragraph_by_path(section_idx, parent_para_idx, container)?
+            };
             let Control::Table(table) = &parent.controls[control_idx] else {
                 unreachable!()
             };
@@ -1427,7 +1453,8 @@ impl DocumentCore {
                 &mut crate::model::border_paint::Resources::new(&self.document.bin_data_content),
             )?
         };
-        if !paint_plan.is_empty()
+        if capture_inverse
+            && !paint_plan.is_empty()
             && (self.border_paint_store.len() >= 4096 || self.next_border_paint_id == u32::MAX)
         {
             return Err(HwpError::RenderError(
@@ -1464,13 +1491,14 @@ impl DocumentCore {
         let mut target_bf_before = 0u16;
 
         let drawn_rows = top_u32("height")
+            .filter(|_| container.is_empty())
             .map(|_| self.measured_top_level_row_heights(section_idx, parent_para_idx, control_idx))
             .unwrap_or_default();
 
         let (needs_reflow, wrap_changed, reflow_para_count, inline_height_changed) = {
             let mut needs_reflow = false;
             let mut width_changed = false;
-            let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
             let original_height = table.common.height;
             let height_surplus = top_u32("height")
                 .map(|_| table.row_height_surplus(&drawn_rows))
@@ -1581,30 +1609,30 @@ impl DocumentCore {
         };
 
         if inline_height_changed {
-            self.invalidate_resized_table_host(section_idx, parent_para_idx, &[])?;
+            self.invalidate_resized_table_host(section_idx, parent_para_idx, container)?;
         }
-        if needs_reflow {
-            let para_count = reflow_para_count;
-            for cell_para_idx in 0..para_count {
-                self.reflow_cell_paragraph(
+        if needs_reflow || wrap_changed {
+            let mut cell_path = path.to_vec();
+            let depth = cell_path.len() - 1;
+            for cell_para_idx in 0..reflow_para_count {
+                cell_path[depth] = (control_idx, cell_idx, cell_para_idx);
+                self.reflow_cell_paragraph_by_path(
                     section_idx,
                     parent_para_idx,
-                    control_idx,
-                    cell_idx,
+                    &cell_path,
                     cell_para_idx,
                 );
             }
-        }
-
-        if wrap_changed {
-            self.recalculate_cell_paragraph_vpos_native(
-                section_idx,
-                parent_para_idx,
-                control_idx,
-                cell_idx,
-                0,
-                None,
-            );
+            if wrap_changed {
+                cell_path[depth] = (control_idx, cell_idx, 0);
+                self.recalculate_cell_paragraph_vpos_by_path(
+                    section_idx,
+                    parent_para_idx,
+                    &cell_path,
+                    0,
+                    None,
+                );
+            }
         }
 
         if has_border_fill_change {
@@ -1640,7 +1668,8 @@ impl DocumentCore {
 
             // 대상 셀 정보 추출 + border_fill_id 변경
             let (target_row, target_col, target_col_span, target_row_span) = {
-                let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+                let table =
+                    self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
                 let (row, col, col_span, row_span) = {
                     let cell = table.cells.get_mut(cell_idx).ok_or_else(|| {
                         HwpError::RenderError(format!("셀 인덱스 {} 범위 초과", cell_idx))
@@ -1685,7 +1714,9 @@ impl DocumentCore {
 
             // 이웃 셀의 공유 엣지 테두리를 갱신
             // borders 배열: [좌(0), 우(1), 상(2), 하(3)]
-            let neighbors = if changed_sides == [true; 4] {
+            let neighbors = if !changed_sides.iter().any(|changed| *changed) {
+                Vec::new()
+            } else if container.is_empty() && changed_sides == [true; 4] {
                 self.update_neighbor_borders(
                     section_idx,
                     parent_para_idx,
@@ -1701,7 +1732,7 @@ impl DocumentCore {
                 self.update_neighbor_borders_for_sides(
                     section_idx,
                     parent_para_idx,
-                    control_idx,
+                    path,
                     cell_idx,
                     target_row,
                     target_col,
@@ -1717,11 +1748,27 @@ impl DocumentCore {
             }
         }
 
-        let border_paint_undo_id =
-            self.commit_border_paint_plan((section_idx, parent_para_idx, control_idx), paint_plan);
+        let border_paint_undo_id = if paint_plan.is_empty() {
+            None
+        } else if capture_inverse {
+            self.commit_border_paint_plan((section_idx, parent_para_idx, control_idx), paint_plan)
+        } else {
+            // The native editor already owns an undo snapshot of the complete nested table.
+            let parent = if container.is_empty() {
+                &mut self.document.sections[section_idx].paragraphs[parent_para_idx]
+            } else {
+                self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, container)?
+            };
+            super::border_paint_edit::apply_to_parent(parent, control_idx, &paint_plan);
+            None
+        };
         self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
+        if self.batch_mode {
+            self.mark_section_dirty(section_idx);
+        } else {
+            self.recompose_section(section_idx);
+            self.paginate_if_needed();
+        }
 
         // [#5959] self-describing 변경 기록 — TS 커맨드가 undo 때 이대로 되돌린다
         // (z-order moves[] 선례). changes 는 borderFillId 전환만 담는다.
@@ -1818,7 +1865,7 @@ impl DocumentCore {
         &self,
         section_idx: usize,
         parent_para_idx: usize,
-        control_idx: usize,
+        path: &[(usize, usize, usize)],
         cell_idx: usize,
         json: &str,
     ) -> String {
@@ -1837,16 +1884,7 @@ impl DocumentCore {
             return json.to_string();
         }
 
-        let Some(table) = self
-            .document
-            .sections
-            .get(section_idx)
-            .and_then(|section| section.paragraphs.get(parent_para_idx))
-            .and_then(|para| match para.controls.get(control_idx) {
-                Some(Control::Table(table)) => Some(table),
-                _ => None,
-            })
-        else {
+        let Ok(table) = self.resolve_table_by_path(section_idx, parent_para_idx, path) else {
             return json.to_string();
         };
         let Some(cell) = table.cells.get(cell_idx) else {
@@ -1953,12 +1991,35 @@ impl DocumentCore {
         end_col: u16,
         json: &str,
     ) -> Result<String, HwpError> {
+        self.set_cell_zone_properties_by_path_native(
+            section_idx,
+            parent_para_idx,
+            &[(control_idx, 0, 0)],
+            start_row,
+            start_col,
+            end_row,
+            end_col,
+            json,
+        )
+    }
+
+    pub(crate) fn set_cell_zone_properties_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        start_row: u16,
+        start_col: u16,
+        end_row: u16,
+        end_col: u16,
+        json: &str,
+    ) -> Result<String, HwpError> {
         // [#5959] 역연산 기록 기준선 — 생성 전 스타일 테이블 길이·dirty 플래그와
         // 매칭 zone 의 이전 id(None 이면 신설)를 응답으로 돌려 undo 가 쓴다.
         let border_fill_len_before = self.document.doc_info.border_fills.len();
         let doc_info_dirty_before = self.document.doc_info.raw_stream_dirty;
         let (zone_before_id, sr, er, sc, ec) = {
-            let t = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            let t = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
             if t.row_count == 0 || t.col_count == 0 {
                 return Err(HwpError::RenderError(
                     "빈 표에는 cellzone을 적용할 수 없습니다".to_string(),
@@ -1985,7 +2046,7 @@ impl DocumentCore {
 
         let cellzone_json = Self::strip_center_line_for_cellzone_json(json);
         let new_bf_id = self.create_border_fill_from_json(&cellzone_json);
-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
 
         if let Some(zone) = table.zones.iter_mut().find(|zone| {
             zone.start_row == sr && zone.end_row == er && zone.start_col == sc && zone.end_col == ec
@@ -2002,8 +2063,12 @@ impl DocumentCore {
         }
 
         self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
+        if self.batch_mode {
+            self.mark_section_dirty(section_idx);
+        } else {
+            self.recompose_section(section_idx);
+            self.paginate_if_needed();
+        }
 
         let response = serde_json::json!({
             "ok": true,
@@ -2282,7 +2347,7 @@ impl DocumentCore {
         self.update_neighbor_borders_for_sides(
             section_idx,
             parent_para_idx,
-            control_idx,
+            &[(control_idx, 0, 0)],
             skip_cell_idx,
             target_row,
             target_col,
@@ -2297,7 +2362,7 @@ impl DocumentCore {
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
-        control_idx: usize,
+        path: &[(usize, usize, usize)],
         skip_cell_idx: usize,
         target_row: usize,
         target_col: usize,
@@ -2315,10 +2380,11 @@ impl DocumentCore {
         // 1단계: 이웃 셀 탐색 — (셀 인덱스, old_bf_id, 갱신할 방향, 새 테두리)
         let mut updates: Vec<(usize, u16, usize, BorderLine)> = Vec::new();
         {
-            let table = match self.get_table_mut(section_idx, parent_para_idx, control_idx) {
-                Ok(t) => t,
-                Err(_) => return neighbor_changes,
-            };
+            let table =
+                match self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path) {
+                    Ok(t) => t,
+                    Err(_) => return neighbor_changes,
+                };
             for (ci, cell) in table.cells.iter().enumerate() {
                 if ci == skip_cell_idx {
                     continue;
@@ -2411,10 +2477,11 @@ impl DocumentCore {
                 }
             };
 
-            let table = match self.get_table_mut(section_idx, parent_para_idx, control_idx) {
-                Ok(t) => t,
-                Err(_) => return neighbor_changes,
-            };
+            let table =
+                match self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path) {
+                    Ok(t) => t,
+                    Err(_) => return neighbor_changes,
+                };
             if bf_id != old_bf_id {
                 neighbor_changes.push((ci, old_bf_id, bf_id));
             }

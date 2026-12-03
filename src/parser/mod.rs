@@ -2046,34 +2046,25 @@ impl crate::model::bin_data::BinDataResolver for Hwp5BinResolver {
             Ok(cfb) => cfb,
             Err(poisoned) => poisoned.into_inner(),
         };
-        // 암호 문서는 블록 단위 복호화가 전체 스트림을 요구하므로 제한 없이 읽는다.
-        let raw = if self.encrypted {
-            match cfb.read_bin_data(key) {
-                Ok(data) => data,
-                Err(error) => {
-                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
-                    return None;
-                }
-            }
-        } else {
-            match cfb.read_bin_data_limited(key, max_bytes) {
-                Ok(data) => data,
-                Err(error) => {
-                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
-                    return None;
-                }
-            }
-        };
-
         let mut bytes = if self.encrypted {
+            // 암호 문서는 블록 단위 복호화가 전체 스트림을 요구한다.
+            let raw = match cfb.read_bin_data(key) {
+                Ok(data) => data,
+                Err(error) => {
+                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
+                    return None;
+                }
+            };
             let password = self.password.as_deref().unwrap_or(&[]);
             let compressed = self.compressed_streams.get(key).copied().unwrap_or(false);
             decode_encrypted_stream_limited(&raw, password, compressed, max_bytes)?
         } else {
-            match cfb_reader::decompress_stream_limited(&raw, max_bytes) {
+            match cfb.read_decoded_bin_data_limited(key, max_bytes) {
                 Ok(data) => data,
-                Err(cfb_reader::CfbError::LimitExceeded(_)) => return None,
-                Err(_) => raw,
+                Err(error) => {
+                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
+                    return None;
+                }
             }
         };
         if self.ole_streams.contains(key) && bytes.len() >= 12 {

@@ -6,6 +6,31 @@ import 'package:rhwp_native_reference/rhwp_native.dart';
 
 import 'support/fake_transport.dart';
 
+class _InputTransport extends FakeTransport {
+  Completer<void>? nextRasterAdmission;
+
+  @override
+  Future<Map<String, Object?>> hostRequest(
+    Map<String, Object?> request, {
+    Uint8List? data,
+  }) async {
+    final command = request['command'] as Map?;
+    if (command?['op'] == 'hitTest') {
+      commands.add('hitTest');
+      final id = ++serial;
+      completions.add({'ok': true, 'requestId': id, 'kind': 'hit'});
+      return {'ok': true, 'requestId': id};
+    }
+    final reply = await super.hostRequest(request, data: data);
+    if (command?['op'] == 'renderTiledRegion') {
+      final admission = nextRasterAdmission;
+      nextRasterAdmission = null;
+      await admission?.future;
+    }
+    return reply;
+  }
+}
+
 void main() {
   test(
     'new/info/page/render returns owned bytes after native release',
@@ -72,6 +97,86 @@ void main() {
         'cancel',
         'info',
       ]);
+    },
+  );
+
+  test(
+    'editor input discards queued and admitted speculative rasters',
+    () async {
+      final admission = Completer<void>();
+      final transport = _InputTransport()..nextRasterAdmission = admission;
+      final document = await NativeDocument.connect(transport);
+      addTearDown(document.dispose);
+      await document.newDocument();
+      final generation = document.viewGeneration;
+      Future<NativeRasterFrame?> raster({required bool interruptible}) =>
+          document.renderRegion(
+            page: 0,
+            x: 0,
+            y: 0,
+            width: 4,
+            height: 4,
+            scale: 1,
+            interruptible: interruptible,
+          );
+
+      final pending = raster(interruptible: true);
+      await waitFor(() => transport.nextRasterAdmission == null);
+      final queued = raster(interruptible: true);
+      final hit = document.request('hitTest');
+      expect(await queued, isNull);
+      expect(transport.commands, ['new', 'renderTiledRegion']);
+      admission.complete();
+      expect(await pending, isNull);
+      expect((await hit)['kind'], 'hit');
+      expect(transport.commands, [
+        'new',
+        'renderTiledRegion',
+        'cancel',
+        'hitTest',
+      ]);
+      expect(transport.copied, isEmpty);
+      expect(transport.released, [42]);
+      expect(document.viewGeneration, generation);
+
+      final visible = raster(interruptible: false);
+      final nextHit = document.request('hitTest');
+      expect(await visible, isNotNull);
+      await nextHit;
+      expect(
+        transport.commands.where((command) => command == 'cancel'),
+        hasLength(1),
+      );
+      expect(transport.copied, [42]);
+      expect(transport.released, [42, 42]);
+    },
+  );
+
+  test(
+    'input arriving during a raster copy discards that frame once',
+    () async {
+      final copying = Completer<Uint8List>();
+      final transport = _InputTransport()..copyGate = copying;
+      final document = await NativeDocument.connect(transport);
+      addTearDown(document.dispose);
+      await document.newDocument();
+      final raster = document.renderRegion(
+        page: 0,
+        x: 0,
+        y: 0,
+        width: 4,
+        height: 4,
+        scale: 1,
+        interruptible: true,
+      );
+      await waitFor(() => transport.copied.isNotEmpty);
+      final hit = document.request('hitTest');
+      copying.complete(Uint8List(64));
+      expect(await raster, isNull);
+      expect((await hit)['kind'], 'hit');
+      expect(transport.commands, ['new', 'renderTiledRegion', 'hitTest']);
+      expect(transport.copied, [42]);
+      expect(transport.released, [42]);
     },
   );
 

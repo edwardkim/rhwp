@@ -104,7 +104,7 @@ final class NativeGpuCacheTrimResult {
       );
     }
 
-    if (textureId <= 0 ||
+    if (textureId < 0 ||
         deviceGeneration <= 0 ||
         requestId <= 0 ||
         targetBytes < 0 ||

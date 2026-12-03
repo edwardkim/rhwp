@@ -1,5 +1,12 @@
 #define _POSIX_C_SOURCE 200809L
 #include "owner_dispatcher.h"
+#ifdef __ANDROID__
+#include "android_raster.h"
+#endif
+
+#ifdef RHWP_FLUTTER_LINKED_NATIVE
+#include "rhwp_native_ffi.h"
+#endif
 
 #include <errno.h>
 #include <stdio.h>
@@ -22,6 +29,7 @@ static void condition_destroy(Condition* c) { (void)c; }
 static void condition_wait(Condition* c, Mutex* m) { SleepConditionVariableCS(c, m, INFINITE); }
 static void condition_signal(Condition* c) { WakeConditionVariable(c); }
 static void pause_owner(void) { Sleep(2); }
+#ifndef RHWP_FLUTTER_LINKED_NATIVE
 static SRWLOCK loader_mutex = SRWLOCK_INIT;
 static void loader_lock(void) { AcquireSRWLockExclusive(&loader_mutex); }
 static void loader_unlock(void) { ReleaseSRWLockExclusive(&loader_mutex); }
@@ -37,8 +45,11 @@ static void* library_open(const char* path) {
 }
 static void library_close(void* library) { (void)FreeLibrary((HMODULE)library); }
 static void* symbol(void* library, const char* name) { return (void*)GetProcAddress((HMODULE)library, name); }
+#endif
 #else
+#ifndef RHWP_FLUTTER_LINKED_NATIVE
 #include <dlfcn.h>
+#endif
 #include <pthread.h>
 #include <time.h>
 typedef pthread_mutex_t Mutex;
@@ -55,12 +66,14 @@ static void condition_destroy(Condition* c) { (void)pthread_cond_destroy(c); }
 static void condition_wait(Condition* c, Mutex* m) { (void)pthread_cond_wait(c, m); }
 static void condition_signal(Condition* c) { (void)pthread_cond_signal(c); }
 static void pause_owner(void) { struct timespec t = {0, 2000000}; (void)nanosleep(&t, NULL); }
+#ifndef RHWP_FLUTTER_LINKED_NATIVE
 static pthread_mutex_t loader_mutex = PTHREAD_MUTEX_INITIALIZER;
 static void loader_lock(void) { (void)pthread_mutex_lock(&loader_mutex); }
 static void loader_unlock(void) { (void)pthread_mutex_unlock(&loader_mutex); }
 static void* library_open(const char* path) { return dlopen(path, RTLD_NOW | RTLD_LOCAL); }
 static void library_close(void* library) { (void)dlclose(library); }
 static void* symbol(void* library, const char* name) { return dlsym(library, name); }
+#endif
 #endif
 
 #define MAX_RPC 64u
@@ -84,13 +97,29 @@ typedef struct NativeApi {
   StringFree string_free;
   PresentationRequest presentation;
 } NativeApi;
+#ifndef RHWP_FLUTTER_LINKED_NATIVE
 static NativeApi pinned_api;
 static char* pinned_path;
 /* The single native module is pinned for process lifetime. In particular its
  * Rust TLS destructors must remain mapped through owner-thread teardown. */
 static void* pinned_library;
+#endif
 
 uint32_t rhwp_flutter_owner_abi_version(void) { return 2; }
+int rhwp_flutter_owner_has_android_raster(void) {
+#ifdef __ANDROID__
+  return rhwp_android_raster_available();
+#else
+  return 0;
+#endif
+}
+void rhwp_flutter_owner_release_raster_tile(uint64_t tile) {
+#ifdef __ANDROID__
+  rhwp_android_raster_release(tile);
+#else
+  (void)tile;
+#endif
+}
 
 typedef struct Command {
   RhwpFlutterReply* reply;
@@ -113,6 +142,7 @@ struct RhwpFlutterOwner {
   Command* commands_tail;
   RhwpFlutterReply* replies;
   RhwpFlutterReply* replies_tail;
+  RhwpFlutterWake wake;
   size_t outstanding;
   size_t owned_bytes;
   int closing;
@@ -165,6 +195,19 @@ static void remove_handle(uint64_t* list, size_t* count, uint64_t handle) {
     if (list[i] == handle) { list[i] = list[--*count]; return; }
   }
 }
+#ifdef RHWP_FLUTTER_LINKED_NATIVE
+static int load_api(RhwpFlutterOwner* owner) {
+  owner->api = (NativeApi){
+    .host = rhwp_native_host_request,
+    .capabilities = rhwp_session_capabilities,
+    .copy = rhwp_session_buffer_copy,
+    .release = rhwp_session_buffer_release,
+    .string_free = rhwp_string_free,
+    .presentation = rhwp_presentation_request,
+  };
+  return 1;
+}
+#else
 static int load_api(RhwpFlutterOwner* owner) {
   int ok = 0;
   loader_lock();
@@ -199,6 +242,7 @@ static int load_api(RhwpFlutterOwner* owner) {
   loader_unlock();
   return ok;
 }
+#endif
 static int charge(RhwpFlutterOwner* owner, size_t bytes) {
   int ok;
   mutex_lock(&owner->mutex);
@@ -225,6 +269,24 @@ static char* copy_json(RhwpFlutterOwner* owner, RhwpFlutterReply* reply, char* n
   if (!copy) reply->error = -4;
   return copy;
 }
+static char* local_json(RhwpFlutterOwner* owner, RhwpFlutterReply* reply, const char* json) {
+  size_t bytes = strlen(json) + 1;
+  if (!charge(owner, bytes)) { reply->error = -4; return NULL; }
+  char* copy = duplicate(json);
+  if (copy) reply->charged_bytes += bytes;
+  else { uncharge(owner, bytes); reply->error = -4; }
+  return copy;
+}
+#ifdef __ANDROID__
+typedef struct RasterCopySource { RhwpFlutterOwner* owner; uint64_t buffer; } RasterCopySource;
+static int copy_raster(void* context, uint8_t* bytes, size_t length) {
+  RasterCopySource* source = context;
+  char* result = source->owner->api.copy(source->buffer, bytes, length);
+  int ok = native_true(result, "ok");
+  source->owner->api.string_free(result);
+  return ok;
+}
+#endif
 static char* worker_call(RhwpFlutterOwner* owner, const char* op, uint64_t worker) {
   char json[128];
   int length = snprintf(json, sizeof(json), "{\"op\":\"%s\",\"worker\":%llu}", op, (unsigned long long)worker);
@@ -235,7 +297,9 @@ static void queue_reply(RhwpFlutterOwner* owner, RhwpFlutterReply* reply) {
   if (owner->replies_tail) owner->replies_tail->next = reply;
   else owner->replies = reply;
   owner->replies_tail = reply;
+  RhwpFlutterWake wake = owner->wake;
   mutex_unlock(&owner->mutex);
+  if (wake) wake();
 }
 static void release_native_buffer(RhwpFlutterOwner* owner, uint64_t buffer) {
   char* result = owner->api.release(buffer);
@@ -267,6 +331,40 @@ static void execute(RhwpFlutterOwner* owner, Command* command) {
     char* released = owner->api.release(command->handle);
     if (native_true(released, "ok")) remove_handle(owner->buffers, &owner->buffer_count, command->handle);
     reply->release_json = copy_json(owner, reply, released);
+  } else if (reply->operation == RHWP_FLUTTER_STORE_RASTER) {
+    int status = -7;
+#ifdef __ANDROID__
+    char raster_json[257];
+    memcpy(raster_json, command->json, command->json_length);
+    raster_json[command->json_length] = 0;
+    uint64_t width = native_handle(raster_json, "width");
+    uint64_t height = native_handle(raster_json, "height");
+    uint64_t stride = native_handle(raster_json, "stride");
+    if (width <= UINT32_MAX && height <= UINT32_MAX && stride <= UINT32_MAX) {
+      RasterCopySource source = {owner, command->handle};
+      status = rhwp_android_raster_store(owner, (uint32_t)width, (uint32_t)height,
+          (uint32_t)stride, command->buffer_length, copy_raster, &source, &reply->raster_tile);
+    } else status = -1;
+#endif
+    char json[160];
+    if (status == 0) {
+      (void)snprintf(json, sizeof(json), "{\"ok\":true,\"tileId\":%llu}", (unsigned long long)reply->raster_tile);
+    } else {
+      const char* code = status == -1 ? "invalidRaster" : status == -4 ? "rasterLimit" : status == -5 ? "rasterCopy" : "rasterUnavailable";
+      (void)snprintf(json, sizeof(json), "{\"ok\":false,\"code\":\"%s\",\"error\":\"Native raster tile could not be stored.\"}", code);
+    }
+    reply->json = local_json(owner, reply, json);
+    char* released = owner->api.release(command->handle);
+    if (native_true(released, "ok")) remove_handle(owner->buffers, &owner->buffer_count, command->handle);
+    else if (reply->raster_tile) {
+      rhwp_flutter_owner_release_raster_tile(reply->raster_tile);
+      reply->raster_tile = 0;
+    }
+    reply->release_json = copy_json(owner, reply, released);
+    if (reply->error && reply->raster_tile) {
+      rhwp_flutter_owner_release_raster_tile(reply->raster_tile);
+      reply->raster_tile = 0;
+    }
   } else if (reply->operation == RHWP_FLUTTER_RELEASE_BUFFER) {
     native = owner->api.release(command->handle);
     if (native_true(native, "ok")) remove_handle(owner->buffers, &owner->buffer_count, command->handle);
@@ -362,20 +460,26 @@ static THREAD_RESULT owner_main(void* argument) {
       else if (closing) break;
     }
     cleanup_native(owner);
+#ifdef __ANDROID__
+    rhwp_android_raster_release_owner(owner);
+#endif
   }
   mutex_lock(&owner->mutex);
   owner->finished = 1;
   if (!startup) owner->outstanding = 0;
+  RhwpFlutterWake wake = owner->wake;
   mutex_unlock(&owner->mutex);
+  if (wake) wake();
   return THREAD_DONE;
 }
 
-RhwpFlutterOwner* rhwp_flutter_owner_create(const char* path) {
-  if (!path || !*path || strlen(path) > 4096) return NULL;
+static RhwpFlutterOwner* owner_create(const char* path) {
   RhwpFlutterOwner* owner = calloc(1, sizeof(*owner));
   if (!owner) return NULL;
-  owner->library_path = duplicate(path);
-  if (!owner->library_path) { free(owner); return NULL; }
+  if (path) {
+    owner->library_path = duplicate(path);
+    if (!owner->library_path) { free(owner); return NULL; }
+  }
   mutex_init(&owner->mutex);
   condition_init(&owner->ready);
   owner->outstanding = 1;
@@ -391,13 +495,25 @@ RhwpFlutterOwner* rhwp_flutter_owner_create(const char* path) {
   }
   return owner;
 }
+#ifdef RHWP_FLUTTER_LINKED_NATIVE
+RhwpFlutterOwner* rhwp_flutter_owner_create_linked(void) {
+  return owner_create(NULL);
+}
+#else
+RhwpFlutterOwner* rhwp_flutter_owner_create(const char* path) {
+  if (!path || !*path || strlen(path) > 4096) return NULL;
+  return owner_create(path);
+}
+#endif
+
 int rhwp_flutter_owner_submit(RhwpFlutterOwner* owner, uint64_t id, int operation,
     const uint8_t* json, size_t json_length, const uint8_t* data, size_t data_length,
     uint64_t handle, size_t buffer_length) {
-  if (!owner || !id || operation < RHWP_FLUTTER_HOST || operation > RHWP_FLUTTER_RELEASE_BUFFER
+  if (!owner || !id || operation < RHWP_FLUTTER_HOST || operation > RHWP_FLUTTER_STORE_RASTER
       || json_length > MAX_JSON_BYTES || data_length > MAX_PAYLOAD_BYTES
       || buffer_length > MAX_PAYLOAD_BYTES || (json_length && !json) || (data_length && !data)
-      || (operation == RHWP_FLUTTER_COPY_RELEASE_BUFFER && (!buffer_length || !handle))) return -1;
+      || ((operation == RHWP_FLUTTER_COPY_RELEASE_BUFFER || operation == RHWP_FLUTTER_STORE_RASTER) && (!buffer_length || !handle))
+      || (operation == RHWP_FLUTTER_STORE_RASTER && (!json_length || json_length > 256 || data_length))) return -1;
   size_t bytes = json_length + data_length + (operation == RHWP_FLUTTER_COPY_RELEASE_BUFFER ? buffer_length : 0);
   mutex_lock(&owner->mutex);
   int error = owner->closing || owner->finished ? -2 : !owner->available ? -6 : owner->outstanding >= MAX_RPC ? -3
@@ -435,6 +551,11 @@ int rhwp_flutter_owner_submit(RhwpFlutterOwner* owner, uint64_t id, int operatio
   mutex_unlock(&owner->mutex);
   return 0;
 }
+void rhwp_flutter_owner_set_wake(RhwpFlutterOwner* owner, RhwpFlutterWake wake) {
+  mutex_lock(&owner->mutex);
+  owner->wake = wake;
+  mutex_unlock(&owner->mutex);
+}
 RhwpFlutterReply* rhwp_flutter_owner_poll(RhwpFlutterOwner* owner) {
   mutex_lock(&owner->mutex);
   RhwpFlutterReply* reply = owner->replies;
@@ -449,9 +570,17 @@ uint64_t rhwp_flutter_reply_claim_snapshot(RhwpFlutterOwner* owner, RhwpFlutterR
   reply->snapshot_handle = 0;
   return snapshot;
 }
+uint64_t rhwp_flutter_reply_claim_raster_tile(RhwpFlutterOwner* owner, RhwpFlutterReply* reply) {
+  (void)owner;
+  if (!reply) return 0;
+  uint64_t tile = reply->raster_tile;
+  reply->raster_tile = 0;
+  return tile;
+}
 void rhwp_flutter_reply_free(RhwpFlutterOwner* owner, RhwpFlutterReply* reply) {
   if (!reply) return;
   if (reply->snapshot_handle) release_native_snapshot(owner, reply->snapshot_handle);
+  if (reply->raster_tile) rhwp_flutter_owner_release_raster_tile(reply->raster_tile);
   free((void*)reply->json); free((void*)reply->release_json); free((void*)reply->bytes);
   mutex_lock(&owner->mutex);
   owner->owned_bytes -= reply->charged_bytes; --owner->outstanding;
