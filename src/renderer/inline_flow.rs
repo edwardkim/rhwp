@@ -593,7 +593,8 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
     let mut float_tail_hang: Option<usize> = None;
     // 이 줄에서 건 꼬리 공백이 시작하는 줄 안 위치.
     let mut float_tail_hung_from: Option<usize> = None;
-    for atom in atoms {
+    let atom_count = atoms.len();
+    for (index, atom) in atoms.into_iter().enumerate() {
         match atom {
             Atom::Float(exclusion) => {
                 // 후행 anchor가 선행 텍스트/표를 소급 이동시키지 않는다.
@@ -688,7 +689,9 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                             row_metrics = row_metrics.with(&item);
                             storage.push(&mut row, item)?;
                             float_tail_hang = Some(left - 1);
-                            if left == 1 {
+                            // 마지막 공백까지 이 줄이 소유하면 문단 끝 정렬을 적용한다.
+                            // 그래야 줄 안에 들어간 밑줄 공백이 정렬 폭에 남는다(#497).
+                            if left == 1 && index + 1 < atom_count {
                                 let Some(()) = finish_row_with_storage(
                                     &mut result,
                                     &mut row,
