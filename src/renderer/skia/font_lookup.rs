@@ -683,6 +683,8 @@ fn typeface_is_truetype(typeface: &Typeface) -> bool {
         .is_some_and(|(bytes, index)| has_glyf(&bytes, index))
 }
 
+const MAX_PROGRAM_ORDER_ENTRIES: usize = 256;
+
 /// 파일 확장자 대신 실제 SFNT/collection의 선택 face를 확인한다.
 fn typeface_program_order(face: &Typeface) -> u8 {
     SYSTEM_PROGRAM_ORDER.with(|cache| {
@@ -715,7 +717,11 @@ fn typeface_program_order(face: &Typeface) -> u8 {
             });
             installed.unwrap_or_else(|| if typeface_is_cff(face) { 2 } else { 3 })
         };
-        cache.borrow_mut().insert(face.unique_id(), order);
+        let mut entries = cache.borrow_mut();
+        if entries.len() >= MAX_PROGRAM_ORDER_ENTRIES {
+            entries.clear();
+        }
+        entries.insert(face.unique_id(), order);
         order
     })
 }
@@ -846,6 +852,7 @@ mod tests {
     #[test]
     fn missing_family_is_filtered_before_system_lookup() {
         installed_localized_family_is_not_discarded_by_primary_name_enumeration();
+        program_order_cache_recomputes_evicted_faces();
         let font_mgr = FontMgr::default();
         let mut system_families = SystemFontFamilies::default();
 
@@ -902,6 +909,31 @@ mod tests {
         assert!(has_system_family(&system_families, "APPLEGOTHIC"));
         assert!(!has_system_family(&system_families, "AppleGothic Extra"));
         assert!(!has_system_family(&system_families, "Missing Family"));
+    }
+
+    #[cfg(target_os = "linux")]
+    fn program_order_cache_recomputes_evicted_faces() {
+        let manager = FontMgr::default();
+        let ttf =
+            include_bytes!("../../../tests/fixtures/native_font_family_names/family-contract.ttf");
+        let cff =
+            include_bytes!("../../../assets/fonts/LatinModernMath-VariableOutline-subset.otf");
+        let first = manager
+            .new_from_data(skia_safe::Data::new_copy(ttf), 0)
+            .unwrap();
+        assert_eq!(typeface_program_order(&first), 0);
+        for _ in 0..MAX_PROGRAM_ORDER_ENTRIES {
+            let face = manager
+                .new_from_data(skia_safe::Data::new_copy(cff), 0)
+                .unwrap();
+            assert_eq!(typeface_program_order(&face), 2);
+        }
+        SYSTEM_PROGRAM_ORDER.with(|cache| {
+            let entries = cache.borrow();
+            assert!(entries.len() <= MAX_PROGRAM_ORDER_ENTRIES);
+            assert!(!entries.contains_key(&first.unique_id()));
+        });
+        assert_eq!(typeface_program_order(&first), 0);
     }
 
     fn installed_localized_family_is_not_discarded_by_primary_name_enumeration() {
