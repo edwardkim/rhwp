@@ -3588,6 +3588,25 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    #[wasm_bindgen(js_name = startColumnRegion)]
+    pub fn start_column_region(
+        &mut self,
+        section: u32,
+        paragraph: u32,
+        offset: u32,
+        columns: u16,
+        spacing: u16,
+    ) -> Result<String, JsValue> {
+        self.start_column_region_native(
+            section as usize,
+            paragraph as usize,
+            offset as usize,
+            columns,
+            spacing,
+        )
+        .map_err(Into::into)
+    }
+
     /// 다단 설정 변경
     /// column_type: 0=일반, 1=배분, 2=평행
     /// same_width: 0=다른 너비, 1=같은 너비
