@@ -5979,6 +5979,79 @@ impl DocumentCore {
         )))
     }
 
+    /// Exchange two adjacent non-empty body paragraph ranges without cloning or importing
+    /// their controls. Boundaries use the current section's paragraph indices.
+    pub fn swap_paragraph_ranges_native(
+        &mut self,
+        section_idx: usize,
+        first: usize,
+        middle: usize,
+        end: usize,
+    ) -> Result<(), HwpError> {
+        let section = self
+            .document
+            .sections
+            .get(section_idx)
+            .ok_or_else(|| HwpError::RenderError("구역을 찾을 수 없습니다.".to_string()))?;
+        if first >= middle || middle >= end || end > section.paragraphs.len() {
+            return Err(HwpError::RenderError(
+                "이웃한 두 문단 범위를 지정하세요.".to_string(),
+            ));
+        }
+        use crate::model::paragraph::ColumnBreakType;
+        for para in &section.paragraphs[first..end] {
+            if matches!(
+                para.column_type,
+                ColumnBreakType::Section | ColumnBreakType::MultiColumn
+            ) || para.raw_break_type & 3 != 0
+            {
+                return Err(HwpError::RenderError(
+                    "구역 또는 다단 정의는 이동할 수 없습니다.".to_string(),
+                ));
+            }
+            if !para.orphan_field_ends.is_empty() {
+                return Err(HwpError::RenderError(
+                    "문단 경계를 넘는 필드 끝이 이동 범위에 있습니다.".to_string(),
+                ));
+            }
+            if para.controls.iter().any(|c| {
+                !matches!(
+                    c,
+                    Control::Table(_)
+                        | Control::Bookmark(_)
+                        | Control::Footnote(_)
+                        | Control::Endnote(_)
+                )
+            }) {
+                return Err(HwpError::RenderError(
+                    "지원하지 않는 개체가 이동 범위에 있습니다.".to_string(),
+                ));
+            }
+        }
+        self.flush_cell_format_vpos();
+        let hwp3 = self.document.layout_profile().hwp3_layout();
+        let section = &mut self.document.sections[section_idx];
+        section.raw_stream = None;
+        section.paragraphs[first..end].rotate_left(middle - first);
+        crate::renderer::composer::recalculate_section_vpos(
+            &mut section.paragraphs,
+            first,
+            Some(first..end),
+            None,
+            &self.styles,
+            self.dpi,
+            hwp3,
+        );
+        self.rebuild_derived_state();
+        self.event_log.push(DocumentEvent::ParagraphRangesSwapped {
+            section: section_idx,
+            first,
+            middle,
+            end,
+        });
+        Ok(())
+    }
+
     /// 문단 삭제 (네이티브 에러 타입)
     pub fn delete_paragraph_native(
         &mut self,

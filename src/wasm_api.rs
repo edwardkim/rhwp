@@ -3620,6 +3620,23 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    #[wasm_bindgen(js_name = swapParagraphRanges)]
+    pub fn swap_paragraph_ranges(
+        &mut self,
+        section: u32,
+        first: u32,
+        middle: u32,
+        end: u32,
+    ) -> Result<(), JsValue> {
+        self.swap_paragraph_ranges_native(
+            section as usize,
+            first as usize,
+            middle as usize,
+            end as usize,
+        )
+        .map_err(Into::into)
+    }
+
     #[wasm_bindgen(js_name = deleteParagraph)]
     pub fn delete_paragraph(&mut self, section_idx: u32, para_idx: u32) -> Result<String, JsValue> {
         self.delete_paragraph_native(section_idx as usize, para_idx as usize)
