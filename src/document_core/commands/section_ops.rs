@@ -13,7 +13,7 @@ use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::control::Control;
 use crate::model::document::Section;
-use crate::model::page::ColumnDef;
+use crate::model::page::{ColumnDef, PageAreas};
 use crate::model::paragraph::{ColumnBreakType, Paragraph};
 
 /// 구역 첫 문단의 문단 머리 나누기 바이트. 한/글은 구역(0x01)과 다단(0x02)을 함께 적는다.
@@ -232,11 +232,9 @@ impl DocumentCore {
             .and_then(|s| s.paragraphs.get(paragraph))
             .ok_or_else(|| HwpError::InvalidField("다단을 시작할 본문 문단이 없습니다".into()))?;
         let length = logical_paragraph_length(host);
-        let body = &self.document.sections[section].section_def.page_def;
-        let usable = i64::from(body.width)
-            - i64::from(body.margin_left)
-            - i64::from(body.margin_right)
-            - i64::from(body.margin_gutter);
+        let page = &self.document.sections[section].section_def.page_def;
+        let body = PageAreas::from_page_def(page).body_area;
+        let usable = i64::from(body.right) - i64::from(body.left);
         if offset > length
             || !(1..=255).contains(&columns)
             || spacing > i16::MAX as u16
