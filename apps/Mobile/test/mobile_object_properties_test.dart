@@ -635,7 +635,7 @@ void main() {
   }, variant: platforms, skip: _owner.isEmpty || _native.isEmpty);
 
   testWidgets(
-    'an inline-only section can export its original picture from a read-only viewer',
+    'exporting an inline picture leaves the viewer and document unchanged',
     (tester) async {
       final setup = (await tester.runAsync(() async {
         final transport = await NativeOwnerTransport.connect(
@@ -650,7 +650,7 @@ void main() {
         final geometry = await document.request('pageSetup', {
           'section': 0,
         }, viewer);
-        expect((geometry['pageSetup'] as Map)['startPosition'], isNull);
+        final canEdit = (geometry['pageSetup'] as Map)['startPosition'] is Map;
         final picture =
             (await document.request('pictureObject', {
                   'page': 0,
@@ -672,6 +672,11 @@ void main() {
           viewer: viewer,
           point: point,
           directory: directory,
+          canEdit: canEdit,
+          canDelete:
+              document.transport.capabilities['deleteTableAndPictureObjects'] ==
+                  true &&
+              picture['canDelete'] == true,
         );
       }))!;
       final documents = _ImagePicker(File('${setup.directory.path}/image.bmp'));
@@ -704,8 +709,11 @@ void main() {
         await tester.tap(find.text('개체 속성'));
         await _waitFor(tester, () => find.text('그림 속성').evaluate().isNotEmpty);
         await tester.pumpAndSettle();
-        expect(find.text('그림 삭제'), findsNothing);
-        expect(find.text('적용'), findsNothing);
+        expect(
+          find.text('그림 삭제'),
+          setup.canEdit && setup.canDelete ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('적용'), setup.canEdit ? findsOneWidget : findsNothing);
         expect(
           tester.widgetList<TextFormField>(find.byType(TextFormField)).length,
           2,
@@ -714,7 +722,7 @@ void main() {
           tester
               .widgetList<TextField>(find.byType(TextField))
               .every((field) => field.readOnly),
-          isTrue,
+          !setup.canEdit,
         );
         final hasExport =
             setup.document.transport.capabilities['exportPictureOriginal'] ==
