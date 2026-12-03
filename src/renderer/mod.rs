@@ -3841,6 +3841,10 @@ fn installed_font_program_aliases(name: &str) -> &'static [&'static str] {
 
 pub(crate) fn installed_render_font_aliases(font_family: &str) -> &'static [&'static str] {
     match font_family {
+        // Native supply identifies the exact program by PostScript name. CSS
+        // family lookup (including svg2pdf) uses name ID 1 of the same face.
+        "NotoSerifKRExtraLight-Regular" => &["Noto Serif KR ExtraLight"],
+        "NotoSerifCJKkr-Regular" => &["Noto Serif CJK KR"],
         // 같은 gulim.TTC의 face 2도 한국어/영문 family 이름이 공존한다.
         // 이 별칭이 빠지면 Native는 설치된 돋움 대신 맑은 고딕을 선택한다.
         "돋움" => &["Dotum"],
