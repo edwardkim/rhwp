@@ -201,8 +201,19 @@ def validate_memory_acceptance(result, *, cycles, stages, pid,
     session_owner = owner(stages[0].get("memoryOwner"), stages[0])
     if publication_profile == "linuxThreeStageTileGroup" and not session_owner["memberTextureIds"]:
         raise ValueError("Linux tile memory acceptance requires a two-member owner")
-    if any(owner(stage.get("memoryOwner"), stage) != session_owner for stage in stages):
-        raise ValueError("memory session replaced its native owner")
+    for stage in stages:
+        if owner(stage.get("memoryOwner"), stage) != session_owner:
+            raise ValueError("memory session replaced its native owner")
+        if publication_profile == "linuxThreeStageTileGroup":
+            group = stage.get("group")
+            if not isinstance(group, dict) or integer(group.get("groupId"), 1) != session_owner["textureId"] or \
+                    integer(group.get("deviceGeneration"), 1) != session_owner["deviceGeneration"]:
+                raise ValueError("memory owner differs from the published native group")
+            members = group.get("members")
+            if not isinstance(members, list) or len(members) != 2 or any(not isinstance(member, dict) for member in members):
+                raise ValueError("memory acceptance requires both published native group members")
+            if [integer(member.get("textureId"), 1) for member in members] != session_owner["memberTextureIds"]:
+                raise ValueError("memory owner differs from the published native tile members")
     observations = memory.get("cycles")
     if not isinstance(observations, list) or len(observations) != cycles:
         raise ValueError("memory pressure cycle evidence is incomplete")
