@@ -160,9 +160,24 @@ impl DocumentCore {
             ));
         }
 
+        // Insertion before a local column break inherits the preceding layout. At
+        // section start, the section's original leading declarations stay in place.
+        let columns_at = |sec: &Section, index: usize| {
+            let col = Self::find_column_def_for_paragraph(&sec.paragraphs, index);
+            crate::renderer::page_layout::PageLayoutInfo::from_page_def(
+                &sec.section_def.page_def,
+                &col,
+                self.dpi,
+            )
+            .column_areas
+        };
+        let source_columns = columns_at(from, first);
+        let target_columns = columns_at(to, before.saturating_sub(1));
+        let rewrap = !source_columns
+            .iter()
+            .map(|area| area.width)
+            .eq(target_columns.iter().map(|area| area.width));
         self.flush_cell_format_vpos();
-        let rewrap =
-            (self.body_wrap_width(source) - self.body_wrap_width(target)).abs() > f64::EPSILON;
         let mut origin = std::mem::take(&mut self.document.sections[source].paragraphs);
         let mut destination = std::mem::take(&mut self.document.sections[target].paragraphs);
         let origin_header = source_start.map(|n| SectionStart::take(&mut origin[0], n));
