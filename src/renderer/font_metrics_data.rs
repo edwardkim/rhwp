@@ -376,10 +376,15 @@ pub(crate) struct MetricLookupDecision<'a> {
 }
 
 impl<'a> MetricLookupDecision<'a> {
-    /// A family spelling or PostScript suffix can select the lookup key before alias projection.
-    pub(crate) fn alias_mapping(&self) -> Option<(&'a str, &'a str)> {
-        (self.lookup_name != self.alias_resolved_name)
-            .then_some((self.lookup_name, self.alias_resolved_name))
+    /// Only a generated projection has alias-rule provenance. Local family names
+    /// can select the same font's metric table under its English name.
+    pub(crate) fn projected_alias(&self) -> Option<(&'a str, &'a str, &'static str)> {
+        let rule_id = self.alias_rule_id?;
+        (self.lookup_name != self.alias_resolved_name).then_some((
+            self.lookup_name,
+            self.alias_resolved_name,
+            rule_id,
+        ))
     }
 }
 
@@ -1084,6 +1089,15 @@ mod tests {
                     }
                 }
             }
+        }
+        for (name, table) in [
+            ("양재난초체M", "Yj NANCHO Medium"),
+            ("문체부 바탕체", "MBatang"),
+        ] {
+            let decision = find_metric_decision(name, false, false).unwrap();
+            assert_eq!(decision.requested_name, name);
+            assert_eq!(decision.alias_resolved_name, table);
+            assert!(decision.projected_alias().is_none());
         }
         // Only an unambiguous table spelling can supply a case-insensitive match.
         for (name, expected) in [
