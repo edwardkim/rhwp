@@ -7,7 +7,7 @@ These one-page HWPX files use 48 pt text, or 64 px at 96 DPI. The colored lines 
 | RHWP Tibetan Stack | ཀ | ཀྲ | ཀྲི | ཀི |
 | RHWP Myanmar Stack | က | က္က | က္ကေ | ကေ |
 
-The test fonts are SIL OFL subsets of Noto Serif Tibetan Regular 2.001 and Noto Sans Myanmar Regular 2.001 from Debian `fonts-noto-core` 20201225-1. FontTools retained all layout features and the glyph closure for the four lines above. The subsets use distinct family, full, PostScript and unique names. See [OFL.txt](OFL.txt) for the copyright and terms.
+The test fonts are SIL OFL subsets of Noto Serif Tibetan Regular 2.001 and Noto Sans Myanmar Regular 2.001 from the [Debian fonts-noto-core 20201225-1 package](https://deb.debian.org/debian/pool/main/f/fonts-noto/fonts-noto-core_20201225-1_all.deb) (package SHA-256 `58f4f0bb6720f919f92096b3508e1412a0f1544424ade6c5b5bf1eb694dd64ba`). FontTools retained all layout features and the glyph closure for the four lines above. The subsets use distinct family, full, PostScript and unique names. See [OFL.txt](OFL.txt) for the copyright and terms.
 
 | Original | SHA-256 |
 | --- | --- |
