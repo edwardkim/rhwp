@@ -91,6 +91,8 @@ enum MobileToolbarAction {
   fitPage('쪽 맞춤', Icons.description_outlined),
   actualSize('실제 크기 (100%)', Icons.center_focus_strong_outlined),
   pageSetup('쪽 설정', Icons.settings_outlined, capability: 'pageSetup'),
+  header('머리말', Icons.vertical_align_top, capability: 'headerFooterEdit'),
+  footer('꼬리말', Icons.vertical_align_bottom, capability: 'headerFooterEdit'),
   readPage(
     '현재 쪽 읽기',
     Icons.record_voice_over_outlined,
@@ -157,6 +159,8 @@ enum _ToolbarGroup {
     MobileToolbarAction.equation,
     MobileToolbarAction.shape,
     MobileToolbarAction.insertPicture,
+    MobileToolbarAction.header,
+    MobileToolbarAction.footer,
     MobileToolbarAction.resizeTable,
     MobileToolbarAction.resizePicture,
   ]),

@@ -10,6 +10,7 @@ import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 import 'mobile_about.dart';
 import 'mobile_document_chrome.dart';
 import 'mobile_documents.dart';
+import 'mobile_header_footer.dart';
 import 'mobile_object_properties.dart';
 import 'mobile_recents.dart';
 import 'mobile_search.dart';
@@ -97,6 +98,8 @@ enum _EditAction {
   format,
   paragraphStyle,
   pageSetup,
+  header,
+  footer,
   table,
   symbol,
   equation,
@@ -880,6 +883,8 @@ class _MobileEditorState extends State<_MobileEditor>
         case _EditAction.format:
         case _EditAction.paragraphStyle:
         case _EditAction.pageSetup:
+        case _EditAction.header:
+        case _EditAction.footer:
         case _EditAction.table:
         case _EditAction.symbol:
         case _EditAction.equation:
@@ -902,6 +907,14 @@ class _MobileEditorState extends State<_MobileEditor>
               await applyMobileParagraphStyle(context, document);
             case _EditAction.pageSetup:
               await setMobilePageSetup(context, document, _currentPage);
+            case _EditAction.header:
+            case _EditAction.footer:
+              await editMobileHeaderFooter(
+                context,
+                document,
+                page: _currentPage,
+                isHeader: action == _EditAction.header,
+              );
             case _EditAction.insertPicture:
               await insertMobilePicture(context, document, widget.documents);
             case _EditAction.resizeTable:
@@ -1072,6 +1085,10 @@ class _MobileEditorState extends State<_MobileEditor>
         _viewAction(_ViewAction.actualSize);
       case MobileToolbarAction.pageSetup:
         unawaited(_editAction(_EditAction.pageSetup));
+      case MobileToolbarAction.header:
+        unawaited(_editAction(_EditAction.header));
+      case MobileToolbarAction.footer:
+        unawaited(_editAction(_EditAction.footer));
       case MobileToolbarAction.readPage:
         _viewAction(_ViewAction.readPage);
       case MobileToolbarAction.bold:
@@ -1385,6 +1402,8 @@ class _MobileEditorState extends State<_MobileEditor>
                 if (caps['paragraphStyles'] == true)
                   _EditAction.paragraphStyle: '문단 양식',
                 if (caps['pageSetup'] == true) _EditAction.pageSetup: '쪽 설정',
+                if (caps['headerFooterEdit'] == true) _EditAction.header: '머리말',
+                if (caps['headerFooterEdit'] == true) _EditAction.footer: '꼬리말',
                 if (caps['createTable'] == true) _EditAction.table: '표 삽입',
                 if (caps['worker'] == true) _EditAction.symbol: '문자표',
                 if (caps['insertEquation'] == true)
