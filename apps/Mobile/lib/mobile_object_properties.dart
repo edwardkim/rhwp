@@ -6,7 +6,7 @@ import 'package:rhwp_native_reference/rhwp_native.dart';
 import 'mobile_cell_formatting.dart';
 import 'mobile_documents.dart';
 import 'mobile_equation_dialog.dart';
-import 'mobile_picture_layout.dart';
+import 'mobile_object_layout.dart';
 import 'mobile_shape_appearance.dart';
 
 class MobilePicturePoint {
@@ -422,8 +422,9 @@ Future<void> _pictureProperties(
     return;
   }
   if (action == _PictureAction.layout) {
-    final change = await editMobilePictureLayout(
+    final change = await editMobileObjectLayout(
       context,
+      title: '그림 배치와 캡션',
       placement: layout is Map ? Map<String, Object?>.from(layout) : null,
       caption: caption is Map && caption['text'] is String
           ? caption['text'] as String
@@ -547,6 +548,10 @@ Future<void> _editDrawingObject(
     final width = _value(props, 'width'), height = _value(props, 'height');
     var editAppearance = false;
     var editText = false;
+    var editPlacement = false;
+    final placement = editable && caps['shapeObjectProperties'] == true
+        ? readMobileObjectPlacement(props)
+        : null;
     final canEditText = editable && caps['shapeTextEditing'] == true && object['canEditText'] == true;
     final size = await _objectSize(
       context,
@@ -566,6 +571,14 @@ Future<void> _editDrawingObject(
               Navigator.pop(dialog);
             },
             child: const Text('선과 채우기'),
+          ),
+        if (placement != null)
+          TextButton(
+            onPressed: () {
+              editPlacement = true;
+              Navigator.pop(dialog);
+            },
+            child: const Text('도형 배치'),
           ),
         if (canEditText)
           TextButton(
@@ -587,13 +600,23 @@ Future<void> _editDrawingObject(
       if (context.mounted) await onEditText?.call();
       return;
     }
-    changes = editAppearance
+    if (editPlacement) {
+      final next = await editMobileObjectLayout(
+        context,
+        title: '도형 배치',
+        placement: placement,
+        offsetLimit: 200000,
+      );
+      changes = (next?['placement'] as Map?)?.cast<String, Object?>();
+    } else {
+      changes = editAppearance
         ? await editMobileShapeAppearance(
             context,
             props,
             allowFillRemoval: caps['shapeFillRemoval'] == true,
           )
         : size;
+    }
   } else {
     throw const FormatException('지원되는 도형이나 수식을 선택해 주세요.');
   }

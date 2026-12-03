@@ -273,6 +273,30 @@ void main() {
               await document.request('replace', {'text': '글상자 입력'});
             });
           }
+          if (setup.legacy && kind == 'shape') {
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('개체 속성'));
+            await _waitFor(
+              tester,
+              () => done || find.text('도형 배치').evaluate().isNotEmpty,
+            );
+            expect(failure, isNull);
+            await tester.pumpAndSettle();
+            final action = find.text('도형 배치');
+            await tester.ensureVisible(action);
+            await tester.tap(action);
+            await tester.pumpAndSettle();
+            final inline = find.widgetWithText(SwitchListTile, '글자처럼 취급');
+            expect(tester.widget<SwitchListTile>(inline).value, isTrue);
+            await tester.tap(inline);
+            await tester.pumpAndSettle();
+            final offset = find.widgetWithText(TextFormField, '가로 위치 (mm)');
+            await tester.ensureVisible(offset);
+            await tester.enterText(offset, '-2.54');
+            await tester.tap(find.text('적용'));
+            await _waitFor(tester, () => done);
+            expect(failure, isNull);
+          }
           await tester.runAsync(() async {
             for (final format in ['hwp', 'hwpx']) {
               final prepared = await document.prepareSave(format);
@@ -296,6 +320,10 @@ void main() {
                 expect(props['borderColor'], 0x563412, reason: format);
                 expect(props['borderWidth'], 142, reason: format);
                 expect(props['fillBgColor'], 0x87eaf5, reason: format);
+                if (setup.legacy) {
+                  expect(props['treatAsChar'], isFalse, reason: format);
+                  expect(props['horzOffset'], -720, reason: format);
+                }
                 if (canEditLegacyText) {
                   expect(object['textStart'], isA<Map>(), reason: format);
                   await _beginAtPageStart(document);
@@ -308,7 +336,11 @@ void main() {
                   final context =
                       (await document.request('imeEditContext'))['context']
                           as Map;
-                  expect((context['context'] as Map)['text'], '글상자 입력', reason: format);
+                  expect(
+                    (context['context'] as Map)['text'],
+                    '글상자 입력',
+                    reason: format,
+                  );
                 }
               } else {
                 expect(props['script'], 'a over b', reason: format);

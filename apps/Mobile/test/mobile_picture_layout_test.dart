@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhwp_mobile/mobile_picture_layout.dart';
+import 'package:rhwp_mobile/mobile_object_layout.dart';
 import 'package:rhwp_mobile/mobile_object_properties.dart';
 import 'package:rhwp_native_reference/rhwp_native.dart';
 
@@ -139,8 +139,9 @@ void main() {
             builder: (context) {
               return TextButton(
                 onPressed: () async {
-                  result = await editMobilePictureLayout(
+                  result = await editMobileObjectLayout(
                     context,
+                    title: '그림 배치와 캡션',
                     placement: _original,
                     caption: '',
                     offsetLimit: 200000,
@@ -173,8 +174,9 @@ void main() {
           builder: (context) {
             return TextButton(
               onPressed: () async {
-                result = await editMobilePictureLayout(
+                result = await editMobileObjectLayout(
                   context,
+                  title: '그림 배치와 캡션',
                   placement: _original,
                   caption: null,
                   offsetLimit: 200000,

@@ -29,47 +29,65 @@ const _choices = <String, Map<String, String>>{
   },
 };
 
-Future<Map<String, Object?>?> editMobilePictureLayout(
+Map<String, Object?>? readMobileObjectPlacement(Map properties) {
+  final keys = [
+    ..._choices.keys,
+    'treatAsChar',
+    'allowOverlap',
+    'horzOffset',
+    'vertOffset',
+  ];
+  if (properties['treatAsChar'] is! bool ||
+      properties['allowOverlap'] is! bool ||
+      properties['horzOffset'] is! int ||
+      properties['vertOffset'] is! int ||
+      !_choices.entries.every(
+        (item) => item.value.containsKey(properties[item.key]),
+      )) {
+    return null;
+  }
+  return {for (final key in keys) key: properties[key]};
+}
+
+Future<Map<String, Object?>?> editMobileObjectLayout(
   BuildContext context, {
+  required String title,
   required Map<String, Object?>? placement,
-  required String? caption,
+  String? caption,
   required int offsetLimit,
 }) {
-  final supportedPlacement =
-      placement != null &&
-      placement['treatAsChar'] is bool &&
-      placement['allowOverlap'] is bool &&
-      placement['horzOffset'] is int &&
-      placement['vertOffset'] is int &&
-      _choices.entries.every(
-        (item) => item.value.containsKey(placement[item.key]),
-      );
-  if (!supportedPlacement && caption == null) return Future.value(null);
+  final original = placement == null
+      ? null
+      : readMobileObjectPlacement(placement);
+  if (original == null && caption == null) return Future.value(null);
   return showDialog<Map<String, Object?>>(
     context: context,
-    builder: (_) => _PictureLayout(
-      original: supportedPlacement ? placement : null,
+    builder: (_) => _ObjectLayout(
+      title: title,
+      original: original,
       caption: caption,
       offsetLimit: offsetLimit,
     ),
   );
 }
 
-class _PictureLayout extends StatefulWidget {
-  const _PictureLayout({
+class _ObjectLayout extends StatefulWidget {
+  const _ObjectLayout({
+    required this.title,
     required this.original,
     required this.caption,
     required this.offsetLimit,
   });
+  final String title;
   final Map<String, Object?>? original;
   final String? caption;
   final int offsetLimit;
 
   @override
-  State<_PictureLayout> createState() => _PictureLayoutState();
+  State<_ObjectLayout> createState() => _ObjectLayoutState();
 }
 
-class _PictureLayoutState extends State<_PictureLayout> {
+class _ObjectLayoutState extends State<_ObjectLayout> {
   static const _unitsPerMm = 7200 / 25.4;
   final _form = GlobalKey<FormState>();
   late final _next = Map<String, Object?>.of(widget.original ?? const {});
@@ -148,7 +166,7 @@ class _PictureLayoutState extends State<_PictureLayout> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('그림 배치와 캡션'),
+    title: Text(widget.title),
     scrollable: true,
     content: SizedBox(
       width: 400,
