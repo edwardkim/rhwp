@@ -1020,7 +1020,10 @@ impl CellRefill {
 
 /// Each piece must contain both ends of any field it carries. Only fields whose
 /// native representations travel with the paragraph are eligible.
-pub(super) fn validate_paragraph_move_group(paragraphs: &[Paragraph]) -> Result<(), HwpError> {
+pub(super) fn validate_paragraph_move_group(
+    paragraphs: &[Paragraph],
+    leading: Option<usize>,
+) -> Result<(), HwpError> {
     use crate::document_core::queries::memo_query::is_memo_field;
     use crate::model::paragraph::ColumnBreakType;
     use std::collections::HashSet;
@@ -1028,11 +1031,13 @@ pub(super) fn validate_paragraph_move_group(paragraphs: &[Paragraph]) -> Result<
     let invalid_field =
         || HwpError::RenderError("이동 경계를 넘거나 참조가 불분명한 필드입니다.".to_string());
     let mut open_fields = HashSet::new();
-    for para in paragraphs {
-        if matches!(
-            para.column_type,
-            ColumnBreakType::Section | ColumnBreakType::MultiColumn
-        ) || para.raw_break_type & 3 != 0
+    for (i, para) in paragraphs.iter().enumerate() {
+        let header = leading.filter(|_| i == 0);
+        if header.is_none()
+            && (matches!(
+                para.column_type,
+                ColumnBreakType::Section | ColumnBreakType::MultiColumn
+            ) || para.raw_break_type & 3 != 0)
         {
             return Err(HwpError::RenderError(
                 "구역 또는 다단 정의는 이동할 수 없습니다.".to_string(),
@@ -1044,7 +1049,7 @@ pub(super) fn validate_paragraph_move_group(paragraphs: &[Paragraph]) -> Result<
                 return Err(invalid_field());
             }
         }
-        for (index, control) in para.controls.iter().enumerate() {
+        for (index, control) in para.controls.iter().enumerate().skip(header.unwrap_or(0)) {
             match control {
                 Control::Table(_)
                 | Control::Bookmark(_)
@@ -6053,13 +6058,23 @@ impl DocumentCore {
                 "이웃한 두 문단 범위를 지정하세요.".to_string(),
             ));
         }
-        validate_paragraph_move_group(&section.paragraphs[first..middle])?;
-        validate_paragraph_move_group(&section.paragraphs[middle..end])?;
+        use super::section_ops::SectionStart;
+        let leading = if first == 0 {
+            Some(SectionStart::leading(&section.paragraphs[0])?)
+        } else {
+            None
+        };
+        validate_paragraph_move_group(&section.paragraphs[first..middle], leading)?;
+        validate_paragraph_move_group(&section.paragraphs[middle..end], None)?;
         self.flush_cell_format_vpos();
         let hwp3 = self.document.layout_profile().hwp3_layout();
         let section = &mut self.document.sections[section_idx];
         section.raw_stream = None;
+        let start = leading.map(|n| SectionStart::take(&mut section.paragraphs[0], n));
         section.paragraphs[first..end].rotate_left(middle - first);
+        if let Some(start) = start {
+            start.attach(&mut section.paragraphs[0]);
+        }
         crate::renderer::composer::recalculate_section_vpos(
             &mut section.paragraphs,
             first,
