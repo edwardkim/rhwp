@@ -55,6 +55,7 @@ Future<Map<String, Object?>?> editMobileObjectLayout(
   required Map<String, Object?>? placement,
   String? caption,
   required int offsetLimit,
+  bool preserveImportedOffsets = false,
 }) {
   final original = placement == null
       ? null
@@ -67,6 +68,7 @@ Future<Map<String, Object?>?> editMobileObjectLayout(
       original: original,
       caption: caption,
       offsetLimit: offsetLimit,
+      preserveImportedOffsets: preserveImportedOffsets,
     ),
   );
 }
@@ -77,11 +79,13 @@ class _ObjectLayout extends StatefulWidget {
     required this.original,
     required this.caption,
     required this.offsetLimit,
+    required this.preserveImportedOffsets,
   });
   final String title;
   final Map<String, Object?>? original;
   final String? caption;
   final int offsetLimit;
+  final bool preserveImportedOffsets;
 
   @override
   State<_ObjectLayout> createState() => _ObjectLayoutState();
@@ -106,8 +110,11 @@ class _ObjectLayoutState extends State<_ObjectLayout> {
     super.dispose();
   }
 
-  String? _validateOffset(String? text) {
+  String? _validateOffset(String key, String? text) {
     final value = double.tryParse(text?.trim().replaceAll(',', '.') ?? '');
+    if (widget.preserveImportedOffsets && value == double.parse(_display(key))) {
+      return null;
+    }
     if (value == null ||
         !value.isFinite ||
         (value * _unitsPerMm).abs() >= widget.offsetLimit + 0.5) {
@@ -153,16 +160,19 @@ class _ObjectLayoutState extends State<_ObjectLayout> {
     onChanged: (value) => _next[key] = value!,
   );
 
-  Widget _distance(TextEditingController controller, String label) =>
-      TextFormField(
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-          signed: true,
-        ),
-        decoration: InputDecoration(labelText: label),
-        validator: _validateOffset,
-      );
+  Widget _distance(
+    String key,
+    TextEditingController controller,
+    String label,
+  ) => TextFormField(
+    controller: controller,
+    keyboardType: const TextInputType.numberWithOptions(
+      decimal: true,
+      signed: true,
+    ),
+    decoration: InputDecoration(labelText: label),
+    validator: (text) => _validateOffset(key, text),
+  );
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -184,10 +194,10 @@ class _ObjectLayoutState extends State<_ObjectLayout> {
               if (_next['treatAsChar'] == false) ...[
                 _choice('horzRelTo', '가로 기준'),
                 _choice('horzAlign', '가로 정렬'),
-                _distance(_horizontal, '가로 위치 (mm)'),
+                _distance('horzOffset', _horizontal, '가로 위치 (mm)'),
                 _choice('vertRelTo', '세로 기준'),
                 _choice('vertAlign', '세로 정렬'),
-                _distance(_vertical, '세로 위치 (mm)'),
+                _distance('vertOffset', _vertical, '세로 위치 (mm)'),
                 _choice('textWrap', '본문과의 배치'),
                 SwitchListTile(
                   title: const Text('다른 개체와 겹치기 허용'),

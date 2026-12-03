@@ -606,6 +606,7 @@ Future<void> _editDrawingObject(
         title: '도형 배치',
         placement: placement,
         offsetLimit: 200000,
+        preserveImportedOffsets: true,
       );
       changes = (next?['placement'] as Map?)?.cast<String, Object?>();
     } else {

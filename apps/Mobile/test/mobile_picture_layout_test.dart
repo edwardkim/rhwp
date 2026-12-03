@@ -164,6 +164,44 @@ void main() {
     },
   );
 
+  testWidgets('changing shape overlap preserves a large imported offset', (
+    tester,
+  ) async {
+    Map<String, Object?>? result;
+    final stored = {..._original, 'horzOffset': 250000};
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            return TextButton(
+              onPressed: () async {
+                result = await editMobileObjectLayout(
+                  context,
+                  title: '도형 배치',
+                  placement: stored,
+                  offsetLimit: 200000,
+                  preserveImportedOffsets: true,
+                );
+              },
+              child: const Text('열기'),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    final overlap = find.text('다른 개체와 겹치기 허용');
+    await tester.ensureVisible(overlap);
+    await tester.tap(overlap);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('적용'));
+    await tester.pumpAndSettle();
+    expect(result, {
+      'placement': {...stored, 'allowOverlap': true},
+    });
+  });
+
   testWidgets('toggling inline does not parse hidden unfinished offsets', (
     tester,
   ) async {
