@@ -51,12 +51,21 @@ class TileQualification(unittest.TestCase):
                       "retainedSnapshots", "snapshotEstimatedBytes", "frameHandles", "retainedFrames",
                       "frameBytes", "leases", "inFlightReplays"), 0)}
         self.assertIsNone(validate_result(result, "owned", stages=stages))
+        for index in range(2):
+            for change in (lambda group: group.update(groupId=17),
+                           lambda group: group.update(deviceGeneration=8),
+                           lambda group: group["members"][1].update(textureId=13)):
+                other = copy.deepcopy(stages)
+                change(other[index]["group"])
+                with self.subTest(index=index, group=other[index]["group"]), self.assertRaises(ValueError):
+                    validate_result(result, "owned", stages=other)
         for change in (lambda group: group.update(members=[]),
                        lambda group: group["members"].pop(),
                        lambda group: group["members"].append(group["members"][0]),
                        lambda group: group["members"].reverse(),
                        lambda group: group["members"][1].update(textureId=11),
                        lambda group: group["members"][1].update(deviceGeneration=8),
+                       lambda group: group["members"][1].update(liveRasterSlots=False),
                        lambda group: group.update(groupId=12),
                        lambda group: group.update(deviceGeneration=8)):
             candidate = copy.deepcopy(result)
