@@ -143,6 +143,30 @@ fn paints_beneath_body<'a>(
         })
         .map(|(i, _)| i)
 }
+/// 본문 글자가 하나도 그려지기 전에 그려졌고 본문과 겹치는 가리는 그림의 그리기 순서. 본문이
+/// 떠 있는 글상자로 남으면 그리기 순서가 이미 맞지만, 흐름으로 옮기면 글 앞 그림이 모든 본문을
+/// 덮는다. 문단 첫 낱말을 두른 상자가 여기에 든다(편집 우선 가져오기 8쪽 «푸코»).
+fn paints_before_body<'a>(
+    controls: &'a [Control],
+    consumed: &'a BTreeSet<usize>,
+    removed: &'a BTreeSet<usize>,
+) -> impl Iterator<Item = i32> + 'a {
+    let first = consumed
+        .iter()
+        .filter_map(|&i| paint_frame(&controls[i]).map(|f| f.z_order))
+        .min();
+    controls.iter().enumerate().filter_map(move |(i, c)| {
+        let frame = paint_frame(c)?;
+        (!consumed.contains(&i)
+            && !removed.contains(&i)
+            && frame.z_order < first?
+            && paint_occludes(c)
+            && consumed.iter().any(|&source| {
+                paint_frame(&controls[source]).is_some_and(|s| intersects(frame, s))
+            }))
+        .then_some(frame.z_order)
+    })
+}
 struct Prepared<'a> {
     proposal: &'a ParagraphProposal,
     item: FlowItem,
@@ -329,7 +353,10 @@ impl Output {
         let committed = match built {
             Ok((next, control)) => {
                 self.paragraphs += count;
-                allocation.push(&mut self.reports, request_json!(allocation, {"region":ri,"status":"paragraph_ir","instanceId":*next_id,"paragraphCount":count,"textBox":text_box,"paragraphRights":paragraph_rights,"spans":spans})?).map_err(message)?;
+                let backdrops = allocation
+                    .collect(paints_before_body(controls, &owned, removed))
+                    .map_err(message)?;
+                allocation.push(&mut self.reports, request_json!(allocation, {"region":ri,"status":"paragraph_ir","instanceId":*next_id,"paragraphCount":count,"textBox":text_box,"paragraphRights":paragraph_rights,"backdrops":backdrops,"spans":spans})?).map_err(message)?;
                 allocation
                     .push(&mut self.frames, control)
                     .map_err(message)?;
