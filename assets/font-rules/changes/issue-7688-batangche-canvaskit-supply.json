@@ -1,0 +1,208 @@
+{
+  "changeSetId": "issue-7688.batangche-canvaskit-supply",
+  "decisionPlane": "supply",
+  "evidenceRecords": [],
+  "expectedDelta": {
+    "activeRuleDelta": 0,
+    "projectionId": "canvaskit-sfnt",
+    "unchangedProjectionIds": [
+      "rust-layout-name",
+      "rust-layout-metric",
+      "canvas2d-paint",
+      "canvas2d-webfont"
+    ]
+  },
+  "issue": 7688,
+  "kind": "font-rule-change-set",
+  "operations": [
+    {
+      "evidenceIds": [
+        "evidence.issue-7023.batangche-serif-supply"
+      ],
+      "expectedSelectionTupleSha256": "44f734ba303d85a2221100393f138bc7c2164d28ab679ed7522cfa70d34a24e7",
+      "operationId": "operation.issue-7688.gulimche-supply",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvaskit-sfnt"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.issue-7023.batangche-serif-supply"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        },
+        "projectionSequence": 28,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.gulimche-7688.canvaskit",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "굴림체",
+        "supply": {
+          "capabilityAgreement": false,
+          "declaredCapability": "unavailable",
+          "fontFamily": "굴림체",
+          "kind": "canvaskit-plan",
+          "offline": {
+            "sources": [
+              {
+                "aliases": [
+                  "굴림체",
+                  "D2Coding"
+                ],
+                "url": "fonts/D2Coding-Regular.woff2"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "online": {
+            "sources": [
+              {
+                "aliases": [
+                  "굴림체",
+                  "D2Coding"
+                ],
+                "url": "fonts/D2Coding-Regular.woff2"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "runtimePlanStatus": "planned"
+        },
+        "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/D2Coding-Regular.woff2'"
+      },
+      "retiredRuleId": "rule.studio-supply.4a2e12a75c84cb081aab.canvaskit",
+      "retirementReason": "Use the documented serif substitute for BatangChe and keep it out of sans aliases when both programs are prepared.",
+      "type": "retire-and-replace"
+    },
+    {
+      "evidenceIds": [
+        "evidence.issue-7023.batangche-serif-supply"
+      ],
+      "expectedSelectionTupleSha256": "c2926d28b3089783d2487b23d481cd64f98803370a0b5e8592529605b6c77160",
+      "operationId": "operation.issue-7688.batangche-serif-supply",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvaskit-sfnt"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.issue-7023.batangche-serif-supply"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        },
+        "projectionSequence": 32,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.batangche-serif-7688.canvaskit",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "바탕체",
+        "supply": {
+          "capabilityAgreement": false,
+          "declaredCapability": "unavailable",
+          "fontFamily": "바탕체",
+          "kind": "canvaskit-plan",
+          "offline": {
+            "sources": [
+              {
+                "aliases": [
+                  "바탕체",
+                  "Noto Serif KR"
+                ],
+                "url": "fonts/NotoSerifKR-Regular.woff2"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "online": {
+            "sources": [
+              {
+                "aliases": [
+                  "바탕체",
+                  "Noto Serif KR"
+                ],
+                "url": "fonts/NotoSerifKR-Regular.woff2"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "runtimePlanStatus": "planned"
+        },
+        "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/NotoSerifKR-Regular.woff2'"
+      },
+      "retiredRuleId": "rule.studio-supply.2f05addbdfe5f66a5bd0.canvaskit",
+      "retirementReason": "Use the documented serif substitute for BatangChe and keep it out of sans aliases when both programs are prepared.",
+      "type": "retire-and-replace"
+    },
+    {
+      "evidenceIds": [
+        "evidence.issue-7023.batangche-serif-supply"
+      ],
+      "expectedSelectionTupleSha256": "2b0563f135ec2d017225bc2fe5628a422abe46f6c37e5276f539ca506cf7bf83",
+      "operationId": "operation.issue-7688.d2coding-supply",
+      "replacementRule": {
+        "conditions": {
+          "profile": "canvaskit-sfnt"
+        },
+        "decisionPlane": "supply",
+        "evidenceIds": [
+          "evidence.issue-7023.batangche-serif-supply"
+        ],
+        "metricEntryIds": [],
+        "order": null,
+        "projection": {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        },
+        "projectionSequence": 136,
+        "relationType": "supply-source",
+        "ruleId": "rule.studio-supply.d2coding-7688.canvaskit",
+        "sourceBoundaryId": "studio-supply.font-list",
+        "sourceFace": "D2Coding",
+        "supply": {
+          "capabilityAgreement": false,
+          "declaredCapability": "unavailable",
+          "fontFamily": "D2Coding",
+          "kind": "canvaskit-plan",
+          "offline": {
+            "sources": [
+              {
+                "aliases": [
+                  "굴림체",
+                  "D2Coding"
+                ],
+                "url": "fonts/D2Coding-Regular.woff2"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "online": {
+            "sources": [
+              {
+                "aliases": [
+                  "굴림체",
+                  "D2Coding"
+                ],
+                "url": "fonts/D2Coding-Regular.woff2"
+              }
+            ],
+            "unavailableFonts": []
+          },
+          "runtimePlanStatus": "planned"
+        },
+        "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/D2Coding-Regular.woff2'"
+      },
+      "retiredRuleId": "rule.studio-supply.95f071bf284bacec28b6.canvaskit",
+      "retirementReason": "Use the documented serif substitute for BatangChe and keep it out of sans aliases when both programs are prepared.",
+      "type": "retire-and-replace"
+    }
+  ],
+  "parentRegistrySha256": "35f3e1ac64348a6497b50cc98c7235a8adcb4c99bfa78fec6302bde6f525a299",
+  "schemaVersion": "2.0",
+  "sequence": 23
+}
