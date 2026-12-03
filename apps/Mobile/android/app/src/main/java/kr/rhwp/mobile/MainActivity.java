@@ -422,6 +422,9 @@ public final class MainActivity extends FlutterActivity {
             case "hwp": return "application/x-hwp";
             case "hwpx": return "application/hwp+zip";
             case "pdf": return "application/pdf";
+            case "html": return "text/html";
+            case "doc": return "application/msword";
+            case "docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
             case "png": return "image/png";
             case "jpg":
             case "jpeg": return "image/jpeg";

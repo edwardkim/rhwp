@@ -11,6 +11,7 @@ import 'mobile_about.dart';
 import 'mobile_document_chrome.dart';
 import 'mobile_documents.dart';
 import 'mobile_header_footer.dart';
+import 'mobile_markup.dart';
 import 'mobile_object_properties.dart';
 import 'mobile_recents.dart';
 import 'mobile_search.dart';
@@ -79,6 +80,7 @@ enum _FileAction {
   exportCopy,
   pdf,
   print,
+  markup,
   close,
 }
 
@@ -852,6 +854,12 @@ class _MobileEditorState extends State<_MobileEditor>
       case _FileAction.pdf:
       case _FileAction.print:
         await _outputPdf(printing: action == _FileAction.print);
+      case _FileAction.markup:
+        final document = _document;
+        if (document == null) return;
+        await _settleInput();
+        if (!mounted || !identical(_document, document)) return;
+        await exportMobileMarkup(context, document, widget.documents, _title ?? '문서');
       case _FileAction.close:
         await _close();
         await _listRecoveries();
@@ -1037,6 +1045,8 @@ class _MobileEditorState extends State<_MobileEditor>
         unawaited(_fileAction(_FileAction.pdf));
       case MobileToolbarAction.print:
         unawaited(_fileAction(_FileAction.print));
+      case MobileToolbarAction.markup:
+        unawaited(_fileAction(_FileAction.markup));
       case MobileToolbarAction.undo:
         unawaited(_editAction(_EditAction.undo));
       case MobileToolbarAction.redo:
@@ -1469,6 +1479,11 @@ class _MobileEditorState extends State<_MobileEditor>
                 value: _FileAction.exportCopy,
                 child: Text('사본 내보내기'),
               ),
+              if (supportsMobileMarkup(caps))
+                const PopupMenuItem(
+                  value: _FileAction.markup,
+                  child: Text('HTML·Word로 내보내기'),
+                ),
               if (caps['livePdfExport'] == true) ...[
                 const PopupMenuItem(
                   value: _FileAction.pdf,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'mobile_character_slots.dart';
+import 'mobile_markup.dart';
 
 bool supportsMobileObjectProperties(Map<String, Object?> capabilities) =>
     capabilities['editableObjectAt'] == true ||
@@ -21,6 +22,7 @@ enum MobileToolbarAction {
   saveAs('다른 이름으로 저장', Icons.save_as_outlined),
   pdf('PDF로 내보내기', Icons.picture_as_pdf_outlined, capability: 'livePdfExport'),
   print('인쇄', Icons.print_outlined, capability: 'livePdfExport'),
+  markup('HTML·Word로 내보내기', Icons.file_download_outlined),
   fontName(
     '글꼴',
     Icons.font_download_outlined,
@@ -123,6 +125,7 @@ enum MobileToolbarAction {
         !mobileCharacterSlotsSupported(capabilities)) {
       return false;
     }
+    if (this == markup) return supportsMobileMarkup(capabilities);
     final feature = capability;
     return (feature == null || capabilities[feature] == true) &&
         (formatOption == null ||
@@ -147,6 +150,7 @@ enum _ToolbarGroup {
     MobileToolbarAction.saveAs,
     MobileToolbarAction.pdf,
     MobileToolbarAction.print,
+    MobileToolbarAction.markup,
   ]),
   format('서식', [
     MobileToolbarAction.fontName,
