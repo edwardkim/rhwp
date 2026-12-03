@@ -407,6 +407,52 @@ fn text_glyph_fit_uses_layout_advance_without_distribution_spacing() {
 }
 
 #[test]
+fn lao_vowel_and_tone_stay_attached_to_the_tall_base_in_hwpx() {
+    let document = rhwp::DocumentCore::from_bytes(include_bytes!(
+        "../fixtures/native_lao_marks/stacked-marks.hwpx"
+    ))
+    .unwrap();
+    assert_eq!(document.page_count(), 1);
+    let face =
+        include_bytes!("../../vendor/rhwp-pdf-import-backend/src/fonts/assets/DejaVuSans.ttf");
+    let renderer = SkiaLayerRenderer::new()
+        .try_with_font_data(&[face.to_vec()])
+        .unwrap();
+    let page = document.build_page_layer_tree(0).unwrap();
+    let output = renderer
+        .render_raster_with_options(&page, Default::default())
+        .unwrap();
+    let image = decode_rgba(&output.bytes);
+
+    // Red is the tall base, green adds the vowel, and blue adds a tone to
+    // that vowel. The face raises the vowel on this base and positions the
+    // tone inside its horizontal extent. The purple control is excluded.
+    let ink_extent = |channel: usize| {
+        let (mut top, mut bottom, mut right) = (u32::MAX, 0, 0);
+        for (x, y, pixel) in image.enumerate_pixels() {
+            let rgb = &pixel.0[..3];
+            if pixel[3] > 128
+                && (0..3).all(|i| i == channel || rgb[channel].saturating_sub(rgb[i]) > 65)
+            {
+                top = top.min(y);
+                bottom = bottom.max(y);
+                right = right.max(x);
+            }
+        }
+        assert!(top < bottom, "missing fixture ink in channel {channel}");
+        (right, bottom - top)
+    };
+    let (base_right, base_height) = ink_extent(0);
+    for (right, height) in [ink_extent(1), ink_extent(2)] {
+        assert!(
+            height >= base_height + 14,
+            "base {base_height}, marked {height}"
+        );
+        assert!(right <= base_right + 5, "base {base_right}, marked {right}");
+    }
+}
+
+#[test]
 fn renders_arc_path_segments_as_ink() {
     let path = PathNode::new(
         vec![
