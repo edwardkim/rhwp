@@ -6,6 +6,7 @@ import 'package:rhwp_native_reference/rhwp_native.dart';
 import 'mobile_cell_formatting.dart';
 import 'mobile_documents.dart';
 import 'mobile_equation_dialog.dart';
+import 'mobile_picture_layout.dart';
 
 class MobilePicturePoint {
   const MobilePicturePoint(this.page, this.x, this.y);
@@ -278,7 +279,7 @@ Future<Map?> _pictureAt(
   return picture;
 }
 
-enum _PictureAction { export, delete }
+enum _PictureAction { export, delete, layout }
 
 Future<void> _pictureProperties(
   BuildContext context,
@@ -300,9 +301,16 @@ Future<void> _pictureProperties(
   final canDelete =
       caps['deleteTableAndPictureObjects'] == true &&
       picture['canDelete'] == true;
+  final layout = properties['placement'];
+  final caption = properties['caption'];
+  final canUpdateLayout =
+      caps['picturePlacement'] == true &&
+      properties['locked'] != true &&
+      (layout is Map || (caption is Map && caption['text'] is String));
   // A picture's flags describe the object. A viewer also needs a supported
   // text position in its section before it can start an edit.
-  final start = !checkpoint.editing && (canResize || canDelete)
+  final start =
+      !checkpoint.editing && (canResize || canDelete || canUpdateLayout)
       ? await _viewerEditStart(document, checkpoint, address)
       : null;
   final canEdit = checkpoint.editing || start != null;
@@ -325,6 +333,14 @@ Future<void> _pictureProperties(
     editable: canEdit && canResize,
     allowAspectLock: width > 0 && height > 0,
     extraControls: (dialog) => [
+      if (canEdit && canUpdateLayout)
+        TextButton(
+          onPressed: () {
+            action = _PictureAction.layout;
+            Navigator.pop(dialog);
+          },
+          child: const Text('배치와 캡션'),
+        ),
       if (caps['exportPictureOriginal'] == true)
         TextButton.icon(
           icon: const Icon(Icons.save_alt),
@@ -352,6 +368,28 @@ Future<void> _pictureProperties(
     final number = (address['control'] as int) + 1;
     final name = '그림 $number.${original.extension}';
     await documents.exportBytes(original.bytes, name, original.extension);
+    return;
+  }
+  if (action == _PictureAction.layout) {
+    final change = await editMobilePictureLayout(
+      context,
+      placement: layout is Map ? Map<String, Object?>.from(layout) : null,
+      caption: caption is Map && caption['text'] is String
+          ? caption['text'] as String
+          : null,
+      offsetLimit: maxDimension is int && maxDimension > 0
+          ? maxDimension
+          : 200000,
+    );
+    if (change == null || !context.mounted) return;
+    await _beginObjectEdit(document, checkpoint, address, viewerStart: start);
+    await document.request('executeCommand', {
+      'command': {
+        'command': 'updatePictureObject',
+        'picture': address,
+        ...change,
+      },
+    }, checkpoint);
     return;
   }
   if (size == null && action != _PictureAction.delete) return;

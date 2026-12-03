@@ -233,3 +233,5 @@ flutter drive --profile --driver test_driver/native_gpu.dart \
 `gpu-integration.json`에는 Native 편집 요청의 소요 시간과 요청 시작부터 새 revision의
 게시를 테스트에서 관측할 때까지의 시간이 마이크로초로 기록됩니다. 후자는 테스트의
 폴링 간격을 포함합니다. 편집 화면 PNG도 같은 디렉터리에 저장합니다.
+
+Native가 그림 배치 편집을 지원하는 경우 **그림 속성 → 배치와 캡션**에서 가로·세로 기준, 정렬, 위치, 본문 배치와 겹침을 설정하고 단순 텍스트 캡션을 편집할 수 있습니다.

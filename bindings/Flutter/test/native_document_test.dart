@@ -101,6 +101,51 @@ void main() {
   );
 
   test(
+    'editing picture placement or caption cancels the displayed raster',
+    () async {
+      final transport = FakeTransport()..autoRender = false;
+      final document = await NativeDocument.connect(transport);
+      addTearDown(document.dispose);
+      await document.newDocument();
+      final render = document.renderRegion(
+        page: 0,
+        x: 0,
+        y: 0,
+        width: 4,
+        height: 4,
+        scale: 1,
+      );
+      await waitFor(() => transport.commands.contains('renderTiledRegion'));
+      final renderId = transport.serial;
+      final edit = document.request('executeCommand', {
+        'command': {
+          'command': 'updatePictureObject',
+          'picture': {'section': 0, 'paragraph': 0, 'control': 0},
+          'captionText': '새 캡션',
+        },
+      });
+      await waitFor(() => transport.commands.contains('cancel'));
+      expect(transport.commands, isNot(contains('executeCommand')));
+      transport.completions.add({
+        'ok': true,
+        'kind': 'cancelled',
+        'requestId': renderId,
+      });
+      expect(await render, isNull);
+      await waitFor(() => transport.commands.contains('executeCommand'));
+      transport.revision++;
+      transport.completions.add({
+        'ok': true,
+        'kind': 'command',
+        'requestId': transport.serial,
+        'outcome': {'revision': transport.revision},
+      });
+      await edit;
+      expect(document.info!.revision, transport.revision);
+    },
+  );
+
+  test(
     'editor input discards queued and admitted speculative rasters',
     () async {
       final admission = Completer<void>();

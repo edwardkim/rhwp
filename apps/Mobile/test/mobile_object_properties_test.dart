@@ -393,6 +393,95 @@ void main() {
         expect(document.info!.revision, viewer.revision);
         expect(document.info!.editing, isFalse);
         expect(document.info!.isDirty, isFalse);
+        if (document.transport.capabilities['picturePlacement'] == true) {
+          await tester.tap(find.text('그림 편집'));
+          await _waitFor(
+            tester,
+            () => find.text('배치와 캡션').evaluate().isNotEmpty || finished,
+          );
+          expect(failure, isNull);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('배치와 캡션'));
+          await tester.tap(find.text('배치와 캡션'));
+          await tester.pumpAndSettle();
+          final inline = find.widgetWithText(SwitchListTile, '글자처럼 취급');
+          await tester.ensureVisible(inline);
+          expect(tester.widget<SwitchListTile>(inline).value, isTrue);
+          await tester.tap(inline);
+          await tester.pumpAndSettle();
+          final offset = find.widgetWithText(TextFormField, '가로 위치 (mm)');
+          await tester.ensureVisible(offset);
+          await tester.enterText(offset, '-2.54');
+          final caption = find.widgetWithText(TextFormField, '캡션 텍스트');
+          await tester.ensureVisible(caption);
+          await tester.enterText(caption, '원본 그림 설명');
+          await tester.tap(find.text('적용'));
+          await _waitFor(tester, () => finished);
+          expect(failure, isNull);
+          await tester.pumpAndSettle();
+          await tester.runAsync(() async {
+            Future<Map> pictureProperties(NativeDocument target) async {
+              final reply = await target.request('pictureObject', {
+                'page': 0,
+                'address': address,
+              });
+              return (reply['picture'] as Map)['properties'] as Map;
+            }
+
+            Future<void> expectLayout(
+              NativeDocument target,
+              String source,
+            ) async {
+              final properties = await pictureProperties(target);
+              final placement = properties['placement'] as Map;
+              expect(placement['treatAsChar'], isFalse, reason: source);
+              expect(placement['horzOffset'], -720, reason: source);
+              expect(
+                (properties['caption'] as Map)['text'],
+                '원본 그림 설명',
+                reason: source,
+              );
+            }
+
+            await expectLayout(document, '편집 직후');
+            for (final format in ['hwp', 'hwpx']) {
+              final saved = await document.prepareSave(format);
+              await document.cancelSave(saved);
+              final reader = await NativeDocument.connect(
+                await NativeOwnerTransport.connect(
+                  dispatcherLibrary: _owner,
+                  nativeLibrary: _native,
+                ),
+              );
+              try {
+                await reader.openBytes(saved.bytes);
+                await expectLayout(reader, format);
+              } finally {
+                await reader.dispose();
+              }
+            }
+            await document.request('undo');
+            final original = await pictureProperties(document);
+            expect((original['caption'] as Map)['text'], isEmpty);
+            expect((original['placement'] as Map)['treatAsChar'], isTrue);
+            await document.request('redo');
+            await expectLayout(document, '다시 실행');
+            await document.request('undo');
+          });
+        }
+        final deletion = await tester.runAsync(() async {
+          final reply = await document.request('pictureObject', {
+            'page': 0,
+            'address': address,
+          });
+          return (reply['picture'] as Map)['canDelete'];
+        });
+        // Older placement-capable hosts omit per-picture deletion eligibility.
+        if (deletion == null &&
+            !const bool.fromEnvironment('RHWP_TEST_OBJECT_ACTIONS')) {
+          return;
+        }
+        expect(deletion, isTrue);
         await choose('그림 삭제');
         await tester.runAsync(() async {
           Future<Map?> picture() async =>

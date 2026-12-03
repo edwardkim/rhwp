@@ -685,6 +685,7 @@ class NativeDocument {
               'setTableObjectProperties',
               'formatTableCells',
               'resizePictureObject',
+              'updatePictureObject',
               'deletePictureObject',
               'deleteTableObject',
               'updateShapeObject',
