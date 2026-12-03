@@ -49,6 +49,9 @@ impl TypesetEngine {
                 st.profile.hwp5_stored_pagination_layout(),
                 input.source.paragraph,
                 table,
+                para_idx
+                    .checked_sub(1)
+                    .and_then(|prev| input.source.paragraphs_all.get(prev)),
                 input.source.paragraphs_all.get(para_idx + 1),
                 st.pre_emitted_host_paras.contains(&para_idx),
                 is_continuation,

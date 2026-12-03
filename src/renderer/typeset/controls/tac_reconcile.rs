@@ -390,6 +390,23 @@ pub(super) fn measure(
     } else {
         cap
     };
+    // 저장 줄 전진(`lh + ls`)은 문단 윗변부터 잰다. 단 위끝 문단이라도 저장 첫 줄
+    // vpos 가 자기 앞 간격과 같으면(쪽 원점 0 + 앞 간격) 배치는 그 앞 간격을 이미
+    // 소비했다 — 쪽 원점 판정(`stored_first_margin_is_page_relative`)과 같은 증거로
+    // 그 몫을 상한에 넣는다. 아니면 저장 전진이 앞 간격만큼 흐름을 되감는다.
+    // [#9479] 02634 보도자료 첫 문단 4×5 표: vpos 500 = 앞 간격, lh 16866 ls −1300,
+    // 다음 문단 vpos 16566 = 500 + 16866 − 1300 + 앞 간격 500.
+    let stored_column_top_spacing_before = if height_before >= 1.0 {
+        fmt.spacing_before
+    } else if (profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
+        && crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
+            para, next_para, styles, dpi,
+        )
+    {
+        fmt.spacing_before
+    } else {
+        0.0
+    };
     // A complete source slot includes its outer margins and full closing
     // advance. Reuse the same producer as table paint instead of independently
     // halving spacing or adding a margin already owned by the stored line.
@@ -445,14 +462,7 @@ pub(super) fn measure(
                     }).flatten()
                         })
                 })
-                .map(|advance| {
-                    advance
-                        + if height_before < 1.0 {
-                            0.0
-                        } else {
-                            fmt.spacing_before
-                        }
-                })
+                .map(|advance| advance + stored_column_top_spacing_before)
                 .unwrap_or(cap)
         } else {
             cap
