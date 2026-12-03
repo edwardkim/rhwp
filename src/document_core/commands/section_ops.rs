@@ -186,6 +186,13 @@ impl DocumentCore {
         if first < origin.len() {
             self.reconnect_moved_lines(&mut origin, first, first == 0);
         }
+        if rewrap {
+            self.document.sections[target].paragraphs = destination;
+            for paragraph in before..before + end - first {
+                self.reflow_paragraph(target, paragraph);
+            }
+            destination = std::mem::take(&mut self.document.sections[target].paragraphs);
+        }
         self.reconnect_moved_lines(&mut destination, before, before == 0);
         if before + end - first < destination.len() {
             self.reconnect_moved_lines(&mut destination, before + end - first, false);
