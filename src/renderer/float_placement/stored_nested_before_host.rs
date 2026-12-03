@@ -88,6 +88,69 @@ fn terminal_table_before_host_frame(
     if para_index.checked_add(1)? != paragraphs.len() {
         return None;
     }
+    table_before_closing_host_frame(
+        paragraphs,
+        para_index,
+        table,
+        control_index,
+        origin,
+        table_height,
+        styles,
+        dpi,
+    )
+}
+
+/// [#8481] 쪽을 닫는 빈 host 도 뒤 문단 없이 앞 줄 끝·표 바깥 상자로 인증한다. 뒤 문단의 저장
+/// 사다리가 host 줄 위로 되감겼으면(새 쪽·단의 시작) 그 줄은 이 프레임을 닫지 못하고, host 줄이
+/// 프레임의 마지막 줄이다. 1613000-202500122 79쪽: 캡션 줄 끝 2200 + (바깥 위 141 + 표 41652 +
+/// 바깥 아래 141) = host 줄 44134, 뒤 문단(쪽 나눔) 줄 1450; 한/글 Print 표 윗변 = 캡션 줄 끝 +
+/// 바깥 위 141HU. 반환하는 `occupied_bottom` 은 host 줄 원점(표 바깥 상자 끝)이다.
+pub(crate) fn stored_table_before_page_closing_host_frame(
+    paragraphs: &[Paragraph],
+    para_index: usize,
+    table: &Table,
+    control_index: usize,
+    origin: f64,
+    table_height: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    let [host] = paragraphs.get(para_index)?.line_segs.as_slice() else {
+        return None;
+    };
+    let next = paragraphs.get(para_index.checked_add(1)?)?;
+    let rewound = original_line_metrics(next)
+        && next
+            .line_segs
+            .first()
+            .is_some_and(|line| line.vertical_pos < host.vertical_pos);
+    if !rewound || para_index == 0 {
+        return None;
+    }
+    let mut placement = table_before_closing_host_frame(
+        paragraphs,
+        para_index,
+        table,
+        control_index,
+        origin,
+        table_height,
+        styles,
+        dpi,
+    )?;
+    placement.occupied_bottom = placement.stored_host_origin?;
+    Some(placement)
+}
+
+fn table_before_closing_host_frame(
+    paragraphs: &[Paragraph],
+    para_index: usize,
+    table: &Table,
+    control_index: usize,
+    origin: f64,
+    table_height: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
     let para = paragraphs.get(para_index)?;
     // [#8677] 셀의 유일한 문단이면 앞 줄 대신 셀 내용 위(0)가 표 바깥 상자의 시작이다
     // (docs#762 89쪽: 표만 담은 셀 문단, 호스트 줄 vpos 26096 = 표 바깥 상자 끝).

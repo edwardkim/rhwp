@@ -2545,17 +2545,36 @@ impl TypesetEngine {
                     + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi)
                     + ft.effective_height
                     + hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
-                let mut placement = crate::renderer::float_placement::stored_table_before_host_frame(
+                let closing_page = || {
+                    // [#8481] 뒤 문단이 새 쪽에서 시작하면 host 줄이 프레임을 닫는다.
+                    crate::renderer::float_placement::stored_table_before_page_closing_host_frame(
+                        paragraphs_all.get(previous..)?, 1, table, ctrl_idx,
+                        placement_para_start_height + outer, ft.effective_height, styles, self.dpi,
+                    )
+                };
+                let between = crate::renderer::float_placement::stored_table_before_host_frame(
                     paragraphs_all.get(previous..)?, 1, table, ctrl_idx,
                     placement_para_start_height + outer, ft.effective_height, styles, self.dpi,
-                )?;
+                );
+                let closes_page = between.is_none();
+                let mut placement = between.or_else(closing_page)?;
                 let [host] = para.line_segs.as_slice() else { return None; };
                 let end = placement.occupied_bottom
                     + hwpunit_to_px(host.line_height.checked_add(host.line_spacing)?, self.dpi)
                     + fmt.spacing_after;
                 if end > available { return None; }
                 placement.stored_host_origin = Some(placement.occupied_bottom);
-                placement.stored_successor_line_origin = Some(end);
+                // [#8481] 후속 「줄」 원점은 뒤 문단 앞 간격 뒤다(위 프레임 등식이 `host 줄 끝 +
+                // host 뒤 간격 + 뒤 문단 앞 간격 == 뒤 저장 줄` 을 확인했다). host 줄 끝을 줄
+                // 원점으로 넘기면 소비 쪽(`stored_frame_successor_shared_spacing_px`)이 앞 간격을
+                // 한 번 더 빼 뒤 줄이 그만큼 위로 간다(1613000-202500122 81쪽 소제목 16.7px).
+                let successor_before = paragraphs_all
+                    .get(para_idx + 1)
+                    .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                    .map_or(0.0, |style| style.spacing_before.max(0.0));
+                // 쪽을 닫는 host 의 뒤 문단은 다음 쪽 사다리에 있다 — 이 쪽의 후속 줄이 아니다.
+                placement.stored_successor_line_origin =
+                    (!closes_page).then_some(end + successor_before);
                 Some(placement)
             })
             .or_else(|| {
