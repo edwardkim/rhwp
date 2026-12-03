@@ -367,10 +367,22 @@ impl LayoutEngine {
                     let ordinary_source_restart = cell.row_span == 1
                         && unit.page_frame_reset_before
                         && units[index - 1].para_idx == unit.para_idx;
+                    // [#8481] 문단 경계의 쪽 프레임 재시작도 같은 Common 상자를 증언한다 — 상자가
+                    // 앞 줄들의 전진을 넘겨도 다음 줄의 글자 상자가 들어가지 못하는 크기면, 저장
+                    // 되감김은 그 상자에 실린 마지막 줄 뒤에서 일어난 것이다(1613000-202500122
+                    // 137·138쪽 3×1 표 행 0: Common 17593HU, 9줄 전진 17010 + 안여백 282 = 17292,
+                    // 다음 줄 1050 을 더하면 18342 > 17593; 한/글 잔여 = 칸 선언 29138 − 17593).
+                    let paragraph_boundary_restart = cell.row_span == 1
+                        && unit.page_frame_reset_before
+                        && units[index - 1].para_idx != unit.para_idx
+                        && line.line_height > 0
+                        && opening + epsilon
+                            < advance + padding + hwpunit_to_px(line.line_height, self.dpi);
                     let accepted = opening + epsilon >= ink
                         && (opening <= advance + padding + epsilon
                             || independently_closed_span
-                            || ordinary_source_restart);
+                            || ordinary_source_restart
+                            || paragraph_boundary_restart);
                     return accepted.then_some((index, opening));
                 }
                 if i64::from(line.vertical_pos)

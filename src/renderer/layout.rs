@@ -16570,7 +16570,9 @@ impl LayoutEngine {
                         para,
                         paragraphs.get(para_index + 1),
                         t,
+                        layout.body_area.y,
                         layout.body_area.height,
+                        layout.page_height,
                         self.dpi,
                     )
                     .is_none()
@@ -16772,7 +16774,23 @@ impl LayoutEngine {
                                     // 줄은 사다리 자리 그대로라 이 규칙의 대상이 아니다.
                                     let stored_top = col_area.y
                                         + hwpunit_to_px(seg.vertical_pos, self.dpi);
-                                    stored_top + 0.5 < band_bottom
+                                    // [#8481] 저장 줄이 띠 아래끝에 놓였어도 다음 문단의 저장 첫 줄이
+                                    // 「띠 아래끝 + 줄높이 + 줄간격」이면 같은 독립 줄이다(조판과 같은 판정).
+                                    // 흐름이 이미 띠 아래끝을 지나 host 줄높이를 전진했으면(표지 host,
+                                    // 1790387 1쪽) 남은 것은 줄간격뿐이라 흐름이 아직 띠 아래끝에
+                                    // 있을 때만 적용한다.
+                                    (stored_top + 0.5 < band_bottom
+                                        || ((y_offset - band_bottom).abs() <= 0.5
+                                            && crate::renderer::float_placement::page_band_pushed_empty_host_line(
+                                                para,
+                                                paragraphs.get(para_index + 1),
+                                                table,
+                                                layout.body_area.y,
+                                                layout.body_area.height,
+                                                self.current_page_height.get(),
+                                                self.dpi,
+                                            )
+                                            .is_some()))
                                         && tac_table_y_before + 0.5 >= band_bottom
                                 })
                             }
