@@ -977,9 +977,10 @@ pub(crate) fn stored_last_row_is_rejoinable_word_tail_with_storage<S: crate::sto
         let Some(para_style) = styles.para_styles.get(para.para_shape_id as usize) else {
             return Ok(false);
         };
-        let recomposed_by_hancom = para_style.condense_min_space != 0
-            || para_style.head_type != crate::model::style::HeadType::None;
-        if para_style.alignment != Alignment::Justify || !recomposed_by_hancom {
+        let numbered = para_style.head_type != crate::model::style::HeadType::None;
+        if para_style.alignment != Alignment::Justify
+            || (para_style.condense_min_space == 0 && !numbered)
+        {
             return Ok(false);
         }
         let (prev, last) = (&composed.lines[n - 2], &composed.lines[n - 1]);
@@ -990,7 +991,10 @@ pub(crate) fn stored_last_row_is_rejoinable_word_tail_with_storage<S: crate::sto
         let prev_text: String = storage.chars(prev.runs.iter().flat_map(|run| run.text.chars()))?;
         let tail_text: String = storage.chars(last.runs.iter().flat_map(|run| run.text.chars()))?;
         let tail = tail_text.trim_end();
-        !tail.is_empty()
+        // 번호 없는 문단에서 condense는 글자 폭을 줄이지 않는다.
+        // 앞줄에 줄일 낱말 공백이 있어야 저장된 꼬리의 흡수를 검토한다.
+        (numbered || prev_text.trim().contains(' '))
+            && !tail.is_empty()
             && !tail.chars().any(char::is_whitespace)
             && prev_text.chars().last().is_some_and(is_syllable)
             && tail.chars().next().is_some_and(is_syllable)
