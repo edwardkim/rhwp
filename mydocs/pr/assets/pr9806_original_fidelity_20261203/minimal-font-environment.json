@@ -1,0 +1,10 @@
+{
+  "environment": "macOS CoreText with process-level font isolation",
+  "visible_font_families": 175,
+  "visible_private_family_samples": 0,
+  "profile_sha256": "b76c02380b5269a5761a789c67a2fc4401070c9f9f4b197be6e0b03478ea38a4",
+  "included_regression_fixture": {
+    "path": "ttfs/redistributable/happiness-sans/HappinessSansVF.ttf",
+    "sha256": "3bbd254dcc5780f7524f9d07af4aa981ba5e3e84cf32d7d4e04301b3943e8694"
+  }
+}
