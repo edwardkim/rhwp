@@ -1,0 +1,375 @@
+{
+  "inherited_base_pr": 9788,
+  "base": "6b53da2bb3cf25bc63fd35e80d4ec51304721f23",
+  "candidate_producer": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+  "comparison_scope": {
+    "native": {
+      "pages": 19,
+      "historical_scope": [
+        {
+          "case": "mixed-picture-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "99.86",
+              "decline": true
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "split_tac_repro-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "99.87",
+              "decline": true
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "stack-hwp",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "stack-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "order-hwp",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "order-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "order-bookmark-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        }
+      ]
+    },
+    "wasm": {
+      "pages": 19,
+      "historical_scope": [
+        {
+          "case": "mixed-picture-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "99.99",
+              "candidate": "99.85",
+              "decline": true
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "split_tac_repro-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "99.87",
+              "decline": true
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "stack-hwp",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "stack-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "order-hwp",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "order-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        },
+        {
+          "case": "order-bookmark-hwpx",
+          "pages": [
+            {
+              "page": 1,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 2,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            },
+            {
+              "page": 3,
+              "baseline": "100.00",
+              "candidate": "100.00",
+              "decline": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "reproduced_first_pages": [
+    {
+      "case": "mixed-picture-hwpx",
+      "page": 1,
+      "backend": "native",
+      "base": "6b53da2bb3cf25bc63fd35e80d4ec51304721f23",
+      "native_binary_sha256": "6e0a37476f5c058e74c11de3953e0145b0ea31f9166e5a48a563040026ebd4e6",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "same_png": true,
+      "base_png_sha256": "b38d4eedd2b1ca0bcd2a90eed35d09a74a06a64f1f77e726bd92c2872faca4ca",
+      "candidate_png_sha256": "b38d4eedd2b1ca0bcd2a90eed35d09a74a06a64f1f77e726bd92c2872faca4ca",
+      "base_raw": "99.86",
+      "candidate_raw": "99.86",
+      "historical_pr_raw": "100.00"
+    },
+    {
+      "case": "split_tac_repro-hwpx",
+      "page": 1,
+      "backend": "native",
+      "base": "6b53da2bb3cf25bc63fd35e80d4ec51304721f23",
+      "native_binary_sha256": "6e0a37476f5c058e74c11de3953e0145b0ea31f9166e5a48a563040026ebd4e6",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "same_png": true,
+      "base_png_sha256": "b38d4eedd2b1ca0bcd2a90eed35d09a74a06a64f1f77e726bd92c2872faca4ca",
+      "candidate_png_sha256": "b38d4eedd2b1ca0bcd2a90eed35d09a74a06a64f1f77e726bd92c2872faca4ca",
+      "base_raw": "99.87",
+      "candidate_raw": "99.87",
+      "historical_pr_raw": "100.00"
+    },
+    {
+      "case": "mixed-picture-hwpx",
+      "page": 1,
+      "backend": "wasm",
+      "base": "6b53da2bb3cf25bc63fd35e80d4ec51304721f23",
+      "native_binary_sha256": "6e0a37476f5c058e74c11de3953e0145b0ea31f9166e5a48a563040026ebd4e6",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "same_png": true,
+      "base_png_sha256": "b71675cec2a236929b2c57ec5ac9219292d7cbebdac3bfca363e948994182889",
+      "candidate_png_sha256": "b71675cec2a236929b2c57ec5ac9219292d7cbebdac3bfca363e948994182889",
+      "base_raw": "99.85",
+      "candidate_raw": "99.85",
+      "base_wasm_sha256": "ab80132a9b90bca14a4abb4f42d9de90f65df5b21bd8f06bcab2f48b9ccb47c4",
+      "historical_pr_raw": "99.99"
+    },
+    {
+      "case": "split_tac_repro-hwpx",
+      "page": 1,
+      "backend": "wasm",
+      "base": "6b53da2bb3cf25bc63fd35e80d4ec51304721f23",
+      "native_binary_sha256": "6e0a37476f5c058e74c11de3953e0145b0ea31f9166e5a48a563040026ebd4e6",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "same_png": true,
+      "base_png_sha256": "b71675cec2a236929b2c57ec5ac9219292d7cbebdac3bfca363e948994182889",
+      "candidate_png_sha256": "b71675cec2a236929b2c57ec5ac9219292d7cbebdac3bfca363e948994182889",
+      "base_raw": "99.87",
+      "candidate_raw": "99.87",
+      "base_wasm_sha256": "ab80132a9b90bca14a4abb4f42d9de90f65df5b21bd8f06bcab2f48b9ccb47c4",
+      "historical_pr_raw": "100.00"
+    }
+  ]
+}

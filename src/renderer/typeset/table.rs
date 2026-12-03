@@ -36,6 +36,7 @@ pub(super) struct TableFormatInput<'a> {
     pub(super) measured_tables: &'a [MeasuredTable],
     pub(super) styles: &'a ResolvedStyleSet,
     pub(super) composed: Option<&'a ComposedParagraph>,
+    pub(super) prev_para: Option<&'a Paragraph>,
     pub(super) next_para: Option<&'a Paragraph>,
     pub(super) is_column_top: bool,
     pub(super) external_flow: Option<crate::renderer::float_placement::ReflowExternalTableFlow>,
@@ -77,6 +78,7 @@ pub(super) fn format_with_storage<S: crate::storage::Storage>(
         measured_tables,
         styles,
         composed,
+        prev_para,
         next_para,
         is_column_top,
         external_flow,
@@ -118,6 +120,7 @@ pub(super) fn format_with_storage<S: crate::storage::Storage>(
             table,
             styles,
             composed,
+            prev_para,
             next_para,
             is_column_top,
             is_tac,
@@ -336,6 +339,23 @@ pub(crate) fn fit_measured_for_host_with_storage<S: crate::storage::Storage>(
         // 가 과대 압축/팽창을 차단한다.
         if is_para_topbottom_float(&table.common) {
             mt.and_then(|measured| {
+            // 측정이 다음 쪽 저장 원점으로 칸 선언 행을 복원한 표는 표 선언(첫 조각 높이)으로
+            // 다시 누르지 않는다(#8682 경계, 07612 102쪽 문단 715).
+            if profile().hwp5_stored_pagination_layout()
+                && !profile().session_edited()
+                && crate::renderer::height_measurer::stored_continuation_declared_rows(
+                    para, next_para, table, dpi,
+                )
+                .is_some_and(|declared| {
+                    declared.len() == measured.row_heights.len()
+                        && declared
+                            .iter()
+                            .zip(&measured.row_heights)
+                            .all(|(d, m)| (d - m).abs() <= dpi / 7200.0)
+                })
+            {
+                return crate::storage::optional(crate::storage::try_clone(measured, storage), failure);
+            }
             // 개체 높이가 첫 조각만 기록한 경우 전체 행을 그 높이로 누르지 않는다.
             // 뒤 원본 줄의 쪽 원점이 잔여를 정확히 증명할 때 format과 paint가 같은 행을 쓴다.
             if crate::storage::optional(

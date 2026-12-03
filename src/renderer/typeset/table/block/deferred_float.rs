@@ -55,15 +55,27 @@ pub(super) fn try_defer(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: 
                     > st.available_height()
                 && whole <= st.base_available_height()
         });
+    let saved_host = saved_host_matches_current_frame(st, input, dpi);
+    // [#8651] 문단 기준 세로 offset 은 개체가 호스트와 같은 쪽에 있을 때의 원점이다.
+    // 저장 사다리가 뒤 본문을 호스트 줄 바로 다음에 둔 경우(= 개체가 이 쪽 흐름을 밀지
+    // 않고 다음 쪽으로 이월됨)에만 양수 offset 을 허용한다. 이월된 표는 offset 을 버리고
+    // 다음 쪽 본문 위 + 바깥 위 여백에 놓인다(docs#817, 한/글 2024 13.0.0.4225 Print:
+    // offset 1450HU=19.3px 표의 괘선이 rhwp 의 offset 적용 위치보다 20px 위, 괘선 간격 동일).
+    // 음수 offset 과 계산 호스트 경로의 offset 은 독립 근거가 없어 기존처럼 제외한다.
+    let vertical_offset = signed_hwpunit(table.common.vertical_offset);
+    let current_page_offset = if vertical_offset > 0 && saved_host {
+        hwpunit_to_px(vertical_offset, dpi)
+    } else if vertical_offset == 0 {
+        0.0
+    } else {
+        return false;
+    };
     if st.col_count != 1
         || !(table.layout_page_break() == TablePageBreak::None && table.common.flow_with_text
             || rowbreak_without_first_unit)
         || !is_para_topbottom_float(&table.common)
         || table.common.vert_align != crate::model::shape::VertAlign::Top
-        || !(computed_empty_table_host(para, table)
-            || saved_host_matches_current_frame(st, input, dpi)
-            || computed_visible_host)
-        || signed_hwpunit(table.common.vertical_offset) != 0
+        || !(computed_empty_table_host(para, table) || saved_host || computed_visible_host)
         || table.caption.is_some()
         || !ft.table_footnotes.is_empty()
         || fmt.line_count() == 0
@@ -76,8 +88,9 @@ pub(super) fn try_defer(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: 
     let bottom =
         table_top + ft.effective_height + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     let available = st.available_height();
+    // 현재 쪽에 들어가는지는 offset 을 적용한 실제 현재 쪽 위치로 판정한다.
     if !bottom.is_finite()
-        || st.current_height + bottom <= available
+        || st.current_height + current_page_offset + bottom <= available
         || st.current_height + fmt.height_for_fit > available
     {
         return false;
@@ -113,6 +126,7 @@ pub(super) fn try_defer(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: 
 
 /// 저장 호스트와 뒤 본문이 같은 쪽의 연속 글줄임을 실제 저장 사다리로 확인한다.
 /// 개체만 이월될 때에도 이 줄들은 현재 쪽에 남는다. 계산 줄을 저장 줄로 간주하지 않는다.
+/// 호스트 줄의 보이는 글자 여부는 이 연속성 증명과 무관하다(#8651: 「<서식1>」 호스트).
 fn saved_host_matches_current_frame(
     st: &TypesetState,
     input: BlockTableInput<'_>,
@@ -121,7 +135,6 @@ fn saved_host_matches_current_frame(
     let para = input.para;
     if st.profile.session_edited()
         || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-        || !para.text.is_empty()
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
         || para

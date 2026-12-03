@@ -216,6 +216,9 @@ pub(crate) fn verified_non_hft_glyph_width(metric: &FontMetric, ch: char) -> Opt
         // 바탕의 흰 원 글머리는 좁은 문자다. 한컴 2020 Print에서 장평 94%·
         // 자간 -7%인 12pt 원과 뒤 음절의 원점 차이가 바탕 원본 전진과 일치한다.
         ("Batang", 1024, false, false, '\u{25E6}') => Some(384),
+        // Gulim.ttf(6ff0f495)와 gulim.ttc(4b9ac63e 제0 face)의 같은 전진폭.
+        // 예산 교육자료 18쪽 한컴 Print도 원부터 다음 공백까지 약 0.38em 전진한다.
+        ("Gulim", 1024, false, false, '\u{25E6}') => Some(384),
         _ => None,
     }
 }

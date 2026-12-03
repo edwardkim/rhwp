@@ -35,9 +35,11 @@ except ModuleNotFoundError:
 
 
 LABEL_FONT_ENV = "RHWP_VISUAL_SWEEP_LABEL_FONT"
+OVERLAY_LEGEND = "색상: 파랑=RHWP만 · 빨강=PDF만 · 주황=양쪽 차이 · 회색=RGB 허용 범위"
 LABEL_FONT_REQUIRED_TEXT = (
-    "색상: 파랑=RHWP만 · 빨강=PDF만 · 주황=양쪽 차이 · 회색=일치 "
-    "코멘트: 판정값 raw 실루엣(2px 이웃) = 확인 불가. 0123456789%"
+    f"{OVERLAY_LEGEND} "
+    "판정값 raw 실루엣(2px 이웃) = 확인 불가. 0123456789%, "
+    "진단용 색상 경계 보정 = 보정 픽셀 · 남은 불일치"
 )
 LABEL_FONTCONFIG_FAMILIES = (
     "Noto Sans CJK KR:lang=ko",
@@ -5363,7 +5365,6 @@ def make_overlay_page(
     silhouette_details = subpixel_tolerant_content_match_details(
         rhwp, pdf, radius_px=tolerant_radius_px
     )
-    tolerant_content_match_percent = silhouette_details["tolerant_content_match_percent"]
     diff_bbox = None
     if bbox_max_x >= 0:
         diff_bbox = [bbox_min_x, bbox_min_y, bbox_max_x, bbox_max_y]
@@ -5371,19 +5372,11 @@ def make_overlay_page(
     font = label_font()
     title_lines = wrap_label_lines(f"{key} p{page_index + 1:03d}", font, width - 16)
     # 범례를 이미지에 포함해 원본의 글자색과 차이 표시색을 구별한다.
-    legend = "색상: 파랑=RHWP만 · 빨강=PDF만 · 주황=양쪽 차이 · 회색=일치"
-    legend_lines = wrap_label_lines(legend, font, width - 16)
-    comment_lines = legend_lines + wrap_label_lines(
-        review_comment_line(
-            {
-                "visual_accuracy_proxy_percent": visual_accuracy_proxy_percent,
-                "tolerant_content_match_percent": tolerant_content_match_percent,
-                **silhouette_details,
-            }
-        ),
-        font,
-        width - 16,
-    )
+    comment_lines = [
+        line
+        for label in (OVERLAY_LEGEND, *review_comment_lines(silhouette_details))
+        for line in wrap_label_lines(label, font, width - 16)
+    ]
     # [#7349] 긴 대상 키와 한국어 검토 설명을 모두 캔버스 폭 안에서 접는다.
     label_h = max(30, 10 + len(title_lines) * label_line_height(font))
     footer_h = max(30, 10 + len(comment_lines) * label_line_height(font))
@@ -5464,15 +5457,25 @@ def make_overlay_compares(
     return {"pages": pages, "metrics": metrics, "metrics_path": metrics_path, "summary": summary}
 
 
-def review_comment_line(metrics: dict[str, object] | None) -> str:
-    if not metrics:
-        return "코멘트: raw 실루엣 판정값 = 확인 불가."
+def review_comment_lines(metrics: dict[str, object]) -> list[str]:
     raw = metrics.get("silhouette_raw_match_percent")
     if not isinstance(raw, (int, float)):
-        return "코멘트: raw 실루엣 판정값 = 확인 불가."
-    # overlay의 유일한 일치율은 TSV의 raw 열과 동일하게 표시한다.
-    # 나머지 진단 지표는 metrics/manifest에 보존한다.
-    return f"코멘트: 판정값 raw 실루엣(2px 이웃) = {raw:.2f}%."
+        return ["판정값 raw 실루엣(2px 이웃) = 확인 불가."]
+    labels = [f"판정값 raw 실루엣(2px 이웃) = {raw:.2f}%."]
+    adjusted = metrics.get("tolerant_content_match_percent")
+    reconciled = metrics.get("silhouette_boundary_reconciled_pixels")
+    unmatched = metrics.get("silhouette_raw_unmatched_pixels")
+    if (
+        isinstance(adjusted, (int, float))
+        and isinstance(reconciled, int)
+        and isinstance(unmatched, int)
+        and 0 < reconciled <= unmatched
+    ):
+        labels.append(
+            f"진단용 색상 경계 보정 = {adjusted:.2f}% · "
+            f"보정 {reconciled:,}픽셀 · 남은 불일치 {unmatched - reconciled:,}픽셀"
+        )
+    return labels
 
 
 def make_review_panels(

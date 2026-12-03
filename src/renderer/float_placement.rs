@@ -32,7 +32,9 @@ pub(crate) use stored_column_spacing::stored_column_top_spacing_before;
 pub use stored_column_spacing::StoredColumnTopSpacing;
 
 mod stored_picture_stack;
-pub(crate) use stored_picture_stack::stored_picture_stack_before_host;
+pub(crate) use stored_picture_stack::{
+    picture_after_opening_stack, stored_picture_stack_before_host,
+};
 
 mod picture_box;
 mod stored_cell_flow_picture;
@@ -400,6 +402,83 @@ pub(crate) fn stored_table_terminal_suffix_start(
             return Some(row);
         }
         if suffix > i64::from(next.vertical_pos) {
+            break;
+        }
+    }
+    None
+}
+
+/// 같은 문단의 둘째 줄이 다음 쪽의 표 꼬리 바로 아래에서 시작하는 저장 경계.
+pub(crate) fn same_host_rowbreak_suffix_start(
+    host: &Paragraph,
+    successor: &Paragraph,
+    table: &Table,
+) -> Option<usize> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    let [head, tail] = host.line_segs.as_slice() else {
+        return None;
+    };
+    let next = successor.line_segs.first()?;
+    if !matches!(host.controls.as_slice(), [Control::Table(_)])
+        || host.column_type != ColumnBreakType::None
+        || successor.column_type != ColumnBreakType::None
+        || !successor.controls.is_empty()
+        || [host, successor]
+            .iter()
+            .any(|para| para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty)
+        || [head, tail, next].iter().any(|line| {
+            line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || line.line_height <= 0
+        })
+        || tail.text_start == 0
+        || tail.vertical_pos <= 0
+        || tail.vertical_pos >= head.vertical_pos
+        || tail
+            .vertical_pos
+            .checked_add(tail.line_height)?
+            .checked_add(tail.line_spacing)?
+            != next.vertical_pos
+        || !is_para_topbottom_float(&table.common)
+        || !table.common.flow_with_text
+        || table.common.allow_overlap
+        || table.common.size_protect
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || table.common.vert_align != VertAlign::Top
+        || table.caption.is_some()
+        || !table.leading_header_rows().is_empty()
+        || !stored_complete_column_frame(table)
+    {
+        return None;
+    }
+    let tail_char = host
+        .char_offsets
+        .partition_point(|&position| position < tail.text_start);
+    if !host
+        .text
+        .chars()
+        .skip(tail_char)
+        .any(|ch| !ch.is_whitespace())
+    {
+        return None;
+    }
+    let heights = table.get_raw_row_heights();
+    if heights
+        .iter()
+        .any(|&height| height == 0 || height > i32::MAX as u32)
+    {
+        return None;
+    }
+    // 07612 p155: 2764HU = 1241 + 1241 + 141 + 141. 양쪽 수치는
+    // 원본 칸과 호스트가 기록한 값이며 같은 범위를 다음 본문 줄도 확인한다.
+    let mut suffix = i64::from(table.outer_margin_top) + i64::from(table.outer_margin_bottom);
+    for (row, &height) in heights.iter().enumerate().skip(1).rev() {
+        suffix += i64::from(height);
+        if row + 1 < heights.len() {
+            suffix += i64::from(table.cell_spacing);
+        }
+        if suffix == i64::from(tail.vertical_pos) {
+            return Some(row);
+        }
+        if suffix > i64::from(tail.vertical_pos) {
             break;
         }
     }
@@ -6596,9 +6675,17 @@ pub(crate) fn stored_picture_next_page_placement(
     // [#8732] 아래 캡션은 그림과 함께 다음 쪽으로 간다. 다음 쪽 본문의 저장 재시작은
     // 그림 틀 + 캡션 간격 + 캡션 문단의 저장 줄 끝에서 시작한다(1480000-201500223
     // 51쪽: 20765 + 850 + 1100 = 22715). 다른 방향 캡션은 이 등식의 근거가 없다.
+    // 위 캡션도 같은 틀에 든다 — 다음 쪽 재시작 = 캡션 간격 + 캡션 줄 끝 + 그림(07612 34쪽
+    // 문단 115: 35쪽 첫 줄 27330 = 그림 25380 + 위 캡션 1950).
     let caption_extent = match picture.caption.as_ref() {
         None => 0,
-        Some(caption) if caption.direction == crate::model::shape::CaptionDirection::Bottom => {
+        Some(caption)
+            if matches!(
+                caption.direction,
+                crate::model::shape::CaptionDirection::Bottom
+                    | crate::model::shape::CaptionDirection::Top
+            ) =>
+        {
             let last = caption.paragraphs.last()?.line_segs.last()?;
             i32::from(caption.spacing)
                 .checked_add(last.vertical_pos)?

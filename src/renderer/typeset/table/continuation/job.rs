@@ -116,6 +116,7 @@ impl TypesetEngine {
             styles,
             composed.get(paragraph_index),
             None,
+            None,
             true,
         );
         let context = self.typeset_block_table_inner(

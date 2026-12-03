@@ -262,6 +262,7 @@ pub(in crate::renderer::typeset) fn place(
         measured_tables,
         styles,
         composed,
+        para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
         next_para,
         is_column_top,
     );
@@ -420,6 +421,7 @@ pub(in crate::renderer::typeset) fn place(
                             measured_tables,
                             styles,
                             composed,
+                            para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
                             next_para,
                             st.flow_table_column_top(),
                         );

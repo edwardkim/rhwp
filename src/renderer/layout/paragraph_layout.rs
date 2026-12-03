@@ -6298,6 +6298,17 @@ impl LayoutEngine {
         let alignment = para_style
             .map(|s| s.alignment)
             .unwrap_or(Alignment::Justify);
+        let stored_minimum_cell_width = self.profile.get().native_hwp5_layout()
+            && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox)
+            && para.is_some_and(|source| {
+                crate::renderer::composer::stored_minimum_cell_row_width(
+                    source,
+                    col_area.width,
+                    para_style,
+                    self.dpi,
+                )
+                .is_some()
+            });
         let spacing_before = crate::renderer::hwp3_variant_flow_spacing_before(
             para_style.map(|s| s.spacing_before).unwrap_or(0.0),
             self.use_hwp3_origin_flow_spacing_before.get(),
@@ -6758,8 +6769,61 @@ impl LayoutEngine {
                     })
                 })
             });
+        // 자기 문단의 자리차지 표가 문단 안 뒤 줄을 표 아래로 밀었는지도 저장 사다리가 말해
+        // 준다: 줄 사이 점프의 끝이 문단 첫 줄 + 세로 오프셋 + 표 바깥 상자와 정확히 같다
+        // (07612 161쪽 문단 1271: 줄1 vpos 7961 = 0 + 1392 + 141 + 6287 + 141, 한/글 2020
+        // Print 도 줄1 을 표 아래에 둔다). 이때만 그림 자리차지와 같은 저장 vpos 배치를 쓴다.
+        let has_own_table_band_jump = cell_ctx.is_none()
+            && !has_para_topbottom_float
+            && !has_spanning_float_frame_jump
+            && para.is_some_and(|p| {
+                let authored = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+                if p.stored_text_partition_dirty
+                    || p.line_segs.iter().any(|seg| seg.tag & authored != 0)
+                {
+                    return false;
+                }
+                let Some(first) = p.line_segs.first() else {
+                    return false;
+                };
+                let bands: Vec<i64> = p
+                    .controls
+                    .iter()
+                    .filter_map(|ctrl| match ctrl {
+                        Control::Table(t)
+                            if !t.common.treat_as_char
+                                && matches!(t.common.text_wrap, TextWrap::TopAndBottom)
+                                && matches!(t.common.vert_rel_to, VertRelTo::Para)
+                                && (t.common.vertical_offset as i32) >= 0 =>
+                        {
+                            Some(
+                                i64::from(first.vertical_pos)
+                                    + i64::from(t.common.vertical_offset as i32)
+                                    + i64::from(t.outer_margin_top)
+                                    + i64::from(t.common.height)
+                                    + i64::from(t.outer_margin_bottom),
+                            )
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                !bands.is_empty()
+                    && p.line_segs.get(start_line..end).is_some_and(|range| {
+                        range.windows(2).any(|w| {
+                            let flow_end = i64::from(w[0].vertical_pos)
+                                + i64::from(w[0].line_height)
+                                + i64::from(w[0].line_spacing);
+                            let next = i64::from(w[1].vertical_pos);
+                            next > flow_end && bands.contains(&next)
+                        })
+                    })
+            });
         let para_topbottom_line_vpos_base: Option<(i32, f64)> = {
-            if cell_ctx.is_none() && (has_para_topbottom_float || has_spanning_float_frame_jump) {
+            if cell_ctx.is_none()
+                && (has_para_topbottom_float
+                    || has_spanning_float_frame_jump
+                    || has_own_table_band_jump)
+            {
                 para.and_then(|p| {
                     if p.stored_text_partition_dirty {
                         return None;
@@ -7560,7 +7624,17 @@ impl LayoutEngine {
                     comp_line.segment_width,
                     col_area_w_hu,
                 );
+            let uses_minimum_cell_frame = stored_minimum_cell_width
+                && stored_geometry_source
+                && para.is_some_and(|source| {
+                    source.line_segs.len() == composed.lines.len()
+                        && source.line_segs.get(line_idx).is_some_and(|line| {
+                            line.column_start == comp_line.column_start
+                                && line.segment_width == comp_line.segment_width
+                        })
+                });
             let uses_stored_segment_geometry = physical_frame_rows
+                || uses_minimum_cell_frame
                 || stored_textbox_line
                 || synthetic_band_carved_row
                 || (stored_geometry_source
@@ -7661,7 +7735,8 @@ impl LayoutEngine {
                 // 유효한 저장 줄의 시작·폭은 완성된 프레임이다. 문단 여백을
                 // 다시 적용하지 않고 별도 줄 들여쓰기만 소비한다.
                 (line_indent, 0.0)
-            } else if hwp3_password_stored_segment_line_box
+            } else if uses_minimum_cell_frame
+                || hwp3_password_stored_segment_line_box
                 || stored_segment_line_box_cannot_hold_margins
             {
                 (0.0, 0.0)
@@ -7707,9 +7782,11 @@ impl LayoutEngine {
                 effective_margin_left
             };
 
-            // 인라인 Shape가 있는 줄: 텍스트 y를 Shape 하단 baseline에 맞춤
+            // 가운데 저장선을 가진 도형 줄은 글자의 기준선을 위에서 이미
+            // 별도로 계산했다. 배치에서 개체 기준선에 다시 맞추지 않는다.
             let text_y = if has_tac_shape
                 && !empty_tac_guide_has_explicit_shape_height
+                && stored_shape_center.is_none()
                 && raw_lh > max_fs * 1.5
             {
                 // 큰 개체의 저장 기준선과 텍스트 기준선은 같은 물리 위치다.
