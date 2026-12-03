@@ -1,8 +1,8 @@
 //! 고정형·관계형: 표 구조·속성 `…ByPath` API가 중첩 표(깊이 1~3)와 글상자 안 표를 정확히
 //! 가리켜 고치고, 바깥 표·이웃 칸과 반복 저장(HWP·HWPX) 결과를 보존하는지 검사한다.
-//! 주석 갱신: 2026-12-02 08:50 KST (+09:00). 새 파일이라 직전 파일 변경 커밋은 없다.
+//! 주석 갱신: 2026-12-03 KST (+09:00). 직전 파일 변경 커밋 970635f79b.
 //! 시각 측정: 비해당 — 조판·렌더러 코드를 바꾸지 않으며 `…ByPath` 표 편집 API와 저장 줄
-//! 동기화 계약만 추가한다.
+//! 동기화, 구조 편집 뒤 경로 위 표 높이(sz) 계약만 추가한다.
 //! 입력: 문서 파일 없이 `create_blank_document_native`와 표·글상자 생성 API로 만든 중첩 표와
 //! 글상자 안 표를 사용한다.
 //!
@@ -94,6 +94,11 @@ fn host_paragraph_mut<'a>(
 /// 본문에 "before", 2×2 글자처럼 취급 표, "after"를 두고 각 표 첫 칸에 `depth`겹 2×2 표를
 /// 중첩한다. 각 표 마지막 칸에는 깊이 번호를 넣는다.
 fn nested(depth: usize) -> (DocumentCore, usize, Vec<Path>) {
+    nested_in(depth, true)
+}
+
+/// `nested`와 같되 바깥 표를 글자처럼 취급할지(`outer_tac`) 고른다.
+fn nested_in(depth: usize, outer_tac: bool) -> (DocumentCore, usize, Vec<Path>) {
     let mut doc = DocumentCore::new_empty();
     doc.create_blank_document_native().expect("blank");
     doc.insert_text_native(0, 0, 0, "before").expect("type");
@@ -101,7 +106,7 @@ fn nested(depth: usize) -> (DocumentCore, usize, Vec<Path>) {
     doc.split_paragraph_native(0, 1, 0, None).expect("split");
     doc.insert_text_native(0, 2, 0, "after").expect("type");
     let made = json(
-        &doc.create_table_ex_native(0, 1, 0, 2, 2, true, None, None)
+        &doc.create_table_ex_native(0, 1, 0, 2, 2, outer_tac, None, None)
             .expect("outer table"),
     );
     let para = made["paraIdx"].as_u64().expect("para") as usize;
@@ -854,5 +859,136 @@ fn a_taller_tac_table_moves_its_cell_line_and_what_follows() {
             (band, band, Some(next)),
             "depth {depth}: back"
         );
+    }
+}
+
+/// 경로 위 표들(바깥 → `tables[last]`)의 높이(sz).
+fn path_heights(doc: &DocumentCore, para: usize, tables: &[Path]) -> Vec<i64> {
+    tables
+        .iter()
+        .map(|path| i64::from(table(doc, para, path).common.height))
+        .collect()
+}
+
+/// 각 표가 놓인 칸 문단의 저장 줄을 한컴이 쓴 줄처럼(구현 표지 없이) 둔다.
+fn as_stored_lines(doc: &mut DocumentCore, para: usize, tables: &[Path]) {
+    for path in &tables[1..] {
+        let outer = &mut doc.document_mut().sections[0].paragraphs[para];
+        let host = host_paragraph_mut(outer, &path[..path.len() - 1]);
+        for line in &mut host.line_segs {
+            line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+        }
+    }
+}
+
+fn changes(after: &[i64], before: &[i64]) -> Vec<i64> {
+    after.iter().zip(before).map(|(a, b)| a - b).collect()
+}
+
+/// #9754 리뷰: 한컴은 구조 편집 뒤 편집한 표와 그 표를 품은 표들의 높이(sz)를 행 내용이
+/// 달라진 만큼 바꾼다(가짜 견본 한/글 2022 저장값: 안쪽 줄 지우기 3846→2564, 바깥
+/// 9176→7894). 이 견본처럼 안쪽 표가 그 바깥 행의 가장 높은 칸이면 경로 위 모든 표가 같은
+/// 양만큼 바뀐다. 한 줄짜리 행을 넣고 지우는 양은 표마다 같아야 하고(행 높이가 고르지
+/// 않은 표에서도 비례 추정이 아님), 칸을 두 줄로 나누면 한 행만큼 자라며(표가 줄지 않음),
+/// 되돌리면 처음 높이로 돌아온다. 바깥 표가 글자처럼 취급이면 본문 뒤 문단도 같은 양만큼
+/// 옮긴다.
+#[test]
+fn structure_edits_resize_every_table_on_the_path() {
+    for outer_tac in [true, false] {
+        for depth in 1..=3 {
+            let name = format!("depth {depth}, outer tac {outer_tac}");
+            let (doc, para, tables) = nested_in(depth, outer_tac);
+            let mut doc = reopened(&doc.export_hwp_native().unwrap());
+            as_stored_lines(&mut doc, para, &tables);
+            let base = path_heights(&doc, para, &tables);
+            let after_para = || -> Box<dyn Fn(&DocumentCore) -> i32> {
+                Box::new(move |doc: &DocumentCore| {
+                    doc.document().sections[0].paragraphs[para + 1].line_segs[0].vertical_pos
+                })
+            };
+            let after_vpos = after_para()(&doc);
+            let inner = tables[depth].clone();
+
+            // 한 줄짜리 행 하나의 높이: 가장 안쪽 표(행 높이가 고름)에 행을 넣어 잰다.
+            doc.insert_table_row_by_path_native(0, para, &inner, 1, true)
+                .unwrap();
+            let grown = changes(&path_heights(&doc, para, &tables), &base);
+            let row = grown[depth];
+            assert!(row > 0, "{name}: the inner table grows by a row");
+            assert_eq!(
+                grown,
+                vec![row; depth + 1],
+                "{name}: every table grows by the row"
+            );
+            if outer_tac {
+                assert_eq!(
+                    after_para()(&doc),
+                    after_vpos + row as i32,
+                    "{name}: the body paragraph after the table moves down"
+                );
+            }
+            doc.delete_table_row_by_path_native(0, para, &inner, 2)
+                .unwrap();
+            assert_eq!(
+                path_heights(&doc, para, &tables),
+                base,
+                "{name}: delete puts it back"
+            );
+            assert_eq!(
+                after_para()(&doc),
+                after_vpos,
+                "{name}: and the paragraph after"
+            );
+
+            // 행 높이가 고르지 않은 표(첫 행에 안쪽 표): 새 행은 기준 행 높이다.
+            for level in 1..depth {
+                doc.insert_table_row_by_path_native(0, para, &tables[level], 1, true)
+                    .unwrap();
+                let grown = changes(&path_heights(&doc, para, &tables), &base);
+                let mut want = vec![row; level + 1];
+                want.resize(depth + 1, 0);
+                assert_eq!(
+                    grown, want,
+                    "{name}: a row under the short row of table {level}"
+                );
+                doc.delete_table_row_by_path_native(0, para, &tables[level], 2)
+                    .unwrap();
+                assert_eq!(
+                    path_heights(&doc, para, &tables),
+                    base,
+                    "{name}: level {level} back"
+                );
+            }
+
+            // 칸을 두 줄로 나누면 한 행만큼 자란다.
+            doc.split_table_cell_into_by_path_native(0, para, &inner, 1, 1, 2, 1, false, false)
+                .unwrap();
+            assert_eq!(
+                changes(&path_heights(&doc, para, &tables), &base),
+                vec![row; depth + 1],
+                "{name}: split into two rows"
+            );
+
+            // 줄을 지우면 줄어든다: 한컴과 같이 바깥 표들도 같은 양만큼.
+            let (doc, para, tables) = nested_in(depth, outer_tac);
+            let mut doc = reopened(&doc.export_hwp_native().unwrap());
+            as_stored_lines(&mut doc, para, &tables);
+            doc.delete_table_row_by_path_native(0, para, &tables[depth], 0)
+                .unwrap();
+            assert_eq!(
+                changes(&path_heights(&doc, para, &tables), &base),
+                vec![-row; depth + 1],
+                "{name}: deleting a row shrinks every table on the path"
+            );
+            if outer_tac {
+                assert_eq!(
+                    after_para()(&doc),
+                    after_vpos - row as i32,
+                    "{name}: the body paragraph after the table moves up"
+                );
+            }
+            let verify = doc.serialize_hwp_with_verify().unwrap();
+            assert_eq!(verify.page_count_before, verify.page_count_after, "{name}");
+        }
     }
 }

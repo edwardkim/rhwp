@@ -10,7 +10,8 @@
 //! 편집 본체는 평면 호출의 모델 부분이다. 안쪽 표가 든 문단을 잠시 본문 문단 자리에
 //! 두고(`with_nested_table`) 그 모델 부분을 부른다. 글자처럼 취급 안쪽 표의 높이가 바뀌면
 //! 표가 놓인 칸(글상자) 문단의 저장 줄 높이와 같은 칸 뒤 문단의 vpos를 `move_host_row`로
-//! 같은 차이만큼 옮긴다.
+//! 같은 차이만큼 옮긴다. 줄·칸 구조 편집(`with_nested_structure`)은 편집한 표와 그 표를
+//! 품은 표들의 높이를 편집 전후 행 내용 높이의 차이만큼 바꾼다(#9754 리뷰).
 use super::border_paint_structure::{table_has_border_paint, StructureEdit};
 use crate::document_core::helpers::{get_textbox_at, get_textbox_at_mut};
 use crate::document_core::tac_host_rows::move_host_row;
@@ -20,6 +21,9 @@ use crate::model::control::Control;
 use crate::model::event::DocumentEvent;
 use crate::model::paragraph::Paragraph;
 use crate::model::table::Table;
+
+/// 측정 px 왕복 반올림 오차는 높이 변화로 보지 않는다(`tac_host_rows`와 같은 값).
+const ROUNDING_HU: i64 = 10;
 
 type CellPath = [(usize, usize, usize)];
 
@@ -250,13 +254,213 @@ impl DocumentCore {
         edit: impl FnOnce(&mut Self, usize) -> Result<R, HwpError>,
     ) -> Result<R, HwpError> {
         let (host, control_idx) = self.nested_table_host(section_idx, parent_para_idx, path)?;
-        if table_has_border_paint(host, control_idx) {
-            return Err(error(DRAWN_BORDERS));
-        }
         let declared = match &host.controls[control_idx] {
             Control::Table(table) => tac_height(table),
             _ => None,
         };
+        let value = self.edit_nested_table(section_idx, parent_para_idx, path, edit)?;
+        if let Some(declared) = declared {
+            self.move_nested_tac_host_row(section_idx, parent_para_idx, path, declared);
+        }
+        Ok(value)
+    }
+
+    /// 경로가 가리키는 안쪽 표의 줄·칸 구조를 `edit(self, control)`로 바꾼다.
+    ///
+    /// 한컴은 구조 편집 뒤 편집한 표와 그 표를 품은 표들의 높이(sz)를 각 표의 행 내용이
+    /// 달라진 만큼만 바꾼다(칸 높이 cellSz는 그대로). 평면 모델 편집이 적는 표 높이는 행
+    /// 높이를 비례로 나눈 추정이라 행 높이가 고르지 않은 표나 나눈 칸에서 어긋나므로, 편집
+    /// 전후에 같은 측정기로 잰 행 높이 합의 차이를 편집 전 높이에 더해 안쪽에서 바깥쪽으로
+    /// 적는다. 원래 높이가 행 합보다 큰 표는 그 여유를 그대로 둔다. 글자처럼 취급 표는
+    /// 놓인 저장 줄과 같은 컨테이너 뒤 문단 vpos도 같은 차이만큼 옮겨, 바깥 표의 다음
+    /// 측정이 바뀐 줄을 본다. 첫 단계가 글상자면 글상자 크기는 바꾸지 않는다.
+    fn with_nested_structure<R>(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        edit: impl FnOnce(&mut Self, usize) -> Result<R, HwpError>,
+    ) -> Result<R, HwpError> {
+        self.nested_table_host(section_idx, parent_para_idx, path)?;
+        let measurer = self.table_content_measurer();
+        let before: Vec<Option<(i64, i64)>> = (0..path.len())
+            .map(|depth| {
+                let declared = self
+                    .path_table(section_idx, parent_para_idx, path, depth)
+                    .map(|table| i64::from(table.common.height))?;
+                let content =
+                    self.path_table_content(section_idx, parent_para_idx, path, depth, &measurer)?;
+                Some((declared, content))
+            })
+            .collect();
+        let value = self.edit_nested_table(section_idx, parent_para_idx, path, edit)?;
+        // 안쪽에서 바깥쪽으로: 바깥 표의 행은 그 안에서 바뀐 칸 하나가 바뀐 만큼보다 더
+        // 바뀔 수 없다. 측정기가 여러 겹 중첩 칸의 내용을 겹쳐 세는 경우에도 바깥 표가
+        // 안쪽 표보다 더 자라거나 줄지 않게, 바로 안쪽 표가 바뀐 양으로 범위를 둔다.
+        let mut inner_change: Option<i64> = None;
+        for depth in (0..path.len()).rev() {
+            let Some((declared, content_before)) = before[depth] else {
+                inner_change = None;
+                continue;
+            };
+            let Some(content_after) =
+                self.path_table_content(section_idx, parent_para_idx, path, depth, &measurer)
+            else {
+                inner_change = None;
+                continue;
+            };
+            let mut change = content_after - content_before;
+            if change.abs() <= ROUNDING_HU {
+                change = 0;
+            }
+            if let Some(inner) = inner_change {
+                change = change.clamp(inner.min(0), inner.max(0));
+            }
+            self.settle_path_table_height(
+                section_idx,
+                parent_para_idx,
+                path,
+                depth,
+                declared,
+                declared + change,
+            );
+            inner_change = Some(change);
+        }
+        Ok(value)
+    }
+
+    /// 경로의 `depth`번째 단계가 가리키는 표. 글상자 단계면 None이다.
+    fn path_table(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        depth: usize,
+    ) -> Option<&Table> {
+        let outer = self
+            .document
+            .sections
+            .get(section_idx)?
+            .paragraphs
+            .get(parent_para_idx)?;
+        let host = host_paragraph(outer, &path[..depth]).ok()?;
+        match host.controls.get(path[depth].0)? {
+            Control::Table(table) => Some(table),
+            _ => None,
+        }
+    }
+
+    /// 경로 `depth`번째 표의 행 내용 높이 합(HWPUNIT). 측정기는 행을 표 높이(sz)까지 늘려
+    /// 재므로, 내용이 줄어든 것도 보이도록 표 높이를 잠시 0으로 두고 잰다.
+    fn path_table_content(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        depth: usize,
+        measurer: &crate::renderer::height_measurer::HeightMeasurer,
+    ) -> Option<i64> {
+        let declared = std::mem::take(
+            &mut self
+                .path_table_mut(section_idx, parent_para_idx, path, depth)?
+                .common
+                .height,
+        );
+        let content = self
+            .path_table(section_idx, parent_para_idx, path, depth)
+            .map(|table| self.table_content_height(measurer, table));
+        if let Some(table) = self.path_table_mut(section_idx, parent_para_idx, path, depth) {
+            table.common.height = declared;
+        }
+        content
+    }
+
+    fn path_table_mut(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        depth: usize,
+    ) -> Option<&mut Table> {
+        let (paragraphs, host_idx) =
+            self.path_host_paragraphs(section_idx, parent_para_idx, path, depth)?;
+        match paragraphs
+            .get_mut(host_idx)?
+            .controls
+            .get_mut(path[depth].0)?
+        {
+            Control::Table(table) => Some(table),
+            _ => None,
+        }
+    }
+
+    /// 경로 `depth`번째 표가 놓인 문단 목록(본문·칸·글상자)과 그 안의 문단 번호.
+    fn path_host_paragraphs(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        depth: usize,
+    ) -> Option<(&mut Vec<Paragraph>, usize)> {
+        if depth == 0 {
+            let paragraphs = &mut self.document.sections.get_mut(section_idx)?.paragraphs;
+            return Some((paragraphs, parent_para_idx));
+        }
+        let paragraphs = self
+            .get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, &path[..depth])
+            .ok()?;
+        Some((paragraphs, path[depth - 1].2))
+    }
+
+    /// 경로 `depth`번째 표의 높이를 `declared`에서 `height`로 적는다. 글자처럼 취급 표는
+    /// 놓인 저장 줄과 같은 컨테이너 뒤 문단 vpos를 같은 차이만큼 옮긴다.
+    fn settle_path_table_height(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        depth: usize,
+        declared: i64,
+        height: i64,
+    ) {
+        let Ok(height_hu) = u32::try_from(height) else {
+            return;
+        };
+        let Some((paragraphs, host_idx)) =
+            self.path_host_paragraphs(section_idx, parent_para_idx, path, depth)
+        else {
+            return;
+        };
+        let control_idx = path[depth].0;
+        let treat_as_char = matches!(
+            paragraphs.get(host_idx).and_then(|para| para.controls.get(control_idx)),
+            Some(Control::Table(table)) if tac_height(table).is_some()
+        );
+        if treat_as_char && height != declared {
+            move_host_row(paragraphs, host_idx, control_idx, declared, height);
+        }
+        if let Some(Control::Table(table)) = paragraphs
+            .get_mut(host_idx)
+            .and_then(|para| para.controls.get_mut(control_idx))
+        {
+            if i64::from(table.common.height) != height {
+                table.sync_ctrl_height(height_hu);
+            }
+        }
+    }
+
+    /// 안쪽 표가 든 문단을 잠시 본문 문단 자리에 두고 `edit(self, control)`를 실행한다.
+    fn edit_nested_table<R>(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        edit: impl FnOnce(&mut Self, usize) -> Result<R, HwpError>,
+    ) -> Result<R, HwpError> {
+        let (host, control_idx) = self.nested_table_host(section_idx, parent_para_idx, path)?;
+        if table_has_border_paint(host, control_idx) {
+            return Err(error(DRAWN_BORDERS));
+        }
         let (steps, _) = split_path(path)?;
 
         let paragraphs = &mut self.document.sections[section_idx].paragraphs;
@@ -275,12 +479,7 @@ impl DocumentCore {
         // 편집 동안 바깥 문단은 문서 밖에 있었으므로 `steps`가 가리키는 빈 자리는 그대로다.
         *host_paragraph_mut(&mut paragraphs[parent_para_idx], steps)
             .expect("the outer paragraph keeps its shape while the host is out") = host;
-        let value = result?;
-
-        if let Some(declared) = declared {
-            self.move_nested_tac_host_row(section_idx, parent_para_idx, path, declared);
-        }
-        Ok(value)
+        result
     }
 
     /// 글자처럼 취급 안쪽 표 높이가 `declared`에서 달라졌을 때 그 표가 놓인 칸(글상자)
@@ -344,7 +543,7 @@ impl DocumentCore {
         edit: StructureEdit,
     ) -> Result<String, HwpError> {
         let (row_count, col_count) =
-            self.with_nested_table(section_idx, parent_para_idx, path, |doc, control_idx| {
+            self.with_nested_structure(section_idx, parent_para_idx, path, |doc, control_idx| {
                 let table = doc.get_table_mut(section_idx, parent_para_idx, control_idx)?;
                 edit.apply(table, |_, _| {})
                     .map_err(HwpError::RenderError)?;
@@ -492,7 +691,7 @@ impl DocumentCore {
             );
         }
         let cell_count =
-            self.with_nested_table(section_idx, parent_para_idx, path, |doc, control_idx| {
+            self.with_nested_structure(section_idx, parent_para_idx, path, |doc, control_idx| {
                 doc.merge_table_cells_edit(
                     section_idx,
                     parent_para_idx,
@@ -517,7 +716,7 @@ impl DocumentCore {
         split: impl FnOnce(&mut Table) -> Result<(), String>,
     ) -> Result<String, HwpError> {
         let cell_count =
-            self.with_nested_table(section_idx, parent_para_idx, path, |doc, control_idx| {
+            self.with_nested_structure(section_idx, parent_para_idx, path, |doc, control_idx| {
                 doc.split_table_cells_edit(section_idx, parent_para_idx, control_idx, true, split)
             })?;
         Ok(crate::document_core::helpers::json_ok_with(&format!(
