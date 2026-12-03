@@ -1097,6 +1097,7 @@ class _MobileEditorState extends State<_MobileEditor>
       case MobileToolbarAction.strikethrough:
       case MobileToolbarAction.fontName:
       case MobileToolbarAction.fontSize:
+      case MobileToolbarAction.characterSlots:
       case MobileToolbarAction.textColor:
       case MobileToolbarAction.highlight:
       case MobileToolbarAction.paragraphAlignment:

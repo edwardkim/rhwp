@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:rhwp_native_reference/rhwp_native.dart';
 
+import 'mobile_character_slots.dart';
 import 'mobile_equation_dialog.dart';
 import 'mobile_insert_palette.dart';
 
@@ -120,6 +123,7 @@ Future<void> formatMobileSelection(
       await _choose(context, '서식', {
         'bold': '굵게',
         'fontSize': '글자 크기',
+        if (mobileCharacterSlotsSupported(caps)) 'characterSlots': '언어별 글자 모양',
         'alignment': '문단 정렬',
         if (caps['characterDecorationFormatting'] == true) ..._decorations,
         if (caps['characterFontColorFormatting'] == true) ...{
@@ -129,6 +133,25 @@ Future<void> formatMobileSelection(
         if (caps['characterHighlightFormatting'] == true) 'shadeColor': '형광펜',
       });
   if (option == null || !context.mounted) return;
+  if (option == 'characterSlots') {
+    final patch = await editMobileCharacterSlots(context, formatting, caps);
+    if (patch == null || patch.isEmpty || !context.mounted) return;
+    final current = document.info;
+    if (current == null || current.documentId != checkpoint.documentId ||
+        current.revision != checkpoint.revision ||
+        current.fontGeneration != checkpoint.fontGeneration ||
+        jsonEncode(current.selection) != jsonEncode(selection)) {
+      throw const FormatException('글자 모양을 편집하는 동안 문서의 선택이 바뀌었습니다.');
+    }
+    await _command(document, checkpoint, 'formatCharacters', patch);
+    final fonts = patch['fontSlotNames'];
+    if (fonts is List) {
+      for (final name in fonts.whereType<String>().toSet()) {
+        await onFontApplied?.call(name);
+      }
+    }
+    return;
+  }
   if (option == 'alignment') {
     final alignment = await _choose(context, '문단 정렬', const {
       'left': '왼쪽',

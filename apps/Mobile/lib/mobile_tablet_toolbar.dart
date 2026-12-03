@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'mobile_character_slots.dart';
+
 bool supportsMobileObjectProperties(Map<String, Object?> capabilities) =>
     capabilities['editableObjectAt'] == true ||
     capabilities['pictureObjectProperties'] == true ||
@@ -26,6 +28,7 @@ enum MobileToolbarAction {
     formatOption: 'fontName',
   ),
   fontSize('글자 크기', Icons.format_size, formatOption: 'fontSize'),
+  characterSlots('언어별 글자 모양', Icons.translate, formatOption: 'characterSlots'),
   bold('굵게', Icons.format_bold, formatOption: 'bold'),
   italic(
     '기울임',
@@ -116,6 +119,10 @@ enum MobileToolbarAction {
     if (this == objectProperties) {
       return supportsMobileObjectProperties(capabilities);
     }
+    if (this == characterSlots &&
+        !mobileCharacterSlotsSupported(capabilities)) {
+      return false;
+    }
     final feature = capability;
     return (feature == null || capabilities[feature] == true) &&
         (formatOption == null ||
@@ -144,6 +151,7 @@ enum _ToolbarGroup {
   format('서식', [
     MobileToolbarAction.fontName,
     MobileToolbarAction.fontSize,
+    MobileToolbarAction.characterSlots,
     MobileToolbarAction.bold,
     MobileToolbarAction.italic,
     MobileToolbarAction.underline,
