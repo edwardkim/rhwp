@@ -64,6 +64,18 @@ struct SearchHit {
     /// 수식 script 안의 매치이면, 해당 문단 controls 안의 Equation 인덱스.
     /// `cell_context`가 있으면 그 셀/글상자 문단 안의 인덱스이고, 없으면 본문 문단 인덱스다.
     equation_control: Option<usize>,
+    equation_anchor: Option<usize>,
+}
+
+impl SearchHit {
+    fn equation_json(&self) -> String {
+        self.equation_control
+            .zip(self.equation_anchor)
+            .map(|(control, anchor)| {
+                format!(",\"equationControl\":{control},\"equationAnchor\":{anchor}")
+            })
+            .unwrap_or_default()
+    }
 }
 
 fn replace_char_range(text: &mut String, offset: usize, length: usize, replacement: &str) {
@@ -204,6 +216,7 @@ fn search_first_body(doc: &DocumentCore, query: &str, case_sensitive: bool) -> O
                     cell_context: None,
                     is_text_box: false,
                     equation_control: None,
+                    equation_anchor: None,
                 });
             }
         }
@@ -233,14 +246,31 @@ fn push_container_hits(
             cell_context: cell.cloned(),
             is_text_box,
             equation_control: None,
+            equation_anchor: None,
         });
     }
     // 수식 스크립트 — 렌더 트리(EquationNode)가 아니라 IR을 직접 순회하므로
     // #3419(export-text/markdown 쪽 수식 텍스트화)와는 별개 경로. 셀/글상자와
     // 별도 equation_control 로 표시해 커서 이동 대상에서는 제외한다.
+    let mut positions = None;
     for (equation_index, control) in container.controls.iter().enumerate() {
         if let Control::Equation(equation) = control {
-            for (offset, length) in pattern.find_matches(&equation.script) {
+            let matches = pattern.find_matches(&equation.script);
+            if matches.is_empty() {
+                continue;
+            }
+            let positions = positions.get_or_insert_with(|| container.control_text_positions());
+            let position = positions[equation_index];
+            let preceding = container
+                .controls
+                .iter()
+                .enumerate()
+                .filter(|(i, ctrl)| {
+                    ctrl.is_logical_inline() && (positions[*i], *i) < (position, equation_index)
+                })
+                .count();
+            let anchor = position + preceding;
+            for (offset, length) in matches {
                 results.push(SearchHit {
                     sec: sec_idx,
                     para: para_idx,
@@ -249,6 +279,7 @@ fn push_container_hits(
                     cell_context: cell.cloned(),
                     is_text_box,
                     equation_control: Some(equation_index),
+                    equation_anchor: Some(anchor),
                 });
             }
         }
@@ -490,10 +521,7 @@ impl DocumentCore {
                 Some(cell) => format_cell_context(cell),
                 None => String::new(),
             };
-            let equation_ctx = h
-                .equation_control
-                .map(|control| format!(",\"equationControl\":{}", control))
-                .unwrap_or_default();
+            let equation_ctx = h.equation_json();
             json_parts.push(format!(
                 "{{\"sec\":{},\"para\":{},\"charOffset\":{},\"length\":{}{}{}}}",
                 h.sec, h.para, h.char_offset, h.length, cell_ctx, equation_ctx
@@ -894,10 +922,7 @@ fn format_search_hit(hit: &SearchHit, wrapped: bool, total_match_count: usize) -
         Some(cell) => format_cell_context(cell),
         None => String::new(),
     };
-    let equation_ctx = hit
-        .equation_control
-        .map(|control| format!(",\"equationControl\":{}", control))
-        .unwrap_or_default();
+    let equation_ctx = hit.equation_json();
     format!(
         "{{\"found\":true,\"wrapped\":{},\"sec\":{},\"para\":{},\"charOffset\":{},\"length\":{},\"totalMatchCount\":{}{}{}}}",
         wrapped,
