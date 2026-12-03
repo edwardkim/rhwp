@@ -257,16 +257,29 @@ Future<Map<String, Object?>?> _drawingAt(
     _expectObject(reply, 'editableObject', checkpoint, point.page);
     return reply;
   }
-  if (!allowLegacyDrawing ||
-      caps['drawingObjectSelection'] != true ||
-      caps['shapeObjectProperties'] != true) {
-    return null;
-  }
+  if (!allowLegacyDrawing) return null;
+  final includeShapes =
+      caps['drawingObjectSelection'] == true &&
+      caps['shapeObjectProperties'] == true;
+  final includeEquations = caps['equationObjectProperties'] == true;
+  if (!includeShapes && !includeEquations) return null;
   final hit = await document.request('pictureObjectAt', {
     ...location,
-    'includeShapes': true,
+    if (includeShapes) 'includeShapes': true,
+    if (includeEquations) 'includeEquations': true,
   }, checkpoint);
   _expectObject(hit, 'pictureObject', checkpoint, point.page);
+  final equation = hit['equation'];
+  if (includeEquations && equation != null) {
+    if (equation is! Map ||
+        equation['address'] is! Map ||
+        equation['properties'] is! Map) {
+      throw const FormatException('수식 속성을 읽을 수 없습니다.');
+    }
+    return {
+      'object': {...equation, 'kind': 'equation'},
+    };
+  }
   final drawing = hit['shape'];
   if (drawing == null) return {'picture': hit['picture']};
   if (drawing is! Map || drawing['address'] is! Map) {
