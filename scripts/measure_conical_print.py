@@ -35,7 +35,10 @@ def points(cell):
     # For edge origins take the nearest inside patch, clear of the cell border.
     yield ("center", 0, int(max(LEFT + 3, min(LEFT + width - 4, cx))),
            int(max(TOP + 3, min(TOP + height - 4, cy))))
-    for radius in (min(width, height) // 8, min(width, height) // 4):
+    # The inner 1/8 ring intersects the printed "RADIAL n" text on pages
+    # 1–3. Both rings below clear those labels, including horizontal rays.
+    short_side = min(width, height)
+    for radius in (short_side // 4, 3 * short_side // 8):
         for angle in range(0, 360, 45):
             x = round(cx + radius * math.cos(math.radians(angle)))
             y = round(cy + radius * math.sin(math.radians(angle)))
