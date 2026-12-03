@@ -1403,30 +1403,45 @@ pub enum PathCommand {
 pub fn svg_arc_to_beziers(
     x1: f64,
     y1: f64,
-    mut rx: f64,
-    mut ry: f64,
+    rx: f64,
+    ry: f64,
     phi_deg: f64,
     large_arc: bool,
     sweep: bool,
     x2: f64,
     y2: f64,
 ) -> Vec<PathCommand> {
-    use std::f64::consts::PI;
-
-    let mut result = Vec::new();
-
-    // 퇴화 케이스: 시작점 == 끝점
     if (x1 - x2).abs() < 1e-6 && (y1 - y2).abs() < 1e-6 {
-        return result;
+        return Vec::new();
     }
-    // 퇴화 케이스: 반지름 0
-    rx = rx.abs();
-    ry = ry.abs();
-    if rx < 1e-6 || ry < 1e-6 {
-        result.push(PathCommand::LineTo(x2, y2));
-        return result;
+    if rx.abs() < 1e-6 || ry.abs() < 1e-6 {
+        return vec![PathCommand::LineTo(x2, y2)];
     }
+    svg_arc_curves(
+        (x1, y1),
+        (x2, y2),
+        (rx.abs(), ry.abs()),
+        phi_deg,
+        large_arc,
+        sweep,
+        1e-10,
+    )
+}
 
+// The endpoints must be distinct and the radii positive. Page-space callers
+// retain their existing denominator cutoff. Glyph coordinates can be magnified
+// by the run transform, so those callers can request the full f64 geometry.
+fn svg_arc_curves(
+    (x1, y1): (f64, f64),
+    (x2, y2): (f64, f64),
+    (mut rx, mut ry): (f64, f64),
+    phi_deg: f64,
+    large_arc: bool,
+    sweep: bool,
+    min_denominator: f64,
+) -> Vec<PathCommand> {
+    use std::f64::consts::PI;
+    let mut result = Vec::new();
     let phi = phi_deg.to_radians();
     let cos_phi = phi.cos();
     let sin_phi = phi.sin();
@@ -1452,7 +1467,11 @@ pub fn svg_arc_to_beziers(
     // Step 3: 중심점' (cx', cy') 계산
     let num = (rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2).max(0.0);
     let den = rx2 * y1p2 + ry2 * x1p2;
-    let sq = if den > 1e-10 { (num / den).sqrt() } else { 0.0 };
+    let sq = if den > min_denominator {
+        (num / den).sqrt()
+    } else {
+        0.0
+    };
     let sign = if large_arc == sweep { -1.0 } else { 1.0 };
     let cxp = sign * sq * rx * y1p / ry;
     let cyp = sign * sq * (-ry * x1p) / rx;
