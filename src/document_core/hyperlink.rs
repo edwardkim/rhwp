@@ -44,6 +44,13 @@ pub struct HyperlinkInfo {
     pub bookmark: Option<String>,
 }
 
+#[derive(Clone, Copy)]
+enum PicturePolicy {
+    Reject,
+    InsertTextLink { start: usize, end: usize },
+    RemoveLink,
+}
+
 impl DocumentCore {
     /// 지정 문단의 링크를 조회한다. 미지원 scheme도 원문 주소 그대로 반환한다.
     pub fn hyperlinks_native(
@@ -105,7 +112,7 @@ impl DocumentCore {
         end: usize,
         command: String,
     ) -> Result<u32, HwpError> {
-        self.validate_hyperlink_paragraph(target, false)?;
+        self.validate_hyperlink_paragraph(target, PicturePolicy::InsertTextLink { start, end })?;
         let mut candidate = self.hyperlink_paragraph(target)?.clone();
         let len = candidate.text.chars().count();
         if start >= end || end > len {
@@ -145,6 +152,22 @@ impl DocumentCore {
                     > start
             })
             .unwrap_or(candidate.controls.len());
+        let mut expected_positions = None;
+        if candidate
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Picture(_)))
+        {
+            super::queries::field_query::raw_slot_gaps(&candidate)?;
+            if !candidate.markpen_marks.is_empty() {
+                return Err(invalid(
+                    "그림과 함께 있는 형광펜 마커의 위치를 확인할 수 없습니다",
+                ));
+            }
+            let mut positions = positions;
+            positions.insert(insert_idx, start);
+            expected_positions = Some(positions);
+        }
         let original_format = crate::model::hyperlink_format::OriginalFormat::capture(
             &candidate,
             &self.document.doc_info.char_shapes,
@@ -184,6 +207,13 @@ impl DocumentCore {
         candidate
             .field_ranges
             .sort_by_key(|r| (r.start_char_idx, r.control_idx));
+        if let Some(expected) = expected_positions {
+            super::queries::field_query::raw_slot_gaps(&candidate)?;
+            if candidate.control_text_positions() != expected {
+                return Err(invalid("링크 삽입 후 다른 개체의 글자 위치가 달라졌습니다"));
+            }
+            validate_link_picture_boundary(&candidate, &expected, insert_idx, start, end)?;
+        }
         self.commit_hyperlink_paragraph(target, candidate, field_id)?;
         Ok(field_id)
     }
@@ -218,7 +248,7 @@ impl DocumentCore {
         command: String,
         path: Option<&str>,
     ) -> Result<bool, HwpError> {
-        self.validate_hyperlink_paragraph(target, false)?;
+        self.validate_hyperlink_paragraph(target, PicturePolicy::Reject)?;
         let p = self.hyperlink_paragraph(target)?;
         let (_, idx) = find_link(p, field_id)?;
         let Control::Field(field) = &p.controls[idx] else {
@@ -291,7 +321,7 @@ impl DocumentCore {
         if text.trim().is_empty() || text.chars().any(char::is_control) {
             return Err(invalid("표시할 글자를 한 줄로 입력해 주세요"));
         }
-        self.validate_hyperlink_paragraph(target, false)?;
+        self.validate_hyperlink_paragraph(target, PicturePolicy::Reject)?;
         let mut candidate = self.hyperlink_paragraph(target)?.clone();
         let (range_idx, ctrl_idx) = find_link(&candidate, field_id)?;
         let mut original_format = match &candidate.controls[ctrl_idx] {
@@ -386,7 +416,7 @@ impl DocumentCore {
         field_id: u32,
         restore_format: bool,
     ) -> Result<(), HwpError> {
-        self.validate_hyperlink_paragraph(target, true)?;
+        self.validate_hyperlink_paragraph(target, PicturePolicy::RemoveLink)?;
         let mut candidate = self.hyperlink_paragraph(target)?.clone();
         let (range_idx, ctrl_idx) = find_link(&candidate, field_id)?;
         let range = candidate.field_ranges[range_idx].clone();
@@ -529,7 +559,7 @@ impl DocumentCore {
     fn validate_hyperlink_paragraph(
         &self,
         target: &HyperlinkTarget,
-        allow_pictures: bool,
+        pictures: PicturePolicy,
     ) -> Result<(), HwpError> {
         let p = self.hyperlink_paragraph(target)?;
         if p.field_ranges.iter().any(|r| {
@@ -539,7 +569,7 @@ impl DocumentCore {
         }) {
             return Err(invalid("필드 범위가 문단과 일치하지 않습니다"));
         }
-        let positions = if allow_pictures
+        let positions = if !matches!(pictures, PicturePolicy::Reject)
             && p.controls
                 .iter()
                 .any(|control| matches!(control, Control::Picture(_)))
@@ -558,12 +588,17 @@ impl DocumentCore {
                         && r.start_char_idx <= r.end_char_idx
                         && r.inner_slot_count == 0
                 }),
-                Control::Picture(_) if allow_pictures => {
-                    let position = positions[idx];
-                    p.field_ranges.iter().any(|range| {
-                        (range.start_char_idx..=range.end_char_idx).contains(&position)
-                    })
-                }
+                Control::Picture(picture) => match pictures {
+                    PicturePolicy::Reject => true,
+                    PicturePolicy::InsertTextLink { start, end } => {
+                        // An empty picture record has no resource to preserve.
+                        picture.image_attr.bin_data_id == 0
+                            || (start < positions[idx] && positions[idx] < end)
+                    }
+                    PicturePolicy::RemoveLink => p.field_ranges.iter().any(|range| {
+                        (range.start_char_idx..=range.end_char_idx).contains(&positions[idx])
+                    }),
+                },
                 _ => true,
             })
             || p.char_offsets.len() != p.text.chars().count()
@@ -662,6 +697,48 @@ fn find_link(p: &Paragraph, id: u32) -> Result<(usize, usize), HwpError> {
             _ => None,
         })
         .ok_or_else(|| invalid("하이퍼링크 필드를 찾을 수 없습니다"))
+}
+
+/// 같은 글자 경계의 그림이 링크 안쪽으로 들어가지 않았는지 실제 저장 순서로 확인한다.
+fn validate_link_picture_boundary(
+    paragraph: &Paragraph,
+    positions: &[usize],
+    link_control: usize,
+    start: usize,
+    end: usize,
+) -> Result<(), HwpError> {
+    let boundary_pictures = paragraph
+        .controls
+        .iter()
+        .enumerate()
+        .filter(|&(index, control)| {
+            matches!(control, Control::Picture(_))
+                && (positions[index] == start || positions[index] == end)
+        });
+    let mut boundary_pictures = boundary_pictures.peekable();
+    if boundary_pictures.peek().is_none() {
+        return Ok(());
+    }
+
+    let bad_order = || invalid("링크 경계의 그림이 링크 밖에 남는지 확인할 수 없습니다");
+    let slots = crate::serializer::body_text::control_stream_slots(paragraph);
+    let (begin, _) = slots[link_control].ok_or_else(bad_order)?;
+    let range_index = paragraph
+        .field_ranges
+        .iter()
+        .position(|range| range.control_idx == link_control)
+        .ok_or_else(bad_order)?;
+    let close = crate::serializer::body_text::field_stream_ends(paragraph)[range_index]
+        .ok_or_else(bad_order)?;
+    for (index, _) in boundary_pictures {
+        let (picture, _) = slots[index].ok_or_else(bad_order)?;
+        if (positions[index] == start && picture >= begin)
+            || (positions[index] == end && picture <= close)
+        {
+            return Err(bad_order());
+        }
+    }
+    Ok(())
 }
 
 fn raw_boundary(p: &Paragraph, offset: usize) -> u32 {
