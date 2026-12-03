@@ -8314,6 +8314,37 @@ impl LayoutEngine {
                 stored_single_line_fits_cell && total_text_width > available_width * 1.15;
             let is_hancom_company_pua_logo_line =
                 is_hancom_company_pua_logo_line(comp_line, alignment);
+            // 저장된 본문 글줄 뒤에 글자취급 표만 있는 마지막 줄이 오면,
+            // 한컴 2020·2024 Print는 글줄의 원문 선두 공백에도 양쪽 정렬 여분을
+            // 나눈다. 응시원서에서 숨은 선두 공백 28칸을 자연 폭으로 고정하면
+            // 나머지 여분을 낱말 사이 두 칸이 모두 받아 제목 앞 단어가 밀린다.
+            let justify_prefix_before_saved_table = needs_justify
+                && cell_ctx.is_none()
+                && profile.hwp5_stored_pagination_layout()
+                && !profile.session_edited()
+                && !source_metrics_reflowed
+                && !has_tabs
+                && line_indent == 0.0
+                && line_tac_offsets_for_width.is_empty()
+                && line_idx + 2 == composed.lines.len()
+                && composed.lines[line_idx + 1]
+                    .runs
+                    .iter()
+                    .all(|run| effective_text_for_metrics(run).trim().is_empty())
+                && para.is_some_and(|paragraph| {
+                    // inline_controls의 초기 줄 번호는 소유 증거가 아니다.
+                    // 표 제어의 원본 UTF-16 위치와 다음 저장 줄 시작점을 맞춘다.
+                    paragraph.line_segs.get(line_idx + 1).is_some_and(|next| {
+                        paragraph
+                            .controls
+                            .iter()
+                            .zip(paragraph.control_utf16_positions())
+                            .any(|(control, position)| {
+                                position == next.text_start
+                                    && matches!(control, Control::Table(table) if table.common.treat_as_char)
+                            })
+                    })
+                });
 
             // 생성한 soft-wrap 구분 공백과 개체/탭은 기존 소유·측정 계약을
             // 유지한다. 순수 비분배 정렬 글줄은 가시 점유로
@@ -8344,7 +8375,10 @@ impl LayoutEngine {
                 .chain(click_here_positions.iter().copied())
                 .filter(|pos| *pos >= comp_line.char_start)
                 .min();
-            let mut first_inline_pos = if needs_justify && !is_hancom_company_pua_logo_line {
+            let mut first_inline_pos = if needs_justify
+                && !is_hancom_company_pua_logo_line
+                && !justify_prefix_before_saved_table
+            {
                 first_owned_inline
             } else {
                 Some(comp_line.char_start)
@@ -8479,7 +8513,10 @@ impl LayoutEngine {
                     .is_some_and(|style| style.auto_tab_left && style.indent < 0.0)
             {
                 fixed_tab_prefix_by_run(&leading_space_plan.line, 1)
-            } else if needs_justify_spacing && !is_hancom_company_pua_logo_line {
+            } else if needs_justify_spacing
+                && !is_hancom_company_pua_logo_line
+                && !justify_prefix_before_saved_table
+            {
                 // Both measurement and emitted advances stop indentation at
                 // the same visible owner, including a note marker outside
                 // text runs. A following space belongs to body distribution.
