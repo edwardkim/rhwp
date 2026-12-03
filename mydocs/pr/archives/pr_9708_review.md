@@ -316,3 +316,28 @@
 ## 통합 검증
 
 [통합 PR #9806 검토](pr_9806_review.md)에 코드 CI와 보호문서 전쪽 검증을 연결했다.
+
+## #9806 후속 전쪽 대조
+
+과거 점수 하락으로 표시된 쪽은 원 PR과 같은 독립 한컴 2020 Print를 다시 적용해 판독했다. 05037 응시원서에서는 실제 수신처 시작 위치 오차를 확인해, 다음 저장 줄을 단독으로 차지한 글자취급 표 앞의 본문 줄이 선두 공백에도 정렬 여분을 나누도록 보정했다. 표 발췌본 두 쪽은 원본 글꼴 공급을 복원해 WASM 100.00%로 검증했다.
+
+1쪽 사진 칸 오른쪽 ㊞ 도장 안내의 점선 사각형은 한컴 Print에서 도장 주변까지만 보인다. Native 렌더 트리에서 후보와 devel의 안내 사각형 위치와 높이(160.9px)가 같고 해당 영역의 PNG도 일치했다. 기존 테두리 차이는 이번 보정 범위에서 제외했다.
+
+| 원 PR | 제출 행 | 과거 수치보다 낮은 행 | 동일 조건에서 PNG가 같은 행 | 실제 하락 |
+| --- | ---: | ---: | ---: | ---: |
+| #9708 | 516 | 18 | 18 | 0 |
+
+| 출력 | 원 PR 제출값 | devel 동일 조건 | 후속 후보 | review | overlay |
+| --- | ---: | ---: | ---: | --- | --- |
+| Native 1쪽 | 98.42% | 98.39% | 99.52% | ![Native review](../assets/pr9806_original_fidelity_20261203/direct/native/tac_table_after_decoration/review-001.png) | ![Native overlay](../assets/pr9806_original_fidelity_20261203/direct/native/tac_table_after_decoration/overlay-001.png) |
+| fresh WASM 1쪽 | 98.36% | 98.41% | 99.53% | ![fresh WASM review](../assets/pr9806_original_fidelity_20261203/direct/wasm/tac_table_after_decoration/review-001.png) | ![fresh WASM overlay](../assets/pr9806_original_fidelity_20261203/direct/wasm/tac_table_after_decoration/overlay-001.png) |
+| 표 아래 본문 원점 발췌본 · fresh WASM 2쪽 | 97.69% | 100.00% | 100.00% | ![fresh WASM review](../assets/pr9806_original_fidelity_20261203/direct/wasm/page_opening_host_below_table/review-002.png) | ![fresh WASM overlay](../assets/pr9806_original_fidelity_20261203/direct/wasm/page_opening_host_below_table/overlay-002.png) |
+| 문단 상단 원점 발췌본 · fresh WASM 3쪽 | 97.71% | 100.00% | 100.00% | ![fresh WASM review](../assets/pr9806_original_fidelity_20261203/direct/wasm/paragraph_top_offset_origin/review-003.png) | ![fresh WASM overlay](../assets/pr9806_original_fidelity_20261203/direct/wasm/paragraph_top_offset_origin/overlay-003.png) |
+
+[전쪽 TSV·PDF·후속 검증 기록](../assets/pr9806_original_fidelity_20261203/README.md)
+
+### #9808 병합 후 기존 contributor 댓글 수정 계획
+
+[기존 검토 댓글](https://github.com/edwardkim/rhwp/pull/9708#issuecomment-7377051391)에 후속 병합 SHA로 확인한 최신 수치와 해당 원 PR의
+review·overlay 12장을 반영한다. #9806 당시의 설명과 그림은 이력으로 보존한다.
+[후속 통합 검토](pr_9808_review.md)

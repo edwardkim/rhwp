@@ -29,6 +29,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
+use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 
 fn open(path: &str) -> DocumentCore {
@@ -129,6 +130,37 @@ fn tac_table_after_drawn_line_does_not_repeat_line_advance() {
         "표는 「…귀하」 줄 바로 아래에서 시작한다: 줄 아래끝 {:.2}, 표 {:.2}",
         host.y + host.height,
         table.y
+    );
+}
+
+/// 표가 다음 저장 줄을 전부 차지하면 앞 글줄의 원문 선두 공백에도 정렬 여분이 배분된다.
+#[test]
+fn saved_heading_before_inline_table_distributes_prefix_spaces() {
+    let core = open("samples/issue9698/tac_table_after_decoration.hwp");
+    let tree = core.build_page_render_tree(0).expect("1쪽");
+    let (x, run) = nodes(&tree.root)
+        .into_iter()
+        .find_map(|node| match &node.node_type {
+            RenderNodeType::TextRun(run)
+                if run.para_index == Some(7)
+                    && run.cell_context.is_none()
+                    && run.text.starts_with("경상남도 산청군의회") =>
+            {
+                Some((node.bbox.x, run))
+            }
+            _ => None,
+        })
+        .expect("표 위의 응시원서 수신처 제목");
+    let second_word_offset = run.layout_positions.as_ref().map_or_else(
+        || EmbeddedTextMeasurer.compute_char_positions(&run.text, &run.style)[5],
+        |positions| positions[5],
+    );
+    // 한컴 2020 Print에서 읽은 96 DPI의 두 단어 첫 글자 원점이다.
+    assert!((x - 315.029).abs() <= 1.0, "첫 단어 원점: {x:.3}px");
+    let second_word_x = x + second_word_offset;
+    assert!(
+        (second_word_x - 406.180).abs() <= 1.0,
+        "둘째 단어 원점: {second_word_x:.3}px"
     );
 }
 
