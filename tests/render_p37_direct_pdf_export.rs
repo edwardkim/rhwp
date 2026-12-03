@@ -2544,3 +2544,107 @@ fn pdf_outlines_do_not_adopt_headings_from_an_omitted_section() {
         assert!(roots[2].title.ends_with("부칙"), "{roots:?}");
     }
 }
+
+#[test]
+fn six_conical_print_cells_use_physical_angles_and_remain_closed_for_direct_pdf() {
+    use rhwp::paint::RenderProfile;
+    use rhwp::renderer::skia::SkiaLayerRenderer;
+
+    let doc = rhwp::DocumentCore::from_bytes(include_bytes!(
+        "fixtures/gradient/conical-center-contract.hwpx"
+    ))
+    .unwrap();
+    // Independent Hancom 2020 Print, pdf/issue536/conical-center-contract-2020.pdf.
+    // Its 0-degree ramp has the same color at equal angles on either half turn.
+    let colors: [[u8; 3]; 5] = [
+        [200, 204, 248],
+        [213, 216, 249],
+        [228, 230, 251],
+        [241, 242, 253],
+        [255, 255, 255],
+    ];
+    let pages = [
+        (201, 216, 240, 240, 60),
+        (241, 176, 320, 160, 40),
+        (161, 256, 160, 320, 40),
+        (81, 176, 320, 160, 40),
+        (401, 176, 320, 160, 40),
+        (241, 96, 320, 160, 40),
+    ];
+    for (page, (cx, cy, w, h, r)) in pages.into_iter().enumerate() {
+        let tree = doc
+            .build_page_layer_tree_with_profile(page as u32, RenderProfile::Print)
+            .unwrap();
+        assert!(tree.to_json().contains("\"conicalCenter\""));
+        let raster = SkiaLayerRenderer::new()
+            .render_pixels_with_options(&tree, Default::default())
+            .unwrap();
+        for radius in [r, r + r / 2] {
+            let diagonal = (f64::from(radius) / 2.0_f64.sqrt()).round() as i32;
+            for (dx, dy, band) in [
+                (radius, 0, 0),
+                (diagonal, diagonal, 1),
+                (0, radius, 2),
+                (-diagonal, diagonal, 3),
+                (-radius, 0, 4),
+                (-diagonal, -diagonal, 3),
+                (0, -radius, 2),
+                (diagonal, -diagonal, 1),
+            ] {
+                let (x, y) = (cx + dx, cy + dy);
+                if !(84..81 + w - 3).contains(&x) || !(99..96 + h - 3).contains(&y) {
+                    continue;
+                }
+                let offset = y as usize * raster.stride + x as usize * 4;
+                for (actual, printed) in raster.bytes[offset..offset + 3].iter().zip(colors[band]) {
+                    assert!(
+                        actual.abs_diff(printed) <= 2,
+                        "page {} at ({x}, {y}): {actual} vs {printed}",
+                        page + 1
+                    );
+                }
+            }
+        }
+        let err = doc.render_page_pdf_direct_native(page as u32).unwrap_err();
+        assert!(err.to_string().contains("non-linear gradient fill"));
+    }
+}
+
+#[test]
+fn conical_print_admission_preserves_unmeasured_ramps_and_rotations() {
+    use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+    use rhwp::renderer::render_tree::{BoundingBox, RectangleNode};
+    use rhwp::renderer::{expand_gradient_steps, GradientFillInfo, ShapeStyle};
+
+    let bounds = BoundingBox::new(0.0, 0.0, 120.0, 60.0);
+    for (kind, angle, steps, center, colors, admitted) in [
+        (3, 0, 50, 50, vec![0x00ff00, 0xff0000], true),
+        (3, 90, 50, 50, vec![0x00ff00, 0xff0000], false),
+        (3, 0, 8, 50, vec![0x00ff00, 0xff0000], false),
+        (3, 0, 50, 20, vec![0x00ff00, 0xff0000], false),
+        (3, 0, 50, 50, vec![0x00ff00, 0xffffff, 0xff0000], false),
+        (2, 0, 50, 50, vec![0x00ff00, 0xff0000], false),
+        (4, 0, 50, 50, vec![0x00ff00, 0xff0000], false),
+    ] {
+        let (colors, positions) = expand_gradient_steps(&colors, &[], steps, center);
+        let gradient = GradientFillInfo {
+            gradient_type: kind,
+            angle,
+            center_x: 50,
+            center_y: 50,
+            colors,
+            positions,
+        };
+        let op = PaintOp::rectangle(
+            bounds,
+            RectangleNode::new(0.0, ShapeStyle::default(), Some(Box::new(gradient))),
+        );
+        let tree = PageLayerTree::with_profile(
+            120.0,
+            60.0,
+            LayerNode::leaf(bounds, None, vec![op]),
+            RenderProfile::Print,
+        );
+        assert_eq!(tree.to_json().contains("\"conicalCenter\""), admitted);
+    }
+}
