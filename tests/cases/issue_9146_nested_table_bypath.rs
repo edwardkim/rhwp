@@ -881,6 +881,25 @@ fn as_stored_lines(doc: &mut DocumentCore, para: usize, tables: &[Path]) {
     }
 }
 
+/// 문단 기준 위아래 배치 바깥 표 뒤 문단들을 한컴이 쓴 저장 줄처럼 표 아래 끝보다 아래에
+/// 둔다(엔진이 새로 만든 문서의 저장 줄은 표 높이를 띄우지 않는다).
+fn below_block_table(doc: &mut DocumentCore, para: usize) {
+    let paragraphs = &mut doc.document_mut().sections[0].paragraphs;
+    let Control::Table(table) = &paragraphs[para].controls[0] else {
+        panic!("outer table");
+    };
+    let bottom = paragraphs[para].line_segs[0].vertical_pos
+        + table.common.height as i32
+        + i32::from(table.outer_margin_bottom);
+    let shift = bottom - paragraphs[para + 1].line_segs[0].vertical_pos;
+    for next in &mut paragraphs[para + 1..] {
+        for line in &mut next.line_segs {
+            line.vertical_pos += shift;
+            line.tag &= !LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+        }
+    }
+}
+
 fn changes(after: &[i64], before: &[i64]) -> Vec<i64> {
     after.iter().zip(before).map(|(a, b)| a - b).collect()
 }
@@ -890,8 +909,8 @@ fn changes(after: &[i64], before: &[i64]) -> Vec<i64> {
 /// 9176→7894). 이 견본처럼 안쪽 표가 그 바깥 행의 가장 높은 칸이면 경로 위 모든 표가 같은
 /// 양만큼 바뀐다. 한 줄짜리 행을 넣고 지우는 양은 표마다 같아야 하고(행 높이가 고르지
 /// 않은 표에서도 비례 추정이 아님), 칸을 두 줄로 나누면 한 행만큼 자라며(표가 줄지 않음),
-/// 되돌리면 처음 높이로 돌아온다. 바깥 표가 글자처럼 취급이면 본문 뒤 문단도 같은 양만큼
-/// 옮긴다.
+/// 되돌리면 처음 높이로 돌아온다. 본문 뒤 문단도 같은 양만큼 옮긴다: 바깥 표가 글자처럼
+/// 취급이면 표가 놓인 저장 줄과 함께, 문단 기준 위아래 배치 표면 표 아래 저장 줄로.
 #[test]
 fn structure_edits_resize_every_table_on_the_path() {
     for outer_tac in [true, false] {
@@ -900,6 +919,9 @@ fn structure_edits_resize_every_table_on_the_path() {
             let (doc, para, tables) = nested_in(depth, outer_tac);
             let mut doc = reopened(&doc.export_hwp_native().unwrap());
             as_stored_lines(&mut doc, para, &tables);
+            if !outer_tac {
+                below_block_table(&mut doc, para);
+            }
             let base = path_heights(&doc, para, &tables);
             let after_para = || -> Box<dyn Fn(&DocumentCore) -> i32> {
                 Box::new(move |doc: &DocumentCore| {
@@ -920,13 +942,11 @@ fn structure_edits_resize_every_table_on_the_path() {
                 vec![row; depth + 1],
                 "{name}: every table grows by the row"
             );
-            if outer_tac {
-                assert_eq!(
-                    after_para()(&doc),
-                    after_vpos + row as i32,
-                    "{name}: the body paragraph after the table moves down"
-                );
-            }
+            assert_eq!(
+                after_para()(&doc),
+                after_vpos + row as i32,
+                "{name}: the body paragraph after the table moves down"
+            );
             doc.delete_table_row_by_path_native(0, para, &inner, 2)
                 .unwrap();
             assert_eq!(
@@ -973,6 +993,10 @@ fn structure_edits_resize_every_table_on_the_path() {
             let (doc, para, tables) = nested_in(depth, outer_tac);
             let mut doc = reopened(&doc.export_hwp_native().unwrap());
             as_stored_lines(&mut doc, para, &tables);
+            if !outer_tac {
+                below_block_table(&mut doc, para);
+            }
+            let after_vpos = after_para()(&doc);
             doc.delete_table_row_by_path_native(0, para, &tables[depth], 0)
                 .unwrap();
             assert_eq!(
@@ -980,13 +1004,11 @@ fn structure_edits_resize_every_table_on_the_path() {
                 vec![-row; depth + 1],
                 "{name}: deleting a row shrinks every table on the path"
             );
-            if outer_tac {
-                assert_eq!(
-                    after_para()(&doc),
-                    after_vpos - row as i32,
-                    "{name}: the body paragraph after the table moves up"
-                );
-            }
+            assert_eq!(
+                after_para()(&doc),
+                after_vpos - row as i32,
+                "{name}: the body paragraph after the table moves up"
+            );
             let verify = doc.serialize_hwp_with_verify().unwrap();
             assert_eq!(verify.page_count_before, verify.page_count_after, "{name}");
         }
