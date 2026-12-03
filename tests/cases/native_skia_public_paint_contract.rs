@@ -426,7 +426,7 @@ fn lao_vowel_and_tone_stay_attached_to_the_tall_base_in_hwpx() {
 
     // Red is the tall base, green adds the vowel, and blue adds a tone to
     // that vowel. The face raises the vowel on this base and positions the
-    // tone inside its horizontal extent. The purple control is excluded.
+    // tone over the same syllable as the vowel. The purple control is excluded.
     let ink_extent = |channel: usize| {
         let (mut top, mut bottom, mut right) = (u32::MAX, 0, 0);
         for (x, y, pixel) in image.enumerate_pixels() {
@@ -443,7 +443,15 @@ fn lao_vowel_and_tone_stay_attached_to_the_tall_base_in_hwpx() {
         (right, bottom - top)
     };
     let (base_right, base_height) = ink_extent(0);
-    for (right, height) in [ink_extent(1), ink_extent(2)] {
+    let vowel = ink_extent(1);
+    let toned = ink_extent(2);
+    assert!(
+        toned.0 <= vowel.0 + 1,
+        "adding a tone moved the right edge from {} to {}",
+        vowel.0,
+        toned.0
+    );
+    for (right, height) in [vowel, toned] {
         assert!(
             height >= base_height + 14,
             "base {base_height}, marked {height}"
