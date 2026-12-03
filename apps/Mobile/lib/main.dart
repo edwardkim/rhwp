@@ -1136,6 +1136,7 @@ class _MobileEditorState extends State<_MobileEditor>
     await _settleInput();
     if (!mounted) return;
     var found = false;
+    var focusedText = false;
     if (_sameObjectSource(checkpoint, document.info)) {
       if (cell != null) {
         await editMobileTableSelection(
@@ -1153,6 +1154,12 @@ class _MobileEditorState extends State<_MobileEditor>
           point,
           checkpoint: checkpoint,
           documents: widget.documents,
+          onEditText: () async {
+            final editor = _editor;
+            if (!mounted || !identical(_document, document) || editor == null) return;
+            await editor.focusTextInput();
+            focusedText = true;
+          },
         );
       }
     }
@@ -1160,10 +1167,12 @@ class _MobileEditorState extends State<_MobileEditor>
       ScaffoldMessenger.of(context)
         ..removeCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(document.transport.capabilities['editableObjectAt'] == true ? '속성을 볼 개체나 표 셀을 눌러 주세요.' : '속성을 볼 그림이나 표 셀을 눌러 주세요.')),
+          const SnackBar(content: Text('속성을 볼 개체나 표 셀을 눌러 주세요.')),
         );
     }
-    if (!_sameObjectSource(checkpoint, document.info)) await _editor?.refresh();
+    if (!focusedText && !_sameObjectSource(checkpoint, document.info)) {
+      await _editor?.refresh();
+    }
   }
 
   void _attachEditor(NativeEditorController? editor) => _editor = editor;

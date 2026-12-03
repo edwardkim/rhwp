@@ -625,6 +625,7 @@ class NativeDocument {
       'pictureObject',
       'pictureObjectAt',
       'editableObjectAt',
+      'shapeObject',
     };
     const mutations = {
       'beginEdit',
@@ -689,6 +690,7 @@ class NativeDocument {
               'deletePictureObject',
               'deleteTableObject',
               'updateShapeObject',
+              'editShapeText',
               'updateEquationObject',
               'resizeTableObject',
             }.contains(

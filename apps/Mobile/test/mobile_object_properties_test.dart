@@ -127,6 +127,9 @@ void main() {
           await document.cancelSave(saved);
           final viewer = await document.openBytes(saved.bytes);
           expect(viewer.editing, isFalse);
+          final legacy =
+              kind == 'shape' &&
+              transport.capabilities['editableObjectAt'] != true;
           for (final dy in [4, 0, 8, -4, 16, 24, -8, 32, -16, 48]) {
             for (final dx in [4, 8, 16, 24, 32, 48, 64]) {
               final point = MobilePicturePoint(
@@ -134,13 +137,23 @@ void main() {
                 (caret['x'] as num).toDouble() + dx,
                 (caret['y'] as num).toDouble() + dy,
               );
-              final hit = (await document.request('editableObjectAt', {
-                'page': 0,
-                'x': point.x,
-                'y': point.y,
-              }))['object'];
-              if (hit is Map && hit['kind'] == kind) {
-                return (document: document, point: point);
+              final response = await document.request(
+                legacy ? 'pictureObjectAt' : 'editableObjectAt',
+                {
+                  'page': 0,
+                  'x': point.x,
+                  'y': point.y,
+                  if (legacy) 'includeShapes': true,
+                },
+              );
+              final hit = response[legacy ? 'shape' : 'object'];
+              if (hit is Map && (legacy || hit['kind'] == kind)) {
+                return (
+                  document: document,
+                  point: point,
+                  address: hit['address'],
+                  legacy: legacy,
+                );
               }
             }
           }
@@ -152,6 +165,10 @@ void main() {
         final document = setup.document;
         Object? failure;
         var done = false;
+        var textInputRequests = 0;
+        final canEditLegacyText =
+            setup.legacy &&
+            document.transport.capabilities['shapeTextEditing'] == true;
         try {
           await tester.pumpWidget(
             MaterialApp(
@@ -159,6 +176,8 @@ void main() {
                 body: Builder(
                   builder: (context) => TextButton(
                     onPressed: () async {
+                      done = false;
+                      failure = null;
                       try {
                         expect(
                           await editMobileObjectAt(
@@ -166,6 +185,9 @@ void main() {
                             document,
                             setup.point,
                             checkpoint: document.info!,
+                            onEditText: () async {
+                              textInputRequests++;
+                            },
                           ),
                           isTrue,
                         );
@@ -206,18 +228,64 @@ void main() {
           await tester.tap(find.text('적용'));
           await _waitFor(tester, () => done);
           expect(failure, isNull);
+          if (kind == 'shape') {
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('개체 속성'));
+            await _waitFor(
+              tester,
+              () => done || find.text('선과 채우기').evaluate().isNotEmpty,
+            );
+            expect(failure, isNull);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('선과 채우기'));
+            await tester.pumpAndSettle();
+            for (final (label, value) in [
+              ('선 색', '#123456'),
+              ('선 굵기 (mm)', '0.5'),
+              ('바탕색', '#F5EA87'),
+            ]) {
+              final field = find.widgetWithText(TextFormField, label);
+              await tester.ensureVisible(field);
+              await tester.enterText(field, value);
+            }
+            await tester.tap(find.text('적용'));
+            await _waitFor(tester, () => done);
+            expect(failure, isNull);
+          }
+          if (canEditLegacyText) {
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('개체 속성'));
+            await _waitFor(
+              tester,
+              () => done || find.text('글상자 편집').evaluate().isNotEmpty,
+            );
+            expect(failure, isNull);
+            await tester.pumpAndSettle();
+            final textAction = find.text('글상자 편집');
+            await tester.ensureVisible(textAction);
+            await tester.tap(textAction);
+            await _waitFor(tester, () => done);
+            expect(failure, isNull);
+            expect(textInputRequests, 1);
+            final focus = document.info!.selection!['focus'] as Map;
+            expect(focus['cellPath'], isNotEmpty);
+            await tester.runAsync(() async {
+              await document.request('replace', {'text': '글상자 입력'});
+            });
+          }
           await tester.runAsync(() async {
             for (final format in ['hwp', 'hwpx']) {
               final prepared = await document.prepareSave(format);
               await document.cancelSave(prepared);
               await document.openBytes(prepared.bytes);
-              final reply = await document.request('editableObjectAt', {
-                'page': 0,
-                'x': setup.point.x,
-                'y': setup.point.y,
-              });
-              final object = reply['object'] as Map;
-              expect(object['kind'], kind, reason: format);
+              final reply = await document.request(
+                setup.legacy ? 'shapeObject' : 'editableObjectAt',
+                setup.legacy
+                    ? {'address': setup.address}
+                    : {'page': 0, 'x': setup.point.x, 'y': setup.point.y},
+              );
+              final object = reply[setup.legacy ? 'shape' : 'object'] as Map;
+              if (!setup.legacy) expect(object['kind'], kind, reason: format);
               final props = object['properties'] as Map;
               if (kind == 'shape') {
                 expect(
@@ -225,6 +293,23 @@ void main() {
                   (30 * 7200 / 25.4).round(),
                   reason: format,
                 );
+                expect(props['borderColor'], 0x563412, reason: format);
+                expect(props['borderWidth'], 142, reason: format);
+                expect(props['fillBgColor'], 0x87eaf5, reason: format);
+                if (canEditLegacyText) {
+                  expect(object['textStart'], isA<Map>(), reason: format);
+                  await _beginAtPageStart(document);
+                  await document.request('executeCommand', {
+                    'command': {
+                      'command': 'editShapeText',
+                      'shape': setup.address,
+                    },
+                  });
+                  final context =
+                      (await document.request('imeEditContext'))['context']
+                          as Map;
+                  expect((context['context'] as Map)['text'], '글상자 입력', reason: format);
+                }
               } else {
                 expect(props['script'], 'a over b', reason: format);
                 expect(props['fontSize'], 1800, reason: format);

@@ -7,6 +7,7 @@ import 'mobile_cell_formatting.dart';
 import 'mobile_documents.dart';
 import 'mobile_equation_dialog.dart';
 import 'mobile_picture_layout.dart';
+import 'mobile_shape_appearance.dart';
 
 class MobilePicturePoint {
   const MobilePicturePoint(this.page, this.x, this.y);
@@ -164,9 +165,15 @@ Future<bool> editMobileObjectAt(
   MobilePicturePoint point, {
   required NativeDocumentInfo checkpoint,
   MobileDocuments documents = const MobileDocuments(),
+  Future<void> Function()? onEditText,
 }) async {
   final capabilities = document.transport.capabilities;
-  final drawn = await _drawingAt(document, checkpoint, point);
+  final drawn = await _drawingAt(
+    document,
+    checkpoint,
+    point,
+    allowLegacyDrawing: true,
+  );
   if (drawn != null) {
     final object = drawn['object'];
     if (!context.mounted) return false;
@@ -176,7 +183,7 @@ Future<bool> editMobileObjectAt(
           object['properties'] is! Map) {
         throw const FormatException('개체 속성을 읽을 수 없습니다.');
       }
-      await _editDrawingObject(context, document, checkpoint, object);
+      await _editDrawingObject(context, document, checkpoint, object, onEditText);
       return true;
     }
   }
@@ -236,16 +243,55 @@ Future<void> editMobilePicture(
 Future<Map<String, Object?>?> _drawingAt(
   NativeDocument document,
   NativeDocumentInfo checkpoint,
-  MobilePicturePoint point,
-) async {
-  if (document.transport.capabilities['editableObjectAt'] != true) return null;
-  final reply = await document.request('editableObjectAt', {
-    'page': point.page,
-    'x': point.x,
-    'y': point.y,
+  MobilePicturePoint point, {
+  bool allowLegacyDrawing = false,
+}) async {
+  final caps = document.transport.capabilities;
+  final location = {'page': point.page, 'x': point.x, 'y': point.y};
+  if (caps['editableObjectAt'] == true) {
+    final reply = await document.request(
+      'editableObjectAt',
+      location,
+      checkpoint,
+    );
+    _expectObject(reply, 'editableObject', checkpoint, point.page);
+    return reply;
+  }
+  if (!allowLegacyDrawing ||
+      caps['drawingObjectSelection'] != true ||
+      caps['shapeObjectProperties'] != true) {
+    return null;
+  }
+  final hit = await document.request('pictureObjectAt', {
+    ...location,
+    'includeShapes': true,
   }, checkpoint);
-  _expectObject(reply, 'editableObject', checkpoint, point.page);
-  return reply;
+  _expectObject(hit, 'pictureObject', checkpoint, point.page);
+  final drawing = hit['shape'];
+  if (drawing == null) return {'picture': hit['picture']};
+  if (drawing is! Map || drawing['address'] is! Map) {
+    throw const FormatException('도형 위치를 읽을 수 없습니다.');
+  }
+  final details = await document.request('shapeObject', {
+    'address': drawing['address'],
+  }, checkpoint);
+  _expectTarget(details, 'shapeObject', checkpoint);
+  final shape = details['shape'];
+  if (shape is! Map ||
+      shape['address'] is! Map ||
+      shape['properties'] is! Map) {
+    throw const FormatException('도형 속성을 읽을 수 없습니다.');
+  }
+  return {
+    'object': {
+      ...shape,
+      'kind': 'shape',
+      'properties': {
+        ...shape['properties'] as Map,
+        'shapeType': drawing['shapeType'],
+      },
+    },
+  };
 }
 
 Future<Map?> _pictureAt(
@@ -254,22 +300,27 @@ Future<Map?> _pictureAt(
   MobilePicturePoint point,
   Map<String, Object?>? drawn,
 ) async {
-  final address = drawn?['pictureAddress'];
-  if (drawn != null && address == null) return null;
-  final reply = await document.request(
-    drawn == null ? 'pictureObjectAt' : 'pictureObject',
-    {
-      'page': point.page,
-      if (drawn == null) ...{
-        'x': point.x,
-        'y': point.y,
-      } else
-        'address': address,
-    },
-    checkpoint,
-  );
-  _expectObject(reply, 'pictureObject', checkpoint, point.page);
-  final picture = reply['picture'];
+  final Object? picture;
+  if (drawn?.containsKey('picture') == true) {
+    picture = drawn!['picture'];
+  } else {
+    final address = drawn?['pictureAddress'];
+    if (drawn != null && address == null) return null;
+    final reply = await document.request(
+      drawn == null ? 'pictureObjectAt' : 'pictureObject',
+      {
+        'page': point.page,
+        if (drawn == null) ...{
+          'x': point.x,
+          'y': point.y,
+        } else
+          'address': address,
+      },
+      checkpoint,
+    );
+    _expectObject(reply, 'pictureObject', checkpoint, point.page);
+    picture = reply['picture'];
+  }
   if (picture == null) return null;
   if (picture is! Map ||
       picture['properties'] is! Map ||
@@ -441,6 +492,7 @@ Future<void> _editDrawingObject(
   NativeDocument document,
   NativeDocumentInfo checkpoint,
   Map object,
+  Future<void> Function()? onEditText,
 ) async {
   final kind = object['kind'];
   final props = object['properties'] as Map;
@@ -492,7 +544,10 @@ Future<void> _editDrawingObject(
       _ => '도형',
     };
     final width = _value(props, 'width'), height = _value(props, 'height');
-    changes = await _objectSize(
+    var editAppearance = false;
+    var editText = false;
+    final canEditText = editable && caps['shapeTextEditing'] == true && object['canEditText'] == true;
+    final size = await _objectSize(
       context,
       title: '도형 속성',
       detail: editable ? label : '$label · 읽기 전용',
@@ -500,9 +555,44 @@ Future<void> _editDrawingObject(
       height: height,
       minimum: caps['minShapeSize'] as int? ?? 1,
       maximum: caps['maxShapeSize'] as int? ?? 0,
-      editable: editable,
+      editable: editable && props['sizeProtect'] != true,
       allowAspectLock: width > 0 && height > 0,
+      extraControls: (dialog) => [
+        if (editable && mobileShapeAppearanceAvailable(props))
+          TextButton(
+            onPressed: () {
+              editAppearance = true;
+              Navigator.pop(dialog);
+            },
+            child: const Text('선과 채우기'),
+          ),
+        if (canEditText)
+          TextButton(
+            onPressed: () {
+              editText = true;
+              Navigator.pop(dialog);
+            },
+            child: const Text('글상자 편집'),
+          ),
+      ],
     );
+    if (!context.mounted) return;
+    if (editText) {
+      final address = object['address'] as Map;
+      await _beginObjectEdit(document, checkpoint, address);
+      await document.request('executeCommand', {
+        'command': {'command': 'editShapeText', 'shape': address},
+      }, checkpoint);
+      if (context.mounted) await onEditText?.call();
+      return;
+    }
+    changes = editAppearance
+        ? await editMobileShapeAppearance(
+            context,
+            props,
+            allowFillRemoval: caps['shapeFillRemoval'] == true,
+          )
+        : size;
   } else {
     throw const FormatException('지원되는 도형이나 수식을 선택해 주세요.');
   }
@@ -523,13 +613,23 @@ void _expectObject(
   NativeDocumentInfo checkpoint,
   int page,
 ) {
+  _expectTarget(reply, kind, checkpoint);
+  if (reply['fontGeneration'] != checkpoint.fontGeneration ||
+      reply['page'] != page) {
+    throw const FormatException('속성 조회 중 문서가 바뀌었습니다.');
+  }
+}
+
+void _expectTarget(
+  Map<String, Object?> reply,
+  String kind,
+  NativeDocumentInfo checkpoint,
+) {
   final target = reply['target'];
   if (reply['kind'] != kind ||
       target is! Map ||
       target['documentId'] != checkpoint.documentId ||
-      target['revision'] != checkpoint.revision ||
-      reply['fontGeneration'] != checkpoint.fontGeneration ||
-      reply['page'] != page) {
+      target['revision'] != checkpoint.revision) {
     throw const FormatException('속성 조회 중 문서가 바뀌었습니다.');
   }
 }
