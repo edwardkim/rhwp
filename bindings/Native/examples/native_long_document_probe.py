@@ -69,6 +69,11 @@ def probe(library, document):
                 if not report["frames"]:
                     report["openToFirstTileMs"] = (delivered - started) / 1e6
                 width, height = math.ceil(region["width"]), math.ceil(region["height"])
+                if (frame["documentId"] != target["documentId"] or frame["revision"] != target["revision"]
+                        or frame["fontGeneration"] != info["fontGeneration"]):
+                    raise ValueError(f"stale frame on page {page + 1}")
+                if frame["pixelFormat"] != "rgba8Premultiplied" or frame["colorSpace"] != "srgb":
+                    raise ValueError(f"unexpected RGBA format on page {page + 1}")
                 if ((frame["originX"], frame["originY"], frame["width"], frame["height"],
                      frame["stride"], len(pixels)) != (0, 0, width, height, width * 4, width * height * 4)):
                     raise ValueError(f"unexpected RGBA window on page {page + 1}")
@@ -78,7 +83,10 @@ def probe(library, document):
                 report["frames"].append({"visit": visit, "page": page + 1, "width": width,
                                          "height": height, "sha256": pixel_hash,
                                          "requestToCopyMs": (delivered - begin) / 1e6})
+            if visit == 1:
+                report["cacheAfterFirstVisit"] = command("rasterCacheStats")["stats"]
         report["cacheBeforeTrim"] = command("rasterCacheStats")["stats"]
+        report["revisitTileHits"] = report["cacheBeforeTrim"]["tileHits"] - report["cacheAfterFirstVisit"]["tileHits"]
         if report["cacheBeforeTrim"]["retainedBytes"] > cache_bytes:
             raise ValueError("cache exceeded its configured byte limit")
         command("setRasterCacheLimit", maxBytes=0)
