@@ -2936,7 +2936,7 @@ fn measure_scalar_advance<'a>(
     // 리터럴 Unicode 문자는 기존의 자기 프로그램 계약을 유지한다.
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
-        && !crate::renderer::legacy_font_advances::uses_hanyang_ascii_bold_ink_without_tracking(
+        && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
             style, latin, c,
         );
     // 원본 HFT의 굵기는 intrinsic 글리프 폭을 바꾸지 않고 약0.05em의

@@ -119,18 +119,18 @@ pub(crate) fn has_bold_tracking(style: &TextStyle) -> bool {
     style.bold && style.metric_font_family.as_deref() == Some(HANYANG_HFT_METRIC_FACE)
 }
 
-pub(crate) fn uses_hanyang_ascii_bold_ink_without_tracking(
+pub(crate) fn uses_hanyang_bracket_ink_without_tracking(
     style: &TextStyle,
     latin: Option<&LatinSlotMetrics>,
     ch: char,
 ) -> bool {
-    // 채점 기준 HWP5의 독립 한컴 2020·2024 Print에서 굵은 대괄호와 숫자는
-    // 윤곽에 획을 더하지만 원래 전진을 유지한다. 같은 줄의 한글은 별도로
-    // 약 0.05em 더 전진한다. 원본 슬롯과 확인한 ASCII 범위에만 적용한다.
+    // 채점 기준 HWP5의 독립 한컴 2020·2024 Print에서 굵은 대괄호는
+    // 윤곽에 획을 더하면서 자체 전진을 유지한다. 숫자는 같은 family라도
+    // sample16의 날짜처럼 Type3 굵기 전진을 쓰므로 기존 계약을 유지한다.
     style.bold
         && !style.italic
         && !style.source_hwp3_hft_bold
-        && matches!(ch, '[' | ']' | '0'..='9')
+        && matches!(ch, '[' | ']')
         && latin.map_or(style.metric_font_family.as_deref(), |slot| {
             slot.metric_font_family.as_deref()
         }) == Some(HANYANG_HFT_METRIC_FACE)
