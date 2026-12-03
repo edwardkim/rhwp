@@ -12462,7 +12462,26 @@ impl LayoutEngine {
                                     let seg = stored_single_visual_line(cur)?;
                                     let delta =
                                         next.line_segs.first()?.vertical_pos - seg.vertical_pos;
-                                    (delta > 0).then(|| hwpunit_to_px(delta, self.dpi))
+                                    // [#8481] 저장 델타는 이 줄 위끝 → 다음 문단 첫 줄 위끝이라
+                                    // 다음 문단의 앞 간격을 품고 이 문단의 앞 간격은 품지 않는다.
+                                    // 흐름 커서는 문단 상단(앞 간격 전)이고 다음 문단은 제 앞
+                                    // 간격을 스스로 더하므로, 두 간격이 다르면 그 차를 보정한다
+                                    // (1490000-201900079 43쪽 pi=403: 앞 간격 200, 뒤 「제1절」
+                                    // 문단 앞 간격 0 — 저장 7904 → 9630 = 1150 + 576).
+                                    let spacing_before = |paragraph: &Paragraph| {
+                                        styles
+                                            .para_styles
+                                            .get(paragraph.para_shape_id as usize)
+                                            .map_or(0.0, |style| style.spacing_before.max(0.0))
+                                    };
+                                    let own_before = if y_offset > col_area.y + 0.5 {
+                                        spacing_before(cur)
+                                    } else {
+                                        0.0
+                                    };
+                                    let px = hwpunit_to_px(delta, self.dpi) + own_before
+                                        - spacing_before(next);
+                                    (delta > 0 && px > 0.0).then_some(px)
                                 })
                                 .flatten();
                             let advance = ladder_delta_px.unwrap_or_else(|| {
@@ -17332,7 +17351,29 @@ impl LayoutEngine {
                             0.0
                         };
                         y_offset = if stored_lh_covers_om {
-                            para_y_for_table + stored_column_top_spacing_before + advance
+                            // [#8481] 표를 그린 줄 위끝이 문단 상단 + 앞 간격이면 저장 줄 전진도
+                            // 그 줄 위끝에서 잰다. 조판(`place_table_with_text`)은 앞 간격을 더한
+                            // 줄 위끝에서 lh+ls 를 전진한다(저장 사다리: 1490000-201900079 구역 3
+                            // pi=1 vpos 3252 → pi=2 vpos 5352 = 2264 − 564 + 뒤 400, 앞 간격 3000).
+                            let spacing_before = styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map_or(0.0, |shape| shape.spacing_before);
+                            let drawn_line_top = match para.controls.get(control_index) {
+                                Some(Control::Table(t)) => {
+                                    tac_table_y_before
+                                        - hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
+                                }
+                                _ => para_y_for_table,
+                            };
+                            let line_top = if spacing_before > 0.0
+                                && (drawn_line_top - para_y_for_table - spacing_before).abs() <= 0.5
+                            {
+                                drawn_line_top
+                            } else {
+                                para_y_for_table + stored_column_top_spacing_before
+                            };
+                            line_top + advance
                         } else {
                             tac_table_y_before + advance
                         };
