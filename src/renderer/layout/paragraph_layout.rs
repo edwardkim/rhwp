@@ -7782,9 +7782,11 @@ impl LayoutEngine {
                 effective_margin_left
             };
 
-            // 인라인 Shape가 있는 줄: 텍스트 y를 Shape 하단 baseline에 맞춤
+            // 가운데 저장선을 가진 도형 줄은 글자의 기준선을 위에서 이미
+            // 별도로 계산했다. 배치에서 개체 기준선에 다시 맞추지 않는다.
             let text_y = if has_tac_shape
                 && !empty_tac_guide_has_explicit_shape_height
+                && stored_shape_center.is_none()
                 && raw_lh > max_fs * 1.5
             {
                 // 큰 개체의 저장 기준선과 텍스트 기준선은 같은 물리 위치다.
