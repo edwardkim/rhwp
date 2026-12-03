@@ -187,6 +187,7 @@ impl FontMetric {
         }
         // 기존 범위는 그대로 우선하며, 확인된 프로그램의 누락 구간만 보충한다.
         verified_technical_symbol_width(self, ch)
+            .or_else(|| verified_ring_operator(self, ch).filter(|&width| width != 0))
             .or_else(|| math_symbols::width(self, ch))
             .or_else(|| math_alphabet::width(self, ch))
             .or_else(|| math_symbol_blocks::width(self, ch))
@@ -198,6 +199,19 @@ impl FontMetric {
 
 include!("font_metrics_technical_symbols.rs");
 
+/// 원형 연산자를 공급한 실제 프로그램의 cmap과 hmtx.
+/// 굴림(Gulim.ttf 6ff0f495, gulim.ttc 4b9ac63e 제0 face)에는 글리프가 없다.
+/// 교육자료의 한컴 2020 Print는 HDOTUM, 2024 Print는 HANBatang을 공급했다.
+/// 대체 글꼴마다 자연 전진이 달라 기존 대체 체인에서 선택한 프로그램의 값을 쓴다.
+fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
+    match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
+        ("Gulim", 1024, false, false, '\u{2218}') => Some(0),
+        ("Haansoft Dotum", 1024, false, false, '\u{2218}') => Some(512), // HDOTUM.ttf 63738010
+        ("HCR Batang", 1000, false, false, '\u{2218}') => Some(970),     // HANBatang.ttf c5d54476
+        _ => None,
+    }
+}
+
 /// 실제 프로그램에서 확인한 cmap. DB의 미수집 범위를 glyph 결측으로 취급하지 않는다.
 pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
     if nimbus_roman_metric_source(metric).is_some() {
@@ -205,6 +219,7 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         return Some(metric.get_width(ch).is_some());
     }
     verified_program_has_glyph(metric, ch)
+        .or_else(|| verified_ring_operator(metric, ch).map(|width| width != 0))
         .or_else(|| math_symbols::has_glyph(metric, ch))
         .or_else(|| math_alphabet::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| cjk_punctuation::primary_has_glyph(metric.name, metric.bold, metric.italic, ch))
