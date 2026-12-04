@@ -864,7 +864,7 @@ fn write_column_def<W: std::io::Write>(
     w.write_u16(attr)?;
 
     // hwplib 기준: same_width 여부에 따라 바이트 순서가 다름
-    if !same_width {
+    if !same_width && count > 0 {
         // same_width=false: [attr2(2)] [col0_width(2) col0_gap(2)] ...
         w.write_u16(0)?; // attr2
         for i in 0..count {
@@ -873,7 +873,7 @@ fn write_column_def<W: std::io::Write>(
             w.write_i16(gap)?;
         }
     } else {
-        // same_width=true: [gap(2)] [attr2(2)]
+        // 너비 동일 또는 기본 단 정의(0단): [gap(2)] [attr2(2)]
         w.write_i16(cd.spacing)?;
         w.write_u16(0)?; // attr2
     }

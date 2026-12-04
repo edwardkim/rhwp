@@ -10,6 +10,7 @@
 //! 수정 전(`bf6a2bea11`) 같은 가져오기는 rhwp 2쪽, 한/글 2024 Print 5쪽(글자마다 줄 바꿈)이었다.
 //! 정식 증거: `mydocs/pr/assets/issue_8406/` 의 TSV·review PNG.
 //! 쪽수 assertion(원본 1쪽)은 고정형, 본문 아래 끝·단 정의 bit·왕복 보존은 관계형이다.
+//! 주석 갱신: 2026-12-04T22:44:40+09:00. 메인터너 보정의 단 간격 검사는 저장 필드 간 보존 관계를 확인한다.
 //!
 //! [#8406] 1쪽 원본이 편집 가져오기에서 2쪽이 되는 결함 세 갈래:
 //! 1. 구역 첫 문단(구역·단 정의만 담은 기준 줄, 100HU)이 첫 쪽 첫 단 맨 위를 차지해 그 단의
@@ -24,8 +25,13 @@
 //!    `samples/issue5057/21484591-gimcheon-sewage-ordinance.hwp` 3구역의 1단 레코드가 쌍 배치).
 #![cfg(feature = "pdf-import")]
 
+use std::io::{Cursor, Read, Write};
+
 use rhwp::model::control::Control;
+use rhwp::model::page::ColumnDef;
 use rhwp::parser::pdf::{PdfImportLayout, PdfImportOptions};
+use rhwp::parser::{record::Record, tags::HWPTAG_CTRL_HEADER};
+use rhwp::serializer::record_writer::write_records;
 use rhwp::DocumentCore;
 
 /// 한/글 2020 이 출력한 1쪽 원본들. 수정 전 편집 가져오기는 모두 2쪽이었다.
@@ -168,4 +174,77 @@ fn single_column_pair_layout_round_trips() {
         before,
         "저장 후에도 bit 12 와 쌍 배치 보존"
     );
+}
+
+fn first_column(core: &DocumentCore) -> &ColumnDef {
+    core.document().sections[0]
+        .paragraphs
+        .iter()
+        .flat_map(|paragraph| &paragraph.controls)
+        .find_map(|control| match control {
+            Control::ColumnDef(column) => Some(column),
+            _ => None,
+        })
+        .expect("첫 구역의 단 정의")
+}
+
+#[test]
+fn legacy_compact_single_column_preserves_spacing_after_edit_and_save() {
+    let bytes =
+        include_bytes!("../../mydocs/pr/assets/issue_8406/inputs/short-editable-before.hwp");
+    let stream_path = "/BodyText/Section0";
+    let mut container = cfb::CompoundFile::open(Cursor::new(bytes.to_vec())).unwrap();
+    let mut compressed = Vec::new();
+    container
+        .open_stream(stream_path)
+        .unwrap()
+        .read_to_end(&mut compressed)
+        .unwrap();
+    let mut decoded = Vec::new();
+    flate2::read::DeflateDecoder::new(compressed.as_slice())
+        .read_to_end(&mut decoded)
+        .unwrap();
+    let mut records = Record::read_all(&decoded).unwrap();
+    let column = records
+        .iter_mut()
+        .find(|record| record.tag_id == HWPTAG_CTRL_HEADER && record.data.starts_with(b"dloc"))
+        .expect("이전 rhwp의 1단 정의");
+    assert_eq!(
+        column.data.len(),
+        16,
+        "컨트롤 ID 4바이트와 단 정의 12바이트"
+    );
+    assert_eq!(column.data[4..6], [4, 0], "1단, bit 12 off");
+    column.data[6..8].copy_from_slice(&150_i16.to_le_bytes());
+    let mut encoder =
+        flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(&write_records(&records)).unwrap();
+    container
+        .create_stream(stream_path)
+        .unwrap()
+        .write_all(&encoder.finish().unwrap())
+        .unwrap();
+
+    let mut core = DocumentCore::from_bytes(&container.into_inner().into_inner()).unwrap();
+    let column = first_column(&core);
+    assert_eq!(column.spacing, 150);
+    assert!(column.widths.is_empty());
+    core.insert_text_native(0, 1, 0, "검토 ").unwrap();
+    let reopened = DocumentCore::from_bytes(&core.export_hwp_native().unwrap()).unwrap();
+    let column = first_column(&reopened);
+    assert_eq!(column.column_count, 1);
+    assert_eq!(column.spacing, 150);
+    assert!(column.same_width);
+    assert!(column.widths.is_empty());
+}
+
+#[test]
+fn default_column_marker_uses_spacing_layout_when_saved() {
+    let mut core = import_editable(SINGLE_PAGE_SOURCES[0]);
+    core.set_column_def_native(0, 0, 0, false, 150).unwrap();
+    let reopened = DocumentCore::from_bytes(&core.export_hwp_native().unwrap()).unwrap();
+    let column = first_column(&reopened);
+    assert_eq!(column.column_count, 0);
+    assert_eq!(column.spacing, 150);
+    assert!(column.widths.is_empty());
 }
