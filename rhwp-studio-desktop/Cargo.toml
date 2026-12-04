@@ -1,0 +1,25 @@
+# rhwp-studio-desktop — rhwp-studio 편집기를 브라우저 없이 쓰는 Windows 데스크톱 앱 (Tauri 2).
+#
+# rhwp-desk 와 같은 이유로 독립 워크스페이스 루트로 둔다: tauri 의존 트리가
+# 코어 Cargo.lock 에 섞이지 않게 한다.
+
+[package]
+name = "rhwp-studio-desktop"
+version = "0.9.1"
+edition = "2021"
+description = "rhwp-studio HWP/HWPX 편집기 데스크톱 앱"
+license = "MIT"
+
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

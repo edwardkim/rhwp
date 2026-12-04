@@ -1,0 +1,56 @@
+// rhwp-studio-desktop: 페이지 스크립트보다 먼저 실행되는 초기화 스크립트.
+//
+// 1) window.launchQueue — 탐색기에서 더블클릭한 문서를 studio 의 PWA 파일 처리 경로
+//    (installPwaFileHandling)로 넘긴다. 핸들의 createWritable 은 같은 파일에 덮어쓰므로
+//    "저장"이 원본 파일로 돌아간다.
+// 2) 창 닫기 — Rust 가 닫기를 막고 __rhwpDesktopClose() 를 부른다. studio 의
+//    beforeunload 핸들러가 dirty 상태를 알려 주면 확인 후 닫는다.
+(function () {
+  'use strict';
+  const invoke = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
+
+  function makeLaunchHandle(name) {
+    const handle = {
+      kind: 'file',
+      name,
+      async getFile() {
+        const buf = await invoke('read_launch_file');
+        return new File([buf], name);
+      },
+      async createWritable() {
+        const parts = [];
+        return {
+          async write(data) { parts.push(data); },
+          async close() {
+            const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+            await invoke('write_launch_file', bytes);
+          },
+        };
+      },
+      async isSameEntry(other) { return other === handle; },
+      async queryPermission() { return 'granted'; },
+      async requestPermission() { return 'granted'; },
+    };
+    return handle;
+  }
+
+  if (!('launchQueue' in window)) {
+    window.launchQueue = {
+      setConsumer(consumer) {
+        invoke('launch_file_name').then((name) => {
+          if (name) consumer({ files: [makeLaunchHandle(name)] });
+        }).catch((error) => console.error('[rhwp-desktop] launch file', error));
+      },
+    };
+  }
+
+  window.__rhwpDesktopClose = function () {
+    const probe = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(probe);
+    if (probe.defaultPrevented
+        && !window.confirm('저장하지 않은 변경 사항이 있습니다. 저장하지 않고 닫을까요?')) {
+      return;
+    }
+    invoke('confirm_close');
+  };
+})();

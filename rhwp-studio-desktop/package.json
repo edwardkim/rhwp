@@ -1,0 +1,13 @@
+{
+  "name": "rhwp-studio-desktop",
+  "version": "0.9.1",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
