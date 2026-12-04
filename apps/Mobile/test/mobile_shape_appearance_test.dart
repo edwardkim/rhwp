@@ -197,6 +197,22 @@ void main() {
     });
   });
 
+  testWidgets('HWP image fit keeps its label and sends no additional edits', (
+    tester,
+  ) async {
+    Map<String, Object?>? result;
+    await _open(tester, {
+      ...solid,
+      'fillType': 'image',
+      'imageBinDataId': 1,
+      'imageFillMode': 'none',
+    }, (patch) => result = patch);
+    expect(find.text('비율에 맞춤'), findsOneWidget);
+    await _write(tester, 'imageBrightness', '15');
+    await _apply(tester);
+    expect(result, {'imageBrightness': 15});
+  });
+
   testWidgets('image fill edits leave imported modes and effects alone', (
     tester,
   ) async {

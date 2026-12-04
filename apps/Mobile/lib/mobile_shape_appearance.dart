@@ -233,8 +233,11 @@ class _ShapeAppearanceState extends State<_ShapeAppearance> {
     Navigator.pop(context, patch.isEmpty ? null : patch);
   }
 
-  Object _initialFillValue(String key) =>
-      widget.properties[key] as Object? ?? _fillDefaults[key]!;
+  Object _initialFillValue(String key) {
+    final value = widget.properties[key] as Object? ?? _fillDefaults[key]!;
+    // HWP uses code 15 for an aspect-preserving image fill.
+    return key == 'imageFillMode' && value == 'none' ? 'zoom' : value;
+  }
 
   Widget _advancedOption<T extends Object>(
     String key,
