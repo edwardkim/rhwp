@@ -132,7 +132,9 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             para,
             next_para,
             table,
+            st.body_top(),
             st.base_available_height(),
+            st.page_height(),
             engine.dpi,
         )
         .map(|(band_bottom, advance)| (para_idx, ci, band_bottom, advance))

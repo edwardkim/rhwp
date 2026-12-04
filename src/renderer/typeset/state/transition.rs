@@ -298,6 +298,16 @@ impl TypesetState {
         available
     }
 
+    /// 본문 영역 위끝(용지 기준 px).
+    pub(in crate::renderer::typeset) fn body_top(&self) -> f64 {
+        self.data.layout.body_area.y
+    }
+
+    /// 용지 높이(px).
+    pub(in crate::renderer::typeset) fn page_height(&self) -> f64 {
+        self.data.layout.page_height
+    }
+
     /// 기본 가용 높이 (각주/존 미차감)
     pub(in crate::renderer::typeset) fn base_available_height(&self) -> f64 {
         self.data.layout.physical_body_height() + self.endnote_flow_tolerance()
