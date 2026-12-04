@@ -212,7 +212,8 @@ python3 scripts/review_base_tools.py --ref upstream/devel --target-dir <공용-t
 ~~~
 
 최초 실행은 Native Skia CLI와 표준 release web 패키지를 전용 임시 위치에 빌드한 뒤 한 번에
-공개한다. 같은 명령을 다시 실행하면 기준 SHA, 빌드 조건, 도구 및 고정 파일의 해시를 검사한다.
+공개한다. Cargo가 보고한 실행 파일과 설치본의 해시, Native·WASM 의존 파일에 기록된
+소스 경로도 확인해 공용 target의 다른 checkout 산출물이 섞이면 중단한다. 같은 명령을 다시 실행하면 기준 SHA, 빌드 조건, 도구 및 고정 파일의 해시를 검사한다.
 조건이 달라지면 새 출력 경로를 지정한다. 다른 checkout의 기준을 새로 빌드하려면
 `--source <기준-checkout>`을 추가한다. 알려진 수정 전 증상이 있는 경우 실제 입력과 독립적으로 확인한
 결과를 사용한다. 결정적인 CLI 출력은 `--probe <JSON>`의 `args` 배열과 `stdout_sha256`으로

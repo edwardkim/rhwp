@@ -47,6 +47,18 @@ class ReviewP0Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 base.check(root, {"native_profile": "other"})
 
+    def test_shared_depfile_rejects_another_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkout = root / "base checkout"
+            expected = ["src/main.rs", "src/lib.rs"]
+            deps = " ".join(str(checkout / item).replace(" ", "\\ ") for item in expected)
+            depfile = root / "rhwp.d"
+            depfile.write_text("rhwp: " + deps + "\n")
+            base.check_compiled_sources(depfile, checkout, expected)
+            with self.assertRaises(ValueError):
+                base.check_compiled_sources(depfile, root / "candidate", expected)
+
     def test_windows_optimizer_path_with_spaces(self):
         commands = {}
         with patch("measure_render_diff_wasm.os.name", "nt"), \

@@ -32,7 +32,7 @@ def build_key(args):
            if k.startswith(("CARGO_", "RUST", "SKIA_", "CC_", "CXX_", "SDK", "MACOSX_",
                             "WASM_", "BINARYEN", "RHWP_"))
            or k in ("CC", "CXX", "CFLAGS", "CXXFLAGS", "LDFLAGS", "PATH", "AR", "DEVELOPER_DIR")}
-    return {"format": 1, "source_sha": sha, "cargo_lock_sha256": hashlib.sha256(subprocess.check_output(
+    return {"format": 2, "source_sha": sha, "cargo_lock_sha256": hashlib.sha256(subprocess.check_output(
                 ["git", "show", sha + ":Cargo.lock"], cwd=source)).hexdigest(),
             "platform": platform.platform(), "rustc": output(source, "rustc", "-vV"),
             "cargo": output(source, "cargo", "--version"), "wasm_pack": output(source, "wasm-pack", "--version"),
@@ -51,6 +51,11 @@ def check(root, key):
     manifest = json.loads((root / "base.json").read_text(encoding="utf-8"))
     if manifest["build"] != key or artifacts(root) != manifest["files"]:
         raise ValueError(f"Base conditions or pinned files differ: {root}")
+    origins = manifest.get("compiled_sources", {})
+    for name, sources in (("native", ["src/main.rs", "src/lib.rs"]), ("wasm", ["src/lib.rs"])):
+        receipt = origins.get(name, {})
+        if receipt.get("sources") != sources or len(receipt.get("depfile_sha256", "")) != 64:
+            raise ValueError(f"Missing build-time source evidence for {name}")
     build = root / "wasm" / "build.json"
     verify(build, [root / "pkg"], key["source_sha"])
     wasm = json.loads(build.read_text(encoding="utf-8"))
@@ -78,6 +83,22 @@ def check_probe(root, source, spec):
         raise ValueError("Pinned Native did not reproduce the expected baseline probe")
 
 
+def check_compiled_sources(depfile, source, expected):
+    # Cargo writes absolute source dependencies next to its final artifacts.
+    # Match complete path tokens, including Make-escaped spaces in checkout names.
+    text = depfile.read_text(encoding="utf-8").replace("\\\n", " ")
+    rule = text.partition("\n")[0].replace("\\ ", " ").replace("\\#", "#").replace("\\:", ":")
+    rule = " " + rule.replace("\\", "/").replace("//?/", "") + " "
+    if os.name == "nt":
+        rule = rule.casefold()
+    for relative in expected:
+        path = (source / relative).as_posix()
+        token = path.casefold() if os.name == "nt" else path
+        if " " + token + " " not in rule:
+            raise ValueError(f"Shared Cargo artifact lacks the expected source dependency: {path}")
+    return {"sources": expected, "depfile_sha256": digest(depfile)}
+
+
 def prepare(args):
     key = build_key(args)
     root = args.out
@@ -92,21 +113,34 @@ def prepare(args):
         stage.mkdir()
         # Cargo installs the executable directly into this private destination.
         # Never pick a previously built rhwp from the shared target directory.
-        subprocess.run(["cargo", "install", "--locked", "--path", ".", "--bin", "rhwp",
-                        "--profile", args.profile, "--features", args.features,
-                        "--target-dir", str(args.target_dir), "--root", str(stage), "--no-track"],
-                       cwd=args.source, check=True)
+        command = ["cargo", "install", "--message-format=json-render-diagnostics", "--locked",
+                   "--path", ".", "--bin", "rhwp", "--profile", args.profile, "--features", args.features,
+                   "--target-dir", str(args.target_dir), "--root", str(stage), "--no-track"]
+        messages = subprocess.check_output(command, cwd=args.source, text=True)
         native, = (stage / "bin").iterdir()
+        records = map(json.loads, messages.splitlines())
+        artifacts_built = [item for item in records if item.get("reason") == "compiler-artifact"
+                           and item.get("executable") and item["target"]["name"] == "rhwp"]
+        if len(artifacts_built) != 1 or Path(artifacts_built[0]["manifest_path"]).resolve() != args.source / "Cargo.toml":
+            raise ValueError("Cargo did not identify exactly one Native executable from the requested checkout")
+        executable = Path(artifacts_built[0]["executable"])
+        if digest(executable) != digest(native):
+            raise ValueError("Installed Native and Cargo's reported executable differ")
+        native_receipt = check_compiled_sources(executable.with_suffix(".d"), args.source,
+                                                ["src/main.rs", "src/lib.rs"])
         native.rename(stage / native.name)
         (stage / "bin").rmdir()
         subprocess.run([sys.executable, str(Path(__file__).with_name("measure_render_diff_wasm.py")),
                         "--source-dir", str(args.source), "--profile", "release", "--build-mode", "standard",
                         "--output", str(stage / "wasm"), "--package-dir", str(stage / "pkg")],
                        cwd=args.source, env={**os.environ, "CARGO_TARGET_DIR": str(args.target_dir)}, check=True)
+        wasm_receipt = check_compiled_sources(args.target_dir / "wasm32-unknown-unknown/release/rhwp.d",
+                                              args.source, ["src/lib.rs"])
         require_clean_base(args.source, key)
         if build_key(args) != key:
             raise ValueError("Source or build conditions changed during preparation")
-        (stage / "base.json").write_text(json.dumps({"build": key, "files": artifacts(stage)},
+        (stage / "base.json").write_text(json.dumps({"build": key, "files": artifacts(stage),
+                                                      "compiled_sources": {"native": native_receipt, "wasm": wasm_receipt}},
                                                      indent=2) + "\n", encoding="utf-8")
         check(stage, key)
         check_probe(stage, args.source, args.probe)
