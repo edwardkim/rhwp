@@ -826,12 +826,11 @@ fn write_column_def<W: std::io::Write>(
 ) -> std::io::Result<()> {
     // [#7523] 파서는 bit 12 가 꺼져 있으면 단 수만큼 너비·간격 쌍을 읽는다. 단별 너비가
     // 모자라면(너비 동일을 끈 채 단 수만 정한 편집) 렌더러처럼 같은 너비로 기록한다.
-    // [#8406] 단이 하나면 너비 동일로 기록한다. 한/글 저장본의 1단 단 정의는 모두 bit 12 가
-    // 켜져 있고(samples HWP 1단 165건 전부), 아래 바이트 배치는 1단을 늘 너비 동일 배치로
-    // 쓴다. bit 12 만 끈 채 그 배치를 쓰면 한/글은 너비·간격 쌍으로 읽어 단 너비를 0 으로 보고
-    // 글자 하나마다 줄을 바꾼다(PDF 편집 가져오기 1단 저장본의 한/글 2024 Print).
+    // [#8406] bit 12 는 아래 바이트 배치와 같아야 한다. 한/글은 1단이어도 bit 12 가 꺼져 있으면
+    // 너비·간격 쌍으로 읽으므로, 쌍 없이 bit 12 만 끈 1단(PDF 편집 가져오기)은 단 너비 0 으로
+    // 읽혀 글자마다 줄을 바꿨다(한/글 2024 Print 1쪽 → 5쪽). 너비가 있으면 1단도 쌍으로 쓴다.
     let count = cd.column_count as usize;
-    let same_width = cd.same_width || count <= 1 || cd.widths.len() < count;
+    let same_width = cd.same_width || cd.widths.len() < count;
 
     // 표 141: 속성 bit 0-15 (원본이 있으면 그대로, 없으면 재구성)
     let attr: u16 = if cd.raw_attr != 0 {

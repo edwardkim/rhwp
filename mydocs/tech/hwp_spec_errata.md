@@ -184,7 +184,7 @@ HasMargin) 모두에서 무시**하며, 재저장 시 원값 그대로 보존 �
 | 변환 공식 | `실제값 = 비례값 / 합계(32768) × body_width` |
 | 검증 데이터 | KTX.hwp: w0=13722, g0=590, w1=18456, g1=0 → 합계=32768. col0_width=13722/32768×79652=33363 HU=117.7mm (HWP 대화상자와 일치) |
 | 바이트 순서 | 스펙: `[attr][spacing][widths...]`, 실제(hwplib): same_width=false → `[attr][attr2][w0+g0][w1+g1]...` |
-| 1단 (#8406) | 한/글 저장본의 1단 단 정의는 모두 bit 12(너비 동일)가 켜져 있다(samples HWP 1단 165건). bit 12 를 끈 채 너비 동일 배치 `[attr][spacing][attr2]` 를 쓰면 한/글은 너비·간격 쌍으로 읽어 단 너비를 0 으로 보고 글자마다 줄을 바꾼다(PDF 편집 가져오기 1쪽 저장본이 한/글 2024 Print 5쪽). 직렬화는 1단을 bit 12 와 너비 동일 배치로 함께 쓴다. |
+| 1단 (#8406) | bit 12(너비 동일)가 꺼져 있으면 1단이어도 너비·간격 쌍 배치 `[attr][attr2][w0][g0]` 다. 한/글 2010 저장본 `samples/issue5057/21484591-gimcheon-sewage-ordinance.hwp` 3구역의 1단 레코드가 bit 12 off·쌍(w=32768, g=0)이고, bit 12 를 끈 채 너비 동일 배치 `[attr][spacing][attr2]` 로 저장한 1단은 한/글이 쌍으로 읽어 단 너비 0 으로 글자마다 줄을 바꾼다(PDF 편집 가져오기 1쪽 저장본이 한/글 2024 Print 5쪽). 파서·직렬화기 모두 단 수와 관계없이 bit 12 로 배치를 정한다. |
 | HWPML 3.0 차이 | HWPX에서는 Width, Gap이 HWPUNIT 절대값 |
 | 수정 파일 | `src/parser/body_text.rs`, `src/model/page.rs`, `src/renderer/page_layout.rs`, `src/serializer/control.rs` |
 | 참조 문서 | `troubleshootings/column_def_proportional_widths.md` |
