@@ -17,7 +17,7 @@ val rhwpNativeDirectory = providers.environmentVariable("RHWP_ANDROID_JNI_LIBS")
 android {
     namespace = "kr.rhwp.mobile"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = "28.2.13676358"
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

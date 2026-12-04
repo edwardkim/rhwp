@@ -123,7 +123,7 @@ flutter pub get
 
 ## Android
 
-JDK 17, Flutter에서 요구하는 Android SDK, NDK `28.2.13676358`을 준비합니다. `apps/Mobile`에서
+JDK 17, Flutter에서 요구하는 Android SDK, NDK r30 (`30.0.16248370`)을 준비합니다. `apps/Mobile`에서
 기기용 arm64와 에뮬레이터용 x86_64 라이브러리를 빌드합니다. 스크립트는 각 라이브러리의
 16 KiB 정렬을 확인하고, owner 라이브러리에 Android Bitmap/JNI 및 EGL/GLES 브리지를 함께 빌드합니다.
 Native는 Skia Ganesh·GL을 포함하며 최종 cdylib만 생성합니다. Native release의

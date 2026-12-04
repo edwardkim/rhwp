@@ -6,7 +6,7 @@ repo_dir=$(cd -- "$app_dir/../.." && pwd -P)
 native_dir=${RHWP_ANDROID_JNI_LIBS:-$app_dir/build/android-native/jniLibs}
 target_dir=${CARGO_TARGET_DIR:-$app_dir/build/android-native/cargo}
 sdk_dir=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}
-ndk_version=28.2.13676358
+ndk_version=30.0.16248370
 ndk_dir=${ANDROID_NDK_HOME:-${sdk_dir:+$sdk_dir/ndk/$ndk_version}}
 
 case $(uname -s) in
@@ -81,6 +81,7 @@ build_abi() (
     target_env=$(printf '%s' "$rust_target" | tr '[:lower:]-' '[:upper:]_')
     cc_env=${rust_target//-/_}
     cd -- "$repo_dir"
+    # Reject missing C++ runtime symbols from the prebuilt Skia archives at link time.
     env "CARGO_TARGET_${target_env}_LINKER=$clang" \
         "CC_${cc_env}=$clang" "CXX_${cc_env}=${clang}++" \
         "AR_${cc_env}=$ndk_toolchain/bin/llvm-ar" \
@@ -88,7 +89,8 @@ build_abi() (
         cargo rustc --locked --release --target "$rust_target" \
             --config 'profile.release.lto="thin"' \
             --config 'profile.release.codegen-units=16' \
-            -p rhwp-native-ffi --features native-skia-gl --lib --crate-type cdylib
+            -p rhwp-native-ffi --features native-skia-gl --lib --crate-type cdylib \
+            -- -C link-arg=-Wl,--no-undefined
 
     native="$stage/librhwp_native_ffi.so"
     cp -- "$target_dir/$rust_target/release/librhwp_native_ffi.so" "$native"
