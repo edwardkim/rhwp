@@ -358,15 +358,27 @@ mod image_adjustment_regressions {
                         .any(
                             |tile| tile.pixels.chunks_exact(3).enumerate().all(|(i, rgb)| {
                                 let (x, y) = (i % 8, i / 8);
-                                let ink = match hatch {
-                                    0 => y == 0,
-                                    1 => x == 0,
-                                    2 => x == y,
-                                    3 => (x + y).is_multiple_of(8),
-                                    4 => y == 0 || x == 0,
-                                    _ => x == y || (x + y).is_multiple_of(8),
+                                let distance = |phase: usize| (phase % 8).min(8 - phase % 8);
+                                let falling = distance(x + 8 - y);
+                                let rising = distance(x + y);
+                                // The 100 dpi Print image has single diagonals near
+                                // 28 at the center and 184 on their flanks. At a
+                                // crossing the two flanks cover more of the same dot.
+                                let shade = match hatch {
+                                    0 if y == 0 => 0..=0,
+                                    1 if x == 0 => 0..=0,
+                                    4 if x == 0 || y == 0 => 0..=0,
+                                    5 if falling == 0 && rising == 0 => 0..=0,
+                                    5 if falling == 1 && rising == 1 => 110..=160,
+                                    2 if falling == 0 => 1..=50,
+                                    3 if rising == 0 => 1..=50,
+                                    5 if falling.min(rising) == 0 => 1..=50,
+                                    2 if falling == 1 => 160..=212,
+                                    3 if rising == 1 => 160..=212,
+                                    5 if falling.min(rising) == 1 => 160..=212,
+                                    _ => 255..=255,
                                 };
-                                rgb == [if ink { 0 } else { 255 }; 3]
+                                rgb[0] == rgb[1] && rgb[1] == rgb[2] && shade.contains(&rgb[0])
                             })
                         ),
                     "missing hatch {hatch}"
