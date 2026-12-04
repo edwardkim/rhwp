@@ -427,7 +427,10 @@ pub(in crate::renderer::typeset) fn native_hwp5_final_marker_footnote_uses_next_
     let Some(next_para) = paragraphs.get(para_idx + 1) else {
         return false;
     };
-    if !para_has_visible_text(next_para)
+    // 쪽 머리의 빈 문단도 저장 vpos=0 이면 같은 다음 쪽 시작 증거다(심결제도 보고서 27쪽
+    // pi=276 끝 참조 22): 다음 pi=277 은 빈 문단 vpos 0, 한/글 2024 Print 는 22) 를 28쪽에 둔다).
+    // 개체만 든 문단은 그 개체의 배치 규칙이 쪽 시작을 정하므로 여기서 받지 않는다.
+    if !(para_has_visible_text(next_para) || next_para.controls.is_empty())
         || !matches!(next_para.column_type, ColumnBreakType::None)
         || !next_para
             .line_segs

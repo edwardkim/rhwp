@@ -18153,16 +18153,39 @@ impl LayoutEngine {
                                         .spacing_before;
                                     Some(col_area.y + line - before - y_offset - outer_bottom)
                                 });
-                            accepted.or_else(|| {
-                                self.native_text_frame_terminal_successor_gap(
-                                    para,
-                                    next,
-                                    table,
-                                    col_area,
-                                    y_offset + outer_bottom,
-                                    styles,
-                                )
-                            })
+                            accepted
+                                .or_else(|| {
+                                    self.native_text_frame_terminal_successor_gap(
+                                        para,
+                                        next,
+                                        table,
+                                        col_area,
+                                        y_offset + outer_bottom,
+                                        styles,
+                                    )
+                                })
+                                .or_else(|| {
+                                    // [#8688] 조판(#9060)과 같이, 아직 조각 하단에 들지 않은
+                                    // 바깥 아래 여백 아래에서 뒤 문단의 저장 줄이 시작하면 그
+                                    // 여백을 조각 하단으로 보고 전진량에 함께 넣는다. 심결제도
+                                    // 보고서 106쪽 pi=955 vpos 41894 = 이어받은 조각 + 바깥 위·아래
+                                    // 141HU. 호스트 문단 뒤 간격은 앵커 쪽 글줄의 몫이다.
+                                    let flow_outer =
+                                        hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
+                                    (outer_bottom == 0.0 && flow_outer > 0.0)
+                                        .then(|| {
+                                            self.native_text_frame_terminal_successor_gap(
+                                                para,
+                                                next,
+                                                table,
+                                                col_area,
+                                                y_offset + flow_outer,
+                                                styles,
+                                            )
+                                        })
+                                        .flatten()
+                                        .map(|gap| gap + flow_outer)
+                                })
                         }
                         _ => None,
                     })
