@@ -495,41 +495,44 @@ pub(super) fn draw_image_bytes(
     let has_adjustments = brightness != 0 || contrast != 0;
     let use_linear_adjustments =
         has_adjustments && matches!(effect, ImageEffect::RealPic | ImageEffect::GrayScale);
-    let effect_key = byte_key(b"image-effect", &[], &(filter_effect, brightness, contrast));
-    let cached_effect = cache.get(effect_key, false);
-    let color_filter = if let Some(CachedImageResource::Effect(filter)) = cached_effect {
-        filter
-    } else {
-        let effect_filter = image_effect_filter(filter_effect);
-        let adjustment_filter = (brightness != 0 || contrast != 0)
-            .then(|| brightness_contrast_filter(brightness, contrast));
-        let filter = match (effect_filter, adjustment_filter) {
-            (Some(effect), Some(adjustment)) if use_linear_adjustments => {
-                color_filters::compose(effect, adjustment)
-            }
-            (Some(effect), Some(adjustment)) => color_filters::compose(adjustment, effect),
-            (Some(effect), None) => Some(effect),
-            (None, Some(adjustment)) => Some(adjustment),
-            (None, None) => None,
-        };
-        if let Some(key) = effect_key {
-            cache.insert(key, CachedImageResource::Effect(filter.clone()), 256);
-        }
-        filter
-    };
-    if let Some(color_filter) = color_filter {
-        // SVG 필터의 기본 색 공간은 linearRGB다. 검증한 일반 그림·회색조의
-        // 보정 체인 전체를 같은 공간에서 계산한다.
-        let color_filter = if use_linear_adjustments {
-            let Some(filter) = color_filter.with_working_color_space(ColorSpace::new_srgb_linear())
-            else {
-                return false;
-            };
+    if has_adjustments || !matches!(filter_effect, ImageEffect::RealPic) {
+        let effect_key = byte_key(b"image-effect", &[], &(filter_effect, brightness, contrast));
+        let cached_effect = cache.get(effect_key, false);
+        let color_filter = if let Some(CachedImageResource::Effect(filter)) = cached_effect {
             filter
         } else {
-            color_filter
+            let effect_filter = image_effect_filter(filter_effect);
+            let adjustment_filter =
+                has_adjustments.then(|| brightness_contrast_filter(brightness, contrast));
+            let filter = match (effect_filter, adjustment_filter) {
+                (Some(effect), Some(adjustment)) if use_linear_adjustments => {
+                    color_filters::compose(effect, adjustment)
+                }
+                (Some(effect), Some(adjustment)) => color_filters::compose(adjustment, effect),
+                (Some(effect), None) => Some(effect),
+                (None, Some(adjustment)) => Some(adjustment),
+                (None, None) => None,
+            };
+            if let Some(key) = effect_key {
+                cache.insert(key, CachedImageResource::Effect(filter.clone()), 256);
+            }
+            filter
         };
-        paint.set_color_filter(color_filter);
+        if let Some(color_filter) = color_filter {
+            // SVG 필터의 기본 색 공간은 linearRGB다. 검증한 일반 그림·회색조의
+            // 보정 체인 전체를 같은 공간에서 계산한다.
+            let color_filter = if use_linear_adjustments {
+                let Some(filter) =
+                    color_filter.with_working_color_space(ColorSpace::new_srgb_linear())
+                else {
+                    return false;
+                };
+                filter
+            } else {
+                color_filter
+            };
+            paint.set_color_filter(color_filter);
+        }
     }
 
     let mode = fill_mode.unwrap_or(ImageFillMode::FitToSize);
