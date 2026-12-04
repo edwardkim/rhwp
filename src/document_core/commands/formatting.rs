@@ -1806,33 +1806,29 @@ impl DocumentCore {
 
         let base_id = self.document.sections[sec_idx].paragraphs[para_idx].para_shape_id;
         // 같은 줄 간격을 다시 지정해도 문서에서 읽은 줄 분할을 보존한다.
-        let base_shape = &self.document.doc_info.para_shapes[base_id as usize];
-        let spacing_requested = mods.line_spacing.is_some() || mods.line_spacing_type.is_some();
-        let spacing_unchanged = spacing_requested
-            && mods
-                .line_spacing
-                .is_none_or(|value| value == base_shape.line_spacing)
-            && mods
-                .line_spacing_type
-                .is_none_or(|value| value == base_shape.line_spacing_type);
-        if spacing_unchanged {
-            mods.line_spacing = None;
-            mods.line_spacing_type = None;
-            if mods == Default::default() {
-                // 원본 섹션과 줄 배치는 그대로 두고 호출 결과와 이벤트 계약을 유지한다.
-                self.event_log.push(DocumentEvent::ParaFormatChanged {
-                    section: sec_idx,
-                    para: para_idx,
-                });
-                return Ok("{\"ok\":true}".to_string());
-            }
+        let base_shape = self.document.doc_info.para_shapes.get(base_id as usize);
+        let missing_base_shape = base_shape.is_none();
+        let spacing_unchanged =
+            base_shape.is_some_and(|shape| omit_unchanged_line_spacing(&mut mods, shape));
+        if spacing_unchanged && mods == Default::default() {
+            // 원본 섹션과 줄 배치는 그대로 두고 호출 결과와 이벤트 계약을 유지한다.
+            self.event_log.push(DocumentEvent::ParaFormatChanged {
+                section: sec_idx,
+                para: para_idx,
+            });
+            return Ok("{\"ok\":true}".to_string());
         }
         let new_id = self.document.find_or_create_para_shape(base_id, &mods);
-        let marker_changed = marker_shape_changed(
-            &self.document.doc_info.para_shapes[base_id as usize],
-            &self.document.doc_info.para_shapes[new_id as usize],
-        );
-        let (old_indent, new_indent) = self.para_shape_indents(base_id, new_id);
+        let new_shape = &self.document.doc_info.para_shapes[new_id as usize];
+        let marker_changed = missing_base_shape
+            || marker_shape_changed(
+                &self.document.doc_info.para_shapes[base_id as usize],
+                new_shape,
+            );
+        let (mut old_indent, new_indent) = self.para_shape_indents(base_id, new_id);
+        if missing_base_shape {
+            old_indent = 0;
+        }
         let para = &mut self.document.sections[sec_idx].paragraphs[para_idx];
         para.para_shape_id = new_id;
         restamp_indentation(&mut para.line_segs, old_indent, new_indent);
@@ -2043,12 +2039,10 @@ impl DocumentCore {
                 )
                 .ok_or_else(|| HwpError::RenderError("셀 문단을 찾을 수 없음".to_string()))?;
             let base_id = para.para_shape_id;
-            let spacing_unchanged = self
-                .document
-                .doc_info
-                .para_shapes
-                .get(base_id as usize)
-                .is_some_and(|shape| omit_unchanged_line_spacing(&mut mods, shape));
+            let base_shape = self.document.doc_info.para_shapes.get(base_id as usize);
+            let missing_base_shape = base_shape.is_none();
+            let spacing_unchanged =
+                base_shape.is_some_and(|shape| omit_unchanged_line_spacing(&mut mods, shape));
             if spacing_unchanged && mods == Default::default() {
                 self.event_log.push(DocumentEvent::ParaFormatChanged {
                     section: sec_idx,
@@ -2057,22 +2051,21 @@ impl DocumentCore {
                 return Ok("{\"ok\":true}".into());
             }
             let new_id = self.document.find_or_create_para_shape(base_id, &mods);
-            affects_vpos = self
-                .document
-                .doc_info
-                .para_shapes
-                .get(base_id as usize)
-                .is_none_or(|old| {
-                    cell_para_shape_affects_vpos(
-                        old,
-                        &self.document.doc_info.para_shapes[new_id as usize],
-                    )
-                });
-            marker_changed = marker_shape_changed(
-                &self.document.doc_info.para_shapes[base_id as usize],
-                &self.document.doc_info.para_shapes[new_id as usize],
-            );
-            let (old_indent, new_indent) = self.para_shape_indents(base_id, new_id);
+            let new_shape = &self.document.doc_info.para_shapes[new_id as usize];
+            affects_vpos = missing_base_shape
+                || cell_para_shape_affects_vpos(
+                    &self.document.doc_info.para_shapes[base_id as usize],
+                    new_shape,
+                );
+            marker_changed = missing_base_shape
+                || marker_shape_changed(
+                    &self.document.doc_info.para_shapes[base_id as usize],
+                    new_shape,
+                );
+            let (mut old_indent, new_indent) = self.para_shape_indents(base_id, new_id);
+            if missing_base_shape {
+                old_indent = 0;
+            }
             self.restamp_cell_format_origin(
                 (
                     sec_idx,
