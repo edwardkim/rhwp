@@ -1,10 +1,11 @@
 # #8406 PDF 편집 가져오기 본문 위·아래 끝과 1단 단 정의 저장 증적
 
-- 측정 source: base `upstream/devel` `bf6a2bea11` + 이 증적과 함께 커밋한 fix 두 개(`acfa5ecf97`, 후속 보정).
+- 측정 source: `83775f9bfa`(base `upstream/devel` `a6f8fafae3` 위 fix 두 개와 증적). rebase 전 base `bf6a2bea11` 측정값과
+  TSV·review·overlay PNG 가 바이트까지 같고, 가져온 HWP 여섯 건도 바이트까지 같다.
 - Native: `cargo build --locked --release --features native-skia`, `rhwp.exe` SHA-256
-  `6ec8f04c59f0394a54fe7d5a39a40bf887f24af9bbe24c3f11cd1246e8f762de`.
+  `816c3732b22ad2d7c18a7a77bd1956da725cac5c83453b25d3cb558836f7ae1a`.
 - fresh WASM: `scripts/wasm-pack-locked.sh --target web --out-dir pkg`, `rhwp_bg.wasm` SHA-256
-  `f76aace077fc1dc31c43ab647158f701f73b25addfd16c0ddb2c74a1166c104e`.
+  `bdf6e3337fa22d87590d15ee6ef95ce62ed603a655f7c657b85169748d3ec356`.
 - 측정: `scripts/visual_sweep.py --silhouette-only --dpi 96`, `RHWP_FONT_PATH` 없음(Windows 11 설치 글꼴),
   Chrome `VISUAL_SWEEP_CHROME`.
 
@@ -34,7 +35,7 @@
 
 ## samples PDF 전체 회귀(편집 가져오기, Native)
 
-`samples/` 아래 PDF 93건을 base(`bf6a2bea11`)와 후보로 각각 `import-pdf --layout editable` 했다.
+`samples/` 아래 PDF 93건을 base(`a6f8fafae3`, exe SHA-256 `186d7a65…2cff`)와 후보로 각각 `import-pdf --layout editable` 했다.
 
 - 저장본이 바이트까지 같은 13건 외에, 쪽수가 같은 문서는 모든 쪽의 원본 PDF 대비 raw 실루엣이 base 와 같다(하락 0).
 - 쪽수가 바뀐 27건: 25건이 원본 PDF 쪽수와 같아졌고(모두 base 보다 1쪽 적음), 2건은 원본에 가까워졌다
@@ -44,6 +45,14 @@
   `issue7190/36473713_leading_control_lines-2020.pdf`(92.80)·`issue7406/7406_OLE__CHART.pdf`(97.25)·
   `issue7688/reference/equation-inline-2020.pdf`(97.36)·`pua-test.pdf`(96.77)은 표·차트·수식 인식이 원본과 다른
   가져오기 한계로, 이 수정 범위(쪽 넘침) 밖이다.
+
+## 필수 게이트(`83775f9bfa`)
+
+fmt·native/wasm32/workspace all-targets Clippy·workspace build·manifest `--check --base-ref a6f8fafae3` 통과.
+nextest release-test 14461건 중 14459 통과, 실패 2건 `issue_7765_current_source_frames::{completed_current_object_frame_keeps_the_next_table_print_origin, final_fragment_keeps_the_empty_line_box_inside_its_print_border}`
+은 base `a6f8fafae3` 에서도 같다(해당 문서 `samples/86712_regulatory_analysis.hwp` 27~33쪽 render tree 가 base·후보 exe 에서 같음,
+문서의 단 정의는 모두 bit 12 on 이라 파서 변경 비해당). Native Skia lib + CI 통합 모듈 21개 통과.
+`--handbook-gate` 편람 HWPX Native 383쪽 최저 99.97%(100.00% 381쪽) 통과, 기여자 공통 검사 passed.
 
 ## SHA-256
 
