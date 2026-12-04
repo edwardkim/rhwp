@@ -4399,7 +4399,10 @@ pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
             _ => return false,
         }
     }
-    non_tac_pictures <= 1 && (!has_floating_square_equation || non_tac_pictures == 1)
+    non_tac_pictures <= 1
+        && (!has_floating_square_equation
+            || (crate::renderer::para_has_no_stored_line_segs(para)
+                && para.controls.iter().any(control_is_square_float_object)))
 }
 
 /// 저장 줄이 없는 인라인 개체 호스트는 현재 프레임이 줄을 구성한다.
