@@ -904,12 +904,17 @@ impl DocumentCore {
                     && !profile.hwp3_layout()
                     && para.line_segs.is_empty()
                     && !para.text.trim().is_empty()
-                    && para.controls.iter().any(|control| matches!(control, Control::Shape(_)))
+                    && para
+                        .controls
+                        .iter()
+                        .any(|control| matches!(control, Control::Shape(_)))
                     && para.controls.iter().all(|control| match control {
                         Control::Shape(shape) => {
                             crate::renderer::composer::control_is_square_float_object(control)
-                                && shape.common().vert_rel_to == crate::model::shape::VertRelTo::Paper
-                                && crate::renderer::composer::shape_caption_for_layout(shape).is_none()
+                                && shape.common().vert_rel_to
+                                    == crate::model::shape::VertRelTo::Paper
+                                && crate::renderer::composer::shape_caption_for_layout(shape)
+                                    .is_none()
                         }
                         Control::SectionDef(_) | Control::ColumnDef(_) => true,
                         _ => false,
