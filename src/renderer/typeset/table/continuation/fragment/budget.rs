@@ -288,6 +288,7 @@ impl TypesetEngine {
                         && matches!(
                             table.layout_page_break(),
                             crate::model::table::TablePageBreak::RowBreak
+                                | crate::model::table::TablePageBreak::CellBreak
                         )
                         && start_cut.iter().all(|&unit| unit == 0)
                         && empty_square_outer_top.is_none()
