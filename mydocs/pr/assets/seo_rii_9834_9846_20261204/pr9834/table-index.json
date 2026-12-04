@@ -1,0 +1,38 @@
+[
+  {
+    "document": "compound",
+    "stage": "base",
+    "backend": "native",
+    "path": "tables/compound/base/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "compound",
+    "stage": "base",
+    "backend": "wasm",
+    "path": "tables/compound/base/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "compound",
+    "stage": "candidate",
+    "backend": "native",
+    "path": "tables/compound/candidate/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "compound",
+    "stage": "candidate",
+    "backend": "wasm",
+    "path": "tables/compound/candidate/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  }
+]
