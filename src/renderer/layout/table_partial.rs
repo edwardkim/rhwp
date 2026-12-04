@@ -8053,9 +8053,10 @@ impl LayoutEngine {
             && !(end_row_owns_stored_frame && end_row_height_override.is_some())
             && end_cut.iter().any(|&unit| unit > 0)
         {
+            // [#8688] 쪽 나누기는 각주 영역을 뺀 높이로 이 조각을 잘랐다. 상자도 같은 끝에 둔다.
             let box_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
                 table,
-                col_area.y + col_area.height,
+                self.column_flow_bottom(col_area),
                 self.dpi,
             );
             let source_content_height = table.cells.first().and_then(|cell| {
@@ -8112,9 +8113,24 @@ impl LayoutEngine {
             let stored_cell_spans_page_box = table.cells.first().is_some_and(|cell| {
                 // 일반 재조판 줄에는 저장된 전쪽 상자가 없다. 위 정렬만으로
                 // 스캔의 내용 컷을 쪽 하단까지 다시 늘리지 않는다.
+                // [#8688] 저장 높이는 모든 조각 상자의 합이므로, 앞 조각이 이미 쓴 높이를
+                // 더해도 이 쪽 상자를 덮어야 한다. 심결제도 보고서 pi=82(h 966px)는 앞 조각
+                // 124px 뒤 이 쪽 상자 872px를 덮지 못하고, 한/글도 내용 끝(858px)에서 닫는다.
+                let consumed_before = if is_continuation {
+                    let start = start_cut.first().copied().unwrap_or(0);
+                    let units = self.cell_units(cell, table, styles);
+                    let padding = cell.effective_padding(&table.padding);
+                    units[..start.min(units.len())]
+                        .iter()
+                        .map(|unit| unit.height)
+                        .sum::<f64>()
+                        + hwpunit_to_px(i32::from(padding.top), self.dpi)
+                } else {
+                    0.0
+                };
                 (content_is_top_anchored && !self.cell_uses_plain_reflow_units(cell, table))
                     || hwpunit_to_px(cell.height.min(i32::MAX as u32) as i32, self.dpi) + 0.5
-                        >= pinned_height
+                        >= consumed_before + pinned_height
             });
             if stored_cell_spans_page_box && !projected_content {
                 // 내용 행 높이에는 조각 마지막 줄 뒤 줄간격이 들어 있어 상자보다 클 수 있다
@@ -8292,9 +8308,10 @@ impl LayoutEngine {
                     .filter(|&row| row_heights[row] > 0.0)
                     .map(|row| row_heights[row] + cell_spacing)
                     .sum::<f64>();
+            // [#8688] 쪽 나누기는 각주 영역을 뺀 높이로 이 조각을 잘랐다. 상자도 같은 끝에 둔다.
             let box_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
                 table,
-                col_area.y + col_area.height,
+                self.column_flow_bottom(col_area),
                 self.dpi,
             );
             let pinned_height = (box_bottom - row_top).max(0.0);

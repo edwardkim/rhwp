@@ -4031,6 +4031,10 @@ pub struct LayoutEngine {
     /// 현재 페이지 본문 영역 (표 HorzRelTo::Page / VertRelTo::Page 위치 계산용)
     /// (x, y, width, height). 미설정 시 (0, 0, 0, 0) — 호출부에서 col_area로 폴백.
     current_body_area: std::cell::Cell<(f64, f64, f64, f64)>,
+    /// [#8688] 현재 쪽 각주 영역의 (왼쪽 x, 오른쪽 x, 위 y). 쪽 나누기가 각주를 뺀 높이로
+    /// 조각을 자르므로, 조각 상자를 쪽 아래로 고정하는 그리기도 같은 아래 끝을 쓴다.
+    /// 전체 쪽 빌드의 본문 단 배치 동안에만 채우며 그 밖(프로브·조판)에서는 비어 있다.
+    current_footnote_area_tops: std::cell::RefCell<Vec<(f64, f64, f64)>>,
     /// 셀 제한을 해제한 NO_LS 자식이 참조하는 외부 호스트 문단 원점.
     reflow_block_host_anchor: std::cell::Cell<Option<(f64, f64)>>,
     /// 현재 페이지의 물리 높이 (px).
@@ -4298,6 +4302,7 @@ impl LayoutEngine {
             current_paper_width: std::cell::Cell::new(0.0),
             current_paper_origin_x: std::cell::Cell::new(0.0),
             current_body_area: std::cell::Cell::new((0.0, 0.0, 0.0, 0.0)),
+            current_footnote_area_tops: std::cell::RefCell::new(Vec::new()),
             reflow_block_host_anchor: std::cell::Cell::new(None),
             current_page_height: std::cell::Cell::new(0.0),
             overflow_cell_lines: std::cell::Cell::new(0),
@@ -5252,6 +5257,9 @@ impl LayoutEngine {
 
         // 단별 콘텐츠 레이아웃
         let mut paper_images: Vec<RenderNode> = Vec::new();
+        // [#8688] 본문 단을 그리는 동안에만 이 쪽 각주 영역을 노출한다.
+        *self.current_footnote_area_tops.borrow_mut() =
+            self.footnote_area_tops(page_content, paragraphs, footnote_shape, styles, layout);
         let body_flow_bottoms = self.build_columns(
             tree.frame_mut(),
             &mut body_node,
@@ -5266,6 +5274,7 @@ impl LayoutEngine {
             outline_numbering_id,
             wrap_around_paras,
         );
+        self.current_footnote_area_tops.borrow_mut().clear();
 
         // 단 구분선은 build_columns 내부의 emit_zone_column_separators 가 zone(또는
         // page layout 폴백)별 콘텐츠 높이로 그린다. 과거 page-level build_column_separators
@@ -8287,6 +8296,17 @@ impl LayoutEngine {
         let ba = &layout.body_area;
         self.current_body_area
             .set((ba.x, ba.y, ba.width, ba.height));
+    }
+
+    /// [#8688] 단 영역에서 이 쪽 각주 영역을 뺀 흐름의 아래 끝.
+    pub(crate) fn column_flow_bottom(&self, col_area: &LayoutRect) -> f64 {
+        let bottom = col_area.y + col_area.height;
+        let (left, right) = (col_area.x, col_area.x + col_area.width);
+        self.current_footnote_area_tops
+            .borrow()
+            .iter()
+            .filter(|&&(x0, x1, _)| x0 < right - 0.5 && left + 0.5 < x1)
+            .fold(bottom, |acc, &(_, _, top)| acc.min(top))
     }
 
     /// 단(column) 콘텐츠 레이아웃 전에 페이지 좌표계 상태를 채운다.
