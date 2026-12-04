@@ -573,6 +573,9 @@ function dispatchCaptionChord(this: any): boolean {
   return false;
 }
 
+/** Ctrl+N / Ctrl+Q 를 누른 뒤 두 번째 키를 기다리는 시간(ms). */
+export const HANCOM_CHORD_TIMEOUT_MS = 2000;
+
 /** Ctrl+N / Ctrl+Q 코드 단축키의 두 번째 키를 처리한다. 소비했으면 true. */
 function dispatchHancomChord(this: any, e: KeyboardEvent): boolean {
   const pendingN = this._pendingChordN;
@@ -584,16 +587,20 @@ function dispatchHancomChord(this: any, e: KeyboardEvent): boolean {
   }
   this._pendingChordN = false;
   this._pendingChordQ = false;
+  // 실수로 누른 Ctrl+N 이 한참 뒤 글자를 명령으로 바꾸지 않도록 대기 시간을 둔다.
+  if (Date.now() - (this._pendingChordAt ?? 0) > HANCOM_CHORD_TIMEOUT_MS) return false;
   if (!this.dispatcher) return false;
   const letter = chordLetter(e);
-  if (pendingN && letter === 'c') {
-    e.preventDefault();
+  const cmdId = pendingN && letter === 'c' ? 'caption' : (pendingN ? chordMapN : chordMapQ)[letter];
+  if (!cmdId) return false;
+  // 한글 IME 가 켜져 있으면 keydown 을 막아도 같은 키의 조합 글자가 들어올 수 있다.
+  // 명령(대화상자) 실행 전에 그 조합 한 번을 문서 입력에서 걸러 낸다.
+  this._cellBlockLetterImeGuard?.arm(e);
+  e.preventDefault();
+  if (cmdId === 'caption') {
     dispatchCaptionChord.call(this);
     return true;
   }
-  const cmdId = (pendingN ? chordMapN : chordMapQ)[letter];
-  if (!cmdId) return false;
-  e.preventDefault();
   this.dispatcher.dispatch(cmdId, cmdId === 'table:create' ? { detailed: true } : undefined);
   return true;
 }
@@ -604,11 +611,13 @@ function startHancomChord(this: any, e: KeyboardEvent): boolean {
   if (e.code === 'KeyN' || e.key === 'n' || e.key === 'N' || e.key === 'ㅜ') {
     e.preventDefault();
     this._pendingChordN = true;
+    this._pendingChordAt = Date.now();
     return true;
   }
   if (e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') {
     e.preventDefault();
     this._pendingChordQ = true;
+    this._pendingChordAt = Date.now();
     return true;
   }
   return false;

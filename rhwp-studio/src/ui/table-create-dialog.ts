@@ -58,6 +58,9 @@ export class TableCreateDialog {
   /** 그리드 선택 콜백 */
   onApply: ((rows: number, cols: number, options?: TableCreateOptions) => void) | null = null;
 
+  /** 상세 대화상자를 만들지 않고 닫았을 때(취소·닫기·Esc) 콜백 */
+  onCancel: (() => void) | null = null;
+
   /**
    * [#8262] 칸 안에서 만들 때 — 칸 안 표는 글자처럼 취급만 만들 수 있으므로 상세 대화의
    * 「글자처럼 취급」을 켠 채 잠근다.
@@ -408,7 +411,9 @@ export class TableCreateDialog {
     });
 
     const self = this;
-    function close() { overlay.remove(); }
+    function remove() { overlay.remove(); }
+    // 취소·닫기·Esc — 만들지 않고 닫을 때 호출자가 편집 포커스를 되돌릴 수 있게 알린다.
+    function close() { remove(); self.onCancel?.(); }
     function doApply() {
       const rows = Math.max(1, Math.min(256, parseInt(rowInput.value, 10) || 2));
       const cols = Math.max(1, Math.min(256, parseInt(colInput.value, 10) || 3));
@@ -421,7 +426,7 @@ export class TableCreateDialog {
         const rowHeight = mmToHwpunit(Math.max(1, parseFloat(heightVal.value) || 22.6));
         options.rowHeights = Array.from({ length: rows }, () => rowHeight);
       }
-      close();
+      remove();
       if (self.onApply) self.onApply(rows, cols, options);
     }
 

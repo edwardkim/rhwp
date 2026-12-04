@@ -19,6 +19,7 @@ import {
   type TableInsertRowColumnMode,
 } from '@/ui/table-row-column-dialog';
 import { t } from '../../i18n/index.ts';
+import { isDesktopHost } from '../shortcut-map';
 import { clampedCellAfterDelete } from '@/engine/table-cell-clamp';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { CellPathEntry, DocumentPosition } from '@/core/types';
@@ -330,7 +331,8 @@ function createTableInCell(
 
 export const tableCommands: CommandDef[] = [
   { id: 'table:create', label: t('command.table.create.label'), icon: 'icon-table',
-    shortcutLabel: 'Ctrl+N,T',
+    // 브라우저는 Ctrl+N(새 창)을 페이지에 넘기지 않으므로 데스크톱 앱에서만 안내한다.
+    shortcutLabel: isDesktopHost() ? 'Ctrl+N,T' : undefined,
     opensDialog: true,
     // [#8262] 표 칸 안에서도 만든다(깊이 무관). 글상자 안은 아직 받지 않는다.
     canExecute: (ctx) => ctx.hasDocument,
@@ -379,6 +381,9 @@ export const tableCommands: CommandDef[] = [
         // 있어, 복원하지 않으면 직후 F5 등이 브라우저 기본동작으로 빠진다 (#1140)
         (ih2 as any).textarea?.focus();
       };
+      // 상세 대화상자를 취소해도 편집 포커스를 되돌린다 — 키보드로 연 뒤 Esc 하면
+      // textarea 에 포커스가 없어 이어서 친 글자가 사라졌다.
+      dialog.onCancel = () => { (services.getInputHandler() as any)?.textarea?.focus(); };
       // 키보드(Ctrl+N,T)는 한/글처럼 줄·칸 상세 대화상자를, 도구 상자는 그리드 피커를 연다.
       if (params?.detailed) dialog.showDetailed();
       else dialog.show(params?.anchorEl as HTMLElement | undefined);

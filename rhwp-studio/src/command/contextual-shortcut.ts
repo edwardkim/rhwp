@@ -56,7 +56,8 @@ export class CellBlockLetterImeGuard {
   arm(
     event: Pick<KeyboardEvent, 'key' | 'isComposing' | 'keyCode'>,
   ): boolean {
-    const imeOwned = event.key in CELL_BLOCK_LETTER_JAMO
+    // 한글 호환 자모(ㄱ~ㅣ) 한 글자 — 셀 블록 글자와 Ctrl+N,? 같은 코드 단축키 두 번째 키 모두.
+    const imeOwned = /^[ㄱ-ㆎ]$/.test(event.key)
       || event.key === 'Process'
       || event.isComposing
       || event.keyCode === 229;

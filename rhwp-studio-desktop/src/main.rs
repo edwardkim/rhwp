@@ -2,6 +2,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -56,9 +58,27 @@ fn confirm_close(window: tauri::WebviewWindow) {
     let _ = window.destroy();
 }
 
+#[tauri::command]
+fn set_window_title(window: tauri::WebviewWindow, title: String) -> Result<(), String> {
+    window.set_title(&title).map_err(|e| e.to_string())
+}
+
+/// 페이지에 보낸 닫기 요청 중 아직 응답(close_ack)이 없는 것의 시각.
+/// 페이지 스크립트가 멈춰 응답이 없을 때 다시 X 를 누르면 강제로 닫는다.
+struct PendingClose(Mutex<Option<Instant>>);
+
+/// 응답 없는 닫기 요청 뒤 이만큼 지나 다시 닫으면 강제로 닫는다.
+const FORCE_CLOSE_AFTER: Duration = Duration::from_secs(2);
+
+#[tauri::command]
+fn close_ack(pending: State<'_, PendingClose>) {
+    *pending.0.lock().unwrap() = None;
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(LaunchFile(launch_path_from_args()))
+        .manage(PendingClose(Mutex::new(None)))
         .setup(|app| {
             let title = match app.state::<LaunchFile>().0.as_ref().and_then(|p| p.file_name()) {
                 Some(name) => format!("{} - rhwp", name.to_string_lossy()),
@@ -84,6 +104,17 @@ fn main() {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 if let Some(webview) = window.get_webview_window(window.label()) {
+                    let pending = window.state::<PendingClose>();
+                    let mut last = pending.0.lock().unwrap();
+                    if last.is_some_and(|t| t.elapsed() >= FORCE_CLOSE_AFTER) {
+                        drop(last);
+                        let _ = webview.destroy();
+                        return;
+                    }
+                    if last.is_none() {
+                        *last = Some(Instant::now());
+                    }
+                    drop(last);
                     let ok = webview
                         .eval("window.__rhwpDesktopClose ? window.__rhwpDesktopClose() : window.__TAURI_INTERNALS__.invoke('confirm_close')")
                         .is_ok();
@@ -98,6 +129,8 @@ fn main() {
             read_launch_file,
             write_launch_file,
             confirm_close,
+            set_window_title,
+            close_ack,
         ])
         .run(tauri::generate_context!())
         .expect("rhwp 실행 실패");

@@ -15,7 +15,8 @@
   if ('serviceWorker' in navigator) {
     const sw = navigator.serviceWorker;
     try {
-      sw.register = () => Promise.reject(new DOMException('service worker disabled in desktop app', 'NotSupportedError'));
+      // 거부하면 registerSW 가 처리하지 않은 거부 오류를 남기므로, 끝나지 않는 약속을 준다.
+      sw.register = () => new Promise(() => {});
     } catch { /* read-only in some engines */ }
     sw.getRegistrations().then(async (regs) => {
       if (regs.length === 0) return;
@@ -74,7 +75,29 @@
     }
   }, true);
 
+  // 창 제목을 studio 문서 제목(파일명)에 맞춘다 — Ctrl+O 로 다른 문서를 열거나
+  // 다른 이름으로 저장해도 작업 표시줄 제목이 따라간다.
+  let lastTitle = '';
+  const syncTitle = () => {
+    const page = document.title || '';
+    const title = page === '' || page === 'rhwp-studio'
+      ? 'rhwp'
+      : page.replace(/ - rhwp-studio$/, '') + ' - rhwp';
+    if (title === lastTitle) return;
+    lastTitle = title;
+    invoke('set_window_title', { title }).catch(() => {});
+  };
+  const watchTitle = () => {
+    syncTitle();
+    new MutationObserver(syncTitle).observe(document.head, { subtree: true, childList: true, characterData: true });
+  };
+  if (document.head) watchTitle();
+  else document.addEventListener('DOMContentLoaded', watchTitle, { once: true });
+
   window.__rhwpDesktopClose = function () {
+    // 페이지가 닫기 요청을 받았음을 알린다. 응답이 없으면(스크립트 멈춤) Rust 가
+    // 두 번째 닫기 요청에서 창을 강제로 닫는다.
+    invoke('close_ack').catch(() => {});
     const probe = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(probe);
     if (probe.defaultPrevented
