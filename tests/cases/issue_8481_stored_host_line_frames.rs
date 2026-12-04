@@ -2,7 +2,7 @@
 //! 상자 그대로 놓인다(용지 기준 표 띠 아래 host 줄, 표 뒤 문단의 앞 간격, 쪽을 닫는 host 의 바깥
 //! 위 여백, 문단 경계에서 갈린 행의 선언 잔여).
 //!
-//! 주석 갱신: 2026-12-04 12:40 KST, 새 파일.
+//! 주석 갱신: 2026-12-04 15:15 KST, 새 파일.
 //!
 //! 입력: `samples/issue8481/1613000-202500122_urban_mixed_use_report.hwp` — 공개 정책연구 보고서
 //! 「도심 내 공공 및 민간 복합사업의 개발 특성에 따른 제도개선 방안 연구」(HWP 5.x 저장, 원본 그대로).
@@ -23,9 +23,14 @@
 //!
 //! 측정: 2026-12-04, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`(4열
 //! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), 전체 145쪽 = PDF 145쪽.
-//! - 대상 쪽 Native: 11쪽 100.00, 79쪽 99.99, 81쪽 99.99, 137쪽 99.98 이상, 138쪽 100.00.
+//! - 대상 쪽 Native: 11쪽 100.00, 79쪽 99.99, 81쪽 99.99, 137쪽 99.89, 138쪽 100.00.
+//! - 대상 쪽 fresh WASM: 11쪽 99.95, 79쪽 99.95, 81쪽 99.98, 137쪽 99.87, 138쪽 99.35.
 //! - 수정 전(devel a4837e45c2) Native: 11쪽 15.30, 79쪽 97.96, 81쪽 95.80, 138쪽 35.74.
-//! - 전쪽 최저·fresh WASM 수치와 증거: `mydocs/pr/assets/issue_8481/host_line_frames/`.
+//! - 전쪽 최저: Native 97.77(1쪽), fresh WASM 97.27(122쪽). 98% 미만은 Native 1·3쪽, fresh WASM
+//!   1·122쪽뿐이며 배치는 같고 공급하지 못한 글꼴(휴먼명조·Times New Roman·HY견고딕)의 대체
+//!   차이만 남는다. 이 쪽들은 검사 대상이 아니다.
+//! - 증거: `mydocs/pr/assets/issue_8481/{native,native_base,wasm}/1613000-202500122_urban_mixed_use_report_silhouette.tsv`,
+//!   대표 PNG `mydocs/pr/assets/issue_8481/review/1613000-202500122_urban_mixed_use_report_*`.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
