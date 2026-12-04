@@ -13649,6 +13649,24 @@ impl LayoutEngine {
                     para,
                     t,
                     paragraphs.get(para_index + 1),
+                ) || anchor_box_flow::pushed_host_line_proves_outer_box(
+                    self.profile.get().hwp5_stored_pagination_layout(),
+                    para_index
+                        .checked_sub(1)
+                        .and_then(|index| paragraphs.get(index))
+                        .map(|previous| {
+                            let after_px = styles
+                                .para_styles
+                                .get(previous.para_shape_id as usize)
+                                .map(|style| style.spacing_after)
+                                .unwrap_or(0.0);
+                            (
+                                previous,
+                                after_px * crate::renderer::HWPUNIT_PER_INCH / self.dpi,
+                            )
+                        }),
+                    para,
+                    t,
                 ));
             let physical_outer_box_paint_inset_y = if physical_outer_box_paint_inset {
                 hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
