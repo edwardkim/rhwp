@@ -13,6 +13,23 @@ void CheckTile(bool condition, const char* expression, int line) {
       " at line " + std::to_string(line) + ": " + expression);
 }
 #define RequireTile(...) CheckTile((__VA_ARGS__), #__VA_ARGS__, __LINE__)
+// join() keeps the main queue from draining until the worker's last local
+// reference is gone. The queued block must own, then release, the state.
+template<typename Operation>
+void requireQueuedOwner(Operation operation) {
+  auto state = std::make_shared<State>(1, "/__rhwp_sdk_test_missing_native__.dylib", nullptr);
+  auto view = std::make_shared<MetalViewState>(std::move(state));
+  std::weak_ptr<MetalViewState> pending = view;
+  std::thread([operation, view = std::move(view)] { operation(view); }).join();
+  RequireTile(!pending.expired());
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (!pending.expired() && std::chrono::steady_clock::now() < deadline) {
+    @autoreleasepool {
+      [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+    }
+  }
+  RequireTile(pending.expired());
+}
 id invoke(RhwpMetalViewPlugin* plugin, NSString* method, NSDictionary* args) {
   __block id reply = nil;
   [plugin handleMethodCall:[FlutterMethodCall methodCallWithMethodName:method arguments:args]
@@ -51,6 +68,8 @@ int main() {
     NSApplication* application = [NSApplication sharedApplication];
     [application setActivationPolicy:NSApplicationActivationPolicyProhibited];
     [application finishLaunching];
+    requireQueuedOwner(RunMetalView);
+    requireQueuedOwner(StopMetalView);
     RhwpMetalViewPlugin* plugin = [[RhwpMetalViewPlugin alloc] init];
     NSDictionary* capabilities = invoke(plugin, @"capabilities", @{});
     RequireTile([capabilities[@"tileGroups"] boolValue] && [capabilities[@"sharedSnapshotLeases"] boolValue]);
