@@ -1,0 +1,237 @@
+{
+  "base": "8f667a44b3f35d17be7793038ed39c06ec9f91d9",
+  "code_head": "a38a9d87fa91741ff517a05cfd59828eea36910f",
+  "reviewed_full_code_head": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "pending_original_pr": 9837,
+  "chosen": [
+    9834,
+    9835,
+    9836,
+    9838,
+    9839,
+    9840,
+    9841,
+    9842,
+    9843,
+    9844,
+    9845,
+    9846
+  ],
+  "cherry_picks": [
+    {
+      "number": 9834,
+      "original": "c967dd50d606000f9d4c8cb9283d444fabaf6961",
+      "title": "feat(pdf): replay arrowheads on solid compound lines",
+      "status": "applied",
+      "applied": "f762026d03a4a0bdb9eff887749e7e0935191fcd",
+      "integration_applied": "f762026d03a4a0bdb9eff887749e7e0935191fcd",
+      "all13_applied": "f762026d03a4a0bdb9eff887749e7e0935191fcd"
+    },
+    {
+      "number": 9835,
+      "original": "d78fbe752fadeafc470709aa3415d277e501e815",
+      "title": "feat(pdf): preserve searchable text for HFT print contours",
+      "resolution": "직접 PDF 검색 레이어를 추가하면서 devel의 페이지 단위 윤곽 캐시를 유지",
+      "status": "applied",
+      "applied": "c45cc9d828b7c2e7ad5a55ee3d45f9c188adf5f1",
+      "integration_applied": "c45cc9d828b7c2e7ad5a55ee3d45f9c188adf5f1",
+      "all13_applied": "c45cc9d828b7c2e7ad5a55ee3d45f9c188adf5f1"
+    },
+    {
+      "number": 9835,
+      "original": "684e9189d06ebcf4ff1785816460e047876e8cd4",
+      "title": "test(pdf): construct public HFT export options through default",
+      "status": "applied",
+      "applied": "3fae2340043b3880040a65a71b559d5aa1f455d5",
+      "integration_applied": "3fae2340043b3880040a65a71b559d5aa1f455d5",
+      "all13_applied": "3fae2340043b3880040a65a71b559d5aa1f455d5"
+    },
+    {
+      "number": 9836,
+      "original": "c7af848bc13fd7d3ad7696dd1df6447e4ed9043a",
+      "title": "feat(cli): Direct PDF 정적 사전 검사 결과 출력",
+      "status": "applied",
+      "applied": "4e9909c3090d653c63439381d10743646e5ae424",
+      "integration_applied": "4e9909c3090d653c63439381d10743646e5ae424",
+      "all13_applied": "4e9909c3090d653c63439381d10743646e5ae424"
+    },
+    {
+      "number": 9836,
+      "original": "d1f00fe0d0eaecb1e8fe14316cef85f4a71b9315",
+      "title": "test(cli): Direct PDF 사전 검사의 종료 코드와 JSON 계약 검증",
+      "status": "applied",
+      "applied": "28ea60a2880e32677ee7fb23cfc9649736d330dd",
+      "integration_applied": "28ea60a2880e32677ee7fb23cfc9649736d330dd",
+      "all13_applied": "28ea60a2880e32677ee7fb23cfc9649736d330dd"
+    },
+    {
+      "number": 9836,
+      "original": "28ec2b0c1bf9fd0e73cbb2c67c84fc561deec2f4",
+      "title": "perf(cli): 사전 검사 예산 안에서 요청한 쪽만 준비",
+      "status": "applied",
+      "applied": "b3611f1e11d5d6653fccf21a45308fec63ac3e83",
+      "integration_applied": "b3611f1e11d5d6653fccf21a45308fec63ac3e83",
+      "all13_applied": "b3611f1e11d5d6653fccf21a45308fec63ac3e83"
+    },
+    {
+      "number": 9836,
+      "original": "0825296aa94dfc2503f85a5e00613555b1441375",
+      "title": "test(pdf): 사전 검사 한도 뒤의 페이지 로딩을 방지",
+      "status": "applied",
+      "applied": "1b3ffda0bcb7508ca4d81c0e5df7c755878b9bc1",
+      "integration_applied": "1b3ffda0bcb7508ca4d81c0e5df7c755878b9bc1",
+      "all13_applied": "1b3ffda0bcb7508ca4d81c0e5df7c755878b9bc1"
+    },
+    {
+      "number": 9838,
+      "original": "db58342dd7d8d877cb87ef7e1e7e65e201760767",
+      "title": "perf(skia): 타일 전체 읽기 전 배경 채우기 생략",
+      "status": "applied",
+      "applied": "ba2bbb91952bd9648ea3ac33498b4bba7c58a2c7",
+      "integration_applied": "2aa1080655984747987a98535f377127ddb178df",
+      "all13_applied": "ba2bbb91952bd9648ea3ac33498b4bba7c58a2c7"
+    },
+    {
+      "number": 9839,
+      "original": "1dc647344e99bb360ef63e4434d1afc0142ed39a",
+      "title": "perf(skia): 텍스트 클러스터를 원문에서 빌려 쓰기",
+      "status": "applied",
+      "applied": "c9436ce8633a6a663248f7066847a8a4df6e7f98",
+      "integration_applied": "856eb4963f36ef50920d1c8d23238dd9d9aa7d48",
+      "all13_applied": "c9436ce8633a6a663248f7066847a8a4df6e7f98"
+    },
+    {
+      "number": 9840,
+      "original": "d2cd156999bc71bcbe17a05ee4e749fbfd858692",
+      "title": "perf(studio): skip covered text fallback candidates",
+      "resolution": "티베트어·미얀마어 조형 검사와 fallback 후보 탐색 검사를 모두 유지",
+      "status": "applied",
+      "applied": "07482891eca00d76ed190d05205d0fac217d0d1d",
+      "integration_applied": "bc8d234262685334a0476c03cb8850948a3fdfbb",
+      "all13_applied": "07482891eca00d76ed190d05205d0fac217d0d1d"
+    },
+    {
+      "number": 9840,
+      "original": "fa9aaab5c168ec533f0982b1e8a784f232e77c93",
+      "applied": "ec5af853cf3721aa257715fb437af36cf42e5b34",
+      "status": "applied",
+      "title": "test(studio): group fallback lookup coverage with replay harness",
+      "resolution": "조형 반례를 유지하고 fallback 검사를 replay harness 아래 한 곳으로 이동",
+      "integration_applied": "67a8dcfbf08f57388ca0a4e0cc0f45108aceb3ba",
+      "all13_applied": "ec5af853cf3721aa257715fb437af36cf42e5b34"
+    },
+    {
+      "number": 9841,
+      "original": "4307f50ff57cb6a29b39a3403adef72912600276",
+      "applied": "78af33ce6359fa6c78f39c5826a94a1d9a73cbba",
+      "status": "applied",
+      "title": "perf: skip neutral native Skia image filters",
+      "integration_applied": "e809feb243ab3457a0155af460245be90fb829fb",
+      "all13_applied": "78af33ce6359fa6c78f39c5826a94a1d9a73cbba"
+    },
+    {
+      "number": 9842,
+      "original": "79afa5756d20584c675e6c785ffa01028903cab1",
+      "applied": "0d53f10ed1e7a4f1649154ee270374f2ec7f83f7",
+      "status": "applied",
+      "title": "perf(skia): 캐시 가능한 그룹에서만 CTM 조회",
+      "integration_applied": "35ec8f1162ab77c2912204d3f669f375acfd2084",
+      "all13_applied": "0d53f10ed1e7a4f1649154ee270374f2ec7f83f7"
+    },
+    {
+      "number": 9843,
+      "original": "08bee43df603a5765cf69dc176cd8bc7609274f8",
+      "applied": "f93b1197f323203c5f972560018cc9ad7a23a4e3",
+      "status": "applied",
+      "title": "perf: defer binary image cache usage scans until observation",
+      "integration_applied": "915359f81c3d704364235df86e857d205f5347bc",
+      "all13_applied": "f93b1197f323203c5f972560018cc9ad7a23a4e3"
+    },
+    {
+      "number": 9844,
+      "original": "2f7d035ea907dde09145ab5a7a73ee5ab68b7030",
+      "applied": "41eaaa5af62a803f4db9d8454271e207c9d29d5b",
+      "status": "applied",
+      "title": "perf(studio): find the page background during variant selection",
+      "integration_applied": "fe09ca11f8004fd1f2e8e0a14568664a34bfc198",
+      "all13_applied": "41eaaa5af62a803f4db9d8454271e207c9d29d5b"
+    },
+    {
+      "number": 9845,
+      "original": "5578748b41313cf783097dad90ed14d25aeb80c7",
+      "applied": "049f93e856b6dcc9a7e0f50d992290e7cf3573fd",
+      "status": "applied",
+      "title": "perf: reuse native Skia images for prepared bitmap draws",
+      "integration_applied": "905213b71fa89378ccf7b011db3839fe9816201f",
+      "all13_applied": "049f93e856b6dcc9a7e0f50d992290e7cf3573fd"
+    },
+    {
+      "number": 9846,
+      "original": "17018be1e2d4b04d4f02f3cdf387f1f2900ba53e",
+      "applied": "2c8e83a9824abf6a5442291b7028edfebeb89678",
+      "status": "applied",
+      "title": "fix(flutter): read the Metal device scale in producer-ready callbacks",
+      "integration_applied": "1900847e2f5b9ae72ac06c12855f114d00acdf14",
+      "all13_applied": "2c8e83a9824abf6a5442291b7028edfebeb89678"
+    },
+    {
+      "number": 9846,
+      "original": "75eae85014562014661232e1ab7fadac294adbd6",
+      "applied": "3769c9488980942b79c2b170ddf39d818395fb08",
+      "status": "applied",
+      "title": "test(flutter): Metal 뷰 크기 변경 직후 덮기와 명시적 재표시 검증",
+      "integration_applied": "a27abdd4d534c1df9ec6d62e09f58510cc5155af",
+      "all13_applied": "3769c9488980942b79c2b170ddf39d818395fb08"
+    },
+    {
+      "number": 9846,
+      "original": "a3066139fe09dc2f9057e907d467af0629f5af50",
+      "applied": "e5676ae9450aaf56c964009b5bf12bdfffd403a3",
+      "status": "applied",
+      "title": "test(flutter): AppKit 타일 레이어 해제 뒤 새 그룹 생성 검증",
+      "integration_applied": "c796520b8636cc062b2f0b8980439186ee5c750e",
+      "all13_applied": "e5676ae9450aaf56c964009b5bf12bdfffd403a3"
+    },
+    {
+      "number": 9846,
+      "original": "d3efbf17e14e0dbe06a142be59097270dd50ea9b",
+      "applied": "ab07846aa5632cc5d8402726f67ecab4a2eb8a02",
+      "status": "applied",
+      "title": "fix(flutter): 대기 중인 Metal 메인 큐 블록이 뷰 상태를 보유하도록 수정",
+      "integration_applied": "4d13f9e3b4eb964162ffbf0ede8d6147633df924",
+      "all13_applied": "ab07846aa5632cc5d8402726f67ecab4a2eb8a02"
+    },
+    {
+      "number": 9846,
+      "original": "e87cb9a1351bac6ba616b6edd7d0fd12e4f12496",
+      "applied": "6ddb81066542e08704d4bbdedfc6ea4d0d5bc0ec",
+      "status": "applied",
+      "title": "test(flutter): 생산자 종료 이후 대기 중인 Metal 블록의 수명 검증",
+      "integration_applied": "057164247b01b56e26a3e487ed1ee94cf5ee48f0",
+      "all13_applied": "6ddb81066542e08704d4bbdedfc6ea4d0d5bc0ec"
+    },
+    {
+      "number": 9846,
+      "original": "ffc8f529a7cc46e01ca1158e66ddb3e73316ab46",
+      "applied": "387e836bacfd97c538bfde42d95ae90bffc019ea",
+      "status": "applied",
+      "title": "fix(flutter): bound Metal probe batch replies per frame",
+      "integration_applied": "dabad660915d2a62a03318105558150d2240cfe5",
+      "all13_applied": "387e836bacfd97c538bfde42d95ae90bffc019ea"
+    }
+  ],
+  "evidence_paths": {
+    "9834": "pr9834/comparison.json",
+    "9835": "pr9835/searchable-contour.json",
+    "9836": "pr9836/preflight.json",
+    "9838": "protection/comparison-summary.json",
+    "9839": "pr9839/cluster-comparison.json",
+    "9840": "pr9840-9844/canvaskit-independent12.json",
+    "9841": "pr9841/comparison.json",
+    "9842": "protection/comparison-summary.json",
+    "9843": "pr9843-9845/cache-contract.json",
+    "9844": "pr9840-9844/canvaskit-independent12.json",
+    "9845": "pr9843-9845/cache-contract.json",
+    "9846": "pr9846/sdk-metal.json"
+  }
+}

@@ -1080,6 +1080,11 @@ function runExecutableTextReplay(op, {
       fontFamily,
     });
   }
+  const ordinaryTextTypefaces = renderer.ordinaryTextTypefaces.bind(renderer);
+  renderer.ordinaryTextTypefaces = (...args) => {
+    events.push({ type: 'fallback.enumerate' });
+    return ordinaryTextTypefaces(...args);
+  };
   const recordTextRunCoverageGaps = renderer.recordTextRunCoverageGaps.bind(renderer);
   renderer.recordTextRunCoverageGaps = (...args) => {
     events.push({ type: 'coverage.record' });
@@ -1106,6 +1111,11 @@ function runExecutableTextReplay(op, {
   }
   return { error, events, unsupportedOps, diagnostics: renderer.diagnostics(), renderer };
 }
+
+const coveredLatin = { type: 'textRun', text: 'A', positions: [0, 10],
+  bbox: { x: 0, y: 0, width: 10, height: 20 }, style: { fontSize: 16 } };
+assert.ok(!runExecutableTextReplay(coveredLatin).events.some(e => e.type === 'fallback.enumerate'));
+assert.ok(runExecutableTextReplay(coveredLatin, { glyphIds: [0] }).events.some(e => e.type === 'fallback.enumerate'));
 
 function runExecutableStrokeDashReplay() {
   const events = [];
@@ -1978,11 +1988,13 @@ function runExecutableFontNativeGlyphReplay() {
     svgFragments: [svgFragment],
     svgKeys: [svgResourceKey],
   };
-  renderer.selectTextVariants({
-    kind: 'leaf',
-    bounds: bitmap.bbox,
-    ops: [textFallback, bitmap],
-  }, canvas);
+  const background = { kind: 'leaf', bounds: bitmap.bbox, ops: [{ type: 'pageBackground' }] };
+  const variants = { kind: 'leaf', bounds: bitmap.bbox, ops: [textFallback, bitmap] };
+  assert.equal(renderer.selectTextVariants({ kind: 'leaf', bounds: bitmap.bbox, ops: [] }, canvas), false);
+  assert.equal(renderer.selectTextVariants({ kind: 'group', children: [
+    { kind: 'clipRect', child: { kind: 'clipPath', child: background } }, variants,
+  ] }, canvas), true);
+  // A background in the first branch must not skip variants in later siblings.
   assert.equal(renderer.selectedTextVariantOps.has(bitmap), true);
   assert.equal(renderer.selectedTextVariantOps.has(textFallback), false);
   renderer.renderGlyphOutline(canvas, bitmap);

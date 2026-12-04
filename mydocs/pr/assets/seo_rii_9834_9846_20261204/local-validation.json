@@ -1,0 +1,172 @@
+{
+  "base": "8f667a44b3f35d17be7793038ed39c06ec9f91d9",
+  "integration_code": "a38a9d87fa91741ff517a05cfd59828eea36910f",
+  "integration_tree": "ef3b83cb897bea39dbd7b560eac565d7b638e565",
+  "rust_wasm_and_sdk_measurement_code": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "only_source_tree_differences": [
+    "M\trhwp-studio/e2e/renderer-contract.test.mjs",
+    "M\trhwp-studio/src/view/canvaskit-renderer.ts",
+    "D\trhwp-studio/src/view/canvaskit/positioned-script-text.ts",
+    "A\trhwp-studio/src/view/canvaskit/positioned-syloti-text.ts"
+  ],
+  "rust_sdk_and_wasm_producer_inputs_unchanged": true,
+  "studio": {
+    "passed": 2845,
+    "failed": 0,
+    "skipped": 2,
+    "checks": {
+      "test": {
+        "exit": 0,
+        "validated_revision": "ef3b83cb897bea39dbd7b560eac565d7b638e565"
+      },
+      "e2e:renderer-contract": {
+        "exit": 0,
+        "validated_revision": "ef3b83cb897bea39dbd7b560eac565d7b638e565"
+      },
+      "studio-build": {
+        "exit": 0,
+        "validated_revision": "a38a9d87fa91741ff517a05cfd59828eea36910f"
+      }
+    }
+  },
+  "full_nextest": {
+    "run": 14469,
+    "passed": 14469,
+    "failed": 0,
+    "skipped": 45,
+    "seconds": 375.713,
+    "log_sha256": "00157a48d27674b290a868d6593aed309fc7f733ebc412cd82e8c4c0116d86eb"
+  },
+  "rust_gates": {
+    "suite-prepare": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "fmt": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "clippy-native": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "clippy-wasm": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "workspace-build": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "clippy-workspace": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "suite-manifest": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "unit-tiers": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "native-skia-lib": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-cli_exit_codes_native": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_1144_native": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_2225_missing_picture_placeholder": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-render_p37_direct_pdf_export": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_7950_pdf_paint": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_2083_hide_fill_page_background": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_2292_chart_png_clip": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_2293_chart_png_text": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_7820_sixel_contract": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_8150_kitty_contract": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_4961_font_decision_trace": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_7902_original_frame_and_content": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_8160_hwp2022_paragraph_relations": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-native_fractional_glyph_origin": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-skia_native_glyph_replay": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_8153_print_glyph_geometry": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_8153_symbol_fallback": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-issue_536_native_region_cache": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-skia_region_plan": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "skia-skia_host_surface": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    },
+    "full-nextest": {
+      "exit": 0,
+      "source": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c"
+    }
+  },
+  "macos_sdk_validation": "pr9846/sdk-metal.json",
+  "protected_visual_validation": "protection/comparison-summary.json",
+  "candidate_binary_sha256": {
+    "native": "47874274f8e52910b1121391df06f0f6df860ec81ac4184ed57e790af51bc111",
+    "optimized_wasm": "2a17f3fae7b00e42773c5a083f52c60633140068e512d95480a5f879538e7f95"
+  }
+}

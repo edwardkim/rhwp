@@ -924,7 +924,10 @@ mod connector_arrow_regressions {
 
     #[test]
     fn direct_pdf_records_both_triangle_heads_at_the_original_line_and_connector_tips() {
+        let mut compound = style(ArrowStyle::Arrow);
+        compound.line_type = LineRenderType::Double;
         for tree in [
+            line(compound),
             line(style(ArrowStyle::Arrow)),
             path(connector(style(ArrowStyle::Arrow))),
         ] {
@@ -1271,12 +1274,17 @@ mod connector_arrow_regressions {
             offset_y: 2.0,
             alpha: 128,
         });
-        for style in [multiline, shadow] {
-            for invalid in [line(style.clone()), path(connector(style))] {
-                let error = layer_trees_to_pdf(&[invalid]).unwrap_err();
-                assert!(error.contains("multi-line or shadow style"), "{error}");
-                assert!(error.contains("use the svg backend"));
-            }
+        let mut dashed = multiline.clone();
+        dashed.dash_pattern = Some(vec![3.0, 2.0]);
+        for invalid in [
+            path(connector(multiline)),
+            line(dashed),
+            line(shadow.clone()),
+            path(connector(shadow)),
+        ] {
+            let error = layer_trees_to_pdf(&[invalid]).unwrap_err();
+            assert!(error.contains("multi-line or shadow style"), "{error}");
+            assert!(error.contains("use the svg backend"));
         }
         for unsupported in [
             PathCommand::ArcTo(40.0, 20.0, 0.0, false, true, 100.0, 40.0),
@@ -1661,6 +1669,31 @@ mod direct_pdf_preflight_contract {
             assert!(!complete.truncated);
             assert_eq!(complete.is_admitted(), tail_opacity == 1.0);
         }
+    }
+
+    #[test]
+    fn preflight_only_loads_pages_within_the_work_budget() {
+        let mut calls = 0;
+        let limits = DirectPdfPreflightLimits {
+            max_work_items: 2,
+            ..Default::default()
+        };
+        let report = rhwp::renderer::pdf::preflight_direct_pdf_pages(
+            3,
+            &DirectPdfExportOptions::default(),
+            limits,
+            |index| {
+                assert_eq!(index, 0);
+                calls += 1;
+                Ok::<_, ()>(page(leaf(Vec::new())))
+            },
+        )
+        .unwrap();
+        assert_eq!(calls, 1);
+        assert_eq!(
+            report.limit_reached,
+            Some(DirectPdfPreflightLimit::WorkItems)
+        );
     }
 
     #[test]

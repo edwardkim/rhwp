@@ -27,6 +27,7 @@ struct PdfExportArgs<'a> {
     render_profile: Option<rhwp::paint::RenderProfile>,
     hangul2024_compat: bool,
     json_mode: bool,
+    preflight: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -42,12 +43,17 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
     let mut compatibility_only_options = Vec::new();
     let mut direct_raster_dpi_was_set = false;
     // [#3596] --json: 산출물 매니페스트를 stdout 순수 JSON 으로. 렌더 동작 무변경.
+    let mut preflight = false;
     let mut json_mode = false;
     let mut hangul2024_compat = false;
 
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
+            "--preflight" => {
+                preflight = true;
+                i += 1;
+            }
             "--json" => {
                 json_mode = true;
                 i += 1;
@@ -300,6 +306,14 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
     }
 
     // 기본 출력 파일명
+    if preflight
+        && (pdf_backend != rhwp::renderer::pdf::PdfBackend::DirectLayer || !output_file.is_empty())
+    {
+        eprintln!(
+            "오류: --preflight는 --backend direct에서 사용하며 출력 파일을 지정할 수 없습니다."
+        );
+        return Err(EXIT_USAGE);
+    }
     if output_file.is_empty() {
         let stem = Path::new(file_path)
             .file_stem()
@@ -318,6 +332,7 @@ fn parse_export_pdf_args<'a>(args: &'a [String]) -> Result<PdfExportArgs<'a>, i3
         render_profile,
         hangul2024_compat,
         json_mode,
+        preflight,
     })
 }
 
@@ -352,6 +367,7 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
             render_profile,
             hangul2024_compat,
             json_mode,
+            preflight,
         } = match parse_export_pdf_args(args) {
             Ok(options) => options,
             Err(code) => return code,
@@ -402,16 +418,6 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
             return 1;
         }
 
-        // 출력 디렉토리 생성
-        if let Some(parent) = Path::new(&output_file).parent() {
-            if !parent.exists() {
-                if let Err(e) = fs::create_dir_all(parent) {
-                    eprintln!("오류: 출력 디렉토리를 만들 수 없습니다 - {}", e);
-                    return 1;
-                }
-            }
-        }
-
         // 페이지 범위 결정
         let pages: Vec<u32> = match target_page {
             Some(p) => {
@@ -426,6 +432,34 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
             }
             None => (0..page_count).collect(),
         };
+
+        if preflight {
+            #[cfg(feature = "native-skia")]
+            {
+                return report_direct_preflight(
+                    &doc,
+                    &pages,
+                    render_profile.unwrap_or(rhwp::paint::RenderProfile::Print),
+                    &direct_pdf_options,
+                    json_mode,
+                );
+            }
+            #[cfg(not(feature = "native-skia"))]
+            {
+                eprintln!("오류: direct PDF preflight에는 native-skia 빌드가 필요합니다.");
+                return EXIT_RUNTIME;
+            }
+        }
+
+        // 출력 디렉토리 생성
+        if let Some(parent) = Path::new(&output_file).parent() {
+            if !parent.exists() {
+                if let Err(e) = fs::create_dir_all(parent) {
+                    eprintln!("오류: 출력 디렉토리를 만들 수 없습니다 - {}", e);
+                    return 1;
+                }
+            }
+        }
 
         let svg_page_report;
         let pdf_result = match pdf_backend {
@@ -569,11 +603,88 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
     }
 }
 
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+fn report_direct_preflight(
+    doc: &rhwp::DocumentCore,
+    pages: &[u32],
+    profile: rhwp::paint::RenderProfile,
+    options: &rhwp::renderer::pdf::DirectPdfExportOptions,
+    json_mode: bool,
+) -> i32 {
+    use rhwp::renderer::pdf::{
+        preflight_direct_pdf_pages, DirectPdfPreflightLimit, DirectPdfPreflightLimits,
+    };
+    let report = match preflight_direct_pdf_pages(
+        pages.len(),
+        options,
+        DirectPdfPreflightLimits::default(),
+        |index| doc.build_page_layer_tree_shared_with_profile(pages[index], profile),
+    ) {
+        Ok(report) => report,
+        Err(error) => {
+            eprintln!("오류: layer tree 생성 실패 - {error}");
+            return EXIT_RUNTIME;
+        }
+    };
+    let limit = report.limit_reached.map(|limit| match limit {
+        DirectPdfPreflightLimit::Issues => "issues",
+        DirectPdfPreflightLimit::WorkItems => "workItems",
+    });
+    if json_mode {
+        let issues: Vec<_> = report.issues.iter().map(|issue| {
+            let at = issue.location;
+            serde_json::json!({
+                "sourcePage": at.page_index.map(|index| pages[index]), "selectionIndex": at.page_index,
+                "nodeIndex": at.node_index, "opIndex": at.op_index, "operation": at.operation,
+                "reason": issue.reason, "message": issue.message,
+            })
+        }).collect();
+        println!(
+            "{}",
+            provenance::marked(
+                serde_json::json!({
+                    "schemaVersion": ENVELOPE_SCHEMA_VERSION, "backend": "direct", "mode": "preflight",
+                    "admitted": report.is_admitted(), "issues": issues, "truncated": report.truncated,
+                    "limitReached": limit, "workItemsChecked": report.work_items_checked,
+                    "limits": {"maxIssues": report.limits.max_issues, "maxWorkItems": report.limits.max_work_items},
+                }),
+                "export-pdf"
+            )
+        );
+    } else {
+        for issue in &report.issues {
+            match issue.location.page_index {
+                Some(index) => println!(
+                    "원본 쪽 {} (선택 순번 {}): {}",
+                    pages[index],
+                    index + 1,
+                    issue.message
+                ),
+                None => println!("{}", issue.message),
+            }
+        }
+        println!(
+            "Direct PDF 정적 검사: 문제 {}건, 검사 항목 {}개",
+            report.issues.len(),
+            report.work_items_checked
+        );
+        if let Some(limit) = limit {
+            println!("검사 한도 도달: {limit}");
+        }
+    }
+    if report.is_admitted() {
+        0
+    } else {
+        EXIT_RUNTIME
+    }
+}
+
 fn print_export_pdf_usage() {
     eprintln!("사용법: rhwp export-pdf <파일.hwp|파일.hwpx|파일.hml> [옵션]");
     eprintln!("  -o, --output <파일>       출력 PDF 파일");
     eprintln!("  -p, --page <번호>        특정 페이지만 내보내기 (0부터 시작)");
     eprintln!("      --json               산출물 매니페스트를 stdout 에 JSON 으로 출력");
+    eprintln!("      --preflight          direct PDF 정적 검사만 수행 (--json 지원)");
     eprintln!("      --backend <svg|direct> PDF backend (기본값: svg)");
     eprintln!(
         "      --profile <프로필>   layer 출력 프로필 (screen|print|high-quality|fast-preview)"

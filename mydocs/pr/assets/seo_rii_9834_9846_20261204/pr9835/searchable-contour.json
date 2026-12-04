@@ -1,0 +1,9 @@
+{
+  "code": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "expected_text": "가",
+  "actual_text": "가",
+  "print_png_sha256": "413830fd2c28b3a73a2fd8ffd794739b85a9856c7da61dcfd961405c3505e0de",
+  "dpi": 96,
+  "source": "synthetic test in tests/cases/legacy_font_outline_contract.rs",
+  "purpose": "printed ink and extracted Unicode are observed on the same PDF"
+}
