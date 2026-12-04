@@ -4690,6 +4690,10 @@ export class CanvasKitLayerRenderer {
 
   private drawCachedGlyphs(canvas: SkCanvas, glyphs: Uint16Array, positions: Float32Array, x: number, y: number, font: Font, paint: SkPaint,
     range?: { start: number; length: number }): void {
+    // Keep fractional glyph origins from the layout. Slight hinting aligns
+    // horizontal strokes while preserving their spacing along the baseline.
+    font.setSubpixel(true);
+    font.setHinting(this.canvasKit.FontHinting.Slight);
     const fontKey = this.textBlobFontKey(font);
     const runKey = fontKey ? replayFingerprint([glyphs, positions]) : null;
     if (!fontKey || !runKey || !this.canvasKit.TextBlob?.MakeFromRSXformGlyphs || typeof canvas.drawTextBlob !== 'function') {
