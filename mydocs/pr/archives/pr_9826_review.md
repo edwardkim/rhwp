@@ -23,3 +23,7 @@
 - 최종 코드 후보 `79a299981d7c`의 집중 회귀는 24건 모두 통과했다. 선행 링크 경계 12건, 그림 경계 7건, 두 원 PR의 왕복 저장 2건, HWPX 구역 탭 저장 3건을 함께 실행했다.
 - 동일 head의 포맷·공백·테스트 등록 검사, Native Clippy, WASM Clippy, 전체 대상 Clippy와 workspace 빌드가 통과했다.
 - macOS 최소 글꼴 환경의 전체 release-test는 14,492건 통과, 45건 건너뜀으로 종료했다.
+
+## 통합 PR 검증
+
+[통합 PR #9874](https://github.com/edwardkim/rhwp/pull/9874)의 제출 head `8f738c234dfba`에서 [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/47348870301/job/145116424789), [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/47348870236), [Adapter inter-diff](https://github.com/edwardkim/rhwp/actions/runs/47348870243), [Proptest roundtrip](https://github.com/edwardkim/rhwp/actions/runs/47348870494)과 [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/47354870579)가 통과했다. 후행 기록 head의 검사 뒤 병합하고 원 PR을 종료한다.
