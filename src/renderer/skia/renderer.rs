@@ -717,6 +717,8 @@ impl SkiaLayerRenderer {
             character,
             &self.font_mgr,
             font_style_for_text(style),
+            &self.custom_typefaces,
+            &self.bundled_typefaces,
         );
         if let Some(std::borrow::Cow::Owned(candidate)) = selected.as_ref() {
             let family = candidate.typeface.family_name();
@@ -1433,12 +1435,14 @@ impl SkiaLayerRenderer {
             bundled_typefaces: &self.bundled_typefaces,
         };
         let text_replay = SkiaTextReplay {
+            candidate_cache: cache_context.text_candidates,
             pdf_fonts: self.pdf_fonts.as_ref(),
             canvas,
             font_fallback_observer: self.font_fallback_observer.as_ref(),
             raster_target: cache_context.raster_target,
             geometric_text: cache_context.raster_target && cache_context.geometric_text,
             hft_outline_enabled,
+            hft_outlines: cache_context.hft_outlines,
             font_mgr: &self.font_mgr,
             text_shaper: &self.text_shaper,
             custom_typefaces: &self.custom_typefaces,

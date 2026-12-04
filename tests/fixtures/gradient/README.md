@@ -56,5 +56,5 @@ v0.9.1에서 첫 쪽 정사각형 셀의 같은 가로줄을 96 DPI로 읽으면
 
 SVG는 이 셀에 수직 `linearGradient`를 기록한다. Direct PDF는
 `non-linear gradient fill`에서 내보내기를 중단한다. 위 수치는 두 경로의 차이를
-재현하기 위한 관측값이다. 원뿔형의 기대 색과 회전 방향을 정할 때는 이 입력을 한컴에서
-인쇄한 독립 PDF로 여섯 셀의 중심과 경계 안쪽을 대조한다.
+재현하기 위한 관측값이다. 같은 입력의 한컴 2020 Print 6쪽은 0°에서 오른쪽에 원래 색, 왼쪽에 흰색을
+그린다. [중심·방향별 Print, Native, WASM, layer SVG 색 측정](conical-print-measurement.md)

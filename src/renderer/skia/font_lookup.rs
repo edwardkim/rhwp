@@ -334,6 +334,52 @@ pub(super) fn text_typeface_candidates_for_source(
     (families, chain)
 }
 
+struct LastTextCandidates {
+    family: String,
+    font_style: FontStyle,
+    fixed_advances: bool,
+    explicit_advances: bool,
+    source_ttf: bool,
+    chain: std::rc::Rc<Vec<TypefaceCandidate>>,
+}
+
+/// Catalogs are fixed for a single replay request. Cache only its most recent
+/// style; actual glyph coverage remains a per-character decision.
+#[derive(Default)]
+pub(super) struct TextCandidateCache(RefCell<Option<LastTextCandidates>>);
+
+impl TextCandidateCache {
+    pub(super) fn for_style(
+        &self,
+        style: &crate::renderer::TextStyle,
+        font_style: FontStyle,
+        build: impl FnOnce() -> Vec<TypefaceCandidate>,
+    ) -> std::rc::Rc<Vec<TypefaceCandidate>> {
+        if let Some(last) = self.0.borrow().as_ref() {
+            if last.family == style.font_family
+                && last.font_style == font_style
+                && last.fixed_advances == style.fixed_glyph_advances
+                && last.explicit_advances == style.glyph_fallback_advance_explicit
+                && last.source_ttf == style.source_font_is_ttf
+            {
+                return last.chain.clone();
+            }
+        }
+        let chain = std::rc::Rc::new(build());
+        if style.font_family.len() <= MAX_CACHED_FAMILY_BYTES && chain.len() <= 64 {
+            *self.0.borrow_mut() = Some(LastTextCandidates {
+                family: style.font_family.clone(),
+                font_style,
+                fixed_advances: style.fixed_glyph_advances,
+                explicit_advances: style.glyph_fallback_advance_explicit,
+                source_ttf: style.source_font_is_ttf,
+                chain: chain.clone(),
+            });
+        }
+        chain
+    }
+}
+
 /// 명시적 glyph 공급 여부까지 실제 style에서 읽어 paint와 관측을 일치시킨다.
 pub(super) fn text_typeface_candidates_for_style(
     font_mgr: &FontMgr,
@@ -506,6 +552,8 @@ pub(super) fn resolve_typeface_for_character<'a>(
     character: char,
     font_mgr: &FontMgr,
     style: FontStyle,
+    custom: &TypefaceCatalog,
+    bundled: &TypefaceCatalog,
 ) -> Option<std::borrow::Cow<'a, TypefaceCandidate>> {
     if let Some(candidate) = select_typeface_for_character(chain, character) {
         return Some(std::borrow::Cow::Borrowed(candidate));
@@ -517,16 +565,41 @@ pub(super) fn resolve_typeface_for_character<'a>(
     {
         return None;
     }
-    let candidate = TypefaceCandidate {
-        typeface: font_mgr.match_family_style_character("", style, &["ko"], character as i32)?,
-        source: "system",
-        declared: false,
-        family_order: usize::MAX,
+    let covered = |face, source| {
+        let candidate = TypefaceCandidate {
+            typeface: face,
+            source,
+            declared: false,
+            family_order: usize::MAX,
+        };
+        select_typeface_for_character(std::slice::from_ref(&candidate), character)
+            .is_some()
+            .then_some(std::borrow::Cow::Owned(candidate))
     };
-    // Reuse the same missing/LastResort/empty-symbol checks as the named ladder.
-    select_typeface_for_character(std::slice::from_ref(&candidate), character)
-        .is_some()
-        .then_some(std::borrow::Cow::Owned(candidate))
+    if let Some(candidate) = font_mgr
+        .match_family_style_character("", style, &["ko"], character as i32)
+        .and_then(|face| covered(face, "system"))
+    {
+        return Some(candidate);
+    }
+
+    // Fontconfig/CoreText cannot see private fonts passed to Native Skia.
+    // A GulimChe run can exhaust its monospace and platform candidates even
+    // though the supplied Korean text fallback covers the missing syllable.
+    if !matches!(character, '가'..='힣') {
+        return None;
+    }
+    let families = generic_fallback_for_weight("", *style.weight() >= 600);
+    for (catalog, source) in [(custom, "custom"), (bundled, "bundled")] {
+        if let Some(candidate) = catalog
+            .candidates(&families, style)
+            .into_iter()
+            .find_map(|face| covered(face, source))
+        {
+            return Some(candidate);
+        }
+    }
+    None
 }
 
 fn has_empty_symbol_glyph(typeface: &Typeface, character: char) -> bool {

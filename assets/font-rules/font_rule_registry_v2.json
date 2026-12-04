@@ -109,6 +109,11 @@
       "changeSetId": "issue-8856.hyhaeseo-metric-name",
       "path": "assets/font-rules/changes/issue-8856-hyhaeseo-metric-name.json",
       "sha256": "caf68407570c7fb330f16248cc172983db049ccdd5375a30c1e7f27b65403c5b"
+    },
+    {
+      "changeSetId": "issue-7688.batangche-canvaskit-supply",
+      "path": "assets/font-rules/changes/issue-7688-batangche-canvaskit-supply.json",
+      "sha256": "088e00d7f6780f1df8192f65055f4bf5d8d05ddd0588843e6fa4b4cef99eeaef"
     }
   ],
   "evidenceRecords": [
@@ -34346,15 +34351,18 @@
         "w1RuleId": "rule.studio-supply.4a2e12a75c84cb081aab.canvaskit"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.issue-7023.batangche-serif-supply"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "issue-7688.batangche-canvaskit-supply",
+        "retirementReason": "Use the documented serif substitute for BatangChe and keep it out of sans aliases when both programs are prepared.",
+        "successorRuleIds": [
+          "rule.studio-supply.gulimche-7688.canvaskit"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -34370,7 +34378,7 @@
       "selectionTupleSha256": "44f734ba303d85a2221100393f138bc7c2164d28ab679ed7522cfa70d34a24e7",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "굴림체",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "capabilityAgreement": false,
         "declaredCapability": "unavailable",
@@ -34668,15 +34676,18 @@
         "w1RuleId": "rule.studio-supply.2f05addbdfe5f66a5bd0.canvaskit"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.issue-7023.batangche-serif-supply"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "issue-7688.batangche-canvaskit-supply",
+        "retirementReason": "Use the documented serif substitute for BatangChe and keep it out of sans aliases when both programs are prepared.",
+        "successorRuleIds": [
+          "rule.studio-supply.batangche-serif-7688.canvaskit"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -34692,7 +34703,7 @@
       "selectionTupleSha256": "c2926d28b3089783d2487b23d481cd64f98803370a0b5e8592529605b6c77160",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "바탕체",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "capabilityAgreement": false,
         "declaredCapability": "unavailable",
@@ -41996,15 +42007,18 @@
         "w1RuleId": "rule.studio-supply.95f071bf284bacec28b6.canvaskit"
       },
       "evidenceIds": [
-        "evidence.issue-5955.sealed-v1-registry"
+        "evidence.issue-5955.sealed-v1-registry",
+        "evidence.issue-7023.batangche-serif-supply"
       ],
       "lifecycle": {
         "introducedBy": "migration:issue-5955",
         "lastEvidenceChangeBy": null,
         "predecessorRuleIds": [],
-        "retiredBy": null,
-        "retirementReason": null,
-        "successorRuleIds": []
+        "retiredBy": "issue-7688.batangche-canvaskit-supply",
+        "retirementReason": "Use the documented serif substitute for BatangChe and keep it out of sans aliases when both programs are prepared.",
+        "successorRuleIds": [
+          "rule.studio-supply.d2coding-7688.canvaskit"
+        ]
       },
       "metricEntryIds": [],
       "order": null,
@@ -42020,7 +42034,7 @@
       "selectionTupleSha256": "2b0563f135ec2d017225bc2fe5628a422abe46f6c37e5276f539ca506cf7bf83",
       "sourceBoundaryId": "studio-supply.font-list",
       "sourceFace": "D2Coding",
-      "status": "active",
+      "status": "retired",
       "supply": {
         "capabilityAgreement": false,
         "declaredCapability": "unavailable",
@@ -44998,9 +45012,210 @@
       "status": "active",
       "supply": null,
       "targetFaceOrPolicy": "HYhaeseo"
+    },
+    {
+      "conditions": {
+        "profile": "canvaskit-sfnt"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.issue-7023.batangche-serif-supply"
+      ],
+      "lifecycle": {
+        "introducedBy": "issue-7688.batangche-canvaskit-supply",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.4a2e12a75c84cb081aab.canvaskit"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 28,
+      "projections": [
+        {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.gulimche-7688.canvaskit",
+      "selectionTupleSha256": "59d66592848dcffae6eeec52a3aafaed8ad01cb0862e9e8de00fd22d6cab65a7",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "굴림체",
+      "status": "active",
+      "supply": {
+        "capabilityAgreement": false,
+        "declaredCapability": "unavailable",
+        "fontFamily": "굴림체",
+        "kind": "canvaskit-plan",
+        "offline": {
+          "sources": [
+            {
+              "aliases": [
+                "굴림체",
+                "D2Coding"
+              ],
+              "url": "fonts/D2Coding-Regular.woff2"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "online": {
+          "sources": [
+            {
+              "aliases": [
+                "굴림체",
+                "D2Coding"
+              ],
+              "url": "fonts/D2Coding-Regular.woff2"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "runtimePlanStatus": "planned"
+      },
+      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/D2Coding-Regular.woff2'"
+    },
+    {
+      "conditions": {
+        "profile": "canvaskit-sfnt"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.issue-7023.batangche-serif-supply"
+      ],
+      "lifecycle": {
+        "introducedBy": "issue-7688.batangche-canvaskit-supply",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.2f05addbdfe5f66a5bd0.canvaskit"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 32,
+      "projections": [
+        {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.batangche-serif-7688.canvaskit",
+      "selectionTupleSha256": "365d21b3bb29e5723e1bfa58b32e28ef33be7b599c7d09831662b63252d593d6",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "바탕체",
+      "status": "active",
+      "supply": {
+        "capabilityAgreement": false,
+        "declaredCapability": "unavailable",
+        "fontFamily": "바탕체",
+        "kind": "canvaskit-plan",
+        "offline": {
+          "sources": [
+            {
+              "aliases": [
+                "바탕체",
+                "Noto Serif KR"
+              ],
+              "url": "fonts/NotoSerifKR-Regular.woff2"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "online": {
+          "sources": [
+            {
+              "aliases": [
+                "바탕체",
+                "Noto Serif KR"
+              ],
+              "url": "fonts/NotoSerifKR-Regular.woff2"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "runtimePlanStatus": "planned"
+      },
+      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/NotoSerifKR-Regular.woff2'"
+    },
+    {
+      "conditions": {
+        "profile": "canvaskit-sfnt"
+      },
+      "decisionPlane": "supply",
+      "evidence": null,
+      "evidenceIds": [
+        "evidence.issue-7023.batangche-serif-supply"
+      ],
+      "lifecycle": {
+        "introducedBy": "issue-7688.batangche-canvaskit-supply",
+        "lastEvidenceChangeBy": null,
+        "predecessorRuleIds": [
+          "rule.studio-supply.95f071bf284bacec28b6.canvaskit"
+        ],
+        "retiredBy": null,
+        "retirementReason": null,
+        "successorRuleIds": []
+      },
+      "metricEntryIds": [],
+      "order": null,
+      "projectionSequence": 136,
+      "projections": [
+        {
+          "id": "canvaskit-sfnt",
+          "mode": "direct"
+        }
+      ],
+      "relationType": "supply-source",
+      "ruleId": "rule.studio-supply.d2coding-7688.canvaskit",
+      "selectionTupleSha256": "5e8fd4d0539aa941129d90dfe2919b97c8f38eee6e52029c741980f72766069a",
+      "sourceBoundaryId": "studio-supply.font-list",
+      "sourceFace": "D2Coding",
+      "status": "active",
+      "supply": {
+        "capabilityAgreement": false,
+        "declaredCapability": "unavailable",
+        "fontFamily": "D2Coding",
+        "kind": "canvaskit-plan",
+        "offline": {
+          "sources": [
+            {
+              "aliases": [
+                "굴림체",
+                "D2Coding"
+              ],
+              "url": "fonts/D2Coding-Regular.woff2"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "online": {
+          "sources": [
+            {
+              "aliases": [
+                "굴림체",
+                "D2Coding"
+              ],
+              "url": "fonts/D2Coding-Regular.woff2"
+            }
+          ],
+          "unavailableFonts": []
+        },
+        "runtimePlanStatus": "planned"
+      },
+      "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/D2Coding-Regular.woff2'"
     }
   ],
-  "rulesSha256": "a4de4dbc6553859b4d00cec8d380b115d3989e3bccb098bc2f3e4dc39c260502",
+  "rulesSha256": "97fd020e6a18309465aeea84272a70754e9129544dc0743242aca121b306f269",
   "schema": {
     "path": "assets/font-rules/font_rule_registry_v2.schema.json",
     "sha256": "e3412357b2943c00c8a5d2fbb5b0371a8c8c9721157c67e5e38d68ae40a7d7b3"
@@ -45020,7 +45235,7 @@
       "rust-layout-metric": 73,
       "rust-layout-name": 179
     },
-    "retiredRuleCount": 8,
-    "ruleCount": 864
+    "retiredRuleCount": 11,
+    "ruleCount": 867
   }
 }

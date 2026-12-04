@@ -1,0 +1,8 @@
+{
+  "base": "bf6a2bea11d27b4758e54f4da51176312b469fca",
+  "pr_9599_individual_merge_tree": "013958e468e2aea30ecf07eda2dd089ea1089881",
+  "pr_9795_individual_merge_tree": "3d9254ba7d4583f3562acd409c52a8e120dc52c9",
+  "non_app_tree_diff_paths": [],
+  "app_excluded_path_count": 76,
+  "upstream_scope_comment": "https://github.com/edwardkim/rhwp/pull/9599#issuecomment-7304544644"
+}

@@ -3220,6 +3220,12 @@ fn write_gradient(buf: &mut String, gradient: &GradientFillInfo, bbox: BoundingB
         let _ = write!(buf, "{:.3}", position);
     }
     buf.push(']');
+    if let Some((cx, cy)) = crate::renderer::gradient_geometry::conical_center(
+        gradient,
+        (bbox.x, bbox.y, bbox.width, bbox.height),
+    ) {
+        let _ = write!(buf, ",\"conicalCenter\":[{cx:.6},{cy:.6}]");
+    }
     // Native·Canvas와 같은 물리 원을 전달해 소비자가 반경을 다시 계산하지 않게 한다.
     if gradient.gradient_type == 2 {
         if let Some((cx, cy, radius)) = crate::renderer::gradient_geometry::radial_circle(

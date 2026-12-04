@@ -1,0 +1,11 @@
+sample	profile	revision	ink_diff_pixels	ink_diff_ratio	non_ink_diff_pixels	solid_ink_diff_pixels	hancom_2022_ink_diff_ratio
+paragraph-line-basic	screen	base	1456	0.0016329057423104271	0	0	NA
+paragraph-line-basic	screen	positioned	700	0.0007850508376492437	0	0	NA
+paragraph-line-basic	print	base	1275	0.0014311884588962675	0	0	NA
+paragraph-line-basic	print	positioned	523	0.0005870678933354885	0	0	NA
+paragraph-basic	screen	base	5107	0.005727506611249554	0	0	0.0052149805643842626
+paragraph-basic	screen	positioned	2231	0.0025020691697078042	0	0	0.0047731090929074025
+paragraph-basic	screen	guides	2056	0.002305806460295493	0	0	0.004967128799926429
+paragraph-basic	print	base	4933	0.00553729620998846	0	0	0.005217383495646942
+paragraph-basic	print	positioned	2062	0.002314596550779689	0	0	0.00477848570158542
+paragraph-basic	print	guides	2062	0.002314596550779689	0	0	0.00477848570158542

@@ -3,6 +3,7 @@
 use std::cell::OnceCell;
 
 use skia_safe::{Font, FontMgr, Shaper, TextBlob};
+use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
 
 pub(super) struct ShapedSpan {
     pub start: usize,
@@ -35,6 +36,11 @@ fn shaping_profile(text: &str) -> (bool, bool) {
                 | 0x200C..=0x200D | 0x20D0..=0x20FF | 0xFE00..=0xFE0F
                 | 0xFE20..=0xFE2F | 0x1F1E6..=0x1FAFF | 0xE0100..=0xE01EF
         );
+        // Tibetan subjoined letters and Myanmar vowel, medial and stacking signs
+        // need the preceding base. An unmarked letter keeps its layout advance.
+        if matches!(codepoint, 0x0F00..=0x109F) {
+            needs_shaping |= character.general_category_group() == GeneralCategoryGroup::Mark;
+        }
     }
     (needs_shaping, rtl)
 }
@@ -123,7 +129,14 @@ pub(super) fn prepare_shaped_spans(
         while index < clusters.len()
             && profiles[index].0
             && scopes[index] == scopes[start]
-            && (index == start || profiles[index].1 .0 || next_complex(index))
+            && (index == start
+                || profiles[index].1 .0
+                || next_complex(index)
+                // A Myanmar virama joins its *following* consonant as well.
+                || (text.ends_with('\u{1039}')
+                    && clusters[index].1.starts_with(|ch: char| {
+                        matches!(ch, '\u{1000}'..='\u{109F}') && ch.is_alphabetic()
+                    })))
             && fonts[index]
                 .as_ref()
                 .is_some_and(|f| f.typeface().unique_id() == typeface)

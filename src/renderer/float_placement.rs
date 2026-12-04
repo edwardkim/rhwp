@@ -2445,6 +2445,25 @@ pub(crate) fn cell_wrap_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
     }
 }
 
+/// 문단 기준 위쪽에 붙은 글 앞·뒤 개체를 쪽 영역 안으로 제한하면
+/// 음수 오프셋은 문단 위끝까지 적용한다. 자유 배치의 저장 오프셋은 보존한다.
+pub(crate) fn para_overlay_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
+    let offset = signed_hwpunit(common.vertical_offset);
+    if !common.treat_as_char
+        && common.flow_with_text
+        && common.vert_rel_to == VertRelTo::Para
+        && matches!(common.vert_align, VertAlign::Top | VertAlign::Inside)
+        && matches!(
+            common.text_wrap,
+            TextWrap::InFrontOfText | TextWrap::BehindText
+        )
+    {
+        offset.max(0)
+    } else {
+        offset
+    }
+}
+
 /// 본문 문단 기준 자리차지(TopAndBottom) 개체의 세로 오프셋. '쪽 영역 안으로 제한'
 /// (`flow_with_text`)인 위쪽 정렬 개체의 음수 오프셋은 문단 원점 위로 올라가지 않는다
 /// — 셀의 [`cell_wrap_vertical_offset_hu`] 와 같은 규칙이다. 한/글 2020·2022 Print 의

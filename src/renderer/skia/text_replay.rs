@@ -26,12 +26,14 @@ mod monochrome;
 mod overlap;
 
 pub(super) struct SkiaTextReplay<'a> {
+    pub(super) candidate_cache: &'a super::font_lookup::TextCandidateCache,
     pub(super) pdf_fonts: Option<&'a super::pdf_fonts::PdfFontCache>,
     pub(super) canvas: &'a Canvas,
     pub(super) font_fallback_observer: Option<&'a super::font_observation::FontFallbackObserver>,
     pub(super) raster_target: bool,
     pub(super) geometric_text: bool,
     pub(super) hft_outline_enabled: bool,
+    pub(super) hft_outlines: &'a super::legacy_font_outline::HftPageOutlines,
     pub(super) font_mgr: &'a FontMgr,
     pub(super) text_shaper: &'a std::cell::OnceCell<Option<skia_safe::Shaper>>,
     pub(super) custom_typefaces: &'a TypefaceCatalog,
@@ -84,13 +86,16 @@ impl SkiaTextReplay<'_> {
                 //
                 // 모든 후보를 chain 으로 보존 — char 단위 fallback 에 사용.
                 // 후보와 glyph 선택은 opt-in font decision trace도 그대로 사용한다.
-                let (_, typeface_chain) = text_typeface_candidates_for_style(
-                    self.font_mgr,
-                    self.system_families,
-                    self.custom_typefaces,
-                    self.bundled_typefaces,
-                    style,
-                );
+                let typeface_chain = self.candidate_cache.for_style(style, font_style, || {
+                    text_typeface_candidates_for_style(
+                        self.font_mgr,
+                        self.system_families,
+                        self.custom_typefaces,
+                        self.bundled_typefaces,
+                        style,
+                    )
+                    .1
+                });
                 let hft_outline_family = (self.hft_outline_enabled
                     && crate::renderer::legacy_font_outline::supports_style(style))
                 .then(|| {
@@ -126,7 +131,7 @@ impl SkiaTextReplay<'_> {
                         let outline = outlines.entry(face.unique_id()).or_insert_with(|| {
                             (face.family_name().eq_ignore_ascii_case(primary_family)
                                 || typeface_declares_family(&face, requested_family))
-                            .then(|| super::legacy_font_outline::HftOutlineReplay::new(&face))
+                            .then(|| self.hft_outlines.for_face(&face))
                             .flatten()
                         });
                         outline
@@ -566,6 +571,16 @@ impl SkiaTextReplay<'_> {
                                 }
                                 crate::renderer::implicit_symbol::InkShape::Rectangle => {
                                     canvas.draw_rect(bounds, &text_paint);
+                                }
+                                crate::renderer::implicit_symbol::InkShape::Diamond => {
+                                    let points =
+                                        crate::renderer::implicit_symbol::diamond_vertices(
+                                            cx, cy, rx, ry,
+                                        )
+                                        .map(|(x, y)| skia_safe::Point::new(x as f32, y as f32));
+                                    let mut outline = skia_safe::PathBuilder::new();
+                                    outline.add_polygon(&points, true);
+                                    canvas.draw_path(&outline.detach(), &text_paint);
                                 }
                                 crate::renderer::implicit_symbol::InkShape::Ring { inner }
                                 | crate::renderer::implicit_symbol::InkShape::Frame { inner } => {

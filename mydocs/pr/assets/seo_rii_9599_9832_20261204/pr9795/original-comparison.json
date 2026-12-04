@@ -1,0 +1,40 @@
+{
+  "native": {
+    "total_pages": 26,
+    "page16": {
+      "base": 97.59545,
+      "candidate": 97.59545,
+      "same_png": true,
+      "candidate_png_sha256": "743caec8409922e2ff007594a6b5ad8c83ce73e98cbc2093af74895c12b37991"
+    },
+    "differences": [
+      {
+        "page": 8,
+        "base": 62.34391,
+        "candidate": 99.46806
+      }
+    ],
+    "original_pr_score_differences": [],
+    "original_pr_png_differences": [],
+    "original_pr_head": "8be301eefa44d706e5d2a982be9ac9307fd747f4"
+  },
+  "wasm": {
+    "total_pages": 26,
+    "page16": {
+      "base": 97.59561,
+      "candidate": 97.59561,
+      "same_png": true,
+      "candidate_png_sha256": "0355c66d1ed9bd1cc37e0098e8be3c0de87ce3127ad6b06420ee842ff9ac293d"
+    },
+    "differences": [
+      {
+        "page": 8,
+        "base": 62.24521,
+        "candidate": 99.47106
+      }
+    ],
+    "original_pr_score_differences": [],
+    "original_pr_png_differences": [],
+    "original_pr_ci": 46904175107
+  }
+}

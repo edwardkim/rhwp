@@ -1,11 +1,29 @@
 //! 실제 선택된 HFT 대체 CFF face의 윤곽을 기존 글자 원점에 재생한다.
 
-use std::cell::RefCell;
+use std::{cell::RefCell, rc::Rc};
 
 use skia_safe::{Canvas, Data, Font, Paint, PathBuilder, Typeface};
 
 use crate::renderer::legacy_font_outline::{contour, ContourCache};
 use crate::renderer::PathCommand;
+
+/// Keep the last supported face across text runs in this page replay.
+#[derive(Default)]
+pub(super) struct HftPageOutlines {
+    last: RefCell<Option<Rc<HftOutlineReplay>>>,
+}
+
+impl HftPageOutlines {
+    pub(super) fn for_face(&self, face: &Typeface) -> Option<Rc<HftOutlineReplay>> {
+        let mut last = self.last.borrow_mut();
+        if let Some(outline) = last.as_ref().filter(|o| o.typeface_id == face.unique_id()) {
+            return Some(Rc::clone(outline));
+        }
+        let outline = Rc::new(HftOutlineReplay::new(face)?);
+        *last = Some(Rc::clone(&outline));
+        Some(outline)
+    }
+}
 
 pub(super) struct HftOutlineReplay {
     typeface_id: u32,
