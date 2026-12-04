@@ -21,7 +21,7 @@ last_verified: 2026-11-04
 3. archive 이동과 오늘할일을 준비하고, maintainer 직접 반영 또는 후속 기록 PR을 완료한다.
 4. 최종 devel을 upstream/devel로 fast-forward한다.
 5. 관련 issue close 상태를 확인하고 필요한 issue comment를 게시한다.
-6. 원 PR 또는 supersede PR에 review 결과 comment를 게시한다.
+6. 기여자에게 검토 결과를 알린다. 통합 PR로 반영한 원 PR은 [리뷰 요청을 정리한 뒤 종료](#통합-pr로-반영한-원-pr-종료)한다.
 7. local·remote branch, worktree, 검토 전용 target을 정리하고, 아래 7.7에 따라 저장소 루트의
    `output/` 디렉터리 전체를 제거한 뒤 잔여 여부를 검증한다.
 
@@ -234,6 +234,27 @@ direct link로 남기고, merge commit에 포함된 실제 asset을 보이게 �
 원 코드 PR의 최종 diff가 review-only fast-pass여도 merge commit, 허용된 파일 범위, preflight 성공과
 heavy worker skip, final aggregate, issue 상태를 PR comment에 남긴다. 반면 완료된 원 PR의 기록만 담는
 별도 fast-pass PR은 추가 contributor comment·issue close·오늘할일을 반복하지 않는다.
+
+### 통합 PR로 반영한 원 PR 종료
+
+통합 PR의 병합과 원 기여의 반영 범위를 확인한 뒤, 종료할 각 원 PR에서 다음 순서로 처리한다.
+
+1. 원 PR을 실제로 검토한 지정 리뷰어가 위 7.4의 종료 요약을 GitHub의 `Comment` 리뷰로 제출한다
+   (`gh pr review "$pr_number" --repo edwardkim/rhwp --comment --body-file "$review_file"`).
+   검토한 원 head SHA와 판정, 통합에 반영된 범위, 메인터너 보정이 있었다면 이유와 보정 SHA를 적고
+   병합된 통합 PR을 연결한다. 이 리뷰가 기여자에게 보내는 종료 댓글을 겸한다.
+2. 종료 담당자는 아래 명령으로 대기 중인 개인·팀 요청을 조회한다. 추가 검토가 필요한 요청은
+   해당 검토를 마친다. 통합으로 역할이 끝난 미응답 개인·팀의 요청만 철회한다. 기존 리뷰 기록은 보존한다.
+3. 같은 명령을 다시 실행해 두 목록이 모두 비었음을 확인한 뒤 원 PR을 닫는다. 조회 실패는 빈 목록으로 세지 않는다.
+
+~~~bash
+gh api "repos/edwardkim/rhwp/pulls/$pr_number/requested_reviewers" \
+  --jq '{users: [.users[].login], teams: [.teams[].slug]}'
+~~~
+
+지정 리뷰어 본인이 정식 리뷰를 제출하면 해당 요청이 해소된다. 일반 대화 댓글과 다른 계정의 리뷰는
+그 요청을 해소하지 않는다. `Approve`는 실제 병합할 head에 대한 승인에 사용한다.
+[GitHub 리뷰 요청](https://docs.github.com/en/rest/pulls/review-requests) · [리뷰 유형](https://docs.github.com/en/pull-requests/get-started/reviewing-pull-requests-quickstart)
 
 ## 7.7 branch, worktree, 검토 전용 target 정리
 
