@@ -1879,7 +1879,38 @@ impl Paragraph {
             // 글은 개체 바로 앞에 넣는다. 개체보다 앞선 같은 자리 컨트롤(구역·단 정의 따위)과
             // 이 자리에 그대로 남는 표지는 글 앞에 둔다 — 갭 맨 앞에 넣으면 구역 첫 문단의
             // 정의 제어문자가 글 뒤로 밀리고, 한글은 그런 문서를 열다 멈춘다(#4680).
+            // 이 자리에서 끝나는, 경계 글을 품지 않는 필드의 끝 표지와 개체보다 앞선 빈 웹 링크의
+            // 끝 표지(컨트롤이 아님)도 개체 앞, 글 앞에 남는다 — 친 글은 범위로는 그 필드 밖(뒤)이다
+            // (#9630). 빈 누름틀·책갈피·코드는 친 글을 품으므로 세지 않는다.
+            let object_index = self
+                .controls
+                .iter()
+                .zip(control_positions.iter())
+                .enumerate()
+                .find(|&(ci, (ctrl, &pos))| {
+                    pos == effective_char_offset
+                        && Some(ci) != trailing_number
+                        && is_inline_object(ctrl)
+                })
+                .map(|(ci, _)| ci);
+            let kept_field_ends = self
+                .field_ranges
+                .iter()
+                .filter(|range| {
+                    let control = self.controls.get(range.control_idx);
+                    let ends_here_outside = range.start_char_idx < range.end_char_idx
+                        && range.end_char_idx == effective_char_offset
+                        && keeps_boundary_text_outside(control);
+                    let empty_link_before_object = range.start_char_idx == effective_char_offset
+                        && range.end_char_idx == effective_char_offset
+                        && object_index.is_some_and(|oi| range.control_idx < oi)
+                        && matches!(control,
+                            Some(Control::Field(field)) if field.field_type == FieldType::Hyperlink);
+                    ends_here_outside || empty_link_before_object
+                })
+                .count();
             let kept_slots = controls_before_object.unwrap_or(0)
+                + kept_field_ends
                 + self
                     .orphan_field_ends
                     .iter()
