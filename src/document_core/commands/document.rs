@@ -3006,11 +3006,14 @@ impl DocumentCore {
         let page_starts = self.shifted_page_starts();
         let nested_starts = self.nested_row_page_starts();
         let cache_updates = self.managed_line_cache_updates();
+        let has_hf_field_markers =
+            super::header_footer_ops::has_header_footer_field_markers(&self.document);
         if !grows_tables
             && page_starts.is_empty()
             && nested_starts.is_empty()
             && self.render_normalization.text_reflowed_tables.is_empty()
             && cache_updates.is_empty()
+            && !has_hf_field_markers
         {
             return crate::serializer::serialize_document(&self.document)
                 .map_err(|e| HwpError::RenderError(e.to_string()));
@@ -3021,6 +3024,13 @@ impl DocumentCore {
         self.write_page_starts(&mut snapshot, &page_starts);
         Self::write_nested_row_page_starts(&mut snapshot, &nested_starts);
         self.writeback_reflowed_table_frames(&mut snapshot);
+        // [#9871] 머리말/꼬리말 필드 마커도 adapter 저장(`try_prepare_hwp_export_snapshot`)과
+        // 같은 컨트롤로 바꾼다. 마커를 그대로 쓰면 HWP 문단이 깨진다(#7528).
+        super::header_footer_ops::lower_header_footer_field_markers(
+            &mut snapshot,
+            &self.file_name,
+            false,
+        );
         crate::serializer::serialize_document(&snapshot)
             .map_err(|e| HwpError::RenderError(e.to_string()))
     }
