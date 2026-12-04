@@ -48,3 +48,10 @@ Rust 전체 nextest는 14,442개 통과, 원래 제외 대상 45개였다. Nativ
 - 위 전쪽 재검증 결과와 최종 원격 head의 필수 CI를 병합 판단에 사용한다.
 
 [Native·WASM 전쪽 TSV와 대표 판독](../assets/pr_9631/maintainer-correction/README.md)
+
+## Merge 후 contributor PR comment 계획
+
+두 표 문서의 Native·WASM 전 2쪽 100.00%, 단일 표 한 공백의 268.3px 유지와 15공백 합성 3건의 89.3px 간격을 기록한다. 지정 리뷰어는 원 head, 통합 병합 SHA와 보정 커밋, [전쪽 비교](../assets/pr_9850/target-pages.tsv)를 연결한다. 아래 기여자 입력별 판독 이미지의 병합 SHA 원본을 확인해 정식 Comment 리뷰에 첨부한다.
+
+- [two_tac_trailing_spaces_hwp-native-overlay.png](../assets/issue_9423/two_tac_trailing_spaces_hwp-native-overlay.png)
+- [two_tac_trailing_spaces_hwp-native-review.png](../assets/issue_9423/two_tac_trailing_spaces_hwp-native-review.png)

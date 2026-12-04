@@ -49,3 +49,14 @@ Rust 전체 nextest는 14,442개 통과, 원래 제외 대상 45개였다. Nativ
 - 보호 목록에 없는 한 개 fixture의 괘선 검증과, 전체 등록 문서·백엔드·쪽에 필요한 특별 하락 금지 검사를 각각 적용한다.
 
 [전쪽 TSV와 대표 판독](../assets/pr_9632/maintainer-correction/README.md)
+
+## Merge 후 contributor PR comment 계획
+
+단 정의·마지막 행 원 입력의 Native 전쪽 100.00%, WASM 최저 99.99%, 중첩 표 하단 괘선의 보정 후 전 2쪽 100.00%를 기록한다. 지정 리뷰어는 원 head, 통합 병합 SHA와 보정 커밋, [전쪽 비교](../assets/pr_9850/target-pages.tsv)를 연결한다. 아래 기여자 입력별 판독 이미지의 병합 SHA 원본을 확인해 정식 Comment 리뷰에 첨부한다.
+
+- [cold-cell-row-page-end_hwp-native-overlay.png](../assets/issue_9440/cold-cell-row-page-end_hwp-native-overlay.png)
+- [cold-cell-row-page-end_hwp-native-review.png](../assets/issue_9440/cold-cell-row-page-end_hwp-native-review.png)
+- [overlay-tail-cell-taller_hwp-native-overlay.png](../assets/issue_9440/overlay-tail-cell-taller_hwp-native-overlay.png)
+- [overlay-tail-cell-taller_hwp-native-review.png](../assets/issue_9440/overlay-tail-cell-taller_hwp-native-review.png)
+- [overlay-tail-rows-overflow_hwp-native-overlay.png](../assets/issue_9440/overlay-tail-rows-overflow_hwp-native-overlay.png)
+- [overlay-tail-rows-overflow_hwp-native-review.png](../assets/issue_9440/overlay-tail-rows-overflow_hwp-native-review.png)
