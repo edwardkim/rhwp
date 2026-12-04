@@ -860,6 +860,9 @@ function runExecutableTextReplay(op, {
       events.push({ type: 'font.create', face: typeface?.face ?? 'default', size });
     }
 
+    setSubpixel(value) { events.push({ type: 'font.subpixel', value }); }
+    setHinting(value) { events.push({ type: 'font.hinting', value }); }
+
     getGlyphIDs(text, count) {
       events.push({ type: 'font.getGlyphIDs', text, count });
       if (this.typeface?.face === 'lastResort') return Uint16Array.from(lastResortGlyphIds);
@@ -1010,6 +1013,7 @@ function runExecutableTextReplay(op, {
   const manager = shapedTextAvailable ? { countFamilies: () => 1, getFamilyName: () => 'Physical test face' } : null;
   const renderer = new CanvasKitLayerRendererRuntime({
     Font: FakeFont,
+    FontHinting: { Slight: 'slight' },
     FontWeight: { Normal: 400, Bold: 700 },
     FontSlant: { Upright: 0, Italic: 1 },
     StrokeCap: { Round: 'round' },
@@ -2695,6 +2699,8 @@ const positionedCjkEffectReplay = runExecutableTextReplay({
   style: { fontSize: 20, superscript: true, shadowType: 1 },
 });
 assert.equal(positionedCjkEffectReplay.unsupportedOps.size, 0);
+assert.ok(positionedCjkEffectReplay.events.some(e => e.type === 'font.subpixel' && e.value === true));
+assert.ok(positionedCjkEffectReplay.events.some(e => e.type === 'font.hinting' && e.value === 'slight'));
 assert.equal(
   positionedCjkEffectReplay.events.filter((event) => event.type === 'canvas.drawGlyphs').length,
   2,
