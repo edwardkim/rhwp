@@ -1850,16 +1850,16 @@ export class CanvasKitLayerRenderer {
       } finally { canvas.restore(); }
       return;
     }
-    if (node.kind === 'group') {
+    if (node.kind === 'group' && !this.recordingStaticPicture
+      && this.currentPictureContext && this.currentTreeFingerprint
+      && (node.cacheHint === 'staticSubtree' || node.cacheHint === 'preferVectorRecording')) {
       const recordingBounds = this.staticPictureBounds(node);
       // Print 그림 표본은 실제 장치 CTM에 종속된다. Native와 같이 그 CTM에서
       // 기록하고 재생 때만 역행렬을 상쇄해, cache가 격자를 다시 확대하지 않게 한다.
-      const strokeDeviceMatrix = canvas.getTotalMatrix?.() ?? null;
+      const strokeDeviceMatrix = recordingBounds ? canvas.getTotalMatrix?.() ?? null : null;
       const deviceMatrix = profile === 'print' ? strokeDeviceMatrix : null;
       const inverseMatrix = deviceMatrix ? this.canvasKit.Matrix?.invert(deviceMatrix) : null;
-      if (!this.recordingStaticPicture && this.currentPictureContext && this.currentTreeFingerprint
-        && (node.cacheHint === 'staticSubtree' || node.cacheHint === 'preferVectorRecording')
-        && recordingBounds && (profile !== 'print' || inverseMatrix)) {
+      if (recordingBounds && (profile !== 'print' || inverseMatrix)) {
         const nodeKey = replayFingerprint([node, activeLayer, strokeDeviceMatrix]);
         if (nodeKey) {
           const key = `${this.currentPictureContext}:${profile}:${replayPlane}:${nodeKey}`;
@@ -1931,6 +1931,8 @@ export class CanvasKitLayerRenderer {
           return;
         }
       }
+    }
+    if (node.kind === 'group') {
       for (const child of node.children) {
         this.renderNode(canvas, child, profile, replayPlane, activeLayer);
       }
