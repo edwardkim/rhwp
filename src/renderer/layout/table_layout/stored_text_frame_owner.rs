@@ -185,6 +185,63 @@ impl LayoutEngine {
             })
     }
 
+    /// 원본 셀 문단 사이의 저장 되감김이 첫 물리 프레임을 닫는가.
+    ///
+    /// 한/글은 RowBreak 표가 쪽에서 나뉘면 셀 문단의 저장 vpos를 다음 조각에서
+    /// 0부터 다시 적고, 개체 높이(`sz.height`)에는 첫 조각만 기록한다. 선언 셀
+    /// 높이는 두 조각을 합한 값이다(07362 46·47쪽: 첫 조각 51.1px = 개체 높이,
+    /// 다음 조각 158.3px = 셀 높이 − 개체 높이, 한/글 2020 Print 괘선).
+    /// 되감김 앞 내용이 개체 높이 안에 닫히고 다음 문단 첫 줄은 들어가지 않을 때만
+    /// 프레임 경계로 인정한다. 문단마다 0인 지역 원점은 `source_line_restart`의
+    /// 앞 줄 양수 조건과 앞 문단들의 누적 증가 조건으로 제외한다.
+    pub(crate) fn native_stored_table_has_cross_paragraph_frames(&self, table: &Table) -> bool {
+        if !self.profile.get().hwp5_stored_pagination_layout()
+            || table.common.treat_as_char
+            || table.common.height == 0
+            || table.common.height > i32::MAX as u32
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+        {
+            return false;
+        }
+        let object = i64::from(table.common.height);
+        table.cells.iter().any(|cell| {
+            if cell.row_span != 1
+                || cell.dirty_flag
+                || cell.height <= table.common.height
+                || !cell.paragraphs.iter().all(source_paragraph)
+            {
+                return false;
+            }
+            let Some(prefix) = source_rows_before_hu(table, cell.row) else {
+                return false;
+            };
+            let padding = cell.effective_padding(&table.padding);
+            let padding = i64::from(padding.top) + i64::from(padding.bottom);
+            let mut previous: Option<&LineSeg> = None;
+            let mut bottom = 0_i64;
+            for paragraph in &cell.paragraphs {
+                let first = &paragraph.line_segs[0];
+                if let Some(last) = previous {
+                    if source_line_restart(last, first) {
+                        let end = prefix + bottom + padding;
+                        return end <= object + 2 && end + i64::from(first.line_height) > object;
+                    }
+                }
+                for line in &paragraph.line_segs {
+                    if previous.is_some_and(|last| line.vertical_pos < last.vertical_pos) {
+                        return false;
+                    }
+                    bottom = bottom.max(i64::from(line.vertical_pos) + i64::from(line.line_height));
+                    previous = Some(line);
+                }
+            }
+            false
+        })
+    }
+
     /// HWP/HWPX의 원본 조각은 같은 저장 좌표·문단 간격 인증을 쓴다.
     /// 문단마다 0인 지역 원점만으로 쪽 경계를 만들지 않는다. 선언 행의 합이
     /// 원본 object보다 크거나, 원본 첫 글줄 조각이 object를 정확히 닫아야 한다.

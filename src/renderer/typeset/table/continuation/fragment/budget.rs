@@ -1349,6 +1349,21 @@ impl TypesetEngine {
                         placement.table_top + frame_height
                             <= source_first_fragment_flow_bottom + 0.5
                     });
+                    // 저장 첫 조각 상자는 표가 저장 자리(앵커 + 세로 오프셋)에 놓일 때의 분할이다.
+                    // 앞 표에 밀려 오프셋을 잃고 다른 자리에서 시작한 표는 그 상자를 쓰지 않는다
+                    // (07362 261쪽: 오프셋 30368HU 표가 새 쪽 맨 위에서 시작, 한/글 2020 Print 는
+                    // 쪽을 채워 나눈다).
+                    let vertical_offset_px = hwpunit_to_px(
+                        crate::renderer::float_placement::signed_hwpunit(
+                            table.common.vertical_offset,
+                        )
+                        .max(0),
+                        self.dpi,
+                    );
+                    let source_offset_honored = vertical_offset_px <= 0.5
+                        || fragment_placement.is_none_or(|placement| {
+                            placement.table_top + 0.5 >= actual_anchor + vertical_offset_px
+                        });
                     if std::env::var("RHWP_TABLE_DRIFT").is_ok() {
                         eprintln!(
                             "TABLE_STORED_FIRST_FRAME: pi={} source_anchor={:.8} flow_host={:.8} placement={:?} frame={:.8} fits={}",
@@ -1394,6 +1409,7 @@ impl TypesetEngine {
                                 || declared_row_boundary)))
                         && flow_bottom_px <= source_first_fragment_flow_bottom + 0.5
                         && placed_frame_fits
+                        && source_offset_honored
                         // 뒤쪽 셀의 변경은 첫 상자의 빈 물리 띠를 지우지 않는다.
                         // 실제 첫 조각 소유 행의 변경만 이 생산 결과를 무효화한다.
                         && !self.render_normalization.frame_prefix_reflowed(

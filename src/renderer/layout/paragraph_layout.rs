@@ -4540,7 +4540,9 @@ impl LayoutEngine {
         // 7. 가로 배치: 텍스트 세그먼트와 표를 순차 배치
         let right_margin = col_area.x + col_area.width - margin_right;
         let line_start_x = col_area.x + margin_left;
-        let continuation_indent = marker_geometry.map_or(0.0, |geometry| {
+        // 둘째 줄부터의 줄머리는 목록 머리표가 없어도 문단 내어쓰기를 따른다(07362 343쪽
+        // pi=2902: 내어쓰기 -4420, 강제 줄 나눔 뒤 줄의 공백·TAC 표가 줄머리 2210 에서 시작).
+        let continuation_indent =
             crate::renderer::equation_tac_flow::paragraph_line_indent_for_source(
                 para_style.map_or(0.0, |style| style.indent),
                 1,
@@ -4549,8 +4551,7 @@ impl LayoutEngine {
                 !self.profile.get().legacy_hwp3_stored_geometry(),
                 available_width,
                 self.dpi,
-            ) + geometry.rest_line_px
-        });
+            ) + marker_geometry.map_or(0.0, |geometry| geometry.rest_line_px);
         let continuation_line_start_x = line_start_x + continuation_indent;
         text_advance.justify_stored_lines(
             &text_chars,
@@ -5085,15 +5086,35 @@ impl LayoutEngine {
                 // 저장 표가 앞 텍스트와 다른 글줄의 첫 요소라면 그 글줄의
                 // 들여쓰기와 정렬을 독립적으로 소비한다. 문단 전체의 공백 폭과
                 // 표 폭을 합산하면 가운데 정렬 표가 왼쪽으로 붕괴한다.
-                let table_pen_x = if table_seg_index > 0
-                    && current_y > y + 0.5
-                    && (inline_x - continuation_line_start_x).abs() < 0.5
+                // 저장 줄 나눔이 표 위치에서 시작하면(강제 줄바꿈 뒤 표 등) 표는 그 저장 줄의
+                // 첫 요소다. 앞 줄 글자 뒤 펜을 잇지 않는다(07362 352쪽: 「사업단 규모」 뒤
+                // 줄바꿈 다음 표 — 한/글은 둘째 줄 내어쓰기 위치에 둔다).
+                // 글자 축의 위치만으로는 「표가 앞 줄 끝」과 구별되지 않으므로 바로 앞 글자가
+                // 강제 줄바꿈인 경우만 인정한다.
+                // 그 저장 줄 번호는 줄 나눔이 직접 말한다(07362 356쪽: 앞 줄 lh 도 표 높이라
+                // 높이로 찾은 표 줄은 0 이 된다).
+                let table_break_line = control_positions
+                    .get(*ctrl_idx)
+                    .filter(|&&position| {
+                        position > 0 && text_chars.get(position - 1) == Some(&'\n')
+                    })
+                    .and_then(|&position| {
+                        stored_line_breaks
+                            .iter()
+                            .find(|&&(char_idx, _)| char_idx == position)
+                            .map(|&(_, line_index)| line_index)
+                    });
+                let table_line_index = table_break_line.unwrap_or(table_seg_index);
+                let table_pen_x = if table_line_index > 0
+                    && (table_break_line.is_some()
+                        || (current_y > y + 0.5
+                            && (inline_x - continuation_line_start_x).abs() < 0.5))
                 {
                     let indent = para_style.map_or(0.0, |style| style.indent);
                     let line_indent =
                         crate::renderer::equation_tac_flow::paragraph_line_indent_for_source(
                             indent,
-                            table_seg_index,
+                            table_line_index,
                             Some(para),
                             para.line_segs.len(),
                             !self.profile.get().legacy_hwp3_stored_geometry(),
@@ -5101,7 +5122,7 @@ impl LayoutEngine {
                             self.dpi,
                         );
                     let marker =
-                        marker_geometry.map_or(0.0, |geometry| geometry.line_px(table_seg_index));
+                        marker_geometry.map_or(0.0, |geometry| geometry.line_px(table_line_index));
                     let left = line_start_x + line_indent + marker;
                     let width = (available_width - line_indent - marker).max(0.0);
                     let footprint = table_declared_widths[table_idx] + om_left + om_right;

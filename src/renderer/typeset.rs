@@ -4629,7 +4629,17 @@ impl TypesetEngine {
             // 쓰면 이전 쪽에 남은 선행 줄(전면 tac 그림 등)의 높이가 새 쪽에
             // 유령 계상되어 후속 문단을 한 쪽 더 밀어낸다 (156744475 4쪽→3쪽).
             let rows = tac_seg_idx..fmt.line_count();
-            if crate::renderer::composer::stored_split_float_before_tac_reset(para) {
+            // 표가 마지막 저장 줄을 혼자 소유하면 뒤 본문 줄이 없으므로 그 줄의 끝 간격은
+            // 아래 TAC 끝 간격 복원이 한 번 더한다. 여기서도 세면 뒤 문단이 줄간격 하나만큼
+            // 내려간다(07066 49쪽 위 캡션 표: 표 줄 lh 21834 + ls 1100, 다음 문단 22934).
+            let owns_last_stored_line = !st.profile.session_edited()
+                && fmt.line_heights.len() == para.line_segs.len()
+                && crate::renderer::composer::stored_owned_tac_line(para, ctrl_idx).is_some_and(
+                    |(owner, _)| owner == tac_seg_idx && owner + 1 == para.line_segs.len(),
+                );
+            if crate::renderer::composer::stored_split_float_before_tac_reset(para)
+                || owns_last_stored_line
+            {
                 // 이 저장 줄의 끝 간격은 표 배치가 후행 간격으로 한 번 소비한다.
                 fmt.line_content_height(rows, 0.0)
             } else {
@@ -5450,6 +5460,9 @@ impl TypesetEngine {
         // [#9274] host 줄이 닿지 않는 쪽·종이 기준 자리차지 표 밴드의 host 줄 전진(px).
         // 그 줄을 표 뒤 본문 항목으로 내지 않았을 때만 마지막에 흐름에 싣는다.
         let mut band_host_line_advance: Option<f64> = None;
+        // 띠 아래끝에 저장된 host 줄의 끝은 배치가 단 위끝에서 따로 재지 않도록 뒤 문단의
+        // 시작으로 넘긴다(배치는 첫 항목의 저장 vpos 스냅을 하지 않는다).
+        let mut band_host_line_starts_successor = false;
         let pre_height: f64 = if pre_table_end_line > 0
             && is_first_table
             && !st.pre_emitted_host_paras.contains(&para_idx)
@@ -6210,17 +6223,34 @@ impl TypesetEngine {
                     line.line_height.max(0) + line.line_spacing.max(0),
                     self.dpi,
                 );
-                (st.current_height + pre_height + line_advance <= top + 0.5).then_some((
+                // 흐름이 이미 띠 아래끝에 이른 host 줄(저장 vpos 스냅)도 띠에 닿지 않고 자기 줄을
+                // 점유한다. 07362 1쪽: 용지 기준 표 띠 아래끝 = 빈 host 줄 저장 vpos 620, 다음
+                // 문단 4780 = 620 + 2600 + 1560.
+                // 이때 전진은 저장 줄 걸음(줄 높이 + 부호 있는 줄간격)이다. exam_science 1쪽:
+                // host 8929(lh 1350, ls -1348) → 다음 문단 8931.
+                let host_top = st.current_height + pre_height;
+                let below_band = host_top + 0.5 >= bottom;
+                let line_advance = if below_band {
+                    crate::renderer::hwpunit_to_px(
+                        (line.line_height + line.line_spacing).max(0),
+                        self.dpi,
+                    )
+                } else {
+                    line_advance
+                };
+                (host_top + line_advance <= top + 0.5 || below_band).then_some((
                     top,
                     bottom,
                     line_advance,
+                    below_band,
                 ))
             })
             .flatten();
-            if let Some((top, bottom, line_advance)) = page_band_below_host {
+            if let Some((top, bottom, line_advance, below_band)) = page_band_below_host {
                 st.advance_flow_by(pre_height);
                 st.push_page_anchored_band(para_idx, top, bottom);
                 band_host_line_advance = Some(line_advance);
+                band_host_line_starts_successor = below_band;
             } else if hwp3_topbottom_no_reserve {
                 st.advance_flow_by(pre_height + stored_host_line_px.unwrap_or(0.0));
             } else if hangul_flowed_beside_table {
@@ -6633,6 +6663,9 @@ impl TypesetEngine {
             });
             if !host_line_emitted {
                 st.advance_flow_by(line_advance);
+                if band_host_line_starts_successor {
+                    st.record_page_band_flow_start(para_idx + 1);
+                }
             }
         }
 

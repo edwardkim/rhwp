@@ -94,6 +94,10 @@ pub(in crate::renderer::typeset) fn place(
                     band,
                     (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
                         && !profile.session_edited(),
+                    styles
+                        .para_styles
+                        .get(composed.map_or(para.para_shape_id, |c| c.para_style_id) as usize)
+                        .map_or(0.0, |style| style.spacing_after),
                     engine.dpi,
                 ) {
                     st.commit_wrap_absorption(absorption);

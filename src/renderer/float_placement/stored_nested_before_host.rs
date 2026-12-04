@@ -313,8 +313,13 @@ fn stored_table_between_host_frames(
     let para = paragraphs.get(para_index)?;
     let previous = paragraphs.get(para_index.checked_sub(1)?)?;
     let next = paragraphs.get(para_index.checked_add(1)?)?;
-    let [host] = para.line_segs.as_slice() else {
-        return None;
+    // 글 있는 host 는 표 아래로 밀린 여러 줄을 가질 수 있다. 표 상자는 첫 줄 앞을, 다음 문단은
+    // 마지막 줄 뒤를 닫는다(07362 486쪽 칸 p[26]: 앞 끝 2564 + 283 + 5078 + 283 = 첫 줄 8208,
+    // 둘째 줄 9490 + 950 + 332 = 다음 문단 10772).
+    let (host, host_last) = match para.line_segs.as_slice() {
+        [host] => (host, host),
+        [host, .., last] if visible_host => (host, last),
+        _ => return None,
     };
     if !dpi.is_finite()
         || dpi <= 0.0
@@ -387,10 +392,13 @@ fn stored_table_between_host_frames(
                         .is_some_and(|line| line.vertical_pos == 0)
                     && original_line_metrics(paragraph))
         });
+    // 앞 문단보다 먼저 되감긴 좌표(쪽을 넘어 이어진 칸의 새 사다리)는 이 표의 앞뒤 줄과 같은
+    // 축 안에 있다. 앞 문단·host 사이에서 되감기면 앞 프레임의 원점이라 거른다.
+    let previous_start = prefix.len() - para.line_segs.len() - previous.line_segs.len();
     if !original_prefix
-        || prefix
-            .windows(2)
-            .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
+        || prefix.windows(2).enumerate().any(|(index, pair)| {
+            pair[1].vertical_pos < pair[0].vertical_pos && index + 1 > previous_start
+        })
     {
         return None;
     }
@@ -416,8 +424,11 @@ fn stored_table_between_host_frames(
     ) + previous_style.spacing_after
         + style.spacing_before;
     let source_host = hwpunit_to_px(host.vertical_pos, dpi);
-    let host_end = source_host
-        + hwpunit_to_px(host.line_height.checked_add(host.line_spacing)?, dpi)
+    let host_end = hwpunit_to_px(host_last.vertical_pos, dpi)
+        + hwpunit_to_px(
+            host_last.line_height.checked_add(host_last.line_spacing)?,
+            dpi,
+        )
         + style.spacing_after
         + next_style.spacing_before;
     if (table_height - declared).abs() > epsilon

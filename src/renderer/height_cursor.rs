@@ -1996,6 +1996,26 @@ impl HeightCursor {
                                 && t.common.vertical_offset != 0)
                     })
             });
+        // 표 host 의 목표를 앞 줄 끝(`prev_vpos_end`)으로 잡았으면 그 위치는 앞 문단의 아래
+        // 간격 **앞**이다. 문단 상단은 앞 문단 아래 간격 뒤에서 시작한다 — 한/글은 그 간격을 두고
+        // 문단 기준 표를 놓는다(07362 397쪽 pi=3298: 앞 끝 24264 + 아래 300 + 위 1200 = host
+        // 25764, 위 캡션 표 윗변 = 24264 + 300 + 141). 앞 줄 끝으로 되감으면 표가 아래 간격만큼
+        // 위로 간다.
+        let vpos_end = if vpos_end == prev_vpos_end
+            && curr_first_vpos != Some(prev_vpos_end)
+            && curr_has_topbottom_para_table
+            && !synthetic_prev_seg
+        {
+            let prev_after_hu = styles
+                .para_styles
+                .get(prev_para.para_shape_id as usize)
+                .map_or(0, |style| {
+                    (style.spacing_after.max(0.0) * 7200.0 / self.dpi).round() as i32
+                });
+            vpos_end.saturating_add(prev_after_hu)
+        } else {
+            vpos_end
+        };
         // [Task #643] sb_N 사전 차감 대상 (vpos_corrected_end_y 내부에서 차감).
         // [Task #1027 Stage A] 공유 클램프 함수.
         let allow_large_backward = (self.allow_vpos_rewind && vpos_rewind)

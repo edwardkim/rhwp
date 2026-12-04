@@ -66,6 +66,8 @@ pub(in crate::renderer::typeset) struct StoredTacControlPlacement {
     pub inline: InlineBoxPlacement,
     pub end: f64,
     pub rebase_line_origin: bool,
+    /// 저장 줄이 단의 저장 원점을 확립하면 그 축(저장 원점, 단 앵커)이다.
+    pub stored_page_origin: Option<StoredColumnFrame>,
 }
 
 /// 어울림 회피 프레임에서 온전히 소유한 단일 원본 표 줄의 점유와 전진량.
@@ -341,6 +343,7 @@ pub(super) fn prepare_coanchored_first_line(
         },
         end,
         rebase_line_origin: false,
+        stored_page_origin: None,
     })
 }
 
@@ -359,7 +362,10 @@ pub(super) fn prepare_computed(
     source_frame: Option<StoredColumnFrame>,
     dpi: f64,
 ) -> Option<StoredTacControlPlacement> {
-    if !page.profile.hwpx_stored_layout()
+    // HWP5 저장 조판은 쪽·단 맨 위 저장 간격을 되살리는 경우만 이 경로를 쓴다(아래
+    // `saved_column_top`). 그 밖의 HWP5 저장 표는 기존 저장 pagination 계획이 소유한다.
+    let hwp5_stored = page.profile.hwp5_stored_pagination_layout();
+    if !(page.profile.hwpx_stored_layout() || hwp5_stored)
         || page.profile.session_edited()
         || !page.side_wrap_empty
         || super::super::para_has_non_whitespace_text(para)
@@ -439,6 +445,10 @@ pub(super) fn prepare_computed(
     if !computed && !saved_column_top && !closed_stored_line {
         return None;
     }
+    if !page.profile.hwpx_stored_layout() && !saved_column_top {
+        return None;
+    }
+    let hwp5_saved_column_top = !page.profile.hwpx_stored_layout() && saved_column_top;
     if !table.common.treat_as_char
         || table.caption.is_some()
         || table_has_notes(table)
@@ -601,7 +611,10 @@ pub(super) fn prepare_computed(
         },
         |advance| origin + hwpunit_to_px(advance, dpi),
     );
-    if end > available_height() {
+    // 쪽·단 끝 판정은 표 상자까지만 본다. 줄의 뒤 간격은 다음 줄과의 거리라 단 아래끝을
+    // 넘어도 이 줄의 수용을 막지 않는다(한/글 2020: 쪽 맨 위 저장 간격 20px + 표 943.1px 가
+    // 본문 971.4px 안에 들고, 뒤 줄 간격 12px 은 쪽을 넘는다).
+    if origin + height > available_height() {
         return None;
     }
     Some(StoredTacControlPlacement {
@@ -618,7 +631,16 @@ pub(super) fn prepare_computed(
             }),
         },
         end,
-        rebase_line_origin: !closed_stored_line,
+        // HWP5 쪽·단 맨 위 저장 간격 줄은 원본 저장 줄이다. 저장 사다리를 합성 줄처럼
+        // 더럽히지 않고, 일반 저장 TAC 계획과 같이 그 줄 vpos − 원점으로 단 축을 세운다
+        // (07966 298쪽: 쪽 맨 위 표 vpos 2500 = 위 간격, 뒤 문단은 저장 vpos 로 이어진다).
+        rebase_line_origin: !closed_stored_line && !hwp5_saved_column_top,
+        stored_page_origin: hwp5_saved_column_top.then(|| StoredColumnFrame {
+            source_origin_hu: seg
+                .vertical_pos
+                .saturating_sub(crate::renderer::px_to_hwpunit(origin, dpi)),
+            column_anchor_y: page.vpos_col_anchor,
+        }),
     })
 }
 
@@ -1151,6 +1173,14 @@ pub(super) fn prepare(
 }
 
 impl StoredTacPlan {
+    /// 이 계획이 표 하나를 놓는 줄 원점(px)이다.
+    pub(super) fn control_origin(&self, control: usize, dpi: f64) -> Option<f64> {
+        self.lines
+            .iter()
+            .find(|line| line.control == control)
+            .map(|line| self.origin + hwpunit_to_px(line.top, dpi))
+    }
+
     /// 원래 순서대로 한 표씩 계산·확정한다. 마지막 소유 표에만 문단 아래 간격을 더한다.
     pub(super) fn placement(
         &self,
@@ -1178,6 +1208,7 @@ impl StoredTacPlan {
             },
             end,
             rebase_line_origin: false,
+            stored_page_origin: None,
         }
     }
 }

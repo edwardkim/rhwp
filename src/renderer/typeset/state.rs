@@ -191,6 +191,22 @@ impl TypesetState {
         if let Some(source_offset_px) = absorption.source_offset_px {
             self.extend_square_band_to_source_bottom(source_offset_px);
         }
+        // 되감긴 옆 문단은 이어진 조각이 있는 이 칸의 띠에 놓인다. 다음 본문은 그 저장 끝
+        // 아래에서 시작한다. 빈 옆 문단의 기록 위치(첫 조각 칸)는 종전대로 둔다.
+        let anchor = absorption.paragraph.table_para_index;
+        if let Some(bottom) = absorption.continuation_page_bottom_px.filter(|_| {
+            self.data.current_items.iter().any(|item| {
+                matches!(item, PageItem::PartialTable { para_index, is_continuation: true, .. }
+                    if *para_index == anchor)
+            })
+        }) {
+            let pen = self.data.vpos_col_anchor + bottom;
+            if pen > self.data.current_height {
+                self.data.current_height = pen;
+                // 그리기도 표 끝 조각 뒤 흐름을 같은 저장 끝에서 잇는다.
+                self.record_stored_paragraph_flow_end(anchor, pen);
+            }
+        }
         self.record_wrap_around_para(absorption.paragraph);
     }
 
@@ -300,6 +316,12 @@ impl TypesetState {
             self.align_flow_to(origin);
         }
         Ok(())
+    }
+
+    /// 띠가 정한 현재 흐름 위치를 뒤 문단의 시작으로 배치에 넘긴다.
+    pub(in crate::renderer::typeset) fn record_page_band_flow_start(&mut self, para_idx: usize) {
+        let start = self.data.current_height;
+        self.data.page_band_flow_starts.insert(para_idx, start);
     }
 
     /// 밴드 안 차선의 펜에서 문단을 시작한다. 배치도 같은 시작을 소비한다.

@@ -57,6 +57,7 @@ impl TypesetEngine {
         } else {
             &[]
         };
+        let mut ends_at_plain_text_reset = false;
         let closes_source_frame = if let Some(block_start) = scan.split_block_start {
             let (_, block_end, _) = input.source.measured_table.row_block_for(block_start);
             let start = if block_start == first {
@@ -73,20 +74,24 @@ impl TypesetEngine {
                 styles,
             )
         } else {
-            engine.row_has_original_plain_text_owners(table, row, &scan.split_end_cut)
-                && (engine.row_cut_ends_at_original_plain_text_reset(
-                    table,
-                    row,
-                    start,
-                    &scan.split_end_cut,
-                    styles,
-                ) || engine.row_cut_ends_at_saved_zero_origin_frame(
-                    table,
-                    row,
-                    start,
-                    &scan.split_end_cut,
-                    styles,
-                ))
+            ends_at_plain_text_reset =
+                engine.row_has_original_plain_text_owners(table, row, &scan.split_end_cut)
+                    && engine.row_cut_ends_at_original_plain_text_reset(
+                        table,
+                        row,
+                        start,
+                        &scan.split_end_cut,
+                        styles,
+                    );
+            ends_at_plain_text_reset
+                || (engine.row_has_original_plain_text_owners(table, row, &scan.split_end_cut)
+                    && engine.row_cut_ends_at_saved_zero_origin_frame(
+                        table,
+                        row,
+                        start,
+                        &scan.split_end_cut,
+                        styles,
+                    ))
         };
         if !closes_source_frame {
             return None;
@@ -139,6 +144,18 @@ impl TypesetEngine {
         } + budget.header_overhead;
         let last = height - before;
         let selected = scan.end_row_height_override.unwrap_or(scan.split_end_limit);
+        // 저장 되감김 앞 내용이 조각 상자를 닫는다. 그 내용(안 여백 포함)이 앞 조각의 바닥
+        // 여백보다 위에서 끝나면 한/글은 내용 끝에서 조각을 닫는다(07362 477쪽: 되감김 앞 내용
+        // 43256 + 안 여백 282 = 580.5px, 쪽 바닥까지 늘리면 596.7px 로 가운데 정렬이 8px 내려간다).
+        let content_last =
+            engine.row_cut_content_height(table, row, start, &scan.split_end_cut, styles);
+        let last =
+            if ends_at_plain_text_reset && content_last >= selected && content_last + 0.5 < last {
+                content_last
+            } else {
+                last
+            };
+        let height = before + last;
         if std::env::var("RHWP_DIAG_SCAN").is_ok() {
             eprintln!(
                 "DIAG_SCAN BODY_CLOSING_FRAME rows={}..{} accepted_start={:?} frame={height:.6} prefix={before:.6} last={last:.6} selected={selected:.6}",
