@@ -896,7 +896,26 @@ impl DocumentCore {
                         para,
                         &source_doc_info.para_shapes,
                     );
+                // An HWP5 export omits temporary lines but writes a distinct
+                // placeholder for paragraphs that actually had no lines.
+                // Rebuild omitted body rows for paper-anchored wrap shapes so
+                // pagination can place them at the text anchor's page.
+                let unlined_paper_shape_host = profile.hwp5_origin_hwpx()
+                    && !profile.hwp3_layout()
+                    && para.line_segs.is_empty()
+                    && !para.text.trim().is_empty()
+                    && para.controls.iter().any(|control| matches!(control, Control::Shape(_)))
+                    && para.controls.iter().all(|control| match control {
+                        Control::Shape(shape) => {
+                            crate::renderer::composer::control_is_square_float_object(control)
+                                && shape.common().vert_rel_to == crate::model::shape::VertRelTo::Paper
+                                && crate::renderer::composer::shape_caption_for_layout(shape).is_none()
+                        }
+                        Control::SectionDef(_) | Control::ColumnDef(_) => true,
+                        _ => false,
+                    });
                 if unlined_grid_paragraph
+                    || unlined_paper_shape_host
                     || Self::needs_line_seg_reflow_in_scope(para, include_empty, section_sized)
                 {
                     let para_style = styles.para_styles.get(para.para_shape_id as usize);
