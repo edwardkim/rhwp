@@ -224,7 +224,24 @@ pub fn preflight_direct_pdf(
     options: &DirectPdfExportOptions,
     limits: DirectPdfPreflightLimits,
 ) -> DirectPdfPreflightReport {
-    direct_pdf_validation::preflight(layer_trees, options, limits)
+    match preflight_direct_pdf_pages(layer_trees.len(), options, limits, |index| {
+        Ok::<_, std::convert::Infallible>(&layer_trees[index])
+    }) {
+        Ok(report) => report,
+        Err(never) => match never {},
+    }
+}
+
+/// Inspect source pages on demand, in selection order. The loader is called
+/// only after the next page fits the shared work budget.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn preflight_direct_pdf_pages<T: std::borrow::Borrow<crate::paint::PageLayerTree>, E>(
+    page_count: usize,
+    options: &DirectPdfExportOptions,
+    limits: DirectPdfPreflightLimits,
+    load_page: impl FnMut(usize) -> Result<T, E>,
+) -> Result<DirectPdfPreflightReport, E> {
+    direct_pdf_validation::preflight(page_count, options, limits, load_page)
 }
 
 /// The phase that stopped a direct PDF export.
@@ -1426,13 +1443,14 @@ mod direct_pdf_validation {
         Ok(skia_points)
     }
 
-    pub(super) fn preflight(
-        trees: &[PageLayerTree],
+    pub(super) fn preflight<T: std::borrow::Borrow<PageLayerTree>, E>(
+        page_count: usize,
         options: &DirectPdfExportOptions,
         limits: DirectPdfPreflightLimits,
-    ) -> DirectPdfPreflightReport {
+        mut load_page: impl FnMut(usize) -> Result<T, E>,
+    ) -> Result<DirectPdfPreflightReport, E> {
         let mut inspection = Inspection::new(limits);
-        if trees.is_empty() {
+        if page_count == 0 {
             inspection.reject(failure(
                 Reason::EmptyDocument,
                 "direct PDF export requires at least one page".into(),
@@ -1444,10 +1462,12 @@ mod direct_pdf_validation {
                 format!("invalid direct PDF raster dpi: {}", options.raster_dpi),
             ));
         }
-        for (page_index, tree) in trees.iter().enumerate() {
+        for page_index in 0..page_count {
             if !inspection.begin_item() {
                 break;
             }
+            let page = load_page(page_index)?;
+            let tree = page.borrow();
             validate_tree(tree, page_index, &mut inspection);
             if inspection.stopped {
                 break;
@@ -1459,7 +1479,7 @@ mod direct_pdf_validation {
             inspection.check(page_dimension(tree.page_width, true).map(|_| ()));
             inspection.check(page_dimension(tree.page_height, false).map(|_| ()));
         }
-        inspection.report
+        Ok(inspection.report)
     }
 }
 

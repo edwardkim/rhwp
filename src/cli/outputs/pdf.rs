@@ -612,20 +612,20 @@ fn report_direct_preflight(
     json_mode: bool,
 ) -> i32 {
     use rhwp::renderer::pdf::{
-        preflight_direct_pdf, DirectPdfPreflightLimit, DirectPdfPreflightLimits,
+        preflight_direct_pdf_pages, DirectPdfPreflightLimit, DirectPdfPreflightLimits,
     };
-    let trees = match pages
-        .iter()
-        .map(|&page| doc.build_page_layer_tree_with_profile(page, profile))
-        .collect::<Result<Vec<_>, _>>()
-    {
-        Ok(trees) => trees,
+    let report = match preflight_direct_pdf_pages(
+        pages.len(),
+        options,
+        DirectPdfPreflightLimits::default(),
+        |index| doc.build_page_layer_tree_shared_with_profile(pages[index], profile),
+    ) {
+        Ok(report) => report,
         Err(error) => {
             eprintln!("오류: layer tree 생성 실패 - {error}");
             return EXIT_RUNTIME;
         }
     };
-    let report = preflight_direct_pdf(&trees, options, DirectPdfPreflightLimits::default());
     let limit = report.limit_reached.map(|limit| match limit {
         DirectPdfPreflightLimit::Issues => "issues",
         DirectPdfPreflightLimit::WorkItems => "workItems",
