@@ -34,6 +34,7 @@ pub(super) fn print() {
     println!("      표 격자 좌표로 셀 값을 바꾼다 (실물 표 양식 채우기)");
     println!();
     println!("      --table/--row/--col       export-tables 격자와 같은 좌표 (0부터)");
+    println!("      --table 3/1,2/0           칸 안의 표: 표 3 의 (1,2) 칸에 든 안쪽 표 0 (nested[].index)");
     println!("      --text <문자열>           셀에 넣을 값 (비우기는 \"\", 줄바꿈·탭 불가)");
     println!("      --keep-style              셀 안내문 스타일 상속(기본: 검정 글씨로 기록)");
     println!("      -o, --output <파일>       출력 파일 (기본: 입력명_cell.<입력과 같은 확장자>)");
@@ -46,6 +47,7 @@ pub(super) fn print() {
     println!("      표 셀 문단의 문자 오프셋에 텍스트를 끼운다 (칸 전체를 덮지 않음)");
     println!();
     println!("      --table/--row/--col       export-tables 격자와 같은 좌표 (0부터)");
+    println!("      --table 3/1,2/0           칸 안의 표 주소 (set-cell 과 같음)");
     println!("      --text <문자열>           끼울 문자열 (빈 문자열 불가)");
     println!("      --offset N                셀 문단 문자 오프셋 (0부터, 기본 0)");
     println!("      --cell-para N             셀 안 문단 (0부터, 기본 0)");
@@ -56,6 +58,7 @@ pub(super) fn print() {
     println!("      표 셀 문단의 문자 오프셋에서 글자를 지운다");
     println!();
     println!("      --table/--row/--col       export-tables 격자와 같은 좌표 (0부터)");
+    println!("      --table 3/1,2/0           칸 안의 표 주소 (set-cell 과 같음)");
     println!("      --count N                 지울 글자 수 (1 이상)");
     println!("      --offset N                셀 문단 문자 오프셋 (0부터, 기본 0)");
     println!("      --cell-para N             셀 안 문단 (0부터, 기본 0)");
@@ -418,6 +421,7 @@ pub(super) fn print() {
     println!("      표 셀 문단을 오프셋에서 나눈다");
     println!();
     println!("      --table/--row/--col       export-tables 격자와 같은 좌표 (0부터)");
+    println!("      --table 3/1,2/0           칸 안의 표 주소 (set-cell 과 같음)");
     println!("      --cell-para N             셀 안 문단 (0부터, 기본 0)");
     println!("      --offset N                문단 안 문자 오프셋 (0부터, 기본 0)");
     println!("      -o, --output <파일>       출력 파일 (기본: 입력명_cellsplit.<확장자>)");
@@ -427,6 +431,7 @@ pub(super) fn print() {
     println!("      표 셀 문단을 바로 앞 문단과 합친다");
     println!();
     println!("      --table/--row/--col       export-tables 격자와 같은 좌표 (0부터)");
+    println!("      --table 3/1,2/0           칸 안의 표 주소 (set-cell 과 같음)");
     println!("      --cell-para N             합쳐질 셀 문단 (1부터, 기본 1)");
     println!("      -o, --output <파일>       출력 파일 (기본: 입력명_cellmerge.<확장자>)");
     println!("      --dry-run/--json          형제 edit 과 같음");

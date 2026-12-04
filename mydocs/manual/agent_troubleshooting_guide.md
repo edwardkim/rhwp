@@ -514,7 +514,7 @@ $ rhwp edit set-cell 분장사무.hwp --table 0 --row 999 --col 0 --text X --dry
 오류: 좌표가 격자를 벗어났습니다 — 표 0 는 147x3 입니다.
 exit=2
 $ rhwp edit set-cell 분장사무.hwp --table 99 --row 0 --col 0 --text X --dry-run --json ; echo "exit=$?"
-오류: 본문 최상위 표 99 번이 없습니다 (최상위 표 1개; 중첩 표는 v1 범위 밖).
+오류: 본문 최상위 표 99 번이 없습니다 (최상위 표 1개).
 exit=1
 ```
 
