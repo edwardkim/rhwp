@@ -30,16 +30,15 @@ const _patternNames = {
   -1: '없음',
   0: '가로줄',
   1: '세로줄',
-  2: '오른쪽 올라가는 줄',
-  3: '오른쪽 내려가는 줄',
+  2: '오른쪽 내려가는 줄',
+  3: '오른쪽 올라가는 줄',
   4: '격자',
   5: '대각 격자',
 };
 const _gradientNames = {1: '선형', 2: '원형', 3: '원뿔형', 4: '사각형'};
 const _imageModes = {
-  'fitToSize': '크기에 맞춤',
   'zoom': '비율에 맞춤',
-  'total': '전체',
+  'fitToSize': '영역에 맞춤',
   'tileAll': '바둑판식',
   'tileHorzTop': '가로 바둑판식 위',
   'tileHorzBottom': '가로 바둑판식 아래',
@@ -48,15 +47,9 @@ const _imageModes = {
   'center': '가운데',
   'centerTop': '위 가운데',
   'centerBottom': '아래 가운데',
-  'leftCenter': '왼쪽 가운데',
   'leftTop': '왼쪽 위',
-  'leftBottom': '왼쪽 아래',
-  'rightCenter': '오른쪽 가운데',
-  'rightTop': '오른쪽 위',
-  'rightBottom': '오른쪽 아래',
-  'none': '없음',
 };
-const _imageEffects = {0: '원래 그림', 1: '회색조', 2: '흑백', 3: '워터마크'};
+const _imageEffects = {0: '원래 그림', 1: '회색조', 2: '흑백'};
 const _fillDefaults = <String, Object>{
   'fillPatType': -1,
   'fillPatColor': 0,
@@ -88,7 +81,6 @@ const _modeFields = {
     'imageBrightness',
     'imageContrast',
     'imageEffect',
-    'fillAlpha',
   ],
 };
 const _unitsPerMillimeter = 7200 / 25.4;
@@ -390,7 +382,7 @@ class _ShapeAppearanceState extends State<_ShapeAppearance> {
                   _advancedNumber('imageContrast', '대비', -100, 100),
                   _advancedOption('imageEffect', '그림 효과', _imageEffects),
                 ],
-                if (_modeFields.containsKey(_mode))
+                if (_mode == 'solid' || _mode == 'gradient')
                   _advancedNumber('fillAlpha', '투명도 (0~255)', 0, 255),
               ],
             ],

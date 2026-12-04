@@ -194,7 +194,25 @@ void main() {
       'imageBrightness': -10,
       'imageContrast': 0,
       'imageEffect': 0,
-      'fillAlpha': 0,
     });
+  });
+
+  testWidgets('image fill edits leave imported modes and effects alone', (
+    tester,
+  ) async {
+    Map<String, Object?>? result;
+    await _open(tester, {
+      ...solid,
+      'fillType': 'image',
+      'imageBinDataId': 1,
+      'imageFillMode': 'rightCenter',
+      'imageEffect': 3,
+      'fillAlpha': 80,
+    }, (patch) => result = patch);
+    expect(find.text('기존 값'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('fillAlpha')), findsNothing);
+    await _write(tester, 'imageBrightness', '15');
+    await _apply(tester);
+    expect(result, {'imageBrightness': 15});
   });
 }
