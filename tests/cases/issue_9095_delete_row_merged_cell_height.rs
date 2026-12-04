@@ -1,0 +1,153 @@
+//! [#9095] 세로 병합 칸이 걸친 줄을 지우면 row_span 과 함께 칸 높이도
+//! 지운 줄 높이만큼 줄어야 한다. 줄지 않으면 남은 줄 높이를 병합 칸이
+//! 혼자 정해 그 줄이 지운 줄 수만큼 커진다.
+use rhwp::{
+    model::{
+        control::Control,
+        table::{Cell, Table},
+    },
+    DocumentCore,
+};
+
+const SAMPLE: &str = "samples/2025년 기부·답례품 실적 지자체 보고서_양식.hwpx";
+/// 13쪽 「(11) 기부 접수창구별 …」 표(구역 0, 문단 117, 16줄 × 7칸).
+/// (2,0) 칸은 2~4줄 3줄 병합, (5,0) 칸은 5~14줄 10줄 병합이다.
+const TABLE_PARA: usize = 117;
+
+fn load_sample() -> DocumentCore {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE);
+    DocumentCore::from_bytes(&std::fs::read(path).expect("sample")).expect("parse")
+}
+
+fn sample_table(core: &DocumentCore) -> &Table {
+    core.document().sections[0].paragraphs[TABLE_PARA]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            Control::Table(table) => Some(table.as_ref()),
+            _ => None,
+        })
+        .expect("표 컨트롤")
+}
+
+/// (2,0) 병합 칸의 (row_span, height) 와 같은 줄 (2,1) 칸의 height.
+fn row2(core: &DocumentCore) -> (u16, u32, u32) {
+    let table = sample_table(core);
+    let merged = table.cell_at(2, 0).expect("(2,0) 병합 칸");
+    let neighbor = table.cell_at(2, 1).expect("(2,1) 칸");
+    (merged.row_span, merged.height, neighbor.height)
+}
+
+fn make_table(rows: u16, cols: u16) -> Table {
+    let mut cells = Vec::new();
+    for r in 0..rows {
+        for c in 0..cols {
+            cells.push(Cell::new_empty(c, r, 3600, 1000, 1));
+        }
+    }
+    let mut table = Table {
+        row_count: rows,
+        col_count: cols,
+        row_sizes: vec![cols as i16; rows as usize],
+        border_fill_id: 1,
+        cells,
+        ..Default::default()
+    };
+    table.rebuild_grid();
+    table
+}
+
+#[test]
+fn deleting_spanned_rows_shrinks_merged_cell_and_survives_resave() {
+    let mut core = load_sample();
+    let (span_before, merged_before, row_height) = row2(&core);
+    assert_eq!(span_before, 3);
+    assert_eq!(
+        merged_before,
+        row_height * 3,
+        "병합 칸 높이는 덮는 줄 높이의 합이다"
+    );
+
+    for row in (3..=14).rev() {
+        core.delete_table_row_native(0, TABLE_PARA, 0, row)
+            .expect("줄 지우기");
+    }
+
+    let want = (1, row_height, row_height);
+    assert_eq!(
+        row2(&core),
+        want,
+        "병합이 풀린 칸은 같은 줄 다른 칸과 높이가 같아야 한다"
+    );
+
+    // 편집 → 저장 → 다시 열기 → 재저장 → 다시 열기
+    let saved = core.export_hwpx_native().expect("HWPX 저장");
+    let reopened = DocumentCore::from_bytes(&saved).expect("HWPX 다시 열기");
+    assert_eq!(row2(&reopened), want);
+    let resaved = reopened.export_hwpx_native().expect("HWPX 재저장");
+    assert_eq!(
+        row2(&DocumentCore::from_bytes(&resaved).expect("HWPX 재저장본 열기")),
+        want
+    );
+
+    let saved_hwp = core.export_hwp_native().expect("HWP 저장");
+    assert_eq!(
+        row2(&DocumentCore::from_bytes(&saved_hwp).expect("HWP 다시 열기")),
+        want
+    );
+}
+
+#[test]
+fn deleting_anchor_row_shrinks_merged_cell_by_that_row() {
+    let mut core = load_sample();
+    let (_, merged_before, row_height) = row2(&core);
+
+    // 병합 칸의 앵커 줄(2줄)을 지우면 칸은 다음 줄로 내려오고 2줄 병합이 된다.
+    core.delete_table_row_native(0, TABLE_PARA, 0, 2)
+        .expect("줄 지우기");
+
+    let merged = sample_table(&core).cell_at(2, 0).expect("병합 칸");
+    assert_eq!(merged.row_span, 2);
+    assert_eq!(merged.height, merged_before - row_height);
+}
+
+#[test]
+fn merged_cell_height_is_kept_when_deleted_row_height_is_unknown() {
+    // 지운 줄에 row_span 1 칸이 없어 줄 높이를 알 수 없으면 병합 칸 높이를
+    // 건드리지 않는다.
+    let mut table = make_table(2, 2);
+    for cell in &mut table.cells {
+        if cell.row == 0 {
+            cell.row_span = 2;
+            cell.height = 2000;
+        }
+    }
+    table.cells.retain(|c| c.row == 0);
+    table.rebuild_grid();
+
+    table.delete_row(1).unwrap();
+
+    for cell in &table.cells {
+        assert_eq!(cell.row_span, 1);
+        assert_eq!(cell.height, 2000);
+    }
+}
+
+#[test]
+fn spanning_merged_cell_never_goes_below_remaining_rows() {
+    let mut table = make_table(4, 2);
+    table.cells[0].row_span = 3;
+    table.cells[0].height = 3000;
+    table
+        .cells
+        .retain(|c| !(c.col == 0 && (c.row == 1 || c.row == 2)));
+    table.rebuild_grid();
+
+    table.delete_row(2).unwrap();
+    table.delete_row(1).unwrap();
+
+    let merged = table.cell_at(0, 0).unwrap();
+    assert_eq!(merged.row_span, 1);
+    assert_eq!(merged.height, 1000);
+    assert_eq!(table.get_row_heights(), vec![1000, 1000]);
+}
