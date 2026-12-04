@@ -683,7 +683,9 @@ fn column_def(
         column_type: ColumnType::Normal,
         column_count: boxes.len() as u16,
         direction: ColumnDirection::LeftToRight,
-        same_width: false,
+        // [#8406] 1단은 한/글 저장본 대부분처럼 너비 동일로 둔다. 비례 너비는 i16 에 잘려
+        // 32767 이 되므로 쌍으로 저장하면 한/글 단 너비가 1/32768 줄어든다.
+        same_width: boxes.len() <= 1,
         spacing,
         widths,
         gaps,
@@ -844,24 +846,27 @@ pub(super) fn reflow(
                 }
             }
         }
-        let flowing = || {
-            run.iter()
-                .zip(&placed)
-                .flat_map(|(p, owners)| p.frames.iter().zip(owners))
-                .filter(|(_, g)| g.is_some())
-                .map(|(f, _)| f)
-        };
-        // [#8406] 구역 첫 문단(구역·단 정의만 담은 기준 줄)은 첫 쪽 본문 맨 위에 ANCHOR_HEIGHT 를
-        // 차지한다. 위 여백을 원본 본문 위 끝으로 두면 그 기준 줄이 본문을 그만큼 밀어 내려,
-        // 원본 글자 아래 끝으로 잡은 아래 여백을 마지막 줄이 넘어 다음 쪽으로 간다(1쪽 원본이 2쪽).
-        // 기준 줄을 본문 위 끝 바로 위에 두어 첫 본문 줄이 원본 자리에서 시작하게 한다.
-        let body_top_hu = hu(body_top).max(0);
-        let margin_top = (body_top_hu - ANCHOR_HEIGHT).max(0);
-        // [#8406] 한/글은 줄 바닥이 본문 아래 끝과 같은 줄을 다음 쪽으로 넘긴다. 원본에서 가장
-        // 낮은 본문 줄 바닥을 아래 끝으로 두면 그 줄이 넘어가므로(issue7688 short 1쪽 원본이 한/글
-        // 2024 Print 2쪽, 아래 여백만 1HU 줄이면 1쪽) 아래 끝을 그 바닥보다 1HU 아래에 둔다.
-        let margin_bottom =
-            (height - hu(flowing().map(|f| f.bottom).fold(f32::MIN, f32::max)) - 1).max(0);
+        let margin_top = hu(body_top).max(0);
+        // [#8406] 본문 아래 끝은 흐름으로 옮긴 가장 낮은 줄 바닥보다 아래여야 한다.
+        // - 첫 쪽 첫 단은 구역 첫 문단(구역·단 정의만 담은 기준 줄)이 맨 위에 ANCHOR_HEIGHT 를
+        //   차지해 그 단의 본문을 그만큼 밀어 내린다(단 맨 위 문단의 위 간격은 적용되지 않아
+        //   위 여백을 올려 갚을 수 없다 — 기준 줄 없는 다른 단·쪽이 함께 올라간다). 원본 글자
+        //   아래 끝만으로 아래 여백을 잡으면 그 단의 마지막 줄이 다음 쪽으로 간다(1쪽 원본이 2쪽).
+        // - 한/글은 줄 바닥이 본문 아래 끝과 같은 줄을 다음 쪽으로 넘긴다(issue7688 short 저장본의
+        //   아래 여백만 1HU 줄이면 한/글 2024 Print 1쪽). 그래서 1HU 아래에 둔다.
+        let lowest_row_bottom = run
+            .iter()
+            .zip(&placed)
+            .enumerate()
+            .flat_map(|(page_no, (p, owners))| {
+                p.frames.iter().zip(owners).filter_map(move |(f, g)| {
+                    let pushed = page_no == 0 && *g == Some(0);
+                    g.map(|_| hu(f.bottom) + if pushed { ANCHOR_HEIGHT } else { 0 })
+                })
+            })
+            .max()
+            .unwrap_or(height);
+        let margin_bottom = (height - lowest_row_bottom - 1).max(0);
         let mut flow_bottoms = allocation
             .try_collect(run.iter().map(|page| {
                 allocation.collect(page.frames.iter().map(|frame| hu(frame.bottom)))
@@ -1093,7 +1098,7 @@ pub(super) fn reflow(
                                 &mut anchor,
                                 &committed,
                                 boxes[g],
-                                body_top_hu,
+                                margin_top,
                                 top,
                                 allocation,
                             )? {

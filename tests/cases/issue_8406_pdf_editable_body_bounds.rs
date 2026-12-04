@@ -1,5 +1,5 @@
 //! 관계형·고정형: PDF 편집 우선 가져오기의 본문 위·아래 끝, 1단 단 정의 저장과 원본 쪽수.
-//! 주석 갱신: 2026-12-04T16:05:31+09:00 (새 파일).
+//! 주석 갱신: 2026-12-04T17:42:09+09:00 (새 파일).
 //! 측정일 2026-12-04, base `upstream/devel` `bf6a2bea11` + 이 파일과 함께 커밋한 src 변경(같은 작업 트리로 빌드).
 //! 96 DPI, Native Skia/fresh WASM Canvas, `visual_sweep.py --silhouette-only`의
 //! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 내용 실루엣).
@@ -9,16 +9,19 @@
 //! 여섯 입력 모두 전체 1쪽, ①·② 모두 Native 100.00% / fresh WASM 100.00%(전쪽 최저 같음).
 //! 수정 전(`bf6a2bea11`) 같은 가져오기는 rhwp 2쪽, 한/글 2024 Print 5쪽(글자마다 줄 바꿈)이었다.
 //! 정식 증거: `mydocs/pr/assets/issue_8406/` 의 TSV·review PNG.
-//! 쪽수 assertion(원본 1쪽)은 고정형, 본문 아래 끝·단 정의 bit 는 관계형이다.
+//! 쪽수 assertion(원본 1쪽)은 고정형, 본문 아래 끝·단 정의 bit·왕복 보존은 관계형이다.
 //!
 //! [#8406] 1쪽 원본이 편집 가져오기에서 2쪽이 되는 결함 세 갈래:
-//! 1. 구역 첫 문단(구역·단 정의만 담은 기준 줄, 100HU)이 본문 맨 위를 차지해 본문 전체를 그만큼
-//!    밀었다. 아래 여백은 원본 글자 아래 끝으로 잡혀 있어 마지막 줄이 다음 쪽으로 넘어갔다.
+//! 1. 구역 첫 문단(구역·단 정의만 담은 기준 줄, 100HU)이 첫 쪽 첫 단 맨 위를 차지해 그 단의
+//!    본문을 그만큼 밀었다. 아래 여백은 원본 글자 아래 끝으로 잡혀 있어 마지막 줄이 다음 쪽으로
+//!    넘어갔다. 아래 끝을 계산할 때 그 밀린 높이를 더한다(위 여백은 그대로 — 단 맨 위 문단의 위
+//!    간격은 적용되지 않아 위 여백을 올리면 기준 줄 없는 단·쪽이 함께 올라간다, #8220 7쪽).
 //! 2. 한/글은 줄 바닥이 본문 아래 끝과 같은 줄을 다음 쪽으로 넘긴다(같은 저장본의 아래 여백만
 //!    1HU 줄이면 한/글 2024 Print 1쪽). 본문 아래 끝은 가장 낮은 본문 줄 바닥보다 아래여야 한다.
-//! 3. 1단 단 정의를 «너비 동일» bit(12) 없이 너비 동일 바이트 배치로 저장해, 한/글이 단 너비를
-//!    0 으로 읽고 글자 하나마다 줄을 바꿨다(같은 1쪽이 한/글 2024 Print 5쪽). 한/글 저장본의
-//!    1단 단 정의는 모두 bit 12 가 켜져 있다(samples HWP 1단 165건 전부).
+//! 3. 1단 단 정의를 «너비 동일» bit(12) 없이 너비 동일 바이트 배치로 저장해, 한/글이 너비·간격
+//!    쌍으로 읽고 단 너비를 0 으로 보아 글자 하나마다 줄을 바꿨다(같은 1쪽이 한/글 2024 Print
+//!    5쪽). 한/글은 1단이어도 bit 12 가 꺼져 있으면 쌍으로 읽는다(한/글 2010 저장본
+//!    `samples/issue5057/21484591-gimcheon-sewage-ordinance.hwp` 3구역의 1단 레코드가 쌍 배치).
 #![cfg(feature = "pdf-import")]
 
 use rhwp::model::control::Control;
@@ -129,4 +132,40 @@ fn saved_single_column_definition_marks_same_width() {
         "1단 단 정의는 너비 동일 bit 와 너비 동일 바이트 배치를 함께 저장한다"
     );
     assert_eq!(reopened.page_count(), 1, "저장본을 다시 열어도 1쪽");
+}
+
+#[test]
+fn single_column_pair_layout_round_trips() {
+    // 한/글 2010 이 bit 12 를 끄고 너비·간격 쌍(w=32768, g=0)으로 저장한 1단 단 정의는 쌍으로
+    // 읽어 같은 배치로 다시 쓴다. 쌍을 읽지 않으면 저장본은 bit 12 만 꺼진 너비 동일 배치가 된다.
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/issue5057/21484591-gimcheon-sewage-ordinance.hwp");
+    let core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let pair_columns = |core: &DocumentCore| -> Vec<(u16, bool, Vec<i16>, u8)> {
+        core.document()
+            .sections
+            .iter()
+            .flat_map(|s| s.paragraphs.iter())
+            .flat_map(|p| p.controls.iter())
+            .filter_map(|c| match c {
+                Control::ColumnDef(cd) if cd.column_count == 1 && !cd.same_width => Some((
+                    cd.raw_attr,
+                    cd.same_width,
+                    cd.widths.clone(),
+                    cd.separator_width,
+                )),
+                _ => None,
+            })
+            .collect()
+    };
+    let before = pair_columns(&core);
+    assert_eq!(before.len(), 1, "전제: 3구역의 쌍 배치 1단 단 정의 하나");
+    assert_eq!(before[0].2, vec![i16::MIN], "비례 너비 32768 (0x8000)");
+    assert_eq!(before[0].3, 1, "쌍 뒤의 구분선 굵기 바이트");
+    let reopened = DocumentCore::from_bytes(&core.export_hwp_native().unwrap()).unwrap();
+    assert_eq!(
+        pair_columns(&reopened),
+        before,
+        "저장 후에도 bit 12 와 쌍 배치 보존"
+    );
 }
