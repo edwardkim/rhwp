@@ -918,3 +918,23 @@ samples/issue8311/stack.hwpx	3	3
 # #8312: 동일 원본의 독립 한글 2020 Print PDF 전 3쪽.
 samples/issue8312/order.hwp	3	3
 samples/issue8312/order.hwpx	3	3
+# 검증한 과거 경로: pdf/issue9699/cold-tac-flat-page-end-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9699/cold-tac-flat-page-end.hwp	2	2
+# 검증한 과거 경로: pdf/issue9699/cold-tac-nested-fit-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9699/cold-tac-nested-fit.hwp	2	2
+# 검증한 과거 경로: pdf/issue9699/cold-tac-nested-over-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9699/cold-tac-nested-over.hwp	2	2
+# 검증한 과거 경로: pdf/issue9699/cold-tac-nested-page-end-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9699/cold-tac-nested-page-end.hwp	2	2
+# 검증한 과거 경로: pdf/issue9763/square-band-1450-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9763_square_offset/square-band-1450.hwp	1	1
+# 검증한 과거 경로: pdf/issue9763/square-offset-0-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9763_square_offset/square-offset-0.hwp	1	1
+# 검증한 과거 경로: pdf/issue9763/square-offset-1799-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9763_square_offset/square-offset-1799.hwp	1	1
+# 검증한 과거 경로: pdf/issue9763/square-offset-2174-2020.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/issue9763_square_offset/square-offset-2174.hwp	1	1
+# 검증한 과거 경로: pdf/issue9702/topbottom-photo-rows-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/topbottom_photo_rows/topbottom-photo-rows.hwp	2	2
+# 검증한 과거 경로: pdf/issue9702/topbottom-photo-rows-2024.pdf (desktop_hancom_print), 원본·PDF SHA와 쪽수 고정.
+samples/topbottom_photo_rows/topbottom-photo-rows.hwpx	2	2
