@@ -1782,7 +1782,27 @@ impl TypesetEngine {
                     )
                 })
                 .flatten();
-            let split_total = plain_cut_frame.unwrap_or(split_total);
+            // A complete text cell may start the row in the remaining body
+            // band while the independent picture moves with its empty anchor.
+            let remaining_band = (avail_for_rows - consumed - cs_before).max(0.0);
+            let picture_opening_box = (r > cursor_row
+                && row_start_cut.is_empty()
+                && !rowspan_touched[r]
+                && !table.common.treat_as_char
+                && mt.allows_row_break_split()
+                && !res.hit_hard_break
+                && res.end_cut.contains(&0)
+                && split_total <= remaining_band
+                && layout_engine.row_cut_separates_text_from_unstored_picture(
+                    table,
+                    r,
+                    &res.end_cut,
+                    styles,
+                ))
+            .then_some(remaining_band);
+            let split_total = plain_cut_frame
+                .or(picture_opening_box)
+                .unwrap_or(split_total);
             let row_split_min_keep_uses_painted_height =
                 row_split_min_keep_uses_painted_height || plain_cut_frame.is_some();
             let stored_page_reset_keep = mt.allows_row_break_split()
@@ -1853,6 +1873,7 @@ impl TypesetEngine {
                 && (defer_single_unit_row_start
                     || (!cellbreak_complete_unit_keep
                         && !plain_paragraph_keep_contract
+                        && picture_opening_box.is_none()
                         && !complete_list_item_keep
                         && !stored_page_reset_keep
                         && !stored_plain_reset_boundary_keep
@@ -2137,6 +2158,7 @@ impl TypesetEngine {
                     plain_cut_owns_blank_band |= physical - content > roundoff;
                 }
                 if let Some(height) = plain_cut_frame
+                    .or(picture_opening_box)
                     .or(source_blank_band)
                     .or(res.physical_height)
                 {

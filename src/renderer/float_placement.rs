@@ -1790,6 +1790,26 @@ fn unstored_cell_no_overlap_topbottom_picture(para: &Paragraph, common: &CommonO
         && crate::renderer::para_has_no_stored_line_segs(para)
 }
 
+/// The only placed control in this cell is a paragraph-anchored picture.
+pub(crate) fn unstored_standalone_topbottom_picture(
+    cell: &crate::model::table::Cell,
+) -> Option<(usize, &Picture)> {
+    let [para] = cell.paragraphs.as_slice() else {
+        return None;
+    };
+    if !para.text.trim().is_empty() || !crate::renderer::para_has_no_stored_line_segs(para) {
+        return None;
+    }
+    let mut placed =
+        para.controls.iter().enumerate().filter(|(_, control)| {
+            !matches!(control, Control::ColumnDef(_) | Control::SectionDef(_))
+        });
+    let (Some((index, Control::Picture(picture))), None) = (placed.next(), placed.next()) else {
+        return None;
+    };
+    is_para_topbottom_float(&picture.common).then_some((index, picture))
+}
+
 /// 칸 기준으로 해석한 그림의 물리 상자를 배치와 같은 순서로 쌓는다.
 pub(crate) fn unstored_cell_topbottom_stack_height<S: crate::storage::Storage>(
     para: &Paragraph,

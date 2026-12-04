@@ -18430,25 +18430,29 @@ impl LayoutEngine {
             // 저장 줄 없는 칸의 마지막 빈 문단이 앞 내용(제목 문단 등) 뒤에서 문단 기준 개체만
             // 담으면, 줄이 없어 아래에서 싣는 400HU 자리 줄은 그 개체를 담는 자리다(측정의
             // `empty_para_line_height` 와 같은 규칙). 개체 유닛에서 그 자리 줄을 한 번 빼 같은
-            // 자리를 두 번 세지 않는다. 문단이 그 빈 문단 하나뿐인 칸은 개체를 칸 세로 정렬로
-            // 놓는 종전 유닛 회계를 그대로 둔다 — 행 나눔 장부가 이 몫으로 쪽 끝 다음 행의
-            // 수용 여부를 정해 왔고, 그 몫을 빼면 걸침 칸이 있는 표에서 다음 행이 근소하게
-            // 못 들어갈 때 남는 띠가 끝 행에 붙어 행이 커진다.
+            // 자리를 두 번 세지 않는다. 나뉘는 자리차지 표의 빈 앵커와 그림 하나도 같은
+            // 원점을 쓴다. 앵커는 그림과 함께 다음 조각에 남기되 높이는 한 번만 센다.
+            let picture_shares_its_empty_host = is_block_rowbreak
+                && crate::renderer::float_placement::unstored_standalone_topbottom_picture(cell)
+                    .is_some_and(|(_, picture)| {
+                        picture.common.flow_with_text
+                            && picture.common.vert_align == crate::model::shape::VertAlign::Top
+                    });
             let no_ls_last_object_slot_h = if line_count == 0
                 && is_last_para
-                && crate::renderer::float_placement::picture_host_follows_cell_content(
-                    &cell.paragraphs,
-                    pi,
-                )
                 && no_stored_ladder
                 && p.text.trim().is_empty()
                 && para_non_inline_h > 0.0
                 && para_other_non_inline_h == 0.0
-                && source_controls.iter().all(|control| match control {
-                    Control::Picture(pic) => !pic.common.treat_as_char,
-                    Control::Shape(shape) => !shape.common().treat_as_char,
-                    _ => false,
-                }) {
+                && (picture_shares_its_empty_host
+                    || (crate::renderer::float_placement::picture_host_follows_cell_content(
+                        &cell.paragraphs,
+                        pi,
+                    ) && source_controls.iter().all(|control| match control {
+                        Control::Picture(pic) => !pic.common.treat_as_char,
+                        Control::Shape(shape) => !shape.common().treat_as_char,
+                        _ => false,
+                    }))) {
                 hwpunit_to_px(400, self.dpi)
             } else {
                 0.0
