@@ -402,6 +402,7 @@ void main() {
 
     MobilePicturePoint? point;
     Map? address;
+    var canTransform = false;
     final initial = document.info!.revision;
     try {
       await tester.pumpWidget(
@@ -453,6 +454,7 @@ void main() {
             (bounds['y'] as num).toDouble() + (bounds['height'] as num) / 2,
           );
           address = picture['address'] as Map;
+          canTransform = (picture['properties'] as Map)['transform'] is Map;
           break;
         }
         expect(point, isNotNull);
@@ -461,6 +463,10 @@ void main() {
       await tester.tap(find.text('그림 편집'));
       await _waitFor(tester, () => find.text('그림 속성').evaluate().isNotEmpty);
       await tester.pumpAndSettle();
+      expect(
+        find.text('회전·반전·자르기'),
+        canTransform ? findsOneWidget : findsNothing,
+      );
       await tester.enterText(find.byType(TextFormField).first, '20');
       await tester.tap(find.text('적용'));
       await _waitFor(tester, () => finished);
@@ -633,6 +639,189 @@ void main() {
       });
     }
   }, variant: platforms, skip: _owner.isEmpty || _native.isEmpty);
+
+  testWidgets(
+    'picture transforms apply together and survive Native save and undo',
+    (tester) async {
+      final setup = (await tester.runAsync(() async {
+        final document = await NativeDocument.connect(
+          await NativeOwnerTransport.connect(
+            dispatcherLibrary: _owner,
+            nativeLibrary: _native,
+          ),
+        );
+        await document.newDocument();
+        await _beginAtPageStart(document);
+        await document.insertPicture(base64Decode(_png), document.info!);
+        final save = await document.prepareSave('hwpx');
+        await document.cancelSave(save);
+        await document.openBytes(save.bytes);
+        for (var control = 0; control < 8; control++) {
+          final address = {'section': 0, 'paragraph': 0, 'control': control};
+          final picture =
+              (await document.request('pictureObject', {
+                    'page': 0,
+                    'address': address,
+                  }))['picture']
+                  as Map?;
+          if (picture == null) continue;
+          final bounds = picture['bounds'] as Map;
+          return (
+            doc: document,
+            address: address,
+            properties: picture['properties'] as Map,
+            point: MobilePicturePoint(
+              0,
+              (bounds['x'] as num).toDouble() + (bounds['width'] as num) / 2,
+              (bounds['y'] as num).toDouble() + (bounds['height'] as num) / 2,
+            ),
+          );
+        }
+        await document.dispose();
+        throw StateError('No picture in the generated document');
+      }))!;
+      final doc = setup.doc;
+      final menu = find.text('회전·반전·자르기');
+      var done = false;
+      Object? failure;
+      Future<void> openTransform() async {
+        await tester.tap(find.text('그림 편집'));
+        await _waitFor(tester, () => done || menu.evaluate().isNotEmpty);
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(menu);
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+        expect(find.text('그림 회전·반전·자르기'), findsOneWidget);
+      }
+
+      Future<void> enter(String label, String text) async {
+        final field = find.widgetWithText(TextFormField, label);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, text);
+      }
+
+      Future<Map> readProperties(NativeDocument document) async {
+        final reply = await document.request('pictureObject', {
+          'page': 0,
+          'address': setup.address,
+        });
+        return (reply['picture'] as Map)['properties'] as Map;
+      }
+
+      try {
+        final initial = doc.info!;
+        expect(initial.editing, isFalse);
+        expect(setup.properties['transform'], isA<Map>());
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () {
+                    done = false;
+                    editMobilePicture(context, doc, setup.point).then<void>(
+                      (_) => done = true,
+                      onError: (Object error) {
+                        failure = error;
+                        done = true;
+                      },
+                    );
+                  },
+                  child: const Text('그림 편집'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await openTransform();
+        await tester.tap(find.text('적용'));
+        await _waitFor(tester, () => done);
+        await tester.pumpAndSettle();
+        expect(failure, isNull);
+        expect(doc.info!.revision, initial.revision);
+        expect(doc.info!.editing, isFalse);
+
+        await openTransform();
+        final tooWide =
+            ((setup.properties['cropExtentWidth'] as int) * .6 * 25.4 / 7200)
+                .toStringAsFixed(2);
+        await enter('왼쪽 자르기 (mm)', tooWide);
+        await enter('오른쪽 자르기 (mm)', tooWide);
+        await tester.tap(find.text('적용'));
+        await tester.pumpAndSettle();
+        expect(find.text('자른 뒤에도 그림이 남도록 값을 줄여 주세요.'), findsOneWidget);
+        expect(doc.info!.revision, initial.revision);
+
+        await enter('회전 각도 (°)', '90');
+        for (final label in ['좌우 반전', '상하 반전']) {
+          final flip = find.widgetWithText(SwitchListTile, label);
+          await tester.ensureVisible(flip);
+          await tester.tap(flip);
+          await tester.pump();
+        }
+        await enter('왼쪽 자르기 (mm)', '0.20');
+        await enter('오른쪽 자르기 (mm)', '0');
+        await enter('위쪽 자르기 (mm)', '0.10');
+        await tester.tap(find.text('적용'));
+        await _waitFor(tester, () => done);
+        expect(failure, isNull);
+
+        await tester.runAsync(() async {
+          final expected = {
+            'rotationAngle': 90,
+            'horzFlip': true,
+            'vertFlip': true,
+            'cropLeft': 57,
+            'cropTop': 28,
+            'cropRight': 0,
+            'cropBottom': 0,
+          };
+          expect((await readProperties(doc))['transform'], expected);
+          await doc.request('undo');
+          expect(
+            (await readProperties(doc))['transform'],
+            setup.properties['transform'],
+          );
+          await doc.request('redo');
+          for (final format in ['hwp', 'hwpx']) {
+            final saved = await doc.prepareSave(format);
+            await doc.cancelSave(saved);
+            final reader = await NativeDocument.connect(
+              await NativeOwnerTransport.connect(
+                dispatcherLibrary: _owner,
+                nativeLibrary: _native,
+              ),
+            );
+            try {
+              await reader.openBytes(saved.bytes);
+              final reopened = await readProperties(reader);
+              expect(reopened['transform'], expected, reason: format);
+              expect(
+                reopened['originalWidth'],
+                setup.properties['originalWidth'],
+              );
+              expect(
+                reopened['originalHeight'],
+                setup.properties['originalHeight'],
+              );
+              expect(reopened['treatAsChar'], setup.properties['treatAsChar']);
+            } finally {
+              await reader.dispose();
+            }
+          }
+        });
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(doc.dispose);
+      }
+    },
+    variant: platforms,
+    skip:
+        _owner.isEmpty ||
+        _native.isEmpty ||
+        !const bool.fromEnvironment('RHWP_TEST_PICTURE_TRANSFORMS'),
+  );
 
   testWidgets(
     'exporting an inline picture leaves the viewer and document unchanged',
@@ -1204,7 +1393,7 @@ void main() {
           await tester.pump();
           await _waitFor(
             tester,
-            () => find.text('개별 셀 ${coordinate}개').evaluate().isNotEmpty,
+            () => find.text('개별 셀 $coordinate개').evaluate().isNotEmpty,
           );
         }
 
@@ -1238,7 +1427,7 @@ void main() {
           await tester.tapAt(corner);
           await _waitFor(
             tester,
-            () => find.text('개별 셀 ${count}개').evaluate().isNotEmpty,
+            () => find.text('개별 셀 $count개').evaluate().isNotEmpty,
           );
         }
 

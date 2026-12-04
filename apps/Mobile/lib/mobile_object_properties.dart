@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:rhwp_native_reference/rhwp_native.dart';
 
@@ -357,7 +358,7 @@ Future<Map?> _pictureAt(
   return picture;
 }
 
-enum _PictureAction { export, delete, layout }
+enum _PictureAction { export, delete, layout, transform }
 
 Future<void> _pictureProperties(
   BuildContext context,
@@ -385,10 +386,13 @@ Future<void> _pictureProperties(
       caps['picturePlacement'] == true &&
       properties['locked'] != true &&
       (layout is Map || (caption is Map && caption['text'] is String));
+  final transform = _readPictureTransform(properties);
+  final canUpdateTransform = properties['locked'] == false && transform != null;
   // A picture's flags describe the object. A viewer also needs a supported
   // text position in its section before it can start an edit.
   final start =
-      !checkpoint.editing && (canResize || canDelete || canUpdateLayout)
+      !checkpoint.editing &&
+          (canResize || canDelete || canUpdateLayout || canUpdateTransform)
       ? await _viewerEditStart(document, checkpoint, address)
       : null;
   final canEdit = checkpoint.editing || start != null;
@@ -419,6 +423,14 @@ Future<void> _pictureProperties(
           },
           child: const Text('배치와 캡션'),
         ),
+      if (canEdit && canUpdateTransform)
+        TextButton(
+          onPressed: () {
+            action = _PictureAction.transform;
+            Navigator.pop(dialog);
+          },
+          child: const Text('회전·반전·자르기'),
+        ),
       if (caps['exportPictureOriginal'] == true)
         TextButton.icon(
           icon: const Icon(Icons.save_alt),
@@ -448,18 +460,30 @@ Future<void> _pictureProperties(
     await documents.exportBytes(original.bytes, name, original.extension);
     return;
   }
-  if (action == _PictureAction.layout) {
-    final change = await editMobileObjectLayout(
-      context,
-      title: '그림 배치와 캡션',
-      placement: layout is Map ? Map<String, Object?>.from(layout) : null,
-      caption: caption is Map && caption['text'] is String
-          ? caption['text'] as String
-          : null,
-      offsetLimit: maxDimension is int && maxDimension > 0
-          ? maxDimension
-          : 200000,
-    );
+  if (action == _PictureAction.layout || action == _PictureAction.transform) {
+    final Map<String, Object?>? change;
+    if (action == _PictureAction.layout) {
+      change = await editMobileObjectLayout(
+        context,
+        title: '그림 배치와 캡션',
+        placement: layout is Map ? Map<String, Object?>.from(layout) : null,
+        caption: caption is Map && caption['text'] is String
+            ? caption['text'] as String
+            : null,
+        offsetLimit: maxDimension is int && maxDimension > 0
+            ? maxDimension
+            : 200000,
+      );
+    } else if (transform != null) {
+      final updated = await _editPictureTransform(
+        context,
+        transform,
+        canRotate: picture['canResize'] == true,
+      );
+      change = updated == null ? null : {'transform': updated};
+    } else {
+      return;
+    }
     if (change == null || !context.mounted) return;
     await _beginObjectEdit(document, checkpoint, address, viewerStart: start);
     await document.request('executeCommand', {
@@ -482,6 +506,152 @@ Future<void> _pictureProperties(
       ...?size,
     },
   }, checkpoint);
+}
+
+const _pictureCropLabels = {
+  'cropLeft': '왼쪽 자르기',
+  'cropTop': '위쪽 자르기',
+  'cropRight': '오른쪽 자르기',
+  'cropBottom': '아래쪽 자르기',
+};
+
+typedef _PictureTransform = ({
+  Map<String, Object?> values,
+  int width,
+  int height,
+});
+
+_PictureTransform? _readPictureTransform(Map properties) {
+  final values = properties['transform'];
+  final width = properties['cropExtentWidth'];
+  final height = properties['cropExtentHeight'];
+  if (values is! Map ||
+      width is! int ||
+      width < 0 ||
+      height is! int ||
+      height < 0 ||
+      values['rotationAngle'] is! int ||
+      values['horzFlip'] is! bool ||
+      values['vertFlip'] is! bool ||
+      _pictureCropLabels.keys.any((key) => values[key] is! int)) {
+    return null;
+  }
+  return (
+    values: {
+      'rotationAngle': values['rotationAngle'],
+      'horzFlip': values['horzFlip'],
+      'vertFlip': values['vertFlip'],
+      for (final key in _pictureCropLabels.keys) key: values[key],
+    },
+    width: width,
+    height: height,
+  );
+}
+
+Future<Map<String, Object?>?> _editPictureTransform(
+  BuildContext context,
+  _PictureTransform picture, {
+  required bool canRotate,
+}) {
+  final form = GlobalKey<FormState>();
+  final values = picture.values;
+  final draft = Map<String, Object?>.of(values);
+  final rotation = values['rotationAngle'] as int;
+  final canCrop = picture.width > 0 && picture.height > 0;
+  String? cropError;
+  return showDialog(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setDialogState) {
+        TextFormField crop(String key, String label) {
+          final horizontal = key == 'cropLeft' || key == 'cropRight';
+          final original = values[key] as int;
+          final maximum = (horizontal ? picture.width : picture.height) - 1;
+          int? units(String? text) => _units(text, original, 0, maximum);
+          return TextFormField(
+            initialValue: _mm(original),
+            readOnly: !canCrop,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: '$label (mm)'),
+            validator: (text) =>
+                units(text) == null ? '0 이상 ${_mm(maximum)} 이하로 입력하세요.' : null,
+            onSaved: canCrop ? (text) => draft[key] = units(text)! : null,
+          );
+        }
+
+        return AlertDialog(
+          title: const Text('그림 회전·반전·자르기'),
+          scrollable: true,
+          content: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  initialValue: '$rotation',
+                  readOnly: !canRotate,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    signed: true,
+                  ),
+                  decoration: const InputDecoration(labelText: '회전 각도 (°)'),
+                  validator: (text) {
+                    final angle = int.tryParse(text?.trim() ?? '');
+                    return angle == rotation ||
+                            angle != null && angle >= -360 && angle <= 360
+                        ? null
+                        : '-360 이상 360 이하의 정수를 입력하세요.';
+                  },
+                  onSaved: (text) =>
+                      draft['rotationAngle'] = int.parse(text!.trim()),
+                ),
+                for (final (key, label) in [
+                  ('horzFlip', '좌우 반전'),
+                  ('vertFlip', '상하 반전'),
+                ])
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(label),
+                    value: draft[key] as bool,
+                    onChanged: (value) =>
+                        setDialogState(() => draft[key] = value),
+                  ),
+                for (final entry in _pictureCropLabels.entries)
+                  crop(entry.key, entry.value),
+                if (cropError != null)
+                  Semantics(liveRegion: true, child: Text(cropError!)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (!form.currentState!.validate()) return;
+                form.currentState!.save();
+                final cropChanged = _pictureCropLabels.keys.any(
+                  (key) => values[key] != draft[key],
+                );
+                if (cropChanged &&
+                    ((draft['cropLeft'] as int) + (draft['cropRight'] as int) >=
+                            picture.width ||
+                        (draft['cropTop'] as int) +
+                                (draft['cropBottom'] as int) >=
+                            picture.height)) {
+                  setDialogState(() => cropError = '자른 뒤에도 그림이 남도록 값을 줄여 주세요.');
+                  return;
+                }
+                Navigator.pop(context, mapEquals(draft, values) ? null : draft);
+              },
+              child: const Text('적용'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 Future<Map?> _viewerEditStart(
