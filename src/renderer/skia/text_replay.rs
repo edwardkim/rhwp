@@ -115,24 +115,33 @@ impl SkiaTextReplay<'_> {
                 // 실제 glyph를 그리는 face의 윤곽을 지연 준비하고 다른 family의
                 // fallback에는 원본 HFT 윤곽 규칙을 적용하지 않는다.
                 let hft_outlines = std::cell::RefCell::new(std::collections::HashMap::new());
-                let draw_hft_outline =
-                    |canvas: &Canvas, text: &str, font: &Font, origin, paint: &Paint| {
-                        let Some((requested_family, primary_family)) = hft_outline_family.as_ref()
-                        else {
-                            return false;
-                        };
-                        let face = font.typeface();
-                        let mut outlines = hft_outlines.borrow_mut();
-                        let outline = outlines.entry(face.unique_id()).or_insert_with(|| {
-                            (face.family_name().eq_ignore_ascii_case(primary_family)
-                                || typeface_declares_family(&face, requested_family))
-                            .then(|| super::legacy_font_outline::HftOutlineReplay::new(&face))
-                            .flatten()
-                        });
-                        outline
-                            .as_ref()
-                            .is_some_and(|outline| outline.draw(canvas, text, font, origin, paint))
+                let draw_hft_outline = |canvas: &Canvas,
+                                        text: &str,
+                                        source: &str,
+                                        font: &Font,
+                                        origin,
+                                        paint: &Paint| {
+                    let Some((requested_family, primary_family)) = hft_outline_family.as_ref()
+                    else {
+                        return false;
                     };
+                    let face = font.typeface();
+                    let mut outlines = hft_outlines.borrow_mut();
+                    let outline = outlines.entry(face.unique_id()).or_insert_with(|| {
+                        (face.family_name().eq_ignore_ascii_case(primary_family)
+                            || typeface_declares_family(&face, requested_family))
+                        .then(|| super::legacy_font_outline::HftOutlineReplay::new(&face))
+                        .flatten()
+                    });
+                    // Explicit fill and stroke may draw the same cluster twice.
+                    let primary_pass = style.text_paint.is_none_or(|explicit| {
+                        explicit.paint.fill == (paint.style() == paint::Style::Fill)
+                    });
+                    let pdf_source = (self.pdf_fonts.is_some() && primary_pass).then_some(source);
+                    outline.as_ref().is_some_and(|outline| {
+                        outline.draw(canvas, text, font, origin, paint, pdf_source)
+                    })
+                };
                 let font_for_text = |sample: &str, size: f32| {
                     if let Some(family) =
                         crate::renderer::measured_glyph_supplier::family(style, sample)
@@ -944,6 +953,7 @@ impl SkiaTextReplay<'_> {
                                 if !draw_hft_outline(
                                     canvas,
                                     glyph_text,
+                                    cluster,
                                     &font,
                                     (0.0, 0.0),
                                     glyph_paint,
@@ -961,6 +971,7 @@ impl SkiaTextReplay<'_> {
                             } else if !draw_hft_outline(
                                 canvas,
                                 glyph_text,
+                                cluster,
                                 &font,
                                 (char_x, char_y),
                                 glyph_paint,

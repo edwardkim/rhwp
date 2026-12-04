@@ -791,7 +791,7 @@ mod native {
     use rhwp::renderer::skia::SkiaLayerRenderer;
     use rhwp::renderer::TextStyle;
 
-    fn paint(y: f64, hft: bool, profile: RenderProfile) -> RasterPixels {
+    fn text_page(y: f64, hft: bool, profile: RenderProfile) -> PageLayerTree {
         let run = TextRunNode {
             text: "가".into(),
             style: TextStyle {
@@ -827,12 +827,40 @@ mod native {
             ),
         );
         tree.profile = profile;
+        tree
+    }
+
+    fn paint(y: f64, hft: bool, profile: RenderProfile) -> RasterPixels {
+        let tree = text_page(y, hft, profile);
         SkiaLayerRenderer::new()
             .with_font_paths(&[
                 std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fonts")
             ])
             .render_pixels_with_options(&tree, RasterRenderOptions::default())
             .unwrap()
+    }
+
+    #[test]
+    fn direct_pdf_records_search_text_for_a_print_hft_contour() {
+        use rhwp::renderer::pdf::{layer_trees_to_pdf_with_options, DirectPdfExportOptions};
+        let options = DirectPdfExportOptions {
+            font_paths: vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/fonts/RHWPHftOutline.otf")],
+            ..Default::default()
+        };
+        let page = text_page(4.0, true, RenderProfile::Print);
+        let pdf = layer_trees_to_pdf_with_options(&[page], &options).unwrap();
+        // The visible CFF contour has no font resource. The semantic glyph
+        // requires both a Unicode mapping and a fully transparent paint.
+        for marker in [b"/ToUnicode".as_slice(), b"/ca 0"] {
+            assert!(pdf.windows(marker.len()).any(|part| part == marker));
+        }
+        #[cfg(feature = "pdf-import")]
+        {
+            let document =
+                pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
+            assert_eq!(document.extract_text(0).unwrap().trim(), "가");
+        }
     }
 
     fn center(image: &RasterPixels) -> f64 {

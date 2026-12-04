@@ -46,6 +46,7 @@ impl HftOutlineReplay {
         font: &Font,
         origin: (f32, f32),
         paint: &Paint,
+        pdf_source: Option<&str>,
     ) -> bool {
         let mut chars = text.chars();
         let Some(character) = chars.next() else {
@@ -89,6 +90,21 @@ impl HftOutlineReplay {
         canvas.scale((font.size(), font.size()));
         canvas.draw_path(&path.detach(), paint);
         canvas.restore();
+        if let Some(source) = pdf_source {
+            // The PDF device preserves transparent draws. Keep the original cluster
+            // with the selected glyph, including compatibility substitutions.
+            let mut semantic_paint = Paint::default();
+            semantic_paint.set_alpha(0);
+            canvas.draw_glyphs_utf8(
+                &[glyph],
+                &[skia_safe::Point::default()],
+                &[0],
+                source,
+                origin,
+                font,
+                &semantic_paint,
+            );
+        }
         true
     }
 }
