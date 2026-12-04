@@ -12293,6 +12293,60 @@ pub(crate) fn para_square_first_fragment_outer_top_px(
     hwpunit_to_px(i32::from(table.outer_margin_top).max(0), dpi)
 }
 
+/// [#8481] 앞 문단의 저장 줄 끝이 증언하는 앵커 자리에서 표 시작점(앵커 + 오프셋)이 이미
+/// 본문 아래끝 밖이면, 오프셋은 앞 쪽에서 쓰이지 않았다.
+///
+/// [`para_offset_consumed_by_page_break`] 는 앵커 문단 첫 줄의 저장 vpos 를 앵커 자리로 읽는다.
+/// 그 값이 앞 문단의 저장 줄 끝보다 위를 가리키면(앵커가 앞 문단과 겹치는 낡은 값) 실제 앵커는
+/// 앞 문단 끝이다. 거기에 오프셋을 얹은 표 시작점이 본문 밖이면 표는 앞 쪽에서 시작조차 못 하고
+/// 문단째 새 쪽으로 넘어가므로, 새 쪽에서 오프셋을 그대로 쓴다. 정본: 1051000-201000050
+/// 165쪽(구역 1 문단 1350) — 앞 문단 끝 64810HU + 오프셋 2660 = 67470 > 본문 65767, 한/글 2024
+/// 표 위 괘선 171.4px = 본문 위 132.3 + 오프셋 35.5 + 바깥 위 3.8.
+pub(crate) fn para_offset_anchor_starts_beyond_page(
+    previous: Option<&Paragraph>,
+    para: &Paragraph,
+    table: &Table,
+    available_height: f64,
+    dpi: f64,
+) -> bool {
+    let common = &table.common;
+    let offset = signed_hwpunit(common.vertical_offset);
+    if common.treat_as_char
+        || !matches!(common.vert_rel_to, VertRelTo::Para)
+        || offset <= 0
+        || !available_height.is_finite()
+        || available_height <= 0.0
+    {
+        return false;
+    }
+    let (Some(host), Some(previous_last)) = (
+        para.line_segs.first(),
+        previous.and_then(|previous| previous.line_segs.last()),
+    ) else {
+        return false;
+    };
+    let valid = |line: &crate::model::paragraph::LineSeg| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.line_height > 0
+    };
+    if !valid(host) || !valid(previous_last) {
+        return false;
+    }
+    let previous_end = i64::from(previous_last.vertical_pos)
+        + i64::from(previous_last.line_height)
+        + i64::from(previous_last.line_spacing);
+    // 앞 문단이 같은 저장 쪽에서 앵커보다 위에서 시작해 앵커를 지나 끝날 때만 낡은 값이다.
+    if i64::from(previous_last.vertical_pos) > i64::from(host.vertical_pos)
+        || previous_end <= i64::from(host.vertical_pos)
+    {
+        return false;
+    }
+    hwpunit_to_px(
+        i32::try_from(previous_end + i64::from(offset)).unwrap_or(i32::MAX),
+        dpi,
+    ) >= available_height
+}
+
 /// [#8810] 쪽 기준(`VertRelTo::Page`) 자리차지 표의 첫 조각 세로 오프셋(px, 부호 있음).
 ///
 /// 쪽 기준 오프셋의 원점은 본문 위끝이다(비분할 경로 `compute_table_y_position` 과 같은

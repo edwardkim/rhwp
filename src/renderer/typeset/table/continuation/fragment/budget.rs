@@ -417,6 +417,15 @@ impl TypesetEngine {
                 table,
                 base_available,
                 self.dpi,
+            )
+            && !crate::renderer::float_placement::para_offset_anchor_starts_beyond_page(
+                para_idx
+                    .checked_sub(1)
+                    .and_then(|previous| input.source.paragraphs_all.get(previous)),
+                para,
+                table,
+                base_available,
+                self.dpi,
             );
         // [#5585 국소형 ②] `vert_rel_to=Para` 양수 오프셋은 **문단 앵커로부터의**
         // 거리다. 한 문단이 표 여러 개를 품고 그것들이 쪽을 하나씩 차지하면, 두 번째
