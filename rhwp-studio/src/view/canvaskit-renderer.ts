@@ -10,7 +10,14 @@ import { imageRectIsReduced, imageRectUsesCubic } from './canvaskit/image-reduct
 import { rasterLineGeometry } from './canvaskit/raster-stroke.ts';
 import { textShadowOffsets } from './canvaskit/text-shadow.ts';
 import { scriptDrawMetrics } from './canvaskit/script-metrics.ts';
-import { shouldDrawPageMarginGuides } from './page-margin-guides.ts';
+import {
+  appendPageMarginGuideCorners,
+  PAGE_MARGIN_GUIDE_COLOR,
+  pageMarginGuideRect,
+  resolvePageMarginGuideLineWidth,
+  shouldDrawPageMarginGuides,
+  type PageMarginGuideEdges,
+} from './page-margin-guides.ts';
 import squareGradientSkSL from '../../../src/renderer/square_gradient.sksl?raw';
 import * as bitmapRasterWasm from '@wasm/rhwp.js';
 import { drawAnisotropicPrintImage, drawPrintFrameImage } from './canvaskit/anisotropic-image.ts';
@@ -994,6 +1001,7 @@ export class CanvasKitLayerRenderer {
     resolveFontBytes?: FontBytesResolver,
     documentGeneration = 0,
     resolveImageBytes?: (key: string) => Uint8Array | null,
+    marginGuides?: { edges: PageMarginGuideEdges; displayScale: number },
   ): HTMLCanvasElement {
     if (this.disposed) {
       throw new Error('CanvasKit renderer가 이미 dispose되었습니다');
@@ -1091,21 +1099,19 @@ export class CanvasKitLayerRenderer {
         this.renderNode(canvas, tree.root, tree.profile ?? 'screen', replayPlane, null);
       }
       if (pageInfo && shouldDrawPageMarginGuides(tree.profile)) {
-        const paint = this.makeStrokePaint('#c0c0c0', 0.3);
-        const left = pageInfo.marginLeft;
-        const top = pageInfo.marginHeader + pageInfo.marginTop;
-        const right = pageInfo.width - pageInfo.marginRight;
-        const bottom = pageInfo.height - pageInfo.marginFooter - pageInfo.marginBottom;
-        const length = 15;
-        canvas.drawLine(left, top - length, left, top, paint);
-        canvas.drawLine(left, top, left - length, top, paint);
-        canvas.drawLine(right + length, top, right, top, paint);
-        canvas.drawLine(right, top, right, top - length, paint);
-        canvas.drawLine(left - length, bottom, left, bottom, paint);
-        canvas.drawLine(left, bottom, left, bottom + length, paint);
-        canvas.drawLine(right, bottom + length, right, bottom, paint);
-        canvas.drawLine(right, bottom, right + length, bottom, paint);
-        paint.delete();
+        const builder = new this.canvasKit.PathBuilder();
+        appendPageMarginGuideCorners(builder, pageMarginGuideRect(pageInfo), marginGuides?.edges ?? 'both');
+        const path = builder.detachAndDelete();
+        const paint = this.makeStrokePaint(
+          PAGE_MARGIN_GUIDE_COLOR,
+          resolvePageMarginGuideLineWidth(marginGuides?.displayScale ?? 1),
+        );
+        try {
+          canvas.drawPath(path, paint);
+        } finally {
+          paint.delete();
+          path.delete();
+        }
       }
       canvas.restore();
       surface.flush();
