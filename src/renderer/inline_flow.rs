@@ -1189,6 +1189,10 @@ pub(crate) fn supports_square_float_host(para: &Paragraph) -> bool {
                 super::composer::control_is_square_float_object(control)
                     && super::composer::shape_caption_for_layout(shape).is_none()
             }
+            Control::Equation(equation) => {
+                !equation.common.treat_as_char
+                    && equation.common.text_wrap == crate::model::shape::TextWrap::Square
+            }
             Control::SectionDef(_)
             | Control::ColumnDef(_)
             | Control::PageNumberPos(_)
