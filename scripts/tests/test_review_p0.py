@@ -17,10 +17,18 @@ from measure_render_diff_wasm import observe
 
 class ReviewP0Tests(unittest.TestCase):
     def test_old_or_filtered_libtest_does_not_pass(self):
-        args = Mock(binary=Path("libtest"))
+        args = Mock(binary=Path("libtest"), blocked_font=[])
         with patch.object(subprocess, "run", return_value=Mock(returncode=0, stdout=b"0 tests run")), \
                 patch.object(sys, "stdout", Mock(buffer=BytesIO())), self.assertRaises(ValueError):
             font.isolated(args)
+
+    def test_file_isolation_rejects_exposed_private_font(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            private = Path(tmp) / "private.ttf"
+            private.write_bytes(b"font fixture")
+            with patch.object(subprocess, "run") as runner, self.assertRaisesRegex(ValueError, "readable"):
+                font.isolated(Mock(binary=Path("libtest"), blocked_font=[private]))
+            runner.assert_not_called()
 
     def test_base_rejects_replaced_native_and_extra_package_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -51,15 +59,16 @@ class ReviewP0Tests(unittest.TestCase):
         data = (b"    Finished `release-test` profile [optimized] target(s) in 1s\n"
                 b"    Starting 1 test across 1 binary\n        FAIL [   0.002s] test\n"
                 b"     Summary [0.003s] 1 test run: 1 failed\n")
-        fake = Mock(stdout=BytesIO(data))
+        fake = Mock(stderr=BytesIO(data))
         fake.args = ["cargo", "nextest", "run", "--lib", "--no-fail-fast"]
         fake.wait.return_value = 100
         sink = BytesIO()
         with tempfile.TemporaryDirectory() as tmp, patch.object(subprocess, "Popen", return_value=fake) as popen, \
-                patch.object(sys, "stdout", Mock(buffer=sink)):
+                patch.object(sys, "stderr", Mock(buffer=sink)):
             report = Path(tmp) / "run.json"
             self.assertEqual(timing.run(fake.args[3:], report), 100)
             self.assertEqual(popen.call_args.args[0], fake.args)
+            self.assertNotIn("stdout", popen.call_args.kwargs)
             self.assertEqual(sink.getvalue(), data)
             self.assertIn("first_result", json.loads(report.read_text())["seconds_since_launch"])
 

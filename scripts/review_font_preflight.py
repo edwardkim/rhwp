@@ -19,6 +19,13 @@ def read(path):
 
 def isolated(args):
     # Run inside the same OS isolation, temp directory and Cargo profile as the full suite.
+    for path in args.blocked_font:
+        try:
+            with path.open("rb") as stream:
+                stream.read(1)
+        except PermissionError:
+            continue
+        raise ValueError(f"Private font is readable inside the review isolation: {path}")
     if args.binary:
         command = [str(args.binary.resolve()), TEST, "--exact"]
     else:
@@ -92,6 +99,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="action", required=True)
     rust = subs.add_parser("isolated")
+    rust.add_argument("--blocked-font", type=Path, action="append", default=[],
+                      help="An existing private font that file-level isolation must deny (repeatable)")
     build = rust.add_mutually_exclusive_group(required=True)
     build.add_argument("--binary", type=Path, help="Exact libtest executable from the review build")
     build.add_argument("--target-dir", type=Path)
