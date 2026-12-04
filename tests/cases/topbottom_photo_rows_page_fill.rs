@@ -1,4 +1,9 @@
-//! 쪽을 넘는 사진 표에서 1쪽 끝에 남는 짧은 행(위아래 사진 칸 행의 온전한 행 예약 높이).
+//! 관계형·고정형: 쪽 끝 사진 행의 글·그림 소유, 이어받기 높이, 내용 순서와 인쇄 쪽수를 확인한다.
+//! 주석 갱신 2026-12-04T23:49:51+09:00, 직전 파일 커밋 2026-12-04T23:09:57+09:00 (13ba40c04125270ea7aef25c10a07a7e1422917c).
+//! 2026-12-04 측정, 96 DPI 색상 경계 보정 전 2px 실루엣, compat 2024, 코드 bf6d89816e13.
+//! 입력 HWP/HWPX 각각 2쪽, 1·2쪽 Native와 fresh WASM 모두 100.00%, 전쪽 최저 각각 100.00%.
+//! 독립 인쇄 pdf/issue9702/topbottom-photo-rows-2024.pdf, 전쪽 TSV mydocs/pr/assets/issue_9702/integration/.
+//! 전체 페이지 수 2는 독립 인쇄값이다. 배치는 칸 포함·내용 순서 및 상대 높이를 검사한다.
 //!
 //! 저장 줄(LINE_SEG)이 없는 칸에서 글자 없는 문단 하나가 문단 기준 위아래(TopAndBottom) 사진
 //! 한 장을 앵커하면, 그 칸은 `사진 바닥 + 안 여백` 높이로 그려진다. 종전 쪽 나눔 판정은 같은
@@ -57,8 +62,8 @@ fn page_rows(core: &DocumentCore, page: u32) -> BTreeMap<u16, Band> {
     rows
 }
 
-fn load() -> DocumentCore {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE);
+fn load(fixture: &str) -> DocumentCore {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(fixture);
     let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
     DocumentCore::from_bytes(&bytes).expect("문서 로드")
 }
@@ -66,7 +71,7 @@ fn load() -> DocumentCore {
 /// 사진 행은 사진 높이 + 안 여백으로 그려진다(자리 줄을 쌓지 않는다).
 #[test]
 fn topbottom_photo_rows_paint_picture_plus_padding() {
-    let core = load();
+    let core = load(FIXTURE);
     let first = page_rows(&core, 0);
     for row in 0..PHOTO_ROWS_BEFORE_TAIL {
         let band = first
@@ -83,7 +88,7 @@ fn topbottom_photo_rows_paint_picture_plus_padding() {
 /// 그린 높이로 1쪽에 들어가는 한 줄 행은 1쪽 끝에 남는다.
 #[test]
 fn tail_row_that_fits_by_painted_height_stays_on_first_page() {
-    let core = load();
+    let core = load(FIXTURE);
     let first = page_rows(&core, 0);
     let second = page_rows(&core, 1);
     assert!(
@@ -98,4 +103,82 @@ fn tail_row_that_fits_by_painted_height_stays_on_first_page() {
         "TAIL 행이 두 쪽에 걸치면 안 된다: 2쪽 {:?}",
         second.keys().collect::<Vec<_>>()
     );
+}
+
+#[test]
+fn split_photo_row_preserves_each_cell_and_the_following_text() {
+    #[derive(Default)]
+    struct PageContent {
+        text: Vec<String>,
+        photos: Vec<(u16, u16)>,
+    }
+
+    fn collect<'a>(
+        node: &'a RenderNode,
+        owner: Option<(u16, u16, &'a RenderNode)>,
+        content: &mut PageContent,
+    ) {
+        let owner = match &node.node_type {
+            RenderNodeType::TableCell(cell) => Some((cell.row, cell.col, node)),
+            _ => owner,
+        };
+        match &node.node_type {
+            RenderNodeType::TextRun(run) if !run.text.trim().is_empty() => {
+                if run.text == "R9" {
+                    let (row, col, cell) = owner.expect("R9 글은 표 칸에 속한다");
+                    assert_eq!((row, col), (9, 0));
+                    assert_inside_cell(node, cell);
+                }
+                content.text.push(run.text.clone());
+            }
+            RenderNodeType::Image(_) => {
+                let (row, col, cell) = owner.expect("사진은 표 칸에 속한다");
+                assert_inside_cell(node, cell);
+                content.photos.push((row, col));
+            }
+            _ => {}
+        }
+        for child in &node.children {
+            collect(child, owner, content);
+        }
+    }
+
+    fn assert_inside_cell(node: &RenderNode, cell: &RenderNode) {
+        assert!(node.bbox.y >= cell.bbox.y - TOL_PX);
+        assert!(node.bbox.y + node.bbox.height <= cell.bbox.y + cell.bbox.height + TOL_PX);
+    }
+
+    let mut first_labels: Vec<String> = (0..8).map(|row| format!("R{row}")).collect();
+    first_labels.extend(["TAIL", "TAIL", "R9"].map(str::to_owned));
+    let first_photos: Vec<_> = (0..8).map(|row| (row, 1)).collect();
+    for fixture in [
+        FIXTURE,
+        "samples/topbottom_photo_rows/topbottom-photo-rows.hwpx",
+    ] {
+        let core = load(fixture);
+        assert_eq!(core.page_count(), 2, "{fixture}");
+        let mut first = PageContent::default();
+        let mut second = PageContent::default();
+        let first_tree = core.build_page_render_tree(0).expect("첫 쪽 렌더 트리");
+        let second_tree = core.build_page_render_tree(1).expect("둘째 쪽 렌더 트리");
+        collect(&first_tree.root, None, &mut first);
+        collect(&second_tree.root, None, &mut second);
+        assert_eq!(first.text, first_labels, "{fixture} 첫 쪽의 글 순서");
+        assert_eq!(
+            second.text,
+            ["R10", "R11", "END"],
+            "{fixture} 둘째 쪽의 글 순서"
+        );
+        assert_eq!(first.photos, first_photos, "{fixture} 첫 쪽 사진의 칸 소유");
+        assert_eq!(
+            second.photos,
+            [(9, 1), (10, 1), (11, 1)],
+            "{fixture} 둘째 쪽 사진의 칸 소유"
+        );
+
+        let second_rows = page_rows(&core, 1);
+        let carried = second_rows[&9];
+        let next = second_rows[&10];
+        assert!(((carried.bottom - carried.top) - (next.bottom - next.top)).abs() <= TOL_PX);
+    }
 }
