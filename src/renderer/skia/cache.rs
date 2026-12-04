@@ -325,6 +325,7 @@ pub(super) type CheckedReplayPreparation = Result<ReplayPreparation, TextVariant
 pub(super) struct ReplayPreparation {
     culling: CullingIndex,
     resources: Option<(CacheKey, usize)>,
+    hft_outlines: super::legacy_font_outline::HftPageOutlines,
 }
 
 impl ReplayPreparation {
@@ -336,6 +337,7 @@ impl ReplayPreparation {
         Ok(Self {
             culling: CullingIndex::new(&tree.root, viewport_culling),
             resources: resource_identity(&tree.resources),
+            hft_outlines: Default::default(),
         })
     }
 }
@@ -355,6 +357,7 @@ pub(super) struct ReplayCacheContext<'a> {
     pub bitmap_paper_grid: Option<crate::renderer::bitmap_raster::PrintPaperGrid>,
     pub diagnostics: &'a RefCell<ReplayDiagnostics>,
     pub pdf_headings: Option<&'a crate::renderer::pdf::PdfHeadingTags>,
+    pub hft_outlines: &'a super::legacy_font_outline::HftPageOutlines,
 }
 
 impl<'a> ReplayCacheContext<'a> {
@@ -408,6 +411,7 @@ impl<'a> ReplayCacheContext<'a> {
             bitmap_paper_grid: None,
             diagnostics,
             pdf_headings: None,
+            hft_outlines: &preparation.hft_outlines,
         }
     }
 

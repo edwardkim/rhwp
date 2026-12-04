@@ -1439,6 +1439,7 @@ impl SkiaLayerRenderer {
             raster_target: cache_context.raster_target,
             geometric_text: cache_context.raster_target && cache_context.geometric_text,
             hft_outline_enabled,
+            hft_outlines: cache_context.hft_outlines,
             font_mgr: &self.font_mgr,
             text_shaper: &self.text_shaper,
             custom_typefaces: &self.custom_typefaces,
