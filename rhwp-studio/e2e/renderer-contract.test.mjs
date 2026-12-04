@@ -1988,11 +1988,13 @@ function runExecutableFontNativeGlyphReplay() {
     svgFragments: [svgFragment],
     svgKeys: [svgResourceKey],
   };
-  renderer.selectTextVariants({
-    kind: 'leaf',
-    bounds: bitmap.bbox,
-    ops: [textFallback, bitmap],
-  }, canvas);
+  const background = { kind: 'leaf', bounds: bitmap.bbox, ops: [{ type: 'pageBackground' }] };
+  const variants = { kind: 'leaf', bounds: bitmap.bbox, ops: [textFallback, bitmap] };
+  assert.equal(renderer.selectTextVariants({ kind: 'leaf', bounds: bitmap.bbox, ops: [] }, canvas), false);
+  assert.equal(renderer.selectTextVariants({ kind: 'group', children: [
+    { kind: 'clipRect', child: { kind: 'clipPath', child: background } }, variants,
+  ] }, canvas), true);
+  // A background in the first branch must not skip variants in later siblings.
   assert.equal(renderer.selectedTextVariantOps.has(bitmap), true);
   assert.equal(renderer.selectedTextVariantOps.has(textFallback), false);
   renderer.renderGlyphOutline(canvas, bitmap);

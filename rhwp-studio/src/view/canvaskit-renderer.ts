@@ -1057,7 +1057,7 @@ export class CanvasKitLayerRenderer {
         tree.outputOptions?.clipEnabled,
       );
       this.selectedTextVariantOps = new WeakSet<LayerPaintOp>();
-      this.selectTextVariants(tree.root, canvas);
+      const hasPageBackground = this.selectTextVariants(tree.root, canvas);
       this.currentTreeFingerprint = replayFingerprint(tree);
       this.currentDeviceStrokeFloor = Number.isFinite(scale) && scale > 0 ? 1 / scale : 0;
       // The stroke floor follows the scale, so static pictures are recorded per scale.
@@ -1073,18 +1073,6 @@ export class CanvasKitLayerRenderer {
         }
         fingerprints.add(this.currentTreeFingerprint);
         this.treeFingerprints.set(inputTree as PageLayerTree, fingerprints);
-      }
-      let hasPageBackground = false;
-      const stack: LayerNode[] = [tree.root];
-      while (stack.length > 0 && !hasPageBackground) {
-        const node = stack.pop()!;
-        if (node.kind === 'group') {
-          stack.push(...node.children);
-        } else if ((node.kind === 'clipRect' || node.kind === 'clipPath')) {
-          stack.push(node.child);
-        } else {
-          hasPageBackground = node.ops.some((op) => op.type === 'pageBackground');
-        }
       }
       canvas.save();
       canvas.clear(this.color(hasPageBackground ? 'rgba(0,0,0,0)' : '#ffffff'));
@@ -1597,14 +1585,17 @@ export class CanvasKitLayerRenderer {
     throw new Error('CanvasKit surface를 만들 수 없습니다');
   }
 
-  private selectTextVariants(node: LayerNode, canvas: SkCanvas): void {
+  /** Select replay variants in every leaf and report whether the page supplies its own clear color. */
+  private selectTextVariants(node: LayerNode, canvas: SkCanvas): boolean {
     if (node.kind === 'group') {
-      for (const child of node.children) this.selectTextVariants(child, canvas);
-      return;
+      let hasPageBackground = false;
+      for (const child of node.children) {
+        if (this.selectTextVariants(child, canvas)) hasPageBackground = true;
+      }
+      return hasPageBackground;
     }
-    if ((node.kind === 'clipRect' || node.kind === 'clipPath')) {
-      this.selectTextVariants(node.child, canvas);
-      return;
+    if (node.kind === 'clipRect' || node.kind === 'clipPath') {
+      return this.selectTextVariants(node.child, canvas);
     }
 
     const selected = selectLayerTextVariantsForLeaf(
@@ -1622,10 +1613,15 @@ export class CanvasKitLayerRenderer {
     for (const op of selected) {
       this.selectedTextVariantOps.add(op);
     }
-    const groups = new Set(node.ops.flatMap(op => 'variant' in op && op.variant?.equivalenceGroup
-      ? [op.variant.equivalenceGroup] : []));
+    let hasPageBackground = false;
+    const groups = new Set<string>();
+    for (const op of node.ops) {
+      if (op.type === 'pageBackground') hasPageBackground = true;
+      if ('variant' in op && op.variant?.equivalenceGroup) groups.add(op.variant.equivalenceGroup);
+    }
     for (const op of selected) if ('variant' in op && op.variant?.equivalenceGroup) groups.delete(op.variant.equivalenceGroup);
     if (groups.size > 0) this.unsupportedOps.add('textVariant:noReplayableVariant');
+    return hasPageBackground;
   }
 
   private glyphRunVariantReplayable(op: LayerGlyphRunOp, canvas: SkCanvas): boolean {
