@@ -1578,6 +1578,31 @@ mod direct_pdf_preflight_contract {
     }
 
     #[test]
+    fn preflight_only_loads_pages_within_the_work_budget() {
+        let mut calls = 0;
+        let limits = DirectPdfPreflightLimits {
+            max_work_items: 2,
+            ..Default::default()
+        };
+        let report = rhwp::renderer::pdf::preflight_direct_pdf_pages(
+            3,
+            &DirectPdfExportOptions::default(),
+            limits,
+            |index| {
+                assert_eq!(index, 0);
+                calls += 1;
+                Ok::<_, ()>(page(leaf(Vec::new())))
+            },
+        )
+        .unwrap();
+        assert_eq!(calls, 1);
+        assert_eq!(
+            report.limit_reached,
+            Some(DirectPdfPreflightLimit::WorkItems)
+        );
+    }
+
+    #[test]
     fn preflight_collects_document_and_option_errors_without_a_page_location() {
         let mut options = DirectPdfExportOptions::default();
         options.raster_dpi = f32::NAN;
