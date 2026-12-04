@@ -269,3 +269,76 @@ fn group_shapes_does_not_remove_chart_or_shape_on_the_same_page() {
     assert!(placed_on(&doc, 0, first));
     assert!(chart_in(&doc.build_page_render_tree(0).unwrap().root));
 }
+
+#[test]
+fn group_shapes_keeps_the_first_anchor_in_a_multi_page_paragraph() {
+    let mut source = DocumentCore::new_empty();
+    source.create_blank_document_native().unwrap();
+    source
+        .set_page_def_native(0, r#"{"height":9000,"marginTop":1000,"marginBottom":1000}"#)
+        .unwrap();
+    let body = "가 나 다 라 마 바 사 아 자 차 카 타 파 하 ".repeat(100);
+    source.insert_text_native(0, 0, 0, &body).unwrap();
+    let make = |doc: &mut DocumentCore, anchor, kind| {
+        let result: Value = serde_json::from_str(
+            &doc.create_shape_control_native(
+                0,
+                0,
+                anchor,
+                2000,
+                1600,
+                0,
+                0,
+                false,
+                "Square",
+                kind,
+                false,
+                false,
+                &[],
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        (0, result["controlIdx"].as_u64().unwrap() as usize)
+    };
+    let first = make(&mut source, 1409, "rectangle");
+    let second = make(&mut source, 1411, "ellipse");
+    let formats = [
+        DocumentCore::export_hwp_native,
+        DocumentCore::export_hwpx_native,
+    ];
+    for input in formats {
+        let mut doc = DocumentCore::from_bytes(&input(&source).unwrap()).unwrap();
+        let original_page = (0..doc.page_count())
+            .find(|&page| placed_on(&doc, page, first))
+            .expect("첫 도형이 배치된 쪽");
+        assert!(original_page > 0);
+        assert!(placed_on(&doc, original_page, second));
+        let anchor = doc.document().sections[0].paragraphs[0].control_text_positions()[first.1];
+        assert!(anchor > 0 && anchor < body.chars().count());
+        let result: Value =
+            serde_json::from_str(&doc.group_shapes_native(0, &[second, first]).unwrap()).unwrap();
+        let group = (
+            result["paraIdx"].as_u64().unwrap() as usize,
+            result["controlIdx"].as_u64().unwrap() as usize,
+        );
+        assert_eq!(group, first);
+        let verify = |doc: &DocumentCore| {
+            let para = &doc.document().sections[0].paragraphs[0];
+            assert_eq!(para.text, body);
+            assert_eq!(para.control_text_positions()[group.1], anchor);
+            assert!(placed_on(doc, original_page, group));
+            assert!(matches!(
+                &para.controls[group.1],
+                Control::Shape(shape) if matches!(
+                    shape.as_ref(),
+                    ShapeObject::Group(group) if group.children.len() == 2
+                )
+            ));
+        };
+        verify(&doc);
+        for output in formats {
+            verify(&DocumentCore::from_bytes(&output(&doc).unwrap()).unwrap());
+        }
+    }
+}
