@@ -1115,9 +1115,19 @@ impl DocumentCore {
             // 글자처럼 배치는 문단 흐름이 자리를 잡는다 — 옮겨지지 않는다.
             return Ok(r#"{"ok":true,"moved":false}"#.to_string());
         }
-        c.horizontal_offset = (c.horizontal_offset as i64 + dx as i64).max(0) as u32;
-        c.vertical_offset = (c.vertical_offset as i64 + dy as i64).max(0) as u32;
+        // 조판은 저장된 32비트 오프셋을 부호 있는 값으로 읽는다.
+        let horizontal = (c.horizontal_offset as i32).checked_add(dx);
+        let vertical = (c.vertical_offset as i32).checked_add(dy);
+        let (Some(horizontal), Some(vertical)) = (horizontal, vertical) else {
+            return Err(HwpError::InvalidField(
+                "개체 이동 오프셋 범위 초과".to_string(),
+            ));
+        };
+        c.horizontal_offset = horizontal as u32;
+        c.vertical_offset = vertical as u32;
         section.raw_stream = None;
+        self.recompose_paragraph(sec, para_idx);
+        self.paginate_if_needed();
         Ok(r#"{"ok":true,"moved":true}"#.to_string())
     }
 
