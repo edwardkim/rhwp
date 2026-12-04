@@ -317,3 +317,40 @@ fn public_paint_tree_keeps_a_picture_with_its_border_and_caption() {
     }
     assert_eq!(children[4].source_node_id, Some(7));
 }
+
+#[test]
+fn square_equation_does_not_disable_coanchored_rectangle_text_wrap() {
+    for (format, bytes) in [
+        (
+            "HWP",
+            &include_bytes!("../../samples/issue9670/equation-square.hwp")[..],
+        ),
+        (
+            "HWPX",
+            &include_bytes!("../../samples/issue9670/equation-square.hwpx")[..],
+        ),
+    ] {
+        let doc = DocumentCore::from_bytes(bytes).unwrap();
+        let layout: Value =
+            serde_json::from_str(&doc.get_page_text_layout_native(0).unwrap()).unwrap();
+        let first_run = &layout["runs"][0];
+        assert_eq!(first_run["text"], "Equation order", "{format}");
+        let controls: Value =
+            serde_json::from_str(&doc.get_page_control_layout_native(0).unwrap()).unwrap();
+        let controls = controls["controls"].as_array().unwrap();
+        let equation = controls
+            .iter()
+            .find(|control| control["type"] == "equation")
+            .expect("equation layout");
+        let shape = controls
+            .iter()
+            .find(|control| control["type"] == "shape")
+            .expect("rectangle layout");
+        assert_eq!(equation["plane"], shape["plane"], "{format}");
+        let rectangle_end = shape["x"].as_f64().unwrap() + shape["w"].as_f64().unwrap();
+        assert!(
+            first_run["x"].as_f64().unwrap() >= rectangle_end - 0.2,
+            "{format}: text starts inside the Square rectangle"
+        );
+    }
+}

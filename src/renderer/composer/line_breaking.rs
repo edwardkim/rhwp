@@ -4373,6 +4373,7 @@ pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
 
 pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
     let mut non_tac_pictures = 0usize;
+    let mut has_floating_square_equation = false;
     for control in &para.controls {
         match control {
             Control::Picture(picture) if !picture.common.treat_as_char => {
@@ -4389,11 +4390,16 @@ pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
             // 아이콘 폭이 통째로 빠져 후속 텍스트가 아이콘 위에 겹친다.
             Control::Picture(picture) if picture.common.treat_as_char => {}
             Control::Equation(equation) if equation.common.treat_as_char => {}
+            Control::Equation(equation)
+                if equation.common.text_wrap == crate::model::shape::TextWrap::Square =>
+            {
+                has_floating_square_equation = true;
+            }
             other if control_is_width_neutral_marker(other) => {}
             _ => return false,
         }
     }
-    non_tac_pictures <= 1
+    non_tac_pictures <= 1 && (!has_floating_square_equation || non_tac_pictures == 1)
 }
 
 /// 저장 줄이 없는 인라인 개체 호스트는 현재 프레임이 줄을 구성한다.
