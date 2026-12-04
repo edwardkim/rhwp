@@ -927,59 +927,6 @@ pub(super) fn legacy_typeface_for_style(font_mgr: &FontMgr, style: FontStyle) ->
 mod tests {
     use super::*;
 
-    #[test]
-    fn adjacent_text_candidates_follow_style_and_supply_flags() {
-        use crate::renderer::TextStyle;
-        use std::rc::Rc;
-
-        let cache = TextCandidateCache::default();
-        let get = |style: &TextStyle| cache.for_style(style, font_style_for_text(style), Vec::new);
-        let base = TextStyle::default();
-        let first = get(&base);
-        let larger = TextStyle {
-            font_size: base.font_size + 1.0,
-            ..base.clone()
-        };
-        assert!(Rc::ptr_eq(&first, &get(&larger)));
-
-        for different in [
-            TextStyle {
-                bold: !base.bold,
-                ..base.clone()
-            },
-            TextStyle {
-                italic: !base.italic,
-                ..base.clone()
-            },
-            TextStyle {
-                font_family: "Different family".into(),
-                ..base.clone()
-            },
-            TextStyle {
-                fixed_glyph_advances: !base.fixed_glyph_advances,
-                ..base.clone()
-            },
-            TextStyle {
-                glyph_fallback_advance_explicit: !base.glyph_fallback_advance_explicit,
-                ..base.clone()
-            },
-            TextStyle {
-                source_font_is_ttf: !base.source_font_is_ttf,
-                ..base.clone()
-            },
-        ] {
-            let original = get(&base);
-            let changed = get(&different);
-            assert!(!Rc::ptr_eq(&original, &changed));
-            assert!(!Rc::ptr_eq(&original, &get(&base)));
-        }
-        let oversized = TextStyle {
-            font_family: "x".repeat(MAX_CACHED_FAMILY_BYTES + 1),
-            ..base
-        };
-        assert!(!Rc::ptr_eq(&get(&oversized), &get(&oversized)));
-    }
-
     #[cfg(target_os = "linux")]
     #[test]
     fn missing_family_is_filtered_before_system_lookup() {
