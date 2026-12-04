@@ -1080,6 +1080,11 @@ function runExecutableTextReplay(op, {
       fontFamily,
     });
   }
+  const ordinaryTextTypefaces = renderer.ordinaryTextTypefaces.bind(renderer);
+  renderer.ordinaryTextTypefaces = (...args) => {
+    events.push({ type: 'fallback.enumerate' });
+    return ordinaryTextTypefaces(...args);
+  };
   const recordTextRunCoverageGaps = renderer.recordTextRunCoverageGaps.bind(renderer);
   renderer.recordTextRunCoverageGaps = (...args) => {
     events.push({ type: 'coverage.record' });
@@ -2652,6 +2657,10 @@ for (const options of [{ shapedTextAvailable: false }, { shapedLine, shapedClust
   assert.ok(missingShaping.unsupportedOps.has('textRun:scriptTextRequiresShaping'));
   assert.ok(!missingShaping.events.some(e => e.type.startsWith('canvas.draw')));
 }
+const coveredLatin = { type: 'textRun', text: 'A', positions: [0, 10],
+  bbox: { x: 0, y: 0, width: 10, height: 20 }, style: { fontSize: 16 } };
+assert.ok(!runExecutableTextReplay(coveredLatin).events.some(e => e.type === 'fallback.enumerate'));
+assert.ok(runExecutableTextReplay(coveredLatin, { glyphIds: [0] }).events.some(e => e.type === 'fallback.enumerate'));
 const missingSign = { type: 'textRun', text: '\uA832',
   bbox: { x: 2, y: 12, width: 14, height: 20 }, positions: [0, 14], style: { fontSize: 16 } };
 for (const [bounds, visible] of [[[1, -8, 9, 0], true], [[0, 0, 0, 0], false]]) {
