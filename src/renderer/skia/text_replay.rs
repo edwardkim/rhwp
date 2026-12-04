@@ -33,6 +33,7 @@ pub(super) struct SkiaTextReplay<'a> {
     pub(super) raster_target: bool,
     pub(super) geometric_text: bool,
     pub(super) hft_outline_enabled: bool,
+    pub(super) hft_outlines: &'a super::legacy_font_outline::HftPageOutlines,
     pub(super) font_mgr: &'a FontMgr,
     pub(super) text_shaper: &'a std::cell::OnceCell<Option<skia_safe::Shaper>>,
     pub(super) custom_typefaces: &'a TypefaceCatalog,
@@ -130,7 +131,7 @@ impl SkiaTextReplay<'_> {
                         let outline = outlines.entry(face.unique_id()).or_insert_with(|| {
                             (face.family_name().eq_ignore_ascii_case(primary_family)
                                 || typeface_declares_family(&face, requested_family))
-                            .then(|| super::legacy_font_outline::HftOutlineReplay::new(&face))
+                            .then(|| self.hft_outlines.for_face(&face))
                             .flatten()
                         });
                         outline

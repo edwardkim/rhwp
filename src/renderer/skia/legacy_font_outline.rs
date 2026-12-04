@@ -1,11 +1,29 @@
 //! 실제 선택된 HFT 대체 CFF face의 윤곽을 기존 글자 원점에 재생한다.
 
-use std::cell::RefCell;
+use std::{cell::RefCell, rc::Rc};
 
 use skia_safe::{Canvas, Data, Font, Paint, PathBuilder, Typeface};
 
 use crate::renderer::legacy_font_outline::{contour, ContourCache};
 use crate::renderer::PathCommand;
+
+/// Keep the last supported face across text runs in this page replay.
+#[derive(Default)]
+pub(super) struct HftPageOutlines {
+    last: RefCell<Option<Rc<HftOutlineReplay>>>,
+}
+
+impl HftPageOutlines {
+    pub(super) fn for_face(&self, face: &Typeface) -> Option<Rc<HftOutlineReplay>> {
+        let mut last = self.last.borrow_mut();
+        if let Some(outline) = last.as_ref().filter(|o| o.typeface_id == face.unique_id()) {
+            return Some(Rc::clone(outline));
+        }
+        let outline = Rc::new(HftOutlineReplay::new(face)?);
+        *last = Some(Rc::clone(&outline));
+        Some(outline)
+    }
+}
 
 pub(super) struct HftOutlineReplay {
     typeface_id: u32,
@@ -90,5 +108,39 @@ impl HftOutlineReplay {
         canvas.draw_path(&path.detach(), paint);
         canvas.restore();
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skia_safe::FontMgr;
+
+    #[test]
+    fn page_outlines_reuse_only_the_last_typeface() {
+        let mgr = FontMgr::new();
+        let first = mgr
+            .new_from_bytes(
+                include_bytes!("../../../tests/fixtures/fonts/RHWPHftOutline.otf"),
+                None,
+            )
+            .unwrap();
+        let second = mgr
+            .new_from_bytes(
+                include_bytes!("../../../tests/fixtures/fonts/RHWPHftOutlineJamo.otf"),
+                None,
+            )
+            .unwrap();
+        assert_eq!(first.family_name(), second.family_name());
+        assert_ne!(first.unique_id(), second.unique_id());
+
+        let page = HftPageOutlines::default();
+        let original = page.for_face(&first).unwrap();
+        assert!(Rc::ptr_eq(&original, &page.for_face(&first).unwrap()));
+        assert_eq!(
+            page.for_face(&second).unwrap().typeface_id,
+            second.unique_id()
+        );
+        assert!(!Rc::ptr_eq(&original, &page.for_face(&first).unwrap()));
     }
 }
