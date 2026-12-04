@@ -4793,8 +4793,8 @@ impl LayoutEngine {
         }
     }
 
-    fn render_layer_plane(layer: Option<RenderLayerInfo>) -> u8 {
-        match layer.and_then(|layer| layer.text_wrap) {
+    pub(crate) fn render_layer_plane(text_wrap: Option<TextWrap>) -> u8 {
+        match text_wrap {
             Some(TextWrap::BehindText) => 1,
             Some(TextWrap::InFrontOfText) => 3,
             _ => 2,
@@ -4822,7 +4822,11 @@ impl LayoutEngine {
         let z_order = layer.map(|layer| layer.z_order).unwrap_or(0);
         let doc_path = crate::renderer::render_tree::doc_path_for_node(node).unwrap_or_default();
 
-        (Self::render_layer_plane(layer), z_order, doc_path)
+        (
+            Self::render_layer_plane(layer.and_then(|layer| layer.text_wrap)),
+            z_order,
+            doc_path,
+        )
     }
 
     fn sort_paper_render_nodes(paper_images: &mut [RenderNode]) {
