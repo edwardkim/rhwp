@@ -292,3 +292,124 @@ class _PageSetupDialogState extends State<_PageSetupDialog> {
     );
   }
 }
+
+Future<Map<String, Object?>?> requestMobilePageColumns(
+  BuildContext context, {
+  required Map<String, Object?> original,
+  required int section,
+  required bool editable,
+}) {
+  final oldCount = original['count'];
+  final oldKind = original['kind'];
+  final oldSameWidth = original['sameWidth'];
+  final originalGap = original['gap'];
+  if (oldCount is! int ||
+      oldCount < 1 ||
+      oldCount > 8 ||
+      oldKind is! int ||
+      oldKind < 0 ||
+      oldKind > 2 ||
+      oldSameWidth is! bool ||
+      originalGap is! int ||
+      originalGap < 0 ||
+      originalGap > 0x7fff) {
+    throw const FormatException('현재 구역의 다단 설정이 올바르지 않습니다.');
+  }
+  int count = oldCount;
+  int kind = oldKind;
+  bool sameWidth = oldSameWidth;
+  final displayGap = _mm(originalGap);
+  var gapText = displayGap;
+  return showDialog<Map<String, Object?>>(
+    context: context,
+    builder: (_) => StatefulBuilder(
+      builder: (context, setState) {
+        final mm = double.tryParse(gapText.trim().replaceAll(',', '.'));
+        final gap = mm == null || !mm.isFinite || mm < 0 || mm > 116
+            ? null
+            : mm == double.parse(displayGap)
+            ? originalGap
+            : (mm * 7200 / 25.4).round();
+        final gapValid = gap != null && gap <= 0x7fff;
+        final changed =
+            count != oldCount ||
+            kind != oldKind ||
+            sameWidth != oldSameWidth ||
+            gap != originalGap;
+        return AlertDialog(
+          title: const Text('다단 설정'),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('현재 ${section + 1}구역'),
+              DropdownButtonFormField<int>(
+                key: const ValueKey('단 수'),
+                initialValue: count,
+                decoration: const InputDecoration(labelText: '단 수'),
+                items: [
+                  for (var i = 1; i <= 8; i++)
+                    DropdownMenuItem(value: i, child: Text('$i단')),
+                ],
+                onChanged: editable
+                    ? (value) => setState(() => count = value ?? count)
+                    : null,
+              ),
+              DropdownButtonFormField<int>(
+                key: const ValueKey('단 종류'),
+                initialValue: kind,
+                decoration: const InputDecoration(labelText: '단 종류'),
+                items: const [
+                  DropdownMenuItem(value: 0, child: Text('일반 다단')),
+                  DropdownMenuItem(value: 1, child: Text('배분 다단')),
+                  DropdownMenuItem(value: 2, child: Text('평행 다단')),
+                ],
+                onChanged: editable
+                    ? (value) => setState(() => kind = value ?? kind)
+                    : null,
+              ),
+              TextFormField(
+                key: const ValueKey('page-column-gap'),
+                initialValue: displayGap,
+                enabled: editable,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: '단 간격 (mm)',
+                  errorText: gapValid ? null : '간격은 0~115.59 mm로 입력해 주세요.',
+                ),
+                onChanged: (value) => setState(() => gapText = value),
+              ),
+              SwitchListTile(
+                title: const Text('단 너비 같게'),
+                value: sameWidth,
+                onChanged: editable
+                    ? (value) => setState(() => sameWidth = value)
+                    : null,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(editable ? '취소' : '닫기'),
+            ),
+            if (editable)
+              FilledButton(
+                onPressed: gapValid && changed
+                    ? () => Navigator.pop(context, <String, Object?>{
+                        'count': count,
+                        'kind': kind,
+                        'sameWidth': sameWidth,
+                        'gap': gap,
+                      })
+                    : null,
+                child: const Text('적용'),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}

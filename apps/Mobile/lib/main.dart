@@ -100,6 +100,9 @@ enum _EditAction {
   format,
   paragraphStyle,
   pageSetup,
+  pageColumns,
+  pageBreak,
+  columnBreak,
   header,
   footer,
   table,
@@ -891,6 +894,9 @@ class _MobileEditorState extends State<_MobileEditor>
         case _EditAction.format:
         case _EditAction.paragraphStyle:
         case _EditAction.pageSetup:
+        case _EditAction.pageColumns:
+        case _EditAction.pageBreak:
+        case _EditAction.columnBreak:
         case _EditAction.header:
         case _EditAction.footer:
         case _EditAction.table:
@@ -915,6 +921,14 @@ class _MobileEditorState extends State<_MobileEditor>
               await applyMobileParagraphStyle(context, document);
             case _EditAction.pageSetup:
               await setMobilePageSetup(context, document, _currentPage);
+            case _EditAction.pageColumns:
+              await setMobilePageColumns(context, document, _currentPage);
+            case _EditAction.pageBreak:
+            case _EditAction.columnBreak:
+              await insertMobileLayoutBreak(
+                document,
+                column: action == _EditAction.columnBreak,
+              );
             case _EditAction.header:
             case _EditAction.footer:
               await editMobileHeaderFooter(
@@ -1100,6 +1114,12 @@ class _MobileEditorState extends State<_MobileEditor>
         _viewAction(_ViewAction.actualSize);
       case MobileToolbarAction.pageSetup:
         unawaited(_editAction(_EditAction.pageSetup));
+      case MobileToolbarAction.pageColumns:
+        unawaited(_editAction(_EditAction.pageColumns));
+      case MobileToolbarAction.pageBreak:
+        unawaited(_editAction(_EditAction.pageBreak));
+      case MobileToolbarAction.columnBreak:
+        unawaited(_editAction(_EditAction.columnBreak));
       case MobileToolbarAction.header:
         unawaited(_editAction(_EditAction.header));
       case MobileToolbarAction.footer:
@@ -1418,6 +1438,11 @@ class _MobileEditorState extends State<_MobileEditor>
                 if (caps['paragraphStyles'] == true)
                   _EditAction.paragraphStyle: '문단 양식',
                 if (caps['pageSetup'] == true) _EditAction.pageSetup: '쪽 설정',
+                if (caps['pageLayoutCommands'] == true) ...{
+                  _EditAction.pageColumns: '다단 설정',
+                  _EditAction.pageBreak: '쪽 나누기',
+                  _EditAction.columnBreak: '단 나누기',
+                },
                 if (caps['headerFooterEdit'] == true) _EditAction.header: '머리말',
                 if (caps['headerFooterEdit'] == true) _EditAction.footer: '꼬리말',
                 if (caps['createTable'] == true) _EditAction.table: '표 삽입',

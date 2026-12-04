@@ -315,6 +315,59 @@ Future<void> setMobilePageSetup(
   });
 }
 
+Future<void> setMobilePageColumns(
+  BuildContext context,
+  NativeDocument document,
+  int page,
+) async {
+  if (document.transport.capabilities['pageLayoutCommands'] != true) return;
+  final checkpoint = await document.refreshInfo();
+  final reply = await document.request('pageSetup', {'page': page}, checkpoint);
+  _expect(reply, 'pageSetup', checkpoint);
+  final setup = reply['pageSetup'];
+  final columns = setup is Map ? setup['columns'] : null;
+  final section = setup is Map ? setup['section'] : null;
+  if (columns is! Map || section is! int) {
+    throw const FormatException('현재 구역의 다단 설정을 읽을 수 없습니다.');
+  }
+  if (!context.mounted) return;
+  final start = (setup as Map)['startPosition'];
+  final next = await requestMobilePageColumns(
+    context,
+    original: Map<String, Object?>.from(columns),
+    section: section,
+    editable: checkpoint.editing || start is Map,
+  );
+  if (next == null || !context.mounted) return;
+  if (!checkpoint.editing) {
+    if (start is! Map) throw const FormatException('현재 구역에 편집 가능한 본문이 없습니다.');
+    await document.request('beginEdit', {
+      'selection': {'anchor': start, 'focus': start},
+    }, checkpoint);
+  }
+  await _command(document, checkpoint, 'setPageColumns', {
+    'section': section,
+    'columns': next,
+  });
+}
+
+Future<void> insertMobileLayoutBreak(
+  NativeDocument document, {
+  required bool column,
+}) async {
+  if (document.transport.capabilities['pageLayoutCommands'] != true) return;
+  final checkpoint = await document.refreshInfo();
+  final selection = checkpoint.selection;
+  final focus = selection?['focus'];
+  if (!checkpoint.editing ||
+      focus is! Map ||
+      (focus['cellPath'] as List?)?.isNotEmpty == true ||
+      jsonEncode(focus) != jsonEncode(selection?['anchor'])) {
+    throw const FormatException('쪽이나 단을 나눌 본문 위치에 커서를 놓아 주세요.');
+  }
+  await _command(document, checkpoint, 'insertLayoutBreak', {'column': column});
+}
+
 Future<void> insertMobileObject(
   BuildContext context,
   NativeDocument document,

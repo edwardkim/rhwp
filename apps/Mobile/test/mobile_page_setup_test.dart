@@ -282,4 +282,174 @@ void main() {
     },
     skip: dispatcher.isEmpty || native.isEmpty,
   );
+
+  Future<NativeDocument> newDocument() async {
+    final transport = await NativeOwnerTransport.connect(
+      dispatcherLibrary: dispatcher,
+      nativeLibrary: native,
+    );
+    final document = await NativeDocument.connect(transport);
+    try {
+      await document.newDocument();
+      expect(document.transport.capabilities['pageLayoutCommands'], isTrue);
+      return document;
+    } catch (_) {
+      await document.dispose();
+      rethrow;
+    }
+  }
+
+  Future<Map<String, Object?>> pageSetup(NativeDocument document) async {
+    final reply = await document.request('pageSetup', {'page': 0});
+    return (reply['pageSetup']! as Map).cast<String, Object?>();
+  }
+
+  final platforms = TargetPlatformVariant({
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+  });
+
+  testWidgets(
+    'column settings preserve cancellation, stale revision and save history',
+    (tester) async {
+      final document = (await tester.runAsync(newDocument))!;
+      final initial = document.info!;
+      var finished = false;
+      Object? error;
+      try {
+        final original = (await tester.runAsync(() => pageSetup(document)))!;
+        await tester.pumpWidget(
+          _host((context) async {
+            error = null;
+            finished = false;
+            try {
+              await setMobilePageColumns(context, document, 0);
+            } catch (e) {
+              error = e;
+            } finally {
+              finished = true;
+            }
+          }),
+        );
+
+        Future<void> open() async {
+          await tester.tap(find.text('열기'));
+          await _wait(tester, () => find.text('다단 설정').evaluate().isNotEmpty);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> close(String label) async {
+          await tester.tap(find.text(label));
+          await _wait(tester, () => finished);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> configure() async {
+          await _choose(tester, '단 수', '3단');
+          await _choose(tester, '단 종류', '배분 다단');
+          final gap = find.widgetWithText(TextField, '단 간격 (mm)');
+          await tester.ensureVisible(gap);
+          await tester.enterText(gap, 'NaN');
+          await tester.pump();
+          expect(_apply(tester).onPressed, isNull);
+          await tester.enterText(gap, '5.08');
+          await tester.pump();
+          expect(_apply(tester).onPressed, isNotNull);
+        }
+
+        await open();
+        await configure();
+        await close('취소');
+        expect(error, isNull);
+        expect(document.info!.revision, initial.revision);
+        expect(document.info!.editing, isFalse);
+
+        await open();
+        await configure();
+        await close('적용');
+        expect(error, isNull);
+        expect(document.info!.editing, isTrue);
+        const columns = {'count': 3, 'kind': 1, 'sameWidth': true, 'gap': 1440};
+        await tester.runAsync(() async {
+          final changed = await pageSetup(document);
+          expect(changed['columns'], columns);
+          expect(changed['settings'], original['settings']);
+        });
+
+        await open();
+        await _choose(tester, '단 수', '4단');
+        await tester.runAsync(() => document.request('undo'));
+        await close('적용');
+        expect(
+          error,
+          isA<NativeCallException>().having(
+            (e) => e.code,
+            'code',
+            'staleDocument',
+          ),
+        );
+        await tester.runAsync(() async {
+          expect((await pageSetup(document))['columns'], original['columns']);
+          await document.request('redo');
+          expect((await pageSetup(document))['columns'], columns);
+          for (final format in ['hwp', 'hwpx']) {
+            final prepared = await document.prepareSave(format);
+            await document.cancelSave(prepared);
+            await document.openBytes(prepared.bytes);
+            final reopened = await pageSetup(document);
+            expect(reopened['columns'], columns, reason: format);
+            expect(reopened['settings'], original['settings'], reason: format);
+          }
+        });
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(document.dispose);
+      }
+    },
+    variant: platforms,
+    skip: dispatcher.isEmpty || native.isEmpty,
+  );
+
+  testWidgets(
+    'page and column breaks advance the native caret and undo separately',
+    (tester) async {
+      await tester.runAsync(() async {
+        final document = await newDocument();
+        try {
+          final start = (await pageSetup(document))['startPosition']! as Map;
+          await document.request('beginEdit', {
+            'selection': {'anchor': start, 'focus': start},
+          });
+          await document.request('executeCommand', {
+            'command': {
+              'command': 'setPageColumns',
+              'section': 0,
+              'columns': {'count': 2, 'kind': 0, 'sameWidth': true, 'gap': 720},
+            },
+          });
+          final original = document.info!;
+          final columns = (await pageSetup(document))['columns'];
+          for (final (column, expectedPages) in [(true, 1), (false, 2)]) {
+            final revision = document.info!.revision;
+            await insertMobileLayoutBreak(document, column: column);
+            final changed = document.info!;
+            final focus = changed.selection!['focus']! as Map;
+            expect(changed.revision, revision + 1);
+            expect(focus['paragraph'], 1);
+            expect(focus['scalarOffset'], 0);
+            expect(changed.selection!['anchor'], focus);
+            expect(changed.pageCount, expectedPages);
+            await document.request('undo');
+            expect(document.info!.pageCount, original.pageCount);
+            expect(document.info!.selection, original.selection);
+            expect((await pageSetup(document))['columns'], columns);
+          }
+        } finally {
+          await document.dispose();
+        }
+      });
+    },
+    variant: platforms,
+    skip: dispatcher.isEmpty || native.isEmpty,
+  );
 }

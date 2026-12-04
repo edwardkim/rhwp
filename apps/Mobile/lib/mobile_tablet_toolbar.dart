@@ -96,6 +96,21 @@ enum MobileToolbarAction {
   fitPage('쪽 맞춤', Icons.description_outlined),
   actualSize('실제 크기 (100%)', Icons.center_focus_strong_outlined),
   pageSetup('쪽 설정', Icons.settings_outlined, capability: 'pageSetup'),
+  pageColumns(
+    '다단 설정',
+    Icons.view_column_outlined,
+    capability: 'pageLayoutCommands',
+  ),
+  pageBreak(
+    '쪽 나누기',
+    Icons.insert_page_break_outlined,
+    capability: 'pageLayoutCommands',
+  ),
+  columnBreak(
+    '단 나누기',
+    Icons.segment_outlined,
+    capability: 'pageLayoutCommands',
+  ),
   header('머리말', Icons.vertical_align_top, capability: 'headerFooterEdit'),
   footer('꼬리말', Icons.vertical_align_bottom, capability: 'headerFooterEdit'),
   readPage(
@@ -175,6 +190,8 @@ enum _ToolbarGroup {
     MobileToolbarAction.footer,
     MobileToolbarAction.resizeTable,
     MobileToolbarAction.resizePicture,
+    MobileToolbarAction.pageBreak,
+    MobileToolbarAction.columnBreak,
   ]),
   view('보기', [
     MobileToolbarAction.previousPage,
@@ -185,6 +202,7 @@ enum _ToolbarGroup {
     MobileToolbarAction.fitPage,
     MobileToolbarAction.actualSize,
     MobileToolbarAction.pageSetup,
+    MobileToolbarAction.pageColumns,
     MobileToolbarAction.readPage,
   ]);
 
