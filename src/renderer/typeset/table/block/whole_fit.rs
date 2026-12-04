@@ -54,6 +54,7 @@ impl TypesetEngine {
         engine.set_layout_profile(self.profile.get());
         engine.set_render_normalization_overlay(std::sync::Arc::clone(&self.render_normalization));
         engine.native_stored_table_has_intra_paragraph_frames(table, styles)
+            || engine.native_stored_table_has_cross_paragraph_frames(table)
             || (0..usize::from(table.row_count))
                 .any(|row| engine.native_saved_two_line_row_frame(table, row, styles))
     }

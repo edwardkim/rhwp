@@ -8460,7 +8460,7 @@ impl LayoutEngine {
                 );
             }
             let stored_before_visible_host =
-                (start_line == 0 && end_line == 1 && composed.lines.len() == 1)
+                (start_line == 0 && end_line >= 1 && composed.lines.len() == para.line_segs.len())
                     .then(|| self.stored_nested_before_visible_host(table, cell, cp_idx, styles))
                     .flatten();
             if sequential_nested_layout
@@ -14226,6 +14226,68 @@ impl LayoutEngine {
         None
     }
 
+    /// 1×1 RowBreak 표의 첫 저장 되감김 앞 내용이 개체 높이(첫 조각 상자)보다 작을 때의
+    /// 되감김 문단 번호와 그 앞 내용 높이(HU, 패딩 제외). 상자를 꽉 채우는 경우는
+    /// `declared_nested_opening_frame_reset` 이 맡으므로 여기서는 여분이 있을 때만 돌려준다.
+    pub(super) fn stored_slack_opening_frame(
+        &self,
+        table: &crate::model::table::Table,
+    ) -> Option<(usize, i32)> {
+        let [cell] = table.cells.as_slice() else {
+            return None;
+        };
+        let profile = self.profile.get();
+        if !profile.hwp5_stored_pagination_layout()
+            || profile.session_edited()
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+            || table.common.treat_as_char
+            || table.common.height == 0
+            || table.common.height > i32::MAX as u32
+            || table.row_count != 1
+            || table.col_count != 1
+            || cell.dirty_flag
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || self.declared_nested_opening_frame_reset(table).is_some()
+        {
+            return None;
+        }
+        let padding = cell.effective_padding(&table.padding);
+        let mut previous: Option<&crate::model::paragraph::LineSeg> = None;
+        let mut bottom = 0_i64;
+        for (index, paragraph) in cell.paragraphs.iter().enumerate() {
+            if paragraph.stored_text_partition_is_dirty()
+                || paragraph.cell_format_vpos_dirty
+                || paragraph.line_segs.is_empty()
+            {
+                return None;
+            }
+            for (line_index, line) in paragraph.line_segs.iter().enumerate() {
+                if line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                    || line.vertical_pos < 0
+                    || line.line_height <= 0
+                {
+                    return None;
+                }
+                if previous.is_some_and(|last| line.vertical_pos < last.vertical_pos) {
+                    let object = i64::from(table.common.height);
+                    let occupied = bottom + i64::from(padding.top) + i64::from(padding.bottom);
+                    return (index > 0 && line_index == 0 && occupied < object)
+                        .then(|| (index, i32::try_from(bottom).ok()))
+                        .and_then(|(index, content)| Some((index, content?)));
+                }
+                if !paragraph.controls.is_empty() {
+                    return None;
+                }
+                bottom = bottom.max(i64::from(line.vertical_pos) + i64::from(line.line_height));
+                previous = Some(line);
+            }
+        }
+        None
+    }
+
     pub(super) fn declared_nested_opening_cut_height(
         &self,
         table: &crate::model::table::Table,
@@ -19660,7 +19722,7 @@ impl LayoutEngine {
                 if nested_h > 0.0 {
                     let host_unit_start = units.len();
                     let before_host_units = unit_cum;
-                    let stored_before_visible_host = (line_count == 1)
+                    let stored_before_visible_host = (line_count == p.line_segs.len())
                         .then(|| self.stored_nested_before_visible_host(table, cell, pi, styles))
                         .flatten();
                     let stored_float_frame =
@@ -19705,7 +19767,7 @@ impl LayoutEngine {
                         } else {
                             false
                         };
-                        if let Some(frame) = stored_before_visible_host {
+                        if let Some(frame) = stored_before_visible_host.filter(|_| li == 0) {
                             lh -= frame.anchor_y;
                             vpos_gap_before = true;
                         } else if snaps_to_stored_frame(pi, li) {
@@ -20269,6 +20331,14 @@ impl LayoutEngine {
                                         && delta <= 24.0;
                                 if !suppress_hwpx_mixed_nested_gap {
                                     para_h += delta;
+                                    // 표 호스트의 스냅 목표는 앞 간격을 빼지 않은 저장 줄 위끝이다
+                                    // (`stored_unit_start_px`). 그 위끝이 이미 앞 간격을 품으므로
+                                    // 유닛에서 다시 세지 않는다. 배치도 표를 같은 위끝에 놓는다
+                                    // (0254 13쪽: 앞 간격 20px 문단 17, 한/글 2020 Print 조각
+                                    // 바닥 = 마지막 저장 줄 끝).
+                                    if has_table_in_para {
+                                        para_h -= spacing_before.max(0.0);
+                                    }
                                     vpos_gap_before = true;
                                     // 이어받는 저장 프레임의 표 호스트는 배치(table_partial)도 줄을
                                     // 저장 vpos 에 놓고 앞 간격을 다시 더하지 않는다. 목표가 이미

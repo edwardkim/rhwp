@@ -405,6 +405,12 @@ impl TypesetEngine {
                             paragraphs.get(para_idx + 1),
                             st.layout.column_width_hu(),
                         )
+                        .or_else(|| {
+                            crate::renderer::text_anchor_square_table_left_strip(
+                                para,
+                                paragraphs.get(para_idx + 1),
+                            )
+                        })
                         .or_else(|| crate::renderer::text_anchor_square_table_strip(para))
                         .or_else(|| {
                             crate::renderer::empty_host_square_table_left_strip(

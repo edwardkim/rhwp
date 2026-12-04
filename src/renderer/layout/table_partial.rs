@@ -2377,35 +2377,56 @@ impl LayoutEngine {
             });
             let cell_content_cut_by_slice = has_multicol_nested
                 && self.cell_units_content_height(cell, table, styles) > inner_height + 0.5;
-            let effective_align =
-                if descendant_owns_closing_band && stored_nested_block_frame.is_none() {
-                    VerticalAlign::Top
-                } else if stored_picture_cut_frame.is_some() {
-                    // 수용한 물리 띠 안에서 이번 컷의 그림과 소유 줄만 정렬한다.
-                    cell.vertical_align
-                } else if frame_owns_alignment
-                    || mixed_opening_frame.is_some()
-                    || declared_opening_frame_owns_alignment
-                    || atomic_opening_frame_owns_alignment
-                {
-                    // 앞 조각의 빈 공간을 보존한 물리 상자는 이 조각 내용으로 정렬한다.
-                    cell.vertical_align
-                } else if center_saved_spanning_cell == Some(cell_idx) {
-                    VerticalAlign::Center
-                } else if align_saved_opening_frame
-                    && cell_row + 1 == end_row
-                    && !cell_content_cut_by_slice
-                {
-                    // 이 유한한 저장 프레임은 선택한 앞 조각만 소유한다.
-                    // 원래 정렬은 남은 꼬리가 아니라 line_ranges를 사용한다.
-                    cell.vertical_align
-                } else if (is_in_split_row || is_rowbreak_straddle)
-                    && (cell_was_split || cell_content_cut_by_slice)
-                {
-                    VerticalAlign::Top
-                } else {
-                    cell.vertical_align
-                };
+            // 첫 조각 상자(개체 높이)가 저장 되감김 앞 내용보다 크면 한/글은 칸 정렬을 그 상자
+            // 안에서 적용한다(07362 174쪽: 개체 12204HU, 되감김 앞 내용 10310HU, valign=Center
+            // → 내용이 상자 위에서 여분의 절반 12.6px 아래). 내용이 상자를 꽉 채우면 Top 과 같다.
+            let slack_opening_content = (!is_continuation
+                && cell_row == 0
+                && cut_units.is_some_and(|(start, _)| start == 0))
+            .then(|| {
+                let (_, end) = cut_units?;
+                let (reset, content_hu) = self.stored_slack_opening_frame(table)?;
+                let units = self.cell_units(cell, table, styles);
+                (units.get(end).is_some_and(|unit| unit.para_idx == reset)
+                    && end
+                        .checked_sub(1)
+                        .and_then(|i| units.get(i))
+                        .is_some_and(|unit| unit.para_idx < reset)
+                    && (hwpunit_to_px(table.common.height as i32, self.dpi) - cell_h).abs()
+                        <= hwpunit_to_px(2, self.dpi))
+                .then(|| hwpunit_to_px(content_hu, self.dpi))
+            })
+            .flatten();
+            let effective_align = if slack_opening_content.is_some() {
+                cell.vertical_align
+            } else if descendant_owns_closing_band && stored_nested_block_frame.is_none() {
+                VerticalAlign::Top
+            } else if stored_picture_cut_frame.is_some() {
+                // 수용한 물리 띠 안에서 이번 컷의 그림과 소유 줄만 정렬한다.
+                cell.vertical_align
+            } else if frame_owns_alignment
+                || mixed_opening_frame.is_some()
+                || declared_opening_frame_owns_alignment
+                || atomic_opening_frame_owns_alignment
+            {
+                // 앞 조각의 빈 공간을 보존한 물리 상자는 이 조각 내용으로 정렬한다.
+                cell.vertical_align
+            } else if center_saved_spanning_cell == Some(cell_idx) {
+                VerticalAlign::Center
+            } else if align_saved_opening_frame
+                && cell_row + 1 == end_row
+                && !cell_content_cut_by_slice
+            {
+                // 이 유한한 저장 프레임은 선택한 앞 조각만 소유한다.
+                // 원래 정렬은 남은 꼬리가 아니라 line_ranges를 사용한다.
+                cell.vertical_align
+            } else if (is_in_split_row || is_rowbreak_straddle)
+                && (cell_was_split || cell_content_cut_by_slice)
+            {
+                VerticalAlign::Top
+            } else {
+                cell.vertical_align
+            };
             // 온전한 셀은 그림 띠와 빈 마지막 줄의 닫힌 원본 프레임을 함께 소비한다.
             // 실제 내용 컷은 그 조각의 기존 유닛 소유를 유지한다.
             let stored_empty_picture_frame = (!cell_was_split
@@ -2496,7 +2517,9 @@ impl LayoutEngine {
                     .then_some(content)
                 })
                 .flatten();
-            let centered_content_height = if let Some(height) =
+            let centered_content_height = if let Some(height) = slack_opening_content {
+                height
+            } else if let Some(height) =
                 terminal_blank_content_height.or(stored_closing_content_height)
             {
                 height
@@ -3293,11 +3316,12 @@ impl LayoutEngine {
 
                 let stored_host_flow =
                     self.stored_nested_host_physical_flow(cell, table, styles, cp_idx, cut_units);
+                // 여러 줄 host 도 표 상자는 첫 줄 앞만 닫고, 뒤 줄은 저장 줄간격으로 이어진다.
                 let stored_before_visible_host = (start_line == 0
-                    && end_line == 1
-                    && composed.lines.len() == 1)
-                    .then(|| self.stored_nested_before_visible_host(table, cell, cp_idx, styles))
-                    .flatten();
+                    && end_line >= 1
+                    && composed.lines.len() == para.line_segs.len())
+                .then(|| self.stored_nested_before_visible_host(table, cell, cp_idx, styles))
+                .flatten();
                 let mut table_host_has_stored_origin = false;
                 let mut single_column_snap_spacing_before = false;
                 let mut stored_linear_spacing_before = None;
@@ -3401,15 +3425,12 @@ impl LayoutEngine {
                         {
                             // 저장 원점이 이미 앞 띠를 품는다. compose는 이 위치가
                             // column-top인지 다시 추측하지 않고 선차감한 몫만 돌려놓는다.
-                            stored_linear_spacing_before =
-                                Some(if first_source_band_owns_position {
-                                    styles
-                                        .para_styles
-                                        .get(para.para_shape_id as usize)
-                                        .map_or(0.0, |style| style.spacing_before)
-                                } else {
-                                    snap_spacing_before
-                                });
+                            // 첫 저장 띠(`cell_first_para_stored_lead`)는 문단 앞 간격을
+                            // 이미 품는다. 원본 Center/Bottom이 컷 때문에 Top이 되어 스냅이
+                            // 간격을 빼지 않았으면 compose도 다시 더하지 않는다(0254 12쪽:
+                            // 첫 줄 vpos 500HU = 앞 간격, 한/글 2020 Print 글줄 위끝 = 칸
+                            // 안 위 + 6.7px, 다시 더하면 13.3px).
+                            stored_linear_spacing_before = Some(snap_spacing_before);
                         }
                         if target_top > current_top && !post_table_host_line {
                             para_y += target_top - current_top;

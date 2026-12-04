@@ -377,3 +377,168 @@ pub(crate) fn stored_single_cell_first_frame_height_hu(
     }
     Some(table.common.height as i32)
 }
+
+/// 글 없는 host 의 저장 줄이 문단 기준 자리차지 표 **아래로 밀린** 형상의 표 본체 윗변(HU,
+/// 단 원점 기준). 앞 문단의 저장 끝(마지막 줄 + 줄간격 + 문단 뒤 간격)에서 표 바깥 상자
+/// (위 여백 + 높이 + 아래 여백)를 지나면 정확히 host 저장 줄이 시작할 때, 한/글은 표를 앞
+/// 문단 끝에 두고 host 줄을 그 아래에 놓은 것이다(07362 516쪽: 앞 끝 15452 + 1000 +
+/// 700 + 280 = 17432, 17432 + 283 + 5048 + 283 = host 23046). host 줄을 표 원점으로
+/// 읽으면 표가 바깥 상자 높이만큼 아래로 내려간다. 위로 향한 세로 오프셋은 앞 문단 끝에
+/// 막혀 표 원점을 옮기지 못한다(07362 499쪽: 오프셋 -2946, 앞 끝 16936 + 141 + 14012 +
+/// 141 = host 31230, 한/글 표 윗변 = 앞 끝 + 141). 아래로 향한 오프셋은 앞 문단 끝에서
+/// 표 상자를 그만큼 더 내리고 host 줄도 함께 밀린다(07362 500쪽 pi=3894: 오프셋 408,
+/// 앞 끝 30624 + 408 + 283 + 4765 + 283 = host 36363, 한/글 표 윗변 = 앞 끝 + 408 + 283).
+pub(crate) fn stored_pushed_host_float_top_hu(
+    prev_para: Option<&Paragraph>,
+    prev_spacing_after_hu: i32,
+    para: &Paragraph,
+    table: &Table,
+) -> Option<i64> {
+    let prev = prev_para?;
+    if table.caption.is_some() {
+        return None;
+    }
+    let host_vpos = stored_pushed_host_line_vpos_hu(para, table)?;
+    let last = prev.line_segs.last()?;
+    if prev.stored_text_partition_is_dirty()
+        || prev.cell_format_vpos_dirty
+        || last.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || last.line_height <= 0
+        || prev_spacing_after_hu < 0
+    {
+        return None;
+    }
+    let prev_end = i64::from(last.vertical_pos)
+        + i64::from(last.line_height)
+        + i64::from(last.line_spacing.max(0))
+        + i64::from(prev_spacing_after_hu);
+    let offset = i64::from(
+        crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset).max(0),
+    );
+    let extent = offset
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    (prev_end >= 0 && prev_end + extent == host_vpos)
+        .then(|| prev_end + offset + i64::from(table.outer_margin_top))
+}
+
+/// 표 아래로 밀린 host 줄 형상이 될 수 있는 글 없는 host 의 저장 줄 위치(HU, 단 원점 기준).
+/// 문단 기준 자리차지 표 하나만 든 빈 host 의 유일한 저장 줄일 때만 돌려준다(캡션은 상자의 일부).
+/// 표 본체 끝 + 아래 여백이 이 위치와 같으면 host 줄은 표 아래를 점유한다 — 표 원점이
+/// 앞 문단 끝에서 왔든 쪽 첫머리의 다른 저장 근거에서 왔든 같다(07362 481쪽: 쪽 나누기
+/// 뒤 표 윗변 3241 + 24048 + 141 = host 27430, 한/글은 다음 문단을 host 줄 1100 + 772
+/// 뒤에 둔다).
+pub(crate) fn stored_pushed_host_line_vpos_hu(para: &Paragraph, table: &Table) -> Option<i64> {
+    let [host] = para.line_segs.as_slice() else {
+        return None;
+    };
+    if table.common.treat_as_char
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || table.common.height == 0
+        || table.common.height > i32::MAX as u32
+        || !para.text.trim().is_empty()
+        || para
+            .controls
+            .iter()
+            .filter(|control| matches!(control, crate::model::control::Control::Table(_)))
+            .count()
+            != 1
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || host.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || host.vertical_pos < 0
+    {
+        return None;
+    }
+    Some(i64::from(host.vertical_pos))
+}
+
+/// host 줄에 표 말고 그 줄에 그려지는 개체(글자처럼 취급 도형·그림, 각주 등)가 없으면
+/// 참이다. 그런 개체가 있으면 host 줄은 내용으로 그려지는 줄이라 표 아래의 빈 점유 상자로
+/// 예약하지 않는다(hy-001 2쪽: 표 뒤 host 줄의 로고 도형이 줄 높이만큼 한 번 더 내려간다).
+pub(crate) fn pushed_host_line_is_blank(para: &Paragraph) -> bool {
+    use crate::model::control::Control;
+    para.controls.iter().all(|control| {
+        matches!(
+            control,
+            Control::Table(_)
+                | Control::SectionDef(_)
+                | Control::ColumnDef(_)
+                | Control::Header(_)
+                | Control::Footer(_)
+                | Control::PageNumberPos(_)
+                | Control::PageNumCtrl(_)
+                | Control::NewNumber(_)
+                | Control::Bookmark(_)
+                | Control::IndexMark(_)
+                | Control::PageHide(_)
+                | Control::HiddenComment(_)
+        )
+    })
+}
+
+/// 글자 없는 host 에서 줄 나눔 뒤 줄에 앵커된 문단 기준 자리차지 표의 앵커 줄 위치(문단 첫
+/// 줄 기준 HU). 한/글은 표를 앵커 줄 자리(앞 줄들의 끝)에 두고 앵커 줄은 표 뒤로 보낸다.
+/// 앞 줄은 줄 나눔만 담아도 자기 줄 높이와 줄간격을 점유한다(07362 344쪽 pi=2915: 줄0
+/// 30180 + 1100 + 772 = 32052, 위 여백 283 을 더한 한/글 표 윗변 32335; 표가 쪽을 넘어
+/// 나뉘어 앵커 줄1 은 다음 쪽 24644 로 되감겨 저장됐다).
+///
+/// 앵커 줄이 표 아래로 밀린 저장 증거가 있을 때만 돌려준다 — 앵커 줄이 앞 줄 끝 + 표
+/// 바깥 상자에 정확히 저장됐거나, 표가 나뉘어 앵커 줄이 다음 쪽으로 되감겼을 때다.
+pub(crate) fn stored_line_break_lead_offset_hu(
+    para: &Paragraph,
+    table: &Table,
+    control_index: usize,
+) -> Option<i32> {
+    use crate::model::control::Control;
+    use crate::model::shape::VertAlign;
+    if table.common.treat_as_char
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || table.common.vertical_offset != 0
+        || table.caption.is_some()
+        || table.common.height == 0
+        || table.common.height > i32::MAX as u32
+        || para
+            .text
+            .chars()
+            .any(|ch| !ch.is_whitespace() && !ch.is_control())
+        || !para.text.contains('\n')
+        || !matches!(para.controls.as_slice(), [Control::Table(_)])
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para.line_segs.len() < 2
+        || para.line_segs.iter().any(|line| {
+            line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || line.line_height <= 0
+                || line.line_spacing < 0
+        })
+    {
+        return None;
+    }
+    let line = crate::renderer::layout::control_line_seg_index(para, control_index)?;
+    if line == 0 {
+        return None;
+    }
+    let lines = para.line_segs.get(..=line)?;
+    let advance = |seg: &LineSeg| i64::from(seg.line_height) + i64::from(seg.line_spacing);
+    // 앵커 줄 앞 줄들은 같은 쪽의 연속 사다리여야 한다.
+    if lines[..line].windows(2).any(|pair| {
+        i64::from(pair[1].vertical_pos) != i64::from(pair[0].vertical_pos) + advance(&pair[0])
+    }) {
+        return None;
+    }
+    let previous = &lines[line - 1];
+    let previous_end = i64::from(previous.vertical_pos) + advance(previous);
+    let anchor = i64::from(lines[line].vertical_pos);
+    let frame = i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    let pushed = anchor == previous_end + frame;
+    let rewound = anchor < i64::from(previous.vertical_pos);
+    if !(pushed || rewound) {
+        return None;
+    }
+    i32::try_from(previous_end - i64::from(lines[0].vertical_pos)).ok()
+}

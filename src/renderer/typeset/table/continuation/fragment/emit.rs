@@ -1661,7 +1661,7 @@ impl TypesetEngine {
                     terminal_host_push +=
                         (st.current_height - flow_after_terminal_advance).max(0.0);
                 }
-                self.post_emit_visible_rowbreak_host_text(
+                let host_line_emitted = self.post_emit_visible_rowbreak_host_text(
                     st,
                     para_idx,
                     ctrl_idx,
@@ -1671,6 +1671,33 @@ impl TypesetEngine {
                     styles,
                     terminal_host_push,
                 );
+                if !host_line_emitted {
+                    // 이어진 조각이 단 맨 위에서 시작한 쪽에서만 host 저장 줄 좌표가 그 단의
+                    // 좌표다.
+                    let continuation_at_column_top = matches!(
+                        st.current_items.first(),
+                        Some(PageItem::PartialTable { para_index, .. }) if *para_index == para_idx
+                    ) && st.current_zone_y_offset == 0.0;
+                    if let Some(successor_origin) = stored_blank_host_successor_origin(
+                        input.source.paragraphs_all,
+                        para_idx,
+                        table,
+                        st.profile.hwp5_stored_pagination_layout()
+                            && !st.profile.session_edited()
+                            && !st.current_endnote_flow
+                            && continuation_at_column_top,
+                        self.dpi,
+                    ) {
+                        // 공백만 든 host 글줄도 줄 상자를 차지한다. 한/글은 저장 사다리가 새
+                        // 쪽으로 되감은 그 줄 아래, 다음 문단의 저장 원점에서 잇는다. 흐름이
+                        // 이미 그 아래면 그대로 둔다(07362 157쪽: 조각 끝 221.3px, host 16398,
+                        // 다음 17018 = 226.9px / 07830 13쪽: 흐름 224.0px = 다음 16798).
+                        if st.current_height < successor_origin {
+                            st.align_flow_to(successor_origin);
+                        }
+                        st.record_stored_paragraph_flow_end(para_idx, st.current_height);
+                    }
+                }
             }
             if queue_table_footnotes {
                 self.register_queued_table_footnotes(
@@ -2617,10 +2644,21 @@ impl TypesetEngine {
         // 첫 조각의 위는 흐름 커서가 아니라 호스트의 저장 vpos 다 — 렌더러가 그 자리에 칠하고,
         // 흐름은 저장 사다리보다 늦을 수 있다(7062: 흐름 484.3 ↔ 저장 488.8, 156645214:
         // 116.3 ↔ 121.0). 흐름으로 재면 첫 상자가 그만큼 커져 끝 상자가 모자란다.
+        // 칸 문단 사이의 저장 되감김이 첫 프레임을 개체 높이(sz.height) 안에서 닫으면 첫 상자는
+        // 개체 높이다. 쪽 바닥까지의 흐름 높이로 재면 끝 상자(칸 높이 − 상자 합)가 그
+        // 차이만큼 커진다(07362 46·47쪽: 첫 상자 51.1px = 개체 높이, 끝 상자 158.3px).
+        let cross_paragraph_opening_frame = single_cell_fragment_shape
+            && !is_continuation
+            && cursor_row == 0
+            && start_cut.is_empty()
+            && split_end_cut.len() == 1
+            && layout_engine.native_stored_table_has_cross_paragraph_frames(table);
         let single_cell_box_height = if let Some(height) = source_single_cell_band {
             Some(height)
         } else if declared_opening_frame {
             Some(partial_height)
+        } else if cross_paragraph_opening_frame {
+            Some(hwpunit_to_px(table.common.height as i32, self.dpi))
         } else {
             single_cell_box_height
         }
@@ -3594,4 +3632,60 @@ fn stored_page_opening_host_below_table(
             == i64::from(table.outer_margin_top)
                 + i64::from(table.common.height)
                 + i64::from(table.outer_margin_bottom)
+}
+
+/// 공백만 든 host 의 저장 글줄이 이어진 쪽으로 되감겼을 때 다음 문단의 저장 원점(px).
+/// 저장 사다리가 그 줄을 앞 문단보다 앞 좌표로 되감아 새 쪽에 두고, 다음 문단이 그 줄
+/// 끝(줄간격 포함) 아래에서 이어질 때만 돌려준다. 그 쪽의 저장 좌표는 단 맨 위 기준이다.
+fn stored_blank_host_successor_origin(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para_idx: usize,
+    table: &crate::model::table::Table,
+    stored_layout: bool,
+    dpi: f64,
+) -> Option<f64> {
+    let host = paragraphs.get(para_idx)?;
+    let prev = paragraphs.get(para_idx.checked_sub(1)?)?;
+    let next = paragraphs.get(para_idx + 1)?;
+    // host 줄이 여럿이면 표가 앵커된 마지막 줄만 조각 뒤에 놓인다. 그 줄은 앞 host 줄보다
+    // 앞 좌표로 되감겨 새 쪽에 저장된다(07362 345쪽 pi=2915: 줄 나눔 줄0 30180, 앵커 줄1
+    // 24644 = 이어진 조각 끝, 다음 문단 26816 = 줄1 + 1100 + 772 + 앞 간격 300).
+    let (line, prev_last) = match host.line_segs.as_slice() {
+        [line] => (line, prev.line_segs.last()?),
+        [.., before, line] => {
+            if host.controls.len() != 1
+                || crate::renderer::layout::control_line_seg_index(host, 0)?
+                    != host.line_segs.len() - 1
+            {
+                return None;
+            }
+            (line, before)
+        }
+        [] => return None,
+    };
+    let next_first = next.line_segs.first()?;
+    let synthetic = |seg: &crate::model::paragraph::LineSeg| {
+        seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+    };
+    if !stored_layout
+        || table.common.treat_as_char
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+        || host.text.is_empty()
+        || crate::renderer::layout::para_has_non_whitespace_text(host)
+        || [host, prev, next]
+            .iter()
+            .any(|para| para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty)
+        || [line, prev_last, next_first].into_iter().any(synthetic)
+        || line.line_height <= 0
+        || line.vertical_pos >= prev_last.vertical_pos
+    {
+        return None;
+    }
+    let end = line
+        .vertical_pos
+        .checked_add(line.line_height)?
+        .checked_add(line.line_spacing.max(0))?;
+    (next_first.vertical_pos >= end)
+        .then(|| crate::renderer::hwpunit_to_px(next_first.vertical_pos, dpi))
 }
