@@ -506,6 +506,8 @@ pub(super) fn resolve_typeface_for_character<'a>(
     character: char,
     font_mgr: &FontMgr,
     style: FontStyle,
+    custom: &TypefaceCatalog,
+    bundled: &TypefaceCatalog,
 ) -> Option<std::borrow::Cow<'a, TypefaceCandidate>> {
     if let Some(candidate) = select_typeface_for_character(chain, character) {
         return Some(std::borrow::Cow::Borrowed(candidate));
@@ -517,16 +519,41 @@ pub(super) fn resolve_typeface_for_character<'a>(
     {
         return None;
     }
-    let candidate = TypefaceCandidate {
-        typeface: font_mgr.match_family_style_character("", style, &["ko"], character as i32)?,
-        source: "system",
-        declared: false,
-        family_order: usize::MAX,
+    let covered = |face, source| {
+        let candidate = TypefaceCandidate {
+            typeface: face,
+            source,
+            declared: false,
+            family_order: usize::MAX,
+        };
+        select_typeface_for_character(std::slice::from_ref(&candidate), character)
+            .is_some()
+            .then_some(std::borrow::Cow::Owned(candidate))
     };
-    // Reuse the same missing/LastResort/empty-symbol checks as the named ladder.
-    select_typeface_for_character(std::slice::from_ref(&candidate), character)
-        .is_some()
-        .then_some(std::borrow::Cow::Owned(candidate))
+    if let Some(candidate) = font_mgr
+        .match_family_style_character("", style, &["ko"], character as i32)
+        .and_then(|face| covered(face, "system"))
+    {
+        return Some(candidate);
+    }
+
+    // Fontconfig/CoreText cannot see private fonts passed to Native Skia.
+    // A GulimChe run can exhaust its monospace and platform candidates even
+    // though the supplied Korean text fallback covers the missing syllable.
+    if !matches!(character, '가'..='힣') {
+        return None;
+    }
+    let families = generic_fallback_for_weight("", *style.weight() >= 600);
+    for (catalog, source) in [(custom, "custom"), (bundled, "bundled")] {
+        if let Some(candidate) = catalog
+            .candidates(&families, style)
+            .into_iter()
+            .find_map(|face| covered(face, source))
+        {
+            return Some(candidate);
+        }
+    }
+    None
 }
 
 fn has_empty_symbol_glyph(typeface: &Typeface, character: char) -> bool {

@@ -717,6 +717,8 @@ impl SkiaLayerRenderer {
             character,
             &self.font_mgr,
             font_style_for_text(style),
+            &self.custom_typefaces,
+            &self.bundled_typefaces,
         );
         if let Some(std::borrow::Cow::Owned(candidate)) = selected.as_ref() {
             let family = candidate.typeface.family_name();

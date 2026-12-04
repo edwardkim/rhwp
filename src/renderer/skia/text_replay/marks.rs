@@ -155,23 +155,28 @@ fn paragraph_mark_font(replay: &SkiaTextReplay<'_>, style: &TextStyle, mut font:
         &crate::renderer::native_font_family_for_style(style),
         normal,
     );
-    let fallback = resolve_typeface_for_character(&candidates, MARK, replay.font_mgr, normal)
-        .map(|candidate| candidate.typeface.clone())
-        .or_else(|| {
-            // The native editor can run with only a supplied Korean font. Keep a real
-            // Unicode glyph for both raster and PDF output in that case.
-            static PACKAGED: OnceLock<Option<Typeface>> = OnceLock::new();
-            PACKAGED
-                .get_or_init(|| {
-                    FontMgr::default().new_from_bytes(
-                        include_bytes!(
-                            "../../../../assets/native-skia/RHWPParagraphMark-Regular.ttf"
-                        ),
-                        None,
-                    )
-                })
-                .clone()
-        });
+    let fallback = resolve_typeface_for_character(
+        &candidates,
+        MARK,
+        replay.font_mgr,
+        normal,
+        replay.custom_typefaces,
+        replay.bundled_typefaces,
+    )
+    .map(|candidate| candidate.typeface.clone())
+    .or_else(|| {
+        // The native editor can run with only a supplied Korean font. Keep a real
+        // Unicode glyph for both raster and PDF output in that case.
+        static PACKAGED: OnceLock<Option<Typeface>> = OnceLock::new();
+        PACKAGED
+            .get_or_init(|| {
+                FontMgr::default().new_from_bytes(
+                    include_bytes!("../../../../assets/native-skia/RHWPParagraphMark-Regular.ttf"),
+                    None,
+                )
+            })
+            .clone()
+    });
     if let Some(face) = fallback {
         font.set_typeface(super::super::pdf_fonts::for_output(
             replay.pdf_fonts,
