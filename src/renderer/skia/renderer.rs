@@ -1502,13 +1502,13 @@ impl SkiaLayerRenderer {
                     }
                     Ok::<(), HwpError>(())
                 };
-                let current_matrix = canvas.local_to_device_as_3x3();
-                let cache_key = (*cache_hint == CacheHint::StaticSubtree
+                let cache_entry = (*cache_hint == CacheHint::StaticSubtree
                     && cache_context.pdf_headings.is_none()
                     && self.picture_cache.borrow().enabled())
                 .then_some(cache_context.seed)
                 .flatten()
                 .and_then(|seed| {
+                    let current_matrix = canvas.local_to_device_as_3x3();
                     debug_key(&(
                         seed,
                         node,
@@ -1518,8 +1518,10 @@ impl SkiaLayerRenderer {
                         current_matrix,
                         child_context.policy,
                     ))
+                    .map(|key| (key, current_matrix))
                 });
-                let cached = cache_key.and_then(|key| self.picture_cache.borrow_mut().get(key));
+                let cached =
+                    cache_entry.and_then(|(key, _)| self.picture_cache.borrow_mut().get(key));
                 if let Some(cached) = cached {
                     for report in cached.selection_updates {
                         cache_context
@@ -1541,12 +1543,17 @@ impl SkiaLayerRenderer {
                     *next_text_source_id = cached.next_text_source_id;
                     return Ok(());
                 }
-                let recording = cache_key.and_then(|key| {
+                let recording = cache_entry.and_then(|(key, current_matrix)| {
                     let inverse = current_matrix.invert()?;
                     let (bounds, _) = current_matrix.map_rect(cache_context.page_bounds);
-                    (bounds.is_finite() && !bounds.is_empty()).then_some((key, inverse, bounds))
+                    (bounds.is_finite() && !bounds.is_empty()).then_some((
+                        key,
+                        current_matrix,
+                        inverse,
+                        bounds,
+                    ))
                 });
-                if let Some((key, inverse_matrix, bounds)) = recording {
+                if let Some((key, current_matrix, inverse_matrix, bounds)) = recording {
                     let (update_start, rejection_start, dropped_start) = {
                         let diagnostics = cache_context.diagnostics.borrow();
                         (
