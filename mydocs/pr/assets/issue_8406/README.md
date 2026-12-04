@@ -1,10 +1,10 @@
 # #8406 PDF 편집 가져오기 본문 위·아래 끝과 1단 단 정의 저장 증적
 
-- 측정 source: base `upstream/devel` `bf6a2bea11` + fix 커밋 `acfa5ecf97`(이 증적 커밋 직전).
+- 측정 source: base `upstream/devel` `bf6a2bea11` + 이 증적과 함께 커밋한 fix 두 개(`acfa5ecf97`, 후속 보정).
 - Native: `cargo build --locked --release --features native-skia`, `rhwp.exe` SHA-256
-  `a3ea55eaad704808f8820e596cb7cad8f51ed4dcf64989e2638d7e3ca51cef2f`.
+  `6ec8f04c59f0394a54fe7d5a39a40bf887f24af9bbe24c3f11cd1246e8f762de`.
 - fresh WASM: `scripts/wasm-pack-locked.sh --target web --out-dir pkg`, `rhwp_bg.wasm` SHA-256
-  `8551d7ed70b201f4dec276b4970233c7001920855ebee8521b5dc7653f315a61`.
+  `f76aace077fc1dc31c43ab647158f701f73b25addfd16c0ddb2c74a1166c104e`.
 - 측정: `scripts/visual_sweep.py --silhouette-only --dpi 96`, `RHWP_FONT_PATH` 없음(Windows 11 설치 글꼴),
   Chrome `VISUAL_SWEEP_CHROME`.
 
@@ -32,21 +32,34 @@
 대표 review·overlay: `short-review-native.png`, `short-overlay-native.png`, `short-review-wasm.png`,
 `short-overlay-wasm.png`(한/글 2024 Print 대비).
 
+## samples PDF 전체 회귀(편집 가져오기, Native)
+
+`samples/` 아래 PDF 93건을 base(`bf6a2bea11`)와 후보로 각각 `import-pdf --layout editable` 했다.
+
+- 저장본이 바이트까지 같은 13건 외에, 쪽수가 같은 문서는 모든 쪽의 원본 PDF 대비 raw 실루엣이 base 와 같다(하락 0).
+- 쪽수가 바뀐 27건: 25건이 원본 PDF 쪽수와 같아졌고(모두 base 보다 1쪽 적음), 2건은 원본에 가까워졌다
+  (`2022년 국립국어원 업무계획.pdf` 44→43, 원본 35 / `hwpx/form-002.pdf` 15→12, 원본 10).
+- 원본과 쪽수가 같아진 25건은 base 에서는 쪽수가 달라 측정할 수 없었다. 후보 최저값 중 98% 미만인
+  `21868765_별표2_보건소_분장사무.pdf`(45.46)·`hwpx/form-01-2024.pdf`(71.99)·`issue6938/mixed_chart.pdf`(93.69)·
+  `issue7190/36473713_leading_control_lines-2020.pdf`(92.80)·`issue7406/7406_OLE__CHART.pdf`(97.25)·
+  `issue7688/reference/equation-inline-2020.pdf`(97.36)·`pua-test.pdf`(96.77)은 표·차트·수식 인식이 원본과 다른
+  가져오기 한계로, 이 수정 범위(쪽 넘침) 밖이다.
+
 ## SHA-256
 
 ```
-989c4a006b99c369e013ccac48b7852b209d7426abd19e9cc0c6f7ec6b083c2c inputs/compound-editable.hwp
-20882197086288b660027e3760dbc10ba02cf24d7d842cbc6b24ce82ae9cbebd inputs/shapegroup-editable.hwp
+e4f9289ee475a063104e943afb296e5e4b06f387dca672e0e83a4c9d3bd19138 inputs/compound-editable.hwp
+1f2a39a0652ceb9dbd4e55ff7c74d6730ec942d193b42b2440c25533c8ae5ae4 inputs/shapegroup-editable.hwp
 9701a4d28cc08cd2474786c212ddad659697436cfeffe45124fb25fe1a710981 inputs/short-editable-before.hwp
-790c7bfabfb96a81fe2a7fc0891eb809ac5522abceeb0b1aff440861746f523d inputs/short-editable.hwp
-400113c3ed1ec90811b62f98069e6fa0af52db7941d61208612642ba101ab9cc inputs/sizes1-editable.hwp
-15d14bd07b53d4778ae8d7ac055b92ccb6db78b961a7bb13741541a0a90b3d1a inputs/sizes2-editable.hwp
-348d979b993bd5e06a07d32800de021c9d5c4a9ed17bbc537fad58ebd78cf106 inputs/widths-editable.hwp
-a1fa7dfb9990c50728c9c79f0ff3e12631a725dfab3bed2f67f4f732f4598920 pdf/issue8406/compound-editable-2024.pdf
-41b5a548690c6ca6118946fea1444b82aaee2a7e8d85ee7c0e87d25277dd54f1 pdf/issue8406/shapegroup-editable-2024.pdf
-42ed685aba955c5250c87a572d1976e9c1ca46b569f5f5d36840308c53217f75 pdf/issue8406/short-editable-2024.pdf
+e2a62bb6d014a2e9bf9440202c33d1625ac3fce3fd10e23ca927d4b6dd8c5d1d inputs/short-editable.hwp
+fb0321284c9f05e38f56fa7522b138ff1971a6b439b7fcc029591fcd51799ba1 inputs/sizes1-editable.hwp
+4c36ff24ed1298002c410b232b9a06f3e3d56da86bc3093f8ff7ab79bcadded7 inputs/sizes2-editable.hwp
+7e5a0e4b36471487c4cd5a319c2436676c06ce75201a2b467f36d0275cec57a8 inputs/widths-editable.hwp
+b618951ef352b04f2e8e0747e5951ea2f55328b8722838629b930a8b05756e05 pdf/issue8406/compound-editable-2024.pdf
+50bfdf545427416f93be6c57c8477dfbf03f24c82e9b6543e6c5ea9017921b2d pdf/issue8406/shapegroup-editable-2024.pdf
+ec766b10eb9ecc115daad92f73ae109062ba9c0d079f6f4aafaaf87c93d1d198 pdf/issue8406/short-editable-2024.pdf
 cdab247d1d8a9deb351818714af1e831ba98cce1d072c23e58d1f19096e7ada1 pdf/issue8406/short-editable-before-2024.pdf
-826793ec2002af7ab31f221b2dcaa9809d23b1bd236c2531b0072a4fe681e5a3 pdf/issue8406/sizes1-editable-2024.pdf
-ddb407e423bebbfe37948bacde5288f3368cde46e2d183cf289786be31f38066 pdf/issue8406/sizes2-editable-2024.pdf
-c3cda27def51702609228beb412ebe0d16d0e76dbffe47a02278979bb3c8482e pdf/issue8406/widths-editable-2024.pdf
+a064083eb1f949686bfcc44da149bafa060c433e2bea6474304718350040191b pdf/issue8406/sizes1-editable-2024.pdf
+21a968589946d880ac5f6e35eed622209514d3b169f08f8081842ed2b4b63420 pdf/issue8406/sizes2-editable-2024.pdf
+64f1185989930cd7daefa21fcbf34cd0c8abe82dd6fef5cbd3eba0e4881cc8e7 pdf/issue8406/widths-editable-2024.pdf
 ```
