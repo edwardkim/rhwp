@@ -29,7 +29,6 @@ fn target_paragraph<'a>(doc: &'a DocumentCore, target: &HyperlinkTarget) -> &'a 
 
 fn picture_positions(doc: &DocumentCore, target: &HyperlinkTarget) -> Vec<usize> {
     let para = target_paragraph(doc, target);
-    assert_eq!(para.text, TEXT);
     let positions = para.control_text_positions();
     para.controls
         .iter()
@@ -51,6 +50,110 @@ fn picture_positions(doc: &DocumentCore, target: &HyperlinkTarget) -> Vec<usize>
             Some(positions[index])
         })
         .collect()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LinkOperation<'a> {
+    Update,
+    Replace(&'a str),
+    Remove,
+}
+
+fn check_reopened_link_operation(operation: LinkOperation<'_>) {
+    for with_cell in [false, true] {
+        for anchors in [
+            &[][..],
+            &[23],
+            &[NEW_RANGE.0],
+            &[NEW_RANGE.1],
+            &[NEW_RANGE.0, NEW_RANGE.1],
+        ] {
+            let (mut doc, target) = source(with_cell, anchors);
+            let original_link = doc.hyperlinks_native(&target).unwrap().remove(0);
+            doc.insert_hyperlink_native(&target, NEW_RANGE.0, NEW_RANGE.1, NEW)
+                .unwrap();
+            for input_hwpx in [false, true] {
+                let mut reopened = DocumentCore::from_bytes(&save(&doc, input_hwpx)).unwrap();
+                let new_link = reopened.hyperlinks_native(&target).unwrap().remove(1);
+                let updated_url = "https://example.org/updated";
+                let label = match operation {
+                    LinkOperation::Replace(text) => text,
+                    _ => "Newer",
+                };
+                let label_len = label.chars().count();
+                let result = match operation {
+                    LinkOperation::Update => reopened
+                        .update_hyperlink_native(&target, new_link.field_id, updated_url)
+                        .map(|_| ()),
+                    LinkOperation::Replace(_) => reopened
+                        .replace_hyperlink_text_native(&target, new_link.field_id, label)
+                        .map(|_| ()),
+                    LinkOperation::Remove => {
+                        reopened.remove_hyperlink_native(&target, new_link.field_id)
+                    }
+                };
+                assert!(result.is_ok(), "{operation:?}, cell={with_cell}, hwpx={input_hwpx}, anchors={anchors:?}: {result:?}");
+
+                for output_hwpx in [false, true] {
+                    let saved = DocumentCore::from_bytes(&save(&reopened, output_hwpx)).unwrap();
+                    let expected_anchors: Vec<_> = anchors
+                        .iter()
+                        .map(|&anchor| {
+                            if anchor >= NEW_RANGE.1 {
+                                anchor - (NEW_RANGE.1 - NEW_RANGE.0) + label_len
+                            } else {
+                                anchor
+                            }
+                        })
+                        .collect();
+                    assert_eq!(picture_positions(&saved, &target), expected_anchors);
+                    let para = target_paragraph(&saved, &target);
+                    assert!(para
+                        .field_ranges
+                        .iter()
+                        .all(|range| range.inner_slot_count == 0));
+                    let links = saved.hyperlinks_native(&target).unwrap();
+                    assert_eq!(links[0], original_link);
+                    assert_eq!(para.text, TEXT.replace("Newer", label));
+                    if operation == LinkOperation::Remove {
+                        assert_eq!(links.len(), 1);
+                    } else {
+                        assert_eq!(links.len(), 2);
+                        let link = &links[1];
+                        assert_eq!(link.field_id, new_link.field_id);
+                        assert_eq!(link.start, NEW_RANGE.0);
+                        assert_eq!(link.end, NEW_RANGE.0 + label_len);
+                        assert_eq!(link.text, label);
+                        assert_eq!(
+                            link.uri,
+                            if operation == LinkOperation::Update {
+                                updated_url
+                            } else {
+                                NEW
+                            }
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn updates_reopened_text_links_beside_pictures() {
+    check_reopened_link_operation(LinkOperation::Update);
+}
+
+#[test]
+fn replaces_reopened_text_links_beside_pictures() {
+    for label in ["😀 Updated", "새😀"] {
+        check_reopened_link_operation(LinkOperation::Replace(label));
+    }
+}
+
+#[test]
+fn removes_reopened_text_links_beside_pictures() {
+    check_reopened_link_operation(LinkOperation::Remove);
 }
 
 fn source(with_cell: bool, anchors: &[usize]) -> (DocumentCore, HyperlinkTarget) {
@@ -139,6 +242,7 @@ fn check_cross_format_roundtrips(anchor_cases: &[&[usize]]) {
                     .expect("insert a text link away from the picture slots");
                 let verify = |doc: &DocumentCore| {
                     assert_eq!(picture_positions(doc, &target), anchors);
+                    assert_eq!(target_paragraph(doc, &target).text, TEXT);
                     assert!(
                         target_paragraph(doc, &target)
                             .field_ranges
@@ -190,5 +294,27 @@ fn refuses_a_picture_inside_the_new_link_and_preserves_the_document() {
             .is_err());
         assert_eq!(save(&doc, false), before);
         assert_eq!(picture_positions(&doc, &target), [17]);
+    }
+}
+
+#[test]
+fn reopened_editing_refuses_a_link_that_contains_a_picture() {
+    for with_cell in [false, true] {
+        let (source, target) = source(with_cell, &[4]);
+        for hwpx in [false, true] {
+            let mut doc = DocumentCore::from_bytes(&save(&source, hwpx)).unwrap();
+            let link = doc.hyperlinks_native(&target).unwrap().remove(0);
+            assert_eq!((link.start, link.end), (2, 7));
+            assert_eq!(picture_positions(&doc, &target), [4]);
+            let before = save(&doc, hwpx);
+            assert!(doc
+                .update_hyperlink_native(&target, link.field_id, NEW)
+                .is_err());
+            assert!(doc
+                .replace_hyperlink_text_native(&target, link.field_id, "Changed")
+                .is_err());
+            assert!(doc.remove_hyperlink_native(&target, link.field_id).is_err());
+            assert_eq!(save(&doc, hwpx), before);
+        }
     }
 }
