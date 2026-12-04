@@ -1859,7 +1859,15 @@ impl DocumentCore {
                     None // 이미 맨 앞
                 } else {
                     let max_z = shape_infos[last_pos].0;
-                    Some((max_z + 1, None))
+                    let Some(rank) = max_z.checked_add(1) else {
+                        return self.reorder_shapes_at_rank_limit(
+                            section_idx,
+                            shape_infos,
+                            target_pos,
+                            last_pos,
+                        );
+                    };
+                    Some((rank, None))
                 }
             }
             "back" => {
@@ -1867,7 +1875,15 @@ impl DocumentCore {
                     None // 이미 맨 뒤
                 } else {
                     let min_z = shape_infos[0].0;
-                    Some((min_z - 1, None))
+                    let Some(rank) = min_z.checked_sub(1) else {
+                        return self.reorder_shapes_at_rank_limit(
+                            section_idx,
+                            shape_infos,
+                            target_pos,
+                            0,
+                        );
+                    };
+                    Some((rank, None))
                 }
             }
             "forward" => {
@@ -1877,7 +1893,15 @@ impl DocumentCore {
                     let neighbor = shape_infos[target_pos + 1];
                     if current_z == neighbor.0 {
                         // 같은 z_order — 대상만 +1하여 이웃 위로 이동
-                        Some((current_z + 1, None))
+                        let Some(rank) = current_z.checked_add(1) else {
+                            return self.reorder_shapes_at_rank_limit(
+                                section_idx,
+                                shape_infos,
+                                target_pos,
+                                target_pos + 1,
+                            );
+                        };
+                        Some((rank, None))
                     } else {
                         // 다른 z_order — 이웃과 z_order 교환
                         Some((neighbor.0, Some((neighbor.1, neighbor.2, current_z))))
@@ -1891,7 +1915,15 @@ impl DocumentCore {
                     let neighbor = shape_infos[target_pos - 1];
                     if current_z == neighbor.0 {
                         // 같은 z_order — 대상만 -1하여 이웃 아래로 이동
-                        Some((current_z - 1, None))
+                        let Some(rank) = current_z.checked_sub(1) else {
+                            return self.reorder_shapes_at_rank_limit(
+                                section_idx,
+                                shape_infos,
+                                target_pos,
+                                target_pos - 1,
+                            );
+                        };
+                        Some((rank, None))
                     } else {
                         // 다른 z_order — 이웃과 z_order 교환
                         Some((neighbor.0, Some((neighbor.1, neighbor.2, current_z))))
@@ -1951,6 +1983,39 @@ impl DocumentCore {
             "\"zOrder\":{},\"moves\":[{}]",
             new_z, moves_json
         )))
+    }
+
+    fn reorder_shapes_at_rank_limit(
+        &mut self,
+        section_idx: usize,
+        shapes: Vec<ShapeRank>,
+        target: usize,
+        destination: usize,
+    ) -> Result<String, HwpError> {
+        let (previous_rank, paragraph, control) = shapes[target];
+        let changes = plan_shape_ranks_at_limit(shapes, target, destination).ok_or_else(|| {
+            HwpError::RenderError("도형의 상대 순위를 32비트 범위에 배정할 수 없습니다".to_owned())
+        })?;
+        let moves: Vec<_> = changes.iter().map(|entry| serde_json::json!({
+            "ppi": entry.paragraph, "ci": entry.control, "before": entry.before, "after": entry.after,
+        })).collect();
+        let pairs: Vec<_> = changes
+            .iter()
+            .map(|entry| {
+                serde_json::json!({
+                    "ppi": entry.paragraph, "ci": entry.control, "z": entry.after,
+                })
+            })
+            .collect();
+        let rank = changes
+            .iter()
+            .find(|entry| entry.paragraph == paragraph && entry.control == control)
+            .map_or(previous_rank, |entry| entry.after);
+        self.apply_shape_z_order_pairs_native(
+            section_idx,
+            &serde_json::to_string(&pairs).unwrap(),
+        )?;
+        Ok(serde_json::json!({"ok": true, "zOrder": rank, "moves": moves}).to_string())
     }
 
     /// [#5769 후속] z 순서 절대 대입 — `SetZOrderCommand` 의 undo/redo 가 쓴다.
@@ -3277,6 +3342,62 @@ pub(crate) fn reflow_shape_caption_if_width_changed(
             is_hwp3_variant,
         );
     }
+}
+
+type ShapeRank = (i32, usize, usize);
+
+#[derive(Debug, PartialEq, Eq)]
+struct ShapeRankChange {
+    paragraph: usize,
+    control: usize,
+    before: i32,
+    after: i32,
+}
+
+/// Reuse existing rank values where possible. Equal ranks keep document order,
+/// so reserve a gap only where the desired order reverses the two addresses.
+fn plan_shape_ranks_at_limit(
+    mut order: Vec<ShapeRank>,
+    target: usize,
+    destination: usize,
+) -> Option<Vec<ShapeRankChange>> {
+    let boundary_rank = order[destination].0;
+    let moved = order.remove(target);
+    order.insert(destination, moved);
+
+    let strict_increase =
+        |left: ShapeRank, right: ShapeRank| i64::from((left.1, left.2) > (right.1, right.2));
+    let mut upper = vec![i64::from(i32::MAX); order.len()];
+    for index in (0..order.len() - 1).rev() {
+        upper[index] = upper[index + 1] - strict_increase(order[index], order[index + 1]);
+    }
+
+    let mut changes = Vec::new();
+    let mut lower = i64::from(i32::MIN);
+    for (index, &(before, paragraph, control)) in order.iter().enumerate() {
+        if lower > upper[index] {
+            return None;
+        }
+        let preferred = if index == destination {
+            boundary_rank
+        } else {
+            before
+        };
+        let rank = i64::from(preferred).clamp(lower, upper[index]);
+        let after = i32::try_from(rank).ok()?;
+        if before != after {
+            changes.push(ShapeRankChange {
+                paragraph,
+                control,
+                before,
+                after,
+            });
+        }
+        if let Some(next) = order.get(index + 1) {
+            lower = rank + strict_increase(order[index], *next);
+        }
+    }
+    Some(changes)
 }
 
 #[cfg(test)]
