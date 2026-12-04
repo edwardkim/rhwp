@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { defaultShortcuts, matchShortcut } from '../src/command/shortcut-map.ts';
-import { CellBlockLetterImeGuard } from '../src/command/contextual-shortcut.ts';
+import { CellBlockLetterImeGuard, resolveCellBlockLetterShortcut } from '../src/command/contextual-shortcut.ts';
 
 function key(input: Partial<KeyboardEvent>): KeyboardEvent {
   return {
@@ -98,6 +98,64 @@ test('Ctrl+N/Q 코드 단축키는 시간 제한과 IME guard 를 갖고 명령 
   const dispatch = body.indexOf('this.dispatcher.dispatch(cmdId');
   assert.ok(arm >= 0 && dispatch > arm, '명령 실행 전에 IME guard 를 arm 해야 한다');
   assert.match(src.slice(end), /this\._pendingChordAt = Date\.now\(\)/);
+});
+
+test('한/글 Alt+Insert 는 데스크톱 앱에서 줄/칸 추가하기 대화상자를 연다', () => {
+  assert.equal(command({ key: 'Insert', code: 'Insert', altKey: true }), null, '웹판은 Alt+Enter 로 통일(task 1481)');
+  assert.equal(asDesktop(() => command({ key: 'Insert', code: 'Insert', altKey: true })), 'table:insert-row-col');
+  assert.equal(command({ key: 'Delete', code: 'Delete', altKey: true }), 'table:delete-row-col');
+});
+
+test('셀 블록 P 는 표/셀 속성 (영문·한글 자판·조합 중)', () => {
+  const ctx = { inCellSelectionMode: true };
+  const expected = { kind: 'dispatch', commandId: 'table:cell-props' };
+  assert.deepEqual(resolveCellBlockLetterShortcut(key({ key: 'p', code: 'KeyP' }), ctx), expected);
+  assert.deepEqual(resolveCellBlockLetterShortcut(key({ key: 'ㅔ', code: 'KeyP' }), ctx), expected);
+  assert.deepEqual(resolveCellBlockLetterShortcut(key({ key: 'Process', code: 'KeyP' }), ctx), expected);
+  assert.equal(resolveCellBlockLetterShortcut(key({ key: 'p', code: 'KeyP' }), { inCellSelectionMode: false }), null);
+});
+
+test('표 칸 안 Ctrl+Enter/Backspace/Tab 은 쪽 나누기·단어 지우기보다 먼저 처리한다', () => {
+  const src = readFileSync(new URL('../src/engine/input-handler-keyboard.ts', import.meta.url), 'utf8');
+  const ctrl = src.slice(src.indexOf('export function handleCtrlKey'));
+  const tableFirst = ctrl.indexOf('dispatchTableCellCtrlShortcut.call(this, e)');
+  const generic = ctrl.indexOf('matchShortcut(e, defaultShortcuts)');
+  assert.ok(tableFirst >= 0 && generic > tableFirst, '표 칸 Ctrl 단축키가 page:break 매핑보다 먼저여야 한다');
+
+  const fn = src.slice(src.indexOf('export function dispatchTableCellCtrlShortcut'), src.indexOf('function moveTableCellByAltArrow'));
+  assert.match(fn, /case 'Enter':[\s\S]*insertTableRowBelowByKeyboard/);
+  assert.match(fn, /case 'Backspace':[\s\S]*'table:delete-row'/);
+  assert.match(fn, /case 'Tab':[\s\S]*InsertTabCommand/);
+});
+
+test('Ctrl+Enter 줄 추가는 현재 줄(병합 포함) 아래에 넣고 새 줄의 같은 칸으로 간다', () => {
+  const src = readFileSync(new URL('../src/engine/input-handler-keyboard.ts', import.meta.url), 'utf8');
+  const fn = src.slice(src.indexOf('function insertTableRowBelowByKeyboard'), src.indexOf('export function dispatchTableCellCtrlShortcut'));
+  assert.match(fn, /info\.row \+ Math\.max\(1, info\.rowSpan \|\| 1\) - 1/);
+  assert.match(fn, /insertTableRow\(sec, ppi, ci, insertAfterRow, true\)/);
+  assert.match(fn, /col >= c\.col && col < c\.col \+ c\.colSpan/);
+  assert.match(fn, /isNestedCellPosition\(pos\)/);
+});
+
+test('Alt+방향키 칸 이동은 일반 탐색보다 먼저, Shift+F5·F7·F8·Shift+Esc 도 연결된다', () => {
+  const src = readFileSync(new URL('../src/engine/input-handler-keyboard.ts', import.meta.url), 'utf8');
+  const alt = src.indexOf('if (moveTableCellByAltArrow.call(this, e)) return;');
+  const nav = src.indexOf('if (handleNavigationShortcut.call(this, e)) return;', alt);
+  assert.ok(alt >= 0 && nav > alt);
+  assert.match(src, /if \(e\.shiftKey\) this\.cursor\.advanceCellSelectionPhase\(\);/);
+  assert.match(src, /selectCellBlockLine\.call\(this, e\.key === 'F7' \? 'col' : 'row'\)/);
+  assert.match(src, /e\.shiftKey && inCell[\s\S]{0,120}exitTableByShiftEsc\.call\(this\)/);
+  assert.match(src, /if \(e\.shiftKey\) exitTableByShiftEsc\.call\(this\);/, '셀 블록에서도 Shift+Esc 로 표를 빠져나간다');
+  // F7/F8 은 블록 범위가 아니라 캐럿이 있는 칸 기준이어야 F7 뒤 F8 이 표 전체가 되지 않는다.
+  const line = src.slice(src.indexOf('function selectCellBlockLine'), src.indexOf('/** ClipboardEvent cut'));
+  assert.doesNotMatch(line, /getSelectedCellRange/);
+  assert.match(line, /this\.cursor\.getPosition\(\)/);
+});
+
+test('줄 지우기 명령은 지운 뒤 캐럿 칸을 보정하는 경로를 쓴다', () => {
+  const table = readFileSync(new URL('../src/command/commands/table.ts', import.meta.url), 'utf8');
+  const def = table.slice(table.indexOf("id: 'table:delete-row'"), table.indexOf("id: 'table:delete-col'"));
+  assert.match(def, /applyTableDeleteRowColumn\(services, 'row'\)/);
 });
 
 test('표 만들기 상세 대화상자는 취소 시 편집 포커스를 되돌린다', () => {

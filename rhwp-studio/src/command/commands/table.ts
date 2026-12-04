@@ -514,6 +514,7 @@ export const tableCommands: CommandDef[] = [
   {
     id: 'table:insert-row-below',
     label: t('command.table.insertRowBelow.registryLabel'),
+    shortcutLabel: 'Ctrl+Enter',
     canExecute: inTable,
     execute(services) {
       const ih = services.getInputHandler();
@@ -574,21 +575,12 @@ export const tableCommands: CommandDef[] = [
   {
     id: 'table:delete-row',
     label: t('command.table.deleteRow.registryLabel'),
+    shortcutLabel: 'Ctrl+Backspace',
     canExecute: inTable,
     execute(services) {
-      const ih = services.getInputHandler();
-      if (!ih) return;
-      const pos = ih.getCursorPosition();
-      if (pos.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      const cellInfo = services.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
-      safeTableOp(() => ih.executeOperation({
-        kind: 'snapshot',
-        operationType: 'deleteTableRow',
-        operation: (wasm) => {
-          wasm.deleteTableRow(pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!, cellInfo.row);
-          return pos;
-        },
-      }), '줄 지우기');
+      // 줄/칸 지우기 대화상자와 같은 경로 — 지운 뒤 캐럿 칸을 남은 표 안으로 보정하고(#1483),
+      // 마지막 줄이면 표 밖으로 옮긴다. 종전에는 지워진 줄의 칸 번호를 그대로 두었다.
+      applyTableDeleteRowColumn(services, 'row');
     },
   },
   {

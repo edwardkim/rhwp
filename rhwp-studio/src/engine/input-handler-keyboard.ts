@@ -253,6 +253,143 @@ function insertRowAfterLastTableCellByTab(this: any): boolean {
   }
 }
 
+/** 본문 표 칸 안 편집 상태(글상자·양식 모드 제외)인가 — 한/글 표 단축키가 동작하는 문맥. */
+function isEditingTableCell(this: any): boolean {
+  return this.cursor.isInCell()
+    && !this.cursor.isInTextBox()
+    && !this.cursor.isInCellSelectionMode()
+    && !this.isFormMode?.();
+}
+
+/**
+ * 한/글 Ctrl+Enter 줄 추가 — 캐럿이 있는 줄 아래에 새 줄을 넣고 캐럿을 새 줄의 같은
+ * 칸으로 옮긴다. 병합 칸이면 그 칸이 걸친 마지막 줄 아래에 넣는다.
+ */
+function insertTableRowBelowByKeyboard(this: any): boolean {
+  const pos = this.cursor.getPosition() as DocumentPosition;
+  const sec = pos.sectionIndex;
+  const ppi = pos.parentParaIndex;
+  const ci = pos.controlIndex;
+  const currentCellIdx = pos.cellIndex;
+  if (ppi === undefined || ci === undefined || currentCellIdx === undefined) return false;
+  // 중첩 표의 줄 추가 API 는 아직 경로 기반이 아니다 — 바깥 표를 건드리지 않게 막는다.
+  if (isNestedCellPosition(pos)) return false;
+
+  try {
+    const info = this.wasm.getCellInfo(sec, ppi, ci, currentCellIdx);
+    const insertAfterRow = info.row + Math.max(1, info.rowSpan || 1) - 1;
+    const col = info.col;
+    this.executeOperation({
+      kind: 'snapshot',
+      operationType: 'insertTableRow',
+      operation: (wasm: WasmBridge) => {
+        wasm.insertTableRow(sec, ppi, ci, insertAfterRow, true);
+        const cells = uniqueCellsInReadingOrder(wasm.getTableCellBboxes(sec, ppi, ci));
+        const insertedRow = insertAfterRow + 1;
+        const target = cells.find(c => insertedRow >= c.row && insertedRow < c.row + c.rowSpan
+            && col >= c.col && col < c.col + c.colSpan)
+          ?? cells.find(c => c.row === insertedRow)
+          ?? cells[cells.length - 1];
+        return tableCellStartPosition(pos, target?.cellIdx ?? currentCellIdx);
+      },
+    });
+    return true;
+  } catch (error) {
+    console.warn('[InputHandler] Ctrl+Enter 줄 추가 실패:', error);
+    return false;
+  }
+}
+
+/**
+ * 표 칸 안의 한/글 Ctrl 조합 단축키. 처리했으면 true.
+ * - Ctrl+Enter 줄 추가 (본문에서는 쪽 나누기 그대로)
+ * - Ctrl+Backspace 줄 지우기 (본문에서는 앞 단어 지우기 그대로)
+ * - Ctrl+Tab 칸 안에 탭 넣기 (Tab 은 다음 칸 이동)
+ */
+export function dispatchTableCellCtrlShortcut(this: any, e: KeyboardEvent): boolean {
+  if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false;
+  if (e.isComposing || !isEditingTableCell.call(this)) return false;
+  const pos = this.cursor.getPosition() as DocumentPosition;
+  switch (e.key) {
+    case 'Enter':
+      e.preventDefault();
+      if (this.cursor.hasSelection()) this.cursor.clearSelection();
+      if (insertTableRowBelowByKeyboard.call(this)) {
+        this.updateCaret();
+        this.textarea?.focus();
+      }
+      return true;
+    case 'Backspace':
+      if (this.cursor.hasSelection() || isNestedCellPosition(pos) || !this.dispatcher) return false;
+      e.preventDefault();
+      this.dispatcher.dispatch('table:delete-row');
+      return true;
+    case 'Tab':
+      e.preventDefault();
+      this.executeOperation({ kind: 'command', command: new InsertTabCommand(this.cursor.getPosition()) });
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** 한/글 Alt+방향키 — 표 안에서 칸 단위로 캐럿을 옮긴다(병합 칸 고려). */
+function moveTableCellByAltArrow(this: any, e: KeyboardEvent): boolean {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return false;
+  // macOS Option+←/→ 는 단어 이동이 표준이다.
+  if (detectPlatformKind() === 'mac') return false;
+  if (!isEditingTableCell.call(this)) return false;
+  e.preventDefault();
+  const dr = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+  const dc = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+  this.cursor.clearSelection();
+  // 셀 블록 이동 로직(병합 칸 경계 처리, 캐럿을 대상 칸 첫 위치로)을 그대로 쓴다.
+  if (this.cursor.enterCellSelectionMode()) {
+    this.cursor.moveCellSelection(dr, dc);
+    this.cursor.exitCellSelectionMode();
+  }
+  this.updateCaret();
+  return true;
+}
+
+/** 한/글 Shift+Esc 표 빠져나가기 — 캐럿을 표 다음 위치(중첩 표면 바깥 칸)로 옮긴다. */
+function exitTableByShiftEsc(this: any): void {
+  if (!this.cursor.isInCell()) return;
+  if (this.cursor.isInTextBox() && this.cursor.nestingDepth() < 2) return;
+  if (this.cursor.enterTableObjectSelection()) {
+    this.cursor.moveOutOfSelectedTable();
+    this.cursor.exitTableObjectSelection();
+  }
+}
+
+/** 셀 블록 F7 칸 전체 / F8 줄 전체 블록 — 현재 칸이 속한 세로 칸·가로 줄을 모두 잡는다. */
+function selectCellBlockLine(this: any, axis: 'col' | 'row'): void {
+  // 기준은 캐럿이 있는 칸이다 — 블록 범위를 쓰면 F7 뒤 F8 이 표 전체가 된다.
+  const pos = this.cursor.getPosition() as DocumentPosition;
+  let cell: { row: number; col: number; rowSpan: number; colSpan: number };
+  try {
+    cell = (pos.cellPath?.length ?? 0) > 0
+      ? this.wasm.getCellInfoByPath(pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath))
+      : this.wasm.getCellInfo(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex, pos.cellIndex);
+  } catch {
+    return;
+  }
+  const BIG = Number.MAX_SAFE_INTEGER;
+  const lastRow = cell.row + Math.max(1, cell.rowSpan || 1) - 1;
+  const lastCol = cell.col + Math.max(1, cell.colSpan || 1) - 1;
+  if (axis === 'col') {
+    this.cursor.setCellSelectionAnchor(0, cell.col);
+    this.cursor.setCellSelectionFocus(BIG, lastCol);
+  } else {
+    this.cursor.setCellSelectionAnchor(cell.row, 0);
+    this.cursor.setCellSelectionFocus(lastRow, BIG);
+  }
+  // 범위 단계(2)로 두어 이어지는 방향키가 블록을 넓힌다.
+  this.cursor.advanceCellSelectionPhase();
+  this.updateCellSelection();
+}
+
 /** ClipboardEvent cut 경로가 쓰는 개체 삭제 helper. keydown은 edit:delete로 라우팅한다. */
 type PictureDeleteRef = {
   sec: number;
@@ -1223,6 +1360,8 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         this.updateCellSelection();
       } else {
         if (this.cursor.enterCellSelectionMode()) {
+          // 한/글 Shift+F5 — 현재 칸을 잡고 방향키로 블록을 넓히는 단계로 바로 들어간다.
+          if (e.shiftKey) this.cursor.advanceCellSelectionPhase();
           this.caret.hide();
           this.selectionRenderer.clear();
           this.updateCellSelection();
@@ -1402,6 +1541,8 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       // F5 셀 선택 모드 → 마지막 선택 셀의 편집 상태
       this.cursor.exitCellSelectionMode();
       this.cellSelectionRenderer?.clear();
+      // 한/글 Shift+Esc — 블록 상태에서도 표를 빠져나간다.
+      if (e.shiftKey) exitTableByShiftEsc.call(this);
       this.updateCaret();
       return;
     }
@@ -1423,6 +1564,12 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     if ((e.key === 'Backspace' || e.key === 'Delete') && e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       this.dispatcher?.dispatch('edit:delete');
+      return;
+    }
+    // 한/글 셀 블록 F7 칸 전체 / F8 줄 전체 블록
+    if ((e.key === 'F7' || e.key === 'F8') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      selectCellBlockLine.call(this, e.key === 'F7' ? 'col' : 'row');
       return;
     }
     const cellArrowAction = getCellSelectionArrowAction(e);
@@ -1483,6 +1630,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     // fall through: 아래 기존 키 처리 계속 진행
   }
 
+  if (moveTableCellByAltArrow.call(this, e)) return;
   if (handleNavigationShortcut.call(this, e)) return;
 
   // Ctrl/Meta 조합 처리 (Ctrl+Enter, Ctrl+C 등 모두 shortcut-map.ts에서 정의)
@@ -1523,6 +1671,12 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     e.preventDefault();
     const inCell = this.cursor.isInCell();
     const inTextBox = this.cursor.isInTextBox();
+    // 한/글 Shift+Esc 표 빠져나가기 — 표를 고르지 않고 바로 표 다음 위치로 캐럿을 옮긴다.
+    if (e.shiftKey && inCell && (!inTextBox || this.cursor.nestingDepth() >= 2)) {
+      exitTableByShiftEsc.call(this);
+      this.updateCaret();
+      return;
+    }
     const nestingDepth = this.cursor.nestingDepth();
     // [Task #919] 글상자 안 표 셀 (cellPath.length >= 2 + isTextBox) → 표 객체 선택.
     // enterTableObjectSelection 이 가장 안쪽 셀 (innermost) 의 표를 선택.
@@ -1742,6 +1896,9 @@ export function handleCtrlKey(this: any, e: KeyboardEvent): void {
     this.commandPalette?.open();
     return;
   }
+
+  // 표 칸 안 한/글 Ctrl+Enter / Ctrl+Backspace / Ctrl+Tab
+  if (dispatchTableCellCtrlShortcut.call(this, e)) return;
 
   // 커맨드 시스템 경유 단축키 처리
   if (this.dispatcher) {

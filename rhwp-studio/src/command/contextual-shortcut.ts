@@ -15,7 +15,8 @@ export type CellBlockLetterCommandId =
   | 'table:cell-height-equal'
   | 'table:cell-width-equal'
   | 'table:border-each'
-  | 'table:border-one';
+  | 'table:border-one'
+  | 'table:cell-props';
 
 export type CellBlockLetterShortcutResolution =
   | { kind: 'dispatch'; commandId: CellBlockLetterCommandId }
@@ -35,11 +36,12 @@ const CELL_BLOCK_LETTER_COMMANDS: Record<string, CellBlockLetterCommandId> = {
   c: 'table:border-each',
   b: 'table:border-one',
   f: 'table:border-one',
+  p: 'table:cell-props',
 };
 
 /** 두벌식 자판에서 위 물리 키가 내는 자모. */
 const CELL_BLOCK_LETTER_JAMO: Record<string, string> = {
-  ㄴ: 's', ㅡ: 'm', ㅗ: 'h', ㅈ: 'w', ㅣ: 'l', ㅊ: 'c', ㅠ: 'b', ㄹ: 'f',
+  ㄴ: 's', ㅡ: 'm', ㅗ: 'h', ㅈ: 'w', ㅣ: 'l', ㅊ: 'c', ㅠ: 'b', ㄹ: 'f', ㅔ: 'p',
 };
 
 type CellBlockLetterImeGuardState = 'idle' | 'armed' | 'composition';

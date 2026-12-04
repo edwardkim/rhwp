@@ -270,7 +270,8 @@ const BASELINE: Readonly<Record<string, number>> = {
   // #8174: addressed form updates + text insertion, both inside one formAction SnapshotCommand.
   'src/engine/input-handler-form-action.ts': 2,
   'src/engine/input-handler-connector.ts': 1,
-  'src/engine/input-handler-keyboard.ts': 21,
+  // Ctrl+Enter 줄 추가: insertTableRow 를 executeOperation snapshot 안에서 실행 (+1).
+  'src/engine/input-handler-keyboard.ts': 22,
   'src/engine/input-handler-mouse.ts': 3,
   'src/engine/input-handler-picture.ts': 13, // #7375 셀 도형 삭제 + #8557 그림 재배치: 각각 기존 snapshot 안의 독립 호출 1개를 유지
   'src/engine/input-handler-table.ts': 10, // +1 [#7189]: 중첩 표 확정이 resizeTableCellsByPath 로 갈라진다 (같은 executeOperation snapshot 안, 평면 호출과 배타) / -2: 한컴 3모드 셀 크기 조절의 직접 WASM 호출을 executeOperation snapshot 경로로 이관 (undo 기록됨) / +2 [#7442]: applyKeyboardResize·resizeTableProportional 도 중첩 ctx 에서 resizeTableCellsByPath 로 갈라진다 (같은 snapshot 안, 평면 호출과 배타)

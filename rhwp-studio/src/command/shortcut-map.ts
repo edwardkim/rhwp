@@ -141,6 +141,9 @@ export const defaultShortcuts: [ShortcutDef, string][] = [
 
   // 표
   [{ key: 'enter', alt: true }, 'table:insert-row-col'],
+  // 한/글 원래 키 Alt+Insert — 웹판은 Insert 없는 키보드를 위해 Alt+Enter 로 통일했으므로
+  // (task 1481) 데스크톱 앱에서만 함께 받는다.
+  [{ key: 'insert', code: 'Insert', alt: true, platform: 'other', desktopOnly: true }, 'table:insert-row-col'],
   [{ key: 'delete', alt: true }, 'table:delete-row-col'],
   [{ key: 'a', ctrl: true, shift: true }, 'table:block-avg'],
   [{ key: 'p', ctrl: true, shift: true }, 'table:block-product'],
