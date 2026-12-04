@@ -221,7 +221,7 @@ export class PageRenderer {
     if (this.backend === 'canvaskit') {
       this.layerSummaryCache.delete(pageIdx);
       this.surfaceLayerCountCache.set(pageIdx, 1);
-      const renderedCanvas = this.renderPageCanvasKit(pageIdx, canvas, renderScale);
+      const renderedCanvas = this.renderPageCanvasKit(pageIdx, canvas, renderScale, displayScale);
       return { needsTextEditStaticLayerVerification: false, renderedCanvas };
     }
 
@@ -430,6 +430,7 @@ export class PageRenderer {
     pageIdx: number,
     canvas: HTMLCanvasElement,
     renderScale: number,
+    displayScale: number,
   ): HTMLCanvasElement {
     this.canvaskitDiagnosticsByPage.delete(pageIdx);
     if (!this.canvaskitRenderer) {
@@ -463,6 +464,7 @@ export class PageRenderer {
         key => this.wasm.getSourceFontBytes(key),
         this.wasm.documentGeneration,
         key => this.wasm.getSourceImageBytes(key),
+        { edges: this.pageMarginGuideEdges, displayScale },
       );
       this.canvaskitDiagnosticsByPage.set(pageIdx, this.canvaskitRenderer.diagnostics());
       this.cancelReRender(pageIdx);

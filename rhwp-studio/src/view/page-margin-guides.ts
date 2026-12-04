@@ -38,6 +38,42 @@ export function resolvePageMarginGuideLineWidth(displayScale: number): number {
   return screenLineWidth / safeDisplayScale;
 }
 
+export function appendPageMarginGuideCorners(
+  path: Pick<CanvasPath, 'moveTo' | 'lineTo'>,
+  rect: PageSpaceRect,
+  edges: PageMarginGuideEdges,
+): void {
+  const left = rect.x;
+  const top = rect.y;
+  const right = rect.x + rect.width;
+  const bottom = rect.y + rect.height;
+  const L = PAGE_MARGIN_GUIDE_LENGTH;
+
+  if (edges !== 'bottom') {
+    // 좌상 코너
+    path.moveTo(left, top - L);
+    path.lineTo(left, top);
+    path.lineTo(left - L, top);
+
+    // 우상 코너
+    path.moveTo(right + L, top);
+    path.lineTo(right, top);
+    path.lineTo(right, top - L);
+  }
+
+  if (edges !== 'top') {
+    // 좌하 코너
+    path.moveTo(left - L, bottom);
+    path.lineTo(left, bottom);
+    path.lineTo(left, bottom + L);
+
+    // 우하 코너
+    path.moveTo(right, bottom + L);
+    path.lineTo(right, bottom);
+    path.lineTo(right + L, bottom);
+  }
+}
+
 /**
  * 페이지 공간 사각형의 선택한 모서리에 한컴형 바깥 꺾쇠를 그린다.
  *
@@ -55,12 +91,6 @@ export function drawPageMarginGuideCorners(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const left = rect.x;
-  const top = rect.y;
-  const right = rect.x + rect.width;
-  const bottom = rect.y + rect.height;
-  const L = PAGE_MARGIN_GUIDE_LENGTH;
-
   ctx.save();
   // WASM 렌더링 후 ctx transform 상태가 불확실하므로 명시적으로 설정
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -75,46 +105,12 @@ export function drawPageMarginGuideCorners(
   ctx.lineWidth = resolvePageMarginGuideLineWidth(displayScale);
   ctx.beginPath();
 
-  if (edges !== 'bottom') {
-    // 좌상 코너
-    ctx.moveTo(left, top - L);
-    ctx.lineTo(left, top);
-    ctx.lineTo(left - L, top);
-
-    // 우상 코너
-    ctx.moveTo(right + L, top);
-    ctx.lineTo(right, top);
-    ctx.lineTo(right, top - L);
-  }
-
-  if (edges !== 'top') {
-    // 좌하 코너
-    ctx.moveTo(left - L, bottom);
-    ctx.lineTo(left, bottom);
-    ctx.lineTo(left, bottom + L);
-
-    // 우하 코너
-    ctx.moveTo(right, bottom + L);
-    ctx.lineTo(right, bottom);
-    ctx.lineTo(right + L, bottom);
-  }
-
+  appendPageMarginGuideCorners(ctx, rect, edges);
   ctx.stroke();
   ctx.restore();
 }
 
-/** 편집 용지 여백 가이드라인을 캔버스에 그린다 (4모서리 L자 표시). */
-export function drawPageMarginGuides(
-  pageInfo: PageInfo,
-  canvas: HTMLCanvasElement,
-  scale: number,
-  clip?: PageSpaceRect,
-  edges: PageMarginGuideEdges = 'both',
-  displayScale = 1,
-): void {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
+export function pageMarginGuideRect(pageInfo: PageInfo): PageSpaceRect {
   const {
     width,
     height,
@@ -130,17 +126,17 @@ export function drawPageMarginGuides(
   const right = width - marginRight;
   // 한컴 HWP 기준: 본문 끝 = height - marginFooter - marginBottom
   const bottom = height - marginFooter - marginBottom;
-  drawPageMarginGuideCorners(
-    {
-      x: marginLeft,
-      y: top,
-      width: right - marginLeft,
-      height: bottom - top,
-    },
-    canvas,
-    scale,
-    edges,
-    clip,
-    displayScale,
-  );
+  return { x: marginLeft, y: top, width: right - marginLeft, height: bottom - top };
+}
+
+/** 편집 용지 여백 가이드라인을 캔버스에 그린다 (4모서리 L자 표시). */
+export function drawPageMarginGuides(
+  pageInfo: PageInfo,
+  canvas: HTMLCanvasElement,
+  scale: number,
+  clip?: PageSpaceRect,
+  edges: PageMarginGuideEdges = 'both',
+  displayScale = 1,
+): void {
+  drawPageMarginGuideCorners(pageMarginGuideRect(pageInfo), canvas, scale, edges, clip, displayScale);
 }
