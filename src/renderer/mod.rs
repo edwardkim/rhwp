@@ -1608,6 +1608,23 @@ pub trait Renderer {
 pub const DEFAULT_DPI: f64 = 96.0;
 pub const HWPUNIT_PER_INCH: f64 = 7200.0;
 
+/// [#8481] 한/글이 저장한 「짧은 줄 상자」인가.
+///
+/// 여러 줄 문단의 마지막 줄이 아닌 줄을 한/글이 `line_height = 글자 크기 × 0.6`,
+/// `baseline_distance = 글자 크기 × 0.8`, `line_spacing = line_height × (줄간격% − 100)` 으로
+/// 저장한 문서가 있다(마지막 줄만 `line_height = 글자 크기`). 저장 사다리(`vertical_pos`)도 그
+/// 값으로 전진하고, 한/글은 그 줄 상자대로 인쇄한다. 이 줄을 글자 크기로 다시 키우면 줄
+/// 전진이 한/글의 1.67배가 되어 칸 밖으로 넘친다.
+///
+/// 정본: `samples/issue8481/1051000-201000050_mode4_final_report.hwp` 258쪽(구역 1 문단 2250
+/// 칸 57: 10pt 글자, 저장 줄 600/480 → 1000/800, vpos 0 → 1080, 한/글 2024 Print 줄 전진
+/// 14.4px), `samples/issue8842/1351000-201800239_hpv_cohort_final_report.hwp` 111·112쪽(9pt 글자,
+/// 저장 줄 540/324). 값이 0.6배가 아닌 작은 줄높이(합성 줄, 400HU 자리표시 등)는 대상이 아니다.
+#[inline]
+pub(crate) fn stored_short_line_box(raw_lh: f64, max_fs: f64) -> bool {
+    raw_lh > 0.0 && max_fs > 0.0 && (raw_lh - max_fs * 0.6).abs() <= 0.02
+}
+
 /// LINE_SEG line_height가 줄의 최대 글자 크기보다 작으면
 /// ParaShape의 줄간격 설정으로 재계산한다.
 /// height_measurer와 layout 양쪽에서 동일 로직을 사용해야 한다.
@@ -1618,7 +1635,7 @@ pub fn corrected_line_height(
     ls_type: LineSpacingType,
     ls_val: f64,
 ) -> f64 {
-    if max_fs > 0.0 && raw_lh < max_fs {
+    if max_fs > 0.0 && raw_lh < max_fs && !stored_short_line_box(raw_lh, max_fs) {
         match ls_type {
             LineSpacingType::Percent => max_fs * ls_val / 100.0,
             LineSpacingType::Fixed => ls_val.max(max_fs),
@@ -1642,7 +1659,7 @@ pub fn corrected_line_metrics(
     ls_type: LineSpacingType,
     ls_val: f64,
 ) -> (f64, f64) {
-    if max_fs > 0.0 && raw_lh < max_fs {
+    if max_fs > 0.0 && raw_lh < max_fs && !stored_short_line_box(raw_lh, max_fs) {
         match ls_type {
             LineSpacingType::Percent => {
                 // [#2279] sub-100% 퍼센트 음수 gap 존중 (line_breaking 정합)
