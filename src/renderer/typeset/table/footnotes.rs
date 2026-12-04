@@ -277,6 +277,19 @@ impl TypesetEngine {
                 st.footnote_between_notes_margin,
             )
         };
+        // [#8688] 글자처럼 취급하지 않는 표가 이 쪽에서 끝나면 호스트 문단의 글줄은 표 아래에
+        // 저장된다. 그 줄도 이 쪽 본문이므로 각주 영역은 그 줄 바닥 아래에만 놓인다.
+        // 심결제도 보고서 pi=943: 줄 위 803.9px + 줄 높이 16px. 한/글은 89만 이 쪽에 둔다.
+        let host_line_bottom = |st: &TypesetState| {
+            if !terminal_fragment || table.common.treat_as_char {
+                return None;
+            }
+            let base = st.vpos_page_base?;
+            let line = paragraphs_all.get(para_idx)?.line_segs.last()?;
+            let top = crate::renderer::typeset::hwpunit_to_px(line.vertical_pos - base, self.dpi);
+            ((top - st.current_height).abs() <= 0.5)
+                .then(|| top + crate::renderer::typeset::hwpunit_to_px(line.line_height, self.dpi))
+        };
         let note_fits = |st: &TypesetState,
                          note: &TableCellFootnote,
                          fragment: Option<FootnoteFragment>,
@@ -286,8 +299,10 @@ impl TypesetEngine {
                 let physical_capacity = st.base_available_height()
                     - st.current_zone_y_offset
                     - st.current_bottom_fixed_exclusion;
+                let flow_bottom = host_line_bottom(st)
+                    .map_or(st.current_height, |bottom| bottom.max(st.current_height));
                 return projected <= physical_capacity + 0.5
-                    && st.current_height + projected <= physical_capacity + 0.5;
+                    && flow_bottom + projected <= physical_capacity + 0.5;
             }
             let draw_separator = fragment.map(|f| f.draw_separator).unwrap_or(true);
             // `current_height`는 flow origin 기준이고 FootnoteArea는 page-body 기준으로

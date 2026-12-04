@@ -9876,6 +9876,28 @@ impl LayoutEngine {
                                             },
                                         )
                                     });
+                                // [#8688] 빈 문단의 첫 줄을 이 그림이 민 저장 형상(#6110)도 칸 세로
+                                // 정렬은 그림과 밀린 줄을 담은 저장 내용 묶음 전체에 적용된다(#8737).
+                                // 그림만 가운데에 두면 밀린 줄 높이의 절반만큼 내려간다(심결제도
+                                // 보고서 97쪽 pi=923: 칸 안 591.8px = 그림 577.1 + 줄 14.7, 한/글은 위끝).
+                                let pushed_line_block_origin = (vpos_is_this_floats_own_displacement
+                                    && !closed_centered_picture
+                                    && (self.profile.get().hwp5_stored_pagination_layout()
+                                        || self.profile.get().hwpx_stored_layout()))
+                                .then(|| {
+                                    crate::renderer::float_placement::stored_cell_picture_pushed_line_origin_hu(
+                                        &cell.paragraphs, cp_idx, &pic.common,
+                                    )
+                                })
+                                .flatten()
+                                .map(|origin| {
+                                    crate::renderer::float_placement::stored_cell_block_align_shift(
+                                        effective_valign,
+                                        inner_height,
+                                        &cell.paragraphs,
+                                        self.dpi,
+                                    ) + hwpunit_to_px(origin, self.dpi)
+                                });
                                 // [#5833] 문단마다 float 그림이 하나씩 놓인 **다문단** 셀은
                                 // 한글이 그림을 흐름으로 직렬 적층하고 셀 valign 은 블록
                                 // 전체에 적용한다. 기저를 (센터링이 반영된) text_y_start 로
@@ -9957,6 +9979,8 @@ impl LayoutEngine {
                                     base + vpos_px + v_off
                                 } else if let Some(vpos_px) = stored_flow_vpos {
                                     content_top + vpos_px + v_off
+                                } else if let Some(block_px) = pushed_line_block_origin {
+                                    content_top + block_px + v_off
                                 } else {
                                     match effective_valign {
                                         VerticalAlign::Top => content_top + v_off,
