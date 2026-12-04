@@ -34,15 +34,18 @@
     return handle;
   }
 
-  if (!('launchQueue' in window)) {
-    window.launchQueue = {
+  // WebView2(Chromium)에는 내장 launchQueue 가 있지만 설치된 PWA 가 아니라서 아무 파일도
+  // 넘겨주지 않는다. 항상 덮어쓴다.
+  Object.defineProperty(window, 'launchQueue', {
+    configurable: true,
+    value: {
       setConsumer(consumer) {
         invoke('launch_file_name').then((name) => {
           if (name) consumer({ files: [makeLaunchHandle(name)] });
         }).catch((error) => console.error('[rhwp-desktop] launch file', error));
       },
-    };
-  }
+    },
+  });
 
   window.__rhwpDesktopClose = function () {
     const probe = new Event('beforeunload', { cancelable: true });
