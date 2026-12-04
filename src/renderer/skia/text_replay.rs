@@ -6,7 +6,7 @@ use crate::renderer::composer::{
     char_overlap_display_text, char_overlap_size_ratio, decode_pua_overlap_number,
     expand_pua_render_text_in_style, pua_overlap_number_border, CharOverlapInfo,
 };
-use crate::renderer::layout::split_into_clusters;
+use crate::renderer::layout::borrowed_clusters;
 use crate::renderer::render_tree::BoundingBox;
 use crate::renderer::{boxed_pua_char_overlap_semantics, clamp_tab_leader_end_x, TextStyle};
 
@@ -371,7 +371,7 @@ impl SkiaTextReplay<'_> {
                         .and_then(|positions| positions.span_origin(start, end))
                         .unwrap_or_else(|| char_positions.get(start).copied().unwrap_or(0.0))
                 };
-                let clusters = split_into_clusters(text);
+                let clusters: Vec<_> = borrowed_clusters(text).collect();
                 let trailing = text.chars().rev().take_while(|ch| *ch == ' ').count();
                 let trim = trim_trailing_spaces.min(trailing);
                 let text_width = char_positions
@@ -504,7 +504,7 @@ impl SkiaTextReplay<'_> {
                         let painted = visual_positions
                             .as_ref()
                             .map(|p| p.mirrored(cluster, *char_idx))
-                            .unwrap_or(std::borrow::Cow::Borrowed(cluster.as_str()));
+                            .unwrap_or(std::borrow::Cow::Borrowed(*cluster));
                         let cluster = painted.as_ref();
                         // 공백·개체 마커는 원문 위치와 장식을 보존하되 글리프를 그리지 않는다.
                         // U+FFFC의 실제 개체는 별도 paint op가 소유한다. 문자 인덱스를
