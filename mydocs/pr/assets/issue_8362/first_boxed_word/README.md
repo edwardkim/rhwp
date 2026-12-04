@@ -1,6 +1,6 @@
 # #8362 문단 첫 낱말 상자가 흐름 본문을 덮던 결함의 검증 자료
 
-- 측정일: 수정 전 2026-12-03, 수정 후 2026-12-04(rebase 뒤 source `fc75806af1`, base `efa9c6fceb`, `--compat 2024`), Windows 11, 96 DPI, raw 2px 내용 실루엣(`scripts/visual_sweep.py --silhouette-only`, PDFium 래스터)
+- 측정일: 수정 전 2026-12-03, 수정 후 2026-12-04(rebase 뒤 source `4999d4d43f`, base `a4837e45c2`, `--compat 2024`), Windows 11, 96 DPI, raw 2px 내용 실루엣(`scripts/visual_sweep.py --silhouette-only`, PDFium 래스터)
 - 원본: `samples/21_언어_기출_편집가능본-2010.pdf`를 `import-pdf --layout editable`로 가져온 HWP 저장본
   - 수정 전 저장본 SHA-256 `fc52a98d24e5199056b4efbde6911c265a174240d203d92f1c33bab10a7ede43`
   - 수정 후 저장본 SHA-256 `a861a8852f4ae9163fa450ccc58f50beb404f3e49ca0ea7c0a4719054683332b`
@@ -8,8 +8,8 @@
   - SHA-256 `aaa99fb45f78187d5b5cda98116a3a3ad5e2301744423b5b6d0abb2382f7f468`
   - MCP engine `2024`, 한/글 `13.0.0.4225`, `pdf_print_method` 0, `hancom2024_pdf_driver_one_up`, job `1ccb5637-d911-46cf-8ca3-b3ebc140a7f7`
   - 저장본은 rhwp가 만든 것이라 `lastSavedWith`가 `null`이며, 같은 이슈의 기존 기준 PDF와 같은 2024 엔진을 썼다.
-- Native 실행 파일(release-test, `native-skia`) SHA-256: 수정 전 `a820040c…`(source `4ea53b5747`), 수정 후 `b44da60c79127e6a67dbcb3ddb0fa209be6bfd44b7ee51a63e46812156261130`(source `fc75806af1`)
-- fresh WASM: `rhwp_bg.wasm` SHA-256 `df64491061f54771708653a4f3397e924635b11ebb3f0c42b14ee063baf54830`
+- Native 실행 파일(`native-skia`) SHA-256: 수정 전 `a820040c…`(release-test, source `4ea53b5747`), 수정 후 `607e3c0f03dab0ff39ae4edff3e8f91ca0d7ee1a6ee70f2f280661fcb68f49a5`(release, source `4999d4d43f`)
+- fresh WASM: `rhwp_bg.wasm` SHA-256 `e8d88c53f21c02bc03e6454e01329322973a7327f482bb4d44284bdcebbf3759`
 
 | 쪽 | 수정 전 Native | 수정 후 Native | 수정 후 fresh WASM |
 | --- | --- | --- | --- |
