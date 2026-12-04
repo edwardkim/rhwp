@@ -914,6 +914,193 @@ void main() {
         !const bool.fromEnvironment('RHWP_TEST_CELL_FORMAT'),
   );
 
+  testWidgets(
+    'table properties edit the grid through Native and undo changes',
+    (tester) async {
+      final setup = (await tester.runAsync(() async {
+        final transport = await NativeOwnerTransport.connect(
+          dispatcherLibrary: _owner,
+          nativeLibrary: _native,
+        );
+        final doc = await NativeDocument.connect(transport);
+        await doc.newDocument();
+        await _beginAtPageStart(doc);
+        await doc.request('executeCommand', {
+          'command': {'command': 'createTable', 'rows': 2, 'columns': 2},
+        });
+        final anchor = doc.info!.selection!['focus'] as Map<String, Object?>;
+        final snapshot = await doc.prepareSave('hwpx');
+        await doc.cancelSave(snapshot);
+        await doc.openBytes(snapshot.bytes);
+        return (doc: doc, anchor: anchor);
+      }))!;
+      final doc = setup.doc;
+      var finished = false;
+      Object? failure;
+
+      Future<void> openStructureActions({bool selectTwoCells = false}) async {
+        await tester.tap(find.text('셀 작업'));
+        final structure = find.text('표 구조 편집');
+        await _waitFor(
+          tester,
+          () => finished || structure.evaluate().isNotEmpty,
+        );
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+        expect(find.text('표 속성'), findsOneWidget);
+        await tester.ensureVisible(structure);
+        await tester.tap(structure);
+        await _waitFor(
+          tester,
+          () => finished || find.text('셀 범위 선택').evaluate().isNotEmpty,
+        );
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+        if (selectTwoCells) {
+          await tester.enterText(find.widgetWithText(TextField, '끝 열'), '2');
+        }
+        await tester.tap(find.text('다음'));
+        await _waitFor(
+          tester,
+          () => finished || structure.evaluate().isNotEmpty,
+        );
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> choose(String label) async {
+        final action = find.text(label);
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await _waitFor(tester, () => finished);
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> expectGrid(int rows, int columns, int cells) async {
+        await tester.runAsync(() async {
+          final selected = await doc.selectTableCells(
+            doc.info!,
+            page: 0,
+            anchor: setup.anchor,
+            all: true,
+          );
+          expect(selected, isNotNull);
+          expect(
+            (selected!.rows, selected.columns, selected.count),
+            (rows, columns, cells),
+          );
+        });
+      }
+
+      try {
+        expect(doc.transport.capabilities['tableGridEditing'], isTrue);
+        final initial = doc.info!;
+        expect(initial.editing, isFalse);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  child: const Text('셀 작업'),
+                  onPressed: () {
+                    finished = false;
+                    editMobileTableSelection(
+                      context,
+                      doc,
+                      doc.info!,
+                      0,
+                      setup.anchor,
+                    ).then<void>(
+                      (_) => finished = true,
+                      onError: (Object error) {
+                        failure = error;
+                        finished = true;
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await openStructureActions();
+        await tester.tap(find.text('취소'));
+        await _waitFor(tester, () => finished);
+        await tester.pumpAndSettle();
+        expect(doc.info!.revision, initial.revision);
+        expect(doc.info!.editing, isFalse);
+        await expectGrid(2, 2, 4);
+
+        for (final (label, rows, columns) in [
+          ('위에 행 삽입', 3, 2),
+          ('열 삭제', 2, 1),
+        ]) {
+          await openStructureActions();
+          await choose(label);
+          await expectGrid(rows, columns, rows * columns);
+
+          await tester.runAsync(() => doc.request('undo'));
+          await expectGrid(2, 2, 4);
+        }
+
+        await openStructureActions(selectTwoCells: true);
+        await choose('셀 병합');
+        await expectGrid(2, 2, 3);
+        await openStructureActions();
+        await choose('셀 병합 해제');
+        await expectGrid(2, 2, 4);
+        await tester.runAsync(() => doc.request('undo'));
+        await expectGrid(2, 2, 3);
+        await tester.runAsync(() => doc.request('undo'));
+        await expectGrid(2, 2, 4);
+
+        await openStructureActions();
+        final split = find.text('셀 나누기');
+        await tester.ensureVisible(split);
+        await tester.tap(split);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<TextFormField>(
+                find.widgetWithText(TextFormField, '행 수'),
+              )
+              .initialValue,
+          '1',
+        );
+        expect(
+          tester
+              .widget<TextFormField>(
+                find.widgetWithText(TextFormField, '열 수'),
+              )
+              .initialValue,
+          '2',
+        );
+        await choose('나누기');
+        await expectGrid(2, 3, 5);
+        await tester.runAsync(() => doc.request('undo'));
+        await expectGrid(2, 2, 4);
+
+        await tester.runAsync(() async {
+          await doc.request('redo');
+          final snapshot = await doc.prepareSave('hwpx');
+          await doc.cancelSave(snapshot);
+          await doc.openBytes(snapshot.bytes);
+        });
+        await expectGrid(2, 3, 5);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(doc.dispose);
+      }
+    },
+    variant: platforms,
+    skip:
+        _owner.isEmpty ||
+        _native.isEmpty ||
+        !const bool.fromEnvironment('RHWP_TEST_TABLE_GRID'),
+  );
+
   for (final size in [2, 32]) {
     testWidgets(
       'confirm a ${size}x$size coordinate range without fetching unused outlines',

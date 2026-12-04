@@ -9,12 +9,177 @@ Future<void> editMobileCellBlock(
   int page,
   Map<String, Object?> position,
 ) async {
+  final block = await _chooseMobileCellBlock(
+    context,
+    document,
+    source,
+    page,
+    position,
+  );
+  if (block == null || !context.mounted) return;
+  final appearance = await block.appearance();
+  if (!context.mounted) return;
+  final patch = await showDialog<_CellPatch>(
+    context: context,
+    builder: (_) =>
+        _CellFormatDialog(block, appearance.editable, appearance.values),
+  );
+  if (patch != null && context.mounted) {
+    await block.format(patch.properties, borderScope: patch.scope);
+  }
+}
+
+Future<void> editMobileTableGrid(
+  BuildContext context,
+  NativeDocument document,
+  NativeDocumentInfo source,
+  int page,
+  Map<String, Object?> position,
+) async {
+  final block = await _chooseMobileCellBlock(
+    context,
+    document,
+    source,
+    page,
+    position,
+  );
+  if (block == null || !context.mounted) return;
+  const labels = {
+    NativeTableGridAction.insertRowAbove: '위에 행 삽입',
+    NativeTableGridAction.insertRowBelow: '아래에 행 삽입',
+    NativeTableGridAction.insertColumnLeft: '왼쪽에 열 삽입',
+    NativeTableGridAction.insertColumnRight: '오른쪽에 열 삽입',
+    NativeTableGridAction.deleteRow: '행 삭제',
+    NativeTableGridAction.deleteColumn: '열 삭제',
+    NativeTableGridAction.merge: '셀 병합',
+    NativeTableGridAction.split: '셀 나누기',
+    NativeTableGridAction.unmerge: '셀 병합 해제',
+  };
+  final actions = labels.entries.where((entry) => block.canEditGrid(entry.key));
+  final action = await showDialog<NativeTableGridAction>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const Text('표 구조 편집'),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            actions.isEmpty
+                ? '선택한 셀의 구조를 변경할 수 없습니다.'
+                : _rangeDescription(block),
+          ),
+        ),
+        for (final entry in actions)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, entry.key),
+            child: Text(entry.value),
+          ),
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('취소'),
+        ),
+      ],
+    ),
+  );
+  if (action == null || !context.mounted) return;
+  if (action == NativeTableGridAction.split) {
+    final split = await _chooseCellSplit(context, block);
+    if (split != null && context.mounted) {
+      await block.editGrid(action, split: split);
+    }
+  } else {
+    await block.editGrid(action);
+  }
+}
+
+Future<({int rows, int columns, bool equalRowHeight})?> _chooseCellSplit(
+  BuildContext context,
+  NativeCellBlock block,
+) {
+  final form = GlobalKey<FormState>();
+  var rows = 1;
+  var columns = 2;
+  var equalRowHeight = true;
+  return showDialog(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const Text('셀 나누기'),
+        scrollable: true,
+        content: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                initialValue: '1',
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(labelText: '행 수'),
+                onChanged: (value) => rows = int.tryParse(value) ?? 0,
+                validator: (_) =>
+                    rows < 1 || rows > 256 ? '1~256을 입력하세요.' : null,
+              ),
+              TextFormField(
+                initialValue: '2',
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(labelText: '열 수'),
+                onChanged: (value) => columns = int.tryParse(value) ?? 0,
+                validator: (_) {
+                  if (columns < 1 || columns > 256) return '1~256을 입력하세요.';
+                  final added = rows * columns - 1;
+                  if (added < 1) return '두 개 이상의 셀로 나누세요.';
+                  if (added * block.count > 4096) return '한 번에 추가할 셀이 너무 많습니다.';
+                  return null;
+                },
+              ),
+              CheckboxListTile(
+                title: const Text('행 높이를 같게'),
+                value: equalRowHeight,
+                onChanged: (value) =>
+                    setState(() => equalRowHeight = value ?? false),
+                contentPadding: EdgeInsets.zero,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) {
+                Navigator.pop(context, (
+                  rows: rows,
+                  columns: columns,
+                  equalRowHeight: equalRowHeight,
+                ));
+              }
+            },
+            child: const Text('나누기'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<NativeCellBlock?> _chooseMobileCellBlock(
+  BuildContext context,
+  NativeDocument document,
+  NativeDocumentInfo source,
+  int page,
+  Map<String, Object?> position,
+) async {
   final first = await document.selectTableCells(
     source,
     page: page,
     anchor: position,
   );
-  if (first == null || !context.mounted) return;
+  if (first == null || !context.mounted) return null;
   // Only small tables need their individual outlines for the touch preview.
   // Coordinates work for every size, including rows on another page.
   final overview = first.rows * first.columns <= 256
@@ -25,8 +190,8 @@ Future<void> editMobileCellBlock(
           all: true,
         )
       : null;
-  if (!context.mounted) return;
-  final block = await showDialog<NativeCellBlock>(
+  if (!context.mounted) return null;
+  return showDialog<NativeCellBlock>(
     context: context,
     builder: (_) => _CellRangeDialog(
       first: first,
@@ -42,17 +207,6 @@ Future<void> editMobileCellBlock(
           ),
     ),
   );
-  if (block == null || !context.mounted) return;
-  final appearance = await block.appearance();
-  if (!context.mounted) return;
-  final patch = await showDialog<_CellPatch>(
-    context: context,
-    builder: (_) =>
-        _CellFormatDialog(block, appearance.editable, appearance.values),
-  );
-  if (patch != null && context.mounted) {
-    await block.format(patch.properties, borderScope: patch.scope);
-  }
 }
 
 typedef _Point = ({double x, double y});

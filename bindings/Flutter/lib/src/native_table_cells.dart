@@ -1,4 +1,5 @@
 import 'native_document.dart';
+import 'native_ffi.dart' show NativeCallException;
 
 typedef NativeCellRange = ({
   int startRow,
@@ -6,6 +7,18 @@ typedef NativeCellRange = ({
   int endRow,
   int endColumn,
 });
+
+enum NativeTableGridAction {
+  insertRowAbove,
+  insertRowBelow,
+  insertColumnLeft,
+  insertColumnRight,
+  deleteRow,
+  deleteColumn,
+  merge,
+  split,
+  unmerge,
+}
 
 typedef NativeCellBounds = ({double x, double y, double width, double height});
 
@@ -18,6 +31,8 @@ class NativeCellBlock {
     this.rows,
     this.columns,
     this.count,
+    this.gridEditable,
+    this.focusMerged,
     this.bounds,
     this._selection,
   );
@@ -28,6 +43,8 @@ class NativeCellBlock {
   final int rows;
   final int columns;
   final int count;
+  final bool gridEditable;
+  final bool focusMerged;
 
   /// Page rectangles for painting. A summary-only response omits the geometry.
   final List<NativeCellBounds> bounds;
@@ -66,11 +83,7 @@ class NativeCellBlock {
     required String borderScope,
   }) async {
     if (patch.isEmpty) return;
-    if (_document.info?.editing != true) {
-      await _document.request('beginEdit', {
-        'selection': {'anchor': anchor, 'focus': anchor},
-      }, source);
-    }
+    await _beginEdit();
     await _document.request('executeCommand', {
       'command': {
         'command': 'formatTableCells',
@@ -79,6 +92,64 @@ class NativeCellBlock {
         'properties': patch,
       },
     }, source);
+  }
+
+  bool canEditGrid(NativeTableGridAction action) {
+    if (!gridEditable || !_document.supportsTableGridEditing) return false;
+    final path = focus['cellPath'];
+    if (path is! List || path.isEmpty) return false;
+    if (path.length > 1 &&
+        _document.transport.capabilities['nestedTableGridEditing'] != true) {
+      return false;
+    }
+    return switch (action) {
+      NativeTableGridAction.merge => count > 1,
+      NativeTableGridAction.unmerge => count == 1 && focusMerged,
+      NativeTableGridAction.deleteRow => count == 1 && rows > 1,
+      NativeTableGridAction.deleteColumn => count == 1 && columns > 1,
+      NativeTableGridAction.split => true,
+      _ => count == 1,
+    };
+  }
+
+  Future<void> editGrid(
+    NativeTableGridAction action, {
+    ({int rows, int columns, bool equalRowHeight})? split,
+  }) async {
+    if (!canEditGrid(action)) {
+      throw const NativeCallException('unsupported', '선택한 셀에서 이 작업을 할 수 없습니다.');
+    }
+    if ((action == NativeTableGridAction.split) != (split != null) ||
+        (split != null &&
+            (split.rows < 1 ||
+                split.columns < 1 ||
+                split.rows * split.columns < 2))) {
+      throw ArgumentError('Invalid table cell split');
+    }
+    await _beginEdit();
+    await _document.request('executeCommand', {
+      'command': {
+        'command': 'editTableGrid',
+        ..._targetFields,
+        'action': {
+          'kind': action.name,
+          if (split != null) ...{
+            'rows': split.rows,
+            'columns': split.columns,
+            'equalRowHeight': split.equalRowHeight,
+            'mergeFirst': false,
+          },
+        },
+      },
+    }, source);
+  }
+
+  Future<void> _beginEdit() async {
+    if (_document.info?.editing != true) {
+      await _document.request('beginEdit', {
+        'selection': {'anchor': anchor, 'focus': anchor},
+      }, source);
+    }
   }
 }
 
@@ -97,6 +168,11 @@ void _checkTarget(
 }
 
 extension NativeTableCellSelection on NativeDocument {
+  bool get supportsTableGridEditing =>
+      transport.capabilities['tableGridEditing'] == true &&
+      transport.capabilities['tableCellGridRange'] == true &&
+      transport.capabilities['tableCellSelection'] == true;
+
   bool get supportsCellRangeFormatting =>
       transport.capabilities['tableCellGridRange'] == true &&
       transport.capabilities['tableCellSelection'] == true &&
@@ -192,6 +268,8 @@ extension NativeTableCellSelection on NativeDocument {
       rows,
       columns,
       count,
+      selected['gridEditable'] == true,
+      selected['focusMerged'] == true,
       bounds,
       {'anchor': selected['anchor'], 'focus': selected['focus']},
     );
