@@ -1,0 +1,22 @@
+{
+  "head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "passed": {
+    "issue_6802_cell_leader_fill_stored_line": [
+      "issue_6802_cell_leader_fill_stored_line::leader_dots_are_cut_inside_the_cell",
+      "issue_6802_cell_leader_fill_stored_line::internal_leader_keeps_title_and_page_number_inside_the_same_cell",
+      "issue_6802_cell_leader_fill_stored_line::page_has_no_overlap_or_off_canvas",
+      "issue_6802_cell_leader_fill_stored_line::toc_paragraphs_keep_their_stored_single_line",
+      "issue_6802_cell_leader_fill_stored_line::short_literal_ellipsis_is_not_removed"
+    ],
+    "issue_4962_font_metric_coverage": [
+      "issue_4962_font_metric_coverage::collector_has_no_w2_page_character_limit",
+      "issue_4962_font_metric_coverage::coverage_query_does_not_mutate_existing_w2_trace",
+      "issue_4962_font_metric_coverage::mixed_program_metrics_keep_each_decisions_font_names_without_mutating_output",
+      "issue_4962_font_metric_coverage::public_blank_derived_document_keeps_all_non_applicable_width_sources_out_of_coverage",
+      "issue_4962_font_metric_coverage::public_blank_derived_documents_reach_every_current_positive_category",
+      "issue_4962_font_metric_coverage::public_fixture_aggregate_is_deterministic_reconciled_and_private",
+      "issue_4962_font_metric_coverage::resource_budgets_and_cancellation_fail_without_partial_success",
+      "issue_4962_font_metric_coverage::many_char_shape_boundaries_use_a_linear_merge_walk"
+    ]
+  }
+}

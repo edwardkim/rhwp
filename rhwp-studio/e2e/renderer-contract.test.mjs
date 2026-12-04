@@ -780,6 +780,37 @@ try {
   await vite.close();
 }
 
+// Group traversal queries the device matrix only when it can record a picture.
+{
+  let matrixReads = 0;
+  let inversions = 0;
+  let leaves = 0;
+  const matrix = [1, 0, 0, 0, 0, 0, 0, 0, 1];
+  const renderer = new CanvasKitLayerRendererRuntime({
+    Matrix: { invert() { inversions++; return null; } },
+  }, 'default', {}, null);
+  renderer.currentTreeFingerprint = 'tree';
+  renderer.currentPictureContext = 'page';
+  renderer.currentPageExtent = { x: 0, y: 0, width: 20, height: 20 };
+  renderer.renderLeaf = () => { leaves++; };
+  const canvas = { getTotalMatrix() { matrixReads++; return matrix; } };
+  const leaf = { kind: 'leaf', ops: [] };
+  const draw = (cacheHint) => renderer.renderNode(canvas, {
+    kind: 'group', cacheHint, children: [leaf],
+  }, 'print', 'flow');
+  for (const hint of ['none', 'preferRaster', undefined]) draw(hint);
+  assert.deepEqual([matrixReads, inversions, leaves], [0, 0, 3]);
+  // A singular print transform falls back to ordinary child replay.
+  for (const hint of ['staticSubtree', 'preferVectorRecording']) draw(hint);
+  assert.deepEqual([matrixReads, inversions, leaves], [2, 2, 5]);
+  renderer.recordingStaticPicture = true;
+  draw('staticSubtree');
+  renderer.recordingStaticPicture = false;
+  renderer.currentPictureContext = null;
+  draw('preferVectorRecording');
+  assert.deepEqual([matrixReads, inversions, leaves], [2, 2, 7]);
+}
+
 // Source-text clipping remains mandatory even when diagnostic body/cell clips are disabled.
 for (const clipEnabled of [true, false]) {
   const events = [];
@@ -859,6 +890,9 @@ function runExecutableTextReplay(op, {
       this.typeface = typeface;
       events.push({ type: 'font.create', face: typeface?.face ?? 'default', size });
     }
+
+    setSubpixel(value) { events.push({ type: 'font.subpixel', value }); }
+    setHinting(value) { events.push({ type: 'font.hinting', value }); }
 
     getGlyphIDs(text, count) {
       events.push({ type: 'font.getGlyphIDs', text, count });
@@ -1010,6 +1044,7 @@ function runExecutableTextReplay(op, {
   const manager = shapedTextAvailable ? { countFamilies: () => 1, getFamilyName: () => 'Physical test face' } : null;
   const renderer = new CanvasKitLayerRendererRuntime({
     Font: FakeFont,
+    FontHinting: { Slight: 'slight' },
     FontWeight: { Normal: 400, Bold: 700 },
     FontSlant: { Upright: 0, Italic: 1 },
     StrokeCap: { Round: 'round' },
@@ -2695,6 +2730,8 @@ const positionedCjkEffectReplay = runExecutableTextReplay({
   style: { fontSize: 20, superscript: true, shadowType: 1 },
 });
 assert.equal(positionedCjkEffectReplay.unsupportedOps.size, 0);
+assert.ok(positionedCjkEffectReplay.events.some(e => e.type === 'font.subpixel' && e.value === true));
+assert.ok(positionedCjkEffectReplay.events.some(e => e.type === 'font.hinting' && e.value === 'slight'));
 assert.equal(
   positionedCjkEffectReplay.events.filter((event) => event.type === 'canvas.drawGlyphs').length,
   2,
@@ -3537,6 +3574,27 @@ const missingInkDiff = await comparePngBuffers(
 );
 assert.equal(missingInkDiff.passed, false, 'new unmatched ink should fail the ink-mask gate');
 assert.equal(missingInkDiff.inkMaskDiffPixels, 1);
+assert.deepEqual(missingInkDiff.unmatchedInkBands, [
+  { top: 0, bottom: 0, left: 2, right: 2, expectedOnly: 0, actualOnly: 1 },
+]);
+assert.deepEqual(augmentingInkDiff.unmatchedInkBands, []);
+
+const bandExpected = new PNG({ width: 5, height: 21 });
+const bandActual = new PNG({ width: 5, height: 21 });
+bandExpected.data.fill(255);
+bandActual.data.fill(255);
+for (let y = 0; y < 21; y += 2) bandExpected.data.set([0, 0, 0, 255], y * 5 * 4);
+bandActual.data.set([0, 0, 0, 255], (19 * 5 + 4) * 4);
+const bandDiff = await comparePngBuffers(PNG.sync.write(bandExpected), PNG.sync.write(bandActual), {
+  inkMaskNeighborhoodRadius: 0, inkMaskMaxDiffPixels: 0,
+});
+assert.equal(bandDiff.inkMaskDiffPixels, 12);
+assert.equal(bandDiff.unmatchedInkBands.length, 8);
+assert.deepEqual(bandDiff.unmatchedInkBands[0], {
+  top: 18, bottom: 20, left: 0, right: 4, expectedOnly: 2, actualOnly: 1,
+});
+assert.deepEqual(bandDiff.unmatchedInkBands.slice(1).map(band => band.top), [0, 2, 4, 6, 8, 10, 12]);
+
 const noBudgetDiff = await comparePngBuffers(
   PNG.sync.write(missingInkExpected),
   PNG.sync.write(missingInkExpected),

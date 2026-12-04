@@ -1,0 +1,13 @@
+backend	page	base_raw_silhouette_percent	candidate_raw_silhouette_percent	base_candidate_differing_pixels
+native	1	32.29104	32.29104	0
+native	2	45.52457	45.52457	0
+native	3	43.24637	43.24637	0
+native	4	32.5486	32.5486	0
+native	5	27.22789	27.22789	0
+native	6	31.69553	31.69553	0
+wasm	1	32.29104	32.29104	0
+wasm	2	45.52457	45.52457	0
+wasm	3	43.24637	43.24637	0
+wasm	4	32.58886	32.58886	0
+wasm	5	27.24284	27.24284	0
+wasm	6	31.69553	31.69553	0

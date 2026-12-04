@@ -1728,56 +1728,46 @@ impl DocumentCore {
         section_idx: usize,
         pairs_json: &str,
     ) -> Result<String, HwpError> {
-        let pairs: Vec<serde_json::Value> = serde_json::from_str(pairs_json)
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum ZOrderPair {
+            // Untagged struct variants accept maps, not positional arrays.
+            Object { ppi: u32, ci: u32, z: i32 },
+        }
+
+        let pairs: Vec<ZOrderPair> = serde_json::from_str(pairs_json)
             .map_err(|e| HwpError::RenderError(format!("pairs JSON 파싱 실패: {}", e)))?;
         if pairs.is_empty() {
             return Ok(crate::document_core::helpers::json_ok_with("\"applied\":0"));
         }
 
-        // 1차 — 전수 검증. 지목이 Shape 가 아니면 기록 이후 문서가 바뀐 것이므로 실패다.
-        {
-            let section = self.document.sections.get(section_idx).ok_or_else(|| {
-                HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", section_idx))
-            })?;
-            for pair in &pairs {
-                let err = |what: &str| HwpError::RenderError(format!("pairs 항목 {} 누락", what));
-                let pi = pair["ppi"].as_u64().ok_or_else(|| err("ppi"))? as usize;
-                let ci = pair["ci"].as_u64().ok_or_else(|| err("ci"))? as usize;
-                if pair["z"].as_i64().is_none() {
-                    return Err(err("z"));
-                }
-                let para = section.paragraphs.get(pi).ok_or_else(|| {
-                    HwpError::RenderError(format!("문단 인덱스 {} 범위 초과", pi))
-                })?;
-                match para.controls.get(ci) {
-                    Some(Control::Shape(_)) => {}
-                    _ => {
-                        return Err(HwpError::RenderError(format!(
-                            "지목 (ppi={}, ci={}) 은 Shape 가 아니다 — 기록 이후 문서가 바뀌었다",
-                            pi, ci
-                        )))
-                    }
-                }
+        // 모든 주소를 검증한 뒤에만 도형을 변경한다.
+        let section = self.document.sections.get_mut(section_idx).ok_or_else(|| {
+            HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", section_idx))
+        })?;
+        for &ZOrderPair::Object { ppi, ci, .. } in &pairs {
+            let para = section
+                .paragraphs
+                .get(ppi as usize)
+                .ok_or_else(|| HwpError::RenderError(format!("문단 인덱스 {} 범위 초과", ppi)))?;
+            if !matches!(para.controls.get(ci as usize), Some(Control::Shape(_))) {
+                return Err(HwpError::RenderError(format!(
+                    "지목 (ppi={}, ci={}) 은 Shape 가 아니다 — 기록 이후 문서가 바뀌었다",
+                    ppi, ci
+                )));
             }
         }
 
-        // 2차 — 적용.
-        let applied = {
-            let section = &mut self.document.sections[section_idx];
-            let mut applied = 0usize;
-            for pair in &pairs {
-                let pi = pair["ppi"].as_u64().expect("1차에서 검증됨") as usize;
-                let ci = pair["ci"].as_u64().expect("1차에서 검증됨") as usize;
-                let z = pair["z"].as_i64().expect("1차에서 검증됨") as i32;
-                if let Some(Control::Shape(shape)) = section.paragraphs[pi].controls.get_mut(ci) {
-                    shape.common_mut().z_order = z;
-                    applied += 1;
-                }
-            }
-            applied
-        };
+        let applied = pairs.len();
+        for ZOrderPair::Object { ppi, ci, z } in pairs {
+            let Control::Shape(shape) = &mut section.paragraphs[ppi as usize].controls[ci as usize]
+            else {
+                unreachable!("검증한 도형은 순위만 바뀐다");
+            };
+            shape.common_mut().z_order = z;
+        }
 
-        self.document.sections[section_idx].raw_stream = None;
+        section.raw_stream = None;
         self.recompose_section(section_idx);
         self.paginate_if_needed();
 

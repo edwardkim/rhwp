@@ -2793,6 +2793,12 @@ fn measure_scalar_advance<'a>(
             // 전각으로 전진한다. 실제 글리프 메트릭이 있으면 위의 hit 또는
             // 아래의 준비된 OTF 전진이 우선한다.
             || (style.source_font_is_hft && matches!(c, '\u{223C}' | '\u{203B}'))
+            // HFT 기호 슬롯의 ⦁(U+2981)도 전각으로 전진한다. 한/글 2020 Print는 한양중고딕
+            // 글자모양의 ⦁를 한컴바탕 글리프로 찍고 1em 뒤에서 다음 글자를 시작한다
+            // (`samples/issue7198/156403546_negative_spacing_host_after_table`: 13pt·자간 −5%
+            // 에서 원점 간격 16.47px = 17.33 × 0.95, 14pt에서 17.75px = 18.67 × 0.95).
+            // 한컴바탕이 없던 인쇄 기기의 PDF도 굴림 glyph 0을 같은 전진으로 찍었다.
+            || (style.source_font_is_hft && c == '\u{2981}')
             || (latin.is_none() && embedded.metric.is_some() && c == '\u{2024}')
         {
             (
@@ -2928,8 +2934,11 @@ fn measure_scalar_advance<'a>(
     // 독립 Print의 반각 이중선처럼 같은 run 안에서도 공급 프로그램이 다르면
     // 본문용 굵기 자간을 빌리지 않는다. 준비된 원 PUA 프로그램·본문 글리프와
     // 리터럴 Unicode 문자는 기존의 자기 프로그램 계약을 유지한다.
-    let include_hft_bold_tracking =
-        purpose != AdvancePurpose::GlyphFit && width_source != "implicitSymbolProgram";
+    let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
+        && width_source != "implicitSymbolProgram"
+        && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
+            style, latin, c,
+        );
     // 원본 HFT의 굵기는 intrinsic 글리프 폭을 바꾸지 않고 약0.05em의
     // 추가 전진을 준다. 독립 Print 22행의 굵기·크기·자간 대조를 따른다.
     // 표시용 TTF의 bold 메트릭이나 배분 자간과 구분하고 원본 자간을 함께 소비한다.

@@ -3,14 +3,14 @@
 use std::fs;
 
 use super::runtime::finish_edit_write;
-use super::tables::{resolve_table_cell, CellResolveError};
+use super::tables::{resolve_cell_target, CellResolveError, TableAddress, TABLE_ADDRESS_USAGE};
 use crate::{load_document, EXIT_RUNTIME, EXIT_USAGE};
 
 /// `edit split-paragraph-in-cell` — 표 셀 문단을 오프셋에서 나눈다.
 pub(super) fn edit_split_paragraph_in_cell(args: &[String]) -> i32 {
-    const USAGE: &str = "사용법: rhwp edit split-paragraph-in-cell <파일> --table <번호> --row <행> --col <열> [--cell-para N] [--offset N] [-o <출력>] [--dry-run] [--verify] [--json]";
+    const USAGE: &str = "사용법: rhwp edit split-paragraph-in-cell <파일> --table <번호|번호/행,열/안쪽번호> --row <행> --col <열> [--cell-para N] [--offset N] [-o <출력>] [--dry-run] [--verify] [--json]";
     let mut file_path: Option<&str> = None;
-    let mut table_arg: Option<usize> = None;
+    let mut table_arg: Option<TableAddress> = None;
     let mut row_arg: Option<u16> = None;
     let mut col_arg: Option<u16> = None;
     let mut cell_para_arg: usize = 0;
@@ -30,9 +30,15 @@ pub(super) fn edit_split_paragraph_in_cell(args: &[String]) -> i32 {
                     return EXIT_USAGE;
                 };
                 match name.as_str() {
-                    "--table" | "--offset" | "--cell-para" => match v.parse::<usize>() {
+                    "--table" => match TableAddress::parse(v) {
+                        Some(address) => table_arg = Some(address),
+                        None => {
+                            eprintln!("{TABLE_ADDRESS_USAGE}: {v}");
+                            return EXIT_USAGE;
+                        }
+                    },
+                    "--offset" | "--cell-para" => match v.parse::<usize>() {
                         Ok(n) => match name.as_str() {
-                            "--table" => table_arg = Some(n),
                             "--offset" => offset_arg = n,
                             _ => cell_para_arg = n,
                         },
@@ -100,18 +106,18 @@ pub(super) fn edit_split_paragraph_in_cell(args: &[String]) -> i32 {
         Ok(d) => d,
         Err(e) => return e.report(),
     };
-    let (sec, para, ctrl, cell_idx, para_lens, _old) =
-        match resolve_table_cell(doc.document(), table_no, row, col) {
-            Ok(v) => v,
-            Err(CellResolveError::Usage(msg)) => {
-                eprintln!("{msg}");
-                return EXIT_USAGE;
-            }
-            Err(CellResolveError::Runtime(msg)) => {
-                eprintln!("{msg}");
-                return EXIT_RUNTIME;
-            }
-        };
+    let (target, para_lens, _old) = match resolve_cell_target(doc.document(), &table_no, row, col) {
+        Ok(v) => v,
+        Err(CellResolveError::Usage(msg)) => {
+            eprintln!("{msg}");
+            return EXIT_USAGE;
+        }
+        Err(CellResolveError::Runtime(msg)) => {
+            eprintln!("{msg}");
+            return EXIT_RUNTIME;
+        }
+    };
+    let (sec, para) = (target.section, target.paragraph);
     if cell_para_arg >= para_lens.len() {
         eprintln!(
             "오류: --cell-para 가 범위를 벗어났습니다 (셀 문단 0~{}): {cell_para_arg}",
@@ -127,15 +133,26 @@ pub(super) fn edit_split_paragraph_in_cell(args: &[String]) -> i32 {
         return EXIT_USAGE;
     }
     if !dry_run {
-        if let Err(e) = doc.split_paragraph_in_cell_native(
-            sec,
-            para,
-            ctrl,
-            cell_idx,
-            cell_para_arg,
-            offset_arg,
-            None,
-        ) {
+        let split = if target.is_nested() {
+            doc.split_paragraph_in_cell_by_path(
+                sec,
+                para,
+                &target.path(cell_para_arg),
+                offset_arg,
+                None,
+            )
+        } else {
+            doc.split_paragraph_in_cell_native(
+                sec,
+                para,
+                target.control,
+                target.cell,
+                cell_para_arg,
+                offset_arg,
+                None,
+            )
+        };
+        if let Err(e) = split {
             eprintln!("오류: 셀 문단 분할 실패 - {e}");
             return EXIT_RUNTIME;
         }
@@ -150,7 +167,7 @@ pub(super) fn edit_split_paragraph_in_cell(args: &[String]) -> i32 {
         json_mode,
         verify_mode,
         serde_json::json!({
-            "table": table_no,
+            "table": table_no.to_json(),
             "row": row,
             "col": col,
             "paragraph": cell_para_arg,
@@ -166,9 +183,9 @@ pub(super) fn edit_split_paragraph_in_cell(args: &[String]) -> i32 {
 
 /// `edit merge-paragraph-in-cell` — 표 셀 문단을 바로 앞 문단과 합친다.
 pub(super) fn edit_merge_paragraph_in_cell(args: &[String]) -> i32 {
-    const USAGE: &str = "사용법: rhwp edit merge-paragraph-in-cell <파일> --table <번호> --row <행> --col <열> [--cell-para N] [-o <출력>] [--dry-run] [--verify] [--json]";
+    const USAGE: &str = "사용법: rhwp edit merge-paragraph-in-cell <파일> --table <번호|번호/행,열/안쪽번호> --row <행> --col <열> [--cell-para N] [-o <출력>] [--dry-run] [--verify] [--json]";
     let mut file_path: Option<&str> = None;
-    let mut table_arg: Option<usize> = None;
+    let mut table_arg: Option<TableAddress> = None;
     let mut row_arg: Option<u16> = None;
     let mut col_arg: Option<u16> = None;
     let mut cell_para_arg: usize = 1;
@@ -187,11 +204,15 @@ pub(super) fn edit_merge_paragraph_in_cell(args: &[String]) -> i32 {
                     return EXIT_USAGE;
                 };
                 match name.as_str() {
-                    "--table" | "--cell-para" => match v.parse::<usize>() {
-                        Ok(n) => match name.as_str() {
-                            "--table" => table_arg = Some(n),
-                            _ => cell_para_arg = n,
-                        },
+                    "--table" => match TableAddress::parse(v) {
+                        Some(address) => table_arg = Some(address),
+                        None => {
+                            eprintln!("{TABLE_ADDRESS_USAGE}: {v}");
+                            return EXIT_USAGE;
+                        }
+                    },
+                    "--cell-para" => match v.parse::<usize>() {
+                        Ok(n) => cell_para_arg = n,
                         Err(_) => {
                             eprintln!("오류: {name} 뒤에 0 이상의 정수가 필요합니다: {v}");
                             return EXIT_USAGE;
@@ -260,18 +281,18 @@ pub(super) fn edit_merge_paragraph_in_cell(args: &[String]) -> i32 {
         Ok(d) => d,
         Err(e) => return e.report(),
     };
-    let (sec, para, ctrl, cell_idx, para_lens, _old) =
-        match resolve_table_cell(doc.document(), table_no, row, col) {
-            Ok(v) => v,
-            Err(CellResolveError::Usage(msg)) => {
-                eprintln!("{msg}");
-                return EXIT_USAGE;
-            }
-            Err(CellResolveError::Runtime(msg)) => {
-                eprintln!("{msg}");
-                return EXIT_RUNTIME;
-            }
-        };
+    let (target, para_lens, _old) = match resolve_cell_target(doc.document(), &table_no, row, col) {
+        Ok(v) => v,
+        Err(CellResolveError::Usage(msg)) => {
+            eprintln!("{msg}");
+            return EXIT_USAGE;
+        }
+        Err(CellResolveError::Runtime(msg)) => {
+            eprintln!("{msg}");
+            return EXIT_RUNTIME;
+        }
+    };
+    let (sec, para) = (target.section, target.paragraph);
     if cell_para_arg >= para_lens.len() {
         eprintln!(
             "오류: --cell-para 가 범위를 벗어났습니다 (셀 문단 1~{}): {cell_para_arg}",
@@ -280,8 +301,18 @@ pub(super) fn edit_merge_paragraph_in_cell(args: &[String]) -> i32 {
         return EXIT_USAGE;
     }
     if !dry_run {
-        if let Err(e) = doc.merge_paragraph_in_cell_native(sec, para, ctrl, cell_idx, cell_para_arg)
-        {
+        let merge = if target.is_nested() {
+            doc.merge_paragraph_in_cell_by_path(sec, para, &target.path(cell_para_arg))
+        } else {
+            doc.merge_paragraph_in_cell_native(
+                sec,
+                para,
+                target.control,
+                target.cell,
+                cell_para_arg,
+            )
+        };
+        if let Err(e) = merge {
             eprintln!("오류: 셀 문단 병합 실패 - {e}");
             return EXIT_RUNTIME;
         }
@@ -296,7 +327,7 @@ pub(super) fn edit_merge_paragraph_in_cell(args: &[String]) -> i32 {
         json_mode,
         verify_mode,
         serde_json::json!({
-            "table": table_no,
+            "table": table_no.to_json(),
             "row": row,
             "col": col,
             "paragraph": cell_para_arg

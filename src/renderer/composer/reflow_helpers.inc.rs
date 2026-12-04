@@ -338,6 +338,14 @@ fn is_leader_char(c: char) -> bool {
 /// 채움으로 인정하는 최소 연속 길이 — 문장의 마침표·말줄임표를 채움으로 오인하지 않는다.
 const MIN_LEADER_RUN: usize = 4;
 
+fn has_leader_fill(run: &ComposedTextRun) -> bool {
+    let mut count = 0;
+    effective_text_for_metrics(run).chars().any(|ch| {
+        count = if is_leader_char(ch) { count + 1 } else { 0 };
+        count == MIN_LEADER_RUN
+    })
+}
+
 /// 판정과 출력이 같은 문자 구간을 사용한다. 인덱스는 Unicode scalar 기준이다.
 fn leader_fill_spans(chars: &[char]) -> Vec<std::ops::Range<usize>> {
     match leader_fill_spans_with_storage(chars, &crate::storage::Unbounded) {
@@ -403,6 +411,11 @@ pub(crate) fn trim_leader_fill_overflow_with_storage<S: crate::storage::Storage>
             return Ok(());
         }
         for line in &mut composed.lines {
+            // Only spans inside a single run can be trimmed. Ordinary stored lines
+            // need no font measurements, even when their text overflows the cell.
+            if !line.runs.iter().any(has_leader_fill) {
+                continue;
+            }
             let mut width = estimate_composed_line_width_with_storage(line, styles, storage)?;
             if width <= inner_width_px
                 || !line_overflow_is_leader_fill_with_storage(
@@ -624,16 +637,21 @@ pub(crate) fn recompose_horizontal_cell_lines_for_width_with_storage<S: crate::s
     storage: &S,
 ) -> Result<(), S::Error> {
     let _: () = {
+        let stored_geometry_policy = stored_geometry_policy.into();
+        let style = styles.para_styles.get(para.para_shape_id as usize);
+        let stored_minimum_width = (repair_stored_overflow
+            && !stored_geometry_policy.requires_realign)
+            .then(|| stored_minimum_cell_row_width(para, cell_inner_width_px, style, dpi))
+            .flatten();
+        let cell_box = stored_minimum_width.map_or_else(
+            || ParagraphBox::content_for_style(cell_inner_width_px, style, dpi),
+            |minimum| ParagraphBox::content(0..minimum),
+        );
         recompose_cell_lines_in_frame_with_storage(
             composed,
             para,
             // [#7422] 위와 같은 계약. 렌더/측정 공통 경로도 문단 여백을 뺀다.
-            ParagraphBox::content_for_style(
-                cell_inner_width_px,
-                styles.para_styles.get(para.para_shape_id as usize),
-                dpi,
-            )
-            .with_line_wrap_squeeze(line_wrap_squeeze),
+            cell_box.with_line_wrap_squeeze(line_wrap_squeeze),
             styles,
             dpi,
             stored_geometry_policy,
@@ -972,9 +990,10 @@ pub(crate) fn stored_last_row_is_rejoinable_word_tail_with_storage<S: crate::sto
         let Some(para_style) = styles.para_styles.get(para.para_shape_id as usize) else {
             return Ok(false);
         };
-        let recomposed_by_hancom = para_style.condense_min_space != 0
-            || para_style.head_type != crate::model::style::HeadType::None;
-        if para_style.alignment != Alignment::Justify || !recomposed_by_hancom {
+        let numbered = para_style.head_type != crate::model::style::HeadType::None;
+        if para_style.alignment != Alignment::Justify
+            || (para_style.condense_min_space == 0 && !numbered)
+        {
             return Ok(false);
         }
         let (prev, last) = (&composed.lines[n - 2], &composed.lines[n - 1]);
@@ -985,7 +1004,10 @@ pub(crate) fn stored_last_row_is_rejoinable_word_tail_with_storage<S: crate::sto
         let prev_text: String = storage.chars(prev.runs.iter().flat_map(|run| run.text.chars()))?;
         let tail_text: String = storage.chars(last.runs.iter().flat_map(|run| run.text.chars()))?;
         let tail = tail_text.trim_end();
-        !tail.is_empty()
+        // 번호 없는 문단에서 condense는 글자 폭을 줄이지 않는다.
+        // 앞줄에 줄일 낱말 공백이 있어야 저장된 꼬리의 흡수를 검토한다.
+        (numbered || prev_text.trim().contains(' '))
+            && !tail.is_empty()
             && !tail.chars().any(char::is_whitespace)
             && prev_text.chars().last().is_some_and(is_syllable)
             && tail.chars().next().is_some_and(is_syllable)

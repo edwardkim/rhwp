@@ -303,3 +303,11 @@ issue9419/kaf_appendix_2020.hwpx	5
 # #9384 용지 끝 사진 대조. 한컴 2020 인쇄에서 같은 위치에서 잘리는 의도적 입력이다.
 pr9349-cell-floats/photo-a5-height.hwp	1
 pr9349-cell-floats/photo-short-page.hwp	1
+
+# #9528 본문(252mm)보다 높은 문단 기준 그림(258mm)은 다음 쪽 본문 맨 위에서 시작해 아래 끝이 본문 밖으로 나간다.
+# 한/글 2020 Print 3쪽에서도 그림 잉크가 y 94~1068px 로 본문 바닥 1046.9px 를 넘는다(rhwp 1069.6px). 수정 전(devel 274ae9d4c8)에도 2쪽에 끌어올린 그림이 같은 22.7px 를 넘어 1건이다.
+issue9528/oversized_para_picture.hwp	1
+
+# #8651 쪽보다 큰 쪽나눔 없음 자리차지 표(선언 946.7px > 본문 933.6px)만 2쪽으로 이월한다. 한/글 2024 13.0.0.4225 Print 도
+# 2쪽 표 괘선 149~1003px·잉크 끝 1042px 로 본문 바닥(1028.0px) 아래까지 그린다. rhwp 표 상자 96.3~1043.1px, over_bottom 15.0px.
+issue8651/policy_research_review_application.hwp	1

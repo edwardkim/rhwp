@@ -669,6 +669,18 @@
   ],
   "repositoryOnlyFonts": [
     {
+      "repositoryPath": "assets/native-skia/RHWPParagraphMark-Regular.ttf",
+      "sha256": "e011ec30331900dd5395e6efd0fb872af45eef88025ef44dec34f231103c0ff7",
+      "copyrightNotices": [
+        "Copyright 2018 Google LLC. All Rights Reserved."
+      ],
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "assets/fonts/licenses/NotoSansMath-OFL.txt"
+      ],
+      "provenance": "scripts/generate-paragraph-mark-font.py"
+    },
+    {
       "repositoryPath": "tests/fixtures/fonts/source-code-pro/SourceCodePro-Regular.otf",
       "sha256": "9f9664e2edf6f045c11e774f9bd0be6993971f2544a39061a5ce478b96b051f8",
       "license": "OFL-1.1",
@@ -1116,6 +1128,30 @@
         "© 2020–2025 Unicode, Inc."
       ],
       "provenance": "tests/fixtures/fonts/last-resort/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/native_stacked_scripts/tibetan.ttf",
+      "sha256": "1815d94e4b0529e99bff3ff4812a74715cb30791457ca012f193fc1ca65d6edf",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/native_stacked_scripts/OFL.txt"
+      ],
+      "copyrightNotices": [
+        "Copyright 2018 Google LLC. All Rights Reserved."
+      ],
+      "provenance": "tests/fixtures/native_stacked_scripts/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/native_stacked_scripts/myanmar.ttf",
+      "sha256": "707ed5c9cd2d21c9c897144b9f1c1f80cde28b2d3fb054cf5f34143174aed26a",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/native_stacked_scripts/OFL.txt"
+      ],
+      "copyrightNotices": [
+        "Copyright 2015 Google Inc. All Rights Reserved."
+      ],
+      "provenance": "tests/fixtures/native_stacked_scripts/README.md"
     }
   ]
 }

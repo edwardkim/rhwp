@@ -6,7 +6,7 @@
  * 이 모듈은 wasm/커서 상태 없이 그 산출만 담당해 단위 테스트가 가능하게 한다.
  */
 import type { ParaFormatTarget } from './command';
-import type { CellPathEntry } from '@/core/types';
+import type { CellInfo, CellPathEntry } from '@/core/types';
 
 /** 셀 블록이 가리키는 표와 그 안에서 선택된 셀 인덱스 목록 (제외 셀 반영 후) */
 export type SelectedCellBlock = {
@@ -26,6 +26,29 @@ export type CellBlockRange = {
   endRow: number;
   endCol: number;
 };
+
+/** 걸친 셀을 모두 포함한 뒤 새로 걸친 셀이 있는지 다시 확인한다. */
+export function includeMergedCells(range: CellBlockRange, cells: readonly CellInfo[]): CellBlockRange {
+  const expanded = { ...range };
+  let changed: boolean;
+  do {
+    changed = false;
+    for (const cell of cells) {
+      const endRow = cell.row + Math.max(1, cell.rowSpan) - 1;
+      const endCol = cell.col + Math.max(1, cell.colSpan) - 1;
+      if (cell.row > expanded.endRow || endRow < expanded.startRow ||
+          cell.col > expanded.endCol || endCol < expanded.startCol) continue;
+      if (cell.row >= expanded.startRow && endRow <= expanded.endRow &&
+          cell.col >= expanded.startCol && endCol <= expanded.endCol) continue;
+      expanded.startRow = Math.min(expanded.startRow, cell.row);
+      expanded.startCol = Math.min(expanded.startCol, cell.col);
+      expanded.endRow = Math.max(expanded.endRow, endRow);
+      expanded.endCol = Math.max(expanded.endCol, endCol);
+      changed = true;
+    }
+  } while (changed);
+  return expanded;
+}
 
 /** 중첩 표 경로의 마지막 엔트리 cellIndex(및 필요 시 cellParaIndex)를 지정 값으로 대체한다. */
 export function withCellPathTarget(

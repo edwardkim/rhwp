@@ -135,13 +135,18 @@ pub(super) fn read_region(
 ) -> LayerRenderResult<RasterRegionPixels> {
     let clear = clear_color(options);
     let mut bytes = vec![0; plan.output_bytes()];
-    if clear.a() != 0 {
+    let intersection = plan.intersection();
+    // A successful in-page read overwrites every RGBA pixel in the output.
+    let fills_output = intersection.is_some_and(|(left, top, right, bottom)| {
+        right - left == plan.width() && bottom - top == plan.height()
+    });
+    if !fills_output && clear.a() != 0 {
         let rgba = [clear.r(), clear.g(), clear.b(), clear.a()];
         for pixel in bytes.chunks_exact_mut(4) {
             pixel.copy_from_slice(&rgba);
         }
     }
-    if let Some((left, top, right, bottom)) = plan.intersection() {
+    if let Some((left, top, right, bottom)) = intersection {
         let (image, (image_x, image_y)) = image.ok_or_else(|| {
             HwpError::RenderError("missing prepared raster for intersecting region".into())
         })?;

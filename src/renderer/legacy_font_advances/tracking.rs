@@ -2,13 +2,16 @@
 
 /// 선언과 실제 글리프 공급 프로그램 양쪽에서 확인해야 하는 원본 꾸밈 계약.
 /// #8946의 변경하지 않은 한컴 Print /Widths·TJ 대조에서 세나루(12/20pt),
-/// 강낭콩(20pt), 딸기(18pt)의 별도 굵기 전진을 확인했다.
+/// 강낭콩(20pt), 딸기(18pt)의 별도 굵기 전진을 확인했다. 연구용역보고서의
+/// 신명 세고딕 11pt 도표 제목도 장평 95%·자간 -5%에서 굵기 전진을 유지한다.
 /// HFT 유형이나 CFF 형식만으로 다른 프로그램에 이 계약을 확장하지 않는다.
 pub fn is_verified_family(family: &str) -> bool {
     matches!(
         family.trim(),
         "신명 중고딕"
             | "Sinmyeong Junggothic"
+            | "신명 세고딕"
+            | "Sinmyeong Segothic"
             | "#세나루"
             | "세나루"
             | "Senaru"

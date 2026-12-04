@@ -24,7 +24,10 @@ use serde::Serialize;
 use skia_safe::Surface;
 
 #[cfg(any(
-    all(feature = "native-skia-metal", target_os = "macos"),
+    all(
+        feature = "native-skia-metal",
+        any(target_os = "macos", target_os = "ios")
+    ),
     all(feature = "native-skia-d3d", target_os = "windows"),
 ))]
 #[path = "gpu_tiles/frame_resources.rs"]

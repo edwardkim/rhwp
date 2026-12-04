@@ -66,3 +66,21 @@ test('한겨레결체 원본 CDN은 두 별칭에 같은 프로그램을 공급�
     assert.deepEqual(offline.unavailableFonts, [family]);
   }
 });
+
+test('바탕체는 Canvas2D와 같은 명조를 공급하고 혼합 문서의 D2Coding 별칭과 충돌하지 않는다', () => {
+  const webFont = FONT_RULE_WEBFONT_ENTRIES.find(entry => entry.name === '바탕체');
+  assert.equal(webFont?.file, 'fonts/NotoSerifKR-Regular.woff2');
+  for (const disableExternalWebFonts of [false, true]) {
+    for (const families of [['바탕체', '굴림체', 'D2Coding'], ['D2Coding', '굴림체', '바탕체']]) {
+      const plan = resolveProjectedCanvasKitFontPlan(families, { disableExternalWebFonts });
+      assert.deepEqual(plan.unavailableFonts, []);
+      assert.equal(plan.sources.length, 2);
+      const serif = plan.sources.filter(source => source.aliases.includes('바탕체'));
+      assert.equal(serif.length, 1);
+      assert.ok(serif[0].url.endsWith('/NotoSerifKR-Regular.woff2'));
+      const mono = plan.sources.find(source => source.aliases.includes('굴림체'));
+      assert.ok(mono?.url.endsWith('/D2Coding-Regular.woff2'));
+      assert.ok(mono.aliases.includes('D2Coding'));
+    }
+  }
+});

@@ -6,7 +6,7 @@ use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::document_core::native_interaction::NativeInteractionBounds;
+use crate::document_core::native_interaction::{NativeInteractionBounds, NativeTextPosition};
 use crate::model::{
     control::Control,
     image::Picture,
@@ -20,6 +20,7 @@ use crate::renderer::{
 use crate::{DocumentCore, HwpError};
 
 use super::editor::{NativeEditOutcome, NativeEditor};
+use super::object_deletion::{can_delete_picture, object_start, selection_after_delete};
 use super::{NativeDocumentSession, NativeHostError};
 
 pub const MAX_PICTURE_BYTES: usize = 16 * 1024 * 1024;
@@ -84,10 +85,81 @@ pub struct NativePictureObject {
     pub address: NativePictureObjectAddress,
     pub bounds: NativeInteractionBounds,
     pub properties: NativePictureObjectProperties,
+    pub can_delete: bool,
     pub can_resize: bool,
 }
 
+/// Original embedded file bytes, with no scaling, preview transcoding or recompression.
+pub struct NativePictureOriginal {
+    pub bytes: Box<[u8]>,
+    pub mime_type: &'static str,
+    pub extension: &'static str,
+}
+
 impl NativeDocumentSession {
+    pub fn picture_original(
+        &self,
+        revision: u64,
+        address: &NativePictureObjectAddress,
+        limit: usize,
+        reserve: impl FnOnce(usize) -> bool,
+    ) -> Result<NativePictureOriginal, NativeHostError> {
+        use crate::model::bin_data::{content_index, BinDataBytes};
+
+        self.check_revision(revision)?;
+        let core = self.document();
+        let picture = address.resolve(core).ok_or_else(|| {
+            NativeHostError::InvalidArgument("picture address is outside the document".into())
+        })?;
+        let contents = &core.document().bin_data_content;
+        let resource = content_index(contents, picture.image_attr.bin_data_id)
+            .and_then(|index| contents.get(index))
+            .ok_or_else(|| {
+                NativeHostError::Unsupported("this picture has no embedded original".into())
+            })?;
+        let size = match &resource.data {
+            BinDataBytes::Loaded(bytes) => Some(bytes.len()),
+            BinDataBytes::Lazy { resolver, key } => resolver.stable_size_bound(key),
+        };
+        let budget = size.unwrap_or(limit).min(limit);
+        if !reserve(budget) {
+            return Err(NativeHostError::LimitExceeded(
+                "original image exceeds the buffer budget".into(),
+            ));
+        }
+        let bytes = resource.data.load_limited(budget).ok_or_else(|| {
+            NativeHostError::LimitExceeded("original image exceeds the byte limit".into())
+        })?;
+        if bytes.is_empty() {
+            return Err(NativeHostError::Unsupported(
+                "this picture has no embedded original".into(),
+            ));
+        }
+        let mime_type = crate::renderer::image_resolver::detect_image_mime_type(&bytes);
+        let extension = match mime_type {
+            "image/png" => "png",
+            "image/jpeg" if resource.extension.eq_ignore_ascii_case("jpeg") => "jpeg",
+            "image/jpeg" => "jpg",
+            "image/gif" => "gif",
+            "image/webp" => "webp",
+            "image/bmp" => "bmp",
+            "image/tiff" if resource.extension.eq_ignore_ascii_case("tif") => "tif",
+            "image/tiff" => "tiff",
+            "image/svg+xml" => "svg",
+            "image/x-wmf" => "wmf",
+            "image/x-emf" => "emf",
+            "image/x-pcx" => "pcx",
+            "application/postscript" if resource.extension.eq_ignore_ascii_case("ai") => "ai",
+            "application/postscript" => "eps",
+            _ => "bin",
+        };
+        Ok(NativePictureOriginal {
+            bytes: bytes.into_boxed_slice(),
+            mime_type,
+            extension,
+        })
+    }
+
     pub fn picture_object_at(
         &self,
         revision: u64,
@@ -130,7 +202,7 @@ impl NativeDocumentSession {
     }
 }
 
-fn picture_address(node: &RenderNode) -> Option<NativePictureObjectAddress> {
+pub(super) fn picture_address(node: &RenderNode) -> Option<NativePictureObjectAddress> {
     let (section, paragraph, control) = match &node.node_type {
         RenderNodeType::Image(image)
             if image.fill_mode.is_none()
@@ -208,6 +280,7 @@ fn find_picture(
             size_protect: picture.common.size_protect,
             locked: picture.common.locked || picture.lock,
         },
+        can_delete: can_delete_picture(picture),
         can_resize: can_resize(picture),
     })
 }
@@ -279,6 +352,42 @@ impl NativeEditor {
                 r#"{"treatAsChar":true}"#,
             )?;
             Ok(())
+        })
+    }
+
+    pub(super) fn delete_picture_object(
+        &mut self,
+        revision: u64,
+        address: NativePictureObjectAddress,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
+        let core = self.session().document();
+        let picture = address.resolve(core).ok_or_else(|| {
+            NativeHostError::InvalidArgument("picture address is outside the document".into())
+        })?;
+        if !can_delete_picture(picture) {
+            return Err(NativeHostError::Unsupported(
+                "locked pictures and pictures containing protected content cannot be deleted"
+                    .into(),
+            ));
+        }
+        let (section, paragraph, control) = address.indices();
+        let position = NativeTextPosition {
+            section: address.section,
+            paragraph: address.paragraph,
+            scalar_offset: 0,
+            cell_path: Vec::new(),
+        };
+        let owner = core.native_editable_text_paragraph(&position)?;
+        let direct_picture = matches!(&owner.controls[control], Control::Picture(_));
+        let caret = object_start(owner, position, control)?;
+
+        self.edit_explicit_ranges_transaction(revision, |core| {
+            if direct_picture {
+                core.delete_picture_control_native(section, paragraph, control)?;
+            } else {
+                core.delete_control_native(section, paragraph, control)?;
+            }
+            selection_after_delete(core, caret)
         })
     }
 

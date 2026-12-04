@@ -2302,6 +2302,7 @@ impl LayoutEngine {
                     // 텍스트 줄만 전달하면 높이는 예약하면서 TAC 표·그림을
                     // 출력하지 못한다. 이어받기에도 같은 글줄 소유를 사용한다.
                     let returned_y = self.layout_composed_paragraph_in_frame(
+                        None,
                         tree,
                         fn_node,
                         composed,

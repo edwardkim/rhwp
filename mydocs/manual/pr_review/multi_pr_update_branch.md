@@ -197,6 +197,7 @@ collaborator가 외부 contributor PR의 source branch에 archive review·오늘
   trailing 문서 커밋으로 반영한다. CI 실행 정책 변경의 병합 후 기록은 [옵션 2](post_merge.md#711-ci-변경-pr은-옵션-2로-후속-기록)를
   따른다. 통합 PR 번호와 원 PR 번호는 기존 원 PR별 문서에서 연결한다.
 - 여러 PR을 한꺼번에 검증했어도 merge 전에는 각 PR의 최신 head, mergeable, required check를 개별 재확인한다.
+- 통합 PR 병합 뒤에는 [원 PR 종료 절차](post_merge.md#통합-pr로-반영한-원-pr-종료)에 따라 각 원 PR의 리뷰 요청을 정리한다.
 
 fetch·visibility branch·Cargo 검증은 [로컬 검증](local_validation.md)을, 렌더 영향 증적은
 [시각·fixture 증적](visual_fixture_evidence.md)을 함께 따른다.

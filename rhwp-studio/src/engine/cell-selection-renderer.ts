@@ -1,5 +1,6 @@
 import type { CellBbox } from '@/core/types';
 import { VirtualScroll } from '@/view/virtual-scroll';
+import { excludedCellKey } from './cell-block-format';
 import type { CellSelectionPhase, CellSelectionPoint } from './cell-selection-phase';
 
 /** F5 셀 블록 선택 영역을 하이라이트 오버레이로 렌더링한다 */
@@ -21,12 +22,11 @@ export class CellSelectionRenderer {
     }
   }
 
-  /** 선택 범위 내 셀들을 하이라이트한다 */
+  /** 선택한 논리 셀의 모든 쪽별 조각을 하이라이트한다. */
   render(
     cellBboxes: CellBbox[],
-    range: { startRow: number; startCol: number; endRow: number; endCol: number },
+    selected: ReadonlySet<string>,
     zoom: number,
-    excluded?: Set<string>,
     phase?: CellSelectionPhase,
     focus?: CellSelectionPoint,
   ): void {
@@ -37,16 +37,7 @@ export class CellSelectionRenderer {
     const contentWidth = scrollContent?.clientWidth ?? 0;
 
     for (const cell of cellBboxes) {
-      // 셀이 선택 범위에 포함되는지 확인 (병합 셀 고려)
-      const cellEndRow = cell.row + cell.rowSpan - 1;
-      const cellEndCol = cell.col + cell.colSpan - 1;
-      const overlaps =
-        cell.row <= range.endRow && cellEndRow >= range.startRow &&
-        cell.col <= range.endCol && cellEndCol >= range.startCol;
-      if (!overlaps) continue;
-
-      // Ctrl+클릭으로 제외된 셀인지 확인
-      if (excluded && excluded.has(`${cell.row},${cell.col}`)) continue;
+      if (!selected.has(excludedCellKey(cell.row, cell.col))) continue;
 
       const div = document.createElement('div');
       const pageOffset = this.virtualScroll.getPageOffset(cell.pageIndex);

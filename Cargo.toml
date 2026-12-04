@@ -26,6 +26,7 @@ include = [
     "/assets/fonts/LatinModernMath-VariableOutline-subset.otf",
     "/assets/fonts/MANIFEST-RHWP-LMM-VariableOutline.txt",
     "/assets/fonts/licenses/**",
+    "/assets/native-skia/RHWPParagraphMark-Regular.ttf",
     "/assets/font-rules/font_rule_registry_v2.json",
     "/data/font-metrics/nimbus-roman/**",
     "/mydocs/manual/agent_knowledge_map.md",
@@ -372,9 +373,9 @@ pdf-jpeg2000 = ["pdf-import", "pdf_oxide/jpeg2000"]
 # Cargo feature는 합쳐지므로 다른 의존성이 이 feature를 켜면 다시 포함된다.
 wasm-api = ["dep:wasm-bindgen"]
 native-skia = ["dep:skia-safe", "dep:icy_sixel"]
-# Host-owned Linux GL context/FBO adapter. Default and native-skia stay CPU-only.
+# Host-owned Linux GL / Android GLES context/FBO adapter. CPU defaults stay unchanged.
 native-skia-gl = ["native-skia", "skia-safe/gl"]
-# Host-owned Metal device/queue/texture adapter, compiled only on macOS.
+# Host-owned Metal device/queue/texture adapter for macOS and iOS.
 native-skia-metal = ["native-skia", "skia-safe/ganesh", "skia-safe/metal"]
 # Explicit Windows D3D12/Ganesh producer; CPU/default builds do not enable it.
 native-skia-d3d = ["native-skia", "skia-safe/d3d", "dep:windows"]

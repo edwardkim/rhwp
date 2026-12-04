@@ -49,6 +49,9 @@ impl TypesetEngine {
                 st.profile.hwp5_stored_pagination_layout(),
                 input.source.paragraph,
                 table,
+                para_idx
+                    .checked_sub(1)
+                    .and_then(|prev| input.source.paragraphs_all.get(prev)),
                 input.source.paragraphs_all.get(para_idx + 1),
                 st.pre_emitted_host_paras.contains(&para_idx),
                 is_continuation,
@@ -1373,10 +1376,69 @@ impl TypesetEngine {
                         )
                     })
                     .map(|gap| st.current_height + whole_box_bottom + gap);
+                // [#9698] 저장 되감김 뒤 호스트 줄은 넘긴 표 아래에 놓인다.
+                let host_tail = st.take_pre_emitted_host_tail(para_idx);
+                // 새 쪽을 여는 문단 전체가 표 아래로 밀린 저장 사다리도 같은 형상이다. 첫 줄
+                // vpos 가 앞 문단보다 되감기고 정확히 「바깥 위 + 높이 + 바깥 아래」이면 한/글은
+                // 표를 쪽 위(오프셋 없이)에, 글줄을 표 아래에 둔다(07612 59쪽 문단 318: 17771 =
+                // 285 + 17201 + 285, 오프셋 4228HU 는 쓰지 않음).
+                let lead_host = (host_tail.is_none()
+                    && st.current_items.is_empty()
+                    && st.current_height < 0.5
+                    && stored_page_opening_host_below_table(
+                        input.source.paragraph,
+                        para_idx
+                            .checked_sub(1)
+                            .and_then(|prev| input.source.paragraphs_all.get(prev)),
+                        table,
+                    ))
+                .then_some((0, input.source.paragraph.line_segs.len()));
+                let host_tail = host_tail.or(lead_host);
+                let tail_opens_page =
+                    host_tail.is_some() && st.current_items.is_empty() && st.current_height < 0.5;
+                if tail_opens_page {
+                    // 호스트 줄을 앞 쪽에 두고 넘긴 표는 그 쪽 앵커에서 문단 거리를 이미 썼다.
+                    // 새 쪽에서는 본문 위 + 바깥 위 여백에서 연다. 저장 사다리가 이를 적는다:
+                    // 되감긴 줄 vpos = 바깥 위 + 높이 + 바깥 아래(00255 4쪽 30624 = 283 + 30058
+                    // + 283, 세로 오프셋 4210HU 를 더하지 않음 — 한/글 2020 Print 표 위끝도 본문
+                    // 위 + 3.8px). layout 이 문단 기준 오프셋을 다시 더하지 않게 확정 원점을 남긴다.
+                    let outer_top = hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+                    let table_top = st.current_height + outer_top;
+                    st.record_paragraph_float_placement(
+                        (para_idx, ctrl_idx),
+                        crate::renderer::float_placement::ParagraphFloatPlacement {
+                            flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                            anchor_y: st.current_height,
+                            stored_host_origin: None,
+                            stored_successor_line_origin: None,
+                            table_left: None,
+                            table_top,
+                            occupied_bottom: table_top
+                                + partial_height
+                                + hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi),
+                        },
+                    );
+                }
                 st.append_item(PageItem::Table {
                     para_index: para_idx,
                     control_index: ctrl_idx,
                 });
+                if let Some((start_line, end_line)) = host_tail {
+                    if tail_opens_page {
+                        // 되감긴 줄은 표 바깥 아래 여백 아래에서 시작한다(저장 vpos = 바깥 상자
+                        // 아래끝). 배치는 표 아래끝에서 다시 시작하므로 그 여백을 확정 앞 간격으로
+                        // 넘긴다(#7677 과 같은 계약).
+                        st.record_float_pushed_line_spacing(
+                            para_idx,
+                            hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi),
+                        );
+                    }
+                    st.append_item(PageItem::PartialParagraph {
+                        para_index: para_idx,
+                        start_line,
+                        end_line,
+                    });
+                }
                 // [#8149] 통째 첫 조각도 끝 조각과 같은 점유(아래 캡션·바깥 아래 여백·뒤 간격)로
                 // 흐름을 닫는다. host 간격 합(`host_spacing_total`)의 뒤 몫이 그 점유보다 작을
                 // 때만 모자란 만큼 더한다 — 한글문서파일형식 33쪽 표 199 는 뒤 몫 0 이라 캡션
@@ -1396,6 +1458,15 @@ impl TypesetEngine {
                             + host_spacing_total
                             + (terminal_occupancy - host_spacing_after_in_total).max(0.0),
                     ),
+                }
+                if lead_host.is_some() {
+                    // 글줄은 표 아래 자기 저장 줄에 놓였으므로 흐름은 마지막 저장 줄 끝이다.
+                    if let Some(last) = input.source.paragraph.line_segs.last() {
+                        st.align_flow_to(hwpunit_to_px(
+                            last.vertical_pos + last.line_height + last.line_spacing.max(0),
+                            self.dpi,
+                        ));
+                    }
                 }
             } else {
                 // A whole nested row can start a continuation with no content cut.
@@ -3384,4 +3455,46 @@ impl TypesetEngine {
         st.advance_flow_by(gap);
         st.record_stored_paragraph_flow_end(input.source.para_index, st.current_height);
     }
+}
+
+/// 새 쪽을 여는 표 호스트 문단의 저장 첫 줄이 쪽 위에 놓인 표 바깥 상자 바로 아래인가.
+/// 앞 문단보다 vpos 가 되감겨(쪽 경계) 있고, 첫 줄 vpos 가 표의 「바깥 위 + 높이 + 바깥 아래」와
+/// 정확히 같을 때만 참이다. 문단 기준 양수 오프셋 자리차지 표 하나만 가진 저장 문단에 한한다.
+fn stored_page_opening_host_below_table(
+    para: &crate::model::paragraph::Paragraph,
+    previous: Option<&crate::model::paragraph::Paragraph>,
+    table: &crate::model::table::Table,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let stored = |p: &crate::model::paragraph::Paragraph| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && !p.line_segs.is_empty()
+            && p.line_segs
+                .iter()
+                .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+    };
+    let Some(previous) = previous else {
+        return false;
+    };
+    if !stored(para)
+        || !stored(previous)
+        || para.controls.len() != 1
+        || table.common.treat_as_char
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset) <= 0
+        || !para
+            .line_segs
+            .windows(2)
+            .all(|w| w[1].vertical_pos > w[0].vertical_pos)
+    {
+        return false;
+    }
+    let first = i64::from(para.line_segs[0].vertical_pos);
+    let previous_last = i64::from(previous.line_segs.last().map_or(0, |seg| seg.vertical_pos));
+    first < previous_last
+        && first
+            == i64::from(table.outer_margin_top)
+                + i64::from(table.common.height)
+                + i64::from(table.outer_margin_bottom)
 }

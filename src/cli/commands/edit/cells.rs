@@ -5,7 +5,10 @@ use rhwp::{provenance, schema_registry::ENVELOPE_SCHEMA_VERSION};
 use super::runtime::{
     edit_output_format, edit_serialize, edit_verify_report, finish_edit_write, EditOutputFormat,
 };
-use super::tables::{resolve_table_cell, CellResolveError};
+use super::tables::{
+    resolve_cell_target, resolve_table_cell, CellResolveError, CellTarget, TableAddress,
+    TABLE_ADDRESS_USAGE,
+};
 use crate::{load_document, EXIT_OK, EXIT_RUNTIME, EXIT_USAGE};
 
 pub(crate) fn recolor_cell_text_black(
@@ -15,22 +18,19 @@ pub(crate) fn recolor_cell_text_black(
     ctrl: usize,
     cell_idx: usize,
 ) -> bool {
-    use rhwp::model::control::Control;
+    recolor_target_text_black(document, &CellTarget::top(sec, para, ctrl, cell_idx))
+}
+
+fn recolor_target_text_black(
+    document: &mut rhwp::model::document::Document,
+    target: &CellTarget,
+) -> bool {
     use rhwp::model::paragraph::CharShapeRef;
 
     // 대상 셀의 현재 글자모양을 기준으로 해야 한다. 문서 어딘가의 "검정" 모양을 재사용하면
     // 글꼴·크기까지 바뀔 수 있다.
     let source_id = {
-        let Some(section) = document.sections.get(sec) else {
-            return false;
-        };
-        let Some(parent) = section.paragraphs.get(para) else {
-            return false;
-        };
-        let Some(Control::Table(table)) = parent.controls.get(ctrl) else {
-            return false;
-        };
-        let Some(cell) = table.cells.get(cell_idx) else {
+        let Some(cell) = target.cell(document) else {
             return false;
         };
         let Some(paragraph) = cell.paragraphs.first() else {
@@ -69,16 +69,7 @@ pub(crate) fn recolor_cell_text_black(
             new_id
         });
 
-    let Some(section) = document.sections.get_mut(sec) else {
-        return false;
-    };
-    let Some(parent) = section.paragraphs.get_mut(para) else {
-        return false;
-    };
-    let Some(Control::Table(table)) = parent.controls.get_mut(ctrl) else {
-        return false;
-    };
-    let Some(cell) = table.cells.get_mut(cell_idx) else {
+    let Some(cell) = target.cell_mut(document) else {
         return false;
     };
     let Some(cell_para) = cell.paragraphs.get_mut(0) else {
@@ -105,24 +96,20 @@ pub(crate) fn measure_cell_overflow(
     cell_idx: usize,
     text: &str,
 ) -> Option<(f64, f64, usize)> {
-    use rhwp::model::control::Control;
+    measure_target_overflow(doc, &CellTarget::top(sec, para, ctrl, cell_idx), text)
+}
+
+fn measure_target_overflow(
+    doc: &rhwp::wasm_api::HwpDocument,
+    target: &CellTarget,
+    text: &str,
+) -> Option<(f64, f64, usize)> {
     use rhwp::renderer::hwpunit_to_px;
 
     if text.is_empty() {
         return None;
     }
-    let cell = doc
-        .document()
-        .sections
-        .get(sec)?
-        .paragraphs
-        .get(para)?
-        .controls
-        .get(ctrl)
-        .and_then(|c| match c {
-            Control::Table(t) => t.cells.get(cell_idx),
-            _ => None,
-        })?;
+    let cell = target.cell(doc.document())?;
 
     // 셀 안여백을 뺀 실제 글자 영역 폭.
     let padding = (cell.padding.left + cell.padding.right) as f64;
@@ -134,7 +121,7 @@ pub(crate) fn measure_cell_overflow(
         return None;
     }
 
-    let text_w = estimate_text_width_px(doc, sec, para, ctrl, cell_idx, text);
+    let text_w = estimate_text_width_px(doc, cell, text);
     if text_w <= usable {
         return None;
     }
@@ -147,27 +134,15 @@ pub(crate) fn measure_cell_overflow(
 /// 정밀 조판이 아니라 **넘침 여부 판정용 근사**다 — 한글은 전각, ASCII 는 반각으로 센다.
 fn estimate_text_width_px(
     doc: &rhwp::wasm_api::HwpDocument,
-    sec: usize,
-    para: usize,
-    ctrl: usize,
-    cell_idx: usize,
+    cell: &rhwp::model::table::Cell,
     text: &str,
 ) -> f64 {
-    use rhwp::model::control::Control;
     use rhwp::renderer::hwpunit_to_px;
 
     // 셀 첫 문단의 글자 크기(HWPUNIT, 1pt = 100). 못 찾으면 10pt 로 본다.
-    let size_hwpunit = doc
-        .document()
-        .sections
-        .get(sec)
-        .and_then(|s| s.paragraphs.get(para))
-        .and_then(|p| p.controls.get(ctrl))
-        .and_then(|c| match c {
-            Control::Table(t) => t.cells.get(cell_idx),
-            _ => None,
-        })
-        .and_then(|cell| cell.paragraphs.first())
+    let size_hwpunit = cell
+        .paragraphs
+        .first()
         .and_then(|p| p.char_shapes.first())
         .and_then(|cs| {
             doc.document()
@@ -203,7 +178,7 @@ pub(crate) fn set_cell_control_char_rejection(text: &str) -> Option<&'static str
 }
 pub(super) fn edit_set_cell(args: &[String]) -> i32 {
     let mut file_path: Option<&str> = None;
-    let mut table_arg: Option<usize> = None;
+    let mut table_arg: Option<TableAddress> = None;
     let mut row_arg: Option<u16> = None;
     let mut col_arg: Option<u16> = None;
     let mut text_arg: Option<&str> = None;
@@ -229,10 +204,10 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
                     return EXIT_USAGE;
                 };
                 match name.as_str() {
-                    "--table" => match v.parse::<usize>() {
-                        Ok(value) => table_arg = Some(value),
-                        Err(_) => {
-                            eprintln!("오류: {} 뒤에 0 이상의 정수가 필요합니다.", name);
+                    "--table" => match TableAddress::parse(v) {
+                        Some(value) => table_arg = Some(value),
+                        None => {
+                            eprintln!("{TABLE_ADDRESS_USAGE}: {v}");
                             return EXIT_USAGE;
                         }
                     },
@@ -295,7 +270,7 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
         (file_path, table_arg, row_arg, col_arg, text_arg)
     else {
         eprintln!(
-            "사용법: rhwp edit set-cell <파일> --table <번호> --row <행> --col <열> --text <문자열> [-o <출력>] [--keep-style] [--dry-run] [--json]"
+            "사용법: rhwp edit set-cell <파일> --table <번호|번호/행,열/안쪽번호> --row <행> --col <열> --text <문자열> [-o <출력>] [--keep-style] [--dry-run] [--json]"
         );
         return EXIT_USAGE;
     };
@@ -320,8 +295,8 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
     // 격자 주소(export-tables 좌표) → 모델 좌표. 병합으로 덮인 칸은 앵커가 아니므로
     // 모델 셀 순회로 (row,col) 앵커를 직접 찾는다 (격자 배열 위치는 손상 방어 필터
     // 때문에 모델 인덱스와 어긋날 수 있어 쓰지 않는다).
-    let (sec, para, ctrl, cell_idx, para_lens, old_text) =
-        match resolve_table_cell(doc.document(), table_no, row, col) {
+    let (target, para_lens, old_text) =
+        match resolve_cell_target(doc.document(), &table_no, row, col) {
             Ok(v) => v,
             Err(CellResolveError::Usage(msg)) => {
                 eprintln!("{msg}");
@@ -332,12 +307,13 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
                 return EXIT_RUNTIME;
             }
         };
+    let (sec, para) = (target.section, target.paragraph);
 
     // [#3480] 값이 그 칸에 들어가는지 재고 넘치면 알린다.
     // 에이전트는 렌더 결과를 보지 않으므로, 신호가 없으면 표 경계를 벗어난 문서를
     // 완성본으로 판단한다. 조판 엔진이 있어야 답할 수 있는 검사다.
-    let overflow = measure_cell_overflow(&doc, sec, para, ctrl, cell_idx, &new_text).map(
-        |(cell_w, text_w, lines)| {
+    let overflow =
+        measure_target_overflow(&doc, &target, new_text).map(|(cell_w, text_w, lines)| {
             serde_json::json!({
                 "target": format!("table{}[{},{}]", table_no, row, col),
                 "text": new_text,
@@ -345,8 +321,7 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
                 "textWidthPx": (text_w * 100.0).round() / 100.0,
                 "lines": lines,
             })
-        },
-    );
+        });
 
     if !dry_run {
         // 셀의 모든 문단 텍스트를 비운다 (다문단 셀 — 빈 문단 골격은 유지된다).
@@ -354,38 +329,21 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
             if *len == 0 {
                 continue;
             }
-            if let Err(e) = doc.delete_text_in_cell(
-                sec as u32,
-                para as u32,
-                ctrl as u32,
-                cell_idx as u32,
-                pi as u32,
-                0,
-                *len as u32,
-            ) {
-                eprintln!("오류: 셀 비우기 실패(문단 {}) - {:?}", pi, e);
+            if let Err(e) = doc.delete_text_in_cell_by_path(sec, para, &target.path(pi), 0, *len) {
+                eprintln!("오류: 셀 비우기 실패(문단 {}) - {}", pi, e);
                 return EXIT_RUNTIME;
             }
         }
         if !new_text.is_empty() {
-            if let Err(e) = doc.insert_text_in_cell(
-                sec as u32,
-                para as u32,
-                ctrl as u32,
-                cell_idx as u32,
-                0,
-                0,
-                new_text,
-            ) {
-                eprintln!("오류: 셀 쓰기 실패 - {:?}", e);
+            if let Err(e) = doc.insert_text_in_cell_by_path(sec, para, &target.path(0), 0, new_text)
+            {
+                eprintln!("오류: 셀 쓰기 실패 - {}", e);
                 // 실패 시 원본 불변 — 출력 파일을 쓰지 않고 즉시 끝낸다.
                 return EXIT_RUNTIME;
             }
             // [#3391] 기본은 제출 요건(검정 글씨)에 맞춘다 — 셀 문단 0 의 글자모양을
             // 검정·비이탤릭·비진하게 글자모양 하나로 덮는다. --keep-style 이면 생략.
-            if !keep_style
-                && !recolor_cell_text_black(doc.document_mut(), sec, para, ctrl, cell_idx)
-            {
+            if !keep_style && !recolor_target_text_black(doc.document_mut(), &target) {
                 eprintln!("경고: 셀 글자색을 검정으로 바꾸지 못했습니다 (상속 스타일 유지).");
             }
         }
@@ -443,7 +401,7 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
         let mut envelope = serde_json::json!({
             "schemaVersion": ENVELOPE_SCHEMA_VERSION,
             "source": file_path,
-            "table": table_no,
+            "table": table_no.to_json(),
             "row": row,
             "col": col,
             "oldText": old_text,
@@ -484,9 +442,9 @@ pub(super) fn edit_set_cell(args: &[String]) -> i32 {
 }
 /// `edit insert-text-in-cell` — 표 셀 문단에 텍스트 삽입. 코어 `insert_text_in_cell_native`.
 pub(super) fn edit_insert_text_in_cell(args: &[String]) -> i32 {
-    const USAGE: &str = "사용법: rhwp edit insert-text-in-cell <파일> --table <번호> --row <행> --col <열> --text <문자열> [--offset N] [--cell-para N] [-o <출력>] [--dry-run] [--verify] [--json]";
+    const USAGE: &str = "사용법: rhwp edit insert-text-in-cell <파일> --table <번호|번호/행,열/안쪽번호> --row <행> --col <열> --text <문자열> [--offset N] [--cell-para N] [-o <출력>] [--dry-run] [--verify] [--json]";
     let mut file_path: Option<&str> = None;
-    let mut table_arg: Option<usize> = None;
+    let mut table_arg: Option<TableAddress> = None;
     let mut row_arg: Option<u16> = None;
     let mut col_arg: Option<u16> = None;
     let mut text_arg: Option<&str> = None;
@@ -507,9 +465,15 @@ pub(super) fn edit_insert_text_in_cell(args: &[String]) -> i32 {
                     return EXIT_USAGE;
                 };
                 match name.as_str() {
-                    "--table" | "--offset" | "--cell-para" => match v.parse::<usize>() {
+                    "--table" => match TableAddress::parse(v) {
+                        Some(address) => table_arg = Some(address),
+                        None => {
+                            eprintln!("{TABLE_ADDRESS_USAGE}: {v}");
+                            return EXIT_USAGE;
+                        }
+                    },
+                    "--offset" | "--cell-para" => match v.parse::<usize>() {
                         Ok(n) => match name.as_str() {
-                            "--table" => table_arg = Some(n),
                             "--offset" => offset_arg = n,
                             _ => cell_para_arg = n,
                         },
@@ -587,18 +551,18 @@ pub(super) fn edit_insert_text_in_cell(args: &[String]) -> i32 {
         Ok(d) => d,
         Err(e) => return e.report(),
     };
-    let (sec, para, ctrl, cell_idx, para_lens, _old) =
-        match resolve_table_cell(doc.document(), table_no, row, col) {
-            Ok(v) => v,
-            Err(CellResolveError::Usage(msg)) => {
-                eprintln!("{msg}");
-                return EXIT_USAGE;
-            }
-            Err(CellResolveError::Runtime(msg)) => {
-                eprintln!("{msg}");
-                return EXIT_RUNTIME;
-            }
-        };
+    let (target, para_lens, _old) = match resolve_cell_target(doc.document(), &table_no, row, col) {
+        Ok(v) => v,
+        Err(CellResolveError::Usage(msg)) => {
+            eprintln!("{msg}");
+            return EXIT_USAGE;
+        }
+        Err(CellResolveError::Runtime(msg)) => {
+            eprintln!("{msg}");
+            return EXIT_RUNTIME;
+        }
+    };
+    let (sec, para) = (target.section, target.paragraph);
     if cell_para_arg >= para_lens.len() {
         eprintln!(
             "오류: --cell-para 가 범위를 벗어났습니다 (셀 문단 0~{}): {cell_para_arg}",
@@ -614,12 +578,10 @@ pub(super) fn edit_insert_text_in_cell(args: &[String]) -> i32 {
         return EXIT_USAGE;
     }
     if !dry_run {
-        if let Err(e) = doc.insert_text_in_cell_native(
+        if let Err(e) = doc.insert_text_in_cell_by_path(
             sec,
             para,
-            ctrl,
-            cell_idx,
-            cell_para_arg,
+            &target.path(cell_para_arg),
             offset_arg,
             text,
         ) {
@@ -637,7 +599,7 @@ pub(super) fn edit_insert_text_in_cell(args: &[String]) -> i32 {
         json_mode,
         verify_mode,
         serde_json::json!({
-            "table": table_no,
+            "table": table_no.to_json(),
             "row": row,
             "col": col,
             "cellPara": cell_para_arg,
@@ -654,9 +616,9 @@ pub(super) fn edit_insert_text_in_cell(args: &[String]) -> i32 {
 
 /// `edit delete-text-in-cell` — 표 셀 문단 텍스트 삭제. 코어 `delete_text_in_cell_native`.
 pub(super) fn edit_delete_text_in_cell(args: &[String]) -> i32 {
-    const USAGE: &str = "사용법: rhwp edit delete-text-in-cell <파일> --table <번호> --row <행> --col <열> --count <글자수> [--offset N] [--cell-para N] [-o <출력>] [--dry-run] [--verify] [--json]";
+    const USAGE: &str = "사용법: rhwp edit delete-text-in-cell <파일> --table <번호|번호/행,열/안쪽번호> --row <행> --col <열> --count <글자수> [--offset N] [--cell-para N] [-o <출력>] [--dry-run] [--verify] [--json]";
     let mut file_path: Option<&str> = None;
-    let mut table_arg: Option<usize> = None;
+    let mut table_arg: Option<TableAddress> = None;
     let mut row_arg: Option<u16> = None;
     let mut col_arg: Option<u16> = None;
     let mut count_arg: Option<usize> = None;
@@ -677,26 +639,30 @@ pub(super) fn edit_delete_text_in_cell(args: &[String]) -> i32 {
                     return EXIT_USAGE;
                 };
                 match name.as_str() {
-                    "--table" | "--offset" | "--cell-para" | "--count" => {
-                        match v.parse::<usize>() {
-                            Ok(n) => match name.as_str() {
-                                "--table" => table_arg = Some(n),
-                                "--offset" => offset_arg = n,
-                                "--count" => {
-                                    if n == 0 {
-                                        eprintln!("오류: --count 는 1 이상이어야 합니다.");
-                                        return EXIT_USAGE;
-                                    }
-                                    count_arg = Some(n);
-                                }
-                                _ => cell_para_arg = n,
-                            },
-                            Err(_) => {
-                                eprintln!("오류: {name} 뒤에 0 이상의 정수가 필요합니다: {v}");
-                                return EXIT_USAGE;
-                            }
+                    "--table" => match TableAddress::parse(v) {
+                        Some(address) => table_arg = Some(address),
+                        None => {
+                            eprintln!("{TABLE_ADDRESS_USAGE}: {v}");
+                            return EXIT_USAGE;
                         }
-                    }
+                    },
+                    "--offset" | "--cell-para" | "--count" => match v.parse::<usize>() {
+                        Ok(n) => match name.as_str() {
+                            "--offset" => offset_arg = n,
+                            "--count" => {
+                                if n == 0 {
+                                    eprintln!("오류: --count 는 1 이상이어야 합니다.");
+                                    return EXIT_USAGE;
+                                }
+                                count_arg = Some(n);
+                            }
+                            _ => cell_para_arg = n,
+                        },
+                        Err(_) => {
+                            eprintln!("오류: {name} 뒤에 0 이상의 정수가 필요합니다: {v}");
+                            return EXIT_USAGE;
+                        }
+                    },
                     "--row" => match v.parse::<u16>() {
                         Ok(n) => row_arg = Some(n),
                         Err(_) => {
@@ -756,18 +722,18 @@ pub(super) fn edit_delete_text_in_cell(args: &[String]) -> i32 {
         Ok(d) => d,
         Err(e) => return e.report(),
     };
-    let (sec, para, ctrl, cell_idx, para_lens, _old) =
-        match resolve_table_cell(doc.document(), table_no, row, col) {
-            Ok(v) => v,
-            Err(CellResolveError::Usage(msg)) => {
-                eprintln!("{msg}");
-                return EXIT_USAGE;
-            }
-            Err(CellResolveError::Runtime(msg)) => {
-                eprintln!("{msg}");
-                return EXIT_RUNTIME;
-            }
-        };
+    let (target, para_lens, _old) = match resolve_cell_target(doc.document(), &table_no, row, col) {
+        Ok(v) => v,
+        Err(CellResolveError::Usage(msg)) => {
+            eprintln!("{msg}");
+            return EXIT_USAGE;
+        }
+        Err(CellResolveError::Runtime(msg)) => {
+            eprintln!("{msg}");
+            return EXIT_RUNTIME;
+        }
+    };
+    let (sec, para) = (target.section, target.paragraph);
     if cell_para_arg >= para_lens.len() {
         eprintln!(
             "오류: --cell-para 가 범위를 벗어났습니다 (셀 문단 0~{}): {cell_para_arg}",
@@ -783,12 +749,10 @@ pub(super) fn edit_delete_text_in_cell(args: &[String]) -> i32 {
         return EXIT_USAGE;
     }
     if !dry_run {
-        if let Err(e) = doc.delete_text_in_cell_native(
+        if let Err(e) = doc.delete_text_in_cell_by_path(
             sec,
             para,
-            ctrl,
-            cell_idx,
-            cell_para_arg,
+            &target.path(cell_para_arg),
             offset_arg,
             count,
         ) {
@@ -806,7 +770,7 @@ pub(super) fn edit_delete_text_in_cell(args: &[String]) -> i32 {
         json_mode,
         verify_mode,
         serde_json::json!({
-            "table": table_no,
+            "table": table_no.to_json(),
             "row": row,
             "col": col,
             "cellPara": cell_para_arg,

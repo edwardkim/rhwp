@@ -1,0 +1,178 @@
+{
+  "base": "d54705fe79251a355cf583e95783db4f2c39011d",
+  "product_candidate": "ec363a097ac3db93912ac9a3457e785c0c85f970",
+  "original_head": "4b6493833a3a57c40bbf903b9a9e70bfda063025",
+  "original_pr": 9597,
+  "cherry_picked_commits": 101,
+  "exact_merge_tree": "66ca43373704552b82e868d4e6e7e14e53a5b70c",
+  "source_ci": "https://github.com/edwardkim/rhwp/actions/runs/46871048790",
+  "rust": {
+    "fmt": true,
+    "manifest": true,
+    "test_tiers": true,
+    "full_nextest": "Summary [ 572.563s] 14407 tests run: 14407 passed (2 slow), 45 skipped",
+    "ubuntu": [
+      "native clippy",
+      "wasm32 clippy",
+      "workspace build",
+      "workspace all-target clippy"
+    ],
+    "macos_skia": [
+      {
+        "module": "lib",
+        "passed": 4035,
+        "ignored": 12
+      },
+      {
+        "module": "cli_exit_codes_native",
+        "passed": 2,
+        "ignored": 0
+      },
+      {
+        "module": "issue_1144_native",
+        "passed": 1,
+        "ignored": 0
+      },
+      {
+        "module": "issue_2225_missing_picture_placeholder",
+        "passed": 2,
+        "ignored": 0
+      },
+      {
+        "module": "render_p37_direct_pdf_export",
+        "passed": 40,
+        "ignored": 0
+      },
+      {
+        "module": "issue_7950_pdf_paint",
+        "passed": 4,
+        "ignored": 0
+      },
+      {
+        "module": "issue_2083_hide_fill_page_background",
+        "passed": 1,
+        "ignored": 0
+      },
+      {
+        "module": "issue_2292_chart_png_clip",
+        "passed": 1,
+        "ignored": 0
+      },
+      {
+        "module": "issue_2293_chart_png_text",
+        "passed": 2,
+        "ignored": 0
+      },
+      {
+        "module": "issue_7820_sixel_contract",
+        "passed": 7,
+        "ignored": 0
+      },
+      {
+        "module": "issue_8150_kitty_contract",
+        "passed": 8,
+        "ignored": 0
+      },
+      {
+        "module": "issue_4961_font_decision_trace",
+        "passed": 12,
+        "ignored": 0
+      },
+      {
+        "module": "issue_7902_original_frame_and_content",
+        "passed": 7,
+        "ignored": 0
+      },
+      {
+        "module": "issue_8160_hwp2022_paragraph_relations",
+        "passed": 3,
+        "ignored": 0
+      },
+      {
+        "module": "native_fractional_glyph_origin",
+        "passed": 7,
+        "ignored": 0
+      },
+      {
+        "module": "skia_native_glyph_replay",
+        "passed": 24,
+        "ignored": 0
+      },
+      {
+        "module": "issue_8153_opaque_mixed_axis_image_sampling",
+        "passed": 2,
+        "ignored": 0
+      },
+      {
+        "module": "issue_8153_print_glyph_geometry",
+        "passed": 9,
+        "ignored": 0
+      },
+      {
+        "module": "issue_8153_symbol_fallback",
+        "passed": 2,
+        "ignored": 0
+      },
+      {
+        "module": "issue_536_native_region_cache",
+        "passed": 40,
+        "ignored": 0
+      },
+      {
+        "module": "skia_region_plan",
+        "passed": 10,
+        "ignored": 0
+      },
+      {
+        "module": "skia_host_surface",
+        "passed": 13,
+        "ignored": 0
+      }
+    ],
+    "pdf_paint_recheck": {
+      "original_parallel_module_failed": true,
+      "serial_candidate_rounds_passed": 10,
+      "traced_parallel_rounds_per_build": 18,
+      "traced_parallel_base_passed": 17,
+      "traced_parallel_candidate_passed": 16,
+      "same_existing_assertion_failed_on_both_builds": true
+    }
+  },
+  "native_abi": {
+    "hosts": [
+      "macOS arm64",
+      "Ubuntu x86_64",
+      "Windows x64"
+    ],
+    "contracts": [
+      "editable objects and equations",
+      "merged cell border and fill",
+      "original picture and whole object deletion",
+      "protected nested object deletion"
+    ],
+    "macos_ffi_sha256": "87f27a17b9db2f849197b2d7ed3faacf2f10f5313b0dac21bbefaf7e16edd8c0",
+    "linux_gles_api": "OpenGL ES 3.0 Mesa 26.0.8-1ubuntu0.3",
+    "macos_metal_tile_cache_max_channel_difference": 0
+  },
+  "flutter": {
+    "sdk": "3.50.1",
+    "dart": "3.14.0",
+    "analysis_errors": 0,
+    "analysis_warnings": 0,
+    "material_deprecation_infos": 49,
+    "tests_passed": 525,
+    "tests_skipped_without_optional_inputs": 28,
+    "explicit_native_integration_passed": 20,
+    "baseline_mac_temp_alias_failures": 4
+  },
+  "android": {
+    "jdk21_jni_surface_passed": 3,
+    "ndk": "28.2.13676358",
+    "owner_arm64_sha256": "25d519fc1f5d6e2b72878897848481726a3491b27ec98f26fc02dc740daf3e7f"
+  },
+  "protected": {
+    "rows": 4046,
+    "declines": 0,
+    "rises": 0
+  }
+}

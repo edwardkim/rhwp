@@ -1720,6 +1720,31 @@ impl TypesetEngine {
                 seg.vertical_pos
                     > crate::renderer::px_to_hwpunit(st.layout.body_area.height, self.dpi)
             });
+        let stored_same_host_suffix = (st.profile.hwp5_stored_pagination_layout()
+            && !st.profile.session_edited()
+            && st.col_count == 1
+            && std::ptr::eq(table, row_geometry_table)
+            && !self.render_normalization.table_text_reflowed(table))
+        .then(|| {
+            crate::renderer::float_placement::same_host_rowbreak_suffix_start(
+                para,
+                paragraphs_all.get(para_idx + 1)?,
+                table,
+            )
+        })
+        .flatten();
+        if stored_same_host_suffix.is_some() {
+            // 첫 줄은 원래 쪽의 표 위에 놓인다. 표 오프셋이 첫 줄의 점유와
+            // 겹치는 줄간격을 이미 포함하므로 흐름 높이를 따로 더하지 않는다.
+            st.record_host_text_fragment(para_idx, 0..1, para, fmt, self.dpi);
+            st.append_item(PageItem::PartialParagraph {
+                para_index: para_idx,
+                start_line: 0,
+                end_line: 1,
+            });
+            st.mark_pre_emitted_host(para_idx);
+            st.record_pre_emitted_host_tail(para_idx, (1, 2));
+        }
         let native_hwp5_host_precedes_first_fragment = st.profile.hwp5_stored_pagination_layout()
             && native_hwp5_rowbreak_host_precedes_first_fragment(para, table);
         if computed_host_tail.is_none()
@@ -1733,7 +1758,14 @@ impl TypesetEngine {
                 ))
                 || native_hwp5_host_precedes_first_fragment)
         {
-            self.pre_emit_visible_rowbreak_host_text(st, para_idx, para, composed_all, styles);
+            self.pre_emit_visible_rowbreak_host_text(
+                st,
+                para_idx,
+                para,
+                composed_all,
+                styles,
+                None,
+            );
         }
 
         #[cfg(not(target_arch = "wasm32"))]
@@ -2006,22 +2038,23 @@ impl TypesetEngine {
                         - st.current_bottom_fixed_exclusion
                 }),
             source_next_positive_rewind: next_rewinds_after_table && !next_starts_new_page,
-            source_terminal_suffix_start: (st.profile.hwp5_stored_pagination_layout()
-                || st.profile.hwpx_stored_layout())
-            .then(|| {
-                if st.profile.session_edited()
-                    || !std::ptr::eq(table, row_geometry_table)
-                    || self.render_normalization.table_text_reflowed(table)
-                {
-                    return None;
-                }
-                crate::renderer::float_placement::stored_table_terminal_suffix_start(
-                    para,
-                    paragraphs_all.get(para_idx + 1)?,
-                    table,
-                )
-            })
-            .flatten(),
+            source_terminal_suffix_start: stored_same_host_suffix.or_else(|| {
+                (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                    .then(|| {
+                        if st.profile.session_edited()
+                            || !std::ptr::eq(table, row_geometry_table)
+                            || self.render_normalization.table_text_reflowed(table)
+                        {
+                            return None;
+                        }
+                        crate::renderer::float_placement::stored_table_terminal_suffix_start(
+                            para,
+                            paragraphs_all.get(para_idx + 1)?,
+                            table,
+                        )
+                    })
+                    .flatten()
+            }),
             first_fragment_saved_offset: {
                 let column = st.inline_flow_column();
                 source_row_first_placement

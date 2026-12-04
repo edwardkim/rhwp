@@ -87,6 +87,8 @@ pub(crate) mod partial_replay;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf;
 #[cfg(not(target_arch = "wasm32"))]
+mod pdf_outline;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod pdf_raster_fidelity;
 mod physical_units;
 pub(crate) mod print_picture_pen;
@@ -1403,30 +1405,45 @@ pub enum PathCommand {
 pub fn svg_arc_to_beziers(
     x1: f64,
     y1: f64,
-    mut rx: f64,
-    mut ry: f64,
+    rx: f64,
+    ry: f64,
     phi_deg: f64,
     large_arc: bool,
     sweep: bool,
     x2: f64,
     y2: f64,
 ) -> Vec<PathCommand> {
-    use std::f64::consts::PI;
-
-    let mut result = Vec::new();
-
-    // 퇴화 케이스: 시작점 == 끝점
     if (x1 - x2).abs() < 1e-6 && (y1 - y2).abs() < 1e-6 {
-        return result;
+        return Vec::new();
     }
-    // 퇴화 케이스: 반지름 0
-    rx = rx.abs();
-    ry = ry.abs();
-    if rx < 1e-6 || ry < 1e-6 {
-        result.push(PathCommand::LineTo(x2, y2));
-        return result;
+    if rx.abs() < 1e-6 || ry.abs() < 1e-6 {
+        return vec![PathCommand::LineTo(x2, y2)];
     }
+    svg_arc_curves(
+        (x1, y1),
+        (x2, y2),
+        (rx.abs(), ry.abs()),
+        phi_deg,
+        large_arc,
+        sweep,
+        1e-10,
+    )
+}
 
+// The endpoints must be distinct and the radii positive. Page-space callers
+// retain their existing denominator cutoff. Glyph coordinates can be magnified
+// by the run transform, so those callers can request the full f64 geometry.
+fn svg_arc_curves(
+    (x1, y1): (f64, f64),
+    (x2, y2): (f64, f64),
+    (mut rx, mut ry): (f64, f64),
+    phi_deg: f64,
+    large_arc: bool,
+    sweep: bool,
+    min_denominator: f64,
+) -> Vec<PathCommand> {
+    use std::f64::consts::PI;
+    let mut result = Vec::new();
     let phi = phi_deg.to_radians();
     let cos_phi = phi.cos();
     let sin_phi = phi.sin();
@@ -1452,7 +1469,11 @@ pub fn svg_arc_to_beziers(
     // Step 3: 중심점' (cx', cy') 계산
     let num = (rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2).max(0.0);
     let den = rx2 * y1p2 + ry2 * x1p2;
-    let sq = if den > 1e-10 { (num / den).sqrt() } else { 0.0 };
+    let sq = if den > min_denominator {
+        (num / den).sqrt()
+    } else {
+        0.0
+    };
     let sign = if large_arc == sweep { -1.0 } else { 1.0 };
     let cxp = sign * sq * rx * y1p / ry;
     let cyp = sign * sq * (-ry * x1p) / rx;
@@ -2728,7 +2749,10 @@ pub(crate) fn stored_overlap_spacer_advance(
         return None;
     }
     let forward = i64::from(next.vertical_pos) - i64::from(seg.vertical_pos);
-    if forward <= 0 || forward > i64::from(seg.line_height) {
+    // [docs#1101] 전진 0 은 되감김이 아니라 줄 전진(`lh + ls`)이 0 인 겹침 빈 줄이다.
+    // 그 줄도 자기 앞 간격은 점유한다 — 50627 p[18](앞 간격 500HU, lh 1200 ls −1200)의
+    // 저장 vpos 는 앞 문단 끝 + 500 이고 다음 문단과 같다. 접으면 앞 간격째 사라진다.
+    if forward < 0 || forward > i64::from(seg.line_height) {
         return None;
     }
     let spacing_before = |p: &crate::model::paragraph::Paragraph| {
@@ -3817,6 +3841,10 @@ fn installed_font_program_aliases(name: &str) -> &'static [&'static str] {
 
 pub(crate) fn installed_render_font_aliases(font_family: &str) -> &'static [&'static str] {
     match font_family {
+        // Native supply identifies the exact program by PostScript name. CSS
+        // family lookup (including svg2pdf) uses name ID 1 of the same face.
+        "NotoSerifKRExtraLight-Regular" => &["Noto Serif KR ExtraLight"],
+        "NotoSerifCJKkr-Regular" => &["Noto Serif CJK KR"],
         // 같은 gulim.TTC의 face 2도 한국어/영문 family 이름이 공존한다.
         // 이 별칭이 빠지면 Native는 설치된 돋움 대신 맑은 고딕을 선택한다.
         "돋움" => &["Dotum"],

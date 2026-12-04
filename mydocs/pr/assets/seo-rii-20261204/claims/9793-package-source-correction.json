@@ -1,0 +1,27 @@
+{
+  "base_source": "efa9c6fceb376de4a98d290fb27e308db02f24f7",
+  "tested_source": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "guard": "source archive exceeds local 10 MB guard: rhwp",
+  "archives_bytes": {
+    "base": 10271411,
+    "candidate": 10275908,
+    "corrected": 10505788
+  },
+  "before_correction": {
+    "include_consumer_present": true,
+    "embedded_font_present": false
+  },
+  "with_packaging_correction": {
+    "files_verified_sha256": {
+      "assets/native-skia/RHWPParagraphMark-Regular.ttf": "e011ec30331900dd5395e6efd0fb872af45eef88025ef44dec34f231103c0ff7",
+      "assets/fonts/NotoSansMath-Regular.woff2": "6836027b99d29fd0e6f668cf0c2e89107de4131b91116cd96516ad4a7e19d66d",
+      "scripts/generate-paragraph-mark-font.py": "b7772c74d4671e733401a28fbbec7427401b8b4fa6c528b2e9106ff238208bba",
+      "assets/fonts/licenses/NotoSansMath-OFL.txt": "4fbd190167f23b4c0e2368160f412bf2d1fade887b78b6aec66689ce31698e8b",
+      "src/renderer/skia/text_replay/marks.rs": "8a7afc5bd16edcdbe202a1ad1b01aa052d4087eb425264e7da482e09bce634fe"
+    },
+    "generator_reproduces_font": true
+  },
+  "packaging_contract_tests_passed": 43,
+  "public_font_registry_tests_passed": 1,
+  "packaging_correction_commit": "d99922c19e9f868164de4500fc6c99f806cbc60b"
+}

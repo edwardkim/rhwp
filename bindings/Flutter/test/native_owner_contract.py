@@ -19,9 +19,8 @@ class OwnerContracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.api = ctypes.CDLL(str(ARGS.dispatcher.resolve()))
-        cls.mock = ctypes.CDLL(str(ARGS.mock.resolve()))
+        cls.mock = cls.api if ARGS.linked else ctypes.CDLL(str(ARGS.mock.resolve()))
         signatures = {
-            'create': ([ctypes.c_char_p], ctypes.c_void_p),
             'submit': ([ctypes.c_void_p, ctypes.c_uint64, ctypes.c_int,
                         ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t,
                         ctypes.c_uint64, ctypes.c_size_t], ctypes.c_int),
@@ -31,6 +30,10 @@ class OwnerContracts(unittest.TestCase):
             'destroy': ([ctypes.c_void_p], ctypes.c_int),
             'retained_bytes': ([ctypes.c_void_p], ctypes.c_size_t),
         }
+        if ARGS.linked:
+            signatures['create_linked'] = ([], ctypes.c_void_p)
+        else:
+            signatures['create'] = ([ctypes.c_char_p], ctypes.c_void_p)
         for name, (arguments, returns) in signatures.items():
             function = getattr(cls.api, 'rhwp_flutter_owner_' + name)
             function.argtypes, function.restype = arguments, returns
@@ -45,7 +48,10 @@ class OwnerContracts(unittest.TestCase):
         cls.mock.rhwp_string_free.argtypes = [ctypes.c_void_p]
 
     def setUp(self):
-        self.owner = self.api.rhwp_flutter_owner_create(str(ARGS.mock.resolve()).encode())
+        if ARGS.linked:
+            self.owner = self.api.rhwp_flutter_owner_create_linked()
+        else:
+            self.owner = self.api.rhwp_flutter_owner_create(str(ARGS.mock.resolve()).encode())
         self.assertTrue(self.owner)
         self.serial = 0
         startup = self.take()
@@ -169,6 +175,29 @@ class OwnerContracts(unittest.TestCase):
         self.assertEqual(failed['length'], 0)
         self.assertEqual(self.mock.mock_buffer_releases(), before + 1)
 
+    def test_unavailable_raster_transfer_consumes_the_buffer_on_its_owner_thread(self):
+        frame = self.create_frame()
+        before = self.mock.mock_buffer_releases()
+        self.assertEqual(self.submit(7, {'width': 4, 'height': 4, 'stride': 16},
+                                     handle=frame['buffer'], length=frame['byteLength']), 0)
+        reply = self.take()
+        self.assertFalse(reply['json']['ok'])
+        self.assertEqual(reply['json']['code'], 'rasterUnavailable')
+        self.assertTrue(reply['release']['ok'])
+        self.assertIsNone(reply['bytes'])
+        self.assertEqual(reply['length'], 0)
+        self.assertEqual(self.mock.mock_buffer_releases(), before + 1)
+        self.assertEqual(self.api.rhwp_flutter_owner_retained_bytes(self.owner), 0)
+
+    def test_rejected_raster_admission_keeps_the_buffer_for_the_cpu_route(self):
+        frame = self.create_frame()
+        before = self.mock.mock_buffer_releases()
+        self.assertEqual(self.submit(7, handle=frame['buffer'], length=frame['byteLength']), -1)
+        self.assertEqual(self.mock.mock_buffer_releases(), before)
+        self.assertEqual(self.submit(5, handle=frame['buffer'], length=frame['byteLength']), 0)
+        self.assertEqual(self.take()['bytes'], bytes(range(64)))
+        self.assertEqual(self.mock.mock_buffer_releases(), before + 1)
+
     def test_completed_unread_rpcs_keep_count_credit(self):
         for _ in range(64):
             self.assertEqual(self.submit(1, {'op': 'workerStatus', 'worker': 11}), 0)
@@ -176,6 +205,25 @@ class OwnerContracts(unittest.TestCase):
         for _ in range(64):
             self.take()
         self.assertEqual(self.api.rhwp_flutter_owner_retained_bytes(self.owner), 0)
+
+    def test_reply_and_finished_state_notify_the_listener(self):
+        wake = threading.Event()
+        callback_type = ctypes.CFUNCTYPE(None)
+        # Keep the callback alive through teardown, including failure paths.
+        self.wake_callback = callback_type(wake.set)
+        register = self.api.rhwp_flutter_owner_set_wake
+        register.argtypes = [ctypes.c_void_p, callback_type]
+        register.restype = None
+        register(self.owner, self.wake_callback)
+        self.assertEqual(self.submit(1, {'op': 'workerStatus', 'worker': 11}), 0)
+        self.assertTrue(wake.wait(timeout=5))
+        pointer = self.api.rhwp_flutter_owner_poll(self.owner)
+        self.assertTrue(pointer)
+        self.assertEqual(self.read(pointer)['id'], self.serial)
+        wake.clear()
+        self.api.rhwp_flutter_owner_close(self.owner)
+        self.assertTrue(wake.wait(timeout=5))
+        self.assertTrue(self.api.rhwp_flutter_owner_finished(self.owner))
 
     def test_worker_limit_rejects_before_an_untracked_worker_is_created(self):
         for _ in range(4):
@@ -235,6 +283,9 @@ class OwnerContracts(unittest.TestCase):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--dispatcher', type=Path, required=True)
-    parser.add_argument('--mock', type=Path, required=True)
+    mock_source = parser.add_mutually_exclusive_group(required=True)
+    mock_source.add_argument('--mock', type=Path)
+    mock_source.add_argument('--linked', action='store_true',
+                             help='the mock Native ABI was linked into the dispatcher')
     ARGS = parser.parse_args()
     unittest.main(argv=[__file__], verbosity=2)

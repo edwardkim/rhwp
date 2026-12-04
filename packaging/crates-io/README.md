@@ -41,7 +41,7 @@ feature·인증·GitHub 설정을 수정하지 않고 registry에도 접속하�
   font registry의 SHA-256, 라이선스 파일과 파생 provenance가 같은 패키지에 들어가는지 대조한다.
   저작권·재배포 권한의 법적 판단이나 SPDX 전수 해석을 수행하는 도구는 아니다.
 - `runtime-files.json`에 등록한 외부 내장 파일의 literal include와 archive 안의 실제 상대 경로를
-  확인한다. 현재 등록된 참조는 15개다. Rust cfg parser나 새 include의 자동 전수 수집이 아니므로
+  확인한다. 현재 등록된 참조는 17개다. Rust cfg parser나 새 include의 자동 전수 수집이 아니므로
   소비 경로가 바뀌면 등록 자료를 갱신하고 실제 Cargo 소비 검증도 수행한다.
 - 저장소의 `samples/`, `pdf/`, `output/`, `mydocs/privacy/`와 환경 파일이 선택되면 거부한다.
   이는 로컬 검증 corpus를 source 후보에 넣지 않기 위한 경계다. `saved/blank2010.hwp` 같은

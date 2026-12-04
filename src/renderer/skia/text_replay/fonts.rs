@@ -19,11 +19,27 @@ pub(in crate::renderer::skia) fn compatibility_glyph(font: &Font, text: &str) ->
         })
 }
 
+const MAX_FACE_DECISIONS: usize = 256;
+const MAX_CACHED_FAMILY_BYTES: usize = 256;
+
 thread_local! {
     static OUTLINE_REPLAY_FACES: RefCell<HashMap<u32, bool>> = RefCell::new(HashMap::new());
     static OWN_HEAVY_FACES: RefCell<HashMap<(u32, String), bool>> = RefCell::new(HashMap::new());
     static SYSTEM_PROGRAM_FACES: RefCell<SystemProgramFaces> = RefCell::new(SystemProgramFaces::default());
     static VERIFIED_SYSTEM_GLYPHS: RefCell<HashMap<(u32, u32, char), bool>> = RefCell::new(HashMap::new());
+}
+
+// Once full, start admitting the next document's faces. These decisions own
+// IDs and metadata only, so evicting them never changes the selected face.
+fn remember_face_decision<K: Eq + std::hash::Hash>(
+    cache: &mut HashMap<K, bool>,
+    key: K,
+    value: bool,
+) {
+    if cache.len() >= MAX_FACE_DECISIONS {
+        cache.clear();
+    }
+    cache.insert(key, value);
 }
 
 #[derive(Default)]
@@ -170,8 +186,13 @@ fn owns_intrinsic_heavy_face(typeface: &Typeface, style: &TextStyle) -> bool {
     if !crate::renderer::style_resolver::is_heavy_display_face(requested) {
         return false;
     }
-    let key = (typeface.unique_id(), requested.to_owned());
-    if let Some(owned) = OWN_HEAVY_FACES.with(|cache| cache.borrow().get(&key).copied()) {
+    // 따옴표를 감싼 굵은 계열 이름은 임의로 길 수 있다. 긴 입력도 같은 방식으로 판정한다.
+    let key = (requested.len() <= MAX_CACHED_FAMILY_BYTES)
+        .then(|| (typeface.unique_id(), requested.to_owned()));
+    if let Some(owned) = key
+        .as_ref()
+        .and_then(|key| OWN_HEAVY_FACES.with(|cache| cache.borrow().get(key).copied()))
+    {
         return owned;
     }
     let primary = typeface.family_name();
@@ -188,7 +209,9 @@ fn owns_intrinsic_heavy_face(typeface: &Typeface, style: &TextStyle) -> bool {
                 })
             })
             .unwrap_or(false);
-    OWN_HEAVY_FACES.with(|cache| cache.borrow_mut().insert(key, owned));
+    if let Some(key) = key {
+        OWN_HEAVY_FACES.with(|cache| remember_face_decision(&mut cache.borrow_mut(), key, owned));
+    }
     owned
 }
 
@@ -205,9 +228,14 @@ pub(super) fn for_text(
         .chars()
         .find(|ch| !crate::renderer::text_glyph_visibility::is_nonprinting_character(*ch))
     {
-        let Some(candidate) =
-            resolve_typeface_for_character(chain, ch, font_mgr, font_style_for_text(style))
-        else {
+        let Some(candidate) = resolve_typeface_for_character(
+            chain,
+            ch,
+            font_mgr,
+            font_style_for_text(style),
+            replay.custom_typefaces,
+            replay.bundled_typefaces,
+        ) else {
             if let Some(observer) = observer {
                 observer.missing(&style.font_family);
             }
@@ -329,9 +357,7 @@ fn has_monochrome_source_outline(font: &Font) -> bool {
                 .iter()
                 .any(contains)
         });
-        if cache.borrow().len() < 256 {
-            cache.borrow_mut().insert(id, supported);
-        }
+        remember_face_decision(&mut cache.borrow_mut(), id, supported);
         supported
     })
 }

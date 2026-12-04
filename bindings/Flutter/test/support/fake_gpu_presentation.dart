@@ -138,8 +138,7 @@ class FakeTexturePlugin {
     'closing': closed,
     'ownerFinished': closed,
     'cleanupComplete': closed,
-    if (platform == NativeTexturePlatform.macosMetalView)
-      'nativeViewLayerDetached': closed,
+    if (platform.isMetalView) 'nativeViewLayerDetached': closed,
     'code': statusError ?? '',
     'errorCode': statusError ?? '',
     'error': statusError == null ? '' : 'strict replay failed',
@@ -152,8 +151,7 @@ class FakeTexturePlugin {
     'renderedStamp': publish ? acceptedStamp : null,
     'limits': {
       'continuousPresentationSupported':
-          platform == NativeTexturePlatform.linux ||
-          platform == NativeTexturePlatform.macosMetalView,
+          platform == NativeTexturePlatform.linux || platform.isMetalView,
       'consumerRetirement': false,
       'maxFrames': 4,
       'outstandingFrames': owned.length,
@@ -182,7 +180,7 @@ class FakeTexturePlugin {
         return {
           ...status(),
           'textureId': nextTexture++,
-          if (platform == NativeTexturePlatform.macosMetalView) ...{
+          if (platform.isMetalView) ...{
             'ready': false,
             'presentationKind': 'nativeView',
             'viewType': 'rhwp_native/metal_view',

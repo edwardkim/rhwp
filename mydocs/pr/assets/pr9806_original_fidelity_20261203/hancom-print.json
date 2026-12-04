@@ -1,0 +1,40 @@
+{
+  "07612": {
+    "path": "pdf/issue9698/07612-2020.pdf",
+    "sha256": "6f5df6f4fc81f9eba389bebd4c212f96929494683867ddce65172116fcda2a86",
+    "bytes": 4404047,
+    "input": {
+      "path": "mydocs/pr/assets/planet6897_20261203/inputs/07612.hwp",
+      "sha256": "2e97a22156cb69f2425dadb88e7f0b3128c9273716a14f7b4dbce1b18d825523",
+      "bytes": 10101248
+    },
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "logical_page_count": 206,
+    "pdf_page_count": 206,
+    "job_id": "b99eef51-f302-4de9-ac4a-946848e34427",
+    "pdf_print_method": 0
+  },
+  "208156": {
+    "path": "pdf/issue9698/208156-2020.pdf",
+    "sha256": "2c523181f771324e587d7840613772cf00af24e453864f89804800c97e51e11b",
+    "bytes": 2101190,
+    "input": {
+      "path": "mydocs/pr/assets/planet6897_20261203/inputs/208156.hwp",
+      "sha256": "ed47c7b72bf5677a5a3cf0c149a12b7546306b1e954b135a932457705eb4052d",
+      "bytes": 7028736
+    },
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "logical_page_count": 18,
+    "pdf_page_count": 18,
+    "job_id": "35570d37-f3e2-436c-b7bb-bf05370ae920",
+    "pdf_print_method": 0
+  }
+}

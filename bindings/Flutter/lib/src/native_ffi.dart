@@ -36,6 +36,20 @@ abstract interface class NativeWorkerTransport {
   Future<void> close();
 }
 
+/// Optional Android transfer path. Native buffers are consumed by store,
+/// including failures, and only a small immutable tile handle crosses FFI.
+abstract interface class NativeRasterTileTransport {
+  bool get supportsNativeRasterTiles;
+  Future<int> storeRasterTile(
+    int buffer,
+    int byteLength, {
+    required int width,
+    required int height,
+    required int stride,
+  });
+  void releaseRasterTile(int tile);
+}
+
 final class _Reply extends Struct {
   @Uint64()
   external int requestId;
@@ -79,6 +93,15 @@ typedef _SubmitDart = int Function(
 );
 typedef _PollNative = Pointer<_Reply> Function(Pointer<Void>);
 typedef _PollDart = Pointer<_Reply> Function(Pointer<Void>);
+typedef _Wake = Void Function();
+typedef _SetWakeNative = Void Function(
+  Pointer<Void>,
+  Pointer<NativeFunction<_Wake>>,
+);
+typedef _SetWakeDart = void Function(
+  Pointer<Void>,
+  Pointer<NativeFunction<_Wake>>,
+);
 typedef _FreeNative = Void Function(Pointer<Void>, Pointer<_Reply>);
 typedef _FreeDart = void Function(Pointer<Void>, Pointer<_Reply>);
 typedef _ClaimNative = Uint64 Function(Pointer<Void>, Pointer<_Reply>);
@@ -96,9 +119,21 @@ class _OwnedReply {
 
 /// All legacy rhwp calls, strings, buffers and Rust TLS stay on the shim's
 /// native owner thread. Dart FFI only submits copies and polls completed data.
-final class NativeOwnerTransport implements NativeWorkerTransport {
+final class NativeOwnerTransport
+    implements NativeWorkerTransport, NativeRasterTileTransport {
   NativeOwnerTransport._(this._library, this._owner, this.nativeLibraryPath) {
-    _timer = Timer.periodic(const Duration(milliseconds: 4), (_) => _poll());
+    const symbol = 'rhwp_flutter_owner_set_wake';
+    if (_library.providesSymbol(symbol)) {
+      final wake = NativeCallable<_Wake>.listener(_poll);
+      _wake = wake;
+      _library.lookupFunction<_SetWakeNative, _SetWakeDart>(symbol)(
+        _owner,
+        wake.nativeFunction,
+      );
+      scheduleMicrotask(_poll);
+    } else {
+      _timer = Timer.periodic(const Duration(milliseconds: 4), (_) => _poll());
+    }
   }
 
   static Future<NativeOwnerTransport> connect({
@@ -107,7 +142,27 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
   }) async {
     final dispatcherPath = await File(dispatcherLibrary).resolveSymbolicLinks();
     final nativePath = await File(nativeLibrary).resolveSymbolicLinks();
-    final library = DynamicLibrary.open(dispatcherPath);
+    return _connect(DynamicLibrary.open(dispatcherPath), nativePath);
+  }
+
+  /// Connects to the dispatcher and Native library shipped inside a mobile app.
+  static Future<NativeOwnerTransport> connectBundled() async {
+    if (Platform.isAndroid) {
+      return _connect(
+        DynamicLibrary.open('librhwp_flutter_owner.so'),
+        'librhwp_native_ffi.so',
+      );
+    }
+    if (Platform.isIOS) {
+      return _connect(DynamicLibrary.process(), null);
+    }
+    throw UnsupportedError('Bundled mobile libraries require Android or iOS.');
+  }
+
+  static Future<NativeOwnerTransport> _connect(
+    DynamicLibrary library,
+    String? nativePath,
+  ) async {
     final abi = library.lookupFunction<Uint32 Function(), int Function()>(
       'rhwp_flutter_owner_abi_version',
     );
@@ -132,15 +187,23 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
         'Missing dispatcher reply deallocator.',
       );
     }
-    final create = library.lookupFunction<_CreateNative, _CreateDart>(
-      'rhwp_flutter_owner_create',
-    );
-    final path = nativePath.toNativeUtf8();
     Pointer<Void> owner;
-    try {
-      owner = create(path);
-    } finally {
-      calloc.free(path);
+    if (nativePath == null) {
+      final create = library
+          .lookupFunction<Pointer<Void> Function(), Pointer<Void> Function()>(
+            'rhwp_flutter_owner_create_linked',
+          );
+      owner = create();
+    } else {
+      final create = library.lookupFunction<_CreateNative, _CreateDart>(
+        'rhwp_flutter_owner_create',
+      );
+      final path = nativePath.toNativeUtf8();
+      try {
+        owner = create(path);
+      } finally {
+        calloc.free(path);
+      }
     }
     if (owner == nullptr) {
       throw const NativeCallException(
@@ -148,7 +211,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
         'Could not create owner thread.',
       );
     }
-    final transport = NativeOwnerTransport._(library, owner, nativePath);
+    final transport = NativeOwnerTransport._(library, owner, nativePath ?? '');
     try {
       transport._capabilities = {
         ...(await transport._startup.future).json,
@@ -169,6 +232,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
     }
   }
 
+  /// The library path or soname. Empty when Native is statically linked.
   final String nativeLibraryPath;
   final DynamicLibrary _library;
   final Pointer<Void> _owner;
@@ -185,6 +249,63 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
           'rhwp_flutter_reply_claim_snapshot',
         )
       : null;
+  late final _ClaimDart? _claimRasterTile =
+      _library.providesSymbol('rhwp_flutter_reply_claim_raster_tile')
+      ? _library.lookupFunction<_ClaimNative, _ClaimDart>(
+          'rhwp_flutter_reply_claim_raster_tile',
+        )
+      : null;
+  late final void Function(int)? _releaseRasterTile =
+      _library.providesSymbol('rhwp_flutter_owner_release_raster_tile')
+      ? _library.lookupFunction<Void Function(Uint64), void Function(int)>(
+          'rhwp_flutter_owner_release_raster_tile',
+        )
+      : null;
+
+  @override
+  bool get supportsNativeRasterTiles =>
+      _claimRasterTile != null &&
+      _releaseRasterTile != null &&
+      _library.providesSymbol('rhwp_flutter_owner_has_android_raster') &&
+      _library.lookupFunction<Int32 Function(), int Function()>(
+            'rhwp_flutter_owner_has_android_raster',
+          )() ==
+          1;
+
+  @override
+  Future<int> storeRasterTile(
+    int buffer,
+    int byteLength, {
+    required int width,
+    required int height,
+    required int stride,
+  }) async {
+    var accepted = false;
+    try {
+      final future = _request(
+        7,
+        handle: buffer,
+        bufferLength: byteLength,
+        request: {'width': width, 'height': height, 'stride': stride},
+      );
+      accepted = true;
+      final reply = await future;
+      final tile = reply.json['tileId'];
+      if (tile is! int || tile <= 0) {
+        throw const NativeCallException(
+          'invalidRasterTile',
+          'Native returned no raster tile.',
+        );
+      }
+      return tile;
+    } finally {
+      if (!accepted && !_closing) await releaseBuffer(buffer);
+    }
+  }
+
+  @override
+  void releaseRasterTile(int tile) => _releaseRasterTile?.call(tile);
+
   late final _CloseDart _nativeClose = _library
       .lookupFunction<_CloseNative, _CloseDart>('rhwp_flutter_owner_close');
   late final _StatusDart _finished = _library
@@ -195,7 +316,8 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
       .lookupFunction<_StatusNative, _StatusDart>('rhwp_flutter_owner_destroy');
   final _startup = Completer<_OwnedReply>();
   final _pending = <int, Completer<_OwnedReply>>{};
-  late final Timer _timer;
+  NativeCallable<_Wake>? _wake;
+  Timer? _timer;
   final _closed = Completer<void>();
   Map<String, Object?> _capabilities = const {};
   bool _closing = false;
@@ -321,6 +443,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
         owned = _OwnedReply(json, bytes);
         if (completer != null && !completer.isCompleted && !_closing) {
           _claimSnapshot?.call(_owner, pointer);
+          if (reply.operation == 7) _claimRasterTile?.call(_owner, pointer);
         }
       } catch (caught, stack) {
         error = caught;
@@ -349,7 +472,8 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
       final cleanup = _destroy(_owner);
       if (cleanup >= 0) {
         _destroyed = true;
-        _timer.cancel();
+        _timer?.cancel();
+        _wake?.close();
         if (!_startup.isCompleted) {
           _startup.completeError(const NativeDisposedException());
         }
@@ -402,6 +526,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
       'workerSubmit',
       'workerOpen',
       'workerOpenRecovery',
+      'workerInsertPicture',
       'workerCancel',
       'workerClose',
       'workerStatus',
@@ -455,6 +580,7 @@ final class NativeOwnerTransport implements NativeWorkerTransport {
     if (!_closing) {
       _closing = true;
       _nativeClose(_owner);
+      scheduleMicrotask(_poll);
     }
     return _closed.future;
   }

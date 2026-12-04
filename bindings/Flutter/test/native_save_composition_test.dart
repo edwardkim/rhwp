@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rhwp_native_reference/rhwp_native_flutter.dart';
 
 import 'native_document_view_test.dart' show pumpUntil;
-import 'native_editor_view_test.dart' show ViewTransport;
+import 'native_editor_view_test.dart' show ViewTransport, tapSmallTestPage;
 
 class _ComposingTransport extends ViewTransport {
   _ComposingTransport() {
@@ -143,6 +143,60 @@ _open() async {
 }
 
 void main() {
+  testWidgets(
+    'successive preedit caret updates share one delayed accessibility refresh',
+    (tester) async {
+      final transport = _ComposingTransport();
+      final document = await NativeDocument.connect(transport);
+      final opening = document.newDocument();
+      await pumpUntil(tester, () => document.info != null);
+      await opening;
+      final editor = NativeEditorController(document);
+      try {
+        final initializing = editor.initialize();
+        await pumpUntil(tester, () => editor.pending == 0);
+        await initializing;
+        transport.requests.clear();
+        for (final text in ['ㅎ', '한']) {
+          final updating = editor.setEditingValue(
+            TextEditingValue(
+              text: text,
+              selection: const TextSelection.collapsed(offset: 1),
+              composing: const TextRange(start: 0, end: 1),
+            ),
+          );
+          await tester.pump();
+          expect(editor.pending, 0);
+          await updating;
+          expect(editor.value.text, text);
+          expect(editor.caret, isNotNull);
+          expect(
+            transport.requests.where(
+              (request) => request['op'] == 'accessibility',
+            ),
+            isEmpty,
+          );
+          await tester.pump(const Duration(milliseconds: 48));
+        }
+        expect(document.info!.compositionId, 71);
+        await tester.pump(const Duration(milliseconds: 90));
+        await pumpUntil(
+          tester,
+          () => editor.semantics?['revision'] == document.info!.revision,
+        );
+        expect(
+          transport.requests.where(
+            (request) => request['op'] == 'accessibility',
+          ),
+          hasLength(1),
+        );
+      } finally {
+        editor.dispose();
+        await document.dispose();
+      }
+    },
+  );
+
   test('focus loss commits the last accepted Hangul preedit', () async {
     final (document, editor, transport) = await _open();
     addTearDown(document.dispose);
@@ -314,6 +368,22 @@ void main() {
     },
   );
 
+  test(
+    'a composition settlement alone does not publish paragraph ink',
+    () async {
+      final (document, editor, transport) = await _open();
+      addTearDown(document.dispose);
+      addTearDown(editor.dispose);
+      final revision = document.info!.revision;
+      final published = <NativeDocumentInfo>[];
+      // This host acknowledges splitParagraph without advancing its revision.
+      await editor.command('splitParagraph', onApplied: published.add);
+      expect(transport.settlements, ['commitComposition']);
+      expect(document.info!.revision, revision + 1);
+      expect(published, isEmpty);
+    },
+  );
+
   for (final escape in [false, true]) {
     testWidgets(
       escape
@@ -335,7 +405,7 @@ void main() {
           ),
         );
         await pumpUntil(tester, () => editor?.ready == true);
-        await tester.tapAt(tester.getCenter(find.byType(NativeEditorView)));
+        await tapSmallTestPage(tester);
         await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
         await pumpUntil(tester, () => editor!.pending == 0);
         tester.testTextInput.updateEditingValue(
@@ -351,6 +421,16 @@ void main() {
         );
         expect(editor!.value.composing, const TextRange(start: 0, end: 1));
         if (escape) {
+          // A hardware Enter during Korean composition is delivered to the IME.
+          final revision = document.info!.revision;
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump();
+          expect(document.info!.revision, revision);
+          expect(document.info!.compositionId, isNotNull);
+          expect(
+            transport.requests.where((r) => r['op'] == 'executeCommand'),
+            isEmpty,
+          );
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         } else {
           FocusManager.instance.primaryFocus!.unfocus();
@@ -394,7 +474,7 @@ void main() {
             ),
           );
           await pumpUntil(tester, () => editor?.ready == true);
-          await tester.tapAt(tester.getCenter(find.byType(NativeEditorView)));
+          await tapSmallTestPage(tester);
           await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
           await pumpUntil(tester, () => editor!.pending == 0);
           tester.testTextInput.updateEditingValue(
