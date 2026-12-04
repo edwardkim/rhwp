@@ -202,6 +202,25 @@ WASM 패키지를 `--wasm-pkg`로 지정한다. 후보 역시 별도 output 경�
 사용하거나 해당 작업이 끝난 뒤 기준을 준비한다. `devel` 동기화로 기준 SHA가 달라졌다면 그 SHA를
 빌드하고 보존한다.
 
+#### 기준판 준비와 재사용 명령
+
+깨끗한 기준 checkout에서 다음 명령을 실행한다. 경로는 해당 호스트의 공용 Cargo target과 검토별
+출력으로 지정한다. PowerShell에서도 같은 Python 인자를 사용한다.
+
+~~~sh
+python3 scripts/review_base_tools.py --ref upstream/devel --target-dir <공용-target> --out <검토-output>/base-tools
+~~~
+
+최초 실행은 Native Skia CLI와 표준 release web 패키지를 전용 임시 위치에 빌드한 뒤 한 번에
+공개한다. 같은 명령을 다시 실행하면 기준 SHA, 빌드 조건, 도구 및 고정 파일의 해시를 검사한다.
+조건이 달라지면 새 출력 경로를 지정한다. 다른 checkout의 기준을 새로 빌드하려면
+`--source <기준-checkout>`을 추가한다. 알려진 수정 전 증상이 있는 경우 실제 입력과 독립적으로 확인한
+결과를 사용한다. 결정적인 CLI 출력은 `--probe <JSON>`의 `args` 배열과 `stdout_sha256`으로
+빌드·재사용 직후 확인할 수 있다. 그림·편집 동작은 기존 재현 절차로 확인한다.
+비교 시 고정한 `rhwp`(Windows는 `rhwp.exe`)와 `pkg`를 지정한다. Studio 또는 직접 WASM PNG
+검증의 `RHWP_WASM_BUILD_MANIFEST`에 `base-tools/wasm/build.json`을 지정하면 실제 브라우저 초기화
+응답 해시를 대조한다. 후보를 실행할 때는 후보의 manifest로 바꾼다.
+
 ### 리베이스로 반영한 PR의 기능 보존 검증
 
 리베이스 뒤에는 현재 작업의 개선과 **새 기준에서 들어온 PR의 기능 유지·개선**을 함께 확인한다.
@@ -792,6 +811,18 @@ bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlin
 스크립트나 테스트가 시스템 디렉터리의 파일을 직접 공급한다면 목록 확인만으로 통과시키지 않고
 해당 공급 경로를 수정하거나 격리한다.
 
+#### 전체 회귀 전에 격리 경로 확인
+
+아래 명령은 OS별로 준비한 **같은 격리 프로세스 환경과 임시 폴더**에서 실행한다. 전체 검증에
+사용할 release-test libtest 실행 파일을 이미 확보했다면 `--binary <실행-파일>`도 사용할 수 있다.
+
+~~~sh
+python3 scripts/review_font_preflight.py isolated --target-dir <공용-target>
+~~~
+
+합성 일반·굵은 글꼴을 생성하는 기존 SVG 검사 한 건의 실제 통과를 확인한 뒤 기존 집중·전체
+회귀를 진행한다. 이 검사와 별도로 위의 개인 글꼴 차단·실제 노출 목록도 확인한다.
+
 #### macOS
 
 개인 Mac의 글꼴을 비활성화하거나 삭제하지 않는다. 현재 Mac에서 검증 프로세스에 한정해
@@ -808,6 +839,17 @@ env -u RHWP_FONT_PATH cargo nextest run --locked --cargo-profile release-test \
   --target-dir target/pr-review --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast \
   > output/pr-review/minimal-font/macos-nextest.log 2>&1
 ~~~
+
+Mac에서 단계별 시간을 기록하려면 같은 격리 환경에서 기존 `cargo nextest run`의 인자를
+그대로 전달한다. 예를 들어 다음처럼 해당 실행 전용 JSON 경로를 지정한다.
+
+~~~sh
+python3 scripts/review_nextest.py --timing <검토-output>/nextest-time.json -- --locked --cargo-profile release-test --target-dir <공용-target> --tests --no-fail-fast
+~~~
+
+기존 스레드·필터·프로필 옵션은 그대로 붙인다. 컴파일 종료, 목록 수집 후 실행 시작, 첫 테스트
+결과, 최종 집계와 종료 시각을 기록한다. 첫 테스트 시작은 개별 결과 수신 시각에서 보고된
+실행 시간을 뺀 추정값이다. 출력 형식이나 실패로 관측할 수 없는 경계는 생략한다.
 
 Native Skia와 집중 검사도 이 격리 환경에서 같은 target을 순차 재사용한다. 브라우저 검사는
 로컬 글꼴 접근을 거부한 상태에서 기본 동작을 확인하며, 외부 글꼴 공급 기능은 라이선스 확인

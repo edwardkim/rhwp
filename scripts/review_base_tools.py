@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Build or validate a private Native and optimized web package for one clean review base."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from measure_render_diff_wasm import digest
+from verify_release_wasm import verify
+
+
+def output(source, *args):
+    return subprocess.check_output(args, cwd=source, text=True).strip()
+
+
+def build_key(args):
+    source = args.source
+    sha = output(source, "git", "rev-parse", "--verify", args.ref + "^{commit}")
+    # Cargo reads config from the working directory, its parents and CARGO_HOME.
+    home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
+    config_dirs = [home, *(parent / ".cargo" for parent in (source, *source.parents))]
+    configs = {str(p): digest(p) for directory in config_dirs for name in ("config", "config.toml")
+               if (p := directory / name).is_file()}
+    # Store a digest, never the values of environment variables in the review record.
+    env = {k: v for k, v in os.environ.items()
+           if k.startswith(("CARGO_", "RUST", "SKIA_", "CC_", "CXX_", "SDK", "MACOSX_",
+                            "WASM_", "BINARYEN", "RHWP_"))
+           or k in ("CC", "CXX", "CFLAGS", "CXXFLAGS", "LDFLAGS", "PATH", "AR", "DEVELOPER_DIR")}
+    return {"format": 1, "source_sha": sha, "cargo_lock_sha256": hashlib.sha256(subprocess.check_output(
+                ["git", "show", sha + ":Cargo.lock"], cwd=source)).hexdigest(),
+            "platform": platform.platform(), "rustc": output(source, "rustc", "-vV"),
+            "cargo": output(source, "cargo", "--version"), "wasm_pack": output(source, "wasm-pack", "--version"),
+            "native_profile": args.profile, "native_features": args.features, "wasm": "release-standard-web",
+            "target_dir": str(args.target_dir), "configs": configs,
+            "environment_sha256": hashlib.sha256(json.dumps(env, sort_keys=True).encode()).hexdigest()}
+
+
+def artifacts(root):
+    native = root / ("rhwp.exe" if os.name == "nt" else "rhwp")
+    files = [native, *(p for p in (root / "pkg").rglob("*") if p.is_file())]
+    return {p.relative_to(root).as_posix(): digest(p) for p in files}
+
+
+def check(root, key):
+    manifest = json.loads((root / "base.json").read_text(encoding="utf-8"))
+    if manifest["build"] != key or artifacts(root) != manifest["files"]:
+        raise ValueError(f"Base conditions or pinned files differ: {root}")
+    build = root / "wasm" / "build.json"
+    verify(build, [root / "pkg"], key["source_sha"])
+    wasm = json.loads(build.read_text(encoding="utf-8"))
+    for name, info in wasm["tools"].items():
+        exe = Path(wasm["tool_commands"][name][0])
+        if not exe.is_file() or digest(exe) != info["sha256"]:
+            raise ValueError(f"Build tool changed: {name}")
+
+
+def require_clean_base(source, key):
+    if output(source, "git", "rev-parse", "HEAD") != key["source_sha"] or output(source, "git", "status", "--porcelain"):
+        raise ValueError("Building requires a clean checkout of the requested base ref")
+
+
+def check_probe(root, source, spec):
+    if spec is None:
+        return
+    probe = json.loads(spec.read_text(encoding="utf-8"))
+    argv = probe["args"]
+    if not isinstance(argv, list) or not argv or not all(isinstance(arg, str) for arg in argv):
+        raise ValueError("The Native baseline probe needs an argument list")
+    native = root / ("rhwp.exe" if os.name == "nt" else "rhwp")
+    response = subprocess.check_output([str(native), *argv], cwd=source)
+    if hashlib.sha256(response).hexdigest() != probe["stdout_sha256"]:
+        raise ValueError("Pinned Native did not reproduce the expected baseline probe")
+
+
+def prepare(args):
+    key = build_key(args)
+    root = args.out
+    if root.exists():
+        check(root, key)
+        check_probe(root, args.source, args.probe)
+        return "reused"
+    require_clean_base(args.source, key)
+    root.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root.parent, prefix=".base-build-") as temp:
+        stage = Path(temp) / "base"
+        stage.mkdir()
+        # Cargo installs the executable directly into this private destination.
+        # Never pick a previously built rhwp from the shared target directory.
+        subprocess.run(["cargo", "install", "--locked", "--path", ".", "--bin", "rhwp",
+                        "--profile", args.profile, "--features", args.features,
+                        "--target-dir", str(args.target_dir), "--root", str(stage), "--no-track"],
+                       cwd=args.source, check=True)
+        native, = (stage / "bin").iterdir()
+        native.rename(stage / native.name)
+        (stage / "bin").rmdir()
+        subprocess.run([sys.executable, str(Path(__file__).with_name("measure_render_diff_wasm.py")),
+                        "--source-dir", str(args.source), "--profile", "release", "--build-mode", "standard",
+                        "--output", str(stage / "wasm"), "--package-dir", str(stage / "pkg")],
+                       cwd=args.source, env={**os.environ, "CARGO_TARGET_DIR": str(args.target_dir)}, check=True)
+        require_clean_base(args.source, key)
+        if build_key(args) != key:
+            raise ValueError("Source or build conditions changed during preparation")
+        (stage / "base.json").write_text(json.dumps({"build": key, "files": artifacts(stage)},
+                                                     indent=2) + "\n", encoding="utf-8")
+        check(stage, key)
+        check_probe(stage, args.source, args.probe)
+        try:
+            stage.rename(root)
+        except OSError:
+            if not root.is_dir():
+                raise
+            check(root, key)
+            check_probe(root, args.source, args.probe)
+            return "reused concurrent publication"
+    return "built"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, default=Path.cwd())
+    parser.add_argument("--ref", required=True, help="Expected base SHA or ref")
+    parser.add_argument("--target-dir", type=Path, required=True, help="Reviewer's shared Cargo target")
+    parser.add_argument("--out", type=Path, required=True, help="Immutable base-tools directory")
+    parser.add_argument("--profile", choices=("release", "release-test"), default="release")
+    parser.add_argument("--probe", type=Path, help="Known baseline CLI args and expected stdout_sha256 JSON")
+    parser.add_argument("--features", default="native-skia")
+    args = parser.parse_args()
+    args.source, args.target_dir, args.out = (p.resolve() for p in (args.source, args.target_dir, args.out))
+    try:
+        print(f"{prepare(args)}: {args.out}")
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        parser.exit(1, f"{exc}\n")
+
+
+if __name__ == "__main__":
+    main()

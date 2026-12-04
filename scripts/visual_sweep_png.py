@@ -125,6 +125,13 @@ def export_native_png(vs, root, hwp, binary, base, selected, font_paths, environ
             tree_target = base / 'render_tree' / f"render_tree_{item['page'] + 1:03d}.json"
             shutil.move(tree, tree_target)
             item['renderTreePath'] = str(tree_target)
+        if os.environ.get('RHWP_REVIEW_FONT_GLYPH'):
+            if selected is None or len(selected) != 1:
+                raise SystemExit('글꼴 사전 확인은 대표 쪽 한 장을 지정하세요.')
+            vs.write_json_atomic(directory / 'typeface-selection.json', {
+                'pages': [item['page'] for item in items],
+                'nativeFontSupply': result.get('nativeFontSupply'),
+            })
         return result
 
     with ThreadPoolExecutor(max_workers=workers) as pool:

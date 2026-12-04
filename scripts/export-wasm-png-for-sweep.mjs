@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Print Canvas를 PNG로 직접 내보낸다. 각 작업자는 Chrome 하나·탭 하나를 재사용한다.
+import {observeWasmArtifact} from '../rhwp-studio/e2e/wasm-artifact-check.mjs';
+import {startFontProbe, readFontProbe} from './visual-sweep-font-probe.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -208,6 +210,7 @@ async function main() {
         });
         browsers.add(browser);
         const page = await browser.newPage();
+        const wasmObserver = await observeWasmArtifact(page);
         await page.goto(`http://127.0.0.1:${server.address().port}`);
         const canvasContext = await page.$eval('#page', preparePrintReadbackCanvas);
         const info = await page.evaluate(async ({compat, printPngRgb555, printBmpFullColor, printPngFullColor, environmentJson, printJobJson, fonts, observedFontFallbacks, linkedImages, sourcePassword}) => {
@@ -303,6 +306,7 @@ async function main() {
         pageCount = info.pageCount;
         const requested = wanted || Array.from({length: pageCount}, (_, i) => i + 1);
         if (requested.some(p => p > pageCount)) throw Error('요청 쪽이 WASM 전체 쪽수를 벗어납니다.');
+        await wasmObserver.finish();
         const pages = requested.filter((_, i) => i % workerCount === index);
         if (!pages.length) return;
         // Canvas2D는 레이어의 내장 font blob을 자동 FontFace로 등록하지 않는다.
@@ -497,6 +501,11 @@ async function main() {
           if (perPagePaintFonts) globalThis.sweepPagePaintFonts = {pageFaces, paintJobs, active: ''};
           return {requested: [...requested], loaded};
         }, {pages, fonts: workerFonts, scale: settings.scale});
+        const glyph = process.env.RHWP_REVIEW_FONT_GLYPH;
+        if (glyph) {
+          if (wanted?.length !== 1) throw Error('Choose exactly one page for the font probe');
+          await startFontProbe(page, glyph);
+        }
         for (const number of pages) {
           const captureCanvasContext = await createPrintCaptureCanvas(page);
           const result = await page.evaluate(async ({number, scale}) => {
@@ -536,7 +545,8 @@ async function main() {
                             canvasContext: captureCanvasContext});
           console.log(`Canvas PNG p${suffix}: worker ${index + 1}`);
         }
-        workers.push({index, pages, fonts: fontInfo, nativePuaFonts: info.nativePuaFonts, hftOtfFonts: info.hftOtfFonts,
+        workers.push({index, pages, fonts: fontInfo,
+          ...(glyph ? {fontProbe: await readFontProbe(page, glyph)} : {}), nativePuaFonts: info.nativePuaFonts, hftOtfFonts: info.hftOtfFonts,
           observedFonts: info.observedFonts, fontEnvironment: info.fontEnvironment,
           screenCanvasMetricsActive: info.screenCanvasMetricsActive, canvasMetricsActive: info.canvasMetricsActive,
           canvasContext, browser: await browser.version()});

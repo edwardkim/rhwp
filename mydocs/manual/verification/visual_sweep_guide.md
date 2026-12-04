@@ -454,6 +454,21 @@ OS 차이를 보호 기준 통과 사유로 쓰지 않는다.
 `wasm-export-complete.json`을 대조한다. 초기 준비와 paint 중 추가 등록을 모두 확인한다.
 파일명·설치 목록·적재 성공만으로 특정 문자의 실제 공급 프로그램을 확정하지 않는다.
 
+공급 환경을 변경했다면 대표 쪽에서 기존 전쪽 명령과 같은 인자를 사용하되 `--page N`과 새
+`--out`을 지정한다. 해당 프로세스의 `RHWP_REVIEW_FONT_GLYPH`에는 확인할 문자 하나를 설정한다.
+Native는 대표 쪽의 실제 fallback 선택을 기록한다. WASM은 그 문자가 포함된 Canvas 그리기의 CSS
+글꼴 요청과, 같은 브라우저에서 해당 문자·스타일로 별도 요소를 그렸을 때 CDP가 보고한 face를
+기록한다. 경로로 그리는 글자나 관측 없는 글자는 직접 확대 판독한다.
+
+~~~sh
+python3 scripts/review_font_preflight.py visual --document <공식-key> --part <대표-쪽-실행>/silhouette-parts/pNNNN-NNNN --record <검토-output>/reference-fonts.json
+python3 scripts/review_font_preflight.py visual --document <공식-key> --part <재측정-쪽-실행>/silhouette-parts/pNNNN-NNNN --against <검토-output>/reference-fonts.json
+~~~
+
+기준 관측은 같은 backend에서 실제 출력과 선택 기록을 확인한 뒤 보존한다. 공급 파일을
+공식 매니페스트와 대조하고, 불일치는 전쪽 시작 전 진단에 사용한다. 환경별 하한·독립 Print 판독·
+최종 후보 전쪽 검사와 글꼴 예외 판정은 기존 절차를 따른다. 전쪽 실행 전에 진단용 글리프 환경 변수를 해제한다.
+
 차이가 난 쪽은 독립 Print와 review·overlay에서 같은 글리프의 윤곽·전진·원점을 확인한다.
 원본의 글꼴 ID·언어 슬롯과 실제 프로그램을 대응시키고, 같은 이름의 다른 버전이나 누락된
 프로그램을 구분한다. 공급 내역이 개수·집계 해시로만 남아 있으면 실제 파일 목록부터 복구한다.

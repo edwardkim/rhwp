@@ -1,0 +1,68 @@
+"""Offline review-tool contracts. No installed fonts, browser or Cargo build required."""
+from io import BytesIO
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import review_base_tools as base
+import review_font_preflight as font
+import review_nextest as timing
+from measure_render_diff_wasm import observe
+
+
+class ReviewP0Tests(unittest.TestCase):
+    def test_old_or_filtered_libtest_does_not_pass(self):
+        args = Mock(binary=Path("libtest"))
+        with patch.object(subprocess, "run", return_value=Mock(returncode=0, stdout=b"0 tests run")), \
+                patch.object(sys, "stdout", Mock(buffer=BytesIO())), self.assertRaises(ValueError):
+            font.isolated(args)
+
+    def test_base_rejects_replaced_native_and_extra_package_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            native = root / ("rhwp.exe" if base.os.name == "nt" else "rhwp")
+            native.write_bytes(b"base")
+            (root / "pkg").mkdir()
+            (root / "base.json").write_text(json.dumps({"build": {}, "files": base.artifacts(root)}))
+            native.write_bytes(b"head")
+            with self.assertRaises(ValueError):
+                base.check(root, {})
+            native.write_bytes(b"base")
+            (root / "pkg/extra").write_bytes(b"x")
+            with self.assertRaises(ValueError):
+                base.check(root, {})
+            with self.assertRaises(ValueError):
+                base.check(root, {"native_profile": "other"})
+
+    def test_windows_optimizer_path_with_spaces(self):
+        commands = {}
+        with patch("measure_render_diff_wasm.os.name", "nt"), \
+                patch("measure_render_diff_wasm.Path", __import__("pathlib").PureWindowsPath):
+            observe(r'wasm_pack::child Running "C:\Program Files\wasm-opt.exe" -O2 pkg.wasm',
+                    0, {}, commands)
+        self.assertEqual(commands["wasm-opt"][0], r"C:\Program Files\wasm-opt.exe")
+
+    def test_timing_preserves_args_bytes_and_nonzero_exit(self):
+        data = (b"    Finished `release-test` profile [optimized] target(s) in 1s\n"
+                b"    Starting 1 test across 1 binary\n        FAIL [   0.002s] test\n"
+                b"     Summary [0.003s] 1 test run: 1 failed\n")
+        fake = Mock(stdout=BytesIO(data))
+        fake.args = ["cargo", "nextest", "run", "--lib", "--no-fail-fast"]
+        fake.wait.return_value = 100
+        sink = BytesIO()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(subprocess, "Popen", return_value=fake) as popen, \
+                patch.object(sys, "stdout", Mock(buffer=sink)):
+            report = Path(tmp) / "run.json"
+            self.assertEqual(timing.run(fake.args[3:], report), 100)
+            self.assertEqual(popen.call_args.args[0], fake.args)
+            self.assertEqual(sink.getvalue(), data)
+            self.assertIn("first_result", json.loads(report.read_text())["seconds_since_launch"])
+
+
+if __name__ == "__main__":
+    unittest.main()
