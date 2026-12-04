@@ -1,5 +1,10 @@
-//! 관계형: 저장 줄 없는 문서에서 글자처럼 취급한 표가 쪽 끝에 들어가면 그 쪽에 둔다.
-//! 주석 작성: 2026-12-01 KST (새 파일).
+//! 관계형·고정형: 글자처럼 취급한 표의 쪽 소유와 한컴 기준의 표 높이를 확인한다.
+//! 주석 갱신 2026-12-05T01:15:42+09:00, 직전 파일 커밋 2026-12-04T23:09:52+09:00 (c77fc3b368bd8de955f3963394148403d1d59e90).
+//! 2026-12-04~05 측정, 96 DPI 색상 경계 보정 전 2px 실루엣, compat 2022, 코드 bf6d89816e13.
+//! 중첩 fit·over·page-end와 평면 page-end는 각각 2쪽이다. Native 전쪽 100.00%.
+//! fresh WASM은 중첩 page-end와 평면 page-end의 1쪽 99.99%, 나머지 6쪽 100.00%다.
+//! 데스크톱 한컴 2020 Print는 pdf/issue9699/, 전쪽 TSV는 mydocs/pr/assets/issue_9699/integration/.
+//! 확대 대조는 mydocs/pr/assets/issue_9763/integration/controls-review.png에 있다.
 //!
 //! # 무엇이 깨져 있었나
 //!

@@ -1,0 +1,38 @@
+{
+  "input": "samples/issue9763_square_offset/square-band-1450.hwp",
+  "input_sha256": "8e389e7bf673d73e869b5721eb0c489d300455daa4dc24af459050aa48d60a5f",
+  "pdf": "pdf/issue9763/square-band-1450-2020.pdf",
+  "pdf_sha256": "fe7b248d6fe1d0a17b5650ec6dfd541644f94e48c92f769cc125e0cf3f21a167",
+  "job_id": "4bc41460-d53b-48d7-bf5e-1c6ab67802f3",
+  "status": "downloaded",
+  "result": {
+    "job_id": "4bc41460-d53b-48d7-bf5e-1c6ab67802f3",
+    "status": "success",
+    "engine": "2020",
+    "engine_profile": "2020",
+    "hancom_version": "11.0.0.9172",
+    "backend": "hwp-automation-local-server",
+    "input_format": "hwp",
+    "format": "pdf",
+    "bytes": 10714,
+    "pdf_page_count": 1,
+    "logical_page_count": 1,
+    "elapsed_ms": 11678,
+    "worker_elapsed_ms": 10621,
+    "worker_bits": 32,
+    "font_scope": {
+      "mode": "session0",
+      "status": "verified",
+      "profile_source": "protected_config",
+      "session_id": 0,
+      "mapped_font_count": 2,
+      "registered_font_count": 2,
+      "failed_font_count": 0,
+      "parent_visibility": "verified",
+      "child_visibility": "verified"
+    },
+    "input_preprocess": "none",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up"
+  }
+}
