@@ -263,15 +263,32 @@ mod image_adjustment_regressions {
             .position(|window| window == b"stream")
         {
             let stream_marker = cursor + relative_start;
-            let Some(dict_start) = issue_4764_rfind(&pdf[..stream_marker], b"<<") else {
-                cursor = stream_marker + b"stream".len();
+            let header = &pdf[cursor..stream_marker];
+            cursor = stream_marker + b"stream".len();
+            // 생성한 PDF의 사전 바로 뒤에 있는 스트림만 읽는다.
+            // endstream의 접미어나 다른 스트림의 사전을 다시 읽지 않는다.
+            let Some(header) = header.trim_ascii_end().strip_suffix(b">>") else {
                 continue;
             };
-            let Some(dict_end) = issue_4764_rfind(&pdf[..stream_marker], b">>") else {
-                cursor = stream_marker + b"stream".len();
+            let Some(dict_start) = issue_4764_rfind(header, b"<<") else {
                 continue;
             };
-            let dict = &pdf[dict_start..dict_end + 2];
+            let dict = &header[dict_start..];
+            let body = &pdf[cursor..];
+            let Some(payload) = body
+                .strip_prefix(b"\r\n")
+                .or_else(|| body.strip_prefix(b"\n"))
+                .or_else(|| body.strip_prefix(b"\r"))
+            else {
+                continue;
+            };
+            let Some(length) = issue_4764_pdf_dict_usize(dict, "/Length ") else {
+                continue;
+            };
+            let Some(raw) = payload.get(..length) else {
+                continue;
+            };
+            cursor += body.len() - payload.len() + raw.len();
             if !dict
                 .windows(b"/Subtype /Image".len())
                 .any(|window| window == b"/Subtype /Image")
@@ -280,38 +297,20 @@ mod image_adjustment_regressions {
                     .windows(b"/BitsPerComponent 8".len())
                     .any(|window| window == b"/BitsPerComponent 8")
             {
-                cursor = stream_marker + b"stream".len();
                 continue;
             }
             let Some(width) = issue_4764_pdf_dict_usize(dict, "/Width") else {
-                cursor = stream_marker + b"stream".len();
                 continue;
             };
             let Some(height) = issue_4764_pdf_dict_usize(dict, "/Height") else {
-                cursor = stream_marker + b"stream".len();
                 continue;
             };
-            let mut start = stream_marker + b"stream".len();
-            if pdf.get(start..start + 2) == Some(b"\r\n") {
-                start += 2;
-            } else if pdf.get(start) == Some(&b'\n') {
-                start += 1;
-            }
-            let Some(relative_end) = pdf[start..]
-                .windows(b"endstream".len())
-                .position(|window| window == b"endstream")
-            else {
-                break;
-            };
-            let end = start + relative_end;
-            let raw = &pdf[start..end];
             let pixels = if dict
                 .windows(b"/Filter /FlateDecode".len())
                 .any(|window| window == b"/Filter /FlateDecode")
             {
                 let mut decoded = Vec::new();
                 if ZlibDecoder::new(raw).read_to_end(&mut decoded).is_err() {
-                    cursor = end + b"endstream".len();
                     continue;
                 }
                 decoded
@@ -325,7 +324,6 @@ mod image_adjustment_regressions {
                     pixels,
                 });
             }
-            cursor = end + b"endstream".len();
         }
         images
     }
