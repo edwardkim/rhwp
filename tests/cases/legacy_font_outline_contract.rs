@@ -880,6 +880,92 @@ mod native {
         );
     }
 
+    fn source_sans_hft_op(text: &str, x: f64, y: f64) -> PaintOp {
+        let run = TextRunNode {
+            text: text.into(),
+            style: TextStyle {
+                font_family: "Source Sans 3".into(),
+                font_size: 32.0,
+                source_font_is_hft: true,
+                ..Default::default()
+            },
+            char_shape_id: None,
+            para_shape_id: None,
+            section_index: None,
+            para_index: None,
+            char_start: None,
+            cell_context: None,
+            is_para_end: false,
+            is_line_break_end: false,
+            rotation: 0.0,
+            is_vertical: false,
+            char_overlap: None,
+            border_fill_id: 0,
+            baseline: 32.0,
+            field_marker: Default::default(),
+            layout_positions: None,
+            display_text: None,
+        };
+        PaintOp::text_run(BoundingBox::new(x, y, 40.0, 40.0), run)
+    }
+
+    #[test]
+    fn hft_runs_on_one_page_match_their_individually_supplied_cff_faces() {
+        let first = ttf_parser::Face::parse(SOURCE_SANS_FIRST, 0).unwrap();
+        let second = ttf_parser::Face::parse(SOURCE_SANS_SECOND, 0).unwrap();
+        assert!(first.glyph_index('A').is_some());
+        assert!(first.glyph_index('Ɓ').is_none());
+        assert!(second.glyph_index('Ɓ').is_some());
+
+        let render = |fonts: &[Vec<u8>], ops| {
+            let bounds = BoundingBox::new(0.0, 0.0, 192.0, 64.0);
+            let mut tree = PageLayerTree::new(192.0, 64.0, LayerNode::leaf(bounds, None, ops));
+            tree.profile = RenderProfile::Print;
+            SkiaLayerRenderer::new()
+                .try_with_font_data(fonts)
+                .unwrap()
+                .render_pixels_with_options(&tree, RasterRenderOptions::default())
+                .unwrap()
+        };
+        // The second run reuses the face; the third switches to a newer
+        // version of the same family; the fourth returns to the first.
+        let runs = [
+            ("A", SOURCE_SANS_FIRST),
+            ("A", SOURCE_SANS_FIRST),
+            ("Ɓ", SOURCE_SANS_SECOND),
+            ("A", SOURCE_SANS_FIRST),
+        ];
+        let op = |i: usize, text: &str| source_sans_hft_op(text, 8.0 + (48 * i) as f64, 4.35);
+        let together = render(
+            &[SOURCE_SANS_FIRST.to_vec(), SOURCE_SANS_SECOND.to_vec()],
+            runs.iter()
+                .enumerate()
+                .map(|(i, (text, _))| op(i, text))
+                .collect(),
+        );
+        for (i, (text, face)) in runs.iter().enumerate() {
+            let alone = render(&[face.to_vec()], vec![op(i, text)]);
+            let columns = i * 48 * 4..(i + 1) * 48 * 4;
+            let mut ink = 0;
+            for (row, reference) in together
+                .bytes
+                .chunks_exact(together.stride)
+                .zip(alone.bytes.chunks_exact(alone.stride))
+            {
+                assert_eq!(
+                    &row[columns.clone()],
+                    &reference[columns.clone()],
+                    "run {i}"
+                );
+                ink += reference[columns.clone()]
+                    .chunks_exact(4)
+                    .filter(|p| p[3] != 0)
+                    .count();
+            }
+            assert!(ink > 0, "run {i} needs visible reference ink");
+        }
+    }
+
     #[test]
     fn split_cff_uses_selected_glyph_outline_in_print_profile() {
         // 같은 family의 두 배포 버전 중 3.052에만 Ɓ가 있다.
@@ -894,38 +980,13 @@ mod native {
             ])
             .unwrap();
         let paint_at = |y| {
-            let run = TextRunNode {
-                text: "Ɓ".into(),
-                style: TextStyle {
-                    font_family: "Source Sans 3".into(),
-                    font_size: 32.0,
-                    source_font_is_hft: true,
-                    ..Default::default()
-                },
-                char_shape_id: None,
-                para_shape_id: None,
-                section_index: None,
-                para_index: None,
-                char_start: None,
-                cell_context: None,
-                is_para_end: false,
-                is_line_break_end: false,
-                rotation: 0.0,
-                is_vertical: false,
-                char_overlap: None,
-                border_fill_id: 0,
-                baseline: 32.0,
-                field_marker: Default::default(),
-                layout_positions: None,
-                display_text: None,
-            };
             let mut tree = PageLayerTree::new(
                 64.0,
                 64.0,
                 LayerNode::leaf(
                     BoundingBox::new(0.0, 0.0, 64.0, 64.0),
                     None,
-                    vec![PaintOp::text_run(BoundingBox::new(8.0, y, 40.0, 40.0), run)],
+                    vec![source_sans_hft_op("Ɓ", 8.0, y)],
                 ),
             );
             tree.profile = RenderProfile::Print;
