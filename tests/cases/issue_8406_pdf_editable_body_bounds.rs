@@ -1,0 +1,132 @@
+//! 관계형·고정형: PDF 편집 우선 가져오기의 본문 위·아래 끝, 1단 단 정의 저장과 원본 쪽수.
+//! 주석 갱신: 2026-12-04T16:05:31+09:00 (새 파일).
+//! 측정일 2026-12-04, base `upstream/devel` `bf6a2bea11` + 이 파일과 함께 커밋한 src 변경(같은 작업 트리로 빌드).
+//! 96 DPI, Native Skia/fresh WASM Canvas, `visual_sweep.py --silhouette-only`의
+//! `silhouette_raw_match_percent`(색상 경계 보정 전 2px 내용 실루엣).
+//! 입력: 아래 여섯 원본 PDF를 rhwp `import-pdf --layout editable`로 가져온 HWP. 각 1쪽.
+//! 독립 기준 ① 그 HWP의 한/글 2024 Print(MCP `13.0.0.4225`, 각 1쪽),
+//! ② 원본 PDF(`samples/issue7688/reference/*-2020.pdf`, 한/글 2020 출력, 각 1쪽).
+//! 여섯 입력 모두 전체 1쪽, ①·② 모두 Native 100.00% / fresh WASM 100.00%(전쪽 최저 같음).
+//! 수정 전(`bf6a2bea11`) 같은 가져오기는 rhwp 2쪽, 한/글 2024 Print 5쪽(글자마다 줄 바꿈)이었다.
+//! 정식 증거: `mydocs/pr/assets/issue_8406/` 의 TSV·review PNG.
+//! 쪽수 assertion(원본 1쪽)은 고정형, 본문 아래 끝·단 정의 bit 는 관계형이다.
+//!
+//! [#8406] 1쪽 원본이 편집 가져오기에서 2쪽이 되는 결함 세 갈래:
+//! 1. 구역 첫 문단(구역·단 정의만 담은 기준 줄, 100HU)이 본문 맨 위를 차지해 본문 전체를 그만큼
+//!    밀었다. 아래 여백은 원본 글자 아래 끝으로 잡혀 있어 마지막 줄이 다음 쪽으로 넘어갔다.
+//! 2. 한/글은 줄 바닥이 본문 아래 끝과 같은 줄을 다음 쪽으로 넘긴다(같은 저장본의 아래 여백만
+//!    1HU 줄이면 한/글 2024 Print 1쪽). 본문 아래 끝은 가장 낮은 본문 줄 바닥보다 아래여야 한다.
+//! 3. 1단 단 정의를 «너비 동일» bit(12) 없이 너비 동일 바이트 배치로 저장해, 한/글이 단 너비를
+//!    0 으로 읽고 글자 하나마다 줄을 바꿨다(같은 1쪽이 한/글 2024 Print 5쪽). 한/글 저장본의
+//!    1단 단 정의는 모두 bit 12 가 켜져 있다(samples HWP 1단 165건 전부).
+#![cfg(feature = "pdf-import")]
+
+use rhwp::model::control::Control;
+use rhwp::parser::pdf::{PdfImportLayout, PdfImportOptions};
+use rhwp::DocumentCore;
+
+/// 한/글 2020 이 출력한 1쪽 원본들. 수정 전 편집 가져오기는 모두 2쪽이었다.
+const SINGLE_PAGE_SOURCES: [&str; 6] = [
+    "samples/issue7688/reference/short-2020.pdf",
+    "samples/issue7688/reference/compound-2020.pdf",
+    "samples/issue7688/reference/sizes-1-2020.pdf",
+    "samples/issue7688/reference/sizes-2-2020.pdf",
+    "samples/issue7688/reference/widths-2020.pdf",
+    "samples/issue7688/reference/shape-group-2020.pdf",
+];
+
+fn import_editable(source: &str) -> DocumentCore {
+    let bytes = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(source))
+        .unwrap_or_else(|e| panic!("{source}: {e}"));
+    let options = PdfImportOptions {
+        layout: PdfImportLayout::Editable,
+        ..PdfImportOptions::default()
+    };
+    DocumentCore::from_pdf_bytes(&bytes, &options).unwrap_or_else(|e| panic!("{source}: {e:?}"))
+}
+
+#[test]
+fn single_page_sources_keep_one_page_and_all_body_text() {
+    for source in SINGLE_PAGE_SOURCES {
+        let core = import_editable(source);
+        assert_eq!(core.page_count(), 1, "{source}: 원본 PDF 는 1쪽");
+    }
+    // 내용 보존: short 원본의 오른쪽 설명 네 줄이 순서대로 본문 문단으로 남는다.
+    let core = import_editable("samples/issue7688/reference/short-2020.pdf");
+    let texts: Vec<String> = core.document().sections[0]
+        .paragraphs
+        .iter()
+        .map(|p| p.text.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            "item",
+            "p a r a m e t e r array",
+            "parameter set",
+            "parameter set (sub set)"
+        ],
+        "본문 문단 순서·누락·중복"
+    );
+}
+
+#[test]
+fn body_rows_start_below_the_opener_and_end_above_the_body_bottom() {
+    for source in SINGLE_PAGE_SOURCES {
+        let core = import_editable(source);
+        let section = &core.document().sections[0];
+        let page = &section.section_def.page_def;
+        let body_bottom = i64::from(page.height) - i64::from(page.margin_bottom);
+        let top = i64::from(page.margin_top);
+        let paragraphs = &section.paragraphs;
+        // 구역 첫 문단은 텍스트 없는 기준 줄이고, 첫 본문 줄은 그 바로 아래에서 시작한다.
+        let opener = &paragraphs[0];
+        assert!(opener.text.is_empty(), "{source}: 구역 첫 문단은 기준 줄");
+        let opener_row = &opener.line_segs[0];
+        let first_body = paragraphs
+            .iter()
+            .skip(1)
+            .find(|p| !p.text.trim().is_empty())
+            .expect("본문 문단");
+        assert_eq!(
+            first_body.line_segs[0].vertical_pos,
+            opener_row.vertical_pos + opener_row.line_height,
+            "{source}: 첫 본문 줄은 기준 줄 바로 아래"
+        );
+        // 마지막 본문 줄 바닥은 본문 아래 끝보다 위에 있어야 한/글도 같은 쪽에 둔다.
+        let last = paragraphs
+            .iter()
+            .rev()
+            .find_map(|p| p.line_segs.last())
+            .expect("마지막 줄");
+        let last_bottom = top + i64::from(last.vertical_pos) + i64::from(last.line_height);
+        assert!(
+            last_bottom < body_bottom,
+            "{source}: 마지막 줄 바닥 {last_bottom} HU 가 본문 아래 끝 {body_bottom} HU 보다 위여야 한다"
+        );
+    }
+}
+
+#[test]
+fn saved_single_column_definition_marks_same_width() {
+    let core = import_editable("samples/issue7688/reference/short-2020.pdf");
+    let bytes = core.export_hwp_native().expect("HWP 저장");
+    let reopened = DocumentCore::from_bytes(&bytes).expect("저장본 다시 열기");
+    let column = reopened.document().sections[0]
+        .paragraphs
+        .iter()
+        .flat_map(|p| p.controls.iter())
+        .find_map(|c| match c {
+            Control::ColumnDef(cd) => Some(cd.clone()),
+            _ => None,
+        })
+        .expect("단 정의");
+    assert_eq!(column.column_count, 1, "전제: 1단 원본");
+    assert_ne!(
+        column.raw_attr & (1 << 12),
+        0,
+        "1단 단 정의는 너비 동일 bit 와 너비 동일 바이트 배치를 함께 저장한다"
+    );
+    assert_eq!(reopened.page_count(), 1, "저장본을 다시 열어도 1쪽");
+}
