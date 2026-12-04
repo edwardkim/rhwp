@@ -1,0 +1,17 @@
+{
+  "sample": "samples/eq-01.hwp",
+  "font": "HyhwpEQ 1.13",
+  "surface": "software",
+  "measurements": {
+    "screen": {
+      "before": 125,
+      "after": 17,
+      "png_sha256": "4edb40ce9deaffd6797837631b1baf594bdec9deeb58b421866119c0181655d5"
+    },
+    "print": {
+      "before": 145,
+      "after": 37,
+      "png_sha256": "c91c6c091d5aade79bbfed50caea2a49bd78de8762437da408e6dd0dd0d03c43"
+    }
+  }
+}

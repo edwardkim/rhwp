@@ -14,6 +14,53 @@ pub(crate) struct FrameGeometry {
 }
 
 impl ComposedParagraph {
+    pub(crate) fn uses_reflowed_control_lines(&self, para: &Paragraph) -> bool {
+        self.frame_geometry
+            .as_ref()
+            .is_some_and(|frame| !frame.stored_partition)
+            || crate::renderer::para_has_no_stored_line_segs(para)
+    }
+
+    /// 다른 종류의 개체가 섞여 있어도 현재 줄의 인라인 개체 소속을 조회한다.
+    pub(crate) fn reflowed_inline_control_line(
+        &self,
+        para: &Paragraph,
+        index: usize,
+    ) -> Option<usize> {
+        if let Some(frame) = self
+            .frame_geometry
+            .as_ref()
+            .filter(|frame| !frame.stored_partition)
+        {
+            return super::control_slot_line_index_with_starts(
+                para,
+                index,
+                frame.line_segs.iter().map(|segment| segment.text_start),
+            );
+        }
+        let position = *para.control_text_positions().get(index)?;
+        if self
+            .lines
+            .first()
+            .is_none_or(|line| line.char_start > position)
+        {
+            return None;
+        }
+        self.inline_control_line_at(index, position)
+    }
+
+    fn inline_control_line_at(&self, index: usize, position: usize) -> Option<usize> {
+        self.inline_controls
+            .iter()
+            .find(|owner| owner.control_index == index)?;
+        Some(
+            self.lines
+                .iter()
+                .rposition(|line| line.char_start <= position)
+                .unwrap_or(0),
+        )
+    }
+
     /// 현재 줄 소속을 셀의 정렬·저장 extent·실제 문단 배치까지 함께 전달한다.
     pub(crate) fn cell_with_frame_geometry(
         composed: &[Self],
@@ -60,16 +107,8 @@ impl ComposedParagraph {
             let positions = para.control_text_positions();
             (0..para.controls.len())
                 .map(|index| {
-                    self.inline_controls
-                        .iter()
-                        .find(|owner| owner.control_index == index)?;
                     let position = *positions.get(index)?;
-                    Some(
-                        self.lines
-                            .iter()
-                            .rposition(|line| line.char_start <= position)
-                            .unwrap_or(0),
-                    )
+                    self.inline_control_line_at(index, position)
                 })
                 .collect()
         } else {

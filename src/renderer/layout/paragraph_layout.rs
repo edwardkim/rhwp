@@ -3540,6 +3540,7 @@ impl LayoutEngine {
             let composed =
                 crate::renderer::composer::compose_paragraph_in_context(&projected, styles);
             self.layout_composed_paragraph_in_frame(
+                None,
                 tree,
                 col_node,
                 &composed,
@@ -5604,6 +5605,7 @@ impl LayoutEngine {
             )
             .or(stored_axis_spacing);
             return self.layout_composed_paragraph_in_frame(
+                None,
                 tree,
                 col_node,
                 comp_ref,
@@ -6186,6 +6188,7 @@ impl LayoutEngine {
         wrap_anchor: Option<&crate::renderer::pagination::WrapAnchorRef>,
     ) -> f64 {
         self.layout_composed_paragraph_in_frame(
+            None,
             tree,
             col_node,
             composed,
@@ -6214,6 +6217,7 @@ impl LayoutEngine {
 
     pub(crate) fn layout_composed_paragraph_in_frame(
         &self,
+        reflow_picture_lead: Option<super::table_inline_picture_origin::ReflowPictureLead>,
         tree: &mut PageLayoutContext,
         col_node: &mut RenderNode,
         composed: &ComposedParagraph,
@@ -6294,6 +6298,17 @@ impl LayoutEngine {
         let alignment = para_style
             .map(|s| s.alignment)
             .unwrap_or(Alignment::Justify);
+        let stored_minimum_cell_width = self.profile.get().native_hwp5_layout()
+            && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox)
+            && para.is_some_and(|source| {
+                crate::renderer::composer::stored_minimum_cell_row_width(
+                    source,
+                    col_area.width,
+                    para_style,
+                    self.dpi,
+                )
+                .is_some()
+            });
         let spacing_before = crate::renderer::hwp3_variant_flow_spacing_before(
             para_style.map(|s| s.spacing_before).unwrap_or(0.0),
             self.use_hwp3_origin_flow_spacing_before.get(),
@@ -6754,8 +6769,61 @@ impl LayoutEngine {
                     })
                 })
             });
+        // 자기 문단의 자리차지 표가 문단 안 뒤 줄을 표 아래로 밀었는지도 저장 사다리가 말해
+        // 준다: 줄 사이 점프의 끝이 문단 첫 줄 + 세로 오프셋 + 표 바깥 상자와 정확히 같다
+        // (07612 161쪽 문단 1271: 줄1 vpos 7961 = 0 + 1392 + 141 + 6287 + 141, 한/글 2020
+        // Print 도 줄1 을 표 아래에 둔다). 이때만 그림 자리차지와 같은 저장 vpos 배치를 쓴다.
+        let has_own_table_band_jump = cell_ctx.is_none()
+            && !has_para_topbottom_float
+            && !has_spanning_float_frame_jump
+            && para.is_some_and(|p| {
+                let authored = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+                if p.stored_text_partition_dirty
+                    || p.line_segs.iter().any(|seg| seg.tag & authored != 0)
+                {
+                    return false;
+                }
+                let Some(first) = p.line_segs.first() else {
+                    return false;
+                };
+                let bands: Vec<i64> = p
+                    .controls
+                    .iter()
+                    .filter_map(|ctrl| match ctrl {
+                        Control::Table(t)
+                            if !t.common.treat_as_char
+                                && matches!(t.common.text_wrap, TextWrap::TopAndBottom)
+                                && matches!(t.common.vert_rel_to, VertRelTo::Para)
+                                && (t.common.vertical_offset as i32) >= 0 =>
+                        {
+                            Some(
+                                i64::from(first.vertical_pos)
+                                    + i64::from(t.common.vertical_offset as i32)
+                                    + i64::from(t.outer_margin_top)
+                                    + i64::from(t.common.height)
+                                    + i64::from(t.outer_margin_bottom),
+                            )
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                !bands.is_empty()
+                    && p.line_segs.get(start_line..end).is_some_and(|range| {
+                        range.windows(2).any(|w| {
+                            let flow_end = i64::from(w[0].vertical_pos)
+                                + i64::from(w[0].line_height)
+                                + i64::from(w[0].line_spacing);
+                            let next = i64::from(w[1].vertical_pos);
+                            next > flow_end && bands.contains(&next)
+                        })
+                    })
+            });
         let para_topbottom_line_vpos_base: Option<(i32, f64)> = {
-            if cell_ctx.is_none() && (has_para_topbottom_float || has_spanning_float_frame_jump) {
+            if cell_ctx.is_none()
+                && (has_para_topbottom_float
+                    || has_spanning_float_frame_jump
+                    || has_own_table_band_jump)
+            {
                 para.and_then(|p| {
                     if p.stored_text_partition_dirty {
                         return None;
@@ -6856,6 +6924,9 @@ impl LayoutEngine {
         let source_emphasis_graphemes =
             std::cell::OnceCell::<crate::renderer::emphasis::SourceGraphemes>::new();
         for line_idx in start_line..end {
+            if let Some(band) = reflow_picture_lead.filter(|band| band.line == line_idx) {
+                y += band.height;
+            }
             let source_line_tacs;
             let tac_offsets_px = if let Some(assign) = stored_tac_assignment.as_ref() {
                 source_line_tacs = tac_offsets_px
@@ -7553,7 +7624,17 @@ impl LayoutEngine {
                     comp_line.segment_width,
                     col_area_w_hu,
                 );
+            let uses_minimum_cell_frame = stored_minimum_cell_width
+                && stored_geometry_source
+                && para.is_some_and(|source| {
+                    source.line_segs.len() == composed.lines.len()
+                        && source.line_segs.get(line_idx).is_some_and(|line| {
+                            line.column_start == comp_line.column_start
+                                && line.segment_width == comp_line.segment_width
+                        })
+                });
             let uses_stored_segment_geometry = physical_frame_rows
+                || uses_minimum_cell_frame
                 || stored_textbox_line
                 || synthetic_band_carved_row
                 || (stored_geometry_source
@@ -7654,7 +7735,8 @@ impl LayoutEngine {
                 // 유효한 저장 줄의 시작·폭은 완성된 프레임이다. 문단 여백을
                 // 다시 적용하지 않고 별도 줄 들여쓰기만 소비한다.
                 (line_indent, 0.0)
-            } else if hwp3_password_stored_segment_line_box
+            } else if uses_minimum_cell_frame
+                || hwp3_password_stored_segment_line_box
                 || stored_segment_line_box_cannot_hold_margins
             {
                 (0.0, 0.0)
@@ -7700,9 +7782,11 @@ impl LayoutEngine {
                 effective_margin_left
             };
 
-            // 인라인 Shape가 있는 줄: 텍스트 y를 Shape 하단 baseline에 맞춤
+            // 가운데 저장선을 가진 도형 줄은 글자의 기준선을 위에서 이미
+            // 별도로 계산했다. 배치에서 개체 기준선에 다시 맞추지 않는다.
             let text_y = if has_tac_shape
                 && !empty_tac_guide_has_explicit_shape_height
+                && stored_shape_center.is_none()
                 && raw_lh > max_fs * 1.5
             {
                 // 큰 개체의 저장 기준선과 텍스트 기준선은 같은 물리 위치다.
@@ -8230,6 +8314,37 @@ impl LayoutEngine {
                 stored_single_line_fits_cell && total_text_width > available_width * 1.15;
             let is_hancom_company_pua_logo_line =
                 is_hancom_company_pua_logo_line(comp_line, alignment);
+            // 저장된 본문 글줄 뒤에 글자취급 표만 있는 마지막 줄이 오면,
+            // 한컴 2020·2024 Print는 글줄의 원문 선두 공백에도 양쪽 정렬 여분을
+            // 나눈다. 응시원서에서 숨은 선두 공백 28칸을 자연 폭으로 고정하면
+            // 나머지 여분을 낱말 사이 두 칸이 모두 받아 제목 앞 단어가 밀린다.
+            let justify_prefix_before_saved_table = needs_justify
+                && cell_ctx.is_none()
+                && profile.hwp5_stored_pagination_layout()
+                && !profile.session_edited()
+                && !source_metrics_reflowed
+                && !has_tabs
+                && line_indent == 0.0
+                && line_tac_offsets_for_width.is_empty()
+                && line_idx + 2 == composed.lines.len()
+                && composed.lines[line_idx + 1]
+                    .runs
+                    .iter()
+                    .all(|run| effective_text_for_metrics(run).trim().is_empty())
+                && para.is_some_and(|paragraph| {
+                    // inline_controls의 초기 줄 번호는 소유 증거가 아니다.
+                    // 표 제어의 원본 UTF-16 위치와 다음 저장 줄 시작점을 맞춘다.
+                    paragraph.line_segs.get(line_idx + 1).is_some_and(|next| {
+                        paragraph
+                            .controls
+                            .iter()
+                            .zip(paragraph.control_utf16_positions())
+                            .any(|(control, position)| {
+                                position == next.text_start
+                                    && matches!(control, Control::Table(table) if table.common.treat_as_char)
+                            })
+                    })
+                });
 
             // 생성한 soft-wrap 구분 공백과 개체/탭은 기존 소유·측정 계약을
             // 유지한다. 순수 비분배 정렬 글줄은 가시 점유로
@@ -8260,7 +8375,10 @@ impl LayoutEngine {
                 .chain(click_here_positions.iter().copied())
                 .filter(|pos| *pos >= comp_line.char_start)
                 .min();
-            let mut first_inline_pos = if needs_justify && !is_hancom_company_pua_logo_line {
+            let mut first_inline_pos = if needs_justify
+                && !is_hancom_company_pua_logo_line
+                && !justify_prefix_before_saved_table
+            {
                 first_owned_inline
             } else {
                 Some(comp_line.char_start)
@@ -8395,7 +8513,10 @@ impl LayoutEngine {
                     .is_some_and(|style| style.auto_tab_left && style.indent < 0.0)
             {
                 fixed_tab_prefix_by_run(&leading_space_plan.line, 1)
-            } else if needs_justify_spacing && !is_hancom_company_pua_logo_line {
+            } else if needs_justify_spacing
+                && !is_hancom_company_pua_logo_line
+                && !justify_prefix_before_saved_table
+            {
                 // Both measurement and emitted advances stop indentation at
                 // the same visible owner, including a note marker outside
                 // text runs. A following space belongs to body distribution.

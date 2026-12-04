@@ -242,6 +242,7 @@ pub(super) fn prepare<S: crate::storage::Storage>(
             flow,
             page.base_column_height,
             false,
+            &[],
             storage,
         )?
             .first_placed_table

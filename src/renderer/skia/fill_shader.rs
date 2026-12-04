@@ -49,20 +49,32 @@ pub(super) fn shape_fill(
 /// 무늬 한 주기를 이루는 픽셀 타일의 한 변. 100dpi 8-dot 무늬다.
 const PATTERN_TILE_DOTS: i32 = 8;
 
-/// 무늬 타일에서 무늬색으로 칠할 칸인지. Studio CanvasKit(`drawPatternFill`)과 같은 표다.
-fn pattern_ink(hatch: crate::model::style::HatchStyle, x: i32, y: i32) -> bool {
+/// Area of a tile pixel covered by a one-dot stroke at 45°. In pixel space the
+/// diagonal band is bounded by x ± y = k ± 1/√2. Neighboring pixels each
+/// contain a triangle of area 1/4. The center misses two small corner triangles.
+fn pattern_coverage(hatch: crate::model::style::HatchStyle, x: i32, y: i32) -> f32 {
     use crate::model::style::HatchStyle;
-    let horizontal = y == 0;
-    let vertical = x == 0;
-    let rising = (x + y) % PATTERN_TILE_DOTS == 0;
-    let falling = x == y;
+    let phase = |offset: i32| {
+        let phase = offset.rem_euclid(PATTERN_TILE_DOTS);
+        phase.min(PATTERN_TILE_DOTS - phase)
+    };
+    let diagonal = |distance| match distance {
+        0 => std::f32::consts::SQRT_2 - 0.5,
+        1 => 0.25,
+        _ => 0.0,
+    };
     match hatch {
-        HatchStyle::Horizontal => horizontal,
-        HatchStyle::Vertical => vertical,
-        HatchStyle::Falling => falling,
-        HatchStyle::Rising => rising,
-        HatchStyle::Cross => horizontal || vertical,
-        HatchStyle::DiagonalCross => rising || falling,
+        HatchStyle::Horizontal => f32::from(u8::from(y == 0)),
+        HatchStyle::Vertical => f32::from(u8::from(x == 0)),
+        HatchStyle::Cross => f32::from(u8::from(x == 0 || y == 0)),
+        HatchStyle::Falling => diagonal(phase(x - y)),
+        HatchStyle::Rising => diagonal(phase(x + y)),
+        HatchStyle::DiagonalCross => match (phase(x - y), phase(x + y)) {
+            (0, 0) => 1.0,
+            // Two neighboring triangles share an area of (1/√2 − 1/2)².
+            (1, 1) => std::f32::consts::FRAC_1_SQRT_2 - 0.25,
+            (fall, rise) => diagonal(fall.min(rise)),
+        },
     }
 }
 
@@ -80,12 +92,13 @@ fn make_pattern_shader(pattern: &PatternFillInfo) -> Option<skia_safe::Shader> {
 
     let mut foreground = Paint::default();
     foreground.set_anti_alias(false);
-    foreground.set_style(paint::Style::Fill);
     foreground.set_color(colorref_to_skia(pattern.pattern_color, 1.0));
     if let Some(hatch) = hatch {
         for y in 0..PATTERN_TILE_DOTS {
             for x in 0..PATTERN_TILE_DOTS {
-                if pattern_ink(hatch, x, y) {
+                let coverage = pattern_coverage(hatch, x, y);
+                if coverage > 0.0 {
+                    foreground.set_alpha_f(coverage);
                     canvas.draw_rect(Rect::from_xywh(x as f32, y as f32, 1.0, 1.0), &foreground);
                 }
             }

@@ -339,8 +339,11 @@ TSV의 첫 세 열은 `page`, `tolerant_content_match_percent`, `below_90`이며
 `below_90`도 raw 기준이다. 첫 번째 점수 열의 색상 경계 보정값은 진단용이며 판정을 대신하지 않는다.
 TSV의 일치율은 소수점 셋째 자리에서 반올림해 둘째 자리까지 표시한다. `100.00`은 실제 값이
 정확히 100%라는 뜻이 아니며, `90.00`으로 표시된 쪽도 원래 값이 90% 미만이면 `below_90=1`이다.
-overlay의 일치율도 동일한 입력의 `silhouette_raw_match_percent`를 소수점 둘째 자리까지 표시한다.
-색상 경계 보정값은 overlay에 함께 표시하지 않으며 진단 지표에서 확인한다.
+overlay와 review PNG의 판정값은 동일한 입력의 `silhouette_raw_match_percent`를 소수점 둘째 자리까지 표시한다.
+색상 경계가 보정된 픽셀이 있으면 다음 줄에 진단용 보정 일치율과 보정 픽셀 수, 남은 불일치 픽셀 수를
+표시한다. 범례의 회색은 RGB 차이가 overlay 색상 허용 범위 안에 들어왔다는 뜻이다.
+예를 들어 회색값 231과 239는 overlay에서 회색으로 보이지만 내용 마스크의 232 경계를 사이에 두므로
+raw와 진단용 일치율이 다르게 나올 수 있다.
 정확한 점수와 90% gate 및 일반 devel 대비 하락 판정에는 같은 실행의
 `silhouette_manifest.json`에 기록된 페이지별 정밀값을 사용한다.
 단, collaborator·maintainer의 [정본 보호 TSV 비교](visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)는

@@ -1993,6 +1993,8 @@ pub(super) struct CellUnit {
     /// 오프셋 공간. 호스트 글줄이 앞 조각에 남고 표가 새 조각을 시작하면 한/글은 넘어온
     /// 표를 조각 위끝에 붙인다(오프셋을 버린다). 그때 컷 높이와 조각 높이에서 뺀다.
     carried_float_lead: f64,
+    /// Reflowed text line following this independently owned picture band.
+    before_reflow_line: Option<usize>,
 }
 
 fn mixed_nested_host_is_terminal(units: &[CellUnit], para_idx: usize, cut_end: usize) -> bool {
@@ -3597,6 +3599,93 @@ impl LayoutEngine {
         crate::renderer::float_placement::parallel_cell_float_band_height(controls, self.dpi)
     }
 
+    /// The standalone TopAndBottom band precedes the inline content at its anchor.
+    /// Keep both cut owners, so a fragment can own the band without owning the line.
+    fn order_reflow_picture_band(
+        units: &mut [CellUnit],
+        para: &Paragraph,
+        composed: &ComposedParagraph,
+    ) {
+        let Some(band) = units.last() else { return };
+        let Some((control, last)) = band.non_inline_control_range else {
+            return;
+        };
+        if control != last
+            || band.vis_start != band.vis_end
+            || !crate::renderer::para_has_no_stored_line_segs(para)
+        {
+            return;
+        }
+        let Control::Picture(picture) = &para.controls[control] else {
+            return;
+        };
+        let common = &picture.common;
+        if common.treat_as_char
+            || common.text_wrap != TextWrap::TopAndBottom
+            || common.vert_rel_to != VertRelTo::Para
+            || !common.flow_with_text
+            || common.vert_align != crate::model::shape::VertAlign::Top
+        {
+            return;
+        }
+        let positions = para.control_text_positions();
+        let Some(position) = positions.get(control) else {
+            return;
+        };
+        let owner = composed
+            .inline_controls
+            .iter()
+            .filter(|entry| {
+                entry.control_type != crate::renderer::composer::InlineControlType::Other
+                    && entry.control_index > control
+                    && positions.get(entry.control_index) == Some(position)
+            })
+            .find_map(|entry| composed.reflowed_inline_control_line(para, entry.control_index));
+        let Some(line) = owner else { return };
+        let Some(slot) = units
+            .iter()
+            .position(|unit| (unit.vis_start..unit.vis_end).contains(&line))
+        else {
+            return;
+        };
+        units.last_mut().unwrap().before_reflow_line = Some(line);
+        units[slot..].rotate_right(1);
+    }
+
+    pub(super) fn reflow_picture_lead(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        para_index: usize,
+        cut: Option<(usize, usize)>,
+    ) -> Option<super::table_inline_picture_origin::ReflowPictureLead> {
+        let para = &cell.paragraphs[para_index];
+        if para.controls.len() < 2 || !crate::renderer::para_has_no_stored_line_segs(para)
+            || !para.controls.iter().any(|control| matches!(control, Control::Picture(p) if !p.common.treat_as_char && p.common.text_wrap == TextWrap::TopAndBottom)) {
+            return None;
+        }
+        let units = self.cell_units(cell, table, styles);
+        let (lo, hi) = cut.unwrap_or((0, units.len()));
+        let unit = units
+            .iter()
+            .take(hi)
+            .skip(lo)
+            .find(|u| u.para_idx == para_index && u.before_reflow_line.is_some())?;
+        let control = unit.non_inline_control_range?.0;
+        let Control::Picture(picture) = &para.controls[control] else {
+            return None;
+        };
+        let inset = topbottom_flow_vertical_offset_hu(&picture.common)
+            + i32::from(picture.common.margin.top);
+        Some(super::table_inline_picture_origin::ReflowPictureLead {
+            control,
+            line: unit.before_reflow_line?,
+            height: unit.height,
+            inset: hwpunit_to_px(inset, self.dpi),
+        })
+    }
+
     /// 문단의 TopAndBottom 셀-flow 그림/도형 control 범위. atomic unit 에 붙여
     /// 쪽을 걸친 셀 조각에서 같은 그림을 한 번만 emit 한다 (#4468).
     fn paragraph_cell_top_and_bottom_control_range(
@@ -3706,10 +3795,13 @@ impl LayoutEngine {
 
         let object_height = hwpunit_to_px(common.height as i32, self.dpi);
         let top_offset = if matches!(common.vert_rel_to, VertRelTo::Para) {
-            hwpunit_to_px(
-                crate::renderer::float_placement::cell_wrap_vertical_offset_hu(common),
-                self.dpi,
-            )
+            let offset = match common.text_wrap {
+                TextWrap::InFrontOfText | TextWrap::BehindText => {
+                    crate::renderer::float_placement::para_overlay_vertical_offset_hu(common)
+                }
+                _ => crate::renderer::float_placement::cell_wrap_vertical_offset_hu(common),
+            };
+            hwpunit_to_px(offset, self.dpi)
         } else {
             0.0
         };
@@ -8155,6 +8247,8 @@ impl LayoutEngine {
             let source_controls = &para.controls;
             let frame_paragraph = composed.paragraph_with_frame_geometry(para);
             let para = frame_paragraph.as_ref();
+            let reflow_lead =
+                self.reflow_picture_lead(cell, table, styles, cp_idx, fragment_cut_units);
             let incoming_flow = para_y;
             if fragment_cut_units.is_none() {
                 if let Some(origins) = sequential_nested_layout
@@ -8658,6 +8752,7 @@ impl LayoutEngine {
                     fragment_cut_units,
                 );
                 para_y = self.layout_composed_paragraph_in_frame(
+                    reflow_lead,
                     tree,
                     cell_node,
                     composed_for_layout,
@@ -8810,6 +8905,7 @@ impl LayoutEngine {
                             para_y
                         };
                     let host_text_end = self.layout_composed_paragraph_in_frame(
+                        None,
                         tree,
                         cell_node,
                         composed_for_layout,
@@ -8944,8 +9040,11 @@ impl LayoutEngine {
                 match ctrl {
                     Control::Picture(pic) => {
                         if pic.common.treat_as_char
-                            && super::table_partial::stored_control_owned_by_line_window(
-                                para, ctrl_idx, start_line, end_line,
+                            && super::table_partial::inline_picture_owned_by_line_window(
+                                para,
+                                ctrl_idx,
+                                start_line..end_line,
+                                fragment_cut_units.map(|_| composed),
                             )
                             .is_some_and(|owned| !owned)
                         {
@@ -9573,7 +9672,9 @@ impl LayoutEngine {
                             //   TOP    = content_top + vOffset
                             //   CENTER = content_top + (content_h − pic_h + 흐름 앞 공간)/2
                             //   BOTTOM = content_bottom − pic_h − vOffset
-                            let pic_y = if continued_square_picture == Some(cp_idx) {
+                            let pic_y = if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
+                                band.picture_top(cell_node, section_index, cp_idx, para_y)
+                            } else if continued_square_picture == Some(cp_idx) {
                                 content_cell_y + pad_top
                             } else if fragment_owned_square_flow {
                                 // 현재 조각이 소유한 원점에 측정과 같은 흐름 앞 공간을 더한다.
@@ -11388,7 +11489,9 @@ impl LayoutEngine {
                 fragment_cut_units,
             ) {
                 para_y = inner_area.y + height;
-            } else if rendered_top_and_bottom_non_inline {
+            } else if rendered_top_and_bottom_non_inline
+                && !reflow_lead.is_some_and(|band| (start_line..end_line).contains(&band.line))
+            {
                 if let Some(advance) = self.cell_picture_host_flow_advance(
                     cell,
                     table,
@@ -12041,11 +12144,27 @@ impl LayoutEngine {
                     }
                 }
                 for para in &cell.paragraphs {
-                    text_height += self.cell_paragraph_top_and_bottom_flow_height(
+                    let band_height = self.cell_paragraph_top_and_bottom_flow_height(
                         para,
                         &para.controls,
                         inner_width,
                     );
+                    // 저장된 단독 도형이 빈 호스트 줄을 덮으면 둘은 같은 세로 공간을 쓴다.
+                    // 줄 높이를 다시 더하면 가운데 정렬된 도형이 그만큼 위로 밀린다.
+                    let absorbed_shape_host = cell.paragraphs.len() == 1
+                        && current_frame_cell.is_none()
+                        && !para.stored_text_partition_is_dirty()
+                        && !para.cell_format_vpos_dirty
+                        && !para.cell_lines_edited
+                        && matches!(para.controls.as_slice(), [Control::Shape(shape)]
+                        if crate::renderer::empty_host_line_absorbed_by_topbottom_float(
+                            para, shape.common(),
+                        ));
+                    if absorbed_shape_host {
+                        text_height = text_height.max(band_height);
+                    } else {
+                        text_height += band_height;
+                    }
                     for ctrl in &para.controls {
                         match ctrl {
                             Control::Picture(pic) => {
@@ -16792,6 +16911,7 @@ impl LayoutEngine {
                     non_inline_control_range: None,
                     host_trailing_spacing_charged: false,
                     carried_float_lead: 0.0,
+                    before_reflow_line: None,
                 })
                 .collect();
         }
@@ -16840,6 +16960,7 @@ impl LayoutEngine {
                 non_inline_control_range: Some((0, cell.paragraphs[0].controls.len() - 1)),
                 host_trailing_spacing_charged: false,
                 carried_float_lead: 0.0,
+                before_reflow_line: None,
             }];
         }
         let (pad_left, pad_right, pad_top, pad_bottom) = self.resolve_cell_padding(cell, table);
@@ -16971,6 +17092,12 @@ impl LayoutEngine {
             }
             let prev_end = prev.vertical_pos.saturating_add(prev.line_height);
             if cur.vertical_pos < 0 || prev_end <= 0 || cur.vertical_pos >= prev_end {
+                return false;
+            }
+            // 음수 저장 줄 간격의 전진(줄 높이 + 줄 간격)에 정확히 놓인 다음 줄은 앞 줄이
+            // 스스로 저장한 평범한 한 걸음이다. 문단 안 줄(`line_reset_before`, #9353)과
+            // 같은 계약을 문단 경계에도 적용한다.
+            if stored_line_advance_is_negative_step(prev, cur) {
                 return false;
             }
             // [#5585] 줄 상자가 겹치는 사다리에서는 앞 줄 바닥보다 앞선 vpos 가 평범한
@@ -17347,6 +17474,7 @@ impl LayoutEngine {
                         non_inline_control_range: None,
                         host_trailing_spacing_charged: false,
                         carried_float_lead: 0.0,
+                        before_reflow_line: None,
                     });
                     non_inline_h -= h;
                 }
@@ -17391,6 +17519,7 @@ impl LayoutEngine {
                     non_inline_control_range: tb_range,
                     host_trailing_spacing_charged: false,
                     carried_float_lead: 0.0,
+                    before_reflow_line: None,
                 });
             };
         let append_non_inline_units = |units: &mut Vec<CellUnit>,
@@ -18983,6 +19112,7 @@ impl LayoutEngine {
                                         non_inline_control_range: None,
                                         host_trailing_spacing_charged: false,
                                         carried_float_lead: 0.0,
+                                        before_reflow_line: None,
                                     });
                                     unit_cum += uh;
                                     driver_before = driver_after;
@@ -19185,6 +19315,7 @@ impl LayoutEngine {
                             non_inline_control_range: None,
                             host_trailing_spacing_charged,
                             carried_float_lead: 0.0,
+                            before_reflow_line: None,
                         });
                         unit_cum += uh;
                     }
@@ -19452,6 +19583,7 @@ impl LayoutEngine {
                                 non_inline_control_range: None,
                                 host_trailing_spacing_charged: false,
                                 carried_float_lead: 0.0,
+                                before_reflow_line: None,
                             });
                             unit_cum += uh;
                         }
@@ -19590,6 +19722,7 @@ impl LayoutEngine {
                             non_inline_control_range: None,
                             host_trailing_spacing_charged: false,
                             carried_float_lead: 0.0,
+                            before_reflow_line: None,
                         });
                         unit_cum += lh;
                     }
@@ -19767,6 +19900,7 @@ impl LayoutEngine {
                                     non_inline_control_range: None,
                                     host_trailing_spacing_charged: false,
                                     carried_float_lead: if index == 0 { carried_lead } else { 0.0 },
+                                    before_reflow_line: None,
                                 });
                                 unit_cum += height;
                             }
@@ -19898,6 +20032,7 @@ impl LayoutEngine {
                                 non_inline_control_range: None,
                                 host_trailing_spacing_charged: false,
                                 carried_float_lead: 0.0,
+                                before_reflow_line: None,
                             });
                             unit_cum += fragment.height;
                         }
@@ -20187,6 +20322,7 @@ impl LayoutEngine {
                     non_inline_control_range: None,
                     host_trailing_spacing_charged: false,
                     carried_float_lead: 0.0,
+                    before_reflow_line: None,
                 });
                 unit_cum += para_h;
             } else {
@@ -20363,6 +20499,7 @@ impl LayoutEngine {
                         non_inline_control_range: None,
                         host_trailing_spacing_charged: false,
                         carried_float_lead: 0.0,
+                        before_reflow_line: None,
                     });
                     unit_cum += lh;
                 }
@@ -20396,6 +20533,11 @@ impl LayoutEngine {
                 &mut units,
                 non_inline_range,
                 &para_other_non_inline_controls,
+            );
+            Self::order_reflow_picture_band(
+                &mut units[para_unit_start..],
+                &cell.paragraphs[pi],
+                &comp,
             );
             if parallel_other_band.is_some()
                 && para_top_and_bottom_h == 0.0
@@ -20875,6 +21017,7 @@ impl LayoutEngine {
                 non_inline_control_range: None,
                 host_trailing_spacing_charged: false,
                 carried_float_lead: 0.0,
+                before_reflow_line: None,
             });
             cursor = cursor.max(stop);
         }
@@ -28719,13 +28862,19 @@ impl LayoutEngine {
             if u.para_idx >= ranges.len() {
                 continue;
             }
+            let range = &mut ranges[u.para_idx];
             if !seen[u.para_idx] {
-                ranges[u.para_idx] = (u.vis_start, u.vis_end);
+                *range = (u.vis_start, u.vis_end);
                 seen[u.para_idx] = true;
-            } else {
-                let r = &mut ranges[u.para_idx];
-                r.0 = r.0.min(u.vis_start);
-                r.1 = r.1.max(u.vis_end);
+            } else if u.vis_start < u.vis_end {
+                // A control-only unit occupies space but owns no text lines.
+                // Preserve its empty anchor only until a line owner is found.
+                if range.0 == range.1 {
+                    *range = (u.vis_start, u.vis_end);
+                } else {
+                    range.0 = range.0.min(u.vis_start);
+                    range.1 = range.1.max(u.vis_end);
+                }
             }
         }
         ranges
@@ -31891,6 +32040,7 @@ mod row_cut_tests {
             non_inline_control_range: None,
             host_trailing_spacing_charged: false,
             carried_float_lead: 0.0,
+            before_reflow_line: None,
         }
     }
 
@@ -31939,6 +32089,7 @@ mod row_cut_tests {
             non_inline_control_range: None,
             host_trailing_spacing_charged: false,
             carried_float_lead: 0.0,
+            before_reflow_line: None,
         }
     }
 

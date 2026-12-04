@@ -854,7 +854,7 @@ function applyKeyboardResize(
   build: (bboxes: CellBbox[], range: CellSelectionRange, key: ResizeArrowKey) => LocalResizeUpdate[],
 ): void {
   const ctx = this.cursor.getCellTableContext();
-  const range = this.cursor.getSelectedCellRange();
+  const range = this.cursor.getCellSelectionAnchorRange();
   if (!ctx || !range) return;
 
   // [#7442] 중첩 표 컨텍스트는 경로 API로 bbox를 얻고 경로 API로 적용한다 —

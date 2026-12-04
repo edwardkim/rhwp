@@ -1,0 +1,26 @@
+[
+  {
+    "page": 171,
+    "print_dark_pixels": 216,
+    "candidate_dark_pixels": 115,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "page": 174,
+    "print_dark_pixels": 293,
+    "candidate_dark_pixels": 184,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "page": 193,
+    "print_dark_pixels": 331,
+    "candidate_dark_pixels": 214,
+    "silhouette_raw_match_percent": 100.0
+  },
+  {
+    "page": 195,
+    "print_dark_pixels": 254,
+    "candidate_dark_pixels": 159,
+    "silhouette_raw_match_percent": 100.0
+  }
+]

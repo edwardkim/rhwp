@@ -50,6 +50,7 @@ pub(super) fn classify_decision(
         "embeddedMetric"
         | "metricHalfSpace"
         | "canonicalHangulMetric"
+        | "metricGlyphFallback"
         | "declaredGlyphFallbackMetric" => {
             if decision.character_match != "hit" || metric_entry.is_none() {
                 return Err(coverage_error(format!(

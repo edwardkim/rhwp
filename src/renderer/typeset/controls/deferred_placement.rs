@@ -43,6 +43,10 @@ pub(in crate::renderer::typeset) fn place(
         measured_tables,
         styles,
         composed_para,
+        deferred
+            .para_index
+            .checked_sub(1)
+            .and_then(|i| paragraphs.get(i)),
         paragraphs.get(deferred.para_index + 1),
         is_column_top,
     );

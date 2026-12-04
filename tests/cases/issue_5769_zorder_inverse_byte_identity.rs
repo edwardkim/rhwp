@@ -244,6 +244,63 @@ fn stale_pair_is_rejected_without_partial_application() {
 }
 
 #[test]
+fn positional_z_order_pair_is_rejected_without_partial_application() {
+    let mut doc = doc_with_shapes(1);
+    let (ppi, ci) = first_shape_at(&doc);
+    let before = doc.export_hwp().unwrap();
+    let original = z_orders(&doc);
+    let pairs = serde_json::json!([
+        {"ppi": ppi, "ci": ci, "z": 23},
+        [ppi, ci, 24],
+    ]);
+    assert!(doc
+        .apply_shape_z_order_pairs_native(0, &pairs.to_string())
+        .is_err());
+    assert_eq!(z_orders(&doc), original);
+    assert_eq!(doc.export_hwp().unwrap(), before);
+}
+
+// #9765: a malformed second item must never apply a valid first item.
+#[test]
+fn out_of_range_z_order_pairs_preserve_document_and_signed_limits() {
+    let mut doc = doc_with_shapes(1);
+    let (ppi, ci) = first_shape_at(&doc);
+    let before = doc.export_hwp().unwrap();
+    let initial_order = z_orders(&doc);
+    let valid = serde_json::json!({"ppi": ppi, "ci": ci, "z": 23});
+    for (field, invalid) in [
+        (
+            "ppi",
+            serde_json::json!(u64::from(u32::MAX) + 1 + ppi as u64),
+        ),
+        ("ci", serde_json::json!(u64::from(u32::MAX) + 1 + ci as u64)),
+        ("z", serde_json::json!(i64::from(i32::MAX) + 1)),
+        ("z", serde_json::json!(i64::from(i32::MIN) - 1)),
+    ] {
+        let mut bad_pair = valid.clone();
+        bad_pair[field] = invalid.clone();
+        let pairs = serde_json::json!([valid, bad_pair]);
+        assert!(
+            doc.apply_shape_z_order_pairs_native(0, &pairs.to_string())
+                .is_err(),
+            "{field}={invalid}"
+        );
+        assert_eq!(z_orders(&doc), initial_order);
+        assert_eq!(doc.export_hwp().unwrap(), before);
+    }
+
+    for z in [i32::MIN, i32::MAX] {
+        let pairs = serde_json::json!([{"ppi": ppi, "ci": ci, "z": z}]);
+        let result = doc
+            .apply_shape_z_order_pairs_native(0, &pairs.to_string())
+            .unwrap();
+        let result: Value = serde_json::from_str(&result).unwrap();
+        assert_eq!(result["applied"], 1);
+        assert_eq!(z_orders(&doc), [z]);
+    }
+}
+
+#[test]
 fn empty_pairs_are_a_clean_noop() {
     let mut doc = doc_with_shapes(2);
     let before = doc.export_hwp().expect("baseline");

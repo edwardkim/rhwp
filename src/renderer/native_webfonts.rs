@@ -14,7 +14,8 @@ use sha2::{Digest, Sha256};
 
 const REGISTRY: &str = include_str!("../../assets/font-rules/font_rule_registry_v2.json");
 const MAX_FONT_BYTES: usize = 32 * 1024 * 1024;
-const GENERIC_WEBFONT: &str = "fonts/NotoSansKR-Regular.woff2";
+const GENERIC_SANS_WEBFONT: &str = "fonts/NotoSansKR-Regular.woff2";
+const GENERIC_SERIF_WEBFONT: &str = "fonts/NotoSerifKR-Regular.woff2";
 const PROJECT_FONT_COMMIT: &str = "7d06d5c706f1d89f1662e739abf2b1b25d2a98e4";
 const NOTO_SERIF: &str = "https://cdn.jsdelivr.net/gh/google/fonts@2fe1e8c6b137fb13041a7cfca6fdcd8a910ea4dc/ofl/notoserif/NotoSerif%5Bwdth,wght%5D.ttf";
 const HANCOM_BATANG: &str =
@@ -489,12 +490,23 @@ pub fn prepare(doc_info: &DocInfo, paths: &[PathBuf]) -> Result<NativeWebfontSup
             if display_aliases.iter().any(|face| present(face)) {
                 continue;
             }
-            if present("NotoSansKR-Regular") {
+            let (local_faces, public_font): (&[&str], _) =
+                if super::font_fallback::generic_fallback(&source).ends_with(",serif") {
+                    // The pinned WOFF2's PostScript name differs from its file name.
+                    // Linux fonts-noto-cjk ships the second name in this list.
+                    (
+                        &["NotoSerifKRExtraLight-Regular", "NotoSerifCJKkr-Regular"],
+                        GENERIC_SERIF_WEBFONT,
+                    )
+                } else {
+                    (&["NotoSansKR-Regular"], GENERIC_SANS_WEBFONT)
+                };
+            if let Some(face) = local_faces.iter().find(|face| present(face)) {
                 result.generic_fallbacks.push(source.clone());
-                result.mappings.insert(source, "NotoSansKR-Regular".into());
+                result.mappings.insert(source, (*face).into());
                 continue;
             }
-            GENERIC_WEBFONT
+            public_font
         } else {
             rule.and_then(|rule| rule["supply"]["sourceUrl"].as_str())
                 .ok_or("등록된 공개 글꼴의 공급 주소가 없습니다")?

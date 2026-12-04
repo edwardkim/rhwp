@@ -344,6 +344,22 @@ pub(super) fn stored_control_owned_by_line_window(
         .map(|owner| start_line <= owner && owner < end_line)
 }
 
+pub(super) fn inline_picture_owned_by_line_window(
+    para: &crate::model::paragraph::Paragraph,
+    control_index: usize,
+    lines: std::ops::Range<usize>,
+    cut_composed: Option<&ComposedParagraph>,
+) -> Option<bool> {
+    if let Some(composed) = cut_composed
+        .filter(|composed| !composed.lines.is_empty() && composed.uses_reflowed_control_lines(para))
+    {
+        return composed
+            .reflowed_inline_control_line(para, control_index)
+            .map(|owner| lines.contains(&owner));
+    }
+    stored_control_owned_by_line_window(para, control_index, lines.start, lines.end)
+}
+
 impl CellComposedStore {
     fn get(
         &mut self,
@@ -3237,6 +3253,7 @@ impl LayoutEngine {
 
                 // 재조판 좌표 뷰의 임시 복사본을 원본 주소 기반 캐시에 넘기지 않는다.
                 let source_controls = &para.controls;
+                let reflow_lead = self.reflow_picture_lead(cell, table, styles, cp_idx, cut_units);
                 let frame_paragraph = composed.paragraph_with_frame_geometry(para);
                 let para = frame_paragraph.as_ref();
                 // 칸 맨 앞부터 그리는 조각만 칸 원점이 이어지는 흐름과 같다.
@@ -3312,13 +3329,12 @@ impl LayoutEngine {
                                 .get(para.para_shape_id as usize)
                                 .map(|s| s.spacing_before)
                                 .unwrap_or(0.0);
-                            // 원본 Center/Bottom이 컷 때문에 Top이 되면 첫 저장 띠와
-                            // 문단 앞 간격을 별도로 보존한다. 정렬을 유지한 셀은
-                            // 기존 저장 스냅과 compose가 간격을 한 번 소비한다.
-                            let keep_source_band = cp_idx == 0 && first_source_band_owns_position;
+                            // 원본 Center/Bottom이 컷 때문에 Top이 된 첫 조각도 같다. 첫 저장
+                            // 줄 vpos 는 앞 간격을 이미 품으므로, 간격을 빼고 스냅한 뒤
+                            // compose 가 한 번만 되돌린다(#9709: 1×1 RowBreak 가운데 정렬
+                            // 칸의 첫 줄이 앞 간격만큼 두 번 내려가 쪽 끝 줄이 상자를 넘었다).
                             if cp_idx > 0
-                                || (!keep_source_band
-                                    && spacing > 0.0
+                                || (spacing > 0.0
                                     && hwpunit_to_px(seg.vertical_pos - vpos_origin, self.dpi)
                                         >= spacing)
                             {
@@ -3715,6 +3731,7 @@ impl LayoutEngine {
                         .stored_partitioned_picture_closing_line(cell, table, styles, cut_units);
                     let lines_before = cell_node.children.len();
                     para_y = self.layout_composed_paragraph_in_frame(
+                        reflow_lead,
                         tree,
                         &mut cell_node,
                         composed_for_layout,
@@ -3940,8 +3957,11 @@ impl LayoutEngine {
                                 // 보완 paint도 원본 줄 창의 그림 소유를 소비한다.
                                 // 앞 공백 줄만 선택된 조각은 뒤 줄의 TAC 그림을 그리지 않는다.
                                 if pic.common.treat_as_char
-                                    && stored_control_owned_by_line_window(
-                                        para, ctrl_idx, start_line, end_line,
+                                    && inline_picture_owned_by_line_window(
+                                        para,
+                                        ctrl_idx,
+                                        start_line..end_line,
+                                        cut_units.map(|_| composed),
                                     )
                                     .is_some_and(|owned| !owned)
                                 {
@@ -4008,8 +4028,14 @@ impl LayoutEngine {
                                                 })
                                             });
                                         if all_runs_empty && para.line_segs.len() > 1 {
-                                            let target_line =
-                                                empty_tac_seq_index.min(para.line_segs.len() - 1);
+                                            let target_line = cut_units
+                                                .and_then(|_| {
+                                                    control_lines.as_ref()?.get(ctrl_idx).copied()
+                                                })
+                                                .unwrap_or_else(|| {
+                                                    empty_tac_seq_index
+                                                        .min(para.line_segs.len() - 1)
+                                                });
                                             empty_tac_seq_index += 1;
                                             if target_line > empty_tac_current_line {
                                                 empty_tac_current_line = target_line;
@@ -4439,7 +4465,9 @@ impl LayoutEngine {
                                     // 그림 자체 pos vert_align 은 무시한다. compute_object_position
                                     // 은 그림 pos vert_align 을 따르므로 콘텐츠 box·그림 높이 기준
                                     // 셀 valign 위치를 강제한다.
-                                    let pic_y = if continued_square_picture == Some(cp_idx) {
+                                    let pic_y = if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
+                                        band.picture_top(&cell_node, section_index, cp_idx, para_y)
+                                    } else if continued_square_picture == Some(cp_idx) {
                                         cell_y + pad_top
                                     } else if fragment_owned_square_flow {
                                         // 조각의 원점에도 측정이 사용한 양수 흐름 앞 공간을
@@ -6125,7 +6153,10 @@ impl LayoutEngine {
                         .stored_partitioned_picture_fragment_height(cell, table, styles, cut_units)
                     {
                         para_y = cell_y + pad_top + height;
-                    } else if rendered_top_and_bottom_non_inline {
+                    } else if rendered_top_and_bottom_non_inline
+                        && !reflow_lead
+                            .is_some_and(|band| (start_line..end_line).contains(&band.line))
+                    {
                         if self.cell_cut_owns_deferred_picture_band(
                             cell, table, styles, cut_units, cp_idx,
                         ) {
@@ -7185,8 +7216,32 @@ impl LayoutEngine {
                 // 현재 조각의 상단 여백을 연다. 양수 개체 오프셋은 첫 조각에만 적용한다.
                 // 이 순서로 2쪽의 965HU 간격(앞 하단 283 + 현재 상단 283 + 오프셋 399)을 복원하고,
                 // 3쪽 이어받기 상단에는 283HU만 반복한다.
+                // [#9673] 앞 빈 앵커 표의 저장 사다리가 이 문단 첫 줄을 그 바깥 상자 아래끝에 두었으면
+                // 상자가 민 것은 줄이고, 세로 오프셋을 재는 문단 윗변은 줄에서 앞 간격만큼 위다.
+                // 한/글 2020 보도자료 156365417 1쪽: 앞 상자 아래 410.7 − 앞 간격 2.67 + 오프셋 38.2 +
+                // 위 여백 1.84 = 448.1(Print 447.65).
+                let line_floor_spacing_before = (para_index > 0
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                    && !self.profile.get().session_edited())
+                .then(|| {
+                    let previous = paragraphs.get(para_index - 1)?;
+                    let host = paragraphs.get(para_index)?;
+                    let closes = previous.controls.iter().any(|control| {
+                        matches!(control, Control::Table(prev_table)
+                            if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
+                                previous, host, prev_table,
+                            ))
+                    });
+                    closes
+                        .then(|| styles.para_styles.get(host.para_shape_id as usize))
+                        .flatten()
+                        .map(|style| style.spacing_before)
+                })
+                .flatten()
+                .unwrap_or(0.0);
                 let flow_base = if prev_table_end.is_finite() {
-                    y_start.max(prev_table_end)
+                    y_start.max(prev_table_end - line_floor_spacing_before)
                 } else {
                     y_start
                 };

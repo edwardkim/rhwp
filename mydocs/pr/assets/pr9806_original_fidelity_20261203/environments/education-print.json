@@ -1,0 +1,130 @@
+{
+  "id": "issue9698-education-hancom2020-print-programs",
+  "substitutions": {
+    "-윤고딕130": "Haansoft Batang",
+    "-윤고딕230": "Haansoft Batang",
+    "HCI Poppy": "HCI Poppy",
+    "HY헤드라인M": "HYHeadLine-Medium",
+    "MD이솝체": "MDEasop",
+    "견고딕": "Haansoft Batang",
+    "굴림": "Gulim",
+    "굴림체": "GulimChe",
+    "맑은 고딕": "한컴바탕",
+    "산돌고딕 L": "Haansoft Batang",
+    "함초롬돋움": "HCR Dotum",
+    "함초롬바탕": "HCR Batang",
+    "휴먼고딕": "휴먼고딕",
+    "휴먼명조": "휴먼명조"
+  },
+  "selectedPrograms": {
+    "-윤고딕130": {
+      "query": "한컴바탕",
+      "family": "Haansoft Batang",
+      "programId": "sweep-e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "-윤고딕230": {
+      "query": "한컴바탕",
+      "family": "Haansoft Batang",
+      "programId": "sweep-e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "HCI Poppy": {
+      "query": "HCI Poppy",
+      "family": "HCI Poppy",
+      "programId": "sweep-404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+      "trueType": false,
+      "openTypeCff": true
+    },
+    "HY헤드라인M": {
+      "query": "HY헤드라인M",
+      "family": "HYHeadLine-Medium",
+      "programId": "sweep-c956b7f4082859ac04b5d29b44951b49971ca2c28580d2d99379517e0bd5f248",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "MD이솝체": {
+      "query": "MD이솝체",
+      "family": "MDEasop",
+      "programId": "sweep-85667c6b591bedc10c3d02e53378f42ffce868de5853a2e1d865832d34178940",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "견고딕": {
+      "query": "한컴바탕",
+      "family": "Haansoft Batang",
+      "programId": "sweep-e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "굴림": {
+      "query": "굴림",
+      "family": "Gulim",
+      "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "굴림체": {
+      "query": "굴림체",
+      "family": "GulimChe",
+      "programId": "sweep-5015ac2719ced9fec5b145414a753949d0256d5050f95df8ea27d48362ed0b6a",
+      "trueType": true,
+      "openTypeCff": false,
+      "collectionFace": true
+    },
+    "산돌고딕 L": {
+      "query": "한컴바탕",
+      "family": "Haansoft Batang",
+      "programId": "sweep-e391734bd989a8c45fe671ebcf3a4960985a0dfb1c5638209b55a3dd3f5517df",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "함초롬돋움": {
+      "query": "함초롬돋움",
+      "family": "HCR Dotum",
+      "programId": "sweep-1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "함초롬바탕": {
+      "query": "함초롬바탕",
+      "family": "HCR Batang",
+      "programId": "sweep-c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "휴먼고딕": {
+      "query": "휴먼고딕",
+      "family": "휴먼고딕",
+      "programId": "sweep-1c411869db9668b5aebcc3f2caf9106a2572b4081be08a72d058bbc374b73440",
+      "trueType": true,
+      "openTypeCff": false
+    },
+    "휴먼명조": {
+      "query": "휴먼명조",
+      "family": "휴먼명조",
+      "programId": "sweep-8f9a6d929e8acc4ba81e39e41019d408432d0da8941426a9c8b1a9906f3efc3d",
+      "trueType": true,
+      "openTypeCff": false
+    }
+  },
+  "trueTypeFaces": [
+    "Gulim",
+    "GulimChe",
+    "HCR Batang",
+    "HCR Dotum",
+    "HYHeadLine-Medium",
+    "Haansoft Batang",
+    "MDEasop",
+    "휴먼고딕",
+    "휴먼명조"
+  ],
+  "preserveSourceMetrics": true,
+  "glyphFallbacks": {
+    "GulimChe": [
+      "Haansoft Batang"
+    ]
+  }
+}

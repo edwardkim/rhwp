@@ -419,6 +419,10 @@ USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 정보를 폰트 내부 및 동봉 라이선스에 보존한다. 소프트웨어와 함께 재배포하며 폰트 자체는
 SIL OFL 1.1을 유지한다. 원본 경로·SHA-256·변환 방법은 [폰트 목록](assets/fonts/FONTS.md)에 기록한다.
 
+네이티브 편집 기호용 `assets/native-skia/RHWPParagraphMark-Regular.ttf`는 같은 공개 원본에서 U+21B5만
+남긴 SIL OFL 1.1 파생 글꼴이다. `scripts/generate-paragraph-mark-font.py`가 글꼴 이름을 바꾸고
+원본 저작권, 라이선스 정보, 기호의 윤곽과 메트릭을 보존한다. [라이선스 전문](assets/fonts/licenses/NotoSansMath-OFL.txt)
+
 `src/renderer/equation/integral_outline.rs`,
 `src/renderer/equation/multiplication_outline.rs`,
 `src/renderer/equation/radical_outline.rs`,

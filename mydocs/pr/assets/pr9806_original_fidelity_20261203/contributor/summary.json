@@ -1,0 +1,98 @@
+[
+  {
+    "document_id": "52ee61fe7201e36b",
+    "input": "samples/re-03-latin-only-hancom.hwp",
+    "backend": "native",
+    "minimum": "100.0",
+    "status": "passed",
+    "tsv": {
+      "path": "mydocs/pr/assets/pr9806_original_fidelity_20261203/contributor/52ee61fe7201e36b/native.tsv",
+      "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "bytes": 132
+    }
+  },
+  {
+    "document_id": "52ee61fe7201e36b",
+    "input": "samples/re-03-latin-only-hancom.hwp",
+    "backend": "wasm",
+    "minimum": "100.0",
+    "status": "passed",
+    "tsv": {
+      "path": "mydocs/pr/assets/pr9806_original_fidelity_20261203/contributor/52ee61fe7201e36b/wasm.tsv",
+      "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "bytes": 132
+    }
+  },
+  {
+    "document_id": "59f6ab1155623bda",
+    "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "backend": "native",
+    "minimum": "100.0",
+    "status": "passed",
+    "tsv": {
+      "path": "mydocs/pr/assets/pr9806_original_fidelity_20261203/contributor/59f6ab1155623bda/native.tsv",
+      "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "bytes": 132
+    }
+  },
+  {
+    "document_id": "59f6ab1155623bda",
+    "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+    "backend": "wasm",
+    "minimum": "100.0",
+    "status": "passed",
+    "tsv": {
+      "path": "mydocs/pr/assets/pr9806_original_fidelity_20261203/contributor/59f6ab1155623bda/wasm.tsv",
+      "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "bytes": 132
+    }
+  },
+  {
+    "document_id": "cdacd874b6e6ac66",
+    "input": "samples/pic-crop-01.hwp",
+    "backend": "native",
+    "minimum": "99.99756",
+    "status": "passed",
+    "tsv": {
+      "path": "mydocs/pr/assets/pr9806_original_fidelity_20261203/contributor/cdacd874b6e6ac66/native.tsv",
+      "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "bytes": 132
+    }
+  },
+  {
+    "document_id": "cdacd874b6e6ac66",
+    "input": "samples/pic-crop-01.hwp",
+    "backend": "wasm",
+    "minimum": "99.99756",
+    "status": "passed",
+    "tsv": {
+      "path": "mydocs/pr/assets/pr9806_original_fidelity_20261203/contributor/cdacd874b6e6ac66/wasm.tsv",
+      "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "bytes": 132
+    }
+  },
+  {
+    "document_id": "d03a9dde3d5dc7ac",
+    "input": "samples/shape-group-02.hwp",
+    "backend": "native",
+    "minimum": "100.0",
+    "status": "passed",
+    "tsv": {
+      "path": "mydocs/pr/assets/pr9806_original_fidelity_20261203/contributor/d03a9dde3d5dc7ac/native.tsv",
+      "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "bytes": 132
+    }
+  },
+  {
+    "document_id": "d03a9dde3d5dc7ac",
+    "input": "samples/shape-group-02.hwp",
+    "backend": "wasm",
+    "minimum": "100.0",
+    "status": "passed",
+    "tsv": {
+      "path": "mydocs/pr/assets/pr9806_original_fidelity_20261203/contributor/d03a9dde3d5dc7ac/wasm.tsv",
+      "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "bytes": 132
+    }
+  }
+]

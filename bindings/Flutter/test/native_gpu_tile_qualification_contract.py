@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tool"))
-from qualify_linux_tile_group import validate_stage
+from qualify_linux_tile_group import validate_result, validate_stage
 
 
 def fixture():
@@ -40,6 +40,38 @@ def fixture():
 class TileQualification(unittest.TestCase):
     def test_large_actual_group_and_independent_bounded_source_strip_contract(self):
         self.assertEqual(validate_stage(fixture(), "owned", 3, 42), (4098,240,(0,0)))
+
+    def test_close_receipt_must_retire_both_published_owners_in_order(self):
+        stages = [fixture() for _ in range(3)]
+        closed = copy.deepcopy(stages[-1]["group"])
+        for member in closed["members"]:
+            member.update(registered=False, cleanupComplete=True, liveRasterSlots=0)
+        result = {"nonce": "owned", "ok": True, "publications": 3, "captures": 3, "callerReleases": 0,
+                  "closed": closed, "stats": dict.fromkeys(("sources", "snapshotHandles",
+                      "retainedSnapshots", "snapshotEstimatedBytes", "frameHandles", "retainedFrames",
+                      "frameBytes", "leases", "inFlightReplays"), 0)}
+        self.assertIsNone(validate_result(result, "owned", stages=stages))
+        for index in range(2):
+            for change in (lambda group: group.update(groupId=17),
+                           lambda group: group.update(deviceGeneration=8),
+                           lambda group: group["members"][1].update(textureId=13)):
+                other = copy.deepcopy(stages)
+                change(other[index]["group"])
+                with self.subTest(index=index, group=other[index]["group"]), self.assertRaises(ValueError):
+                    validate_result(result, "owned", stages=other)
+        for change in (lambda group: group.update(members=[]),
+                       lambda group: group["members"].pop(),
+                       lambda group: group["members"].append(group["members"][0]),
+                       lambda group: group["members"].reverse(),
+                       lambda group: group["members"][1].update(textureId=11),
+                       lambda group: group["members"][1].update(deviceGeneration=8),
+                       lambda group: group["members"][1].update(liveRasterSlots=False),
+                       lambda group: group.update(groupId=12),
+                       lambda group: group.update(deviceGeneration=8)):
+            candidate = copy.deepcopy(result)
+            change(candidate["closed"])
+            with self.subTest(closed=candidate["closed"]), self.assertRaises(ValueError):
+                validate_result(candidate, "owned", stages=stages)
 
     def test_missing_tile_or_aliasing_identity_cannot_qualify(self):
         for mutate in (lambda v: v["group"]["members"].pop(),

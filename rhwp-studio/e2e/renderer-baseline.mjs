@@ -1152,6 +1152,7 @@ for (const sample of samples) {
             tolerantDiffRatio: diff.rawTolerantDiffRatio,
             inkMaskDiffPixels: diff.rawInkMaskDiffPixels,
             inkMaskDiffRatio: diff.rawInkMaskDiffRatio,
+            unmatchedInkBands: diff.unmatchedInkBands,
             nonInkDiffPixels: diff.rawNonInkDiffPixels,
             nonInkDiffRatio: diff.rawNonInkDiffRatio,
             solidInkDiffPixels: diff.rawSolidInkDiffPixels,

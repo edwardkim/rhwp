@@ -256,6 +256,10 @@ pub(in crate::renderer::typeset) struct StateView {
     /// [Task #1755] 이월 전 쪽에 host 텍스트 줄을 PartialParagraph 로 pre-emit 한 문단 —
     /// layout 의 마지막 fragment 뒤 host 렌더 억제 신호(PaginationResult 로 전달).
     pub(in crate::renderer::typeset) pre_emitted_host_paras: std::collections::HashSet<usize>,
+    /// 저장 사다리가 호스트 줄 중간에서 다음 쪽으로 되감아 앞 줄만 이월 전 쪽에 낸 문단의 남은
+    /// 줄 범위. 이월한 표를 놓은 뒤 그 아래에서 낸다(#9698).
+    pub(in crate::renderer::typeset) pre_emitted_host_tails:
+        std::collections::HashMap<usize, (usize, usize)>,
     /// [#8652] 호스트 글줄을 거두고 다음 쪽으로 넘긴 뒤 새 쪽에서 다시 준비할 표 문단.
     pub(in crate::renderer::typeset) restart_block_table_para: Option<usize>,
     /// [#2015] pre-emit 한 host 텍스트의 실제 높이(px). vert_offset(para_start 기준)를

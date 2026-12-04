@@ -1,0 +1,242 @@
+{
+  "base": "efa9c6fceb376de4a98d290fb27e308db02f24f7",
+  "branch": "review/integration-20261204-seo-rii",
+  "prs": {
+    "9774": {
+      "source_head": "de91c85bece99fd04093bf36ec783e452fe14fc0",
+      "commits": [
+        {
+          "source": "24888c366eb159d24e4c39417ee9876fc1365e83",
+          "picked": "dbad660d7d309486ba8a7da6d5d891c43363abfe",
+          "conflict": null
+        },
+        {
+          "source": "de91c85bece99fd04093bf36ec783e452fe14fc0",
+          "picked": "9290a3a33cfff09f3a139cfe0e0c355debb0b7cf",
+          "conflict": null
+        }
+      ]
+    },
+    "9775": {
+      "source_head": "a3a9b412bb99d06699689a2b02a9c848033eb01c",
+      "commits": [
+        {
+          "source": "57221c5be7018af3332c5809d8064b04cc1d35b8",
+          "picked": "23edf65eb61f8fe1c7ef4debeb70d402002e9ac6",
+          "conflict": null
+        },
+        {
+          "source": "a3a9b412bb99d06699689a2b02a9c848033eb01c",
+          "picked": "40335aff3aad72630391cb7b4b05bfb3ed0f52ae",
+          "conflict": null
+        }
+      ]
+    },
+    "9776": {
+      "source_head": "e5fff09f959a81b205434395597cde3623e964b8",
+      "commits": [
+        {
+          "source": "bcde5ef06bff1c0117f8e3425a0251866c4c4311",
+          "picked": "f6194d1d620c83fab46b80bcf6a1c06ff4b28a31",
+          "conflict": null
+        },
+        {
+          "source": "e5fff09f959a81b205434395597cde3623e964b8",
+          "picked": "2598afaf1b9c22ce334bf68b1e2ca4525d47a44d",
+          "conflict": null
+        }
+      ]
+    },
+    "9777": {
+      "source_head": "4eec0078437a8d52b7e3d980b9b4df46dac615dc",
+      "commits": [
+        {
+          "source": "4eec0078437a8d52b7e3d980b9b4df46dac615dc",
+          "picked": "f418b8c561731482fda589906576541226d5d87e",
+          "conflict": null
+        }
+      ]
+    },
+    "9778": {
+      "source_head": "c1d4682e29ae83d96758c20a64e7f9468752c6c2",
+      "commits": [
+        {
+          "source": "c1d4682e29ae83d96758c20a64e7f9468752c6c2",
+          "picked": "f0135925ec3a7ec9b8ed75378f299e8d49e0baaf",
+          "conflict": null
+        }
+      ]
+    },
+    "9781": {
+      "source_head": "92b359f970fd9f7b710375470664261d353bc1de",
+      "commits": [
+        {
+          "source": "f46730863cd40903a5efed09a0449d286ffec332",
+          "picked": "56f8f7a71456935866c79f9d7596b0ea7db54713",
+          "conflict": "bindings/Native/examples/README.md"
+        },
+        {
+          "source": "92b359f970fd9f7b710375470664261d353bc1de",
+          "picked": "d1af908e7805decc461eb0cdb739f9ba5230a419",
+          "conflict": null
+        }
+      ]
+    },
+    "9782": {
+      "source_head": "f2c24307aec3fed31caffc64dbd1544814130e9a",
+      "commits": [
+        {
+          "source": "f2c24307aec3fed31caffc64dbd1544814130e9a",
+          "picked": "9161602086e16bdaa2043041f187562b8ccda0f0",
+          "conflict": null
+        }
+      ]
+    },
+    "9783": {
+      "source_head": "2dd13e4709221ec0887dc4fa9cb37fda25bc1a32",
+      "commits": [
+        {
+          "source": "2dd13e4709221ec0887dc4fa9cb37fda25bc1a32",
+          "picked": "e4d0e5281f0e1c6d7d7eeec2c641547a472cde86",
+          "conflict": null
+        }
+      ]
+    },
+    "9785": {
+      "source_head": "1bbd35137a01a9d979eeca9348f5bb3385940c28",
+      "commits": [
+        {
+          "source": "ee385ef031eefabe0afc6b72adbe2804ed62e5b1",
+          "picked": "7b7d707d81171a0c5953b9039812822ea111cea6",
+          "conflict": null
+        },
+        {
+          "source": "1bbd35137a01a9d979eeca9348f5bb3385940c28",
+          "picked": "89bcbcdb5743b638a1bfc7b31c269e794f51a1b2",
+          "conflict": null
+        }
+      ]
+    },
+    "9790": {
+      "source_head": "5ccbb332c5144730a7609ec793e9b5b171899d8c",
+      "commits": [
+        {
+          "source": "b0c1a32f9fada5811e2b0087ae6105dfed09a7b1",
+          "picked": "ea2a76e2c9d90bf34786009e29c00f4dba154cad",
+          "conflict": null
+        },
+        {
+          "source": "5ccbb332c5144730a7609ec793e9b5b171899d8c",
+          "picked": "f227926d01b8073eb73413cf585fb170b5152169",
+          "conflict": null
+        }
+      ]
+    },
+    "9791": {
+      "source_head": "673887070438466549c313a1545a7230da26b04c",
+      "commits": [
+        {
+          "source": "673887070438466549c313a1545a7230da26b04c",
+          "picked": "9980ea37275aec6965eaeb4008f83acccf5d6ad2",
+          "conflict": null
+        }
+      ]
+    },
+    "9792": {
+      "source_head": "f8715e0b2c8499b1ac8f3825692c0f928dc76114",
+      "commits": [
+        {
+          "source": "f8715e0b2c8499b1ac8f3825692c0f928dc76114",
+          "picked": "b4e56190e6b78cd269c939b019f02c3d197da6ed",
+          "conflict": null
+        }
+      ]
+    },
+    "9793": {
+      "source_head": "866cc9176affe35894bdead2942b2411e68c78d9",
+      "commits": [
+        {
+          "source": "c37f7a0ec60f6936ce3509b6da0d7b3e59fa421b",
+          "picked": "169efe8279aeb0422f7c7b1fd8d5b422a864b639",
+          "conflict": null
+        },
+        {
+          "source": "866cc9176affe35894bdead2942b2411e68c78d9",
+          "picked": "9941b5e1ad7506a1a5aea2bd73caa1fdc341b93c",
+          "conflict": null
+        }
+      ]
+    },
+    "9794": {
+      "source_head": "7a195058f428aded05eb274a57759dac6a1dd3e5",
+      "commits": [
+        {
+          "source": "7a195058f428aded05eb274a57759dac6a1dd3e5",
+          "picked": "01286b477be4158cfe49cd32903594c2f2b801c3",
+          "conflict": null
+        }
+      ]
+    },
+    "9796": {
+      "source_head": "72f7e020f3b89e24a0dfd3c7b59d410c1482d9a1",
+      "commits": [
+        {
+          "source": "7832f211e0c9a242b1e91894dbb4a71423f81004",
+          "picked": "ce85d5fea2ce2db47d0b0ab22e6bda2e8765d310",
+          "conflict": null
+        },
+        {
+          "source": "72f7e020f3b89e24a0dfd3c7b59d410c1482d9a1",
+          "picked": "f4a4a64e5c8a017b95abe54510376811eac76cb1",
+          "conflict": null
+        }
+      ]
+    },
+    "9797": {
+      "source_head": "49e1cd5b08bcdd21918b41424c06567893ee02cc",
+      "commits": [
+        {
+          "source": "49e1cd5b08bcdd21918b41424c06567893ee02cc",
+          "picked": "cc2dd44bd3c3de6d102550d22cc6c600ddc89b9d",
+          "conflict": null
+        }
+      ]
+    },
+    "9798": {
+      "source_head": "9b98222756aefd3d76e9b6a34a9bd995acc5227c",
+      "commits": [
+        {
+          "source": "9b366f48658a783b0d4c6ad8bb09659a82af9563",
+          "picked": "8c35642e768ed7de06cd5c5885f55e4145a76f7d",
+          "conflict": null
+        },
+        {
+          "source": "8c0f2f8b4f1dce9fe489e4eaf8b163fc8da05299",
+          "picked": "e3234ada1756e2897d32cdbca6fcc7185fc80609",
+          "conflict": null
+        },
+        {
+          "source": "ba023bd180b16bece1289785b4ba90238ca84d26",
+          "picked": "c64a8414d4eac33d58003811f4ef4a35c4bd073b",
+          "conflict": null
+        },
+        {
+          "source": "9b98222756aefd3d76e9b6a34a9bd995acc5227c",
+          "picked": "ac284bc8972ae2a1d1860d5aac6842e3cd60aed0",
+          "conflict": null
+        }
+      ]
+    },
+    "9809": {
+      "source_head": "91a16a5a4ddeb8840d3c0c7d44da34688363c8c3",
+      "commits": [
+        {
+          "source": "91a16a5a4ddeb8840d3c0c7d44da34688363c8c3",
+          "picked": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+          "conflict": null
+        }
+      ]
+    }
+  },
+  "tip": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323"
+}

@@ -1,0 +1,20 @@
+{
+  "code_head": "525656ca71e6460fe7453f737978b6511237c4c3",
+  "native_sha256": "aa74252ac6cca4157b5c8785815645cd108e03ccc981aec50996225fef90832b",
+  "wasm_sha256": {
+    "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+    "rhwp_bg.wasm": "729fb00c81c77fb8ded080206a800e677d72850b0639073ad53a095bdf4a441a"
+  },
+  "protected": {
+    "native": {
+      "documents": 23,
+      "pages": 2023
+    },
+    "wasm": {
+      "documents": 23,
+      "pages": 2023
+    }
+  },
+  "declines": 0,
+  "rises": 0
+}

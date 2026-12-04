@@ -1,0 +1,8 @@
+{
+  "id": "pr9798-same-paint-program",
+  "substitutions": {
+    "DejaVu Sans": "DejaVu Sans",
+    "dejavu sans": "DejaVu Sans"
+  },
+  "trueTypeFaces": ["DejaVu Sans"]
+}

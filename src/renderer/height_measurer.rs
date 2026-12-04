@@ -2540,8 +2540,17 @@ impl HeightMeasurer {
             // 표 높이 측정
             for (ctrl_idx, ctrl) in para.controls.iter().enumerate() {
                 if let Control::Table(table) = ctrl {
-                    let measured_table = self
+                    let mut measured_table = self
                         .measure_table_with_storage(table, para_idx, ctrl_idx, styles, storage)?;
+                    if self.is_native_hwp5 && !self.session_edited {
+                        restore_declared_rows_for_stored_continuation(
+                            para,
+                            paragraphs.get(para_idx + 1),
+                            table,
+                            &mut measured_table,
+                            self.dpi,
+                        );
+                    }
                     storage.push(&mut measured_tables, measured_table)?;
                 }
             }
@@ -6989,6 +6998,15 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                 if let Control::Table(table) = ctrl {
                     let mut measured_table = self
                         .measure_table_with_storage(table, para_idx, ctrl_idx, styles, storage)?;
+                    if self.is_native_hwp5 && !self.session_edited {
+                        restore_declared_rows_for_stored_continuation(
+                            para,
+                            paragraphs.get(para_idx + 1),
+                            table,
+                            &mut measured_table,
+                            self.dpi,
+                        );
+                    }
                     // 편집 세션 재측정: 로드 시점 행 배분을 하한으로 유지한다.
                     if self.session_edited {
                         if let Some(prev) = prev_measured.get_measured_table(para_idx, ctrl_idx) {
@@ -7088,9 +7106,18 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                                 )?;
                                 continue;
                             }
-                            let mt = self.measure_table_with_storage(
+                            let mut mt = self.measure_table_with_storage(
                                 table, para_idx, ctrl_idx, styles, storage,
                             )?;
+                            if self.is_native_hwp5 && !self.session_edited {
+                                restore_declared_rows_for_stored_continuation(
+                                    para,
+                                    paragraphs.get(para_idx + 1),
+                                    table,
+                                    &mut mt,
+                                    self.dpi,
+                                );
+                            }
                             storage.push(&mut measured_tables, mt)?;
                         }
                     }
@@ -7121,6 +7148,15 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                 if let Control::Table(table) = ctrl {
                     let mut mt = self
                         .measure_table_with_storage(table, para_idx, ctrl_idx, styles, storage)?;
+                    if self.is_native_hwp5 && !self.session_edited {
+                        restore_declared_rows_for_stored_continuation(
+                            para,
+                            paragraphs.get(para_idx + 1),
+                            table,
+                            &mut mt,
+                            self.dpi,
+                        );
+                    }
                     // 편집 세션 재측정: 로드 시점 행 배분을 하한으로 유지한다.
                     if self.session_edited {
                         if let Some(prev) = prev_measured.get_measured_table(para_idx, ctrl_idx) {
@@ -7709,6 +7745,134 @@ impl HeightMeasurer {
         }
         fn_height
     }
+}
+
+/// [#8682 경계] 표 선언 모순으로 마지막 행을 줄인 측정이라도, 다음 문단의 저장 첫 줄이
+/// 「칸 선언 행 합 − 표 선언 + 바깥 위·아래 여백」으로 다음 쪽에서 시작하면 표 선언은 첫
+/// 조각 높이다. 한/글은 행을 칸 선언대로 그리고 넘친 몫을 다음 쪽으로 잇는다(07612 102쪽
+/// 문단 715: 1765 + 7307 + 4454 = 13526, 표 선언 11594, 103쪽 문단 716 vpos 2214 = 1932 +
+/// 141 + 141). 그 저장 증거가 있으면 칸 선언 행 높이(px)를 돌려준다.
+pub(crate) fn stored_continuation_declared_rows(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    table: &Table,
+    dpi: f64,
+) -> Option<Vec<f64>> {
+    use crate::model::paragraph::LineSeg;
+    let row_count = usize::from(table.row_count);
+    if !dpi.is_finite()
+        || dpi <= 0.0
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || table.common.size_protect
+        || !matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
+        || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+        || table.caption.is_some()
+        || row_count < 2
+        || table.common.height == 0
+        || table.common.height > i32::MAX as u32
+        || para.controls.len() != 1
+        || para.line_segs.len() != 1
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+    {
+        return None;
+    }
+    let source_line = |seg: &LineSeg| {
+        seg.vertical_pos >= 0
+            && seg.line_height > 0
+            && seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    };
+    let next = next.filter(|next| {
+        next.controls.is_empty()
+            && !next.stored_text_partition_is_dirty()
+            && !next.cell_format_vpos_dirty
+    })?;
+    let host = &para.line_segs[0];
+    let tail = next.line_segs.first()?;
+    if !source_line(host)
+        || !source_line(tail)
+        || tail.vertical_pos <= 0
+        || tail.vertical_pos >= host.vertical_pos
+    {
+        return None;
+    }
+    let mut declared = vec![0i64; row_count];
+    for cell in &table.cells {
+        let row = usize::from(cell.row);
+        if cell.row_span == 1 && row < row_count && cell.height > 0 && cell.height < 0x8000_0000 {
+            declared[row] = declared[row].max(i64::from(cell.height));
+        }
+    }
+    if declared.iter().any(|height| *height <= 0) {
+        return None;
+    }
+    // 넘치는 마지막 행은 글줄 단위로 쪽에서 나뉘는 칸이어야 한다. 개체를 품은 칸은 행
+    // 중간에서 나눌 수 없어 같은 등식이라도 행 전체가 다음 쪽으로 가 쪽 흐름이 달라진다
+    // (06550 문단 550: 그림 칸 — 복원하면 한/글 72쪽보다 한 쪽 늘어난다).
+    if table.cells.iter().any(|cell| {
+        usize::from(cell.row) + usize::from(cell.row_span) == row_count
+            && cell
+                .paragraphs
+                .iter()
+                .any(|paragraph| !paragraph.controls.is_empty())
+    }) {
+        return None;
+    }
+    let declared_sum =
+        declared.iter().sum::<i64>() + i64::from(table.cell_spacing) * (row_count as i64 - 1);
+    let remainder = declared_sum - i64::from(table.common.height);
+    if remainder <= 0
+        || i64::from(tail.vertical_pos)
+            != remainder + i64::from(table.outer_margin_top) + i64::from(table.outer_margin_bottom)
+    {
+        return None;
+    }
+    Some(
+        declared
+            .iter()
+            .map(|height| hwpunit_to_px(*height as i32, dpi))
+            .collect(),
+    )
+}
+
+fn restore_declared_rows_for_stored_continuation(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    table: &Table,
+    measured: &mut MeasuredTable,
+    dpi: f64,
+) {
+    let row_count = usize::from(table.row_count);
+    if measured.row_heights.len() != row_count {
+        return;
+    }
+    let Some(declared_px) = stored_continuation_declared_rows(para, next, table, dpi) else {
+        return;
+    };
+    let unit = dpi / 7200.0;
+    // 앞 행은 측정이 칸 선언과 같고 마지막 행만 줄어든 경우로 한정한다.
+    if !measured.row_heights[..row_count - 1]
+        .iter()
+        .zip(&declared_px)
+        .all(|(measured_row, declared_row)| (measured_row - declared_row).abs() <= unit)
+        || measured.row_heights[row_count - 1] > declared_px[row_count - 1] + unit
+    {
+        return;
+    }
+    let previous_body: f64 = measured.row_heights.iter().sum();
+    measured.row_heights = declared_px;
+    let mut cumulative = vec![0.0; row_count + 1];
+    for (index, height) in measured.row_heights.iter().enumerate() {
+        let spacing = if index > 0 {
+            measured.cell_spacing
+        } else {
+            0.0
+        };
+        cumulative[index + 1] = cumulative[index] + height + spacing;
+    }
+    measured.cumulative_heights = cumulative;
+    let body: f64 = measured.row_heights.iter().sum();
+    measured.total_height += body - previous_body;
 }
 
 #[cfg(test)]

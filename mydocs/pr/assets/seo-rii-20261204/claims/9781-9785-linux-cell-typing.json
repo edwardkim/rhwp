@@ -1,0 +1,2680 @@
+{
+  "base": "efa9c6fceb376de4a98d290fb27e308db02f24f7",
+  "candidate": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "host": "Linux x86_64",
+  "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+  "libraries_sha256": {
+    "base": "b70e922d11a7f4ccdc9634a38a67a3798750ac61638c840219b9ae15c458a7d8",
+    "candidate": "565d92b2423e20858bce5e2e88cd4f2f021738b03de59bbef72433c4db4477a7"
+  },
+  "input_sha256": {
+    "basic/issue2007_nested_cell_pagination_42065.hwp": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+    "issue5599_oracle/3191107_leave_request_form.hwpx": "0b250ddb5a578a6a278cbbc90779d2236fcfa454b9e455124d033bf9cec1df8b"
+  },
+  "command": "python3 bindings/Native/examples/benchmark_cell_typing.py --baseline-library BASE --library CANDIDATE --rounds 16 --render-patch",
+  "runs_per_library_and_input": 16,
+  "confirmed_syllables_per_run": 6,
+  "per_input_and_syllable_identical_patch": true,
+  "report": {
+    "basic/issue2007_nested_cell_pagination_42065.hwp": {
+      "baseline": {
+        "commits": 96,
+        "median_wall_ms": 112.45648349999999,
+        "median_thread_cpu_ms": 112.3475855,
+        "runs": [
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 109.151581,
+                "thread_cpu_ms": 109.066766,
+                "commit_to_pixels_ms": 350.780854,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 123.785274,
+                "thread_cpu_ms": 123.769037,
+                "commit_to_pixels_ms": 262.215144,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 110.655082,
+                "thread_cpu_ms": 110.638394,
+                "commit_to_pixels_ms": 261.008738,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 109.187923,
+                "thread_cpu_ms": 109.089061,
+                "commit_to_pixels_ms": 230.967202,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 107.786283,
+                "thread_cpu_ms": 107.622028,
+                "commit_to_pixels_ms": 227.703237,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 108.84646,
+                "thread_cpu_ms": 108.234139,
+                "commit_to_pixels_ms": 237.855392,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 118.279624,
+                "thread_cpu_ms": 118.256272,
+                "commit_to_pixels_ms": 361.173472,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 113.687478,
+                "thread_cpu_ms": 113.653853,
+                "commit_to_pixels_ms": 254.449095,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 114.296424,
+                "thread_cpu_ms": 114.1637,
+                "commit_to_pixels_ms": 258.123064,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 111.278277,
+                "thread_cpu_ms": 111.263004,
+                "commit_to_pixels_ms": 236.678988,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 119.597392,
+                "thread_cpu_ms": 119.400609,
+                "commit_to_pixels_ms": 244.178893,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 109.773958,
+                "thread_cpu_ms": 109.661014,
+                "commit_to_pixels_ms": 230.54687,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 108.870498,
+                "thread_cpu_ms": 108.752096,
+                "commit_to_pixels_ms": 353.017623,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 109.016452,
+                "thread_cpu_ms": 108.986891,
+                "commit_to_pixels_ms": 247.537771,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 108.953058,
+                "thread_cpu_ms": 108.857647,
+                "commit_to_pixels_ms": 253.236962,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 109.98457,
+                "thread_cpu_ms": 109.772284,
+                "commit_to_pixels_ms": 232.897664,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 114.896267,
+                "thread_cpu_ms": 114.870518,
+                "commit_to_pixels_ms": 237.918482,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 106.997018,
+                "thread_cpu_ms": 106.98096,
+                "commit_to_pixels_ms": 227.849814,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 124.133351,
+                "thread_cpu_ms": 124.027145,
+                "commit_to_pixels_ms": 365.482585,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 118.057619,
+                "thread_cpu_ms": 118.043237,
+                "commit_to_pixels_ms": 268.13776,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 111.743679,
+                "thread_cpu_ms": 111.644955,
+                "commit_to_pixels_ms": 253.505803,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 115.897782,
+                "thread_cpu_ms": 115.741949,
+                "commit_to_pixels_ms": 238.142244,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 113.67026,
+                "thread_cpu_ms": 113.567336,
+                "commit_to_pixels_ms": 246.027393,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 128.28607,
+                "thread_cpu_ms": 128.04025,
+                "commit_to_pixels_ms": 248.936941,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 109.496073,
+                "thread_cpu_ms": 109.096514,
+                "commit_to_pixels_ms": 346.950392,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 107.97981,
+                "thread_cpu_ms": 107.905789,
+                "commit_to_pixels_ms": 243.218452,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 112.395405,
+                "thread_cpu_ms": 112.287303,
+                "commit_to_pixels_ms": 251.407683,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 106.933122,
+                "thread_cpu_ms": 106.504056,
+                "commit_to_pixels_ms": 225.641386,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 112.126396,
+                "thread_cpu_ms": 112.11139,
+                "commit_to_pixels_ms": 233.977374,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 108.716082,
+                "thread_cpu_ms": 108.446804,
+                "commit_to_pixels_ms": 227.227049,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 119.47178,
+                "thread_cpu_ms": 119.450403,
+                "commit_to_pixels_ms": 359.831261,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 117.083479,
+                "thread_cpu_ms": 117.046778,
+                "commit_to_pixels_ms": 255.952516,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 120.182521,
+                "thread_cpu_ms": 120.166777,
+                "commit_to_pixels_ms": 265.145798,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 115.025209,
+                "thread_cpu_ms": 115.010204,
+                "commit_to_pixels_ms": 236.282446,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 109.7926,
+                "thread_cpu_ms": 109.52909,
+                "commit_to_pixels_ms": 232.247718,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 110.320942,
+                "thread_cpu_ms": 110.281691,
+                "commit_to_pixels_ms": 230.657804,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 107.70693,
+                "thread_cpu_ms": 107.590668,
+                "commit_to_pixels_ms": 348.795641,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 112.534692,
+                "thread_cpu_ms": 112.482842,
+                "commit_to_pixels_ms": 256.939256,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 113.459426,
+                "thread_cpu_ms": 113.231943,
+                "commit_to_pixels_ms": 253.111421,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 109.160427,
+                "thread_cpu_ms": 109.039932,
+                "commit_to_pixels_ms": 229.408176,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 115.569836,
+                "thread_cpu_ms": 115.343025,
+                "commit_to_pixels_ms": 237.881069,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 112.517562,
+                "thread_cpu_ms": 112.41128,
+                "commit_to_pixels_ms": 237.057069,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 127.271278,
+                "thread_cpu_ms": 127.064028,
+                "commit_to_pixels_ms": 374.371867,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 155.632218,
+                "thread_cpu_ms": 155.601648,
+                "commit_to_pixels_ms": 292.609952,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 119.820892,
+                "thread_cpu_ms": 119.807063,
+                "commit_to_pixels_ms": 265.435607,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 120.648981,
+                "thread_cpu_ms": 120.528673,
+                "commit_to_pixels_ms": 250.204172,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 121.728066,
+                "thread_cpu_ms": 121.694379,
+                "commit_to_pixels_ms": 245.593176,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 152.862265,
+                "thread_cpu_ms": 152.553517,
+                "commit_to_pixels_ms": 281.910208,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 118.509704,
+                "thread_cpu_ms": 118.403032,
+                "commit_to_pixels_ms": 358.916954,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 112.525158,
+                "thread_cpu_ms": 112.418698,
+                "commit_to_pixels_ms": 252.347842,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 108.142753,
+                "thread_cpu_ms": 107.92545,
+                "commit_to_pixels_ms": 252.130221,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 124.566304,
+                "thread_cpu_ms": 124.073426,
+                "commit_to_pixels_ms": 243.230063,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 118.763617,
+                "thread_cpu_ms": 118.606237,
+                "commit_to_pixels_ms": 237.352413,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 110.639763,
+                "thread_cpu_ms": 110.53808,
+                "commit_to_pixels_ms": 230.408559,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 126.906958,
+                "thread_cpu_ms": 126.847357,
+                "commit_to_pixels_ms": 386.638036,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 110.957877,
+                "thread_cpu_ms": 110.860662,
+                "commit_to_pixels_ms": 249.040432,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 109.137795,
+                "thread_cpu_ms": 108.912731,
+                "commit_to_pixels_ms": 250.284208,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 113.330328,
+                "thread_cpu_ms": 113.314707,
+                "commit_to_pixels_ms": 232.710469,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 108.356717,
+                "thread_cpu_ms": 108.24622,
+                "commit_to_pixels_ms": 233.889214,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 110.152916,
+                "thread_cpu_ms": 110.035531,
+                "commit_to_pixels_ms": 230.390137,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 115.310668,
+                "thread_cpu_ms": 115.200844,
+                "commit_to_pixels_ms": 360.676545,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 113.129899,
+                "thread_cpu_ms": 113.025971,
+                "commit_to_pixels_ms": 255.879985,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 110.103788,
+                "thread_cpu_ms": 109.994678,
+                "commit_to_pixels_ms": 253.232345,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 121.727773,
+                "thread_cpu_ms": 120.897936,
+                "commit_to_pixels_ms": 252.874341,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 139.013423,
+                "thread_cpu_ms": 138.996955,
+                "commit_to_pixels_ms": 258.403496,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 110.470749,
+                "thread_cpu_ms": 110.454568,
+                "commit_to_pixels_ms": 230.64706,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 112.89813,
+                "thread_cpu_ms": 112.877557,
+                "commit_to_pixels_ms": 366.744137,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 110.593831,
+                "thread_cpu_ms": 110.579065,
+                "commit_to_pixels_ms": 251.882097,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 119.794152,
+                "thread_cpu_ms": 119.695627,
+                "commit_to_pixels_ms": 265.97905,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 107.642083,
+                "thread_cpu_ms": 107.627272,
+                "commit_to_pixels_ms": 228.361996,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 108.620428,
+                "thread_cpu_ms": 108.441083,
+                "commit_to_pixels_ms": 228.573523,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 109.754728,
+                "thread_cpu_ms": 109.740107,
+                "commit_to_pixels_ms": 231.504169,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 116.448253,
+                "thread_cpu_ms": 116.4239,
+                "commit_to_pixels_ms": 363.886762,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 114.035583,
+                "thread_cpu_ms": 114.016806,
+                "commit_to_pixels_ms": 253.721177,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 109.637342,
+                "thread_cpu_ms": 109.441715,
+                "commit_to_pixels_ms": 248.256688,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 109.232594,
+                "thread_cpu_ms": 108.974865,
+                "commit_to_pixels_ms": 231.661115,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 111.588699,
+                "thread_cpu_ms": 111.420898,
+                "commit_to_pixels_ms": 232.318892,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 110.449683,
+                "thread_cpu_ms": 109.853711,
+                "commit_to_pixels_ms": 231.480665,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 113.87046,
+                "thread_cpu_ms": 113.319184,
+                "commit_to_pixels_ms": 353.68907,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 107.918169,
+                "thread_cpu_ms": 107.738964,
+                "commit_to_pixels_ms": 245.202315,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 108.239895,
+                "thread_cpu_ms": 108.225277,
+                "commit_to_pixels_ms": 249.157135,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 115.931198,
+                "thread_cpu_ms": 115.404567,
+                "commit_to_pixels_ms": 245.321297,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 122.397909,
+                "thread_cpu_ms": 122.180421,
+                "commit_to_pixels_ms": 242.614814,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 109.444048,
+                "thread_cpu_ms": 109.168435,
+                "commit_to_pixels_ms": 231.747995,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 111.577447,
+                "thread_cpu_ms": 111.461344,
+                "commit_to_pixels_ms": 350.836188,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 107.444136,
+                "thread_cpu_ms": 107.295437,
+                "commit_to_pixels_ms": 249.722919,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 108.802304,
+                "thread_cpu_ms": 108.764326,
+                "commit_to_pixels_ms": 259.292997,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 140.851762,
+                "thread_cpu_ms": 140.606128,
+                "commit_to_pixels_ms": 263.549714,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 116.682978,
+                "thread_cpu_ms": 116.64937,
+                "commit_to_pixels_ms": 240.846211,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 129.199832,
+                "thread_cpu_ms": 129.185302,
+                "commit_to_pixels_ms": 252.227588,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 109.487973,
+                "thread_cpu_ms": 109.38195,
+                "commit_to_pixels_ms": 348.455241,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 112.561582,
+                "thread_cpu_ms": 112.407868,
+                "commit_to_pixels_ms": 251.55261,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 121.957902,
+                "thread_cpu_ms": 121.679246,
+                "commit_to_pixels_ms": 268.792981,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 111.034936,
+                "thread_cpu_ms": 110.938256,
+                "commit_to_pixels_ms": 229.31986,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 115.872957,
+                "thread_cpu_ms": 115.770118,
+                "commit_to_pixels_ms": 235.072076,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 109.929314,
+                "thread_cpu_ms": 109.832998,
+                "commit_to_pixels_ms": 233.860274,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          }
+        ],
+        "median_commit_to_pixels_ms": 249.440027
+      },
+      "candidate": {
+        "commits": 96,
+        "median_wall_ms": 73.959924,
+        "median_thread_cpu_ms": 73.9136675,
+        "runs": [
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 72.981121,
+                "thread_cpu_ms": 72.953503,
+                "commit_to_pixels_ms": 436.432273,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 75.9551,
+                "thread_cpu_ms": 75.940527,
+                "commit_to_pixels_ms": 215.860367,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 75.851447,
+                "thread_cpu_ms": 75.678756,
+                "commit_to_pixels_ms": 199.054633,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 81.01646,
+                "thread_cpu_ms": 80.459474,
+                "commit_to_pixels_ms": 197.203196,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 73.552157,
+                "thread_cpu_ms": 73.359338,
+                "commit_to_pixels_ms": 212.953135,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 71.441139,
+                "thread_cpu_ms": 71.426635,
+                "commit_to_pixels_ms": 196.756381,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 84.288677,
+                "thread_cpu_ms": 84.181088,
+                "commit_to_pixels_ms": 357.17113,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 77.326793,
+                "thread_cpu_ms": 76.987334,
+                "commit_to_pixels_ms": 218.43868,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 91.334538,
+                "thread_cpu_ms": 91.195185,
+                "commit_to_pixels_ms": 215.821568,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 74.916554,
+                "thread_cpu_ms": 74.830613,
+                "commit_to_pixels_ms": 195.771118,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 74.842374,
+                "thread_cpu_ms": 74.826519,
+                "commit_to_pixels_ms": 199.524991,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 73.924898,
+                "thread_cpu_ms": 73.819252,
+                "commit_to_pixels_ms": 196.477079,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 73.614771,
+                "thread_cpu_ms": 73.455769,
+                "commit_to_pixels_ms": 427.389961,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 75.744553,
+                "thread_cpu_ms": 75.64181,
+                "commit_to_pixels_ms": 212.487944,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 74.297969,
+                "thread_cpu_ms": 74.282689,
+                "commit_to_pixels_ms": 193.609544,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 72.301335,
+                "thread_cpu_ms": 72.287365,
+                "commit_to_pixels_ms": 189.68127,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 79.731883,
+                "thread_cpu_ms": 79.696098,
+                "commit_to_pixels_ms": 198.097445,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 71.119185,
+                "thread_cpu_ms": 71.020694,
+                "commit_to_pixels_ms": 192.019598,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 74.404472,
+                "thread_cpu_ms": 74.300246,
+                "commit_to_pixels_ms": 428.1794,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 98.239509,
+                "thread_cpu_ms": 98.187709,
+                "commit_to_pixels_ms": 240.335473,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 73.229608,
+                "thread_cpu_ms": 73.215,
+                "commit_to_pixels_ms": 192.880286,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 73.174146,
+                "thread_cpu_ms": 73.160369,
+                "commit_to_pixels_ms": 191.959585,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 70.737029,
+                "thread_cpu_ms": 70.630718,
+                "commit_to_pixels_ms": 188.939029,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 71.505185,
+                "thread_cpu_ms": 71.492256,
+                "commit_to_pixels_ms": 193.142648,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 70.613502,
+                "thread_cpu_ms": 70.275655,
+                "commit_to_pixels_ms": 420.481601,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 73.341174,
+                "thread_cpu_ms": 73.326715,
+                "commit_to_pixels_ms": 220.366824,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 71.924796,
+                "thread_cpu_ms": 71.910524,
+                "commit_to_pixels_ms": 191.114466,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 78.394302,
+                "thread_cpu_ms": 77.980811,
+                "commit_to_pixels_ms": 196.0114,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 71.650832,
+                "thread_cpu_ms": 71.619393,
+                "commit_to_pixels_ms": 196.320103,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 72.888229,
+                "thread_cpu_ms": 72.788924,
+                "commit_to_pixels_ms": 193.250305,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 72.042079,
+                "thread_cpu_ms": 71.887028,
+                "commit_to_pixels_ms": 348.965252,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 72.017012,
+                "thread_cpu_ms": 72.001564,
+                "commit_to_pixels_ms": 210.914127,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 76.23715,
+                "thread_cpu_ms": 76.222169,
+                "commit_to_pixels_ms": 194.884934,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 77.748887,
+                "thread_cpu_ms": 77.64317,
+                "commit_to_pixels_ms": 196.396719,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 96.477548,
+                "thread_cpu_ms": 96.343112,
+                "commit_to_pixels_ms": 215.81564,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 72.485317,
+                "thread_cpu_ms": 72.365469,
+                "commit_to_pixels_ms": 190.093654,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 74.685818,
+                "thread_cpu_ms": 74.665297,
+                "commit_to_pixels_ms": 347.629495,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 83.176204,
+                "thread_cpu_ms": 83.136947,
+                "commit_to_pixels_ms": 233.61192,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 91.562405,
+                "thread_cpu_ms": 91.340419,
+                "commit_to_pixels_ms": 209.49464,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 79.32633,
+                "thread_cpu_ms": 79.311098,
+                "commit_to_pixels_ms": 197.818923,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 75.066303,
+                "thread_cpu_ms": 74.950966,
+                "commit_to_pixels_ms": 194.094963,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 100.441026,
+                "thread_cpu_ms": 99.863805,
+                "commit_to_pixels_ms": 222.810417,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 73.177358,
+                "thread_cpu_ms": 72.73735,
+                "commit_to_pixels_ms": 416.444551,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 72.754447,
+                "thread_cpu_ms": 72.650562,
+                "commit_to_pixels_ms": 210.030733,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 73.059292,
+                "thread_cpu_ms": 73.044613,
+                "commit_to_pixels_ms": 195.609517,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 81.270904,
+                "thread_cpu_ms": 81.256622,
+                "commit_to_pixels_ms": 197.909888,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 74.322065,
+                "thread_cpu_ms": 74.273741,
+                "commit_to_pixels_ms": 197.697974,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 84.220073,
+                "thread_cpu_ms": 84.035862,
+                "commit_to_pixels_ms": 202.408731,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 70.244046,
+                "thread_cpu_ms": 70.132035,
+                "commit_to_pixels_ms": 342.676234,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 79.678115,
+                "thread_cpu_ms": 79.552909,
+                "commit_to_pixels_ms": 217.538974,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 72.359365,
+                "thread_cpu_ms": 72.345524,
+                "commit_to_pixels_ms": 192.846539,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 74.940164,
+                "thread_cpu_ms": 74.820554,
+                "commit_to_pixels_ms": 193.414087,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 85.54881,
+                "thread_cpu_ms": 85.531115,
+                "commit_to_pixels_ms": 204.455822,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 72.433051,
+                "thread_cpu_ms": 72.270365,
+                "commit_to_pixels_ms": 191.439758,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 71.600385,
+                "thread_cpu_ms": 71.497627,
+                "commit_to_pixels_ms": 363.490717,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 77.799566,
+                "thread_cpu_ms": 77.690928,
+                "commit_to_pixels_ms": 214.127078,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 70.854497,
+                "thread_cpu_ms": 70.84017,
+                "commit_to_pixels_ms": 191.203151,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 71.464697,
+                "thread_cpu_ms": 71.302363,
+                "commit_to_pixels_ms": 190.403376,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 71.308389,
+                "thread_cpu_ms": 71.211056,
+                "commit_to_pixels_ms": 188.192498,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 72.155971,
+                "thread_cpu_ms": 72.056096,
+                "commit_to_pixels_ms": 194.245429,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 79.296312,
+                "thread_cpu_ms": 79.067779,
+                "commit_to_pixels_ms": 432.300973,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 76.854773,
+                "thread_cpu_ms": 76.743757,
+                "commit_to_pixels_ms": 214.596584,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 74.532914,
+                "thread_cpu_ms": 74.504423,
+                "commit_to_pixels_ms": 193.42082,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 71.468548,
+                "thread_cpu_ms": 71.368918,
+                "commit_to_pixels_ms": 188.435043,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 73.774806,
+                "thread_cpu_ms": 73.758496,
+                "commit_to_pixels_ms": 195.52197,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 87.339786,
+                "thread_cpu_ms": 87.12926,
+                "commit_to_pixels_ms": 211.58999,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 73.99495,
+                "thread_cpu_ms": 73.956494,
+                "commit_to_pixels_ms": 427.13778,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 73.682774,
+                "thread_cpu_ms": 73.666713,
+                "commit_to_pixels_ms": 212.000552,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 87.846374,
+                "thread_cpu_ms": 87.733278,
+                "commit_to_pixels_ms": 208.262938,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 73.461388,
+                "thread_cpu_ms": 73.447143,
+                "commit_to_pixels_ms": 191.921617,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 75.608327,
+                "thread_cpu_ms": 75.565737,
+                "commit_to_pixels_ms": 194.024174,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 73.492639,
+                "thread_cpu_ms": 73.476104,
+                "commit_to_pixels_ms": 201.179539,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 70.93768,
+                "thread_cpu_ms": 70.91353,
+                "commit_to_pixels_ms": 421.085253,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 79.775873,
+                "thread_cpu_ms": 79.689366,
+                "commit_to_pixels_ms": 216.911767,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 73.47574,
+                "thread_cpu_ms": 73.461328,
+                "commit_to_pixels_ms": 194.360279,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 72.430384,
+                "thread_cpu_ms": 72.414105,
+                "commit_to_pixels_ms": 190.029507,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 73.044539,
+                "thread_cpu_ms": 73.028436,
+                "commit_to_pixels_ms": 191.940869,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 71.575259,
+                "thread_cpu_ms": 71.034297,
+                "commit_to_pixels_ms": 191.963572,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 72.876637,
+                "thread_cpu_ms": 72.654245,
+                "commit_to_pixels_ms": 357.830182,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 103.328075,
+                "thread_cpu_ms": 103.168877,
+                "commit_to_pixels_ms": 273.891269,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 103.639463,
+                "thread_cpu_ms": 103.621356,
+                "commit_to_pixels_ms": 250.683111,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 113.358521,
+                "thread_cpu_ms": 113.096095,
+                "commit_to_pixels_ms": 256.935164,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 122.973175,
+                "thread_cpu_ms": 122.828109,
+                "commit_to_pixels_ms": 260.234882,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 113.373982,
+                "thread_cpu_ms": 112.861727,
+                "commit_to_pixels_ms": 254.913384,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 75.319618,
+                "thread_cpu_ms": 75.295667,
+                "commit_to_pixels_ms": 432.34202,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 73.885989,
+                "thread_cpu_ms": 73.870841,
+                "commit_to_pixels_ms": 216.454266,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 73.744188,
+                "thread_cpu_ms": 73.730445,
+                "commit_to_pixels_ms": 191.667699,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 72.261561,
+                "thread_cpu_ms": 72.244243,
+                "commit_to_pixels_ms": 190.501817,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 79.750539,
+                "thread_cpu_ms": 79.735847,
+                "commit_to_pixels_ms": 208.286415,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 71.667554,
+                "thread_cpu_ms": 71.652601,
+                "commit_to_pixels_ms": 193.415151,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 17,
+            "commits": [
+              {
+                "wall_ms": 71.252417,
+                "thread_cpu_ms": 71.032722,
+                "commit_to_pixels_ms": 342.926831,
+                "patch_sha256": "191e073c1e6dca23c92c636a35a835771b8ac16a377e44d6cafe3f68c37263ff"
+              },
+              {
+                "wall_ms": 71.767163,
+                "thread_cpu_ms": 71.685598,
+                "commit_to_pixels_ms": 209.961325,
+                "patch_sha256": "00fe994b61044872064b6a5eedd5b9263daa81964e36e55f0ca56570a955d614"
+              },
+              {
+                "wall_ms": 77.435586,
+                "thread_cpu_ms": 77.420483,
+                "commit_to_pixels_ms": 199.214438,
+                "patch_sha256": "221b5769b25cb998a9ce40f0cc80896cf770057298d867083c3d5e226a354b92"
+              },
+              {
+                "wall_ms": 74.139286,
+                "thread_cpu_ms": 74.124254,
+                "commit_to_pixels_ms": 191.843881,
+                "patch_sha256": "d0899b1263f183080408588fd7116c6c70d61b5ba1598fdf53fa9925ddf34751"
+              },
+              {
+                "wall_ms": 71.290282,
+                "thread_cpu_ms": 71.273479,
+                "commit_to_pixels_ms": 198.194635,
+                "patch_sha256": "ccbb5bc81fd33755b2c8d5b0e544260a83a6da5a722a816105bce8589a9004c5"
+              },
+              {
+                "wall_ms": 80.327805,
+                "thread_cpu_ms": 79.843084,
+                "commit_to_pixels_ms": 198.118456,
+                "patch_sha256": "6ec7127e34fa6067df41211ed8415a5e86003db04f7473c6b8a8fccd916b366d"
+              }
+            ]
+          }
+        ],
+        "median_commit_to_pixels_ms": 199.3697145
+      }
+    },
+    "issue5599_oracle/3191107_leave_request_form.hwpx": {
+      "baseline": {
+        "commits": 96,
+        "median_wall_ms": 2.4081590000000004,
+        "median_thread_cpu_ms": 2.3992855,
+        "runs": [
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.756192,
+                "thread_cpu_ms": 2.739904,
+                "commit_to_pixels_ms": 644.073854,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.64238,
+                "thread_cpu_ms": 2.633842,
+                "commit_to_pixels_ms": 11.385615,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 3.173821,
+                "thread_cpu_ms": 3.029171,
+                "commit_to_pixels_ms": 11.993503,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.307707,
+                "thread_cpu_ms": 2.301904,
+                "commit_to_pixels_ms": 10.914155,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.173862,
+                "thread_cpu_ms": 2.168094,
+                "commit_to_pixels_ms": 10.946391,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.154454,
+                "thread_cpu_ms": 2.149285,
+                "commit_to_pixels_ms": 10.691513,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.205393,
+                "thread_cpu_ms": 2.188671,
+                "commit_to_pixels_ms": 675.792679,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.554588,
+                "thread_cpu_ms": 2.54556,
+                "commit_to_pixels_ms": 11.10308,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.173487,
+                "thread_cpu_ms": 2.167565,
+                "commit_to_pixels_ms": 10.78057,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.143968,
+                "thread_cpu_ms": 2.1381,
+                "commit_to_pixels_ms": 11.055901,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.305692,
+                "thread_cpu_ms": 2.29738,
+                "commit_to_pixels_ms": 10.944479,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.240068,
+                "thread_cpu_ms": 2.234932,
+                "commit_to_pixels_ms": 10.761545,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.692622,
+                "thread_cpu_ms": 2.669226,
+                "commit_to_pixels_ms": 608.451411,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.52489,
+                "thread_cpu_ms": 2.516891,
+                "commit_to_pixels_ms": 11.33839,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.499885,
+                "thread_cpu_ms": 2.490196,
+                "commit_to_pixels_ms": 11.676061,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.478991,
+                "thread_cpu_ms": 2.471723,
+                "commit_to_pixels_ms": 11.017608,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.184465,
+                "thread_cpu_ms": 2.178322,
+                "commit_to_pixels_ms": 10.792147,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.341048,
+                "thread_cpu_ms": 2.335196,
+                "commit_to_pixels_ms": 11.17135,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.486891,
+                "thread_cpu_ms": 2.469959,
+                "commit_to_pixels_ms": 618.899791,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.505272,
+                "thread_cpu_ms": 2.495867,
+                "commit_to_pixels_ms": 17.332918,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.375536,
+                "thread_cpu_ms": 2.367581,
+                "commit_to_pixels_ms": 12.086916,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.302469,
+                "thread_cpu_ms": 2.296058,
+                "commit_to_pixels_ms": 11.608838,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.307156,
+                "thread_cpu_ms": 2.301,
+                "commit_to_pixels_ms": 11.087362,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.480108,
+                "thread_cpu_ms": 2.47228,
+                "commit_to_pixels_ms": 11.189362,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.265715,
+                "thread_cpu_ms": 2.249606,
+                "commit_to_pixels_ms": 620.530429,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.678816,
+                "thread_cpu_ms": 2.668382,
+                "commit_to_pixels_ms": 11.559678,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.398759,
+                "thread_cpu_ms": 2.390889,
+                "commit_to_pixels_ms": 11.111371,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.178326,
+                "thread_cpu_ms": 2.172544,
+                "commit_to_pixels_ms": 10.913405,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.164907,
+                "thread_cpu_ms": 2.159273,
+                "commit_to_pixels_ms": 10.862543,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.140426,
+                "thread_cpu_ms": 2.13484,
+                "commit_to_pixels_ms": 10.832742,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.32277,
+                "thread_cpu_ms": 2.301352,
+                "commit_to_pixels_ms": 645.658385,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.630321,
+                "thread_cpu_ms": 2.622091,
+                "commit_to_pixels_ms": 11.338768,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.143185,
+                "thread_cpu_ms": 2.137471,
+                "commit_to_pixels_ms": 10.780501,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.234431,
+                "thread_cpu_ms": 2.228602,
+                "commit_to_pixels_ms": 10.960455,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.184113,
+                "thread_cpu_ms": 2.177894,
+                "commit_to_pixels_ms": 10.816562,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.266456,
+                "thread_cpu_ms": 2.260906,
+                "commit_to_pixels_ms": 11.020601,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.276748,
+                "thread_cpu_ms": 2.259972,
+                "commit_to_pixels_ms": 612.220066,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.506784,
+                "thread_cpu_ms": 2.496762,
+                "commit_to_pixels_ms": 11.366897,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.400055,
+                "thread_cpu_ms": 2.391297,
+                "commit_to_pixels_ms": 11.434555,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.416146,
+                "thread_cpu_ms": 2.408587,
+                "commit_to_pixels_ms": 11.255241,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.3331,
+                "thread_cpu_ms": 2.323611,
+                "commit_to_pixels_ms": 12.174383,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.547491,
+                "thread_cpu_ms": 2.528297,
+                "commit_to_pixels_ms": 11.880299,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.348207,
+                "thread_cpu_ms": 2.331003,
+                "commit_to_pixels_ms": 679.48295,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.59688,
+                "thread_cpu_ms": 2.587358,
+                "commit_to_pixels_ms": 12.037482,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.461416,
+                "thread_cpu_ms": 2.454768,
+                "commit_to_pixels_ms": 11.679097,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.395828,
+                "thread_cpu_ms": 2.389866,
+                "commit_to_pixels_ms": 11.338552,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.348756,
+                "thread_cpu_ms": 2.341842,
+                "commit_to_pixels_ms": 11.347135,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.482149,
+                "thread_cpu_ms": 2.475405,
+                "commit_to_pixels_ms": 11.676971,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 4.153119,
+                "thread_cpu_ms": 4.128563,
+                "commit_to_pixels_ms": 672.439027,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 3.596981,
+                "thread_cpu_ms": 3.58222,
+                "commit_to_pixels_ms": 16.118982,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.544683,
+                "thread_cpu_ms": 2.534493,
+                "commit_to_pixels_ms": 11.789196,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.303919,
+                "thread_cpu_ms": 2.298099,
+                "commit_to_pixels_ms": 11.500254,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.382106,
+                "thread_cpu_ms": 2.375471,
+                "commit_to_pixels_ms": 11.659407,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.279438,
+                "thread_cpu_ms": 2.273839,
+                "commit_to_pixels_ms": 11.438216,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.511204,
+                "thread_cpu_ms": 2.492787,
+                "commit_to_pixels_ms": 640.716686,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.745851,
+                "thread_cpu_ms": 2.736124,
+                "commit_to_pixels_ms": 11.60246,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.406696,
+                "thread_cpu_ms": 2.397811,
+                "commit_to_pixels_ms": 11.372067,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.185943,
+                "thread_cpu_ms": 2.179711,
+                "commit_to_pixels_ms": 10.867181,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.199437,
+                "thread_cpu_ms": 2.193059,
+                "commit_to_pixels_ms": 10.906687,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.206236,
+                "thread_cpu_ms": 2.200192,
+                "commit_to_pixels_ms": 10.786986,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.537744,
+                "thread_cpu_ms": 2.518195,
+                "commit_to_pixels_ms": 688.90121,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 3.034753,
+                "thread_cpu_ms": 3.025917,
+                "commit_to_pixels_ms": 11.742383,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.244519,
+                "thread_cpu_ms": 2.237832,
+                "commit_to_pixels_ms": 11.034791,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.172674,
+                "thread_cpu_ms": 2.166804,
+                "commit_to_pixels_ms": 10.882848,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.487751,
+                "thread_cpu_ms": 2.480896,
+                "commit_to_pixels_ms": 11.510539,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.236268,
+                "thread_cpu_ms": 2.231032,
+                "commit_to_pixels_ms": 10.818313,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.470058,
+                "thread_cpu_ms": 2.447805,
+                "commit_to_pixels_ms": 749.294547,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.533162,
+                "thread_cpu_ms": 2.524282,
+                "commit_to_pixels_ms": 11.196475,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.182963,
+                "thread_cpu_ms": 2.177155,
+                "commit_to_pixels_ms": 10.76789,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.133358,
+                "thread_cpu_ms": 2.127951,
+                "commit_to_pixels_ms": 10.718098,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.260719,
+                "thread_cpu_ms": 2.254581,
+                "commit_to_pixels_ms": 11.08924,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.188984,
+                "thread_cpu_ms": 2.183373,
+                "commit_to_pixels_ms": 10.980574,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.39576,
+                "thread_cpu_ms": 2.378084,
+                "commit_to_pixels_ms": 676.851168,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.513599,
+                "thread_cpu_ms": 2.504336,
+                "commit_to_pixels_ms": 11.396158,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.175021,
+                "thread_cpu_ms": 2.169384,
+                "commit_to_pixels_ms": 12.445812,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.559037,
+                "thread_cpu_ms": 2.549547,
+                "commit_to_pixels_ms": 11.682388,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.483156,
+                "thread_cpu_ms": 2.472542,
+                "commit_to_pixels_ms": 11.891741,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.409622,
+                "thread_cpu_ms": 2.40076,
+                "commit_to_pixels_ms": 11.319794,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.286902,
+                "thread_cpu_ms": 2.27034,
+                "commit_to_pixels_ms": 656.543267,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 3.082541,
+                "thread_cpu_ms": 3.06762,
+                "commit_to_pixels_ms": 12.776299,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.500962,
+                "thread_cpu_ms": 2.49466,
+                "commit_to_pixels_ms": 11.389951,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.349199,
+                "thread_cpu_ms": 2.342791,
+                "commit_to_pixels_ms": 11.398469,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.310614,
+                "thread_cpu_ms": 2.303562,
+                "commit_to_pixels_ms": 11.319689,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.437166,
+                "thread_cpu_ms": 2.429367,
+                "commit_to_pixels_ms": 11.45279,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 5.156947,
+                "thread_cpu_ms": 5.130946,
+                "commit_to_pixels_ms": 664.834112,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.634445,
+                "thread_cpu_ms": 2.624683,
+                "commit_to_pixels_ms": 12.543428,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.771815,
+                "thread_cpu_ms": 2.762124,
+                "commit_to_pixels_ms": 13.413969,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.641512,
+                "thread_cpu_ms": 2.634726,
+                "commit_to_pixels_ms": 12.202187,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.480429,
+                "thread_cpu_ms": 2.473602,
+                "commit_to_pixels_ms": 12.434336,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.470142,
+                "thread_cpu_ms": 2.462801,
+                "commit_to_pixels_ms": 11.62299,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.688673,
+                "thread_cpu_ms": 2.664111,
+                "commit_to_pixels_ms": 658.570319,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.524138,
+                "thread_cpu_ms": 2.514838,
+                "commit_to_pixels_ms": 11.805807,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.517358,
+                "thread_cpu_ms": 2.507396,
+                "commit_to_pixels_ms": 12.871489,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.738306,
+                "thread_cpu_ms": 2.726558,
+                "commit_to_pixels_ms": 12.063072,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 3.073888,
+                "thread_cpu_ms": 3.059942,
+                "commit_to_pixels_ms": 16.172192,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 3.690968,
+                "thread_cpu_ms": 3.562195,
+                "commit_to_pixels_ms": 12.910351,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          }
+        ],
+        "median_commit_to_pixels_ms": 11.476522
+      },
+      "candidate": {
+        "commits": 96,
+        "median_wall_ms": 2.0405854999999997,
+        "median_thread_cpu_ms": 2.0240675,
+        "runs": [
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 1.874555,
+                "thread_cpu_ms": 1.858043,
+                "commit_to_pixels_ms": 631.799873,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.277822,
+                "thread_cpu_ms": 2.268144,
+                "commit_to_pixels_ms": 10.191948,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.837484,
+                "thread_cpu_ms": 1.830881,
+                "commit_to_pixels_ms": 9.911562,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.824006,
+                "thread_cpu_ms": 1.818204,
+                "commit_to_pixels_ms": 9.787457,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 1.836004,
+                "thread_cpu_ms": 1.82935,
+                "commit_to_pixels_ms": 10.284869,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 1.999879,
+                "thread_cpu_ms": 1.993049,
+                "commit_to_pixels_ms": 11.28615,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.048769,
+                "thread_cpu_ms": 2.031502,
+                "commit_to_pixels_ms": 689.350776,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.196179,
+                "thread_cpu_ms": 2.185804,
+                "commit_to_pixels_ms": 10.401985,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.930511,
+                "thread_cpu_ms": 1.924584,
+                "commit_to_pixels_ms": 10.106806,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.784434,
+                "thread_cpu_ms": 1.778994,
+                "commit_to_pixels_ms": 9.81001,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 1.953247,
+                "thread_cpu_ms": 1.946531,
+                "commit_to_pixels_ms": 10.351198,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.084473,
+                "thread_cpu_ms": 2.077117,
+                "commit_to_pixels_ms": 10.219561,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 1.90213,
+                "thread_cpu_ms": 1.886197,
+                "commit_to_pixels_ms": 658.887327,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.180972,
+                "thread_cpu_ms": 2.171853,
+                "commit_to_pixels_ms": 10.317991,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.979545,
+                "thread_cpu_ms": 1.973679,
+                "commit_to_pixels_ms": 10.161478,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.853285,
+                "thread_cpu_ms": 1.847618,
+                "commit_to_pixels_ms": 10.021706,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.121458,
+                "thread_cpu_ms": 2.111802,
+                "commit_to_pixels_ms": 12.051964,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 3.278043,
+                "thread_cpu_ms": 3.267719,
+                "commit_to_pixels_ms": 15.437414,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 1.815291,
+                "thread_cpu_ms": 1.799261,
+                "commit_to_pixels_ms": 639.060289,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.213663,
+                "thread_cpu_ms": 2.205828,
+                "commit_to_pixels_ms": 10.304329,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.877453,
+                "thread_cpu_ms": 1.871056,
+                "commit_to_pixels_ms": 9.867707,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.80982,
+                "thread_cpu_ms": 1.803849,
+                "commit_to_pixels_ms": 10.100588,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.090755,
+                "thread_cpu_ms": 2.083481,
+                "commit_to_pixels_ms": 10.402326,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 1.899506,
+                "thread_cpu_ms": 1.893926,
+                "commit_to_pixels_ms": 10.263655,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.063504,
+                "thread_cpu_ms": 2.04752,
+                "commit_to_pixels_ms": 716.510069,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.227741,
+                "thread_cpu_ms": 2.218746,
+                "commit_to_pixels_ms": 10.27888,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.870291,
+                "thread_cpu_ms": 1.864009,
+                "commit_to_pixels_ms": 9.718624,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.776879,
+                "thread_cpu_ms": 1.771242,
+                "commit_to_pixels_ms": 9.713166,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 1.953152,
+                "thread_cpu_ms": 1.946797,
+                "commit_to_pixels_ms": 10.534017,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 3.369435,
+                "thread_cpu_ms": 3.36111,
+                "commit_to_pixels_ms": 18.193257,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 1.893142,
+                "thread_cpu_ms": 1.876899,
+                "commit_to_pixels_ms": 668.117486,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.229602,
+                "thread_cpu_ms": 2.220592,
+                "commit_to_pixels_ms": 10.214341,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.785868,
+                "thread_cpu_ms": 1.780135,
+                "commit_to_pixels_ms": 9.93987,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.990166,
+                "thread_cpu_ms": 1.984783,
+                "commit_to_pixels_ms": 10.431568,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 1.876127,
+                "thread_cpu_ms": 1.869484,
+                "commit_to_pixels_ms": 10.009716,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 1.817125,
+                "thread_cpu_ms": 1.811408,
+                "commit_to_pixels_ms": 9.887342,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.033674,
+                "thread_cpu_ms": 2.016633,
+                "commit_to_pixels_ms": 595.00773,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.484432,
+                "thread_cpu_ms": 2.475294,
+                "commit_to_pixels_ms": 11.063823,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.016069,
+                "thread_cpu_ms": 2.009886,
+                "commit_to_pixels_ms": 10.506099,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.134734,
+                "thread_cpu_ms": 2.125829,
+                "commit_to_pixels_ms": 11.382732,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.249414,
+                "thread_cpu_ms": 2.238466,
+                "commit_to_pixels_ms": 11.236655,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.372642,
+                "thread_cpu_ms": 2.199812,
+                "commit_to_pixels_ms": 10.985505,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 1.836144,
+                "thread_cpu_ms": 1.819873,
+                "commit_to_pixels_ms": 676.490049,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.129473,
+                "thread_cpu_ms": 2.120466,
+                "commit_to_pixels_ms": 10.184249,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.846356,
+                "thread_cpu_ms": 1.84049,
+                "commit_to_pixels_ms": 9.869602,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.817484,
+                "thread_cpu_ms": 1.811453,
+                "commit_to_pixels_ms": 9.669857,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 1.941994,
+                "thread_cpu_ms": 1.935665,
+                "commit_to_pixels_ms": 9.86541,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 1.783887,
+                "thread_cpu_ms": 1.77803,
+                "commit_to_pixels_ms": 9.850817,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 1.914543,
+                "thread_cpu_ms": 1.897031,
+                "commit_to_pixels_ms": 616.838336,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.258174,
+                "thread_cpu_ms": 2.248504,
+                "commit_to_pixels_ms": 10.448204,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.059437,
+                "thread_cpu_ms": 2.051204,
+                "commit_to_pixels_ms": 10.55015,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.079723,
+                "thread_cpu_ms": 2.071581,
+                "commit_to_pixels_ms": 10.507594,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 1.961664,
+                "thread_cpu_ms": 1.953273,
+                "commit_to_pixels_ms": 9.980352,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 1.967285,
+                "thread_cpu_ms": 1.95971,
+                "commit_to_pixels_ms": 10.86756,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 1.847974,
+                "thread_cpu_ms": 1.830691,
+                "commit_to_pixels_ms": 641.406695,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.169449,
+                "thread_cpu_ms": 2.159607,
+                "commit_to_pixels_ms": 10.106341,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.894959,
+                "thread_cpu_ms": 1.888918,
+                "commit_to_pixels_ms": 9.981039,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.927524,
+                "thread_cpu_ms": 2.917986,
+                "commit_to_pixels_ms": 14.167318,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.948894,
+                "thread_cpu_ms": 2.939841,
+                "commit_to_pixels_ms": 11.683998,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.09343,
+                "thread_cpu_ms": 2.085404,
+                "commit_to_pixels_ms": 11.121846,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.14603,
+                "thread_cpu_ms": 2.128808,
+                "commit_to_pixels_ms": 640.073371,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.286192,
+                "thread_cpu_ms": 2.276797,
+                "commit_to_pixels_ms": 11.364395,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.30242,
+                "thread_cpu_ms": 2.29243,
+                "commit_to_pixels_ms": 12.338771,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 4.053113,
+                "thread_cpu_ms": 4.038584,
+                "commit_to_pixels_ms": 19.18545,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 3.884653,
+                "thread_cpu_ms": 3.867691,
+                "commit_to_pixels_ms": 18.918625,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 3.766557,
+                "thread_cpu_ms": 3.753216,
+                "commit_to_pixels_ms": 15.594755,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.97756,
+                "thread_cpu_ms": 2.959084,
+                "commit_to_pixels_ms": 743.104151,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.149463,
+                "thread_cpu_ms": 2.139726,
+                "commit_to_pixels_ms": 10.056908,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.985874,
+                "thread_cpu_ms": 1.97804,
+                "commit_to_pixels_ms": 10.148616,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.873896,
+                "thread_cpu_ms": 1.867092,
+                "commit_to_pixels_ms": 9.903405,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.019137,
+                "thread_cpu_ms": 2.011062,
+                "commit_to_pixels_ms": 10.577733,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.047497,
+                "thread_cpu_ms": 2.038729,
+                "commit_to_pixels_ms": 10.528131,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.118816,
+                "thread_cpu_ms": 2.102497,
+                "commit_to_pixels_ms": 634.93644,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.159821,
+                "thread_cpu_ms": 2.151504,
+                "commit_to_pixels_ms": 10.485783,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.824094,
+                "thread_cpu_ms": 1.817585,
+                "commit_to_pixels_ms": 9.789719,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.778608,
+                "thread_cpu_ms": 1.772578,
+                "commit_to_pixels_ms": 9.799902,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 1.794888,
+                "thread_cpu_ms": 1.788359,
+                "commit_to_pixels_ms": 9.690164,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 1.859328,
+                "thread_cpu_ms": 1.853477,
+                "commit_to_pixels_ms": 10.154702,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.131582,
+                "thread_cpu_ms": 2.113411,
+                "commit_to_pixels_ms": 965.06443,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 3.720957,
+                "thread_cpu_ms": 3.709342,
+                "commit_to_pixels_ms": 15.975039,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 3.363946,
+                "thread_cpu_ms": 3.350685,
+                "commit_to_pixels_ms": 17.949948,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 3.767088,
+                "thread_cpu_ms": 3.754149,
+                "commit_to_pixels_ms": 15.665226,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 3.067112,
+                "thread_cpu_ms": 3.05675,
+                "commit_to_pixels_ms": 15.03477,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.861224,
+                "thread_cpu_ms": 2.850544,
+                "commit_to_pixels_ms": 14.580396,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 1.814567,
+                "thread_cpu_ms": 1.798408,
+                "commit_to_pixels_ms": 653.557001,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.483147,
+                "thread_cpu_ms": 2.472492,
+                "commit_to_pixels_ms": 10.692152,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 2.01973,
+                "thread_cpu_ms": 2.013482,
+                "commit_to_pixels_ms": 9.912737,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 1.926676,
+                "thread_cpu_ms": 1.92057,
+                "commit_to_pixels_ms": 10.398875,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 2.474127,
+                "thread_cpu_ms": 2.46075,
+                "commit_to_pixels_ms": 11.579931,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 2.218775,
+                "thread_cpu_ms": 2.208338,
+                "commit_to_pixels_ms": 12.360157,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          },
+          {
+            "pages_at_open": 1,
+            "commits": [
+              {
+                "wall_ms": 2.197249,
+                "thread_cpu_ms": 2.174301,
+                "commit_to_pixels_ms": 663.25819,
+                "patch_sha256": "50171bb4a27329fcd6b2bca792a65eb270cafc7b57f9be7b157099214bd5f596"
+              },
+              {
+                "wall_ms": 2.203873,
+                "thread_cpu_ms": 2.195586,
+                "commit_to_pixels_ms": 10.364103,
+                "patch_sha256": "c6fccc03ee1677179aea81d1d275e20256c0193750ba9cca8c517ec4e464edd3"
+              },
+              {
+                "wall_ms": 1.901328,
+                "thread_cpu_ms": 1.89543,
+                "commit_to_pixels_ms": 10.409084,
+                "patch_sha256": "71b094c2ea85c6cf6a01f1c919fe35b1c47f1b45e4f3950515364a94427398f1"
+              },
+              {
+                "wall_ms": 2.333146,
+                "thread_cpu_ms": 2.325436,
+                "commit_to_pixels_ms": 10.798381,
+                "patch_sha256": "15ffa29510354471ffcc19c1f56eb3ab22bdd7a4cefd508ef247f6cc23b61f13"
+              },
+              {
+                "wall_ms": 1.955241,
+                "thread_cpu_ms": 1.9491,
+                "commit_to_pixels_ms": 10.156022,
+                "patch_sha256": "b766024411052fbc5755ed68e7eaf693f0a4c0be48113dee12ea900546f337f1"
+              },
+              {
+                "wall_ms": 1.990607,
+                "thread_cpu_ms": 1.983181,
+                "commit_to_pixels_ms": 10.380225,
+                "patch_sha256": "8ca1d11a2ee3780d89be76829567824061a06c7d58c933581d9b543cdefba988"
+              }
+            ]
+          }
+        ],
+        "median_commit_to_pixels_ms": 10.495941
+      }
+    }
+  }
+}

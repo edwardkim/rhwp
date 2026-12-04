@@ -1,0 +1,12 @@
+{
+  "id": "issue9709-hancom2020-print-faces",
+  "substitutions": {
+    "KoPub바탕체 Bold": "Haansoft Batang",
+    "KoPub바탕체 Light": "Haansoft Batang",
+    "KoPub돋움체 Medium": "Haansoft Batang",
+    "KoPub돋움체 Light": "Haansoft Batang",
+    "KoPub돋움체 Bold": "Haansoft Batang",
+    "한컴바탕": "Haansoft Batang",
+    "함초롬바탕": "HCR Batang"
+  }
+}

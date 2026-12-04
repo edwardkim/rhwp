@@ -5682,37 +5682,61 @@ impl HwpDocument {
     /// 반환: JSON `{"ok":true, "paraIdx":N, "controlIdx":N}`
     #[wasm_bindgen(js_name = groupShapes)]
     pub fn group_shapes(&mut self, json: &str) -> Result<String, JsValue> {
-        let sec = json_u32(json, "sectionIdx").unwrap_or(0) as usize;
-        // targets 배열 파싱
-        let targets: Vec<(usize, usize)> = {
-            let mut result = Vec::new();
-            // 간단한 JSON 배열 파싱: "targets":[{"paraIdx":N,"controlIdx":N},...]
-            if let Some(start) = json.find("\"targets\"") {
-                let rest = &json[start..];
-                if let Some(arr_start) = rest.find('[') {
-                    if let Some(arr_end) = rest.find(']') {
-                        let arr = &rest[arr_start + 1..arr_end];
-                        // 각 {} 블록에서 paraIdx, controlIdx 추출
-                        let mut pos = 0;
-                        while let Some(obj_start) = arr[pos..].find('{') {
-                            let obj_start = pos + obj_start;
-                            if let Some(obj_end) = arr[obj_start..].find('}') {
-                                let obj = &arr[obj_start..obj_start + obj_end + 1];
-                                let pi = json_u32(obj, "paraIdx").unwrap_or(0) as usize;
-                                let ci = json_u32(obj, "controlIdx").unwrap_or(0) as usize;
-                                result.push((pi, ci));
-                                pos = obj_start + obj_end + 1;
-                            } else {
-                                break;
-                            }
-                        }
+        // serde's derived structs also accept positional arrays by default.
+        struct JsonObject<T>(T);
+
+        impl<'de, T: serde::Deserialize<'de>> serde::Deserialize<'de> for JsonObject<T> {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                struct ObjectVisitor<T>(std::marker::PhantomData<T>);
+
+                impl<'de, T: serde::Deserialize<'de>> serde::de::Visitor<'de> for ObjectVisitor<T> {
+                    type Value = JsonObject<T>;
+
+                    fn expecting(
+                        &self,
+                        formatter: &mut std::fmt::Formatter<'_>,
+                    ) -> std::fmt::Result {
+                        formatter.write_str("a JSON object")
+                    }
+
+                    fn visit_map<A: serde::de::MapAccess<'de>>(
+                        self,
+                        map: A,
+                    ) -> Result<Self::Value, A::Error> {
+                        T::deserialize(serde::de::value::MapAccessDeserializer::new(map))
+                            .map(JsonObject)
                     }
                 }
+
+                deserializer.deserialize_map(ObjectVisitor(std::marker::PhantomData))
             }
-            result
-        };
-        self.group_shapes_native(sec, &targets)
-            .map_err(|e| e.into())
+        }
+
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Target {
+            para_idx: u32,
+            control_idx: u32,
+        }
+
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Options {
+            section_idx: u32,
+            targets: Vec<JsonObject<Target>>,
+        }
+
+        let JsonObject(options): JsonObject<Options> =
+            serde_json::from_str(json).map_err(|error| {
+                HwpError::RenderError(format!("도형 묶기 대상 JSON이 올바르지 않습니다: {error}"))
+            })?;
+        let targets: Vec<_> = options
+            .targets
+            .into_iter()
+            .map(|JsonObject(target)| (target.para_idx as usize, target.control_idx as usize))
+            .collect();
+        self.group_shapes_native(options.section_idx as usize, &targets)
+            .map_err(|error| error.into())
     }
 
     /// GroupShape를 풀어 자식 개체들을 개별로 복원한다.

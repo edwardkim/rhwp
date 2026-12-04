@@ -114,6 +114,9 @@ impl TypesetEngine {
                 &measured_tables,
                 styles,
                 paint_composed.get(para_index),
+                para_index
+                    .checked_sub(1)
+                    .and_then(|i| paint_paragraphs.get(i)),
                 paint_paragraphs.get(para_index + 1),
                 st.current_items.is_empty(),
             );

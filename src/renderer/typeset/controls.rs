@@ -695,6 +695,10 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
         });
     }
     st.register_side_wrap_picture(para_idx, ctrl_idx, para, Some(para_start_height), styles);
+    // 쪽·종이 기준 자리차지 개체의 밴드는 표를 품은 문단에서도 뒤 문단의 시작을 민다. 글 문단의
+    // 개체 배치(`section/controls.rs`)와 같은 등록을 쓴다([#9698] 2016 본예산 교육자료 10쪽 문단 110: 종이 기준 그림
+    // 밴드 아래끝 28344 = 다음 문단 저장 줄).
+    st.register_page_anchored_topbottom_band(para_idx, ctrl_idx, para);
     if spills_to_leaving_page {
         // 개체만 남기고 그 줄은 저장 리셋대로 다음 쪽에서 시작한다. 줄에 다른 내용이 없어도
         // 쪽은 열린다(156569782: 한컴 2쪽은 빈 줄 하나뿐인 쪽).
@@ -877,6 +881,7 @@ pub(super) fn try_place_stored_tac_paragraph(
                             measured_tables,
                             styles,
                             composed,
+                            para_idx.checked_sub(1).and_then(|i| paragraphs.get(i)),
                             paragraphs.get(para_idx + 1),
                             is_column_top,
                         )

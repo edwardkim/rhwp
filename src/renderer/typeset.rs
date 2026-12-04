@@ -4131,6 +4131,7 @@ impl TypesetEngine {
         measured_tables: &[MeasuredTable],
         styles: &ResolvedStyleSet,
         composed: Option<&ComposedParagraph>,
+        prev_para: Option<&Paragraph>,
         next_para: Option<&Paragraph>,
         is_column_top: bool,
     ) -> FormattedTable {
@@ -4142,6 +4143,7 @@ impl TypesetEngine {
             measured_tables,
             styles,
             composed,
+            prev_para,
             next_para,
             is_column_top,
             &crate::storage::Unbounded,
@@ -4160,6 +4162,7 @@ impl TypesetEngine {
         measured_tables: &[MeasuredTable],
         styles: &ResolvedStyleSet,
         composed: Option<&ComposedParagraph>,
+        prev_para: Option<&Paragraph>,
         next_para: Option<&Paragraph>,
         is_column_top: bool,
         storage: &S,
@@ -4179,6 +4182,7 @@ impl TypesetEngine {
                 measured_tables,
                 styles,
                 composed,
+                prev_para,
                 next_para,
                 is_column_top,
                 external_flow,
@@ -6911,11 +6915,20 @@ impl TypesetEngine {
         para: &Paragraph,
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
+        moved_table: Option<&crate::model::table::Table>,
     ) -> bool {
         if !para_has_visible_text(para) {
             return false;
         }
-        self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles, false)
+        self.pre_emit_deferred_host_lines_until(
+            st,
+            para_idx,
+            para,
+            composed_all,
+            styles,
+            false,
+            moved_table,
+        )
     }
 
     /// [#7677] 쪽을 넘긴 자리차지(PARA·TopAndBottom) RowBreak 표의 **마지막 조각 뒤** host 글줄을
@@ -6945,9 +6958,12 @@ impl TypesetEngine {
         styles: &ResolvedStyleSet,
         host_push: f64,
     ) -> bool {
-        if !crate::renderer::float_placement::partial_table_defers_visible_host(
-            para, table, ctrl_idx,
-        ) || st.pre_emitted_host_paras.contains(&para_idx)
+        let stored_tail = st.take_pre_emitted_host_tail(para_idx);
+        if stored_tail.is_none()
+            && (st.pre_emitted_host_paras.contains(&para_idx)
+                || !crate::renderer::float_placement::partial_table_defers_visible_host(
+                    para, table, ctrl_idx,
+                ))
         {
             return false;
         }
@@ -6967,14 +6983,20 @@ impl TypesetEngine {
                 .iter()
                 .any(|run| run.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}'))
         };
-        let Some(start_line) = comp.lines.iter().position(has_real_text) else {
-            return false;
+        let (start_line, end_line) = match stored_tail {
+            Some(range) => range,
+            None => {
+                let Some(first) = comp.lines.iter().position(has_real_text) else {
+                    return false;
+                };
+                let end = comp
+                    .lines
+                    .iter()
+                    .rposition(has_real_text)
+                    .map_or(first + 1, |i| i + 1);
+                (first, end)
+            }
         };
-        let end_line = comp
-            .lines
-            .iter()
-            .rposition(has_real_text)
-            .map_or(comp.lines.len(), |i| i + 1);
         let col_w = st
             .layout
             .column_areas
@@ -7002,8 +7024,12 @@ impl TypesetEngine {
             start_line,
             end_line,
         });
-        if start_line == 0 {
-            st.record_float_pushed_line_spacing(para_idx, host_push.max(0.0));
+        if start_line == 0 || stored_tail.is_some() {
+            let spacing = stored_tail.map_or(host_push, |_| {
+                // 되감김 줄은 저장된 끝 조각의 아래 여백 다음에 시작한다.
+                hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi)
+            });
+            st.record_float_pushed_line_spacing(para_idx, spacing.max(0.0));
         }
         st.advance_flow_by(host_h);
         true
@@ -7069,7 +7095,14 @@ impl TypesetEngine {
             if empty_stored_host {
                 engine.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles, false)
             } else {
-                engine.pre_emit_visible_rowbreak_host_text(st, para_idx, para, composed_all, styles)
+                engine.pre_emit_visible_rowbreak_host_text(
+                    st,
+                    para_idx,
+                    para,
+                    composed_all,
+                    styles,
+                    Some(table),
+                )
             }
         };
         let host_vpos = host_seg.vertical_pos;

@@ -1,0 +1,47 @@
+{
+  "9708": {
+    "pages": 516,
+    "raw_below_published": 18,
+    "matched_baseline": 489,
+    "matched_declines": [],
+    "unexplained": [],
+    "base_below_2pp": [],
+    "below_98": []
+  },
+  "9730-whole": {
+    "pages": 120,
+    "raw_below_published": 0,
+    "matched_baseline": 0,
+    "matched_declines": [],
+    "unexplained": [],
+    "base_below_2pp": [],
+    "below_98": []
+  },
+  "9687": {
+    "pages": 16,
+    "raw_below_published": 0,
+    "matched_baseline": 0,
+    "matched_declines": [],
+    "unexplained": [],
+    "base_below_2pp": [],
+    "below_98": []
+  },
+  "9730": {
+    "pages": 6,
+    "raw_below_published": 0,
+    "matched_baseline": 0,
+    "matched_declines": [],
+    "unexplained": [],
+    "base_below_2pp": [],
+    "below_98": []
+  },
+  "9751": {
+    "pages": 4,
+    "raw_below_published": 0,
+    "matched_baseline": 0,
+    "matched_declines": [],
+    "unexplained": [],
+    "base_below_2pp": [],
+    "below_98": []
+  }
+}

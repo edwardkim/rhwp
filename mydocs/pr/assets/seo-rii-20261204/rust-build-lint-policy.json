@@ -1,0 +1,30 @@
+{
+  "head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "platform": "macOS arm64",
+  "checks": {
+    "native-clippy": {
+      "exit": 0,
+      "log_sha256": "1f97671af7dcd397313ac61ecdd1a38f865050c958f659474a67ab01ca4d1a28"
+    },
+    "wasm-clippy": {
+      "exit": 0,
+      "log_sha256": "eb8557d8525ca4c72e1944a12f86b1af1d8879a3693c5545ed3fe85ce4d1605d"
+    },
+    "workspace-build": {
+      "exit": 0,
+      "log_sha256": "b59a977cfe44625c42dbdbb0c449107b2d9e3891b06ba1c2d752479c9d348a4b"
+    },
+    "workspace-clippy": {
+      "exit": 0,
+      "log_sha256": "931117de52e3850e5bf85f9b5e09618d6e1f8971da7ad69143c78ab3a02cc21d"
+    },
+    "suite-policy": {
+      "exit": 0,
+      "log_sha256": "08281d8a5709b830b4c4a835da9fe333e2afb8fa5eaad250461780deeeb710df"
+    },
+    "unit-tier-policy": {
+      "exit": 0,
+      "log_sha256": "dee262356bb2ad3d464c331a7888262da2eb25f6799e90c8cc53dcdcdecce9fe"
+    }
+  }
+}
