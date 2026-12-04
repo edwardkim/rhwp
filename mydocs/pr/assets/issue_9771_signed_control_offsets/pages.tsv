@@ -1,0 +1,17 @@
+format	sample	hancom	renderer	page	tolerant_content_match_percent
+hwp	hwp-signed-offset-before-2020	2020	native	1	100.00
+hwp	hwp-signed-offset-before-2020	2020	wasm	1	100.00
+hwp	hwp-signed-offset-before-2024	2024	native	1	100.00
+hwp	hwp-signed-offset-before-2024	2024	wasm	1	100.00
+hwp	hwp-signed-offset-after-2020	2020	native	1	100.00
+hwp	hwp-signed-offset-after-2020	2020	wasm	1	100.00
+hwp	hwp-signed-offset-after-2024	2024	native	1	100.00
+hwp	hwp-signed-offset-after-2024	2024	wasm	1	100.00
+hwpx	hwpx-signed-offset-before-2020	2020	native	1	100.00
+hwpx	hwpx-signed-offset-before-2020	2020	wasm	1	100.00
+hwpx	hwpx-signed-offset-before-2024	2024	native	1	100.00
+hwpx	hwpx-signed-offset-before-2024	2024	wasm	1	100.00
+hwpx	hwpx-signed-offset-after-2020	2020	native	1	100.00
+hwpx	hwpx-signed-offset-after-2020	2020	wasm	1	100.00
+hwpx	hwpx-signed-offset-after-2024	2024	native	1	100.00
+hwpx	hwpx-signed-offset-after-2024	2024	wasm	1	100.00
