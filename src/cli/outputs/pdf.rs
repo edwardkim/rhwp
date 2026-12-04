@@ -654,7 +654,12 @@ fn report_direct_preflight(
     } else {
         for issue in &report.issues {
             match issue.location.page_index {
-                Some(index) => println!("쪽 {}: {}", pages[index], issue.message),
+                Some(index) => println!(
+                    "원본 쪽 {} (선택 순번 {}): {}",
+                    pages[index],
+                    index + 1,
+                    issue.message
+                ),
                 None => println!("{}", issue.message),
             }
         }
