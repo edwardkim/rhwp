@@ -16,7 +16,9 @@ export type CellBlockLetterCommandId =
   | 'table:cell-width-equal'
   | 'table:border-each'
   | 'table:border-one'
-  | 'table:cell-props';
+  | 'table:cell-props'
+  | 'table:flip'
+  | 'table:auto-fill';
 
 export type CellBlockLetterShortcutResolution =
   | { kind: 'dispatch'; commandId: CellBlockLetterCommandId }
@@ -25,7 +27,8 @@ export type CellBlockLetterShortcutResolution =
 /**
  * F5 셀 블록에서 수정자 없는 물리 키 → 셀 명령 (한/글 공식 단축키 표).
  * S 셀 나누기, M 셀 합치기, H 줄 높이를 같게, W 칸 너비를 같게,
- * L/C 각 셀마다 테두리/배경, B/F 하나의 셀처럼 테두리/배경.
+ * L/C 각 셀마다 테두리/배경, B/F 하나의 셀처럼 테두리/배경, P 표/셀 속성,
+ * T 표 뒤집기, A 표 자동 채우기.
  */
 const CELL_BLOCK_LETTER_COMMANDS: Record<string, CellBlockLetterCommandId> = {
   s: 'table:cell-split',
@@ -37,11 +40,13 @@ const CELL_BLOCK_LETTER_COMMANDS: Record<string, CellBlockLetterCommandId> = {
   b: 'table:border-one',
   f: 'table:border-one',
   p: 'table:cell-props',
+  t: 'table:flip',
+  a: 'table:auto-fill',
 };
 
 /** 두벌식 자판에서 위 물리 키가 내는 자모. */
 const CELL_BLOCK_LETTER_JAMO: Record<string, string> = {
-  ㄴ: 's', ㅡ: 'm', ㅗ: 'h', ㅈ: 'w', ㅣ: 'l', ㅊ: 'c', ㅠ: 'b', ㄹ: 'f', ㅔ: 'p',
+  ㄴ: 's', ㅡ: 'm', ㅗ: 'h', ㅈ: 'w', ㅣ: 'l', ㅊ: 'c', ㅠ: 'b', ㄹ: 'f', ㅔ: 'p', ㅅ: 't', ㅁ: 'a',
 };
 
 type CellBlockLetterImeGuardState = 'idle' | 'armed' | 'composition';

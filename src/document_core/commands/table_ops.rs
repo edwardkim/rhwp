@@ -2709,6 +2709,185 @@ impl DocumentCore {
         )))
     }
 
+    /// 표의 칸(`Width`) 또는 줄(`Height`) 격자선 위치(HWPUNIT)를 구한다.
+    ///
+    /// 칸은 셀 너비에서, 줄은 화면에 그린 행 높이에서 잰다. 잴 수 없으면 선언한 너비·높이로 대신한다.
+    fn table_axis_bounds(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        axis: crate::model::table::CellSizeAxis,
+    ) -> Result<Vec<i64>, HwpError> {
+        use crate::model::table::CellSizeAxis;
+        let cumulative = |sizes: Vec<u32>| {
+            let mut bounds = vec![0i64];
+            let mut total = 0i64;
+            for s in sizes {
+                total += i64::from(s);
+                bounds.push(total);
+            }
+            bounds
+        };
+        if axis == CellSizeAxis::Width {
+            let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            return Ok(table
+                .column_bounds()
+                .unwrap_or_else(|| cumulative(table.get_column_widths())));
+        }
+        self.paginate_if_needed();
+        let row_count = usize::from(
+            self.get_table_mut(section_idx, parent_para_idx, control_idx)?
+                .row_count,
+        );
+        let measured = self.measured_tables.get(section_idx).and_then(|tables| {
+            tables.iter().find(|t| {
+                t.para_index == parent_para_idx
+                    && t.control_index == control_idx
+                    && t.unwrapped_table_depth == 0
+                    && t.row_heights.len() == row_count
+            })
+        });
+        if let Some(rows) = measured {
+            let mut bounds = vec![0i64];
+            let mut total = 0.0f64;
+            for height in &rows.row_heights {
+                total += height * 7200.0 / self.dpi;
+                bounds.push(total.round() as i64);
+            }
+            return Ok(bounds);
+        }
+        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        Ok(cumulative(table.get_row_heights()))
+    }
+
+    /// 격자를 다시 나눈 표를 다시 그리고 `cellMap` JSON 을 돌려준다.
+    fn finish_table_regrid(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        reflow_cells: Vec<usize>,
+        moved_to: Vec<usize>,
+    ) -> Result<String, HwpError> {
+        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        let (row_count, col_count) = (table.row_count, table.col_count);
+        let reflow: Vec<(usize, usize)> = reflow_cells
+            .into_iter()
+            .filter(|&i| i < table.cells.len())
+            .map(|i| (i, table.cells[i].paragraphs.len()))
+            .collect();
+        self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, &reflow);
+        // 직전 측정의 행 배분이 새 크기의 하한이 되지 않도록 버린다 (equalize 와 같은 이유).
+        if let Some(measured) = self.measured_sections.get_mut(section_idx) {
+            measured
+                .tables
+                .retain(|t| t.para_index != parent_para_idx || t.control_index != control_idx);
+        }
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+        self.event_log.push(DocumentEvent::CellSplit {
+            section: section_idx,
+            para: parent_para_idx,
+            ctrl: control_idx,
+        });
+        let moved_to: Vec<String> = moved_to.iter().map(usize::to_string).collect();
+        Ok(super::super::helpers::json_ok_with(&format!(
+            "\"rowCount\":{},\"colCount\":{},\"cellMap\":[{}]",
+            row_count,
+            col_count,
+            moved_to.join(",")
+        )))
+    }
+
+    /// 표 격자선 하나를 옮겨 셀 크기를 바꾼다 (한컴 셀 블록 Shift/Alt+방향키).
+    ///
+    /// `boundary` 는 `axis` 방향 격자선 번호(1..줄 수-1), `cross` 는 옮길 셀의 맞은 방향
+    /// 범위(포함)다. 그 격자선에서 끝나는 셀은 `delta` 만큼 커지고 시작하는 셀은 작아져
+    /// 표 크기는 그대로다. 반환은 `equalize_table_cell_sizes_native` 와 같다.
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_table_cell_edge_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        axis: crate::model::table::CellSizeAxis,
+        boundary: usize,
+        cross: (u16, u16),
+        delta: i64,
+    ) -> Result<String, HwpError> {
+        self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
+        let bounds = self.table_axis_bounds(section_idx, parent_para_idx, control_idx, axis)?;
+        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        let (moved_to, widened) = table
+            .move_cell_edge(axis, boundary, cross, delta, &bounds)
+            .map_err(HwpError::RenderError)?;
+        self.finish_table_regrid(section_idx, parent_para_idx, control_idx, widened, moved_to)
+    }
+
+    /// 표를 뒤집는다 (한컴 [표 - 표 뒤집기]). `mode` 는 `rows`·`cols`·`diagonal`·`cw`·`ccw`·`180`.
+    /// `flip_padding` 이면 셀 안 여백도 함께 돌린다. 반환은 `equalize_table_cell_sizes_native` 와 같다.
+    pub fn flip_table_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        mode: crate::model::table::TableFlip,
+        flip_padding: bool,
+    ) -> Result<String, HwpError> {
+        use crate::model::table::CellSizeAxis;
+        self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
+        let col_bounds =
+            self.table_axis_bounds(section_idx, parent_para_idx, control_idx, CellSizeAxis::Width)?;
+        let row_bounds = self.table_axis_bounds(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            CellSizeAxis::Height,
+        )?;
+        let map = mode.side_map();
+        let mut fills = std::mem::take(&mut self.document.doc_info.border_fills);
+        let mut appended = false;
+        let result = {
+            let mut remap = |id: u16| -> u16 {
+                let Some(old) = id.checked_sub(1).and_then(|i| fills.get(usize::from(i))) else {
+                    return id;
+                };
+                let mut bf = old.clone();
+                let b = old.borders;
+                bf.borders = [b[map[0]], b[map[1]], b[map[2]], b[map[3]]];
+                if bf.borders == old.borders {
+                    return id;
+                }
+                bf.raw_data = None;
+                if let Some(i) = fills
+                    .iter()
+                    .position(|e| super::super::helpers::border_fills_equal(e, &bf))
+                {
+                    return (i + 1) as u16;
+                }
+                fills.push(bf);
+                appended = true;
+                fills.len() as u16
+            };
+            match self.get_table_mut(section_idx, parent_para_idx, control_idx) {
+                Ok(table) => table
+                    .flip(mode, flip_padding, &col_bounds, &row_bounds, &mut remap)
+                    .map_err(HwpError::RenderError),
+                Err(e) => Err(e),
+            }
+        };
+        self.document.doc_info.border_fills = fills;
+        if appended {
+            self.document.doc_info.raw_stream_dirty = true;
+            self.rebuild_resolved_styles();
+        }
+        let moved_to = result?;
+        let all: Vec<usize> = (0..moved_to.len()).collect();
+        self.finish_table_regrid(section_idx, parent_para_idx, control_idx, all, moved_to)
+    }
+
     /// 표의 열별 폭(HWPUNIT)을 절대값으로 설정한다 (네이티브).
     ///
     /// `widths.len()` 은 표의 열 수와 같아야 한다. `insert_table_column` 과 달리

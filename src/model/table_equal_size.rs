@@ -204,6 +204,97 @@ impl Table {
                 })
             })
             .collect();
+        self.regrid_axis(height, &edges, &in_block, &moved, lines, shift)
+    }
+
+    /// 한 줄 방향의 격자선 `boundary`(`bounds` 의 번호)를 `delta` 만큼 옮긴다
+    /// (한컴 셀 블록 Shift/Alt+방향키).
+    ///
+    /// `cross`(포함 범위) 안의 셀 가운데 그 격자선에서 끝나는 셀은 커지고 시작하는 셀은
+    /// 그만큼 작아지므로 표 크기는 그대로다. `cross` 가 표 전체이면 줄·칸 전체 경계를,
+    /// 블록의 줄뿐이면 블록 셀만 옮긴다. 블록 밖 셀은 제자리를 지키도록 격자를 다시 나눈다.
+    /// 표 끝 격자선은 맞은편 셀이 없어 옮기지 않는다.
+    ///
+    /// 반환은 [`Table::equalize_cell_block`] 과 같다.
+    pub fn move_cell_edge(
+        &mut self,
+        axis: CellSizeAxis,
+        boundary: usize,
+        (cross_start, cross_end): (u16, u16),
+        delta: i64,
+        bounds: &[i64],
+    ) -> Result<(Vec<usize>, Vec<usize>), String> {
+        /// 줄이는 셀은 이보다 작아지지 않는다 (1mm).
+        const MIN_CELL: i64 = 283;
+        let height = axis == CellSizeAxis::Height;
+        let (lines, others) = if height {
+            (self.row_count, self.col_count)
+        } else {
+            (self.col_count, self.row_count)
+        };
+        let (b0, b1) = (usize::from(cross_start), usize::from(cross_end) + 1);
+        if boundary == 0 || boundary >= usize::from(lines) || b0 >= b1 || b1 > usize::from(others)
+        {
+            return Err("표 끝 경계는 옮길 수 없습니다".to_string());
+        }
+        if bounds.len() != usize::from(lines) + 1 || bounds.windows(2).any(|w| w[0] > w[1]) {
+            return Err("표 격자 경계가 올바르지 않습니다".to_string());
+        }
+        if delta == 0 {
+            return Err("옮길 거리가 없습니다".to_string());
+        }
+        let target = bounds[boundary] + delta;
+        let mut edges = Vec::with_capacity(self.cells.len());
+        let mut changed = vec![false; self.cells.len()];
+        for (i, cell) in self.cells.iter().enumerate() {
+            let (s, n, t, m) = if height {
+                (cell.row, cell.row_span, cell.col, cell.col_span)
+            } else {
+                (cell.col, cell.col_span, cell.row, cell.row_span)
+            };
+            let (s, e) = (usize::from(s), usize::from(s) + usize::from(n));
+            let (t, f) = (usize::from(t), usize::from(t) + usize::from(m));
+            if e > usize::from(lines) || f > usize::from(others) {
+                return Err("표 격자가 올바르지 않습니다".to_string());
+            }
+            let (mut from, mut to) = (bounds[s], bounds[e]);
+            let touches = s == boundary || e == boundary;
+            let overlaps = t < b1 && f > b0;
+            if touches && overlaps {
+                if t < b0 || f > b1 {
+                    return Err(
+                        "블록 경계에 걸친 병합 셀이 있어 크기를 바꿀 수 없습니다".to_string()
+                    );
+                }
+                if e == boundary {
+                    to = target;
+                } else {
+                    from = target;
+                }
+                let (old, new) = (bounds[e] - bounds[s], to - from);
+                if new < old && new < MIN_CELL {
+                    return Err("셀이 너무 작아집니다".to_string());
+                }
+                changed[i] = true;
+            }
+            edges.push((from, to));
+        }
+        self.regrid_axis(height, &edges, &changed, &|at: usize| bounds[at], lines, 0)
+    }
+
+    /// 셀마다 줄 방향 경계 `edges` 로 격자를 다시 나눈다.
+    ///
+    /// `set_size` 셀은 높이 방향일 때도 새 높이를 선언한다(너비는 늘 새 경계 사이 거리).
+    /// `zone_pos` 는 옛 격자선 번호의 새 위치, `shift` 는 표 크기 변화다.
+    fn regrid_axis(
+        &mut self,
+        height: bool,
+        edges: &[(i64, i64)],
+        set_size: &[bool],
+        zone_pos: &dyn Fn(usize) -> i64,
+        lines: u16,
+        shift: i64,
+    ) -> Result<(Vec<usize>, Vec<usize>), String> {
         let mut grid: Vec<i64> = edges.iter().flat_map(|&(s, e)| [s, e]).collect();
         grid.sort_unstable();
         grid.dedup();
@@ -222,9 +313,9 @@ impl Table {
             if e > usize::from(lines) || s >= e {
                 continue;
             }
-            let first = grid.partition_point(|&g| g <= moved(s)).saturating_sub(1);
+            let first = grid.partition_point(|&g| g <= zone_pos(s)).saturating_sub(1);
             *zs = first as u16;
-            *ze = index(moved(e)).max(first as u16 + 1) - 1;
+            *ze = index(zone_pos(e)).max(first as u16 + 1) - 1;
         }
 
         let mut width_changed = vec![false; self.cells.len()];
@@ -234,7 +325,7 @@ impl Table {
             if height {
                 cell.row = at;
                 cell.row_span = span;
-                if in_block[i] {
+                if set_size[i] {
                     cell.height = (e - s) as u32;
                 }
             } else {

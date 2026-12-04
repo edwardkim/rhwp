@@ -48,6 +48,8 @@ import { askCellBlockDelete } from '@/ui/cell-block-delete-dialog';
 import { clampedCellAfterDelete } from '@/engine/table-cell-clamp';
 import * as _mouse from './input-handler-mouse';
 import * as _table from './input-handler-table';
+import * as _cellBlock from './input-handler-cell-block';
+import type { TableFlipMode } from '@/core/wasm-bridge';
 import * as _keyboard from './input-handler-keyboard';
 import * as _text from './input-handler-text';
 import * as _picture from './input-handler-picture';
@@ -2010,6 +2012,8 @@ export class InputHandler {
       { type: 'separator' },
       { type: 'command', commandId: 'table:cell-height-equal' },
       { type: 'command', commandId: 'table:cell-width-equal' },
+      { type: 'command', commandId: 'table:auto-fill' },
+      { type: 'command', commandId: 'table:flip' },
       { type: 'separator' },
       { type: 'command', commandId: 'table:cell-merge' },
       { type: 'command', commandId: 'table:cell-split' },
@@ -5646,6 +5650,21 @@ export class InputHandler {
 
   /** 셀 선택 중인 표의 컨텍스트 반환 */
   getCellTableContext() { return this.cursor.getCellTableContext(); }
+
+  /** 한/글 셀 블록 W/H — 블록 셀의 너비/높이를 같게. 처리하지 못하면 false. */
+  equalizeSelectedCellBlock(axis: 'width' | 'height'): boolean {
+    return _cellBlock.equalizeSelectedCellBlock.call(this, axis);
+  }
+
+  /** 한/글 표 뒤집기 (셀 블록 T, [표 - 표 뒤집기]). */
+  flipCurrentTable(mode: TableFlipMode, flipPadding: boolean): boolean {
+    return _cellBlock.flipCurrentTable.call(this, mode, flipPadding);
+  }
+
+  /** 한/글 셀 블록 A — 표 자동 채우기. */
+  autoFillSelectedCellBlock(): boolean {
+    return _cellBlock.autoFillSelectedCellBlock.call(this);
+  }
 
   /** 제외 셀이 있는 비직사각형 셀 선택인가? */
   hasExcludedCellSelection(): boolean { return this.cursor.getExcludedCells().size > 0; }

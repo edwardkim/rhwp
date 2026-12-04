@@ -122,6 +122,17 @@ export interface TableCellResizeUpdate {
   renderHeight?: number;
 }
 
+/** 격자를 다시 나눈 표 편집의 결과. `cellMap[옛 셀 번호]` 는 새 셀 번호다. */
+export interface TableRegridResult {
+  ok: boolean;
+  rowCount: number;
+  colCount: number;
+  cellMap: number[];
+}
+
+/** 표 뒤집기 방식: 줄 기준·칸 기준·줄/칸 대칭, 시계·반시계 90°, 180°. */
+export type TableFlipMode = 'rows' | 'cols' | 'diagonal' | 'cw' | 'ccw' | '180';
+
 export interface TableTransposeResult {
   ok: boolean;
   paraIdx?: number;
@@ -2390,6 +2401,40 @@ export class WasmBridge {
   ): TableTransposeResult {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse((this.doc as any).transposeTableCellsInPlace(sec, parentPara, controlIdx));
+  }
+
+  /** 셀 블록의 너비/높이를 같게 (한컴 셀 블록 W/H). 블록 밖 셀은 제자리를 지키도록 격자를 다시 나눈다. */
+  equalizeTableCellSizes(
+    sec: number, parentPara: number, controlIdx: number,
+    startRow: number, startCol: number, endRow: number, endCol: number,
+    axis: 'width' | 'height',
+  ): TableRegridResult {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return JSON.parse((this.doc as any).equalizeTableCellSizes(sec, parentPara, controlIdx, startRow, startCol, endRow, endCol, axis));
+  }
+
+  /**
+   * 표 격자선 하나를 옮긴다 (한컴 셀 블록 Shift/Alt+방향키). `boundary` 격자선에서 끝나는 셀은
+   * `delta` 만큼 커지고 시작하는 셀은 작아져 표 크기는 그대로다. `crossStart..crossEnd` 밖 셀은 그대로.
+   */
+  moveTableCellEdge(
+    sec: number, parentPara: number, controlIdx: number,
+    axis: 'width' | 'height', boundary: number, crossStart: number, crossEnd: number, delta: number,
+  ): TableRegridResult {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return JSON.parse((this.doc as any).moveTableCellEdge(sec, parentPara, controlIdx, axis, boundary, crossStart, crossEnd, delta));
+  }
+
+  /** 표 뒤집기 (한컴 [표 - 표 뒤집기]). */
+  flipTable(
+    sec: number, parentPara: number, controlIdx: number,
+    mode: TableFlipMode, flipPadding: boolean,
+  ): TableRegridResult {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return JSON.parse((this.doc as any).flipTable(sec, parentPara, controlIdx, mode, flipPadding));
   }
 
   pasteTableCellsTransposedAsTable(

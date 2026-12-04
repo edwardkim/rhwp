@@ -4175,6 +4175,67 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 표 격자선 하나를 옮겨 셀 크기를 바꾼다 (한컴 셀 블록 Shift/Alt+방향키).
+    ///
+    /// `axis` 는 `"width"`(칸 경계) 또는 `"height"`(줄 경계), `boundary` 는 격자선 번호,
+    /// `cross_start..=cross_end` 는 옮길 셀의 맞은 방향 범위다. 표 크기는 그대로다.
+    /// 반환: `equalizeTableCellSizes` 와 같은 JSON.
+    #[wasm_bindgen(js_name = moveTableCellEdge)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_table_cell_edge(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        control_idx: u32,
+        axis: &str,
+        boundary: u32,
+        cross_start: u16,
+        cross_end: u16,
+        delta: i32,
+    ) -> Result<String, JsValue> {
+        let axis = match axis {
+            "width" => crate::model::table::CellSizeAxis::Width,
+            "height" => crate::model::table::CellSizeAxis::Height,
+            _ => return Err(JsValue::from_str("axis는 width 또는 height입니다")),
+        };
+        self.move_table_cell_edge_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            control_idx as usize,
+            axis,
+            boundary as usize,
+            (cross_start, cross_end),
+            i64::from(delta),
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 표를 뒤집는다 (한컴 [표 - 표 뒤집기]).
+    ///
+    /// `mode`: `"rows"`(줄 기준 대칭), `"cols"`(칸 기준 대칭), `"diagonal"`(줄/칸 대칭),
+    /// `"cw"`(시계 90°), `"ccw"`(반시계 90°), `"180"`. `flip_padding` 이면 셀 안 여백도 돌린다.
+    /// 반환: `equalizeTableCellSizes` 와 같은 JSON.
+    #[wasm_bindgen(js_name = flipTable)]
+    pub fn flip_table(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        control_idx: u32,
+        mode: &str,
+        flip_padding: bool,
+    ) -> Result<String, JsValue> {
+        let mode = crate::model::table::TableFlip::parse(mode)
+            .ok_or_else(|| JsValue::from_str("알 수 없는 표 뒤집기 방식입니다"))?;
+        self.flip_table_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            control_idx as usize,
+            mode,
+            flip_padding,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// [#7189] 중첩 표의 셀 크기를 셀 경로로 조절한다 (배치).
     ///
     /// `cell_path_json`: `[{"controlIndex":0,"cellIndex":0,"cellParaIndex":9},...]`

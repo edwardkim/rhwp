@@ -5,6 +5,7 @@ import type { TableCreateOptions } from '@/ui/table-create-dialog';
 import { CellSplitDialog } from '@/ui/cell-split-dialog';
 import { CellBorderBgDialog } from '@/ui/cell-border-bg-dialog';
 import { FormulaDialog } from '@/ui/formula-dialog';
+import { showTableFlipDialog } from '@/ui/table-flip-dialog';
 import {
   planBlockCalculation,
   preflightBlockCalculationJobs,
@@ -26,9 +27,6 @@ import type { CellPathEntry, DocumentPosition } from '@/core/types';
 const inTable = (ctx: EditorContext) => ctx.inTable;
 const inTableOrCellSelection = (ctx: EditorContext) => ctx.inTable || ctx.inCellSelectionMode;
 const hasMultiCellSelection = (ctx: EditorContext) => ctx.hasMultiCellSelection;
-// HWP/HWPX cannot persist independent per-row or per-column geometry. Keep
-// commands that require that representation unavailable at command routing.
-const localTableGeometryCanPersist = () => false;
 
 type CellRange = { startRow: number; startCol: number; endRow: number; endCol: number };
 type TableDimensions = { rowCount: number; colCount: number; cellCount: number };
@@ -979,19 +977,60 @@ export const tableCommands: CommandDef[] = [
       ih.enterTableCaptionEditing(sec, ppi, ci, charOffset);
     },
   },
+  // 한컴처럼 블록 밖 셀은 제자리를 지키도록 격자를 다시 나눈다(Rust equalize_cell_block,
+  // 한컴 12.30 저장본 대조). 행마다 다른 높이를 따로 저장하는 표현이 필요 없다.
   {
     id: 'table:cell-height-equal',
     label: t('command.table.cellHeightEqual.label'),
     shortcutLabel: 'H',
-    canExecute: localTableGeometryCanPersist,
-    execute() {},
+    canExecute: (ctx) => ctx.inCellSelectionMode,
+    execute(services) {
+      const ih = services.getInputHandler();
+      if (!ih) return;
+      ih.equalizeSelectedCellBlock('height');
+      restoreEditorFocus(ih);
+    },
   },
   {
     id: 'table:cell-width-equal',
     label: t('command.table.cellWidthEqual.label'),
     shortcutLabel: 'W',
-    canExecute: localTableGeometryCanPersist,
-    execute() {},
+    canExecute: (ctx) => ctx.inCellSelectionMode,
+    execute(services) {
+      const ih = services.getInputHandler();
+      if (!ih) return;
+      ih.equalizeSelectedCellBlock('width');
+      restoreEditorFocus(ih);
+    },
+  },
+  {
+    id: 'table:flip',
+    label: t('command.table.flip.label'),
+    shortcutLabel: 'T',
+    canExecute: (ctx) => ctx.inTable || ctx.inCellSelectionMode || ctx.inTableObjectSelection,
+    execute(services) {
+      const ih = services.getInputHandler();
+      if (!ih) return;
+      showTableFlipDialog(
+        (mode, flipMargin) => {
+          ih.flipCurrentTable(mode, flipMargin);
+          restoreEditorFocus(ih);
+        },
+        () => restoreEditorFocus(ih),
+      );
+    },
+  },
+  {
+    id: 'table:auto-fill',
+    label: t('command.table.autoFill.label'),
+    shortcutLabel: 'A',
+    canExecute: (ctx) => ctx.inCellSelectionMode,
+    execute(services) {
+      const ih = services.getInputHandler();
+      if (!ih) return;
+      ih.autoFillSelectedCellBlock();
+      restoreEditorFocus(ih);
+    },
   },
   {
     id: 'table:formula',

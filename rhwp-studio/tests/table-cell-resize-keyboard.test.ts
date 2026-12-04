@@ -84,7 +84,7 @@ test('Ctrl: 선택 범위가 병합 셀을 두 칸 걸치면 2×delta', () => {
   assert.equal(single.widthDelta, 300);
 });
 
-test('Alt/Shift+Arrow는 빈 resize handler에 삼켜지지 않고 셀 탐색을 수행한다', async () => {
+test('셀 블록 방향키는 셀 탐색, Shift/Alt+방향키는 한/글처럼 셀 크기 조절', async () => {
   const vite = await createServer({
     root: rootDir,
     appType: 'custom',
@@ -108,6 +108,8 @@ test('Alt/Shift+Arrow는 빈 resize handler에 삼켜지지 않고 셀 탐색을
       getCellSelectionPhase: () => phase,
       moveCellSelection: (dr: number, dc: number) => calls.push(['move', dr, dc]),
       expandCellSelection: (dr: number, dc: number) => calls.push(['expand', dr, dc]),
+      getCellTableContext: () => null,
+      getSelectedCellRange: () => null,
     };
     const handler = {
       active: true,
@@ -115,6 +117,7 @@ test('Alt/Shift+Arrow는 빈 resize handler에 삼켜지지 않고 셀 탐색을
       flushDeferredPaginationIfNeeded: () => {},
       updateCellSelection: () => { selectionUpdates += 1; },
       caret: { hide: () => { caretHides += 1; } },
+      resizeCellByKeyboard: (key: string) => calls.push(['resize', key] as unknown as [string, number, number]),
     };
     const arrow = (key: string, modifiers: Record<string, boolean>) => ({
       key,
@@ -129,14 +132,24 @@ test('Alt/Shift+Arrow는 빈 resize handler에 삼켜지지 않고 셀 탐색을
       ...modifiers,
     });
 
-    onKeyDown.call(handler, arrow('ArrowRight', { altKey: true }));
+    onKeyDown.call(handler, arrow('ArrowRight', {}));
     phase = 2;
-    onKeyDown.call(handler, arrow('ArrowDown', { shiftKey: true }));
+    onKeyDown.call(handler, arrow('ArrowDown', {}));
 
     assert.deepEqual(calls, [['move', 0, 1], ['expand', 1, 0]]);
     assert.equal(prevented, 2, '두 이벤트 모두 실제 셀 탐색 owner가 소비해야 함');
     assert.equal(selectionUpdates, 2);
     assert.equal(caretHides, 1, 'phase 1 이동만 숨은 caret 상태를 갱신한다');
+
+    // 한/글 셀 블록: Shift+방향키는 현재 셀 크기, Alt+방향키는 표 크기를 고정한 줄/칸 크기
+    // 조절이다(table(size)). 셀 탐색으로 흘러가지 않고 크기 조절 owner가 소비한다.
+    // 이 목은 표 문맥이 없어 격자선 이동이 불가 → Shift 는 Ctrl 동작(표 크기 변경)으로 대신한다.
+    phase = 1;
+    calls.length = 0;
+    onKeyDown.call(handler, arrow('ArrowRight', { shiftKey: true }));
+    onKeyDown.call(handler, arrow('ArrowDown', { altKey: true }));
+    assert.deepEqual(calls, [['resize', 'ArrowRight']]);
+    assert.equal(prevented, 4);
   } finally {
     await vite.close();
   }

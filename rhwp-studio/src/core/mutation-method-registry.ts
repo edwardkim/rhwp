@@ -38,6 +38,7 @@ export const MUTATING_METHODS: readonly string[] = [
   'moveTableOffset', 'setTableProperties', 'setCellProperties', 'setCellZoneProperties',
   'applyCellBorderFillIds', 'removeBorderFillTails',
   'pasteTableCellsTransposed', 'transposeTableCellsInPlace', 'pasteTableCellsTransposedAsTable',
+  'equalizeTableCellSizes', 'moveTableCellEdge', 'flipTable', // 셀 블록 W/H, Shift/Alt+방향키, 표 뒤집기
   'evaluateTableFormula',
   // 그림/도형/수식 개체
   'insertPicture', 'insertPictureInCell', 'relocateFloatingPicture',

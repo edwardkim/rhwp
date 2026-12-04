@@ -25,7 +25,7 @@ export function shouldStartPersistentTableResize(button: number, shiftKey: boole
 }
 
 /** 키보드 셀 크기 조절: 1 키스트로크 당 이동량 (HWPUNIT, 약 1mm). */
-const KEYBOARD_RESIZE_DELTA_HWP = 300;
+export const KEYBOARD_RESIZE_DELTA_HWP = 300;
 
 function resizeAxis(key: ResizeArrowKey): { isHoriz: boolean; delta: number } {
   const isHoriz = key === 'ArrowLeft' || key === 'ArrowRight';

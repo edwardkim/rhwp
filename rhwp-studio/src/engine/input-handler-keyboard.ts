@@ -24,6 +24,10 @@ import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlin
 import { sanitizeOfficeHtmlForCore } from './office-html-sanitize';
 import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
+import { jumpCellBlock, moveCellBlockEdge, resizeCurrentCellByKeyboard } from './input-handler-cell-block';
+import type { ResizeArrowKey } from './table-resize-updates';
+
+const ARROW_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 const RHWP_CLIPBOARD_MARKER_RE = /<!--\s*rhwp-studio-clipboard:([A-Za-z0-9._:-]+)\s*-->/;
 const PAGINATION_BOUNDARY_KEYS = new Set([
@@ -1145,7 +1149,9 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
   // ─── 4. PgUp/PgDn 화면 이동 ───────────────────────────────
   // 편집 위치가 아니라 화면을 옮기는 키다. 아래 모드별 분기(머리말/꼬리말·각주·개체
   // 선택·셀 선택 등)가 키를 삼켜 무동작이 되지 않도록 여기서 먼저 처리한다.
-  if ((e.key === 'PageUp' || e.key === 'PageDown') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  // 단, 한/글 셀 블록에서는 PgUp/PgDn 이 블록을 첫/마지막 줄로 옮긴다(셀 블록 분기에서 처리).
+  if ((e.key === 'PageUp' || e.key === 'PageDown') && !e.ctrlKey && !e.metaKey && !e.altKey
+    && !(this.cursor.isInCellSelectionMode() && !e.shiftKey)) {
     e.preventDefault();
     scrollByPageKey.call(this, e.key === 'PageUp' ? -1 : 1, e.shiftKey);
     return;
@@ -1572,6 +1578,30 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       selectCellBlockLine.call(this, e.key === 'F7' ? 'col' : 'row');
       return;
     }
+    // 한/글 셀 블록 Shift+방향키: 현재 셀(블록) 크기만, Alt+방향키: 표 크기를 고정한 채
+    // 줄/칸 전체 크기를 바꾼다. 표 끝 칸의 Shift 는 표 크기가 바뀌는 Ctrl 동작으로 대신한다.
+    if (ARROW_KEYS.has(e.key) && !e.ctrlKey && !e.metaKey && e.shiftKey !== e.altKey
+      && this.cursor.getCellSelectionPhase() !== 3) {
+      e.preventDefault();
+      const key = e.key as ResizeArrowKey;
+      if (!moveCellBlockEdge.call(this, key, e.shiftKey ? 'cell' : 'line') && e.shiftKey) {
+        this.resizeCellByKeyboard(key);
+      }
+      return;
+    }
+    // PageUp/PageDown/Home/End: 첫/마지막 줄·칸으로 블록을 옮기거나(확장 단계는) 넓힌다.
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && jumpCellBlock.call(this, e.key)) {
+      e.preventDefault();
+      return;
+    }
+    // Enter: 블록을 풀고 현재 셀 편집으로 돌아간다(문단을 나누지 않는다).
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      this.cursor.exitCellSelectionMode();
+      this.cellSelectionRenderer?.clear();
+      this.updateCaret();
+      return;
+    }
     const cellArrowAction = getCellSelectionArrowAction(e);
     if (cellArrowAction === 'resize') {
       e.preventDefault();
@@ -1630,6 +1660,12 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
     // fall through: 아래 기존 키 처리 계속 진행
   }
 
+  // 한/글 셀 안 Ctrl+Alt+방향키 — 현재 셀 크기 조절.
+  if (ARROW_KEYS.has(e.key) && e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey
+    && isEditingTableCell.call(this) && resizeCurrentCellByKeyboard.call(this, e.key as ResizeArrowKey)) {
+    e.preventDefault();
+    return;
+  }
   if (moveTableCellByAltArrow.call(this, e)) return;
   if (handleNavigationShortcut.call(this, e)) return;
 
