@@ -1,0 +1,13 @@
+{
+  "issue": 9833,
+  "files": [
+    {
+      "path": "agri_vocational_education_report.hwp",
+      "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+      "bytes": 14737920,
+      "source": "prism_downloads/농림축산식품부/1543000-201500047_D0150004-1-001_★농업직업교육체계개편방안연구_최.hwp",
+      "purpose": "page band host line, multi-line cell host nested table, filled-cell picture, page count regression fixture"
+    }
+  ],
+  "note": "0254(156400357) fixture 는 PR #9900 의 employment_status_0254.hwp 를 공유한다."
+}
