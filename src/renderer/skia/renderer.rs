@@ -1435,6 +1435,7 @@ impl SkiaLayerRenderer {
             bundled_typefaces: &self.bundled_typefaces,
         };
         let text_replay = SkiaTextReplay {
+            candidate_cache: cache_context.text_candidates,
             pdf_fonts: self.pdf_fonts.as_ref(),
             canvas,
             font_fallback_observer: self.font_fallback_observer.as_ref(),

@@ -6,6 +6,7 @@ use std::fmt::{self, Debug, Write};
 
 use super::culling::CullingIndex;
 use super::diagnostics::ReplayDiagnostics;
+use super::font_lookup::TextCandidateCache;
 use super::glyph_replay::gradient_stop_byte_cost;
 use super::replay_policy::ReplayPolicy;
 use crate::paint::{
@@ -324,6 +325,7 @@ pub(super) type CheckedReplayPreparation = Result<ReplayPreparation, TextVariant
 /// Page-wide data shared by the tile misses of one immutable replay request.
 pub(super) struct ReplayPreparation {
     culling: CullingIndex,
+    text_candidates: TextCandidateCache,
     resources: Option<(CacheKey, usize)>,
 }
 
@@ -334,6 +336,7 @@ impl ReplayPreparation {
     ) -> Result<Self, TextVariantScopeError> {
         validate_text_variant_scope(tree)?;
         Ok(Self {
+            text_candidates: TextCandidateCache::default(),
             culling: CullingIndex::new(&tree.root, viewport_culling),
             resources: resource_identity(&tree.resources),
         })
@@ -343,6 +346,7 @@ impl ReplayPreparation {
 #[derive(Clone, Copy)]
 pub(super) struct ReplayCacheContext<'a> {
     pub culling: &'a CullingIndex,
+    pub text_candidates: &'a TextCandidateCache,
     pub seed: Option<CacheKey>,
     pub page_bounds: skia_safe::Rect,
     pub page_extent: (f64, f64),
@@ -394,6 +398,7 @@ impl<'a> ReplayCacheContext<'a> {
         let svg_estimate = (pixels * 4.0 * tree.resources.svg_count() as f64) as usize;
         Self {
             culling: &preparation.culling,
+            text_candidates: &preparation.text_candidates,
             seed,
             page_bounds: skia_safe::Rect::from_wh(tree.page_width as f32, tree.page_height as f32),
             page_extent: (tree.page_width, tree.page_height),

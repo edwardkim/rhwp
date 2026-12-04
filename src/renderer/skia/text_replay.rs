@@ -26,6 +26,7 @@ mod monochrome;
 mod overlap;
 
 pub(super) struct SkiaTextReplay<'a> {
+    pub(super) candidate_cache: &'a super::font_lookup::TextCandidateCache,
     pub(super) pdf_fonts: Option<&'a super::pdf_fonts::PdfFontCache>,
     pub(super) canvas: &'a Canvas,
     pub(super) font_fallback_observer: Option<&'a super::font_observation::FontFallbackObserver>,
@@ -84,13 +85,16 @@ impl SkiaTextReplay<'_> {
                 //
                 // 모든 후보를 chain 으로 보존 — char 단위 fallback 에 사용.
                 // 후보와 glyph 선택은 opt-in font decision trace도 그대로 사용한다.
-                let (_, typeface_chain) = text_typeface_candidates_for_style(
-                    self.font_mgr,
-                    self.system_families,
-                    self.custom_typefaces,
-                    self.bundled_typefaces,
-                    style,
-                );
+                let typeface_chain = self.candidate_cache.for_style(style, font_style, || {
+                    text_typeface_candidates_for_style(
+                        self.font_mgr,
+                        self.system_families,
+                        self.custom_typefaces,
+                        self.bundled_typefaces,
+                        style,
+                    )
+                    .1
+                });
                 let hft_outline_family = (self.hft_outline_enabled
                     && crate::renderer::legacy_font_outline::supports_style(style))
                 .then(|| {

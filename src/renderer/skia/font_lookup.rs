@@ -334,6 +334,52 @@ pub(super) fn text_typeface_candidates_for_source(
     (families, chain)
 }
 
+struct LastTextCandidates {
+    family: String,
+    font_style: FontStyle,
+    fixed_advances: bool,
+    explicit_advances: bool,
+    source_ttf: bool,
+    chain: std::rc::Rc<Vec<TypefaceCandidate>>,
+}
+
+/// Catalogs are fixed for a single replay request. Cache only its most recent
+/// style; actual glyph coverage remains a per-character decision.
+#[derive(Default)]
+pub(super) struct TextCandidateCache(RefCell<Option<LastTextCandidates>>);
+
+impl TextCandidateCache {
+    pub(super) fn for_style(
+        &self,
+        style: &crate::renderer::TextStyle,
+        font_style: FontStyle,
+        build: impl FnOnce() -> Vec<TypefaceCandidate>,
+    ) -> std::rc::Rc<Vec<TypefaceCandidate>> {
+        if let Some(last) = self.0.borrow().as_ref() {
+            if last.family == style.font_family
+                && last.font_style == font_style
+                && last.fixed_advances == style.fixed_glyph_advances
+                && last.explicit_advances == style.glyph_fallback_advance_explicit
+                && last.source_ttf == style.source_font_is_ttf
+            {
+                return last.chain.clone();
+            }
+        }
+        let chain = std::rc::Rc::new(build());
+        if style.font_family.len() <= MAX_CACHED_FAMILY_BYTES && chain.len() <= 64 {
+            *self.0.borrow_mut() = Some(LastTextCandidates {
+                family: style.font_family.clone(),
+                font_style,
+                fixed_advances: style.fixed_glyph_advances,
+                explicit_advances: style.glyph_fallback_advance_explicit,
+                source_ttf: style.source_font_is_ttf,
+                chain: chain.clone(),
+            });
+        }
+        chain
+    }
+}
+
 /// 명시적 glyph 공급 여부까지 실제 style에서 읽어 paint와 관측을 일치시킨다.
 pub(super) fn text_typeface_candidates_for_style(
     font_mgr: &FontMgr,
