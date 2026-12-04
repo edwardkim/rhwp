@@ -1,0 +1,209 @@
+{
+  "producer_lock": [
+    {
+      "number": 9825,
+      "relative": "rhwp-studio/src/view/canvaskit/replay-fingerprint.ts",
+      "base": "b56095987e5ff23a2ac199ffe3c56b4380cff961"
+    },
+    {
+      "number": 9827,
+      "relative": "rhwp-studio/src/view/canvaskit-renderer.ts",
+      "base": "5cd48277609001a3bf7d064edbf6c1364e66cbab"
+    }
+  ],
+  "pages": [
+    {
+      "sample": "equation-inline",
+      "backend": "canvas2d",
+      "profile": "screen",
+      "base_backend": "canvas2d",
+      "candidate_backend": "canvas2d",
+      "base_font_fallback": null,
+      "candidate_font_fallback": null,
+      "identical_png": false,
+      "base_sha256": "c1f3e522b41e5091d6a8ccc48d6b857a87747820f6f6e8c656f1e36879f39bb6",
+      "candidate_sha256": "01b6f2ed0cd6867ba9c3d65fb8327180b8c613dc550c2cc2d89f1f2ef0f4350c"
+    },
+    {
+      "sample": "equation-inline",
+      "backend": "canvaskit-compat",
+      "profile": "screen",
+      "base_backend": "canvas2d",
+      "candidate_backend": "canvas2d",
+      "base_font_fallback": {
+        "reason": "canvaskitResourcePreparationFailed",
+        "missingFonts": [
+          "HyhwpEQ"
+        ],
+        "actualBackend": "canvas2d"
+      },
+      "candidate_font_fallback": {
+        "reason": "canvaskitResourcePreparationFailed",
+        "missingFonts": [
+          "HyhwpEQ"
+        ],
+        "actualBackend": "canvas2d"
+      },
+      "identical_png": true,
+      "base_sha256": "01b6f2ed0cd6867ba9c3d65fb8327180b8c613dc550c2cc2d89f1f2ef0f4350c",
+      "candidate_sha256": "01b6f2ed0cd6867ba9c3d65fb8327180b8c613dc550c2cc2d89f1f2ef0f4350c"
+    },
+    {
+      "sample": "equation-inline",
+      "backend": "canvaskit-default",
+      "profile": "screen",
+      "base_backend": "canvas2d",
+      "candidate_backend": "canvas2d",
+      "base_font_fallback": {
+        "reason": "canvaskitResourcePreparationFailed",
+        "missingFonts": [
+          "HyhwpEQ"
+        ],
+        "actualBackend": "canvas2d"
+      },
+      "candidate_font_fallback": {
+        "reason": "canvaskitResourcePreparationFailed",
+        "missingFonts": [
+          "HyhwpEQ"
+        ],
+        "actualBackend": "canvas2d"
+      },
+      "identical_png": true,
+      "base_sha256": "01b6f2ed0cd6867ba9c3d65fb8327180b8c613dc550c2cc2d89f1f2ef0f4350c",
+      "candidate_sha256": "01b6f2ed0cd6867ba9c3d65fb8327180b8c613dc550c2cc2d89f1f2ef0f4350c"
+    },
+    {
+      "sample": "equation-inline",
+      "backend": "canvas2d",
+      "profile": "print",
+      "base_backend": "canvas2d",
+      "candidate_backend": "canvas2d",
+      "base_font_fallback": null,
+      "candidate_font_fallback": null,
+      "identical_png": true,
+      "base_sha256": "b48ce9cc494f0aebe0a26e7a4f29178273e6365cc3a6d07ea1cbbe68354c734d",
+      "candidate_sha256": "b48ce9cc494f0aebe0a26e7a4f29178273e6365cc3a6d07ea1cbbe68354c734d"
+    },
+    {
+      "sample": "equation-inline",
+      "backend": "canvaskit-compat",
+      "profile": "print",
+      "base_backend": "canvas2d",
+      "candidate_backend": "canvas2d",
+      "base_font_fallback": {
+        "reason": "canvaskitResourcePreparationFailed",
+        "missingFonts": [
+          "HyhwpEQ"
+        ],
+        "actualBackend": "canvas2d"
+      },
+      "candidate_font_fallback": {
+        "reason": "canvaskitResourcePreparationFailed",
+        "missingFonts": [
+          "HyhwpEQ"
+        ],
+        "actualBackend": "canvas2d"
+      },
+      "identical_png": true,
+      "base_sha256": "b48ce9cc494f0aebe0a26e7a4f29178273e6365cc3a6d07ea1cbbe68354c734d",
+      "candidate_sha256": "b48ce9cc494f0aebe0a26e7a4f29178273e6365cc3a6d07ea1cbbe68354c734d"
+    },
+    {
+      "sample": "equation-inline",
+      "backend": "canvaskit-default",
+      "profile": "print",
+      "base_backend": "canvas2d",
+      "candidate_backend": "canvas2d",
+      "base_font_fallback": {
+        "reason": "canvaskitResourcePreparationFailed",
+        "missingFonts": [
+          "HyhwpEQ"
+        ],
+        "actualBackend": "canvas2d"
+      },
+      "candidate_font_fallback": {
+        "reason": "canvaskitResourcePreparationFailed",
+        "missingFonts": [
+          "HyhwpEQ"
+        ],
+        "actualBackend": "canvas2d"
+      },
+      "identical_png": true,
+      "base_sha256": "b48ce9cc494f0aebe0a26e7a4f29178273e6365cc3a6d07ea1cbbe68354c734d",
+      "candidate_sha256": "b48ce9cc494f0aebe0a26e7a4f29178273e6365cc3a6d07ea1cbbe68354c734d"
+    },
+    {
+      "sample": "paragraph-basic",
+      "backend": "canvas2d",
+      "profile": "screen",
+      "base_backend": "canvas2d",
+      "candidate_backend": "canvas2d",
+      "base_font_fallback": null,
+      "candidate_font_fallback": null,
+      "identical_png": true,
+      "base_sha256": "d5bb4493cdbc40c594465d1a345eb745934c70da4482b241e99a2da41e2e6b2a",
+      "candidate_sha256": "d5bb4493cdbc40c594465d1a345eb745934c70da4482b241e99a2da41e2e6b2a"
+    },
+    {
+      "sample": "paragraph-basic",
+      "backend": "canvaskit-compat",
+      "profile": "screen",
+      "base_backend": "canvaskit-compat",
+      "candidate_backend": "canvaskit-compat",
+      "base_font_fallback": null,
+      "candidate_font_fallback": null,
+      "identical_png": true,
+      "base_sha256": "562554f90dad422bbec2cb87aa3f155700e915fc414d5ac22ee8e58a6f23d170",
+      "candidate_sha256": "562554f90dad422bbec2cb87aa3f155700e915fc414d5ac22ee8e58a6f23d170"
+    },
+    {
+      "sample": "paragraph-basic",
+      "backend": "canvaskit-default",
+      "profile": "screen",
+      "base_backend": "canvaskit-default",
+      "candidate_backend": "canvaskit-default",
+      "base_font_fallback": null,
+      "candidate_font_fallback": null,
+      "identical_png": true,
+      "base_sha256": "562554f90dad422bbec2cb87aa3f155700e915fc414d5ac22ee8e58a6f23d170",
+      "candidate_sha256": "562554f90dad422bbec2cb87aa3f155700e915fc414d5ac22ee8e58a6f23d170"
+    },
+    {
+      "sample": "paragraph-basic",
+      "backend": "canvas2d",
+      "profile": "print",
+      "base_backend": "canvas2d",
+      "candidate_backend": "canvas2d",
+      "base_font_fallback": null,
+      "candidate_font_fallback": null,
+      "identical_png": true,
+      "base_sha256": "59c1f87da2372a2a25e6e40ad634f3a5a743adb60322c83a4c654c7c61fedc01",
+      "candidate_sha256": "59c1f87da2372a2a25e6e40ad634f3a5a743adb60322c83a4c654c7c61fedc01"
+    },
+    {
+      "sample": "paragraph-basic",
+      "backend": "canvaskit-compat",
+      "profile": "print",
+      "base_backend": "canvaskit-compat",
+      "candidate_backend": "canvaskit-compat",
+      "base_font_fallback": null,
+      "candidate_font_fallback": null,
+      "identical_png": true,
+      "base_sha256": "72eddc6cf11d9eeb1ffe6438c7bc7751860384a40b3fb2840dadc768140b485c",
+      "candidate_sha256": "72eddc6cf11d9eeb1ffe6438c7bc7751860384a40b3fb2840dadc768140b485c"
+    },
+    {
+      "sample": "paragraph-basic",
+      "backend": "canvaskit-default",
+      "profile": "print",
+      "base_backend": "canvaskit-default",
+      "candidate_backend": "canvaskit-default",
+      "base_font_fallback": null,
+      "candidate_font_fallback": null,
+      "identical_png": true,
+      "base_sha256": "72eddc6cf11d9eeb1ffe6438c7bc7751860384a40b3fb2840dadc768140b485c",
+      "candidate_sha256": "72eddc6cf11d9eeb1ffe6438c7bc7751860384a40b3fb2840dadc768140b485c"
+    }
+  ],
+  "identical": 11
+}
