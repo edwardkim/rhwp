@@ -15,6 +15,8 @@ use crate::renderer::render_tree::{
 };
 use std::collections::HashMap;
 
+mod page_square_order;
+
 #[derive(Clone, Copy)]
 struct ImagePaintFrame {
     source: BoundingBox,
@@ -249,6 +251,9 @@ impl LayerBuilder {
         self.image_frames.clear();
 
         let mut children = self.build_children(&tree.root);
+        page_square_order::merge_square_page_order(&mut children, || {
+            page_square_order::page_object_paths(&tree.root)
+        });
         if self.profile == RenderProfile::Print {
             if let Some(footer) =
                 footer.and_then(|footer| footer.layer(logical_width, self.layout_dpi))

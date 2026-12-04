@@ -51,7 +51,7 @@ impl LayoutEngine {
             color_str,
             svg_content,
         } = equation::paint_parts(eq, self.dpi);
-        parent.children.push(RenderNode::new(
+        let mut node = RenderNode::new(
             tree.next_id(),
             RenderNodeType::Equation(EquationNode {
                 svg_content,
@@ -73,6 +73,14 @@ impl LayoutEngine {
                 hwpunit_to_px(horizontal.content_width_hwp, self.dpi),
                 eq_h,
             ),
-        ));
+        );
+        if !eq.common.treat_as_char {
+            node.set_layer(Self::render_layer_from_common(
+                &eq.common,
+                para_index,
+                control_index,
+            ));
+        }
+        parent.children.push(node);
     }
 }
