@@ -1,0 +1,386 @@
+//! 관계형 + 고정형(쪽수). [#9833] 공개문서 두 건의 표 host 줄·중첩 표·쪽 맨 위 TAC 표 저장 형상.
+//! 주석 갱신: 2026-12-06 17:30 KST (처음 작성 2026-12-04, #9900 이 #9922 로 병합된 devel ad9e2efa31 rebase 뒤 측정 갱신)
+//!
+//! 입력 A: `samples/issue9833/agri_vocational_education_report.hwp` — 공개 보고서
+//! 「농업직업교육체계 개편방안 연구」(1543000-201500047, HWP5, 609쪽). 기준 PDF:
+//! `pdf/issue9833/agri_vocational_education_report-2020.pdf`(한/글 2020 Print, 609쪽).
+//! - 1쪽: 종이 기준 자리차지 표 띠 아래끝에 저장된 빈 host 줄(vpos 620)은 자기 줄을 점유한다.
+//!   다음 문단 첫 줄 = 저장 vpos 4780 = 620 + 2600 + 1560. 띠 아래 저장 사다리가 이어져
+//!   문단 5 의 TAC 표 윗변 = 문단 1 첫 줄 + (16000 − 4780) + 바깥 위 여백. 수정 전 rhwp 는
+//!   host 줄 걸음을 흐름에 넣지 않아 표와 뒤 그림을 34.7px 위(문단 4 줄 위)에 그렸다.
+//! - 486쪽: 칸 안 여러 줄 host(문단 26)의 중첩 표는 첫 줄 앞만 닫는다. host 첫 줄 윗변 =
+//!   중첩 표 아래끝 + 바깥 아래 여백. 수정 전 rhwp 는 여러 줄 host 를 이 경로에서 뺐다.
+//! - 590쪽: 그림과 밀린 줄 묶음이 칸을 정확히 채우는 칸은 가운데 정렬 여유가 없어 그림
+//!   윗변이 칸 윗변이다. #9833 착수 때 devel 은 밀린 줄 높이의 절반만큼 내려 그렸고,
+//!   그 뒤 병합된 #8688(#9910 통합)의 묶음 정렬이 같은 결과를 내 이 PR 의 base 에서도 통과한다.
+//!   이 PR 의 07362 전쪽 흐름에서 그 결과가 유지되는지 보는 보존 검사다.
+//! - 5쪽: 빈 host 저장 줄이 표 바깥 상자 아래로 밀린 표(문단 24)는 위 여백을 한 번만 연다. 표 윗변 =
+//!   host 줄 − 아래 여백 − 표 높이. devel 14b9250ea9 rebase 직후 head 는 #8688 의 그리기 보정과
+//!   겹쳐 283HU 아래에 그렸다(77.14%).
+//! - 전체 쪽수: 한/글 609쪽. 수정 전 rhwp 610쪽.
+//!
+//! 입력 B: `samples/issue9833/employment_status_0254.hwp` — 공개 첨부
+//! 「고용형태 현황 공시 결과」(156400357, HWP5, 32쪽). #9900 이 먼저 넣은 fixture 를 그대로 쓴다.
+//! 기준 PDF: `pdf/issue9833/employment_status_0254-2020.pdf`(한/글 2020 Print, 32쪽).
+//! - 5쪽: 쪽 맨 위 TAC 표 문단의 저장 위 간격(vpos 1500)을 쓴다. 수정 전 표 윗변 = 본문 윗변.
+//! - 12쪽: 칸 안 쪽·종이 기준 그림은 칸이 소유하되 칸 상자 기준으로 자리 잡지 않는다 —
+//!   수정 전 rhwp 는 그림을 중첩 표 밖(쪽 아래 밖)으로 보냈다.
+//! - 32쪽: 음수 줄간격 TAC 표 줄 상자는 앞 간격 뒤에서 시작한다. 표 윗변 = 저장 vpos +
+//!   바깥 위 여백.
+//! - 5·12쪽은 #9900(#9922 통합)이, 32쪽은 #9818 이 먼저 고쳐 이 PR 의 base(devel)에서도 통과한다.
+//!   이 PR 의 저장 조판 경로가 그 결과를 유지하는지 보는 보존 검사다.
+//!
+//! 측정: 2026-12-06 16:13~16:26 KST(devel ad9e2efa31 위 head fb5dd97c0d, Native·fresh WASM 전쪽),
+//! `scripts/visual_sweep.py --silhouette-only` 의 `silhouette_raw_match_percent`(색상 경계 보정 전 2px 내용 실루엣), 96 DPI, 글꼴은 측정 기기의
+//! 설치 글꼴. 두 경로 모두 한/글과 같은 쪽수(A 609쪽, B 32쪽).
+//! - A 대상 쪽: 1쪽 Native 98.98 / fresh WASM 98.99, 5쪽 100.00 / 100.00, 486쪽 100.00 / 99.92,
+//!   590쪽 99.98 / 99.97.
+//! - A 전쪽 최저: Native 92.94 / fresh WASM 93.00(343쪽). 98 미만 7쪽(153·245·248·274·331·343·538)은
+//!   배치가 한/글과 같고 측정 기기에 없는 한양신명조와 기호 글리프 차이만 남은 쪽이다.
+//! - B 대상 쪽: 5쪽 Native 99.68 / fresh WASM 99.70, 12쪽 99.92 / 99.96, 32쪽 99.95 / 99.99.
+//! - B 전쪽 최저: Native 98.91 / fresh WASM 99.18.
+//! - 증거: `mydocs/pr/assets/issue_9833/{native,wasm}/` 의 TSV 와 대표 PNG.
+#![cfg(not(target_arch = "wasm32"))]
+
+use rhwp::document_core::DocumentCore;
+use rhwp::model::control::Control;
+use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
+use std::path::Path;
+
+const REPORT: &str = "samples/issue9833/agri_vocational_education_report.hwp";
+const DISCLOSURE: &str = "samples/issue9833/employment_status_0254.hwp";
+const PX_PER_HU: f64 = 96.0 / 7200.0;
+const TOLERANCE_PX: f64 = 0.5;
+
+fn open(path: &str) -> DocumentCore {
+    let full = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    let bytes = std::fs::read(&full).unwrap_or_else(|e| panic!("fixture 누락 {path}: {e}"));
+    DocumentCore::from_bytes(&bytes).expect("문서 열기")
+}
+
+fn px(hu: i32) -> f64 {
+    f64::from(hu) * PX_PER_HU
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Owner {
+    section: Option<usize>,
+    para: Option<usize>,
+    control: Option<usize>,
+}
+
+#[derive(Default)]
+struct PageBoxes {
+    body: Option<BoundingBox>,
+    /// (소유, 상자, 바깥 표 깊이)
+    tables: Vec<(Owner, BoundingBox, usize)>,
+    /// (그림, 가장 가까운 조상 표 상자)
+    images: Vec<(BoundingBox, Option<BoundingBox>)>,
+    /// (문단, 상자, 바깥 표 깊이)
+    lines: Vec<(Option<usize>, BoundingBox, usize)>,
+}
+
+fn collect(node: &RenderNode, tables: &mut Vec<BoundingBox>, out: &mut PageBoxes) {
+    let mut pushed = false;
+    match &node.node_type {
+        RenderNodeType::Body { .. } => out.body = Some(node.bbox),
+        RenderNodeType::Table(table) => {
+            out.tables.push((
+                Owner {
+                    section: table.section_index,
+                    para: table.para_index,
+                    control: table.control_index,
+                },
+                node.bbox,
+                tables.len(),
+            ));
+            tables.push(node.bbox);
+            pushed = true;
+        }
+        RenderNodeType::Image(_) => out.images.push((node.bbox, tables.last().copied())),
+        RenderNodeType::TextLine(line) => {
+            out.lines.push((line.para_index, node.bbox, tables.len()))
+        }
+        _ => {}
+    }
+    for child in &node.children {
+        collect(child, tables, out);
+    }
+    if pushed {
+        tables.pop();
+    }
+}
+
+fn page_boxes(core: &DocumentCore, page: u32) -> PageBoxes {
+    let tree = core.build_page_render_tree(page).expect("쪽 render tree");
+    let mut out = PageBoxes::default();
+    collect(&tree.root, &mut Vec::new(), &mut out);
+    out
+}
+
+/// 쪽 번호 대신 표 소유(구역·문단)로 대상 쪽을 찾는다. 앞쪽의 쪽 수가 달라도 같은 내용을 검사한다.
+fn page_with(
+    core: &DocumentCore,
+    pages: std::ops::Range<u32>,
+    pred: impl Fn(&PageBoxes) -> bool,
+) -> PageBoxes {
+    pages
+        .map(|page| page_boxes(core, page))
+        .find(|boxes| pred(boxes))
+        .expect("대상 쪽을 찾지 못했다")
+}
+
+fn has_table(boxes: &PageBoxes, section: usize, para: usize, depth: usize) -> bool {
+    boxes.tables.iter().any(|(owner, _, d)| {
+        owner.section == Some(section) && owner.para == Some(para) && *d == depth
+    })
+}
+
+fn bottom(b: &BoundingBox) -> f64 {
+    b.y + b.height
+}
+
+fn table_of(boxes: &PageBoxes, para: usize, depth: usize) -> (Owner, BoundingBox) {
+    boxes
+        .tables
+        .iter()
+        .find(|(owner, _, d)| owner.para == Some(para) && *d == depth)
+        .map(|(owner, bbox, _)| (*owner, *bbox))
+        .unwrap_or_else(|| panic!("문단 {para} 의 깊이 {depth} 표가 쪽에 없다"))
+}
+
+fn first_line_vpos(core: &DocumentCore, section: usize, para: usize) -> i32 {
+    core.document().sections[section].paragraphs[para].line_segs[0].vertical_pos
+}
+
+fn outer_table<'a>(core: &'a DocumentCore, owner: Owner) -> &'a rhwp::model::table::Table {
+    let para = &core.document().sections[owner.section.expect("구역")].paragraphs
+        [owner.para.expect("문단")];
+    match &para.controls[owner.control.expect("컨트롤")] {
+        Control::Table(table) => table,
+        _ => panic!("표 컨트롤이 아니다"),
+    }
+}
+
+#[test]
+fn report_page_count_matches_hancom_print() {
+    assert_eq!(open(REPORT).page_count(), 609, "한/글 2020 Print 609쪽");
+}
+
+#[test]
+fn disclosure_page_count_matches_hancom_print() {
+    assert_eq!(open(DISCLOSURE).page_count(), 32, "한/글 2020 Print 32쪽");
+}
+
+/// 1쪽: 종이 기준 표 띠 아래끝의 빈 host 줄은 자기 줄을 점유하고, 다음 문단은 저장 vpos 에 놓인다.
+#[test]
+fn report_page_band_host_line_occupies_its_own_line() {
+    let core = open(REPORT);
+    let boxes = page_boxes(&core, 0);
+    let body = boxes.body.expect("본문");
+    let (_, band) = table_of(&boxes, 0, 0);
+    let next = boxes
+        .lines
+        .iter()
+        .find(|(para, _, depth)| *para == Some(1) && *depth == 0)
+        .map(|(_, bbox, _)| *bbox)
+        .expect("문단 1 첫 줄");
+    let host = &core.document().sections[0].paragraphs[0].line_segs[0];
+    let expected = px(host.vertical_pos + host.line_height + host.line_spacing);
+    assert_eq!(
+        first_line_vpos(&core, 0, 1),
+        host.vertical_pos + host.line_height + host.line_spacing,
+        "저장 사다리: 다음 문단 = host 줄 + 줄 높이 + 줄간격"
+    );
+    assert!(
+        next.y >= bottom(&band),
+        "다음 문단은 표 띠 아래: {next:?} / {band:?}"
+    );
+    assert!(
+        (next.y - body.y - expected).abs() <= TOLERANCE_PX,
+        "다음 문단 윗변 {} ≠ 본문 + host 줄 끝 {}",
+        next.y - body.y,
+        expected
+    );
+    // 띠 아래 사다리는 문단 5 의 TAC 표까지 이어진다: 표는 문단 4 줄 아래에서 시작하고
+    // 문단 1 첫 줄과의 거리는 저장 vpos 차 + 바깥 위 여백이다.
+    let (owner, table) = table_of(&boxes, 5, 0);
+    let para4_bottom = boxes
+        .lines
+        .iter()
+        .filter(|(para, _, depth)| *para == Some(4) && *depth == 0)
+        .map(|(_, bbox, _)| bottom(bbox))
+        .fold(f64::NEG_INFINITY, f64::max);
+    assert!(
+        table.y >= para4_bottom - TOLERANCE_PX,
+        "문단 5 TAC 표 {table:?} 는 문단 4 줄 아래끝 {para4_bottom} 아래에서 시작"
+    );
+    let om_top = i32::from(outer_table(&core, owner).outer_margin_top);
+    let ladder = first_line_vpos(&core, 0, 5) - first_line_vpos(&core, 0, 1) + om_top;
+    assert!(
+        (table.y - next.y - px(ladder)).abs() <= TOLERANCE_PX,
+        "문단 5 TAC 표 윗변 − 문단 1 윗변 {} ≠ 저장 사다리 {}",
+        table.y - next.y,
+        px(ladder)
+    );
+}
+
+/// 5쪽: 빈 host 의 저장 줄이 표 바깥 상자 아래로 밀린 표(문단 24)는 위 여백을 한 번만 연다.
+/// 표 윗변 = host 저장 줄 − 아래 여백 − 표 높이. 이 PR 의 저장 원점과 devel #8688 의
+/// 바깥 위 여백 그리기 보정이 함께 위 여백을 더하면 표가 283HU 아래로 내려간다.
+#[test]
+fn report_pushed_host_table_opens_outer_top_once() {
+    let core = open(REPORT);
+    let boxes = page_with(&core, 2..8, |boxes| has_table(boxes, 0, 24, 0));
+    let body = boxes.body.expect("본문");
+    let (owner, table) = table_of(&boxes, 24, 0);
+    let model = outer_table(&core, owner);
+    let host = first_line_vpos(&core, 0, 24);
+    let top = host - i32::from(model.outer_margin_bottom) - model.common.height as i32;
+    assert!(
+        (table.y - body.y - px(top)).abs() <= TOLERANCE_PX,
+        "문단 24 표 윗변 {} ≠ host 줄 − 아래 여백 − 표 높이 {}",
+        table.y - body.y,
+        px(top)
+    );
+}
+
+/// 486쪽: 칸 안 여러 줄 host 의 글줄은 모두 중첩 표 아래에 있고 첫 줄은 바깥 아래 여백 바로 뒤다.
+#[test]
+fn report_multiline_cell_host_lines_follow_nested_table() {
+    let core = open(REPORT);
+    // 구역 7 문단 3774 표의 칸 문단 26 이 중첩 표를 가진 쪽(한/글 486쪽).
+    let boxes = page_with(&core, 475..500, |boxes| {
+        has_table(boxes, 7, 3774, 0)
+            && boxes
+                .tables
+                .iter()
+                .any(|(owner, _, depth)| owner.para == Some(26) && *depth == 1)
+            && boxes
+                .lines
+                .iter()
+                .any(|(para, _, depth)| *para == Some(26) && *depth == 1)
+    });
+    let (_, nested) = table_of(&boxes, 26, 1);
+    let mut host_lines: Vec<BoundingBox> = boxes
+        .lines
+        .iter()
+        .filter(|(para, _, depth)| *para == Some(26) && *depth == 1)
+        .map(|(_, bbox, _)| *bbox)
+        .collect();
+    host_lines.sort_by(|a, b| a.y.total_cmp(&b.y));
+    assert!(
+        host_lines.len() >= 2,
+        "host 문단 26 은 여러 줄이다: {host_lines:?}"
+    );
+    let (outer_owner, _) = table_of(&boxes, 3774, 0);
+    let outer = outer_table(&core, outer_owner);
+    let nested_table = outer
+        .cells
+        .iter()
+        .flat_map(|cell| cell.paragraphs.get(26))
+        .flat_map(|para| &para.controls)
+        .find_map(|control| match control {
+            Control::Table(table) => Some(table),
+            _ => None,
+        })
+        .expect("칸 문단 26 의 중첩 표");
+    let expected_top = bottom(&nested) + px(i32::from(nested_table.outer_margin_bottom));
+    assert!(
+        (host_lines[0].y - expected_top).abs() <= TOLERANCE_PX,
+        "host 첫 줄 {} ≠ 중첩 표 아래끝 + 바깥 아래 여백 {}",
+        host_lines[0].y,
+        expected_top
+    );
+    assert!(host_lines.iter().all(|line| line.y >= bottom(&nested)));
+}
+
+/// 590쪽: 칸을 정확히 채우는 그림 묶음은 가운데 정렬로 내려가지 않는다.
+#[test]
+fn report_filled_cell_picture_starts_at_cell_top() {
+    let core = open(REPORT);
+    // 구역 10 문단 2 의 4×3 표와 칸 안 그림이 있는 쪽(한/글 590쪽).
+    let boxes = page_with(&core, 580..600, |boxes| {
+        has_table(boxes, 10, 2, 0) && boxes.images.iter().any(|(_, table)| table.is_some())
+    });
+    let pictures: Vec<_> = boxes
+        .images
+        .iter()
+        .filter_map(|(image, table)| table.map(|table| (*image, table)))
+        .collect();
+    assert!(!pictures.is_empty(), "590쪽 칸 안 그림");
+    for (image, table) in pictures {
+        assert!(
+            image.y >= table.y - TOLERANCE_PX && image.y - table.y <= 1.0,
+            "그림 윗변 {} 은 칸 윗변 {} 에서 시작한다",
+            image.y,
+            table.y
+        );
+    }
+}
+
+/// 5쪽: 쪽 맨 위 TAC 표 문단은 저장 위 간격 아래에 표를 둔다.
+#[test]
+fn disclosure_page_top_tac_table_keeps_stored_spacing() {
+    let core = open(DISCLOSURE);
+    let boxes = page_boxes(&core, 4);
+    let body = boxes.body.expect("본문");
+    let (owner, table) = table_of(&boxes, 46, 0);
+    let section = owner.section.expect("구역");
+    let vpos = first_line_vpos(&core, section, 46);
+    let om_top = outer_table(&core, owner).outer_margin_top;
+    assert!(vpos > 0, "저장 위 간격이 있는 쪽 맨 위 줄");
+    let expected = px(vpos + i32::from(om_top));
+    assert!(
+        (table.y - body.y - expected).abs() <= TOLERANCE_PX,
+        "표 윗변 {} ≠ 본문 + 저장 vpos + 바깥 위 여백 {}",
+        table.y - body.y,
+        expected
+    );
+    assert!(
+        bottom(&table) <= bottom(&body) + TOLERANCE_PX,
+        "표가 쪽 본문 안에 든다"
+    );
+}
+
+/// 12쪽: 칸 안 쪽·종이 기준 그림은 자기 중첩 표 상자 안에 그린다.
+#[test]
+fn disclosure_cell_pictures_stay_inside_their_tables() {
+    let core = open(DISCLOSURE);
+    let boxes = page_boxes(&core, 11);
+    let pictures: Vec<_> = boxes
+        .images
+        .iter()
+        .filter_map(|(image, table)| table.map(|table| (*image, table)))
+        .collect();
+    assert_eq!(pictures.len(), 2, "12쪽 칸 안 그림 2개");
+    for (image, table) in pictures {
+        assert!(
+            image.x >= table.x - TOLERANCE_PX
+                && image.y >= table.y - TOLERANCE_PX
+                && image.x + image.width <= table.x + table.width + TOLERANCE_PX
+                && bottom(&image) <= bottom(&table) + TOLERANCE_PX,
+            "그림 {image:?} 은 표 {table:?} 안에 있다"
+        );
+    }
+}
+
+/// 32쪽: 음수 줄간격 TAC 표 줄 상자는 앞 간격 뒤의 저장 위치에서 시작한다.
+#[test]
+fn disclosure_negative_spacing_tac_table_follows_stored_line() {
+    let core = open(DISCLOSURE);
+    let boxes = page_boxes(&core, 31);
+    let body = boxes.body.expect("본문");
+    let (owner, table) = table_of(&boxes, 53, 0);
+    let section = owner.section.expect("구역");
+    let line = &core.document().sections[section].paragraphs[53].line_segs[0];
+    assert!(line.line_spacing < 0, "음수 줄간격 TAC 표 줄");
+    let om_top = outer_table(&core, owner).outer_margin_top;
+    let expected = px(line.vertical_pos + i32::from(om_top));
+    assert!(
+        (table.y - body.y - expected).abs() <= TOLERANCE_PX,
+        "표 윗변 {} ≠ 본문 + 저장 vpos + 바깥 위 여백 {}",
+        table.y - body.y,
+        expected
+    );
+}
