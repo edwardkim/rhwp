@@ -780,6 +780,37 @@ try {
   await vite.close();
 }
 
+// Group traversal queries the device matrix only when it can record a picture.
+{
+  let matrixReads = 0;
+  let inversions = 0;
+  let leaves = 0;
+  const matrix = [1, 0, 0, 0, 0, 0, 0, 0, 1];
+  const renderer = new CanvasKitLayerRendererRuntime({
+    Matrix: { invert() { inversions++; return null; } },
+  }, 'default', {}, null);
+  renderer.currentTreeFingerprint = 'tree';
+  renderer.currentPictureContext = 'page';
+  renderer.currentPageExtent = { x: 0, y: 0, width: 20, height: 20 };
+  renderer.renderLeaf = () => { leaves++; };
+  const canvas = { getTotalMatrix() { matrixReads++; return matrix; } };
+  const leaf = { kind: 'leaf', ops: [] };
+  const draw = (cacheHint) => renderer.renderNode(canvas, {
+    kind: 'group', cacheHint, children: [leaf],
+  }, 'print', 'flow');
+  for (const hint of ['none', 'preferRaster', undefined]) draw(hint);
+  assert.deepEqual([matrixReads, inversions, leaves], [0, 0, 3]);
+  // A singular print transform falls back to ordinary child replay.
+  for (const hint of ['staticSubtree', 'preferVectorRecording']) draw(hint);
+  assert.deepEqual([matrixReads, inversions, leaves], [2, 2, 5]);
+  renderer.recordingStaticPicture = true;
+  draw('staticSubtree');
+  renderer.recordingStaticPicture = false;
+  renderer.currentPictureContext = null;
+  draw('preferVectorRecording');
+  assert.deepEqual([matrixReads, inversions, leaves], [2, 2, 7]);
+}
+
 // Source-text clipping remains mandatory even when diagnostic body/cell clips are disabled.
 for (const clipEnabled of [true, false]) {
   const events = [];
