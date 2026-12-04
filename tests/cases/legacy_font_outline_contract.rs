@@ -843,11 +843,11 @@ mod native {
     #[test]
     fn direct_pdf_records_search_text_for_a_print_hft_contour() {
         use rhwp::renderer::pdf::{layer_trees_to_pdf_with_options, DirectPdfExportOptions};
-        let options = DirectPdfExportOptions {
-            font_paths: vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("tests/fixtures/fonts/RHWPHftOutline.otf")],
-            ..Default::default()
-        };
+        let mut options = DirectPdfExportOptions::default();
+        options.font_paths.push(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/fonts/RHWPHftOutline.otf"),
+        );
         let page = text_page(4.0, true, RenderProfile::Print);
         let pdf = layer_trees_to_pdf_with_options(&[page], &options).unwrap();
         // The visible CFF contour has no font resource. The semantic glyph
