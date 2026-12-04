@@ -16,6 +16,11 @@
 //! 16쪽 Wingdings(xref 44)도 0xA1을 같은 윤곽(glyph 3)으로, U+F06F(0x6F, glyph 4)를
 //! 굵은 네모 틀로 싣는다: advance 1825, 바깥 (173,0)..(1653,1480), 안쪽
 //! (370,197)..(1456,1283). 표시용 U+25A1(□)의 가는 틀로 바꾸지 않는다.
+//!
+//! U+F077은 `mydocs/pr/assets/pr8319_evidence_alignment_20261027/official-pdf/hancom-print/ssec2609-2020.pdf`
+//! 10·26쪽의 Wingdings-Regular CID 4와 통계청 2024년 주요업무 추진계획 한컴 2022 Print
+//! 8쪽의 CID 3에서 같은 마름모다. 두 프로그램 모두 UPEM 2048, advance 1183,
+//! 꼭짓점 (173,740), (592,1159), (1010,740), (592,321)을 기록한다.
 
 use super::TextStyle;
 
@@ -23,6 +28,7 @@ use super::TextStyle;
 pub(crate) enum InkShape {
     Ellipse,
     Rectangle,
+    Diamond,
     /// 바깥 타원에서 같은 중심의 안쪽 타원(반지름 × `inner`)을 뺀 고리.
     Ring {
         inner: f64,
@@ -33,8 +39,19 @@ pub(crate) enum InkShape {
     },
 }
 
+pub(crate) fn diamond_vertices(cx: f64, cy: f64, rx: f64, ry: f64) -> [(f64, f64); 4] {
+    // 원 글리프의 오른쪽 꼭짓점은 중심에서 418단위, 다른 쪽은 419단위다.
+    [
+        (cx - rx, cy),
+        (cx, cy - ry),
+        (cx + rx * (418.0 / 419.0), cy),
+        (cx, cy + ry),
+    ]
+}
+
 pub(crate) fn advance_em(source: char) -> Option<f64> {
     match source {
+        '\u{f077}' => Some(1183.0 / 2048.0),
         '\u{f09f}' | '\u{f0a7}' => Some(937.0 / 2048.0),
         '\u{f0a1}' | '\u{f06f}' => Some(1825.0 / 2048.0),
         _ => None,
@@ -86,6 +103,7 @@ pub(crate) fn ink(
     }
     // (도형, 중심 x, 기준선 위 중심 높이, 반지름) — 원 프로그램의 2048 단위.
     let (shape, center_x, center_y, radius) = match source {
+        '\u{f077}' => (InkShape::Diamond, 592.0, 740.0, 419.0),
         '\u{f09f}' => (InkShape::Ellipse, 469.0, 740.0, 296.0),
         '\u{f0a7}' => (InkShape::Rectangle, 469.0, 740.0, 296.0),
         // 안쪽 반지름 592 / 바깥 740.

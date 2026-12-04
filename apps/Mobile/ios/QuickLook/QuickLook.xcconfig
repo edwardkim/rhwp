@@ -1,0 +1,10 @@
+#include "../Flutter/Generated.xcconfig"
+
+APPLICATION_EXTENSION_API_ONLY = YES
+IPHONEOS_DEPLOYMENT_TARGET = 15.0
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+TARGETED_DEVICE_FAMILY = 1,2
+SKIP_INSTALL = YES
+SWIFT_VERSION = 5.0
+SWIFT_INCLUDE_PATHS = $(inherited) "$(SRCROOT)/../../../bindings/swift/Sources/CRhwpNative"
+OTHER_LDFLAGS = $(inherited) -lc++ -framework CoreFoundation -framework CoreGraphics -framework CoreText -framework ImageIO -framework MobileCoreServices -framework UIKit -framework Metal -framework QuartzCore

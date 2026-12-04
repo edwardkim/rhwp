@@ -94,6 +94,123 @@ fn stored_textbox_topbottom_table_follows_vertical_offset() {
     }
 }
 
+#[test]
+fn centered_stored_textbox_positions_square_table_from_its_saved_anchor() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/textbox_stored_table/textbox_stored_center_front_v2000.hwpx");
+    let original = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let front_tree = original.build_page_render_tree(0).unwrap();
+    let mut document = original.document().clone();
+    let table = document.sections[0]
+        .paragraphs
+        .iter_mut()
+        .flat_map(|para| &mut para.controls)
+        .find_map(|control| match control {
+            Control::Shape(shape) => shape.drawing_mut()?.text_box.as_mut(),
+            _ => None,
+        })
+        .unwrap()
+        .paragraphs
+        .iter_mut()
+        .flat_map(|para| &mut para.controls)
+        .find_map(|control| match control {
+            Control::Table(table) => Some(table),
+            _ => None,
+        })
+        .unwrap();
+    let mut square = DocumentCore::new_empty();
+    table.common.flow_with_text = true;
+    table.common.text_wrap = rhwp::model::shape::TextWrap::Square;
+    square.set_document(document);
+    let square_tree = square.build_page_render_tree(0).unwrap();
+    for text in ["T1", "BOX"] {
+        let expected = first_y(&front_tree.root, text).unwrap();
+        let found = first_y(&square_tree.root, text).unwrap();
+        assert!(
+            (found - expected).abs() < 0.5,
+            "{text}: {found} vs {expected}"
+        );
+    }
+}
+
+#[test]
+fn centered_stored_textbox_measures_and_places_restricted_groups_from_the_same_anchor() {
+    use rhwp::model::shape::{GroupShape, ShapeObject, TextWrap, VertAlign, VertRelTo};
+
+    fn first_group_y(node: &RenderNode) -> Option<f64> {
+        if matches!(node.node_type, RenderNodeType::Group(_)) {
+            return Some(node.bbox.y);
+        }
+        node.children.iter().find_map(first_group_y)
+    }
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/textbox_stored_table/textbox_stored_center_front_v2000.hwpx");
+    let original = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let positions = |flow_with_text, text_wrap, vert_align, offset: i32| {
+        let mut document = original.document().clone();
+        let anchor = document.sections[0]
+            .paragraphs
+            .iter_mut()
+            .flat_map(|p| &mut p.controls)
+            .find_map(|control| match control {
+                Control::Shape(shape) => shape.drawing_mut()?.text_box.as_mut(),
+                _ => None,
+            })
+            .unwrap()
+            .paragraphs
+            .last_mut()
+            .unwrap();
+        assert!(matches!(anchor.controls.as_slice(), [Control::Table(_)]));
+        let mut group = GroupShape::default();
+        group.common.width = 6000;
+        group.common.height = 6000;
+        group.common.vert_rel_to = VertRelTo::Para;
+        group.common.vert_align = vert_align;
+        group.common.flow_with_text = flow_with_text;
+        group.common.text_wrap = text_wrap;
+        group.common.vertical_offset = offset as u32;
+        anchor.controls[0] = Control::Shape(Box::new(ShapeObject::Group(group)));
+        let mut core = DocumentCore::new_empty();
+        core.set_document(document);
+        let tree = core.build_page_render_tree(0).unwrap();
+        let title_y = first_y(&tree.root, "T1").unwrap();
+        let group_y = first_group_y(&tree.root).unwrap();
+        (title_y, group_y - title_y)
+    };
+
+    let offset = 1200;
+    let offset_px = f64::from(offset) * 96.0 / 7200.0;
+    for (restricted, wrap, align, signed) in [
+        (true, TextWrap::TopAndBottom, VertAlign::Top, false),
+        (false, TextWrap::TopAndBottom, VertAlign::Top, true),
+        (true, TextWrap::TopAndBottom, VertAlign::Center, true),
+        (true, TextWrap::InFrontOfText, VertAlign::Top, true),
+    ] {
+        let (zero_y, zero_gap) = positions(restricted, wrap, align, 0);
+        for delta in [-offset, offset] {
+            let (title_y, gap) = positions(restricted, wrap, align, delta);
+            let expected = if delta > 0 {
+                offset_px
+            } else if signed {
+                -offset_px
+            } else {
+                0.0
+            };
+            // T1은 전체 높이 변화의 절반만큼 반대 방향으로 이동한다.
+            // 그룹과 T1 사이의 거리는 실제 적용한 오프셋만큼 변한다.
+            assert!(
+                (title_y - zero_y + expected / 2.0).abs() < 1e-6,
+                "{restricted} {wrap:?} {align:?} {delta}: {title_y} vs {zero_y}"
+            );
+            assert!(
+                (gap - zero_gap - expected).abs() < 1e-6,
+                "{restricted} {wrap:?} {align:?} {delta}: {gap} vs {zero_gap}"
+            );
+        }
+    }
+}
+
 /// 관계형: 98% 미만인 밀린 앵커 문서는 측정한 77.8/104.3px 거리를 고정하지 않는다.
 /// Native/fresh WASM: 오프셋 0은 97.48/97.37%, 2000HU는 97.40/97.30%다.
 /// 원본의 이전 줄 끝·표 오프셋·바깥 여백과 실제 표/글의 소속을 비교한다.
