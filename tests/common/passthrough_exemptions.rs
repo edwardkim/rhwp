@@ -5,6 +5,12 @@
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
+        "commands/object_ops/shape.rs",
+        "apply_shape_z_order_pairs_native",
+        Exempt::DelegatesTo("write_shape_z_order_pairs"),
+        "순위 대입을 위임한다. 대상 검증이 끝난 뒤 대입과 구역 raw_stream 무효화를 함께 수행한다.",
+    ),
+    (
         "commands/table_ops.rs",
         "set_cell_properties_native",
         Exempt::DelegatesTo("set_cell_properties_by_path_native"),
