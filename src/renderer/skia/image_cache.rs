@@ -43,6 +43,7 @@ pub(super) struct ImageReplayCounters {
 pub(super) struct ImageResourceCache {
     cache: RefCell<BoundedCache<CachedImageResource>>,
     observations: Cell<ImageReplayCounters>,
+    binary_usage_dirty: Cell<bool>,
 }
 
 impl ImageResourceCache {
@@ -50,11 +51,13 @@ impl ImageResourceCache {
         Self {
             cache: RefCell::new(BoundedCache::new(max_entries, max_bytes)),
             observations: Cell::new(ImageReplayCounters::default()),
+            binary_usage_dirty: Cell::new(false),
         }
     }
 
     pub fn clear(&self) {
         self.cache.borrow_mut().clear();
+        self.binary_usage_dirty.set(false);
         self.observations.set(ImageReplayCounters::default());
     }
 
@@ -63,7 +66,17 @@ impl ImageResourceCache {
     }
 
     pub fn observations(&self) -> ImageReplayCounters {
-        self.observations.get()
+        let mut counters = self.observations.get();
+        if self.binary_usage_dirty.replace(false) {
+            let (entries, bytes) = self
+                .cache
+                .borrow()
+                .matching_usage(CachedImageResource::is_binary_effect);
+            counters.binary_cache.entries = entries;
+            counters.binary_cache.approximate_bytes = bytes;
+            self.observations.set(counters);
+        }
+        counters
     }
 
     pub fn get(&self, key: Option<CacheKey>, binary: bool) -> Option<CachedImageResource> {
@@ -97,9 +110,9 @@ impl ImageResourceCache {
             counters.binary_cache.skipped_oversized =
                 counters.binary_cache.skipped_oversized.saturating_add(1);
         }
-        let (entries, bytes) = cache.matching_usage(CachedImageResource::is_binary_effect);
-        counters.binary_cache.entries = entries;
-        counters.binary_cache.approximate_bytes = bytes;
+        if inserted {
+            self.binary_usage_dirty.set(true);
+        }
         self.observations.set(counters);
     }
 
