@@ -1,7 +1,7 @@
 //! Binary-effect observations are distinct from ordinary image/SVG/filter cache hits.
 
 use std::cell::{Cell, RefCell};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use skia_safe::{ColorFilter, Data, Image};
 
@@ -14,6 +14,10 @@ pub(super) enum CachedImageResource {
         encoded: Data,
         binary_requested: bool,
         binary_preprocessed: bool,
+    },
+    Prepared {
+        image: Image,
+        source: Weak<Vec<u8>>,
     },
     SvgPng(Arc<Vec<u8>>),
     Effect(Option<ColorFilter>),
@@ -114,6 +118,36 @@ impl ImageResourceCache {
             self.binary_usage_dirty.set(true);
         }
         self.observations.set(counters);
+    }
+
+    pub fn prepared_image(&self, png: &Arc<Vec<u8>>) -> Option<Image> {
+        // The bitmap raster cache shares each immutable PNG allocation across draws.
+        // Keeping a Weak in the native entry prevents address reuse after that cache evicts it.
+        let identity = Arc::as_ptr(png);
+        let key = *blake3::Hasher::new()
+            .update(b"prepared-png")
+            .update(&identity.addr().to_ne_bytes())
+            .finalize()
+            .as_bytes();
+        if let Some(CachedImageResource::Prepared { image, source }) = self.get(Some(key), false) {
+            if source.as_ptr() == identity {
+                return Some(image);
+            }
+        }
+        let image = Image::from_encoded(Data::new_copy(png.as_slice()))?;
+        let bytes = (image.width() as usize)
+            .saturating_mul(image.height() as usize)
+            .saturating_mul(4)
+            .saturating_add(png.len());
+        self.insert(
+            key,
+            CachedImageResource::Prepared {
+                image: image.clone(),
+                source: Arc::downgrade(png),
+            },
+            bytes,
+        );
+        Some(image)
     }
 
     pub fn record_preprocessing(&self, bytes: Option<usize>) {

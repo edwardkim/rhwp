@@ -662,7 +662,7 @@ pub(super) fn draw_image_bytes(
             .flatten();
         let filtered = prepared
             .as_ref()
-            .and_then(|prepared| Image::from_encoded(Data::new_copy(prepared.bytes.as_slice())));
+            .and_then(|prepared| cache.prepared_image(&prepared.bytes));
         let (image, dst) = match (filtered.as_ref(), prepared.as_ref()) {
             (Some(image), Some(prepared)) => (
                 image,
