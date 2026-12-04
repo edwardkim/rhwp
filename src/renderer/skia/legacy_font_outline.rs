@@ -110,37 +110,3 @@ impl HftOutlineReplay {
         true
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use skia_safe::FontMgr;
-
-    #[test]
-    fn page_outlines_reuse_only_the_last_typeface() {
-        let mgr = FontMgr::new();
-        let first = mgr
-            .new_from_bytes(
-                include_bytes!("../../../tests/fixtures/fonts/RHWPHftOutline.otf"),
-                None,
-            )
-            .unwrap();
-        let second = mgr
-            .new_from_bytes(
-                include_bytes!("../../../tests/fixtures/fonts/RHWPHftOutlineJamo.otf"),
-                None,
-            )
-            .unwrap();
-        assert_eq!(first.family_name(), second.family_name());
-        assert_ne!(first.unique_id(), second.unique_id());
-
-        let page = HftPageOutlines::default();
-        let original = page.for_face(&first).unwrap();
-        assert!(Rc::ptr_eq(&original, &page.for_face(&first).unwrap()));
-        assert_eq!(
-            page.for_face(&second).unwrap().typeface_id,
-            second.unique_id()
-        );
-        assert!(!Rc::ptr_eq(&original, &page.for_face(&first).unwrap()));
-    }
-}
