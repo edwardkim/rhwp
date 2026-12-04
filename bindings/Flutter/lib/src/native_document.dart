@@ -618,6 +618,22 @@ class NativeDocument {
     stillCurrent: stillCurrent,
   );
 
+  /// A command tied to the settled editor selection captured by a dialog.
+  Future<Map<String, Object?>> executeCommandAtSelection(
+    Map<String, Object?> command,
+    NativeDocumentInfo expected,
+  ) {
+    final selection = jsonEncode(expected.selection);
+    return _request(
+      'executeCommand',
+      {'command': command},
+      expected,
+      stillCurrent: () =>
+          _info?.compositionId == null &&
+          jsonEncode(_info?.selection) == selection,
+    );
+  }
+
   Future<Map<String, Object?>> _request(
     String operation,
     Map<String, Object?> fields,

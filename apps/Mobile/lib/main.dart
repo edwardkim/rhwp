@@ -14,6 +14,7 @@ import 'mobile_header_footer.dart';
 import 'mobile_markup.dart';
 import 'mobile_object_properties.dart';
 import 'mobile_recents.dart';
+import 'mobile_references.dart';
 import 'mobile_search.dart';
 import 'mobile_settings.dart';
 import 'mobile_tablet_toolbar.dart';
@@ -103,6 +104,9 @@ enum _EditAction {
   pageColumns,
   pageBreak,
   columnBreak,
+  hyperlink,
+  bookmark,
+  footnote,
   header,
   footer,
   table,
@@ -897,6 +901,9 @@ class _MobileEditorState extends State<_MobileEditor>
         case _EditAction.pageColumns:
         case _EditAction.pageBreak:
         case _EditAction.columnBreak:
+        case _EditAction.hyperlink:
+        case _EditAction.bookmark:
+        case _EditAction.footnote:
         case _EditAction.header:
         case _EditAction.footer:
         case _EditAction.table:
@@ -928,6 +935,12 @@ class _MobileEditorState extends State<_MobileEditor>
               await insertMobileLayoutBreak(
                 document,
                 column: action == _EditAction.columnBreak,
+              );
+            case _EditAction.hyperlink:
+            case _EditAction.bookmark:
+            case _EditAction.footnote:
+              await insertMobileReference(
+                context, document, MobileReference.values.byName(action.name),
               );
             case _EditAction.header:
             case _EditAction.footer:
@@ -1120,6 +1133,12 @@ class _MobileEditorState extends State<_MobileEditor>
         unawaited(_editAction(_EditAction.pageBreak));
       case MobileToolbarAction.columnBreak:
         unawaited(_editAction(_EditAction.columnBreak));
+      case MobileToolbarAction.hyperlink:
+        unawaited(_editAction(_EditAction.hyperlink));
+      case MobileToolbarAction.bookmark:
+        unawaited(_editAction(_EditAction.bookmark));
+      case MobileToolbarAction.footnote:
+        unawaited(_editAction(_EditAction.footnote));
       case MobileToolbarAction.header:
         unawaited(_editAction(_EditAction.header));
       case MobileToolbarAction.footer:
@@ -1442,6 +1461,11 @@ class _MobileEditorState extends State<_MobileEditor>
                   _EditAction.pageColumns: '다단 설정',
                   _EditAction.pageBreak: '쪽 나누기',
                   _EditAction.columnBreak: '단 나누기',
+                },
+                if (caps['insertDocumentReferences'] == true) ...{
+                  _EditAction.hyperlink: '하이퍼링크',
+                  _EditAction.bookmark: '책갈피',
+                  _EditAction.footnote: '각주',
                 },
                 if (caps['headerFooterEdit'] == true) _EditAction.header: '머리말',
                 if (caps['headerFooterEdit'] == true) _EditAction.footer: '꼬리말',

@@ -111,6 +111,13 @@ enum MobileToolbarAction {
     Icons.segment_outlined,
     capability: 'pageLayoutCommands',
   ),
+  hyperlink('하이퍼링크', Icons.link, capability: 'insertDocumentReferences'),
+  bookmark(
+    '책갈피',
+    Icons.bookmark_border,
+    capability: 'insertDocumentReferences',
+  ),
+  footnote('각주', Icons.notes, capability: 'insertDocumentReferences'),
   header('머리말', Icons.vertical_align_top, capability: 'headerFooterEdit'),
   footer('꼬리말', Icons.vertical_align_bottom, capability: 'headerFooterEdit'),
   readPage(
@@ -192,6 +199,9 @@ enum _ToolbarGroup {
     MobileToolbarAction.resizePicture,
     MobileToolbarAction.pageBreak,
     MobileToolbarAction.columnBreak,
+    MobileToolbarAction.hyperlink,
+    MobileToolbarAction.bookmark,
+    MobileToolbarAction.footnote,
   ]),
   view('보기', [
     MobileToolbarAction.previousPage,

@@ -365,7 +365,10 @@ Future<void> insertMobileLayoutBreak(
       jsonEncode(focus) != jsonEncode(selection?['anchor'])) {
     throw const FormatException('쪽이나 단을 나눌 본문 위치에 커서를 놓아 주세요.');
   }
-  await _command(document, checkpoint, 'insertLayoutBreak', {'column': column});
+  await document.executeCommandAtSelection({
+    'command': 'insertLayoutBreak',
+    'column': column,
+  }, checkpoint);
 }
 
 Future<void> insertMobileObject(
