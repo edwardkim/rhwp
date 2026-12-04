@@ -721,16 +721,21 @@ fn invalid(message: &str) -> HwpError {
 }
 
 fn find_link(p: &Paragraph, id: u32) -> Result<(usize, usize), HwpError> {
-    p.field_ranges
-        .iter()
-        .enumerate()
-        .find_map(|(idx, r)| match p.controls.get(r.control_idx) {
+    let mut matches = p.field_ranges.iter().enumerate().filter_map(|(idx, r)| {
+        match p.controls.get(r.control_idx) {
             Some(Control::Field(f)) if f.field_type == FieldType::Hyperlink && f.field_id == id => {
                 Some((idx, r.control_idx))
             }
             _ => None,
-        })
-        .ok_or_else(|| invalid("하이퍼링크 필드를 찾을 수 없습니다"))
+        }
+    });
+    let first = matches
+        .next()
+        .ok_or_else(|| invalid("하이퍼링크 필드를 찾을 수 없습니다"))?;
+    if matches.next().is_some() {
+        return Err(invalid("하이퍼링크 필드 ID가 중복되어 편집할 수 없습니다"));
+    }
+    Ok(first)
 }
 
 /// 같은 글자 경계의 그림이 링크 안쪽으로 들어가지 않았는지 실제 저장 순서로 확인한다.
