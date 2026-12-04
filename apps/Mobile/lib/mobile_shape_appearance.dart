@@ -20,7 +20,77 @@ const _lineNames = [
   '가는 입체선',
   '가는 입체선 반전',
 ];
-const _fillNames = {'none': '없음', 'solid': '색 채우기'};
+const _basicFillNames = {'none': '없음', 'solid': '색 채우기'};
+const _advancedFillNames = {
+  ..._basicFillNames,
+  'gradient': '그러데이션',
+  'image': '그림',
+};
+const _patternNames = {
+  -1: '없음',
+  0: '가로줄',
+  1: '세로줄',
+  2: '오른쪽 올라가는 줄',
+  3: '오른쪽 내려가는 줄',
+  4: '격자',
+  5: '대각 격자',
+};
+const _gradientNames = {1: '선형', 2: '원형', 3: '원뿔형', 4: '사각형'};
+const _imageModes = {
+  'fitToSize': '크기에 맞춤',
+  'zoom': '비율에 맞춤',
+  'total': '전체',
+  'tileAll': '바둑판식',
+  'tileHorzTop': '가로 바둑판식 위',
+  'tileHorzBottom': '가로 바둑판식 아래',
+  'tileVertLeft': '세로 바둑판식 왼쪽',
+  'tileVertRight': '세로 바둑판식 오른쪽',
+  'center': '가운데',
+  'centerTop': '위 가운데',
+  'centerBottom': '아래 가운데',
+  'leftCenter': '왼쪽 가운데',
+  'leftTop': '왼쪽 위',
+  'leftBottom': '왼쪽 아래',
+  'rightCenter': '오른쪽 가운데',
+  'rightTop': '오른쪽 위',
+  'rightBottom': '오른쪽 아래',
+  'none': '없음',
+};
+const _imageEffects = {0: '원래 그림', 1: '회색조', 2: '흑백', 3: '워터마크'};
+const _fillDefaults = <String, Object>{
+  'fillPatType': -1,
+  'fillPatColor': 0,
+  'fillAlpha': 0,
+  'gradientType': 1,
+  'gradientAngle': 0,
+  'gradientCenterX': 50,
+  'gradientCenterY': 50,
+  'gradientBlur': 0,
+  'imageBinDataId': 0,
+  'imageFillMode': 'fitToSize',
+  'imageBrightness': 0,
+  'imageContrast': 0,
+  'imageEffect': 0,
+};
+const _modeFields = {
+  'solid': ['fillPatType', 'fillPatColor', 'fillAlpha'],
+  'gradient': [
+    'gradientType',
+    'gradientAngle',
+    'gradientCenterX',
+    'gradientCenterY',
+    'gradientBlur',
+    'fillAlpha',
+  ],
+  'image': [
+    'imageBinDataId',
+    'imageFillMode',
+    'imageBrightness',
+    'imageContrast',
+    'imageEffect',
+    'fillAlpha',
+  ],
+};
 const _unitsPerMillimeter = 7200 / 25.4;
 const _largestLineWidth = 0x7fffffff;
 final _rgb = RegExp(r'^#[0-9a-fA-F]{6}$');
@@ -40,9 +110,16 @@ Future<Map<String, Object?>?> editMobileShapeAppearance(
   BuildContext context,
   Map properties, {
   required bool allowFillRemoval,
+  bool allowAdvancedFill = false,
+  bool allowGradientCreation = false,
 }) => showDialog<Map<String, Object?>>(
   context: context,
-  builder: (_) => _ShapeAppearance(properties, allowFillRemoval),
+  builder: (_) => _ShapeAppearance(
+    properties,
+    allowFillRemoval,
+    allowAdvancedFill,
+    allowGradientCreation,
+  ),
 );
 
 String _colorText(int color) =>
@@ -56,9 +133,16 @@ String _widthText(int units) =>
     (units / _unitsPerMillimeter).toStringAsFixed(3);
 
 class _ShapeAppearance extends StatefulWidget {
-  const _ShapeAppearance(this.properties, this.allowFillRemoval);
+  const _ShapeAppearance(
+    this.properties,
+    this.allowFillRemoval,
+    this.allowAdvancedFill,
+    this.allowGradientCreation,
+  );
   final Map properties;
   final bool allowFillRemoval;
+  final bool allowAdvancedFill;
+  final bool allowGradientCreation;
 
   @override
   State<_ShapeAppearance> createState() => _ShapeAppearanceState();
@@ -76,6 +160,17 @@ class _ShapeAppearanceState extends State<_ShapeAppearance> {
       widget.properties['fillBgColor'] as int? ?? 0xffffff;
   late int _line = _originalLine;
   late String _mode = _originalFill;
+  final _advancedValues = <String, String>{};
+  late final _fillNames = widget.allowAdvancedFill
+      ? {
+          for (final entry in _advancedFillNames.entries)
+            if (entry.key != 'gradient' ||
+                widget.allowGradientCreation ||
+                _originalFill == 'gradient')
+              entry.key: entry.value,
+        }
+      : _basicFillNames;
+
   late final _width = TextEditingController(text: _widthText(_originalWidth));
   late final _stroke = TextEditingController(text: _colorText(_originalStroke));
   late final _background = TextEditingController(
@@ -128,7 +223,83 @@ class _ShapeAppearanceState extends State<_ShapeAppearance> {
         }
       }
     }
+    if (_fill && widget.allowAdvancedFill) {
+      for (final key in _modeFields[_mode] ?? const <String>[]) {
+        final fallback = _initialFillValue(key);
+        final input = _advancedValues[key];
+        final Object value = switch (key) {
+          'fillPatColor' when input != null =>
+            input.trim().toUpperCase() == _colorText(fallback as int)
+                ? fallback
+                : _colorRef(int.parse(input.trim().substring(1), radix: 16)),
+          _ when input != null && fallback is int => int.parse(input.trim()),
+          _ => input ?? fallback,
+        };
+        if (_mode != _originalFill || value != fallback) patch[key] = value;
+      }
+    }
     Navigator.pop(context, patch.isEmpty ? null : patch);
+  }
+
+  Object _initialFillValue(String key) =>
+      widget.properties[key] as Object? ?? _fillDefaults[key]!;
+
+  Widget _advancedOption<T extends Object>(
+    String key,
+    String label,
+    Map<T, String> choices,
+  ) {
+    final fallback = _initialFillValue(key) as T;
+    final selected = choices.keys.firstWhere(
+      (choice) => choice.toString() == _advancedValues[key],
+      orElse: () => fallback,
+    );
+    return DropdownButtonFormField<T>(
+      key: ValueKey(key),
+      initialValue: selected,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        if (!choices.containsKey(fallback))
+          DropdownMenuItem(value: fallback, child: const Text('기존 값')),
+        for (final choice in choices.entries)
+          DropdownMenuItem(value: choice.key, child: Text(choice.value)),
+      ],
+      onChanged: (value) => _advancedValues[key] = value.toString(),
+    );
+  }
+
+  Widget _advancedNumber(String key, String label, int min, int max) {
+    final initial = _initialFillValue(key).toString();
+    return TextFormField(
+      key: ValueKey(key),
+      initialValue: _advancedValues[key] ?? initial,
+      keyboardType: TextInputType.numberWithOptions(signed: min < 0),
+      decoration: InputDecoration(labelText: label),
+      onChanged: (value) => _advancedValues[key] = value,
+      validator: (input) {
+        final value = int.tryParse(input?.trim() ?? '');
+        if (value != null && value >= min && value <= max) return null;
+        if (_mode == _originalFill &&
+            key != 'imageBinDataId' &&
+            input == initial) {
+          return null;
+        }
+        return '$min~$max 범위의 정수를 입력하세요.';
+      },
+    );
+  }
+
+  Widget _patternColor() {
+    const key = 'fillPatColor';
+    return TextFormField(
+      key: const ValueKey(key),
+      initialValue:
+          _advancedValues[key] ?? _colorText(_initialFillValue(key) as int),
+      decoration: const InputDecoration(labelText: '무늬 색', hintText: '#RRGGBB'),
+      onChanged: (value) => _advancedValues[key] = value,
+      validator: (value) =>
+          _rgb.hasMatch(value?.trim() ?? '') ? null : '색을 #RRGGBB 형식으로 입력하세요.',
+    );
   }
 
   Widget _color(TextEditingController controller, String label) =>
@@ -200,6 +371,28 @@ class _ShapeAppearanceState extends State<_ShapeAppearance> {
                 onChanged: (mode) => setState(() => _mode = mode!),
               ),
               if (_mode == 'solid') _color(_background, '바탕색'),
+              if (widget.allowAdvancedFill) ...[
+                if (_mode == 'solid') ...[
+                  _advancedOption('fillPatType', '무늬', _patternNames),
+                  _patternColor(),
+                ],
+                if (_mode == 'gradient') ...[
+                  _advancedOption('gradientType', '그러데이션 유형', _gradientNames),
+                  _advancedNumber('gradientAngle', '기울기 (도)', 0, 360),
+                  _advancedNumber('gradientCenterX', '가로 중심 (%)', 0, 100),
+                  _advancedNumber('gradientCenterY', '세로 중심 (%)', 0, 100),
+                  _advancedNumber('gradientBlur', '번짐 (%)', 0, 100),
+                ],
+                if (_mode == 'image') ...[
+                  _advancedNumber('imageBinDataId', '문서 안의 그림 번호', 1, 65535),
+                  _advancedOption('imageFillMode', '그림 배치', _imageModes),
+                  _advancedNumber('imageBrightness', '밝기', -100, 100),
+                  _advancedNumber('imageContrast', '대비', -100, 100),
+                  _advancedOption('imageEffect', '그림 효과', _imageEffects),
+                ],
+                if (_modeFields.containsKey(_mode))
+                  _advancedNumber('fillAlpha', '투명도 (0~255)', 0, 255),
+              ],
             ],
           ],
         ),

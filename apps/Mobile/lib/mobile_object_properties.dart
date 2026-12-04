@@ -812,6 +812,8 @@ Future<void> _editDrawingObject(
             context,
             props,
             allowFillRemoval: caps['shapeFillRemoval'] == true,
+            allowAdvancedFill: caps['shapeObjectProperties'] == true,
+            allowGradientCreation: caps['shapeGradientFillCreation'] == true,
           )
         : size;
     }
