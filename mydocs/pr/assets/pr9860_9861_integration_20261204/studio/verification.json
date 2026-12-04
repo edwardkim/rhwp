@@ -1,0 +1,104 @@
+[
+  {
+    "browserProbe": "default",
+    "pageCount": 145,
+    "detected": 1632,
+    "wasmSha256": "6d4c441f01a30532184d516a4bc3b7d95104618a9069b04bb76ea33811a50f04",
+    "firstPaintElapsedMs": 38986,
+    "paint": [
+      {
+        "page": 13,
+        "backend": "canvas2d",
+        "drawn": true,
+        "width": 794,
+        "height": 1123
+      },
+      {
+        "page": 15,
+        "backend": "canvas2d",
+        "drawn": true,
+        "width": 794,
+        "height": 1123
+      },
+      {
+        "page": 24,
+        "backend": "canvas2d",
+        "drawn": true,
+        "width": 794,
+        "height": 1123
+      }
+    ],
+    "print": {
+      "count": 145,
+      "page15SvgBytes": 277064,
+      "preview": true,
+      "elapsedMs": 3898
+    },
+    "preparation": [
+      {
+        "method": "prepareDeclaredFontEnvironment",
+        "elapsedMs": 8262.59999999404
+      }
+    ],
+    "outlineCandidateCalls": 0,
+    "fontByteLimitErrors": []
+  },
+  {
+    "browserProbe": "canvaskit",
+    "pageCount": 145,
+    "detected": 1632,
+    "wasmSha256": "6d4c441f01a30532184d516a4bc3b7d95104618a9069b04bb76ea33811a50f04",
+    "firstPaintElapsedMs": 68255,
+    "paint": [
+      {
+        "page": 13,
+        "backend": "canvaskit",
+        "drawn": true,
+        "width": 794,
+        "height": 1123
+      },
+      {
+        "page": 15,
+        "backend": "canvaskit",
+        "drawn": true,
+        "width": 794,
+        "height": 1123
+      },
+      {
+        "page": 24,
+        "backend": "canvaskit",
+        "drawn": true,
+        "width": 794,
+        "height": 1123
+      }
+    ],
+    "print": null,
+    "preparation": [
+      {
+        "method": "prepareDeclaredFontEnvironment",
+        "elapsedMs": 4502.5
+      },
+      {
+        "method": "prepareCanvasKitDocument",
+        "elapsedMs": 23256.40000000596
+      },
+      {
+        "method": "getCanvasKitDocumentPreflight",
+        "elapsedMs": 402,
+        "scannedPages": 145,
+        "complete": true,
+        "requiredFontCount": 16
+      },
+      {
+        "method": "prepareLocalFonts",
+        "elapsedMs": 21017.59999999404
+      },
+      {
+        "method": "prepareBundledFonts",
+        "elapsedMs": 1606.3999999761581
+      }
+    ],
+    "outlineCandidateCalls": 0,
+    "fontByteLimitErrors": []
+  }
+]

@@ -37,3 +37,13 @@ WASM 검증의 글꼴 경로에는 `명조`·`한양신명조`의 전체판과 �
 | sizes1 | [2020](editable/native/sizes1-source2020-silhouette.tsv) · [2024](editable/native/sizes1-hancom2024-silhouette.tsv) | [2020](editable/wasm/sizes1-source2020-silhouette.tsv) · [2024](editable/wasm/sizes1-hancom2024-silhouette.tsv) | 100.00% |
 | sizes2 | [2020](editable/native/sizes2-source2020-silhouette.tsv) · [2024](editable/native/sizes2-hancom2024-silhouette.tsv) | [2020](editable/wasm/sizes2-source2020-silhouette.tsv) · [2024](editable/wasm/sizes2-hancom2024-silhouette.tsv) | 100.00% |
 | widths | [2020](editable/native/widths-source2020-silhouette.tsv) · [2024](editable/native/widths-hancom2024-silhouette.tsv) | [2020](editable/wasm/widths-source2020-silhouette.tsv) · [2024](editable/wasm/widths-hancom2024-silhouette.tsv) | 100.00% |
+
+## 실제 Studio 화면과 인쇄
+
+| 경로 | 실제 동작 | 15쪽 증적 |
+| --- | --- | --- |
+| 기본 Canvas2D | 로컬 글꼴 감지 후 145쪽을 열고 13·15·24쪽을 표시 | [화면](studio/default-screen-p15.png) |
+| 명시적 CanvasKit | 로컬 글꼴 감지 후 145쪽을 열고 13·15·24쪽을 표시 | [화면](studio/canvaskit-screen-p15.png) |
+| 인쇄 미리보기 | 145쪽 준비 완료, 15쪽 표시 | [미리보기](studio/print-preview-p15.png) |
+
+브라우저가 받은 WASM의 SHA-256, 실측 쪽수, 글꼴 준비 시간과 용량 한도 관측값은 [검증 영수증](studio/verification.json)에 있다.
