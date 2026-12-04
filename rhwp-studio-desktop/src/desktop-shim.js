@@ -9,6 +9,24 @@
   'use strict';
   const invoke = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
 
+  // studio 의 PWA 서비스 워커는 데스크톱에서는 필요 없고(파일이 앱 안에 들어 있다), 남아
+  // 있으면 앱을 업데이트해도 예전 화면 코드를 계속 내준다. 등록을 막고, 이미 등록된 것은
+  // 지운 뒤 그 워커가 이 페이지를 내줬다면 한 번 새로 고친다.
+  if ('serviceWorker' in navigator) {
+    const sw = navigator.serviceWorker;
+    try {
+      sw.register = () => Promise.reject(new DOMException('service worker disabled in desktop app', 'NotSupportedError'));
+    } catch { /* read-only in some engines */ }
+    sw.getRegistrations().then(async (regs) => {
+      if (regs.length === 0) return;
+      await Promise.all(regs.map((r) => r.unregister()));
+      if (window.caches) {
+        for (const key of await caches.keys()) await caches.delete(key);
+      }
+      if (sw.controller) location.reload();
+    }).catch((error) => console.warn('[rhwp-desktop] service worker cleanup', error));
+  }
+
   function makeLaunchHandle(name) {
     const handle = {
       kind: 'file',
@@ -46,6 +64,15 @@
       },
     },
   });
+
+  // 한/글 Alt+X 끝 — 창 닫기와 같은 경로(저장 확인 포함).
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && e.code === 'KeyX') {
+      e.preventDefault();
+      e.stopPropagation();
+      window.__rhwpDesktopClose();
+    }
+  }, true);
 
   window.__rhwpDesktopClose = function () {
     const probe = new Event('beforeunload', { cancelable: true });

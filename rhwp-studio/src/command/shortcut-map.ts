@@ -12,6 +12,17 @@ export interface ShortcutDef {
   alt?: boolean;
   /** 특정 플랫폼에서만 활성화해야 하는 단축키 */
   platform?: PlatformKind;
+  /**
+   * 데스크톱 앱(rhwp-studio-desktop, Tauri)에서만 활성화한다. 브라우저 예약 키
+   * (Ctrl+Shift+R 새로고침, Ctrl+Shift+W 창 닫기, Ctrl+H 기록 등)와 겹치는 한컴 원래
+   * 단축키는 브라우저 판에서는 재매핑을 유지하고, 브라우저 UI 가 없는 데스크톱에서만 켠다.
+   */
+  desktopOnly?: boolean;
+}
+
+/** rhwp-studio-desktop(Tauri WebView) 안에서 실행 중인지. */
+export function isDesktopHost(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
 /** 기본 단축키 → 커맨드 ID 매핑 */
@@ -133,6 +144,51 @@ export const defaultShortcuts: [ShortcutDef, string][] = [
   [{ key: 'delete', alt: true }, 'table:delete-row-col'],
   [{ key: 'a', ctrl: true, shift: true }, 'table:block-avg'],
   [{ key: 'p', ctrl: true, shift: true }, 'table:block-product'],
+
+  // ── 한컴 한/글 단축키 보강 (한/글 공식 단축키 표 기준) ──
+  // 파일: Alt+O 불러오기 / Alt+S 저장하기 / Alt+P 인쇄
+  [{ key: 'o', code: 'KeyO', alt: true }, 'file:open'],
+  [{ key: 'ㅐ', alt: true }, 'file:open'],
+  [{ key: 's', code: 'KeyS', alt: true }, 'file:save'],
+  [{ key: 'ㄴ', alt: true }, 'file:save'],
+  [{ key: 'p', code: 'KeyP', alt: true }, 'file:print'],
+  [{ key: 'ㅔ', alt: true }, 'file:print'],
+
+  // 찾기: F2 찾기 / Ctrl+H 찾아 바꾸기
+  [{ key: 'f2' }, 'edit:find'],
+  [{ key: 'h', code: 'KeyH', ctrl: true, desktopOnly: true }, 'edit:find-replace'],
+  [{ key: 'ㅗ', ctrl: true, desktopOnly: true }, 'edit:find-replace'],
+
+  // 입력: Ctrl+F10 문자표
+  [{ key: 'f10', ctrl: true }, 'insert:symbols'],
+
+  // 글자 모양: Alt+Shift+B 진하게 / I 기울임 / U 밑줄 / P 위 첨자 / S 아래 첨자
+  [{ key: 'b', code: 'KeyB', alt: true, shift: true }, 'format:bold'],
+  [{ key: 'ㅠ', alt: true, shift: true }, 'format:bold'],
+  [{ key: 'i', code: 'KeyI', alt: true, shift: true }, 'format:italic'],
+  [{ key: 'ㅑ', alt: true, shift: true }, 'format:italic'],
+  [{ key: 'u', code: 'KeyU', alt: true, shift: true }, 'format:underline'],
+  [{ key: 'ㅕ', alt: true, shift: true }, 'format:underline'],
+  [{ key: 'p', code: 'KeyP', alt: true, shift: true }, 'format:superscript'],
+  [{ key: 'ㅖ', alt: true, shift: true }, 'format:superscript'],
+  [{ key: 's', code: 'KeyS', alt: true, shift: true }, 'format:subscript'],
+  [{ key: 'ㄴ', alt: true, shift: true }, 'format:subscript'],
+
+  // 문단 정렬 원래 키 (데스크톱): Ctrl+Shift+R 오른쪽 / C 가운데 / T 배분
+  [{ key: 'r', code: 'KeyR', ctrl: true, shift: true, desktopOnly: true }, 'format:align-right'],
+  [{ key: 'c', code: 'KeyC', ctrl: true, shift: true, desktopOnly: true }, 'format:align-center'],
+  [{ key: 't', code: 'KeyT', ctrl: true, shift: true, desktopOnly: true }, 'format:align-distribute'],
+
+  // 줄 간격 원래 키 (데스크톱): Ctrl+Shift+W 넓게 / Ctrl+Shift+Q 좁게
+  [{ key: 'w', code: 'KeyW', ctrl: true, shift: true, desktopOnly: true }, 'format:line-spacing-increase'],
+  [{ key: 'q', code: 'KeyQ', ctrl: true, shift: true, desktopOnly: true }, 'format:line-spacing-decrease'],
+
+  // 쪽 나누기 Ctrl+J (데스크톱)
+  [{ key: 'j', code: 'KeyJ', ctrl: true, desktopOnly: true }, 'page:break'],
+
+  // 문단 번호/글머리표 삽입·해제 (데스크톱 — Ctrl+Shift+Delete 는 브라우저 기록 삭제)
+  [{ key: 'insert', ctrl: true, shift: true, desktopOnly: true }, 'format:toggle-numbering'],
+  [{ key: 'delete', ctrl: true, shift: true, desktopOnly: true }, 'format:toggle-bullet'],
 ];
 
 /**
@@ -150,6 +206,7 @@ export function matchShortcut(
 
   for (const [def, cmdId] of shortcuts) {
     if (def.platform && def.platform !== platform) continue;
+    if (def.desktopOnly && !isDesktopHost()) continue;
     if (def.ctrl && !ctrlOrMeta) continue;
     if (!def.ctrl && ctrlOrMeta) continue;
     if ((def.shift ?? false) !== e.shiftKey) continue;

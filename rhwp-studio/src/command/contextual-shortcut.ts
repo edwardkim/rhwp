@@ -9,9 +9,38 @@ export type ContextualShortcutResolution =
   | { kind: 'consume' }
   | null;
 
+export type CellBlockLetterCommandId =
+  | 'table:cell-split'
+  | 'table:cell-merge'
+  | 'table:cell-height-equal'
+  | 'table:cell-width-equal'
+  | 'table:border-each'
+  | 'table:border-one';
+
 export type CellBlockLetterShortcutResolution =
-  | { kind: 'dispatch'; commandId: 'table:cell-split' | 'table:cell-merge' }
+  | { kind: 'dispatch'; commandId: CellBlockLetterCommandId }
   | null;
+
+/**
+ * F5 셀 블록에서 수정자 없는 물리 키 → 셀 명령 (한/글 공식 단축키 표).
+ * S 셀 나누기, M 셀 합치기, H 줄 높이를 같게, W 칸 너비를 같게,
+ * L/C 각 셀마다 테두리/배경, B/F 하나의 셀처럼 테두리/배경.
+ */
+const CELL_BLOCK_LETTER_COMMANDS: Record<string, CellBlockLetterCommandId> = {
+  s: 'table:cell-split',
+  m: 'table:cell-merge',
+  h: 'table:cell-height-equal',
+  w: 'table:cell-width-equal',
+  l: 'table:border-each',
+  c: 'table:border-each',
+  b: 'table:border-one',
+  f: 'table:border-one',
+};
+
+/** 두벌식 자판에서 위 물리 키가 내는 자모. */
+const CELL_BLOCK_LETTER_JAMO: Record<string, string> = {
+  ㄴ: 's', ㅡ: 'm', ㅗ: 'h', ㅈ: 'w', ㅣ: 'l', ㅊ: 'c', ㅠ: 'b', ㄹ: 'f',
+};
 
 type CellBlockLetterImeGuardState = 'idle' | 'armed' | 'composition';
 type CellBlockLetterImeFollowupEvent = 'compositionstart' | 'input' | 'compositionend';
@@ -27,8 +56,7 @@ export class CellBlockLetterImeGuard {
   arm(
     event: Pick<KeyboardEvent, 'key' | 'isComposing' | 'keyCode'>,
   ): boolean {
-    const imeOwned = event.key === 'ㄴ'
-      || event.key === 'ㅡ'
+    const imeOwned = event.key in CELL_BLOCK_LETTER_JAMO
       || event.key === 'Process'
       || event.isComposing
       || event.keyCode === 229;
@@ -100,11 +128,9 @@ export function resolveCellBlockLetterShortcut(
 
   const key = event.key.toLowerCase();
   const code = event.code.toLowerCase();
-  if (key === 's' || event.key === 'ㄴ' || code === 'keys') {
-    return { kind: 'dispatch', commandId: 'table:cell-split' };
-  }
-  if (key === 'm' || event.key === 'ㅡ' || code === 'keym') {
-    return { kind: 'dispatch', commandId: 'table:cell-merge' };
-  }
-  return null;
+  const letter = CELL_BLOCK_LETTER_COMMANDS[key] ? key
+    : CELL_BLOCK_LETTER_JAMO[event.key]
+      ?? (/^key[a-z]$/.test(code) && CELL_BLOCK_LETTER_COMMANDS[code.slice(3)] ? code.slice(3) : null);
+  if (!letter) return null;
+  return { kind: 'dispatch', commandId: CELL_BLOCK_LETTER_COMMANDS[letter] };
 }

@@ -520,7 +520,99 @@ const chordMapK: Record<string, string> = {
   ㅠ: 'insert:bookmark', // 한글 IME 상태
   n: 'format:para-num-shape',
   ㅜ: 'format:para-num-shape', // 한글 IME 상태
+  e: 'insert:field',           // 한컴 Ctrl+K,E 필드 입력
+  ㄷ: 'insert:field',
 };
+
+/**
+ * 한컴 원래 Ctrl+N,? 코드 단축키 (한/글 공식 단축키 표).
+ *
+ * 브라우저 판은 Chrome 이 Ctrl+N(새 창)을 가로채 Ctrl+M,? 로 옮겨 두었지만, 데스크톱 앱과
+ * Ctrl+N 을 페이지에 넘겨주는 환경에서는 원래 키가 그대로 동작한다. 두 번째 키는
+ * `chordLetter()` 가 물리 키 코드로 정규화하므로 영문 글자만 둔다.
+ */
+const chordMapN: Record<string, string> = {
+  t: 'table:create',             // 표 만들기
+  a: 'table:split',              // 표 나누기
+  z: 'table:attach',             // 표 붙이기
+  f: 'table:formula',            // 계산식
+  n: 'insert:footnote',          // 각주
+  e: 'insert:endnote',           // 미주
+  i: 'insert:image',             // 그림
+  b: 'insert:textbox',           // 글상자
+  m: 'insert:equation',          // 수식
+  h: 'page:header-create',       // 머리말/꼬리말
+  s: 'page:hide',                // 감추기
+  g: 'page:section-settings',    // 구역 설정
+};
+
+/** 한컴 Ctrl+Q,? 코드 단축키 (찾기 계열). */
+const chordMapQ: Record<string, string> = {
+  f: 'edit:find',          // 찾기
+  a: 'edit:find-replace',  // 찾아 바꾸기
+};
+
+/**
+ * 코드 단축키 두 번째 키를 영문 소문자로 정규화한다. 한글 IME 가 켜져 있으면 e.key 가
+ * 'ㅅ' 이나 조합 중 'Process' 가 되므로 물리 키 코드(KeyT → 't')를 우선한다.
+ */
+function chordLetter(e: KeyboardEvent): string {
+  const code = e.code ?? '';
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase();
+  return e.key.toLowerCase();
+}
+
+/** Ctrl+N,C 캡션 넣기 — 표 안이면 표 캡션, 개체 선택 중이면 개체 캡션. */
+function dispatchCaptionChord(this: any): boolean {
+  for (const id of ['table:caption-toggle', 'insert:caption-toggle']) {
+    if (this.dispatcher.isEnabled(id)) {
+      this.dispatcher.dispatch(id);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Ctrl+N / Ctrl+Q 코드 단축키의 두 번째 키를 처리한다. 소비했으면 true. */
+function dispatchHancomChord(this: any, e: KeyboardEvent): boolean {
+  const pendingN = this._pendingChordN;
+  const pendingQ = this._pendingChordQ;
+  if (!pendingN && !pendingQ) return false;
+  // modifier 단독 keydown(Shift 등)은 chord 를 끊지 않는다.
+  if (['Shift', 'Control', 'Alt', 'Meta', 'HangulMode', 'Process'].includes(e.key) && !/^Key[A-Z]$/.test(e.code ?? '')) {
+    return false;
+  }
+  this._pendingChordN = false;
+  this._pendingChordQ = false;
+  if (!this.dispatcher) return false;
+  const letter = chordLetter(e);
+  if (pendingN && letter === 'c') {
+    e.preventDefault();
+    dispatchCaptionChord.call(this);
+    return true;
+  }
+  const cmdId = (pendingN ? chordMapN : chordMapQ)[letter];
+  if (!cmdId) return false;
+  e.preventDefault();
+  this.dispatcher.dispatch(cmdId, cmdId === 'table:create' ? { detailed: true } : undefined);
+  return true;
+}
+
+/** Ctrl+N / Ctrl+Q 첫 번째 키면 chord 대기 상태로 두고 true. */
+function startHancomChord(this: any, e: KeyboardEvent): boolean {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return false;
+  if (e.code === 'KeyN' || e.key === 'n' || e.key === 'N' || e.key === 'ㅜ') {
+    e.preventDefault();
+    this._pendingChordN = true;
+    return true;
+  }
+  if (e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') {
+    e.preventDefault();
+    this._pendingChordQ = true;
+    return true;
+  }
+  return false;
+}
 
 /** 코드 단축키 → 커맨드 ID 매핑 (Ctrl+M,? 형태)
  *
@@ -727,6 +819,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
   this._cellBlockLetterImeGuard?.reset();
 
   // ─── 1. 코드 단축키 2번째 키 처리 (Ctrl+K → ? / Ctrl+M → ?) ───
+  if (dispatchHancomChord.call(this, e)) return;
   if (this._pendingChordK) {
     this._pendingChordK = false;
     const key = e.key.toLowerCase();
@@ -840,6 +933,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
       this._pendingChordM = true;
       return;
     }
+    if (startHancomChord.call(this, e)) return;
     // chord 2번째 키 — _pendingChordM 활성화 시 e.code 영역 영역 chordMapM lookup
     if (this._pendingChordM) {
       this._pendingChordM = false;
@@ -1668,6 +1762,8 @@ export function handleCtrlKey(this: any, e: KeyboardEvent): void {
     this._pendingChordG = true;
     return;
   }
+  // 한컴 원래 Ctrl+N,? / Ctrl+Q,? 코드 단축키
+  if (startHancomChord.call(this, e)) return;
 
   // 커맨드 시스템에 없는 직접 처리 (Ctrl/Cmd+Backspace, Ctrl+Home/End, Ctrl/Cmd+Arrow 등)
   switch (e.key.toLowerCase()) {

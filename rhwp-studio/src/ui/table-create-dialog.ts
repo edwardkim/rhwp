@@ -105,6 +105,12 @@ export class TableCreateDialog {
     }
   }
 
+  /** 그리드 피커 없이 상세 「표 만들기」 대화상자를 바로 연다 (한/글 Ctrl+N,T). */
+  showDetailed(): void {
+    if (!this.built) this.build();
+    this.showInputDialog();
+  }
+
   private hide(): void {
     this.popup.remove();
     this.overlay.remove();

@@ -330,6 +330,7 @@ function createTableInCell(
 
 export const tableCommands: CommandDef[] = [
   { id: 'table:create', label: t('command.table.create.label'), icon: 'icon-table',
+    shortcutLabel: 'Ctrl+N,T',
     opensDialog: true,
     // [#8262] 표 칸 안에서도 만든다(깊이 무관). 글상자 안은 아직 받지 않는다.
     canExecute: (ctx) => ctx.hasDocument,
@@ -378,7 +379,9 @@ export const tableCommands: CommandDef[] = [
         // 있어, 복원하지 않으면 직후 F5 등이 브라우저 기본동작으로 빠진다 (#1140)
         (ih2 as any).textarea?.focus();
       };
-      dialog.show(params?.anchorEl as HTMLElement | undefined);
+      // 키보드(Ctrl+N,T)는 한/글처럼 줄·칸 상세 대화상자를, 도구 상자는 그리드 피커를 연다.
+      if (params?.detailed) dialog.showDetailed();
+      else dialog.show(params?.anchorEl as HTMLElement | undefined);
     },
   },
   {

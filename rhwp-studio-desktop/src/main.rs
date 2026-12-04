@@ -72,6 +72,10 @@ fn main() {
                 .maximized(true)
                 // OS 파일 드롭을 Tauri 가 가로채지 않게 해서 studio 의 HTML5 드롭 처리가 받게 한다.
                 .disable_drag_drop_handler()
+                // 브라우저 단축키(Ctrl+N 새 창, F5/Ctrl+R 새로고침, Ctrl+Shift+W 등)를 끈다.
+                // 한/글 단축키(Ctrl+N,T 표 만들기 …)가 페이지까지 오고, 실수로 새로고침해
+                // 열린 문서를 잃는 일도 막는다. 복사·붙이기 같은 편집 키는 영향이 없다.
+                .browser_accelerator_keys(false)
                 .initialization_script(DESKTOP_SHIM)
                 .build()?;
             Ok(())
