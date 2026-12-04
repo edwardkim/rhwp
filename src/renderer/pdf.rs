@@ -504,13 +504,12 @@ mod direct_pdf_validation {
     ) -> bool {
         let mut valid = true;
         // Skia replays straight parallel strokes as vectors. Connector paths,
-        // dashed shafts, arrow heads and shadows have separate replay contracts.
+        // dashed shafts and shadows have separate replay contracts. Straight
+        // arrow heads are replayed at the original endpoints after the shaft.
         let solid_parallel_line = can_replay_parallel_lines
             && style.width > 0.0
             && style.dash == StrokeDash::Solid
-            && style.dash_pattern.is_none()
-            && style.start_arrow == ArrowStyle::None
-            && style.end_arrow == ArrowStyle::None;
+            && style.dash_pattern.is_none();
         if style.shadow.is_some()
             || (style.line_type != LineRenderType::Single && !solid_parallel_line)
         {
