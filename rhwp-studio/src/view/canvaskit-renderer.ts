@@ -3367,17 +3367,21 @@ export class CanvasKitLayerRenderer {
           oldHangulTypeface = hasOldHangul
             ? this.findPreparedTypeface(OLD_HANGUL_FONT_FAMILY)
             : null;
-          for (const candidate of this.ordinaryTextTypefaces(style.fontFamily, style)) {
-            if (candidate.typeface === typeface || !candidate.typeface) continue;
-            if (!codePoints.some((_, index) => candidateGlyphIds.every(ids => (ids[index] ?? 0) === 0))) break;
-            const fallbackFont = this.makeFont(candidate.typeface, fontSize);
-            adjustFont(fallbackFont, candidate);
-            fallbackFonts.push(fallbackFont);
-            candidateFonts.push(fallbackFont);
-            candidateManagers.push(candidate.fontManager);
-            candidateFontSources.push('missingGlyphFamily');
-            candidateFontFamilies.push(candidate.fontFamily ?? 'CanvasKit family fallback');
-            candidateGlyphIds.push(fallbackFont.getGlyphIDs(glyphReplayText, codePoints.length));
+          const hasUnmappedGlyph = () => codePoints.some((_, index) =>
+            candidateGlyphIds.every(ids => (ids[index] ?? 0) === 0));
+          if (hasUnmappedGlyph()) {
+            for (const candidate of this.ordinaryTextTypefaces(style.fontFamily, style)) {
+              if (candidate.typeface === typeface || !candidate.typeface) continue;
+              const fallbackFont = this.makeFont(candidate.typeface, fontSize);
+              adjustFont(fallbackFont, candidate);
+              fallbackFonts.push(fallbackFont);
+              candidateFonts.push(fallbackFont);
+              candidateManagers.push(candidate.fontManager);
+              candidateFontSources.push('missingGlyphFamily');
+              candidateFontFamilies.push(candidate.fontFamily ?? 'CanvasKit family fallback');
+              candidateGlyphIds.push(fallbackFont.getGlyphIDs(glyphReplayText, codePoints.length));
+              if (!hasUnmappedGlyph()) break;
+            }
           }
           if (primaryGlyphIds.some(glyphId => glyphId === 0)
             && this.defaultTypeface !== null
