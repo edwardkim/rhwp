@@ -71,6 +71,6 @@ static auto ProducerReadyCallback(RhwpProducerReadyEvents* events, uint64_t text
   return [weakEvents, texture](uint64_t serial, const auto& stamp) {
     RhwpProducerReadyEvents* current = weakEvents;
     if (current) [current offer:rhwp::ProducerReadyFrame{texture, stamp.device, serial,
-        stamp.document, stamp.revision, stamp.font, stamp.view, stamp.scale}];
+        stamp.document, stamp.revision, stamp.font, stamp.view, stamp.device_scale}];
   };
 }
