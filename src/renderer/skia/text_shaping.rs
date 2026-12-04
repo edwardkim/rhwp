@@ -46,7 +46,7 @@ fn shaping_profile(text: &str) -> (bool, bool) {
 }
 
 pub(super) fn prepare_shaped_spans(
-    clusters: &[(usize, String)],
+    clusters: &[(usize, &str)],
     visual: Option<&crate::renderer::text_direction::VisualTextPositions<'_>>,
     shaper: &OnceCell<Option<Shaper>>,
     font_mgr: &FontMgr,
@@ -141,7 +141,7 @@ pub(super) fn prepare_shaped_spans(
                 .as_ref()
                 .is_some_and(|f| f.typeface().unique_id() == typeface)
         {
-            text.push_str(&clusters[index].1);
+            text.push_str(clusters[index].1);
             index += 1;
         }
         let Some(shaper) = shaper.get_or_init(|| Shaper::new_shape_then_wrap(font_mgr.clone()))
