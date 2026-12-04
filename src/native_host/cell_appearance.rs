@@ -704,7 +704,7 @@ impl NativeEditor {
             with_batch(core, |core| {
                 for patch in patches {
                     if !patch.geometry.is_empty() {
-                        core.set_cell_properties_by_path_native(
+                        core.set_cell_properties_at_path_native(
                             section,
                             paragraph,
                             &path,
@@ -716,7 +716,7 @@ impl NativeEditor {
                     if !patch.appearance.is_empty() {
                         // The core also updates the opposite edge of adjacent cells.
                         // Read its live base ID inside the transaction after those edits.
-                        core.set_cell_properties_by_path_native(
+                        core.set_cell_properties_at_path_native(
                             section,
                             paragraph,
                             &path,
@@ -731,7 +731,7 @@ impl NativeEditor {
                             // sparse changes in the covering layer as well.
                             visual.remove("centerLine");
                             if visual.len() > 1 {
-                                core.set_cell_zone_properties_by_path_native(
+                                core.set_cell_zone_properties_at_path_native(
                                     section,
                                     paragraph,
                                     &path,
@@ -746,7 +746,7 @@ impl NativeEditor {
                     }
                 }
                 if let Some(patch) = zone {
-                    core.set_cell_zone_properties_by_path_native(
+                    core.set_cell_zone_properties_at_path_native(
                         section,
                         paragraph,
                         &path,

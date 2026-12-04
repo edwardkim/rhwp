@@ -2827,6 +2827,7 @@ export interface ZOrderMove {
   ci: number;
   before: number;
   after: number;
+  kind?: 'equation';
 }
 
 /**
@@ -2861,7 +2862,7 @@ export class SetZOrderCommand implements EditCommand {
 
   private pairsJson(dir: 'before' | 'after'): string {
     return JSON.stringify(
-      (this.moves ?? []).map((m) => ({ ppi: m.ppi, ci: m.ci, z: m[dir] })),
+      (this.moves ?? []).map((m) => ({ ppi: m.ppi, ci: m.ci, z: m[dir], kind: m.kind })),
     );
   }
 

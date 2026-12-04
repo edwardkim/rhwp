@@ -896,7 +896,31 @@ impl DocumentCore {
                         para,
                         &source_doc_info.para_shapes,
                     );
+                // An HWP5 export omits temporary lines but writes a distinct
+                // placeholder for paragraphs that actually had no lines.
+                // Rebuild omitted body rows for paper-anchored wrap shapes so
+                // pagination can place them at the text anchor's page.
+                let unlined_paper_shape_host = profile.hwp5_origin_hwpx()
+                    && !profile.hwp3_layout()
+                    && para.line_segs.is_empty()
+                    && !para.text.trim().is_empty()
+                    && para
+                        .controls
+                        .iter()
+                        .any(|control| matches!(control, Control::Shape(_)))
+                    && para.controls.iter().all(|control| match control {
+                        Control::Shape(shape) => {
+                            crate::renderer::composer::control_is_square_float_object(control)
+                                && shape.common().vert_rel_to
+                                    == crate::model::shape::VertRelTo::Paper
+                                && crate::renderer::composer::shape_caption_for_layout(shape)
+                                    .is_none()
+                        }
+                        Control::SectionDef(_) | Control::ColumnDef(_) => true,
+                        _ => false,
+                    });
                 if unlined_grid_paragraph
+                    || unlined_paper_shape_host
                     || Self::needs_line_seg_reflow_in_scope(para, include_empty, section_sized)
                 {
                     let para_style = styles.para_styles.get(para.para_shape_id as usize);
@@ -2982,11 +3006,14 @@ impl DocumentCore {
         let page_starts = self.shifted_page_starts();
         let nested_starts = self.nested_row_page_starts();
         let cache_updates = self.managed_line_cache_updates();
+        let has_hf_field_markers =
+            super::header_footer_ops::has_header_footer_field_markers(&self.document);
         if !grows_tables
             && page_starts.is_empty()
             && nested_starts.is_empty()
             && self.render_normalization.text_reflowed_tables.is_empty()
             && cache_updates.is_empty()
+            && !has_hf_field_markers
         {
             return crate::serializer::serialize_document(&self.document)
                 .map_err(|e| HwpError::RenderError(e.to_string()));
@@ -2997,6 +3024,13 @@ impl DocumentCore {
         self.write_page_starts(&mut snapshot, &page_starts);
         Self::write_nested_row_page_starts(&mut snapshot, &nested_starts);
         self.writeback_reflowed_table_frames(&mut snapshot);
+        // [#9871] 머리말/꼬리말 필드 마커도 adapter 저장(`try_prepare_hwp_export_snapshot`)과
+        // 같은 컨트롤로 바꾼다. 마커를 그대로 쓰면 HWP 문단이 깨진다(#7528).
+        super::header_footer_ops::lower_header_footer_field_markers(
+            &mut snapshot,
+            &self.file_name,
+            false,
+        );
         crate::serializer::serialize_document(&snapshot)
             .map_err(|e| HwpError::RenderError(e.to_string()))
     }

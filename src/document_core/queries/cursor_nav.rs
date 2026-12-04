@@ -665,9 +665,7 @@ impl DocumentCore {
     /// 마지막 단계는 표 컨트롤만 정하므로 `controlIndex`만 필수다. 그 단계의
     /// `cellIndex`·`cellParaIndex`는 어떤 칸도 고르지 않아 생략할 수 있고, 주어져도 쓰지
     /// 않는다(생략하면 0). 앞 단계는 바깥 칸 문단을 지나야 하므로 세 필드가 모두 필요하다.
-    pub(crate) fn parse_table_path(
-        path_json: &str,
-    ) -> Result<Vec<(usize, usize, usize)>, HwpError> {
+    pub fn parse_table_path(path_json: &str) -> Result<Vec<(usize, usize, usize)>, HwpError> {
         Self::parse_path_entries(path_json, true)
     }
 

@@ -1,0 +1,1159 @@
+{
+  "9754": [
+    {
+      "input": "samples/issue9146/nested-row-deleted.hwpx",
+      "pdf": "pdf/issue9146/nested-row-deleted-2020.pdf",
+      "page": 1,
+      "title": "안쪽 행 삭제 후 표와 뒤 본문 · p1",
+      "backend": {
+        "native": {
+          "review": "9754/native/review.png",
+          "overlay": "9754/native/overlay.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.41192,
+          "visual_accuracy_proxy_percent": 31.89913,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 7693,
+          "review_sha256": "2c3a5cd944ee1589ca4cea5d58be2460474ffe867b13c8fb465b2392d4d107a3",
+          "overlay_sha256": "044ebce04165f1f1c4a9ce12cb3b6dd2288554c1a7400a39016dfa9020484b45"
+        },
+        "wasm": {
+          "review": "9754/wasm/review.png",
+          "overlay": "9754/wasm/overlay.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.41248,
+          "visual_accuracy_proxy_percent": 31.92873,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 7689,
+          "review_sha256": "02558d40ae975b4a28cd0ff9c22184a82e02511daae495bc2b2a6c00bbc16262",
+          "overlay_sha256": "6f45cf4e67d5a777c43f933168de0f20f2512009f53f520a8b7e0dc011901802"
+        }
+      }
+    }
+  ],
+  "9851": [
+    {
+      "input": "samples/issue9670/equation-behind.hwp",
+      "pdf": "pdf/issue9670/hwp/equation-behind-2024.pdf",
+      "page": 1,
+      "title": "equation-behind.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwp-equation-behind-2024/review/review_001.png",
+          "overlay": "9851/native/hwp-equation-behind-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97452,
+          "visual_accuracy_proxy_percent": 88.7233,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2013,
+          "review_sha256": "a688cbd3f7f2b07d406a7030ce9c66d9abd5124c46586c56d725c13540cf400f",
+          "overlay_sha256": "ab378e766371e9884c4776c7aeaecf0601358e8c1c3445e632a668c8d59967bd"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwp-equation-behind-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwp-equation-behind-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.98866,
+          "visual_accuracy_proxy_percent": 94.9348,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 1994,
+          "review_sha256": "c9cc7ec554d0e36667edc2faf35d4dabf28a57e9f243633f5709e56b6c2ba237",
+          "overlay_sha256": "de26ec079c6e89dc62ecf964f2076613cfe3ea3def1ccf006f5a623f8fdbd409"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-behind.hwpx",
+      "pdf": "pdf/issue9670/hwpx/equation-behind-2024.pdf",
+      "page": 1,
+      "title": "equation-behind.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwpx-equation-behind-2024/review/review_001.png",
+          "overlay": "9851/native/hwpx-equation-behind-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.95398,
+          "visual_accuracy_proxy_percent": 80.08742,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2059,
+          "review_sha256": "8bd558980694bc35dfedc01269f9ed495c120c9a67342d622fed1029a22797e0",
+          "overlay_sha256": "a5254c51343d924ca1c73905d46238c4c79bcc42e4ef46f80904b885021ccdf1"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwpx-equation-behind-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwpx-equation-behind-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.95364,
+          "visual_accuracy_proxy_percent": 79.94172,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2059,
+          "review_sha256": "b305b30fb9a1c87e2a60fee2a5d1bb1aff9683fc31e2499f8a6a04183bcbb1ec",
+          "overlay_sha256": "371a492492dd40afbabfd25281a120939ce7124b6acc9b23e120bdbfb8891778"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-front.hwp",
+      "pdf": "pdf/issue9670/hwp/equation-front-2024.pdf",
+      "page": 1,
+      "title": "equation-front.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwp-equation-front-2024/review/review_001.png",
+          "overlay": "9851/native/hwp-equation-front-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97968,
+          "visual_accuracy_proxy_percent": 91.04404,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2021,
+          "review_sha256": "f5eccd35863d2ba30ffc5aa4e925c8bc87c7321ad64a22072b4a8ff8a26cda2d",
+          "overlay_sha256": "836b5e75408e2110561f6454b9be001dfa4443e77741503d83d797857021a858"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwp-equation-front-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwp-equation-front-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97126,
+          "visual_accuracy_proxy_percent": 87.58487,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2062,
+          "review_sha256": "456335abef4311b728e81c3ea2ef91da27efe2e474212abe74af5c502047d955",
+          "overlay_sha256": "f1ab548014fb0ea4832272fb9069a0ab29be169589781963f057baed5e013575"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-front.hwpx",
+      "pdf": "pdf/issue9670/hwpx/equation-front-2024.pdf",
+      "page": 1,
+      "title": "equation-front.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwpx-equation-front-2024/review/review_001.png",
+          "overlay": "9851/native/hwpx-equation-front-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97261,
+          "visual_accuracy_proxy_percent": 88.19545,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2067,
+          "review_sha256": "19e796e4dac64c58549c12393d21bc293f5196f9f660f53a4031a58f248c3ce5",
+          "overlay_sha256": "f41c443da3b409c4ece23359b006b7c56231112aeffacf9c22233c3acbb2c757"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwpx-equation-front-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwpx-equation-front-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97171,
+          "visual_accuracy_proxy_percent": 87.80842,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2067,
+          "review_sha256": "aa72e7f4195aaf80ac2398cfac62c7971860999375d78f579bfbc21c75ab2e43",
+          "overlay_sha256": "2f6a3a40ce20b6a4cebbc2881c618785393bb1ee0e8dc36fb674ca17999b0877"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-square.hwp",
+      "pdf": "pdf/issue9670/hwp/equation-square-2024.pdf",
+      "page": 1,
+      "title": "equation-square.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwp-equation-square-2024/review/review_001.png",
+          "overlay": "9851/native/hwp-equation-square-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96386,
+          "visual_accuracy_proxy_percent": 85.63782,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2242,
+          "review_sha256": "4b48d90c7cbb41ca6a1a746ec313a52ee5c58b72bcd40f23f3fb33379fa779a1",
+          "overlay_sha256": "a4bf5e7e288f5cc9b4e2919365b49523e2146585c701f217f9ba5d91e1362492"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwp-equation-square-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwp-equation-square-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.94893,
+          "visual_accuracy_proxy_percent": 80.43852,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2326,
+          "review_sha256": "11bf4286495e11b74de6d0ca6d5b424847f233f975612564815553d30223c659",
+          "overlay_sha256": "57c93c9de46826d750e1fd0c663bece47b0eb3dc1c53cdc1adad56667eb43b05"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-square.hwpx",
+      "pdf": "pdf/issue9670/hwpx/equation-square-2024.pdf",
+      "page": 1,
+      "title": "equation-square.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwpx-equation-square-2024/review/review_001.png",
+          "overlay": "9851/native/hwpx-equation-square-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96386,
+          "visual_accuracy_proxy_percent": 85.63782,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2242,
+          "review_sha256": "12782dd53ee06e435319be7f901398e6cb2be5be082b67d03831203c97951f81",
+          "overlay_sha256": "53ed569ea8477e689229bbd74a7d1fa0b773cfcf118f254957bf4c925fdcb513"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwpx-equation-square-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwpx-equation-square-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96273,
+          "visual_accuracy_proxy_percent": 85.21817,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2246,
+          "review_sha256": "fc920cf70ddff479d7e6eca78ce7e40b94049340fed89ddf0dce52232bbd3678",
+          "overlay_sha256": "48156129517d9c8e12157a7af6d1b645e86c5894d4a190c88873f98ad94cb6c4"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9770/plane-before.hwp",
+      "pdf": "pdf/issue9770/hwp/plane-before-2024.pdf",
+      "page": 1,
+      "title": "plane-before.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwp-plane-before-2024/review/review_001.png",
+          "overlay": "9851/native/hwp-plane-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97508,
+          "visual_accuracy_proxy_percent": 93.26456,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 3296,
+          "review_sha256": "eb0a76842786acbe0fad9dbc5b338d042ee0988fbb352747e155ecc316b9ff0b",
+          "overlay_sha256": "1f678c2d9f8d313db0464f28e4c8bd806f6e47ec0239c63af80bb8fe904ee67c"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwp-plane-before-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwp-plane-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.98518,
+          "visual_accuracy_proxy_percent": 95.96947,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 3275,
+          "review_sha256": "7fbbf8c74f04d86d4fa8448080049c130ff38f1bd114a5ae5a4994f8b11e4ab4",
+          "overlay_sha256": "4e35c3157124a5dc8ef4d8194e56ad9d42281b9e14d214c06fac003161ebb372"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9770/plane-before.hwpx",
+      "pdf": "pdf/issue9770/hwpx/plane-before-2024.pdf",
+      "page": 1,
+      "title": "plane-before.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwpx-plane-before-2024/review/review_001.png",
+          "overlay": "9851/native/hwpx-plane-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97508,
+          "visual_accuracy_proxy_percent": 93.26456,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 3296,
+          "review_sha256": "297356110f87ca941e3e1cef87a97b71c7dade323b1d6dcfd1145354c55b417b",
+          "overlay_sha256": "4939930e8e216dc5230f72ecf27a6416ca644d04106cbca8cb0b900a100e485e"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwpx-plane-before-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwpx-plane-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97441,
+          "visual_accuracy_proxy_percent": 93.09509,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 3302,
+          "review_sha256": "250dda55c75c14f9196bd9974facf33cecf38782355b939e64b4f6e34b9ee768",
+          "overlay_sha256": "1137923e1591e4883c4d46738c34e25fcb6d072b6c1df53fdae3482fc6eea621"
+        }
+      }
+    }
+  ],
+  "9852": [
+    {
+      "input": "samples/issue9670/equation-behind.hwp",
+      "pdf": "pdf/issue9670/hwp/equation-behind-2024.pdf",
+      "page": 1,
+      "title": "equation-behind.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwp-equation-behind-2024/review/review_001.png",
+          "overlay": "9851/native/hwp-equation-behind-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97452,
+          "visual_accuracy_proxy_percent": 88.7233,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2013,
+          "review_sha256": "a688cbd3f7f2b07d406a7030ce9c66d9abd5124c46586c56d725c13540cf400f",
+          "overlay_sha256": "ab378e766371e9884c4776c7aeaecf0601358e8c1c3445e632a668c8d59967bd"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwp-equation-behind-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwp-equation-behind-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.98866,
+          "visual_accuracy_proxy_percent": 94.9348,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 1994,
+          "review_sha256": "c9cc7ec554d0e36667edc2faf35d4dabf28a57e9f243633f5709e56b6c2ba237",
+          "overlay_sha256": "de26ec079c6e89dc62ecf964f2076613cfe3ea3def1ccf006f5a623f8fdbd409"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-behind.hwpx",
+      "pdf": "pdf/issue9670/hwpx/equation-behind-2024.pdf",
+      "page": 1,
+      "title": "equation-behind.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwpx-equation-behind-2024/review/review_001.png",
+          "overlay": "9851/native/hwpx-equation-behind-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.95398,
+          "visual_accuracy_proxy_percent": 80.08742,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2059,
+          "review_sha256": "8bd558980694bc35dfedc01269f9ed495c120c9a67342d622fed1029a22797e0",
+          "overlay_sha256": "a5254c51343d924ca1c73905d46238c4c79bcc42e4ef46f80904b885021ccdf1"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwpx-equation-behind-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwpx-equation-behind-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.95364,
+          "visual_accuracy_proxy_percent": 79.94172,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2059,
+          "review_sha256": "b305b30fb9a1c87e2a60fee2a5d1bb1aff9683fc31e2499f8a6a04183bcbb1ec",
+          "overlay_sha256": "371a492492dd40afbabfd25281a120939ce7124b6acc9b23e120bdbfb8891778"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-front.hwp",
+      "pdf": "pdf/issue9670/hwp/equation-front-2024.pdf",
+      "page": 1,
+      "title": "equation-front.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwp-equation-front-2024/review/review_001.png",
+          "overlay": "9851/native/hwp-equation-front-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97968,
+          "visual_accuracy_proxy_percent": 91.04404,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2021,
+          "review_sha256": "f5eccd35863d2ba30ffc5aa4e925c8bc87c7321ad64a22072b4a8ff8a26cda2d",
+          "overlay_sha256": "836b5e75408e2110561f6454b9be001dfa4443e77741503d83d797857021a858"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwp-equation-front-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwp-equation-front-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97126,
+          "visual_accuracy_proxy_percent": 87.58487,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2062,
+          "review_sha256": "456335abef4311b728e81c3ea2ef91da27efe2e474212abe74af5c502047d955",
+          "overlay_sha256": "f1ab548014fb0ea4832272fb9069a0ab29be169589781963f057baed5e013575"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-front.hwpx",
+      "pdf": "pdf/issue9670/hwpx/equation-front-2024.pdf",
+      "page": 1,
+      "title": "equation-front.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwpx-equation-front-2024/review/review_001.png",
+          "overlay": "9851/native/hwpx-equation-front-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97261,
+          "visual_accuracy_proxy_percent": 88.19545,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2067,
+          "review_sha256": "19e796e4dac64c58549c12393d21bc293f5196f9f660f53a4031a58f248c3ce5",
+          "overlay_sha256": "f41c443da3b409c4ece23359b006b7c56231112aeffacf9c22233c3acbb2c757"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwpx-equation-front-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwpx-equation-front-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97171,
+          "visual_accuracy_proxy_percent": 87.80842,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2067,
+          "review_sha256": "aa72e7f4195aaf80ac2398cfac62c7971860999375d78f579bfbc21c75ab2e43",
+          "overlay_sha256": "2f6a3a40ce20b6a4cebbc2881c618785393bb1ee0e8dc36fb674ca17999b0877"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-square.hwp",
+      "pdf": "pdf/issue9670/hwp/equation-square-2024.pdf",
+      "page": 1,
+      "title": "equation-square.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwp-equation-square-2024/review/review_001.png",
+          "overlay": "9851/native/hwp-equation-square-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96386,
+          "visual_accuracy_proxy_percent": 85.63782,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2242,
+          "review_sha256": "4b48d90c7cbb41ca6a1a746ec313a52ee5c58b72bcd40f23f3fb33379fa779a1",
+          "overlay_sha256": "a4bf5e7e288f5cc9b4e2919365b49523e2146585c701f217f9ba5d91e1362492"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwp-equation-square-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwp-equation-square-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.94893,
+          "visual_accuracy_proxy_percent": 80.43852,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2326,
+          "review_sha256": "11bf4286495e11b74de6d0ca6d5b424847f233f975612564815553d30223c659",
+          "overlay_sha256": "57c93c9de46826d750e1fd0c663bece47b0eb3dc1c53cdc1adad56667eb43b05"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9670/equation-square.hwpx",
+      "pdf": "pdf/issue9670/hwpx/equation-square-2024.pdf",
+      "page": 1,
+      "title": "equation-square.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9851/native/hwpx-equation-square-2024/review/review_001.png",
+          "overlay": "9851/native/hwpx-equation-square-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96386,
+          "visual_accuracy_proxy_percent": 85.63782,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2242,
+          "review_sha256": "12782dd53ee06e435319be7f901398e6cb2be5be082b67d03831203c97951f81",
+          "overlay_sha256": "53ed569ea8477e689229bbd74a7d1fa0b773cfcf118f254957bf4c925fdcb513"
+        },
+        "wasm": {
+          "review": "9851/wasm/hwpx-equation-square-2024/review/review_001.png",
+          "overlay": "9851/wasm/hwpx-equation-square-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96273,
+          "visual_accuracy_proxy_percent": 85.21817,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 2246,
+          "review_sha256": "fc920cf70ddff479d7e6eca78ce7e40b94049340fed89ddf0dce52232bbd3678",
+          "overlay_sha256": "48156129517d9c8e12157a7af6d1b645e86c5894d4a190c88873f98ad94cb6c4"
+        }
+      }
+    }
+  ],
+  "9853": [
+    {
+      "input": "samples/issue9771/signed-offset-before.hwp",
+      "pdf": "pdf/issue9771/hwp/signed-offset-before-2024.pdf",
+      "page": 1,
+      "title": "signed-offset-before.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9853/native/hwp-signed-offset-before-2024/review/review_001.png",
+          "overlay": "9853/native/hwp-signed-offset-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.9881,
+          "visual_accuracy_proxy_percent": 65.13158,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 304,
+          "review_sha256": "8e3711f6aed36623c57ee114c3759b7464a0f829fd145bb93d6c6cfd809dfc13",
+          "overlay_sha256": "af443812698e1bd1fc7f7523766736b13b528d6d4486fbe704097eaf9884fc94"
+        },
+        "wasm": {
+          "review": "9853/wasm/hwp-signed-offset-before-2024/review/review_001.png",
+          "overlay": "9853/wasm/hwp-signed-offset-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.98687,
+          "visual_accuracy_proxy_percent": 62.73885,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 314,
+          "review_sha256": "479b5dee2cfab658eb2ec00ca76208d16c5b1028c36487285e1d6b8640382fc2",
+          "overlay_sha256": "053d27a5723efbc779c73a13e98a8dfe693194dd7c61da460799a96bacf57dc0"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9771/signed-offset-after.hwp",
+      "pdf": "pdf/issue9771/hwp/signed-offset-after-2024.pdf",
+      "page": 1,
+      "title": "signed-offset-after.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9853/native/hwp-signed-offset-after-2024/review/review_001.png",
+          "overlay": "9853/native/hwp-signed-offset-after-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.98765,
+          "visual_accuracy_proxy_percent": 68.02326,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 344,
+          "review_sha256": "2db211452ba4cb4d79a7f0af3cb9d4a62f5d613071a17f13449647c4bf643ed2",
+          "overlay_sha256": "1a7f44f1dd9356f354e03491e4e244ed68a35ea2c0d1c707c1cbedff0ae369ea"
+        },
+        "wasm": {
+          "review": "9853/wasm/hwp-signed-offset-after-2024/review/review_001.png",
+          "overlay": "9853/wasm/hwp-signed-offset-after-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.98631,
+          "visual_accuracy_proxy_percent": 65.53672,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 354,
+          "review_sha256": "bcac39baee180663dc85a7d8ba2b39f89a433e96a44fbdc101c88a190e78400c",
+          "overlay_sha256": "41e881580799c9cbc7d170376a041a59538820a55499596a24ede888d5b303f6"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9771/signed-offset-before.hwpx",
+      "pdf": "pdf/issue9771/hwpx/signed-offset-before-2024.pdf",
+      "page": 1,
+      "title": "signed-offset-before.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9853/native/hwpx-signed-offset-before-2024/review/review_001.png",
+          "overlay": "9853/native/hwpx-signed-offset-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.9881,
+          "visual_accuracy_proxy_percent": 65.13158,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 304,
+          "review_sha256": "6b85f564ac3ffa6ccdc6aee9bcfed92c0159ac26dc0436d047009b064a73a1cb",
+          "overlay_sha256": "f33842546a39b7f5ee251010271cde928b4f24814417eb4f0320dda24285d112"
+        },
+        "wasm": {
+          "review": "9853/wasm/hwpx-signed-offset-before-2024/review/review_001.png",
+          "overlay": "9853/wasm/hwpx-signed-offset-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.9881,
+          "visual_accuracy_proxy_percent": 65.13158,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 304,
+          "review_sha256": "3f5231e7713a29d23d30f94410b3f80be93980519ef832f76761265afd2b6151",
+          "overlay_sha256": "600484002c4e26160ade2a5a2c647220b9f036f1a5009473af60fae93e50c96b"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9771/signed-offset-after.hwpx",
+      "pdf": "pdf/issue9771/hwpx/signed-offset-after-2024.pdf",
+      "page": 1,
+      "title": "signed-offset-after.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9853/native/hwpx-signed-offset-after-2024/review/review_001.png",
+          "overlay": "9853/native/hwpx-signed-offset-after-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.98765,
+          "visual_accuracy_proxy_percent": 68.02326,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 344,
+          "review_sha256": "99893a7a2c198c321362789ba6c9979801b529f018ffc6602531d8c390e85f81",
+          "overlay_sha256": "52ce175da61d36091348bc1535a2e624164b693b93e8c97099cf3b6a712bee02"
+        },
+        "wasm": {
+          "review": "9853/wasm/hwpx-signed-offset-after-2024/review/review_001.png",
+          "overlay": "9853/wasm/hwpx-signed-offset-after-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.98765,
+          "visual_accuracy_proxy_percent": 68.02326,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 344,
+          "review_sha256": "9bdf38fb88c83f7cdec386eca206981a750aa6012b2932e0ce0053d5605e6bf5",
+          "overlay_sha256": "dbc2d3c12931ed7cf6441e97d8373b5acf6ebeb191f1835b2c371efc09b0cb8f"
+        }
+      }
+    }
+  ],
+  "9854": [
+    {
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "pdf": "pdf/issue9784/hwp/re-03-latin-only-hancom-2024.pdf",
+      "page": 1,
+      "title": "re-03-latin-only-hancom.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwp-re-03-latin-only-hancom-2024/review/review_001.png",
+          "overlay": "9854/native/hwp-re-03-latin-only-hancom-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.5565,
+          "visual_accuracy_proxy_percent": 48.97327,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 7743,
+          "review_sha256": "a00cfe8f6d2e8a30f92bcd8132836f3bd2de9f94304db3f6fc90c2f8728d4a70",
+          "overlay_sha256": "d45efe9b20f3f6149a0f90458e96cc2efe89b5d431ca9b3e9dafa0337267e456"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwp-re-03-latin-only-hancom-2024/review/review_001.png",
+          "overlay": "9854/wasm/hwp-re-03-latin-only-hancom-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.47276,
+          "visual_accuracy_proxy_percent": 43.0114,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 8242,
+          "review_sha256": "5b3b9de095da1d552ef2e8b32a3ddc174fe83fa4bc79af880fd13c4cd617e545",
+          "overlay_sha256": "4d43674d5015496a8ce81ed35661cf7dc582f9496b24c9e8a893c9c7da32cfb5"
+        }
+      }
+    },
+    {
+      "input": "samples/inner-table-01.hwp",
+      "pdf": "pdf/issue9784/hwp/inner-table-01-2024.pdf",
+      "page": 1,
+      "title": "inner-table-01.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwp-inner-table-01-2024/review/review_001.png",
+          "overlay": "9854/native/hwp-inner-table-01-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 93.5876,
+          "visual_accuracy_proxy_percent": 70.60573,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 194344,
+          "review_sha256": "6839a7bfc2fd6834c7c67cef4719d8cd65309fd59e321547eebd6c290e7042ce",
+          "overlay_sha256": "988a5b53f278a88dab69d1100e1bcae47d794b464b125ca6bbf675a53e42e6c0"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwp-inner-table-01-2024/review/review_001.png",
+          "overlay": "9854/wasm/hwp-inner-table-01-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 94.66554,
+          "visual_accuracy_proxy_percent": 75.393,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 193128,
+          "review_sha256": "a51bcbe232115a5723a4e87a3beb854b671f99d35a003c781e479850aecbb901",
+          "overlay_sha256": "2a07f77734a24114c5974972e682462b0549c714bd9c5cb3a297d6640c05b3fc"
+        }
+      }
+    },
+    {
+      "input": "samples/inner-table-01.hwp",
+      "pdf": "pdf/issue9784/hwp/inner-table-01-2024.pdf",
+      "page": 2,
+      "title": "inner-table-01.hwp · p2",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwp-inner-table-01-2024/review/review_002.png",
+          "overlay": "9854/native/hwp-inner-table-01-2024/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 95.67658,
+          "visual_accuracy_proxy_percent": 75.9556,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 160187,
+          "review_sha256": "af72899aee3f0324968bcb78fdbcfda02cb98797882dc00b1c5a60c0bf66e544",
+          "overlay_sha256": "00b410724caf0dad960dc3da1490e8e1079799db877d912a455778d38dd4a9a5"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwp-inner-table-01-2024/review/review_002.png",
+          "overlay": "9854/wasm/hwp-inner-table-01-2024/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 96.19483,
+          "visual_accuracy_proxy_percent": 78.7001,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 159151,
+          "review_sha256": "e841fe2074175bbd0d316cbf0e9ec0523cd6dc50786991d0567a1df109cde8ac",
+          "overlay_sha256": "8ced66f8274763aa6974f1f12e42240963c5803b458593da6d66afbec1d804eb"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9784/inner-table-01-same-spacing.hwp",
+      "pdf": "pdf/issue9784/hwp/inner-table-01-same-spacing-2024.pdf",
+      "page": 1,
+      "title": "inner-table-01-same-spacing.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwp-inner-table-01-same-spacing-2024/review/review_001.png",
+          "overlay": "9854/native/hwp-inner-table-01-same-spacing-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 93.5876,
+          "visual_accuracy_proxy_percent": 70.60573,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 194344,
+          "review_sha256": "305cc032e5f5d75a3eb5c3b617fafe1d44f0184100d021b5eb79bd109f1c74f9",
+          "overlay_sha256": "793a2498237fd410d972458f69d5689f4531483b28f3f6a3e5ae8debc47682eb"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwp-inner-table-01-same-spacing-2024/review/review_001.png",
+          "overlay": "9854/wasm/hwp-inner-table-01-same-spacing-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 94.66554,
+          "visual_accuracy_proxy_percent": 75.393,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 193128,
+          "review_sha256": "d9e2fdfef1602ee632993fb05672c42b2d570494f392eeab12c38542736f067e",
+          "overlay_sha256": "4262b0e1e802eb2836edec28309e419fcd8765b049fc4b365268abf38e7e099a"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9784/inner-table-01-same-spacing.hwp",
+      "pdf": "pdf/issue9784/hwp/inner-table-01-same-spacing-2024.pdf",
+      "page": 2,
+      "title": "inner-table-01-same-spacing.hwp · p2",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwp-inner-table-01-same-spacing-2024/review/review_002.png",
+          "overlay": "9854/native/hwp-inner-table-01-same-spacing-2024/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 95.67658,
+          "visual_accuracy_proxy_percent": 75.9556,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 160187,
+          "review_sha256": "820d497b5cb2632f9e26e5c487a5f971d7d5f5be77662ebb9aa4bdd80f2ab9ea",
+          "overlay_sha256": "52791fd807b7f93dac2fba40dab54cf4507a1c2789cbf9e335d57c5d5e6fc142"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwp-inner-table-01-same-spacing-2024/review/review_002.png",
+          "overlay": "9854/wasm/hwp-inner-table-01-same-spacing-2024/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 96.19483,
+          "visual_accuracy_proxy_percent": 78.7001,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 159151,
+          "review_sha256": "a627fd7c9f87def56b90a8dca7e978a394a9c621bfa5e734493e48904f40d419",
+          "overlay_sha256": "5cc29dd9445ef26ef4fb41f1ebdd8722702c9686d229fe14d231c6a4d35f1a9b"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9784/inner-table-01-same-spacing.hwpx",
+      "pdf": "pdf/issue9784/hwpx/inner-table-01-same-spacing-2024.pdf",
+      "page": 1,
+      "title": "inner-table-01-same-spacing.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwpx-inner-table-01-same-spacing-2024/review/review_001.png",
+          "overlay": "9854/native/hwpx-inner-table-01-same-spacing-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 93.5876,
+          "visual_accuracy_proxy_percent": 70.60573,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 194344,
+          "review_sha256": "10516ee463712e21f1328a7d25b113e730f4423a31a84c05e146efc5d2e34855",
+          "overlay_sha256": "56d81b494a0fe5c9f2dfb7b3b7ca4aab5e604ec7180a23f79bd81c1b7bf80fb1"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwpx-inner-table-01-same-spacing-2024/review/review_001.png",
+          "overlay": "9854/wasm/hwpx-inner-table-01-same-spacing-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 93.69716,
+          "visual_accuracy_proxy_percent": 71.10689,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 194337,
+          "review_sha256": "9da28bd4a0cccdaba8fd31e064ecd7460837c97cb31489a7d52016334962836d",
+          "overlay_sha256": "43670165a3e3e42d9c02d371ef2ad82717232706775a8b7feefd0f7e68bb96e3"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9784/inner-table-01-same-spacing.hwpx",
+      "pdf": "pdf/issue9784/hwpx/inner-table-01-same-spacing-2024.pdf",
+      "page": 2,
+      "title": "inner-table-01-same-spacing.hwpx · p2",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwpx-inner-table-01-same-spacing-2024/review/review_002.png",
+          "overlay": "9854/native/hwpx-inner-table-01-same-spacing-2024/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 95.67658,
+          "visual_accuracy_proxy_percent": 75.9556,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 160187,
+          "review_sha256": "7427dba18cea9999ed363b72baba3045317a5a5cb93f2da921eeccd9ebf4fbb8",
+          "overlay_sha256": "c8a20d895c60ec5ba02017002a33707c7749994b4e070b419ef6355d773ba60e"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwpx-inner-table-01-same-spacing-2024/review/review_002.png",
+          "overlay": "9854/wasm/hwpx-inner-table-01-same-spacing-2024/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 95.67388,
+          "visual_accuracy_proxy_percent": 75.94077,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 160188,
+          "review_sha256": "de773295a12c336c2648426c81f234ab163c85c0daab36f29d7c24f3a25008ee",
+          "overlay_sha256": "3b189ff7e43ad5c817495ab6fb0940a818009253efd0c45772f04a6390f6509c"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9784/re-03-latin-only-hancom-same-spacing.hwp",
+      "pdf": "pdf/issue9784/hwp/re-03-latin-only-hancom-same-spacing-2024.pdf",
+      "page": 1,
+      "title": "re-03-latin-only-hancom-same-spacing.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwp-re-03-latin-only-hancom-same-spacing-2024/review/review_001.png",
+          "overlay": "9854/native/hwp-re-03-latin-only-hancom-same-spacing-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.5565,
+          "visual_accuracy_proxy_percent": 48.97327,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 7743,
+          "review_sha256": "8f8645cbc53b69ddccf85d27d0b6c3dcebf38baad3e4bdf9455faace359eea91",
+          "overlay_sha256": "06b0256731dff232d8d288fddaa892f7e51191b38d38429dae90fe5e9b940e41"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwp-re-03-latin-only-hancom-same-spacing-2024/review/review_001.png",
+          "overlay": "9854/wasm/hwp-re-03-latin-only-hancom-same-spacing-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.47276,
+          "visual_accuracy_proxy_percent": 43.0114,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 8242,
+          "review_sha256": "bc6f80dfb38783671c39ef87736d46d7434727c9f0d2cb3acd150919240b322d",
+          "overlay_sha256": "a8a3f03e425629bb9c22e73ebdf828c25cbc9b2b708fd5545c68e6c9dd422ba0"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9784/re-03-latin-only-hancom-same-spacing.hwpx",
+      "pdf": "pdf/issue9784/hwpx/re-03-latin-only-hancom-same-spacing-2024.pdf",
+      "page": 1,
+      "title": "re-03-latin-only-hancom-same-spacing.hwpx · p1",
+      "backend": {
+        "native": {
+          "review": "9854/native/hwpx-re-03-latin-only-hancom-same-spacing-2024/review/review_001.png",
+          "overlay": "9854/native/hwpx-re-03-latin-only-hancom-same-spacing-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.5565,
+          "visual_accuracy_proxy_percent": 48.97327,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 7743,
+          "review_sha256": "364a1d3857ff666c11de1004aa89fb5ad192dab57833b89da5d0515c07f93540",
+          "overlay_sha256": "0adea6917683993829c86f0630899dc1a6708b4cc9bcba674ad0ccea83404d54"
+        },
+        "wasm": {
+          "review": "9854/wasm/hwpx-re-03-latin-only-hancom-same-spacing-2024/review/review_001.png",
+          "overlay": "9854/wasm/hwpx-re-03-latin-only-hancom-same-spacing-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.55235,
+          "visual_accuracy_proxy_percent": 48.73377,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 7779,
+          "review_sha256": "a262938f8a2d814453dc0c7537d4dd5baa076bb2971c96b572a6a8689bbb789e",
+          "overlay_sha256": "b2be5d9cfcdbaf0469cfe414a94f145e81f01b7bb9a691f9b1d0e1326d7fa923"
+        }
+      }
+    }
+  ],
+  "9856": [
+    {
+      "input": "samples/issue9807/narrow-portrait.hwp",
+      "pdf": "pdf/issue9807/narrow-portrait-2024.pdf",
+      "page": 1,
+      "title": "narrow-portrait.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9856/native/narrow-portrait/review/review_001.png",
+          "overlay": "9856/native/narrow-portrait/overlay/overlay_001.png",
+          "percent": "98.28",
+          "pixel_match_percent": 89.92233,
+          "visual_accuracy_proxy_percent": 28.39138,
+          "silhouette_raw_unmatched_pixels": 231,
+          "silhouette_content_union_pixels": 13409,
+          "review_sha256": "d2b71d3c77fed02ca1f17411b240b56ed7a0cebd77b07b6fc7b4cc1e182619b5",
+          "overlay_sha256": "1336fcad54a04e7f3e7216c5f7f286cd4cf2210e6610b3dd7cc900b5d3f6175c"
+        },
+        "wasm": {
+          "review": "9856/wasm/narrow-portrait/review/review_001.png",
+          "overlay": "9856/wasm/narrow-portrait/overlay/overlay_001.png",
+          "percent": "98.10",
+          "pixel_match_percent": 89.73971,
+          "visual_accuracy_proxy_percent": 26.14083,
+          "silhouette_raw_unmatched_pixels": 251,
+          "silhouette_content_union_pixels": 13236,
+          "review_sha256": "6d5bc707343f9c182ddb36b8eda1441d71335846424d1bd7a0d4adbdc80aa0b8",
+          "overlay_sha256": "9e36d9db8565a29058a9e4bf5f33490301714746ea189696d27828f57ccc2e24"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9807/narrow-portrait.hwp",
+      "pdf": "pdf/issue9807/narrow-portrait-2024.pdf",
+      "page": 3,
+      "title": "narrow-portrait.hwp · p3",
+      "backend": {
+        "native": {
+          "review": "9856/native/narrow-portrait/review/review_003.png",
+          "overlay": "9856/native/narrow-portrait/overlay/overlay_003.png",
+          "percent": "99.26",
+          "pixel_match_percent": 92.60285,
+          "visual_accuracy_proxy_percent": 42.06806,
+          "silhouette_raw_unmatched_pixels": 90,
+          "silhouette_content_union_pixels": 12166,
+          "review_sha256": "23bb6a5ca969e7b9c1d745cc65a030b23212937516741a45b389ce7a139ce30d",
+          "overlay_sha256": "01e5e521a502bfa1545c8a48a05195c75020b2e4deda283e112c0a381b1fca97"
+        },
+        "wasm": {
+          "review": "9856/wasm/narrow-portrait/review/review_003.png",
+          "overlay": "9856/wasm/narrow-portrait/overlay/overlay_003.png",
+          "percent": "99.26",
+          "pixel_match_percent": 93.9662,
+          "visual_accuracy_proxy_percent": 50.26386,
+          "silhouette_raw_unmatched_pixels": 86,
+          "silhouette_content_union_pixels": 11559,
+          "review_sha256": "a0f44b8f664e1a6cc9af3a4d48f7d623f7e06eebdfd17381cbde2211f7d54c36",
+          "overlay_sha256": "f68218922aea60142092e9a524c44d9c9696e74e2f739367fd9c0e1c6733ab89"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9807/narrow-portrait-converted.hwpx",
+      "pdf": "pdf/issue9807/narrow-portrait-converted-2024.pdf",
+      "page": 3,
+      "title": "narrow-portrait-converted.hwpx · p3",
+      "backend": {
+        "native": {
+          "review": "9856/native/narrow-portrait-converted/review/review_003.png",
+          "overlay": "9856/native/narrow-portrait-converted/overlay/overlay_003.png",
+          "percent": "98.56",
+          "pixel_match_percent": 89.69353,
+          "visual_accuracy_proxy_percent": 28.09022,
+          "silhouette_raw_unmatched_pixels": 196,
+          "silhouette_content_union_pixels": 13656,
+          "review_sha256": "2a545ab0dd172b6023713981eadf8dc8f37567afab118da1c03d42fd9178560a",
+          "overlay_sha256": "cbdebe9520306ec4a63d74e5a4927f2e56cf6954a279f376efb8ec3fd063a293"
+        },
+        "wasm": {
+          "review": "9856/wasm/narrow-portrait-converted/review/review_003.png",
+          "overlay": "9856/wasm/narrow-portrait-converted/overlay/overlay_003.png",
+          "percent": "98.56",
+          "pixel_match_percent": 89.69039,
+          "visual_accuracy_proxy_percent": 28.0419,
+          "silhouette_raw_unmatched_pixels": 196,
+          "silhouette_content_union_pixels": 13651,
+          "review_sha256": "194ca26c8cd0d5b8ea2dc053c7f822c32508c1470220b6de13d324f1632977b9",
+          "overlay_sha256": "00dd885e376d5a52686c2ede2df619bb72d297a5480e228e6ac7c4a9ba879242"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9807/narrow-portrait-grouped.hwpx",
+      "pdf": "pdf/issue9807/narrow-portrait-grouped-2024.pdf",
+      "page": 3,
+      "title": "narrow-portrait-grouped.hwpx · p3",
+      "backend": {
+        "native": {
+          "review": "9856/native/narrow-portrait-grouped/review/review_003.png",
+          "overlay": "9856/native/narrow-portrait-grouped/overlay/overlay_003.png",
+          "percent": "98.56",
+          "pixel_match_percent": 89.69353,
+          "visual_accuracy_proxy_percent": 28.09022,
+          "silhouette_raw_unmatched_pixels": 196,
+          "silhouette_content_union_pixels": 13656,
+          "review_sha256": "9b6b343c7a879811a883f827c1ef98bf79baff0d53d51e7bbd40ffc0641816bb",
+          "overlay_sha256": "8497c132db650da2426af503999058a8473f245a7190ff9f9853c68002b2d97e"
+        },
+        "wasm": {
+          "review": "9856/wasm/narrow-portrait-grouped/review/review_003.png",
+          "overlay": "9856/wasm/narrow-portrait-grouped/overlay/overlay_003.png",
+          "percent": "98.56",
+          "pixel_match_percent": 89.69039,
+          "visual_accuracy_proxy_percent": 28.0419,
+          "silhouette_raw_unmatched_pixels": 196,
+          "silhouette_content_union_pixels": 13651,
+          "review_sha256": "b9ee77dd05a9316c2455211f3870c9428642d04791e30c3088f003d3d631717a",
+          "overlay_sha256": "412530100eec2e31e75830a2b1e1bf7f05c8bdd73fb00dbbbe818c8b7263d354"
+        }
+      }
+    }
+  ],
+  "9857": [
+    {
+      "input": "samples/issue9810/rank-upper-before.hwp",
+      "pdf": "pdf/issue9810/hwp/rank-upper-before-2024.pdf",
+      "page": 1,
+      "title": "rank-upper-before.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9857/native/hwp-rank-upper-before-2024/review/review_001.png",
+          "overlay": "9857/native/hwp-rank-upper-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96217,
+          "visual_accuracy_proxy_percent": 45.20325,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 615,
+          "review_sha256": "ed34d7e708a678ecbd5bc2b2693ce69dfc39389d346db35e24dd705c4e19010b",
+          "overlay_sha256": "e5cc135ada472e98450adb64161747341448906cea576bd0933570bdb2d7c1d6"
+        },
+        "wasm": {
+          "review": "9857/wasm/hwp-rank-upper-before-2024/review/review_001.png",
+          "overlay": "9857/wasm/hwp-rank-upper-before-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.95016,
+          "visual_accuracy_proxy_percent": 34.51327,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 678,
+          "review_sha256": "e70cfe6a933f85fb02af25630d365e52186c748f808bb39e32637f8080bd6d72",
+          "overlay_sha256": "61d2019c3280fe0fe7309bf8880f75f94a8c44616ef61035e90d47bacdf57236"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9810/rank-upper-after.hwp",
+      "pdf": "pdf/issue9810/hwp/rank-upper-after-2024.pdf",
+      "page": 1,
+      "title": "rank-upper-after.hwp · p1",
+      "backend": {
+        "native": {
+          "review": "9857/native/hwp-rank-upper-after-2024/review/review_001.png",
+          "overlay": "9857/native/hwp-rank-upper-after-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96857,
+          "visual_accuracy_proxy_percent": 48.62385,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 545,
+          "review_sha256": "5eb68413cb0f3d3eaf14f38e1693ae9772089e7057f0c854d5ea1e23892cfc19",
+          "overlay_sha256": "f46cfbdbbf2c2d51fb8b415e45126f0432d18697821f43b8dfa10acfd7af9751"
+        },
+        "wasm": {
+          "review": "9857/wasm/hwp-rank-upper-after-2024/review/review_001.png",
+          "overlay": "9857/wasm/hwp-rank-upper-after-2024/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.95656,
+          "visual_accuracy_proxy_percent": 36.34868,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 608,
+          "review_sha256": "b807d4d22378bf1139b096004a7c041c33677432b013443154b8d0e75cbb2c82",
+          "overlay_sha256": "24e0346404bd803657f61fd956c9bcb0ba2aa031dcb9cbb89742af42f18abead"
+        }
+      }
+    }
+  ],
+  "9872": [],
+  "9876": [
+    {
+      "input": "samples/issue9873/master-number-hwp.hwp",
+      "pdf": "pdf/issue9873/master-number-hwp-2020.pdf",
+      "page": 1,
+      "title": "바탕쪽 번호 HWP · p1",
+      "backend": {
+        "native": {
+          "review": "9876/native/hwp/review/review_001.png",
+          "overlay": "9876/native/hwp/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97575,
+          "visual_accuracy_proxy_percent": 38.28571,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 350,
+          "review_sha256": "ead6bf49f8c5fc22ccd6659d901a371c5c9429951528e06921ee27150fef625a",
+          "overlay_sha256": "939d314cc4ed6e4a6495c13fe9958b8d55be505a6a7a23ed5b8ca3faf5444838"
+        },
+        "wasm": {
+          "review": "9876/wasm/hwp/review/review_001.png",
+          "overlay": "9876/wasm/hwp/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.96386,
+          "visual_accuracy_proxy_percent": 21.27139,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 409,
+          "review_sha256": "c7418140acd97d17c178014e5a910775881f0df12a17869a491e9f8e69145a64",
+          "overlay_sha256": "7950dfa2293961a627c097a5073e1927d7d279e667a2a9f6b2b6d0041075a98b"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9873/master-number-hwp.hwp",
+      "pdf": "pdf/issue9873/master-number-hwp-2020.pdf",
+      "page": 2,
+      "title": "바탕쪽 번호 HWP · p2",
+      "backend": {
+        "native": {
+          "review": "9876/native/hwp/review/review_002.png",
+          "overlay": "9876/native/hwp/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97396,
+          "visual_accuracy_proxy_percent": 36.78474,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 367,
+          "review_sha256": "601715bb1d7a98cab5aefd4ffd58c289f2e8d0f0211adce4054fcce768cfdf74",
+          "overlay_sha256": "9a352b1bc6ae8a63d8dbf8586f12215394f542aa9ede39567322b1d9c7c6aba3"
+        },
+        "wasm": {
+          "review": "9876/wasm/hwp/review/review_002.png",
+          "overlay": "9876/wasm/hwp/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.9606,
+          "visual_accuracy_proxy_percent": 18.18182,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 429,
+          "review_sha256": "3a462ec63ce2d1d810a72f9d6d9bb896525a51a54f30c6843a7a500c66cd533e",
+          "overlay_sha256": "049e6d1561a3d0168f8aab488ad6d894eb1a431280b1fe9fb86b0552c7e06903"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9873/master-number-hwpx.hwpx",
+      "pdf": "pdf/issue9873/master-number-hwpx-2020.pdf",
+      "page": 1,
+      "title": "바탕쪽 번호 HWPX · p1",
+      "backend": {
+        "native": {
+          "review": "9876/native/hwpx/review/review_001.png",
+          "overlay": "9876/native/hwpx/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97575,
+          "visual_accuracy_proxy_percent": 38.28571,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 350,
+          "review_sha256": "24c996e90cf5f0d917a21e36d504abd6af49e81694bb6b23b4a1cf1d16524c54",
+          "overlay_sha256": "78f57adb01fcff46119fa20d7b9eeac4061b543e8ed02c01253b0412402a75c1"
+        },
+        "wasm": {
+          "review": "9876/wasm/hwpx/review/review_001.png",
+          "overlay": "9876/wasm/hwpx/overlay/overlay_001.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97553,
+          "visual_accuracy_proxy_percent": 37.53582,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 349,
+          "review_sha256": "a9f22641952ce1b061f7989e63fd1e71b8d26b17b7a7a98492e7056acb754c6f",
+          "overlay_sha256": "0ace1cba4b5186243c6ef77cb45c8fa7dcfb6c53eef4f0ac14fb26efbdc77be1"
+        }
+      }
+    },
+    {
+      "input": "samples/issue9873/master-number-hwpx.hwpx",
+      "pdf": "pdf/issue9873/master-number-hwpx-2020.pdf",
+      "page": 2,
+      "title": "바탕쪽 번호 HWPX · p2",
+      "backend": {
+        "native": {
+          "review": "9876/native/hwpx/review/review_002.png",
+          "overlay": "9876/native/hwpx/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97396,
+          "visual_accuracy_proxy_percent": 36.78474,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 367,
+          "review_sha256": "b6b9dbfa7dc2d75aba85e4a7d8926cfae2304889c76317f42d1fd487495c371c",
+          "overlay_sha256": "f8b829cfd06e9ac744acce2e376ddf43ea762800b4a4a03ed0d8f28044b2efa9"
+        },
+        "wasm": {
+          "review": "9876/wasm/hwpx/review/review_002.png",
+          "overlay": "9876/wasm/hwpx/overlay/overlay_002.png",
+          "percent": "100.00",
+          "pixel_match_percent": 99.97373,
+          "visual_accuracy_proxy_percent": 36.06557,
+          "silhouette_raw_unmatched_pixels": 0,
+          "silhouette_content_union_pixels": 366,
+          "review_sha256": "ec6f16c80e9f512ba06981b54fdff190007c42c37b81b9a40c43633a5004ffbb",
+          "overlay_sha256": "5a5f91a94bec38550296d838dadb5cfc5693d0e118f5be1fbab38dec73de8419"
+        }
+      }
+    }
+  ]
+}
