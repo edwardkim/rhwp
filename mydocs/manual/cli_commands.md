@@ -344,6 +344,10 @@ HWP/HWPX → PDF (svg2pdf + pdf-writer).
   SVG 변환은 `status`에 `embeddingEnabled`, `pathsRequested`, `pathsFallback`,
   `skippedSubsetError`를 기록한다. 특히 `pathsFallback` 쪽의 글자는 윤곽선으로 출력된다.
   Direct 변환에서 기록한 쪽의 상태는 `rendered`다.
+- `--backend direct --preflight`는 선택한 쪽의 정적 지원 범위를 검사한다. `--json`을
+  함께 주면 `issues`에 원본 쪽 번호, 노드·연산 위치와 사유가 담긴다. 검사를 모두
+  통과하면 종료 코드 0, 문제가 있거나 검사 한도에 도달하면 1이다. 이 모드에서는
+  출력 파일을 지정할 수 없다. 글꼴 공급과 이미지 디코딩은 실제 내보내기에서 확인한다.
 - 일부 쪽만 SVG PDF에 기록하면 파일을 보존하고 종료 코드 1을 반환한다. JSON에서는
   `exportStatus: "partial"`과 생략한 쪽의 `outputPage: null`을 확인할 수 있다.
   전체 쪽을 기록하면 `exportStatus`는 `complete`다. PDF 생성 자체가 실패하면 stdout은 비운다.
