@@ -6445,6 +6445,13 @@ impl LayoutEngine {
                         let mut comp =
                             crate::renderer::composer::compose_paragraph_in_context(para, styles);
                         self.substitute_hf_field_markers(&mut comp, page_number);
+                        // 저장본은 바탕쪽 번호를 마커 대신 자동 번호 컨트롤로 읽는다.
+                        self.substitute_auto_numbers_in_composed(
+                            para,
+                            &mut comp,
+                            page_number,
+                            self.total_pages.get(),
+                        );
                         // 바탕쪽 탭은 레이아웃 위치 지정용이므로 탭 리더를 그리지 않음
                         comp.tab_extended.clear();
                         // LINE_SEG vpos로 문단 시작 y 결정 (빈 문단 건너뜀 보상)

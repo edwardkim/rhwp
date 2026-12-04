@@ -1,13 +1,12 @@
-//! 관계형: 바탕쪽 필드의 저장 전후 관계(글·컨트롤·필드 범위)를 검사한다.
-//! 주석 갱신: 2026-12-04 (KST). 렌더러·조판 코드는 바꾸지 않아 새 시각 측정은 없다.
+//! 관계형: 바탕쪽 필드의 저장 전후 모델과 현재 쪽·전체 쪽 수 표시를 비교한다.
+//! 주석 갱신: 2026-12-05 (KST).
 //!
 //! [#9873] 바탕쪽 문단에 `insert_field_in_hf_native`(applyTo 16+n)로 넣은 쪽 번호·파일 이름
 //! 마커는 편집 화면에 그려지지만, 저장 변환(`lower_header_footer_field_markers`)이 머리말·
 //! 꼬리말만 걸어 HWP·HWPX 저장본에서 사라졌다. 바탕쪽은 구역 정의와 문단 안 구역 정의
 //! 컨트롤 사본 두 곳에 있으므로 두 곳 모두 컨트롤로 바뀌어야 한다.
 //!
-//! `export_hwp_native()` 는 머리말 필드부터 낮추지 않는다(#9871, PR #9872). 그 진입점은
-//! #9872 가 다루므로 이 시험은 adapter HWP 저장과 HWPX 저장을 본다.
+//! 현재 쪽·전체 쪽 수의 표시 검증은 어댑터 HWP, Native HWP(#9871), HWPX를 모두 확인한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::model::control::{AutoNumberType, Control, FieldType};
@@ -20,14 +19,16 @@ const MASTER_TEXT: &str = "바탕쪽 ";
 #[derive(Clone, Copy, Debug)]
 enum Save {
     Hwp,
+    NativeHwp,
     Hwpx,
 }
 
-const SAVES: [Save; 2] = [Save::Hwp, Save::Hwpx];
+const SAVES: [Save; 3] = [Save::Hwp, Save::NativeHwp, Save::Hwpx];
 
 fn reopen(doc: &HwpDocument, save: Save) -> HwpDocument {
     let bytes = match save {
         Save::Hwp => doc.export_hwp().expect("HWP 저장"),
+        Save::NativeHwp => doc.export_hwp_native().expect("Native HWP 저장"),
         Save::Hwpx => doc.export_hwpx().expect("HWPX 저장"),
     };
     HwpDocument::from_bytes(&bytes).expect("저장본 다시 열기")
@@ -132,6 +133,40 @@ fn master_page_fields_survive_resave() {
             master_paragraphs(&first)[0].controls.len(),
             "{save:?}: 다시 저장해도 바탕쪽 컨트롤 수가 같아야 한다"
         );
+    }
+}
+
+#[test]
+fn reopened_master_page_renders_current_and_total_page_numbers() {
+    let mut doc = doc_with_master_fields(r#"{"applyTo":0}"#);
+    doc.insert_text_in_header_footer_native(0, true, 16, 0, 5, "/")
+        .expect("쪽 번호 구분자");
+    doc.insert_field_in_hf_native(0, true, 16, 0, 6, 2)
+        .expect("전체 쪽 수 필드");
+    doc.insert_text_in_header_footer_native(0, true, 16, 0, 7, " ")
+        .expect("파일 이름 앞 공백");
+    doc.insert_page_break_native(0, 0, 0).expect("둘째 쪽 생성");
+
+    let assert_rendered_fields = |doc: &HwpDocument, label: &str| {
+        assert_eq!(doc.page_count(), 2, "{label}");
+        for page in 1..=2 {
+            let text = doc.extract_page_text_native(page - 1).expect("렌더 텍스트");
+            let expected = format!("{MASTER_TEXT}{page}/2 {FILE_NAME}");
+            assert!(
+                text.contains(&expected),
+                "{label} {page}쪽: 기댓값 {expected:?}, 출력 {text:?}"
+            );
+        }
+    };
+
+    assert_rendered_fields(&doc, "저장 전");
+    for save in SAVES {
+        let mut first = reopen(&doc, save);
+        assert_rendered_fields(&first, &format!("{save:?} 다시 열기"));
+        first
+            .insert_text_in_header_footer_native(0, true, 16, 0, 0, "확인 ")
+            .expect("다시 연 바탕쪽 편집");
+        assert_rendered_fields(&reopen(&first, save), &format!("{save:?} 다시 저장"));
     }
 }
 
