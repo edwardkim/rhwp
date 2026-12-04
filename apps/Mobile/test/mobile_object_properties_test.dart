@@ -1101,6 +1101,186 @@ void main() {
         !const bool.fromEnvironment('RHWP_TEST_TABLE_GRID'),
   );
 
+  testWidgets(
+    'table properties format only two individually selected Native cells',
+    (tester) async {
+      final setup = (await tester.runAsync(() async {
+        final transport = await NativeOwnerTransport.connect(
+          dispatcherLibrary: _owner,
+          nativeLibrary: _native,
+        );
+        final doc = await NativeDocument.connect(transport);
+        await doc.newDocument();
+        await _beginAtPageStart(doc);
+        await doc.request('executeCommand', {
+          'command': {'command': 'createTable', 'rows': 2, 'columns': 2},
+        });
+        final anchor = doc.info!.selection!['focus'] as Map<String, Object?>;
+        return (doc: doc, anchor: anchor);
+      }))!;
+      final doc = setup.doc;
+      const colour = '#bbaacc';
+      var finished = false;
+      Object? failure;
+
+      Future<List<Object?>> readCellColours() async {
+        final colours = <Object?>[];
+        for (final (row, col) in [(0, 0), (0, 1), (1, 0), (1, 1)]) {
+          final block = (await doc.selectTableCells(
+            doc.info!,
+            page: 0,
+            anchor: setup.anchor,
+            range: (
+              startRow: row,
+              startColumn: col,
+              endRow: row,
+              endColumn: col,
+            ),
+          ))!;
+          colours.add((await block.appearance()).values['fillColor']);
+        }
+        return colours;
+      }
+
+      try {
+        expect(doc.supportsExplicitCellSelection, isTrue);
+        final original = (await tester.runAsync(readCellColours))!;
+        expect(original, everyElement(isNot(colour)));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  child: const Text('셀 작업'),
+                  onPressed: () {
+                    editMobileTableSelection(
+                      context,
+                      doc,
+                      doc.info!,
+                      0,
+                      setup.anchor,
+                    ).then<void>(
+                      (_) => finished = true,
+                      onError: (Object error) {
+                        failure = error;
+                        finished = true;
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('셀 작업'));
+        final format = find.text('셀 테두리와 배경');
+        await _waitFor(tester, () => finished || format.evaluate().isNotEmpty);
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(format);
+        await tester.tap(format);
+        final mode = find.widgetWithText(FilterChip, '개별 셀 선택');
+        await _waitFor(tester, () => finished || mode.evaluate().isNotEmpty);
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+        expect(find.text('셀 범위 선택'), findsOneWidget);
+        await tester.ensureVisible(mode);
+        await tester.tap(mode);
+        await tester.pumpAndSettle();
+
+        final next = find.widgetWithText(FilledButton, '다음');
+        expect(tester.widget<FilledButton>(next).onPressed, isNull);
+        for (final coordinate in ['1', '2']) {
+          final row = find.widgetWithText(TextField, '행');
+          final column = find.widgetWithText(TextField, '열');
+          await tester.ensureVisible(row);
+          await tester.enterText(row, coordinate);
+          await tester.ensureVisible(column);
+          await tester.enterText(column, coordinate);
+          final toggle = find.text('셀 선택 전환');
+          await tester.ensureVisible(toggle);
+          await tester.tap(toggle);
+          await tester.pump();
+          await _waitFor(
+            tester,
+            () => find.text('개별 셀 ${coordinate}개').evaluate().isNotEmpty,
+          );
+        }
+
+        final layout = (await tester.runAsync(() async {
+          final whole = (await doc.selectTableCells(
+            doc.info!, page: 0, anchor: setup.anchor, all: true,
+          ))!;
+          final last = (await doc.selectTableCells(
+            doc.info!,
+            page: 0,
+            anchor: setup.anchor,
+            range: (startRow: 1, startColumn: 1, endRow: 1, endColumn: 1),
+          ))!;
+          Rect rect(NativeCellBounds bounds) =>
+              Rect.fromLTWH(bounds.x, bounds.y, bounds.width, bounds.height);
+          return (
+            table: whole.bounds.map(rect).reduce((a, b) => a.expandToInclude(b)),
+            last: rect(last.bounds.single).center,
+          );
+        }))!;
+        final preview = find.byKey(const ValueKey('table-cell-preview'));
+        await tester.ensureVisible(preview);
+        final viewport = tester.getRect(preview);
+        final dimensions =
+            applyBoxFit(BoxFit.contain, layout.table.size, viewport.size).destination;
+        final fitted = Alignment.center.inscribe(dimensions, viewport);
+        final corner = fitted.topLeft +
+            (layout.last - layout.table.topLeft) *
+                (fitted.width / layout.table.width);
+        for (final count in [1, 2]) {
+          await tester.tapAt(corner);
+          await _waitFor(
+            tester,
+            () => find.text('개별 셀 ${count}개').evaluate().isNotEmpty,
+          );
+        }
+
+        await tester.ensureVisible(next);
+        await tester.tap(next);
+        final background = find.byKey(const ValueKey('배경'));
+        await _waitFor(
+          tester,
+          () => finished || background.evaluate().isNotEmpty,
+        );
+        expect(failure, isNull);
+        await tester.pumpAndSettle();
+        await tester.tap(background);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('색 채우기').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.widgetWithText(TextField, '배경색'), colour);
+        await tester.tap(find.text('적용'));
+        await _waitFor(tester, () => finished);
+        expect(failure, isNull);
+        await tester.runAsync(() async {
+          expect(await readCellColours(), [
+            colour,
+            original[1],
+            original[2],
+            colour,
+          ]);
+          await doc.request('undo');
+          expect(await readCellColours(), original);
+        });
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(doc.dispose);
+      }
+    },
+    variant: platforms,
+    skip:
+        _owner.isEmpty ||
+        _native.isEmpty ||
+        !const bool.fromEnvironment('RHWP_TEST_EXPLICIT_CELLS'),
+  );
+
   for (final size in [2, 32]) {
     testWidgets(
       'confirm a ${size}x$size coordinate range without fetching unused outlines',

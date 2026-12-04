@@ -15,6 +15,7 @@ Future<void> editMobileCellBlock(
     source,
     page,
     position,
+    allowIndividual: document.supportsExplicitCellSelection,
   );
   if (block == null || !context.mounted) return;
   final appearance = await block.appearance();
@@ -172,8 +173,9 @@ Future<NativeCellBlock?> _chooseMobileCellBlock(
   NativeDocument document,
   NativeDocumentInfo source,
   int page,
-  Map<String, Object?> position,
-) async {
+  Map<String, Object?> position, {
+  bool allowIndividual = false,
+}) async {
   final first = await document.selectTableCells(
     source,
     page: page,
@@ -196,7 +198,8 @@ Future<NativeCellBlock?> _chooseMobileCellBlock(
     builder: (_) => _CellRangeDialog(
       first: first,
       overview: overview,
-      query: ({anchor, range, point, summaryOnly = false}) =>
+      allowIndividual: allowIndividual,
+      query: ({anchor, range, point, summaryOnly = false, cells}) =>
           document.selectTableCells(
             source,
             page: page,
@@ -204,6 +207,7 @@ Future<NativeCellBlock?> _chooseMobileCellBlock(
             range: range,
             point: point,
             summaryOnly: summaryOnly,
+            cells: cells,
           ),
     ),
   );
@@ -215,10 +219,12 @@ typedef _CellQuery = Future<NativeCellBlock?> Function({
   NativeCellRange? range,
   _Point? point,
   bool summaryOnly,
+  List<int>? cells,
 });
 typedef _CellPatch = ({String scope, Map<String, Object?> properties});
 
 String _rangeDescription(NativeCellBlock block) {
+  if (block.explicitCells != null) return '개별 셀 ${block.count}개';
   final r = block.range;
   final start = '${r.startRow + 1}행 ${r.startColumn + 1}열';
   final end = '${r.endRow + 1}행 ${r.endColumn + 1}열';
@@ -230,10 +236,12 @@ class _CellRangeDialog extends StatefulWidget {
     required this.first,
     required this.overview,
     required this.query,
+    required this.allowIndividual,
   });
   final NativeCellBlock first;
   final NativeCellBlock? overview;
   final _CellQuery query;
+  final bool allowIndividual;
 
   @override
   State<_CellRangeDialog> createState() => _CellRangeDialogState();
@@ -244,6 +252,7 @@ class _CellRangeDialogState extends State<_CellRangeDialog> {
   late final fields = List.generate(4, (_) => TextEditingController());
   bool busy = false;
   bool dirty = false;
+  bool individual = false;
   String? error;
 
   @override
@@ -289,7 +298,7 @@ class _CellRangeDialogState extends State<_CellRangeDialog> {
         setState(() {
           selected = block;
           dirty = false;
-          _writeRange(block.range);
+          if (!individual) _writeRange(block.range);
         });
       }
     } catch (e) {
@@ -332,6 +341,52 @@ class _CellRangeDialogState extends State<_CellRangeDialog> {
     );
   }
 
+  void _switchSelectionMode(bool value) {
+    setState(() {
+      individual = value;
+      selected = widget.first;
+      dirty = false;
+      error = null;
+      _writeRange(selected.range);
+    });
+  }
+
+  Future<void> _toggleIndividualCell() async {
+    final row = int.tryParse(fields[0].text.trim()) ?? 0;
+    final column = int.tryParse(fields[1].text.trim()) ?? 0;
+    if (row < 1 ||
+        row > selected.rows ||
+        column < 1 ||
+        column > selected.columns) {
+      setState(() => error = '표 안의 행과 열을 입력하세요.');
+      return;
+    }
+    await _toggleCell(
+      () => widget.query(
+        anchor: widget.first.anchor,
+        range: (
+          startRow: row - 1,
+          startColumn: column - 1,
+          endRow: row - 1,
+          endColumn: column - 1,
+        ),
+        summaryOnly: true,
+      ),
+    );
+  }
+
+  Future<void> _toggleCell(Future<NativeCellBlock?> Function() query) async {
+    await _resolve(() async {
+      final index = (await query())?.focusCellIndex;
+      if (index == null) return null;
+      final cells = {...?selected.explicitCells};
+      if (!cells.remove(index)) cells.add(index);
+      return cells.isEmpty
+          ? widget.first
+          : widget.query(anchor: widget.first.anchor, cells: cells.toList());
+    });
+  }
+
   Widget _field(int i, String label) => Expanded(
     child: TextField(
       controller: fields[i],
@@ -341,7 +396,7 @@ class _CellRangeDialogState extends State<_CellRangeDialog> {
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       decoration: InputDecoration(labelText: label),
       onChanged: (_) => setState(() {
-        dirty = true;
+        if (!individual) dirty = true;
         error = null;
       }),
     ),
@@ -359,63 +414,101 @@ class _CellRangeDialogState extends State<_CellRangeDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.allowIndividual)
+                FilterChip(
+                  label: const Text('개별 셀 선택'),
+                  selected: individual,
+                  onSelected: busy ? null : _switchSelectionMode,
+                ),
               if (overview != null && overview.bounds.isNotEmpty) ...[
-                const Text('끝 셀을 누르거나 시작 셀에서 끝 셀까지 드래그하세요.'),
-                _CellMap(overview.bounds, dirty ? const [] : selected.bounds, (
-                  start,
-                  end,
-                ) {
-                  _resolve(() async {
-                    final anchor = start == null
-                        ? selected.anchor
-                        : (await widget.query(
-                            anchor: widget.first.anchor,
-                            point: start,
-                          ))?.focus;
-                    return anchor == null
-                        ? null
-                        : widget.query(anchor: anchor, point: end);
-                  });
-                }, enabled: !busy),
+                if (!individual) const Text('끝 셀을 누르거나 시작 셀에서 끝 셀까지 드래그하세요.'),
+                _CellMap(
+                  overview.bounds,
+                  dirty || (individual && selected.explicitCells == null)
+                      ? const []
+                      : selected.bounds,
+                  (start, end) {
+                    if (individual) {
+                      _toggleCell(
+                        () => widget.query(
+                          anchor: widget.first.anchor,
+                          point: end,
+                        ),
+                      );
+                      return;
+                    }
+                    _resolve(() async {
+                      final anchor = start == null
+                          ? selected.anchor
+                          : (await widget.query(
+                              anchor: widget.first.anchor,
+                              point: start,
+                            ))?.focus;
+                      return anchor == null
+                          ? null
+                          : widget.query(anchor: anchor, point: end);
+                    });
+                  },
+                  enabled: !busy,
+                  draggable: !individual,
+                ),
               ],
               Text('${selected.rows}행 × ${selected.columns}열'),
-              Row(
-                children: [
-                  _field(0, '시작 행'),
-                  const SizedBox(width: 12),
-                  _field(1, '시작 열'),
-                ],
-              ),
-              Row(
-                children: [
-                  _field(2, '끝 행'),
-                  const SizedBox(width: 12),
-                  _field(3, '끝 열'),
-                ],
-              ),
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => _resolve(
-                        () async =>
-                            overview ??
-                            await widget.query(
-                              anchor: widget.first.anchor,
-                              summaryOnly: true,
-                              range: (
-                                startRow: 0,
-                                startColumn: 0,
-                                endRow: selected.rows - 1,
-                                endColumn: selected.columns - 1,
+              if (individual) ...[
+                Row(
+                  children: [
+                    _field(0, '행'),
+                    const SizedBox(width: 12),
+                    _field(1, '열'),
+                  ],
+                ),
+                TextButton(
+                  onPressed: busy ? null : _toggleIndividualCell,
+                  child: const Text('셀 선택 전환'),
+                ),
+              ] else ...[
+                Row(
+                  children: [
+                    _field(0, '시작 행'),
+                    const SizedBox(width: 12),
+                    _field(1, '시작 열'),
+                  ],
+                ),
+                Row(
+                  children: [
+                    _field(2, '끝 행'),
+                    const SizedBox(width: 12),
+                    _field(3, '끝 열'),
+                  ],
+                ),
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => _resolve(
+                          () async =>
+                              overview ??
+                              await widget.query(
+                                anchor: widget.first.anchor,
+                                summaryOnly: true,
+                                range: (
+                                  startRow: 0,
+                                  startColumn: 0,
+                                  endRow: selected.rows - 1,
+                                  endColumn: selected.columns - 1,
+                                ),
                               ),
-                            ),
-                      ),
-                child: const Text('표 전체 선택'),
-              ),
+                        ),
+                  child: const Text('표 전체 선택'),
+                ),
+              ],
               if (!dirty)
                 Semantics(
                   liveRegion: true,
-                  child: Text(_rangeDescription(selected)),
+                  child: Text(
+                    individual && selected.explicitCells == null
+                        ? '선택한 셀 없음'
+                        : _rangeDescription(selected),
+                  ),
                 ),
               if (error != null)
                 Text(
@@ -431,7 +524,12 @@ class _CellRangeDialogState extends State<_CellRangeDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('취소'),
         ),
-        FilledButton(onPressed: busy ? null : _accept, child: const Text('다음')),
+        FilledButton(
+          onPressed: busy || (individual && selected.explicitCells == null)
+              ? null
+              : _accept,
+          child: const Text('다음'),
+        ),
       ],
     );
   }
@@ -445,10 +543,12 @@ class _CellMap extends StatefulWidget {
     this.selected,
     this.onRange, {
     required this.enabled,
+    required this.draggable,
   });
   final List<NativeCellBounds> cells, selected;
   final void Function(_Point? start, _Point end) onRange;
   final bool enabled;
+  final bool draggable;
   @override
   State<_CellMap> createState() => _CellMapState();
 }
@@ -488,18 +588,18 @@ class _CellMapState extends State<_CellMap> {
               onTapUp: widget.enabled
                   ? (d) => widget.onRange(null, point(d.localPosition))
                   : null,
-              onPanDown: widget.enabled
+              onPanDown: widget.enabled && widget.draggable
                   ? (d) {
                       start = d.localPosition;
                     }
                   : null,
-              onPanUpdate: widget.enabled
+              onPanUpdate: widget.enabled && widget.draggable
                   ? (d) => setState(() => end = d.localPosition)
                   : null,
               onPanCancel: () => setState(() {
                 start = end = null;
               }),
-              onPanEnd: widget.enabled
+              onPanEnd: widget.enabled && widget.draggable
                   ? (_) {
                       if (start != null && end != null) {
                         widget.onRange(point(start!), point(end!));
@@ -510,6 +610,7 @@ class _CellMapState extends State<_CellMap> {
                     }
                   : null,
               child: CustomPaint(
+                key: const ValueKey('table-cell-preview'),
                 painter: _CellMapPainter(
                   rect,
                   shown,

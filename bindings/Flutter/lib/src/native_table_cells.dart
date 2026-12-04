@@ -22,7 +22,7 @@ enum NativeTableGridAction {
 
 typedef NativeCellBounds = ({double x, double y, double width, double height});
 
-/// A rectangular selection, expanded by Native to include any merged cells.
+/// A Native table selection. Rectangular ranges include any merged cells.
 class NativeCellBlock {
   NativeCellBlock._(
     this._document,
@@ -33,6 +33,7 @@ class NativeCellBlock {
     this.count,
     this.gridEditable,
     this.focusMerged,
+    this.explicitCells,
     this.bounds,
     this._selection,
   );
@@ -46,6 +47,9 @@ class NativeCellBlock {
   final bool gridEditable;
   final bool focusMerged;
 
+  /// The authoritative physical cell indices when explicitly selected.
+  final List<int>? explicitCells;
+
   /// Page rectangles for painting. A summary-only response omits the geometry.
   final List<NativeCellBounds> bounds;
   final Map<String, Object?> _selection;
@@ -54,7 +58,17 @@ class NativeCellBlock {
       _selection['anchor']! as Map<String, Object?>;
   Map<String, Object?> get focus =>
       _selection['focus']! as Map<String, Object?>;
-  Map<String, Object?> get _targetFields => {'selection': _selection};
+  int? get focusCellIndex {
+    final path = focus['cellPath'];
+    if (path is! List || path.isEmpty || path.last is! Map) return null;
+    final cell = (path.last as Map)['cell'];
+    return cell is int && cell >= 0 ? cell : null;
+  }
+
+  Map<String, Object?> get _targetFields => {
+    'selection': _selection,
+    'cells': ?explicitCells,
+  };
 
   Future<({bool editable, Map<String, Object?> values})> appearance() async {
     final reply = await _document.request(
@@ -168,6 +182,10 @@ void _checkTarget(
 }
 
 extension NativeTableCellSelection on NativeDocument {
+  bool get supportsExplicitCellSelection =>
+      supportsCellRangeFormatting &&
+      transport.capabilities['nonContiguousTableCells'] == true;
+
   bool get supportsTableGridEditing =>
       transport.capabilities['tableGridEditing'] == true &&
       transport.capabilities['tableCellGridRange'] == true &&
@@ -186,7 +204,19 @@ extension NativeTableCellSelection on NativeDocument {
     ({double x, double y})? point,
     bool all = false,
     bool summaryOnly = false,
+    List<int>? cells,
   }) async {
+    if (cells != null &&
+        (!supportsExplicitCellSelection ||
+            anchor == null ||
+            cells.isEmpty ||
+            cells.any((cell) => cell < 0 || cell > 0xffffffff) ||
+            range != null ||
+            point != null ||
+            all ||
+            summaryOnly)) {
+      throw ArgumentError('Invalid explicit cell selection');
+    }
     if (summaryOnly &&
         (anchor == null || range == null || point != null || all)) {
       throw ArgumentError(
@@ -197,6 +227,7 @@ extension NativeTableCellSelection on NativeDocument {
       'page': page,
       'fontGeneration': source.fontGeneration,
       'anchor': ?anchor,
+      'cells': ?cells,
       if (range != null)
         'gridRange': {
           'startRow': range.startRow,
@@ -218,7 +249,8 @@ extension NativeTableCellSelection on NativeDocument {
     final selected = reply['selection'];
     if (selected == null) return null;
     if (selected is! Map ||
-        selected['rectangular'] != true ||
+        selected['rectangular'] is! bool ||
+        (cells == null && selected['rectangular'] != true) ||
         selected['anchor'] is! Map<String, Object?> ||
         selected['focus'] is! Map<String, Object?> ||
         selected['gridRange'] is! Map ||
@@ -243,6 +275,19 @@ extension NativeTableCellSelection on NativeDocument {
         parsed.endColumn >= columns ||
         parsed.startColumn > parsed.endColumn) {
       throw const FormatException('Invalid cell selection range');
+    }
+    List<int>? explicitCells;
+    if (cells != null) {
+      final chosen = selected['cellIndices'];
+      final requested = cells.toSet();
+      if (chosen is! List ||
+          chosen.length != count ||
+          requested.length != count ||
+          chosen.toSet().length != count ||
+          !chosen.every((index) => index is int && requested.contains(index))) {
+        throw const FormatException('Invalid explicit cell indices');
+      }
+      explicitCells = List.unmodifiable(chosen.cast<int>());
     }
     final bounds = <NativeCellBounds>[];
     for (final rect in selected['bounds'] as List) {
@@ -270,6 +315,7 @@ extension NativeTableCellSelection on NativeDocument {
       count,
       selected['gridEditable'] == true,
       selected['focusMerged'] == true,
+      explicitCells,
       bounds,
       {'anchor': selected['anchor'], 'focus': selected['focus']},
     );
