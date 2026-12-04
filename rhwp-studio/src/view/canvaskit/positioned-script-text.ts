@@ -10,14 +10,22 @@ export function isSylotiShapingRun(text: string, points: readonly string[]): boo
         && !/\p{Extended_Pictographic}/u.test(ch)));
 }
 
+// One orthographic syllable shares one paint-stream origin. Its substituted
+// consonants and reordered vowels must keep SkParagraph's relative positions.
+export function isStackedSyllable(text: string): boolean {
+  return /^[\u0f40-\u0f6c][\u0f71-\u0f84\u0f8d-\u0fbc]*$/u.test(text)
+    || /^[\u1000-\u1021](?:\u1039[\u1000-\u1021])*[\u102b-\u1038\u103a-\u103e]*$/u.test(text);
+}
+
 export interface PositionedGlyphs {
   glyphs: Uint16Array;
   positions: Float32Array;
 }
 
-export function shapePositionedSyloti(
+export function shapePositionedScript(
   kit: CanvasKit, manager: FontMgr, points: readonly string[], origins: readonly number[],
   fontSize: number, ratio: number, bold: boolean, italic: boolean, maxWidth: number, maxGlyphs: number,
+  singleSyllable: boolean,
 ): PositionedGlyphs | null {
   if (!manager.countFamilies()) return null;
   // SkParagraph reports glyph clusters in UTF-8, caret queries in UTF-16,
@@ -26,12 +34,14 @@ export function shapePositionedSyloti(
   const utf16ToScalar = new Map<number, number>();
   let byte = 0;
   let unit = 0;
-  for (const [index, point] of points.entries()) {
-    utf8ToUtf16.set(byte, unit);
-    utf16ToScalar.set(unit, index);
-    const code = point.codePointAt(0)!;
-    byte += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
-    unit += point.length;
+  if (!singleSyllable) {
+    for (const [index, point] of points.entries()) {
+      utf8ToUtf16.set(byte, unit);
+      utf16ToScalar.set(unit, index);
+      const code = point.codePointAt(0)!;
+      byte += code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4;
+      unit += point.length;
+    }
   }
   const style = new kit.ParagraphStyle({
     maxLines: 1, textStyle: { fontFamilies: [manager.getFamilyName(0)], fontSize,
@@ -55,12 +65,16 @@ export function shapePositionedSyloti(
     let index = 0;
     for (const run of line.runs) {
       for (const [i, glyph] of run.glyphs.entries()) {
-        const utf16 = utf8ToUtf16.get(run.offsets[i]);
-        const cluster = utf16 === undefined ? null : paragraph.getGlyphInfoAt(utf16);
-        if (!glyph || !cluster) return null;
-        const start = utf16ToScalar.get(cluster.graphemeClusterTextRange.start);
-        if (start === undefined) return null;
-        const x = origins[start] + (run.positions[i * 2] - cluster.graphemeLayoutBounds[0]) * ratio;
+        if (!glyph) return null;
+        let x = origins[0] + run.positions[i * 2] * ratio;
+        if (!singleSyllable) {
+          const utf16 = utf8ToUtf16.get(run.offsets[i]);
+          const cluster = utf16 === undefined ? null : paragraph.getGlyphInfoAt(utf16);
+          if (!cluster) return null;
+          const start = utf16ToScalar.get(cluster.graphemeClusterTextRange.start);
+          if (start === undefined) return null;
+          x = origins[start] + (run.positions[i * 2] - cluster.graphemeLayoutBounds[0]) * ratio;
+        }
         const y = run.positions[i * 2 + 1] - line.baseline;
         if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
         glyphs[index] = glyph;
