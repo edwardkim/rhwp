@@ -8289,6 +8289,25 @@ impl LayoutEngine {
             .set((ba.x, ba.y, ba.width, ba.height));
     }
 
+    /// 현재 쪽의 본문 영역과 용지 영역. 칸 안 개체도 `쪽`·`종이` 기준은 칸이 아니라
+    /// 이 영역에서 잰다(칸은 개체의 소유 경로일 뿐 기준 영역이 아니다).
+    pub(crate) fn page_reference_rects(&self) -> (LayoutRect, LayoutRect) {
+        let (x, y, width, height) = self.current_body_area.get();
+        let body = LayoutRect {
+            x,
+            y,
+            width,
+            height,
+        };
+        let paper = LayoutRect {
+            x: self.current_paper_origin_x.get(),
+            y: 0.0,
+            width: self.current_paper_width.get(),
+            height: self.current_page_height.get(),
+        };
+        (body, paper)
+    }
+
     /// 단(column) 콘텐츠 레이아웃 전에 페이지 좌표계 상태를 채운다.
     /// build_single_column 과 [#4149] 셀 커서 fast path 프로브가 공유한다 —
     /// 프로브가 전량 빌드와 동일한 좌표계(용지 폭/본문 영역)에서 동작해야
