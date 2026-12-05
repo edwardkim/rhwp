@@ -4663,6 +4663,8 @@ impl LayoutEngine {
         }
 
         let mut inline_x = start_x;
+        // 현재 글줄이 시작한 펜 — 저장 줄로 넘어가면 그 줄의 들여쓰기 시작점이다.
+        let mut row_pen_start = start_x;
         let mut current_y = y;
         let mut table_idx = 0;
         let mut max_table_bottom = y; // 표의 최대 하단 y (표 높이를 줄 높이로 사용하기 위함)
@@ -4948,6 +4950,7 @@ impl LayoutEngine {
                             }
                             inline_x = stored_break_seg
                                 .map_or(continuation_line_start_x, stored_row_start_x);
+                            row_pen_start = inline_x;
                             line_run_x = inline_x;
                         }
 
@@ -5084,6 +5087,7 @@ impl LayoutEngine {
                 if table_wrapped {
                     current_y += line_step;
                     inline_x = continuation_line_start_x;
+                    row_pen_start = inline_x;
                 }
                 let (om_left, om_right) = table_om_px[table_idx];
                 let om_bottom = hwpunit_to_px(tbl.outer_margin_bottom as i32, self.dpi);
@@ -5129,7 +5133,7 @@ impl LayoutEngine {
                 let row_start_seg = table_row_seg.or_else(|| {
                     (table_seg_index > 0
                         && current_y > y + 0.5
-                        && (inline_x - continuation_line_start_x).abs() < 0.5)
+                        && (inline_x - row_pen_start).abs() < 0.5)
                         .then_some(table_seg_index)
                 });
                 let table_pen_x = if let Some(row_seg) = row_start_seg {
@@ -5186,6 +5190,7 @@ impl LayoutEngine {
                         table_bottom
                     };
                     inline_x = continuation_line_start_x;
+                    row_pen_start = inline_x;
                     wrapped_below_table = true;
                 } else {
                     inline_x = table_pen_x + tw + om_left + om_right;
