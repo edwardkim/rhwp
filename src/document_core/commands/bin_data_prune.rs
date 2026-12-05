@@ -35,6 +35,10 @@
 //! | `BorderFill.fill.image.bin_data_id` | **DocInfo** — 문단 밖이라 항상 참조로 센다 |
 //! | `Bullet::image_reference()` | **DocInfo** 그림 글머리표 — 같은 이유로 항상 참조로 센다 |
 //! | `OleShape.bin_data_id` | OLE 개체 (`u32`) |
+//! | `OleShape.chart_switch_fallback` | HWPX 차트 `<hp:switch>` 의 대체 OLE (`imageK.OLE`) |
+//!
+//! HWPX 차트의 `bin_data_id` 는 60000+N 인 storage id 다(`Chart/chartN.xml`). 순번 범위
+//! 밖의 값은 옮기지 않고, 렌더러와 같은 규칙(`content_index`)으로 찾은 항목을 참조로 센다.
 //!
 //! `BorderFill` 은 문단이 아니라 DocInfo 에 있고 `border_fill_id` 로 참조되므로, 어떤
 //! 문단이 남았는지와 무관하게 **살아 있는 참조로 본다.** 그쪽까지 걷어내려면 문단·셀·
@@ -56,7 +60,7 @@ use std::collections::BTreeSet;
 
 use crate::model::control::Control;
 use crate::model::document::Document;
-use crate::model::shape::{DrawingObjAttr, ShapeObject};
+use crate::model::shape::{DrawingObjAttr, OleShape, ShapeObject};
 
 /// 정리 결과 요약.
 ///
@@ -117,23 +121,29 @@ fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16)) {
                     visit_paragraphs(&mut caption.paragraphs, f);
                 }
             }
-            ShapeObject::Ole(ole) => {
-                visit_drawing(&mut ole.drawing, f);
-                if let Some(caption) = ole.caption.as_mut() {
-                    visit_paragraphs(&mut caption.paragraphs, f);
-                }
-                // OLE 의 참조는 `u32` 다. `u16` 범위 밖이면 순번 의미가 아니므로
-                // 손대지 않는다 — 모으는 쪽도 같은 조건으로 건너뛴다.
-                if let Ok(mut id) = u16::try_from(ole.bin_data_id) {
-                    f(&mut id);
-                    ole.bin_data_id = u32::from(id);
-                }
-            }
+            ShapeObject::Ole(ole) => visit_ole(ole, f),
             _ => {
                 if let Some(drawing) = shape.drawing_mut() {
                     visit_drawing(drawing, f);
                 }
             }
+        }
+    }
+
+    fn visit_ole(ole: &mut OleShape, f: &mut dyn FnMut(&mut u16)) {
+        visit_drawing(&mut ole.drawing, f);
+        if let Some(caption) = ole.caption.as_mut() {
+            visit_paragraphs(&mut caption.paragraphs, f);
+        }
+        // OLE 의 참조는 `u32` 다. `u16` 범위 밖이면 순번 의미가 아니므로
+        // 손대지 않는다 — 모으는 쪽도 같은 조건으로 건너뛴다.
+        if let Ok(mut id) = u16::try_from(ole.bin_data_id) {
+            f(&mut id);
+            ole.bin_data_id = u32::from(id);
+        }
+        // [#9884] HWPX 차트의 대체 OLE 도 저장본에 `<hp:ole binaryItemIDRef>` 로 다시 쓰인다.
+        if let Some(fallback) = ole.chart_switch_fallback.as_mut() {
+            visit_ole(fallback, f);
         }
     }
 
@@ -234,11 +244,21 @@ fn live_positions(
     // 1. 살아 있는 1 기준 순번을 모은다. 범위 밖 값(HWPX 차트 sparse id 등)은
     //    인덱스 의미가 아니므로 건드리지 않고 그대로 둔다.
     let mut referenced: BTreeSet<usize> = BTreeSet::new();
+    let mut storage_refs: Vec<u16> = Vec::new();
     visit_bin_data_refs(doc, &mut |id| {
         if *id > 0 && (*id as usize) <= before {
             referenced.insert(*id as usize - 1);
+        } else if (*id as usize) > before {
+            storage_refs.push(*id);
         }
     });
+    // 1a. [#9884] 범위 밖 값은 렌더러와 같은 규칙으로 storage id 를 찾아 참조로 센다
+    //     (HWPX 차트 60000+N). 값 자체는 위 1단계처럼 옮기지 않는다.
+    for id in storage_refs {
+        if let Some(index) = crate::model::bin_data::content_index(&doc.bin_data_content, id) {
+            referenced.insert(index);
+        }
+    }
 
     // 1b. 내장 글꼴이 쓰는 storage id 를 가진 항목도 남긴다 — 순번 축이 아니므로
     //     참조값은 건드리지 않고 보존 대상에만 더한다.
