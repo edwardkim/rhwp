@@ -1,11 +1,12 @@
-//! 관계형: 세로 병합 칸의 높이, 표가 단독으로 소유한 저장 줄과 이어지는 그림의 쪽 원점을 비교한다.
-//! 주석 갱신: 2026-12-05 18:09 (Asia/Seoul). 직전 파일 커밋은 `7cc6a7410a`(2026-12-05 17:49:15 KST)다.
+//! 관계형: 세로 병합 칸의 높이, 저장 줄의 단독·공유 소유권과 이어지는 그림의 쪽 원점을 비교한다.
+//! 주석 갱신: 2026-12-05 18:33 (Asia/Seoul).
 //! 2026-12-05 Native/fresh WASM 30쪽 raw 실루엣(96 DPI, 2px 이웃) 최저는 각각 98.49%다.
 //! 두 출력 모두 8쪽 98.79%, 13쪽 99.99%, 18쪽 98.49%, 19쪽 100.00%, 20쪽 99.26%다.
 //! 근거: `mydocs/pr/assets/pr9849_9888_9891_9892_20261205/donation-9095/`의 전쪽 TSV와 review·overlay.
 use rhwp::{
     model::{
-        control::Control,
+        control::{Control, Equation},
+        shape::CommonObjAttr,
         table::{Cell, Table},
     },
     renderer::render_tree::RenderNodeType,
@@ -144,6 +145,42 @@ fn deleting_spanned_rows_shrinks_merged_cell_and_survives_resave() {
         &DocumentCore::from_bytes(&resaved_hwp).expect("HWP 재저장본 열기"),
         want,
         origin,
+    );
+}
+
+#[test]
+fn deleting_rows_keeps_the_stored_line_shared_with_an_inline_equation() {
+    let mut core = load_sample();
+    let parent = &mut core.document_mut().sections[0].paragraphs[TABLE_PARA];
+    let stored_height = parent.line_segs[0].line_height;
+    let equation_height = 19_000;
+
+    // 표와 뒤따르는 글자 취급 수식이 유일한 저장 줄을 공유한다.
+    assert_eq!(parent.line_segs.len(), 1);
+    parent.controls.push(Control::Equation(Box::new(Equation {
+        common: CommonObjAttr {
+            treat_as_char: true,
+            width: 900,
+            height: equation_height,
+            ..Default::default()
+        },
+        script: "1 over 2".to_string(),
+        font_size: 1000,
+        ..Default::default()
+    })));
+
+    let (_, _, row_height) = row2(&core);
+    for row in (3..=14).rev() {
+        core.delete_table_row_native(0, TABLE_PARA, 0, row)
+            .expect("줄 지우기");
+    }
+
+    assert_eq!(row2(&core), (1, row_height, row_height));
+    assert!(sample_table(&core).common.height < equation_height);
+    let line = &core.document().sections[0].paragraphs[TABLE_PARA].line_segs[0];
+    assert_eq!(
+        line.line_height, stored_height,
+        "수식과 공유하는 줄 높이 보존"
     );
 }
 

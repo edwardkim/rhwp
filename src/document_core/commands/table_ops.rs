@@ -152,6 +152,10 @@ impl DocumentCore {
             let (index, line) = stored_owned_tac_line(parent, control_idx)?;
             (index == 0
                 && parent.line_segs.len() == 1
+                // 수식·양식 등과 공유하는 줄은 표 높이만으로 갱신할 수 없다.
+                && !parent.controls.iter().enumerate().any(|(index, control)| {
+                    index != control_idx && control.is_logical_inline()
+                })
                 && !parent.cell_format_vpos_dirty
                 && line.line_height > 0
                 && line.text_height == line.line_height
