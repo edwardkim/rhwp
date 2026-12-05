@@ -2205,6 +2205,13 @@ pub(crate) fn whitespace_follows_block_table(para: &Paragraph) -> bool {
 
 /// 제한 없는 문단 기준 자리차지 개체는 셀 내용 clip 밖에서도 그린다.
 /// 실제 개체 주소는 CellContext로 보존하며 부모 글줄의 clip은 유지한다.
+/// 칸 안 개체의 세로 기준이 `쪽`·`종이`이면 칸이 아니라 현재 쪽에서 위치를 잰다.
+/// 한/글 2020 Print(#9833 0254 12쪽)는 중첩 표 제목 칸에 둔 종이 기준 차트 그림을
+/// 저장 오프셋 그대로 용지 좌표에 그린다. 글자처럼 취급 개체는 줄 흐름을 따른다.
+pub(crate) fn page_anchored_cell_object(common: &CommonObjAttr) -> bool {
+    !common.treat_as_char && matches!(common.vert_rel_to, VertRelTo::Paper | VertRelTo::Page)
+}
+
 pub(crate) fn unrestricted_cell_float(common: &CommonObjAttr) -> bool {
     !common.treat_as_char
         && !common.flow_with_text

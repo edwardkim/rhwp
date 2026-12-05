@@ -250,6 +250,35 @@ fn control_only_overlapping_shape_frame(first: &Paragraph) -> bool {
         && i64::from(last.line_height) == frame
 }
 
+/// 다음 문단이 없는 구역 끝 문단의 쪽 첫 저장 줄 판정. 합성 줄·더러운 저장 줄·문단 기준
+/// 그림이나 글자처럼 취급 도형이 줄 원점을 함께 소유하는 문단은 제외한다.
+fn section_last_margin_is_page_relative(
+    first: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    let (Some(first_seg), Some(last_seg)) = (first.line_segs.first(), first.line_segs.last())
+    else {
+        return false;
+    };
+    let first_before = styles
+        .para_styles
+        .get(first.para_shape_id as usize)
+        .map_or(0.0, |style| style.spacing_before);
+    first_before > 0.5
+        && first_seg.vertical_pos > 0
+        && (hwpunit_to_px(first_seg.vertical_pos, dpi) - first_before).abs() <= 0.5
+        && first_seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && last_seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && !first.stored_text_partition_is_dirty()
+        && !first.cell_format_vpos_dirty
+        && !has_paragraph_float_graphic(first)
+        && !first
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Shape(shape) if shape.common().treat_as_char))
+}
+
 /// 쪽 첫 저장 줄의 vpos가 문단 앞 간격을 포함하면 쪽 원점은 0이다.
 /// 다음 문단의 저장 사다리도 앞 간격을 계상하는지 확인하여 측정과 배치가
 /// 같은 원점을 소비한다. 명시적 쪽 나눔도 원본 앞 간격과 다음 줄이 같은
@@ -267,7 +296,11 @@ pub(crate) fn stored_first_margin_is_page_relative(
         return false;
     };
     let Some(next) = next else {
-        return false;
+        // 구역의 마지막 문단은 닫을 다음 저장 사다리가 없다. 다음 구역은 새 쪽에서 시작하므로
+        // 첫 저장 줄 vpos 가 자기 앞 간격과 같다는 사실만이 쪽 원점 0 의 증거다
+        // (#9833 0254 5쪽: 구역 0 끝 TAC 표 문단 vpos 1500 = 앞 간격, 한/글 2020 Print 표
+        // 위끝도 본문 위끝 + 20px).
+        return section_last_margin_is_page_relative(first, styles, dpi);
     };
     let Some(next_seg) = next.line_segs.first() else {
         return false;
