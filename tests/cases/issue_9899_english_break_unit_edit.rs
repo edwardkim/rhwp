@@ -58,8 +58,16 @@ fn an_edit_on_a_hwpx_origin_paragraph_reaches_the_hwp_file() {
 fn an_edit_on_a_hwpx_origin_paragraph_reaches_the_hwpx_file() {
     let mut core = hwpx_origin();
     assert!(!hwpx_header(&core).contains(r#"breakLatinWord="HYPHENATION""#));
-    set_hyphenation(&mut core);
-    assert!(hwpx_header(&core).contains(r#"breakLatinWord="HYPHENATION""#));
+    for (unit, token) in [(1, "HYPHENATION"), (2, "BREAK_WORD"), (0, "KEEP_WORD")] {
+        let edit = serde_json::json!({"englishBreakUnit": unit}).to_string();
+        let result = core.apply_para_format_native(0, 0, &edit).unwrap();
+        assert!(result.contains("\"ok\":true"), "{result}");
+        for _ in 0..2 {
+            assert!(hwpx_header(&core).contains(&format!(r#"breakLatinWord="{token}""#)));
+            core = DocumentCore::from_bytes(&core.export_hwpx_native().unwrap()).unwrap();
+            assert_eq!(english_break_unit(&core), unit);
+        }
+    }
 }
 
 #[test]

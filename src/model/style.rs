@@ -1222,6 +1222,15 @@ pub struct ParaShapeMods {
     pub border_ignore_margin: Option<bool>,
 }
 
+/// HWPX `breakLatinWord`의 라틴 줄나눔 단위를 HWP5 속성 비트 값으로 바꾼다.
+pub(crate) fn latin_break_unit_from_hwpx(value: &str) -> u32 {
+    match value {
+        "HYPHENATION" => 1,
+        "BREAK_WORD" => 2,
+        _ => 0,
+    }
+}
+
 impl ParaShapeMods {
     /// 기존 ParaShape에 수정사항을 적용한 새 ParaShape를 반환한다.
     pub fn apply_to(&self, base: &ParaShape) -> ParaShape {
