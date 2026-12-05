@@ -1,0 +1,65 @@
+{
+  "cellEditing": [
+    {
+      "format": "Hwp",
+      "checkedField": "cellIdx",
+      "unchangedAfterRejection": true,
+      "passes": [
+        {
+          "cycle": 1,
+          "first": "첫 칸",
+          "second": "검증 둘째 칸"
+        },
+        {
+          "cycle": 2,
+          "first": "첫 칸",
+          "second": "검증 둘째 칸"
+        }
+      ]
+    },
+    {
+      "format": "Hwpx",
+      "checkedField": "cellIdx",
+      "unchangedAfterRejection": true,
+      "passes": [
+        {
+          "cycle": 1,
+          "first": "첫 칸",
+          "second": "검증 둘째 칸"
+        },
+        {
+          "cycle": 2,
+          "first": "첫 칸",
+          "second": "검증 둘째 칸"
+        }
+      ]
+    }
+  ],
+  "distribution": [
+    {
+      "id": "156672807",
+      "format": "distribution-unsupported",
+      "openWithAndWithoutPassword": true
+    },
+    {
+      "id": "156644057",
+      "format": "distribution-unsupported",
+      "openWithAndWithoutPassword": true
+    },
+    {
+      "id": "156560319",
+      "format": "password",
+      "openWithAndWithoutPassword": true
+    },
+    {
+      "id": "156711328",
+      "format": "distribution-unsupported",
+      "openWithAndWithoutPassword": true
+    }
+  ],
+  "wasmResources": [
+    "rhwp_bg.wasm"
+  ],
+  "browser": "Chrome/158.0.8127.108",
+  "wasmSha": "ca271e18629af7fcbf7766b1927ea0c5ab525c6f004c701075adb907a1bcf116"
+}

@@ -1,0 +1,105 @@
+{
+  "source": "b454cc204a2313ddbf70f38b4df6a2c14e763137",
+  "fixtures": [
+    {
+      "path": "tests/fixtures/inline-control-move/chart-before.hwpx",
+      "sha256": "196c868bdc03e2888744e35740b0a7bbca96a9d3c2b999ba759b7e4355ae4ed2"
+    },
+    {
+      "path": "tests/fixtures/container_charts/container-charts.hwpx",
+      "sha256": "f1648ee13a230529b00acc815735bb57d70b39a6c3ab40d765d1745f7d4735e7"
+    }
+  ],
+  "removedCellChartParts": [
+    "BinData/image1.OLE",
+    "Chart/chart1.xml"
+  ],
+  "savedThenReopened": {
+    "body-deleted-first": {
+      "resourceParts": {},
+      "sectionRefs": []
+    },
+    "body-deleted-second": {
+      "resourceParts": {},
+      "sectionRefs": []
+    },
+    "body-kept": {
+      "resourceParts": {
+        "BinData/image1.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "Chart/chart1.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5"
+      },
+      "sectionRefs": [
+        "BinData/image1.OLE",
+        "Chart/chart1.xml"
+      ]
+    },
+    "body-undone": {
+      "resourceParts": {
+        "BinData/image1.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "Chart/chart1.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5"
+      },
+      "sectionRefs": [
+        "BinData/image1.OLE",
+        "Chart/chart1.xml"
+      ]
+    },
+    "cell-deleted-first": {
+      "resourceParts": {
+        "BinData/image2.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "BinData/image3.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "BinData/image4.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "Chart/chart2.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5",
+        "Chart/chart3.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5",
+        "Chart/chart4.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5"
+      },
+      "sectionRefs": [
+        "BinData/image2.OLE",
+        "BinData/image3.OLE",
+        "BinData/image4.OLE",
+        "Chart/chart2.xml",
+        "Chart/chart3.xml",
+        "Chart/chart4.xml"
+      ]
+    },
+    "cell-deleted-second": {
+      "resourceParts": {
+        "BinData/image1.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "BinData/image2.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "BinData/image3.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "Chart/chart2.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5",
+        "Chart/chart3.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5",
+        "Chart/chart4.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5"
+      },
+      "sectionRefs": [
+        "BinData/image1.OLE",
+        "BinData/image2.OLE",
+        "BinData/image3.OLE",
+        "Chart/chart2.xml",
+        "Chart/chart3.xml",
+        "Chart/chart4.xml"
+      ]
+    },
+    "cell-kept": {
+      "resourceParts": {
+        "BinData/image1.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "BinData/image2.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "BinData/image3.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "BinData/image4.OLE": "074a18a821e25951643b133f714cd310c4a9c16931c997fb06b5ad2110fc4326",
+        "Chart/chart1.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5",
+        "Chart/chart2.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5",
+        "Chart/chart3.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5",
+        "Chart/chart4.xml": "29e90f9a4ecf23a14b10f7e5a470ec4ffb6818503fa20f514397f20a6dae75a5"
+      },
+      "sectionRefs": [
+        "BinData/image1.OLE",
+        "BinData/image2.OLE",
+        "BinData/image3.OLE",
+        "BinData/image4.OLE",
+        "Chart/chart1.xml",
+        "Chart/chart2.xml",
+        "Chart/chart3.xml",
+        "Chart/chart4.xml"
+      ]
+    }
+  }
+}
