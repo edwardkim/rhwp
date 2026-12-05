@@ -1,0 +1,2343 @@
+{
+  "print_host": "win10-ted",
+  "documents": 23,
+  "completed_prints": 22,
+  "print_failures": 1,
+  "compared": 22,
+  "replaced": 1,
+  "base_commit": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+  "documents_results": [
+    {
+      "document": "nested",
+      "page_count_expected": 17,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+      "current_reference_sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+      "new_font_names": {
+        "HumanGothic-HMKMG-Mac": {
+          "characters": 16,
+          "pages": [
+            5,
+            8,
+            9,
+            10
+          ]
+        }
+      },
+      "font_names_removed": [
+        "Arial-BoldMT",
+        "T10",
+        "T13",
+        "T14"
+      ],
+      "pages_with_changed_text_extraction": [
+        10,
+        12,
+        14,
+        15
+      ],
+      "pages_with_changed_image_count": [],
+      "result": "replaced",
+      "reason": "새 Print에 사용된 휴먼명조 TTF를 Native와 WASM 공급에 등록했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "98.35",
+          "reprint_minimum_with_old_supply": "88.08",
+          "minimum_with_updated_supply": "98.27",
+          "pages_below_98_with_old_supply": [
+            2,
+            6,
+            7,
+            16,
+            17
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "98.35",
+          "reprint_minimum_with_old_supply": "88.26",
+          "minimum_with_updated_supply": "98.27",
+          "pages_below_98_with_old_supply": [
+            2,
+            6,
+            7,
+            16,
+            17
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "angle-narrow",
+      "page_count_expected": 1,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "7fd8dcd2ef8c55366ec20fd4da43506460d594eb0ead3a9420ca4002b9223a3a",
+      "current_reference_sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "outline-minimal",
+      "page_count_expected": 1,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "e1a8df83aacb56b8b602c25593daead2941fcb927c6334e825086dc02ac37896",
+      "current_reference_sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "seo-body-list-typed",
+      "page_count_expected": 1,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "bb523b959948d4578e54227e69a52712d0447c36f3162f1c2a569bfab37b7ee6",
+      "current_reference_sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "seo-helvetica-styles",
+      "page_count_expected": 1,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "356eb902a2c61f9408595b7832f941716ab22f7ebbd98b9664678bef3b9cf2ea",
+      "current_reference_sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "seo-pic-crop-01",
+      "page_count_expected": 1,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2024",
+      "version": "13.0.0.4225",
+      "print_mode": "hancom2024_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "b540e255aa77193c6d8fb85c488d20dfca272204c64c45bb3b7ddc687d00a3f8",
+      "current_reference_sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "99.93",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            1
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "99.93",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            1
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "seo-re-03-latin",
+      "page_count_expected": 1,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2024",
+      "version": "13.0.0.4225",
+      "print_mode": "hancom2024_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "fb1ecf43c7ef4df3452a849fb3a35834f07eae03df231f77a7227be9cb924e72",
+      "current_reference_sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "seo-shape-group-02",
+      "page_count_expected": 1,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2024",
+      "version": "13.0.0.4225",
+      "print_mode": "hancom2024_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "eab6bca824e88d0dc2fe4e5315973ae9dab01c1b0cbaccd23c0ded981be00a70",
+      "current_reference_sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "outline-demo",
+      "page_count_expected": 3,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "251575760e66f8b3533f81e5a527097194dd7a825c78b0da66428a012769dcf7",
+      "current_reference_sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "issue8040-insert",
+      "page_count_expected": 4,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "6f12a4dbdd4aa507d02a319ee8d2b2da5250422ce3a73e49d59636241232bde5",
+      "current_reference_sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74",
+      "new_font_names": {
+        "Gulim": {
+          "characters": 3,
+          "pages": [
+            1,
+            2,
+            4
+          ]
+        }
+      },
+      "font_names_removed": [
+        "",
+        "T10",
+        "T13"
+      ],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가된 굴림은 3자다. Native 2·3쪽의 기준 일치율이 기존보다 0.01%p 낮다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.99",
+          "reprint_minimum_with_old_supply": "99.99",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            2,
+            3
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.79",
+          "reprint_minimum_with_old_supply": "99.79",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "font_extraction_diagnostics": {
+        "current_reference": {
+          "mupdf": {
+            "syntax error: unknown cid font type": 1004,
+            "closepath with no current point": 1
+          },
+          "poppler_inventory_exit": 0
+        },
+        "reprint": {
+          "mupdf": {
+            "closepath with no current point": 1,
+            "... repeated 3 times...": 1
+          },
+          "poppler_inventory_exit": 0
+        }
+      },
+      "pdfium_rescore_reproduced_tsv_sha256": {
+        "native": {
+          "base_tsv_sha256": "df5be34503de9e6bfbabdee4d17daa465a72bb539fa778a717e2700d216871a9",
+          "candidate_tsv_sha256": "df5be34503de9e6bfbabdee4d17daa465a72bb539fa778a717e2700d216871a9",
+          "new_candidate_min": "99.99"
+        },
+        "wasm": {
+          "base_tsv_sha256": "bb6ae21c41417cd358706216524c1e01bcc49d340d731adea5f6dd805f137212",
+          "candidate_tsv_sha256": "bb6ae21c41417cd358706216524c1e01bcc49d340d731adea5f6dd805f137212",
+          "new_candidate_min": "99.79"
+        }
+      }
+    },
+    {
+      "document": "issue8040-insert-delete",
+      "page_count_expected": 4,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "85f7a42b901239303679137327d34b3602a2a55852face13bd09b2d7e23e8d7b",
+      "current_reference_sha256": "84704f8c2cccf955379c648ea7d9dbf04242e6c4fb2620e37d87ac004b7a330d",
+      "new_font_names": {
+        "Gulim": {
+          "characters": 3,
+          "pages": [
+            1,
+            2,
+            4
+          ]
+        }
+      },
+      "font_names_removed": [
+        "",
+        "T10",
+        "T13"
+      ],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가된 굴림은 3자다. Native 2·3쪽의 기준 일치율이 기존보다 0.01%p 낮다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.99",
+          "reprint_minimum_with_old_supply": "99.99",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            2,
+            3
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.79",
+          "reprint_minimum_with_old_supply": "99.79",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "font_extraction_diagnostics": {
+        "current_reference": {
+          "mupdf": {
+            "syntax error: unknown cid font type": 1004,
+            "closepath with no current point": 1
+          },
+          "poppler_inventory_exit": 0
+        },
+        "reprint": {
+          "mupdf": {
+            "closepath with no current point": 1,
+            "... repeated 3 times...": 1
+          },
+          "poppler_inventory_exit": 0
+        }
+      },
+      "pdfium_rescore_reproduced_tsv_sha256": {
+        "native": {
+          "base_tsv_sha256": "df5be34503de9e6bfbabdee4d17daa465a72bb539fa778a717e2700d216871a9",
+          "candidate_tsv_sha256": "df5be34503de9e6bfbabdee4d17daa465a72bb539fa778a717e2700d216871a9",
+          "new_candidate_min": "99.99"
+        },
+        "wasm": {
+          "base_tsv_sha256": "bb6ae21c41417cd358706216524c1e01bcc49d340d731adea5f6dd805f137212",
+          "candidate_tsv_sha256": "bb6ae21c41417cd358706216524c1e01bcc49d340d731adea5f6dd805f137212",
+          "new_candidate_min": "99.79"
+        }
+      }
+    },
+    {
+      "document": "yeongwol",
+      "page_count_expected": 4,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "756256d70d4cadec3352b9770d4ff2f0011119e287408ca609bb066314ee25d1",
+      "current_reference_sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123",
+      "new_font_names": {
+        "Dotum": {
+          "characters": 537,
+          "pages": [
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      "font_names_removed": [
+        "New Gulim"
+      ],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "New Gulim에서 Dotum으로 바뀐 537자가 있다. 새 글꼴이 원문을 더 정확히 재현한다는 근거는 확인되지 않았다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "99.98",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            3
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "99.97",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            3
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "issue7905",
+      "page_count_expected": 6,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "3cddf04648230add2c4aa643d2d113a683b74fb1395bc2d8c0b6248978881751",
+      "current_reference_sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+      "new_font_names": {},
+      "font_names_removed": [
+        "",
+        "T3"
+      ],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "한양신명조가 확인된 기존 한컴 Print를 사용했다. 새 파일의 별도 이름은 PDF 내부 Type 3 폰트 식별자다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "98.86",
+          "reprint_minimum_with_old_supply": "98.86",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "98.86",
+          "reprint_minimum_with_old_supply": "98.86",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "font_extraction_diagnostics": {
+        "current_reference": {
+          "mupdf": {
+            "syntax error: unknown cid font type": 1469
+          },
+          "poppler_inventory_exit": 0
+        },
+        "reprint": {
+          "mupdf": {
+            "closepath with no current point": 1
+          },
+          "poppler_inventory_exit": 0
+        }
+      },
+      "pdfium_rescore_reproduced_tsv_sha256": {
+        "native": {
+          "base_tsv_sha256": "f6879a02ba8764cd58d12fdc6514c1336bcc5dbd3c22631bf0e6aa85f72fa893",
+          "candidate_tsv_sha256": "f6879a02ba8764cd58d12fdc6514c1336bcc5dbd3c22631bf0e6aa85f72fa893",
+          "new_candidate_min": "98.86"
+        },
+        "wasm": {
+          "base_tsv_sha256": "2bffc1537a24f58a1447d9211be6c987290b133882b6336c97ac762d6a222c56",
+          "candidate_tsv_sha256": "2bffc1537a24f58a1447d9211be6c987290b133882b6336c97ac762d6a222c56",
+          "new_candidate_min": "98.86"
+        }
+      }
+    },
+    {
+      "document": "outline",
+      "page_count_expected": 9,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "91bc676237fbb302dc69e70abde0c69527c07efdab5dd8099d10c77297d168a5",
+      "current_reference_sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "추가로 확인된 실제 글꼴이 없어 기존 Print를 사용했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "100.00",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "100.00",
+          "reprint_minimum_with_old_supply": "99.99",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            7
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "sample16-hwp2022",
+      "page_count_expected": 64,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "1d1527c4c59134eb69b03bbce6bcd975644549d4ad2b5c683eb3d8fb25d25ca1",
+      "current_reference_sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33",
+      "new_font_names": {
+        "Hft2ttf-HMKMM-Mac-d033df": {
+          "characters": 35080,
+          "pages": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59
+          ]
+        }
+      },
+      "font_names_removed": [
+        "Arial-BoldMT",
+        "Arial-ItalicMT",
+        "Gulim",
+        "Haansoft Batang",
+        "T1",
+        "T12",
+        "T15",
+        "T3",
+        "T6",
+        "T9"
+      ],
+      "pages_with_changed_text_extraction": [
+        2,
+        9
+      ],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "6·13·21쪽이 양쪽에서 98% 미만이다. 휴먼명조 표시명과 텍스트 매핑이 바뀌었다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.44",
+          "reprint_minimum_with_old_supply": "96.68",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            6,
+            13,
+            21
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.97",
+          "reprint_minimum_with_old_supply": "96.60",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            6,
+            13,
+            21
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "font_extraction_diagnostics": {
+        "current_reference": {
+          "mupdf": {
+            "closepath with no current point": 1,
+            "... repeated 4 times...": 1
+          },
+          "poppler_inventory_exit": 0
+        },
+        "reprint": {
+          "mupdf": {
+            "syntax error: unknown cid font type": 6067
+          },
+          "poppler_inventory_exit": 0
+        }
+      },
+      "pdfium_rescore_reproduced_tsv_sha256": {
+        "native": {
+          "base_tsv_sha256": "ee8411682f60bac97d8ae384a54259dbec26c8055e90089ee0689537c81ade7f",
+          "candidate_tsv_sha256": "ee8411682f60bac97d8ae384a54259dbec26c8055e90089ee0689537c81ade7f",
+          "new_candidate_min": "96.68"
+        },
+        "wasm": {
+          "base_tsv_sha256": "7ee61746f829cdaca7d5b40771e389ba4155376c677257f9d1b54e7739e758b1",
+          "candidate_tsv_sha256": "7ee61746f829cdaca7d5b40771e389ba4155376c677257f9d1b54e7739e758b1",
+          "new_candidate_min": "96.60"
+        }
+      },
+      "page_content_audit": {
+        "6": {
+          "old_text_lines": 41,
+          "new_text_lines": 95,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "T2": 9,
+            "Gulim": 85,
+            "T3": 49,
+            "T8": 2,
+            "Haansoft Batang": 12,
+            "T9": 13
+          },
+          "new_fonts_only": {
+            "": 129,
+            "Hft2ttf-HMKMM-Mac-d033df": 68,
+            "T5": 21
+          },
+          "old_images": {},
+          "new_images": {}
+        },
+        "13": {
+          "old_text_lines": 44,
+          "new_text_lines": 65,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "T2": 9,
+            "T3": 78,
+            "Gulim": 119,
+            "T8": 13
+          },
+          "new_fonts_only": {
+            "": 87,
+            "Hft2ttf-HMKMM-Mac-d033df": 92
+          },
+          "old_images": {},
+          "new_images": {}
+        },
+        "21": {
+          "old_text_lines": 45,
+          "new_text_lines": 73,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "T2": 9,
+            "Haansoft Batang": 5,
+            "Gulim": 108,
+            "T3": 75,
+            "T8": 13
+          },
+          "new_fonts_only": {
+            "": 92,
+            "Hft2ttf-HMKMM-Mac-d033df": 92
+          },
+          "old_images": {},
+          "new_images": {}
+        }
+      }
+    },
+    {
+      "document": "sample16-hwp2024",
+      "page_count_expected": 64,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2024",
+      "version": "13.0.0.4225",
+      "print_mode": "hancom2024_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "e7918361dc45b1ed1bf01ab41dd59d053aa835763fe0d793999d16fc24b7a9d7",
+      "current_reference_sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b",
+      "new_font_names": {
+        "Batang": {
+          "characters": 1,
+          "pages": [
+            40
+          ]
+        },
+        "GulimChe": {
+          "characters": 3428,
+          "pages": [
+            18,
+            35
+          ]
+        }
+      },
+      "font_names_removed": [
+        "T11",
+        "T7",
+        "ÈÞ¸Õ¸íÁ¶"
+      ],
+      "pages_with_changed_text_extraction": [
+        18,
+        35,
+        42,
+        57
+      ],
+      "pages_with_changed_image_count": [
+        18,
+        35
+      ],
+      "result": "retained",
+      "reason": "18·35쪽 그림이 기존 단일 이미지에서 분할 이미지와 별도 텍스트로 바뀌었다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.43",
+          "reprint_minimum_with_old_supply": "78.95",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            2,
+            6,
+            17,
+            18,
+            35,
+            40,
+            41,
+            58
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            3,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            22,
+            25,
+            26,
+            27,
+            30,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            45,
+            46,
+            48,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.97",
+          "reprint_minimum_with_old_supply": "78.91",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            2,
+            6,
+            17,
+            18,
+            35,
+            40,
+            41,
+            58
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            3,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            22,
+            25,
+            26,
+            27,
+            30,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            45,
+            46,
+            48,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "page_content_audit": {
+        "18": {
+          "old_text_lines": 17,
+          "new_text_lines": 334,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "ÈÞ¸Õ¸íÁ¶": 47,
+            "T7": 6
+          },
+          "new_fonts_only": {
+            "T4": 4,
+            "T8": 6,
+            "T6": 43,
+            "GulimChe": 385
+          },
+          "old_images": {
+            "3917x2574": 1
+          },
+          "new_images": {
+            "8x8": 168108,
+            "252x202": 19,
+            "180x145": 2,
+            "50x58": 3,
+            "140x89": 2,
+            "80x81": 8,
+            "76x127": 2,
+            "168x200": 9,
+            "140x234": 2,
+            "150x186": 2,
+            "182x219": 3,
+            "80x80": 3,
+            "473x100": 6,
+            "84x64": 6,
+            "79x64": 6,
+            "78x64": 6,
+            "83x35": 6,
+            "83x32": 6,
+            "60x50": 6,
+            "60x20": 12,
+            "60x33": 6,
+            "78x34": 12,
+            "78x31": 12,
+            "59x50": 6,
+            "60x34": 6,
+            "62x50": 6,
+            "60x21": 6,
+            "60x31": 6,
+            "88x105": 2
+          }
+        },
+        "35": {
+          "old_text_lines": 10,
+          "new_text_lines": 343,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "ÈÞ¸Õ¸íÁ¶": 27
+          },
+          "new_fonts_only": {
+            "T4": 4,
+            "T6": 26,
+            "T10": 9,
+            "GulimChe": 399
+          },
+          "old_images": {
+            "4561x2853": 1
+          },
+          "new_images": {
+            "8x8": 41676,
+            "80x81": 6,
+            "76x127": 6,
+            "80x80": 15,
+            "87x194": 2,
+            "140x234": 2,
+            "88x105": 2,
+            "125x123": 2,
+            "400x300": 10,
+            "252x202": 10,
+            "300x128": 4,
+            "140x89": 8,
+            "140x110": 4,
+            "168x200": 9,
+            "180x145": 2,
+            "50x58": 3,
+            "150x186": 2
+          }
+        }
+      }
+    },
+    {
+      "document": "sample16-hwpx",
+      "page_count_expected": 64,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2024",
+      "version": "13.0.0.4225",
+      "print_mode": "hancom2024_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "77c877f014c55b8080664f5dd8412b41174e0cbfc4db772270fdc7b7f06f3bdb",
+      "current_reference_sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee",
+      "new_font_names": {
+        "Batang": {
+          "characters": 1,
+          "pages": [
+            40
+          ]
+        },
+        "GulimChe": {
+          "characters": 3428,
+          "pages": [
+            18,
+            35
+          ]
+        }
+      },
+      "font_names_removed": [
+        "T11",
+        "T7",
+        "ÈÞ¸Õ¸íÁ¶"
+      ],
+      "pages_with_changed_text_extraction": [
+        18,
+        35,
+        42,
+        57
+      ],
+      "pages_with_changed_image_count": [
+        18,
+        35
+      ],
+      "result": "retained",
+      "reason": "18·35쪽 그림이 기존 단일 이미지에서 분할 이미지와 별도 텍스트로 바뀌었다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.43",
+          "reprint_minimum_with_old_supply": "78.95",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            2,
+            6,
+            17,
+            18,
+            35,
+            40,
+            41,
+            58
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            3,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            22,
+            25,
+            26,
+            27,
+            30,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            45,
+            46,
+            48,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.97",
+          "reprint_minimum_with_old_supply": "78.91",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            2,
+            6,
+            17,
+            18,
+            35,
+            40,
+            41,
+            58
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            3,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            22,
+            25,
+            26,
+            27,
+            30,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            45,
+            46,
+            48,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "page_content_audit": {
+        "18": {
+          "old_text_lines": 17,
+          "new_text_lines": 334,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "ÈÞ¸Õ¸íÁ¶": 47,
+            "T7": 6
+          },
+          "new_fonts_only": {
+            "T4": 4,
+            "T8": 6,
+            "T6": 43,
+            "GulimChe": 385
+          },
+          "old_images": {
+            "3917x2574": 1
+          },
+          "new_images": {
+            "8x8": 168108,
+            "252x202": 19,
+            "180x145": 2,
+            "50x58": 3,
+            "140x89": 2,
+            "80x81": 8,
+            "76x127": 2,
+            "168x200": 9,
+            "140x234": 2,
+            "150x186": 2,
+            "182x219": 3,
+            "80x80": 3,
+            "473x100": 6,
+            "84x64": 6,
+            "79x64": 6,
+            "78x64": 6,
+            "83x35": 6,
+            "83x32": 6,
+            "60x50": 6,
+            "60x20": 12,
+            "60x33": 6,
+            "78x34": 12,
+            "78x31": 12,
+            "59x50": 6,
+            "60x34": 6,
+            "62x50": 6,
+            "60x21": 6,
+            "60x31": 6,
+            "88x105": 2
+          }
+        },
+        "35": {
+          "old_text_lines": 10,
+          "new_text_lines": 343,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "ÈÞ¸Õ¸íÁ¶": 27
+          },
+          "new_fonts_only": {
+            "T4": 4,
+            "T6": 26,
+            "T10": 9,
+            "GulimChe": 399
+          },
+          "old_images": {
+            "4561x2853": 1
+          },
+          "new_images": {
+            "8x8": 41676,
+            "80x81": 6,
+            "76x127": 6,
+            "80x80": 15,
+            "87x194": 2,
+            "140x234": 2,
+            "88x105": 2,
+            "125x123": 2,
+            "400x300": 10,
+            "252x202": 10,
+            "300x128": 4,
+            "140x89": 8,
+            "140x110": 4,
+            "168x200": 9,
+            "180x145": 2,
+            "50x58": 3,
+            "150x186": 2
+          }
+        }
+      }
+    },
+    {
+      "document": "spec13",
+      "page_count_expected": 71,
+      "job_status": "failed",
+      "score_status": "conversion_failed",
+      "engine": "2020",
+      "version": null,
+      "print_mode": null,
+      "official_receipt": null,
+      "reprint_sha256": null,
+      "current_reference_sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": null,
+      "pages_with_changed_image_count": null,
+      "result": "retained",
+      "reason": "한컴 Print 설정을 읽지 못했고 Save As 복구도 실패했다. b79d7af1d0e에서 보존한 동일 SHA-256의 한컴 공식 배포 PDF 71쪽을 사용했다.",
+      "backends": {},
+      "official_pdf_preservation_commit": "b79d7af1d0e1f3de92b219b1de0cac0e7dbc9f8c",
+      "official_pdf_creator": "Hwp 2018 10.0.0.7282",
+      "print_error_code": "HANCOM_PDF_PRINT_FAILED"
+    },
+    {
+      "document": "decree",
+      "page_count_expected": 74,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2024",
+      "version": "13.0.0.4225",
+      "print_mode": "hancom2024_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "bff9ce99eb168ac3bc63d9634a92ddf0dc2d6f666203bfd66b401ff5110aba64",
+      "current_reference_sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9",
+      "new_font_names": {
+        "Hft2ttf-HMKMM-Mac-d033df": {
+          "characters": 10692,
+          "pages": [
+            1,
+            2,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            15,
+            16,
+            17,
+            18,
+            22,
+            24,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            56,
+            57,
+            58,
+            59,
+            60,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74
+          ]
+        },
+        "HumanGothic-HMKMG-Mac": {
+          "characters": 436,
+          "pages": [
+            9,
+            32,
+            50,
+            66
+          ]
+        },
+        "NanumBarunGothic": {
+          "characters": 24,
+          "pages": [
+            10,
+            33,
+            51,
+            67
+          ]
+        }
+      },
+      "font_names_removed": [
+        "PalatinoLinotype-Bold",
+        "PalatinoLinotype-Roman",
+        "ÈÞ¸Õ°íµñ",
+        "ÈÞ¸Õ¸íÁ¶"
+      ],
+      "pages_with_changed_text_extraction": [
+        22,
+        23,
+        25,
+        26,
+        37,
+        38
+      ],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "휴먼명조·휴먼고딕·나눔바른고딕 표기가 새로 확인됐지만 Palatino Linotype이 사라졌고 29쪽이 98% 미만이다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.98",
+          "reprint_minimum_with_old_supply": "42.49",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            1,
+            2,
+            3,
+            4,
+            7,
+            14,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            36,
+            37,
+            38,
+            41,
+            42,
+            43,
+            44,
+            45,
+            55,
+            59,
+            60,
+            61,
+            74
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            28,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.98",
+          "reprint_minimum_with_old_supply": "42.49",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            1,
+            2,
+            3,
+            4,
+            7,
+            14,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            36,
+            37,
+            38,
+            41,
+            42,
+            43,
+            44,
+            45,
+            55,
+            59,
+            60,
+            61,
+            74
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            28,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "page_content_audit": {
+        "25": {
+          "old_text_lines": 25,
+          "new_text_lines": 25,
+          "same_text_lines": false,
+          "old_fonts_only": {},
+          "new_fonts_only": {
+            "H2mjsM": 8,
+            "Gulim": 21
+          },
+          "old_images": {},
+          "new_images": {}
+        }
+      }
+    },
+    {
+      "document": "chemical",
+      "page_count_expected": 103,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "277fbd0288757c4b32647da34ca46bcbf5715641145f435c3a3ce820826a2ad2",
+      "current_reference_sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd",
+      "new_font_names": {
+        "Hft2ttf-HMKMM-Mac-d033df": {
+          "characters": 3163,
+          "pages": [
+            3,
+            19,
+            20,
+            21,
+            73,
+            76,
+            77,
+            78,
+            81,
+            82,
+            83,
+            91,
+            92
+          ]
+        }
+      },
+      "font_names_removed": [
+        "",
+        "ÈÞ¸Õ¸íÁ¶"
+      ],
+      "pages_with_changed_text_extraction": [
+        19,
+        20,
+        21,
+        92
+      ],
+      "pages_with_changed_image_count": [
+        19,
+        92
+      ],
+      "result": "retained",
+      "reason": "휴먼명조 이름의 기록 방식이 바뀌었다. 91·92쪽의 텍스트 분할과 92쪽의 이미지 개수도 달라졌다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.65",
+          "reprint_minimum_with_old_supply": "95.48",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            91,
+            92
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            73,
+            91,
+            92
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.65",
+          "reprint_minimum_with_old_supply": "95.54",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            91,
+            92
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            73,
+            91,
+            92
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "font_extraction_diagnostics": {
+        "current_reference": {
+          "mupdf": {
+            "closepath with no current point": 1,
+            "... repeated 2 times...": 1,
+            "syntax error: unknown cid font type": 337
+          },
+          "poppler_inventory_exit": 0
+        },
+        "reprint": {
+          "mupdf": {
+            "closepath with no current point": 1,
+            "... repeated 5 times...": 1
+          },
+          "poppler_inventory_exit": 0
+        }
+      },
+      "pdfium_rescore_reproduced_tsv_sha256": {
+        "native": {
+          "base_tsv_sha256": "30f2bd911d0c8a11e3f70ed9f127068cd377323ce68337e8d33effbd0669b2df",
+          "candidate_tsv_sha256": "30f2bd911d0c8a11e3f70ed9f127068cd377323ce68337e8d33effbd0669b2df",
+          "new_candidate_min": "95.48"
+        },
+        "wasm": {
+          "base_tsv_sha256": "0ca0d105d4a2adf8bf971aa83be7e3cf269a78e34762c12a28da17d2d8ad6e62",
+          "candidate_tsv_sha256": "0ca0d105d4a2adf8bf971aa83be7e3cf269a78e34762c12a28da17d2d8ad6e62",
+          "new_candidate_min": "95.54"
+        }
+      },
+      "page_content_audit": {
+        "73": {
+          "old_text_lines": 31,
+          "new_text_lines": 31,
+          "same_text_lines": true,
+          "old_fonts_only": {
+            "ÈÞ¸Õ¸íÁ¶": 2
+          },
+          "new_fonts_only": {
+            "Hft2ttf-HMKMM-Mac-d033df": 2
+          },
+          "old_images": {
+            "1x1": 2
+          },
+          "new_images": {
+            "1x1": 2
+          }
+        },
+        "91": {
+          "old_text_lines": 43,
+          "new_text_lines": 54,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "": 73,
+            "T18": 17,
+            "ÈÞ¸Õ¸íÁ¶": 45
+          },
+          "new_fonts_only": {
+            "T14": 7,
+            "T11": 23,
+            "Hft2ttf-HMKMM-Mac-d033df": 54,
+            "T13": 21,
+            "T16": 3
+          },
+          "old_images": {
+            "1x1": 1
+          },
+          "new_images": {
+            "1x1": 1
+          }
+        },
+        "92": {
+          "old_text_lines": 75,
+          "new_text_lines": 98,
+          "same_text_lines": false,
+          "old_fonts_only": {
+            "Haansoft Batang": 3,
+            "ÈÞ¸Õ¸íÁ¶": 36,
+            "": 40,
+            "T16": 38
+          },
+          "new_fonts_only": {
+            "Hft2ttf-HMKMM-Mac-d033df": 39,
+            "T13": 25,
+            "T11": 3,
+            "T14": 3,
+            "T19": 40
+          },
+          "old_images": {
+            "1x1": 1,
+            "109x127": 1,
+            "110x127": 2
+          },
+          "new_images": {
+            "1x1": 1,
+            "101x117": 2,
+            "109x127": 1,
+            "110x127": 2
+          }
+        }
+      }
+    },
+    {
+      "document": "handbook-hwp",
+      "page_count_expected": 383,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2024",
+      "version": "13.0.0.4225",
+      "print_mode": "hancom2024_pdf_save_as",
+      "official_receipt": false,
+      "reprint_sha256": "91ed912c3646a0b9e69a89a57fa89baae8b6bfb8a38b766f2baf2f46a551809b",
+      "current_reference_sha256": "3cdf329004cffad0ebacd122586e5e1702aff36b3015cbcb401d038857019593",
+      "new_font_names": {
+        "Government_16040911": {
+          "characters": 8,
+          "pages": [
+            145
+          ]
+        }
+      },
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "145쪽의 Government_16040911 글꼴 8자가 추가됐다. Print 오류 복구를 입증하는 영수증 설명이 없는 Save As 출력이다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.97",
+          "reprint_minimum_with_old_supply": "99.90",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            145
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.96",
+          "reprint_minimum_with_old_supply": "99.90",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            145
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "handbook-hwpx",
+      "page_count_expected": 383,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2024",
+      "version": "13.0.0.4225",
+      "print_mode": "hancom2024_pdf_save_as",
+      "official_receipt": false,
+      "reprint_sha256": "087b823bbb47c6d8ba26919b2d4ff21d26dffb5ba7635af17d8ed1ccfcc23951",
+      "current_reference_sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+      "new_font_names": {
+        "Government_16040911": {
+          "characters": 8,
+          "pages": [
+            145
+          ]
+        }
+      },
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [],
+      "result": "retained",
+      "reason": "145쪽의 Government_16040911 글꼴 8자가 추가됐다. Print 오류 복구를 입증하는 영수증 설명이 없는 Save As 출력이다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "99.97",
+          "reprint_minimum_with_old_supply": "99.90",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            145
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "99.96",
+          "reprint_minimum_with_old_supply": "99.90",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [],
+          "pages_below_old_floor_with_old_supply": [
+            145
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      }
+    },
+    {
+      "document": "sample10",
+      "page_count_expected": 763,
+      "job_status": "downloaded",
+      "score_status": "score_comparison_complete",
+      "engine": "2020",
+      "version": "11.0.0.9172",
+      "print_mode": "hancom2020_pdf_driver_one_up",
+      "official_receipt": true,
+      "reprint_sha256": "c14a8d41473428aee8f5af1ea4098c84bb961ef17f20f745931558fdb8f1f6f8",
+      "current_reference_sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918",
+      "new_font_names": {},
+      "font_names_removed": [],
+      "pages_with_changed_text_extraction": [],
+      "pages_with_changed_image_count": [
+        1
+      ],
+      "result": "retained",
+      "reason": "새 Print의 1쪽 그림 3개가 모두 빠졌다. 같은 새 PDF에서 devel과 후보는 전쪽 동일했다. 기존 기준을 유지했다.",
+      "backends": {
+        "native": {
+          "previous_reference_minimum": "97.56",
+          "reprint_minimum_with_old_supply": "31.05",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            1,
+            729
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        },
+        "wasm": {
+          "previous_reference_minimum": "97.56",
+          "reprint_minimum_with_old_supply": "31.07",
+          "minimum_with_updated_supply": null,
+          "pages_below_98_with_old_supply": [
+            1,
+            729
+          ],
+          "pages_below_old_floor_with_old_supply": [
+            1
+          ],
+          "pages_below_same_new_reference_devel": [],
+          "pages_with_changed_render": []
+        }
+      },
+      "font_extraction_diagnostics": {
+        "current_reference": {
+          "mupdf": {
+            "closepath with no current point": 1,
+            "... repeated 4 times...": 1
+          },
+          "poppler_inventory_exit": 0
+        },
+        "reprint": {
+          "mupdf": {
+            "closepath with no current point": 1,
+            "... repeated 4 times...": 1
+          },
+          "poppler_inventory_exit": 0
+        }
+      },
+      "delivery": {
+        "mcp_status": "succeeded",
+        "mcp_result_transfer": "service_restarted",
+        "verified_recovery": "same_job_server_file",
+        "job_id": "a8a7ec72-24c5-4dc8-92a2-d1c71004dd6f",
+        "output_bytes": 96156414,
+        "page_one_original_images": 3,
+        "page_one_reprint_images": 0,
+        "native_page_one_old_reference": "99.96",
+        "native_page_one_new_reference": "31.05",
+        "wasm_page_one_new_reference": "31.07"
+      },
+      "linked_image_recheck": {
+        "images": [
+          "oracle.gif",
+          "rdb02.gif",
+          "s1.jpg"
+        ],
+        "win10_ted_original_drive": "D:",
+        "win10_ted_drive_type": "optical",
+        "reference_p001": [
+          {
+            "backend": "native",
+            "page": 1,
+            "registered_pdf_score": "99.96",
+            "renderer_png_sha256": "9a83aad2f2b01e329e1026404acaae7ce7f1a6976ce37afb763faa5fbffc192c",
+            "matches_original_sweep": true
+          },
+          {
+            "backend": "wasm",
+            "page": 1,
+            "registered_pdf_score": "99.96",
+            "renderer_png_sha256": "9df2517a5b0694b6ad973e19736ca9f27c97efcecae3a0239cbc870ee9600244",
+            "matches_original_sweep": true
+          }
+        ]
+      }
+    }
+  ]
+}

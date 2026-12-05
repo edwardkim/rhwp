@@ -1,0 +1,24 @@
+document	pages	print_status	native_percent	wasm_percent	decision
+nested	17	downloaded	98.27	98.27	replaced
+angle-narrow	1	downloaded	100.00	100.00	retained
+outline-minimal	1	downloaded	100.00	100.00	retained
+seo-body-list-typed	1	downloaded	100.00	100.00	retained
+seo-helvetica-styles	1	downloaded	100.00	100.00	retained
+seo-pic-crop-01	1	downloaded	99.93	99.93	retained
+seo-re-03-latin	1	downloaded	100.00	100.00	retained
+seo-shape-group-02	1	downloaded	100.00	100.00	retained
+outline-demo	3	downloaded	100.00	100.00	retained
+issue8040-insert	4	downloaded	99.99	99.79	retained
+issue8040-insert-delete	4	downloaded	99.99	99.79	retained
+yeongwol	4	downloaded	99.98	99.97	retained
+issue7905	6	downloaded	98.86	98.86	retained
+outline	9	downloaded	100.00	99.99	retained
+sample16-hwp2022	64	downloaded	96.68	96.60	retained
+sample16-hwp2024	64	downloaded	78.95	78.91	retained
+sample16-hwpx	64	downloaded	78.95	78.91	retained
+spec13	71	failed			retained
+decree	74	downloaded	42.49	42.49	retained
+chemical	103	downloaded	95.48	95.54	retained
+handbook-hwp	383	downloaded	99.90	99.90	retained
+handbook-hwpx	383	downloaded	99.90	99.90	retained
+sample10	763	downloaded	31.05	31.07	retained
