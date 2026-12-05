@@ -669,7 +669,7 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
     // text 문자열 내 문자 수 (바이트가 아닌 char 카운트)
     let mut char_count: usize = 0;
     // 현재 열린 필드 범위 스택 (중첩 필드 지원)
-    let mut field_stack: Vec<(usize, usize)> = Vec::new(); // (start_char_idx, control_idx)
+    let mut field_stack: Vec<(usize, usize, u32)> = Vec::new(); // (start_char_idx, control_idx, 종류)
 
     while pos + 1 < data.len() {
         let code_unit_pos = (pos / 2) as u32; // UTF-16 코드 유닛 인덱스
@@ -749,11 +749,13 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
             // 확장/인라인 컨트롤 문자: 8 code unit = 16바이트
             if ch == 0x0003 {
                 // FIELD_BEGIN: 확장 컨트롤 → controls[]에 대응
-                field_stack.push((char_count, ctrl_idx));
+                field_stack.push((char_count, ctrl_idx, field_marker_kind(data, pos)));
                 ctrl_idx += 1;
             } else if ch == 0x0004 {
                 // FIELD_END: 인라인 컨트롤 → controls[]에 대응하지 않음
-                if let Some((start_idx, field_ctrl_idx)) = field_stack.pop() {
+                let kind = field_marker_kind(data, pos);
+                let open = open_field_for_end(&field_stack, |&(_, _, begin)| begin == kind);
+                if let Some((start_idx, field_ctrl_idx, _)) = open.map(|i| field_stack.remove(i)) {
                     // HWP5 는 인라인 개체도 char_count 를 전진시키므로(8유닛 슬롯)
                     // 텍스트 축 0길이가 곧 "안쪽이 비었다"를 뜻한다 — 별도 보정 불필요.
                     field_ranges.push(FieldRange {
@@ -921,6 +923,30 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
 ///   inline: 4-9, 19-20
 fn is_extended_only_ctrl_char(ch: u16) -> bool {
     matches!(ch, 1..=3 | 11..=12 | 14..=18 | 21..=23)
+}
+
+/// 필드 시작·끝 표식이 싣는 필드 종류(ctrl id의 낮은 3바이트).
+///
+/// 끝 표식의 넷째 바이트는 시작 표식과 다를 수 있어(한컴 메모 끝 `65 6d 25 00`)
+/// 낮은 3바이트로 견준다.
+fn field_marker_kind(data: &[u8], pos: usize) -> u32 {
+    match data.get(pos + 2..pos + 5) {
+        Some(&[a, b, c]) => u32::from_le_bytes([a, b, c, 0]),
+        _ => 0,
+    }
+}
+
+/// 필드 끝이 닫는 열린 필드의 스택 자리.
+///
+/// 맨 위 필드가 끝과 맞지 않고 그 아래에 맞는 필드가 있을 때만 그 필드를 닫는다.
+/// 엇갈린 두 필드(하이퍼링크 1..3, 메모 2..4)의 끝을 서로 바꿔 갖지 않게 한다.
+/// 맞는 필드가 없으면 지금처럼 맨 위 필드를 닫는다.
+pub(crate) fn open_field_for_end<T>(stack: &[T], closes: impl Fn(&T) -> bool) -> Option<usize> {
+    let top = stack.len().checked_sub(1)?;
+    if closes(&stack[top]) {
+        return Some(top);
+    }
+    Some(stack.iter().rposition(closes).unwrap_or(top))
 }
 
 /// 16바이트 컨트롤 문자 여부 (8 code unit 차지)
