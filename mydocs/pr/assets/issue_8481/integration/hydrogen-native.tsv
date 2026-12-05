@@ -1,0 +1,17 @@
+case	page	base_raw	candidate_raw	same_png
+hydrogen	1	99.98	99.98	True
+hydrogen	2	100.00	100.00	True
+hydrogen	3	97.67	97.67	True
+hydrogen	4	98.57	98.57	True
+hydrogen	5	98.56	98.56	True
+hydrogen	6	98.26	98.26	True
+hydrogen	7	99.79	99.79	True
+hydrogen	8	99.74	99.74	True
+hydrogen	9	99.61	99.61	True
+hydrogen	10	99.79	99.79	True
+hydrogen	11	99.84	99.84	True
+hydrogen	12	78.47	99.92	False
+hydrogen	13	97.96	97.96	True
+hydrogen	14	99.80	99.80	True
+hydrogen	15	99.82	99.82	True
+hydrogen	16	99.88	99.88	True
