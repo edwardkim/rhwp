@@ -126,6 +126,32 @@ fn centered_caption_includes_its_footnote_reference_in_the_line_width() {
     );
 }
 
+/// 한/글 2024 Print 42·43쪽의 두 화살표는 원본 글꼴에 폭 표가 없을 때도 전각으로 전진한다.
+#[test]
+fn arrows_keep_a_full_em_for_centering_when_original_metrics_are_missing() {
+    let core = open();
+    let mut count = 0;
+    for page in [41, 42] {
+        let trace = core
+            .get_font_decision_trace_native(page, r#"{"maxCharacters":4096}"#)
+            .expect("42·43쪽 글꼴 결정 기록");
+        let trace: serde_json::Value = serde_json::from_str(&trace).expect("결정 기록 JSON");
+        for record in trace["records"].as_array().expect("글자 목록") {
+            if !matches!(
+                record["source"]["codePoint"].as_u64(),
+                Some(0xF0034 | 0xF0036)
+            ) {
+                continue;
+            }
+            let id = record["source"]["charShapeId"].as_u64().expect("글자 모양") as usize;
+            let em = core.document().doc_info.char_shapes[id].base_size;
+            assert_eq!(record["layoutMetric"]["baseAdvanceHwpunit"], em);
+            count += 1;
+        }
+    }
+    assert!(count >= 19, "두 쪽에 원본 화살표가 19개 이상 있다");
+}
+
 /// 3쪽에 걸친 [표 1] 심사불개시 사유(pi=82, 1×1, 칸 세로 가운데 정렬, 저장 칸 높이 966px).
 /// 한/글: 16쪽 조각은 각주 9) 영역 위에서 닫히고, 17쪽 조각은 위 여백 바로 아래에서
 /// 시작해 마지막 줄 아래 여백에서 닫힌다(가운데 정렬 빈 띠 없음).

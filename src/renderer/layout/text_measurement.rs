@@ -3522,6 +3522,10 @@ fn is_fullwidth_symbol(c: char) -> bool {
         '\u{00A3}' |                   // £ POUND SIGN
         '\u{00A5}'                     // ¥ YEN SIGN
         | '\u{F00E1}'                 // 한컴 사각 인(印): Print CID 전진폭 1000
+        // 심결제도 연구보고서 42·43쪽 Print에서 원본 화살표와 동일한
+        // Haansoft Batang 글리프는 1024/1024em이다. 메트릭 결측으로
+        // 반각을 쓰면 85% 장평의 가운데 정렬에서 약 3.4px 오른쪽으로 밀린다.
+        | '\u{F0034}' | '\u{F0036}'
     )
     || ('\u{2190}'..='\u{21FF}').contains(&c) // Arrows (→, ⇨, ⇒ 등)
     || ('\u{2460}'..='\u{24FF}').contains(&c) // Enclosed Alphanumerics (①②③ 등)
