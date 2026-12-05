@@ -11,10 +11,21 @@ pub struct PdfLink {
     pub rect: BoundingBox,
 }
 
+fn valid_export_link(uri: &str) -> bool {
+    if let Some(name) = uri.strip_prefix('#') {
+        // 내부 링크는 등록된 책갈피 이름으로 찾는다. 이름의 끝 공백도 일치해야 한다.
+        !name.trim().is_empty() && !name.chars().any(char::is_control)
+    } else {
+        crate::model::hyperlink::classify_destination(uri).is_some()
+    }
+}
+
 /// URI/SVG serialization only. Local PDF files and internal destinations use
 /// their own action writers; the model always retains the original spelling.
 pub fn export_uri(uri: &str) -> Option<String> {
-    crate::model::hyperlink::classify_destination(uri)?;
+    if !valid_export_link(uri) {
+        return None;
+    }
     let mut out = String::new();
     for byte in uri.bytes() {
         if byte.is_ascii() && byte != b' ' {
@@ -78,7 +89,9 @@ pub(crate) fn page_links(
         .iter()
         .filter_map(|link| {
             let rect = clipped_rect(link.rect, page)?;
-            crate::model::hyperlink::classify_destination(&link.uri)?;
+            if !valid_export_link(&link.uri) {
+                return None;
+            }
             if let Some(name) = link.uri.strip_prefix('#') {
                 if !destinations.contains(name) {
                     if omitted == 0 {

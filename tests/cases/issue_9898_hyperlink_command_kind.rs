@@ -82,6 +82,14 @@ fn a_bookmark_link_keeps_the_spaces_of_its_bookmark_name() {
     for mut reopened in roundtrips(&core) {
         let (id, bookmark, uri) = only_link(&reopened);
         assert_eq!((bookmark, uri), expected);
+        // 앞뒤 공백이 있는 이름의 UTF-8 바이트는 PDF 이름 대상에 그대로 반영된다.
+        let pdf = reopened.render_pages_pdf_native(&[0]).unwrap();
+        assert!(String::from_utf8_lossy(&pdf).contains("/D /rhwp-anchor-2020eab08020"));
+        #[cfg(feature = "native-skia")]
+        {
+            let pdf = reopened.render_pages_pdf_direct_native(&[0]).unwrap();
+            assert!(String::from_utf8_lossy(&pdf).contains("/Dest /rhwp-anchor-2020eab08020"));
+        }
         // 공백만 다른 다른 책갈피로 바꾸는 것은 변경이다.
         assert!(reopened
             .update_bookmark_hyperlink_native(&body, id, "가")
