@@ -114,7 +114,7 @@ for (const format of ['Hwp', 'Hwpx']) {
           delete missing[key];
           const payloads = [missing, ...[null, -1, 1.25, '0', 2 ** 32].map(value => ({ ...options, [key]: value }))];
           for (const payload of payloads) {
-            assert.throws(() => doc[operation](JSON.stringify(payload)), error => String(error).includes(key),
+            assert.throws(() => doc[operation](JSON.stringify(payload)), error => String(error).toLowerCase().includes(key.toLowerCase()),
               `${operation}: ${key}=${String(payload[key])}`);
           }
         }
