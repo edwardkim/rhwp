@@ -8,6 +8,8 @@
 
 - 기여 구현과 제출은 [CONTRIBUTING.md](CONTRIBUTING.md)의 변경 범위별 절차를 따른다.
   외부 기여자에게 메인터너 전용 review/오늘할일 문서를 제출 조건으로 요구하지 않는다.
+- 저장 파서·직렬화기의 필드나 레코드 배치 변경은 이전 rhwp 릴리스 저장본을 영향받는 배치별로
+  열고 편집·재저장한 뒤 값의 보존을 확인한다. [기여자 반복 저장 검증](CONTRIBUTING.md#편집저장열기-기능과-반복-저장-검증)을 따른다.
 - 메인터너 검토, merge와 후속 처리는
   [PR review workflow](mydocs/manual/pr_review_workflow.md)와
   [자식 문서 선택표](mydocs/manual/pr_review/README.md)를 먼저 따른다.

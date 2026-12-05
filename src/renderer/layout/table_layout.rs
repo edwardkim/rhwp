@@ -3795,10 +3795,13 @@ impl LayoutEngine {
 
         let object_height = hwpunit_to_px(common.height as i32, self.dpi);
         let top_offset = if matches!(common.vert_rel_to, VertRelTo::Para) {
-            hwpunit_to_px(
-                crate::renderer::float_placement::cell_wrap_vertical_offset_hu(common),
-                self.dpi,
-            )
+            let offset = match common.text_wrap {
+                TextWrap::InFrontOfText | TextWrap::BehindText => {
+                    crate::renderer::float_placement::para_overlay_vertical_offset_hu(common)
+                }
+                _ => crate::renderer::float_placement::cell_wrap_vertical_offset_hu(common),
+            };
+            hwpunit_to_px(offset, self.dpi)
         } else {
             0.0
         };
@@ -12141,11 +12144,27 @@ impl LayoutEngine {
                     }
                 }
                 for para in &cell.paragraphs {
-                    text_height += self.cell_paragraph_top_and_bottom_flow_height(
+                    let band_height = self.cell_paragraph_top_and_bottom_flow_height(
                         para,
                         &para.controls,
                         inner_width,
                     );
+                    // 저장된 단독 도형이 빈 호스트 줄을 덮으면 둘은 같은 세로 공간을 쓴다.
+                    // 줄 높이를 다시 더하면 가운데 정렬된 도형이 그만큼 위로 밀린다.
+                    let absorbed_shape_host = cell.paragraphs.len() == 1
+                        && current_frame_cell.is_none()
+                        && !para.stored_text_partition_is_dirty()
+                        && !para.cell_format_vpos_dirty
+                        && !para.cell_lines_edited
+                        && matches!(para.controls.as_slice(), [Control::Shape(shape)]
+                        if crate::renderer::empty_host_line_absorbed_by_topbottom_float(
+                            para, shape.common(),
+                        ));
+                    if absorbed_shape_host {
+                        text_height = text_height.max(band_height);
+                    } else {
+                        text_height += band_height;
+                    }
                     for ctrl in &para.controls {
                         match ctrl {
                             Control::Picture(pic) => {
@@ -18411,25 +18430,29 @@ impl LayoutEngine {
             // 저장 줄 없는 칸의 마지막 빈 문단이 앞 내용(제목 문단 등) 뒤에서 문단 기준 개체만
             // 담으면, 줄이 없어 아래에서 싣는 400HU 자리 줄은 그 개체를 담는 자리다(측정의
             // `empty_para_line_height` 와 같은 규칙). 개체 유닛에서 그 자리 줄을 한 번 빼 같은
-            // 자리를 두 번 세지 않는다. 문단이 그 빈 문단 하나뿐인 칸은 개체를 칸 세로 정렬로
-            // 놓는 종전 유닛 회계를 그대로 둔다 — 행 나눔 장부가 이 몫으로 쪽 끝 다음 행의
-            // 수용 여부를 정해 왔고, 그 몫을 빼면 걸침 칸이 있는 표에서 다음 행이 근소하게
-            // 못 들어갈 때 남는 띠가 끝 행에 붙어 행이 커진다.
+            // 자리를 두 번 세지 않는다. 나뉘는 자리차지 표의 빈 앵커와 그림 하나도 같은
+            // 원점을 쓴다. 앵커는 그림과 함께 다음 조각에 남기되 높이는 한 번만 센다.
+            let picture_shares_its_empty_host = is_block_rowbreak
+                && crate::renderer::float_placement::unstored_standalone_topbottom_picture(cell)
+                    .is_some_and(|(_, picture)| {
+                        picture.common.flow_with_text
+                            && picture.common.vert_align == crate::model::shape::VertAlign::Top
+                    });
             let no_ls_last_object_slot_h = if line_count == 0
                 && is_last_para
-                && crate::renderer::float_placement::picture_host_follows_cell_content(
-                    &cell.paragraphs,
-                    pi,
-                )
                 && no_stored_ladder
                 && p.text.trim().is_empty()
                 && para_non_inline_h > 0.0
                 && para_other_non_inline_h == 0.0
-                && source_controls.iter().all(|control| match control {
-                    Control::Picture(pic) => !pic.common.treat_as_char,
-                    Control::Shape(shape) => !shape.common().treat_as_char,
-                    _ => false,
-                }) {
+                && (picture_shares_its_empty_host
+                    || (crate::renderer::float_placement::picture_host_follows_cell_content(
+                        &cell.paragraphs,
+                        pi,
+                    ) && source_controls.iter().all(|control| match control {
+                        Control::Picture(pic) => !pic.common.treat_as_char,
+                        Control::Shape(shape) => !shape.common().treat_as_char,
+                        _ => false,
+                    }))) {
                 hwpunit_to_px(400, self.dpi)
             } else {
                 0.0

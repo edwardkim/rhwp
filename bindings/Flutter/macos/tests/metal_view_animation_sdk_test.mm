@@ -69,16 +69,18 @@ int main() {
     [CATransaction setDisableActions:NO];
     [CATransaction setAnimationDuration:2];
     [view setHidden:NO];
+    const bool initiallyVisible = !view.hidden;
     [view setFrameSize:NSMakeSize(40,30)];
     [view updateMetalGeometry];
     const bool ownedClosed = noImplicitActions(layer);
-    const bool modelReady = !view.hidden && layer.opacity == 1 &&
+    // A resize covers the previous frame until the next explicit reveal.
+    const bool resizedAndCovered = view.hidden && layer.opacity == 1 &&
         layer.drawableSize.width == 40 * window.backingScaleFactor &&
         layer.drawableSize.height == 30 * window.backingScaleFactor;
     const bool contextRestored = [NSAnimationContext currentContext].duration == 2 &&
         [NSAnimationContext currentContext].allowsImplicitAnimation && ![CATransaction disableActions];
-    [view setHidden:YES];
     [view setHidden:NO];
+    const bool revealImmediate = !view.hidden;
     [view detachMetalLayer];
     const bool detached = view.hidden && !view.layer;
     [CATransaction commit];
@@ -88,7 +90,7 @@ int main() {
     window.contentView = nil;
     [window close];
     if (!ownedClosed) return 20;
-    if (!modelReady) return 21;
+    if (!initiallyVisible || !resizedAndCovered || !revealImmediate) return 21;
     if (!contextRestored) return 22;
     if (!detached || !noAnimations) return 23;
     std::cout << "Owned Metal view: implicit actions blocked, immediate geometry/visibility, ambient context restored PASS\n";

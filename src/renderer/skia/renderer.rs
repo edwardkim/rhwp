@@ -717,6 +717,8 @@ impl SkiaLayerRenderer {
             character,
             &self.font_mgr,
             font_style_for_text(style),
+            &self.custom_typefaces,
+            &self.bundled_typefaces,
         );
         if let Some(std::borrow::Cow::Owned(candidate)) = selected.as_ref() {
             let family = candidate.typeface.family_name();
@@ -1433,12 +1435,14 @@ impl SkiaLayerRenderer {
             bundled_typefaces: &self.bundled_typefaces,
         };
         let text_replay = SkiaTextReplay {
+            candidate_cache: cache_context.text_candidates,
             pdf_fonts: self.pdf_fonts.as_ref(),
             canvas,
             font_fallback_observer: self.font_fallback_observer.as_ref(),
             raster_target: cache_context.raster_target,
             geometric_text: cache_context.raster_target && cache_context.geometric_text,
             hft_outline_enabled,
+            hft_outlines: cache_context.hft_outlines,
             font_mgr: &self.font_mgr,
             text_shaper: &self.text_shaper,
             custom_typefaces: &self.custom_typefaces,
@@ -1502,13 +1506,13 @@ impl SkiaLayerRenderer {
                     }
                     Ok::<(), HwpError>(())
                 };
-                let current_matrix = canvas.local_to_device_as_3x3();
-                let cache_key = (*cache_hint == CacheHint::StaticSubtree
+                let cache_entry = (*cache_hint == CacheHint::StaticSubtree
                     && cache_context.pdf_headings.is_none()
                     && self.picture_cache.borrow().enabled())
                 .then_some(cache_context.seed)
                 .flatten()
                 .and_then(|seed| {
+                    let current_matrix = canvas.local_to_device_as_3x3();
                     debug_key(&(
                         seed,
                         node,
@@ -1518,8 +1522,10 @@ impl SkiaLayerRenderer {
                         current_matrix,
                         child_context.policy,
                     ))
+                    .map(|key| (key, current_matrix))
                 });
-                let cached = cache_key.and_then(|key| self.picture_cache.borrow_mut().get(key));
+                let cached =
+                    cache_entry.and_then(|(key, _)| self.picture_cache.borrow_mut().get(key));
                 if let Some(cached) = cached {
                     for report in cached.selection_updates {
                         cache_context
@@ -1541,12 +1547,17 @@ impl SkiaLayerRenderer {
                     *next_text_source_id = cached.next_text_source_id;
                     return Ok(());
                 }
-                let recording = cache_key.and_then(|key| {
+                let recording = cache_entry.and_then(|(key, current_matrix)| {
                     let inverse = current_matrix.invert()?;
                     let (bounds, _) = current_matrix.map_rect(cache_context.page_bounds);
-                    (bounds.is_finite() && !bounds.is_empty()).then_some((key, inverse, bounds))
+                    (bounds.is_finite() && !bounds.is_empty()).then_some((
+                        key,
+                        current_matrix,
+                        inverse,
+                        bounds,
+                    ))
                 });
-                if let Some((key, inverse_matrix, bounds)) = recording {
+                if let Some((key, current_matrix, inverse_matrix, bounds)) = recording {
                     let (update_start, rejection_start, dropped_start) = {
                         let diagnostics = cache_context.diagnostics.borrow();
                         (

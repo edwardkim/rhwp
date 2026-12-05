@@ -1380,7 +1380,13 @@ fn parse_column_def_ctrl(ctrl_data: &[u8]) -> ColumnDef {
     cd.same_width = attr & (1 << 12) != 0;
 
     // hwplib 기준: same_width 여부에 따라 바이트 순서가 다름
-    if !cd.same_width && cd.column_count > 1 {
+    // [#8406] 1단이어도 bit 12 가 꺼져 있으면 너비·간격 쌍 배치다. 한/글 2010 저장본의 1단
+    // 단 정의(samples/issue5057/21484591-gimcheon-sewage-ordinance.hwp 3구역, 14바이트,
+    // w=32768 g=0)가 그렇고, 한/글은 bit 12 를 끈 1단 레코드를 쌍으로 읽는다(쌍 없이 저장하면
+    // 단 너비 0 으로 글자마다 줄을 바꾼다).
+    // 이전 rhwp는 1단에서 bit 12가 꺼져 있어도 간격과 구분선을 12바이트 배치로 저장했다.
+    let legacy_single_column = cd.column_count == 1 && ctrl_data.len() == 12;
+    if !cd.same_width && cd.column_count > 0 && !legacy_single_column {
         // same_width=false: [attr2(2)] [col0_width(2) col0_gap(2)] [col1_width(2) col1_gap(2)] ...
         // 너비/간격 값은 비례값 (합계=32768), 절대 HWPUNIT이 아님
         let _attr2 = r.read_u16().unwrap_or(0);

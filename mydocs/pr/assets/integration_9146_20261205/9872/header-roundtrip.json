@@ -1,0 +1,14 @@
+{
+  "candidate": "ab77244498d15a70736c2fd4c7a876ea043e1a9c",
+  "fixture": {
+    "file": "header-v090.hwp",
+    "pages": 1,
+    "text": [
+      "1보고서.hwp확인머리말필드저장검증"
+    ]
+  },
+  "code_paths": [
+    "CLI convert --verify --verify-pages",
+    "fresh WASM edit, HWP save and reopen twice"
+  ]
+}

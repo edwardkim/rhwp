@@ -45,6 +45,25 @@ fn has_reflowed_cell_text(table: &Table) -> bool {
 }
 
 impl DocumentCore {
+    /// 지금 문서의 조판 정책으로 표 하나의 행 높이를 재는 측정기.
+    pub(crate) fn table_content_measurer(&self) -> HeightMeasurer {
+        let profile = self.effective_layout_profile();
+        HeightMeasurer::new(self.dpi)
+            .with_hwp3_variant(profile.hwp3_layout())
+            .with_stored_geometry_policy(profile.stored_geometry_policy())
+            .with_native_hwp5(profile.hwp5_stored_pagination_layout())
+            .with_hwpx_stored_layout(profile.hwpx_stored_layout())
+            .with_hwp5_origin_hwpx(profile.hwp5_origin_hwpx())
+            .with_session_edited(profile.session_edited())
+            .with_render_normalization(std::sync::Arc::clone(&self.render_normalization.overlay))
+    }
+
+    /// `measurer`로 잰 `table`의 행 높이 합(HWPUNIT).
+    pub(crate) fn table_content_height(&self, measurer: &HeightMeasurer, table: &Table) -> i64 {
+        let measured = measurer.measure_table(table, 0, 0, &self.styles);
+        i64::from(content_height(&measured, self.dpi))
+    }
+
     pub(super) fn grown_table_heights(&self) -> Vec<Option<u32>> {
         match self.grown_table_heights_with_storage(&crate::storage::Unbounded) {
             Ok(value) => value,
@@ -60,14 +79,7 @@ impl DocumentCore {
     ) -> Result<Vec<Option<u32>>, S::Error> {
         let mut out = storage.vec(0)?;
         let profile = self.effective_layout_profile();
-        let measurer = HeightMeasurer::new(self.dpi)
-            .with_hwp3_variant(profile.hwp3_layout())
-            .with_stored_geometry_policy(profile.stored_geometry_policy())
-            .with_native_hwp5(profile.hwp5_stored_pagination_layout())
-            .with_hwpx_stored_layout(profile.hwpx_stored_layout())
-            .with_hwp5_origin_hwpx(profile.hwp5_origin_hwpx())
-            .with_session_edited(profile.session_edited())
-            .with_render_normalization(std::sync::Arc::clone(&self.render_normalization.overlay));
+        let measurer = self.table_content_measurer();
         for (section_idx, section) in self.document.sections.iter().enumerate() {
             for (para_idx, paragraph) in section.paragraphs.iter().enumerate() {
                 for (control_idx, control) in paragraph.controls.iter().enumerate() {

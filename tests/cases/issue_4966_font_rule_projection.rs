@@ -150,7 +150,7 @@ fn sealed_v1_semantics_change_only_by_recorded_replacement() {
 
     assert_eq!(v1_rules.len(), 830);
     assert_eq!(v2["summary"]["activeRuleCount"], 856);
-    assert_eq!(v2["summary"]["retiredRuleCount"], 8);
+    assert_eq!(v2["summary"]["retiredRuleCount"], 11);
 
     let mut expected_semantics: BTreeMap<_, _> = v1_rules
         .iter()
@@ -315,13 +315,14 @@ fn sealed_v1_semantics_change_only_by_recorded_replacement() {
         }
     }
     // 정부상징 공급 교체는 각 투영에서 기존 두 규칙을 교체하고 두 별칭을 추가한다.
-    // 이후 한겨레결체 공급 별칭을 추가한 순서도 변경 기록과 같게 유지한다.
+    // 한겨레결체 별칭 추가와 바탕체·굴림체·D2Coding 공급 교체도 원장 순서로 재생한다.
     // 변경 기록과 활성·폐기 원장의 의미를 모두 비교하며 봉인 원본은 유지한다.
     for payload in [
         include_str!("../../assets/font-rules/changes/issue-8533-rokg-webfont.json"),
         include_str!("../../assets/font-rules/changes/issue-8533-rokg-canvaskit.json"),
         include_str!("../../assets/font-rules/changes/issue-1994-hankyoreh-webfont.json"),
         include_str!("../../assets/font-rules/changes/issue-1994-hankyoreh-canvaskit.json"),
+        include_str!("../../assets/font-rules/changes/issue-7688-batangche-canvaskit-supply.json"),
     ] {
         let change: serde_json::Value = serde_json::from_str(payload).unwrap();
         let projection = change["expectedDelta"]["projectionId"].as_str().unwrap();
@@ -337,6 +338,11 @@ fn sealed_v1_semantics_change_only_by_recorded_replacement() {
                         .find(|rule| rule["ruleId"] == old_id)
                         .unwrap();
                     assert_eq!(retired["status"], "retired");
+                    assert_eq!(retired["lifecycle"]["retiredBy"], change["changeSetId"]);
+                    assert_eq!(
+                        retired["lifecycle"]["successorRuleIds"],
+                        serde_json::json!([operation["replacementRule"]["ruleId"]])
+                    );
                     let mut historical = semantic_rule(retired, source_boundary(retired));
                     historical["status"] = "active".into();
                     assert_eq!(expected_semantics.remove(old_id), Some(historical));

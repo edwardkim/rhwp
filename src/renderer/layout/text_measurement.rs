@@ -3538,33 +3538,25 @@ fn is_fullwidth_symbol(c: char) -> bool {
 /// 옛한글(아래아 등)이 올바르게 합성될 수 있도록 한다.
 /// 반환값: Vec<(시작_문자_인덱스, 클러스터_문자열)>
 pub fn split_into_clusters(text: &str) -> Vec<(usize, String)> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut clusters: Vec<(usize, String)> = Vec::new();
-    let mut i = 0;
-    while i < chars.len() {
-        // 초성으로 시작하는 자모 조합 시퀀스 감지
-        if is_hangul_choseong(chars[i]) {
-            let start = i;
-            let mut cluster = String::new();
-            cluster.push(chars[i]);
-            i += 1;
-            // 중성 (필수)
-            if i < chars.len() && is_hangul_jungseong(chars[i]) {
-                cluster.push(chars[i]);
-                i += 1;
-                // 종성 (선택)
-                if i < chars.len() && is_hangul_jongseong(chars[i]) {
-                    cluster.push(chars[i]);
-                    i += 1;
-                }
-            }
-            clusters.push((start, cluster));
-        } else {
-            clusters.push((i, chars[i].to_string()));
-            i += 1;
+    borrowed_clusters(text)
+        .map(|(index, cluster)| (index, cluster.to_owned()))
+        .collect()
+}
+
+pub(crate) fn borrowed_clusters(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    let mut chars = text.char_indices().enumerate().peekable();
+    std::iter::from_fn(move || {
+        let (index, (start, first)) = chars.next()?;
+        if is_hangul_choseong(first)
+            && chars
+                .next_if(|(_, (_, ch))| is_hangul_jungseong(*ch))
+                .is_some()
+        {
+            chars.next_if(|(_, (_, ch))| is_hangul_jongseong(*ch));
         }
-    }
-    clusters
+        let end = chars.peek().map_or(text.len(), |(_, (byte, _))| *byte);
+        Some((index, &text[start..end]))
+    })
 }
 
 /// 세로쓰기에서 CW 90° 회전해야 하는 문자 판별

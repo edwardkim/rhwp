@@ -1,0 +1,170 @@
+{
+  "verified_screen_artifacts": [
+    {
+      "case": "equation-square",
+      "input": "samples/issue9670/equation-square.hwp",
+      "input_sha256": "32865ff1e96327bd56828699a0b78c565a33cf2026ee91d9ba091dd251dd216e",
+      "page": 1,
+      "backend": "canvas2d",
+      "surface": null,
+      "artifact": "equation-square/canvas2d-screen.png",
+      "png_sha256": "1cf6a43ede2b5d1329e3767c80378d1263dc21441376d056c007af01df0f403b"
+    },
+    {
+      "case": "equation-front",
+      "input": "samples/issue9670/equation-front.hwpx",
+      "input_sha256": "c4794e498d58a49f889d14dba5fde95b6e709f8d80015ceb8cfcda62e13adc30",
+      "page": 1,
+      "backend": "canvas2d",
+      "surface": null,
+      "artifact": "equation-front/canvas2d-screen.png",
+      "png_sha256": "111214c071aadc207a1e16aee1a2a56db18af451258725caeb2a22c846fd7080"
+    },
+    {
+      "case": "signed-offset",
+      "input": "samples/issue9771/signed-offset-after.hwp",
+      "input_sha256": "4cd547c407f06c27b8731599acbf42f432747ad37a81762b5646ce13fbc40999",
+      "page": 1,
+      "backend": "canvas2d",
+      "surface": null,
+      "artifact": "signed-offset/canvas2d-screen.png",
+      "png_sha256": "3efbe42fd22068fd73cf9b60866b2ad9b4d0fdff774f165403f3005cc4e8774b"
+    },
+    {
+      "case": "signed-offset",
+      "input": "samples/issue9771/signed-offset-after.hwp",
+      "input_sha256": "4cd547c407f06c27b8731599acbf42f432747ad37a81762b5646ce13fbc40999",
+      "page": 1,
+      "backend": "canvaskit-default",
+      "surface": "software",
+      "artifact": "signed-offset/canvaskit-default-screen-software.png",
+      "png_sha256": "b6917e021fabd10c4ad225dea7a44e3d8eb0e945daa5a05e98d73e7f52c3076c"
+    },
+    {
+      "case": "stored-cell-spacing",
+      "input": "samples/issue9784/inner-table-01-same-spacing.hwpx",
+      "input_sha256": "b83f1e6499cea2c9b88925d23fefa070f39c67bb6597bcda6d346218d58d56e2",
+      "page": 1,
+      "backend": "canvas2d",
+      "surface": null,
+      "artifact": "stored-cell-spacing/canvas2d-screen.png",
+      "png_sha256": "d6da11850293ee03d4dfc559b8c96fe9332ce584b36d59f41b2ace88cd278bfb"
+    },
+    {
+      "case": "stored-cell-spacing",
+      "input": "samples/issue9784/inner-table-01-same-spacing.hwpx",
+      "input_sha256": "b83f1e6499cea2c9b88925d23fefa070f39c67bb6597bcda6d346218d58d56e2",
+      "page": 1,
+      "backend": "canvaskit-default",
+      "surface": "software",
+      "artifact": "stored-cell-spacing/canvaskit-default-screen-software.png",
+      "png_sha256": "d2c96b44d59621202700b99b2b5080ca41bb4850316dbb8496faa911cefc8496"
+    },
+    {
+      "case": "shape-group",
+      "input": "samples/issue9807/same-page-shapes-after-rhwp-group.hwpx",
+      "input_sha256": "7113d473efa8426b4088864692428e875d6dc76993ee1d0d7efc35a57248e807",
+      "page": 5,
+      "backend": "canvas2d",
+      "surface": null,
+      "artifact": "shape-group/canvas2d-screen.png",
+      "png_sha256": "6b33c6ebbdc34ef36441cf17f12f6f8945e0c866302a00f42fea7b7718986e1a"
+    },
+    {
+      "case": "shape-group",
+      "input": "samples/issue9807/same-page-shapes-after-rhwp-group.hwpx",
+      "input_sha256": "7113d473efa8426b4088864692428e875d6dc76993ee1d0d7efc35a57248e807",
+      "page": 5,
+      "backend": "canvaskit-default",
+      "surface": "software",
+      "artifact": "shape-group/canvaskit-default-screen-software.png",
+      "png_sha256": "0d71f6870e8a859ab5b344d1d0afedf0989b834cf6a10fbb0b28d3fc9797c2f8"
+    },
+    {
+      "case": "rank-upper",
+      "input": "samples/issue9810/rank-upper-after.hwp",
+      "input_sha256": "451bef0af3a51c97733b797471f7915a1e7d61d1202748e5c798fcd4fb90128d",
+      "page": 1,
+      "backend": "canvas2d",
+      "surface": null,
+      "artifact": "rank-upper/canvas2d-screen.png",
+      "png_sha256": "07b216aebb94c1d1caa10f69f59456aa97fa8287f042518ff7e3b801d52fe555"
+    },
+    {
+      "case": "rank-upper",
+      "input": "samples/issue9810/rank-upper-after.hwp",
+      "input_sha256": "451bef0af3a51c97733b797471f7915a1e7d61d1202748e5c798fcd4fb90128d",
+      "page": 1,
+      "backend": "canvaskit-default",
+      "surface": "software",
+      "artifact": "rank-upper/canvaskit-default-screen-software.png",
+      "png_sha256": "d8421a6e256b4068ef552aef4302d6cc67d21f651f16a15467035f1157666fce"
+    }
+  ],
+  "source_sha": "ab77244498d15a70736c2fd4c7a876ea043e1a9c",
+  "loaded_wasm_sha256": "dd2632c253576cc62143e1d53e9f33616a85d00e104b54ade6800f2c9bc9eff4",
+  "browser": "Chrome/158.0.8127.108",
+  "equation_local_font": {
+    "font": {
+      "families": 1298,
+      "family": "HyhwpEQ",
+      "postscript": "HyhwpEQ",
+      "sha256": "a3d565f2f583919f53816f18aefa196328907c7a4effbbc0904d9041094a85af",
+      "signature": 1953658213
+    },
+    "browser": "Chrome/158.0.8127.108",
+    "results": [
+      {
+        "file": "equation-square.hwp",
+        "backend": "canvaskit",
+        "surface": "software",
+        "readinessBlockers": [],
+        "pages": 1,
+        "unsupportedOps": [],
+        "artifact": "equation-square/canvaskit-software-local-font.png",
+        "png_sha256": "ba62a6fea7bc6a6ee4649612e1dd7952b56a0b0ca127fd7eb1e3db10f68da62a"
+      },
+      {
+        "file": "equation-front.hwpx",
+        "backend": "canvaskit",
+        "surface": "software",
+        "readinessBlockers": [],
+        "pages": 1,
+        "unsupportedOps": [],
+        "artifact": "equation-front/canvaskit-software-local-font.png",
+        "png_sha256": "f8ff7c94ab32616dc00f886b77b99acf2e03cbc3b21d8677fb94d80cfc4ca879"
+      }
+    ]
+  },
+  "equation_font_identity": {
+    "on_disk_sha256": "a3a3cd992a89ac38e7707b58143ebdb1da9511d3c462f019cda7f92c30467807",
+    "browser_sfnt_sha256": "a3d565f2f583919f53816f18aefa196328907c7a4effbbc0904d9041094a85af",
+    "same_glyph_order": true,
+    "glyph_count": 618,
+    "identical_font_tables": {
+      "EBDT": true,
+      "EBLC": true,
+      "OS/2": true,
+      "cmap": true,
+      "cvt ": true,
+      "fpgm": true,
+      "glyf": true,
+      "head": true,
+      "hhea": true,
+      "hmtx": true,
+      "loca": true,
+      "maxp": true,
+      "name": true,
+      "post": true,
+      "prep": true,
+      "vhea": true,
+      "vmtx": true
+    }
+  },
+  "no_local_font_fallback": {
+    "checks": 4,
+    "passed": 4,
+    "backend": "canvas2d",
+    "equation_font": "HyhwpEQ"
+  }
+}

@@ -1,0 +1,15 @@
+format	page	row_index	pattern	dpi	hancom_mean_ink	previous_mean_ink	direct_mean_ink	strongest_period_px
+hwp	1	0	horizontal	300	0.14437	0.09091	0.09091	h=24.72
+hwp	1	1	vertical	300	0.12775	0.08394	0.08394	v=24.00
+hwp	1	2	falling	300	0.19298	0.12986	0.18135	fall=24.00
+hwp	1	3	rising	300	0.19135	0.12792	0.17954	rise=24.00
+hwp	1	4	orthogonal-cross	300	0.26215	0.17120	0.17120	h=23.40,v=24.00
+hwp	1	5	diagonal-cross	300	0.34018	0.23363	0.33630	fall=24.00,rise=24.00
+hwp	1	6	solid-control	300	0.00000	0.00000	0.00000	-
+hwpx	1	0	horizontal	300	0.14437	0.09091	0.09091	h=24.72
+hwpx	1	1	vertical	300	0.12775	0.08394	0.08394	v=24.00
+hwpx	1	2	falling	300	0.19298	0.12986	0.18135	fall=24.00
+hwpx	1	3	rising	300	0.19135	0.12792	0.17954	rise=24.00
+hwpx	1	4	orthogonal-cross	300	0.26215	0.17120	0.17120	h=23.40,v=24.00
+hwpx	1	5	diagonal-cross	300	0.34018	0.23363	0.33630	fall=24.00,rise=24.00
+hwpx	1	6	solid-control	300	0.00000	0.00000	0.00000	-

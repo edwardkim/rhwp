@@ -5,10 +5,22 @@
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
+        "commands/object_ops/shape.rs",
+        "apply_shape_z_order_pairs_native",
+        Exempt::DelegatesTo("write_shape_z_order_pairs"),
+        "순위 대입을 위임한다. 대상 검증이 끝난 뒤 대입과 구역 raw_stream 무효화를 함께 수행한다.",
+    ),
+    (
         "commands/table_ops.rs",
         "set_cell_properties_native",
-        Exempt::DelegatesTo("set_cell_properties_by_path_native"),
-        "최상위 셀을 경로 기반 편집 함수로 전달한다. 그 함수가 구역 원본 스트림을 무효화한다.",
+        Exempt::DelegatesTo("set_cell_properties_at_path_native"),
+        "최상위 셀을 Native 경로 편집으로 전달한다. 위임 함수가 구역 원본 스트림을 무효화한다.",
+    ),
+    (
+        "commands/table_ops.rs",
+        "set_cell_zone_properties_native",
+        Exempt::DelegatesTo("set_cell_zone_properties_at_path_native"),
+        "최상위 표의 셀 영역 편집을 Native 경로 함수에 위임한다. 위임 함수가 구역 원본 스트림을 무효화한다.",
     ),
     (
         "queries/memo_query.rs",

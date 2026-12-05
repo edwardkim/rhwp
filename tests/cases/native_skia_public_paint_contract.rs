@@ -568,3 +568,56 @@ fn plain_hwp_pixels_match_the_observed_font_lookup_path() {
         assert!(pixels.bytes == reference.bytes, "page {}", page + 1);
     }
 }
+
+#[test]
+fn tibetan_and_myanmar_stacks_match_the_supplied_font_in_hwpx() {
+    // The green consonant stack and blue stack with vowel use the natural
+    // 64 px RAQM/FreeType ink extents of the original fonts. The red unmarked
+    // base retains its previous HWPX layout advance and nominal rendering.
+    for (script, file, font, expected) in [
+        (
+            "Tibetan",
+            include_bytes!("../fixtures/native_stacked_scripts/tibetan.hwpx").as_slice(),
+            include_bytes!("../fixtures/native_stacked_scripts/tibetan.ttf").as_slice(),
+            [(31, 74), (39, 54), (39, 78)],
+        ),
+        (
+            "Myanmar",
+            include_bytes!("../fixtures/native_stacked_scripts/myanmar.hwpx").as_slice(),
+            include_bytes!("../fixtures/native_stacked_scripts/myanmar.ttf").as_slice(),
+            [(31, 36), (64, 64), (105, 64)],
+        ),
+    ] {
+        let core = rhwp::DocumentCore::from_bytes(file).unwrap();
+        assert_eq!(core.page_count(), 1);
+        let page = core.build_page_layer_tree(0).unwrap();
+        let output = SkiaLayerRenderer::new()
+            .try_with_font_data(&[font.to_vec()])
+            .unwrap()
+            .render_raster_with_options(&page, Default::default())
+            .unwrap();
+        let image = decode_rgba(&output.bytes);
+        for (channel, (width, height)) in expected.into_iter().enumerate() {
+            let mut left = u32::MAX;
+            let mut top = u32::MAX;
+            let mut right = 0;
+            let mut bottom = 0;
+            for (x, y, pixel) in image.enumerate_pixels() {
+                if pixel[3] > 128
+                    && (0..3).all(|i| i == channel || pixel[channel].saturating_sub(pixel[i]) > 65)
+                {
+                    left = left.min(x);
+                    right = right.max(x);
+                    top = top.min(y);
+                    bottom = bottom.max(y);
+                }
+            }
+            assert!(left < right && top < bottom, "{script} ink {channel}");
+            let actual = (right - left + 1, bottom - top + 1);
+            assert!(
+                actual.0.abs_diff(width) <= 2 && actual.1.abs_diff(height) <= 2,
+                "{script} run {channel}: {actual:?} vs ({width}, {height})"
+            );
+        }
+    }
+}

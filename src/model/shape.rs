@@ -299,6 +299,16 @@ pub enum TextWrap {
     InFrontOfText,
 }
 
+impl TextWrap {
+    pub(crate) fn paint_plane(self) -> u8 {
+        match self {
+            Self::BehindText => 1,
+            Self::InFrontOfText => 3,
+            _ => 2,
+        }
+    }
+}
+
 /// 텍스트가 흐르는 방향 (attr bit 24-25)
 ///
 /// HWPX `textFlow` 속성값과 대응한다.

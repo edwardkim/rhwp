@@ -1,0 +1,98 @@
+{
+  "native": [
+    {
+      "page": 1,
+      "source": "99.99",
+      "candidate": "99.99"
+    },
+    {
+      "page": 2,
+      "source": "99.99",
+      "candidate": "99.99"
+    },
+    {
+      "page": 3,
+      "source": "99.98",
+      "candidate": "99.98"
+    },
+    {
+      "page": 4,
+      "source": "100.00",
+      "candidate": "100.00"
+    },
+    {
+      "page": 5,
+      "source": "100.00",
+      "candidate": "100.00"
+    },
+    {
+      "page": 6,
+      "source": "100.00",
+      "candidate": "100.00"
+    }
+  ],
+  "wasm": [
+    {
+      "page": 1,
+      "source": "99.99",
+      "candidate": "99.99"
+    },
+    {
+      "page": 2,
+      "source": "99.99",
+      "candidate": "99.99"
+    },
+    {
+      "page": 3,
+      "source": "99.98",
+      "candidate": "99.98"
+    },
+    {
+      "page": 4,
+      "source": "100.00",
+      "candidate": "100.00"
+    },
+    {
+      "page": 5,
+      "source": "100.00",
+      "candidate": "100.00"
+    },
+    {
+      "page": 6,
+      "source": "100.00",
+      "candidate": "100.00"
+    }
+  ],
+  "canvaskit": [
+    {
+      "page": 1,
+      "source": "99.99",
+      "candidate": "99.99"
+    },
+    {
+      "page": 2,
+      "source": "99.99",
+      "candidate": "99.99"
+    },
+    {
+      "page": 3,
+      "source": "99.98",
+      "candidate": "99.98"
+    },
+    {
+      "page": 4,
+      "source": "100.00",
+      "candidate": "100.00"
+    },
+    {
+      "page": 5,
+      "source": "100.00",
+      "candidate": "100.00"
+    },
+    {
+      "page": 6,
+      "source": "100.00",
+      "candidate": "100.00"
+    }
+  ]
+}

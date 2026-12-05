@@ -124,7 +124,12 @@ Studio는 이를 편집 라우터로 처리한다. 직접 WASM 호출은 Studio�
 - 칸이나 칸 문단을 가리키는 메서드(`getCellInfoByPath`, `getTextInCellByPath`,
   `getCellParagraphCountByPath`, `getCellParagraphLengthByPath` 등)는 모든 단계에 세 필드가 필요하다.
   마지막 단계가 조회할 칸과 칸 문단이다.
-- 표 자체를 가리키는 `getTableDimensionsByPath`·`getTableCellBboxesByPath`는 마지막 단계에
+- 표 자체를 가리키는 `getTableDimensionsByPath`·`getTableCellBboxesByPath`와 표 구조·속성 편집
+  메서드(`insertTableRowByPath`, `insertTableColumnByPath`, `deleteTableRowByPath`,
+  `deleteTableColumnByPath`, `mergeTableCellsByPath`, `splitTableCellByPath`,
+  `splitTableCellIntoByPath`, `splitTableCellsInRangeByPath`, `setCellPropertiesByPath`,
+  `getCellOwnPropertiesByPath`, `setCellZonePropertiesByPath`, `applyCellBorderFillIdsByPath`,
+  `getTablePropertiesByPath`, `setTablePropertiesByPath`)는 마지막 단계에
   `controlIndex`만 있으면 된다. 마지막 단계의 `cellIndex`·`cellParaIndex`는 생략할 수 있고,
   주어져도 쓰지 않는다. 바깥 칸을 지나는 앞 단계는 세 필드가 모두 필요하다.
 

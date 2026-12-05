@@ -1,0 +1,25 @@
+{
+  "apis": [
+    "insertTableRowByPath",
+    "insertTableColumnByPath",
+    "deleteTableRowByPath",
+    "deleteTableColumnByPath",
+    "mergeTableCellsByPath",
+    "splitTableCellByPath",
+    "splitTableCellIntoByPath",
+    "splitTableCellsInRangeByPath",
+    "setCellPropertiesByPath",
+    "getCellOwnPropertiesByPath",
+    "setCellZonePropertiesByPath",
+    "applyCellBorderFillIdsByPath",
+    "getTablePropertiesByPath",
+    "setTablePropertiesByPath"
+  ],
+  "initialY": 283.5,
+  "editedY": 266.4,
+  "edited": {
+    "ok": true,
+    "rowCount": 2,
+    "colCount": 3
+  }
+}

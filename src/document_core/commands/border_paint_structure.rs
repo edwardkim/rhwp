@@ -596,13 +596,9 @@ fn preserves_layer_order(
     true
 }
 
-fn prepare(doc: &Document, si: usize, pi: usize, ti: usize) -> Result<Option<Prepared>, HwpError> {
-    let Some(parent) = doc.sections.get(si).and_then(|s| s.paragraphs.get(pi)) else {
-        return Ok(None); // Preserve the ordinary API's index/type diagnostics.
-    };
-    let Some(Control::Table(table)) = parent.controls.get(ti) else {
-        return Ok(None);
-    };
+/// Whether the table's borders are drawn by objects: (paint inside its cells, paint in the
+/// paragraph `parent` that holds it bound to the table). Either makes `prepare` return Some.
+fn border_paint_owners(parent: &Paragraph, table: &Table) -> (bool, bool) {
     let has_cell = table
         .cells
         .iter()
@@ -616,6 +612,28 @@ fn prepare(doc: &Document, si: usize, pi: usize, ti: usize) -> Result<Option<Pre
         .filter_map(PaintRef::from_control)
         .filter_map(outside_binding)
         .any(|v| v.0 == table.common.instance_id);
+    (has_cell, has_outside)
+}
+
+/// Whether the table `ti` of `parent` has borders drawn by objects (`prepare` would take it).
+pub(super) fn table_has_border_paint(parent: &Paragraph, ti: usize) -> bool {
+    match parent.controls.get(ti) {
+        Some(Control::Table(table)) => {
+            let (has_cell, has_outside) = border_paint_owners(parent, table);
+            has_cell || has_outside
+        }
+        _ => false,
+    }
+}
+
+fn prepare(doc: &Document, si: usize, pi: usize, ti: usize) -> Result<Option<Prepared>, HwpError> {
+    let Some(parent) = doc.sections.get(si).and_then(|s| s.paragraphs.get(pi)) else {
+        return Ok(None); // Preserve the ordinary API's index/type diagnostics.
+    };
+    let Some(Control::Table(table)) = parent.controls.get(ti) else {
+        return Ok(None);
+    };
+    let (has_cell, has_outside) = border_paint_owners(parent, table);
     if !has_cell && !has_outside {
         return Ok(None);
     }
@@ -942,19 +960,7 @@ impl DocumentCore {
         let Some(Control::Table(table)) = parent.controls.get(ti) else {
             return Ok(());
         };
-        let has_cell = table
-            .cells
-            .iter()
-            .flat_map(|c| &c.paragraphs)
-            .flat_map(|p| &p.controls)
-            .filter_map(PaintRef::from_control)
-            .any(|p| p.common().cell_border_paint.is_some());
-        let has_outside = parent
-            .controls
-            .iter()
-            .filter_map(PaintRef::from_control)
-            .filter_map(outside_binding)
-            .any(|binding| binding.0 == table.common.instance_id);
+        let (has_cell, has_outside) = border_paint_owners(parent, table);
         if has_cell || has_outside {
             return Err(HwpError::RenderError(
                 "이 표의 원본 테두리를 보존하는 셀 병합·나누기는 아직 지원하지 않습니다".into(),
