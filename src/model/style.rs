@@ -1298,6 +1298,15 @@ impl ParaShapeMods {
         }
         if let Some(v) = self.english_break_unit {
             ps.attr1 = (ps.attr1 & !(0x03 << 5)) | ((v as u32 & 0x03) << 5);
+            // HWPX 원문 `breakLatinWord`는 두 저장기가 attr1보다 앞세운다. 편집한 값으로 맞춘다.
+            if let Some(text) = ps.break_latin_word.as_mut() {
+                *text = match v & 0x03 {
+                    1 => "HYPHENATION",
+                    2 => "BREAK_WORD",
+                    _ => "KEEP_WORD",
+                }
+                .to_string();
+            }
         }
         if let Some(v) = self.korean_break_unit {
             ps.attr1 = (ps.attr1 & !(0x01 << 7)) | ((v as u32 & 0x01) << 7);
