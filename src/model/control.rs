@@ -891,7 +891,52 @@ impl Field {
     }
 
     /// command 문자열에서 "{key}wstring:{n}:{value}" 패턴의 값을 추출한다.
+    ///
+    /// [#9897] `Clickhere:set:{N}:` 명령은 앞에서부터 `{key}:wstring:{n}:{value}` 를 길이
+    /// `n`(UTF-16 단위)만큼 읽는다. 값 안의 ` HelpState:` 같은 글과 앞뒤 공백도 값이다.
+    /// 그 꼴이 아니면(길이가 맞지 않는 명령 포함) 다음 키워드에서 자르는 옛 규칙을 쓴다.
     pub fn extract_wstring_value(&self, key: &str) -> Option<&str> {
+        let value = match self.wstring_entries() {
+            Some(entries) => entries
+                .into_iter()
+                .find(|(name, _)| key.strip_suffix(':') == Some(*name))
+                .map(|(_, value)| value)?,
+            None => self.extract_wstring_value_by_keyword(key)?,
+        };
+        (!value.is_empty()).then_some(value)
+    }
+
+    /// `Clickhere:set:{N}:` 뒤의 `{key}:wstring:{n}:{value}` 항목을 차례로 읽는다.
+    /// 길이 `n` 이 맞지 않거나 값 뒤에 공백·끝이 오지 않으면 `None`.
+    fn wstring_entries(&self) -> Option<Vec<(&str, &str)>> {
+        let rest = self.command.strip_prefix("Clickhere:set:")?;
+        let mut rest = &rest[rest.find(':')? + 1..];
+        let mut entries = Vec::new();
+        loop {
+            rest = rest.trim_start_matches(' ');
+            if rest.is_empty() {
+                return Some(entries);
+            }
+            let key_end = rest.find(":wstring:")?;
+            let key = &rest[..key_end];
+            if key.is_empty() || key.contains(' ') {
+                return None;
+            }
+            let after = &rest[key_end + ":wstring:".len()..];
+            let colon = after.find(':')?;
+            let units: usize = after[..colon].parse().ok()?;
+            let value_area = &after[colon + 1..];
+            let end = utf16_prefix_end(value_area, units)?;
+            rest = &value_area[end..];
+            if !rest.is_empty() && !rest.starts_with(' ') {
+                return None;
+            }
+            entries.push((key, &value_area[..end]));
+        }
+    }
+
+    /// 옛 규칙: 처음 나온 키 뒤 값을 다음 키워드에서 자르고 앞뒤 공백을 다듬는다.
+    fn extract_wstring_value_by_keyword(&self, key: &str) -> Option<&str> {
         let key_start = self.command.find(key)?;
         let after_key = &self.command[key_start + key.len()..];
         // "wstring:{n}:" 패턴에서 값 시작 위치 찾기
@@ -907,12 +952,7 @@ impl Field {
             .or_else(|| value_part.find(" Direction:"))
             .or_else(|| value_part.find(" Name:"))
             .unwrap_or(value_part.len());
-        let value = value_part[..end].trim();
-        if value.is_empty() {
-            None
-        } else {
-            Some(value)
-        }
+        Some(value_part[..end].trim())
     }
 
     /// 누름틀(ClickHere) command에서 메모(HelpState) 텍스트를 추출한다.
@@ -1062,6 +1102,21 @@ pub struct FormObject {
 pub struct UnknownControl {
     /// 컨트롤 ID
     pub ctrl_id: u32,
+}
+
+/// `s` 앞에서 UTF-16 `units` 단위가 끝나는 바이트 위치. 글자 가운데서 끝나거나 모자라면 `None`.
+fn utf16_prefix_end(s: &str, units: usize) -> Option<usize> {
+    let mut count = 0;
+    for (index, ch) in s.char_indices() {
+        if count == units {
+            return Some(index);
+        }
+        count += ch.len_utf16();
+        if count > units {
+            return None;
+        }
+    }
+    (count == units).then_some(s.len())
 }
 
 #[cfg(test)]
