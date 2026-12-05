@@ -470,11 +470,22 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                 self.assertIn(field, summary)
         self.assertIn("steps.rust-cache.outputs.cache-hit", summary)
         self.assertIn("if: ${{ always() }}", summary)
+        self.assertIn("CACHE_SAVE_ELIGIBLE: ${{ env.SEED_RUST_CACHE }}", summary)
+
+    def test_trusted_manual_regression_is_the_only_rust_cache_writer(self) -> None:
+        trusted = (
+            "github.event_name == 'workflow_dispatch' && "
+            "github.event.inputs.seed_rust_cache == 'true' && "
+            "github.event.inputs.release_grade != 'true' && "
+            "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main')"
+        )
+        self.assertIn("SEED_RUST_CACHE: ${{ " + trusted + " }}", self.ci)
         self.assertIn(
-            "save-if: ${{ github.event_name == 'push' && "
-            "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}",
+            "SEED_RUST_CACHE: ${{ " + trusted + " && inputs.target_group == 'integration-b' }}",
             self.builder,
         )
+        for worker in (job_body(self.ci, "lint"), job_body(self.ci, "native-skia-tests"), self.builder):
+            self.assertIn("save-if: ${{ env.SEED_RUST_CACHE }}", step_body(worker, "Rust build cache"))
 
     def test_internal_workspace_crates_have_a_required_execution_gate(self) -> None:
         step = step_body(self.ci, "Test internal Rust crates")
