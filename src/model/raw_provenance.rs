@@ -316,7 +316,17 @@ impl crate::model::document::Section {
 /// `serialize_ole_data` 의 모델 경로가 소비하는 필드가 판정 범위다 — 그 밖의
 /// 필드 변경은 이 레코드의 바이트에 영향을 주지 않으므로 raw 를 유지한다.
 pub fn ole_payload_digest(ole: &crate::model::shape::OleShape) -> [u8; 32] {
-    record_digest(&(ole.extent_x, ole.extent_y, ole.bin_data_id))
+    // [#9893] 26바이트 레코드의 테두리 색·두께·속성도 payload 필드다. 빠지면 테두리만
+    // 바꾼 편집에서 봉인이 맞아 옛 레코드가 그대로 쓰였다.
+    let border = &ole.drawing.border_line;
+    record_digest(&(
+        ole.extent_x,
+        ole.extent_y,
+        ole.bin_data_id,
+        border.color,
+        border.width,
+        border.attr,
+    ))
 }
 
 /// [#4495] 하위 raw 레코드를 가진 컨트롤 전부를 깊이 우선으로 봉인한다.
