@@ -38,6 +38,22 @@ fn row2(core: &DocumentCore) -> (u16, u32, u32) {
     (merged.row_span, merged.height, neighbor.height)
 }
 
+fn assert_shrunk_table(core: &DocumentCore, want: (u16, u32, u32), origin: i32) {
+    assert_eq!(row2(core), want);
+    let table = sample_table(core);
+    let line = &core.document().sections[0].paragraphs[TABLE_PARA].line_segs[0];
+    let outer_height = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    assert_eq!(line.vertical_pos, origin, "표가 소유한 줄의 위끝 보존");
+    assert_eq!(
+        i64::from(line.line_height),
+        outer_height,
+        "표가 소유한 줄의 외곽 높이"
+    );
+    assert_eq!(line.text_height, line.line_height);
+}
+
 fn make_table(rows: u16, cols: u16) -> Table {
     let mut cells = Vec::new();
     for r in 0..rows {
@@ -60,6 +76,7 @@ fn make_table(rows: u16, cols: u16) -> Table {
 #[test]
 fn deleting_spanned_rows_shrinks_merged_cell_and_survives_resave() {
     let mut core = load_sample();
+    let origin = core.document().sections[0].paragraphs[TABLE_PARA].line_segs[0].vertical_pos;
     let (span_before, merged_before, row_height) = row2(&core);
     assert_eq!(span_before, 3);
     assert_eq!(
@@ -74,26 +91,27 @@ fn deleting_spanned_rows_shrinks_merged_cell_and_survives_resave() {
     }
 
     let want = (1, row_height, row_height);
-    assert_eq!(
-        row2(&core),
-        want,
-        "병합이 풀린 칸은 같은 줄 다른 칸과 높이가 같아야 한다"
-    );
+    assert_shrunk_table(&core, want, origin);
 
     // 편집 → 저장 → 다시 열기 → 재저장 → 다시 열기
     let saved = core.export_hwpx_native().expect("HWPX 저장");
     let reopened = DocumentCore::from_bytes(&saved).expect("HWPX 다시 열기");
-    assert_eq!(row2(&reopened), want);
+    assert_shrunk_table(&reopened, want, origin);
     let resaved = reopened.export_hwpx_native().expect("HWPX 재저장");
-    assert_eq!(
-        row2(&DocumentCore::from_bytes(&resaved).expect("HWPX 재저장본 열기")),
-        want
+    assert_shrunk_table(
+        &DocumentCore::from_bytes(&resaved).expect("HWPX 재저장본 열기"),
+        want,
+        origin,
     );
 
     let saved_hwp = core.export_hwp_native().expect("HWP 저장");
-    assert_eq!(
-        row2(&DocumentCore::from_bytes(&saved_hwp).expect("HWP 다시 열기")),
-        want
+    let reopened_hwp = DocumentCore::from_bytes(&saved_hwp).expect("HWP 다시 열기");
+    assert_shrunk_table(&reopened_hwp, want, origin);
+    let resaved_hwp = reopened_hwp.export_hwp_native().expect("HWP 재저장");
+    assert_shrunk_table(
+        &DocumentCore::from_bytes(&resaved_hwp).expect("HWP 재저장본 열기"),
+        want,
+        origin,
     );
 }
 
