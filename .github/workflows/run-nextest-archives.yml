@@ -40,8 +40,19 @@ jobs:
       contents: read
 
     steps:
-      # 테스트가 samples/pdf 등 저장소 fixture를 읽으므로 checkout이 필요하다.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # A의 lib 테스트는 mydocs/pr/assets 안의 HWP도 읽는다. 검토용 PNG만 제외한다.
+      - name: Check out Archive A test inputs
+        if: inputs.archive_label == 'a'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
+
+      - name: Check out other archives' test inputs
+        if: inputs.archive_label != 'a'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
