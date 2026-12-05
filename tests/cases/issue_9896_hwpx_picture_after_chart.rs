@@ -95,12 +95,12 @@ fn a_picture_inserted_after_a_chart_survives_hwpx_save() {
     let charts = first_chart_values(&core);
     assert_eq!(charts.len(), 1);
     insert(&mut core, &png);
-    assert_eq!(picture_bytes(&core), [png.clone()]);
+    assert_eq!(picture_bytes(&core), std::slice::from_ref(&png));
 
     let saved = core.export_hwpx_native().expect("HWPX 저장");
     assert_eq!(section_xml(&saved).matches("<hp:pic").count(), 1);
     let reopened = open_bytes(&saved);
-    assert_eq!(picture_bytes(&reopened), [png.clone()]);
+    assert_eq!(picture_bytes(&reopened), std::slice::from_ref(&png));
     assert_eq!(first_chart_values(&reopened), charts, "차트는 그대로다");
 
     let again = open_bytes(&reopened.export_hwpx_native().expect("두 번째 저장"));
