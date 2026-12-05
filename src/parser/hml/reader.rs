@@ -1,6 +1,6 @@
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::page::{ColumnDef, ColumnDirection, ColumnType, PageDef};
 use crate::model::paragraph::{CharShapeRef, ColumnBreakType};
@@ -222,6 +222,7 @@ struct ReadState<'a> {
     current_char_shape: Option<usize>,
     /// 자식 요소(PARAMARGIN/PARABORDER)를 귀속할 PARASHAPE 의 `Id` 위치.
     current_para_shape: Option<usize>,
+    defined_styles: BTreeSet<usize>,
     needs_default_para_shape: bool,
     head_modeled_children: usize,
     body_modeled_children: usize,
@@ -252,6 +253,7 @@ impl<'a> ReadState<'a> {
             current_border_fill: None,
             current_char_shape: None,
             current_para_shape: None,
+            defined_styles: BTreeSet::new(),
             needs_default_para_shape: false,
             head_modeled_children: 0,
             body_modeled_children: 0,
@@ -755,7 +757,9 @@ impl<'a> ReadState<'a> {
             char_shape_id: parse_attribute(element, b"CharShape")?.unwrap_or(0),
             ..Default::default()
         };
-        if !set_indexed(&mut self.source.styles, id, style, self.max_resource_id) {
+        if set_indexed(&mut self.source.styles, id, style, self.max_resource_id) {
+            self.defined_styles.insert(id);
+        } else {
             self.warn_resource_id_out_of_range("STYLE", id);
         }
         Ok(())
@@ -1438,12 +1442,55 @@ impl<'a> ReadState<'a> {
 
     fn warn_invalid_references(&mut self) {
         let char_count = self.source.char_shapes.len();
-        let para_count = self.source.para_shapes.len();
+        // 목록이 없으면 기본 0번만 유효하다. 번호 사이를 채운 빈 슬롯은 원본 정의가 아니다.
+        let defined = &self.source.para_margin_elements;
+        let valid_shape =
+            |id: u16| (defined.is_empty() && id == 0) || defined.contains_key(&usize::from(id));
+        for &index in &self.defined_styles {
+            let style = &self.source.styles[index];
+            if !valid_shape(style.para_shape_id) {
+                self.source.warnings.push(HmlWarning::invalid_reference(
+                    format!("/HWPML/HEAD/MAPPINGTABLE/STYLELIST/STYLE[{index}]"),
+                    format!("ParaShape {}", style.para_shape_id),
+                ));
+            }
+        }
         let style_count = self.source.styles.len();
-        for (section_index, section) in self.source.sections.iter().enumerate() {
-            for (paragraph_index, paragraph) in section.paragraphs.iter().enumerate() {
-                let path = format!("/HWPML/BODY/SECTION[{section_index}]/P[{paragraph_index}]");
-                if paragraph.para_shape_id as usize >= para_count && para_count != 0 {
+        // 기본 문단 모양을 추가하기 전에 셀과 글상자 안의 원본 번호도 검사한다.
+        let mut pending: Vec<_> = self
+            .source
+            .sections
+            .iter()
+            .enumerate()
+            .rev()
+            .map(|(i, section)| (format!("/HWPML/BODY/SECTION[{i}]"), &section.paragraphs))
+            .collect();
+        while let Some((parent, paragraphs)) = pending.pop() {
+            for (paragraph_index, paragraph) in paragraphs.iter().enumerate() {
+                let path = format!("{parent}/P[{paragraph_index}]");
+                for (index, control) in paragraph.controls.iter().enumerate() {
+                    match control {
+                        HmlControl::Rectangle(rect) => pending.push((
+                            format!(
+                                "{path}/TEXT/RECTANGLE[{index}]/DRAWINGOBJECT/DRAWTEXT/PARALIST"
+                            ),
+                            &rect.text_box,
+                        )),
+                        HmlControl::Table(table) => {
+                            for cell in &table.cells {
+                                pending.push((
+                                    format!(
+                                        "{path}/TEXT/TABLE[{index}]/ROW[{}]/CELL[{}]/PARALIST",
+                                        cell.row, cell.col
+                                    ),
+                                    &cell.paragraphs,
+                                ));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if !paragraph.uses_default_para_shape && !valid_shape(paragraph.para_shape_id) {
                     self.source.warnings.push(HmlWarning::invalid_reference(
                         path.clone(),
                         format!("ParaShape {}", paragraph.para_shape_id),
