@@ -1433,7 +1433,13 @@ impl DocumentCore {
             self.document.bin_data_content[zip_idx].data = zip_patched.into();
             wrote.push("zipPart");
         }
-        self.document.bin_data_content[nested_idx].data = nested_new.into();
+        // [#9895] 붙여넣은 HWP5 차트는 원본과 BinData 칸을 같이 쓴다. 그 칸을 제자리에서
+        // 바꾸면 두 차트가 함께 바뀌므로, 이 차트만 새 칸으로 옮긴다.
+        if self.hwp5_chart_shares_slot(chart, nested_idx) {
+            self.move_hwp5_chart_to_own_slot(chart, nested_idx, nested_new);
+        } else {
+            self.document.bin_data_content[nested_idx].data = nested_new.into();
+        }
         wrote.push("nestedCopy");
 
         // [#4100] `bin_data_epoch` 는 `sourceImageKey`(ImageNode)의 "id→바이트 세션 안정"
@@ -1455,6 +1461,53 @@ impl DocumentCore {
         .to_string()
     }
 
+    /// HWP5 차트(`Chart/` 파트와 대체 OLE 가 없는 OLE)의 칸을 다른 개체도 가리키는지 본다.
+    /// HWPX 차트는 지금처럼 제자리에 쓴다.
+    fn hwp5_chart_shares_slot(&mut self, chart: &ChartRef, nested_idx: usize) -> bool {
+        chart.zip_part.is_none()
+            && chart_ole_mut(&mut self.document, chart)
+                .is_some_and(|ole| ole.chart_switch_fallback.is_none())
+            && crate::document_core::commands::bin_data_prune::count_slot_refs(
+                &mut self.document,
+                nested_idx,
+            ) > 1
+    }
+
+    /// 편집한 내용을 새 칸에 등록하고 이 차트만 그 칸을 가리키게 한다.
+    fn move_hwp5_chart_to_own_slot(&mut self, chart: &ChartRef, nested_idx: usize, bytes: Vec<u8>) {
+        let source = &self.document.bin_data_content[nested_idx];
+        let source_storage_id = source.id;
+        let extension = source.extension.clone();
+        let source_entry = self
+            .document
+            .doc_info
+            .bin_data_list
+            .iter()
+            .find(|entry| entry.storage_id == source_storage_id)
+            .cloned();
+        let position_id = crate::model::bin_data::register_embedded_bin_data(
+            &mut self.document,
+            bytes,
+            &extension,
+        );
+        // 새 목록 항목은 원본 칸의 형식(종류, 압축)을 따른다.
+        if let (Some(source_entry), Some(entry)) = (
+            source_entry,
+            self.document.doc_info.bin_data_list.last_mut(),
+        ) {
+            let storage_id = entry.storage_id;
+            *entry = source_entry;
+            entry.raw_data = None;
+            entry.storage_id = storage_id;
+        }
+        if let Some(ole) = chart_ole_mut(&mut self.document, chart) {
+            ole.bin_data_id = u32::from(position_id);
+        }
+        if let Some(section) = self.document.sections.get_mut(chart.section) {
+            section.raw_stream = None;
+        }
+    }
+
     fn chart_data_at(&self, chart: &ChartRef) -> String {
         match scan_chart_representations(&self.document, chart) {
             Ok(representations) => {
@@ -1463,5 +1516,44 @@ impl DocumentCore {
             }
             Err(response) => response,
         }
+    }
+}
+
+/// [#9895] `ChartRef` 의 컨테이너 경로(`collect_charts` 와 같은 규칙)를 따라 차트 OLE 를 찾는다.
+fn chart_ole_mut<'a>(
+    doc: &'a mut crate::model::document::Document,
+    chart: &ChartRef,
+) -> Option<&'a mut crate::model::shape::OleShape> {
+    use crate::model::control::Control;
+    use crate::model::shape::ShapeObject;
+
+    let mut para = doc
+        .sections
+        .get_mut(chart.section)?
+        .paragraphs
+        .get_mut(chart.paragraph)?;
+    for step in &chart.container {
+        let control = para.controls.get_mut(step.control)?;
+        let paragraphs = match (step.kind, control) {
+            ("textbox", Control::Shape(shape)) => {
+                &mut shape.drawing_mut()?.text_box.as_mut()?.paragraphs
+            }
+            ("tableCell", Control::Table(table)) => {
+                &mut table.cells.get_mut(step.cell?)?.paragraphs
+            }
+            ("header", Control::Header(header)) => &mut header.paragraphs,
+            ("footer", Control::Footer(footer)) => &mut footer.paragraphs,
+            ("footnote", Control::Footnote(note)) => &mut note.paragraphs,
+            ("endnote", Control::Endnote(note)) => &mut note.paragraphs,
+            _ => return None,
+        };
+        para = paragraphs.get_mut(step.paragraph)?;
+    }
+    match para.controls.get_mut(chart.control)? {
+        Control::Shape(shape) => match shape.as_mut() {
+            ShapeObject::Ole(ole) => Some(ole.as_mut()),
+            _ => None,
+        },
+        _ => None,
     }
 }
