@@ -381,3 +381,137 @@ fn page_number_baseline_uses_humanmyeongjo_win_descent() {
         );
     }
 }
+
+fn cells_of<'a>(node: &'a RenderNode, out: &mut Vec<(&'a RenderNode, u16)>) {
+    if let RenderNodeType::TableCell(cell) = &node.node_type {
+        out.push((node, cell.row));
+        return;
+    }
+    for child in &node.children {
+        cells_of(child, out);
+    }
+}
+
+fn images_of(node: &RenderNode, out: &mut Vec<BoundingBox>) {
+    if matches!(node.node_type, RenderNodeType::Image(_)) {
+        out.push(node.bbox);
+    }
+    for child in &node.children {
+        images_of(child, out);
+    }
+}
+
+/// 98~101쪽 3×1 사진 표(pi=936, 쪽 나눔 «셀 단위», 각 칸 = 빈 문단 하나 + 문단 기준
+/// 자리차지 그림, 저장 줄 1100HU·폭 40932HU). 한/글 2024 Print: 각 행의 그림이 남은 공간에
+/// 들지 않으면 그림만 다음 쪽으로 가고 그 행의 빈 글줄은 현재 쪽 끝 띠에 남는다(98쪽
+/// 630→648, 99쪽 662→681, 100쪽 734→752). 다음 쪽 조각은 위 여백 + 그림 전체 + 아래 여백이다.
+#[test]
+fn picture_rows_leave_their_line_band_and_open_the_next_fragment_with_the_whole_picture() {
+    let core = open();
+    assert_eq!(core.page_count(), PDF_PAGES, "독립 Print 와 같은 쪽수");
+    let source = core.document().sections[SECTION].paragraphs[936]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            rhwp::model::control::Control::Table(table) => Some(table),
+            _ => None,
+        })
+        .expect("사진 표 원본");
+    let picture_heights: Vec<f64> = (0..3u16)
+        .map(|row| {
+            let cell = source
+                .cells
+                .iter()
+                .find(|cell| cell.row == row)
+                .expect("행 칸");
+            cell.paragraphs
+                .iter()
+                .flat_map(|para| para.controls.iter())
+                .find_map(|control| match control {
+                    rhwp::model::control::Control::Picture(picture) => {
+                        Some(picture.common.height as f64 * 96.0 / 7200.0)
+                    }
+                    _ => None,
+                })
+                .expect("칸 그림")
+        })
+        .collect();
+    let pages: Vec<u32> = (0..core.page_count())
+        .filter(|&page| {
+            let tree = core.build_page_render_tree(page).expect("쪽 배치");
+            host_table(&tree.root, 936).is_some()
+        })
+        .collect();
+    assert_eq!(pages.len(), 4, "사진 표는 네 조각: {pages:?}");
+    assert!(
+        pages.windows(2).all(|pair| pair[1] == pair[0] + 1),
+        "연속 쪽: {pages:?}"
+    );
+    for (index, &page) in pages.iter().enumerate() {
+        let tree = core.build_page_render_tree(page).expect("쪽 배치");
+        let table = host_table(&tree.root, 936).expect("표 조각");
+        let mut cells = Vec::new();
+        cells_of(table, &mut cells);
+        let rows: Vec<u16> = cells.iter().map(|(_, row)| *row).collect();
+        // 조각 k 는 (k-1)행의 그림과 k행의 띠를 가진다. 첫 조각은 0행 띠만, 끝 조각은 2행 그림만.
+        let expected_rows: Vec<u16> = match index {
+            0 => vec![0],
+            1 => vec![0, 1],
+            2 => vec![1, 2],
+            _ => vec![2],
+        };
+        assert_eq!(rows, expected_rows, "{page}쪽 조각의 행");
+        for (position, (cell, row)) in cells.iter().enumerate() {
+            let mut images = Vec::new();
+            images_of(cell, &mut images);
+            let picture_fragment = index > 0 && position == 0;
+            if !picture_fragment {
+                assert!(
+                    images.is_empty(),
+                    "{page}쪽 {row}행 띠에는 그림이 없다(다음 쪽으로 이월)"
+                );
+                continue;
+            }
+            assert_eq!(images.len(), 1, "{page}쪽 {row}행 그림은 한 번");
+            let image = images[0];
+            let expected = picture_heights[*row as usize];
+            assert!(
+                (image.height - expected).abs() <= 1.0,
+                "{page}쪽 {row}행 그림 크기 = 원본: image={image:?} 원본 {expected}"
+            );
+            assert!(
+                (image.y - (cell.bbox.y + CELL_PAD_PX)).abs() <= 0.5,
+                "{page}쪽 {row}행 그림이 조각 위 여백 바로 아래: image={image:?} cell={:?}",
+                cell.bbox
+            );
+            assert!(
+                (cell.bbox.height - (expected + 2.0 * CELL_PAD_PX)).abs() <= 1.0,
+                "{page}쪽 {row}행 그림 조각 = 위 여백 + 그림 + 아래 여백: cell={:?} 그림 {expected}",
+                cell.bbox
+            );
+        }
+        if index < 3 {
+            let (band, row) = cells.last().expect("띠 칸");
+            let next_picture = {
+                let next = core
+                    .build_page_render_tree(pages[index + 1])
+                    .expect("다음 쪽");
+                let next_table = host_table(&next.root, 936).expect("다음 조각");
+                let mut next_cells = Vec::new();
+                cells_of(next_table, &mut next_cells);
+                next_cells[0].0.bbox
+            };
+            assert!(
+                band.bbox.height > 0.5 && band.bbox.height + 0.5 < next_picture.height,
+                "{page}쪽 {row}행은 그림 앞 글줄 띠만 남긴다: band={:?} next={next_picture:?}",
+                band.bbox
+            );
+            assert!(
+                table.bbox.y + table.bbox.height <= band.bbox.y + band.bbox.height + 0.5,
+                "{page}쪽 띠가 조각의 끝: band={:?} table={:?}",
+                band.bbox,
+                table.bbox
+            );
+        }
+    }
+}

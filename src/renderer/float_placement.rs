@@ -2274,6 +2274,20 @@ pub(crate) fn table_body_height_with_declared_floor(table: &Table, measured: f64
 /// 자리차지 개체가 흐름에 추가하는 문단 기준 앞 공간.
 /// 음수 오프셋은 앞 공간을 만들지 않는다. 셀의 가운데 정렬도 이 점유 프레임을
 /// 소비하므로 음수 저장값을 별도의 정렬 이동으로 다시 적용하지 않는다.
+/// [#8688] 빈 문단의 저장 글줄이 문단 기준 자리차지 그림 아래로 밀려 따로 한 줄을 차지하는가.
+/// 한/글 2024 Print 합성(오프셋 0, 저장 줄 1100HU·폭 40932HU, 그림 39249HU): 1행 표의 행 =
+/// 안 여백 + 그림 + 글줄. 오프셋이 줄 높이 이상이면(#4138, 2202HU) 글줄은 그림 위 공간에
+/// 놓인다. 저장 줄 폭이 0이거나(exam_science 4쪽, #6660) 줄이 그림 높이를 덮으면 줄은 그림
+/// 자리에 흡수된다.
+pub(crate) fn topbottom_host_line_below(
+    line: &crate::model::paragraph::LineSeg,
+    common: &CommonObjAttr,
+) -> bool {
+    line.segment_width > 0
+        && topbottom_flow_vertical_offset_hu(common) < line.line_height
+        && line.line_height < signed_hwpunit(common.height)
+}
+
 pub(crate) fn topbottom_flow_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
     signed_hwpunit(common.vertical_offset).max(0)
 }
@@ -2988,6 +3002,13 @@ pub(crate) fn stored_picture_cell_flow(
             }
             has_picture = true;
             end = end.max(origin.checked_add(picture_end)?);
+            if topbottom_host_line_below(line, common) {
+                end = end.max(
+                    origin
+                        .checked_add(picture_end)?
+                        .checked_add(line.line_height)?,
+                );
+            }
         }
         offsets.push(control_offsets);
     }
