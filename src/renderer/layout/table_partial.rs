@@ -7220,6 +7220,15 @@ impl LayoutEngine {
         // 아래 흐름 갈래가 이 조각의 바깥 위 여백을 이미 열었는가. 같은 여백을 다시 여는
         // 조각 형상 규칙(single_cell_page_fragment 등)이 한 번 더 더하지 않게 한다.
         let mut flow_branch_opened_outer_top = false;
+        let first_fragment_budgets_outer_top = !is_continuation
+            && start_row == 0
+            && start_cut.is_empty()
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            )
+            && enclosing_cell_ctx.is_none()
+            && pre_emitted_host_height <= 0.0;
         let y_start = if let Some(top) = resolved_table_top {
             top
         } else if recursive_overlay_frame {
@@ -7302,6 +7311,13 @@ impl LayoutEngine {
                 && y_start + effective_vertical_offset < prev_table_end - 0.5
             {
                 prev_table_end
+            } else if first_fragment_budgets_outer_top {
+                // [#8481] 첫 조각의 예산(`partial_rowbreak_fragment_spacing_px` 첫 조각
+                // host_before)은 바깥 위 여백을 이미 예약한다. 그리기도 같은 원점을 쓴다.
+                flow_branch_opened_outer_top = true;
+                y_start
+                    + effective_vertical_offset
+                    + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
             } else {
                 y_start + effective_vertical_offset
             }

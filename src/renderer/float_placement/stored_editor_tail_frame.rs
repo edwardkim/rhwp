@@ -20,6 +20,9 @@ pub(crate) fn stored_editor_tail_frame(
     styles: &crate::renderer::style_resolver::ResolvedStyleSet,
 ) -> Option<StoredEditorTailFrame> {
     if cell.dirty_flag
+        // [#8481] 독립 격자 근거는 여러 행에 걸친 칸에서만 확인됐다(교육과정 85쪽 rowspan 2).
+        // 한 행 칸의 말미 빈 문단은 한/글이 행을 키운다(mode4 370쪽 문단 582 칸 44).
+        || cell.row_span < 2
         || cell.text_direction != 0
         || table.common.treat_as_char
         || table.layout_page_break() != TablePageBreak::RowBreak
