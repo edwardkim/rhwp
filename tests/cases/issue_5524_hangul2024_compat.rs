@@ -58,3 +58,46 @@ fn hangul2024_compat_reclaims_tac_anchor_line_and_default_stays_2022() {
     assert_eq!(para_page(&doc, 13), 2);
     assert_eq!(doc.page_count(), 2);
 }
+
+#[test]
+fn hwpx_stored_tac_rows_keep_their_2024_print_positions() {
+    use rhwp::document_core::DocumentCore;
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn table_y(node: &RenderNode, paragraph: usize) -> Option<f64> {
+        if matches!(&node.node_type, RenderNodeType::Table(table)
+            if table.para_index == Some(paragraph) && table.cell_context.is_none())
+        {
+            return Some(node.bbox.y);
+        }
+        node.children
+            .iter()
+            .find_map(|child| table_y(child, paragraph))
+    }
+
+    let bytes =
+        std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/tac-img-02.hwpx"))
+            .expect("sample");
+    let mut doc = DocumentCore::from_bytes(&bytes).expect("parse");
+    doc.set_hangul2024_compat(true);
+
+    // p19 follows a negative line-spacing table. The other pages preserve the
+    // prefix rows and the blank line at the next saved page's origin.
+    // Coordinates are the table ink tops in the Hancom 2024 print reference,
+    // in HWP units from the page top (including each table's outer margin).
+    for (page, paragraph, top_hu) in [
+        (19, 290, 52_092),
+        (45, 732, 32_600),
+        (46, 738, 8_028),
+        (53, 841, 32_464),
+        (53, 845, 56_227),
+    ] {
+        let tree = doc.build_page_render_tree(page - 1).expect("render tree");
+        let y = table_y(&tree.root, paragraph).expect("table on its saved page");
+        let expected = f64::from(top_hu) / 75.0;
+        assert!(
+            (y - expected).abs() <= 0.5,
+            "page {page}, paragraph {paragraph}: {y:.3}px, expected {expected:.3}px"
+        );
+    }
+}
