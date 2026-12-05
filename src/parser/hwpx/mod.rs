@@ -268,34 +268,23 @@ fn detect_odf_encryption(manifest_bytes: &[u8]) -> Option<String> {
 /// 접두어(`hpf:`)는 문서마다 다를 수 있어 지역 이름으로 본다. content.hpf 는 배포용
 /// 문서에서도 평문이다(manifest 의 encryption-data 엔트리 목록에 없다).
 fn content_hpf_declares_distribution(content_hpf: &[u8]) -> bool {
-    let text = String::from_utf8_lossy(content_hpf);
-    let mut rest = text.as_ref();
-    // XML 선언·주석·처리 지시를 건너뛴 첫 시작 태그가 루트다.
+    use quick_xml::events::Event;
+
+    let mut reader = quick_xml::Reader::from_reader(content_hpf);
     let root = loop {
-        let Some(start) = rest.find('<') else {
-            return false;
-        };
-        rest = &rest[start..];
-        if rest.starts_with("<?") || rest.starts_with("<!") {
-            let Some(end) = rest.find('>') else {
-                return false;
-            };
-            rest = &rest[end + 1..];
-            continue;
+        match reader.read_event() {
+            Ok(Event::Start(tag) | Event::Empty(tag)) => break tag,
+            Ok(Event::Eof) | Err(_) => return false,
+            _ => {}
         }
-        let Some(end) = rest.find('>') else {
-            return false;
-        };
-        break &rest[..end];
     };
-    root.split_whitespace().skip(1).any(|attribute| {
-        let Some((name, value)) = attribute.split_once('=') else {
-            return false;
-        };
-        let local = name.rsplit(':').next().unwrap_or(name);
-        let value = value.trim_end_matches('/');
-        local == "distribution" && (value == "\"1\"" || value == "'1'")
-    })
+    root.local_name().as_ref() == "package"
+        && root.attributes().flatten().any(|attribute| {
+            attribute.key.local_name().as_ref() == "distribution"
+                && attribute
+                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                    .is_ok_and(|value| value == "1")
+        })
 }
 
 /// [Issue #8561] ODF 암호 패키지가 배포용이면 그 사실을 설명하는 오류를 돌려준다.
@@ -305,8 +294,11 @@ fn distribution_protection(reader: &mut reader::HwpxReader) -> Option<HwpxError>
         .ok()?;
     content_hpf_declares_distribution(&content_hpf).then(|| {
         HwpxError::DistributionProtected(
-            "content.hpf 루트 hpf:distribution=\"1\" + ODF encryption-data — 배포용 문서의              복호화 키 규칙은 공개 사양이 없어 지원하지 않습니다"
-                .to_string(),
+            concat!(
+                "content.hpf 루트 hpf:distribution=\"1\" + ODF encryption-data — ",
+                "배포용 문서의 복호화 키 규칙은 공개 사양이 없어 지원하지 않습니다"
+            )
+            .to_string(),
         )
     })
 }

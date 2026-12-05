@@ -99,3 +99,20 @@ fn password_hwpx_keeps_password_contract() {
     ));
     parse_document_with_password(&not_distribution, PASSWORD).expect("비밀번호로 연다");
 }
+
+#[test]
+fn distribution_attribute_allows_xml_spacing_and_quoted_values() {
+    let package = with_root_attribute(r#"probe="a > b" hpf:distribution = '1'"#);
+    for error in [
+        parse_document(&package).err().expect("배포용 HWPX"),
+        parse_document_with_password(&package, PASSWORD)
+            .err()
+            .expect("배포용 HWPX"),
+    ] {
+        assert_eq!(
+            unsupported_code(&error),
+            Some(rhwp::parser::HWPX_DISTRIBUTION_CODE),
+            "{error}"
+        );
+    }
+}
