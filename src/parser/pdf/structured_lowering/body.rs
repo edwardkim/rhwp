@@ -143,9 +143,9 @@ fn paints_beneath_body<'a>(
         })
         .map(|(i, _)| i)
 }
-/// 본문 글자가 하나도 그려지기 전에 그려졌고 본문과 겹치는 가리는 그림의 그리기 순서. 본문이
-/// 떠 있는 글상자로 남으면 그리기 순서가 이미 맞지만, 흐름으로 옮기면 글 앞 그림이 모든 본문을
-/// 덮는다. 문단 첫 낱말을 두른 상자가 여기에 든다(편집 우선 가져오기 8쪽 «푸코»).
+/// 본문 글자보다 먼저 칠한 채움 도형의 그리기 순서. 흐름 본문은 이 도형 위에 그려야 문단 첫
+/// 낱말을 읽을 수 있다(편집 우선 가져오기 8쪽 «푸코»). 별도로 래스터화한 테두리는 기존 층을
+/// 유지해 그림과 다른 개체의 그리기 순서도 보존한다.
 fn paints_before_body<'a>(
     controls: &'a [Control],
     consumed: &'a BTreeSet<usize>,
@@ -156,7 +156,10 @@ fn paints_before_body<'a>(
         .filter_map(|&i| paint_frame(&controls[i]).map(|f| f.z_order))
         .min();
     controls.iter().enumerate().filter_map(move |(i, c)| {
-        let frame = paint_frame(c)?;
+        let Control::Shape(shape) = c else {
+            return None;
+        };
+        let frame = shape.common();
         (!consumed.contains(&i)
             && !removed.contains(&i)
             && frame.z_order < first?

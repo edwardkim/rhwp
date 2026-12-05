@@ -159,15 +159,14 @@ fn take_frame(paragraph: &mut Paragraph, inst_id: u32) -> Option<Vec<Paragraph>>
     rect.drawing.text_box.map(|b| b.paragraphs)
 }
 
-/// [#8362] 흐름으로 옮긴 본문보다 먼저 그려진 가리는 그림을 글 뒤로 보낸다. 글 앞에 두면 채움이
+/// [#8362] 흐름으로 옮긴 본문보다 먼저 칠한 배경 도형을 글 뒤로 보낸다. 글 앞에 두면 채움이
 /// 원본에서 그 위에 있던 낱말을 덮는다.
 fn send_backdrops_behind(anchor: &mut Paragraph, backdrops: &[i32]) {
     for control in &mut anchor.controls {
-        let common = match control {
-            Control::Shape(shape) => shape.common_mut(),
-            Control::Picture(picture) => &mut picture.common,
-            _ => continue,
+        let Control::Shape(shape) = control else {
+            continue;
         };
+        let common = shape.common_mut();
         if backdrops.contains(&common.z_order) {
             common.text_wrap = TextWrap::BehindText;
         }
