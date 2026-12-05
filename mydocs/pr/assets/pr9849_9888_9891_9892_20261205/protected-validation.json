@@ -1,6 +1,6 @@
 {
-  "baseline_sha256": "c724070c5055322f0d0adbb9d2698360ac49e063292458d7c32715bddea8ee94",
-  "comparison_sha256": "1c9a077758eb4e302c8ad4739575596af661b9816718e246efc73a23a61f2e55",
+  "baseline_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e",
+  "comparison_sha256": "46d73c0b1ae4b4ce81ee844348b77ad6cb19c6b07e7c9e1bf85ff8c5523d174b",
   "base_commit": "b120fedb4f5ef4e2251215f3182517e12be47b63",
   "renderer_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
   "review_input_commit": "d91748001c3eeb69f6cc6816f570a3a2b443aaaa",
@@ -240,9 +240,9 @@
       "backend": "native",
       "pages": 17,
       "input_sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
-      "reference_pdf_sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
-      "base_tsv_sha256": "09dacc59279474d677bd77ff87b5a4ad2695bf0a4383d42aba150ebb190ec4ae",
-      "candidate_tsv_sha256": "09dacc59279474d677bd77ff87b5a4ad2695bf0a4383d42aba150ebb190ec4ae",
+      "reference_pdf_sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+      "base_tsv_sha256": "0d87f047ad8d039e01802fae3318fa74c45ee488a9d113d8f106d7f1f86f76e7",
+      "candidate_tsv_sha256": "0d87f047ad8d039e01802fae3318fa74c45ee488a9d113d8f106d7f1f86f76e7",
       "below_protection": 0,
       "below_base": 0
     },
@@ -251,9 +251,9 @@
       "backend": "wasm",
       "pages": 17,
       "input_sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
-      "reference_pdf_sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
-      "base_tsv_sha256": "8b8c8af14a43696397e286899d963f190ee2fe4a1135ca85ff7afbb0de3b1b19",
-      "candidate_tsv_sha256": "8b8c8af14a43696397e286899d963f190ee2fe4a1135ca85ff7afbb0de3b1b19",
+      "reference_pdf_sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+      "base_tsv_sha256": "713bc312351fe75bfffb9f83b3d102bdfb2ce188552984eba0c9c504596946f2",
+      "candidate_tsv_sha256": "713bc312351fe75bfffb9f83b3d102bdfb2ce188552984eba0c9c504596946f2",
       "below_protection": 0,
       "below_base": 0
     },
@@ -521,5 +521,6 @@
       "below_protection": 0,
       "below_base": 0
     }
-  ]
+  ],
+  "nested_mcp_reprint_update": "mydocs/pr/assets/visual-protected-baseline/updates/nested-win10-ted-print-20261206.json"
 }
