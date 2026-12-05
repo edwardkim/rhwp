@@ -1277,6 +1277,12 @@ where
     end_tag(w, "hc:fillBrush", storage)
 }
 
+/// HWPX 파서가 `FillType::None` 으로 읽는 빈 winBrush 인가(`faceColor` 색 없음, 무늬 없음).
+/// `parser::hwpx::header` 의 borderFill 판정과 같다(#1172).
+fn is_empty_win_brush(solid: &SolidFill) -> bool {
+    solid.background_color == crate::model::color::NONE && solid.pattern_type < 0
+}
+
 /// `<hc:fillBrush>` — `parse_shape_fill_brush` 의 역매핑.
 /// `FillType::None` 은 원본에 fillBrush 부재로 간주하되, 파서가 보존한 solid 가
 /// 있으면(빈 winBrush) 복원한다.
@@ -1301,9 +1307,14 @@ where
         // FillType::None 이지만 solid 데이터가 보존돼 있으면(원본 winBrush 가
         // faceColor="none"+무늬없음 으로 빈 채우기였던 경우) winBrush 를 그대로
         // 복원한다. solid 가 없으면 원본에 fillBrush 가 없었던 것이므로 미방출.
+        //
+        // [#9887] 파서가 `None` 과 solid 를 함께 두는 것은 빈 winBrush(색 없음, 무늬
+        // 없음)뿐이다. 편집이 채우기를 없애며 남긴 실제 색은 되살리지 않는다.
         FillType::None => match &fill.solid {
-            Some(solid) => write_win_brush(w, solid, fill.alpha, storage),
-            None => Ok(()),
+            Some(solid) if is_empty_win_brush(solid) => {
+                write_win_brush(w, solid, fill.alpha, storage)
+            }
+            _ => Ok(()),
         },
         FillType::Solid => {
             let solid = fill.solid.unwrap_or_default();
