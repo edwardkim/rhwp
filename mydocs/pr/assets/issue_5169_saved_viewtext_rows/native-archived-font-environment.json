@@ -1,0 +1,29 @@
+{
+  "id": "hci-poppy-p052-comparison",
+  "preserveSourceMetrics": true,
+  "substitutions": {
+    "-윤고딕110": "NotoSansKR-Regular",
+    "-윤고딕120": "NotoSansKR-Regular",
+    "-윤명조120": "NotoSerifKRExtraLight-Regular",
+    "-윤명조320": "NotoSerifKRExtraLight-Regular",
+    "Arial": "NotoSansKR-Regular",
+    "HCI Hollyhock": "NotoSansKR-Regular",
+    "HCI Poppy": "P052",
+    "HY견고딕": "NotoSansKRThin-Bold",
+    "HY울릉도M": "NotoSansKR-Regular",
+    "HY헤드라인M": "NotoSansKRThin-Bold",
+    "Times New Roman": "NotoSerifKRExtraLight-Regular",
+    "굴림": "NotoSansKRExtraLight",
+    "굴림체": "D2Coding",
+    "돋움": "NotoSansKRExtraLight",
+    "맑은 고딕": "Pretendard-Regular",
+    "명조": "NotoSerifKRExtraLight-Bold",
+    "바탕": "NotoSerifKRExtraLight-Regular",
+    "새굴림": "NotoSansKRExtraLight",
+    "한양신명조": "NotoSerifKRExtraLight-Regular",
+    "한양중고딕": "NotoSansKR-Regular",
+    "한컴바탕": "HCRBatang",
+    "휴먼고딕": "NotoSansKR-Regular",
+    "휴먼명조": "NotoSerifKRExtraLight-Regular"
+  }
+}
