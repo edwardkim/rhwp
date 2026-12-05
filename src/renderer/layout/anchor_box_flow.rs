@@ -120,15 +120,21 @@ pub(super) fn pushed_host_line_proves_outer_box(
     table: &Table,
 ) -> bool {
     let common = &table.common;
+    // 쪽 번호 위치 제어는 문단에 배치 상자를 추가하지 않는다.
+    let mut objects = para
+        .controls
+        .iter()
+        .filter(|control| !matches!(control, Control::PageNumberPos(_)));
     if !native_hwp5_layout
         || para_has_non_whitespace_text(para)
-        || para.controls.len() != 1
-        || !matches!(para.controls.first(), Some(Control::Table(_)))
+        || !matches!(objects.next(), Some(Control::Table(object)) if std::ptr::eq(object.as_ref(), table))
+        || objects.next().is_some()
         || common.treat_as_char
         || !matches!(common.text_wrap, TextWrap::TopAndBottom)
         || !matches!(common.vert_rel_to, VertRelTo::Para)
         || !matches!(common.vert_align, VertAlign::Top)
-        || signed_hwpunit(common.vertical_offset) != 0
+        // 음수 오프셋을 문단 위에서 제한한 결과도 호스트 저장 줄이 증명할 수 있다.
+        || signed_hwpunit(common.vertical_offset) > 0
         || signed_hwpunit(common.height) <= 0
         || table.caption.is_some()
         || table.outer_margin_top <= 0

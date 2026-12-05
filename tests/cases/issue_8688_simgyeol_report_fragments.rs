@@ -10,6 +10,8 @@
 //! 독립 절대 px 좌표를 고정하지 않는다. 설치 글꼴을 가정하지 않는다.
 
 use rhwp::document_core::DocumentCore;
+use rhwp::model::control::Control;
+use rhwp::renderer::hwpunit_to_px;
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 
 const SOURCE: &str = "samples/issue8688/1079930-202300001_simgyeol_report.hwp";
@@ -378,6 +380,66 @@ fn cellbreak_continuation_reopens_outer_margins() {
     assert!(
         (next.y - expected).abs() <= 0.5,
         "뒤 문단은 조각 아래 + 바깥 아래 여백 + 빈 줄 둘: line={next:?} expected={expected}"
+    );
+}
+
+/// 독립 Print의 괘선은 저장 호스트 줄과 표 높이에서 계산한 바깥 상자 안쪽에 있다.
+/// 77쪽의 음수 오프셋과 102쪽의 쪽 번호 위치 제어를 포함한다.
+#[test]
+fn pushed_table_hosts_paint_inside_their_stored_outer_box() {
+    let core = open();
+    for (page, pi, ci) in [(77, 704, 0), (102, 943, 1)] {
+        let para = &core.document().sections[SECTION].paragraphs[pi];
+        let Control::Table(table) = &para.controls[ci] else {
+            panic!("표가 있어야 한다: {page}쪽");
+        };
+        let tree = core.build_page_render_tree(page - 1).expect("쪽 배치");
+        let body = find_kind(&tree.root, &|node| {
+            matches!(node.node_type, RenderNodeType::Body { .. })
+        })
+        .expect("본문");
+        let painted = host_table(body, pi).expect("본문 표").bbox;
+        let outer_bottom = para.line_segs[0].vertical_pos;
+        let expected = body.bbox.y
+            + hwpunit_to_px(
+                outer_bottom - table.common.height as i32 - i32::from(table.outer_margin_bottom),
+                96.0,
+            );
+        assert!(
+            (painted.y - expected).abs() <= 0.5,
+            "{page}쪽 표 위변: 실제 {}, 원본 바깥 상자가 가리키는 위치 {expected}",
+            painted.y,
+        );
+    }
+}
+
+/// 한/글 Print 105쪽의 첫 조각은 「Ⅲ. 조사」 문단 기준 오프셋과 위 여백을 함께 쓴다.
+#[test]
+fn cellbreak_opening_uses_outer_top_after_visible_host_text() {
+    let core = open();
+    let doc = core.document();
+    let para = &doc.sections[SECTION].paragraphs[954];
+    let Control::Table(table) = &para.controls[0] else {
+        panic!("비교표가 있어야 한다");
+    };
+    let tree = core.build_page_render_tree(104).expect("105쪽 배치");
+    let body = find_kind(&tree.root, &|node| {
+        matches!(node.node_type, RenderNodeType::Body { .. })
+    })
+    .expect("본문");
+    let painted = host_table(body, 954).expect("첫 조각").bbox;
+    let before = doc.doc_info.para_shapes[para.para_shape_id as usize].spacing_before / 2;
+    let expected = body.bbox.y
+        + hwpunit_to_px(
+            para.line_segs[0].vertical_pos - before
+                + table.common.vertical_offset as i32
+                + i32::from(table.outer_margin_top),
+            96.0,
+        );
+    assert!(
+        (painted.y - expected).abs() <= 0.5,
+        "첫 조각 위변: 실제 {}, 원본 오프셋·여백 기준 {expected}",
+        painted.y,
     );
 }
 
