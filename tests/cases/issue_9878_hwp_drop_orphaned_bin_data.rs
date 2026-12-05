@@ -110,6 +110,30 @@ fn reopen(hwp: &[u8]) -> DocumentCore {
     DocumentCore::from_bytes(hwp).expect("저장본 다시 열기")
 }
 
+fn move_picture_to_last_master(core: &mut DocumentCore, index: usize) {
+    core.create_master_page_native(0, r#"{"kind":"last"}"#)
+        .expect("마지막 바탕쪽 만들기");
+    let section = &mut core.document_mut().sections[0];
+    let picture = section.paragraphs[0].controls.remove(index);
+    section.section_def.master_pages[0].paragraphs[0]
+        .controls
+        .push(picture);
+}
+
+fn master_picture_bytes(core: &DocumentCore) -> Vec<u8> {
+    let document = core.document();
+    let control = &document.sections[0].section_def.master_pages[0].paragraphs[0].controls[0];
+    let id = match control {
+        Control::Picture(picture) => picture.image_attr.bin_data_id,
+        Control::Shape(shape) => match shape.as_ref() {
+            ShapeObject::Picture(picture) => picture.image_attr.bin_data_id,
+            _ => panic!("바탕쪽 그림 도형"),
+        },
+        _ => panic!("바탕쪽 그림 컨트롤"),
+    };
+    document.bin_data_content[usize::from(id) - 1].data.load()
+}
+
 #[test]
 fn deleted_picture_is_not_saved_in_hwp() {
     for mode in SAVES {
@@ -172,6 +196,60 @@ fn remaining_picture_keeps_its_own_bytes_across_two_hwp_saves() {
             vec![BLUE_PNG.to_vec()],
             "{mode:?}: 다시 저장"
         );
+    }
+}
+
+#[test]
+fn picture_referenced_only_by_a_master_page_survives_hwp_save() {
+    for mode in SAVES {
+        let mut core = blank();
+        insert_picture(&mut core, BLUE_PNG);
+        let index = picture_controls(&core)[0];
+        move_picture_to_last_master(&mut core, index);
+
+        for _ in 0..2 {
+            let hwp = save(&core, mode);
+            assert_eq!(bin_data_entries(&hwp), 1, "{mode:?}: 바탕쪽 그림 자원");
+            core = reopen(&hwp);
+            assert_eq!(master_picture_bytes(&core), BLUE_PNG, "{mode:?}");
+        }
+    }
+}
+
+#[test]
+fn preserved_raw_master_list_keeps_its_picture_slot_when_body_picture_is_deleted() {
+    let mut seed = blank();
+    insert_picture(&mut seed, RED_PNG);
+    insert_picture(&mut seed, BLUE_PNG);
+    let blue = picture_controls(&seed)
+        .into_iter()
+        .find(|&index| {
+            matches!(
+                &seed.document().sections[0].paragraphs[0].controls[index],
+                Control::Picture(picture) if picture.image_attr.bin_data_id == 2
+            )
+        })
+        .expect("파랑 그림");
+    move_picture_to_last_master(&mut seed, blue);
+    let original = rhwp::serializer::serialize_document(seed.document()).expect("HWP 원본 생성");
+    for mode in SAVES {
+        let mut core = reopen(&original);
+        assert_eq!(master_picture_bytes(&core), BLUE_PNG, "{mode:?}: 원본");
+        let red = picture_controls(&core)[0];
+        core.delete_picture_control_native(0, 0, red)
+            .expect("본문 그림 지우기");
+        for _ in 0..2 {
+            core = reopen(&save(&core, mode));
+            assert!(
+                picture_controls(&core).is_empty(),
+                "{mode:?}: 지운 본문 그림"
+            );
+            assert_eq!(
+                master_picture_bytes(&core),
+                BLUE_PNG,
+                "{mode:?}: 원본 바탕쪽"
+            );
+        }
     }
 }
 

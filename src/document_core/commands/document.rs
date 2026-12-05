@@ -3018,6 +3018,7 @@ impl DocumentCore {
             return self
                 .with_edit_orphaned_bin_data_pruned(
                     &self.document,
+                    true,
                     crate::serializer::serialize_document,
                 )
                 .map_err(|e| HwpError::RenderError(e.to_string()));
@@ -3026,7 +3027,7 @@ impl DocumentCore {
         Self::apply_managed_line_cache_updates(&mut snapshot, cache_updates);
         // [#9878] 줄 캐시 갱신은 문단을 live IR 사본으로 바꾸므로 그 뒤에 정리해야 옮긴
         // 그림 참조 번호가 남는다. 뒤의 단계는 줄·높이만 고친다.
-        self.prune_edit_orphaned_bin_data(&mut snapshot);
+        self.prune_edit_orphaned_bin_data(&mut snapshot, true);
         grown_table_heights::apply_grown_table_heights(&mut snapshot, &grown_tables);
         self.write_page_starts(&mut snapshot, &page_starts);
         Self::write_nested_row_page_starts(&mut snapshot, &nested_starts);
@@ -3506,7 +3507,7 @@ impl DocumentCore {
             false,
         );
         // [#9878] 정리로 바뀐 BIN_DATA 목록은 아래 DocInfo 재구성에 실린다.
-        self.prune_edit_orphaned_bin_data(&mut snapshot);
+        self.prune_edit_orphaned_bin_data(&mut snapshot, true);
         Self::refresh_doc_info_raw_cache(&mut snapshot, storage)?;
         Ok(HwpExportSnapshot { document: snapshot })
     }
@@ -3675,17 +3676,19 @@ impl DocumentCore {
 
     /// [#8941][#9878] 편집으로 참조가 끊긴 `BinData` 를 저장 사본에서 뺀다.
     /// live IR과 불러올 때부터 참조가 없던 자원은 원래 계약대로 보존한다.
-    fn prune_edit_orphaned_bin_data(&self, document: &mut Document) {
+    fn prune_edit_orphaned_bin_data(&self, document: &mut Document, preserve_hwp_raw: bool) {
         super::bin_data_prune::prune_unreferenced_bin_data_except(
             document,
             &self.loaded_unreferenced_bin_data,
+            preserve_hwp_raw,
         );
     }
 
-    /// 뺄 후보가 없으면 복제 없이 `document` 를 그대로 넘긴다.
+    /// 처음부터 보존하기로 한 자원만 있으면 복제 없이 문서를 그대로 넘긴다.
     fn with_edit_orphaned_bin_data_pruned<T>(
         &self,
         document: &Document,
+        preserve_hwp_raw: bool,
         consume: impl FnOnce(&Document) -> T,
     ) -> T {
         let keep = &self.loaded_unreferenced_bin_data;
@@ -3695,14 +3698,14 @@ impl DocumentCore {
             return consume(document);
         }
         let mut pruned = document.clone();
-        self.prune_edit_orphaned_bin_data(&mut pruned);
+        self.prune_edit_orphaned_bin_data(&mut pruned, preserve_hwp_raw);
         consume(&pruned)
     }
 
     fn with_hwpx_export_document<T>(&self, consume: impl FnOnce(&Document) -> T) -> T {
         // [#8941] 실제 저장과 검증 기대값이 같은 사본에서 삭제된 그림만 제거한다.
         let consume =
-            |document: &Document| self.with_edit_orphaned_bin_data_pruned(document, consume);
+            |document: &Document| self.with_edit_orphaned_bin_data_pruned(document, false, consume);
 
         let hwp3_origin = matches!(self.source_format, crate::parser::FileFormat::Hwp3)
             || self.document.provenance.hwp3_lineage;
