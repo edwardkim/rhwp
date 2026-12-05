@@ -4086,10 +4086,25 @@ pub(crate) fn stored_empty_control_table_frame(
         i64::from(table.outer_margin_top)
     };
     let top = anchor_origin + positioned_offset + paint_inset;
-    let bottom = anchor_origin + object_extent;
-    if bottom != i64::from(next_vpos) {
+    let frame_bottom = anchor_origin + object_extent;
+    // [#8481] 빈 호스트의 저장 줄 상자(줄 높이 + 줄간격)가 개체 바깥 상자보다 크면
+    // 후속 줄은 그 줄 상자 끝에서 시작한다. 두 끝 중 큰 쪽이 원본 후속 줄과 정확히
+    // 같을 때만 수용한다(mode4 310쪽 문단 36: 표 1864HU < 줄 2080HU = 후속 줄).
+    let host_line_end =
+        i64::from(anchor_vpos) + i64::from(anchor.line_height) + i64::from(anchor.line_spacing);
+    let bottom = if frame_bottom == i64::from(next_vpos) {
+        frame_bottom
+    } else if table.caption.is_none()
+        && anchor_origin == i64::from(anchor_vpos)
+        && positioned_offset == 0
+        && leading_band == 0
+        && frame_bottom < host_line_end
+        && host_line_end == i64::from(next_vpos)
+    {
+        host_line_end
+    } else {
         return None;
-    }
+    };
     let px = |value: i64| (value - i64::from(frame_vpos)) as f64 * dpi / 7200.0;
     Some(ParagraphFloatPlacement {
         flow: ParagraphFloatFlow::NextLine,
