@@ -1388,11 +1388,60 @@ impl TypesetEngine {
                             Some(*height)
                         })
                         .any(|height| (height - frame_height).abs() <= 1.0);
-                    (((anchor_px - actual_anchor).abs() <= 0.5
+                    // [#9833] 앵커 쪽에 첫 행도 들이지 못해 새 쪽으로 옮긴 표(`first_anchor_offset_consumed`)
+                    // 의 선언 높이는 옛 앵커 쪽 첫 조각(앵커 + 문단 오프셋 아래 잔여)을 증언한다. 새 쪽
+                    // 위끝에서 다시 여는 조각에는 그 프레임이 없다 — 행 합이 선언보다 크면 행 컷이
+                    // 첫 조각을 정한다(07362 문단 7.2133 의 44×14 표: 선언 293px, 한/글 Print 는
+                    // 새 쪽에 27행을 싣는다). 선언이 행 전체를 덮는 표는 종전과 같다.
+                    let relocated_split_frame = prepared.first_anchor_offset_consumed
+                        && cut_row_h.iter().take(row_count).sum::<f64>()
+                            + cs * row_count.saturating_sub(1) as f64
+                            > frame_height + 0.5;
+                    // [#9833] 호스트 저장 줄이 앞 문단보다 되감겨(다음 쪽) 있으면 저장 줄 vpos 는 이
+                    // 쪽의 앵커가 아니다. 이때 한/글이 이 쪽에 둔 문단 시작은 앞 문단의 저장 끝
+                    // (마지막 줄 + 줄간격 + 뒤 간격)이고, 그 자리가 실제 흐름 원점과 같으면 선언
+                    // 높이는 이 쪽의 첫 조각이다(07362 156쪽 표 883: 앞 문단 끝 527.52 = 흐름
+                    // 527.52, 선언 132.7px 에서 한/글 Print 가 다섯째 행 뒤로 나눈다).
+                    let rewound_host_previous_end = (st.profile.hwp5_stored_pagination_layout()
+                        && !st.profile.session_edited()
+                        && fragment_placement.is_none()
+                        && st.pre_emitted_host_heights.get(&para_idx).is_none())
+                    .then(|| {
+                        let previous = input.source.paragraphs_all.get(para_idx.checked_sub(1)?)?;
+                        let last = previous.line_segs.last()?;
+                        let first = para.line_segs.first()?;
+                        if is_synthetic_line_seg(last)
+                            || is_synthetic_line_seg(first)
+                            || previous.stored_text_partition_is_dirty()
+                            || para.stored_text_partition_is_dirty()
+                            || first.vertical_pos >= last.vertical_pos
+                        {
+                            return None;
+                        }
+                        let after = input
+                            .source
+                            .styles
+                            .para_styles
+                            .get(previous.para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_after.max(0.0));
+                        let end_hu = last
+                            .vertical_pos
+                            .checked_add(last.line_height)?
+                            .checked_add(last.line_spacing.max(0))?
+                            .checked_sub(st.vpos_page_base.unwrap_or(0))?;
+                        Some(hwpunit_to_px(end_hu, self.dpi) + after)
+                    })
+                    .flatten()
+                    .filter(|end| (end - actual_anchor).abs() <= 0.5
+                        && end + frame_height <= source_first_fragment_flow_bottom + 0.5);
+                    (!relocated_split_frame
+                        && (rewound_host_previous_end.is_some()
+                            || (anchor_px - actual_anchor).abs() <= 0.5
                         || ((anchor_px - host_line_anchor).abs() <= 0.5
                             && (st.profile.hwp5_stored_pagination_layout()
                                 || declared_row_boundary)))
-                        && flow_bottom_px <= source_first_fragment_flow_bottom + 0.5
+                        && (rewound_host_previous_end.is_some()
+                            || flow_bottom_px <= source_first_fragment_flow_bottom + 0.5)
                         && placed_frame_fits
                         // 뒤쪽 셀의 변경은 첫 상자의 빈 물리 띠를 지우지 않는다.
                         // 실제 첫 조각 소유 행의 변경만 이 생산 결과를 무효화한다.

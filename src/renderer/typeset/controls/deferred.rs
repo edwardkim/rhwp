@@ -178,6 +178,16 @@ impl<'a> CoanchoredTableQuery<'a> {
         para_start_height: f64,
     ) -> Vec<DeferredTableControl> {
         let para = self.para;
+        // [#9833] 지연 큐는 지연 가능한 표만 싣는다. 남은 표 중 지연할 수 없는 표(글자처럼
+        // 취급 표 등)가 있으면 지연 뒤 루프 종료가 그 표를 배치하지 못하고 잃는다(07362
+        // 문단 7.2133 의 27×9 글자처럼 표). 이때는 지연하지 않고 원래 순서대로 배치한다.
+        let leaves_undeferrable_table = ctrl_order.iter().skip(order_pos + 1).any(|&index| {
+            matches!(para.controls.get(index), Some(Control::Table(table))
+                if !self.is_deferred_coanchored_rowbreak_table(table))
+        });
+        if leaves_undeferrable_table {
+            return Vec::new();
+        }
         ctrl_order
             .iter()
             .skip(order_pos + 1)

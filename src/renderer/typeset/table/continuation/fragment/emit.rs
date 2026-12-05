@@ -2660,7 +2660,10 @@ impl TypesetEngine {
                             // 간격을 한 번씩 되돌린다. 앞 간격이 0 인 호스트는 값이 같다
                             // (07362 62쪽: 줄 위끝 536.85 − 앞 간격 6.67 + 오프셋 161.91 = 692.09
                             // = 배치 표 위끝, 한/글 첫 상자 51.2px).
-                            if st.pre_emitted_host_heights.contains_key(&input.source.para_index) {
+                            if st
+                                .pre_emitted_host_heights
+                                .contains_key(&input.source.para_index)
+                            {
                                 return anchor;
                             }
                             let stored_spacing_before = styles
