@@ -3,7 +3,7 @@
   "created_at": "2026-11-08T22:37:56.286882+09:00",
   "baseline_kind": "수용된 전쪽 검증과 개별 승인 조정을 반영한 보호 하한. CI·병합 상태는 별도 기록한다.",
   "table": "final.tsv",
-  "table_sha256": "34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf",
+  "table_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e",
   "row_count": 4046,
   "document_count": 23,
   "dataset_count": 46,
@@ -3361,7 +3361,7 @@
       ]
     },
     {
-      "document_id": "78e1720edfe2277d",
+      "document_id": "c0f945d2f6e0e778",
       "logical_key": "nested",
       "backend": "native",
       "input": {
@@ -3370,13 +3370,13 @@
         "bytes": 51712
       },
       "reference_pdf": {
-        "path": "pdf/review-integration-20261026/issue2007_nested_cell_pagination_42065-2020.pdf",
-        "sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
-        "bytes": 625577
+        "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+        "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+        "bytes": 990719
       },
       "identity": {
         "input_sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
-        "reference_pdf_sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
+        "reference_pdf_sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
         "compat": "2022",
         "dpi": 96,
         "profile": "print",
@@ -3384,8 +3384,22 @@
         "radius_px": 2
       },
       "page_count": 17,
-      "accepted_at": "2026-12-02T20:24:56+09:00",
+      "accepted_at": "2026-12-06T00:05:58+09:00",
       "source": {
+        "pr": null,
+        "evidence_commit": "b5b4a65728ca99f86e65323b31c7dd4a0e02c0c2",
+        "code_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+        "condition_evidence": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/validation.json",
+        "condition_evidence_sha256": "e630c9688860465f719ca36474f3722c8bc0806f002d7644f4ffe608f23b17cb",
+        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/native/candidate.tsv",
+        "sha256": "0d87f047ad8d039e01802fae3318fa74c45ee488a9d113d8f106d7f1f86f76e7",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "휴먼명조를 공급해 같은 한컴 2020 Print에 비교한 전쪽 TSV의 두 자리 표시값",
+        "document_filter": null
+      },
+      "minimum_display": "98.27",
+      "previous_source": {
         "pr": 9769,
         "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
         "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
@@ -3396,23 +3410,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
-        "document_filter": {
-          "document_id": "78e1720edfe2277d",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "98.35",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
-        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "78e1720edfe2277d",
           "backend": "native"
@@ -3598,11 +3595,27 @@
             "document_id": "78e1720edfe2277d",
             "backend": "native"
           }
+        },
+        {
+          "pr": 9769,
+          "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+          "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+          "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+          "document_filter": {
+            "document_id": "78e1720edfe2277d",
+            "backend": "native"
+          }
         }
       ]
     },
     {
-      "document_id": "78e1720edfe2277d",
+      "document_id": "c0f945d2f6e0e778",
       "logical_key": "nested",
       "backend": "wasm",
       "input": {
@@ -3611,13 +3624,13 @@
         "bytes": 51712
       },
       "reference_pdf": {
-        "path": "pdf/review-integration-20261026/issue2007_nested_cell_pagination_42065-2020.pdf",
-        "sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
-        "bytes": 625577
+        "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+        "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+        "bytes": 990719
       },
       "identity": {
         "input_sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
-        "reference_pdf_sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
+        "reference_pdf_sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
         "compat": "2022",
         "dpi": 96,
         "profile": "print",
@@ -3625,8 +3638,22 @@
         "radius_px": 2
       },
       "page_count": 17,
-      "accepted_at": "2026-12-02T20:24:56+09:00",
+      "accepted_at": "2026-12-06T00:05:58+09:00",
       "source": {
+        "pr": null,
+        "evidence_commit": "b5b4a65728ca99f86e65323b31c7dd4a0e02c0c2",
+        "code_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+        "condition_evidence": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/validation.json",
+        "condition_evidence_sha256": "e630c9688860465f719ca36474f3722c8bc0806f002d7644f4ffe608f23b17cb",
+        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/wasm/candidate.tsv",
+        "sha256": "713bc312351fe75bfffb9f83b3d102bdfb2ce188552984eba0c9c504596946f2",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "휴먼명조를 공급해 같은 한컴 2020 Print에 비교한 전쪽 TSV의 두 자리 표시값",
+        "document_filter": null
+      },
+      "minimum_display": "98.27",
+      "previous_source": {
         "pr": 9769,
         "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
         "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
@@ -3637,23 +3664,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
-        "document_filter": {
-          "document_id": "78e1720edfe2277d",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "98.35",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
-        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "78e1720edfe2277d",
           "backend": "wasm"
@@ -3790,6 +3800,22 @@
           "metric_column": "silhouette_raw_match_percent",
           "page_column": "page",
           "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "78e1720edfe2277d",
+            "backend": "wasm"
+          }
+        },
+        {
+          "pr": 9769,
+          "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+          "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+          "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
           "document_filter": {
             "document_id": "78e1720edfe2277d",
             "backend": "wasm"
@@ -4484,7 +4510,7 @@
       ]
     },
     {
-      "document_id": "a8e95b4accc79fa8",
+      "document_id": "7b7e89b07699ce2e",
       "logical_key": "issue7905",
       "backend": "native",
       "input": {
@@ -4493,13 +4519,13 @@
         "bytes": 140149
       },
       "reference_pdf": {
-        "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law_hancom2018_print.pdf",
-        "sha256": "1ce35eb7e2d6f93e41834215d6cf7653e3a09ea2fc544856b3df3a89e6d24511",
-        "bytes": 287952
+        "path": "pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf",
+        "sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+        "bytes": 288764
       },
       "identity": {
         "input_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
-        "reference_pdf_sha256": "1ce35eb7e2d6f93e41834215d6cf7653e3a09ea2fc544856b3df3a89e6d24511",
+        "reference_pdf_sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
         "compat": "2024",
         "dpi": 96,
         "profile": "print",
@@ -4507,8 +4533,22 @@
         "radius_px": 2
       },
       "page_count": 6,
-      "accepted_at": "2026-12-02T20:24:56+09:00",
+      "accepted_at": "2026-12-05T20:53:20+09:00",
       "source": {
+        "pr": null,
+        "evidence_commit": "829ba5998a6304c1ed1ad6a9e9a373ee68e9ae56",
+        "code_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+        "condition_evidence": "mydocs/pr/assets/issue7905/mcp-print-20261205/validation.json",
+        "condition_evidence_sha256": "9a6e6c42418ff27e1d4bf7f4aadfd94f69c8378d3ece0da79b11b56856b6b6b4",
+        "path": "mydocs/pr/assets/issue7905/mcp-print-20261205/native-candidate.tsv",
+        "sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "새 한컴 Print를 기준으로 한 전쪽 TSV의 공식 소수 둘째 자리 표시값",
+        "document_filter": null
+      },
+      "minimum_display": "98.81",
+      "previous_source": {
         "pr": 9769,
         "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
         "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
@@ -4519,23 +4559,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
-        "document_filter": {
-          "document_id": "a8e95b4accc79fa8",
-          "backend": "native"
-        }
-      },
-      "minimum_display": "98.86",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
-        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "a8e95b4accc79fa8",
           "backend": "native"
@@ -4650,11 +4673,27 @@
             "document_id": "a8e95b4accc79fa8",
             "backend": "native"
           }
+        },
+        {
+          "pr": 9769,
+          "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+          "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+          "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
+          "document_filter": {
+            "document_id": "a8e95b4accc79fa8",
+            "backend": "native"
+          }
         }
       ]
     },
     {
-      "document_id": "a8e95b4accc79fa8",
+      "document_id": "7b7e89b07699ce2e",
       "logical_key": "issue7905",
       "backend": "wasm",
       "input": {
@@ -4663,13 +4702,13 @@
         "bytes": 140149
       },
       "reference_pdf": {
-        "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law_hancom2018_print.pdf",
-        "sha256": "1ce35eb7e2d6f93e41834215d6cf7653e3a09ea2fc544856b3df3a89e6d24511",
-        "bytes": 287952
+        "path": "pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf",
+        "sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+        "bytes": 288764
       },
       "identity": {
         "input_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
-        "reference_pdf_sha256": "1ce35eb7e2d6f93e41834215d6cf7653e3a09ea2fc544856b3df3a89e6d24511",
+        "reference_pdf_sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
         "compat": "2024",
         "dpi": 96,
         "profile": "print",
@@ -4677,8 +4716,22 @@
         "radius_px": 2
       },
       "page_count": 6,
-      "accepted_at": "2026-12-02T20:24:56+09:00",
+      "accepted_at": "2026-12-05T20:53:20+09:00",
       "source": {
+        "pr": null,
+        "evidence_commit": "829ba5998a6304c1ed1ad6a9e9a373ee68e9ae56",
+        "code_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+        "condition_evidence": "mydocs/pr/assets/issue7905/mcp-print-20261205/validation.json",
+        "condition_evidence_sha256": "9a6e6c42418ff27e1d4bf7f4aadfd94f69c8378d3ece0da79b11b56856b6b6b4",
+        "path": "mydocs/pr/assets/issue7905/mcp-print-20261205/wasm-candidate.tsv",
+        "sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "새 한컴 Print를 기준으로 한 전쪽 TSV의 공식 소수 둘째 자리 표시값",
+        "document_filter": null
+      },
+      "minimum_display": "98.82",
+      "previous_source": {
         "pr": 9769,
         "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
         "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
@@ -4689,23 +4742,6 @@
         "metric_column": "silhouette_raw_match_percent",
         "page_column": "page",
         "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
-        "document_filter": {
-          "document_id": "a8e95b4accc79fa8",
-          "backend": "wasm"
-        }
-      },
-      "minimum_display": "98.86",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "e5180a081589e4d28266277ee7592f459907786d",
-        "code_commit": "248d6124d69a7f2ff2b94df00707572141647922",
-        "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/conditions.json",
-        "condition_evidence_sha256": "51bcdc8e86a9bd6d5b1d8ee3feb8b5cc2755a322c2ac062c7cef837902137d2a",
-        "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-hft-v4-20261202/observed-pages.tsv",
-        "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
         "document_filter": {
           "document_id": "a8e95b4accc79fa8",
           "backend": "wasm"
@@ -4816,6 +4852,22 @@
           "metric_column": "silhouette_raw_match_percent",
           "page_column": "page",
           "precision": "macOS rhwp-hft-v4 전쪽 Visual Sweep TSV의 두 자리 표시값",
+          "document_filter": {
+            "document_id": "a8e95b4accc79fa8",
+            "backend": "wasm"
+          }
+        },
+        {
+          "pr": 9769,
+          "evidence_commit": "738b91dfef73c3af40439b2846e429ec8f7affd3",
+          "code_commit": "54cc59ece4ecf9d13887071b83a1de549f371941",
+          "condition_evidence": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/conditions.json",
+          "condition_evidence_sha256": "201e0c56f6338f66825d488bbf216e9bfc55b27f09af6f5dfdd6ffc08bdc2b03",
+          "path": "mydocs/pr/assets/visual-protected-baseline/updates/mac-windows-font-alignment-20261202/observed-pages.tsv",
+          "sha256": "cf912f8e09bff6707325f7f7809b7d2c7583a578c0b4eb9a401c30399e29f315",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "Windows와 동일한 바탕·맑은 고딕 파일을 공급한 macOS 전쪽 Visual Sweep TSV 두 자리 표시값",
           "document_filter": {
             "document_id": "a8e95b4accc79fa8",
             "backend": "wasm"
@@ -8553,9 +8605,35 @@
       "evaluated_row_count": 4046,
       "decreased_row_count": 0,
       "increased_row_count": 0
+    },
+    {
+      "pr": null,
+      "accepted_at": "2026-12-05T20:53:20+09:00",
+      "evidence_commit": "829ba5998a6304c1ed1ad6a9e9a373ee68e9ae56",
+      "code_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+      "condition_evidence": "mydocs/pr/assets/issue7905/mcp-print-20261205/validation.json",
+      "condition_evidence_sha256": "9a6e6c42418ff27e1d4bf7f4aadfd94f69c8378d3ece0da79b11b56856b6b6b4",
+      "registration_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/issue7905-mcp-print-20261205.json",
+      "acceptance_basis": "한컴 2020 Print에서 원본 한양신명조의 CID TrueType 내장을 확인한 독립 기준 PDF 교체",
+      "evaluated_row_count": 12,
+      "increased_row_count": 0,
+      "decreased_row_count": 5
+    },
+    {
+      "pr": null,
+      "accepted_at": "2026-12-06T00:05:58+09:00",
+      "evidence_commit": "b5b4a65728ca99f86e65323b31c7dd4a0e02c0c2",
+      "code_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+      "condition_evidence": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/validation.json",
+      "condition_evidence_sha256": "e630c9688860465f719ca36474f3722c8bc0806f002d7644f4ffe608f23b17cb",
+      "registration_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/nested-win10-ted-print-20261206.json",
+      "acceptance_basis": "한컴 2020 Print에 사용된 휴먼명조를 공급해 중첩 표 Native·fresh WASM 17쪽의 최저 98.27%를 검증. 새 기준 PDF는 별도 신원으로 등록.",
+      "evaluated_row_count": 34,
+      "increased_row_count": 4,
+      "decreased_row_count": 7
     }
   ],
-  "updated_at": "2026-12-02T20:24:56+09:00",
-  "previous_table_sha256": "34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf",
+  "updated_at": "2026-12-06T00:05:58+09:00",
+  "previous_table_sha256": "c724070c5055322f0d0adbb9d2698360ac49e063292458d7c32715bddea8ee94",
   "deduplication_scope": "source_dataset_count·removed_duplicate_datasets·deduplicated_sources는 최초 통합의 이력이다. 현행 46개 데이터셋은 기존 18문서·36개 데이터셋의 수용 출처와 후속 상승 기록을 보존하고, 2026-11-18의 동일 최종 전쪽 실행에서 다섯 원본·10개 데이터셋을 추가한 결과다. 각 데이터셋의 source와 source_history를 따른다."
 }

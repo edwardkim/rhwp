@@ -77,6 +77,22 @@ impl LayoutEngine {
         // (wrap 처리 포함) 뒤로 옮김. 그 전에는 placeholder 로 default 값 사용.
         let _ = is_single_pic;
         let comp = composed.get(para_index);
+        let owner_line = control_line_seg_index(para, control_index);
+        // 앞 쪽에서 끝난 같은 문단의 표 줄은 다음 쪽 그림의 원점과 전진량에 포함하지 않는다.
+        let restarted_line = owner_line
+            .and_then(|line| line.checked_sub(1))
+            .and_then(|previous| para.line_segs.get(previous..=previous + 1))
+            .filter(|lines| {
+                !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+                    && crate::renderer::typeset::stored_line_restarts_page(&lines[0], &lines[1])
+                    && page_content.column_contents.iter().any(|column| {
+                        matches!(column.items.first(), Some(PageItem::Shape {
+                            para_index: owner, control_index: control,
+                        }) if (*owner, *control) == (para_index, control_index))
+                    })
+            })
+            .map(|lines| &lines[1]);
         // sibling 자리차지 표 예약은 통짜 배치 가정이다 — 표가 분할
         // 이월된 쪽에서는 "문단 시작 + 전체 표 높이"가 단 하단을 넘어
         // tac 그림이 쪽 밖에 그려진다(재현 문서 A 셀 Enter: 로고만
@@ -92,9 +108,13 @@ impl LayoutEngine {
             }
         };
         // [#8441] 저장 줄 사다리로 정한 줄 위치가 있으면 그것이 원점이다.
-        let default_pic_y = stored_line_y.unwrap_or_else(|| {
-            self.compute_tac_picture_shape_y(para, comp, styles, para_y_for_pic, pic_h)
-        });
+        let default_pic_y = if restarted_line.is_some() {
+            y_offset
+        } else {
+            stored_line_y.unwrap_or_else(|| {
+                self.compute_tac_picture_shape_y(para, comp, styles, para_y_for_pic, pic_h)
+            })
+        };
         let para_style_id = comp
             .map(|c| c.para_style_id as usize)
             .unwrap_or(para.para_shape_id as usize);
@@ -216,7 +236,6 @@ impl LayoutEngine {
         // 문단의 일부 줄만 이 쪽에 낸 항목도 그 줄에 실린 그림의 줄 전진을 이미 소비한다.
         // 줄 높이를 여기서 다시 더하면 같은 그림 줄이 두 번 전진한다(07612 52쪽 문단 240:
         // 저장 vpos 0 으로 되감긴 줄 1 의 글자처럼 취급한 그림 — 뒤 문단 241 이 338px 아래로).
-        let owner_line = control_line_seg_index(para, control_index);
         let line_owner_item = has_full_para_item
             || page_content.column_contents.iter().any(|cc| {
                 cc.items.iter().any(|it| {
@@ -285,6 +304,13 @@ impl LayoutEngine {
                 entry.line_height = box_h;
             }
         }
+
+        let line_advance = || {
+            restarted_line
+                .or_else(|| para.line_segs.first())
+                .map(|line| hwpunit_to_px(line.line_height + line.line_spacing, self.dpi))
+                .unwrap_or(pic_h)
+        };
 
         if !already_registered && !para_path_draws_picture {
             let bin_data_id = pic.image_attr.bin_data_id;
@@ -359,11 +385,6 @@ impl LayoutEngine {
                 // 진행 안 함 (y_offset 유지). 시퀀스 마지막 picture 또는 단일 picture
                 // 에서만 advance — 다음 paragraph 가 가로 분배 영역 아래로 진행.
                 if !line_owner_item {
-                    let line_advance = para
-                        .line_segs
-                        .first()
-                        .map(|ls| hwpunit_to_px(ls.line_height + ls.line_spacing, self.dpi))
-                        .unwrap_or(pic_h);
                     if is_single_pic || is_last_in_seq {
                         // 시퀀스 마지막: state 의 line_height (시퀀스 최대 height) 기반 advance
                         let line_top_y = para_inline_state
@@ -374,7 +395,7 @@ impl LayoutEngine {
                             .get(&para_index)
                             .map(|s| s.line_height)
                             .unwrap_or(pic_h);
-                        result_y = line_top_y + line_advance.max(line_height);
+                        result_y = line_top_y + line_advance().max(line_height);
                     }
                     // 중간 picture: result_y = y_offset (그대로 유지, line 4527 의 default)
                 }
@@ -385,11 +406,6 @@ impl LayoutEngine {
             // [Task #1151 v9 결함 D] 가로 분배 시퀀스의 중간 picture 는 result_y
             // 진행 안 함 (y_offset 유지). 시퀀스 마지막 picture 또는 단일 picture
             // 에서만 advance — 다음 paragraph 가 가로 분배 영역 아래로 진행.
-            let line_advance = para
-                .line_segs
-                .first()
-                .map(|ls| hwpunit_to_px(ls.line_height + ls.line_spacing, self.dpi))
-                .unwrap_or(pic_h);
             if is_single_pic || is_last_in_seq {
                 // 시퀀스 마지막: state 의 line_height (시퀀스 최대 height) 기반 advance
                 let line_top_y = para_inline_state
@@ -400,7 +416,7 @@ impl LayoutEngine {
                     .get(&para_index)
                     .map(|s| s.line_height)
                     .unwrap_or(pic_h);
-                result_y = line_top_y + line_advance.max(line_height);
+                result_y = line_top_y + line_advance().max(line_height);
             }
             // 중간 picture: result_y = y_offset (그대로 유지, line 4527 의 default)
         }

@@ -1933,8 +1933,13 @@ pub struct MeasuredCell {
     /// 그 표의 행 수 또는 현재 재조판 프레임이 발행한 중첩 분할 줄 수다.
     /// 아니면0. `is_row_splittable`가 실제 셀 유닛 컷의 시도 가능성을 판정한다.
     pub nested_split_row_count: usize,
+    /// [#8688] 글줄 뒤에 문단 기준 자리차지 그림(비글자취급)이 있다. 한/글 2024·2020 Print
+    /// 합성 대조에서 «나눔» 행의 이 그림이 남은 공간에 들지 않으면 그림만 다음 조각으로
+    /// 넘어가고 칸의 글줄은 현재 조각에 남는다. 그래서 글줄이 하나뿐인 행도 그 그림 앞에서
+    /// 나눌 수 있다.
+    pub deferrable_top_and_bottom_picture: bool,
 }
-crate::storage::clone_fields!(MeasuredCell, {row, col, row_span, padding_top, padding_bottom, content_width, line_heights, total_content_height, para_line_counts, has_nested_table, nested_split_row_count});
+crate::storage::clone_fields!(MeasuredCell, {row, col, row_span, padding_top, padding_bottom, content_width, line_heights, total_content_height, para_line_counts, has_nested_table, nested_split_row_count, deferrable_top_and_bottom_picture});
 
 /// 구역 전체의 측정 결과.
 ///
@@ -3017,7 +3022,16 @@ impl HeightMeasurer {
                 {
                     // 개체의 전체 점유를 측정한다. 호스트 줄과 겹치는 몫의
                     // 분리는 선택된 실제 줄을 아는 CellUnit 소비자가 맡는다.
-                    return Ok(band.height);
+                    // [#8688] 그림 아래로 밀린 호스트 줄은 띠와 겹치지 않는다(한/글 2024 Print:
+                    // 1행 표 행 = 안 여백 + 그림 + 줄 1100HU, 마지막 줄 간격 제외).
+                    let below = if band.host_line_below {
+                        para.line_segs
+                            .first()
+                            .map_or(0.0, |line| hwpunit_to_px(line.line_height, self.dpi))
+                    } else {
+                        0.0
+                    };
+                    return Ok(band.height + below);
                 }
                 if let Some(height) =
                     crate::renderer::float_placement::unstored_cell_topbottom_stack_height(
@@ -6657,6 +6671,13 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                         .next()
                         .unwrap_or(0)
                         .max(reflowed_nested_unit_count);
+    let deferrable_top_and_bottom_picture = !line_heights.is_empty()
+                        && cell.paragraphs.iter().any(|p| {
+                            p.controls.iter().any(|c| {
+                                matches!(c, Control::Picture(pic)
+                                    if crate::renderer::float_placement::is_para_topbottom_float(&pic.common))
+                            })
+                        });
     Ok(MeasuredCell {
                         row: cell.row as usize,
                         col: cell.col as usize,
@@ -6669,6 +6690,7 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                         para_line_counts,
                         has_nested_table,
                         nested_split_row_count,
+                        deferrable_top_and_bottom_picture,
                     })
 }))?
         };
@@ -7309,9 +7331,11 @@ impl MeasuredTable {
             return false;
         }
         // [Task #1073] 다줄 셀 또는 per-중첩행 분해 가능한 중첩 표 셀(2행 이상)이면 분할 가능.
-        cells_in_row
-            .iter()
-            .any(|c| c.line_heights.len() > 1 || c.nested_split_row_count > 1)
+        cells_in_row.iter().any(|c| {
+            c.line_heights.len() > 1
+                || c.nested_split_row_count > 1
+                || c.deferrable_top_and_bottom_picture
+        })
     }
 
     /// 지정 행에서 첫 번째 줄의 최소 높이를 반환한다 (인트라-로우 분할 가능 여부 판단용).

@@ -162,6 +162,9 @@ issue8641/labor_standards_report.hwp	2
 # 글자 조각끼리 겹치는 기존 형상 90건(11~53쪽 등)이다. 수정 전(devel 08963f6825) 104건 중 15쪽 표 셀 각주
 # 14건이 이 PR 로 사라지고 나머지 90건은 수정 전과 같다. #8677 최종보고서의 27쪽 14건은 이 PR 로 0건이라 행을 뺀다.
 issue8685/1311000-201100125_saemaul_oda_pilot_report.hwp	90
+# #8688 새 표본(심결제도 연구보고서, 한/글 2024 Print 132쪽): 41쪽 표 칸 4의 두 글줄 상자가 3.2px 겹친다.
+# 수정 전(devel dbabf7f88a)과 수정 후의 쪽·경로·건수가 같은 1건이며 41쪽 raw Native 99.99다.
+issue8688/1079930-202300001_simgyeol_report.hwp	1
 issue8773/field_led_wide_table.hwpx	1
 issue8773/field_led_wide_table_nofield.hwpx	1
 # #8684 신규 합성 표본(#8773 원본 36479199 의 문단 5 제어만 바꾼 것과 그 한/글 2020 재저장본): 1쪽 제목 두 줄

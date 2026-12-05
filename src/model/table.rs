@@ -2180,12 +2180,25 @@ impl Table {
             .and_then(|heights| heights.get(row_idx as usize).copied());
         let original_height = self.common.height;
 
-        // 삭제 행을 걸치는 병합 셀: row_span 축소
+        // 삭제 행의 높이 (병합 셀 height 축소용). row_span 1 셀이 없는 행은
+        // 높이를 알 수 없으므로(0) 병합 셀 height 를 건드리지 않는다.
+        let deleted_height = self
+            .get_raw_row_heights()
+            .get(row_idx as usize)
+            .copied()
+            .unwrap_or(0);
+
+        // 삭제 행을 걸치는 병합 셀: row_span 축소, height 축소
         // [#4264] row/row_span은 파일에서 그대로 온 u16이라 saturating_add 없이
         // 더하면 오버플로 패닉한다(rebuild_grid()와 동일 원인).
+        // [#9095] 병합 셀 height 는 덮는 행 높이의 합이므로 지운 행 높이만큼
+        // 함께 줄인다. 줄이지 않으면 남은 행 높이를 병합 셀이 혼자 정한다.
         for cell in &mut self.cells {
             if cell.row < row_idx && cell.row.saturating_add(cell.row_span) > row_idx {
                 cell.row_span -= 1;
+                if cell.height > deleted_height {
+                    cell.height -= deleted_height;
+                }
             }
         }
 
@@ -2197,6 +2210,9 @@ impl Table {
         for cell in &mut self.cells {
             if cell.row == row_idx && cell.row_span > 1 {
                 cell.row_span -= 1;
+                if cell.height > deleted_height {
+                    cell.height -= deleted_height;
+                }
             }
         }
 

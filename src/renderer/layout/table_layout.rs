@@ -9876,6 +9876,28 @@ impl LayoutEngine {
                                             },
                                         )
                                     });
+                                // [#8688] 빈 문단의 첫 줄을 이 그림이 민 저장 형상(#6110)도 칸 세로
+                                // 정렬은 그림과 밀린 줄을 담은 저장 내용 묶음 전체에 적용된다(#8737).
+                                // 그림만 가운데에 두면 밀린 줄 높이의 절반만큼 내려간다(심결제도
+                                // 보고서 97쪽 pi=923: 칸 안 591.8px = 그림 577.1 + 줄 14.7, 한/글은 위끝).
+                                let pushed_line_block_origin = (vpos_is_this_floats_own_displacement
+                                    && !closed_centered_picture
+                                    && (self.profile.get().hwp5_stored_pagination_layout()
+                                        || self.profile.get().hwpx_stored_layout()))
+                                .then(|| {
+                                    crate::renderer::float_placement::stored_cell_picture_pushed_line_origin_hu(
+                                        &cell.paragraphs, cp_idx, &pic.common,
+                                    )
+                                })
+                                .flatten()
+                                .map(|origin| {
+                                    crate::renderer::float_placement::stored_cell_block_align_shift(
+                                        effective_valign,
+                                        inner_height,
+                                        &cell.paragraphs,
+                                        self.dpi,
+                                    ) + hwpunit_to_px(origin, self.dpi)
+                                });
                                 // [#5833] 문단마다 float 그림이 하나씩 놓인 **다문단** 셀은
                                 // 한글이 그림을 흐름으로 직렬 적층하고 셀 valign 은 블록
                                 // 전체에 적용한다. 기저를 (센터링이 반영된) text_y_start 로
@@ -9957,6 +9979,8 @@ impl LayoutEngine {
                                     base + vpos_px + v_off
                                 } else if let Some(vpos_px) = stored_flow_vpos {
                                     content_top + vpos_px + v_off
+                                } else if let Some(block_px) = pushed_line_block_origin {
+                                    content_top + block_px + v_off
                                 } else {
                                     match effective_valign {
                                         VerticalAlign::Top => content_top + v_off,
@@ -20518,8 +20542,14 @@ impl LayoutEngine {
                     .iter()
                     .map(|unit| unit.height)
                     .sum();
+                // [#8688] 호스트 글줄이 그림 아래로 밀리면 글줄 전진은 띠와 겹치지 않는다.
+                let overlapped_host = if band.host_line_below {
+                    0.0
+                } else {
+                    host_advance
+                };
                 (
-                    (band.height + spacing_before + spacing_after - host_advance).max(0.0),
+                    (band.height + spacing_before + spacing_after - overlapped_host).max(0.0),
                     band.height,
                 )
             } else {
@@ -21825,6 +21855,40 @@ impl LayoutEngine {
                 )
             })
             .fold(0.0, f64::max)
+    }
+
+    /// [#8688] 컷이 칸의 글줄을 소비하고 문단 기준 자리차지 그림의 몫 바로 앞에서 멈추는가.
+    /// 한/글 2024·2020 Print 합성 대조: «나눔» 행에서 남은 공간에 들지 않는 이 그림만 다음
+    /// 조각으로 넘어가고, 앞 글줄은 한 줄(안 여백 포함 18.4px)이어도 현재 쪽 끝 조각에 남는다.
+    pub(crate) fn row_cut_ends_before_deferred_picture(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let order = self.indexed_row_cut_cell_order(table, row);
+        order.iter().enumerate().any(|(index, &cell_index)| {
+            let Some(cell) = table.cells.get(cell_index) else {
+                return false;
+            };
+            if cell.row as usize != row {
+                return false;
+            }
+            let units = self.cell_units(cell, table, styles);
+            let start = start_cut.get(index).copied().unwrap_or(0);
+            let Some(&end) = end_cut.get(index) else {
+                return false;
+            };
+            end > start
+                && end < units.len()
+                && units[end].top_and_bottom_flow
+                && units[end].non_inline_control_range.is_some()
+                && units[start..end]
+                    .iter()
+                    .all(|unit| unit.non_inline_control_range.is_none())
+        })
     }
 
     pub(crate) fn row_cut_ends_at_stored_page_reset(
@@ -23466,8 +23530,13 @@ impl LayoutEngine {
     }
 
     /// 컷 끝 `j` 가 자리차지 그림 몫(`non_inline_control_range` 를 가진 유닛) 바로 앞이고 그 앞에
-    /// 같은 빈 앵커 문단의 줄 유닛이 있으면, 그 문단의 첫 유닛까지 되감는다.
-    fn rewind_topandbottom_anchor_lines(
+    /// 같은 빈 앵커 문단의 합성 줄 유닛만 있으면, 그 문단의 첫 유닛까지 되감는다.
+    ///
+    /// [#8688] 저장 줄이 있는 빈 앵커 문단은 한/글 Print가 글줄 띠를 이 조각에 남기고 그림만
+    /// 다음 조각으로 넘긴다(`row_cut_ends_before_deferred_picture`). 저장 줄이 없는(빈 배열 또는 구현 합성 줄뿐인) 사진 칸은
+    /// 합성 자리 줄이 그림 위끝에 흡수되므로 그 줄을 다음 조각으로 되감아 사진 칸 전체를 그린다
+    /// (#9702 `topbottom_photo_rows_page_fill`).
+    fn rewind_unstored_topandbottom_anchor_lines(
         cell: &crate::model::table::Cell,
         units: &[CellUnit],
         start: usize,
@@ -23483,13 +23552,12 @@ impl LayoutEngine {
             return;
         }
         let para_idx = units[cut].para_idx;
-        // 근거는 글자 없는 앵커 문단(그림만 단 줄)이다. 글자가 있는 앵커 문단의 분할은 확인하지
-        // 않았으므로 종전 컷을 둔다.
-        if !cell
-            .paragraphs
-            .get(para_idx)
-            .is_some_and(|para| para.text.trim().is_empty())
-        {
+        if !cell.paragraphs.get(para_idx).is_some_and(|para| {
+            para.text.trim().is_empty()
+                && para.line_segs.iter().all(|line| {
+                    line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                })
+        }) {
             return;
         }
         let mut first = cut;
@@ -26769,10 +26837,9 @@ impl LayoutEngine {
                 // 남겨 continuation 에서 선행 설명 박스가 사라지지 않게 한다.
             }
             if j < units.len() {
-                // [#8472] 자리차지 그림의 몫은 그 그림을 단 문단의 글줄과 한 덩어리다.
-                // 문단 글줄만 이 조각에 두고 그림 몫을 다음 조각으로 넘기면 그림이 앵커 문단과
-                // 떨어져 다음 쪽 첫머리로 흐른다. 한/글은 그 문단부터 다음 조각에서 시작한다.
-                Self::rewind_topandbottom_anchor_lines(cell, &units, start, &mut j, &mut h);
+                Self::rewind_unstored_topandbottom_anchor_lines(
+                    cell, &units, start, &mut j, &mut h,
+                );
             }
             if j < units.len()
                 && units[j..].iter().enumerate().any(|(offset, unit)| {
@@ -27028,7 +27095,9 @@ impl LayoutEngine {
                 // `advance_row_cut` 과 같은 후처리다.
             }
             if j < units.len() {
-                Self::rewind_topandbottom_anchor_lines(cell, &units, start, &mut j, &mut h);
+                Self::rewind_unstored_topandbottom_anchor_lines(
+                    cell, &units, start, &mut j, &mut h,
+                );
             }
             if j < units.len()
                 && units[j..].iter().any(|unit| unit.hard_break_before)

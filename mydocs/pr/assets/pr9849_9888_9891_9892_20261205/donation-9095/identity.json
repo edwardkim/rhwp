@@ -1,0 +1,21 @@
+{
+  "original": "samples/2025년 기부·답례품 실적 지자체 보고서_양식.hwpx",
+  "base_code_sha": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+  "code_sha": "7cc6a7410a49b2c649818bcc8f7c5f1090a8ed6f",
+  "reference_input_sha256": "9678083049758442c20cde27be233e58a2d8934ff96dfa64639588e07866156b",
+  "edited_input_sha256": "a8ef888623d79e315207b95d505471ac492c91e891c8e3fec0c9ed803f7e8e0b",
+  "reference_pdf": "pdf/issue9095/donation-rows-3-to-14-deleted-2020.pdf",
+  "reference_pdf_sha256": "d187978127dbc251003d89bd56ee01e680e7ada81a7e4e4e201c220414663e20",
+  "pdf_provenance": {
+    "engine": "한컴 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "mcp_job_id": "b767ee5b-a4a0-4313-a5a2-87d67cff5144",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "pages": 30
+  },
+  "dpi": 96,
+  "compat": "2022",
+  "canvas_artifact_sha256": "c807792b4c2d48f140cfd5dd9573c687d7dfa453dda176123195ee9140448e4d",
+  "native_artifact_sha256": "1de64518a6eee4e34b63e37551d31a9d5f643594f82c579fb568d2748d1108c1"
+}

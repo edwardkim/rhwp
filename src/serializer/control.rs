@@ -2554,14 +2554,23 @@ fn serialize_ole_data(ole: &OleShape) -> Vec<u8> {
         return ole.raw_tag_data.clone();
     }
 
+    // [#9893] 파서(`parse_ole_shape`)가 읽는 26바이트 배치로 쓴다: 속성, extent,
+    // BinData ID(UINT16), 테두리 색·두께·속성. 종전엔 BinData ID 를 UINT32 로 써
+    // 테두리 자리가 0 이 됐다. 속성 값은 읽은 레코드의 것을 이어 쓴다.
+    let property = ole
+        .raw_tag_data
+        .first_chunk::<4>()
+        .map_or(1, |bytes| u32::from_le_bytes(*bytes));
+    let border = &ole.drawing.border_line;
     let mut w = ByteWriter::new();
-    w.write_u32(1).unwrap(); // property/type
+    w.write_u32(property).unwrap();
     w.write_i32(ole.extent_x).unwrap();
     w.write_i32(ole.extent_y).unwrap();
-    w.write_u32(ole.bin_data_id).unwrap();
-    w.write_u32(0).unwrap();
-    w.write_u32(0).unwrap();
-    w.write_u16(0).unwrap();
+    // HWP BinData ID 는 UINT16 이다(DocInfo BinData 목록 번호).
+    w.write_u16(ole.bin_data_id as u16).unwrap();
+    w.write_u32(border.color).unwrap();
+    w.write_i32(border.width).unwrap();
+    w.write_u32(border.attr).unwrap();
     w.into_bytes()
 }
 

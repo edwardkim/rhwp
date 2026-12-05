@@ -106,3 +106,64 @@ pub(super) fn offset_table_has_stored_outer_box(
         + i64::from(table.outer_margin_bottom);
     stored_advance > 0 && (stored_advance - outer_advance).abs() <= 1
 }
+
+/// [#8688] The empty host's own stored line can carry the outer-box proof as
+/// well: Hancom pushes that line below the table, so its vpos is the host top
+/// (the previous paragraph's stored end) plus the physical outer box. The
+/// visible table then starts one outer-top margin below the paragraph top
+/// (심결제도 연구보고서 108쪽 pi=968: 800 + 1500 + 1052 + 1000 = 4352,
+/// 4352 + 141 + 37329 + 141 = 41963, 한/글 2024 Print 위 괘선 191.5px).
+pub(super) fn pushed_host_line_proves_outer_box(
+    native_hwp5_layout: bool,
+    previous: Option<(&Paragraph, f64)>,
+    para: &Paragraph,
+    table: &Table,
+) -> bool {
+    let common = &table.common;
+    // 쪽 번호 위치 제어는 문단에 배치 상자를 추가하지 않는다.
+    let mut objects = para
+        .controls
+        .iter()
+        .filter(|control| !matches!(control, Control::PageNumberPos(_)));
+    if !native_hwp5_layout
+        || para_has_non_whitespace_text(para)
+        || !matches!(objects.next(), Some(Control::Table(object)) if std::ptr::eq(object.as_ref(), table))
+        || objects.next().is_some()
+        || common.treat_as_char
+        || !matches!(common.text_wrap, TextWrap::TopAndBottom)
+        || !matches!(common.vert_rel_to, VertRelTo::Para)
+        || !matches!(common.vert_align, VertAlign::Top)
+        // 음수 오프셋을 문단 위에서 제한한 결과도 호스트 저장 줄이 증명할 수 있다.
+        || signed_hwpunit(common.vertical_offset) > 0
+        || signed_hwpunit(common.height) <= 0
+        || table.caption.is_some()
+        || table.outer_margin_top <= 0
+    {
+        return false;
+    }
+    let Some((previous, previous_after_hu)) = previous else {
+        return false;
+    };
+    let (Some(host), Some(last)) = (
+        para.line_segs.iter().find(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                && line.line_height > 0
+        }),
+        previous.line_segs.last().filter(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        }),
+    ) else {
+        return false;
+    };
+    if host.vertical_pos <= last.vertical_pos {
+        return false;
+    }
+    let host_top = f64::from(last.vertical_pos)
+        + f64::from(last.line_height)
+        + f64::from(last.line_spacing)
+        + previous_after_hu;
+    let outer = f64::from(signed_hwpunit(common.height))
+        + f64::from(table.outer_margin_top)
+        + f64::from(table.outer_margin_bottom);
+    (f64::from(host.vertical_pos) - (host_top + outer)).abs() <= 1.0
+}

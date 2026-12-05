@@ -2518,7 +2518,26 @@ impl LayoutEngine {
             } else if let Some(height) = declared_opening_content_height {
                 // 인증한 프레임은 원본 잉크 경계에서 끝난다. 첫 빈 띠와 문단 사이 빈 띠도
                 // 내용에 속하며, 보이는 줄 전진량만 합산할 때 빠져도 소유를 보존한다.
-                height
+                // 첫 조각이 저장 글줄 하나만 품고 다음 문단이 0에서 재시작하면
+                // 그 줄 뒤의 남는 띠는 가운데 정렬에 배분한다. 심결제도 108쪽:
+                // (1948 - 위아래 패딩 282 - 줄 높이 1000) / 2 = 333HU.
+                if declared_opening_frame_owns_alignment
+                    && effective_align == VerticalAlign::Center
+                    && cut_units == Some((0, 1))
+                {
+                    cell.paragraphs
+                        .first()
+                        .filter(|para| {
+                            para.controls.is_empty() && super::para_has_visible_text(para)
+                        })
+                        .and_then(|para| match para.line_segs.as_slice() {
+                            [line] if line.vertical_pos == 0 => Some(line.line_height),
+                            _ => None,
+                        })
+                        .map_or(height, |line_height| hwpunit_to_px(line_height, self.dpi))
+                } else {
+                    height
+                }
             } else if let Some(height) = stored_page_content_height {
                 // 같은 컷의 예약이 보존한 원본 쪽 프레임을 정렬에도 사용한다.
                 height
@@ -7419,6 +7438,7 @@ impl LayoutEngine {
             && matches!(
                 table.layout_page_break(),
                 crate::model::table::TablePageBreak::RowBreak
+                    | crate::model::table::TablePageBreak::CellBreak
             )
             && enclosing_cell_ctx.is_none()
             && col_node.children.is_empty()
@@ -8053,9 +8073,10 @@ impl LayoutEngine {
             && !(end_row_owns_stored_frame && end_row_height_override.is_some())
             && end_cut.iter().any(|&unit| unit > 0)
         {
+            // [#8688] 쪽 나누기는 각주 영역을 뺀 높이로 이 조각을 잘랐다. 상자도 같은 끝에 둔다.
             let box_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
                 table,
-                col_area.y + col_area.height,
+                self.column_flow_bottom(col_area),
                 self.dpi,
             );
             let source_content_height = table.cells.first().and_then(|cell| {
@@ -8112,9 +8133,24 @@ impl LayoutEngine {
             let stored_cell_spans_page_box = table.cells.first().is_some_and(|cell| {
                 // 일반 재조판 줄에는 저장된 전쪽 상자가 없다. 위 정렬만으로
                 // 스캔의 내용 컷을 쪽 하단까지 다시 늘리지 않는다.
+                // [#8688] 저장 높이는 모든 조각 상자의 합이므로, 앞 조각이 이미 쓴 높이를
+                // 더해도 이 쪽 상자를 덮어야 한다. 심결제도 보고서 pi=82(h 966px)는 앞 조각
+                // 124px 뒤 이 쪽 상자 872px를 덮지 못하고, 한/글도 내용 끝(858px)에서 닫는다.
+                let consumed_before = if is_continuation {
+                    let start = start_cut.first().copied().unwrap_or(0);
+                    let units = self.cell_units(cell, table, styles);
+                    let padding = cell.effective_padding(&table.padding);
+                    units[..start.min(units.len())]
+                        .iter()
+                        .map(|unit| unit.height)
+                        .sum::<f64>()
+                        + hwpunit_to_px(i32::from(padding.top), self.dpi)
+                } else {
+                    0.0
+                };
                 (content_is_top_anchored && !self.cell_uses_plain_reflow_units(cell, table))
                     || hwpunit_to_px(cell.height.min(i32::MAX as u32) as i32, self.dpi) + 0.5
-                        >= pinned_height
+                        >= consumed_before + pinned_height
             });
             if stored_cell_spans_page_box && !projected_content {
                 // 내용 행 높이에는 조각 마지막 줄 뒤 줄간격이 들어 있어 상자보다 클 수 있다
@@ -8292,9 +8328,10 @@ impl LayoutEngine {
                     .filter(|&row| row_heights[row] > 0.0)
                     .map(|row| row_heights[row] + cell_spacing)
                     .sum::<f64>();
+            // [#8688] 쪽 나누기는 각주 영역을 뺀 높이로 이 조각을 잘랐다. 상자도 같은 끝에 둔다.
             let box_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
                 table,
-                col_area.y + col_area.height,
+                self.column_flow_bottom(col_area),
                 self.dpi,
             );
             let pinned_height = (box_bottom - row_top).max(0.0);
@@ -8400,16 +8437,55 @@ impl LayoutEngine {
         // (p167 pi=1775 좌단이 본문 94.49 에서 98.27 이 아니라 102.04 로 갔다).
         // 세로는 저장 사다리가 세로 outer box 만 증명하므로 그대로 복원한다.
 
+        // 글줄이 있는 CellBreak 첫 조각이 저장 문단 윗변 + 오프셋에 놓이면
+        // 이 위치는 바깥 상자의 원점이다. 조판 예산에 포함한 위 여백을 괘선에
+        // 한 번 반영한다. 이미 여백을 포함한 조각 원점은 저장 좌표가 걸러 낸다.
+        // 심결제도 연구보고서 105쪽 (한/글 2024 Print): 문단 윗변 + 4232HU + 141HU.
+        let visible_host_opening_inset = self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && !is_continuation
+            && start_row == 0
+            && start_cut.is_empty()
+            && end_cut.is_empty()
+            && enclosing_cell_ctx.is_none()
+            && is_para_flow_table
+            && matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
+            && table.layout_page_break() == crate::model::table::TablePageBreak::CellBreak
+            && table.caption.is_none()
+            && vert_off_signed > 0
+            && table.outer_margin_top > 0
+            && !flow_branch_opened_outer_top
+            && paragraphs.get(para_index).is_some_and(|anchor| {
+                let [line] = anchor.line_segs.as_slice() else {
+                    return false;
+                };
+                let Some(style) = styles.para_styles.get(anchor.para_shape_id as usize) else {
+                    return false;
+                };
+                let stored_outer_top = col_area.y + hwpunit_to_px(line.vertical_pos, self.dpi)
+                    - style.spacing_before
+                    + hwpunit_to_px(vert_off_signed, self.dpi);
+                matches!(anchor.controls.as_slice(), [Control::Table(_)])
+                    && super::para_has_visible_text(anchor)
+                    && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    && (y_start - stored_outer_top).abs() <= hwpunit_to_px(1, self.dpi)
+            });
+        let visible_host_opening_inset_px = if visible_host_opening_inset {
+            hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi)
+        } else {
+            0.0
+        };
         let table_y = if render_top_caption {
             y_start + caption_height + caption_spacing
         } else {
             y_start
-        } + stored_reset_paint_geometry
-            // 조판이 넘긴 조각 윗변과 앞 흐름이 연 여백은 이미 물리 원점에 있다.
-            // 저장 frame의 높이는 그대로 소비하고 같은 바깥 위 여백은 한 번만 연다.
-            .filter(|_| resolved_table_top.is_none() && !flow_branch_opened_outer_top)
-            .map(|geometry| hwpunit_to_px(geometry.outer_top_hu, self.dpi))
-            .unwrap_or(0.0);
+        } + visible_host_opening_inset_px
+            + stored_reset_paint_geometry
+                // 조판이 넘긴 조각 윗변과 앞 흐름이 연 여백은 이미 물리 원점에 있다.
+                // 저장 frame의 높이는 그대로 소비하고 같은 바깥 위 여백은 한 번만 연다.
+                .filter(|_| resolved_table_top.is_none() && !flow_branch_opened_outer_top)
+                .map(|geometry| hwpunit_to_px(geometry.outer_top_hu, self.dpi))
+                .unwrap_or(0.0);
 
         // ── 5. 표 노드 생성 ──
         // 재귀 부분 표는 합성 `(para=0, control=0)`으로 table 데이터를 조회하지만,

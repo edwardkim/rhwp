@@ -192,19 +192,36 @@ impl LayoutEngine {
             let Some(next) = units.get(end) else {
                 continue;
             };
-            if end == 0 || units[end - 1].para_idx >= next.para_idx || next.vis_start != 0 {
+            if end == 0 {
+                return None;
+            }
+            // [#8688] 한/글은 남은 공간에 들지 않는 그림만 다음 조각으로 넘기고 앵커 문단의
+            // 글줄은 첫 조각에 남긴다. 그 컷은 같은 문단의 그림 띠 유닛 바로 앞에 있다.
+            let cut_before_band = next.top_and_bottom_flow
+                && next.non_inline_control_range.is_some()
+                && units[end - 1].para_idx == next.para_idx;
+            if !cut_before_band && (units[end - 1].para_idx >= next.para_idx || next.vis_start != 0)
+            {
                 return None;
             }
             let anchor = &cell.paragraphs[next.para_idx];
             if !anchor.text.trim().is_empty() {
                 return None;
             }
-            let owner_end = end
-                + units[end..]
+            let owner_start = if cut_before_band {
+                units[..end]
+                    .iter()
+                    .rposition(|unit| unit.para_idx != next.para_idx)
+                    .map_or(0, |index| index + 1)
+            } else {
+                end
+            };
+            let owner_end = owner_start
+                + units[owner_start..]
                     .iter()
                     .take_while(|unit| unit.para_idx == next.para_idx)
                     .count();
-            let owner_units = &units[end..owner_end];
+            let owner_units = &units[owner_start..owner_end];
             // 그림 띠를 소유하지 않는 유닛은 이 정렬 계약의 대상이 아니다.
             // 미발견은 호출자의 일반 배치로 돌려보내는 기존 None 반환을 유지한다.
             let band = owner_units.iter().position(|unit| {
@@ -246,7 +263,10 @@ impl LayoutEngine {
             // 컷은 앵커 줄과 그림을 다음 조각에 함께 넘긴다. 첫 물리 상자의
             // 가운데 정렬에는 그림 앞의 저장 빈 줄 상자가 남는다. 그 줄의
             // 잉크 점유 끝까지만 읽고 그림 띠는 포함하거나 다시 소비하지 않는다.
-            let alignment_end = end + band;
+            let alignment_end = owner_start + band;
+            if cut_before_band && alignment_end != end {
+                return None;
+            }
             let advance = units[..alignment_end].iter().map(|unit| unit.height).sum();
             let content =
                 super::row_block_cut::CellCutFrame::new(self, cell, table, styles, &units, 0)

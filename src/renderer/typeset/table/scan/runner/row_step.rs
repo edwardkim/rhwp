@@ -1805,6 +1805,34 @@ impl TypesetEngine {
                 .unwrap_or(split_total);
             let row_split_min_keep_uses_painted_height =
                 row_split_min_keep_uses_painted_height || plain_cut_frame.is_some();
+            // [#8688] 남은 공간에 들지 않는 자리차지 그림 앞에서 멈춘 컷은 고아 줄 문턱과
+            // 무관하게 글줄을 현재 조각에 남긴다(한/글 Print: 18.4px 띠 + 다음 쪽 그림 조각).
+            let deferred_picture_band_keep = mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && res.consumed_height > 0.5
+                && layout_engine.row_cut_ends_before_deferred_picture(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    styles,
+                );
+            // 한/글은 그 쪽 끝 조각을 내용과 칸 선언 중 큰 높이로 닫되 쪽 바닥을 넘기지 않는다
+            // (#8472 선언 2648HU → 198.6px, 합성 선언 5000HU → 66.7px; 선언이 작으면 내용 18.4px).
+            let (split_total, source_blank_band) =
+                if deferred_picture_band_keep && row_start_cut.is_empty() {
+                    let declared = table
+                        .cells
+                        .iter()
+                        .filter(|cell| cell.row as usize == r && cell.row_span == 1)
+                        .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
+                        .fold(0.0f64, f64::max);
+                    let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
+                    let band = split_total.max(declared.min(band_rest));
+                    (band, Some(band).filter(|band| *band > split_total))
+                } else {
+                    (split_total, source_blank_band)
+                };
             let stored_page_reset_keep = mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && res.consumed_height > 0.5
@@ -1876,6 +1904,7 @@ impl TypesetEngine {
                         && picture_opening_box.is_none()
                         && !complete_list_item_keep
                         && !stored_page_reset_keep
+                        && !deferred_picture_band_keep
                         && !stored_plain_reset_boundary_keep
                         && !landscape_boundary_band_keep
                         && !stored_zero_origin_rewind_keep

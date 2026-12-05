@@ -1,0 +1,27 @@
+{
+ "source_sha": "bd9d75d9b40b5b75de2cd4d84c59269b66de5275",
+ "hwp_sha256": "c3f2472ec0546f25674727b9db7e3aacc05f8802d66aaec5abc39ca490eb917d",
+ "pdf_sha256": "94a6dafd8f962c8d56c276384dc3097d036d51a784602a27b71b718afb7910fb",
+ "affected_pages": [
+  102,
+  105,
+  107,
+  108,
+  109
+ ],
+ "pdf_fonts": [
+  "pdffonts 102·105·107·108·109쪽: 문서 지정 '나눔고딕' 본문이 'Haansoft Batang'(INPILL+Haansoft Batang)으로 임베딩됨. 한/글 2020 엔진 재인쇄본(hwp-convert)도 같은 Haansoft 대체와 132쪽"
+ ],
+ "rhwp_fonts": [
+  "Native export-png --json nativeFontSupply.mappings: 나눔고딕→NanumGothic(저장소 assets/fonts/NanumGothic-Regular.woff2 공개 웹폰트, sourceSha256 b2b25ce9…); export-svg 109쪽 font-family NanumGothic 268자"
+ ],
+ "font_supply_attempts": [
+  "시스템에 NanumGothic 미설치: 공개 웹폰트 자동 공급(Native), assets/fonts NanumGothic woff2와 TTF 변환본을 RHWP_FONT_PATH로 공급해도 109쪽 PNG 불변",
+  "fresh WASM은 문서 선언 글꼴의 시스템 설치본 22개 파일(--font-path)을 공급; 기준 한/글 Print가 쓴 Haansoft Batang을 나눔고딕 대신 쓰게 하면 문서 지정 글꼴을 어기게 됨"
+ ],
+ "unresolvable_reason": "기준 PDF를 만든 한/글 2024·2020 Print 환경에 나눔고딕이 없어 Haansoft Batang으로 대체 출력됐다. rhwp는 문서가 지정한 나눔고딕을 그리므로 같은 글꼴로 맞출 수 없고, 나눔고딕을 가진 한/글 Print 환경은 확보할 수 없다.",
+ "geometry_review_evidence": "같은 쪽의 review/overlay PNG에서 표 괘선·문단 시작·쪽 번호 위치가 PDF와 일치하고 차이는 글자 모양(나눔고딕 대 바탕)뿐이다. mydocs/pr/assets/issue_8688/review/",
+ "font_issue_unresolvable": true,
+ "layout_geometry_matched": true,
+ "page_count_matched": true
+}

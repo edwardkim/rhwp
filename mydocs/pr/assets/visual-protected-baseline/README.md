@@ -271,3 +271,14 @@ Linux 사용자 글꼴에 적용했다. 새 공급으로 보호문서 23개를 N
 [하락 쪽 이미지 목록](updates/mac-windows-font-alignment-20261202/declined-images.tsv) ·
 [측정 조건](updates/mac-windows-font-alignment-20261202/conditions.json) ·
 [갱신 기록](updates/mac-windows-font-alignment-20261202/update.json)
+
+## 2026-12-05 종합부동산세법의 한컴 2020 Print
+
+원본 HWPX를 한컴 2020 `11.0.0.9172`의 Hancom PDF로 한 쪽씩 인쇄했다. 기존 한컴 2018
+PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에서 원본이 요청한
+한양신명조 CID TrueType으로 기록된다. 6쪽의 쪽 크기와 추출 텍스트가 일치한다.
+새 기준에 대한 고정 devel과 통합 후보의 Native·fresh WASM PNG는 양쪽 모두 6쪽이 동일하다.
+새 PDF 기준 최저는 2쪽 Native 98.81%, fresh WASM 98.82%다.
+기존 PDF와 하한의 출처는 갱신 영수증에 남긴다.
+
+[한컴 Print](../../../../pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf) · [글꼴·전쪽 검증](../issue7905/mcp-print-20261205/validation.json) · [갱신 영수증](updates/issue7905-mcp-print-20261205.json)
