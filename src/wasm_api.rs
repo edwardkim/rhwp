@@ -500,6 +500,76 @@ impl From<DocumentCore> for HwpDocument {
     }
 }
 
+/// Parse each cell options object once. An invalid address must never select index zero.
+struct CellEditOptions(serde_json::Map<String, serde_json::Value>);
+
+impl CellEditOptions {
+    fn parse(json: &str) -> Result<Self, HwpError> {
+        serde_json::from_str(json)
+            .map(Self)
+            .map_err(|error| HwpError::RenderError(format!("표 셀 옵션 오류: {error}")))
+    }
+
+    fn invalid(key: &str) -> HwpError {
+        HwpError::RenderError(format!("표 셀 옵션 {key} 값이 없거나 올바르지 않습니다"))
+    }
+
+    fn unsigned(&self, key: &str) -> Option<u32> {
+        self.0.get(key)?.as_u64()?.try_into().ok()
+    }
+
+    fn index(&self, key: &str) -> Result<usize, HwpError> {
+        self.unsigned(key)
+            .map(|value| value as usize)
+            .ok_or_else(|| Self::invalid(key))
+    }
+
+    fn grid_index(&self, key: &str) -> Result<u16, HwpError> {
+        let index = self.unsigned(key).ok_or_else(|| Self::invalid(key))?;
+        u16::try_from(index).map_err(|_| Self::invalid(key))
+    }
+
+    fn offset(&self) -> Result<usize, HwpError> {
+        if self.0.contains_key("charOffset") {
+            self.index("charOffset")
+        } else {
+            Ok(0)
+        }
+    }
+
+    fn flag(&self, key: &str) -> Result<bool, HwpError> {
+        self.0.get(key).map_or(Ok(false), |value| {
+            value.as_bool().ok_or_else(|| Self::invalid(key))
+        })
+    }
+
+    fn text(&self, key: &str) -> Result<&str, HwpError> {
+        self.0
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| Self::invalid(key))
+    }
+
+    fn field_text(&self, key: &str) -> Result<&str, HwpError> {
+        if self.0.contains_key(key) {
+            self.text(key)
+        } else {
+            Ok("")
+        }
+    }
+
+    fn field_position(&self) -> Result<[usize; 6], HwpError> {
+        Ok([
+            self.index("sectionIdx")?,
+            self.index("parentParaIdx")?,
+            self.index("controlIdx")?,
+            self.index("cellIdx")?,
+            self.index("cellParaIdx")?,
+            self.offset()?,
+        ])
+    }
+}
+
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TableFormulaOptions {
@@ -2249,15 +2319,15 @@ impl HwpDocument {
     /// charOffset?, text: string }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = insertTextInCellEx)]
     pub fn insert_text_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_str, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.insert_text_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            &json_str(options_json, "text").unwrap_or_default(),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.text("text")?,
         )
         .map_err(|e| e.into())
     }
@@ -2294,15 +2364,15 @@ impl HwpDocument {
     /// charOffset?, count }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = deleteTextInCellEx)]
     pub fn delete_text_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.delete_text_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "count").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.index("count")?,
         )
         .map_err(|e| e.into())
     }
@@ -2954,10 +3024,10 @@ impl HwpDocument {
             section_idx as usize,
             parent_para_idx as usize,
             control_idx as usize,
-            start_row as u16,
-            start_col as u16,
-            end_row as u16,
-            end_col as u16,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
         )
         .map_err(|e| e.into())
     }
@@ -2968,15 +3038,15 @@ impl HwpDocument {
     /// endRow, endCol }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = mergeTableCellsEx)]
     pub fn merge_table_cells_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.merge_table_cells_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startRow").unwrap_or(0) as u16,
-            json_u32(options_json, "startCol").unwrap_or(0) as u16,
-            json_u32(options_json, "endRow").unwrap_or(0) as u16,
-            json_u32(options_json, "endCol").unwrap_or(0) as u16,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.grid_index("startRow")?,
+            options.grid_index("startCol")?,
+            options.grid_index("endRow")?,
+            options.grid_index("endCol")?,
         )
         .map_err(|e| e.into())
     }
@@ -2997,8 +3067,8 @@ impl HwpDocument {
             section_idx as usize,
             parent_para_idx as usize,
             control_idx as usize,
-            row as u16,
-            col as u16,
+            row_index_from_u32(row)?,
+            row_index_from_u32(col)?,
         )
         .map_err(|e| e.into())
     }
@@ -3023,10 +3093,10 @@ impl HwpDocument {
             section_idx as usize,
             parent_para_idx as usize,
             control_idx as usize,
-            row as u16,
-            col as u16,
-            n_rows as u16,
-            m_cols as u16,
+            row_index_from_u32(row)?,
+            row_index_from_u32(col)?,
+            row_index_from_u32(n_rows)?,
+            row_index_from_u32(m_cols)?,
             equal_row_height,
             merge_first,
         )
@@ -3039,17 +3109,17 @@ impl HwpDocument {
     /// equalRowHeight?, mergeFirst? }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = splitTableCellIntoEx)]
     pub fn split_table_cell_into_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.split_table_cell_into_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "row").unwrap_or(0) as u16,
-            json_u32(options_json, "col").unwrap_or(0) as u16,
-            json_u32(options_json, "nRows").unwrap_or(1) as u16,
-            json_u32(options_json, "mCols").unwrap_or(1) as u16,
-            json_bool(options_json, "equalRowHeight").unwrap_or(false),
-            json_bool(options_json, "mergeFirst").unwrap_or(false),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.grid_index("row")?,
+            options.grid_index("col")?,
+            options.grid_index("nRows")?,
+            options.grid_index("mCols")?,
+            options.flag("equalRowHeight")?,
+            options.flag("mergeFirst")?,
         )
         .map_err(|e| e.into())
     }
@@ -3075,12 +3145,12 @@ impl HwpDocument {
             section_idx as usize,
             parent_para_idx as usize,
             control_idx as usize,
-            start_row as u16,
-            start_col as u16,
-            end_row as u16,
-            end_col as u16,
-            n_rows as u16,
-            m_cols as u16,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
+            row_index_from_u32(n_rows)?,
+            row_index_from_u32(m_cols)?,
             equal_row_height,
         )
         .map_err(|e| e.into())
@@ -3092,18 +3162,18 @@ impl HwpDocument {
     /// endRow, endCol, nRows, mCols, equalRowHeight? }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = splitTableCellsInRangeEx)]
     pub fn split_table_cells_in_range_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.split_table_cells_in_range_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startRow").unwrap_or(0) as u16,
-            json_u32(options_json, "startCol").unwrap_or(0) as u16,
-            json_u32(options_json, "endRow").unwrap_or(0) as u16,
-            json_u32(options_json, "endCol").unwrap_or(0) as u16,
-            json_u32(options_json, "nRows").unwrap_or(1) as u16,
-            json_u32(options_json, "mCols").unwrap_or(1) as u16,
-            json_bool(options_json, "equalRowHeight").unwrap_or(false),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.grid_index("startRow")?,
+            options.grid_index("startCol")?,
+            options.grid_index("endRow")?,
+            options.grid_index("endCol")?,
+            options.grid_index("nRows")?,
+            options.grid_index("mCols")?,
+            options.flag("equalRowHeight")?,
         )
         .map_err(|e| e.into())
     }
@@ -3706,15 +3776,15 @@ impl HwpDocument {
     /// charOffset?, count }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = getTextInCellEx)]
     pub fn get_text_in_cell_ex(&self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.get_text_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "count").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.index("count")?,
         )
         .map_err(|e| e.into())
     }
@@ -6872,19 +6942,19 @@ impl HwpDocument {
         &mut self,
         options_json: &str,
     ) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_str, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.insert_click_here_field_at_in_cell(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_bool(options_json, "isTextbox").unwrap_or(false),
-            &json_str(options_json, "guide").unwrap_or_default(),
-            &json_str(options_json, "memo").unwrap_or_default(),
-            &json_str(options_json, "name").unwrap_or_default(),
-            json_bool(options_json, "editable").unwrap_or(false),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.flag("isTextbox")?,
+            options.field_text("guide")?,
+            options.field_text("memo")?,
+            options.field_text("name")?,
+            options.flag("editable")?,
         )
         .map_err(|e| e.into())
     }
@@ -7324,15 +7394,21 @@ impl HwpDocument {
     /// charOffset?, isTextbox? }`. positional 과 동일 동작(String 반환).
     #[wasm_bindgen(js_name = getFieldInfoAtInCellEx)]
     pub fn get_field_info_at_in_cell_ex(&self, options_json: &str) -> String {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let position = CellEditOptions::parse(options_json)
+            .and_then(|options| Ok((options.field_position()?, options.flag("isTextbox")?)));
+        let Ok(([section, paragraph, control, cell, cell_paragraph, offset], is_textbox)) =
+            position
+        else {
+            return r#"{"inField":false}"#.to_string();
+        };
         self.get_field_info_at_in_cell(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_bool(options_json, "isTextbox").unwrap_or(false),
+            section,
+            paragraph,
+            control,
+            cell,
+            cell_paragraph,
+            offset,
+            is_textbox,
         )
     }
 
@@ -7392,15 +7468,21 @@ impl HwpDocument {
     /// charOffset?, isTextbox? }`. positional 과 동일 동작(String 반환).
     #[wasm_bindgen(js_name = removeFieldAtInCellEx)]
     pub fn remove_field_at_in_cell_ex(&mut self, options_json: &str) -> String {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let position = CellEditOptions::parse(options_json)
+            .and_then(|options| Ok((options.field_position()?, options.flag("isTextbox")?)));
+        let Ok(([section, paragraph, control, cell, cell_paragraph, offset], is_textbox)) =
+            position
+        else {
+            return r#"{"ok":false,"error":"invalid cell options"}"#.to_string();
+        };
         match self.remove_field_at_in_cell(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_bool(options_json, "isTextbox").unwrap_or(false),
+            section,
+            paragraph,
+            control,
+            cell,
+            cell_paragraph,
+            offset,
+            is_textbox,
         ) {
             Ok(s) => s,
             Err(e) => {
@@ -7455,15 +7537,21 @@ impl HwpDocument {
     /// charOffset?, isTextbox? }`. positional 과 동일 동작(bool 반환).
     #[wasm_bindgen(js_name = setActiveFieldInCellEx)]
     pub fn set_active_field_in_cell_ex(&mut self, options_json: &str) -> bool {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let position = CellEditOptions::parse(options_json)
+            .and_then(|options| Ok((options.field_position()?, options.flag("isTextbox")?)));
+        let Ok(([section, paragraph, control, cell, cell_paragraph, offset], is_textbox)) =
+            position
+        else {
+            return false;
+        };
         self.set_active_field_in_cell(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_bool(options_json, "isTextbox").unwrap_or(false),
+            section,
+            paragraph,
+            control,
+            cell,
+            cell_paragraph,
+            offset,
+            is_textbox,
         )
     }
 
@@ -8439,19 +8527,21 @@ impl HwpDocument {
     /// page hint가 누락되거나 유효하지 않으면 positional 과 동일한 전체 탐색을 사용한다.
     #[wasm_bindgen(js_name = getSelectionRectsInCellEx)]
     pub fn get_selection_rects_in_cell_ex(&self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.get_selection_rects_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
             Some((
-                json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
+                options.index("parentParaIdx")?,
+                options.index("controlIdx")?,
+                options.index("cellIdx")?,
             )),
-            json_u32(options_json, "startPageHint").zip(json_u32(options_json, "endPageHint")),
+            options
+                .unsigned("startPageHint")
+                .zip(options.unsigned("endPageHint")),
         )
         .map_err(|e| e.into())
     }
@@ -8494,17 +8584,19 @@ impl HwpDocument {
         &self,
         options_json: &str,
     ) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_str, json_u32};
-        let path_json = json_str(options_json, "path").unwrap_or_default();
+        let options = CellEditOptions::parse(options_json)?;
+        let path_json = options.text("path")?;
         self.get_selection_rects_in_cell_by_path_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            &path_json,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "startPageHint").zip(json_u32(options_json, "endPageHint")),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            path_json,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
+            options
+                .unsigned("startPageHint")
+                .zip(options.unsigned("endPageHint")),
         )
         .map_err(|e| e.into())
     }
@@ -8610,17 +8702,17 @@ impl HwpDocument {
     /// startCharOffset, endCellParaIdx, endCharOffset }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = deleteRangeInCellEx)]
     pub fn delete_range_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.delete_range_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
             Some((
-                json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
+                options.index("parentParaIdx")?,
+                options.index("controlIdx")?,
+                options.index("cellIdx")?,
             )),
         )
         .map_err(|e| e.into())
@@ -10134,17 +10226,21 @@ impl HwpDocument {
     /// 의 props_json 과 동일). positional 과 동일 동작.
     #[wasm_bindgen(js_name = applyCharFormatInCellEx)]
     pub fn apply_char_format_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_object, json_u32};
-        let props_json = json_object(options_json, "props").unwrap_or_else(|| "{}".to_string());
+        let options = CellEditOptions::parse(options_json)?;
+        let props = options
+            .0
+            .get("props")
+            .filter(|value| value.is_object())
+            .ok_or_else(|| CellEditOptions::invalid("props"))?;
         self.apply_char_format_in_cell_native(
-            json_u32(options_json, "secIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endOffset").unwrap_or(0) as usize,
-            &props_json,
+            options.index("secIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.index("startOffset")?,
+            options.index("endOffset")?,
+            &props.to_string(),
         )
         .map_err(|e| e.into())
     }
@@ -10245,16 +10341,18 @@ impl HwpDocument {
     /// startOffset, endOffset, charShapeId }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = setCharShapeIdInCellEx)]
     pub fn set_char_shape_id_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.set_char_shape_id_in_cell_native(
-            json_u32(options_json, "secIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "charShapeId").unwrap_or(0),
+            options.index("secIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.index("startOffset")?,
+            options.index("endOffset")?,
+            options
+                .unsigned("charShapeId")
+                .ok_or_else(|| CellEditOptions::invalid("charShapeId"))?,
         )
         .map_err(|e| e.into())
     }
@@ -10626,16 +10724,16 @@ impl HwpDocument {
     /// startCharOffset, endCellParaIdx, endCharOffset }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = copySelectionInCellEx)]
     pub fn copy_selection_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.copy_selection_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
         )
         .map_err(|e| e.into())
     }
@@ -10906,16 +11004,16 @@ impl HwpDocument {
     /// startCharOffset, endCellParaIdx, endCharOffset }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = exportSelectionInCellHtmlEx)]
     pub fn export_selection_in_cell_html_ex(&self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.export_selection_in_cell_html_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
         )
         .map_err(|e| e.into())
     }
@@ -11092,15 +11190,15 @@ impl HwpDocument {
     /// charOffset?, html: string }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = pasteHtmlInCellEx)]
     pub fn paste_html_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_str, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.paste_html_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            &json_str(options_json, "html").unwrap_or_default(),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.text("html")?,
         )
         .map_err(|e| e.into())
     }
