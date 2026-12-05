@@ -68,6 +68,9 @@ pub(crate) struct ParagraphPictureBand {
     pub height: f64,
     /// 앞 조각이 호스트 오프셋을 소비한 띠의 점유.
     pub deferred_height: f64,
+    /// [#8688] 호스트 글줄이 그림 아래로 밀려 띠와 겹치지 않는다
+    /// (`float_placement::topbottom_host_line_below`).
+    pub host_line_below: bool,
 }
 
 /// 첫 콘텐츠의 셀 정렬과 앞 본문 뒤의 문단 흐름을 구분한다.
@@ -106,6 +109,7 @@ pub(crate) fn paragraph_picture_band(para: &Paragraph, dpi: f64) -> Option<Parag
         boxes: Vec::with_capacity(para.controls.len()),
         height: 0.0,
         deferred_height: 0.0,
+        host_line_below: false,
     };
     for control in &para.controls {
         let Control::Picture(picture) = control else {
@@ -137,6 +141,9 @@ pub(crate) fn paragraph_picture_band(para: &Paragraph, dpi: f64) -> Option<Parag
             frame.height + hwpunit_to_px(super::topbottom_flow_vertical_offset_hu(common), dpi),
         );
         band.deferred_height = band.deferred_height.max(frame.height);
+        if super::topbottom_host_line_below(line, common) {
+            band.host_line_below = true;
+        }
         band.boxes.push(frame);
     }
     Some(band)
