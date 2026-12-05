@@ -64,3 +64,9 @@
 최신 devel과 원 head를 3-way merge한 트리 0eb7db02aa99520b2158907cbb21803294bfa55a가 첫 번째 체리픽 후보와 일치했다. #9829는 두 번째로 검증했다.
 
 오늘할일을 원 source에 바로 추가하는 시뮬레이션에서는 날짜 파일의 add/add 충돌이 발생했다. 최신 devel과 원 head를 결합한 정확한 자동 병합 트리 위에 검토 기록을 추가해 기존 날짜 기록을 보존했다. 원본 커밋을 유지했다. GitHub에서 새 기록 head의 필수 검사와 병합 가능 상태를 확인한다.
+
+## Merge 후 contributor PR comment 계획
+
+실제 병합 SHA, 최신 필수 검사, 리뷰 검증 결과를 기여자에게 알린다. 9·43·169쪽 Native·WASM 확대 대조와 정식 전쪽 TSV를 연결한다. 원 PR이 글꼴 차이를 기록한 15쪽의 원본 review 및 overlay, 추가 수소 정책 연구보고서 12쪽의 확대 대조를 함께 보여 준다.
+
+공통 보호 문서 네 개의 Native·fresh WASM 8개 조합은 모두 통과했다. #8481의 다른 원인은 후속으로 추적한다. [현재 증적](../assets/issue_8481/integration/) · [15쪽 원 PR 자료](../assets/issue_8481/review/)
