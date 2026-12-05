@@ -9006,6 +9006,45 @@ impl LayoutEngine {
                 // 현재 본문 문단으로 기록하면 이어지는 조각의 기저가 다시 오염된다.
                 continue;
             }
+            // [#9833] 조판이 띠로 확정한 이어진 어울림 표 조각 뒤 첫 문단은 단 위끝의 저장
+            // 원점(vpos 0)에 놓인다. 조각은 흐름을 밀지 않으므로 조각 높이 뒤에서 잇지 않는다.
+            if item_ordinal == 1 {
+                if let (
+                    Some(PageItem::PartialTable {
+                        para_index: host_index,
+                        control_index,
+                        is_continuation: true,
+                        ..
+                    }),
+                    PageItem::FullParagraph { para_index },
+                ) = (col_content.items.first(), item)
+                {
+                    let band_table = paragraphs
+                        .get(*host_index)
+                        .and_then(|host| host.controls.get(*control_index))
+                        .and_then(|control| match control {
+                            Control::Table(table) => Some(table.as_ref()),
+                            _ => None,
+                        });
+                    if let (Some(table), Some(next)) = (band_table, paragraphs.get(*para_index)) {
+                        if *para_index > *host_index
+                            && super::float_placement::square_continuation_band_successor(
+                                table,
+                                next,
+                                i64::from(super::px_to_hwpunit(col_area.width, self.dpi)),
+                                self.dpi,
+                            )
+                        {
+                            y_offset = col_area.y;
+                            hcursor.vpos_page_base = Some(0);
+                            hcursor.vpos_lazy_base = None;
+                            hcursor.col_anchor_y = col_area.y;
+                            hcursor.prev_item_was_partial_table = false;
+                            hcursor.prev_layout_para = None;
+                        }
+                    }
+                }
+            }
             self.page_top_axis_restart_spacing
                 .set(if item_ordinal == 0 {
                     page_top_axis_restart_spacing

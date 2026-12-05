@@ -107,6 +107,9 @@ impl TypesetEngine {
             composed_all,
             false,
         );
+        if st.pages.len() > issue2424_pages_before {
+            self.rebase_square_continuation_band(st, para_idx, table, paragraphs_all);
+        }
 
         if let Some(started) = issue2424_started {
             eprintln!(

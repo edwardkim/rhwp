@@ -2813,6 +2813,15 @@ impl TypesetEngine {
             && !first_fragment_blank_band
             && !input.prepared.host_line_trails_table;
         if !defer_terminal_advance {
+            if !is_continuation && cursor_row == 0 && start_cut.is_empty() {
+                self.keep_square_fragment_lane_successors(
+                    st,
+                    para_idx,
+                    input.source.paragraph,
+                    table,
+                    input.source.paragraphs_all,
+                );
+            }
             st.advance_column_or_new_page();
         }
 

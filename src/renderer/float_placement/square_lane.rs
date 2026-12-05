@@ -350,3 +350,39 @@ fn host_line_clears_table_box(line: &crate::model::paragraph::LineSeg, table: &T
     let overlaps_vertically = top < i64::from(line.line_height) && bottom > 0;
     beside && overlaps_vertically
 }
+
+/// [#9833] 문단 기준 양수 오프셋 어울림(Square) 표에서 저장 줄 하나가 표 옆 차선에 있는가.
+///
+/// 한/글은 어울림 표로 흐름을 밀지 않고 「단 폭 − 표 폭」 안쪽 차선에 줄을 좁혀 둔다.
+/// 조판(표 첫 조각 쪽에 남길 뒤 문단·이어진 조각 쪽의 원점)과 배치가 같은 판정을 쓴다.
+pub(crate) fn square_offset_table_lane_line(
+    table: &Table,
+    line: &crate::model::paragraph::LineSeg,
+    column_width_hu: i64,
+    dpi: f64,
+) -> bool {
+    !table.common.treat_as_char
+        && table.common.text_wrap == TextWrap::Square
+        && crate::renderer::layout::table_layout::para_relative_float_table_lead(table, dpi) > 0.0
+        && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && line.line_height > 0
+        && line.segment_width > 0
+        && i64::from(line.segment_width) <= column_width_hu - i64::from(table.common.width)
+}
+
+/// [#9833] 이어진 어울림 표 조각만 놓인 단에서 다음 문단이 저장 새 쪽 원점(vpos 0)의
+/// 표 옆 차선으로 시작하는가. 참이면 조각은 흐름을 밀지 않는 띠이고, 그 문단은 단 위끝의
+/// 저장 원점에 놓인다(농업 직업교육 07362 63쪽 문단 207, sw 2606 / 표 폭 35402 / 단 39232).
+pub(crate) fn square_continuation_band_successor(
+    table: &Table,
+    next: &Paragraph,
+    column_width_hu: i64,
+    dpi: f64,
+) -> bool {
+    next.column_type == crate::model::paragraph::ColumnBreakType::None
+        && !next.stored_text_partition_is_dirty()
+        && next.line_segs.first().is_some_and(|line| {
+            line.vertical_pos == 0
+                && square_offset_table_lane_line(table, line, column_width_hu, dpi)
+        })
+}

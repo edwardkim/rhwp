@@ -433,3 +433,126 @@ pub(in crate::renderer::typeset) fn stored_paragraph_fits_float_gap(
                     <= host_vpos.saturating_add(offset)
         })
 }
+
+impl TypesetEngine {
+    /// [#9833] 문단 기준 양수 오프셋의 어울림(Square) 표가 첫 조각에서 쪽 끝을 만나면,
+    /// 원본이 그 조각 옆 좁은 차선에 저장한 뒤 문단은 같은 쪽에 남는다.
+    ///
+    /// 한/글은 어울림 표로 흐름을 밀지 않고 표 옆 공간에 줄을 좁혀 둔다(저장 LineSeg 가 그 결과).
+    /// 저장 줄이 host 뒤로 끊김 없이 이어지고(되감김 없음), 모든 줄이 「단 폭 − 표 폭」 이하의
+    /// 차선이며 현재 쪽 본문 안에서 끝날 때만 그 문단을 현재 쪽 항목으로 확정한다. 쪽을 넘기기
+    /// 직전이므로 흐름은 전진시키지 않는다(농업 직업교육 07362 62쪽 문단 205·206: sw 1606·2606,
+    /// 표 폭 35402 / 단 폭 39232, 다음 문단 207 은 저장 vpos 0 의 새 쪽).
+    pub(in crate::renderer::typeset) fn keep_square_fragment_lane_successors(
+        &self,
+        st: &mut TypesetState,
+        para_idx: usize,
+        para: &Paragraph,
+        table: &crate::model::table::Table,
+        paragraphs_all: &[Paragraph],
+    ) {
+        if !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            || st.profile.session_edited()
+            || st.col_count != 1
+            || table.common.text_wrap != crate::model::shape::TextWrap::Square
+            || crate::renderer::layout::table_layout::para_relative_float_table_lead(
+                table, self.dpi,
+            ) <= 0.0
+            || para.stored_text_partition_is_dirty()
+            || para.line_segs.is_empty()
+            || para.line_segs.iter().any(is_synthetic_line_seg)
+        {
+            return;
+        }
+        let col_w = st
+            .layout
+            .column_areas
+            .get(st.current_column as usize)
+            .map(|a| a.width)
+            .unwrap_or(st.layout.body_area.width);
+        let column_hu = i64::from(crate::renderer::px_to_hwpunit(col_w, self.dpi));
+        let base = i64::from(st.vpos_page_base.or(st.vpos_lazy_base).unwrap_or(0));
+        let body_end = base
+            + i64::from(crate::renderer::px_to_hwpunit(
+                st.layout.body_area.height,
+                self.dpi,
+            ));
+        let Some(mut previous) = para.line_segs.last().map(|line| line.vertical_pos) else {
+            return;
+        };
+        let end = paragraphs_all.len().min(para_idx + 1 + MAX_PREFILL);
+        for next_idx in (para_idx + 1)..end {
+            let next = &paragraphs_all[next_idx];
+            let lane_lines = !next.line_segs.is_empty()
+                && next.controls.is_empty()
+                && next.column_type == ColumnBreakType::None
+                && !next.stored_text_partition_is_dirty()
+                && !next.cell_format_vpos_dirty
+                && next.line_segs.iter().all(|line| {
+                    let ok = !is_synthetic_line_seg(line)
+                        && line.vertical_pos > previous
+                        && crate::renderer::float_placement::square_offset_table_lane_line(
+                            table, line, column_hu, self.dpi,
+                        )
+                        && i64::from(line.vertical_pos) + i64::from(line.line_height) <= body_end;
+                    previous = line.vertical_pos;
+                    ok
+                });
+            if !lane_lines {
+                break;
+            }
+            st.append_item(PageItem::FullParagraph {
+                para_index: next_idx,
+            });
+            st.mark_prefilled_paragraph(next_idx);
+        }
+    }
+}
+
+impl TypesetEngine {
+    /// [#9833] 표 옆 차선의 뒤 문단을 첫 조각 쪽에 남긴 어울림 표는, 이어지는 쪽에서도
+    /// 흐름을 밀지 않는 띠다. 이어진 조각만 놓인 쪽에서 다음 저장 문단이 vpos 0(새 쪽
+    /// 원점)과 표 옆 차선으로 시작하면, 한/글처럼 그 문단을 쪽 위끝의 저장 원점에 두고
+    /// 이어진 조각은 배타 띠로만 남긴다(07362 63쪽: 조각 옆 문단 207~209 sw 2606, 211 제목은
+    /// 저장 vpos 16424 = 본문 위끝 + 219.0px).
+    pub(in crate::renderer::typeset) fn rebase_square_continuation_band(
+        &self,
+        st: &mut TypesetState,
+        para_idx: usize,
+        table: &crate::model::table::Table,
+        paragraphs_all: &[Paragraph],
+    ) {
+        if !st.prefilled_paras.contains(&(para_idx + 1))
+            || !matches!(
+                st.current_items.as_slice(),
+                [PageItem::PartialTable { para_index, is_continuation: true, .. }]
+                    if *para_index == para_idx
+            )
+        {
+            return;
+        }
+        let Some(next) = ((para_idx + 1)..paragraphs_all.len())
+            .find(|index| !st.prefilled_paras.contains(index))
+            .and_then(|index| paragraphs_all.get(index))
+        else {
+            return;
+        };
+        let col_w = st
+            .layout
+            .column_areas
+            .get(st.current_column as usize)
+            .map(|a| a.width)
+            .unwrap_or(st.layout.body_area.width);
+        let column_hu = i64::from(crate::renderer::px_to_hwpunit(col_w, self.dpi));
+        if !crate::renderer::float_placement::square_continuation_band_successor(
+            table, next, column_hu, self.dpi,
+        ) {
+            return;
+        }
+        let band_bottom = st.current_height;
+        st.register_square_band(0.0, band_bottom);
+        st.align_flow_to(0.0);
+        st.record_vpos_page_origin(Some(0));
+        st.record_vpos_origin_provenance(true);
+    }
+}

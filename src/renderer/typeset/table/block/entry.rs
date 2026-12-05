@@ -2948,8 +2948,28 @@ impl TypesetEngine {
         let stored_cell_frames_require_split = stored_completed_row_frames.is_some()
             || stored_host_suffix_requires_split
             || self.stored_cell_page_frames_require_split(table, styles);
+        // [#9833] 문단 기준 양수 세로 오프셋의 어울림(Square) 표는 문단 위끝 + 오프셋에
+        // 그려진다(`para_relative_float_table_lead`). 통째 수용은 그 실제 표 아래끝으로
+        // 판정한다. 호스트 위끝에 표 높이만 더하면 오프셋만큼 본문 아래로 넘친 표를
+        // 통째 수용해 RowBreak 분할을 건너뛰고, 뒤 문단을 빈 쪽으로 민다
+        // (농업 직업교육 07362 62쪽 1×1 목록 상자: 519.9 + 161.9 + 209.5 > 744.6).
+        let square_para_offset_lead = if table.common.text_wrap
+            == crate::model::shape::TextWrap::Square
+        {
+            crate::renderer::layout::table_layout::para_relative_float_table_lead(table, self.dpi)
+        } else {
+            0.0
+        };
+        let square_offset_table_overflows = square_para_offset_lead > 0.0
+            && table.layout_page_break() != crate::model::table::TablePageBreak::None
+            && placement_para_start_height
+                + square_para_offset_lead
+                + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
+                + ft.effective_height
+                > available + 0.5;
         let legacy_whole_fits = !painted_rowbreak_exceeds_paper
             && !stored_cell_frames_require_split
+            && !square_offset_table_overflows
             && (st.current_height + whole_fit_table_total <= available
                 || fits_after_overlay_shapes
                 || declared_table_whole_fits
