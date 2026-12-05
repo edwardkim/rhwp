@@ -650,6 +650,9 @@ where
     if let Some(cap) = &ole.caption {
         write_caption_with_storage(w, cap, ctx, storage)?;
     }
+    // [#9889] 개체 설명 — 파서는 hp:chart 의 shapeComment 를 읽는데(공용 자식 파서)
+    // 이 재방출 경로만 쓰지 않아 저장에서 유실됐다. 설명이 비면 쓰지 않는다.
+    write_shape_comment_with_storage(w, c, storage)?;
     end_tag_with_storage(w, "hp:chart", storage)?;
     Ok(())
 }
