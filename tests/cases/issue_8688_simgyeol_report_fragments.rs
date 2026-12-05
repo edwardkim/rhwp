@@ -443,6 +443,27 @@ fn cellbreak_opening_uses_outer_top_after_visible_host_text() {
     );
 }
 
+/// 108쪽의 저장 첫 조각 안에서 유일한 글줄을 위아래 가운데에 둔다.
+#[test]
+fn saved_one_line_opening_centers_its_visible_content() {
+    let core = open();
+    let tree = core.build_page_render_tree(107).expect("108쪽 배치");
+    let opening = host_table(&tree.root, 972).expect("첫 조각");
+    let cell = find_kind(opening, &|node| {
+        matches!(node.node_type, RenderNodeType::TableCell(_))
+    })
+    .expect("첫 조각의 칸");
+    let mut lines = Vec::new();
+    text_lines(cell, &mut lines);
+    let [(line, text)] = lines.as_slice() else {
+        panic!("첫 조각은 글줄 하나만 소유한다: {lines:?}");
+    };
+    assert!(text.contains("경쟁심판담당관"));
+    let top = line.y - cell.bbox.y;
+    let bottom = cell.bbox.y + cell.bbox.height - line.y - line.height;
+    assert!((top - bottom).abs() <= 0.5, "위 {top}, 아래 {bottom}");
+}
+
 /// 꼬리말 자동 쪽 번호는 한/글 2024 에서 바탕글(11pt 휴먼명조)이다. 기준선은 아래쪽 여백 선
 /// (용지 84186HU - 아래 여백 4252HU)에서 휴먼명조 Win 하강 100/512em 위다(HMKMM.TTF OS/2).
 #[test]

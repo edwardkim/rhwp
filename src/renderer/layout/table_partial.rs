@@ -2518,7 +2518,26 @@ impl LayoutEngine {
             } else if let Some(height) = declared_opening_content_height {
                 // 인증한 프레임은 원본 잉크 경계에서 끝난다. 첫 빈 띠와 문단 사이 빈 띠도
                 // 내용에 속하며, 보이는 줄 전진량만 합산할 때 빠져도 소유를 보존한다.
-                height
+                // 첫 조각이 저장 글줄 하나만 품고 다음 문단이 0에서 재시작하면
+                // 그 줄 뒤의 남는 띠는 가운데 정렬에 배분한다. 심결제도 108쪽:
+                // (1948 - 위아래 패딩 282 - 줄 높이 1000) / 2 = 333HU.
+                if declared_opening_frame_owns_alignment
+                    && effective_align == VerticalAlign::Center
+                    && cut_units == Some((0, 1))
+                {
+                    cell.paragraphs
+                        .first()
+                        .filter(|para| {
+                            para.controls.is_empty() && super::para_has_visible_text(para)
+                        })
+                        .and_then(|para| match para.line_segs.as_slice() {
+                            [line] if line.vertical_pos == 0 => Some(line.line_height),
+                            _ => None,
+                        })
+                        .map_or(height, |line_height| hwpunit_to_px(line_height, self.dpi))
+                } else {
+                    height
+                }
             } else if let Some(height) = stored_page_content_height {
                 // 같은 컷의 예약이 보존한 원본 쪽 프레임을 정렬에도 사용한다.
                 height
@@ -8418,8 +8437,9 @@ impl LayoutEngine {
         // (p167 pi=1775 좌단이 본문 94.49 에서 98.27 이 아니라 102.04 로 갔다).
         // 세로는 저장 사다리가 세로 outer box 만 증명하므로 그대로 복원한다.
 
-        // 글줄을 먼저 그린 문단에 붙은 CellBreak 첫 조각은 양수 오프셋으로
-        // 바깥 상자 원점을 잡는다. 조판 예산에 포함한 위 여백을 괘선에 반영한다.
+        // 글줄이 있는 CellBreak 첫 조각이 저장 문단 윗변 + 오프셋에 놓이면
+        // 이 위치는 바깥 상자의 원점이다. 조판 예산에 포함한 위 여백을 괘선에
+        // 한 번 반영한다. 이미 여백을 포함한 조각 원점은 저장 좌표가 걸러 낸다.
         // 심결제도 연구보고서 105쪽 (한/글 2024 Print): 문단 윗변 + 4232HU + 141HU.
         let visible_host_opening_inset = self.profile.get().hwp5_stored_pagination_layout()
             && !self.profile.get().session_edited()
@@ -8432,13 +8452,23 @@ impl LayoutEngine {
             && matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
             && table.layout_page_break() == crate::model::table::TablePageBreak::CellBreak
             && table.caption.is_none()
-            && effective_vertical_offset > 0.0
-            && pre_emitted_host_height > 0.0
-            && resolved_table_top.is_none()
+            && vert_off_signed > 0
+            && table.outer_margin_top > 0
             && !flow_branch_opened_outer_top
             && paragraphs.get(para_index).is_some_and(|anchor| {
+                let [line] = anchor.line_segs.as_slice() else {
+                    return false;
+                };
+                let Some(style) = styles.para_styles.get(anchor.para_shape_id as usize) else {
+                    return false;
+                };
+                let stored_outer_top = col_area.y + hwpunit_to_px(line.vertical_pos, self.dpi)
+                    - style.spacing_before
+                    + hwpunit_to_px(vert_off_signed, self.dpi);
                 matches!(anchor.controls.as_slice(), [Control::Table(_)])
                     && super::para_has_visible_text(anchor)
+                    && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    && (y_start - stored_outer_top).abs() <= hwpunit_to_px(1, self.dpi)
             });
         let visible_host_opening_inset_px = if visible_host_opening_inset {
             hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi)
