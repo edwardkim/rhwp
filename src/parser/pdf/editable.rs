@@ -17,7 +17,7 @@ use crate::model::control::Control;
 use crate::model::document::Document;
 use crate::model::page::{ColumnDef, ColumnDirection, ColumnType};
 use crate::model::paragraph::{ColumnBreakType, Paragraph};
-use crate::model::shape::ShapeObject;
+use crate::model::shape::{ShapeObject, TextWrap};
 use crate::model::style::LineSpacingType;
 use crate::storage::Storage;
 use serde_json::Value;
@@ -31,6 +31,8 @@ pub(super) struct BodyFrame {
     pub bottom: f32,
     /// Widest source line of each paragraph, in frame order.
     pub paragraph_rights: Vec<f32>,
+    /// Paint order of occluding pictures and shapes drawn before this text.
+    pub backdrops: Vec<i32>,
 }
 
 /// Frames committed on one output section (one source page).
@@ -60,6 +62,12 @@ pub(super) fn page_frames(
                     .flatten()
                     .filter_map(|v| v.as_f64().map(|v| v as f32))
                     .collect();
+                let backdrops = f["backdrops"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| i32::try_from(v.as_i64()?).ok())
+                    .collect();
                 Some(BodyFrame {
                     inst_id: u32::try_from(f["instanceId"].as_u64()?).ok()?,
                     left: n(0)?,
@@ -67,6 +75,7 @@ pub(super) fn page_frames(
                     right: n(2)?,
                     bottom: n(3)?,
                     paragraph_rights,
+                    backdrops,
                 })
             }),
     )?;
@@ -148,6 +157,20 @@ fn take_frame(paragraph: &mut Paragraph, inst_id: u32) -> Option<Vec<Paragraph>>
     // The anchor's control count shrinks with the removed frame.
     paragraph.char_count = paragraph.char_count.saturating_sub(8);
     rect.drawing.text_box.map(|b| b.paragraphs)
+}
+
+/// [#8362] 흐름으로 옮긴 본문보다 먼저 칠한 배경 도형을 글 뒤로 보낸다. 글 앞에 두면 채움이
+/// 원본에서 그 위에 있던 낱말을 덮는다.
+fn send_backdrops_behind(anchor: &mut Paragraph, backdrops: &[i32]) {
+    for control in &mut anchor.controls {
+        let Control::Shape(shape) = control else {
+            continue;
+        };
+        let common = shape.common_mut();
+        if backdrops.contains(&common.z_order) {
+            common.text_wrap = TextWrap::BehindText;
+        }
+    }
 }
 
 /// A retained text owner in the column's leading band must travel with its
@@ -1091,6 +1114,7 @@ pub(super) fn reflow(
                     let Some(mut paragraphs) = take_frame(&mut anchor, frame.inst_id) else {
                         continue;
                     };
+                    send_backdrops_behind(&mut anchor, &frame.backdrops);
                     let top = hu(frame.top);
                     if first_in_column {
                         if let Some(first) = paragraphs.first_mut() {
