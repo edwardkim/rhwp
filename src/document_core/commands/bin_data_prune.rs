@@ -30,11 +30,15 @@
 //!
 //! | 참조처 | 어디에 |
 //! | --- | --- |
-//! | `Picture.image_attr.bin_data_id` | `Control::Picture` · `ShapeObject::Picture` |
+//! | `Picture.image_attr.bin_data_id` | 본문·바탕쪽 등의 `Control::Picture` · `ShapeObject::Picture` |
 //! | `DrawingObjAttr.fill.image.bin_data_id` | 모든 도형의 채우기 |
 //! | `BorderFill.fill.image.bin_data_id` | **DocInfo** — 문단 밖이라 항상 참조로 센다 |
 //! | `Bullet::image_reference()` | **DocInfo** 그림 글머리표 — 같은 이유로 항상 참조로 센다 |
 //! | `OleShape.bin_data_id` | OLE 개체 (`u32`) |
+//! | `OleShape.chart_switch_fallback` | HWPX 차트 `<hp:switch>` 의 대체 OLE (`imageK.OLE`) |
+//!
+//! HWPX 차트의 `bin_data_id` 는 60000+N 인 storage id 다(`Chart/chartN.xml`). 순번 범위
+//! 밖의 값은 옮기지 않고, 렌더러와 같은 규칙(`content_index`)으로 찾은 항목을 참조로 센다.
 //!
 //! `BorderFill` 은 문단이 아니라 DocInfo 에 있고 `border_fill_id` 로 참조되므로, 어떤
 //! 문단이 남았는지와 무관하게 **살아 있는 참조로 본다.** 그쪽까지 걷어내려면 문단·셀·
@@ -56,7 +60,7 @@ use std::collections::BTreeSet;
 
 use crate::model::control::Control;
 use crate::model::document::Document;
-use crate::model::shape::{DrawingObjAttr, ShapeObject};
+use crate::model::shape::{DrawingObjAttr, OleShape, ShapeObject};
 
 /// 정리 결과 요약.
 ///
@@ -77,11 +81,12 @@ impl BinDataPruneReport {
     }
 }
 
-/// 문서 안의 모든 `u16` `bin_data_id` 참조를 방문한다.
+/// 문서 안의 모든 `u16` `bin_data_id` 참조를 방문한다. 두 번째 인자는 원본
+/// 레코드로 저장되는 바탕쪽 참조인지 나타낸다.
 ///
 /// `f` 가 값을 바꾸면 그대로 반영된다 — 모으기와 옮기기가 **같은 순회**를 쓰므로 두
 /// 단계가 서로 다른 자리를 볼 수 없다.
-fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16)) {
+fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16, bool)) {
     fn visit_drawing(drawing: &mut DrawingObjAttr, f: &mut dyn FnMut(&mut u16)) {
         if let Some(image) = drawing.fill.image.as_mut() {
             f(&mut image.bin_data_id);
@@ -117,23 +122,29 @@ fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16)) {
                     visit_paragraphs(&mut caption.paragraphs, f);
                 }
             }
-            ShapeObject::Ole(ole) => {
-                visit_drawing(&mut ole.drawing, f);
-                if let Some(caption) = ole.caption.as_mut() {
-                    visit_paragraphs(&mut caption.paragraphs, f);
-                }
-                // OLE 의 참조는 `u32` 다. `u16` 범위 밖이면 순번 의미가 아니므로
-                // 손대지 않는다 — 모으는 쪽도 같은 조건으로 건너뛴다.
-                if let Ok(mut id) = u16::try_from(ole.bin_data_id) {
-                    f(&mut id);
-                    ole.bin_data_id = u32::from(id);
-                }
-            }
+            ShapeObject::Ole(ole) => visit_ole(ole, f),
             _ => {
                 if let Some(drawing) = shape.drawing_mut() {
                     visit_drawing(drawing, f);
                 }
             }
+        }
+    }
+
+    fn visit_ole(ole: &mut OleShape, f: &mut dyn FnMut(&mut u16)) {
+        visit_drawing(&mut ole.drawing, f);
+        if let Some(caption) = ole.caption.as_mut() {
+            visit_paragraphs(&mut caption.paragraphs, f);
+        }
+        // OLE 의 참조는 `u32` 다. `u16` 범위 밖이면 순번 의미가 아니므로
+        // 손대지 않는다 — 모으는 쪽도 같은 조건으로 건너뛴다.
+        if let Ok(mut id) = u16::try_from(ole.bin_data_id) {
+            f(&mut id);
+            ole.bin_data_id = u32::from(id);
+        }
+        // [#9884] HWPX 차트의 대체 OLE 도 저장본에 `<hp:ole binaryItemIDRef>` 로 다시 쓰인다.
+        if let Some(fallback) = ole.chart_switch_fallback.as_mut() {
+            visit_ole(fallback, f);
         }
     }
 
@@ -181,12 +192,25 @@ fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16)) {
     }
 
     for section in &mut doc.sections {
-        visit_paragraphs(&mut section.paragraphs, f);
+        visit_paragraphs(&mut section.paragraphs, &mut |id| f(id, false));
+        let raw_base = section
+            .section_def
+            .extra_child_records
+            .iter()
+            .any(|record| record.tag_id == crate::parser::tags::HWPTAG_LIST_HEADER);
+        let raw_tail = section
+            .trailing_lists
+            .as_ref()
+            .is_some_and(crate::model::section_tail::holds_master_lists);
+        for master in &mut section.section_def.master_pages {
+            let raw = raw_base || (master.is_extension && raw_tail);
+            visit_paragraphs(&mut master.paragraphs, &mut |id| f(id, raw));
+        }
     }
     // DocInfo 의 테두리/배경 이미지 채우기는 문단과 무관하게 살아 있는 참조다.
     for border_fill in &mut doc.doc_info.border_fills {
         if let Some(image) = border_fill.fill.image.as_mut() {
-            f(&mut image.bin_data_id);
+            f(&mut image.bin_data_id, false);
         }
     }
     // 그림 글머리표도 DocInfo 의 1 기준 순번 참조다. 읽는 자리(`image_reference`)와 같은
@@ -195,7 +219,7 @@ fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16)) {
         let Some(mut id) = bullet.image_reference() else {
             continue;
         };
-        f(&mut id);
+        f(&mut id, false);
         if bullet.raw_para_head.is_none() {
             bullet.image_data[3] = u8::try_from(id).unwrap_or(bullet.image_data[3]);
         } else {
@@ -228,17 +252,36 @@ pub(crate) fn retention_key(doc: &Document, index: usize) -> BinDataRetentionKey
 fn live_positions(
     doc: &mut Document,
     keep_loaded: &BTreeSet<BinDataRetentionKey>,
+    preserve_hwp_raw: bool,
 ) -> BTreeSet<usize> {
     let before = doc.bin_data_content.len();
 
     // 1. 살아 있는 1 기준 순번을 모은다. 범위 밖 값(HWPX 차트 sparse id 등)은
     //    인덱스 의미가 아니므로 건드리지 않고 그대로 둔다.
     let mut referenced: BTreeSet<usize> = BTreeSet::new();
-    visit_bin_data_refs(doc, &mut |id| {
+    let mut raw_end = 0;
+    let mut storage_refs = BTreeSet::new();
+    visit_bin_data_refs(doc, &mut |id, raw| {
         if *id > 0 && (*id as usize) <= before {
             referenced.insert(*id as usize - 1);
+            if preserve_hwp_raw && raw {
+                raw_end = raw_end.max(usize::from(*id));
+            }
+        } else if usize::from(*id) > before {
+            storage_refs.insert(*id);
         }
     });
+    // HWP는 이 목록의 원본 레코드를 재사용한다. 원본이 가리키는 자리 앞을
+    // 압축하면 레코드는 옛 순번으로 읽히므로 해당 자리까지는 보존한다.
+    referenced.extend(0..raw_end);
+
+    // 1a. [#9884] 범위 밖 값은 렌더러와 같은 규칙으로 storage id 를 찾아 참조로 센다
+    //     (HWPX 차트 60000+N). 값 자체는 위 1단계처럼 옮기지 않는다.
+    for id in storage_refs {
+        if let Some(index) = crate::model::bin_data::content_index(&doc.bin_data_content, id) {
+            referenced.insert(index);
+        }
+    }
 
     // 1b. 내장 글꼴이 쓰는 storage id 를 가진 항목도 남긴다 — 순번 축이 아니므로
     //     참조값은 건드리지 않고 보존 대상에만 더한다.
@@ -279,7 +322,7 @@ fn live_positions(
 pub(crate) fn unreferenced_bin_data_retention_keys(
     doc: &mut Document,
 ) -> BTreeSet<BinDataRetentionKey> {
-    let live = live_positions(doc, &BTreeSet::new());
+    let live = live_positions(doc, &BTreeSet::new(), false);
     doc.bin_data_content
         .iter()
         .enumerate()
@@ -292,20 +335,21 @@ pub(crate) fn unreferenced_bin_data_retention_keys(
 ///
 /// 참조가 없거나 버릴 것이 없으면 문서를 건드리지 않는다.
 pub(crate) fn prune_unreferenced_bin_data(doc: &mut Document) -> BinDataPruneReport {
-    prune_unreferenced_bin_data_except(doc, &BTreeSet::new())
+    prune_unreferenced_bin_data_except(doc, &BTreeSet::new(), false)
 }
 
 /// [`prune_unreferenced_bin_data`] 와 같되 `keep_loaded` 로 식별한 원본 자원은 남긴다.
 pub(crate) fn prune_unreferenced_bin_data_except(
     doc: &mut Document,
     keep_loaded: &BTreeSet<BinDataRetentionKey>,
+    preserve_hwp_raw: bool,
 ) -> BinDataPruneReport {
     let before = doc.bin_data_content.len();
     if before == 0 {
         return BinDataPruneReport::default();
     }
 
-    let referenced = live_positions(doc, keep_loaded);
+    let referenced = live_positions(doc, keep_loaded, preserve_hwp_raw);
 
     if referenced.len() == before {
         return BinDataPruneReport {
@@ -321,7 +365,7 @@ pub(crate) fn prune_unreferenced_bin_data_except(
     }
 
     // 3. 참조를 옮긴다. 살아 있는 참조는 반드시 새 자리를 갖는다.
-    visit_bin_data_refs(doc, &mut |id| {
+    visit_bin_data_refs(doc, &mut |id, _| {
         if *id == 0 || (*id as usize) > before {
             return;
         }

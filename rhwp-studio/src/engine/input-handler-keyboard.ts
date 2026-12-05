@@ -26,6 +26,7 @@ import { unsupportedHwpJsonControls } from './hwpjson-paste-guard';
 import { sanitizeOfficeHtmlForCore } from './office-html-sanitize';
 import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
+import { readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
 
 const RHWP_CLIPBOARD_MARKER_RE = /<!--\s*rhwp-studio-clipboard:([A-Za-z0-9._:-]+)\s*-->/;
 const PAGINATION_BOUNDARY_KEYS = new Set([
@@ -218,6 +219,58 @@ function tableCellStartPosition(pos: DocumentPosition, cellIndex: number): Docum
   };
 }
 
+function insertRowAfterLastNestedTableCellByTab(this: any, pos: DocumentPosition): boolean {
+  const sec = pos.sectionIndex;
+  const ppi = pos.parentParaIndex;
+  const cellPath = pos.cellPath;
+  if (ppi === undefined || !cellPath || cellPath.length <= 1) return false;
+  const targetCellIdx = cellPath[cellPath.length - 1].cellIndex;
+  const pathJson = JSON.stringify(cellPath);
+
+  try {
+    const info = this.wasm.getCellInfoByPath(sec, ppi, pathJson);
+    const insertAfterRow = info.row + Math.max(1, info.rowSpan || 1) - 1;
+    const { rowCount } = this.wasm.getTableDimensionsByPath(sec, ppi, pathJson);
+    if (insertAfterRow !== rowCount - 1) return false;
+
+    const cells = readTableCellInfosByPath(this.wasm, sec, ppi, cellPath);
+    if (!cells[targetCellIdx] || cells.some(cell =>
+      cell.row > info.row || (cell.row === info.row && cell.col > info.col),
+    )) return false;
+
+    this.executeOperation({
+      kind: 'snapshot',
+      operationType: 'insertTableRow',
+      operation: (wasm: WasmBridge) => {
+        const result = wasm.insertTableRowByPath(sec, ppi, cellPath, insertAfterRow, true);
+        if (!result.ok) throw new Error('중첩 표 줄 추가 실패');
+        const insertedRow = insertAfterRow + 1;
+        const nextCells = readTableCellInfosByPath(wasm, sec, ppi, cellPath);
+        let nextCellIdx = targetCellIdx;
+        let firstColumn = Infinity;
+        for (const [index, cell] of nextCells.entries()) {
+          if (cell.row === insertedRow && cell.col < firstColumn) {
+            nextCellIdx = index;
+            firstColumn = cell.col;
+          }
+        }
+        return {
+          ...pos,
+          ...cellPath[0],
+          paragraphIndex: 0,
+          charOffset: 0,
+          cursorRect: undefined,
+          cellPath: withCellPathTarget(cellPath, nextCellIdx),
+        };
+      },
+    });
+    return true;
+  } catch (error) {
+    console.warn('[InputHandler] 중첩 표 마지막 셀 Tab 행 추가 실패:', error);
+    return false;
+  }
+}
+
 function insertRowAfterLastTableCellByTab(this: any): boolean {
   const pos = this.cursor.getPosition() as DocumentPosition;
   const sec = pos.sectionIndex;
@@ -225,7 +278,7 @@ function insertRowAfterLastTableCellByTab(this: any): boolean {
   const ci = pos.controlIndex;
   const currentCellIdx = pos.cellIndex;
   if (ppi === undefined || ci === undefined || currentCellIdx === undefined) return false;
-  if (isNestedCellPosition(pos)) return false;
+  if (isNestedCellPosition(pos)) return insertRowAfterLastNestedTableCellByTab.call(this, pos);
 
   try {
     const order = uniqueCellsInReadingOrder(this.wasm.getTableCellBboxes(sec, ppi, ci));
@@ -1592,7 +1645,8 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         this.moveToAdjacentFormField?.(e.shiftKey ? -1 : 1);
         return;
       }
-      if (this.cursor.isInCell() && !this.cursor.isInTextBox()) {
+      if (this.cursor.isInCell() &&
+          (!this.cursor.isInTextBox() || isNestedCellPosition(this.cursor.getPosition()))) {
         if (e.shiftKey) {
           this.cursor.moveToCellPrev();
         } else if (insertRowAfterLastTableCellByTab.call(this)) {

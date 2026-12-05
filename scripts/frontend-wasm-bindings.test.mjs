@@ -67,3 +67,103 @@ test('generated WASM declarations contain every explicit js_name export', () => 
     `feature 뒤에 있어야 할 export 가 기본 빌드 산출물에 나왔다 — pkg 를 feature 를 켜고 만들었는가: ${leaked.join(', ')}`,
   );
 });
+
+// Reopen both formats to exercise the public JS bindings with real saved cell addresses.
+for (const format of ['Hwp', 'Hwpx']) {
+  test(`cell edit bindings reject missing and invalid addresses after ${format} reopen`, async () => {
+    const { HwpDocument, initSync } = await import('../pkg/rhwp.js');
+    if (initSync) initSync({ module: readFileSync(path.join(ROOT, 'pkg/rhwp_bg.wasm')) });
+    const exportName = `export${format}`;
+    const seed = HwpDocument.createEmpty();
+    let source;
+    let table;
+    try {
+      seed.createBlankDocument();
+      const { paraIdx, controlIdx } = JSON.parse(seed.createTable(0, 0, 0, 2, 3));
+      table = { sectionIdx: 0, parentParaIdx: paraIdx, controlIdx };
+      for (const [cell, text] of ['first', 'second😀', 'third', 'fourth', 'fifth', 'last'].entries()) {
+        seed.insertTextInCell(0, paraIdx, controlIdx, cell, 0, 0, text);
+      }
+      seed.insertClickHereFieldInCell(0, paraIdx, controlIdx, 0, 0, 0, false, 'guide', '', 'first-field', true);
+      source = seed[exportName]();
+    } finally {
+      seed.free();
+    }
+
+    const doc = new HwpDocument(source);
+    try {
+      const baseline = doc[exportName]();
+      const cell = { ...table, cellIdx: 1, cellParaIdx: 0 };
+      const read = { ...cell, charOffset: 0, count: 20 };
+      const range = {
+        ...table, cellIdx: 1, startCellParaIdx: 0, startCharOffset: 0, endCellParaIdx: 0, endCharOffset: 6,
+      };
+      const grid = { ...table, startRow: 1, startCol: 1, endRow: 1, endCol: 2 };
+      const split = { ...table, row: 1, col: 2, nRows: 1, mCols: 2 };
+      const style = {
+        secIdx: 0, parentParaIdx: table.parentParaIdx, controlIdx: table.controlIdx, cellIdx: 1,
+        cellParaIdx: 0, startOffset: 0, endOffset: 1,
+      };
+      const position = { ...cell, charOffset: 0 };
+      const path = JSON.stringify([{ controlIndex: table.controlIdx, cellIndex: 1, cellParaIndex: 0 }]);
+      const { controlIdx: _control, cellIdx: _cell, ...pathRange } = range;
+
+      const assertBadOptions = (operation, options, fields) => {
+        for (const key of fields) {
+          const missing = { ...options };
+          delete missing[key];
+          const payloads = [missing, ...[null, -1, 1.25, '0', 2 ** 32].map(value => ({ ...options, [key]: value }))];
+          for (const payload of payloads) {
+            assert.throws(() => doc[operation](JSON.stringify(payload)), error => String(error).toLowerCase().includes(key.toLowerCase()),
+              `${operation}: ${key}=${String(payload[key])}`);
+          }
+        }
+      };
+
+      assertBadOptions('getTextInCellEx', read, [...Object.keys(cell), 'count']);
+      assertBadOptions('deleteTextInCellEx', read, ['cellIdx', 'count']);
+      assertBadOptions('insertTextInCellEx', { ...position, text: 'new' }, ['cellIdx', 'cellParaIdx']);
+      assertBadOptions('pasteHtmlInCellEx', { ...position, html: '<b>new</b>' }, ['cellIdx', 'cellParaIdx']);
+      for (const operation of ['getSelectionRectsInCellEx', 'deleteRangeInCellEx', 'copySelectionInCellEx',
+        'exportSelectionInCellHtmlEx']) {
+        assertBadOptions(operation, range, ['cellIdx', 'startCharOffset']);
+      }
+      assertBadOptions('getSelectionRectsInCellByPathEx', { ...pathRange, path }, ['sectionIdx', 'parentParaIdx']);
+      assertBadOptions('applyCharFormatInCellEx', { ...style, props: { bold: true } }, ['secIdx', 'cellIdx']);
+      assertBadOptions('setCharShapeIdInCellEx', { ...style, charShapeId: 0 }, ['cellIdx', 'charShapeId']);
+      assertBadOptions('mergeTableCellsEx', grid, Object.keys(grid));
+      assertBadOptions('splitTableCellIntoEx', split, Object.keys(split));
+      assertBadOptions('splitTableCellsInRangeEx', { ...grid, nRows: 1, mCols: 2 }, Object.keys(grid));
+      assertBadOptions('insertClickHereFieldInCellEx', { ...position, name: 'new-field' }, ['cellIdx', 'cellParaIdx']);
+      const fieldByPath = { sectionIdx: 0, parentParaIdx: table.parentParaIdx, path, name: 'new-field' };
+      assertBadOptions('insertClickHereFieldByPathEx', fieldByPath, ['sectionIdx', 'parentParaIdx', 'path']);
+
+      const missingCell = JSON.stringify({ ...position, cellIdx: undefined });
+      assert.deepEqual(JSON.parse(doc.getFieldInfoAtInCellEx(missingCell)), { inField: false });
+      assert.equal(doc.setActiveFieldInCellEx(missingCell), false);
+      assert.equal(JSON.parse(doc.removeFieldAtInCellEx(missingCell)).ok, false);
+      assert.throws(() => doc.insertTextInCellEx(JSON.stringify({ ...position, charOffset: null, text: 'new' })));
+      assert.throws(() => doc.mergeTableCellsEx(JSON.stringify({ ...grid, startRow: 2 ** 16 })));
+      assert.throws(() => doc.splitTableCellIntoEx(JSON.stringify({ ...split, mCols: 2 ** 16 + 2 })));
+      assert.throws(() => doc.splitTableCellInto(0, table.parentParaIdx, table.controlIdx, 1, 2, 1, 2 ** 16 + 2, false, false));
+      assert.throws(() => doc.applyCharFormatInCellEx(JSON.stringify({ ...style, props: [] })));
+      assert.throws(() => doc.getTextInCellEx(JSON.stringify({ ...read, cellIdx: undefined, nested: { cellIdx: 1 } })));
+      assert.deepEqual(doc[exportName](), baseline);
+
+      assert.equal(doc.getTextInCellEx(JSON.stringify({ ...read, charOffset: undefined })), 'second😀');
+      assert.match(doc.exportSelectionInCellHtmlEx(JSON.stringify(range)), /second/u);
+      assert.equal(JSON.parse(doc.copySelectionInCellEx(JSON.stringify(range))).ok, true);
+      assert.equal(doc.getClipboardText(), 'second');
+      assert.equal(JSON.parse(doc.insertTextInCellEx(JSON.stringify({ ...cell, text: 'target ' }))).ok, true);
+      const saved = new HwpDocument(doc[exportName]());
+      try {
+        assert.equal(saved.getTextInCellEx(JSON.stringify(read)), 'target second😀');
+        assert.equal(saved.getTextInCellEx(JSON.stringify({ ...read, cellIdx: 0 })), 'first');
+      } finally {
+        saved.free();
+      }
+    } finally {
+      doc.free();
+    }
+  });
+}

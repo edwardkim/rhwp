@@ -3,10 +3,11 @@
  *
  * 셀 블록 선택은 cellAnchor/cellFocus 축이라 텍스트 선택(cursor.anchor)을 만들지 않는다.
  * 그래서 대상 산출은 "행/열 범위 + 제외 셀"에서 셀 인덱스를 골라내는 별도 경로가 된다.
- * 이 모듈은 wasm/커서 상태 없이 그 산출만 담당해 단위 테스트가 가능하게 한다.
+ * 선택 범위와 문서 모델의 셀 주소를 연결하는 로직을 여기에 둔다.
  */
 import type { ParaFormatTarget } from './command';
-import type { CellInfo, CellPathEntry } from '@/core/types';
+import type { CellInfo, CellPathEntry, DocumentPosition } from '@/core/types';
+import type { WasmBridge } from '@/core/wasm-bridge';
 
 /** 셀 블록이 가리키는 표와 그 안에서 선택된 셀 인덱스 목록 (제외 셀 반영 후) */
 export type SelectedCellBlock = {
@@ -58,6 +59,37 @@ export function withCellPathTarget(
 ): CellPathEntry[] {
   const last = path[path.length - 1];
   return [...path.slice(0, -1), { ...last, cellIndex, cellParaIndex }];
+}
+
+export function positionInParentCell(
+  sectionIndex: number,
+  parentParaIndex: number,
+  path: readonly CellPathEntry[],
+  wasInTextBox?: boolean,
+): DocumentPosition {
+  const cellPath = path.slice(0, -1);
+  return {
+    ...cellPath[0],
+    sectionIndex,
+    parentParaIndex,
+    paragraphIndex: cellPath[cellPath.length - 1].cellParaIndex,
+    charOffset: 0,
+    cellPath,
+    ...(wasInTextBox && cellPath.length === 1 ? { isTextBox: true } : {}),
+  };
+}
+
+/** 반환 순서는 문서의 셀 인덱스다. 분할 표의 렌더 조각 번호는 편집 주소로 쓸 수 없다. */
+export function readTableCellInfosByPath(
+  wasm: Pick<WasmBridge, 'getTableDimensionsByPath' | 'getCellInfoByPath'>,
+  sec: number,
+  ppi: number,
+  path: readonly CellPathEntry[],
+): CellInfo[] {
+  const { cellCount } = wasm.getTableDimensionsByPath(sec, ppi, JSON.stringify(path));
+  return Array.from({ length: cellCount }, (_, index) =>
+    wasm.getCellInfoByPath(sec, ppi, JSON.stringify(withCellPathTarget(path, index))),
+  );
 }
 
 /**

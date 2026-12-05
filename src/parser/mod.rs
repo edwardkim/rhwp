@@ -75,6 +75,10 @@ const DRM_PROTECTED_CODE: &str = "DRM_PROTECTED";
 const DRM_PROTECTED_HINT: &str =
     "DRM/보안 컨테이너로 보호된 문서입니다. 한컴오피스 등 DRM 클라이언트에서 보호를 해제한 뒤 저장해 열어주세요.";
 const EMPTY_FILE_CODE: &str = "EMPTY_FILE";
+/// [Issue #8561] 배포용 HWPX(`hpf:distribution="1"`)는 비밀번호 문서가 아니다.
+pub const HWPX_DISTRIBUTION_CODE: &str = "HWPX_DISTRIBUTION_UNSUPPORTED";
+const HWPX_DISTRIBUTION_HINT: &str =
+    "배포용으로 저장한 HWPX입니다. 사용자 비밀번호가 없는 문서이며, 배포용 복호화 키 규칙은 공개 사양이 없어 rhwp가 지원하지 않습니다. 한컴오피스에서 일반 HWPX 또는 HWP로 다시 저장하면 열 수 있습니다.";
 const EMPTY_FILE_HINT: &str = "빈 파일(0 바이트)입니다.";
 pub(crate) const PDF_IMPORT_DISABLED_HINT: &str =
     "이 빌드는 PDF 가져오기가 제외되었습니다. pdf-import feature를 포함해 다시 빌드하세요.";
@@ -307,6 +311,11 @@ impl From<hwpx::HwpxError> for ParseError {
     fn from(e: hwpx::HwpxError) -> Self {
         match e {
             hwpx::HwpxError::Encrypted(_) => ParseError::EncryptedDocument,
+            hwpx::HwpxError::DistributionProtected(_) => ParseError::UnsupportedFormat {
+                code: HWPX_DISTRIBUTION_CODE,
+                format: "배포용 HWPX",
+                hint: HWPX_DISTRIBUTION_HINT,
+            },
             other => ParseError::HwpxError(other),
         }
     }

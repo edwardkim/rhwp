@@ -179,6 +179,10 @@ pub enum HwpxError {
     /// [Issue #1946] 비밀번호 암호화 HWPX(ODF encryption-data, AES-256-CBC).
     /// 비밀번호 없이 열었으므로 암호문을 UTF-8 로 오독하지 않고 명확히 분류한다.
     Encrypted(String),
+    /// [Issue #8561] 배포용 HWPX(`content.hpf` 루트 `hpf:distribution="1"` + ODF encryption-data).
+    /// 한컴은 사용자 입력 없이 여는 키를 쓰지만 그 유도 규칙의 공개 사양이 없어 지원하지 않는다.
+    /// 비밀번호 문서(`Encrypted`)와 구분해 사용자가 존재하지 않는 비밀번호를 찾지 않게 한다.
+    DistributionProtected(String),
     /// ODF 암호화 방식이 현재 지원 계약과 다르거나 manifest가 손상됐다.
     UnsupportedEncryption(String),
     /// 비밀번호 불일치 또는 암호문/압축 payload 손상.
@@ -192,7 +196,10 @@ pub enum HwpxError {
 impl HwpxError {
     /// 암호화 문서 여부 — 배치 게이트의 ENCRYPTED_SKIP 분류에 사용.
     pub fn is_encrypted(&self) -> bool {
-        matches!(self, HwpxError::Encrypted(_))
+        matches!(
+            self,
+            HwpxError::Encrypted(_) | HwpxError::DistributionProtected(_)
+        )
     }
 }
 
@@ -205,6 +212,7 @@ impl std::fmt::Display for HwpxError {
             HwpxError::MissingFile(e) => write!(f, "필수 파일 누락: {}", e),
             HwpxError::ConversionError(e) => write!(f, "변환 오류: {}", e),
             HwpxError::Encrypted(e) => write!(f, "암호화된 문서: {}", e),
+            HwpxError::DistributionProtected(e) => write!(f, "배포용 HWPX: {}", e),
             HwpxError::UnsupportedEncryption(e) => {
                 write!(f, "지원하지 않는 HWPX 암호화 방식: {}", e)
             }
@@ -254,6 +262,62 @@ fn detect_odf_encryption(manifest_bytes: &[u8]) -> Option<String> {
         "ODF encryption-data 감지 ({}{}) — 비밀번호 보호 문서",
         algo, kdf
     ))
+}
+
+/// [Issue #8561] `Contents/content.hpf` 루트 요소가 배포용 표식(`distribution="1"`)을 갖는가.
+/// 접두어(`hpf:`)는 문서마다 다를 수 있어 지역 이름으로 본다. content.hpf 는 배포용
+/// 문서에서도 평문이다(manifest 의 encryption-data 엔트리 목록에 없다).
+fn content_hpf_declares_distribution(content_hpf: &[u8]) -> bool {
+    use quick_xml::events::Event;
+
+    let mut reader = quick_xml::Reader::from_reader(content_hpf);
+    let root = loop {
+        match reader.read_event() {
+            Ok(Event::Start(tag) | Event::Empty(tag)) => break tag,
+            Ok(Event::Eof) | Err(_) => return false,
+            _ => {}
+        }
+    };
+    root.local_name().as_ref() == "package"
+        && root.attributes().flatten().any(|attribute| {
+            attribute.key.local_name().as_ref() == "distribution"
+                && attribute
+                    .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                    .is_ok_and(|value| value == "1")
+        })
+}
+
+/// [Issue #8561] ODF 암호 패키지가 배포용이면 그 사실을 설명하는 오류를 돌려준다.
+fn distribution_protection(reader: &mut reader::HwpxReader) -> Option<HwpxError> {
+    let content_hpf = reader
+        .read_xml_bytes_limited("Contents/content.hpf", reader::MAX_XML_SIZE)
+        .ok()?;
+    content_hpf_declares_distribution(&content_hpf).then(|| {
+        HwpxError::DistributionProtected(
+            concat!(
+                "content.hpf 루트 hpf:distribution=\"1\" + ODF encryption-data — ",
+                "배포용 문서의 복호화 키 규칙은 공개 사양이 없어 지원하지 않습니다"
+            )
+            .to_string(),
+        )
+    })
+}
+
+/// 비밀번호 경로도 복호화를 시도하기 전에 배포용 패키지를 구분한다. 배포용 문서에는
+/// 사용자 비밀번호가 없으므로 어떤 입력도 「비밀번호 불일치」가 아니다.
+fn reject_distribution_package(data: &[u8]) -> Result<(), HwpxError> {
+    let mut reader = reader::HwpxReader::open_with_reservation(data, None)?;
+    let encrypted = reader
+        .read_xml_bytes_limited("META-INF/manifest.xml", reader::MAX_XML_SIZE)
+        .ok()
+        .is_some_and(|manifest| detect_odf_encryption(&manifest).is_some());
+    match encrypted
+        .then(|| distribution_protection(&mut reader))
+        .flatten()
+    {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
 }
 
 impl From<zip::result::ZipError> for HwpxError {
@@ -517,6 +581,9 @@ fn parse_hwpx_package(
     match reader.read_xml_bytes_limited("META-INF/manifest.xml", reader::MAX_XML_SIZE) {
         Ok(manifest) => {
             if let Some(detail) = detect_odf_encryption(&manifest) {
+                if let Some(error) = distribution_protection(&mut reader) {
+                    return Err(error);
+                }
                 return Err(HwpxError::Encrypted(detail));
             }
         }
@@ -906,17 +973,16 @@ fn parse_hwpx_package(
 
     // 5-1. Chart/*.xml (OOXML 차트) 로딩 — bin_data_id = 60000+N, extension="ooxml_chart"
     // section 파서에서 <hp:chart chartIDRef="Chart/chartN.xml">를 만나면 동일 ID의 OleShape 생성
+    // [#9884] 지운 차트를 뺀 저장본은 번호에 빈 자리가 있다(예: chart2~4 만). 빈 번호에서
+    // 멈추면 뒤 차트를 모두 잃으므로 건너뛴다.
     for n in 1..=64u16 {
         let path = format!("Chart/chart{}.xml", n);
-        match reader.read_file_bytes(&path) {
-            Ok(data) => {
-                bin_data_content.push(BinDataContent {
-                    id: 60000 + n,
-                    data: data.into(),
-                    extension: "ooxml_chart".to_string(),
-                });
-            }
-            Err(_) => break,
+        if let Ok(data) = reader.read_file_bytes(&path) {
+            bin_data_content.push(BinDataContent {
+                id: 60000 + n,
+                data: data.into(),
+                extension: "ooxml_chart".to_string(),
+            });
         }
     }
 
@@ -1050,7 +1116,10 @@ pub(super) fn parse_hwpx_for_open(
     recover_legacy_alpha: bool,
 ) -> Result<Document, HwpxError> {
     let decrypted = match password {
-        Some(password) => crypto::decrypt_hwpx_package(data, password)?,
+        Some(password) => {
+            reject_distribution_package(data)?;
+            crypto::decrypt_hwpx_package(data, password)?
+        }
         None => None,
     };
     let mut document = parse_hwpx_package(

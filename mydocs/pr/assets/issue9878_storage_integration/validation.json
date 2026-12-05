@@ -1,0 +1,249 @@
+{
+  "source": "b454cc204a2313ddbf70f38b4df6a2c14e763137",
+  "base": "66fe7df61fe5d8a78235577ca5cc6102c2281787",
+  "gitTree": "d13f0e991b48763effae769e633ec57ccb9ae7cf",
+  "rebaseBefore": "1324e3f6a2a1de1f2411e1cafda7f3c4f1bd918b",
+  "os": "27.2.1",
+  "arch": "arm64",
+  "minimalFontCoreTextSystemPaths": 504,
+  "nextestPassed": 14591,
+  "nextestSkipped": 45,
+  "nextestFailed": 0,
+  "focusedTests": {
+    "issue_9878_hwp_drop_orphaned_bin_data": [
+      "issue_9878_hwp_drop_orphaned_bin_data::bin_data_unreferenced_since_load_is_kept_in_hwp",
+      "issue_9878_hwp_drop_orphaned_bin_data::deleted_picture_is_not_saved_in_hwp",
+      "issue_9878_hwp_drop_orphaned_bin_data::picture_referenced_only_by_a_master_page_survives_hwp_save",
+      "issue_9878_hwp_drop_orphaned_bin_data::preserved_raw_master_list_keeps_its_picture_slot_when_body_picture_is_deleted",
+      "issue_9878_hwp_drop_orphaned_bin_data::promoted_ole_equation_does_not_leave_its_ole_data_in_hwp",
+      "issue_9878_hwp_drop_orphaned_bin_data::remaining_picture_keeps_its_own_bytes_across_two_hwp_saves",
+      "issue_9878_hwp_drop_orphaned_bin_data::replaced_picture_image_is_not_saved_in_hwp",
+      "issue_9878_hwp_drop_orphaned_bin_data::saving_leaves_the_live_document_and_undo_intact"
+    ],
+    "issue_8561_hwpx_distribution_error": [
+      "issue_8561_hwpx_distribution_error::distribution_attribute_allows_xml_spacing_and_quoted_values",
+      "issue_8561_hwpx_distribution_error::distribution_hwpx_is_not_reported_as_password_document",
+      "issue_8561_hwpx_distribution_error::password_hwpx_keeps_password_contract"
+    ],
+    "issue_9884_hwpx_drop_deleted_chart_bin_data": [
+      "issue_9884_hwpx_drop_deleted_chart_bin_data::deleted_chart_leaves_no_chart_parts_in_hwpx",
+      "issue_9884_hwpx_drop_deleted_chart_bin_data::deleting_one_cell_chart_keeps_the_other_charts_across_two_saves",
+      "issue_9884_hwpx_drop_deleted_chart_bin_data::undoing_the_delete_brings_the_chart_parts_back",
+      "issue_9884_hwpx_drop_deleted_chart_bin_data::untouched_chart_keeps_both_parts"
+    ],
+    "issue_9763_square_offset_empty_section_host": [
+      "issue_9763_square_offset_empty_section_host::band_at_least_min_line_width_keeps_following_line_beside_table",
+      "issue_9763_square_offset_empty_section_host::offset_deeper_than_host_line_moves_table_down",
+      "issue_9763_square_offset_empty_section_host::offset_shallower_than_host_line_moves_table_down",
+      "issue_9763_square_offset_empty_section_host::zero_offset_table_starts_below_outer_top_margin"
+    ],
+    "issue_9699_cold_tac_table_page_end": [
+      "issue_9699_cold_tac_table_page_end::cold_tac_table_moves_when_table_and_margin_overflow",
+      "issue_9699_cold_tac_table_page_end::cold_tac_table_with_nested_table_stays_on_page_when_it_fits",
+      "issue_9699_cold_tac_table_page_end::nested_table_in_cell_does_not_change_tac_table_page"
+    ],
+    "topbottom_photo_rows_page_fill": [
+      "topbottom_photo_rows_page_fill::split_photo_row_preserves_each_cell_and_the_following_text",
+      "topbottom_photo_rows_page_fill::tail_row_that_fits_by_painted_height_stays_on_first_page",
+      "topbottom_photo_rows_page_fill::topbottom_photo_rows_paint_picture_plus_padding"
+    ],
+    "issue_8941_hwpx_drop_deleted_picture_bindata": [
+      "issue_8941_hwpx_drop_deleted_picture_bindata::bin_data_unreferenced_since_load_is_kept",
+      "issue_8941_hwpx_drop_deleted_picture_bindata::deleted_picture_is_not_saved",
+      "issue_8941_hwpx_drop_deleted_picture_bindata::picture_bullet_follows_its_image_when_an_earlier_picture_is_dropped",
+      "issue_8941_hwpx_drop_deleted_picture_bindata::remaining_picture_keeps_its_own_bytes",
+      "issue_8941_hwpx_drop_deleted_picture_bindata::remaining_picture_survives_two_saves_in_both_formats_without_mutating_live_resources",
+      "issue_8941_hwpx_drop_deleted_picture_bindata::saving_after_deletion_keeps_the_internal_clipboard_picture_available",
+      "issue_8941_hwpx_drop_deleted_picture_bindata::undo_after_save_brings_the_picture_back"
+    ],
+    "issue_6840_extract_pages_prunes_bin_data": [
+      "issue_6840_extract_pages_prunes_bin_data::embedded_font_bin_data_survives_even_with_no_picture_reference",
+      "issue_6840_extract_pages_prunes_bin_data::fully_referenced_bin_data_is_left_alone",
+      "issue_6840_extract_pages_prunes_bin_data::stacked_cell_pictures_stay_in_their_cell_in_source_order",
+      "issue_6840_extract_pages_prunes_bin_data::unreferenced_bin_data_is_dropped_without_swapping_pictures"
+    ],
+    "issue_9146_nested_table_bypath": [
+      "issue_9146_nested_table_bypath::a_caption_change_is_refused",
+      "issue_9146_nested_table_bypath::a_one_step_path_is_the_flat_call",
+      "issue_9146_nested_table_bypath::a_table_with_drawn_borders_is_refused",
+      "issue_9146_nested_table_bypath::a_taller_tac_table_moves_its_cell_line_and_what_follows",
+      "issue_9146_nested_table_bypath::a_wrong_path_changes_nothing",
+      "issue_9146_nested_table_bypath::cell_and_table_properties_reach_the_named_table",
+      "issue_9146_nested_table_bypath::last_row_column_and_straddling_merge_are_refused",
+      "issue_9146_nested_table_bypath::merge_and_split_change_only_the_named_table",
+      "issue_9146_nested_table_bypath::row_and_column_edits_change_only_the_named_table",
+      "issue_9146_nested_table_bypath::structure_edits_resize_every_table_on_the_path",
+      "issue_9146_nested_table_bypath::table_path_json_last_step_allows_control_only"
+    ]
+  },
+  "nativeSkia": {
+    "lib": {
+      "passed": 57,
+      "ignored": 0
+    },
+    "cli_exit_codes_native": {
+      "passed": 3,
+      "ignored": 0
+    },
+    "issue_1144_native": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "issue_2225_missing_picture_placeholder": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "render_p37_direct_pdf_export": {
+      "passed": 49,
+      "ignored": 0
+    },
+    "issue_7950_pdf_paint": {
+      "passed": 4,
+      "ignored": 0
+    },
+    "issue_2083_hide_fill_page_background": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "issue_2292_chart_png_clip": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "issue_2293_chart_png_text": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "issue_7820_sixel_contract": {
+      "passed": 7,
+      "ignored": 0
+    },
+    "issue_8150_kitty_contract": {
+      "passed": 8,
+      "ignored": 0
+    },
+    "issue_4961_font_decision_trace": {
+      "passed": 12,
+      "ignored": 0
+    },
+    "issue_7902_original_frame_and_content": {
+      "passed": 7,
+      "ignored": 0
+    },
+    "issue_8160_hwp2022_paragraph_relations": {
+      "passed": 3,
+      "ignored": 0
+    },
+    "native_fractional_glyph_origin": {
+      "passed": 7,
+      "ignored": 0
+    },
+    "skia_native_glyph_replay": {
+      "passed": 26,
+      "ignored": 0
+    },
+    "issue_8153_opaque_mixed_axis_image_sampling": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "issue_8153_print_glyph_geometry": {
+      "passed": 9,
+      "ignored": 0
+    },
+    "issue_8153_symbol_fallback": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "issue_536_native_region_cache": {
+      "passed": 40,
+      "ignored": 0
+    },
+    "skia_region_plan": {
+      "passed": 10,
+      "ignored": 0
+    },
+    "skia_host_surface": {
+      "passed": 13,
+      "ignored": 0
+    }
+  },
+  "studio": {
+    "tests": 2856,
+    "pass": 2856,
+    "fail": 0,
+    "skipped": 0
+  },
+  "bindings": {
+    "tests": 5,
+    "pass": 5,
+    "fail": 0,
+    "skipped": 0
+  },
+  "additionalRust": {
+    "native-skia-lib-all": {
+      "passed": 4035,
+      "ignored": 12
+    },
+    "release-lib": {
+      "passed": 3979,
+      "ignored": 12
+    },
+    "doc-test": {
+      "passed": 8,
+      "ignored": 3
+    }
+  },
+  "studioE2e": [
+    "중첩 셀을 비우면 바깥 경로를 보존하고 안쪽 첫 문단에 캐럿 표시",
+    "Tab 시작: 안쪽 2×2 표의 마지막 셀",
+    "마지막 안쪽 셀 Tab: 안쪽 표에만 한 행 추가",
+    "Tab 뒤 안쪽 표 새 행의 첫 셀에 캐럿 표시",
+    "Tab 행 추가 Undo",
+    "Tab 행 추가 Redo",
+    "F5 블록 M: 안쪽 셀만 합치고 합친 셀에 캐럿 유지",
+    "pageerror 0건 (실제: [])"
+  ],
+  "studioCaptureSha256": "b1c09bb9897638b56dc14e09c8ec281acf741ddd0364445ac0571545303e99db",
+  "wasm": {
+    "webSha256": "ca271e18629af7fcbf7766b1927ea0c5ab525c6f004c701075adb907a1bcf116",
+    "browser": "Chrome/158.0.8127.108",
+    "nodeSha256": "abfce97fc7e280566276feadc195bda8c84ee510127ea09ea0a787e9e58525d1",
+    "build": "wasm-pack --target web --no-opt, then local wasm-opt -O"
+  },
+  "unchangedBasePR": {
+    "pr": 9882,
+    "mergeSha": "e59cf86bd17bf9be143fef8cae80f8613235c0e2",
+    "passingTests": 10
+  },
+  "committedFixtures": [
+    {
+      "path": "tests/fixtures/issue_7105/transistor-mosfet.hwp",
+      "sha256": "ae2f5de257f9666a2bb0b04aa1548d3165e12d5ae6755358bfc57f7a62e3c0aa",
+      "presentInVerifiedSource": true
+    },
+    {
+      "path": "samples/issue7816/odd_spacing_prev.hwpx",
+      "sha256": "b1d3a82bda242971e0aae87a07fe0859089479024bc22d53368854c1b33770ed",
+      "presentInVerifiedSource": true
+    },
+    {
+      "path": "samples/HWP5-password-123456.hwpx",
+      "sha256": "93e7a62565e0f3efa4feee2812aaf518347dbbcc09d2f26a0d9385f9a4e26060",
+      "presentInVerifiedSource": true
+    },
+    {
+      "path": "samples/exam_social.hwp",
+      "sha256": "ef1f84e7dd213194e68c243a67b0b60022472d9fa81e4db8dcf9bd9be0825146",
+      "presentInVerifiedSource": true
+    },
+    {
+      "path": "tests/fixtures/inline-control-move/chart-before.hwpx",
+      "sha256": "196c868bdc03e2888744e35740b0a7bbca96a9d3c2b999ba759b7e4355ae4ed2",
+      "presentInVerifiedSource": true
+    },
+    {
+      "path": "tests/fixtures/container_charts/container-charts.hwpx",
+      "sha256": "f1648ee13a230529b00acc815735bb57d70b39a6c3ab40d765d1745f7d4735e7",
+      "presentInVerifiedSource": true
+    }
+  ]
+}
