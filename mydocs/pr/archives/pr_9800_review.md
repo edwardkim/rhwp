@@ -42,3 +42,7 @@
 ## 통합 후 처리
 
 통합 PR이 병합되면 원 PR을 통합 PR에 연결해 종료하고 [#9763](https://github.com/edwardkim/rhwp/issues/9763)의 완료 조건을 확인한다.
+
+## 통합 PR의 원격 검증
+
+통합 PR #9882의 코드 제출 head `7ae39d8fb4da`에서 Full CI와 원격 Native Skia, 코드 분석, Canvas 시각 검사를 마쳤다. 같은 head에서 Adapter·Proptest·인쇄 영수증도 검사를 통과했다. 가장 최근 기록 커밋의 필수 상태와 병합이 가능한지 확인한다. [#9882](https://github.com/edwardkim/rhwp/pull/9882) · [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/47454511442/job/145480215130) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/47454511359) · [Canvas Render Diff](https://github.com/edwardkim/rhwp/actions/runs/47454511326)
