@@ -1,0 +1,120 @@
+{
+  "before": {
+    "dimensions": {
+      "rowCount": 16,
+      "colCount": 7,
+      "cellCount": 95
+    },
+    "cells": [
+      {
+        "col": 0,
+        "rowSpan": 3,
+        "height": 4236
+      },
+      {
+        "col": 1,
+        "rowSpan": 1,
+        "height": 1412
+      }
+    ]
+  },
+  "edited": {
+    "dimensions": {
+      "rowCount": 4,
+      "colCount": 7,
+      "cellCount": 22
+    },
+    "cells": [
+      {
+        "col": 0,
+        "rowSpan": 1,
+        "height": 1412
+      },
+      {
+        "col": 1,
+        "rowSpan": 1,
+        "height": 1412
+      }
+    ]
+  },
+  "hwp": [
+    {
+      "dimensions": {
+        "rowCount": 4,
+        "colCount": 7,
+        "cellCount": 22
+      },
+      "cells": [
+        {
+          "col": 0,
+          "rowSpan": 1,
+          "height": 1412
+        },
+        {
+          "col": 1,
+          "rowSpan": 1,
+          "height": 1412
+        }
+      ]
+    },
+    {
+      "dimensions": {
+        "rowCount": 4,
+        "colCount": 7,
+        "cellCount": 22
+      },
+      "cells": [
+        {
+          "col": 0,
+          "rowSpan": 1,
+          "height": 1412
+        },
+        {
+          "col": 1,
+          "rowSpan": 1,
+          "height": 1412
+        }
+      ]
+    }
+  ],
+  "hwpx": [
+    {
+      "dimensions": {
+        "rowCount": 4,
+        "colCount": 7,
+        "cellCount": 22
+      },
+      "cells": [
+        {
+          "col": 0,
+          "rowSpan": 1,
+          "height": 1412
+        },
+        {
+          "col": 1,
+          "rowSpan": 1,
+          "height": 1412
+        }
+      ]
+    },
+    {
+      "dimensions": {
+        "rowCount": 4,
+        "colCount": 7,
+        "cellCount": 22
+      },
+      "cells": [
+        {
+          "col": 0,
+          "rowSpan": 1,
+          "height": 1412
+        },
+        {
+          "col": 1,
+          "rowSpan": 1,
+          "height": 1412
+        }
+      ]
+    }
+  ]
+}

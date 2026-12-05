@@ -1,11 +1,14 @@
-//! [#9095] 세로 병합 칸이 걸친 줄을 지우면 row_span 과 함께 칸 높이도
-//! 지운 줄 높이만큼 줄어야 한다. 줄지 않으면 남은 줄 높이를 병합 칸이
-//! 혼자 정해 그 줄이 지운 줄 수만큼 커진다.
+//! 관계형: 세로 병합 칸의 높이, 표가 단독으로 소유한 저장 줄과 이어지는 그림의 쪽 원점을 비교한다.
+//! 주석 갱신: 2026-12-05 18:09 (Asia/Seoul). 직전 파일 커밋은 `7cc6a7410a`(2026-12-05 17:49:15 KST)다.
+//! 2026-12-05 Native/fresh WASM 30쪽 raw 실루엣(96 DPI, 2px 이웃) 최저는 각각 98.49%다.
+//! 두 출력 모두 8쪽 98.79%, 13쪽 99.99%, 18쪽 98.49%, 19쪽 100.00%, 20쪽 99.26%다.
+//! 근거: `mydocs/pr/assets/pr9849_9888_9891_9892_20261205/donation-9095/`의 전쪽 TSV와 review·overlay.
 use rhwp::{
     model::{
         control::Control,
         table::{Cell, Table},
     },
+    renderer::render_tree::RenderNodeType,
     DocumentCore,
 };
 
@@ -97,6 +100,35 @@ fn deleting_spanned_rows_shrinks_merged_cell_and_survives_resave() {
     let saved = core.export_hwpx_native().expect("HWPX 저장");
     let reopened = DocumentCore::from_bytes(&saved).expect("HWPX 다시 열기");
     assert_shrunk_table(&reopened, want, origin);
+    // 한컴 Print에서 이전 쪽에 남은 표의 높이는 다음 쪽 첫 줄을 소유한 그림에 더하지 않는다.
+    for (page, paragraph) in [(8, 57), (13, 111), (18, 149), (19, 158), (20, 164)] {
+        let tree = reopened.build_page_render_tree(page - 1).expect("쪽 배치");
+        let body = tree
+            .root
+            .children
+            .iter()
+            .find(|node| matches!(node.node_type, RenderNodeType::Body { .. }))
+            .expect("본문");
+        let column = body
+            .children
+            .iter()
+            .find(|node| matches!(node.node_type, RenderNodeType::Column(_)))
+            .expect("본문 단");
+        let picture = column
+            .children
+            .iter()
+            .find(|node| {
+                matches!(&node.node_type, RenderNodeType::Image(image)
+                if image.para_index == Some(paragraph) && image.control_index == Some(1))
+            })
+            .expect("이월된 그림");
+        assert!(
+            (picture.bbox.y - column.bbox.y).abs() <= 96.0 / 7200.0,
+            "{page}쪽 그림 위끝 {} / 단 위끝 {}",
+            picture.bbox.y,
+            column.bbox.y
+        );
+    }
     let resaved = reopened.export_hwpx_native().expect("HWPX 재저장");
     assert_shrunk_table(
         &DocumentCore::from_bytes(&resaved).expect("HWPX 재저장본 열기"),
