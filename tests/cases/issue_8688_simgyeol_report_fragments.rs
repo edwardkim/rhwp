@@ -152,6 +152,31 @@ fn arrows_keep_a_full_em_for_centering_when_original_metrics_are_missing() {
     assert!(count >= 19, "두 쪽에 원본 화살표가 19개 이상 있다");
 }
 
+/// 107쪽의 세 이어점은 원본 나눔고딕의 cmap에 없다. 독립 Print는 HBATANG이 공급한다.
+#[test]
+fn nanum_gothic_hyphenation_points_use_the_print_supplier_advance() {
+    let core = open();
+    let trace = core
+        .get_font_decision_trace_native(106, r#"{"maxCharacters":4096}"#)
+        .expect("107쪽 글꼴 결정 기록");
+    let trace: serde_json::Value = serde_json::from_str(&trace).expect("결정 기록 JSON");
+    let mut count = 0;
+    for record in trace["records"].as_array().expect("글자 목록") {
+        if record["source"]["codePoint"] != 0x2027 || record["document"]["face"] != "나눔고딕" {
+            continue;
+        }
+        let id = record["source"]["charShapeId"].as_u64().expect("글자 모양") as usize;
+        let em = f64::from(core.document().doc_info.char_shapes[id].base_size);
+        let decision = &record["layoutMetric"];
+        assert_eq!(decision["widthSource"], "metricGlyphFallback");
+        assert_eq!(decision["aliasResolvedFace"], "Haansoft Batang");
+        let advance = decision["baseAdvanceHwpunit"].as_f64().expect("글자 전진");
+        assert!((advance - em * 178.0 / 1024.0).abs() <= 1.0);
+        count += 1;
+    }
+    assert_eq!(count, 3);
+}
+
 /// 3쪽에 걸친 [표 1] 심사불개시 사유(pi=82, 1×1, 칸 세로 가운데 정렬, 저장 칸 높이 966px).
 /// 한/글: 16쪽 조각은 각주 9) 영역 위에서 닫히고, 17쪽 조각은 위 여백 바로 아래에서
 /// 시작해 마지막 줄 아래 여백에서 닫힌다(가운데 정렬 빈 띠 없음).
