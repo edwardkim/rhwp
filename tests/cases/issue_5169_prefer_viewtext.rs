@@ -138,6 +138,122 @@ fn unaffected_visible_paragraphs_keep_valid_saved_line_boundaries() {
     }
 }
 
+fn paragraph_line_text(
+    node: &rhwp::renderer::render_tree::RenderNode,
+    para: usize,
+    out: &mut Vec<String>,
+) {
+    use rhwp::renderer::render_tree::RenderNodeType;
+    if matches!(
+        &node.node_type,
+        RenderNodeType::TextLine(line)
+            if line.section_index == Some(0) && line.para_index == Some(para)
+    ) {
+        let text = node
+            .children
+            .iter()
+            .filter_map(|child| match &child.node_type {
+                RenderNodeType::TextRun(run) => Some(run.text.as_str()),
+                _ => None,
+            })
+            .flat_map(str::chars)
+            .filter(|ch| !ch.is_whitespace())
+            .collect();
+        out.push(text);
+    }
+    for child in &node.children {
+        paragraph_line_text(child, para, out);
+    }
+}
+
+#[test]
+fn joined_viewtext_paragraphs_keep_saved_hancom_print_lines() {
+    let bytes = source();
+    let doc = rhwp::parser::parse_document(&bytes).expect("HWP parse");
+    let core = rhwp::document_core::DocumentCore::from_bytes(&bytes).expect("HWP layout");
+    assert_eq!(core.page_count(), 6);
+    let cover = core.build_page_render_tree(0).expect("cover");
+    let body = core.build_page_render_tree(1).expect("first body page");
+    let paragraphs = &doc.sections[0].paragraphs;
+    // The Hancom 2020 Print in pdf/issue7674/issue5169_viewtext_changetracking-2020.pdf
+    // follows ViewText's saved line starts across hidden paragraph marks. Strip
+    // display whitespace to compare the actual text assigned to each line.
+    for (prefix, starts, page, expected) in [
+        (
+            "APEC 미래 비전(Post-2020",
+            [0, 26, 48],
+            &cover,
+            [
+                "APEC미래비전(Post-2020APEC",
+                "Vision)수립에대한한국의기여",
+                "방안",
+            ],
+        ),
+        (
+            "APEC에서는",
+            [0, 50, 93],
+            &body,
+            [
+                "□APEC에서는“APEC미래비전(APECPost-2020Vision)”마련을",
+                "위해2017.11월최종고위관리회의(CSOM)시주최국인베트남이제안한",
+                "‘APECToward2020&Beyond’를채택",
+            ],
+        ),
+        (
+            "2016년 의장국인 페루가",
+            [0, 51, 91],
+            &body,
+            [
+                "-2016년의장국인페루가SOM3(2016.8월)회의시“2020및그이후",
+                "APEC의비전”관련대화를개최하면서2020년보고르목표이후의",
+                "APEC비전에대한논의개시",
+            ],
+        ),
+        (
+            "자문기구(AVG",
+            [0, 47, 90],
+            &body,
+            [
+                "-미국,캐나다등일부회원국은초안내용중자문기구(AVG:",
+                "APECVisionGroup)설치에대해과도한행정부담발생우려,기",
+                "존협의체활용필요성등을들어유보적인입장표명",
+            ],
+        ),
+        (
+            "의견수렴을 거쳐",
+            [0, 46, 83],
+            &body,
+            [
+                "-의견수렴을거쳐베트남은10월이후일부내용을수정(AVG내",
+                "용은유지)한수정안회람하고2017년11월CSOM에서최종안",
+                "(AVG내용포함)채택",
+            ],
+        ),
+    ] {
+        let (index, paragraph) = paragraphs
+            .iter()
+            .enumerate()
+            .find(|(_, paragraph)| paragraph.text.contains(prefix))
+            .unwrap_or_else(|| panic!("missing paragraph: {prefix}"));
+        assert_eq!(
+            paragraph
+                .line_segs
+                .iter()
+                .map(|line| line.text_start)
+                .collect::<Vec<_>>(),
+            starts,
+            "projected UTF-16 line starts for {prefix}"
+        );
+        let mut lines = Vec::new();
+        paragraph_line_text(&page.root, index, &mut lines);
+        assert_eq!(
+            lines,
+            expected.map(str::to_owned),
+            "Print lines for {prefix}"
+        );
+    }
+}
+
 // The HWPX is an independent Hancom 2020 conversion of the same public
 // HWP input. Its six-page Print, Native and fresh Docker WASM all-page minima
 // exceed 90%; XML inter-element spacing has the same independent Print oracle.
