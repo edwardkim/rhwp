@@ -161,6 +161,16 @@ fn textbox_child_uses_paper_origin(common: &CommonObjAttr) -> bool {
     !common.treat_as_char && common.vert_rel_to == VertRelTo::Paper
 }
 
+/// 글상자의 저장 줄에 놓인 제한 묶음은 본문처럼 앵커 문단의 위끝을 따른다.
+/// 내용 높이와 실제 묶음 배치가 같은 유효 오프셋을 사용한다.
+fn textbox_child_shape_vertical_offset_hu(shape: &ShapeObject, para: &Paragraph) -> i32 {
+    if matches!(shape, ShapeObject::Group(_)) && !para.line_segs.is_empty() {
+        crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(shape.common())
+    } else {
+        shape.common().vertical_offset as i32
+    }
+}
+
 fn textbox_vpos_origin_hu(common: &CommonObjAttr, matrix_positioned: bool) -> Option<i32> {
     if matrix_positioned || common.treat_as_char {
         return None;
@@ -188,7 +198,7 @@ fn textbox_vpos_px(vertical_pos: i32, origin_hu: Option<i32>, dpi: f64) -> f64 {
     hwpunit_to_px(normalize_textbox_vpos_hu(vertical_pos, origin_hu), dpi)
 }
 
-/// 글상자 안 글앞으로/글뒤로 표의 (가로, 세로) 오프셋(px). 오프셋에 표 바깥 여백(왼쪽·위)을 더한다.
+/// 글상자 안 글 앞·뒤 표와 저장된 어울림 표의 (가로, 세로) 오프셋(px).
 /// 가로 단·문단 기준 왼쪽 정렬, 세로 문단 기준만 다룬다. 그 밖의 배치는 None 이며 기존처럼 문단 정렬로 놓는다.
 fn textbox_floating_table_offset_px(
     common: &CommonObjAttr,
@@ -197,10 +207,11 @@ fn textbox_floating_table_offset_px(
     unstored: bool,
     dpi: f64,
 ) -> Option<(f64, f64)> {
-    let floating = matches!(
-        common.text_wrap,
-        TextWrap::InFrontOfText | TextWrap::BehindText
-    );
+    let floating =
+        matches!(
+            common.text_wrap,
+            TextWrap::InFrontOfText | TextWrap::BehindText
+        ) || (!unstored && common.flow_with_text && common.text_wrap == TextWrap::Square);
     let horz = matches!(common.horz_rel_to, HorzRelTo::Column | HorzRelTo::Para)
         && common.horz_align == HorzAlign::Left;
     let vert = common.vert_rel_to == VertRelTo::Para && common.vert_align == VertAlign::Top;
@@ -289,14 +300,14 @@ fn textbox_topbottom_table_band_extent_px(para: &Paragraph, dpi: f64) -> Option<
 }
 
 /// [PK-40987] 저장 줄 있는 글상자의 세로 정렬 높이에 드는 비글자처럼 표의 바닥(문단 저장 vpos 기준 HU).
-/// 문단 기준 위 정렬의 글 앞으로·글 뒤로·자리차지 표만 다룬다: 세로 오프셋 + 바깥 위 + 높이 + 바깥 아래.
+/// 문단 기준 위 정렬에서 세로 오프셋과 표의 바깥 높이를 합한다.
 fn textbox_stored_table_bottom_hu(table: &crate::model::table::Table) -> Option<i32> {
     let common = &table.common;
     (!common.treat_as_char
-        && matches!(
+        && (matches!(
             common.text_wrap,
             TextWrap::InFrontOfText | TextWrap::BehindText | TextWrap::TopAndBottom
-        )
+        ) || (common.flow_with_text && common.text_wrap == TextWrap::Square))
         && common.vert_rel_to == VertRelTo::Para
         && common.vert_align == VertAlign::Top)
         .then(|| {
@@ -1236,13 +1247,10 @@ impl LayoutEngine {
         // 오프셋을 0 으로 본다. 한/글 12.30 Mac 에서 #8324 타원(문단 기준·위 정렬, -876)을
         // 글 앞·글 뒤로 열면 문단 위끝에 그리고, 제한을 끄면 876 만큼 위에 그린다. 글이
         // 비켜 가지 않는 배치라 조판 점유는 바뀌지 않는다.
-        let clamps_negative_offset = clamp_negative_para_offset
-            || common.flow_with_text
-                && matches!(
-                    common.text_wrap,
-                    crate::model::shape::TextWrap::InFrontOfText
-                        | crate::model::shape::TextWrap::BehindText
-                );
+        let overlay_offset =
+            crate::renderer::float_placement::para_overlay_vertical_offset_hu(common);
+        let clamps_negative_offset =
+            clamp_negative_para_offset || overlay_offset != common.vertical_offset as i32;
         let adjusted_common;
         let common_for_position = if self_displacement_offset
             || clamps_negative_offset
@@ -4223,22 +4231,25 @@ impl LayoutEngine {
                             })
                             .unwrap_or(0);
                         for ctrl in &para.controls {
-                            let common = match ctrl {
+                            let child_frame = match ctrl {
                                 Control::Picture(pic) if !pic.common.treat_as_char => {
-                                    Some(&pic.common)
+                                    Some((pic.common.vertical_offset as i32, pic.common.height))
                                 }
                                 Control::Shape(shape)
                                     if !shape.common().treat_as_char
                                         && !textbox_child_uses_paper_origin(shape.common()) =>
                                 {
-                                    Some(shape.common())
+                                    Some((
+                                        textbox_child_shape_vertical_offset_hu(shape, para),
+                                        shape.common().height,
+                                    ))
                                 }
                                 _ => None,
                             };
 
-                            if let Some(common) = common {
-                                let top = para_vpos.saturating_add(common.vertical_offset as i32);
-                                let bottom = top.saturating_add(common.height as i32);
+                            if let Some((offset, height)) = child_frame {
+                                let top = para_vpos.saturating_add(offset);
+                                let bottom = top.saturating_add(height as i32);
                                 total_content_height =
                                     total_content_height.max(hwpunit_to_px(bottom, self.dpi));
                             }
@@ -4900,7 +4911,10 @@ impl LayoutEngine {
                                         self.dpi,
                                     ),
                                 anchor_y
-                                    + hwpunit_to_px(child_common.vertical_offset as i32, self.dpi),
+                                    + hwpunit_to_px(
+                                        textbox_child_shape_vertical_offset_hu(shape, para),
+                                        self.dpi,
+                                    ),
                             )
                         };
 

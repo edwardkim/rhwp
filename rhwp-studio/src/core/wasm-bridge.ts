@@ -2872,7 +2872,7 @@ export class WasmBridge {
     para: number,
     ci: number,
     operation: string,
-  ): { ok: boolean; zOrder?: number; moves?: { ppi: number; ci: number; before: number; after: number }[] } {
+  ): { ok: boolean; zOrder?: number; moves?: { ppi: number; ci: number; before: number; after: number; kind?: 'equation' }[] } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.changeShapeZOrder(sec, para, ci, operation));
   }

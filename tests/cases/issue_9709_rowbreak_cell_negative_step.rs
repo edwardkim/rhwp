@@ -26,12 +26,15 @@
 //! - Native(조판 코드 head `caeabfa0d5`): 1쪽 98.23, 2쪽 98.59, 3쪽 100.00 — 전쪽 최저 98.23.
 //! - fresh WASM(같은 head): 1쪽 98.32, 2쪽 98.59, 3쪽 100.00 — 전쪽 최저 98.32.
 //! - 수정 전 Native(base `a85b3941fb`): 4쪽(쪽수 불일치), 1쪽 33.06, 2쪽 26.85, 3쪽 5.11.
+//! - #9806 후속 보정 Native: 같은 2020 Print에서 1쪽 100.00, 2쪽 99.61, 3쪽 100.00.
+//! - #9806 후속 보정 fresh WASM: 같은 2020 Print에서 1쪽 100.00, 2쪽 99.62, 3쪽 100.00.
 //!
 //! 증거: `mydocs/pr/assets/issue_9709/{native,wasm,base-native}/rowbreak_cell_negative_step_silhouette.tsv`
 //! 와 같은 폴더의 review·overlay PNG.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
+use rhwp::renderer::font_environment::FontEnvironment;
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 
 const FIXTURE: &str = "samples/issue9709/rowbreak_cell_negative_step.hwp";
@@ -131,4 +134,30 @@ fn centered_cell_cut_to_top_places_first_line_at_stored_vpos_once() {
             line.y + line.height
         );
     }
+}
+
+/// 고정형. 독립 한컴 2020 Print의 제목 말미 글자 원점으로 폭을 확인한다.
+#[test]
+fn declared_hancom_batang_fallback_preserves_title_half_spaces() {
+    let mut core = open();
+    let environment = FontEnvironment::from_json(
+        r#"{"id":"hancom2020-print-fallback","substitutions":{"KoPub바탕체 Bold":"Haansoft Batang"}}"#,
+    )
+    .unwrap();
+    core.set_font_environment(Some(environment)).unwrap();
+    let page = core.build_page_render_tree(0).unwrap();
+    let title = nodes(&page.root)
+        .into_iter()
+        .find(|node| {
+            matches!(&node.node_type, RenderNodeType::TextRun(run)
+                if run.text == "후원회 설립 회의록")
+        })
+        .expect("표 칸의 첫 제목 글줄");
+    // 첫 음절 원점 466.627px, 마지막 음절 원점 626.381px, 한 음절 전진 19.989px.
+    let print_width = 626.381 - 466.627 + 19.989;
+    assert!(
+        (title.bbox.width - print_width).abs() <= 1.0,
+        "두 공백을 포함한 제목 폭은 {print_width:.2}px여야 한다: {:.2}px",
+        title.bbox.width,
+    );
 }

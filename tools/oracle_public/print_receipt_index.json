@@ -90,6 +90,16 @@
       "path": "mydocs/pr/assets/issue9711-print/receipts.json",
       "sha256": "f42144f8b0b788f4ab7825cb0e97d09aed83d6af2e31dbfd28339916227498c1",
       "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue_9763/integration/control-print.json",
+      "sha256": "579973ca3867165224c95603a8e77efa0e9a124e84b5bc874e52720089c12a61",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue_9699/integration/control-print.json",
+      "sha256": "644f7bb7836fa2086da33c28dc9545bc25df5471ac5b2b3b4aae752e65413c93",
+      "format": "mcp-print-terminal-pairs-v1"
     }
   ]
 }

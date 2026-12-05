@@ -344,6 +344,10 @@ HWP/HWPX → PDF (svg2pdf + pdf-writer).
   SVG 변환은 `status`에 `embeddingEnabled`, `pathsRequested`, `pathsFallback`,
   `skippedSubsetError`를 기록한다. 특히 `pathsFallback` 쪽의 글자는 윤곽선으로 출력된다.
   Direct 변환에서 기록한 쪽의 상태는 `rendered`다.
+- `--backend direct --preflight`는 선택한 쪽의 정적 지원 범위를 검사한다. `--json`을
+  함께 주면 `issues`에 원본 쪽 번호, 노드·연산 위치와 사유가 담긴다. 검사를 모두
+  통과하면 종료 코드 0, 문제가 있거나 검사 한도에 도달하면 1이다. 이 모드에서는
+  출력 파일을 지정할 수 없다. 글꼴 공급과 이미지 디코딩은 실제 내보내기에서 확인한다.
 - 일부 쪽만 SVG PDF에 기록하면 파일을 보존하고 종료 코드 1을 반환한다. JSON에서는
   `exportStatus: "partial"`과 생략한 쪽의 `outputPage: null`을 확인할 수 있다.
   전체 쪽을 기록하면 `exportStatus`는 `complete`다. PDF 생성 자체가 실패하면 stdout은 비운다.
@@ -1286,6 +1290,12 @@ rhwp search 개정본.hwp "2025년" --json | jq .matchCount     # → 0 이어�
 누름틀 없는 표 양식도 발견 → 기록 → 재독 검증을 하나의 주소로 닫는다.
 
 - `--table`/`--row`/`--col` — 본문 최상위 표의 0-based 격자 좌표
+- 칸 안의 표(#9587) — `--table` 에 `표/행,열/안쪽 표` 를 이어 쓴다. `3/1,2/0` 은 표 3 의 (1,2)
+  칸에 든 안쪽 표 0 이고, `--row`/`--col` 은 그 안쪽 표의 좌표다. 더 깊으면 `3/1,2/0/0,0/1` 처럼
+  잇는다. 값은 `export-tables` 의 `index`, `cells[].row`·`col`, `cells[].nested[].index` 다.
+  안쪽 표 번호는 칸마다 0부터 다시 매겨지므로 그 번호만으로는 표를 가리킬 수 없다.
+  `--json` 봉투의 `table` 은 받은 주소 문자열이다. 칸 안 글상자에 든 표는 거절한다.
+  `insert-text-in-cell`·`delete-text-in-cell`·`split-paragraph-in-cell`·`merge-paragraph-in-cell` 도 같은 주소를 받는다.
 - `--text <문자열>` — 셀에 넣을 값. 빈 문자열은 비우기이며 줄바꿈·탭은 v1에서 허용하지 않는다.
 - `--keep-style` — 셀 안내문의 글자 모양을 유지한다. 기본은 검정·비이탤릭·비진하게로 기록해,
   제출용 양식의 파란 안내문 스타일을 실값이 상속하지 않게 한다 (#3391).
@@ -1302,7 +1312,7 @@ rhwp search 개정본.hwp "2025년" --json | jq .matchCount     # → 0 이어�
     ASCII 반각 **근사**다(넘침 판정용이며 정밀 조판이 아니다). 실측 사례:
     [편집 맞춤 검사](../report/edit_demo_fit_check/README.md).
 - 병합으로 덮인 칸은 앵커 좌표를 안내하며 exit 2로 끝난다. 격자 밖 좌표도 exit 2다.
-- 실패 시 원본은 불변이며, v1 범위는 본문 최상위 표와 셀 첫 문단이다.
+- 실패 시 원본은 불변이며, 범위는 본문 최상위 표와 그 칸 안의 표, 셀 첫 문단이다.
 
 ```bash
 # 발견 → 기록 → 재독 검증

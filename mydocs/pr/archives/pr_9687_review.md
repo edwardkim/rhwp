@@ -55,3 +55,24 @@
 ## 통합 검증
 
 [통합 PR #9806 검토](pr_9806_review.md)에 코드 CI와 보호문서 전쪽 검증을 연결했다.
+
+## #9806 후속 전쪽 대조
+
+원 PR 제출 16행을 모두 비교했다. 이번 공백 보정은 이 입력의 페이지 대응을 유지했다.
+
+| 원 PR | 제출 행 | 과거 수치보다 낮은 행 | 동일 조건에서 PNG가 같은 행 | 실제 하락 |
+| --- | ---: | ---: | ---: | ---: |
+| #9687 | 16 | 0 | 0 | 0 |
+
+| 출력 | 원 PR 제출값 | devel 동일 조건 | 후속 후보 | review | overlay |
+| --- | ---: | ---: | ---: | --- | --- |
+| Native 4쪽 | 99.49% | 99.62% | 99.62% | ![Native review](../assets/pr9806_original_fidelity_20261203/direct/native/9687/review-004.png) | ![Native overlay](../assets/pr9806_original_fidelity_20261203/direct/native/9687/overlay-004.png) |
+| fresh WASM 4쪽 | 99.57% | 99.64% | 99.64% | ![fresh WASM review](../assets/pr9806_original_fidelity_20261203/direct/wasm/9687/review-004.png) | ![fresh WASM overlay](../assets/pr9806_original_fidelity_20261203/direct/wasm/9687/overlay-004.png) |
+
+[전쪽 TSV·PDF·후속 검증 기록](../assets/pr9806_original_fidelity_20261203/README.md)
+
+### #9808 병합 후 기존 contributor 댓글 수정 계획
+
+[기존 검토 댓글](https://github.com/edwardkim/rhwp/pull/9687#issuecomment-7377049094)에 후속 병합 SHA로 확인한 최신 수치와 해당 원 PR의
+review·overlay 4장을 반영한다. #9806 당시의 설명과 그림은 이력으로 보존한다.
+[후속 통합 검토](pr_9808_review.md)

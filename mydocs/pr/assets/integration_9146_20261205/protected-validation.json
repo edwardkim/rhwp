@@ -1,0 +1,256 @@
+{
+  "comparison": "Native Skia and fresh WASM, 96 dpi, raw silhouette 2 px, two decimal places",
+  "base_source_sha": "60db1898c7edc668ffb3e906aa0657ce1714709e",
+  "candidate_source_sha": "ab77244498d15a70736c2fd4c7a876ea043e1a9c",
+  "candidate_validation_sha": "ad0c0fe691d55892904cc8e341a6f2f981917e16",
+  "backends": {
+    "native": {
+      "case_count": 23,
+      "page_count": 2023,
+      "rows": [
+        {
+          "key": "yeongwol",
+          "pages": 4,
+          "minimum": "100.00"
+        },
+        {
+          "key": "seo-body-list-typed",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "handbook-hwp",
+          "pages": 383,
+          "minimum": "99.97"
+        },
+        {
+          "key": "seo-helvetica-styles",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "sample16-hwpx",
+          "pages": 64,
+          "minimum": "99.43"
+        },
+        {
+          "key": "sample16-hwp2022",
+          "pages": 64,
+          "minimum": "99.44"
+        },
+        {
+          "key": "seo-re-03-latin",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "angle-narrow",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "outline",
+          "pages": 9,
+          "minimum": "100.00"
+        },
+        {
+          "key": "issue8040-insert",
+          "pages": 4,
+          "minimum": "99.99"
+        },
+        {
+          "key": "nested",
+          "pages": 17,
+          "minimum": "98.35"
+        },
+        {
+          "key": "sample16-hwp2024",
+          "pages": 64,
+          "minimum": "99.43"
+        },
+        {
+          "key": "handbook-hwpx",
+          "pages": 383,
+          "minimum": "99.97"
+        },
+        {
+          "key": "issue7905",
+          "pages": 6,
+          "minimum": "98.86"
+        },
+        {
+          "key": "sample10",
+          "pages": 763,
+          "minimum": "97.56"
+        },
+        {
+          "key": "issue8040-insert-delete",
+          "pages": 4,
+          "minimum": "99.99"
+        },
+        {
+          "key": "seo-pic-crop-01",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "seo-shape-group-02",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "chemical",
+          "pages": 103,
+          "minimum": "99.65"
+        },
+        {
+          "key": "spec13",
+          "pages": 71,
+          "minimum": "99.92"
+        },
+        {
+          "key": "outline-demo",
+          "pages": 3,
+          "minimum": "100.00"
+        },
+        {
+          "key": "decree",
+          "pages": 74,
+          "minimum": "99.98"
+        },
+        {
+          "key": "outline-minimal",
+          "pages": 1,
+          "minimum": "100.00"
+        }
+      ],
+      "lower_than_official": [],
+      "lower_than_same_host_devel": [],
+      "higher_than_official": []
+    },
+    "wasm": {
+      "case_count": 23,
+      "page_count": 2023,
+      "rows": [
+        {
+          "key": "yeongwol",
+          "pages": 4,
+          "minimum": "100.00"
+        },
+        {
+          "key": "seo-body-list-typed",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "handbook-hwp",
+          "pages": 383,
+          "minimum": "99.96"
+        },
+        {
+          "key": "seo-helvetica-styles",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "sample16-hwpx",
+          "pages": 64,
+          "minimum": "99.97"
+        },
+        {
+          "key": "sample16-hwp2022",
+          "pages": 64,
+          "minimum": "99.97"
+        },
+        {
+          "key": "seo-re-03-latin",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "angle-narrow",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "outline",
+          "pages": 9,
+          "minimum": "100.00"
+        },
+        {
+          "key": "issue8040-insert",
+          "pages": 4,
+          "minimum": "99.79"
+        },
+        {
+          "key": "nested",
+          "pages": 17,
+          "minimum": "98.35"
+        },
+        {
+          "key": "sample16-hwp2024",
+          "pages": 64,
+          "minimum": "99.97"
+        },
+        {
+          "key": "handbook-hwpx",
+          "pages": 383,
+          "minimum": "99.96"
+        },
+        {
+          "key": "issue7905",
+          "pages": 6,
+          "minimum": "98.86"
+        },
+        {
+          "key": "sample10",
+          "pages": 763,
+          "minimum": "97.56"
+        },
+        {
+          "key": "issue8040-insert-delete",
+          "pages": 4,
+          "minimum": "99.79"
+        },
+        {
+          "key": "seo-pic-crop-01",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "seo-shape-group-02",
+          "pages": 1,
+          "minimum": "100.00"
+        },
+        {
+          "key": "chemical",
+          "pages": 103,
+          "minimum": "99.65"
+        },
+        {
+          "key": "spec13",
+          "pages": 71,
+          "minimum": "99.92"
+        },
+        {
+          "key": "outline-demo",
+          "pages": 3,
+          "minimum": "100.00"
+        },
+        {
+          "key": "decree",
+          "pages": 74,
+          "minimum": "99.98"
+        },
+        {
+          "key": "outline-minimal",
+          "pages": 1,
+          "minimum": "100.00"
+        }
+      ],
+      "lower_than_official": [],
+      "lower_than_same_host_devel": [],
+      "higher_than_official": []
+    }
+  }
+}

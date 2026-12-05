@@ -4373,6 +4373,7 @@ pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
 
 pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
     let mut non_tac_pictures = 0usize;
+    let mut has_floating_square_equation = false;
     for control in &para.controls {
         match control {
             Control::Picture(picture) if !picture.common.treat_as_char => {
@@ -4389,11 +4390,19 @@ pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
             // 아이콘 폭이 통째로 빠져 후속 텍스트가 아이콘 위에 겹친다.
             Control::Picture(picture) if picture.common.treat_as_char => {}
             Control::Equation(equation) if equation.common.treat_as_char => {}
+            Control::Equation(equation)
+                if equation.common.text_wrap == crate::model::shape::TextWrap::Square =>
+            {
+                has_floating_square_equation = true;
+            }
             other if control_is_width_neutral_marker(other) => {}
             _ => return false,
         }
     }
     non_tac_pictures <= 1
+        && (!has_floating_square_equation
+            || (crate::renderer::para_has_no_stored_line_segs(para)
+                && para.controls.iter().any(control_is_square_float_object)))
 }
 
 /// 저장 줄이 없는 인라인 개체 호스트는 현재 프레임이 줄을 구성한다.
@@ -7210,7 +7219,22 @@ fn try_reflow_line_segs_impl<S: Storage>(
     }
 
     let text_len = text_chars.len();
-    let inline_controls = flow_inline_controls_with_storage(para, styles, storage)?;
+    // The synthesized row for a leading TAC table owns its outer width before
+    // the common fill decides which of its trailing spaces fit on that row.
+    // A floating table shares the host in #9062. Its separate placement already
+    // reserves the space below the inline title and the following text.
+    let inline_controls = if para.line_segs.is_empty()
+        && crate::renderer::tac_table_host_text_is_line_tail(para)
+        && text_chars.iter().all(|ch| *ch == ' ')
+        && !para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Table(table) if !table.common.treat_as_char))
+    {
+        flow_inline_controls_with_tac_tables_with_storage(para, styles, dpi, storage)?
+    } else {
+        flow_inline_controls_with_storage(para, styles, storage)?
+    };
 
     // 문단 스타일에서 들여쓰기 및 줄 나눔 설정 조회 (들여쓰기는 목록 마커를 얹은 값)
     let para_style = styles.para_styles.get(para.para_shape_id as usize);

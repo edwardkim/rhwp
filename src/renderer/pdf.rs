@@ -224,7 +224,24 @@ pub fn preflight_direct_pdf(
     options: &DirectPdfExportOptions,
     limits: DirectPdfPreflightLimits,
 ) -> DirectPdfPreflightReport {
-    direct_pdf_validation::preflight(layer_trees, options, limits)
+    match preflight_direct_pdf_pages(layer_trees.len(), options, limits, |index| {
+        Ok::<_, std::convert::Infallible>(&layer_trees[index])
+    }) {
+        Ok(report) => report,
+        Err(never) => match never {},
+    }
+}
+
+/// Inspect source pages on demand, in selection order. The loader is called
+/// only after the next page fits the shared work budget.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn preflight_direct_pdf_pages<T: std::borrow::Borrow<crate::paint::PageLayerTree>, E>(
+    page_count: usize,
+    options: &DirectPdfExportOptions,
+    limits: DirectPdfPreflightLimits,
+    load_page: impl FnMut(usize) -> Result<T, E>,
+) -> Result<DirectPdfPreflightReport, E> {
+    direct_pdf_validation::preflight(page_count, options, limits, load_page)
 }
 
 /// The phase that stopped a direct PDF export.
@@ -504,13 +521,12 @@ mod direct_pdf_validation {
     ) -> bool {
         let mut valid = true;
         // Skia replays straight parallel strokes as vectors. Connector paths,
-        // dashed shafts, arrow heads and shadows have separate replay contracts.
+        // dashed shafts and shadows have separate replay contracts. Straight
+        // arrow heads are replayed at the original endpoints after the shaft.
         let solid_parallel_line = can_replay_parallel_lines
             && style.width > 0.0
             && style.dash == StrokeDash::Solid
-            && style.dash_pattern.is_none()
-            && style.start_arrow == ArrowStyle::None
-            && style.end_arrow == ArrowStyle::None;
+            && style.dash_pattern.is_none();
         if style.shadow.is_some()
             || (style.line_type != LineRenderType::Single && !solid_parallel_line)
         {
@@ -883,13 +899,22 @@ mod direct_pdf_validation {
         if let Some(gradient) = gradient {
             validate_gradient(gradient, bbox, page_index, op, inspection);
         }
-        if style.pattern.is_some() {
-            inspection.reject(unsupported(
-                page_index,
-                op,
-                Reason::UnsupportedPatternFill,
-                "pattern fill",
-            ));
+        if let Some(pattern) = &style.pattern {
+            // Native replays one 8-dot tile. A malformed or singular shader
+            // matrix would otherwise silently print the background color.
+            let scale = (pattern.tile_size / 8.0) as f32;
+            if gradient.is_some()
+                || crate::model::style::HatchStyle::from_pattern_type(pattern.pattern_type)
+                    .is_none()
+                || !(scale > 0.0 && scale.is_finite() && scale.recip().is_finite())
+            {
+                inspection.reject(unsupported(
+                    page_index,
+                    op,
+                    Reason::UnsupportedPatternFill,
+                    "pattern fill",
+                ));
+            }
         }
         if style.shadow.is_some() {
             inspection.reject(unsupported(
@@ -1418,13 +1443,14 @@ mod direct_pdf_validation {
         Ok(skia_points)
     }
 
-    pub(super) fn preflight(
-        trees: &[PageLayerTree],
+    pub(super) fn preflight<T: std::borrow::Borrow<PageLayerTree>, E>(
+        page_count: usize,
         options: &DirectPdfExportOptions,
         limits: DirectPdfPreflightLimits,
-    ) -> DirectPdfPreflightReport {
+        mut load_page: impl FnMut(usize) -> Result<T, E>,
+    ) -> Result<DirectPdfPreflightReport, E> {
         let mut inspection = Inspection::new(limits);
-        if trees.is_empty() {
+        if page_count == 0 {
             inspection.reject(failure(
                 Reason::EmptyDocument,
                 "direct PDF export requires at least one page".into(),
@@ -1436,10 +1462,12 @@ mod direct_pdf_validation {
                 format!("invalid direct PDF raster dpi: {}", options.raster_dpi),
             ));
         }
-        for (page_index, tree) in trees.iter().enumerate() {
+        for page_index in 0..page_count {
             if !inspection.begin_item() {
                 break;
             }
+            let page = load_page(page_index)?;
+            let tree = page.borrow();
             validate_tree(tree, page_index, &mut inspection);
             if inspection.stopped {
                 break;
@@ -1451,7 +1479,7 @@ mod direct_pdf_validation {
             inspection.check(page_dimension(tree.page_width, true).map(|_| ()));
             inspection.check(page_dimension(tree.page_height, false).map(|_| ()));
         }
-        inspection.report
+        Ok(inspection.report)
     }
 }
 

@@ -215,12 +215,16 @@ impl SkiaLayerRenderer {
         }
         let clear = clear_color(options);
         let mut bytes = vec![0; plan.output_bytes()];
-        if clear.a() != 0 {
+        let intersection = plan.intersection();
+        let covers_output = intersection.is_some_and(|(left, top, right, bottom)| {
+            right - left == plan.width() && bottom - top == plan.height()
+        });
+        if !covers_output && clear.a() != 0 {
             for pixel in bytes.chunks_exact_mut(4) {
                 pixel.copy_from_slice(&[clear.r(), clear.g(), clear.b(), clear.a()]);
             }
         }
-        if let Some((left, top, right, bottom)) = plan.intersection() {
+        if let Some((left, top, right, bottom)) = intersection {
             for tile_y in top / SkiaTilePlan::TILE_SIZE..=(bottom - 1) / SkiaTilePlan::TILE_SIZE {
                 for tile_x in left / SkiaTilePlan::TILE_SIZE..=(right - 1) / SkiaTilePlan::TILE_SIZE
                 {

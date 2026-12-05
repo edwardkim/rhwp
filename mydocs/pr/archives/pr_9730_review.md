@@ -109,3 +109,24 @@
 ## 통합 검증
 
 [통합 PR #9806 검토](pr_9806_review.md)에 코드 CI와 보호문서 전쪽 검증을 연결했다.
+
+## #9806 후속 전쪽 대조
+
+한컴 2020 Print에서 KoPub바탕체 Bold의 문서 지정 한컴바탕 대체를 확인했다. 이 경계에서 원본의 반각 공백 전진을 복원했다. 전체 원본 0465의 60쪽은 같은 조건에서 최신 devel보다 낮은 쪽이 없었다. 최저값은 Native 98.38%, fresh WASM 98.37%다.
+
+| 원 PR | 제출 행 | 과거 수치보다 낮은 행 | 동일 조건에서 PNG가 같은 행 | 실제 하락 |
+| --- | ---: | ---: | ---: | ---: |
+| #9730 | 6 | 0 | 0 | 0 |
+
+| 출력 | 원 PR 제출값 | devel 동일 조건 | 후속 후보 | review | overlay |
+| --- | ---: | ---: | ---: | --- | --- |
+| Native 1쪽 | 98.23% | 98.11% | 100.00% | ![Native review](../assets/pr9806_original_fidelity_20261203/direct/native/9730/review-001.png) | ![Native overlay](../assets/pr9806_original_fidelity_20261203/direct/native/9730/overlay-001.png) |
+| fresh WASM 1쪽 | 98.32% | 98.15% | 100.00% | ![fresh WASM review](../assets/pr9806_original_fidelity_20261203/direct/wasm/9730/review-001.png) | ![fresh WASM overlay](../assets/pr9806_original_fidelity_20261203/direct/wasm/9730/overlay-001.png) |
+
+[전쪽 TSV·PDF·후속 검증 기록](../assets/pr9806_original_fidelity_20261203/README.md)
+
+### #9808 병합 후 기존 contributor 댓글 수정 계획
+
+[기존 검토 댓글](https://github.com/edwardkim/rhwp/pull/9730#issuecomment-7377053677)에 후속 병합 SHA로 확인한 최신 수치와 해당 원 PR의
+review·overlay 4장을 반영한다. #9806 당시의 설명과 그림은 이력으로 보존한다.
+[후속 통합 검토](pr_9808_review.md)

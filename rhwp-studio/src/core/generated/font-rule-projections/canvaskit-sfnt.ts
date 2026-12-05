@@ -25,9 +25,9 @@ export type GeneratedFontRuleProjection = Readonly<{
 export const FONT_RULE_CANVASKIT_SFNT_META = Object.freeze({
   "schemaVersion": "1.0",
   "sourceCommit": "a1f9872e28aea6755b656161ed1802f73308da58",
-  "inputSha256": "f33a6ca90d8a01631cacaf4608e17986defafc11223f0d42e6421ac7bb22c27e",
+  "inputSha256": "80134b426b2c95c57eb3c639f4dab7c584c3382e9267bf34ec8271290c3e58b9",
   "projectionId": "canvaskit-sfnt",
-  "projectionSha256": "4fafd58b3790c95660cf4100816854aa19d6260d9c35eb8d7a9c583290d9a15e",
+  "projectionSha256": "15f0d7b4f54fe317539e90fde10695049bb77a4bf6cf2fe6a10b6099f18ab636",
   "ruleCount": 164
 });
 
@@ -1382,7 +1382,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
     }
   },
   {
-    "ruleId": "rule.studio-supply.4a2e12a75c84cb081aab.canvaskit",
+    "ruleId": "rule.studio-supply.gulimche-7688.canvaskit",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -1404,7 +1404,6 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
           {
             "aliases": [
               "굴림체",
-              "바탕체",
               "D2Coding"
             ],
             "url": "fonts/D2Coding-Regular.woff2"
@@ -1417,7 +1416,6 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
           {
             "aliases": [
               "굴림체",
-              "바탕체",
               "D2Coding"
             ],
             "url": "fonts/D2Coding-Regular.woff2"
@@ -1584,12 +1582,12 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
     }
   },
   {
-    "ruleId": "rule.studio-supply.2f05addbdfe5f66a5bd0.canvaskit",
+    "ruleId": "rule.studio-supply.batangche-serif-7688.canvaskit",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
     "sourceFace": "바탕체",
-    "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/D2Coding-Regular.woff2'",
+    "targetFaceOrPolicy": "unavailable: no CanvasKit SFNT source for 'fonts/NotoSerifKR-Regular.woff2'",
     "conditions": {
       "profile": "canvaskit-sfnt"
     },
@@ -1605,11 +1603,10 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
         "sources": [
           {
             "aliases": [
-              "굴림체",
               "바탕체",
-              "D2Coding"
+              "Noto Serif KR"
             ],
-            "url": "fonts/D2Coding-Regular.woff2"
+            "url": "fonts/NotoSerifKR-Regular.woff2"
           }
         ],
         "unavailableFonts": []
@@ -1618,11 +1615,10 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
         "sources": [
           {
             "aliases": [
-              "굴림체",
               "바탕체",
-              "D2Coding"
+              "Noto Serif KR"
             ],
-            "url": "fonts/D2Coding-Regular.woff2"
+            "url": "fonts/NotoSerifKR-Regular.woff2"
           }
         ],
         "unavailableFonts": []
@@ -5790,7 +5786,7 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
     }
   },
   {
-    "ruleId": "rule.studio-supply.95f071bf284bacec28b6.canvaskit",
+    "ruleId": "rule.studio-supply.d2coding-7688.canvaskit",
     "sourceBoundaryId": "studio-supply.font-list",
     "relationType": "supply-source",
     "decisionPlane": "supply",
@@ -5812,7 +5808,6 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
           {
             "aliases": [
               "굴림체",
-              "바탕체",
               "D2Coding"
             ],
             "url": "fonts/D2Coding-Regular.woff2"
@@ -5825,7 +5820,6 @@ export const FONT_RULE_CANVASKIT_SFNT_RULES: readonly GeneratedFontRuleProjectio
           {
             "aliases": [
               "굴림체",
-              "바탕체",
               "D2Coding"
             ],
             "url": "fonts/D2Coding-Regular.woff2"

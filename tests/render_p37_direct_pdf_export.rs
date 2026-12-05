@@ -263,15 +263,32 @@ mod image_adjustment_regressions {
             .position(|window| window == b"stream")
         {
             let stream_marker = cursor + relative_start;
-            let Some(dict_start) = issue_4764_rfind(&pdf[..stream_marker], b"<<") else {
-                cursor = stream_marker + b"stream".len();
+            let header = &pdf[cursor..stream_marker];
+            cursor = stream_marker + b"stream".len();
+            // 생성한 PDF의 사전 바로 뒤에 있는 스트림만 읽는다.
+            // endstream의 접미어나 다른 스트림의 사전을 다시 읽지 않는다.
+            let Some(header) = header.trim_ascii_end().strip_suffix(b">>") else {
                 continue;
             };
-            let Some(dict_end) = issue_4764_rfind(&pdf[..stream_marker], b">>") else {
-                cursor = stream_marker + b"stream".len();
+            let Some(dict_start) = issue_4764_rfind(header, b"<<") else {
                 continue;
             };
-            let dict = &pdf[dict_start..dict_end + 2];
+            let dict = &header[dict_start..];
+            let body = &pdf[cursor..];
+            let Some(payload) = body
+                .strip_prefix(b"\r\n")
+                .or_else(|| body.strip_prefix(b"\n"))
+                .or_else(|| body.strip_prefix(b"\r"))
+            else {
+                continue;
+            };
+            let Some(length) = issue_4764_pdf_dict_usize(dict, "/Length ") else {
+                continue;
+            };
+            let Some(raw) = payload.get(..length) else {
+                continue;
+            };
+            cursor += body.len() - payload.len() + raw.len();
             if !dict
                 .windows(b"/Subtype /Image".len())
                 .any(|window| window == b"/Subtype /Image")
@@ -280,38 +297,20 @@ mod image_adjustment_regressions {
                     .windows(b"/BitsPerComponent 8".len())
                     .any(|window| window == b"/BitsPerComponent 8")
             {
-                cursor = stream_marker + b"stream".len();
                 continue;
             }
             let Some(width) = issue_4764_pdf_dict_usize(dict, "/Width") else {
-                cursor = stream_marker + b"stream".len();
                 continue;
             };
             let Some(height) = issue_4764_pdf_dict_usize(dict, "/Height") else {
-                cursor = stream_marker + b"stream".len();
                 continue;
             };
-            let mut start = stream_marker + b"stream".len();
-            if pdf.get(start..start + 2) == Some(b"\r\n") {
-                start += 2;
-            } else if pdf.get(start) == Some(&b'\n') {
-                start += 1;
-            }
-            let Some(relative_end) = pdf[start..]
-                .windows(b"endstream".len())
-                .position(|window| window == b"endstream")
-            else {
-                break;
-            };
-            let end = start + relative_end;
-            let raw = &pdf[start..end];
             let pixels = if dict
                 .windows(b"/Filter /FlateDecode".len())
                 .any(|window| window == b"/Filter /FlateDecode")
             {
                 let mut decoded = Vec::new();
                 if ZlibDecoder::new(raw).read_to_end(&mut decoded).is_err() {
-                    cursor = end + b"endstream".len();
                     continue;
                 }
                 decoded
@@ -325,9 +324,65 @@ mod image_adjustment_regressions {
                     pixels,
                 });
             }
-            cursor = end + b"endstream".len();
         }
         images
+    }
+
+    #[test]
+    fn six_hancom_shape_hatches_export_as_tiling_patterns() {
+        // HWP and the matching Hancom 2024 HWPX contain six hatch rows and
+        // a solid control. Both independent Print references are in pdf/issue8978.
+        for bytes in [
+            include_bytes!("../samples/issue8978/fill-patterns-0-6.hwp").as_slice(),
+            include_bytes!("../samples/issue8978/fill-patterns-0-6.hancom2024.hwpx").as_slice(),
+        ] {
+            let doc = rhwp::DocumentCore::from_bytes(bytes).unwrap();
+            let pdf = doc.render_page_pdf_direct_native(0).unwrap();
+            let tiles: Vec<_> = issue_4764_pdf_image_streams(&pdf)
+                .into_iter()
+                .filter(|image| (image.width, image.height) == (8, 8))
+                .collect();
+            assert_eq!(tiles.len(), 6);
+            assert_eq!(
+                pdf.windows(b"/PatternType 1".len())
+                    .filter(|w| *w == b"/PatternType 1")
+                    .count(),
+                6
+            );
+            for hatch in 0..6 {
+                assert!(
+                    tiles
+                        .iter()
+                        .any(
+                            |tile| tile.pixels.chunks_exact(3).enumerate().all(|(i, rgb)| {
+                                let (x, y) = (i % 8, i / 8);
+                                let distance = |phase: usize| (phase % 8).min(8 - phase % 8);
+                                let falling = distance(x + 8 - y);
+                                let rising = distance(x + y);
+                                // The 100 dpi Print image has single diagonals near
+                                // 28 at the center and 184 on their flanks. At a
+                                // crossing the two flanks cover more of the same dot.
+                                let shade = match hatch {
+                                    0 if y == 0 => 0..=0,
+                                    1 if x == 0 => 0..=0,
+                                    4 if x == 0 || y == 0 => 0..=0,
+                                    5 if falling == 0 && rising == 0 => 0..=0,
+                                    5 if falling == 1 && rising == 1 => 110..=160,
+                                    2 if falling == 0 => 1..=50,
+                                    3 if rising == 0 => 1..=50,
+                                    5 if falling.min(rising) == 0 => 1..=50,
+                                    2 if falling == 1 => 160..=212,
+                                    3 if rising == 1 => 160..=212,
+                                    5 if falling.min(rising) == 1 => 160..=212,
+                                    _ => 255..=255,
+                                };
+                                rgb[0] == rgb[1] && rgb[1] == rgb[2] && shade.contains(&rgb[0])
+                            })
+                        ),
+                    "missing hatch {hatch}"
+                );
+            }
+        }
     }
 
     fn issue_4764_pdf_images_contain_rgb(
@@ -869,7 +924,10 @@ mod connector_arrow_regressions {
 
     #[test]
     fn direct_pdf_records_both_triangle_heads_at_the_original_line_and_connector_tips() {
+        let mut compound = style(ArrowStyle::Arrow);
+        compound.line_type = LineRenderType::Double;
         for tree in [
+            line(compound),
             line(style(ArrowStyle::Arrow)),
             path(connector(style(ArrowStyle::Arrow))),
         ] {
@@ -1216,12 +1274,17 @@ mod connector_arrow_regressions {
             offset_y: 2.0,
             alpha: 128,
         });
-        for style in [multiline, shadow] {
-            for invalid in [line(style.clone()), path(connector(style))] {
-                let error = layer_trees_to_pdf(&[invalid]).unwrap_err();
-                assert!(error.contains("multi-line or shadow style"), "{error}");
-                assert!(error.contains("use the svg backend"));
-            }
+        let mut dashed = multiline.clone();
+        dashed.dash_pattern = Some(vec![3.0, 2.0]);
+        for invalid in [
+            path(connector(multiline)),
+            line(dashed),
+            line(shadow.clone()),
+            path(connector(shadow)),
+        ] {
+            let error = layer_trees_to_pdf(&[invalid]).unwrap_err();
+            assert!(error.contains("multi-line or shadow style"), "{error}");
+            assert!(error.contains("use the svg backend"));
         }
         for unsupported in [
             PathCommand::ArcTo(40.0, 20.0, 0.0, false, true, 100.0, 40.0),
@@ -1302,6 +1365,37 @@ mod direct_pdf_preflight_contract {
             .any(|bytes| bytes == b"/Subtype /Image"));
         let error = layer_trees_to_pdf(&[make_page(malformed)]).unwrap_err();
         assert!(error.contains("Skia image decode failed"), "{error}");
+    }
+
+    #[test]
+    fn malformed_hatches_still_fail_preflight_and_export() {
+        for (pattern_type, tile_size) in [
+            (-1, 7.68),
+            (6, 7.68),
+            (0, 0.0),
+            (0, -8.0),
+            (0, f64::NAN),
+            (0, f64::INFINITY),
+            (0, f64::MAX),
+            (0, f64::MIN_POSITIVE),
+        ] {
+            let mut op = rectangle(1.0);
+            let PaintOp::Rectangle { rect, .. } = &mut op else {
+                unreachable!()
+            };
+            rect.style.pattern = Some(PatternFillInfo {
+                pattern_type,
+                tile_size,
+                background_color: 0xffffff,
+                pattern_color: 0,
+            });
+            let pages = [page(leaf(vec![op]))];
+            let report = preflight_direct_pdf(&pages, &Default::default(), Default::default());
+            assert_eq!(report.issues[0].reason, Reason::UnsupportedPatternFill);
+            assert!(layer_trees_to_pdf(&pages)
+                .unwrap_err()
+                .contains("pattern fill"));
+        }
     }
 
     #[test]
@@ -1575,6 +1669,31 @@ mod direct_pdf_preflight_contract {
             assert!(!complete.truncated);
             assert_eq!(complete.is_admitted(), tail_opacity == 1.0);
         }
+    }
+
+    #[test]
+    fn preflight_only_loads_pages_within_the_work_budget() {
+        let mut calls = 0;
+        let limits = DirectPdfPreflightLimits {
+            max_work_items: 2,
+            ..Default::default()
+        };
+        let report = rhwp::renderer::pdf::preflight_direct_pdf_pages(
+            3,
+            &DirectPdfExportOptions::default(),
+            limits,
+            |index| {
+                assert_eq!(index, 0);
+                calls += 1;
+                Ok::<_, ()>(page(leaf(Vec::new())))
+            },
+        )
+        .unwrap();
+        assert_eq!(calls, 1);
+        assert_eq!(
+            report.limit_reached,
+            Some(DirectPdfPreflightLimit::WorkItems)
+        );
     }
 
     #[test]
@@ -2454,5 +2573,109 @@ fn pdf_outlines_do_not_adopt_headings_from_an_omitted_section() {
         assert!(roots[1].title.ends_with("표 뒤 하위 개요"), "{roots:?}");
         assert!(matches!(roots[1].dest, Some(Destination::PageIndex(1))));
         assert!(roots[2].title.ends_with("부칙"), "{roots:?}");
+    }
+}
+
+#[test]
+fn six_conical_print_cells_use_physical_angles_and_remain_closed_for_direct_pdf() {
+    use rhwp::paint::RenderProfile;
+    use rhwp::renderer::skia::SkiaLayerRenderer;
+
+    let doc = rhwp::DocumentCore::from_bytes(include_bytes!(
+        "fixtures/gradient/conical-center-contract.hwpx"
+    ))
+    .unwrap();
+    // Independent Hancom 2020 Print, pdf/issue536/conical-center-contract-2020.pdf.
+    // Its 0-degree ramp has the same color at equal angles on either half turn.
+    let colors: [[u8; 3]; 5] = [
+        [200, 204, 248],
+        [213, 216, 249],
+        [228, 230, 251],
+        [241, 242, 253],
+        [255, 255, 255],
+    ];
+    let pages = [
+        (201, 216, 240, 240, 60),
+        (241, 176, 320, 160, 40),
+        (161, 256, 160, 320, 40),
+        (81, 176, 320, 160, 40),
+        (401, 176, 320, 160, 40),
+        (241, 96, 320, 160, 40),
+    ];
+    for (page, (cx, cy, w, h, r)) in pages.into_iter().enumerate() {
+        let tree = doc
+            .build_page_layer_tree_with_profile(page as u32, RenderProfile::Print)
+            .unwrap();
+        assert!(tree.to_json().contains("\"conicalCenter\""));
+        let raster = SkiaLayerRenderer::new()
+            .render_pixels_with_options(&tree, Default::default())
+            .unwrap();
+        for radius in [r, r + r / 2] {
+            let diagonal = (f64::from(radius) / 2.0_f64.sqrt()).round() as i32;
+            for (dx, dy, band) in [
+                (radius, 0, 0),
+                (diagonal, diagonal, 1),
+                (0, radius, 2),
+                (-diagonal, diagonal, 3),
+                (-radius, 0, 4),
+                (-diagonal, -diagonal, 3),
+                (0, -radius, 2),
+                (diagonal, -diagonal, 1),
+            ] {
+                let (x, y) = (cx + dx, cy + dy);
+                if !(84..81 + w - 3).contains(&x) || !(99..96 + h - 3).contains(&y) {
+                    continue;
+                }
+                let offset = y as usize * raster.stride + x as usize * 4;
+                for (actual, printed) in raster.bytes[offset..offset + 3].iter().zip(colors[band]) {
+                    assert!(
+                        actual.abs_diff(printed) <= 2,
+                        "page {} at ({x}, {y}): {actual} vs {printed}",
+                        page + 1
+                    );
+                }
+            }
+        }
+        let err = doc.render_page_pdf_direct_native(page as u32).unwrap_err();
+        assert!(err.to_string().contains("non-linear gradient fill"));
+    }
+}
+
+#[test]
+fn conical_print_admission_preserves_unmeasured_ramps_and_rotations() {
+    use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+    use rhwp::renderer::render_tree::{BoundingBox, RectangleNode};
+    use rhwp::renderer::{expand_gradient_steps, GradientFillInfo, ShapeStyle};
+
+    let bounds = BoundingBox::new(0.0, 0.0, 120.0, 60.0);
+    for (kind, angle, steps, center, colors, admitted) in [
+        (3, 0, 50, 50, vec![0x00ff00, 0xff0000], true),
+        (3, 90, 50, 50, vec![0x00ff00, 0xff0000], false),
+        (3, 0, 8, 50, vec![0x00ff00, 0xff0000], false),
+        (3, 0, 50, 20, vec![0x00ff00, 0xff0000], false),
+        (3, 0, 50, 50, vec![0x00ff00, 0xffffff, 0xff0000], false),
+        (2, 0, 50, 50, vec![0x00ff00, 0xff0000], false),
+        (4, 0, 50, 50, vec![0x00ff00, 0xff0000], false),
+    ] {
+        let (colors, positions) = expand_gradient_steps(&colors, &[], steps, center);
+        let gradient = GradientFillInfo {
+            gradient_type: kind,
+            angle,
+            center_x: 50,
+            center_y: 50,
+            colors,
+            positions,
+        };
+        let op = PaintOp::rectangle(
+            bounds,
+            RectangleNode::new(0.0, ShapeStyle::default(), Some(Box::new(gradient))),
+        );
+        let tree = PageLayerTree::with_profile(
+            120.0,
+            60.0,
+            LayerNode::leaf(bounds, None, vec![op]),
+            RenderProfile::Print,
+        );
+        assert_eq!(tree.to_json().contains("\"conicalCenter\""), admitted);
     }
 }

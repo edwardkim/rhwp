@@ -240,6 +240,7 @@ pub(super) fn print() {
     println!("      -o, --output <파일>      출력 PDF 파일 (기본: output/<입력명>.pdf)");
     println!("      -p, --page <번호>       특정 페이지만 내보내기 (0부터 시작)");
     println!("      --backend <svg|direct>  PDF backend (기본값: svg)");
+    println!("      --preflight             direct PDF 정적 검사만 수행 (--json 지원)");
     println!(
         "      --profile <프로필>      layer 출력 프로필: screen|print|high-quality|fast-preview"
     );

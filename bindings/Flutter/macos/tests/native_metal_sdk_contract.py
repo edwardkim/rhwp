@@ -77,6 +77,11 @@ def main():
               "consumerGpuCompletionVerified": False, "continuousPresentationSupported": False,
               "flutterConsumerSamplingVerified": False, "results": [], "started": time.time()}
     def invoke(request):
+        # The bridge returns a readback and diagnostics for each of up to eight frames.
+        frames = request.get("frames", [request])
+        if not isinstance(frames, list) or not 1 <= len(frames) <= 8:
+            raise ValueError("Metal probe requires one to eight frames")
+        reply_limit = len(frames) * 64 * 1024
         encoded = json.dumps(request).encode()
         data = (ctypes.c_uint8 * len(encoded)).from_buffer_copy(encoded)
         pointer = call(str(native).encode(), data, len(encoded))
@@ -85,9 +90,9 @@ def main():
         try:
             raw = ctypes.cast(pointer, ctypes.POINTER(ctypes.c_uint8))
             length = 0
-            while length <= 64 * 1024 and raw[length]:
+            while length <= reply_limit and raw[length]:
                 length += 1
-            if length > 64 * 1024:
+            if length > reply_limit:
                 raise ValueError("Metal bridge reply exceeded its byte bound")
             return json.loads(ctypes.string_at(pointer, length))
         finally:

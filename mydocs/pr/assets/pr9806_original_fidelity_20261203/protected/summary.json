@@ -1,0 +1,466 @@
+{
+  "native": [
+    {
+      "document": "yeongwol",
+      "pages": 4,
+      "expected": 4,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    {
+      "document": "seo-body-list-typed",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "handbook-hwp",
+      "pages": 383,
+      "expected": 383,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    {
+      "document": "seo-helvetica-styles",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "sample16-hwpx",
+      "pages": 64,
+      "expected": 64,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5"
+    },
+    {
+      "document": "sample16-hwp2022",
+      "pages": 64,
+      "expected": 64,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "48900dbeba3e1970b02b74d28dcc79800337545d588cbafeaaa847a850c854dc"
+    },
+    {
+      "document": "seo-re-03-latin",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "angle-narrow",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "outline",
+      "pages": 9,
+      "expected": 9,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    {
+      "document": "issue8040-insert",
+      "pages": 4,
+      "expected": 4,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+    },
+    {
+      "document": "nested",
+      "pages": 17,
+      "expected": 17,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "09dacc59279474d677bd77ff87b5a4ad2695bf0a4383d42aba150ebb190ec4ae"
+    },
+    {
+      "document": "sample16-hwp2024",
+      "pages": 64,
+      "expected": 64,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5"
+    },
+    {
+      "document": "handbook-hwpx",
+      "pages": 383,
+      "expected": 383,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    {
+      "document": "issue7905",
+      "pages": 6,
+      "expected": 6,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "f6879a02ba8764cd58d12fdc6514c1336bcc5dbd3c22631bf0e6aa85f72fa893"
+    },
+    {
+      "document": "sample10",
+      "pages": 763,
+      "expected": 763,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "527275514360ac4b5adeb3ec100c7f78522fab39bbb5a73f89ecf3b7c79c3b56"
+    },
+    {
+      "document": "issue8040-insert-delete",
+      "pages": 4,
+      "expected": 4,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+    },
+    {
+      "document": "seo-pic-crop-01",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "seo-shape-group-02",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "chemical",
+      "pages": 103,
+      "expected": 103,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "c7bfd6d6633f1fc50c5e2d4b0ceb16437418665bc02ad4efbe6577b3d35c9851"
+    },
+    {
+      "document": "spec13",
+      "pages": 71,
+      "expected": 71,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    {
+      "document": "outline-demo",
+      "pages": 3,
+      "expected": 3,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "document": "decree",
+      "pages": 74,
+      "expected": 74,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    {
+      "document": "outline-minimal",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    }
+  ],
+  "wasm": [
+    {
+      "document": "yeongwol",
+      "pages": 4,
+      "expected": 4,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    {
+      "document": "seo-body-list-typed",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "handbook-hwp",
+      "pages": 383,
+      "expected": 383,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    {
+      "document": "seo-helvetica-styles",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "sample16-hwpx",
+      "pages": 64,
+      "expected": 64,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    {
+      "document": "sample16-hwp2022",
+      "pages": 64,
+      "expected": 64,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360"
+    },
+    {
+      "document": "seo-re-03-latin",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "angle-narrow",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "outline",
+      "pages": 9,
+      "expected": 9,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    {
+      "document": "issue8040-insert",
+      "pages": 4,
+      "expected": 4,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    {
+      "document": "nested",
+      "pages": 17,
+      "expected": 17,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "8b8c8af14a43696397e286899d963f190ee2fe4a1135ca85ff7afbb0de3b1b19"
+    },
+    {
+      "document": "sample16-hwp2024",
+      "pages": 64,
+      "expected": 64,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    {
+      "document": "handbook-hwpx",
+      "pages": 383,
+      "expected": 383,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    {
+      "document": "issue7905",
+      "pages": 6,
+      "expected": 6,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "2bffc1537a24f58a1447d9211be6c987290b133882b6336c97ac762d6a222c56"
+    },
+    {
+      "document": "sample10",
+      "pages": 763,
+      "expected": 763,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "537a8b6a0724476171bb15f3192f7f00233a219e80fbc3cfb7938a0e47741ba3"
+    },
+    {
+      "document": "issue8040-insert-delete",
+      "pages": 4,
+      "expected": 4,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    {
+      "document": "seo-pic-crop-01",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "seo-shape-group-02",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "document": "chemical",
+      "pages": 103,
+      "expected": 103,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+    },
+    {
+      "document": "spec13",
+      "pages": 71,
+      "expected": 71,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    {
+      "document": "outline-demo",
+      "pages": 3,
+      "expected": 3,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "document": "decree",
+      "pages": 74,
+      "expected": 74,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    {
+      "document": "outline-minimal",
+      "pages": 1,
+      "expected": 1,
+      "exit": 0,
+      "declines": [],
+      "rises": [],
+      "missing": [],
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    }
+  ]
+}

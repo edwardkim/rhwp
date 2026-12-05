@@ -237,8 +237,9 @@ fn with_toc_line(text: &str, split_suffix: bool) -> DocumentCore {
 
 #[test]
 fn internal_leader_keeps_title_and_page_number_inside_the_same_cell() {
-    for split_suffix in [false, true] {
-        let text = format!("Ⅰ. 사업개요 TOC{}42", ".".repeat(150));
+    for (leader, split_suffix) in [(".", false), (".", true), ("․‥", false), ("․‥", true)] {
+        let fill = leader.repeat(150 / leader.chars().count());
+        let text = format!("Ⅰ. 사업개요 TOC{fill}42");
         let core = with_toc_line(&text, split_suffix);
         let tree = core.build_page_render_tree(PAGE).unwrap();
         let (right, lines) = toc_cell_lines(&tree.root);
@@ -249,11 +250,11 @@ fn internal_leader_keeps_title_and_page_number_inside_the_same_cell() {
         assert_eq!(entries.len(), 1, "저장 차례 한 줄 유지");
         let (_, painted_right, display) = entries[0];
         assert!(
-            display.matches('.').count() < text.matches('.').count(),
+            display.chars().count() < text.chars().count(),
             "실제 display 리더도 줄여야 한다: {display}"
         );
         assert!(
-            display.starts_with("Ⅰ. 사업개요 ") && display.ends_with("42"),
+            display.starts_with("Ⅰ. 사업개요 TOC") && display.ends_with("42"),
             "제목과 쪽번호 보존: {display}"
         );
         assert!(
@@ -275,9 +276,14 @@ fn internal_leader_keeps_title_and_page_number_inside_the_same_cell() {
 
 #[test]
 fn short_literal_ellipsis_is_not_removed() {
-    let text = "Ⅰ. 사업개요 ... 42";
-    let core = with_toc_line(text, false);
-    let tree = core.build_page_render_tree(PAGE).unwrap();
-    let (_, lines) = toc_cell_lines(&tree.root);
-    assert!(lines.iter().any(|(_, _, display)| display == text));
+    for punctuation in ["...", "·․‥", "…‧⋯ ·․‥"] {
+        let text = format!("Ⅰ. 사업개요 {punctuation} 42");
+        let core = with_toc_line(&text, false);
+        let tree = core.build_page_render_tree(PAGE).unwrap();
+        let (_, lines) = toc_cell_lines(&tree.root);
+        assert!(
+            lines.iter().any(|(_, _, display)| display == &text),
+            "{text}"
+        );
+    }
 }

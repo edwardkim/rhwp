@@ -66,7 +66,8 @@ mod stored_padded_line;
 mod stored_row_picture_frame;
 pub(crate) use stored_nested_before_host::{
     stored_nested_before_host_placement, stored_opening_table_before_host_frame,
-    stored_table_before_host_frame, stored_visible_table_before_host_frame,
+    stored_table_before_host_frame, stored_table_before_page_closing_host_frame,
+    stored_visible_table_before_host_frame,
 };
 pub(crate) use stored_nested_closing_host::stored_nested_host_closes_after_previous_line;
 pub(crate) use stored_nested_terminal_line::stored_nested_terminal_host_line_height_hu;
@@ -1789,6 +1790,26 @@ fn unstored_cell_no_overlap_topbottom_picture(para: &Paragraph, common: &CommonO
         && crate::renderer::para_has_no_stored_line_segs(para)
 }
 
+/// The only placed control in this cell is a paragraph-anchored picture.
+pub(crate) fn unstored_standalone_topbottom_picture(
+    cell: &crate::model::table::Cell,
+) -> Option<(usize, &Picture)> {
+    let [para] = cell.paragraphs.as_slice() else {
+        return None;
+    };
+    if !para.text.trim().is_empty() || !crate::renderer::para_has_no_stored_line_segs(para) {
+        return None;
+    }
+    let mut placed =
+        para.controls.iter().enumerate().filter(|(_, control)| {
+            !matches!(control, Control::ColumnDef(_) | Control::SectionDef(_))
+        });
+    let (Some((index, Control::Picture(picture))), None) = (placed.next(), placed.next()) else {
+        return None;
+    };
+    is_para_topbottom_float(&picture.common).then_some((index, picture))
+}
+
 /// 칸 기준으로 해석한 그림의 물리 상자를 배치와 같은 순서로 쌓는다.
 pub(crate) fn unstored_cell_topbottom_stack_height<S: crate::storage::Storage>(
     para: &Paragraph,
@@ -2437,6 +2458,25 @@ pub(crate) fn cell_wrap_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
         && matches!(
             common.text_wrap,
             TextWrap::Square | TextWrap::Tight | TextWrap::Through
+        )
+    {
+        offset.max(0)
+    } else {
+        offset
+    }
+}
+
+/// 문단 기준 위쪽에 붙은 글 앞·뒤 개체를 쪽 영역 안으로 제한하면
+/// 음수 오프셋은 문단 위끝까지 적용한다. 자유 배치의 저장 오프셋은 보존한다.
+pub(crate) fn para_overlay_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
+    let offset = signed_hwpunit(common.vertical_offset);
+    if !common.treat_as_char
+        && common.flow_with_text
+        && common.vert_rel_to == VertRelTo::Para
+        && matches!(common.vert_align, VertAlign::Top | VertAlign::Inside)
+        && matches!(
+            common.text_wrap,
+            TextWrap::InFrontOfText | TextWrap::BehindText
         )
     {
         offset.max(0)
@@ -10710,37 +10750,60 @@ pub(crate) fn absolute_topbottom_table_band_bottom_px(
     Some(absolute_table_vertical_geometry(table, ref_y, ref_h, height, dpi).1)
 }
 
-/// 쪽 기준 자리차지(비-TAC) 표의 띠에 저장 줄이 걸린 빈 host — 다음 문단의 저장 첫 줄이
-/// 「띠 아래끝 + host 줄 전진」에 있으면 한/글은 host 줄을 띠 아래의 독립 줄로 뒀다([#8554]
-/// 배치 규칙). 조판이 같은 줄을 흐름에 싣도록 띠 아래끝(본문 위끝 기준 px)과 host 줄
-/// 전진(`줄높이 + 줄간격`, HU)을 돌려준다.
+/// 쪽·용지 기준 자리차지(비-TAC) 표의 띠에 저장 줄이 걸렸거나 띠 아래끝에 놓인 빈 host —
+/// 다음 문단의 저장 첫 줄이 「띠 아래끝 + host 줄 전진」에 있으면 한/글은 host 줄을 띠 아래의
+/// 독립 줄로 뒀다([#8554] 배치 규칙). 조판이 같은 줄을 흐름에 싣도록 띠 아래끝(본문 위끝
+/// 기준 px)과 host 줄 전진(`줄높이 + 줄간격`, HU)을 돌려준다.
 ///
 /// 36400525 결재문서 1쪽: 쪽 기준 머리 표(오프셋 2 + 바깥 위 138 + 높이 26454 + 바깥 아래
 /// 138 = 26732)의 빈 host 줄은 저장 vpos 0(띠 안)이고, 다음 문단 저장 vpos 는
 /// 28332 = 26732 + 1000 + 600 이다. 다음 문단이 띠 아래끝에 바로 붙는 문서(쪽 아래 고정 틀
 /// 등)는 host 줄이 띠 아래로 가지 않았으므로 해당하지 않는다.
+///
+/// [#8481] 1613000-202500122 차례 쪽: 용지 기준 머리 표(오프셋 0, 높이 12974)의 아래끝은
+/// 본문 위끝(10488) 기준 2486 이고, 빈 host 줄의 저장 vpos 가 바로 그 2486 이다. 다음 문단
+/// 저장 vpos 는 4086 = 2486 + 1000 + 600 — host 줄이 띠 아래끝에서 자기 줄 상자를 차지한다.
+/// `body_y`·`page_height` 는 용지 기준 띠를 본문 위끝 기준으로 옮기는 데 쓴다.
 pub(crate) fn page_band_pushed_empty_host_line(
     para: &Paragraph,
     next: Option<&Paragraph>,
     table: &Table,
+    body_y: f64,
     body_height: f64,
+    page_height: f64,
     dpi: f64,
 ) -> Option<(f64, i32)> {
     let stored = |seg: &&crate::model::paragraph::LineSeg| {
         seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
     };
-    if !matches!(table.common.vert_rel_to, VertRelTo::Page)
+    // 글자처럼 취급하는 개체가 줄을 소유하면 빈 host 줄이 아니다 — 그 줄의 전진은 개체가 한다
+    // (exam_eng 1쪽: 용지 기준 머리 표 아래의 TAC 표 줄).
+    let line_owned_by_inline_object = para.controls.iter().any(|control| match control {
+        Control::Table(inline) => inline.common.treat_as_char,
+        Control::Picture(picture) => picture.common.treat_as_char,
+        Control::Shape(shape) => shape.common().treat_as_char,
+        Control::Equation(_) => true,
+        _ => false,
+    });
+    if matches!(table.common.vert_rel_to, VertRelTo::Para)
         || para_has_non_whitespace_text(para)
         || para.line_segs.len() != 1
+        || line_owned_by_inline_object
     {
         return None;
     }
     let seg = para.line_segs.first().filter(stored)?;
     let successor = next?.line_segs.first().filter(stored)?;
-    let band_bottom = absolute_topbottom_table_band_bottom_px(table, 0.0, body_height, 0.0, dpi)?;
+    // 본문 위끝 기준 띠 아래끝. 용지 기준 띠가 본문 위끝보다 위에서 끝나면 본문 흐름과 무관하다.
+    let band_bottom =
+        absolute_topbottom_table_band_bottom_px(table, body_y, body_height, page_height, dpi)?
+            - body_y;
+    if band_bottom <= 0.5 {
+        return None;
+    }
     let advance = seg.line_height.max(0) + seg.line_spacing.max(0);
     let expected = crate::renderer::px_to_hwpunit(band_bottom, dpi) + advance;
-    (hwpunit_to_px(seg.vertical_pos, dpi) + 0.5 < band_bottom
+    (hwpunit_to_px(seg.vertical_pos, dpi) <= band_bottom + 0.5
         && (successor.vertical_pos - expected).abs() <= 2)
         .then_some((band_bottom, advance))
 }

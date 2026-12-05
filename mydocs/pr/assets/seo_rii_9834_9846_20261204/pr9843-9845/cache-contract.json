@@ -1,0 +1,29 @@
+{
+  "code": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "base": "8f667a44b3f35d17be7793038ed39c06ec9f91d9",
+  "observed_counters": [
+    "entries",
+    "hits",
+    "misses",
+    "evictions",
+    "skipped_oversized"
+  ],
+  "scenarios": [
+    "base 8f667a44b3f35d17be7793038ed39c06ec9f91d9",
+    "insert [1, 0, 0, 0, 0]",
+    "hit [1, 1, 0, 0, 0]",
+    "replacement [0, 1, 1, 0, 0]",
+    "ordinary_evicts_binary [0, 1, 1, 1, 0]",
+    "oversized [0, 1, 1, 1, 1]",
+    "clear [0, 0, 0, 0, 0]",
+    "candidate 9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+    "insert [1, 0, 0, 0, 0]",
+    "hit [1, 1, 0, 0, 0]",
+    "replacement [0, 1, 1, 0, 0]",
+    "ordinary_evicts_binary [0, 1, 1, 1, 0]",
+    "oversized [0, 1, 1, 1, 1]",
+    "clear [0, 0, 0, 0, 0]",
+    "prepared_image 64 identical RGBA bytes, allocation reuse, content-equal different allocation, invalid PNG, disabled cache, eviction and clear PASS"
+  ],
+  "library": "Skia 0.158"
+}

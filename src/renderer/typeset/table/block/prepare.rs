@@ -264,6 +264,18 @@ impl TypesetEngine {
                         )
                 })
         };
+        // 사진 행의 온전한 상자는 같은 그림 바닥과 칸 안 여백을 쓴다.
+        let row_has_unstored_topbottom_picture_cell = |row: usize| {
+            not_inline_table
+                && layout_engine
+                    .cells_starting_on_row(row_geometry_table, row)
+                    .any(|cell| {
+                        cell.row as usize == row
+                            && cell.row_span == 1
+                            && crate::renderer::float_placement::unstored_standalone_topbottom_picture(cell)
+                                .is_some()
+                    })
+        };
         let cut_row_h: Vec<f64> = (0..row_count)
             .map(|r| {
                 let has_single_row_cells = layout_engine
@@ -272,6 +284,7 @@ impl TypesetEngine {
                 let row_cut_h = if row_has_stored_square_picture_flow(r)
                     || row_has_unstored_square_object_anchor(r)
                     || row_has_square_floor_moved_text(r)
+                    || row_has_unstored_topbottom_picture_cell(r)
                 {
                     // native HWP5 RowBreak stores the adjacent text LINE_SEG ladder as
                     // the authoritative row height. Recomputing this whole row from

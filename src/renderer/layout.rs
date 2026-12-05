@@ -4203,6 +4203,8 @@ pub(crate) use utils::extract_picture_transform;
 // [#4149] 셀 커서 fast path 프로브 (document_core::queries::cursor_rect 전용)
 pub(crate) use table_partial::{PartialTableCellProbe, ProbeCutPlan};
 pub(crate) use terminal_tracking::glyph_letter_spacing_advance;
+#[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+pub(crate) use text_measurement::borrowed_clusters;
 pub(crate) use text_measurement::{
     char_width_decision, compute_char_positions, compute_glyph_fit_positions, estimate_text_width,
     estimate_text_width_exact, estimate_text_width_unrounded,
@@ -4793,12 +4795,8 @@ impl LayoutEngine {
         }
     }
 
-    fn render_layer_plane(layer: Option<RenderLayerInfo>) -> u8 {
-        match layer.and_then(|layer| layer.text_wrap) {
-            Some(TextWrap::BehindText) => 1,
-            Some(TextWrap::InFrontOfText) => 3,
-            _ => 2,
-        }
+    pub(crate) fn render_layer_plane(text_wrap: Option<TextWrap>) -> u8 {
+        text_wrap.map_or(2, TextWrap::paint_plane)
     }
 
     /// 종이 기준 렌더 노드의 정렬키 `(plane, z_order, doc_path)`.
@@ -4820,9 +4818,14 @@ impl LayoutEngine {
     pub(crate) fn paper_node_sort_key(node: &RenderNode) -> (u8, i32, DocPath) {
         let layer = node.layer;
         let z_order = layer.map(|layer| layer.z_order).unwrap_or(0);
-        let doc_path = crate::renderer::render_tree::doc_path_for_node(node).unwrap_or_default();
+        let doc_path =
+            crate::renderer::paint_order::document_path_for_paint(node).unwrap_or_default();
 
-        (Self::render_layer_plane(layer), z_order, doc_path)
+        (
+            Self::render_layer_plane(layer.and_then(|layer| layer.text_wrap)),
+            z_order,
+            doc_path,
+        )
     }
 
     fn sort_paper_render_nodes(paper_images: &mut [RenderNode]) {
@@ -6442,6 +6445,13 @@ impl LayoutEngine {
                         let mut comp =
                             crate::renderer::composer::compose_paragraph_in_context(para, styles);
                         self.substitute_hf_field_markers(&mut comp, page_number);
+                        // 저장본은 바탕쪽 번호를 마커 대신 자동 번호 컨트롤로 읽는다.
+                        self.substitute_auto_numbers_in_composed(
+                            para,
+                            &mut comp,
+                            page_number,
+                            self.total_pages.get(),
+                        );
                         // 바탕쪽 탭은 레이아웃 위치 지정용이므로 탭 리더를 그리지 않음
                         comp.tab_extended.clear();
                         // LINE_SEG vpos로 문단 시작 y 결정 (빈 문단 건너뜀 보상)
@@ -16589,7 +16599,9 @@ impl LayoutEngine {
                         para,
                         paragraphs.get(para_index + 1),
                         t,
+                        layout.body_area.y,
                         layout.body_area.height,
+                        layout.page_height,
                         self.dpi,
                     )
                     .is_none()
@@ -16791,7 +16803,23 @@ impl LayoutEngine {
                                     // 줄은 사다리 자리 그대로라 이 규칙의 대상이 아니다.
                                     let stored_top = col_area.y
                                         + hwpunit_to_px(seg.vertical_pos, self.dpi);
-                                    stored_top + 0.5 < band_bottom
+                                    // [#8481] 저장 줄이 띠 아래끝에 놓였어도 다음 문단의 저장 첫 줄이
+                                    // 「띠 아래끝 + 줄높이 + 줄간격」이면 같은 독립 줄이다(조판과 같은 판정).
+                                    // 흐름이 이미 띠 아래끝을 지나 host 줄높이를 전진했으면(표지 host,
+                                    // 1790387 1쪽) 남은 것은 줄간격뿐이라 흐름이 아직 띠 아래끝에
+                                    // 있을 때만 적용한다.
+                                    (stored_top + 0.5 < band_bottom
+                                        || ((y_offset - band_bottom).abs() <= 0.5
+                                            && crate::renderer::float_placement::page_band_pushed_empty_host_line(
+                                                para,
+                                                paragraphs.get(para_index + 1),
+                                                table,
+                                                layout.body_area.y,
+                                                layout.body_area.height,
+                                                self.current_page_height.get(),
+                                                self.dpi,
+                                            )
+                                            .is_some()))
                                         && tac_table_y_before + 0.5 >= band_bottom
                                 })
                             }
@@ -18568,6 +18596,7 @@ impl LayoutEngine {
                         Control::Shape(shape) => shape.z_order(),
                         Control::Table(table) => table.common.z_order,
                         Control::Form(form) => form.common.z_order,
+                        Control::Equation(eq) if !eq.common.treat_as_char => eq.common.z_order,
                         _ => 0,
                     })
                     .unwrap_or(0);
@@ -18604,6 +18633,18 @@ impl LayoutEngine {
                         .unwrap_or(false)
                 })
                 .unwrap_or(false);
+            // Explicit foreground and background planes are page-wide. Anchors still
+            // determine coordinates, but cannot split objects into different paint passes.
+            let explicit_text_plane = ctrl
+                .filter(|ctrl| matches!(ctrl, Control::Shape(_) | Control::Equation(_)))
+                .and_then(Self::control_common_attr)
+                .is_some_and(|common| {
+                    !common.treat_as_char
+                        && matches!(
+                            common.text_wrap,
+                            TextWrap::BehindText | TextWrap::InFrontOfText
+                        )
+                });
             let is_table_control = ctrl
                 .map(|c| matches!(c, Control::Table(_)))
                 .unwrap_or(false);
@@ -18701,7 +18742,8 @@ impl LayoutEngine {
                             source_cut.map(|cut| super::layout::table_layout::NestedTableSplit {
                                 start_row: 0,
                                 end_row: cut.end_row,
-                                visible_height: 0.0,
+                                // 이 쪽에 통째로 남긴 넘친 행은 본문 아래끝에서 자른다.
+                                visible_height: cut.body_clip.unwrap_or(0.0),
                                 flow_height: 0.0,
                                 offset_within_start: 0.0,
                                 content_offset: 0.0,
@@ -18812,7 +18854,7 @@ impl LayoutEngine {
                     para_index,
                     temp_parent.children.drain(..).collect(),
                 );
-            } else if is_paper_based {
+            } else if is_paper_based || explicit_text_plane {
                 let mut temp_parent = RenderNode::new(
                     tree.next_id(),
                     RenderNodeType::Column(0),
@@ -18834,7 +18876,11 @@ impl LayoutEngine {
                     bin_data_content,
                     &overflow_map,
                     false,
-                    stored_frame_origin,
+                    if is_paper_based {
+                        stored_frame_origin
+                    } else {
+                        None
+                    },
                 );
                 if let (Some(exclusions), Some(Control::Shape(shape))) =
                     (fixed_exclusions.as_deref_mut(), ctrl)
@@ -18871,6 +18917,7 @@ impl LayoutEngine {
                     paper_images.append(&mut temp_parent.children);
                 }
             } else {
+                let first_child = col_node.children.len();
                 self.layout_shape(
                     tree,
                     col_node,
@@ -18889,6 +18936,18 @@ impl LayoutEngine {
                     false,
                     stored_frame_origin,
                 );
+                // Keep the column's geometry and clipping. Its paint order uses
+                // the same layer metadata for floating shapes and equations.
+                if let Some(Control::Shape(shape)) = ctrl {
+                    let common = shape.common();
+                    if !common.treat_as_char && common.text_wrap == TextWrap::Square {
+                        let layer =
+                            Self::render_layer_from_common(common, para_index, control_index);
+                        for child in &mut col_node.children[first_child..] {
+                            child.set_layer(layer);
+                        }
+                    }
+                }
             }
             // [Task #525] 비-TAC Picture/Shape Square wrap 의 어울림 문단 렌더링은
             // layout_shape_item:3106 (PageItem::Shape 처리 시) 에서 수행. 본 패스에서

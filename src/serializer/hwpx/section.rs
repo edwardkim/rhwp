@@ -234,13 +234,28 @@ where
     // 다만 SectionDef 는 derive(Default) 라 파싱을 거치지 않은 문서(신규 작성 등)에서는
     // 0 이다. 0 을 그대로 내보내면 탭 폭이 0 이 되어 지금보다 나빠지므로, 값이 있을 때만
     // 치환하고 없으면 템플릿 기본값을 유지한다.
+    //
+    // `tabStop` 은 HWPUNIT 의 2배 단위이고, 같은 간격을 `tabStopVal`(+`tabStopUnit`
+    // HWPUNIT)이 HWPUNIT 으로 한 번 더 적는다(한컴 저장본 8000/4000 = 40pt,
+    // `hwpjson/body.rs` 의 `tabStopVal = ts / 2` 와 같은 관계). `tabStop` 만 바꾸고
+    // 템플릿의 `tabStopVal="4000"` 을 남기면 두 값이 서로 다른 간격을 가리킨다.
     let out = if sd.default_tab_spacing != 0 {
-        xml_replacen(
+        let out = xml_replacen(
             out,
             r#"tabStop="8000""#,
             &xml_value(
                 storage,
                 format_args!(r#"tabStop="{}""#, sd.default_tab_spacing),
+            )?,
+            1,
+            storage,
+        )?;
+        xml_replacen(
+            out,
+            r#"tabStopVal="4000""#,
+            &xml_value(
+                storage,
+                format_args!(r#"tabStopVal="{}""#, sd.default_tab_spacing / 2),
             )?,
             1,
             storage,

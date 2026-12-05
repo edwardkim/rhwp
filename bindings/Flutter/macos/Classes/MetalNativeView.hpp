@@ -127,10 +127,11 @@ void RetryMetalViewJob(const std::shared_ptr<MetalViewState>& view, const std::s
   state->changed.wait(lock, [] {return false;});
   std::terminate();
 }
-void StopMetalView(const std::shared_ptr<MetalViewState>& view);
+void StopMetalView(std::shared_ptr<MetalViewState> view);
 void UpdateMetalViewGeometry(const std::shared_ptr<MetalViewState>& view);
 void CoverMetalViews(const std::shared_ptr<MetalViewState>& view);
-void RunMetalView(const std::shared_ptr<MetalViewState>& view) {
+// The queued main-thread geometry block may outlive its producer thread.
+void RunMetalView(std::shared_ptr<MetalViewState> view) {
   @autoreleasepool {
     auto state = view->owner;
     const auto loaded = rhwp::metal::LoadMetalApi<NativeApi>(state->path);
@@ -525,7 +526,7 @@ NSDictionary* MetalRetireAck(uint64_t handle) {
   return @{@"textureId":@(handle),@"acknowledged":@YES,@"closed":@YES,@"ownerFinished":@YES,
     @"registered":@NO,@"nativeViewLayerDetached":@YES};
 }
-void StopMetalView(const std::shared_ptr<MetalViewState>& view) {
+void StopMetalView(std::shared_ptr<MetalViewState> view) {
   auto owner = view->owner;
   owner->close();
   auto detach = ^{

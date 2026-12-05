@@ -1,0 +1,25 @@
+{
+  "code": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "input": "samples/issue7688/arrow-controls/control-compound.hwpx",
+  "preflight": {
+    "admitted": true,
+    "backend": "direct",
+    "issues": [],
+    "limitReached": null,
+    "limits": {
+      "maxIssues": 256,
+      "maxWorkItems": 100000
+    },
+    "mode": "preflight",
+    "schemaVersion": "1.0",
+    "truncated": false,
+    "untrustedContent": false,
+    "untrustedFields": [],
+    "workItemsChecked": 268
+  },
+  "misuse": {
+    "wrong_backend_exit": 2,
+    "wrong_output_exit": 2
+  },
+  "creates_pdf": false
+}
