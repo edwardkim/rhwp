@@ -93,6 +93,37 @@ fn footnote_pages(core: &DocumentCore, needle: &str) -> Vec<u32> {
         .collect()
 }
 
+/// 한/글 Print 36쪽은 각주 번호를 포함한 표 제목 전체를 가운데에 둔다.
+#[test]
+fn centered_caption_includes_its_footnote_reference_in_the_line_width() {
+    let core = open();
+    let tree = core.build_page_render_tree(35).expect("36쪽 배치");
+    let line = find_kind(&tree.root, &|node| {
+        matches!(node.node_type, RenderNodeType::TextLine(_))
+            && node.children.iter().any(|child| {
+                matches!(&child.node_type, RenderNodeType::TextRun(run)
+                    if run.text.contains("조치유형별 시정실적"))
+            })
+    })
+    .expect("각주가 있는 표 제목 줄");
+
+    let first = line.children.first().expect("제목 시작");
+    let last = line.children.last().expect("제목 끝");
+    let marker = line
+        .children
+        .iter()
+        .find(|node| matches!(node.node_type, RenderNodeType::FootnoteMarker(_)))
+        .expect("제목의 각주 번호");
+    assert!(marker.bbox.x > first.bbox.x && marker.bbox.x < last.bbox.x);
+    let left = first.bbox.x - line.bbox.x;
+    let right = line.bbox.x + line.bbox.width - (last.bbox.x + last.bbox.width);
+    assert!(left > 0.0 && right > 0.0);
+    assert!(
+        (left - right).abs() < marker.bbox.width / 8.0,
+        "각주 번호까지 포함한 양쪽 여백은 같아야 한다: 왼쪽 {left}, 오른쪽 {right}"
+    );
+}
+
 /// 3쪽에 걸친 [표 1] 심사불개시 사유(pi=82, 1×1, 칸 세로 가운데 정렬, 저장 칸 높이 966px).
 /// 한/글: 16쪽 조각은 각주 9) 영역 위에서 닫히고, 17쪽 조각은 위 여백 바로 아래에서
 /// 시작해 마지막 줄 아래 여백에서 닫힌다(가운데 정렬 빈 띠 없음).

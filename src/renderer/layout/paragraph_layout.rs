@@ -8347,14 +8347,15 @@ impl LayoutEngine {
                 });
 
             // 생성한 soft-wrap 구분 공백과 개체/탭은 기존 소유·측정 계약을
-            // 유지한다. 순수 비분배 정렬 글줄은 가시 점유로
-            // fit을 판정한다. 말미의 비가시 공백 때문에 본문을 압축하지 않는다.
+            // 유지한다. 각주·미주 참조가 따로 배치되는 줄도 참조 폭을 포함한
+            // 측정을 사용한다. 순수 비분배 정렬 줄은 가시 점유로 fit을 판정한다.
             let visible_line_measure = if (matches!(
                 alignment,
                 Alignment::Left | Alignment::Center | Alignment::Right
             ) || (alignment == Alignment::Justify && !needs_justify))
                 && !has_tabs
                 && line_tac_offsets_for_width.is_empty()
+                && note_line.positions.is_empty()
             {
                 VisibleTextLineMeasure::new(comp_line, styles)
             } else {
