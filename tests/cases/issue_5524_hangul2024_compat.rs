@@ -101,3 +101,50 @@ fn hwpx_stored_tac_rows_keep_their_2024_print_positions() {
         );
     }
 }
+
+#[test]
+fn hwpx_saved_blank_row_stays_below_full_width_square_picture() {
+    use rhwp::document_core::DocumentCore;
+    use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
+
+    fn bounds<'a>(
+        node: &'a RenderNode,
+        predicate: &impl Fn(&RenderNodeType) -> bool,
+    ) -> Option<&'a BoundingBox> {
+        if predicate(&node.node_type) {
+            return Some(&node.bbox);
+        }
+        node.children
+            .iter()
+            .find_map(|child| bounds(child, predicate))
+    }
+
+    let bytes =
+        std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/tac-img-02.hwpx"))
+            .expect("sample");
+    let mut doc = DocumentCore::from_bytes(&bytes).expect("parse");
+    doc.set_hangul2024_compat(true);
+    let tree = doc.build_page_render_tree(20).expect("render page 21");
+    let picture = bounds(&tree.root, &|kind| {
+        matches!(kind, RenderNodeType::Image(image)
+            if image.para_index == Some(330) && image.control_index == Some(0))
+    })
+    .expect("square picture on its saved page");
+    let text_row = |paragraph| {
+        bounds(&tree.root, &|kind| {
+            matches!(kind, RenderNodeType::TextLine(line) if line.para_index == Some(paragraph))
+        })
+        .expect("row on its saved page")
+    };
+    let blank = text_row(331);
+    let title = text_row(332);
+    assert!(
+        (blank.y - (picture.y + picture.height)).abs() <= 0.5,
+        "blank row starts at {} but picture ends at {}",
+        blank.y,
+        picture.y + picture.height
+    );
+    // The original paragraph occupies 1300 HU and advances by another 780 HU.
+    let stored_advance_px = 2080.0 / 75.0;
+    assert!((title.y - blank.y - stored_advance_px).abs() <= 0.5);
+}

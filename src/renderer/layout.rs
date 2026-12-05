@@ -10874,8 +10874,9 @@ impl LayoutEngine {
                     let Control::Picture(picture) = host.controls.get(*control_index)? else {
                         return None;
                     };
+                    let square_wrap = picture.common.text_wrap == TextWrap::Square;
                     if picture.common.treat_as_char
-                        || picture.common.text_wrap != TextWrap::TopAndBottom
+                        || !(square_wrap || picture.common.text_wrap == TextWrap::TopAndBottom)
                         || picture.caption.is_some()
                         || !para.text.trim().is_empty()
                         || !para.controls.is_empty()
@@ -10903,22 +10904,33 @@ impl LayoutEngine {
                     {
                         return None;
                     }
-                    let image_bottom = col_node.children.iter().rev().find_map(|node| {
+                    let image = col_node.children.iter().rev().find_map(|node| {
                         let RenderNodeType::Image(image) = &node.node_type else {
                             return None;
                         };
                         (image.para_index == Some(*host_index)
                             && image.control_index == Some(*control_index))
-                        .then_some(node.bbox.y + node.bbox.height)
+                        .then_some(&node.bbox)
                     })?;
+                    let image_bottom = image.y + image.height;
                     let saved_y = col_area.y
                         + hwpunit_to_px(
                             saved_line.vertical_pos - vpos_page_base_init.unwrap_or(0),
                             self.dpi,
                         );
                     let flow_end = image_bottom + hwpunit_to_px(saved_advance, self.dpi);
+                    // 전체 단 폭을 덮는 어울림 그림에는 옆에 빈 줄을 놓을
+                    // 자리가 없다. 원본이 그림 아래를 명시하면 그 줄의 진행을
+                    // 이미지에 흡수하지 않는다 (tac-img-02.hwpx 21쪽).
+                    let adjusts_flow = if square_wrap {
+                        image.x <= col_area.x + 0.5
+                            && image.x + image.width >= col_area.x + col_area.width - 0.5
+                            && y_offset + 0.5 < image_bottom
+                    } else {
+                        y_offset > image_bottom + 0.5
+                    };
                     ((saved_y - image_bottom).abs() <= 1.0
-                        && y_offset > image_bottom + 0.5
+                        && adjusts_flow
                         && image_bottom >= col_area.y
                         && flow_end <= col_area.y + col_area.height + 0.5)
                         .then_some((image_bottom, flow_end))
