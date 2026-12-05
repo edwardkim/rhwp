@@ -103,12 +103,13 @@ fn password_hwpx_keeps_password_contract() {
 #[test]
 fn distribution_attribute_allows_xml_spacing_and_quoted_values() {
     let package = with_root_attribute(r#"probe="a > b" hpf:distribution = '1'"#);
-    for error in [
-        parse_document(&package).err().expect("배포용 HWPX"),
-        parse_document_with_password(&package, PASSWORD)
-            .err()
-            .expect("배포용 HWPX"),
+    for parsed in [
+        parse_document(&package),
+        parse_document_with_password(&package, PASSWORD),
     ] {
+        let Err(error) = parsed else {
+            panic!("배포용 HWPX는 열리지 않아야 한다");
+        };
         assert_eq!(
             unsupported_code(&error),
             Some(rhwp::parser::HWPX_DISTRIBUTION_CODE),
