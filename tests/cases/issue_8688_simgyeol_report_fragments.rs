@@ -1,6 +1,12 @@
 //! 관계형·고정형(쪽수): 쪽을 나눈 1×1 표 조각 상자가 각주 영역을 덮지 않고 이어받는 조각은 내용에 맞춰 닫히는지, 표 아래 호스트 글줄까지 넣어 셀 각주의 쪽을 정하는지, 빈 문단 줄을 민 그림이 칸 내용 위끝에서 시작하는지, 전체 쪽수가 독립 PDF 와 같은지 검사한다.
-//! 주석 갱신: MEASURE_TIMESTAMP (Asia/Seoul). 새 파일이며 직전 파일 커밋은 없다.
-//! MEASURE_BODY
+//! 주석 갱신: 2026-12-05 12:20 (Asia/Seoul). 새 파일이며 직전 파일 커밋은 없다.
+//! 측정: 2026-12-05, `scripts/visual_sweep.py --silhouette-only --dpi 96 --compat 2024 --print-bmp-full-color`의
+//! 2px raw 실루엣(`silhouette_raw_match_percent`), 기준은 한/글 2024 Print PDF 132쪽, 후보 source b8eebeaa80.
+//! 전체 132쪽 중 Native 최저 92.34%·fresh WASM 최저 92.32%(둘 다 109쪽)이며, 98% 미만 102·105·107·108·109쪽은
+//! 문서 지정 나눔고딕을 한/글 Print가 Haansoft Batang으로 대체한 글꼴 차이 쪽이다.
+//! 검사 쪽 Native/fresh WASM: 16·17쪽 100.00/100.00, 36쪽 99.33/99.33, 97쪽 99.91/99.91,
+//! 98~101쪽(그림 행 조각) 100.00/100.00, 106쪽 99.23/99.27, 132쪽(쪽 번호) 100.00/100.00.
+//! 증거: mydocs/pr/assets/issue_8688/ 의 native·wasm silhouette.tsv와 대표 review PNG.
 //! 독립 절대 px 좌표를 고정하지 않는다. 설치 글꼴을 가정하지 않는다.
 
 use rhwp::document_core::DocumentCore;
