@@ -1918,6 +1918,92 @@ impl TypesetEngine {
         let reserved_plain_end_band = plain_paragraph_cut
             && (source_frame_band > 0.0 || plain_cut_owns_blank_band)
             && accepted_partial_row_box.is_some_and(|(row, _)| row + 1 == end_row);
+        // 끝 행이 개체 없는 글 행(캡션 행)이고, 바로 다음 행이 사진 행(글자 없는 문단에 글자처럼
+        // 취급하지 않은 위아래 배치 그림을 앵커한 칸이 있는 행)이고, 선언 높이로도 `band` 에 다 들지
+        // 않으며, 개체 없는 글 칸 가운데 첫 줄(안 여백 포함)이 `band` 에 드는 칸이 있는가. 개체 없는 칸만 보는 것은 어울림 그림과 같은 문단의 글(캡션)은
+        // 그림 아래에 놓여 첫 줄이 띠 위쪽에 오지 않기 때문이다.
+        let next_row_text_line_fits_band = |band: f64| {
+            use crate::model::control::Control;
+            let holds_objects = |cell: &crate::model::table::Cell| {
+                cell.paragraphs
+                    .iter()
+                    .flat_map(|paragraph| paragraph.controls.iter())
+                    .any(|control| {
+                        matches!(
+                            control,
+                            Control::Table(_)
+                                | Control::Shape(_)
+                                | Control::Picture(_)
+                                | Control::Equation(_)
+                                | Control::Form(_)
+                        )
+                    })
+            };
+            let is_photo_cell = |cell: &crate::model::table::Cell| {
+                cell.paragraphs
+                    .iter()
+                    .all(|paragraph| paragraph.text.trim().is_empty())
+                    && cell
+                        .paragraphs
+                        .iter()
+                        .flat_map(|paragraph| paragraph.controls.iter())
+                        .any(|control| {
+                            matches!(
+                                control,
+                                Control::Picture(pic)
+                                    if !pic.common.treat_as_char
+                                        && matches!(
+                                            pic.common.text_wrap,
+                                            crate::model::shape::TextWrap::TopAndBottom
+                                        )
+                            )
+                        })
+            };
+            let starts_next_row =
+                |cell: &&crate::model::table::Cell| usize::from(cell.row) == end_row;
+            // 끝 행을 지나는 칸(걸침 칸 포함)에 개체가 없다: 끝 행이 사진 행이나 사진 칸이 걸친 행이
+            // 아니라 캡션 같은 글 행이다.
+            let end_row_holds_only_text = row_geometry_table
+                .cells
+                .iter()
+                .filter(|cell| {
+                    let row = usize::from(cell.row);
+                    row < end_row && end_row <= row + usize::from(cell.row_span.max(1))
+                })
+                .all(|cell| !holds_objects(cell));
+            end_row_holds_only_text
+                && row_geometry_table
+                    .cells
+                    .iter()
+                    .filter(starts_next_row)
+                    .any(is_photo_cell)
+                && super::physical_rows::declared_row_height(row_geometry_table, end_row, self.dpi)
+                    > band
+                && row_geometry_table
+                    .cells
+                    .iter()
+                    .filter(starts_next_row)
+                    .any(|cell| {
+                        let padding = cell.effective_padding(&row_geometry_table.padding);
+                        let budget = band
+                            - hwpunit_to_px(
+                                i32::from(padding.top) + i32::from(padding.bottom),
+                                self.dpi,
+                            );
+                        budget > 0.0
+                            && !holds_objects(cell)
+                            && cell
+                                .paragraphs
+                                .first()
+                                .is_some_and(|paragraph| !paragraph.text.trim().is_empty())
+                            && layout_engine.cell_units_fitting_height(
+                                cell,
+                                row_geometry_table,
+                                styles,
+                                budget,
+                            ) > 0
+                    })
+        };
         let mut span_band_owns_end_row = false;
         let mut span_band_row_box = None;
         // 나뉜 행 자신의 선언으로 닫는 선까지 늘린 끝 행(아래 `span_crosses_end` 가 거짓인 가지).
@@ -2007,6 +2093,17 @@ impl TypesetEngine {
                         shared(unreserved_page_end_band),
                         shared(ledger_page_end_band),
                     )
+                } else if split_end_limit == 0.0
+                    && !plain_paragraph_cut
+                    && next_row_text_line_fits_band(unreserved_page_end_band)
+                {
+                    // 다음 사진 행이 남은 띠에 다 들지 않고 그 행 글 칸의 첫 줄만 들어가면 한/글은 끝 행을
+                    // 늘리지 않고 다음 행을 그 띠에서 가른다(사진 행 + 캡션 행 묶음 뒤 쪽 끝: 캡션 행은
+                    // 선언 높이 그대로다). rhwp 는 그 행을 다음 쪽에서 통째로 시작하므로 띠를 비워 둔다.
+                    // 다음 행이 글 행이거나, 글 칸 캡션이 어울림 그림 아래에 있거나, 선언 높이로는 띠에
+                    // 드는 행이면 종전처럼 끝 행이 띠를 받는다(주간 계획표: 한/글은 끝 행을 쪽 끝까지 늘리거나
+                    // 다음 행을 통째로 담는다).
+                    (0.0, 0.0)
                 } else {
                     (unreserved_page_end_band, ledger_page_end_band)
                 };
