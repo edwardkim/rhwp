@@ -48,6 +48,10 @@ jobs:
     permissions:
       contents: read
 
+    env:
+      # All five partitions restore the same dependency cache. Only B populates it.
+      SEED_RUST_CACHE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.seed_rust_cache == 'true' && github.event.inputs.release_grade != 'true' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') && inputs.target_group == 'integration-b' }}
+
     steps:
       - name: Validate test archive policy
         shell: bash
@@ -113,14 +117,13 @@ jobs:
         with:
           tool: nextest
 
-      # [#2393] 수동 restore/save 캐시를 rust-cache로 관리한다. 저장 정책은 종전과
-      # 동일하게 devel/main push로 한정한다.
+      # [#2393] 수동 restore/save 캐시를 rust-cache로 관리한다. 저장은 신뢰 브랜치에서 명시적으로 요청한 경우에만 허용한다.
       - name: Rust build cache
         id: rust-cache
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-test-archive
-          save-if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+          save-if: ${{ env.SEED_RUST_CACHE }}
 
       - name: Inspect disk space after Rust build cache
         run: |
@@ -136,7 +139,7 @@ jobs:
           TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
           TARGET_GROUP: ${{ inputs.target_group }}
           CACHE_EXACT_HIT: ${{ steps.rust-cache.outputs.cache-hit || 'false' }}
-          CACHE_SAVE_ELIGIBLE: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+          CACHE_SAVE_ELIGIBLE: ${{ env.SEED_RUST_CACHE }}
         run: |
           {
             echo '### Nextest archive policy'

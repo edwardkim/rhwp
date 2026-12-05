@@ -766,6 +766,13 @@ PR merge ref의 SARIF 결과 수와 merge 뒤 protected branch full scan으로 �
 
 ### 10.1 Actions cache
 
+PR의 Rust 의존성 캐시는 Lint·Native Skia·nextest archive가 읽는다. 의존성 또는 Rust 도구 버전이
+바뀌어 새 캐시가 필요하면 신뢰한 `devel` 또는 `main`에서 일반 수동 CI를 실행할 때
+`gh workflow run ci.yml -R edwardkim/rhwp --ref devel -f seed_rust_cache=true`를 사용한다.
+`release_grade=false`가 기본값이다. 동일한 archive 키에는 B만 저장한다. 저장 후 세 종류의
+캐시 저장 로그와 다음 PR의 복원 로그를 확인한다. 기존 수동 CI 전체의 러너 사용량도
+생성 비용으로 기록한다. 병합 때마다 자동 실행하지 않는다.
+
 - PR은 restore-only, 신뢰 branch push는 필요할 때 save하는 원칙을 우선 검토한다.
 - cache key에는 OS·도구 버전·lockfile·영향 feature가 충분히 반영되는지 확인한다.
 - cache 삭제는 복구가 어려운 mutation이다. 목록과 크기를 먼저 조회하고 자동 sweep은 dry-run을 우선한다.
