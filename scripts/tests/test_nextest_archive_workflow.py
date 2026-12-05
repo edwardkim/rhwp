@@ -134,7 +134,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
             self.runner,
         )
         for job_name in (
-            "test-archive-a-shard-1",
+            "build-test-archive-a",
             "test-archive-b-shard-1",
             "test-archive-c-shard-1",
             "test-archive-d-shard-1",
@@ -148,6 +148,15 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                     worker,
                 )
 
+    def test_library_worker_uses_existing_checkout_and_validates_count(self):
+        worker = job_body(self.ci, "test-archive-a-shard-1")
+        self.assertNotIn("checkout@", worker)
+        self.assertIn("cargo nextest run --package rhwp --lib", self.builder)
+        self.assertIn("needs.build-test-archive-a.outputs.lib_expected", worker)
+        self.assertIn("needs.build-test-archive-a.outputs.lib_executed", worker)
+        self.assertIn('"$EXPECTED" == "$EXECUTED"', worker)
+        self.assertIn("name: shard-count-a-1", worker)
+
     def test_archive_builders_split_lib_and_four_integration_targets(self):
         from pathlib import Path
         root = Path(__file__).resolve().parents[2]
@@ -155,7 +164,7 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         builder = (root / ".github/workflows/build-nextest-archives.yml").read_text()
         runner = (root / ".github/workflows/run-nextest-archives.yml").read_text()
         self.assertIn("build-test-archive-a:", ci); self.assertIn("build-test-archive-b:", ci); self.assertIn("build-test-archive-c:", ci); self.assertIn("build-test-archive-d:", ci)
-        self.assertNotIn("test-slow-shard:", ci); self.assertNotIn('partition: "hash:1/2"', ci); self.assertNotIn('partition: "hash:2/2"', ci); self.assertEqual(5, ci.count('partition: "hash:1/1"'))
+        self.assertNotIn("test-slow-shard:", ci); self.assertNotIn('partition: "hash:1/2"', ci); self.assertNotIn('partition: "hash:2/2"', ci); self.assertEqual(4, ci.count('partition: "hash:1/1"'))
         self.assertIn("target_group: lib", ci); self.assertIn("target_group: integration-b", ci); self.assertIn("target_group: integration-c", ci); self.assertIn("target_group: integration-d", ci)
         self.assertIn("cargo metadata --no-deps --format-version 1", builder)
         self.assertIn("scripts/select-nextest-archive-targets.mjs", builder)

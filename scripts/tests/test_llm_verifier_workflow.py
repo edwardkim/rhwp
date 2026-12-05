@@ -125,7 +125,7 @@ class LlmVerifierWorkflowTests(unittest.TestCase):
         archive = (REPO_ROOT / ".github/workflows/build-nextest-archives.yml").read_text(encoding="utf-8")
         commands = cargo_commands(archive)
         nextest = [command for command in commands if command[:2] == ["cargo", "nextest"]]
-        self.assertEqual(len(nextest), 2)
+        self.assertCountEqual([command[2] for command in nextest], ["archive", "list", "run"])
         for command in nextest:
             self.assertEqual(command[command.index("--package") + 1], "rhwp")
 
