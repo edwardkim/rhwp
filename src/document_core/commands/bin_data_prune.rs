@@ -315,6 +315,20 @@ fn live_positions(
     referenced
 }
 
+/// `bin_data_content[index]` 칸을 가리키는 참조 수를 센다. 값은 바꾸지 않는다.
+///
+/// [#9895] 참조값은 순번일 수도 storage id 일 수도 있어 렌더러와 같은
+/// `content_index` 규칙으로 칸을 찾는다.
+pub(crate) fn count_slot_refs(doc: &mut Document, index: usize) -> usize {
+    let mut ids = Vec::new();
+    visit_bin_data_refs(doc, &mut |id, _| ids.push(*id));
+    ids.into_iter()
+        .filter(|&id| {
+            crate::model::bin_data::content_index(&doc.bin_data_content, id) == Some(index)
+        })
+        .count()
+}
+
 /// 어디서도 참조하지 않는 `BinData` 를 보존할 키를 모은다.
 ///
 /// [#8941] 불러온 원본이 처음부터 참조 없이 지니고 있던 항목을 가려 두려고 쓴다 —
