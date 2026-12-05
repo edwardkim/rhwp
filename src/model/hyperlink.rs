@@ -118,11 +118,15 @@ pub enum LinkDestinationKind {
 
 pub fn classify_destination(uri: &str) -> Option<LinkDestinationKind> {
     use LinkDestinationKind::*;
-    if uri.is_empty() || uri.trim() != uri || uri.chars().any(char::is_control) {
+    if uri.is_empty() || uri.chars().any(char::is_control) {
         return None;
     }
     if let Some(anchor) = uri.strip_prefix('#') {
-        return (!anchor.is_empty()).then_some(DocumentAnchor);
+        // Match the complete bookmark name, including its leading and trailing spaces.
+        return (!anchor.trim().is_empty()).then_some(DocumentAnchor);
+    }
+    if uri.trim() != uri {
+        return None;
     }
     if uri.starts_with('/')
         || uri.starts_with("\\\\")

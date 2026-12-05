@@ -6,7 +6,9 @@
 
 use rhwp::document_core::hyperlink::HyperlinkTarget;
 use rhwp::document_core::DocumentCore;
-use rhwp::model::hyperlink::{command_bookmark, command_uri};
+use rhwp::model::hyperlink::{
+    classify_destination, command_bookmark, command_uri, LinkDestinationKind,
+};
 use rhwp::paint::RenderProfile;
 
 /// 0번 문단은 링크를 걸 글, 1번 문단은 책갈피 두 개를 담는다.
@@ -78,6 +80,12 @@ fn a_bookmark_link_keeps_the_spaces_of_its_bookmark_name() {
     let (_, bookmark, uri) = only_link(&core);
     assert_eq!((bookmark, uri), expected);
     assert_eq!(pdf_targets(&core), ["#  가 "]);
+    assert_eq!(
+        classify_destination("#  가 "),
+        Some(LinkDestinationKind::DocumentAnchor)
+    );
+    assert_eq!(classify_destination("#  "), None);
+    assert_eq!(classify_destination("https://example.com/ "), None);
 
     for mut reopened in roundtrips(&core) {
         let (id, bookmark, uri) = only_link(&reopened);
