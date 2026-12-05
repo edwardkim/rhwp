@@ -46,9 +46,11 @@ main에 정상 release된 뒤 활성화된다. policy 모듈은 live base에서 
 
 ## Archive 분산과 로컬 실행 (#8267)
 
-기본 Rust CI는 A(lib)와 B/C/D/E(integration)의 다섯 archive를 각각 한 worker에서 실행한다.
-Integration target은 같은 고정 duration policy와 현재 source manifest로 배정하며, 다섯 archive의
-예상 runnable 수를 해당 worker의 실제 실행 수와 각각 대조한다. Worker timeout은 60분이고,
+기본 Rust CI의 A(lib)는 빌드 checkout에서 라이브러리 테스트를 직접 실행한다.
+A의 후속 required check는 별도 checkout 없이 예상 runnable 수와 실제 실행 수를 대조하고
+`shard-count-a-1`을 게시한다. A 테스트가 실패하면 빌드와 테스트가 있는 job을 함께 재실행한다.
+B/C/D/E(integration)는 고정 duration policy와 현재 source manifest로 대상을 배정하고,
+그룹별 archive를 별도 worker에서 실행한다. 전체 집계는 다섯 그룹의 예상·실제 실행 수를 각각 대조한다. Worker timeout은 60분이고,
 archive builder는 checkout·setup 시간을 포함해 `release-test:60`·`release:60`분을 사용한다.
 Lint·Proptest는 45분, Frontend package는 60분이다. PR #8548에서 관측한 checkout 8–24분과
 후속 검사가 기존 20·30분 job 상한에 함께 계상되는 문제를 반영한 유한 상한이며,
