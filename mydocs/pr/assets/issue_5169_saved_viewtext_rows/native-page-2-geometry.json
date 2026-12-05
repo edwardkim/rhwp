@@ -1,0 +1,24 @@
+{
+  "archived": {
+    "lineCount": 36,
+    "sameAllLineText": true,
+    "maxLineBoxDeltaPx": 0.0,
+    "nodeCounts": [
+      150,
+      150
+    ],
+    "lineBoxesDifferent": 0,
+    "representativeDifferentBoxes": []
+  },
+  "resaved": {
+    "lineCount": 36,
+    "sameAllLineText": true,
+    "maxLineBoxDeltaPx": 0.0,
+    "nodeCounts": [
+      150,
+      150
+    ],
+    "lineBoxesDifferent": 0,
+    "representativeDifferentBoxes": []
+  }
+}

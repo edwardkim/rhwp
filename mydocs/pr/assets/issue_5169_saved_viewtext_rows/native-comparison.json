@@ -1,0 +1,124 @@
+{
+  "base": "14b9250ea9a03b805cba67c16637f710bbbb851a",
+  "candidate": "ac5e71ab06b5e7a708ed14c2d2f6038aae8a5395",
+  "dpi": 96,
+  "compat": "2022",
+  "sourceMetric": "silhouette_raw_match_percent",
+  "cases": {
+    "archived": [
+      {
+        "page": 1,
+        "base": 99.81,
+        "candidate": 99.81,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      },
+      {
+        "page": 2,
+        "base": 99.72,
+        "candidate": 99.72,
+        "pngIdentical": false,
+        "pixelsChanged": 2223,
+        "changedBounds": [
+          140,
+          646,
+          667,
+          980
+        ]
+      },
+      {
+        "page": 3,
+        "base": 99.54,
+        "candidate": 99.54,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      },
+      {
+        "page": 4,
+        "base": 99.95,
+        "candidate": 99.95,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      },
+      {
+        "page": 5,
+        "base": 99.64,
+        "candidate": 99.64,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      },
+      {
+        "page": 6,
+        "base": 99.94,
+        "candidate": 99.94,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      }
+    ],
+    "resaved": [
+      {
+        "page": 1,
+        "base": 57.91,
+        "candidate": 95.07,
+        "pngIdentical": false,
+        "pixelsChanged": 21520,
+        "changedBounds": [
+          113,
+          288,
+          679,
+          426
+        ]
+      },
+      {
+        "page": 2,
+        "base": 99.4,
+        "candidate": 99.4,
+        "pngIdentical": false,
+        "pixelsChanged": 1610,
+        "changedBounds": [
+          140,
+          691,
+          667,
+          977
+        ]
+      },
+      {
+        "page": 3,
+        "base": 99.32,
+        "candidate": 99.32,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      },
+      {
+        "page": 4,
+        "base": 99.73,
+        "candidate": 99.73,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      },
+      {
+        "page": 5,
+        "base": 99.43,
+        "candidate": 99.43,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      },
+      {
+        "page": 6,
+        "base": 99.91,
+        "candidate": 99.91,
+        "pngIdentical": true,
+        "pixelsChanged": 0,
+        "changedBounds": null
+      }
+    ]
+  }
+}
