@@ -135,6 +135,8 @@ for (const format of ['Hwp', 'Hwpx']) {
       assertBadOptions('splitTableCellIntoEx', split, Object.keys(split));
       assertBadOptions('splitTableCellsInRangeEx', { ...grid, nRows: 1, mCols: 2 }, Object.keys(grid));
       assertBadOptions('insertClickHereFieldInCellEx', { ...position, name: 'new-field' }, ['cellIdx', 'cellParaIdx']);
+      const fieldByPath = { sectionIdx: 0, parentParaIdx: table.parentParaIdx, path, name: 'new-field' };
+      assertBadOptions('insertClickHereFieldByPathEx', fieldByPath, ['sectionIdx', 'parentParaIdx', 'path']);
 
       const missingCell = JSON.stringify({ ...position, cellIdx: undefined });
       assert.deepEqual(JSON.parse(doc.getFieldInfoAtInCellEx(missingCell)), { inField: false });

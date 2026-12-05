@@ -6995,18 +6995,17 @@ impl HwpDocument {
         &mut self,
         options_json: &str,
     ) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_str, json_u32};
-        let path_json = json_str(options_json, "path").unwrap_or_default();
-        let path = DocumentCore::parse_cell_path(&path_json)?;
+        let options = CellEditOptions::parse(options_json)?;
+        let path = DocumentCore::parse_cell_path(options.text("path")?)?;
         self.insert_click_here_field_at_by_path(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
             &path,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            &json_str(options_json, "guide").unwrap_or_default(),
-            &json_str(options_json, "memo").unwrap_or_default(),
-            &json_str(options_json, "name").unwrap_or_default(),
-            json_bool(options_json, "editable").unwrap_or(false),
+            options.offset()?,
+            options.field_text("guide")?,
+            options.field_text("memo")?,
+            options.field_text("name")?,
+            options.flag("editable")?,
         )
         .map_err(|e| e.into())
     }
