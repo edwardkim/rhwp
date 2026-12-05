@@ -1,0 +1,327 @@
+{
+  "native": {
+    "key": "issue7905",
+    "backend": "native",
+    "pages": 6,
+    "source_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+    "old_pdf_sha256": "1ce35eb7e2d6f93e41834215d6cf7653e3a09ea2fc544856b3df3a89e6d24511",
+    "new_pdf_sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+    "mcp_status": "printed",
+    "geometry": {
+      "page_count": 6,
+      "page_size_changed": [],
+      "extracted_text_changed": [],
+      "image_count_changed": []
+    },
+    "base_source": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+    "candidate_source": "b62a153b735b2878210b9895aba8ba3483341a87",
+    "changed_renderer_png_pages": [],
+    "excluded_linked_image_pages": [],
+    "new_reference_code_deltas": [],
+    "old_reference_code_deltas": [],
+    "reference_change_candidate_deltas": [
+      {
+        "page": 2,
+        "before": "98.86",
+        "after": "98.81"
+      },
+      {
+        "page": 6,
+        "before": "99.98",
+        "after": "99.97"
+      }
+    ],
+    "old_candidate_min": "98.86",
+    "new_candidate_min": "98.81",
+    "old_candidate_100": 0,
+    "new_candidate_100": 0,
+    "base_tsv": {
+      "path": "mydocs/pr/assets/issue7905/mcp-print-20261205/native-base.tsv",
+      "sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0"
+    },
+    "candidate_tsv": {
+      "path": "mydocs/pr/assets/issue7905/mcp-print-20261205/native-candidate.tsv",
+      "sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0"
+    },
+    "font_environment": null,
+    "input_fonts": [
+      {
+        "file": "ENGGT.otf",
+        "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+      },
+      {
+        "file": "ENJGT-small.otf",
+        "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+      },
+      {
+        "file": "ENSMJ-small.otf",
+        "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+      },
+      {
+        "file": "FLSMJ-small.otf",
+        "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+      },
+      {
+        "file": "HGGGT.otf",
+        "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+      },
+      {
+        "file": "HGSMJ-small.otf",
+        "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+      },
+      {
+        "file": "HJJGT.otf",
+        "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+      },
+      {
+        "file": "HJSMJ-small.otf",
+        "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+      },
+      {
+        "file": "JPJGT-small.otf",
+        "sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+      },
+      {
+        "file": "JPSMJ-small.otf",
+        "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+      },
+      {
+        "file": "SPJGT-small.otf",
+        "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+      },
+      {
+        "file": "SPSMJ-small.otf",
+        "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+      },
+      {
+        "file": "HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      },
+      {
+        "file": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "file": "Courier New.ttf",
+        "sha256": "c886ca3172d8ce9189976992d145ec090500a4ff516ecb9d4df56b1a78336247"
+      },
+      {
+        "file": "Courier New Bold.ttf",
+        "sha256": "500df4e46b554ae7d646e8727952fd8c7e60e94423481f6b82325cfddba2ee6a"
+      },
+      {
+        "file": "Courier New Bold Italic.ttf",
+        "sha256": "60e4c514200985d3f8405af039ffb89cd24b45fef5005b019825a4937b96135d"
+      },
+      {
+        "file": "Courier New Italic.ttf",
+        "sha256": "b5c6d453f16fb1693652671fa2e11d8c8ad1cd0046c3f38ae2608d165838ecf1"
+      },
+      {
+        "file": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "file": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "file": "Times New Roman Bold.ttf",
+        "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+      },
+      {
+        "file": "Times New Roman Bold Italic.ttf",
+        "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+      },
+      {
+        "file": "Times New Roman Italic.ttf",
+        "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+      },
+      {
+        "file": "Arial.ttf",
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      },
+      {
+        "file": "Arial Bold.ttf",
+        "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+      },
+      {
+        "file": "Arial Bold Italic.ttf",
+        "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+      },
+      {
+        "file": "Arial Italic.ttf",
+        "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+      }
+    ],
+    "raster_backend": "native-skia",
+    "comparison_profile": "print",
+    "dpi": 96,
+    "visual_sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  },
+  "wasm": {
+    "key": "issue7905",
+    "backend": "wasm",
+    "pages": 6,
+    "source_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+    "old_pdf_sha256": "1ce35eb7e2d6f93e41834215d6cf7653e3a09ea2fc544856b3df3a89e6d24511",
+    "new_pdf_sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+    "mcp_status": "printed",
+    "geometry": {
+      "page_count": 6,
+      "page_size_changed": [],
+      "extracted_text_changed": [],
+      "image_count_changed": []
+    },
+    "base_source": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+    "candidate_source": "b62a153b735b2878210b9895aba8ba3483341a87",
+    "changed_renderer_png_pages": [],
+    "excluded_linked_image_pages": [],
+    "new_reference_code_deltas": [],
+    "old_reference_code_deltas": [],
+    "reference_change_candidate_deltas": [
+      {
+        "page": 1,
+        "before": "100.00",
+        "after": "99.99"
+      },
+      {
+        "page": 2,
+        "before": "98.86",
+        "after": "98.82"
+      },
+      {
+        "page": 6,
+        "before": "100.00",
+        "after": "99.99"
+      }
+    ],
+    "old_candidate_min": "98.86",
+    "new_candidate_min": "98.82",
+    "old_candidate_100": 5,
+    "new_candidate_100": 3,
+    "base_tsv": {
+      "path": "mydocs/pr/assets/issue7905/mcp-print-20261205/wasm-base.tsv",
+      "sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7"
+    },
+    "candidate_tsv": {
+      "path": "mydocs/pr/assets/issue7905/mcp-print-20261205/wasm-candidate.tsv",
+      "sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7"
+    },
+    "font_environment": null,
+    "input_fonts": [
+      {
+        "file": "ENGGT.otf",
+        "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+      },
+      {
+        "file": "ENJGT-small.otf",
+        "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+      },
+      {
+        "file": "ENSMJ-small.otf",
+        "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+      },
+      {
+        "file": "FLSMJ-small.otf",
+        "sha256": "297b2d904118e8f244b12f8999c02250cd9a7ce84286be8b4ddfc0148b42255b"
+      },
+      {
+        "file": "HGGGT.otf",
+        "sha256": "7ddf9d71ea24e29e7f24e6b9dcf232364a527719e85b03038701128170f1a9ac"
+      },
+      {
+        "file": "HGSMJ-small.otf",
+        "sha256": "ce22772ec45d28db48094d8097e7fcfed53f3f29b5dda936b623ee37accd8bc0"
+      },
+      {
+        "file": "HJJGT.otf",
+        "sha256": "f4715201daf50c651535cc3aeb2f85bae7205a29fc2d9f8175609404c2f44459"
+      },
+      {
+        "file": "HJSMJ-small.otf",
+        "sha256": "fface3ab6e93ee8fa9ba67bfaf79065f73226099ab9845c6eb93a6b5199fc2c9"
+      },
+      {
+        "file": "JPJGT-small.otf",
+        "sha256": "dbe024359d0d21b7b152cc4a1233601503f0a4f340d0ecc5ce9b48626147ff63"
+      },
+      {
+        "file": "JPSMJ-small.otf",
+        "sha256": "683987bbc5ac0788bd6e2b10c003e0bdd7c758fe9c7b751d5d0a2b68c8213f8a"
+      },
+      {
+        "file": "SPJGT-small.otf",
+        "sha256": "484d604651628146dc9b3be7906db40f19657933ed30532ad1fd4874407c9480"
+      },
+      {
+        "file": "SPSMJ-small.otf",
+        "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+      },
+      {
+        "file": "HBATANG.TTF",
+        "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+      },
+      {
+        "file": "batang.TTC",
+        "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+      },
+      {
+        "file": "Courier New.ttf",
+        "sha256": "c886ca3172d8ce9189976992d145ec090500a4ff516ecb9d4df56b1a78336247"
+      },
+      {
+        "file": "Courier New Bold.ttf",
+        "sha256": "500df4e46b554ae7d646e8727952fd8c7e60e94423481f6b82325cfddba2ee6a"
+      },
+      {
+        "file": "Courier New Bold Italic.ttf",
+        "sha256": "60e4c514200985d3f8405af039ffb89cd24b45fef5005b019825a4937b96135d"
+      },
+      {
+        "file": "Courier New Italic.ttf",
+        "sha256": "b5c6d453f16fb1693652671fa2e11d8c8ad1cd0046c3f38ae2608d165838ecf1"
+      },
+      {
+        "file": "gulim.ttc",
+        "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+      },
+      {
+        "file": "Times New Roman.ttf",
+        "sha256": "f3b4ffff71c2a0c7227d37497683b2498fb2d0a4e8beae26f022e3ccfcaabfa3"
+      },
+      {
+        "file": "Times New Roman Bold.ttf",
+        "sha256": "50f5b1f27b7d34621090e437e8b1dd4510a22d2823fc876b3286bed327b64bbb"
+      },
+      {
+        "file": "Times New Roman Bold Italic.ttf",
+        "sha256": "906157e8294fdf168d83002eaabde01c2d30fc3f44977be89e33fa22f262002a"
+      },
+      {
+        "file": "Times New Roman Italic.ttf",
+        "sha256": "7bb99c3a67697fbce15ab66d806d9a2151432ce1dab2eaba4156e1251da486c0"
+      },
+      {
+        "file": "Arial.ttf",
+        "sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9"
+      },
+      {
+        "file": "Arial Bold.ttf",
+        "sha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0"
+      },
+      {
+        "file": "Arial Bold Italic.ttf",
+        "sha256": "374b0190a9844343110d8f8ed1818117a4591803d022bbb2bd189d63a681e731"
+      },
+      {
+        "file": "Arial Italic.ttf",
+        "sha256": "ce1d2f1ab89db45f9796100eee960f5702a40e84c225c2b48c3ec3e81d153f98"
+      }
+    ],
+    "raster_backend": "wasm-canvas2d",
+    "comparison_profile": "print",
+    "dpi": 96,
+    "visual_sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+  }
+}

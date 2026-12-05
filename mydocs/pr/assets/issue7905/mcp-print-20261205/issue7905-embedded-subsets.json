@@ -1,0 +1,44 @@
+[
+  {
+    "pdf_object": 28,
+    "extension": "ttf",
+    "pdf_base_font": "한양신명조",
+    "embedded_sha256": "678b23f01679f3431756777afe5084c53a92f1b55ca63651ab8033f303572c74",
+    "header": "00010000",
+    "tables": [
+      "GlyphOrder",
+      "head",
+      "hhea",
+      "maxp",
+      "hmtx",
+      "fpgm",
+      "prep",
+      "cvt ",
+      "loca",
+      "glyf"
+    ],
+    "units_per_em": 1024,
+    "glyphs": 34
+  },
+  {
+    "pdf_object": 162,
+    "extension": "ttf",
+    "pdf_base_font": "한양신명조",
+    "embedded_sha256": "6d88a6b2b97dc2b9e06c821623ef15d913197080d6b01697a355063f44e47c94",
+    "header": "00010000",
+    "tables": [
+      "GlyphOrder",
+      "head",
+      "hhea",
+      "maxp",
+      "hmtx",
+      "fpgm",
+      "prep",
+      "cvt ",
+      "loca",
+      "glyf"
+    ],
+    "units_per_em": 1024,
+    "glyphs": 30
+  }
+]
