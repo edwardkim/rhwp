@@ -454,6 +454,22 @@ OS 차이를 보호 기준 통과 사유로 쓰지 않는다.
 `wasm-export-complete.json`을 대조한다. 초기 준비와 paint 중 추가 등록을 모두 확인한다.
 파일명·설치 목록·적재 성공만으로 특정 문자의 실제 공급 프로그램을 확정하지 않는다.
 
+차이가 난 쪽은 독립 Print와 review·overlay에서 같은 글리프의 윤곽·전진·원점을 확인한다.
+원본의 글꼴 ID·언어 슬롯과 실제 프로그램을 대응시키고, 같은 이름의 다른 버전이나 누락된
+프로그램을 구분한다. 공급 내역이 개수·집계 해시로만 남아 있으면 실제 파일 목록부터 복구한다.
+조건을 바로잡은 뒤 영향을 받는 문서를 양쪽 backend에서 전쪽 재검증한다.
+
+글꼴·render tree·기준 PDF가 같은데 브라우저 래스터 결과가 다르면 Chrome 버전과
+CDP `SystemInfo.getInfo`의 `gpu.featureStatus`를 함께 확인한다. 소프트웨어 재생이 필요하면
+`VISUAL_SWEEP_CHROME`의 실행 wrapper에 `--disable-gpu`를 지정하고 base와 후보를 같은 조건으로
+다시 산출한다. 원 GPU 결과도 보존하며 다른 실행의 쪽별 최고값을 합치지 않는다.
+
+기준·후보 빌드의 고정과 재사용은 [최신 devel 비교용 빌드 보존](../pr_review/local_validation.md#최신-devel-비교용-빌드-보존)을
+따른다. 로컬 `devel`이 최신 `upstream/devel`과 일치하면 기본 작업공간에서 빌드하고 기준을 `output`에
+고정한다. 실제 변경 경계의 출력으로 각 산출물의 소유를 확인한 뒤 시각 비교에 사용한다.
+
+##### 글꼴 공급이 바뀐 경우의 대표 쪽 진단
+
 공급 환경을 변경했다면 대표 쪽에서 기존 전쪽 명령과 같은 인자를 사용하되 `--page N`과 새
 `--out`을 지정한다. 해당 프로세스의 `RHWP_REVIEW_FONT_GLYPH`에는 확인할 문자 하나를 설정한다.
 Native는 대표 쪽의 실제 fallback 선택을 기록한다. WASM은 그 문자가 포함된 Canvas 그리기의 CSS
@@ -468,20 +484,6 @@ python3 scripts/review_font_preflight.py visual --document <공식-key> --part <
 기준 관측은 같은 backend에서 실제 출력과 선택 기록을 확인한 뒤 보존한다. 공급 파일을
 공식 매니페스트와 대조하고, 불일치는 전쪽 시작 전 진단에 사용한다. 환경별 하한·독립 Print 판독·
 최종 후보 전쪽 검사와 글꼴 예외 판정은 기존 절차를 따른다. 전쪽 실행 전에 진단용 글리프 환경 변수를 해제한다.
-
-차이가 난 쪽은 독립 Print와 review·overlay에서 같은 글리프의 윤곽·전진·원점을 확인한다.
-원본의 글꼴 ID·언어 슬롯과 실제 프로그램을 대응시키고, 같은 이름의 다른 버전이나 누락된
-프로그램을 구분한다. 공급 내역이 개수·집계 해시로만 남아 있으면 실제 파일 목록부터 복구한다.
-조건을 바로잡은 뒤 영향을 받는 문서를 양쪽 backend에서 전쪽 재검증한다.
-
-글꼴·render tree·기준 PDF가 같은데 브라우저 래스터 결과가 다르면 Chrome 버전과
-CDP `SystemInfo.getInfo`의 `gpu.featureStatus`를 함께 확인한다. 소프트웨어 재생이 필요하면
-`VISUAL_SWEEP_CHROME`의 실행 wrapper에 `--disable-gpu`를 지정하고 base와 후보를 같은 조건으로
-다시 산출한다. 원 GPU 결과도 보존하며 다른 실행의 쪽별 최고값을 합치지 않는다.
-
-기준·후보 빌드의 고정과 재사용은 [최신 devel 비교용 빌드 보존](../pr_review/local_validation.md#최신-devel-비교용-빌드-보존)을
-따른다. 로컬 `devel`이 최신 `upstream/devel`과 일치하면 기본 작업공간에서 빌드하고 기준을 `output`에
-고정한다. 실제 변경 경계의 출력으로 각 산출물의 소유를 확인한 뒤 시각 비교에 사용한다.
 
 ### macOS 외부 연결 그림 공급
 

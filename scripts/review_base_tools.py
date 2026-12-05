@@ -19,6 +19,28 @@ def output(source, *args):
     return subprocess.check_output(args, cwd=source, text=True).strip()
 
 
+def primary_worktree(source):
+    listing = subprocess.check_output(["git", "worktree", "list", "--porcelain", "-z"], cwd=source)
+    for record in listing.split(b"\0\0"):
+        path, *attributes = record.split(b"\0")
+        if (path.startswith(b"worktree ") and b"bare" not in attributes
+                and not any(attr.startswith(b"prunable") for attr in attributes)):
+            return Path(os.fsdecode(path[len(b"worktree "):]))
+    raise ValueError("No checkout found for the shared review directories")
+
+
+def default_target(source, primary):
+    configured = os.environ.get("CARGO_TARGET_DIR")
+    if configured:
+        return source / configured
+    metadata = json.loads(output(source, "cargo", "metadata", "--format-version", "1",
+                                 "--no-deps", "--locked", "--offline"))
+    target = Path(metadata["target_directory"])
+    if target.resolve() == (Path(metadata["workspace_root"]) / "target").resolve():
+        return primary / "target" / "pr-review"
+    return target
+
+
 def build_key(args):
     source = args.source
     sha = output(source, "git", "rev-parse", "--verify", args.ref + "^{commit}")
@@ -100,7 +122,15 @@ def check_compiled_sources(depfile, source, expected):
 
 
 def prepare(args):
+    if args.target_dir is None or args.out is None:
+        primary = primary_worktree(args.source)
+    if args.target_dir is None:
+        args.target_dir = default_target(args.source, primary)
+    args.target_dir = args.target_dir.resolve()
     key = build_key(args)
+    if args.out is None:
+        args.out = primary / "output" / "pr-review" / key["source_sha"] / "base-tools"
+    args.out = args.out.resolve()
     root = args.out
     if root.exists():
         check(root, key)
@@ -158,15 +188,16 @@ def prepare(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path.cwd())
-    parser.add_argument("--ref", required=True, help="Expected base SHA or ref")
-    parser.add_argument("--target-dir", type=Path, required=True, help="Reviewer's shared Cargo target")
-    parser.add_argument("--out", type=Path, required=True, help="Immutable base-tools directory")
+    parser.add_argument("--ref", default="upstream/devel", help="Expected base SHA or ref (default: upstream/devel)")
+    parser.add_argument("--target-dir", type=Path,
+                        help="Override the configured Cargo target or primary checkout target/pr-review")
+    parser.add_argument("--out", type=Path, help="Override primary checkout output/pr-review/<base SHA>/base-tools")
     parser.add_argument("--profile", choices=("release", "release-test"), default="release")
     parser.add_argument("--probe", type=Path, help="Known baseline CLI args and expected stdout_sha256 JSON")
     parser.add_argument("--features", default="native-skia")
     args = parser.parse_args()
-    args.source, args.target_dir, args.out = (p.resolve() for p in (args.source, args.target_dir, args.out))
     try:
+        args.source = Path(output(args.source, "git", "rev-parse", "--show-toplevel")).resolve()
         print(f"{prepare(args)}: {args.out}")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"{exc}\n")

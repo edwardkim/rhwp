@@ -1,6 +1,8 @@
 """Offline review-tool contracts. No installed fonts, browser or Cargo build required."""
+from argparse import Namespace
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -46,6 +48,50 @@ class ReviewP0Tests(unittest.TestCase):
                 base.check(root, {})
             with self.assertRaises(ValueError):
                 base.check(root, {"native_profile": "other"})
+
+    def test_default_target_respects_existing_cargo_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            primary = Path(tmp) / "main checkout"
+            source = Path(tmp) / "linked checkout"
+            common = primary / "target/pr-review"
+            with patch.dict(os.environ, {"CARGO_TARGET_DIR": "already configured"}), \
+                    patch.object(base, "output") as metadata:
+                self.assertEqual(base.default_target(source, primary), source / "already configured")
+                metadata.assert_not_called()
+            for cargo_target, expected in [(source / "target", common), (common, common),
+                                           (primary / "custom cargo cache", primary / "custom cargo cache")]:
+                metadata = {"workspace_root": str(source), "target_directory": str(cargo_target)}
+                with self.subTest(cargo_target=cargo_target), patch.dict(os.environ, {"CARGO_TARGET_DIR": ""}), \
+                        patch.object(base, "output", return_value=json.dumps(metadata)):
+                    self.assertEqual(base.default_target(source, primary), expected)
+
+    def test_linked_checkout_reuses_named_base_from_primary_even_when_detached(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            primary = Path(tmp).resolve() / "primary checkout"
+            linked = primary.parent / "linked checkout"
+            subprocess.run(["git", "init", "--quiet", str(primary)], check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                            "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "base"],
+                           cwd=primary, check=True)
+            subprocess.run(["git", "worktree", "add", "--quiet", "--detach", str(linked)],
+                           cwd=primary, check=True)
+            sha = base.output(primary, "git", "rev-parse", "HEAD")
+            target = primary / "target/pr-review"
+            root = primary / "output/pr-review" / sha / "base-tools"
+            named = primary / "output/pr-review/pr-123/base-tools"
+            for directory in (root, named):
+                directory.mkdir(parents=True)
+            other_target = primary.parent / "explicit cache"
+            key = {"source_sha": sha}
+            cases = [(primary, None, None, target, root), (linked, None, None, target, root),
+                     (linked, other_target, None, other_target, root), (linked, None, named, target, named)]
+            for source, selected_target, selected_out, expected_target, expected_out in cases:
+                args = Namespace(source=source, target_dir=selected_target, out=selected_out, probe=None)
+                with self.subTest(args=args), patch.dict(os.environ, {"CARGO_TARGET_DIR": str(target)}), \
+                        patch.object(base, "build_key", return_value=key), patch.object(base, "check") as check:
+                    self.assertEqual(base.prepare(args), "reused")
+                    self.assertEqual(args.target_dir, expected_target)
+                    check.assert_called_once_with(expected_out, key)
 
     def test_shared_depfile_rejects_another_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:
