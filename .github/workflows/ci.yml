@@ -1041,6 +1041,7 @@ jobs:
       timeout_minutes: ${{ fromJSON(needs.preflight.outputs.test_archive_timeout_minutes || '60') }}
       archive_label: a
       target_group: lib
+      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
 
 
   build-test-archive-b:
@@ -1897,26 +1898,29 @@ jobs:
           key: ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-${{ hashFiles('**/Cargo.lock') }}
 
   test-archive-a-shard-1:
-    uses: ./.github/workflows/run-nextest-archives.yml
-    needs: [preflight, build-test-archive-a]
-    if: >-
-      ${{
-        always()
-        && needs.preflight.result == 'success'
-        && needs.preflight.outputs.fast_pass != 'true'
-        && needs.preflight.outputs.rust_required == 'true'
-        && needs['build-test-archive-a'].result == 'success'
-      }}
+    # Preserve the existing required check and shard-count artifact.
+    name: test-archive-a-shard-1 / Default-feature tests (Archive A)
+    needs: [build-test-archive-a]
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
-    with:
-      label: Archive A
-      count_label: a-1
-      archive_label: a
-      filterset: "all()"
-      partition: "hash:1/1"
-      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
-
+    steps:
+      - name: Check Archive A library test coverage
+        env:
+          EXPECTED: ${{ needs.build-test-archive-a.outputs.lib_expected }}
+          EXECUTED: ${{ needs.build-test-archive-a.outputs.lib_executed }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED" =~ ^[1-9][0-9]*$ && "$EXPECTED" == "$EXECUTED" ]]
+          echo "worker=a-1 filter=all() partition=hash:1/1 run=${EXECUTED}"
+          echo "$EXECUTED" > shard-count-a-1.txt
+      - name: Upload Archive A count
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: shard-count-a-1
+          path: shard-count-a-1.txt
+          retention-days: 1
+          if-no-files-found: error
 
   test-archive-b-shard-1:
     uses: ./.github/workflows/run-nextest-archives.yml
