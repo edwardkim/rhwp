@@ -1900,7 +1900,15 @@ jobs:
   test-archive-a-shard-1:
     # Preserve the existing required check and shard-count artifact.
     name: test-archive-a-shard-1 / Default-feature tests (Archive A)
-    needs: [build-test-archive-a]
+    needs: [preflight, build-test-archive-a]
+    if: >-
+      ${{
+        always()
+        && needs.preflight.result == 'success'
+        && needs.preflight.outputs.fast_pass != 'true'
+        && needs.preflight.outputs.rust_required == 'true'
+        && needs['build-test-archive-a'].result == 'success'
+      }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
