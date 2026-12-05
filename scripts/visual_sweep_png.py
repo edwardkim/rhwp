@@ -596,7 +596,8 @@ def export_wasm_png(vs, root, hwp, package, base, selected, font_paths, environm
                                   'pythonExecutable': sys.executable})
     vs.run(['node', str(root / 'scripts/export-wasm-png-for-sweep.mjs'), '--pkg', str(package),
             '--input', str(hwp), '--out', str(base), '--fonts', str(catalogue), '--options', str(options)],
-           cwd=root, log_path=base / 'wasm-canvas.log')
+           # Windows Chrome may emit localized (CP949) diagnostics; keep them in the log.
+           cwd=root, log_path=base / 'wasm-canvas.log', encoding_errors='replace')
     metadata = vs.load_json_object(base / 'wasm-export-complete.json', 'WASM PNG export')
     count = metadata.get('pageCount')
     if type(count) is not int or count < 1 or metadata.get('layoutGeneration') != compat:
