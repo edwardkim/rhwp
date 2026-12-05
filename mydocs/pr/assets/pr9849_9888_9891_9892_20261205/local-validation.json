@@ -1,0 +1,68 @@
+{
+  "tested_commit": "d91748001c3eeb69f6cc6816f570a3a2b443aaaa",
+  "base_commit": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+  "os": "macOS",
+  "ambient_fonts": "isolated with the recorded Mac CoreText profile",
+  "rust_checks": {
+    "prepare": "passed",
+    "lint-fmt": "passed",
+    "lint-native": "passed",
+    "lint-wasm": "passed",
+    "build": "passed",
+    "lint-workspace": "passed",
+    "suite-policy": "passed",
+    "full-nextest": "passed",
+    "native-skia-lib": "passed"
+  },
+  "nextest": {
+    "passed": 14619,
+    "failed": 0,
+    "skipped": 45
+  },
+  "skia_library_passed": 4035,
+  "skia_integration": {
+    "cli_exit_codes_native": 3,
+    "issue_1144_native": 1,
+    "issue_2225_missing_picture_placeholder": 2,
+    "render_p37_direct_pdf_export": 49,
+    "issue_7950_pdf_paint": 4,
+    "issue_2083_hide_fill_page_background": 1,
+    "issue_2292_chart_png_clip": 1,
+    "issue_2293_chart_png_text": 2,
+    "issue_7820_sixel_contract": 7,
+    "issue_8150_kitty_contract": 8,
+    "issue_4961_font_decision_trace": 12,
+    "issue_7902_original_frame_and_content": 7,
+    "issue_8160_hwp2022_paragraph_relations": 3,
+    "native_fractional_glyph_origin": 7,
+    "skia_native_glyph_replay": 26,
+    "issue_8153_opaque_mixed_axis_image_sampling": 2,
+    "issue_8153_print_glyph_geometry": 9,
+    "issue_8153_symbol_fallback": 2,
+    "issue_536_native_region_cache": 40,
+    "skia_region_plan": 10,
+    "skia_host_surface": 13
+  },
+  "visual_sweep_python_passed": 273,
+  "contributor_visual_gate": {
+    "passed": 8,
+    "baseline_sha256": "c724070c5055322f0d0adbb9d2698360ac49e063292458d7c32715bddea8ee94"
+  },
+  "protected": {
+    "baseline_sha256": "c724070c5055322f0d0adbb9d2698360ac49e063292458d7c32715bddea8ee94",
+    "comparison_sha256": "1c9a077758eb4e302c8ad4739575596af661b9816718e246efc73a23a61f2e55",
+    "base_commit": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+    "renderer_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+    "review_input_commit": "d91748001c3eeb69f6cc6816f570a3a2b443aaaa",
+    "page_counts": {
+      "native": 2023,
+      "wasm": 2023
+    },
+    "document_counts": {
+      "native": 23,
+      "wasm": 23
+    },
+    "below_protection": 0,
+    "below_base": 0
+  }
+}
