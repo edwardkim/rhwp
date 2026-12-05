@@ -1441,6 +1441,29 @@ impl TypesetEngine {
                         next.vertical_pos < host.vertical_pos
                             && i64::from(next.vertical_pos) == occupied
                     });
+            let first_row_has_visible_content = layout_engine.row_cut_range_has_visible_content(
+                row_geometry_table,
+                0,
+                &[],
+                &[],
+                styles,
+            );
+            // 행 스캐너가 이 쪽 남은 공간에서 첫 행에 만드는 실제 컷이 공간 안에 드는가.
+            // 첫 유닛 강제 전진은 컷을 만들어도 공간 수용의 증거가 아니므로 높이로 다시 잰다.
+            let first_row_cut_fits_here = {
+                let (res, _) = layout_engine.advance_row_cut_for_physical_band(
+                    row_geometry_table,
+                    0,
+                    &[],
+                    remaining_on_page_for_first_unit,
+                    styles,
+                );
+                !res.end_cut.is_empty()
+                    && layout_engine.row_content_fits_page_rest(
+                        res.consumed_height + mt.max_padding_for_row(0),
+                        remaining_on_page_for_first_unit,
+                    )
+            };
             let first_row_content_fits_here = mt.allows_row_break_split()
                 && matches!(
                     table.common.text_wrap,
@@ -1450,6 +1473,9 @@ impl TypesetEngine {
                 && !first_row_is_repeated_header
                 && !host_starts_new_stored_page
                 && !st.current_items.is_empty()
+                // 보이는 내용이 없는 행(빈 셀 + 배경 채우기)은 선언 상자 자체가 점유다.
+                // 내용 한 줄이 들어간다는 이유로 이 쪽에 남기지 않는다(issue-docs #1109 8쪽).
+                && first_row_has_visible_content
                 && {
                     let (res, _) = layout_engine.advance_row_cut_for_physical_band(
                         row_geometry_table,
@@ -1465,6 +1491,16 @@ impl TypesetEngine {
                             remaining_on_page_for_first_unit,
                         )
                 };
+            // 1행 표는 행 경계가 없어 기본은 셀 안 컷으로 이 쪽을 채운다(#874). 그러나 행 스캐너의
+            // 실제 컷도 남은 공간에 들지 않고(그림 셀 등) 새 쪽에는 행 전체가 들어가면, 이 쪽에
+            // 남길 내용이 없다. 한/글은 표를 다음 쪽으로 넘긴다(issue-docs #681 15쪽: 잔여 75.6px,
+            // 실제 컷 203.3px, 행 207.0px).
+            let single_row_cut_cannot_start_here = !first_row_splittable
+                && row_count == 1
+                && fits_fresh_page
+                && !st.current_items.is_empty()
+                && !host_starts_new_stored_page
+                && !first_row_cut_fits_here;
             let multirow_clean_defer = !first_row_splittable
                 && row_count > 1
                 && first_block_end < row_count
@@ -1478,10 +1514,16 @@ impl TypesetEngine {
             // floor above proves that at least the visible first-row content fits;
             // the row scanner then admits only that first row and resumes at the
             // recorded next-page frame.
+            // force-split 바닥값(`min_content`)은 한 줄 + 안 여백의 추정이라 첫 행의 실제
+            // 내용이 남은 공간에 든다는 증거가 아니다. 보이는 내용이 있는 실제 컷이 그 공간에
+            // 들 때만 소유한다. 빈 셀 + 배경 그림 행(issue-docs #1109 8쪽: 잔여 63.7px 에
+            // 선언 488.8px 행)은 행 스캐너가 나누지 못하고 통째로 넘쳐 놓는다.
             let source_owned_atomic_first_fragment = source_anchor_splits_here
                 && next_rewinds_after_table
                 && first_row_force_splittable
-                && remaining_on_page_for_first_unit >= min_content;
+                && remaining_on_page_for_first_unit >= min_content
+                && first_row_has_visible_content
+                && first_row_cut_fits_here;
             // native HWP5 2행 그림+caption 표는 첫 그림 행만으로 계산한 일반
             // clean-defer budget이 기존 각주의 40px safety buffer 때문에 소폭 부족해도,
             // 표 전체가 실제 FootnoteArea 앞에 끝날 수 있다. 이 경우까지 다음 page로
@@ -1511,6 +1553,7 @@ impl TypesetEngine {
                 || (!first_row_splittable && !first_row_force_splittable)
                 || (remaining_on_page_for_first_unit < min_content && !opening_unit_fits_here)
                 || multirow_clean_defer
+                || single_row_cut_cannot_start_here
                 || (successor_restarts_below_whole_table && !st.current_items.is_empty())
             {
                 // [#8652] 저장 vpos 가 되감긴 호스트(`host_starts_new_stored_page`)는 한/글이
