@@ -4552,6 +4552,24 @@ impl LayoutEngine {
             ) + geometry.rest_line_px
         });
         let continuation_line_start_x = line_start_x + continuation_indent;
+        // [#9833] 저장 줄로 넘어간 글줄·표는 **그 줄의** 들여쓰기를 소비한다(#6190 의
+        // `TAG_INDENTATION` 증언). 번호 없는 내어쓰기 문단도 둘째 줄부터 |indent| 를 띄운다
+        // (07362 355쪽 pi=3038 `보유하게 되었음.` 과 그 아래 표: 한/글 x≈176/179,
+        // 종전 135.3/251.8 — 이어지는 줄을 문단 왼끝에서 시작하고 표를 앞 줄 글 뒤에 붙였다).
+        let stored_row_start_x = |seg: usize| {
+            let line_indent = crate::renderer::equation_tac_flow::paragraph_line_indent_for_source(
+                para_style.map_or(0.0, |style| style.indent),
+                seg,
+                Some(para),
+                para.line_segs.len(),
+                !self.profile.get().legacy_hwp3_stored_geometry(),
+                available_width,
+                self.dpi,
+            );
+            line_start_x
+                + line_indent
+                + marker_geometry.map_or(0.0, |geometry| geometry.line_px(seg))
+        };
         text_advance.justify_stored_lines(
             &text_chars,
             para,
@@ -4928,7 +4946,8 @@ impl LayoutEngine {
                             } else {
                                 current_y += line_step;
                             }
-                            inline_x = continuation_line_start_x;
+                            inline_x = stored_break_seg
+                                .map_or(continuation_line_start_x, stored_row_start_x);
                             line_run_x = inline_x;
                         }
 
@@ -5030,6 +5049,28 @@ impl LayoutEngine {
                 //   표 좌단   종전  79.4 (줄 시작으로 되돌림)  수정 373.4  정본 373.9
                 //   그 문단 뒤 본문 전체가 181.4px 내려가 있었다(`pi=11` 1050.3 → 868.9,
                 //   정본 869.6).
+                // [#9833] 표 조판부호 자리에서 시작하는 저장 줄은 글자 루프가 소비하지 못한다
+                // (그 자리에 글자가 없다). 표가 그 줄의 첫 요소이므로 여기서 줄을 넘긴다.
+                // 표 전용 줄과 뒤 글줄이 한 나눔으로 접힌 경우(`inline_table_stored_line_breaks`)
+                // 그 나눔은 뒤 글줄 소유라 글자 루프에 남기고, 표는 자기 저장 줄에서 시작한다.
+                let table_row_seg = (next_break < stored_line_breaks.len()
+                    && stored_line_breaks[next_break].0 <= *e
+                    && inline_x > line_start_x + 0.5)
+                    .then(|| super::control_line_seg_index(para, *ctrl_idx))
+                    .flatten()
+                    .filter(|&owner| owner > 0 && owner <= stored_line_breaks[next_break].1);
+                if let Some(seg) = table_row_seg {
+                    if stored_line_breaks[next_break].1 == seg {
+                        next_break += 1;
+                    }
+                    if let Some(offset) =
+                        inline_table_stored_line_top_offset_px(para, seg, self.dpi)
+                    {
+                        current_y = y + offset;
+                        wrapped_below_table = true;
+                    }
+                    inline_x = stored_row_start_x(seg);
+                }
                 let stored_outer_top =
                     self.inline_table_stored_owned_top(para, tbl, *ctrl_idx, tbl_h, (y, current_y));
                 let table_wrapped = should_wrap_middle_anchored_table(
@@ -5085,25 +5126,15 @@ impl LayoutEngine {
                 // 저장 표가 앞 텍스트와 다른 글줄의 첫 요소라면 그 글줄의
                 // 들여쓰기와 정렬을 독립적으로 소비한다. 문단 전체의 공백 폭과
                 // 표 폭을 합산하면 가운데 정렬 표가 왼쪽으로 붕괴한다.
-                let table_pen_x = if table_seg_index > 0
-                    && current_y > y + 0.5
-                    && (inline_x - continuation_line_start_x).abs() < 0.5
-                {
-                    let indent = para_style.map_or(0.0, |style| style.indent);
-                    let line_indent =
-                        crate::renderer::equation_tac_flow::paragraph_line_indent_for_source(
-                            indent,
-                            table_seg_index,
-                            Some(para),
-                            para.line_segs.len(),
-                            !self.profile.get().legacy_hwp3_stored_geometry(),
-                            available_width,
-                            self.dpi,
-                        );
-                    let marker =
-                        marker_geometry.map_or(0.0, |geometry| geometry.line_px(table_seg_index));
-                    let left = line_start_x + line_indent + marker;
-                    let width = (available_width - line_indent - marker).max(0.0);
+                let row_start_seg = table_row_seg.or_else(|| {
+                    (table_seg_index > 0
+                        && current_y > y + 0.5
+                        && (inline_x - continuation_line_start_x).abs() < 0.5)
+                        .then_some(table_seg_index)
+                });
+                let table_pen_x = if let Some(row_seg) = row_start_seg {
+                    let left = stored_row_start_x(row_seg);
+                    let width = (available_width - (left - line_start_x)).max(0.0);
                     let footprint = table_declared_widths[table_idx] + om_left + om_right;
                     match alignment {
                         Alignment::Center | Alignment::Distribute => {
