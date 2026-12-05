@@ -493,6 +493,31 @@ impl SerializeContext {
             ctx.bin_seq_to_storage.insert(seq, link_id);
         }
 
+        // [#9896] 편집으로 넣은 그림의 `bin_data_id` 는 `bin_data_content` 위치다
+        // (`register_embedded_bin_data`). HWPX 파서는 차트 파트(60000+N)를 목록 끝에
+        // `bin_data_list` 항목 없이 붙이므로, 첫 차트 파트부터는 위치와 위 순번 축이
+        // 어긋난다. 그 구간은 렌더러(`content_index`)처럼 그 위치 칸의 storage id 로 잇는다.
+        // 차트 파트 앞은 두 축이 같아 그대로 둔다.
+        let first_chart = doc
+            .bin_data_content
+            .iter()
+            .position(|bd| bd.extension == "ooxml_chart" && bd.id > 60000);
+        if let Some(first_chart) = first_chart {
+            for (i, bd) in doc.bin_data_content.iter().enumerate().skip(first_chart) {
+                let Ok(seq) = u16::try_from(i + 1) else {
+                    break;
+                };
+                if !ctx.bin_data_map.contains_key(&bd.id) {
+                    continue;
+                }
+                let additional = usize::from(!ctx.bin_seq_to_storage.contains_key(&seq));
+                storage
+                    .reserve_map(&mut ctx.bin_seq_to_storage, additional)
+                    .map_err(context_error)?;
+                ctx.bin_seq_to_storage.insert(seq, bd.id);
+            }
+        }
+
         ctx.check_storage()?;
         Ok(ctx)
     }
