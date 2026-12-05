@@ -2653,6 +2653,26 @@ impl TypesetEngine {
                                 .unwrap_or(0.0)
                         })
                         .filter(|&anchor| anchor >= st.current_height)
+                        .map(|anchor| {
+                            // [#9833] 저장 첫 줄 vpos 는 문단 앞 간격 뒤의 줄 위끝이다. 문단 기준
+                            // 오프셋은 앞 간격 앞의 문단 위끝에서 재므로(배치 `para_relative`
+                            // 원점과 같다), 아래 공식이 더하는 호스트 앞 간격과 함께 저장 앞
+                            // 간격을 한 번씩 되돌린다. 앞 간격이 0 인 호스트는 값이 같다
+                            // (07362 62쪽: 줄 위끝 536.85 − 앞 간격 6.67 + 오프셋 161.91 = 692.09
+                            // = 배치 표 위끝, 한/글 첫 상자 51.2px).
+                            if st.pre_emitted_host_heights.contains_key(&input.source.para_index) {
+                                return anchor;
+                            }
+                            let stored_spacing_before = styles
+                                .para_styles
+                                .get(input.source.paragraph.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_before.max(0.0));
+                            if stored_spacing_before <= 0.0 {
+                                return anchor;
+                            }
+                            (anchor - stored_spacing_before - host_before_overhead)
+                                .max(st.current_height - host_before_overhead)
+                        })
                         .unwrap_or(st.current_height)
                 };
                 (crate::renderer::float_placement::single_cell_page_fragment_bottom(
