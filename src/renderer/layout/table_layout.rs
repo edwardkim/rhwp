@@ -23529,6 +23529,55 @@ impl LayoutEngine {
             && unit.height <= page_body_h + 0.5
     }
 
+    /// 컷 끝 `j` 가 자리차지 그림 몫(`non_inline_control_range` 를 가진 유닛) 바로 앞이고 그 앞에
+    /// 같은 빈 앵커 문단의 합성 줄 유닛만 있으면, 그 문단의 첫 유닛까지 되감는다.
+    ///
+    /// [#8688] 저장 줄이 있는 빈 앵커 문단은 한/글 Print가 글줄 띠를 이 조각에 남기고 그림만
+    /// 다음 조각으로 넘긴다(`row_cut_ends_before_deferred_picture`). 저장 줄이 없는(빈 배열 또는 구현 합성 줄뿐인) 사진 칸은
+    /// 합성 자리 줄이 그림 위끝에 흡수되므로 그 줄을 다음 조각으로 되감아 사진 칸 전체를 그린다
+    /// (#9702 `topbottom_photo_rows_page_fill`).
+    fn rewind_unstored_topandbottom_anchor_lines(
+        cell: &crate::model::table::Cell,
+        units: &[CellUnit],
+        start: usize,
+        j: &mut usize,
+        h: &mut f64,
+    ) {
+        let cut = *j;
+        if cut <= start
+            || cut >= units.len()
+            || !units[cut].top_and_bottom_flow
+            || units[cut].non_inline_control_range.is_none()
+        {
+            return;
+        }
+        let para_idx = units[cut].para_idx;
+        if !cell.paragraphs.get(para_idx).is_some_and(|para| {
+            para.text.trim().is_empty()
+                && para.line_segs.iter().all(|line| {
+                    line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                })
+        }) {
+            return;
+        }
+        let mut first = cut;
+        while first > start
+            && units[first - 1].para_idx == para_idx
+            && units[first - 1].non_inline_control_range.is_none()
+        {
+            first -= 1;
+        }
+        if first == cut {
+            return;
+        }
+        *h -= units[first..cut]
+            .iter()
+            .map(|unit| unit.height)
+            .sum::<f64>();
+        *h = h.max(0.0);
+        *j = first;
+    }
+
     fn rewind_rowbreak_fragment_tail_before_topandbottom_flow(
         table: &crate::model::table::Table,
         units: &[CellUnit],
@@ -26787,6 +26836,11 @@ impl LayoutEngine {
                 // 뒤 TopAndBottom 개체 앞의 텍스트박스 꼬리 fragment 를 다음 조각에
                 // 남겨 continuation 에서 선행 설명 박스가 사라지지 않게 한다.
             }
+            if j < units.len() {
+                Self::rewind_unstored_topandbottom_anchor_lines(
+                    cell, &units, start, &mut j, &mut h,
+                );
+            }
             if j < units.len()
                 && units[j..].iter().enumerate().any(|(offset, unit)| {
                     unit.hard_break_before && frame_cut_is_current(j + offset)
@@ -27039,6 +27093,11 @@ impl LayoutEngine {
                 )
             {
                 // `advance_row_cut` 과 같은 후처리다.
+            }
+            if j < units.len() {
+                Self::rewind_unstored_topandbottom_anchor_lines(
+                    cell, &units, start, &mut j, &mut h,
+                );
             }
             if j < units.len()
                 && units[j..].iter().any(|unit| unit.hard_break_before)
