@@ -1,4 +1,5 @@
 import { navigateLink } from '../core/link-navigation';
+import type { LinkDestination } from '../core/link-navigation';
 import { showLinkDestinationDialog } from '../ui/link-destination-dialog';
 /** 링크의 실제 글자 선택 영역 안에서만 hover/열기/우클릭 대상을 찾는다. */
 import { hyperlinkTarget, applyHyperlinkFormat } from '@/core/hyperlink';
@@ -8,6 +9,14 @@ import { showToast } from '@/ui/toast';
 import { openDesktopWebLink } from '@/desktop/desktop-host';
 
 type LinkHit = { target: HyperlinkTarget; link: HyperlinkInfo; position: DocumentPosition };
+
+function linkDestination(wasm: { classifyHyperlinkDestination(uri: string): LinkDestination | null },
+  link: HyperlinkInfo): LinkDestination | null {
+  const name = link.bookmark;
+  if (name === undefined) return wasm.classifyHyperlinkDestination(link.uri);
+  const destination = wasm.classifyHyperlinkDestination(`#${name}`);
+  return destination && { ...destination, uri: `#${encodeURIComponent(name)}` };
+}
 
 export function hyperlinkAtPointer(self: any, e: MouseEvent): LinkHit | null {
   if (!self.wasm?.getHyperlinkContext || !self.canEditHyperlink?.() || self.connectorDrawingMode
@@ -26,7 +35,7 @@ export function hyperlinkAtPointer(self: any, e: MouseEvent): LinkHit | null {
     const target = hyperlinkTarget(hit);
     const context = self.wasm.getHyperlinkContext(target);
     for (const link of context.links as HyperlinkInfo[]) {
-      if (!self.wasm.classifyHyperlinkDestination(link.uri)) continue;
+      if (!linkDestination(self.wasm, link)) continue;
       // caret hit-test는 글자 오른쪽 절반에서 다음 offset을 반환할 수 있다.
       if (hit.charOffset < link.start || hit.charOffset > link.end) continue;
       const path = target.cellPath;
@@ -72,7 +81,7 @@ export function followHyperlinkClick(self: any, e: MouseEvent): void {
   if (!current || current.link.fieldId !== pending.hit.link.fieldId || current.link.uri !== pending.hit.link.uri
     || JSON.stringify(current.target) !== JSON.stringify(pending.hit.target)) return;
   try {
-    const destination = self.wasm.classifyHyperlinkDestination(current.link.uri);
+    const destination = linkDestination(self.wasm, current.link);
     if (!destination) return;
     const generation = self.wasm.documentGeneration;
     const followed = navigateLink(destination, { fileName: self.wasm.fileName, sourceFormat: self.wasm.getSourceFormat() }, {

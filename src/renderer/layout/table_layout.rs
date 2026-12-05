@@ -9649,14 +9649,16 @@ impl LayoutEngine {
                                 && crate::renderer::float_placement::picture_host_follows_cell_content(
                                     &cell.paragraphs, cp_idx,
                                 );
+                            // 칸은 그림의 소유 경로일 뿐 `쪽`·`종이` 기준 영역이 아니다(#9833).
+                            let (page_body_rect, paper_rect) = self.page_reference_rects();
                             let (pic_x, pic_y) = self.compute_object_position(
                                 positioned_common.as_ref().unwrap_or(&pic.common),
                                 picture_box.map_or(pic_w, |frame| frame.width),
                                 picture_box.map_or(pic_h, |frame| frame.height),
                                 &cell_area,
                                 &inner_area,
-                                &inner_area,
-                                &inner_area,
+                                &page_body_rect,
+                                &paper_rect,
                                 picture_anchor_y,
                                 para_alignment,
                             );
@@ -9672,7 +9674,10 @@ impl LayoutEngine {
                             //   TOP    = content_top + vOffset
                             //   CENTER = content_top + (content_h − pic_h + 흐름 앞 공간)/2
                             //   BOTTOM = content_bottom − pic_h − vOffset
-                            let pic_y = if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
+                            let pic_y = if crate::renderer::float_placement::page_anchored_cell_object(&pic.common) {
+                                // 쪽·종이 기준 그림은 칸 세로 정렬·흐름과 무관하게 용지 좌표에 놓인다.
+                                pic_y
+                            } else if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
                                 band.picture_top(cell_node, section_index, cp_idx, para_y)
                             } else if continued_square_picture == Some(cp_idx) {
                                 content_cell_y + pad_top
@@ -10104,9 +10109,12 @@ impl LayoutEngine {
                             pic_for_layout.common.vert_align = crate::model::shape::VertAlign::Top;
                             // [Task #1151 v4] 셀 안 부동 그림에도 바깥 문단 번호,
                             // 내부 그림 개체 번호와 셀 문맥을 전달한다.
+                            // 쪽·종이 기준 그림은 칸 밖 용지 좌표에 놓이므로 칸 클립에 싣지 않는다.
                             let picture_parent = if detached_from_inline_table_flow
                                 || unrestricted_take_place_cell_float
-                            {
+                                || crate::renderer::float_placement::page_anchored_cell_object(
+                                    &pic.common,
+                                ) {
                                 &mut *table_node
                             } else {
                                 &mut *cell_node
@@ -20262,6 +20270,20 @@ impl LayoutEngine {
                                 if !suppress_hwpx_mixed_nested_gap {
                                     para_h += delta;
                                     vpos_gap_before = true;
+                                    // 이어받는 저장 프레임의 표 호스트는 배치(table_partial)도 줄을
+                                    // 저장 vpos 에 놓고 앞 간격을 다시 더하지 않는다. 목표가 이미
+                                    // 그 간격 뒤이므로 원자 높이에 든 앞 간격을 한 번 뺀다
+                                    // (#9833 0254 13쪽: 중첩 표 호스트 p14 +1000HU·p17 +500HU 로
+                                    // 조각 예산이 저장 사다리보다 18px 커졌다).
+                                    let frame_table_host_entry = stored_vpos_frames
+                                        .iter()
+                                        .any(|frame| (frame.0, frame.1) <= (pi, 0))
+                                        && has_table_in_para
+                                        && stored_overlap_spacer_advance_px.is_none()
+                                        && !collapse_empty_rowbreak_spacer;
+                                    if frame_table_host_entry {
+                                        para_h -= spacing_before.min(delta);
+                                    }
                                 }
                             }
                         }

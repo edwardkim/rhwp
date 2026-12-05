@@ -1,0 +1,46 @@
+[
+  {
+    "pr": 9900,
+    "backend": "native",
+    "pages": 32,
+    "changed_png_pages": [],
+    "reference_pngs_identical": true,
+    "font_program_inputs_identical": true
+  },
+  {
+    "pr": 9900,
+    "backend": "wasm",
+    "pages": 32,
+    "changed_png_pages": [],
+    "reference_pngs_identical": true,
+    "font_program_inputs_identical": true
+  },
+  {
+    "pr": 9908,
+    "backend": "native",
+    "pages": 66,
+    "changed_png_pages": [
+      7,
+      23,
+      24,
+      29,
+      30
+    ],
+    "reference_pngs_identical": true,
+    "font_program_inputs_identical": true
+  },
+  {
+    "pr": 9908,
+    "backend": "wasm",
+    "pages": 66,
+    "changed_png_pages": [
+      7,
+      23,
+      24,
+      29,
+      30
+    ],
+    "reference_pngs_identical": true,
+    "font_program_inputs_identical": true
+  }
+]

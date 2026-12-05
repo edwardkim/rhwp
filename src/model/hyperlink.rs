@@ -4,21 +4,40 @@ use crate::error::HwpError;
 
 /// 첫 번째 비이스케이프 세미콜론 앞의 주소를 읽는다.
 /// 기존 문서의 mail/file/bookmark도 조회할 수 있도록 읽기에는 scheme 제한을 두지 않는다.
+/// 책갈피 주소는 이름의 앞뒤 공백까지 그대로 돌려준다.
 pub fn command_uri(command: &str) -> String {
+    let (address, kind) = command_parts(command);
+    if bookmark_name(&address, kind).is_some() {
+        address
+    } else {
+        address.trim().to_string()
+    }
+}
+
+/// 주소(이스케이프를 푼 첫 필드)와 그 다음 필드(링크 종류)를 나눈다.
+fn command_parts(command: &str) -> (String, Option<&str>) {
     let mut out = String::new();
-    let mut chars = command.chars();
-    while let Some(c) = chars.next() {
+    let mut chars = command.char_indices();
+    while let Some((i, c)) = chars.next() {
         match c {
             '\\' => {
-                if let Some(next) = chars.next() {
+                if let Some((_, next)) = chars.next() {
                     out.push(next);
                 }
             }
-            ';' => break,
+            ';' => return (out, command[i + 1..].split(';').next()),
             _ => out.push(c),
         }
     }
-    out.trim().to_string()
+    (out, None)
+}
+
+/// 책갈피 링크의 이름. 이 crate는 책갈피를 종류 `0`(`?<이름>;0;0;0;`),
+/// 웹·파일 목적지를 종류 `1`(`<주소>;1;0;0;`)로 쓰므로 종류 `1`은 `?`로 시작해도 책갈피가 아니다.
+fn bookmark_name<'a>(address: &'a str, kind: Option<&str>) -> Option<&'a str> {
+    address
+        .strip_prefix('?')
+        .filter(|name| !name.trim().is_empty() && kind != Some("1"))
 }
 
 /// 웹 주소를 한컴의 URL 형식 Command로 만든다. 입력을 자동 정규화하지 않는다.
@@ -70,10 +89,8 @@ pub fn bookmark_command(name: &str) -> Result<String, HwpError> {
 
 /// Command가 문서 내부 책갈피 링크이면 책갈피 이름을 돌려준다.
 pub fn command_bookmark(command: &str) -> Option<String> {
-    command_uri(command)
-        .strip_prefix('?')
-        .filter(|name| !name.is_empty())
-        .map(str::to_string)
+    let (address, kind) = command_parts(command);
+    bookmark_name(&address, kind).map(str::to_string)
 }
 
 fn checked_length(command: String) -> Result<String, HwpError> {
@@ -101,11 +118,15 @@ pub enum LinkDestinationKind {
 
 pub fn classify_destination(uri: &str) -> Option<LinkDestinationKind> {
     use LinkDestinationKind::*;
-    if uri.is_empty() || uri.trim() != uri || uri.chars().any(char::is_control) {
+    if uri.is_empty() || uri.chars().any(char::is_control) {
         return None;
     }
     if let Some(anchor) = uri.strip_prefix('#') {
-        return (!anchor.is_empty()).then_some(DocumentAnchor);
+        // Match the complete bookmark name, including its leading and trailing spaces.
+        return (!anchor.trim().is_empty()).then_some(DocumentAnchor);
+    }
+    if uri.trim() != uri {
+        return None;
     }
     if uri.starts_with('/')
         || uri.starts_with("\\\\")

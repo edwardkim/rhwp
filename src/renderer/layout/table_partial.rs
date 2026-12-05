@@ -4468,14 +4468,16 @@ impl LayoutEngine {
                                         && crate::renderer::float_placement::picture_host_follows_cell_content(
                                             &cell.paragraphs, cp_idx,
                                         );
+                                    // 칸은 그림의 소유 경로일 뿐 `쪽`·`종이` 기준 영역이 아니다(#9833).
+                                    let (page_body_rect, paper_rect) = self.page_reference_rects();
                                     let (pic_x, pic_y) = self.compute_object_position(
                                         square_flow_common.as_ref().unwrap_or(&pic.common),
                                         picture_box.map_or(pic_w, |frame| frame.width),
                                         picture_box.map_or(pic_h, |frame| frame.height),
                                         &cell_area,
                                         &inner_area,
-                                        &inner_area,
-                                        &inner_area,
+                                        &page_body_rect,
+                                        &paper_rect,
                                         picture_anchor_y,
                                         para_alignment,
                                     );
@@ -4484,7 +4486,10 @@ impl LayoutEngine {
                                     // 그림 자체 pos vert_align 은 무시한다. compute_object_position
                                     // 은 그림 pos vert_align 을 따르므로 콘텐츠 box·그림 높이 기준
                                     // 셀 valign 위치를 강제한다.
-                                    let pic_y = if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
+                                    let pic_y = if crate::renderer::float_placement::page_anchored_cell_object(&pic.common) {
+                                        // 쪽·종이 기준 그림은 칸 세로 정렬·흐름과 무관하게 용지 좌표에 놓인다.
+                                        pic_y
+                                    } else if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
                                         band.picture_top(&cell_node, section_index, cp_idx, para_y)
                                     } else if continued_square_picture == Some(cp_idx) {
                                         cell_y + pad_top
@@ -4786,7 +4791,12 @@ impl LayoutEngine {
                                     pic_for_layout.common.vert_align =
                                         crate::model::shape::VertAlign::Top;
                                     // [Task #1151 v4] 셀 안 non-inline picture (partial 표 path).
-                                    if unrestricted_take_place_cell_float {
+                                    // 쪽·종이 기준 그림은 칸 밖 용지 좌표라 칸 클립에 싣지 않는다.
+                                    if unrestricted_take_place_cell_float
+                                        || crate::renderer::float_placement::page_anchored_cell_object(
+                                            &pic.common,
+                                        )
+                                    {
                                         self.layout_picture(
                                             tree,
                                             &mut *table_node,

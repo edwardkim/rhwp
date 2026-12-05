@@ -1159,10 +1159,11 @@ fn parse_para_shape_child(
             for attr in ce.attributes().flatten() {
                 match attr.key.as_ref().as_bytes() {
                     b"breakLatinWord" => {
-                        // [#1986] 값 3종(BREAK_WORD/KEEP_WORD/HYPHENATION) — 원문 보존.
-                        // 미보존 시 직렬화가 KEEP_WORD 로 고정해 꼬리말·표셀 재계산
-                        // 줄나눔이 바뀌고 레이아웃(페이지 수)이 갈린다.
-                        ps.break_latin_word = Some(attr_str(&attr));
+                        // 저장용 원문과 재개방 뒤 편집·조판이 읽는 속성 비트를 함께 복원한다.
+                        let value = attr_str(&attr);
+                        let unit = crate::model::style::latin_break_unit_from_hwpx(&value);
+                        ps.attr1 = (ps.attr1 & !(0x03 << 5)) | (unit << 5);
+                        ps.break_latin_word = Some(value);
                     }
                     b"breakNonLatinWord" => {
                         // HWP5 ParaShape attr1 bit 7: non-Latin line-break unit.

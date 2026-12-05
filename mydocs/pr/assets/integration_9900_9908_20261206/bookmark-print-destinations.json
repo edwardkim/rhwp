@@ -1,0 +1,110 @@
+[
+  {
+    "name": "hwp-direct.pdf",
+    "sha256": "ca64f5b6688c686759e37a0bc761b35fd364f46cff164b79dfc125c8ca9e21b2",
+    "links": [
+      {
+        "kind": 4,
+        "xref": 5,
+        "from": "Rect(94.04000091552734, 99.21002197265625, 112.03999328613281, 108.21002197265625)",
+        "page": 0,
+        "to": "Point(85.04, 727.39)",
+        "zoom": 0.0,
+        "nameddest": "rhwp-anchor-2020eab08020",
+        "id": ""
+      }
+    ],
+    "destinations": {
+      "rhwp-anchor-2020eab08020": {
+        "page": 0,
+        "to": [
+          85.04,
+          727.39
+        ],
+        "zoom": 0.0,
+        "nameddest": "rhwp-anchor-2020eab08020"
+      }
+    }
+  },
+  {
+    "name": "hwp-svg.pdf",
+    "sha256": "1476dfc9284429adb2a5260bbccc9994a893655a8b2d802319df73586e471032",
+    "links": [
+      {
+        "kind": 4,
+        "xref": 14,
+        "from": "Rect(94.04000091552734, 99.21002197265625, 112.04000091552734, 108.21002197265625)",
+        "page": 0,
+        "to": "Point(85.04, 727.39)",
+        "zoom": 0.0,
+        "nameddest": "rhwp-anchor-2020eab08020",
+        "id": ""
+      }
+    ],
+    "destinations": {
+      "rhwp-anchor-2020eab08020": {
+        "page": 0,
+        "to": [
+          85.04,
+          727.39
+        ],
+        "zoom": 0.0,
+        "nameddest": "rhwp-anchor-2020eab08020"
+      }
+    }
+  },
+  {
+    "name": "hwpx-direct.pdf",
+    "sha256": "a5267ac8d59c9d569de2e50db049dbbd9a9fab2cddc9d8d1f8702d5dff9300eb",
+    "links": [
+      {
+        "kind": 4,
+        "xref": 5,
+        "from": "Rect(94.75999450683594, 99.20001220703125, 114.19999694824219, 109.20001220703125)",
+        "page": 0,
+        "to": "Point(85.04, 725.8)",
+        "zoom": 0.0,
+        "nameddest": "rhwp-anchor-2020eab08020",
+        "id": ""
+      }
+    ],
+    "destinations": {
+      "rhwp-anchor-2020eab08020": {
+        "page": 0,
+        "to": [
+          85.04,
+          725.8
+        ],
+        "zoom": 0.0,
+        "nameddest": "rhwp-anchor-2020eab08020"
+      }
+    }
+  },
+  {
+    "name": "hwpx-svg.pdf",
+    "sha256": "209aa2e40b6f7f6d3d1f5d64cf82a8115644ba5f4a30c996595180beb08296c2",
+    "links": [
+      {
+        "kind": 4,
+        "xref": 14,
+        "from": "Rect(94.76000213623047, 99.20001220703125, 114.19999694824219, 109.20001220703125)",
+        "page": 0,
+        "to": "Point(85.04, 725.8)",
+        "zoom": 0.0,
+        "nameddest": "rhwp-anchor-2020eab08020",
+        "id": ""
+      }
+    ],
+    "destinations": {
+      "rhwp-anchor-2020eab08020": {
+        "page": 0,
+        "to": [
+          85.04,
+          725.8
+        ],
+        "zoom": 0.0,
+        "nameddest": "rhwp-anchor-2020eab08020"
+      }
+    }
+  }
+]
