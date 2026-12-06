@@ -1847,15 +1847,18 @@ impl Paragraph {
         };
         // 이 자리 컨트롤 가운데 첫 개체의 차례 — 그 앞에 놓인 같은 자리 컨트롤 수와 같다.
         // 문단 끝 자동 번호는 자리표 글자가 8유닛을 차지하므로 이 자리 컨트롤로 세지 않는다.
-        let controls_before_object = self
+        let inline_object = self
             .controls
             .iter()
             .zip(control_positions.iter())
             .enumerate()
             .filter(|&(ci, (_, &pos))| pos == effective_char_offset && Some(ci) != trailing_number)
-            .position(|(_, (ctrl, _))| is_inline_object(ctrl));
-        let inserts_before_inline_control =
-            !after_inline_control && char_offset <= text_len && controls_before_object.is_some();
+            .enumerate()
+            .find(|(_, (_, (ctrl, _)))| is_inline_object(ctrl))
+            .map(|(preceding, (index, _))| (preceding, index));
+        let before_object =
+            inline_object.filter(|_| !after_inline_control && char_offset <= text_len);
+        let inserts_before_inline_control = before_object.is_some();
 
         // 바이트 삽입 위치 계산
         let byte_offset: usize = text_chars[..effective_char_offset]
@@ -1870,7 +1873,7 @@ impl Paragraph {
             // 후행 컨트롤 수 = char_offset - text_len
             let trailing_ctrl_count = (char_offset - text_len) as u32;
             last_char_end + trailing_ctrl_count * 8
-        } else if inserts_before_inline_control {
+        } else if let Some((controls_before_object, object_index)) = before_object {
             let gap_start = if effective_char_offset == 0 || self.char_offsets.is_empty() {
                 0
             } else {
@@ -1882,17 +1885,6 @@ impl Paragraph {
             // 이 자리에서 끝나는, 경계 글을 품지 않는 필드의 끝 표지와 개체보다 앞선 빈 웹 링크의
             // 끝 표지(컨트롤이 아님)도 개체 앞, 글 앞에 남는다 — 친 글은 범위로는 그 필드 밖(뒤)이다
             // (#9630). 빈 누름틀·책갈피·코드는 친 글을 품으므로 세지 않는다.
-            let object_index = self
-                .controls
-                .iter()
-                .zip(control_positions.iter())
-                .enumerate()
-                .find(|&(ci, (ctrl, &pos))| {
-                    pos == effective_char_offset
-                        && Some(ci) != trailing_number
-                        && is_inline_object(ctrl)
-                })
-                .map(|(ci, _)| ci);
             let kept_field_ends = self
                 .field_ranges
                 .iter()
@@ -1903,13 +1895,13 @@ impl Paragraph {
                         && keeps_boundary_text_outside(control);
                     let empty_link_before_object = range.start_char_idx == effective_char_offset
                         && range.end_char_idx == effective_char_offset
-                        && object_index.is_some_and(|oi| range.control_idx < oi)
+                        && range.control_idx < object_index
                         && matches!(control,
                             Some(Control::Field(field)) if field.field_type == FieldType::Hyperlink);
                     ends_here_outside || empty_link_before_object
                 })
                 .count();
-            let kept_slots = controls_before_object.unwrap_or(0)
+            let kept_slots = controls_before_object
                 + kept_field_ends
                 + self
                     .orphan_field_ends
@@ -2214,7 +2206,13 @@ impl Paragraph {
                         Some(Control::Field(field)) if field.field_type == FieldType::Hyperlink));
             let is_caret_memo = fr.start_char_idx == fr.end_char_idx
                 && is_memo_control(self.controls.get(fr.control_idx));
+            // The text is before the object and therefore before a memo that opens
+            // after that object in the same gap. Both memo boundaries must move.
+            let before_memo = fr.start_char_idx == char_offset
+                && before_object.is_some_and(|(_, index)| index < fr.control_idx)
+                && is_memo_control(self.controls.get(fr.control_idx));
             if fr.start_char_idx > char_offset
+                || before_memo
                 || (outside
                     && fr.start_char_idx == char_offset
                     && fr.start_char_idx < fr.end_char_idx)
@@ -2222,7 +2220,7 @@ impl Paragraph {
                 fr.start_char_idx += inserted_len;
             }
             if fr.end_char_idx > char_offset
-                || (fr.end_char_idx == char_offset && !outside && !is_caret_memo)
+                || (fr.end_char_idx == char_offset && (before_memo || (!outside && !is_caret_memo)))
             {
                 fr.end_char_idx += inserted_len;
             }
