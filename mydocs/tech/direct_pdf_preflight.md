@@ -137,6 +137,9 @@ Direct PDF는 [한컴 2020 Print에서 실측한 범위](../../tests/fixtures/gr
 `0°`·두 색·`step=50`·`stepCenter=50` 원뿔형 그라디언트를 허용한다.
 Native replay와 동일한 `gradient_geometry::conical_center`로 50단계의 색과 stop을
 확인한다. Skia는 같은 방향별 색을 PDF의 함수 기반 셰이딩으로 기록한다.
+Type 4 상수는 소수 네 자리로 기록되므로 각 RGB 채널을 원래 8비트 값에 해당하는
+구간의 첫 표현값으로 공급한다. 이렇게 하면 상수를 8비트로 되돌릴 때 아래 구간의
+색으로 변하는 것을 막는다.
 
 회전 각도, 단계 수, 중간점 또는 색 배치가 해당 범위를 벗어나면
 `UnsupportedGradientType`으로 보고한다. 중심이 f32로 표현되지 않거나 중심에서
@@ -144,4 +147,5 @@ Native replay와 동일한 `gradient_geometry::conical_center`로 50단계의 �
 보고한다. 이 선분은 Skia가 PDF sweep shader의 좌표계를 만들 때 사용한다.
 
 `six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader`는
-기존 6쪽 HWPX의 Native 색과 PDF의 벡터 셰이딩 구조를 검사한다.
+기존 6쪽 HWPX의 Native 색, PDF 벡터 셰이딩 구조와 RGB 띠의 8비트 보존을
+검사한다.
