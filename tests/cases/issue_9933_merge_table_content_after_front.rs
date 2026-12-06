@@ -1,8 +1,12 @@
-//! #9933: 앞 표와 같은 문단에서 표 뒤에 글이 있으면 표 붙이기를 거부한다.
+//! 관계형: 표 붙이기 앞뒤의 문서를 비교한다. 앞 표와 같은 문단에서 표 뒤에 글이나
+//! 컨트롤이 있으면 붙이기를 거부하고 문서를 그대로 둔다.
+//! 주석 갱신: 2026-12-06 (KST). 렌더러·조판 코드는 바꾸지 않아 시각 측정은 없다.
+//!
+//! #9933: 앞 표와 같은 문단에서 표 뒤에 글이나 컨트롤이 있으면 표 붙이기를 거부한다.
 //!
 //! `merge_table_with_next_native`는 두 표 사이에 빈 문단만 허용하고, 뒤 표 문단에 표 밖
 //! 내용이 있으면 거부한다. 그런데 사이 내용은 앞 표 다음 문단부터만 봤다. 앞 표가 글자처럼
-//! 놓인 문단에서 표 뒤의 글을 지나쳐 두 표를 붙였다.
+//! 놓인 문단에서 표 뒤의 글과 컨트롤을 지나쳐 두 표를 붙였다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -63,4 +67,30 @@ fn text_only_before_the_front_table_still_merges() {
         .filter(|(_, rows)| !rows.is_empty())
         .collect();
     assert_eq!(tables, [("가나".to_string(), vec![4])]);
+}
+
+#[test]
+fn a_control_after_the_front_table_rejects_the_merge() {
+    let (mut core, para, _) = two_tables("가나", 2);
+    core.create_table_ex_native(0, para, 2, 2, 2, true, None, None)
+        .unwrap();
+    let host = &core.document().sections[0].paragraphs[para];
+    let ctrl = host
+        .controls
+        .iter()
+        .position(|c| matches!(c, Control::Table(_)))
+        .expect("앞 표");
+    let at = host.control_text_positions()[ctrl];
+    assert!(
+        host.text.chars().skip(at).all(char::is_whitespace),
+        "앞 표 뒤에 글은 없다"
+    );
+    assert!(
+        host.controls.len() > ctrl + 1,
+        "앞 표 뒤에 표가 하나 더 있다"
+    );
+    let before = snapshot(&core);
+    let result = core.merge_table_with_next_native(0, para, ctrl);
+    assert!(result.is_err(), "앞 표 뒤에 표가 있다: {result:?}");
+    assert_eq!(snapshot(&core), before, "거부하면 문서는 그대로다");
 }
