@@ -97,8 +97,9 @@ stable v* tag push → Release Binary 시작
 
 Pages와 package publish는 `measure_render_diff_wasm.py --profile release --build-mode standard`로
 최적화 WASM을 한 번 만든다. 개발용 cdylib opt-in은 배포에서 자동 선택하지 않는다.
-`verify-release-wasm` action이 그 패키지로 기존 대표 Canvas/direct PDF 검사를 실행하고,
-source SHA·실제 브라우저 응답·패키지 JS/WASM 해시를 확인한 후에만 업로드한다.
+`verify-release-wasm` action이 `pkg/`의 출처를 확인한 뒤 동일 빌드의 JS·WASM·타입 선언을 Studio
+`public/`에 동기화한다. 같은 패키지로 기존 대표 Canvas/direct PDF 검사를 실행해 source SHA·실제
+브라우저 응답·패키지 JS/WASM 해시를 확인한 후에만 업로드한다.
 검사 실패·입력 누락·환경 준비 실패 시 업로드와 후속 배포는 진행하지 않는다.
 
 npm/VSIX는 검사를 통과한 `wasm-pkg`를 기존 download-artifact 경로로 재사용한다.

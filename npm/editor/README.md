@@ -670,9 +670,11 @@ setInterval(() => {
 설치한 SDK와 호환되는 [rhwp 릴리즈 태그](https://github.com/edwardkim/rhwp/releases)에서 빌드합니다.
 [개발 환경 가이드](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/dev_environment_guide.md#wasm-빌드)에 따라
 빌드 도구를 준비한 뒤 저장소 루트에서 WASM 패키지를 먼저 생성합니다.
+자체 배포본의 정적 `public/` 경로도 같은 WASM 패키지로 맞춥니다.
 
 ```bash
 python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard
+python3 scripts/sync_studio_wasm.py
 cd rhwp-studio
 npm ci
 npx vite build --base=/studio/
