@@ -2228,6 +2228,7 @@ use crate::renderer::stored_float_anchor::{
 fn native_empty_single_topbottom_table_saved_top(
     native_hwp5_layout: bool,
     para: &Paragraph,
+    prev_para: Option<&Paragraph>,
     next_para: Option<&Paragraph>,
     table: &crate::model::table::Table,
     effective_height: Option<f64>,
@@ -2255,8 +2256,15 @@ fn native_empty_single_topbottom_table_saved_top(
     // [#7203] 원점·수용 조건은 `stored_float_anchor` 한 곳이 정한다. 종전에는 여기와
     // typeset 이 각자 판정해, 같은 표를 두고 렌더는 저장 앵커를 쓰고 조판은 안 쓰는
     // 구간이 생겼다.
-    stored_single_topbottom_top_px(para, next_para, table, col_area.height, dpi, false)
-        .map(|top| col_area.y + top)
+    crate::renderer::stored_float_anchor::stored_single_topbottom_pushed_host_top_px(
+        para,
+        prev_para,
+        table,
+        col_area.height,
+        dpi,
+    )
+    .or_else(|| stored_single_topbottom_top_px(para, next_para, table, col_area.height, dpi, false))
+    .map(|top| col_area.y + top)
 }
 
 /// native HWP5의 빈-host 1×1 RowBreak 표에서 cell paragraph 경계를 넘는 저장
@@ -14343,6 +14351,9 @@ impl LayoutEngine {
                             native_empty_single_topbottom_table_saved_top(
                                 self.profile.get().hwp5_stored_pagination_layout(),
                                 para,
+                                para_index
+                                    .checked_sub(1)
+                                    .and_then(|prev| paragraphs.get(prev)),
                                 paragraphs.get(para_index + 1),
                                 t,
                                 mt.map(|measured| measured.total_height),

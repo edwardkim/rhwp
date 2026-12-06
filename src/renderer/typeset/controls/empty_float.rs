@@ -234,17 +234,42 @@ pub(super) fn prepare(
     // [#7203] 판정과 원점은 `stored_float_anchor` 가 정본이다. 종전에는 이 자리가
     // `need = 높이 + 위여백 + 아래여백`, 윗변 = raw `vpos` 였고 렌더는 각각
     // `높이 + 아래여백 − 위여백`, `vpos − 위여백` 이라 같은 표에서 두 경로가 갈렸다.
+    let source_prefix_px = page
+        .source_prefix_origin_hu
+        .map_or(0.0, |origin| hwpunit_to_px(origin, dpi));
+    // [#9833] host 빈 줄이 표 아래로 밀린 사다리는 표 상자와 그 줄까지가 문단 점유다.
+    let pushed_host_top =
+        (is_topbottom_para_float && topbottom_float_count == 1 && is_stored_anchor_table)
+            .then(|| {
+                crate::renderer::stored_float_anchor::stored_single_topbottom_pushed_host_top_px(
+                    para, prev_para, table, available, dpi,
+                )
+            })
+            .flatten()
+            .map(|top| top - source_prefix_px);
+    let pushed_host_line_bottom = pushed_host_top.and_then(|_| {
+        let seg = para.line_segs.first()?;
+        let prefix = page.source_prefix_origin_hu.unwrap_or(0);
+        Some(hwpunit_to_px(
+            seg.vertical_pos + seg.line_height + seg.line_spacing.max(0) - prefix,
+            dpi,
+        ))
+    });
     let legacy_stored_top =
         (is_topbottom_para_float && topbottom_float_count == 1 && is_stored_anchor_table)
             .then(|| {
-                stored_single_topbottom_top_px(
-                    para,
-                    next_para,
-                    table,
-                    available,
-                    dpi,
-                    page.profile.hwpx_stored_layout(),
-                )
+                pushed_host_top
+                    .map(|top| top + source_prefix_px)
+                    .or_else(|| {
+                        stored_single_topbottom_top_px(
+                            para,
+                            next_para,
+                            table,
+                            available,
+                            dpi,
+                            page.profile.hwpx_stored_layout(),
+                        )
+                    })
             })
             .flatten()
             .map(|top| {
@@ -595,10 +620,24 @@ pub(super) fn prepare(
         }
         frame
     });
+    let pushed_host_resolved = pushed_host_line_bottom
+        .filter(|_| (lane_top - raw_top).abs() < 0.01)
+        .map(
+            |bottom| crate::renderer::float_placement::ParagraphFloatPlacement {
+                flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                anchor_y: lane_top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi),
+                stored_host_origin: None,
+                stored_successor_line_origin: None,
+                table_left: None,
+                table_top: lane_top,
+                occupied_bottom: bottom,
+            },
+        );
     let resolved = closed_source_resolved
         .or(control_resolved)
         .or(square_resolved)
         .or(outer_box_resolved)
+        .or(pushed_host_resolved)
         .or_else(|| {
             crate::renderer::float_placement::ParagraphFloatPlacement::from_empty_sibling_box(
                 para,
@@ -636,6 +675,7 @@ pub(super) fn prepare(
             || closed_source_resolved.is_some()
             || control_resolved.is_some()
             || outer_box_resolved.is_some()
+            || pushed_host_resolved.is_some()
         {
             p.occupied_bottom
         } else {

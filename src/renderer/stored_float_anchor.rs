@@ -305,6 +305,57 @@ pub(crate) fn stored_single_topbottom_top_px(
     (top >= -0.5 && bottom <= available_px + 0.5).then_some(top)
 }
 
+/// [#9833] 빈 host 의 저장 줄이 표 **아래로 밀린** 사다리의 표 상자 윗변(단 상단 기준 px).
+///
+/// [`stored_single_topbottom_top_px`] 는 host 줄 `vpos` 를 표 앵커로 읽는다. 한/글은 같은
+/// 표를 앞 문단 끝에 놓고 host 의 빈 줄을 그 바깥 상자 아래에 저장하기도 한다 — 그때
+/// `vpos − 바깥 상자` 가 앞 문단의 저장 줄 끝(`vpos + lh + ls`) 이후다. 통상 형상에서는
+/// host `vpos` 가 앞 문단 끝 바로 뒤라 같은 값이 앞 문단 안으로 들어가므로 갈리지 않는다.
+/// 07362 516쪽 문단 7.4119: 앞 문단 끝 15452 + 1000 + 700 (+ 뒤 간격 280) = 17432,
+/// host vpos 23046 = 17432 + 283 + 5048 + 283. 한/글 2020 Print 표 위끝 ≈ 428
+/// (본문 189 + 17432HU + 283HU = 425.2), 종전 rhwp 492.5(= host vpos − 위 여백).
+pub(crate) fn stored_single_topbottom_pushed_host_top_px(
+    para: &Paragraph,
+    prev_para: Option<&Paragraph>,
+    table: &Table,
+    available_px: f64,
+    dpi: f64,
+) -> Option<f64> {
+    if table.common.vertical_offset != 0
+        || table.common.treat_as_char
+        || table.caption.is_some()
+        || para.line_segs.len() != 1
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+    {
+        return None;
+    }
+    let prev = prev_para?;
+    if prev.stored_text_partition_is_dirty() || prev.cell_format_vpos_dirty {
+        return None;
+    }
+    let current = stored_vpos(para)?;
+    let last = prev
+        .line_segs
+        .iter()
+        .rev()
+        .find(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)?;
+    let prev_bottom = i64::from(last.vertical_pos)
+        + i64::from(last.line_height)
+        + i64::from(last.line_spacing.max(0));
+    let outer_box = i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    let anchor = current - outer_box;
+    // 앞 문단과 같은 저장 쪽(되감김 없음)이고, 상자가 앞 문단 끝 이후에서 host 줄 직전에 닫힌다.
+    if i64::from(last.vertical_pos) >= current || anchor < prev_bottom {
+        return None;
+    }
+    let top = hwpunit_to_px((anchor + i64::from(table.outer_margin_top)) as i32, dpi);
+    let bottom = top + hwpunit_to_px(table.common.height as i32, dpi);
+    (top >= -0.5 && bottom <= available_px + 0.5).then_some(top)
+}
+
 /// 단일 셀의 저장 높이는 내용 뒤의 빈 밴드까지 소유할 수 있다.
 /// 첫 개체 높이 뒤의 잔여 셀 높이와 양끝 바깥 여백이 다음 쪽 첫 줄 위치와
 /// 같으면, 작은 개체 높이는 전체 표가 아니라 첫 조각의 높이다.
