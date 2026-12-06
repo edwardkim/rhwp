@@ -1,0 +1,421 @@
+{
+  "browser": "HeadlessChrome/158.0.8127.18",
+  "puppeteerVersion": "24.40.0",
+  "profile": "print",
+  "svgCdmProgram": {
+    "family": "Latin Modern Math",
+    "sha256": "b11060f37967c090457580275129d0d7da1d5fbfc82b04e78c91aa31977f547c"
+  },
+  "receipts": [
+    {
+      "format": "hwp",
+      "printSvgSha256": "090ea4b16375c077839a7053e93157a9d0c5b2a45d8925a221216db0d98b02ed",
+      "pngSha256": "0a2783828a444947d5da0af1c06dee45a1ec273ec80f84b1b1aeae2bda0fcb60",
+      "paperSizePx": [
+        793.3333333333334,
+        1121.3333333333333
+      ],
+      "rasterSizePx": [
+        794,
+        1122
+      ],
+      "glyphs": [
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            145.41334533691406,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            57.13296127319336,
+            143.3333740234375,
+            7.046871185302734,
+            10
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            64.80290985107422,
+            144.7533416748047,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            77.66282653808594,
+            145.41334533691406,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            160.38658142089844,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            57.13296127319336,
+            158.30662536621094,
+            7.046871185302734,
+            10
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            64.80290985107422,
+            159.72659301757812,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            77.66282653808594,
+            160.38658142089844,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            172.72982788085938,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            186.06307983398438,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "hwpx",
+      "printSvgSha256": "007ba3eb836f7e93c3e1ce030605b9ca930835868535385a0a5e924ad57027bd",
+      "pngSha256": "0a2783828a444947d5da0af1c06dee45a1ec273ec80f84b1b1aeae2bda0fcb60",
+      "paperSizePx": [
+        793.3333333333334,
+        1121.3333333333333
+      ],
+      "rasterSizePx": [
+        794,
+        1122
+      ],
+      "glyphs": [
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            145.41334533691406,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            57.13296127319336,
+            143.3333740234375,
+            7.046871185302734,
+            10
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            64.80290985107422,
+            144.7533416748047,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            77.66282653808594,
+            145.41334533691406,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            241.4127197265625,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            57.13296127319336,
+            239.33274841308594,
+            7.046871185302734,
+            10
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            64.80290985107422,
+            240.75271606445312,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            77.66282653808594,
+            241.4127197265625,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            334.7821044921875,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "",
+          "family": "HyhwpEQ",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            430.781494140625,
+            10.359375,
+            15
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Liberation Serif",
+              "postScriptName": "LiberationSerif",
+              "isCustomFont": false,
+              "glyphCount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,421 @@
+{
+  "browser": "HeadlessChrome/158.0.8127.18",
+  "puppeteerVersion": "24.40.0",
+  "profile": "print",
+  "svgCdmProgram": {
+    "family": "Latin Modern Math",
+    "sha256": "b11060f37967c090457580275129d0d7da1d5fbfc82b04e78c91aa31977f547c"
+  },
+  "receipts": [
+    {
+      "format": "hwp",
+      "printSvgSha256": "e02d7ce7c4309192358616a03a21a3c91989544933ec3ba4406f81b92dec6f81",
+      "pngSha256": "5757831dc0890870289a1332114760d7fc37593cb687465645649329797964e8",
+      "paperSizePx": [
+        793.3333333333334,
+        1121.3333333333333
+      ],
+      "rasterSizePx": [
+        794,
+        1122
+      ],
+      "glyphs": [
+        {
+          "text": "x",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": "italic",
+          "viewportBoxPx": [
+            49.13301467895508,
+            146.41334533691406,
+            9,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "2",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            57.13296127319336,
+            144.3333740234375,
+            5,
+            9
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "+",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            64.80290985107422,
+            145.7533416748047,
+            10,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "1",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            77.66282653808594,
+            146.41334533691406,
+            7,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "x",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": "italic",
+          "viewportBoxPx": [
+            49.13301467895508,
+            161.38658142089844,
+            9,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "2",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            57.13296127319336,
+            159.30662536621094,
+            5,
+            9
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "+",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            64.80290985107422,
+            160.72659301757812,
+            10,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "1",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            77.66282653808594,
+            161.38658142089844,
+            7,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "3",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            173.72982788085938,
+            7,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "3",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            187.0630645751953,
+            7,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "hwpx",
+      "printSvgSha256": "71b1a56b08195e131ae6f446007ce9850dcf74b5484207a91d937d2e5347568b",
+      "pngSha256": "5dd68ea456ccc3b59c508797568c5716cad030708b0f26a13d27d7995826464b",
+      "paperSizePx": [
+        793.3333333333334,
+        1121.3333333333333
+      ],
+      "rasterSizePx": [
+        794,
+        1122
+      ],
+      "glyphs": [
+        {
+          "text": "x",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": "italic",
+          "viewportBoxPx": [
+            49.13301467895508,
+            146.41334533691406,
+            9,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "2",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            57.13296127319336,
+            144.3333740234375,
+            5,
+            9
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "+",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            64.80290985107422,
+            145.7533416748047,
+            10,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "1",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            77.66282653808594,
+            146.41334533691406,
+            7,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "x",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": "italic",
+          "viewportBoxPx": [
+            49.13301467895508,
+            242.41270446777344,
+            9,
+            14.000015258789062
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "2",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            57.13296127319336,
+            240.33274841308594,
+            5,
+            9
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "+",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            64.80290985107422,
+            241.75271606445312,
+            10,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "1",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            77.66282653808594,
+            242.41270446777344,
+            7,
+            14.000015258789062
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "3",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            335.7821044921875,
+            7,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        },
+        {
+          "text": "3",
+          "family": "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif",
+          "style": null,
+          "viewportBoxPx": [
+            49.13301467895508,
+            431.781494140625,
+            7,
+            14
+          ],
+          "platformFonts": [
+            {
+              "familyName": "Latin Modern Math",
+              "postScriptName": "LatinModernMath-Regular",
+              "isCustomFont": true,
+              "glyphCount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

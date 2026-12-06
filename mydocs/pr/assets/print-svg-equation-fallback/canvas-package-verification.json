@@ -1,0 +1,65 @@
+{
+  "baseline": {
+    "package": {
+      "success": true,
+      "source_sha": "dba57115b5b7254568ffc24204db9a90e586e28d",
+      "profile": "release",
+      "toolchain": "1.93.1",
+      "verified_ci_run": 47632507970,
+      "verified_ci_artifact": 15980872962,
+      "verified_archive_sha256": "08abcde6cf2a2d01375458cef6d53b80695cce313bcd9f4920f16912a8fbc393",
+      "command": "wasm-pack build --target web --release",
+      "artifacts": {
+        "rhwp.js": {
+          "sha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0",
+          "bytes": 645027
+        },
+        "rhwp_bg.wasm": {
+          "sha256": "a26dc0eace2b4b4a59844eb334c9efacb31e4be4483e20c73aa0360c7db7ecb5",
+          "bytes": 29232856
+        }
+      }
+    },
+    "actual_canvas_wasm_responses": [
+      {
+        "http_status": 200,
+        "received_wasm_sha256": "a26dc0eace2b4b4a59844eb334c9efacb31e4be4483e20c73aa0360c7db7ecb5",
+        "recorded_profile": "release"
+      },
+      {
+        "http_status": 200,
+        "received_wasm_sha256": "a26dc0eace2b4b4a59844eb334c9efacb31e4be4483e20c73aa0360c7db7ecb5",
+        "recorded_profile": "release"
+      }
+    ]
+  },
+  "candidate": {
+    "package": {
+      "success": true,
+      "profile": "release",
+      "source_sha": "7d1442e72d0a7bde59762458b1156f4496c615e0",
+      "artifacts": {
+        "rhwp.js": {
+          "sha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0",
+          "bytes": 645027
+        },
+        "rhwp_bg.wasm": {
+          "sha256": "150fd085ba4529c61595c031daf8f1d85f8b30af980e06fee3f02b8745e65d77",
+          "bytes": 29098896
+        }
+      }
+    },
+    "actual_canvas_wasm_responses": [
+      {
+        "http_status": 200,
+        "received_wasm_sha256": "150fd085ba4529c61595c031daf8f1d85f8b30af980e06fee3f02b8745e65d77",
+        "recorded_profile": "release"
+      },
+      {
+        "http_status": 200,
+        "received_wasm_sha256": "150fd085ba4529c61595c031daf8f1d85f8b30af980e06fee3f02b8745e65d77",
+        "recorded_profile": "release"
+      }
+    ]
+  }
+}
