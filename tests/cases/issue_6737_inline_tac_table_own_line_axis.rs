@@ -1,3 +1,10 @@
+//! 관계형·고정형 회귀 검사. 156487948의 인라인 로고 소속 및 머리글 표의 용지 경계를 확인한다.
+//! 2026-12-06 08:23 KST 갱신. 이 파일의 직전 변경은 2026-09-05 16:31:10 KST `8204bdb29999`.
+//! 2026-12-06 `visual_sweep.py --silhouette-only` 측정. 한컴 2024 Print, 96 DPI, 보정 전 2px 실루엣.
+//! 로고가 있는 1쪽은 Native 99.12% / fresh WASM 99.40%. 전체 2쪽 최저는 99.07% / 99.40%.
+//! 대조 자료는 `output/issue6737-inline-logo-dedup/official-2024/`의 Native/WASM `marine/silhouette.tsv`.
+//! 같은 원본의 한컴 2024 Print PDF와 인쇄 기록은 `output/issue6737-inline-logo-dedup/hancom-print/`에 있다.
+//!
 //! [Issue #6737] 선행 공백이 실린 인라인 TAC 표가 391px 오른쪽에서 시작해 셀 4개가
 //! 용지 밖으로 사라졌다.
 //!
@@ -31,7 +38,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
-use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+use rhwp::renderer::render_tree::{NodeId, RenderNode, RenderNodeType};
 
 /// 원 이슈의 실물 문서를 저장소 샘플로 고정한다.
 /// 출처와 원본 SHA-256은 `samples/issue6737/README.md`에 기록한다.
@@ -112,5 +119,57 @@ fn cells_pushed_off_the_paper_are_back_inside_the_paper() {
             *x1 <= paper_right + 0.5,
             "셀 {text:?} 이 용지 안에 있어야 한다 — #6737 회귀              (x {x0:.1}..{x1:.1} > 용지 {paper_right:.1})"
         );
+    }
+}
+
+fn collect_logos<'a>(
+    node: &'a RenderNode,
+    parent_line: Option<NodeId>,
+    logos: &mut Vec<(usize, Option<NodeId>, &'a RenderNode)>,
+) {
+    if let RenderNodeType::Image(image) = &node.node_type {
+        let control = image.control_index.filter(|control| {
+            matches!(control, 2 | 3)
+                && image.section_index == Some(0)
+                && image.para_index == Some(0)
+                && image.cell_context.is_none()
+        });
+        if let Some(control) = control {
+            logos.push((control, parent_line, node));
+        }
+    }
+    let line = matches!(&node.node_type, RenderNodeType::TextLine(_)).then_some(node.id);
+    for child in &node.children {
+        collect_logos(child, line, logos);
+    }
+}
+
+#[test]
+fn partial_paragraph_draws_each_inline_logo_once() {
+    let core = DocumentCore::from_bytes(&sample()).expect("문서 로드");
+    let first_page = core.build_page_render_tree(0).expect("1쪽 render tree");
+    let mut logos = Vec::new();
+    collect_logos(&first_page.root, None, &mut logos);
+    logos.sort_by_key(|&(control, _, _)| control);
+    let [(2, Some(left_line), left), (3, Some(right_line), right)] = logos.as_slice() else {
+        let locations: Vec<_> = logos
+            .iter()
+            .map(|(control, line, _)| (control, line))
+            .collect();
+        panic!("두 로고가 1쪽 글줄에 각각 한 번 있어야 한다: {locations:?}");
+    };
+    assert_eq!(left_line, right_line, "두 로고의 저장 줄이 같다");
+    assert!(
+        left.bbox.x + left.bbox.width < right.bbox.x,
+        "두 로고의 순서와 간격"
+    );
+
+    for page in 1..core.page_count() {
+        let later_page = core
+            .build_page_render_tree(page)
+            .expect("후속 쪽 render tree");
+        let mut later_logos = Vec::new();
+        collect_logos(&later_page.root, None, &mut later_logos);
+        assert!(later_logos.is_empty(), "로고가 후속 쪽에 중복됐다");
     }
 }

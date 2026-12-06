@@ -520,6 +520,51 @@ impl LayoutEngine {
     }
 }
 
+/// 부분 문단보다 먼저 처리된 Shape 항목은 그림이 빠지지 않도록 단에 예비 그림을 둔다.
+/// 같은 단의 글줄이 원본 그림을 실제로 그렸을 때만 글줄의 배치로 확정한다.
+fn finish_partial_paragraph_pictures(
+    column: &mut RenderNode,
+    fragment_start: usize,
+    para: &Paragraph,
+    section: usize,
+    para_index: usize,
+) {
+    let (earlier, fragment) = column.children.split_at(fragment_start);
+    let inline_pictures = fragment
+        .iter()
+        .filter(|node| matches!(&node.node_type, RenderNodeType::TextLine(_)))
+        .flat_map(|line| &line.children);
+    let mut replaced = Vec::new();
+    for node in inline_pictures {
+        let RenderNodeType::Image(image) = &node.node_type else {
+            continue;
+        };
+        let Some(control) = image.control_index.filter(|&control| {
+            image.section_index == Some(section)
+                && image.para_index == Some(para_index)
+                // 캡션 원점은 별도 Shape 항목의 그림 좌표를 사용한다.
+                && matches!(para.controls.get(control), Some(Control::Picture(picture))
+                    if picture.common.treat_as_char && picture.caption.is_none())
+        }) else {
+            continue;
+        };
+        replaced.extend(earlier.iter().filter_map(|node| {
+            matches!(&node.node_type, RenderNodeType::Image(image)
+                if image.section_index == Some(section)
+                    && image.para_index == Some(para_index)
+                    && image.control_index == Some(control))
+            .then_some(node.id)
+        }));
+    }
+    if !replaced.is_empty() {
+        column.children.retain(|node| {
+            !replaced.contains(&node.id)
+                && !matches!(&node.node_type, RenderNodeType::Rectangle(border)
+                    if border.image_frame_owner.is_some_and(|owner| replaced.contains(&owner)))
+        });
+    }
+}
+
 /// `node` 아래에 `(section, para, control)` 그림 노드가 이미 있는지 본다.
 fn subtree_has_picture(node: &RenderNode, section: usize, para: usize, control: usize) -> bool {
     matches!(&node.node_type, RenderNodeType::Image(img)

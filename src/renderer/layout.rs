@@ -13325,6 +13325,7 @@ impl LayoutEngine {
                             _ => None,
                         })
                         .map_or(pp_y_in, |floor| pp_y_in.max(floor));
+                    let fragment_start = col_node.children.len();
                     let pp_y_out = self.layout_partial_paragraph_with_spacing_before(
                         tree,
                         col_node,
@@ -13346,6 +13347,13 @@ impl LayoutEngine {
                         float_pushed_spacing_before,
                         ctx.computed_paragraphs.get(para_index),
                         accepted_composition.is_some(),
+                    );
+                    finish_partial_paragraph_pictures(
+                        col_node,
+                        fragment_start,
+                        para,
+                        page_content.section_index,
+                        *para_index,
                     );
                     // The last text fragment need not end the paragraph: another
                     // object can follow it, or the table can extend below its text.
