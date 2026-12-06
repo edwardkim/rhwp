@@ -784,11 +784,13 @@ pub(in crate::renderer::typeset) fn spacing_trim_restorable(
             // 빈 호스트의 자리차지 표는 하나여도 현재 흐름에서 lane을 예약한다.
             // 저장 vpos의 높이 증거만으로 현재 쪽 원점 복원을 가정하면 안 된다.
             // 앞 문단의 줄간격을 보존해 예약과 실제 출력에 같은 원점을 전달한다.
-            let flow_lane_tables = !super::super::para_has_visible_text(para)
-                && para.controls.iter().any(|control| {
-                    matches!(control, crate::model::control::Control::Table(table)
+            // [#9833] 글자 있는 host 도 표 문단 경로로 놓여 저장 vpos 스냅을 받지 않는다. 앞
+            // 문단이 깎은 끝 줄간격이 복원되지 않아 표 앵커가 그만큼 위로 간다(07362 167쪽 문단
+            // 976: 앞 문단 975 의 줄간격 900HU, 표·캡션이 12px 위).
+            let flow_lane_tables = para.controls.iter().any(|control| {
+                matches!(control, crate::model::control::Control::Table(table)
                         if crate::renderer::float_placement::is_para_topbottom_float(&table.common))
-                });
+            });
             return !flow_lane_tables;
         }
         match para.line_segs.first() {
