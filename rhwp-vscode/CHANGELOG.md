@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2 — 배포 준비
+
+- 표·글상자·그림과 링크의 저장 후 재열기, PDF 가져오기 호환성을 개선한 0.9.2 엔진을 포함합니다.
+- 변경과 기여자는 [릴리즈 노트](https://github.com/edwardkim/rhwp/blob/main/mydocs/release/release_notes_v0.9.2.md)를 참고하세요.
+
 ## 0.9.1 — 배포 준비
 
 - 표·글꼴·저장 후 재열기와 작은 화면 대화창을 보강한 0.9.1 엔진을 포함합니다.

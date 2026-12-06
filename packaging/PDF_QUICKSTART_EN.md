@@ -1,4 +1,4 @@
-# rhwp 0.9.1 — PDF quick start
+# rhwp 0.9.2 — PDF quick start
 
 This guide ships in the official CLI archives. [한국어](PDF_QUICKSTART.md).
 Run from the extracted directory, or add `rhwp` to PATH. On Windows use `.\rhwp.exe` instead of `./rhwp`.
@@ -36,6 +36,6 @@ included in `@rhwp/core`; `@rhwp/editor` requires a separately hosted Studio.
 
 [CLI reference](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/cli_commands.md) ·
 [Support boundaries](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/security_feature_limits.md) ·
-[Release and contributors](https://github.com/edwardkim/rhwp/releases/tag/v0.9.1)
+[Release and contributors](https://github.com/edwardkim/rhwp/releases/tag/v0.9.2)
 
 Third-party notices: `notices/THIRD_PARTY_LICENSES.md` and the original notice files under `notices/`.
