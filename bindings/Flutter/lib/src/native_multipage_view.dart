@@ -771,8 +771,9 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
           next != null &&
           previous.$1 == next.$1 &&
           previous.$3 == next.$3;
+      final pageCountChanged = previous?.$4 != next?.$4;
       if (hold) {
-        if (previous.$4 != next.$4) {
+        if (pageCountChanged) {
           _touchRebase = (_layout ?? _controller._layout)?.anchorAt(
             _controller.scrollOffset,
           );
@@ -788,7 +789,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
         });
       }
       _identity = next;
-      _invalidate(metadata: true, retainTouch: hold);
+      _invalidate(
+        metadata: true,
+        retainTouch: hold,
+        pageCountChanged: pageCountChanged,
+      );
     });
     _invalidations = widget.document.rasterInvalidations.listen((_) {
       // Mobile retires pixels when the authoritative document changes, not
@@ -862,7 +867,11 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     _retiring = Future.wait([prior, done.future]).then((_) {});
   }
 
-  void _invalidate({bool metadata = false, bool retainTouch = false}) {
+  void _invalidate({
+    bool metadata = false,
+    bool retainTouch = false,
+    bool pageCountChanged = false,
+  }) {
     if (!mounted) return;
     _androidCommandZoom = false;
     _androidScrollFrame = null;
@@ -874,7 +883,7 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
     final awaitCaret =
         retainTouch &&
         _followTouchCaret &&
-        _androidCaretNearEdge &&
+        (_androidCaretNearEdge || pageCountChanged) &&
         _touchGpuActive &&
         (gpu!.canDisplay || gpu.retainsPreviousFrame) &&
         _touchViewport != null;
