@@ -18,7 +18,7 @@ This software is based in part on the work of the Independent JPEG Group.
 
 기준 파일:
 
-- `Cargo.toml` / `Cargo.lock` (`rhwp` v0.9.1)
+- `Cargo.toml` / `Cargo.lock` (`rhwp` v0.9.2)
 - `rhwp-studio/package.json` / `rhwp-studio/package-lock.json`
 - `rhwp-chrome/package.json` / `rhwp-chrome/package-lock.json`
 - `rhwp-firefox/package.json` / `rhwp-firefox/package-lock.json`
