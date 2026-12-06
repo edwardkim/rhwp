@@ -15,6 +15,8 @@ HWP·HWPX를 편집하고 다시 열 때 표와 글상자의 배치를 보존하
 - 글꼴 선택과 기호, 수식 외곽, 차트의 값축과 범례 배치를 보정했습니다. [#9322](https://github.com/edwardkim/rhwp/pull/9322) · [#9444](https://github.com/edwardkim/rhwp/pull/9444) · [#9473](https://github.com/edwardkim/rhwp/pull/9473)
 - 문단 일부를 조판할 때 같은 인라인 로고가 중복 표시되는 문제를 해결했습니다. [#9929](https://github.com/edwardkim/rhwp/pull/9929)
 
+- 티베트어·미얀마어 겹자음과 선행 모음의 배치를 보정하고, HWP5 변경 추적 문단의 저장 줄을 보존합니다. [#9940](https://github.com/edwardkim/rhwp/pull/9940)
+
 ### Studio와 Native 연동
 
 - 메모 편집과 인쇄, 누름틀 사이 이동, 긴 선택 범위, 그림을 포함한 링크의 편집·저장 재열기를 보강했습니다. 같은 색 형광펜을 다시 칠해 지울 수 있고, 들여쓰기의 입력 길이와 기존 서식 복사를 구분해 보존합니다. [#9183](https://github.com/edwardkim/rhwp/pull/9183) · [#9380](https://github.com/edwardkim/rhwp/pull/9380) · [#9424](https://github.com/edwardkim/rhwp/pull/9424) · [#9447](https://github.com/edwardkim/rhwp/pull/9447) · [#9578](https://github.com/edwardkim/rhwp/pull/9578) · [#9821](https://github.com/edwardkim/rhwp/pull/9821)
@@ -28,12 +30,12 @@ HWP·HWPX를 편집하고 다시 열 때 표와 글상자의 배치를 보존하
 ### 배포와 검증
 
 - 제품 및 브라우저 확장 후보는 0.9.2입니다. crates.io는 본체·차트·문서 암호 처리 크레이트 3개의 새 버전을 준비하고 기존 공개 버전 11개를 재사용합니다. 최소 Rust 버전은 1.93.1입니다.
-- Native Skia 전체 회귀는 main 승격 PR에서 확인합니다. 태그 검사는 같은 tree의 유효한 성공 증거를 확인하고, 실제 배포 CLI는 패키지에서 별도로 꺼내 실행합니다. [#9191](https://github.com/edwardkim/rhwp/pull/9191)
+- Rust·Native Skia·프런트엔드 회귀는 최종 `devel`에서 실행합니다. 승격 PR과 태그 CI는 동일 트리의 성공 증거를 재사용하고, 실제 배포 CLI는 패키지에서 꺼내 검사합니다. [#9941](https://github.com/edwardkim/rhwp/pull/9941)
 - 검토에 사용한 기준 빌드를 검증해 재사용하고, WASM 전쪽 캡처에서 시간 초과가 발생한 작업자만 재시도합니다. [#9916](https://github.com/edwardkim/rhwp/pull/9916) · [#9925](https://github.com/edwardkim/rhwp/pull/9925)
 
 ### 기여자
 
-v0.9.1부터 준비 기준 `d757ca48428748ac975cc295e2fe4f1bc5e38d22`까지 1,920개 커밋의 Git 저자·공동 저자와 원 PR을 대조했습니다. 기여자 22명과 Dependabot에 감사합니다.
+v0.9.1부터 준비 기준 `530bd909b27a5b50b1d3bd8b58697ae9d9d3d18c`까지 1,940개 커밋의 Git 저자·공동 저자와 원 PR을 대조했습니다. 기여자 22명과 Dependabot에 감사합니다.
 
 <!-- release-contributors:v0.9.2:start -->
 - @ArcSolver
