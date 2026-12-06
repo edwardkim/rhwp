@@ -556,12 +556,18 @@ impl EqLayout {
         });
         let display_text =
             variable_style::display_text(text, self.variable_italic, self.variable_bold);
-        let w = if has_cjk && self.hancom_cjk_advance {
+        let source_symbol =
+            self.hancom_cjk_advance && text.chars().any(|ch| source_symbol_advance(ch).is_some());
+        let w = if (has_cjk || source_symbol) && self.hancom_cjk_advance {
             let advance = (fs * 48.0 / self.dpi).round().max(1.0) * self.dpi / 48.0;
             text.chars()
                 .map(|ch| {
                     if super::text_has_cjk(&ch.to_string()) {
                         advance
+                    } else if let Some((units, upm)) = source_symbol_advance(ch) {
+                        // 한글과 같은 논리 글자 크기 격자에서 face 전진을 반올림한다.
+                        let logical_size = advance * 96.0 / self.dpi;
+                        (logical_size * f64::from(units) / f64::from(upm)).round() * self.dpi / 96.0
                     } else {
                         estimate_text_width(&ch.to_string(), fs, false)
                     }
@@ -1065,6 +1071,20 @@ pub(crate) fn estimate_text_width(text: &str, font_size: f64, italic: bool) -> f
         w *= 1.05;
     }
     w
+}
+
+/// HYhwpEQ 수식에서 수학 PUA가 아닌 기호의 face 전진(단위, UPM).
+/// 한컴 2024 Print(mode4 최종보고서 311·313·314쪽)에 포함된 글꼴 W 배열에서 읽었다.
+/// `§`는 HYhwpEQ 자신의 글리프(W 500/1000 = 512/1024)이고, 수식 face의 cmap에 없는
+/// `‧`(W 173)·원문자(W 1000)는 한글 대체 face 한양신명조로 그린다. 저장 수식 폭
+/// (`제4절,1‧라` 2667HU, `민법#§680` 1200HU)이 같은 논리 격자 반올림과 일치한다.
+fn source_symbol_advance(ch: char) -> Option<(u16, u16)> {
+    match ch {
+        '§' => Some((512, 1024)),
+        '‧' => Some((173, 1000)),
+        '\u{2460}'..='\u{2473}' => Some((1000, 1000)),
+        _ => None,
+    }
 }
 
 /// 비-ASCII 문자의 폭 비율 추정 (font_size 대비)
