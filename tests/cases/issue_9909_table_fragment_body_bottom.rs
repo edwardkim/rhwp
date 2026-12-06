@@ -103,7 +103,11 @@ fn fragments(name: &str, compat: &str, paragraph: usize) -> Vec<Fragment> {
         .args(["--compat", compat])
         .output()
         .unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let text = String::from_utf8(output.stdout).unwrap();
     let marker = format!("PartialTable   pi={paragraph} ci=0");
     let mut page = 0;
@@ -127,7 +131,10 @@ fn fragments(name: &str, compat: &str, paragraph: usize) -> Vec<Fragment> {
             };
             rest[..end].to_string()
         };
-        let (from, to) = field("rows=").split_once("..").map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap())).unwrap();
+        let (from, to) = field("rows=")
+            .split_once("..")
+            .map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap()))
+            .unwrap();
         result.push(Fragment {
             page,
             rows: (from, to),
@@ -151,7 +158,12 @@ fn assert_chain_preserves_rows(chain: &[Fragment], rows: usize) {
             assert_eq!(next.rows.0, prev.rows.1, "{}쪽 다음 행 시작", next.page);
             assert_eq!(next.start_cut, "[]");
         } else {
-            assert_eq!(next.rows.0 + 1, prev.rows.1, "{}쪽 같은 행 이어받기", next.page);
+            assert_eq!(
+                next.rows.0 + 1,
+                prev.rows.1,
+                "{}쪽 같은 행 이어받기",
+                next.page
+            );
             assert_eq!(next.start_cut, prev.end_cut, "{}쪽 컷 이어받기", next.page);
         }
     }
@@ -186,7 +198,9 @@ fn atomic_first_row_moves_whole_table_when_its_first_cut_cannot_fit() {
     assert_eq!(core.page_count(), 15);
     let owners = assert_tables_inside_body(&core, "#1109");
     let pages_of = |pi: u64| -> Vec<usize> {
-        (0..owners.len()).filter(|&page| owners[page].contains(&pi)).collect()
+        (0..owners.len())
+            .filter(|&page| owners[page].contains(&pi))
+            .collect()
     };
     // 구역 1의 사례 표(pi=10·11·12)는 각각 한 쪽만 소유하고 순서대로 놓인다.
     assert_eq!(pages_of(10), vec![7]);
