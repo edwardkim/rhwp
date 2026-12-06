@@ -1261,12 +1261,24 @@ impl SvgRenderer {
                         node.bbox.x, node.bbox.y,
                     ));
                 }
-                self.output.push_str(&eq.svg_content);
+                let equation_svg = if self.profile == crate::paint::RenderProfile::Print {
+                    std::borrow::Cow::Owned(
+                        super::equation::svg_render::render_equation_svg_with_fallback(
+                            &eq.layout_box,
+                            &eq.color_str,
+                            eq.font_size,
+                            &|family, glyph| self.source_font_coverage.covers(family, glyph),
+                        ),
+                    )
+                } else {
+                    std::borrow::Cow::Borrowed(eq.svg_content.as_str())
+                };
+                self.output.push_str(&equation_svg);
                 self.output.push_str("</g>\n");
                 // 폰트 임베딩: 수식에서 사용된 글자 수집
                 if self.font_embed_mode != FontEmbedMode::None {
                     // SVG <text> 요소마다 실제 사용하는 글꼴의 글자를 수집한다.
-                    for segment in eq.svg_content.split("</text>") {
+                    for segment in equation_svg.split("</text>") {
                         if let Some(start) = segment.rfind('>') {
                             let text = &segment[start + 1..];
                             let header = &segment[..start];
