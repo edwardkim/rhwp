@@ -18539,6 +18539,15 @@ impl LayoutEngine {
                             paragraphs.get(para_index + 1),
                             host_pre_emitted,
                             is_continuation,
+                            styles.para_styles.get(para.para_shape_id as usize).map_or(
+                                0,
+                                |style| {
+                                    crate::renderer::px_to_hwpunit(
+                                        style.spacing_after.max(0.0),
+                                        self.dpi,
+                                    )
+                                },
+                            ),
                         ) {
                             y_offset += hwpunit_to_px(advance, self.dpi);
                         }

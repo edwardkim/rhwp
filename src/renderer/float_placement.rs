@@ -11049,7 +11049,7 @@ fn native_folded_empty_rowbreak_host_advance_hu(
     table: &Table,
     next: &Paragraph,
 ) -> Option<i32> {
-    rowbreak_empty_host_line_advance_hu(native_hwp5_layout, para, table, next, true)
+    rowbreak_empty_host_line_advance_hu(native_hwp5_layout, para, table, next, true, 0)
 }
 
 /// 여러 쪽으로 나뉜 빈 host RowBreak 표가 **끝난 뒤** 흐름에 남는 host 줄 전진량.
@@ -11066,8 +11066,16 @@ pub(crate) fn split_rowbreak_empty_host_terminal_line_advance_hu(
     para: &Paragraph,
     table: &Table,
     next_para: Option<&Paragraph>,
+    host_spacing_after_hu: i32,
 ) -> Option<i32> {
-    rowbreak_empty_host_line_advance_hu(native_hwp5_layout, para, table, next_para?, false)
+    rowbreak_empty_host_line_advance_hu(
+        native_hwp5_layout,
+        para,
+        table,
+        next_para?,
+        false,
+        host_spacing_after_hu,
+    )
 }
 
 fn rowbreak_empty_host_line_advance_hu(
@@ -11076,6 +11084,7 @@ fn rowbreak_empty_host_line_advance_hu(
     table: &Table,
     next: &Paragraph,
     leading_offset_contract: bool,
+    host_spacing_after_hu: i32,
 ) -> Option<i32> {
     let has_non_whitespace_text = |paragraph: &Paragraph| {
         paragraph
@@ -11136,7 +11145,13 @@ fn rowbreak_empty_host_line_advance_hu(
         .iter()
         .find(|seg| seg.tag & 0x80000000 == 0 && seg.line_height > 0)?
         .vertical_pos;
-    if (next_vpos - host_seg.vertical_pos - advance).abs() > 1 {
+    // [#9833] 끝 조각 뒤 host 줄의 사다리는 host 문단의 아래 간격까지 담을 수 있다. 배치는 그
+    // 간격을 문단 뒤 간격으로 따로 소비하므로 줄 전진만 돌려준다(07362 157쪽 문단 883:
+    // 16398 + 300 + 120 + 아래 200 = 17018, 한/글 2020 다음 문단 첫 줄 = 표 아래 + 8.3px).
+    let delta = next_vpos - host_seg.vertical_pos;
+    if (delta - advance).abs() > 1
+        && (host_spacing_after_hu <= 0 || (delta - advance - host_spacing_after_hu).abs() > 1)
+    {
         return None;
     }
     Some(advance)

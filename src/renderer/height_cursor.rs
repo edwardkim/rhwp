@@ -1975,7 +1975,12 @@ impl HeightCursor {
             // 문단 7.976 의 글줄이 7px 올라갔다).
             _ if curr_has_topbottom_para_table
                 && !self.session_edited
-                && !paragraphs.get(item_para).is_some_and(para_has_visible_text)
+                // 공백만 든 host(156쪽 문단 883 의 " ")도 앞 간격을 다시 소비하는 글줄이 없다.
+                && !paragraphs.get(item_para).is_some_and(|para| {
+                    para.text
+                        .chars()
+                        .any(|c| c > '\u{001F}' && c != '\u{FFFC}' && !c.is_whitespace())
+                })
                 && curr_first_vpos.is_some_and(|first| {
                     let after = styles
                         .para_styles
@@ -1990,7 +1995,10 @@ impl HeightCursor {
                         .map_or(0, |style| {
                             (style.spacing_before.max(0.0) * 7200.0 / self.dpi).round() as i32
                         });
-                    after > 0 && first == prev_vpos_end + after + before
+                    // host 줄이 이어지는 쪽 좌표에 저장돼 앞 줄 끝보다 작으면(07362 156쪽 문단
+                    // 883: 표가 다음 쪽으로 넘어가 host 줄 vpos 16398 < 앞 줄 끝 39264) 이 쪽의
+                    // 문단 상단 증거는 앞 문단 끝과 그 아래 간격뿐이다.
+                    after > 0 && (first == prev_vpos_end + after + before || first < prev_vpos_end)
                 }) =>
             {
                 prev_vpos_end
