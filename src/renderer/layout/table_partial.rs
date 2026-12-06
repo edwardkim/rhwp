@@ -6519,9 +6519,7 @@ impl LayoutEngine {
             // 않은 꼬리 빈 문단**의 저장 줄 상자를 더한다. 글자가 없어도 줄 상자는 공간을
             // 차지한다 — 정본 4·5·6쪽은 그 빈 줄(p67·p96·p121) 바닥까지를 내용으로 센다.
             let mut placed_dy = 0.0_f64;
-            if centers_pinned_fragment
-                && matches!(effective_align, VerticalAlign::Top)
-            {
+            if centers_pinned_fragment && matches!(effective_align, VerticalAlign::Top) {
                 let trailing_empty_extent = cut_units
                     .and_then(|(_, end_unit)| {
                         let units = self.cell_units(cell, table, styles);
