@@ -7217,9 +7217,16 @@ impl LayoutEngine {
             // 텍스트 줄용 퇴화 기준선 보정은 그 줄의 예전 textHeight를 쓰지 않는다.
             let text_owns_baseline =
                 !para.is_some_and(crate::renderer::composer::saved_single_equation_owns_line);
+            // 구역 첫 저장 줄의 기준선은 글자 높이를 넘어도 줄 상자 안에 있을 수 있다.
+            // 글자 높이와 기준선이 같은 퇴화 줄(#5825)은 기존 정렬을 유지한다.
+            let valid_section_opening_baseline = line_idx == 0
+                && stored_bl > raw_text_height + 0.01
+                && stored_bl <= raw_lh
+                && para.is_some_and(|p| crate::renderer::controls_mark_section_start(&p.controls));
             let stored_bl = if text_owns_baseline
                 && raw_text_height > 0.0
                 && stored_bl >= raw_text_height - 0.01
+                && !valid_section_opening_baseline
             {
                 raw_text_height * 0.85
             } else {

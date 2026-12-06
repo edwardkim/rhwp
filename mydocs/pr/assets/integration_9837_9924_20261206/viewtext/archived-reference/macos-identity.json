@@ -1,0 +1,85 @@
+{
+  "input": "samples/issue5169_viewtext_changetracking.hwp",
+  "pdf": "pdf/issue7674/issue5169_viewtext_changetracking-2020.pdf",
+  "dpi": 96,
+  "compat": 2022,
+  "origin_pr_head": "cd9b2c4629f693f0e12945b2d994c354c7a2722d",
+  "candidate_sha": "c2f056ef47e591be6093e370bcb380df8c1bbd78",
+  "native_result": "byte-identical all six pages on the same Mac",
+  "native": [
+    {
+      "page": 1,
+      "submitted_author_score": "99.81",
+      "origin_mac_score": 99.79823,
+      "candidate_mac_score": 99.79823,
+      "shared_png_sha256": "dd5c7a8ca9ab29ea77c6cff7bd47417ea316984111676f28793ea79a1a066ffe"
+    },
+    {
+      "page": 2,
+      "submitted_author_score": "99.72",
+      "origin_mac_score": 99.60464,
+      "candidate_mac_score": 99.60464,
+      "shared_png_sha256": "7c23eed64c27b0383014c224781cc26d462b316d41823312500542deb77fb854"
+    },
+    {
+      "page": 3,
+      "submitted_author_score": "99.54",
+      "origin_mac_score": 99.57515,
+      "candidate_mac_score": 99.57515,
+      "shared_png_sha256": "89c7c027f1d3339281f5edb420a7d936032407aa345fda84db485314c2162b70"
+    },
+    {
+      "page": 4,
+      "submitted_author_score": "99.95",
+      "origin_mac_score": 99.9693,
+      "candidate_mac_score": 99.9693,
+      "shared_png_sha256": "cc7781cf7c38d8663a37e1315c0550434664e1efa81eefd918e40d309a740c2b"
+    },
+    {
+      "page": 5,
+      "submitted_author_score": "99.64",
+      "origin_mac_score": 99.60299,
+      "candidate_mac_score": 99.60299,
+      "shared_png_sha256": "0115e375bfe7c5e04999c09db651d9af2fd267387ab5e42394d27ca100f5d88e"
+    },
+    {
+      "page": 6,
+      "submitted_author_score": "99.94",
+      "origin_mac_score": 99.9379,
+      "candidate_mac_score": 99.9379,
+      "shared_png_sha256": "fafc20471b9fec0cbc3ce1474e5e0afe075efd0df920f0512485509886157ce6"
+    }
+  ],
+  "wasm": [
+    {
+      "page": 1,
+      "submitted_author_score": "99.87",
+      "candidate_mac_score": "99.87"
+    },
+    {
+      "page": 2,
+      "submitted_author_score": "99.64",
+      "candidate_mac_score": "100.00"
+    },
+    {
+      "page": 3,
+      "submitted_author_score": "99.49",
+      "candidate_mac_score": "100.00"
+    },
+    {
+      "page": 4,
+      "submitted_author_score": "99.89",
+      "candidate_mac_score": "100.00"
+    },
+    {
+      "page": 5,
+      "submitted_author_score": "99.50",
+      "candidate_mac_score": "99.99"
+    },
+    {
+      "page": 6,
+      "submitted_author_score": "99.93",
+      "candidate_mac_score": "100.00"
+    }
+  ]
+}

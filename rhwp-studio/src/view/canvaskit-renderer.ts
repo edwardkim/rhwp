@@ -3,7 +3,7 @@ import { compatibilityGlyphView } from './canvaskit/compatibility-glyph-view.ts'
 import { CanvasKitBundledFontFamily, syntheticItalicSkew } from './canvaskit/font-style-selection.ts';
 import { ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-substitution.ts';
 import { textRequiresComplexShaping } from './canvaskit/nominal-text-replay.ts';
-import { isSylotiShapingRun, shapePositionedSyloti, type PositionedGlyphs } from './canvaskit/positioned-syloti-text';
+import { isStackedSyllable, isSylotiShapingRun, shapePositionedScript, type PositionedGlyphs } from './canvaskit/positioned-script-text';
 import { enclosedPua, enclosedPuaInnerFaces, enclosedPuaInnerText } from '../core/enclosed-pua.ts';
 import { enclosedPuaGeometry } from './canvaskit/enclosed-pua-geometry.ts';
 import { imageRectIsReduced, imageRectUsesCubic } from './canvaskit/image-reduction.ts';
@@ -3123,7 +3123,7 @@ export class CanvasKitLayerRenderer {
     }
   }
 
-  private recordTextRunCoverageGaps(op: LayerTextRunOp, codePoints: readonly string[], positionedSyloti: boolean): boolean {
+  private recordTextRunCoverageGaps(op: LayerTextRunOp, codePoints: readonly string[], positionedScript: boolean): boolean {
     const style = op.style ?? {};
     const decorationsAreExternal = op.legacyVisuals?.decorations === 'mirror';
     if (!decorationsAreExternal && style.underline && style.underline !== 'none') {
@@ -3142,7 +3142,7 @@ export class CanvasKitLayerRenderer {
         || (codePoint >= 0xa960 && codePoint <= 0xa97f)
         || (codePoint >= 0xd7b0 && codePoint <= 0xd7ff);
     });
-    const requiresUnsupportedShaping = (!positionedSyloti && textRequiresComplexShaping(replayText))
+    const requiresUnsupportedShaping = (!positionedScript && textRequiresComplexShaping(replayText))
       || (textRunHasPaintEffects(style) && hasOldHangul);
     if (requiresUnsupportedShaping) {
       this.unsupportedOps.add('textRun:scriptTextRequiresShaping');
@@ -3242,10 +3242,11 @@ export class CanvasKitLayerRenderer {
       this.unsupportedOps.add('textRun:scriptTextRequiresShaping');
       return;
     }
-    const positionedSyloti = !op.isVertical && !op.puaGlyphCandidates?.length
-      && isSylotiShapingRun(replayText, replayCodePoints)
+    const singleSyllable = isStackedSyllable(replayText);
+    const positionedScript = !op.isVertical && !op.puaGlyphCandidates?.length
+      && (singleSyllable || isSylotiShapingRun(replayText, replayCodePoints))
       && replayPositions?.length === replayCodePoints.length + 1 && replayPositions.every(Number.isFinite);
-    if (this.recordTextRunCoverageGaps(op, replayCodePoints, positionedSyloti)) return;
+    if (this.recordTextRunCoverageGaps(op, replayCodePoints, positionedScript)) return;
     const verticalPresentationText = op.isVertical
       && op.orientation !== 'vertical-sideways'
       ? VERTICAL_PRESENTATION_BASE_TEXT.get(replayText)
@@ -3494,15 +3495,29 @@ export class CanvasKitLayerRenderer {
         // Several paint passes can share the cluster offsets and shaped glyphs.
         let shaped: PositionedGlyphs | null = null;
         let shapedFont = font;
-        if (positionedSyloti) {
+        if (positionedScript) {
           for (const [i, manager] of candidateManagers.entries()) {
             if (!manager || codePoints.some((ch, j) =>
               !/[\s\u200c\u200d]/u.test(ch) && !candidateGlyphIds[i][j])) continue;
-            shaped = shapePositionedSyloti(this.canvasKit, manager, codePoints, replayPositions!,
+            shaped = shapePositionedScript(this.canvasKit, manager, codePoints, replayPositions!,
               fontSize, ratio, !!style.bold, !!style.italic, CanvasKitLayerRenderer.MAX_SHAPED_TEXT_WIDTH,
-              CanvasKitLayerRenderer.MAX_TEXT_RUN_CODE_POINTS);
+              CanvasKitLayerRenderer.MAX_TEXT_RUN_CODE_POINTS, singleSyllable);
             if (shaped) {
               shapedFont = candidateFonts[i];
+              // An isolated base uses the HWP cell advance, as in native nominal replay.
+              // Inside a stack, SkParagraph owns both the consonant and vowel advances.
+              if (singleSyllable && codePoints.length === 1 && shaped.glyphs.length === 1) {
+                const advance = replayPositions![1] - replayPositions![0];
+                const natural = shapedFont.getGlyphWidths(shaped.glyphs)[0];
+                if (advance > 0 && natural > advance + 0.25) {
+                  const bounds = shapedFont.getGlyphBounds(shaped.glyphs);
+                  const inkWidth = bounds[2] - bounds[0];
+                  const boxScale = Math.max(0.1, advance / natural);
+                  const scale = inkWidth > 0 ? Math.min(1, Math.max(boxScale, advance / inkWidth)) : boxScale;
+                  shapedFont.setScaleX(ratio * scale);
+                  shaped.positions[0] += (advance - natural * scale) / 2;
+                }
+              }
               break;
             }
           }

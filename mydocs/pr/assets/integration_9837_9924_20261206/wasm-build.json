@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "source_sha": "c2f056ef47e591be6093e370bcb380df8c1bbd78",
+  "profile": "release-macos-no-opt",
+  "artifacts": {
+    "rhwp.js": {
+      "bytes": 645027,
+      "sha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0"
+    },
+    "rhwp_bg.wasm": {
+      "bytes": 33758891,
+      "sha256": "29bc7178c6985ad024e856805b878737bb2fd71a33bd27c4a8a311ad2745ea6c"
+    }
+  }
+}

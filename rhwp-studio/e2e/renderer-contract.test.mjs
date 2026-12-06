@@ -2433,7 +2433,7 @@ for (const [label, body, baselinePattern] of [
 }
 requireSnippet(
   renderTextRunBody,
-  /MAX_TEXT_RUN_CODE_POINTS[\s\S]*?this\.recordTextRunCoverageGaps\(op, replayCodePoints, positionedSyloti\)[\s\S]*?const primaryGlyphIds = font\.getGlyphIDs[\s\S]*?const drawPass[\s\S]*?const runGlyphIds = new Uint16Array[\s\S]*?this\.drawCachedGlyphs\(/,
+  /MAX_TEXT_RUN_CODE_POINTS[\s\S]*?this\.recordTextRunCoverageGaps\(op, replayCodePoints, positionedScript\)[\s\S]*?const primaryGlyphIds = font\.getGlyphIDs[\s\S]*?const drawPass[\s\S]*?const runGlyphIds = new Uint16Array[\s\S]*?this\.drawCachedGlyphs\(/,
   'textRun replay should validate coverage once and reuse positioned glyphs across paint passes',
 );
 requireSnippet(
@@ -2663,6 +2663,23 @@ for (const options of [{ shapedTextAvailable: false }, { shapedLine, shapedClust
   const missingShaping = runExecutableTextReplay(positionedSyloti, options);
   assert.ok(missingShaping.unsupportedOps.has('textRun:scriptTextRequiresShaping'));
   assert.ok(!missingShaping.events.some(e => e.type.startsWith('canvas.draw')));
+}
+for (const text of ['ཀྲི', 'က္ကေ']) {
+  const points = Array.from(text);
+  const result = runExecutableTextReplay({
+    ...positionedSyloti, text, displayText: text, displayPositions: [...points.map((_, i) => i * 20 + 4), 80],
+  }, { shapedLine: { baseline: 16, runs: [{ glyphs: Uint16Array.of(30, 31),
+    offsets: Uint32Array.of(3, 0), positions: Float32Array.of(0, 16, 11, 12) }] } });
+  const ink = result.events.find(e => e.type === 'canvas.drawGlyphs');
+  assert.deepEqual(ink?.glyphIds, [30, 31]);
+  assert.deepEqual(ink?.positions, [4, 0, 20.5, -4]);
+}
+for (const text of ['ကက', 'က္ကa', 'ྲ', 'ေ']) {
+  const points = Array.from(text);
+  const result = runExecutableTextReplay({ ...positionedSyloti, text, displayText: text,
+    displayPositions: [...points.map((_, i) => i * 10), points.length * 10] }, { shapedLine, shapedClusters });
+  assert.ok(result.unsupportedOps.has('textRun:scriptTextRequiresShaping'));
+  assert.ok(!result.events.some(e => e.type === 'canvas.drawGlyphs'));
 }
 const missingSign = { type: 'textRun', text: '\uA832',
   bbox: { x: 2, y: 12, width: 14, height: 20 }, positions: [0, 14], style: { fontSize: 16 } };

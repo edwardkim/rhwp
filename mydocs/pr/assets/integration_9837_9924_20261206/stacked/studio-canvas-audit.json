@@ -1,0 +1,210 @@
+{
+  "wasmDigests": [
+    "29bc7178c6985ad024e856805b878737bb2fd71a33bd27c4a8a311ad2745ea6c"
+  ],
+  "results": [
+    {
+      "name": "tibetan",
+      "loaded": 1,
+      "surface": {
+        "created": 1,
+        "reused": 0,
+        "backend": "software",
+        "preference": "software",
+        "fallbackReason": null
+      },
+      "replay": {
+        "constructionFailures": 0,
+        "failureCacheHits": 0,
+        "fallbackDraws": 0,
+        "unregisteredFontFallbacks": 0,
+        "fontSubstitutions": [],
+        "recoveries": [],
+        "failures": [],
+        "droppedDiagnostics": 0
+      },
+      "requestedFonts": [
+        {
+          "text": "ཀ",
+          "font": "64px __rhwp_host_face_1_1, \"__rhwp_ttf__RHWP Tibetan Stack\", \"RHWP Tibetan Stack\", \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 202.26666259765625)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "ཀྲ",
+          "font": "64px __rhwp_host_face_1_1, \"__rhwp_ttf__RHWP Tibetan Stack\", \"RHWP Tibetan Stack\", \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 306.6666564941406)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "ཀྲི",
+          "font": "64px __rhwp_host_face_1_1, \"__rhwp_ttf__RHWP Tibetan Stack\", \"RHWP Tibetan Stack\", \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 426.6666564941406)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "ཀི",
+          "font": "64px __rhwp_host_face_1_1, \"__rhwp_ttf__RHWP Tibetan Stack\", \"RHWP Tibetan Stack\", \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 546.6666870117188)",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "hostDiagnostics": {
+        "loaded": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "fontReads": [
+        "tibetan",
+        "tibetan"
+      ],
+      "width": 794,
+      "height": 1123,
+      "source": "tibetan.hwpx",
+      "sourceSha256": "be896145982759468c526d3a1fb0f9e021779738e610c492c85eceb20a47dca5",
+      "font": "tibetan.ttf",
+      "fontSha256": "1815d94e4b0529e99bff3ff4812a74715cb30791457ca012f193fc1ca65d6edf",
+      "pngSha256": "d84f4ea822df465f69a9bc7b31ccfe11729f4e46738a2272859290d55b6a5a2b",
+      "canvas2dPngSha256": "d78d045435a2edb810dde1f58926443dadd3ce142ccd5b6282b3727c695def90"
+    },
+    {
+      "name": "myanmar",
+      "loaded": 1,
+      "surface": {
+        "created": 1,
+        "reused": 0,
+        "backend": "software",
+        "preference": "software",
+        "fallbackReason": null
+      },
+      "replay": {
+        "constructionFailures": 0,
+        "failureCacheHits": 0,
+        "fallbackDraws": 0,
+        "unregisteredFontFallbacks": 0,
+        "fontSubstitutions": [],
+        "recoveries": [],
+        "failures": [],
+        "droppedDiagnostics": 0
+      },
+      "requestedFonts": [
+        {
+          "text": "က",
+          "font": "64px __rhwp_host_face_2_1, \"__rhwp_ttf__RHWP Myanmar Stack\", \"RHWP Myanmar Stack\", \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 202.26666259765625)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "က္က",
+          "font": "64px __rhwp_host_face_2_1, \"__rhwp_ttf__RHWP Myanmar Stack\", \"RHWP Myanmar Stack\", \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 306.6666564941406)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "က္ကေ",
+          "font": "64px __rhwp_host_face_2_1, \"__rhwp_ttf__RHWP Myanmar Stack\", \"RHWP Myanmar Stack\", \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 426.6666564941406)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "ကေ",
+          "font": "64px __rhwp_host_face_2_1, \"__rhwp_ttf__RHWP Myanmar Stack\", \"RHWP Myanmar Stack\", \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 546.6666870117188)",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "hostDiagnostics": {
+        "loaded": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "fontReads": [
+        "myanmar",
+        "myanmar"
+      ],
+      "width": 794,
+      "height": 1123,
+      "source": "myanmar.hwpx",
+      "sourceSha256": "7f327ee37c5eff8db74438d73894d058d301a51ede47174e8a19120b8204f630",
+      "font": "myanmar.ttf",
+      "fontSha256": "707ed5c9cd2d21c9c897144b9f1c1f80cde28b2d3fb054cf5f34143174aed26a",
+      "pngSha256": "0be9c718b53dea9a4e43df5f4f62c5c54e2ca699fd4133fdeba039a26bce8aaf",
+      "canvas2dPngSha256": "fba8c7e318e2f58d2969db9b1fb9e8c76ac9b7c7a8bec5bd06a2386d41219c57"
+    },
+    {
+      "name": "myanmar-text",
+      "loaded": 1,
+      "surface": {
+        "created": 1,
+        "reused": 0,
+        "backend": "software",
+        "preference": "software",
+        "fallbackReason": null
+      },
+      "replay": {
+        "constructionFailures": 0,
+        "failureCacheHits": 0,
+        "fallbackDraws": 0,
+        "unregisteredFontFallbacks": 0,
+        "fontSubstitutions": [],
+        "recoveries": [],
+        "failures": [],
+        "droppedDiagnostics": 0
+      },
+      "requestedFonts": [
+        {
+          "text": "က",
+          "font": "64px __rhwp_host_face_3_1, \"__rhwp_ttf__Myanmar Text\", \"Myanmar Text\", 한컴바탕, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 202.26666259765625)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "က္က",
+          "font": "64px __rhwp_host_face_3_1, \"__rhwp_ttf__Myanmar Text\", \"Myanmar Text\", 한컴바탕, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 306.6666564941406)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "က္ကေ",
+          "font": "64px __rhwp_host_face_3_1, \"__rhwp_ttf__Myanmar Text\", \"Myanmar Text\", 한컴바탕, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 410.6666564941406)",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "text": "ကေ",
+          "font": "64px __rhwp_host_face_3_1, \"__rhwp_ttf__Myanmar Text\", \"Myanmar Text\", 한컴바탕, \"Malgun Gothic\", \"맑은 고딕\", \"Apple SD Gothic Neo\", \"HCR Dotum\", 함초롬돋움, \"Noto Sans KR ExtraLight\", \"Noto Sans KR\", \"Noto Sans CJK KR\", Pretendard, \"HCR Batang\", 함초롬바탕, \"HCR Batang Ext\", \"함초롬바탕 확장\", \"HCR Batang ExtB\", \"함초롬바탕 확장B\", \"RHWP Old Hangul\", \"Segoe UI Emoji\", \"Noto Emoji\", \"Noto Color Emoji\", sans-serif",
+          "transform": "matrix(1, 0, 0, 1, 113.38666534423828, 514.6666870117188)",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "hostDiagnostics": {
+        "loaded": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "fontReads": [
+        "myanmar-text"
+      ],
+      "width": 794,
+      "height": 1123,
+      "source": "myanmar-text-stacked-resaved-2024.hwpx",
+      "sourceSha256": "37e02ca775454b3238f97af10ad3bc40f3d99d3e4c0bafe01971a23e625213f5",
+      "font": "mmrtext.ttf",
+      "fontSha256": "3576b1a9893dfb2e625ff4d00bfef87a91dbedd5420828b06819bcfaa9ed17ec",
+      "pngSha256": "aa98f9a4d0640a34498d61f01ab2753a1ce34efb97846f9853f5e845fbc8fce3",
+      "canvas2dPngSha256": "3d67417acd253d70d9e951860b2782f3386b79d9957504f4026b1bcac12d9cf5"
+    }
+  ]
+}
