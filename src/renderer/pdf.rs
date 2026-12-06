@@ -916,7 +916,13 @@ mod direct_pdf_validation {
         inspection: &mut Inspection,
     ) {
         if let Some(gradient) = gradient {
-            validate_gradient(gradient, bbox, page_index, op, inspection);
+            let square_fill = style.opacity == 1.0
+                && matches!(op, "rectangle" | "ellipse")
+                && crate::renderer::gradient_geometry::square_gradient_bands(gradient, bbox)
+                    .is_some();
+            if !square_fill {
+                validate_gradient(gradient, bbox, page_index, op, inspection);
+            }
         }
         if let Some(pattern) = &style.pattern {
             // Native replays one 8-dot tile. A malformed or singular shader

@@ -817,7 +817,7 @@ mod connector_arrow_regressions {
         ))
     }
 
-    fn vector_commands(pdf: &[u8]) -> String {
+    pub(super) fn vector_commands(pdf: &[u8]) -> String {
         use flate2::read::ZlibDecoder;
         use std::io::Read;
 
@@ -825,7 +825,7 @@ mod connector_arrow_regressions {
         assert!(pdf.windows(5).any(|bytes| bytes == b"%%EOF"));
         assert!(
             !String::from_utf8_lossy(pdf).contains("/Subtype /Image"),
-            "simple arrow outlines must remain vectors"
+            "a vector-only test page must contain no image XObjects"
         );
         let mut content = String::new();
         let mut cursor = 0;
@@ -874,7 +874,7 @@ mod connector_arrow_regressions {
         content
     }
 
-    fn assert_vertices(commands: &str, expected: &[(f64, f64)]) {
+    pub(super) fn assert_vertices(commands: &str, page_height: f64, expected: &[(f64, f64)]) {
         let mut vertices = Vec::new();
         let mut operands = Vec::new();
         let mut matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
@@ -912,7 +912,7 @@ mod connector_arrow_regressions {
         for (x, y) in expected {
             // Standard PDF points have a bottom-left origin. Account for the
             // recorded CTM rather than pinning Skia's choice of matrix packing.
-            let point = (x * 0.75, (96.0 - y) * 0.75);
+            let point = (x * 0.75, (page_height - y) * 0.75);
             assert!(
                 vertices
                     .iter()
@@ -937,6 +937,7 @@ mod connector_arrow_regressions {
             // head length and width are 15.36 CSS px, with its tip at the source.
             assert_vertices(
                 &commands,
+                96.0,
                 &[
                     (20.0, 40.0),
                     (35.36, 32.32),
@@ -968,6 +969,7 @@ mod connector_arrow_regressions {
         let commands = vector_commands(&layer_trees_to_pdf(&[path(curved)]).unwrap());
         assert_vertices(
             &commands,
+            96.0,
             &[
                 (20.0, 40.0),
                 (12.32, 24.64),
@@ -1235,7 +1237,7 @@ mod connector_arrow_regressions {
             line.end_arrow = unrequested.1;
             let commands = vector_commands(&layer_trees_to_pdf(&[path(connector)]).unwrap());
             if let Some(expected) = expected {
-                assert_vertices(&commands, &expected);
+                assert_vertices(&commands, 96.0, &expected);
             }
         }
     }
@@ -2203,6 +2205,62 @@ mod direct_pdf_radial_gradient_contract {
             assert!(layer_trees_to_pdf(&[candidate])
                 .unwrap_err()
                 .contains("non-linear gradient fill"));
+        }
+    }
+
+    #[test]
+    fn direct_pdf_records_and_clips_opaque_square_bands_as_vectors() {
+        let source = GradientFillInfo {
+            gradient_type: 4,
+            angle: 45,
+            colors: vec![0x00ff_ffff, 0x00ff_ffff, 0x00ff_0000, 0x00ff_0000],
+            positions: vec![0.0, 0.5, 0.5, 1.0],
+            ..gradient()
+        };
+        for kind in ["rectangle", "ellipse"] {
+            let page = tree(kind, source.clone(), bounds(), 1.0);
+            assert!(report(&page).is_admitted());
+            let pdf = layer_trees_to_pdf(&[page]).unwrap();
+            let commands = super::connector_arrow_regressions::vector_commands(&pdf);
+            assert!(commands
+                .split_whitespace()
+                .any(|op| matches!(op, "W" | "W*")));
+            assert!(commands.contains("0 0 1 rg"));
+            assert!(commands.contains("1 1 1 rg"));
+            // A 45° square with a 20px half-side has its right point at
+            // x = 48 + sqrt(2) * 20 and y = 32 in the local CSS geometry.
+            super::connector_arrow_regressions::assert_vertices(
+                &commands,
+                64.0,
+                &[(48.0 + 20.0 * 2.0_f64.sqrt(), 32.0)],
+            );
+        }
+
+        let mut continuous = source.clone();
+        continuous.colors[1] = 0x00ff_0000;
+        let collapsed_corner = GradientFillInfo {
+            angle: 115,
+            center_x: 51,
+            center_y: 60,
+            ..source.clone()
+        };
+        for page in [
+            tree("rectangle", source.clone(), bounds(), 0.5),
+            tree("path", source.clone(), bounds(), 1.0),
+            tree("background", source, bounds(), 1.0),
+            tree("rectangle", continuous, bounds(), 1.0),
+            tree(
+                "rectangle",
+                collapsed_corner,
+                BoundingBox::new(990_579_000.0, 206_276_704.0, 116.0, 112.0),
+                1.0,
+            ),
+        ] {
+            assert!(report(&page)
+                .issues
+                .iter()
+                .any(|issue| issue.reason == Reason::UnsupportedGradientType));
+            assert!(layer_trees_to_pdf(&[page]).is_err());
         }
     }
 }
