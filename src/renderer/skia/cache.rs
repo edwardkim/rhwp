@@ -179,6 +179,46 @@ fn bounded_debug(value: &impl Debug) -> Option<(CacheKey, usize)> {
     ))
 }
 
+#[derive(Clone, Copy)]
+struct StaticSubtreeIdentity {
+    digest: CacheKey,
+    debug_bytes: usize,
+}
+
+impl StaticSubtreeIdentity {
+    fn with_properties(self, properties: &impl Debug) -> Option<CacheKey> {
+        let (properties_digest, properties_bytes) = bounded_debug(properties)?;
+        // The old Debug tuple included the node and one additional separator.
+        // Keep that exact byte limit when combining the two digests.
+        if self.debug_bytes + properties_bytes + ", ".len() > MAX_KEY_BYTES {
+            return None;
+        }
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(&self.digest);
+        hasher.update(&properties_digest);
+        Some(*hasher.finalize().as_bytes())
+    }
+}
+
+#[derive(Default)]
+pub(super) struct StaticSubtreeKeys {
+    // Like CullingIndex, this map exists only while replaying the same immutable tree.
+    // The retained picture cache still uses content, so equivalent trees can share entries.
+    identities: RefCell<HashMap<*const LayerNode, Option<StaticSubtreeIdentity>>>,
+}
+
+impl StaticSubtreeKeys {
+    pub(super) fn key(&self, node: &LayerNode, properties: &impl Debug) -> Option<CacheKey> {
+        let identity = *self.identities.borrow_mut().entry(node).or_insert_with(|| {
+            bounded_debug(node).map(|(digest, debug_bytes)| StaticSubtreeIdentity {
+                digest,
+                debug_bytes,
+            })
+        });
+        identity?.with_properties(properties)
+    }
+}
+
 pub(super) fn byte_key(kind: &[u8], bytes: &[u8], parameters: &impl Debug) -> Option<CacheKey> {
     if bytes.len() > MAX_RESOURCE_HASH_BYTES {
         return None;
@@ -326,6 +366,7 @@ pub(super) type CheckedReplayPreparation = Result<ReplayPreparation, TextVariant
 pub(super) struct ReplayPreparation {
     culling: CullingIndex,
     text_candidates: TextCandidateCache,
+    static_subtree_keys: StaticSubtreeKeys,
     resources: Option<(CacheKey, usize)>,
     hft_outlines: super::legacy_font_outline::HftPageOutlines,
 }
@@ -339,6 +380,7 @@ impl ReplayPreparation {
         Ok(Self {
             text_candidates: TextCandidateCache::default(),
             culling: CullingIndex::new(&tree.root, viewport_culling),
+            static_subtree_keys: StaticSubtreeKeys::default(),
             resources: resource_identity(&tree.resources),
             hft_outlines: Default::default(),
         })
@@ -349,6 +391,7 @@ impl ReplayPreparation {
 pub(super) struct ReplayCacheContext<'a> {
     pub culling: &'a CullingIndex,
     pub text_candidates: &'a TextCandidateCache,
+    pub static_subtree_keys: &'a StaticSubtreeKeys,
     pub seed: Option<CacheKey>,
     pub page_bounds: skia_safe::Rect,
     pub page_extent: (f64, f64),
@@ -402,6 +445,7 @@ impl<'a> ReplayCacheContext<'a> {
         Self {
             culling: &preparation.culling,
             text_candidates: &preparation.text_candidates,
+            static_subtree_keys: &preparation.static_subtree_keys,
             seed,
             page_bounds: skia_safe::Rect::from_wh(tree.page_width as f32, tree.page_height as f32),
             page_extent: (tree.page_width, tree.page_height),

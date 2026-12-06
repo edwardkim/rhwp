@@ -2126,3 +2126,33 @@ mod runtime_contracts {
         }
     }
 }
+
+#[test]
+fn static_picture_tiles_keep_separate_transforms_and_share_equivalent_tree_entries() {
+    let tree = tile_boundary_page();
+    let viewport = RasterRegion {
+        x: 0.0,
+        y: 0.0,
+        width: tree.page_width,
+        height: tree.page_height,
+    };
+    let options = RasterRenderOptions::default();
+    let cached = SkiaLayerRenderer::new();
+    let cold = cached
+        .render_tiled_region_pixels_with_options(&tree, viewport, options)
+        .unwrap();
+    assert_eq!(cached.cache_stats().pictures.misses, 4);
+    assert_eq!(cached.cache_stats().pictures.entries, 4);
+
+    let warm = cached
+        .render_tiled_region_pixels_with_options(&tree.clone(), viewport, options)
+        .unwrap();
+    assert_eq!(cached.cache_stats().pictures.hits, 4);
+
+    let uncached = SkiaLayerRenderer::new()
+        .with_cache_limits(0, 0)
+        .render_tiled_region_pixels_with_options(&tree, viewport, options)
+        .unwrap();
+    assert_eq!(cold, warm);
+    assert_eq!(cold, uncached);
+}

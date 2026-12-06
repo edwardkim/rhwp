@@ -1513,16 +1513,20 @@ impl SkiaLayerRenderer {
                 .flatten()
                 .and_then(|seed| {
                     let current_matrix = canvas.local_to_device_as_3x3();
-                    debug_key(&(
-                        seed,
-                        node,
-                        replay_plane,
-                        active_layer,
-                        *next_text_source_id,
-                        current_matrix,
-                        child_context.policy,
-                    ))
-                    .map(|key| (key, current_matrix))
+                    cache_context
+                        .static_subtree_keys
+                        .key(
+                            node,
+                            &(
+                                seed,
+                                replay_plane,
+                                active_layer,
+                                *next_text_source_id,
+                                current_matrix,
+                                child_context.policy,
+                            ),
+                        )
+                        .map(|key| (key, current_matrix))
                 });
                 let cached =
                     cache_entry.and_then(|(key, _)| self.picture_cache.borrow_mut().get(key));
