@@ -9,6 +9,7 @@ This release improves the layout of tables and text boxes after editing and reop
 - Correct continuation and final rows in nested tables, the placement of objects inside cells, and the page placement of paragraphs after tables. Editing a cell preserves the order of multiple tables in the same paragraph, including the laboratory notebook case. [#9495](https://github.com/edwardkim/rhwp/pull/9495) · [#9910](https://github.com/edwardkim/rhwp/pull/9910) · [#9922](https://github.com/edwardkim/rhwp/pull/9922)
 - Preserve picture and object records when saving HWP. Retain saved lines, nested tables and merged cell layouts across HWPX saves. [#9304](https://github.com/edwardkim/rhwp/pull/9304) · [#9890](https://github.com/edwardkim/rhwp/pull/9890) · [#9923](https://github.com/edwardkim/rhwp/pull/9923)
 - Improve font selection, legacy symbols, equation frames, and chart axes and legends. [#9322](https://github.com/edwardkim/rhwp/pull/9322) · [#9444](https://github.com/edwardkim/rhwp/pull/9444) · [#9473](https://github.com/edwardkim/rhwp/pull/9473)
+- Fixed duplicate inline logos when rendering a partial paragraph. [#9929](https://github.com/edwardkim/rhwp/pull/9929)
 
 ### Studio and Native integration
 
@@ -24,10 +25,11 @@ This release improves the layout of tables and text boxes after editing and reop
 
 - The product and browser extension candidates are version 0.9.2. The crates.io plan contains three new versions for the core, chart and document password crates, and reuses 11 previously published versions. The minimum Rust version is 1.93.1.
 - The promotion PR runs the full Native Skia regressions. Tag CI verifies successful evidence for the same tree before reuse. The release workflow separately exercises the CLI extracted from its published package. [#9191](https://github.com/edwardkim/rhwp/pull/9191)
+- Review validation can reuse verified baseline builds and retry an individual WASM capture worker after a timeout. [#9916](https://github.com/edwardkim/rhwp/pull/9916) · [#9925](https://github.com/edwardkim/rhwp/pull/9925)
 
 ### Contributors
 
-We reviewed Git authors, co-authors and original PRs across 1,908 commits from v0.9.1 through `1d0d2a5aacb5e2fda97945ac813c75b86752b3ad`. Thank you to 22 contributors and Dependabot.
+We reviewed Git authors, co-authors and original PRs across 1,920 commits from v0.9.1 through `d757ca48428748ac975cc295e2fe4f1bc5e38d22`. Thank you to 22 contributors and Dependabot.
 
 <!-- release-contributors:v0.9.2:start -->
 - @ArcSolver
