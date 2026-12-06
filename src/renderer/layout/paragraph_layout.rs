@@ -4865,7 +4865,11 @@ impl LayoutEngine {
                                 para.controls.get(fn_ctrl_idx),
                                 fn_num,
                                 styles,
-                                current_cs_id,
+                                super::note_reference::control_style_id(
+                                    Some(para),
+                                    fn_ctrl_idx,
+                                    current_cs_id,
+                                ),
                                 fn_ctrl_idx,
                             );
                             let sup_w = reference.width;
@@ -10861,7 +10865,11 @@ impl LayoutEngine {
                                 para.and_then(|p| p.controls.get(ctrl_idx)),
                                 fnum,
                                 styles,
-                                run.char_style_id,
+                                super::note_reference::control_style_id(
+                                    para,
+                                    ctrl_idx,
+                                    run.char_style_id,
+                                ),
                                 ctrl_idx,
                             );
                             let sup_w = reference.width;
@@ -11166,7 +11174,11 @@ impl LayoutEngine {
                             para.and_then(|p| p.controls.get(tac_ci)),
                             number,
                             styles,
-                            run.char_style_id,
+                            super::note_reference::control_style_id(
+                                para,
+                                tac_ci,
+                                run.char_style_id,
+                            ),
                             tac_ci,
                         );
                         let width = reference.width;
@@ -12433,7 +12445,7 @@ impl LayoutEngine {
                         para.and_then(|p| p.controls.get(ctrl_idx)),
                         fnum,
                         styles,
-                        run.char_style_id,
+                        super::note_reference::control_style_id(para, ctrl_idx, run.char_style_id),
                         ctrl_idx,
                     )
                     .width;
