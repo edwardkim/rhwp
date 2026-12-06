@@ -1,4 +1,5 @@
 name: CI
+run-name: ${{ inputs.mode != '' && format('9956 / {0}', inputs.mode) || github.event.pull_request.title || github.ref_name }}
 
 on:
   push:
@@ -37,6 +38,11 @@ on:
       - 'rhwp-logo.*'
   workflow_dispatch:
     inputs:
+      mode:
+        description: Upstream #9956 benchmark mode (independent or shared).
+        required: false
+        default: ''
+        type: string
       release_grade:
         description: Run cold-cache-tolerant release-profile test archives.
         required: true
@@ -54,12 +60,12 @@ env:
 # [Task #1192 F] 같은 PR 에 새 push 가 오면 진행 중 run 을 취소해 중복 실행 제거.
 # Branch push에서는 검증 CI를 시작하지 않는다. tag/manual 실행은 명시 실행이다.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}${{ inputs.mode != '' && format('-{0}', inputs.mode) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   trusted_postmerge_reuse:
-    if: ${{ github.event.pull_request.draft != true }}
+    if: ${{ inputs.mode == '' && github.event.pull_request.draft != true }}
     uses: ./.github/workflows/trusted-postmerge-ci-reuse.yml
     permissions:
       actions: read
@@ -2354,7 +2360,7 @@ jobs:
       - frontend-unit-gates
       - frontend-package-gates
       - workflow-promotion-preflight
-    if: ${{ always() && github.event.pull_request.draft != true }}
+    if: ${{ always() && inputs.mode == '' && github.event.pull_request.draft != true }}
     permissions:
       contents: read
 
@@ -2596,7 +2602,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    if: inputs.mode == '' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2638,3 +2644,707 @@ jobs:
           name: rhwp-wasm-pkg
           path: pkg/
           retention-days: 30
+
+  benchmark-native-skia-tests:
+    name: Benchmark Native Skia tests
+    runs-on: ubuntu-24.04
+    # [#3284] 러너 hang 을 실패로 드러내는 상한 (성능 목표 아님) — 실험 종료 후에도 유지
+    # 차가운 캐시의 빌드와 정식 Native 검사 묶음을 끝까지 실행한다 (#8889 run 42744623533).
+    timeout-minutes: 45
+    # [#5164 Stage 3] Native Skia는 독립 runner에서 실행되므로 lint·frontend를 기다리지 않는다.
+    # 각 lane의 성공·skip 계약은 최종 Build & Test 집계 job이 함께 검증한다.
+    if: github.repository == 'edwardkim/rhwp' && github.ref == 'refs/heads/task/9956-upstream-ci-performance' && github.event_name == 'workflow_dispatch' && contains(fromJSON('["independent","shared"]'), inputs.mode)
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # archive builder와 같은 30GB 임계치만 적용한다. 일반 ubuntu-latest의 충분한 여유에서는
+      # Android/dotnet 삭제가 약 1분을 쓰므로 건너뛴다.
+      - name: Free disk space (remove unused pre-installed toolchains)
+        run: |
+          set -euo pipefail
+          echo 'Disk space before cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+          available_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+          if (( available_gb < 30 )); then
+            echo "Low disk space: ${available_gb}GB available; inspecting and removing unused toolchains."
+            for path in /usr/local/lib/android /usr/share/dotnet; do
+              if [[ -e "${path}" ]]; then
+                sudo du -sh "${path}"
+              else
+                echo "${path}: absent"
+              fi
+            done
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          else
+            echo "Skip cleanup: ${available_gb}GB available"
+          fi
+
+          echo 'Disk space after cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+
+      # [#2431 C] 기본 test job 의 rust-cache 이행 후 writer가 사라진
+      # Linux-cargo-* namespace 대신 Native Skia 전용 shared key를 사용한다.
+      # PR은 restore-only, devel/main push만 save하는 신뢰 경계를 유지한다.
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
+        with:
+          shared-key: ubuntu-24.04-native-skia
+          save-if: false
+
+      - name: Install native Skia runtime packages
+        id: native-skia-runtime
+        run: |
+          set -euo pipefail
+          # 실제 개발 라이브러리와 지정 글꼴이 있으면 APT만 생략한다.
+          # 필수 Native Skia 테스트는 생략하지 않는다.
+          native_skia_runtime_ready() {
+            command -v pkg-config >/dev/null && command -v fc-match >/dev/null || return 1
+            pkg-config --exists fontconfig freetype2 || return 1
+            local family font_file
+            family="$(fc-match --format='%{family[0]}' 'DejaVu Sans')" || return 1
+            font_file="$(fc-match --format='%{file}' 'DejaVu Sans')" || return 1
+            [[ "$family" == 'DejaVu Sans' && -r "$font_file" ]]
+          }
+          if native_skia_runtime_ready; then
+            echo "Native Skia dependencies are already available; APT is unnecessary."
+            pkg-config --modversion fontconfig freetype2
+            exit 0
+          fi
+
+          # APT 호출은 각각 180초로 제한한다. 실패한 명령만 60초 간격으로 최대 3회 다시 시도한다.
+          apt_options=(
+            -o Acquire::Retries=3
+            -o Acquire::http::Timeout=30
+            -o Acquire::https::Timeout=30
+            -o DPkg::Lock::Timeout=60
+          )
+          install_apt() {
+            local status retry
+            for retry in 0 1 2 3; do
+              if sudo env DEBIAN_FRONTEND=noninteractive \
+                timeout 180 apt-get "${apt_options[@]}" "$@"; then
+                return 0
+              else
+                status=$?
+              fi
+              if (( retry == 3 )); then
+                break
+              fi
+              printf '::warning::Native Skia APT %s exited with %d; retry %d/3 in 60 seconds.\n' \
+                "$1" "$status" "$((retry + 1))"
+              sleep 60
+            done
+
+            if [[ "${status}" -eq 124 ]]; then
+          echo "::error::Native Skia APT $1 exceeded 180 seconds on the final attempt."
+            else
+          echo "::error::Native Skia APT $1 failed after 3 retries (exit $status)."
+            fi
+            exit "${status}"
+          }
+
+          install_apt update
+          install_apt install -y --no-install-recommends \
+            pkg-config \
+            fontconfig \
+            fonts-dejavu-core \
+            libfontconfig1-dev \
+            libfreetype6-dev
+          if ! native_skia_runtime_ready; then
+            echo "::error::Native Skia dependencies are still unavailable after installation."
+            exit 1
+          fi
+
+      # Native Skia starts from a clean checkout but compiles generated
+      # integration-test targets through Cargo, so prepare them locally first.
+      - name: Prepare derived Rust test suites
+        run: node scripts/rust-test-suite-manifest.mjs --prepare
+
+      - name: Native Skia tests
+        env:
+          CARGO_INCREMENTAL: '0'
+          TEST_PROFILE: release-test
+        run: |
+          set -euo pipefail
+          echo "profile=release-test event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
+          cargo test --profile release-test --features native-skia skia --lib --verbose
+          node scripts/run-rust-test.mjs --cargo-test cli_exit_codes_native -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_1144_native -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_2225_missing_picture_placeholder -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test render_p37_direct_pdf_export -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_7950_pdf_paint -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_2083_hide_fill_page_background -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_2292_chart_png_clip -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_2293_chart_png_text -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_7820_sixel_contract -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_8150_kitty_contract -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_4961_font_decision_trace -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_7902_original_frame_and_content -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_8160_hwp2022_paragraph_relations -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test native_fractional_glyph_origin -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test skia_native_glyph_replay -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_8153_opaque_mixed_axis_image_sampling -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_8153_print_glyph_geometry -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_8153_symbol_fallback -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test issue_536_native_region_cache -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test skia_region_plan -- --profile release-test --features native-skia --verbose
+          node scripts/run-rust-test.mjs --cargo-test skia_host_surface -- --profile release-test --features native-skia --verbose
+
+  benchmark-frontend-package-gates:
+    name: Benchmark Frontend package gates
+    runs-on: ubuntu-24.04
+    # [#6717] 직렬 package 설치가 지연돼도 회귀 gate를 실행할 여유를 두되 hang은 실패로 드러낸다.
+    # [#8548] 실측 checkout 23분 49초와 fresh WASM·전체 package gate를 함께 수용한다.
+    timeout-minutes: 60
+    # [#3268] Frontend는 Lint의 산출물을 읽지 않고 독립 runner에서 별도 target/cache를 쓴다.
+    # preflight의 fast-pass·영향 판정만 기다려 Lint와 병렬 시작한다. Lint 실패 시 Frontend가
+    # 끝날 수는 있지만 Native/archive는 아래 두 worker의 성공을 모두 계속 요구한다.
+    if: github.repository == 'edwardkim/rhwp' && github.ref == 'refs/heads/task/9956-upstream-ci-performance' && github.event_name == 'workflow_dispatch' && contains(fromJSON('["independent","shared"]'), inputs.mode)
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # WASM 링크 전에 archive/Native와 같은 공간 기준으로 미사용 도구만 정리한다.
+      - name: Free disk space (remove unused pre-installed toolchains)
+        run: |
+          set -euo pipefail
+          echo 'Disk space before cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+          available_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+          if (( available_gb < 30 )); then
+            echo "Low disk space: ${available_gb}GB available; inspecting and removing unused toolchains."
+            for path in /usr/local/lib/android /usr/share/dotnet; do
+              if [[ -e "${path}" ]]; then
+                sudo du -sh "${path}"
+              else
+                echo "${path}: absent"
+              fi
+            done
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          else
+            echo "Skip cleanup: ${available_gb}GB available"
+          fi
+
+          echo 'Disk space after cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          toolchain: 1.93.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: ./.github/actions/install-wasm-pack
+
+      - name: Restore frontend WASM cargo cache
+        id: frontend_wasm_cargo_cache_restore
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-
+
+      - name: Build optimized WASM for frontend Canvas gates
+        run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/frontend-canvas-build
+
+      - name: Record Frontend WASM identity
+        run: |
+          set -euo pipefail
+          git rev-parse 'HEAD^{tree}' > output/frontend-canvas-build/tree.txt
+          wasm-pack --version
+          sha256sum pkg/rhwp.js pkg/rhwp_bg.wasm
+
+      - name: Upload optimized WASM for same-run Render Diff
+        if: ${{ inputs.mode == 'shared' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: issue9956-release-wasm-${{ github.run_attempt }}
+          path: |
+            pkg/
+            output/frontend-canvas-build/build.json
+            output/frontend-canvas-build/tree.txt
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Upload Frontend WASM timing and hashes
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: frontend-wasm-timing
+          path: output/frontend-canvas-build/
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install frontend package dependencies
+        run: |
+          npm --prefix rhwp-studio ci --no-audit --prefer-offline
+          npm --prefix rhwp-chrome ci --no-audit --prefer-offline
+          npm --prefix rhwp-firefox ci --no-audit --prefer-offline
+          npm --prefix rhwp-vscode ci --no-audit --prefer-offline
+
+      - name: Verify WASM bindings and editor embed contract
+        # 아래 trace 검사는 Studio 단위 검사나 Rust suite에서 자동 수집하지 않는다.
+        # 같은 fresh WASM을 재사용하며 별도 빌드나 job을 만들지 않는다.
+        run: |
+          node --test scripts/frontend-wasm-bindings.test.mjs scripts/frontend-editor-embed.test.mjs
+          node --test scripts/tests/frontend-canvas-gates.test.mjs
+          node --test scripts/tests/font_decision_trace_contract.test.mjs scripts/tests/font_decision_trace_e2e.test.mjs
+
+      - name: Verify build dependency compatibility
+        run: |
+          npm --prefix scripts/frontend-metrics ci --no-audit --prefer-offline
+          node --test scripts/tests/frontend-dependency-compat.test.mjs
+          node scripts/frontend-metrics.mjs --out output/frontend-metrics/metrics.json --summary output/frontend-metrics/summary.md
+
+      - name: Run editor package tests when declared
+        run: npm --prefix npm/editor test --if-present
+
+      - name: Run shared and extension service worker tests
+        run: node --test rhwp-shared/sw/*.test.js rhwp-chrome/sw/*.test.mjs rhwp-firefox/sw/*.test.mjs
+
+      - name: Run Chrome extension options UI tests
+        run: node --test rhwp-chrome/options.test.mjs
+
+      - name: Run Studio unit tests
+        run: npm --prefix rhwp-studio run test
+
+      - name: Install headless Chrome
+        working-directory: rhwp-studio
+        run: |
+          chrome_path="$(command -v google-chrome-stable || command -v google-chrome || command -v chromium-browser || command -v chromium || true)"
+          if [ -z "$chrome_path" ]; then
+            chrome_install_output="$(./node_modules/.bin/browsers install chrome@stable --path "$HOME/.cache/puppeteer" --format '{{path}}' 2>&1)" || {
+              printf '%s\n' "$chrome_install_output" >&2
+              exit 1
+            }
+            chrome_path="$(printf '%s\n' "$chrome_install_output" | tail -n 1)"
+          fi
+          if [ ! -f "$chrome_path" ]; then
+            chrome_path="$(find "$HOME/.cache/puppeteer" -type f \( -name chrome -o -name chrome-headless-shell \) | sort | tail -n 1)"
+          fi
+          if [ -z "$chrome_path" ] || [ ! -f "$chrome_path" ]; then
+            echo "Chrome executable not found under $HOME/.cache/puppeteer" >&2
+            exit 1
+          fi
+          echo "CHROME_PATH=$chrome_path" >> "$GITHUB_ENV"
+          echo "PUPPETEER_EXECUTABLE_PATH=$chrome_path" >> "$GITHUB_ENV"
+
+      - name: Validate Visual Sweep Canvas font binding
+        run: VISUAL_SWEEP_CHROME="$CHROME_PATH" node --test scripts/tests/visual-sweep-canvas-fonts.browser.mjs
+
+      - name: Install frontend Canvas Chromium
+        id: frontend-canvas-chromium
+        working-directory: rhwp-studio
+        run: |
+          browser_path=$(npx @puppeteer/browsers install chromium@1660786 --path .cache/puppeteer --format '{{path}}' | tail -n 1)
+          echo "path=$(realpath "$browser_path")" >> "$GITHUB_OUTPUT"
+
+      - name: Run frontend Canvas gates
+        env:
+          CHROME_PATH: ${{ steps.frontend-canvas-chromium.outputs.path }}
+          RHWP_WASM_BUILD_MANIFEST: ${{ github.workspace }}/output/frontend-canvas-build/build.json
+        run: node scripts/frontend-canvas-gates.mjs
+
+      - name: Upload frontend Canvas evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: frontend-canvas-evidence
+          path: |
+            output/frontend-canvas-build/
+            output/frontend-canvas-gates/
+            output/e2e/
+            rhwp-studio/e2e/screenshots/render-diff/
+            rhwp-studio/e2e/screenshots/issue9077-canvas-font-alias.png
+          if-no-files-found: error
+          retention-days: 14
+
+      # [#5959] 스냅샷 예산 축출 회귀 게이트(#5769) — 실 wasm 과 실 브라우저를
+      # 구동해야 하므로 스텁 wasm 을 쓰는 unit 모드가 아닌 package 모드에서만 단다.
+      - name: Run undo depth measurement gate (#5769)
+        working-directory: rhwp-studio
+        env:
+          VITE_PORT: '7700'
+        run: npm run e2e:undo-depth
+
+      - name: Run Studio responsive toolbar gate (#6118, #6138)
+        # CI wiring: rhwp-studio/e2e/responsive.test.mjs via npm e2e:responsive.
+        working-directory: rhwp-studio
+        env:
+          VITE_PORT: '7720'
+        run: npm run e2e:responsive
+
+      - name: Build Studio
+        run: npm --prefix rhwp-studio run build
+
+      - name: Build browser extensions
+        run: |
+          npm --prefix rhwp-chrome run build
+          npm --prefix rhwp-firefox run build
+
+      - name: Verify extension distributions
+        run: node --test scripts/frontend-extension-dist.test.mjs
+
+      - name: Compile VS Code extension
+        run: npm --prefix rhwp-vscode run compile
+
+      - name: Verify VS Code webview outline keyboard contract
+        run: node --test scripts/frontend-vscode-outline.test.mjs
+
+      - name: Verify font asset contracts
+        run: node --test scripts/frontend-font-assets.test.mjs
+
+  benchmark-canvas-visual-diff:
+    name: Benchmark Canvas visual diff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    if: github.repository == 'edwardkim/rhwp' && github.ref == 'refs/heads/task/9956-upstream-ci-performance' && github.event_name == 'workflow_dispatch' && contains(fromJSON('["independent","shared"]'), inputs.mode)
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RHWP_CHROMIUM_BUILD_ID: '1660786'
+      RHWP_WASM_BUILD_MANIFEST: ${{ github.workspace }}/output/render-diff-build/build.json
+      RHWP_RENDER_DIFF_RHWP_BIN: ${{ github.workspace }}/target/debug/rhwp
+
+    steps:
+      - name: "Render Diff identity PR #${{ github.event.pull_request.number }} base ${{ github.event.pull_request.base.sha }}"
+        if: ${{ github.event_name == 'pull_request' }}
+        run: printf '%s\n' 'Render Diff identity recorded'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # WASM과 Native 보고서 빌드가 같은 러너를 쓰므로 먼저 미사용 도구 공간을 확보한다.
+      - name: Free disk space (remove unused pre-installed toolchains)
+        run: |
+          set -euo pipefail
+          echo 'Disk space before cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+          available_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+          if (( available_gb < 30 )); then
+            echo "Low disk space: ${available_gb}GB available; inspecting and removing unused toolchains."
+            for path in /usr/local/lib/android /usr/share/dotnet; do
+              if [[ -e "${path}" ]]; then
+                sudo du -sh "${path}"
+              else
+                echo "${path}: absent"
+              fi
+            done
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          else
+            echo "Skip cleanup: ${available_gb}GB available"
+          fi
+
+          echo 'Disk space after cleanup:'
+          df -h /
+          df -B1 --output=source,size,used,avail,pcent,target /
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable 브랜치 (2026-08-01 시점)
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install PDF raster tools
+        id: pdf-raster-runtime
+        run: |
+          timed_out=false
+          install_apt() {
+            set +e
+            sudo env DEBIAN_FRONTEND=noninteractive \
+              timeout 180 apt-get "$@"
+            local status=$?
+            set -e
+            if [[ "${status}" -eq 124 ]]; then
+              timed_out=true
+              return 0
+            fi
+            return "${status}"
+          }
+
+          install_apt update
+          if [[ "${timed_out}" == "true" ]]; then
+            echo "available=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning::PDF raster runtime installation timed out; skipping Canvas visual diff."
+            exit 0
+          fi
+
+          install_apt install -y --no-install-recommends \
+            fonts-dejavu-core \
+            libfontconfig1-dev \
+            libfreetype6-dev \
+            poppler-utils
+          if [[ "${timed_out}" == "true" ]]; then
+            echo "available=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning::PDF raster runtime installation timed out; skipping Canvas visual diff."
+            exit 0
+          fi
+          echo "available=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Require PDF and Canvas execution for the benchmark
+        if: ${{ steps.pdf-raster-runtime.outputs.available != 'true' }}
+        run: exit 1
+
+      - name: Install wasm-pack
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: ./.github/actions/install-wasm-pack
+
+      # [Task #1667] Render Diff is PR-heavy; pull_request caches are scoped to
+      # refs/pull/* and are not reused by other PRs. Keep PR runs restore-only,
+      # and allow only trusted manual devel/main seed runs to save a cache.
+      - name: Resolve WASM build configuration
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        id: wasm_configuration
+        env:
+          RHWP_WASM_PROFILE: ${{ 'release' }}
+          RHWP_WASM_BUILD_MODE: ${{ 'standard' }}
+        run: python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE" --describe-build >> "$GITHUB_OUTPUT"
+
+      - name: Restore cargo registry & build cache
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        id: render_diff_cargo_cache_restore
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-ubuntu-24.04-render-diff-cargo-v2-${{ steps.wasm_configuration.outputs.cache_variant }}-${{ hashFiles('rust-toolchain.toml', '**/Cargo.toml', '**/Cargo.lock', '.cargo/config*', 'scripts/wasm-pack-locked.sh') }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu-24.04-render-diff-cargo-v2-${{ steps.wasm_configuration.outputs.cache_variant }}-
+
+      - name: Build WASM package
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' && inputs.mode != 'shared' }}
+        env:
+          RHWP_WASM_PROFILE: ${{ steps.wasm_configuration.outputs.profile }}
+          RHWP_WASM_BUILD_MODE: ${{ steps.wasm_configuration.outputs.build_mode }}
+          RHWP_CARGO_CACHE_HIT: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-hit || 'false' }}
+          RHWP_CARGO_CACHE_MATCHED_KEY: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-matched-key }}
+        run: python3 scripts/measure_render_diff_wasm.py --profile "$RHWP_WASM_PROFILE" --build-mode "$RHWP_WASM_BUILD_MODE"
+
+      - name: Build native CLI for PDF report
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: cargo build --features native-skia --bin rhwp
+
+      - name: Record native CLI build evidence
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        continue-on-error: true
+        run: |
+          native_sha=$(git rev-parse HEAD)
+          native_digest=$(sha256sum "${RHWP_RENDER_DIFF_RHWP_BIN#"$GITHUB_WORKSPACE"/}")
+          mkdir -p output/render-diff-build
+          printf 'source_sha %s\nsha256 %s\n' "$native_sha" "$native_digest" \
+            > output/render-diff-build/native-build.txt
+
+      - name: Setup Node.js
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install Studio dependencies
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: npm ci
+
+      # 글꼴 등록 계약은 설치 Chrome의 정상 sandbox로 실행한다.
+      # 실제 Render Diff의 고정 Chromium과 캡처 조건은 아래에서 별도로 준비한다.
+      - name: Receive verified optimized WASM from Frontend
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' && inputs.mode == 'shared' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact="issue9956-release-wasm-$GITHUB_RUN_ATTEMPT"
+          location="$RUNNER_TEMP/issue9956-release-wasm"
+          for _ in $(seq 1 150); do
+            count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts"               -X GET -f name="$artifact" --jq '[.artifacts[] | select(.expired == false)] | length')"
+            if [[ "$count" == 1 ]]; then
+              gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$location"
+              break
+            fi
+            [[ "$count" == 0 ]]
+            sleep 10
+          done
+          python3 - "$location" <<'VERIFY_PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import sys
+
+          source = Path(sys.argv[1])
+          build = source / "output/frontend-canvas-build"
+          tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+          record = json.loads((build / "build.json").read_text())
+          assert record["source_sha"] == os.environ["GITHUB_SHA"]
+          assert (build / "tree.txt").read_text().strip() == tree
+          assert record["success"] and record["returncode"] == 0
+          assert record["profile"] == "release"
+          assert record["build_configuration"]["build_mode"] == "standard"
+          assert "wasm-opt" in record["tools"]
+          for name in ("rhwp.js", "rhwp_bg.wasm"):
+              blob = (source / "pkg" / name).read_bytes()
+              assert hashlib.sha256(blob).hexdigest() == record["artifacts"][name]["sha256"]
+              assert len(blob) == record["artifacts"][name]["bytes"]
+              print(f'{record["artifacts"][name]["sha256"]}  {name}')
+              shutil.copyfile(source / "pkg" / name, Path("rhwp-studio/public") / name)
+          shutil.copytree(source / "pkg", "pkg", dirs_exist_ok=True)
+          shutil.copyfile(build / "build.json", os.environ["RHWP_WASM_BUILD_MANIFEST"])
+          print(f"Verified same-run release WASM for {record['source_sha']} tree={tree}")
+          VERIFY_PY
+
+      - name: Validate Visual Sweep Canvas font registration
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: node --test scripts/tests/visual-sweep-font-registration-browser.test.mjs
+
+      - name: Install Chromium
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: |
+          browser_path=$(npx @puppeteer/browsers install chromium@"${RHWP_CHROMIUM_BUILD_ID}" --path .cache/puppeteer --format '{{path}}' | tail -n 1)
+          browser_path=$(realpath "$browser_path")
+          echo "CHROME_PATH=$browser_path" >> "$GITHUB_ENV"
+
+      - name: Check render diff script syntax
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: |
+          node --check e2e/renderer-contract.test.mjs
+          node --check e2e/issue-2214-page-local-repaint.test.mjs
+          node --check e2e/canvaskit-font-coverage.test.mjs
+          node --check e2e/canvas-render-diff.test.mjs
+          node --check e2e/pdf-render-diff-report.mjs
+          node --check e2e/renderer-baseline.mjs
+          node --check e2e/renderer-baseline-native-diff.mjs
+          node e2e/renderer-baseline-native-diff.mjs --self-test
+          node --check e2e/run-render-diff.mjs
+          node --test tests/wasm-artifact-check.test.ts
+          python3 -m unittest discover -s ../scripts/tests -p test_render_diff_workflow.py
+          python3 -m py_compile ../scripts/renderer_baseline.py
+          npm run e2e:renderer-contract
+          npm run e2e:canvaskit-font-coverage
+
+      - name: Run canvas visual diff and PDF report
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        env:
+          VITE_PORT: 7700
+          RHWP_RENDER_DIFF_FILES: ''
+          RHWP_RENDER_DIFF_MAX_PAGES: '1'
+          RHWP_RENDER_DIFF_ALL: '0'
+          RHWP_RENDER_DIFF_WRITE_IMAGES: '0'
+          RHWP_RENDER_DIFF_PDF: '1'
+          RHWP_RENDER_DIFF_PDF_WRITE_IMAGES: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF_GATE: '1'
+          RHWP_RENDER_DIFF_DIRECT_PDF_MAX_RATIO: '0.02'
+          RHWP_RENDER_DIFF_DIRECT_PDF_RASTER_DPI: '144'
+        run: npm run e2e:render-diff:ci
+
+      - name: Run selected CanvasKit readiness gate
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        run: >-
+          python3 scripts/renderer_baseline.py
+          --profiles screen
+          --browser-mode headless
+          --readiness-only
+          --output output/renderer-baseline/canvaskit-readiness
+
+      - name: Index existing visual comparison evidence
+        if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
+        continue-on-error: true
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir -p output/render-diff-build
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          index=$(mktemp)
+          trap 'rm -f "$index"' EXIT
+          python3 scripts/render_diff_evidence.py . --run-url "$run_url" --pr-head "$PR_HEAD" \
+            --pr-event-base "$PR_EVENT_BASE" --checkout . --json-output output/render-diff-build/evidence.json > "$index"
+          mv "$index" output/render-diff-build/evidence.md
+
+      - name: Upload render diff artifacts
+        id: render-artifacts
+        if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: render-diff-artifacts
+          path: |
+            rhwp-studio/e2e/screenshots/render-diff/
+            output/e2e/
+            output/render-diff-build/
+            output/renderer-baseline/canvaskit-readiness/
+            target/rhwp-studio-vite.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload render diff index
+        if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: render-diff-index-${{ github.run_id }}-${{ github.run_attempt }}
+          path: output/render-diff-build/evidence.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Add render diff summary
+        if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
+        env:
+          ARTIFACT_URL: ${{ steps.render-artifacts.outputs.artifact-url }}
+        run: |
+          if [ -n "$ARTIFACT_URL" ]; then
+            printf '[Download Render Diff evidence](%s)\n\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f output/render-diff-build/evidence.md ]; then
+            cat output/render-diff-build/evidence.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          cd rhwp-studio
+          details_open=false
+          for summary in \
+            e2e/screenshots/render-diff/summary.md \
+            e2e/screenshots/render-diff/pdf-summary.md \
+            ../output/renderer-baseline/canvaskit-readiness/baseline-report.md \
+            ../output/render-diff-build/summary.md
+          do
+            if [ -f "$summary" ]; then
+              if [ "$details_open" = false ]; then
+                printf '\n<details><summary>페이지별 결과 및 진단</summary>\n\n' >> "$GITHUB_STEP_SUMMARY"
+                details_open=true
+              fi
+              cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+              printf '\n\n' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          if [ "$details_open" = true ]; then
+            printf '</details>\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
