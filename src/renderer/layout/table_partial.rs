@@ -3649,6 +3649,8 @@ impl LayoutEngine {
                     );
                 }
                 let para_y_before_lines = para_y;
+                // [#9833] (문단 위끝, 띠 아래로 민 host 글줄의 끝).
+                let mut pushed_host_text: Option<(f64, f64)> = None;
                 let projected_table_anchor = cut_units.and_then(|_| {
                     self.host_lines_following_projected_nested_table(
                         cell,
@@ -3748,6 +3750,61 @@ impl LayoutEngine {
                     }
                     let picture_closing_line = self
                         .stored_partitioned_picture_closing_line(cell, table, styles, cut_units);
+                    // [#9833] 쪽 조각의 누적 흐름에서, 문단 위끝(세로 오프셋 ≥ 0)에 걸린 자리차지
+                    // 표가 host 글줄을 그 띠 아래로 민다. 저장 사다리가 앞 문단 끝과 이 문단 첫
+                    // 줄 사이에 표 띠 이상의 간격을 적었을 때만 그 간격을 그대로 쓴다(07362 486쪽
+                    // 안쪽 칸 문단 26: 2564 → 8208 = 5644HU ≥ 표 5078 + 바깥 여백 282).
+                    let para_float_band = (cut_units.is_some()
+                        && start_line == 0
+                        && end_line > start_line
+                        && picture_closing_line.is_none())
+                    .then(|| {
+                        let mut tables =
+                            source_controls.iter().filter_map(|control| match control {
+                                Control::Table(table) if !table.common.treat_as_char => Some(table),
+                                _ => None,
+                            });
+                        let (Some(table), None) = (tables.next(), tables.next()) else {
+                            return None;
+                        };
+                        if !matches!(
+                            table.common.text_wrap,
+                            crate::model::shape::TextWrap::TopAndBottom
+                        ) || !matches!(
+                            table.common.vert_rel_to,
+                            crate::model::shape::VertRelTo::Para
+                        ) || crate::renderer::layout::signed_hwpunit(
+                            table.common.vertical_offset,
+                        ) < 0
+                        {
+                            return None;
+                        }
+                        let band_hu = i64::from(table.common.height.min(i32::MAX as u32))
+                            + i64::from(table.outer_margin_top)
+                            + i64::from(table.outer_margin_bottom)
+                            + i64::from(crate::renderer::layout::signed_hwpunit(
+                                table.common.vertical_offset,
+                            ));
+                        let prev = cell
+                            .paragraphs
+                            .get(cp_idx.checked_sub(1)?)?
+                            .line_segs
+                            .last()?;
+                        let first = para.line_segs.first()?;
+                        let gap = i64::from(first.vertical_pos)
+                            - (i64::from(prev.vertical_pos)
+                                + i64::from(prev.line_height)
+                                + i64::from(prev.line_spacing));
+                        (gap >= band_hu)
+                            .then(|| i32::try_from(gap).ok())
+                            .flatten()
+                            .map(|gap| hwpunit_to_px(gap, self.dpi))
+                    })
+                    .flatten();
+                    let para_top_before_band = para_y;
+                    if let Some(band) = para_float_band {
+                        para_y += band;
+                    }
                     let lines_before = cell_node.children.len();
                     para_y = self.layout_composed_paragraph_in_frame(
                         reflow_lead,
@@ -3825,6 +3882,9 @@ impl LayoutEngine {
                         .any(|line| line.runs.iter().any(|run| !run.text.trim().is_empty()));
                     if has_visible_text {
                         has_preceding_text = true;
+                    }
+                    if para_float_band.is_some() {
+                        pushed_host_text = Some((para_top_before_band, para_y));
                     }
                 } else {
                     // has_table_ctrl: 표가 포함된 문단
@@ -5211,7 +5271,10 @@ impl LayoutEngine {
                                             nested_table, para_y_before_lines, nested_h, self.dpi,
                                         ))
                                         .flatten();
-                                    let nested_origin = if stored_nested_block_frame
+                                    let nested_origin = if let Some((top, _)) = pushed_host_text {
+                                        // 글줄을 띠 아래로 민 표는 문단 위끝이 원점이다.
+                                        NestedTableOrigin::Paragraph(top)
+                                    } else if stored_nested_block_frame
                                         .is_some_and(|(host, _)| host == cp_idx)
                                     {
                                         // 현재 행 조각이 자식 원점과 종료 줄을 함께 소유한다.
@@ -6169,6 +6232,9 @@ impl LayoutEngine {
                                         // 저장 호스트가 이미 예약한 표와 흐름 밖의 겹침 표는
                                         // 후속 문단의 원점을 한 번 더 전진시키지 않는다.
                                         para_y = flow_end;
+                                    }
+                                    if let Some((_, text_end)) = pushed_host_text {
+                                        para_y = para_y.max(text_end);
                                     }
                                     has_preceding_text = true;
                                 }
