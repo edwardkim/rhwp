@@ -1,0 +1,233 @@
+{
+  "source_git_commit": "bae09cf64a2db153b26766c47881ac3c56aaaa3e",
+  "parent_git_commit": "530bd909b27a5b50b1d3bd8b58697ae9d9d3d18c",
+  "locked_wasm_artifacts": {
+    "rhwp.js": {
+      "sha256": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+      "bytes": 646389
+    },
+    "rhwp_bg.wasm": {
+      "sha256": "a7e2e319ac32da79561e1c6487a3330402ee415775c3820fdd1dad210c8232ff",
+      "bytes": 29095202
+    }
+  },
+  "native_skia_binary_sha256": "fa023f0b2e0582da1a64cd93633dfb80d0b4e97cbc1dc091782a8bfe9ad6a809",
+  "fixtures_sha256": {
+    "samples/tac-img-02.hwpx": "aefaf3913470056723e8e58e0fb8f8ae4054cb57b31bc764a6dba5d6c8df2975",
+    "pdf/tac-img-02-hwpx-2024.pdf": "ac09959a062b0d71f41ddd51f30c190e55995f5c4af2edc13e8f55ea0904604c"
+  },
+  "chromium_version": "158.0.8127.18",
+  "wasm_consumption": [
+    {
+      "phase": "app initialization",
+      "observed_response_sha256": "a7e2e319ac32da79561e1c6487a3330402ee415775c3820fdd1dad210c8232ff",
+      "http_status": 200
+    },
+    {
+      "phase": "app initialization",
+      "observed_response_sha256": "a7e2e319ac32da79561e1c6487a3330402ee415775c3820fdd1dad210c8232ff",
+      "http_status": 200
+    }
+  ],
+  "capture_viewport": {
+    "width": 1600,
+    "height": 1200,
+    "device_scale_factor": 1
+  },
+  "capture_contexts": {
+    "optimized": {
+      "backend": "canvas2d",
+      "profile": "screen",
+      "supplemental_canvas_metrics": true,
+      "page_count": 66,
+      "navigation_page": 14,
+      "navigation_query_methods": [
+        "getCanvasPageOverlayImages",
+        "getCanvasPageOverlayImages",
+        "getCanvasPageFlowImageOps"
+      ],
+      "navigation_query_bytes": 1835
+    },
+    "legacy": {
+      "backend": "canvas2d",
+      "profile": "screen",
+      "supplemental_canvas_metrics": true,
+      "page_count": 66,
+      "navigation_page": 14,
+      "navigation_query_methods": [
+        "getCanvasPageLayerTree",
+        "getCanvasPageLayerTree",
+        "getCanvasPageLayerTree"
+      ],
+      "navigation_query_bytes": 2360970
+    }
+  },
+  "flow_metadata": {
+    "pages_checked": 66,
+    "pages_with_flow_images": 26,
+    "flow_images": 33,
+    "maximum_coordinate_difference_px": 5.684341886080802e-14
+  },
+  "focus_pages": {
+    "1": {
+      "dom_images": 1,
+      "routes": {
+        "optimized": {
+          "cold": {
+            "getCanvasPageOverlayImages": {
+              "calls": 1,
+              "utf8_or_binary_bytes": 216,
+              "median_measured_method_ms": 0
+            },
+            "getCanvasPageFlowImageOps": {
+              "calls": 1,
+              "utf8_or_binary_bytes": 482,
+              "median_measured_method_ms": 0
+            }
+          },
+          "warm": {
+            "getCanvasPageOverlayImages": {
+              "calls": 9,
+              "utf8_or_binary_bytes": 1944,
+              "median_measured_method_ms": 0
+            },
+            "getCanvasPageFlowImageOps": {
+              "calls": 9,
+              "utf8_or_binary_bytes": 4338,
+              "median_measured_method_ms": 0.1
+            }
+          }
+        },
+        "legacy": {
+          "cold": {
+            "getCanvasPageLayerTree": {
+              "calls": 2,
+              "utf8_or_binary_bytes": 335066,
+              "median_measured_method_ms": 0.5
+            }
+          },
+          "warm": {
+            "getCanvasPageLayerTree": {
+              "calls": 18,
+              "utf8_or_binary_bytes": 3015594,
+              "median_measured_method_ms": 0.2
+            }
+          }
+        }
+      }
+    },
+    "14": {
+      "dom_images": 3,
+      "routes": {
+        "optimized": {
+          "cold": {
+            "getCanvasPageOverlayImages": {
+              "calls": 1,
+              "utf8_or_binary_bytes": 216,
+              "median_measured_method_ms": 0.1
+            },
+            "getCanvasPageFlowImageOps": {
+              "calls": 1,
+              "utf8_or_binary_bytes": 1403,
+              "median_measured_method_ms": 0.1
+            }
+          },
+          "warm": {
+            "getCanvasPageOverlayImages": {
+              "calls": 9,
+              "utf8_or_binary_bytes": 1944,
+              "median_measured_method_ms": 0
+            },
+            "getCanvasPageFlowImageOps": {
+              "calls": 9,
+              "utf8_or_binary_bytes": 12627,
+              "median_measured_method_ms": 0.1
+            }
+          }
+        },
+        "legacy": {
+          "cold": {
+            "getCanvasPageLayerTree": {
+              "calls": 2,
+              "utf8_or_binary_bytes": 1573980,
+              "median_measured_method_ms": 4.95
+            }
+          },
+          "warm": {
+            "getCanvasPageLayerTree": {
+              "calls": 18,
+              "utf8_or_binary_bytes": 14165820,
+              "median_measured_method_ms": 8.05
+            }
+          }
+        }
+      }
+    }
+  },
+  "pixel_comparison": {
+    "1": {
+      "width": 794,
+      "height": 1123,
+      "unequalPixels": 0,
+      "maxChannelDifference": 0,
+      "optimizedPixelSha": "216ebf465618566b6cdecb55d189223a4890883a0a1af764d4c07337b3591578",
+      "fallbackPixelSha": "216ebf465618566b6cdecb55d189223a4890883a0a1af764d4c07337b3591578"
+    },
+    "14": {
+      "width": 794,
+      "height": 1123,
+      "unequalPixels": 0,
+      "maxChannelDifference": 0,
+      "optimizedPixelSha": "eb6cff732f564e4cc73a6bb76f2cc5c4d1d15f01fa7c6406362fec0bc9d777c0",
+      "fallbackPixelSha": "eb6cff732f564e4cc73a6bb76f2cc5c4d1d15f01fa7c6406362fec0bc9d777c0"
+    },
+    "19": {
+      "width": 794,
+      "height": 1123,
+      "unequalPixels": 0,
+      "maxChannelDifference": 0,
+      "optimizedPixelSha": "c4e3e96b2acce90c94ded6bc1e225bb2597659f05ccf5971e4bd183b32fd0a1b",
+      "fallbackPixelSha": "c4e3e96b2acce90c94ded6bc1e225bb2597659f05ccf5971e4bd183b32fd0a1b"
+    },
+    "21": {
+      "width": 794,
+      "height": 1123,
+      "unequalPixels": 0,
+      "maxChannelDifference": 0,
+      "optimizedPixelSha": "f8564ca5322b97a7bf0c9a1582b89cb746efad9b42cd9c8501502cffae47b584",
+      "fallbackPixelSha": "f8564ca5322b97a7bf0c9a1582b89cb746efad9b42cd9c8501502cffae47b584"
+    },
+    "26": {
+      "width": 794,
+      "height": 1123,
+      "unequalPixels": 0,
+      "maxChannelDifference": 0,
+      "optimizedPixelSha": "18398b467e910f5164b583aa9fbab4c2899a5ebe947f51fd6a0ea4830aed9811",
+      "fallbackPixelSha": "18398b467e910f5164b583aa9fbab4c2899a5ebe947f51fd6a0ea4830aed9811"
+    },
+    "45": {
+      "width": 794,
+      "height": 1123,
+      "unequalPixels": 0,
+      "maxChannelDifference": 0,
+      "optimizedPixelSha": "a5acc32b9fb666165f1681c582bfa66402dc9a860b33a6eb86e18786f0630841",
+      "fallbackPixelSha": "a5acc32b9fb666165f1681c582bfa66402dc9a860b33a6eb86e18786f0630841"
+    },
+    "46": {
+      "width": 794,
+      "height": 1123,
+      "unequalPixels": 0,
+      "maxChannelDifference": 0,
+      "optimizedPixelSha": "16c093531b877a10c0c6f1822923b062b420f938f57ace3ffb89ee29e107d400",
+      "fallbackPixelSha": "16c093531b877a10c0c6f1822923b062b420f938f57ace3ffb89ee29e107d400"
+    },
+    "53": {
+      "width": 794,
+      "height": 1123,
+      "unequalPixels": 0,
+      "maxChannelDifference": 0,
+      "optimizedPixelSha": "f186e8a281ea02722892c4ed294aa5ed539744fd25535d501184e47c265d8dca",
+      "fallbackPixelSha": "f186e8a281ea02722892c4ed294aa5ed539744fd25535d501184e47c265d8dca"
+    }
+  }
+}
