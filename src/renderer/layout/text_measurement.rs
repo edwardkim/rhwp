@@ -2348,11 +2348,15 @@ fn measure_scalar_advance<'a>(
         let measured_family =
             crate::renderer::legacy_font_advances::measurement_face(metric_family);
         source_hft_metric = font_metrics_data::is_legacy_hft_metric_face(measured_family);
+        // 한컴 2020 Print는 HCI Poppy를 굴림으로 그릴 때 일반 Poppy 전진을
+        // 유지하고 윤곽에 굵게를 적용한다. 확인된 표시 대체에서만 폭을 구분한다.
         let measured_bold = crate::renderer::legacy_font_advances::measurement_bold(
             metric_family,
             style.bold,
             style.regenerated_font_metrics,
-        );
+        ) && !(metric_family == "HCI Poppy"
+            && css_primary_face(display_family) == "Gulim"
+            && !style.italic);
         // 표시할 옛한글 한 음절에 원 프로그램의 가시 호환 글리프가 있으면
         // 다음 글자도 그 글리프의 hmtx 뒤에서 시작한다. 자모 주소는 유지한다.
         let cluster_glyph = (cluster_len[i] > 1)
