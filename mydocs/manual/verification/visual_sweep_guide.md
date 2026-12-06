@@ -468,6 +468,23 @@ CDP `SystemInfo.getInfo`의 `gpu.featureStatus`를 함께 확인한다. 소프�
 따른다. 로컬 `devel`이 최신 `upstream/devel`과 일치하면 기본 작업공간에서 빌드하고 기준을 `output`에
 고정한다. 실제 변경 경계의 출력으로 각 산출물의 소유를 확인한 뒤 시각 비교에 사용한다.
 
+##### 글꼴 공급이 바뀐 경우의 대표 쪽 진단
+
+공급 환경을 변경했다면 대표 쪽에서 기존 전쪽 명령과 같은 인자를 사용하되 `--page N`과 새
+`--out`을 지정한다. 해당 프로세스의 `RHWP_REVIEW_FONT_GLYPH`에는 확인할 문자 하나를 설정한다.
+Native는 대표 쪽의 실제 fallback 선택을 기록한다. WASM은 그 문자가 포함된 Canvas 그리기의 CSS
+글꼴 요청과, 같은 브라우저에서 해당 문자·스타일로 별도 요소를 그렸을 때 CDP가 보고한 face를
+기록한다. 경로로 그리는 글자나 관측 없는 글자는 직접 확대 판독한다.
+
+~~~sh
+python3 scripts/review_font_preflight.py visual --document <공식-key> --part <대표-쪽-실행>/silhouette-parts/pNNNN-NNNN --record <검토-output>/reference-fonts.json
+python3 scripts/review_font_preflight.py visual --document <공식-key> --part <재측정-쪽-실행>/silhouette-parts/pNNNN-NNNN --against <검토-output>/reference-fonts.json
+~~~
+
+기준 관측은 같은 backend에서 실제 출력과 선택 기록을 확인한 뒤 보존한다. 공급 파일을
+공식 매니페스트와 대조하고, 불일치는 전쪽 시작 전 진단에 사용한다. 환경별 하한·독립 Print 판독·
+최종 후보 전쪽 검사와 글꼴 예외 판정은 기존 절차를 따른다. 전쪽 실행 전에 진단용 글리프 환경 변수를 해제한다.
+
 ### macOS 외부 연결 그림 공급
 
 Linux·Windows에서 사용한 검증 명령이나 manifest를 Mac으로 옮길 때는 연결 그림의
@@ -702,6 +719,11 @@ raw SVG만 붙이면 macOS의 legacy `휴먼명조` 등의 설치 폰트가 잘�
 SVG 진단의 `wasm/raw_svg`에는 수정 전 WASM SVG, `render_tree`에는 WASM의 분석 트리를 보존한다.
 `wasm/manifest.json`은 Chrome 버전·쪽 수·원 SVG 해시를, `run_manifest.json`은 JS/WASM
 패키지와 exporter 해시를 기록한다. 패키지가 바뀌면 `--resume`은 이전 증적을 거부한다.
+
+WASM PNG 쪽 묶음에서 여러 Chrome 작업자를 사용할 때 `Runtime.callFunctionOn` 시간 초과가
+발생하면, 나머지 작업자를 마친 뒤 실패한 작업자만 원래 쪽·글꼴 배정으로 한 번씩 다시 실행한다.
+같은 작업자가 또 실패하거나 단독 작업자에서 시간 초과가 나면 기존 중단·재개 절차를 따른다.
+
 WASM의 쪽 수가 Native와 달라도 Native의 페이지 구성을 강제하지 않으며, 실제 WASM SVG와
 render tree 중 한 쪽이 누락되면 성공으로 처리하지 않는다. 패키지 빌드는 Sweep 실행 전에 완료한다.
 

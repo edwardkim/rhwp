@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
-def capture(*args: str) -> str:
-    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+def capture(*args: str, cwd: Path = ROOT) -> str:
+    return subprocess.check_output(args, cwd=cwd, text=True).strip()
 
 
 def digest(path: Path) -> str:
@@ -38,10 +38,13 @@ def observe(line: str, elapsed: float, events: dict, commands: dict) -> None:
             events.setdefault(key, elapsed)
     # wasm-pack 0.15.0 child::run logs the actual executable and arguments.
     if "wasm_pack::child" in line and "Running " in line:
-        argv = shlex.split(line.split("Running ", 1)[1].strip())
-        if (argv and Path(argv[0]).name in {"wasm-opt", "wasm-bindgen"}
+        command_text = line.split("Running ", 1)[1].strip()
+        argv = shlex.split(command_text, posix=os.name != "nt")
+        if os.name == "nt":
+            argv = [arg.strip('"') for arg in argv]
+        if (argv and Path(argv[0]).stem in {"wasm-opt", "wasm-bindgen"}
                 and argv[1:] != ["--version"]):
-            commands[Path(argv[0]).name] = argv
+            commands[Path(argv[0]).stem] = argv
 
 
 def intervals(events: dict, total: float) -> dict:
@@ -90,7 +93,11 @@ def main() -> int:
     parser.add_argument("--describe-build", action="store_true",
                         help="Emit resolved configuration for GitHub step outputs; do not build")
     parser.add_argument("--output", type=Path, default=ROOT / "output/render-diff-build")
+    parser.add_argument("--source-dir", type=Path, default=ROOT)
+    parser.add_argument("--package-dir", type=Path, help="Build directly into a private package directory")
     args = parser.parse_args()
+    source = args.source_dir.resolve()
+    package = args.package_dir.resolve() if args.package_dir else source / "pkg"
     try:
         configuration = build_configuration(args.profile, args.build_mode)
     except ValueError as error:
@@ -103,20 +110,25 @@ def main() -> int:
     manifest_path = args.output / "build.json"
     # A failed rerun must never expose the previous successful manifest.
     manifest_path.unlink(missing_ok=True)
-    command = ["sh", "scripts/wasm-pack-locked.sh", "--target", "web", f"--{args.profile}"]
+    wrapper = "scripts/wasm-pack-locked.ps1" if os.name == "nt" else "scripts/wasm-pack-locked.sh"
+    command = (["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", wrapper]
+               if os.name == "nt" else ["sh", wrapper])
+    command += ["--target", "web", f"--{args.profile}"]
+    if args.package_dir:
+        command += ["--out-dir", str(package)]
     result = {
-        "source_sha": capture("git", "rev-parse", "HEAD"),
-        "source_dirty": bool(capture("git", "status", "--porcelain", "--untracked-files=no")),
+        "source_sha": capture("git", "rev-parse", "HEAD", cwd=source),
+        "source_dirty": bool(capture("git", "status", "--porcelain", "--untracked-files=no", cwd=source)),
         "profile": args.profile,
         "build_configuration": configuration,
         "command": command,
-        "rustc": capture("rustc", "--version"),
-        "wasm_pack": capture("wasm-pack", "--version"),
+        "rustc": capture("rustc", "--version", cwd=source),
+        "wasm_pack": capture("wasm-pack", "--version", cwd=source),
         "cargo_cache_hit": os.environ.get("RHWP_CARGO_CACHE_HIT", "unknown"),
         "cargo_cache_matched_key": os.environ.get("RHWP_CARGO_CACHE_MATCHED_KEY", "unknown"),
-        "cargo_lock_sha256": digest(ROOT / "Cargo.lock"),
-        "cargo_manifest_sha256": digest(ROOT / "Cargo.toml"),
-        "wrapper_sha256": digest(ROOT / "scripts/wasm-pack-locked.sh"),
+        "cargo_lock_sha256": digest(source / "Cargo.lock"),
+        "cargo_manifest_sha256": digest(source / "Cargo.toml"),
+        "wrapper_sha256": digest(source / wrapper),
         "runner": {"platform": platform.platform(), "logical_cpus": os.cpu_count(),
                    "image": os.environ.get("ImageOS"), "image_version": os.environ.get("ImageVersion"),
                    "cpu_model": next((line.split(":", 1)[1].strip() for line in
@@ -132,7 +144,7 @@ def main() -> int:
     started = time.monotonic()
     try:
         with (args.output / "build.log").open("w") as log:
-            child = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE,
+            child = subprocess.Popen(command, cwd=source, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True,
                                      env={**os.environ, "RUST_LOG": "wasm_pack::child=info",
                                           "RHWP_WASM_CDYLIB_ONLY": configuration["cdylib_only"]})
@@ -154,7 +166,7 @@ def main() -> int:
             for name, argv in commands.items()
         }
         result["artifacts"] = {
-            name: {"sha256": digest(ROOT / "pkg" / name), "bytes": (ROOT / "pkg" / name).stat().st_size}
+            name: {"sha256": digest(package / name), "bytes": (package / name).stat().st_size}
             for name in ("rhwp.js", "rhwp_bg.wasm")
         }
         result["success"] = True
