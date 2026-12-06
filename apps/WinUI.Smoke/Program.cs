@@ -1,6 +1,12 @@
 using System.Security.Cryptography;
 using Rhwp.WinUI;
 
+if (args is ["--save-history-contract-only"])
+{
+    await EditorSmoke.CheckSavedHistoryAsync();
+    return;
+}
+
 if (args is ["--local-agent-contract-only"])
 {
     await LocalAgentSmoke.RunAsync();
