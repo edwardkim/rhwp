@@ -129,6 +129,24 @@ export async function createPrintCaptureCanvas(page) {
   return page.$eval('#page', preparePrintReadbackCanvas);
 }
 
+// Keep each browser's original page assignment: it also determines its font supply.
+export async function runSweepWorkers(count, worker) {
+  const results = await Promise.all(Array.from({length: count}, async (_, index) => {
+    try {
+      return await worker(index);
+    } catch (error) {
+      if (count === 1 || error?.name !== 'ProtocolError' ||
+          !/^Runtime\.callFunctionOn timed out\b/.test(error.message)) throw error;
+      console.warn(`Canvas worker ${index + 1}/${count} timed out; retrying after the other workers finish`);
+      return null;
+    }
+  }));
+  for (const [index, result] of results.entries()) {
+    if (result === null) results[index] = await worker(index);
+  }
+  return results.filter(Boolean);
+}
+
 async function main() {
   const pkg = option('--pkg'), input = option('--input'), output = option('--out');
   const settings = JSON.parse(readFileSync(option('--options'), 'utf8'));
@@ -194,13 +212,14 @@ async function main() {
   let environmentSignature;
   let fontEnvironment;
   const browsers = new Set();
-  const pageRecords = [];
-  const workers = [];
   const workerCount = wanted ? Math.min(settings.workers, wanted.length) : settings.workers;
   mkdirSync(join(output, 'rhwp_png'), {recursive: true});
   mkdirSync(join(output, 'render_tree'), {recursive: true});
   try {
+    rmSync(join(output, 'wasm-export-complete.json'), {force: true});
     async function worker(index) {
+      const pageRecords = [];
+      const workers = [];
       const userDataDir = createSweepBrowserProfile(output, index);
       let browser;
       try {
@@ -567,6 +586,7 @@ async function main() {
           delete globalThis.sweepDocument;
           delete globalThis.sweepPagePaintFonts;
         });
+        return {workers, pageRecords};
       } finally {
         if (browser) {
           // 종료에 실패하면 활성 프로필을 지우지 않고 바깥 finally가 다시 닫게 둔다.
@@ -581,7 +601,9 @@ async function main() {
         }
       }
     }
-    await Promise.all(Array.from({length: workerCount}, (_, index) => worker(index)));
+    const completed = await runSweepWorkers(workerCount, worker);
+    const workers = completed.flatMap(result => result.workers);
+    const pageRecords = completed.flatMap(result => result.pageRecords);
     const expected = wanted || Array.from({length: pageCount}, (_, i) => i + 1);
     if (pageRecords.length !== expected.length || new Set(pageRecords.map(p => p.page)).size !== expected.length) throw Error('WASM PNG 쪽 누락·중복');
     writeFileSync(join(output, 'wasm-export-complete.json'), JSON.stringify({

@@ -719,6 +719,11 @@ raw SVG만 붙이면 macOS의 legacy `휴먼명조` 등의 설치 폰트가 잘�
 SVG 진단의 `wasm/raw_svg`에는 수정 전 WASM SVG, `render_tree`에는 WASM의 분석 트리를 보존한다.
 `wasm/manifest.json`은 Chrome 버전·쪽 수·원 SVG 해시를, `run_manifest.json`은 JS/WASM
 패키지와 exporter 해시를 기록한다. 패키지가 바뀌면 `--resume`은 이전 증적을 거부한다.
+
+WASM PNG 쪽 묶음에서 여러 Chrome 작업자를 사용할 때 `Runtime.callFunctionOn` 시간 초과가
+발생하면, 나머지 작업자를 마친 뒤 실패한 작업자만 원래 쪽·글꼴 배정으로 한 번씩 다시 실행한다.
+같은 작업자가 또 실패하거나 단독 작업자에서 시간 초과가 나면 기존 중단·재개 절차를 따른다.
+
 WASM의 쪽 수가 Native와 달라도 Native의 페이지 구성을 강제하지 않으며, 실제 WASM SVG와
 render tree 중 한 쪽이 누락되면 성공으로 처리하지 않는다. 패키지 빌드는 Sweep 실행 전에 완료한다.
 
