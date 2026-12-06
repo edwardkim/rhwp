@@ -1783,7 +1783,10 @@ jobs:
         run: |
           set -euo pipefail
           tested_sha="$(git rev-parse HEAD)"
-          [[ "${tested_sha}" == "${GITHUB_SHA}" ]]
+          if [[ "${tested_sha}" != "${GITHUB_SHA}" ]]; then
+            echo 'Cannot record Native Skia promotion evidence: checkout SHA does not match GITHUB_SHA.' >&2
+            exit 1
+          fi
           tree_sha="$(git rev-parse 'HEAD^{tree}')"
           printf '%s\n' "${tree_sha}" > "${RUNNER_TEMP}/native-skia-promotion-tree.txt"
           printf 'artifact_name=native-skia-promotion-v1-%s-%s-%s-%s\n' \
@@ -1806,7 +1809,10 @@ jobs:
         run: |
           set -euo pipefail
           tested_sha="$(git rev-parse HEAD)"
-          [[ "${tested_sha}" == "${GITHUB_SHA}" ]]
+          if [[ "${tested_sha}" != "${GITHUB_SHA}" ]]; then
+            echo 'Cannot record devel regression evidence: checkout SHA does not match GITHUB_SHA.' >&2
+            exit 1
+          fi
           tree_sha="$(git rev-parse 'HEAD^{tree}')"
           printf '%s\n' "${tree_sha}" > "${RUNNER_TEMP}/devel-regression-tree.txt"
           printf 'artifact_name=devel-regression-v1-%s-%s-%s\n' \
