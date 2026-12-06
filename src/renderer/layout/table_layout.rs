@@ -9997,9 +9997,24 @@ impl LayoutEngine {
                                                 topbottom_flow_vertical_offset_hu(&pic.common),
                                                 self.dpi,
                                             );
+                                            // [#9833] 그림이 자기 빈 줄을 밀어낸 칸은 그림과 그
+                                            // 밀린 줄이 한 내용 묶음이다. 한/글은 그 묶음을 칸
+                                            // 가운데에 둔다(07362 590쪽 안쪽 칸: 그림 8949 + 밀린
+                                            // 줄 1100 = 칸 높이 134px, 그림 위끝 = 칸 위끝).
+                                            let block_h = if vpos_is_this_floats_own_displacement {
+                                                para.line_segs.first().map_or(aligned_visual_h, |seg| {
+                                                    aligned_visual_h.max(
+                                                        hwpunit_to_px(
+                                                            seg.vertical_pos + seg.line_height,
+                                                            self.dpi,
+                                                        ) - flow_offset,
+                                                    )
+                                                })
+                                            } else {
+                                                aligned_visual_h
+                                            };
                                             content_top
-                                                + (inner_height - aligned_visual_h + flow_offset)
-                                                    / 2.0
+                                                + (inner_height - block_h + flow_offset) / 2.0
                                         }
                                         VerticalAlign::Bottom => {
                                             content_top + inner_height - aligned_visual_h - v_off
