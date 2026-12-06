@@ -2177,7 +2177,7 @@ impl DocumentCore {
         for (index, &page_num) in page_nums.iter().enumerate() {
             let prepare_error = |error| page_error(index, page_num, error);
             let tree = self
-                .build_page_layer_tree_with_profile(page_num, profile)
+                .build_page_layer_tree_shared_with_profile(page_num, profile)
                 .map_err(prepare_error)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);
