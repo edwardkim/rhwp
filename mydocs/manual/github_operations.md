@@ -601,6 +601,28 @@ verify-only run은
 않는다. 따라서 promotion preflight 성공을 정식 tag의 package publish 성공으로 해석하지 않고,
 다음 release의 exact tag run에서 `release-publish-evidence`와 네 공개 채널을 별도로 확인한다.
 
+#### 동일 트리의 릴리즈 회귀 재사용
+
+`edwardkim`이 `devel`의 exact SHA에서 `ci.yml`을 `release_grade=false`로 실행해 회귀 증거를 만든다.
+Native Skia 검사 뒤 실제 checkout의 commit과 tree를
+`devel-regression-v1-<attempt>-<commit>-<tree>` artifact에 기록한다. 보관 기간은 7일이다.
+
+같은 저장소의 `devel → main` PR은 GitHub가 생성한 병합 커밋의 부모와 tree를 확인한다.
+태그에서는 `release-regression-promotion-v1-<PR>-<attempt>-<commit>` artifact로 승격 PR에서 검사한
+병합 tree를 태그 커밋과 대조하고, 승격 PR의 `Workflow promotion preflight`와 `Build & Test`가
+병합 전에 성공했는지 검증한다. 이 artifact도 7일 동안 보관한다. 양쪽 모두 병합 tree와 `devel` tree가 같고, 해당
+수동 CI attempt에서 아래 검사를 모두 통과했을 때 회귀를 재사용한다.
+
+- Rust archive A–E의 빌드와 실행, archive별 테스트 수 합계, lint
+- Native Skia 전체 검사와 checkout 증거 업로드
+- 프런트엔드 패키지와 Canvas 검사
+
+`Build & Test` 로그에 원본 run ID, attempt, tree를 남긴다. 불일치·만료·실패·API 오류가 있으면 기존
+실행 경로를 사용한다. 태그의 기존 Native Skia 재사용 경로도 이때 적용된다.
+수동 실행과 승격 PR은 `release-test` 프로필로 제품 회귀를 검사하며, 실제 `release` 프로필 배포물은
+기존 Release Binary에서 빌드하고 검사한다. 승격 사전검사, CodeQL, WASM Build, 다른 workflow와
+외부 게시 검증은 기존 조건으로 실행한다.
+
 ### 7.7 CI Impact Policy Controller 실패 진단 읽기 (#6899)
 
 Controller가 빨간색이라고 해서 Controller 코드 자체의 장애인 것은 아니다. 선행 CI·CodeQL·Render Diff의
