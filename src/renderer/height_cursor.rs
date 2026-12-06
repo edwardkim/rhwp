@@ -1968,6 +1968,39 @@ impl HeightCursor {
             {
                 v
             }
+            // [#9833] 자리차지 표 host 의 문단 상단은 앞 문단의 아래 간격 **뒤**다. 저장 사다리가
+            // `앞 줄 끝 + 앞 아래 간격 + 현재 위 간격` 으로 그 간격을 증명할 때만 더한다(07362
+            // 397쪽 문단 3298: 24264 + 300 + 1200 = 25764, 한/글 2020 표 상자 위 = 24564 + 141).
+            // 글자 있는 host 는 본문 줄이 이 상단에서 앞 간격을 다시 소비하므로 제외한다(167쪽
+            // 문단 7.976 의 글줄이 7px 올라갔다).
+            _ if curr_has_topbottom_para_table
+                && !self.session_edited
+                && !paragraphs.get(item_para).is_some_and(para_has_visible_text)
+                && curr_first_vpos.is_some_and(|first| {
+                    let after = styles
+                        .para_styles
+                        .get(prev_para.para_shape_id as usize)
+                        .map_or(0, |style| {
+                            (style.spacing_after.max(0.0) * 7200.0 / self.dpi).round() as i32
+                        });
+                    // 표 조각 항목은 `curr_sb` 를 0 으로 두므로 문단 모양의 위 간격을 직접 읽는다.
+                    let before = paragraphs
+                        .get(item_para)
+                        .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                        .map_or(0, |style| {
+                            (style.spacing_before.max(0.0) * 7200.0 / self.dpi).round() as i32
+                        });
+                    after > 0 && first == prev_vpos_end + after + before
+                }) =>
+            {
+                prev_vpos_end
+                    + styles
+                        .para_styles
+                        .get(prev_para.para_shape_id as usize)
+                        .map_or(0, |style| {
+                            (style.spacing_after.max(0.0) * 7200.0 / self.dpi).round() as i32
+                        })
+            }
             _ => prev_vpos_end,
         };
         // [#7351] 자리차지 표 호스트는 첫 줄 vpos 대신 앞 줄 끝(`prev_vpos_end`)을 쓴다 — 저장
