@@ -1866,7 +1866,19 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout frontend source
+        if: ${{ needs.preflight.outputs.frontend_canvas_required != 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # #9956: Canvas 검증 경로에서 읽지 않는 PR 검토 증적을 체크아웃에서 제외한다.
+      - name: Checkout frontend source for Canvas gates
+        if: ${{ needs.preflight.outputs.frontend_canvas_required == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/
 
       # WASM 링크 전에 archive/Native와 같은 공간 기준으로 미사용 도구만 정리한다.
       - name: Free disk space (remove unused pre-installed toolchains)
