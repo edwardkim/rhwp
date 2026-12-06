@@ -1,40 +1,37 @@
 # @rhwp/editor
 
-> **0.9.2 배포 준비:** 최신 변경·기여자·지원 범위는 [릴리즈 노트](https://github.com/edwardkim/rhwp/blob/main/mydocs/release/release_notes_v0.9.2.md)를 참고하세요. 실제 설치 가능 버전은 해당 배포 채널에서 확인합니다.
-
-**알(R), 모두의 한글** — 3줄로 HWP 에디터를 웹 페이지에 임베드
-
 [![npm](https://img.shields.io/npm/v/@rhwp/editor)](https://www.npmjs.com/package/@rhwp/editor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-웹 페이지에 HWP 에디터를 통째로 임베드합니다.
-메뉴, 툴바, 서식, 표 편집 — rhwp-studio의 모든 기능을 그대로 사용할 수 있습니다.
+호스팅된 rhwp-studio를 iframe으로 연결하는 JavaScript SDK입니다. 메뉴와 도구 모음이 있는 편집 화면에서
+HWP·HWPX를 열고 서식과 표를 편집할 수 있습니다. UI 없이 문서를 직접 처리하려면
+[@rhwp/core](https://www.npmjs.com/package/@rhwp/core)를 사용하세요.
+버전별 변경 사항과 기여자는 [릴리즈 노트](https://github.com/edwardkim/rhwp/releases)에서 확인할 수 있습니다.
 
-SDK는 지원되는 Studio와 `MessageChannel` v1을 협상해 binary를 transferable로 전송합니다.
-구버전 Studio에는 기존 `postMessage` protocol로 자동 전환되며 기존 공개 API는 유지됩니다.
-`getRendererDiagnostics()`는 `renderer-diagnostics-v1` capability를 협상한 Studio에서만 사용할 수 있습니다.
-`getFontDecisionTrace()`는 `font-decision-trace-v1` capability를 협상한 Studio에서만 사용할 수 있으며,
-현재 snapshot을 읽을 뿐 font load, 권한 요청, repaint 또는 backend 변경을 시작하지 않습니다.
-호스트와 `studioUrl`은 HTTP(S) origin만 지원합니다. `file:`, `data:`, 브라우저 확장처럼
-origin이 `null`이거나 불투명한 환경의 연결은 SDK와 Studio 양쪽에서 거부합니다.
+## 빠른 시작
 
-> **[온라인 데모](https://edwardkim.github.io/rhwp/)** 에서 먼저 체험해보세요.
-
-## 설치
+Node.js 24와 Vite로 편집기를 실행합니다. Vite가 `@rhwp/editor` 모듈을 브라우저가 읽을 수 있는 경로로 변환합니다.
 
 ```bash
+mkdir my-hwp-editor
+cd my-hwp-editor
+npm init -y
 npm install @rhwp/editor
+npm install --save-dev vite
 ```
 
-## 빠른 시작 — 3줄이면 충분합니다
+프로젝트 루트에 `index.html`을 작성합니다.
 
 ```html
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>내 HWP 에디터</title>
   <style>
-    #editor { width: 100%; height: 100vh; }
+    body { margin: 0; }
+    #editor { height: 100vh; }
   </style>
 </head>
 <body>
@@ -48,7 +45,16 @@ npm install @rhwp/editor
 </html>
 ```
 
-이것만으로 메뉴바, 툴바, 편집 영역, 상태 표시줄이 포함된 완전한 HWP 에디터가 표시됩니다.
+```bash
+npx vite --port 3000
+```
+
+브라우저에서 `http://localhost:3000`을 열면 [공개 Studio](https://edwardkim.github.io/rhwp/)가
+iframe에 표시됩니다. Studio를 직접 운영하는 경우 [자체 호스팅](#자체-호스팅)의 `studioUrl`을 지정하세요.
+
+SDK는 지원되는 Studio와 `MessageChannel` v1을 협상해 바이너리 데이터를 transferable로 전송합니다.
+구버전 Studio와 연결하면 기존 `postMessage` 경로로 전환합니다. 호스트와 `studioUrl`은 HTTP(S) URL을
+사용합니다. `file:`·`data:` 등 불투명한 origin의 연결은 SDK와 Studio 양쪽에서 거부합니다.
 
 ## 웹페이지에서 JavaScript 로 제어하기 — `createStudio`
 
@@ -109,13 +115,26 @@ studio.destroy();
 cd rhwp-studio && npm run gate:bridge
 ```
 
-## PDF 가져오기 (0.9.2)
+## PDF 가져오기
 
-0.9.2 Studio를 `viewerUrl`에 호스팅한 뒤 `loadFile(pdfBytes, 'input.pdf',
-{ suppressDialogs: false })`로 엽니다. PDF 설정·필요한 암호·쪽별 진행률과 취소는 Studio에서
-처리합니다. 사용자 응답을 기다리므로 필요하면 `createEditor`의 `requestTimeoutMs`를 늘립니다.
-이 값과 PDF Worker 시간 제한은 별개이며 `suppressDialogs`가 PDF 선택창을 없애지는 않습니다.
-이 패키지는 iframe wrapper이므로 패키지 업데이트와 호스팅 Studio 업데이트를 함께 진행합니다.
+PDF를 가져올 수 있는 Studio를 `studioUrl`로 지정합니다. `pdfBytes`는 PDF 파일에서 읽은 `ArrayBuffer`
+또는 `Uint8Array`입니다. 아래의 `/studio/`는 호스트와 같은 사이트에 Studio를 배포한 예시 경로입니다.
+
+```javascript
+import { createEditor } from '@rhwp/editor';
+
+const editor = await createEditor('#editor', {
+  studioUrl: '/studio/',
+  requestTimeoutMs: 300_000,
+});
+await editor.loadFile(pdfBytes, 'input.pdf', { suppressDialogs: false });
+const hwpx = await editor.exportHwpx();
+```
+
+연결된 Studio에서 쪽별 진행률과 취소를 제공합니다. 사용자가 PDF 설정과 필요한 열기 암호 입력, 로컬 글꼴
+선택을 마치면 `loadFile()`이 완료됩니다. `requestTimeoutMs`는 호스트 요청의 대기 시간이며 Studio의
+PDF Worker 제한 시간은 별도입니다.
+SDK를 업데이트할 때는 호스팅한 Studio도 호환되는 릴리즈로 맞춥니다.
 [CLI·Rust·WASM·Worker 시작 예제](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/pdf_developer_onboarding.md)
 와 [English guide](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/pdf_developer_onboarding_EN.md)를 참고하세요.
 
@@ -637,124 +656,47 @@ setInterval(() => {
 }, 1500);
 ```
 
-## 폰트 안내
+## 글꼴 안내
 
-### 기본 동작 — 별도 설정 없이 사용 가능
+편집 화면의 글꼴은 iframe 안의 Studio가 제공하거나 브라우저에서 사용할 수 있는 글꼴을 선택합니다.
+기본 공개 Studio에는 Noto Sans KR·Pretendard 등 대체 글꼴이 포함됩니다. 로컬 글꼴의 사용 가능 여부와
+실제 선택 결과, 렌더링 환경에 따라 글자 간격과 줄바꿈이 달라질 수 있습니다.
 
-`@rhwp/editor`가 기본으로 연결하는 rhwp-studio 배포본은 오픈소스 폰트를 포함하므로
-**별도 폰트 설정 없이 바로 사용**할 수 있습니다. `@rhwp/editor` 패키지 자체에는 폰트 파일이나
-UI runtime dependency가 포함되지 않습니다.
+자체 배포 시 `dist/`의 `fonts/` 경로도 함께 올립니다. 제공하는 글꼴과 이용 조건은
+[Studio 배포 글꼴 목록](https://github.com/edwardkim/rhwp/blob/main/assets/fonts/FONTS.md)을 참고하세요.
 
-HWP 문서에서 사용된 한컴 전용 폰트(한컴바탕, HY명조 등)는 자동으로 오픈소스 폰트로 폴백됩니다.
+## 자체 호스팅
 
-### 내장 폴백 폰트
-
-| HWP 원본 폰트 | 자동 폴백 |
-|--------------|----------|
-| 한컴바탕, HY명조, 바탕, 궁서 | Noto Serif KR → 나눔명조 → serif |
-| 한컴돋움, HY고딕, 돋움, 굴림 | Noto Sans KR → 나눔고딕 → sans-serif |
-| 함초롬바탕 | Noto Serif KR → 나눔명조 → serif |
-| 함초롬돋움, 맑은 고딕 | Pretendard → Noto Sans KR → sans-serif |
-| Arial, Calibri, Verdana | Pretendard → sans-serif |
-| Times New Roman | Noto Serif KR → serif |
-| Courier New | D2Coding → monospace |
-
-### 폰트 품질
-
-- **내장 폰트만으로 대부분의 HWP 문서를 원본에 가깝게 렌더링**할 수 있습니다
-- 글자 간격이 원본과 미세하게 다를 수 있으나, 문서 내용 열람에는 지장이 없습니다
-- 한컴 전용 폰트가 설치된 PC에서는 원본과 동일하게 표시됩니다
-
-### 셀프 호스팅 시 폰트
-
-저장소의 canonical source는 `assets/fonts/`이고, rhwp-studio build는 이를 배포본의 runtime `fonts/`
-경로로 노출합니다. 셀프 호스팅 서버에서는 이 runtime 경로가 함께 배포되므로 별도 설정 없이
-오픈소스 폰트를 사용합니다. 추가 폰트는 `assets/fonts/`에 WOFF2를 추가하고
-`rhwp-studio/src/core/font-loader.ts`에 `@font-face`와 로딩 정책을 등록해야 합니다.
-
-## 셀프 호스팅
-
-기본적으로 `https://edwardkim.github.io/rhwp/`에 호스팅된 에디터를 사용합니다.
-자체 서버에서 호스팅하려면:
+설치한 SDK와 호환되는 [rhwp 릴리즈 태그](https://github.com/edwardkim/rhwp/releases)에서 빌드합니다.
+[개발 환경 가이드](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/dev_environment_guide.md#wasm-빌드)에 따라
+빌드 도구를 준비한 뒤 저장소 루트에서 WASM 패키지를 먼저 생성합니다.
 
 ```bash
-# rhwp-studio 빌드
+python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard
 cd rhwp-studio
-npm install
-npx vite build --base=/your-path/
-
-# 빌드 결과물(dist/)을 서버에 배포
+npm ci
+npx vite build --base=/studio/
 ```
 
-외부(CDN) 웹폰트를 사용할 수 없는 환경 — 함초롬체 CDN은 비상업적 사용
-조건이므로 상업 환경, 또는 오프라인/폐쇄망 — 에서는 빌드 시점 스위치로
-CDN 로드를 끕니다. 조판(줄바꿈·페이지 분할)은 내장 폰트 메트릭 기준이라
-변하지 않고, 화면 표시만 번들/시스템 글꼴로 대체됩니다:
+`dist/` 전체를 HTTP(S) 서버의 `/studio/`에 배포합니다. 다른 경로에 배포하면 `--base`와 `studioUrl`을
+그 경로에 맞춥니다. 외부 웹 글꼴을 사용하지 않는 환경에서는 Studio 빌드 때 다음 스위치를 적용합니다.
 
 ```bash
-RHWP_DISABLE_EXTERNAL_WEBFONTS=1 npx vite build --base=/your-path/
+RHWP_DISABLE_EXTERNAL_WEBFONTS=1 npx vite build --base=/studio/
 ```
-
-브라우저 확장 storage에 저장된 `disableExternalWebFonts` 설정이 있으면
-그 값이 빌드 스위치보다 우선합니다.
 
 ```javascript
 const editor = await createEditor('#editor', {
-  studioUrl: 'https://your-domain.com/your-path/'
+  studioUrl: 'https://your-domain.com/studio/',
 });
 ```
 
-## 패키지 비교
-
-| 패키지 | 용도 |
-|--------|------|
-| **@rhwp/core** | WASM 파서/렌더러 (직접 API 호출) |
-| **@rhwp/editor** | 완전한 에디터 UI (iframe 임베드) |
-
-- 뷰어만 필요하면 → `@rhwp/core`
-- 편집 기능이 필요하면 → `@rhwp/editor`
-
 ## Third-Party Licenses
 
-이 패키지는 iframe을 통해 rhwp-studio를 임베드하며, 내부적으로 `@rhwp/core` WASM 엔진을 사용합니다.
-
-### Rust 크레이트 (WASM 엔진)
-
-| 크레이트 | 라이선스 |
-|---------|---------|
-| wasm-bindgen / web-sys / js-sys | MIT OR Apache-2.0 |
-| quick-xml | MIT |
-| cfb | MIT |
-| flate2 | MIT OR Apache-2.0 |
-| encoding_rs | (Apache-2.0 OR MIT) AND BSD-3-Clause |
-| usvg / svg2pdf | Apache-2.0 OR MIT |
-| pdf-writer | MIT OR Apache-2.0 |
-| unicode-segmentation / unicode-width | MIT OR Apache-2.0 |
-| image | MIT OR Apache-2.0 |
-
-### 내장 웹 폰트
-
-| 폰트 | 라이선스 |
-|------|---------|
-| Pretendard (Regular, Bold) | SIL Open Font License 1.1 |
-| Noto Sans KR (Regular, Bold) | SIL Open Font License 1.1 |
-| Noto Serif KR (Regular, Bold) | SIL Open Font License 1.1 |
-| 나눔고딕 | SIL Open Font License 1.1 |
-| 나눔명조 | SIL Open Font License 1.1 |
-| 고운바탕 | SIL Open Font License 1.1 |
-| 고운돋움 | SIL Open Font License 1.1 |
-| D2Coding | SIL Open Font License 1.1 |
-
-### 프론트엔드
-
-| 패키지 | 라이선스 |
-|--------|---------|
-| TypeScript | Apache-2.0 |
-| Vite | MIT |
-
-전체 목록: [THIRD_PARTY_LICENSES.md](https://github.com/edwardkim/rhwp/blob/main/THIRD_PARTY_LICENSES.md)
-
-> 모든 의존성은 MIT 라이선스와 호환됩니다.
+`@rhwp/editor` 패키지에는 MIT 라이선스의 JavaScript SDK와 타입 정의가 포함됩니다. Studio UI·WASM·글꼴은
+연결한 Studio 배포본에서 제공합니다. Studio를 자체 배포할 때는 해당 태그의
+[서드파티 고지](https://github.com/edwardkim/rhwp/blob/main/THIRD_PARTY_LICENSES.md)와
+[글꼴 라이선스](https://github.com/edwardkim/rhwp/blob/main/assets/fonts/FONTS.md)를 확인하세요.
 
 ## Notice
 
