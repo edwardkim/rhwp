@@ -327,11 +327,14 @@ pub(crate) fn stored_single_topbottom_pushed_host_top_px(
     available_px: f64,
     dpi: f64,
 ) -> Option<f64> {
-    // 양수 세로 오프셋은 앵커(앞 문단 끝)에서 상자 윗변까지의 거리다. 음수 오프셋은 상자가
-    // 앵커 위로 올라가 host 줄과의 관계가 이 등식으로 정해지지 않는다.
-    let offset = crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset);
-    if offset < 0
-        || table.common.treat_as_char
+    // 양수 세로 오프셋은 앵커(앞 문단 끝)에서 상자 윗변까지의 거리다. 음수 오프셋은 한/글이
+    // 앵커 위로 올리지 않고 0 으로 눌러 저장한다 — 07362 499쪽 문단 7.3869(오프셋 −2946):
+    // 앞 끝 16936 + 141 + 14012 + 141 = host vpos 31230 으로 오프셋 없이 정확히 닫히고,
+    // 한/글 2020 Print 의 표 윗변(≈416.0px)도 본문 189 + 17077HU = 416.6px 이다(종전 414.8).
+    // 아래 등식이 ±2HU 로 닫히지 않는 음수 오프셋은 종전대로 이 증명 밖이다.
+    let offset =
+        crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset).max(0);
+    if table.common.treat_as_char
         || table.caption.is_some()
         || para.line_segs.len() != 1
         || para.stored_text_partition_is_dirty()
