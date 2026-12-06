@@ -1422,7 +1422,7 @@ impl TypesetEngine {
                     let rewound_host_previous_end = (st.profile.hwp5_stored_pagination_layout()
                         && !st.profile.session_edited()
                         && fragment_placement.is_none()
-                        && st.pre_emitted_host_heights.get(&para_idx).is_none())
+                        && !st.pre_emitted_host_heights.contains_key(&para_idx))
                     .then(|| {
                         let previous = input.source.paragraphs_all.get(para_idx.checked_sub(1)?)?;
                         let last = previous.line_segs.last()?;

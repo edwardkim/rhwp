@@ -33,6 +33,7 @@
 //!   정렬하면 글줄 윗변이 464·705·852px 로 PDF(464·705·852)와 같고, 저장 vpos 에 그대로 두면
 //!   2px(96 DPI 0.64px) 위다. 96 DPI raw 는 두 경우 모두 1쪽 100.00·2쪽 99.61·3쪽 100.00 이라
 //!   양쪽 100.00% 쪽의 ±1px 허용으로 첫 줄 위치를 고정한다.
+//!
 //! 증거: `mydocs/pr/assets/issue_9709/{native,wasm,base-native}/rowbreak_cell_negative_step_silhouette.tsv`
 //! 와 같은 폴더의 review·overlay PNG.
 #![cfg(not(target_arch = "wasm32"))]
