@@ -2775,7 +2775,7 @@ pub(crate) struct DirectPdfNavigation<'a> {
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn layer_trees_to_pdf_with_document_navigation(
-    layer_trees: &[crate::paint::PageLayerTree],
+    layer_trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
     links: &[Vec<super::hyperlinks::PdfLink>],
     navigation: DirectPdfNavigation<'_>,
     options: &DirectPdfExportOptions,
