@@ -2728,12 +2728,12 @@ fn measure_scalar_advance<'a>(
                 "notApplicable"
             };
         }
-        // 독립 Print로 확인한 한양신명조/휴먼명조 HFT 굵은 한글은
+        // 독립 Print로 확인한 한양신명조 HFT 굵은 한글은
         // 일반체 폭에 5%를 더해 전진한다. 한양신명조의 전각 bullet과
         // 독립 수동 Print p2로 확인한 굵은 【】에도 같은 추적을 쓴다.
-        // 자산관리규정 Print의 Type3 글리프는 1000폭에 TJ -52.6을 쓰며,
-        // sample16의 수동2024 Print p2 휴먼명조도 Widths1000에 TJ−48/−56이다.
-        // 출력 격자를 포함하면 원본 em의 약1.05배다. 공백·나머지 기호와
+        // 자산관리규정 Print의 Type3 글리프는 1000폭에 TJ -52.6을 쓴다.
+        // 출력 격자를 포함하면 원본 em의 약1.05배다. 휴먼명조는 현재 기준 Print
+        // (sample16 hwp5 2024 포함)에서 굵은 한글도 1em이라 제외한다. 공백·나머지 기호와
         // 실제 TrueType 선택, 별도 Bold 메트릭에는 적용하지 않는다. native_program의
         // 기존 bold_advance가 이 추적을 소유할 때도 두 번 더하지 않는다.
         if style.hft_fullwidth_dot
@@ -2749,11 +2749,10 @@ fn measure_scalar_advance<'a>(
             )
             && embedded.metric.is_some_and(|metric| {
                 metric.bold_fallback
-                    && match metric.metric.name {
-                        "HanyangSinMyeongJo" => true,
-                        "HumanMyeongJo" => ('\u{AC00}'..='\u{D7A3}').contains(&c),
-                        _ => false,
-                    }
+                    // 휴먼명조는 한컴이 설치 TrueType(INPILL+휴먼명조)으로 인쇄하고
+                    // 굵은 한글도 1em 전진이다(mode4 최종보고서 2024 Print 362쪽 14pt
+                    // 굵은 한글 18.67px). HFT Type3로 그리는 한양신명조만 이 추적을 쓴다.
+                    && metric.metric.name == "HanyangSinMyeongJo"
             })
         {
             if let Some(width) = embedded.width_px {
