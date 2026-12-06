@@ -1263,6 +1263,9 @@ impl DocumentCore {
                     );
                     // 캡션 텍스트 최대 폭 = 개체 폭
                     cap.max_width = pic.common.width;
+                    // 크기·간격을 주지 않으면 표 캡션처럼 30mm·3mm로 만든다.
+                    cap.width = 8504;
+                    cap.spacing = 850;
                     pic.caption = Some(cap);
                     caption_created = true;
                     // attr bit 29: 캡션 존재 플래그 (한컴 호환성)

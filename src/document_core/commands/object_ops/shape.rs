@@ -164,8 +164,11 @@ impl DocumentCore {
         {
             let caption_slot = Self::shape_caption_mut(shape);
             if caption_slot.is_none() {
+                // 크기·간격을 주지 않으면 표 캡션처럼 30mm·3mm로 만든다.
                 let mut caption = Caption {
                     max_width: default_max_width,
+                    width: 8504,
+                    spacing: 850,
                     ..Default::default()
                 };
                 // 한컴 12.30에서 그리기 개체 캡션은 그림 캡션처럼 번호 뒤에 마침표가 없다("그림 N").
