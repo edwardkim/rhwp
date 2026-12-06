@@ -2577,7 +2577,7 @@ fn pdf_outlines_do_not_adopt_headings_from_an_omitted_section() {
 }
 
 #[test]
-fn six_conical_print_cells_use_physical_angles_and_remain_closed_for_direct_pdf() {
+fn six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader() {
     use rhwp::paint::RenderProfile;
     use rhwp::renderer::skia::SkiaLayerRenderer;
 
@@ -2636,28 +2636,42 @@ fn six_conical_print_cells_use_physical_angles_and_remain_closed_for_direct_pdf(
                 }
             }
         }
-        let err = doc.render_page_pdf_direct_native(page as u32).unwrap_err();
-        assert!(err.to_string().contains("non-linear gradient fill"));
     }
+    let pdf = doc.render_document_pdf_direct_native().unwrap();
+    assert_complete_pdf(&pdf);
+    let dictionaries = String::from_utf8_lossy(&pdf);
+    assert!(dictionaries.contains("/ShadingType 1"));
+    assert!(dictionaries.contains("/FunctionType 4"));
+    assert!(!dictionaries.contains("/ShadingType 3"));
+    assert!(!dictionaries.contains("/Subtype /Image"));
 }
 
 #[test]
-fn conical_print_admission_preserves_unmeasured_ramps_and_rotations() {
+fn conical_print_admission_rejects_unmeasured_ramps_and_rotations() {
     use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+    use rhwp::renderer::pdf::{
+        preflight_direct_pdf, DirectPdfPreflightLimits, DirectPdfPreflightReason as Reason,
+    };
     use rhwp::renderer::render_tree::{BoundingBox, RectangleNode};
     use rhwp::renderer::{expand_gradient_steps, GradientFillInfo, ShapeStyle};
 
-    let bounds = BoundingBox::new(0.0, 0.0, 120.0, 60.0);
-    for (kind, angle, steps, center, colors, admitted) in [
-        (3, 0, 50, 50, vec![0x00ff00, 0xff0000], true),
-        (3, 90, 50, 50, vec![0x00ff00, 0xff0000], false),
-        (3, 0, 8, 50, vec![0x00ff00, 0xff0000], false),
-        (3, 0, 50, 20, vec![0x00ff00, 0xff0000], false),
-        (3, 0, 50, 50, vec![0x00ff00, 0xffffff, 0xff0000], false),
-        (2, 0, 50, 50, vec![0x00ff00, 0xff0000], false),
-        (4, 0, 50, 50, vec![0x00ff00, 0xff0000], false),
+    let ramp: &[u32] = &[0x00ff00, 0xff0000];
+    let three_colors: &[u32] = &[0x00ff00, 0xffffff, 0xff0000];
+    let unsupported = Some(Reason::UnsupportedGradientType);
+    let collapsed = Some(Reason::InvalidConicalGradientCenter);
+    let large_x = f64::from(1u32 << 27);
+    for (kind, angle, steps, midpoint, colors, x, recognized, rejected) in [
+        (3, 0, 50, 50, ramp, 0.0, true, None),
+        (3, 90, 50, 50, ramp, 0.0, false, unsupported),
+        (3, 0, 8, 50, ramp, 0.0, false, unsupported),
+        (3, 0, 50, 20, ramp, 0.0, false, unsupported),
+        (3, 0, 50, 50, three_colors, 0.0, false, unsupported),
+        (2, 0, 50, 50, ramp, 0.0, false, None),
+        (4, 0, 50, 50, ramp, 0.0, false, unsupported),
+        (3, 0, 50, 50, ramp, large_x, true, collapsed),
     ] {
-        let (colors, positions) = expand_gradient_steps(&colors, &[], steps, center);
+        let bounds = BoundingBox::new(x, 0.0, 120.0, 60.0);
+        let (colors, positions) = expand_gradient_steps(colors, &[], steps, midpoint);
         let gradient = GradientFillInfo {
             gradient_type: kind,
             angle,
@@ -2676,6 +2690,20 @@ fn conical_print_admission_preserves_unmeasured_ramps_and_rotations() {
             LayerNode::leaf(bounds, None, vec![op]),
             RenderProfile::Print,
         );
-        assert_eq!(tree.to_json().contains("\"conicalCenter\""), admitted);
+        assert_eq!(tree.to_json().contains("\"conicalCenter\""), recognized);
+        let report = preflight_direct_pdf(
+            &[tree],
+            &DirectPdfExportOptions::default(),
+            DirectPdfPreflightLimits::default(),
+        );
+        assert_eq!(
+            report
+                .issues
+                .iter()
+                .map(|issue| issue.reason)
+                .collect::<Vec<_>>(),
+            rejected.into_iter().collect::<Vec<_>>(),
+            "kind={kind}, angle={angle}, steps={steps}, midpoint={midpoint}, x={x}"
+        );
     }
 }

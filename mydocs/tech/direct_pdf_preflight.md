@@ -95,11 +95,11 @@ RawSvg 준비와 PDF recording은 기존의 strict export 경로에서 별도로
 
 ## P81: 원형 gradient의 벡터 admission
 
-Type 1 선형에 이어 type 2 원형만 Direct PDF에 허용한다. 배경·사각형·타원·path 모두
+Type 1 선형에 이어 type 2 원형을 Direct PDF에 허용했다. 배경·사각형·타원·path 모두
 Native의 `gradient_paint`가 만드는 Skia radial shader를 PDF canvas에 그대로 기록한다.
 결과에는 표준 PDF의 `/ShadingType 3`과 동심 시작·끝 원이 있어야 하며, 단색 대체나
-전체 면의 이미지 기록은 이 계약에 포함되지 않는다. Type 3의 기존 원형 근사는 실제
-원뿔형의 증명이 아니므로 닫아 둔다. Type 4의 SkSL 사각 shader도 허용하지 않는다.
+전체 면의 이미지 기록은 이 계약에 포함되지 않는다. Type 4의 SkSL 사각 shader는
+허용하지 않는다.
 
 원형의 물리 중심·반경은 Native와 동일한 `gradient_geometry::radial_circle`을
 소비한다. 반경은 중심에서 상자의 가장 먼 모서리까지의 거리다. 가로·세로로 각각
@@ -130,3 +130,18 @@ Native의 `gradient_paint`가 만드는 Skia radial shader를 PDF canvas에 그�
 Native의 같은 원형 shader는 독립적인 모서리 거리 규칙의 색상과 같은 거리의 등색선,
 clip 밖의 투명도와 clip 안의 alpha로 대조한다. 이 합성 계약을 실물 문서나 실제 GPU의
 최종 시각 검증으로 확대해서 해석하지 않는다.
+
+## Type 3 원뿔형 그라디언트
+
+Direct PDF는 [한컴 2020 Print에서 실측한 범위](../../tests/fixtures/gradient/conical-print-measurement.md)의
+`0°`·두 색·`step=50`·`stepCenter=50` 원뿔형 그라디언트를 허용한다.
+Native replay와 동일한 `gradient_geometry::conical_center`로 50단계의 색과 stop을
+확인한다. Skia는 같은 방향별 색을 PDF의 함수 기반 셰이딩으로 기록한다.
+
+회전 각도, 단계 수, 중간점 또는 색 배치가 해당 범위를 벗어나면
+`UnsupportedGradientType`으로 보고한다. 중심이 f32로 표현되지 않거나 중심에서
+시작하는 단위 선분이 한 점으로 합쳐지면 `InvalidConicalGradientCenter`로
+보고한다. 이 선분은 Skia가 PDF sweep shader의 좌표계를 만들 때 사용한다.
+
+`six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader`는
+기존 6쪽 HWPX의 Native 색과 PDF의 벡터 셰이딩 구조를 검사한다.
