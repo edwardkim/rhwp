@@ -58,29 +58,42 @@ pub(super) fn extend(commands: &mut Vec<serde_json::Value>) {
             ]);
             command
         },
-        cmd_json(
-            "export-pdf",
-            "문서를 PDF로 렌더 (svg|direct backend, --json 매니페스트)",
-            &[
-                "-o",
-                "-p",
-                "--backend",
-                "--profile",
-                "--font-path",
-                "--json",
-                "--compat",
-            ],
-            &[
-                "schemaVersion",
-                "source",
-                "format",
-                "backend",
-                "output",
-                "bytes",
-                "pageCount",
-                "renderedCount",
-            ],
-        ),
+        {
+            let mut command = cmd_json(
+                "export-pdf",
+                "문서를 PDF로 렌더하거나 direct backend의 지원 여부를 --preflight로 검사",
+                &[
+                    "-o",
+                    "-p",
+                    "--backend",
+                    "--profile",
+                    "--font-path",
+                    "--json",
+                    "--compat",
+                    "--preflight",
+                ],
+                &[
+                    "schemaVersion",
+                    "source",
+                    "format",
+                    "backend",
+                    "output",
+                    "bytes",
+                    "pageCount",
+                    "renderedCount",
+                ],
+            );
+            command["preflight"] = serde_json::json!({
+                "backend": "direct",
+                "requiresFeature": "native-skia",
+                "available": cfg!(feature = "native-skia"),
+                "recordFields": [
+                    "schemaVersion", "backend", "mode", "admitted", "issues",
+                    "truncated", "limitReached", "workItemsChecked", "limits"
+                ],
+            });
+            command
+        },
         cmd_json(
             "export-markdown",
             "페이지별 텍스트를 Markdown으로 추출 (--json 매니페스트)",
