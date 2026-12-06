@@ -148,6 +148,16 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                     worker,
                 )
 
+    def test_only_library_checkout_excludes_review_pngs(self):
+        library = step_body(self.builder, "Check out library test inputs")
+        integration = step_body(self.builder, "Check out integration test inputs")
+        self.assertIn("if: inputs.target_group == 'lib'", library)
+        self.assertIn("sparse-checkout-cone-mode: false", library)
+        patterns = library.split("sparse-checkout: |", 1)[1].strip().splitlines()
+        self.assertEqual([line.strip() for line in patterns], ["/*", "!/mydocs/pr/assets/**/*.png"])
+        self.assertIn("if: inputs.target_group != 'lib'", integration)
+        self.assertNotIn("sparse-checkout", integration)
+
     def test_library_worker_uses_existing_checkout_and_validates_count(self):
         worker = job_body(self.ci, "test-archive-a-shard-1")
         self.assertNotIn("checkout@", worker)
