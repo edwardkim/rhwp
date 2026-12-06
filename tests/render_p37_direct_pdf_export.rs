@@ -2642,15 +2642,14 @@ fn six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader() {
     let dictionaries = String::from_utf8_lossy(&pdf);
     assert!(dictionaries.contains("/ShadingType 1"));
     assert!(dictionaries.contains("/FunctionType 4"));
-    assert!(!dictionaries.contains("/ShadingType 3"));
-    assert!(!dictionaries.contains("/Subtype /Image"));
 }
 
 #[test]
 fn conical_print_admission_rejects_unmeasured_ramps_and_rotations() {
     use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
     use rhwp::renderer::pdf::{
-        preflight_direct_pdf, DirectPdfPreflightLimits, DirectPdfPreflightReason as Reason,
+        layer_trees_to_pdf, preflight_direct_pdf, DirectPdfPreflightLimits,
+        DirectPdfPreflightReason as Reason,
     };
     use rhwp::renderer::render_tree::{BoundingBox, RectangleNode};
     use rhwp::renderer::{expand_gradient_steps, GradientFillInfo, ShapeStyle};
@@ -2691,11 +2690,13 @@ fn conical_print_admission_rejects_unmeasured_ramps_and_rotations() {
             RenderProfile::Print,
         );
         assert_eq!(tree.to_json().contains("\"conicalCenter\""), recognized);
+        let pages = std::slice::from_ref(&tree);
         let report = preflight_direct_pdf(
-            &[tree],
+            pages,
             &DirectPdfExportOptions::default(),
             DirectPdfPreflightLimits::default(),
         );
+        let should_export_conical = recognized && rejected.is_none();
         assert_eq!(
             report
                 .issues
@@ -2705,5 +2706,19 @@ fn conical_print_admission_rejects_unmeasured_ramps_and_rotations() {
             rejected.into_iter().collect::<Vec<_>>(),
             "kind={kind}, angle={angle}, steps={steps}, midpoint={midpoint}, x={x}"
         );
+        if should_export_conical {
+            assert!(report.is_admitted());
+            // Only this shape can contribute shading or images to the PDF.
+            let pdf = layer_trees_to_pdf(pages).expect("conical-only vector PDF");
+            assert_complete_pdf(&pdf);
+            let dictionaries = String::from_utf8_lossy(&pdf);
+            assert!(dictionaries.contains("/ShadingType 1"));
+            assert!(dictionaries.contains("/FunctionType 4"));
+            assert!(
+                !dictionaries.contains("/ShadingType 3"),
+                "radial substitute"
+            );
+            assert!(!dictionaries.contains("/Subtype /Image"), "raster fallback");
+        }
     }
 }
