@@ -24,8 +24,14 @@ impl TypesetEngine {
     ) -> Option<(f64, f64)> {
         // 일반 행은 앞 조각이 전달한 하단 여백을 따른다. 병합 블록도 예산이
         // 원본 호스트·선언 상자에서 인증한 같은 종료선을 그대로 소비한다.
-        let has_source_bottom = input.start.stored_fragment_body_bottom_inset.is_some()
-            || (scan.split_block_start.is_some() && budget.source_frame_bottom.is_some());
+        //
+        // [#9833] 병합 블록이 아닌 일반 행의 이어진 조각은 첫 조각의 하단 inset을 물려받아
+        // 본문 아래까지 열지 않는다. 한/글 2020 Print는 그 조각을 수용한 내용 끝에서 닫는다
+        // (07362 474~477쪽 표 3736 행 2: 하단 괘선 930·898·927·914, 477쪽은 셀 저장 줄이
+        // 다음 쪽에서 vpos 0으로 재시작하는 컷이다). 본문 아래까지 여는 실제 근거가 있는
+        // 형상은 병합 블록 분할뿐이다(gangseo 3쪽·eogu_geumji의 블록 컷).
+        let has_source_bottom =
+            scan.split_block_start.is_some() && budget.source_frame_bottom.is_some();
         if std::env::var_os("RHWP_DIAG_SCAN").is_some() && scan.split_block_start.is_some() {
             eprintln!(
                 "DIAG_SCAN BLOCK_CLOSING_SOURCE rows={}..{} inset={:?} source={} start_block={} bottom={:?}",
