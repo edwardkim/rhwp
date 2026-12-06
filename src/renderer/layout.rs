@@ -1594,15 +1594,6 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
             .line_segs
             .iter()
             .any(|ls| ls.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
-        // 앞 줄이 글자처럼 취급한 개체를 담으면 한/글은 표를 그 개체 바로 뒤에 둔다
-        // (`pic-in-head-01.hwp` 문단 32: TAC 표 뒤 자리차지 표 — 한/글 2020 Print 10쪽
-        // 한 쪽에 통째, 쪽수 22). 이 규칙은 글줄만 있는 앞 줄에 한정한다.
-        || para.controls.iter().any(|control| match control {
-            Control::Table(other) => other.common.treat_as_char,
-            Control::Picture(picture) => picture.common.treat_as_char,
-            Control::Shape(shape) => shape.common().treat_as_char,
-            _ => false,
-        })
     {
         return None;
     }
