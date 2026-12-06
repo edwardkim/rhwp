@@ -743,35 +743,44 @@ impl TypesetEngine {
                         // footnote-tbox-01.hwpx 의 글상자 안 각주 본문이 페이지 하단 영역
                         // 에 누락되는 결함 정정. engine.rs (legacy) 는 이미 처리하나
                         // typeset.rs (main, default) 만 누락 — feedback_image_renderer_paths_separate.
+                        // [#9833] 묶음 개체의 자식 글상자 안 각주도 같은 쪽 각주다
+                        // (07362 343쪽 `[부록 4] CK사업 우수 사례1)` 제목 상자).
                         if let Control::Shape(shape_obj) = ctrl {
-                            if let Some(text_box) =
-                                shape_obj.drawing().and_then(|d| d.text_box.as_ref())
-                            {
+                            let mut notes = Vec::new();
+                            shape_obj.for_each_text_box(&mut |child_path, text_box| {
                                 for (tp_idx, tp) in text_box.paragraphs.iter().enumerate() {
                                     for (tc_idx, tc) in tp.controls.iter().enumerate() {
                                         if let Control::Footnote(fn_ctrl) = tc {
-                                            if !st.pages.is_empty() {
-                                                st.record_current_footnote_with_storage(
-                                                    FootnoteRef {
-                                                        column_index: 0,
-                                                        number: fn_ctrl.number,
-                                                        source: FootnoteSource::ShapeTextBox {
-                                                            para_index: para_idx,
-                                                            shape_control_index: ctrl_idx,
-                                                            tb_para_index: tp_idx,
-                                                            tb_control_index: tc_idx,
-                                                        },
-                                                        fragment: None,
-                                                    },
-                                                    storage,
-                                                )?;
-                                                let fn_height = estimate_footnote_note_height(
-                                                    fn_ctrl, self.dpi,
-                                                );
-                                                st.add_footnote_height(fn_height);
-                                            }
+                                            notes.push((
+                                                child_path.to_vec(),
+                                                tp_idx,
+                                                tc_idx,
+                                                fn_ctrl.as_ref(),
+                                            ));
                                         }
                                     }
+                                }
+                            });
+                            for (child_path, tp_idx, tc_idx, fn_ctrl) in notes {
+                                if !st.pages.is_empty() {
+                                    st.record_current_footnote_with_storage(
+                                        FootnoteRef {
+                                            column_index: 0,
+                                            number: fn_ctrl.number,
+                                            source: FootnoteSource::ShapeTextBox {
+                                                para_index: para_idx,
+                                                shape_control_index: ctrl_idx,
+                                                child_path,
+                                                tb_para_index: tp_idx,
+                                                tb_control_index: tc_idx,
+                                            },
+                                            fragment: None,
+                                        },
+                                        storage,
+                                    )?;
+                                    let fn_height =
+                                        estimate_footnote_note_height(fn_ctrl, self.dpi);
+                                    st.add_footnote_height(fn_height);
                                 }
                             }
                         }

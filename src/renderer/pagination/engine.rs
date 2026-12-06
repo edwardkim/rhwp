@@ -2094,6 +2094,7 @@ impl Paginator {
                                                 source: FootnoteSource::ShapeTextBox {
                                                     para_index: para_idx,
                                                     shape_control_index: ctrl_idx,
+                                                    child_path: Vec::new(),
                                                     tb_para_index: tp_idx,
                                                     tb_control_index: tc_idx,
                                                 },

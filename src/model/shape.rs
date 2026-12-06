@@ -638,6 +638,52 @@ impl ShapeObject {
         }
     }
 
+    /// [#9833] 묶음 자식 번호 경로를 따라간 도형의 글상자(빈 경로는 이 도형 자신).
+    pub fn text_box_at(&self, child_path: &[usize]) -> Option<&TextBox> {
+        match child_path.split_first() {
+            None => self.drawing()?.text_box.as_ref(),
+            Some((&index, rest)) => match self {
+                Self::Group(group) => group.children.get(index)?.text_box_at(rest),
+                _ => None,
+            },
+        }
+    }
+
+    /// [`Self::text_box_at`] 의 가변판.
+    pub fn text_box_at_mut(&mut self, child_path: &[usize]) -> Option<&mut TextBox> {
+        match child_path.split_first() {
+            None => self.drawing_mut()?.text_box.as_mut(),
+            Some((&index, rest)) => match self {
+                Self::Group(group) => group.children.get_mut(index)?.text_box_at_mut(rest),
+                _ => None,
+            },
+        }
+    }
+
+    /// [#9833] 이 도형과 묶음 자식(깊이 우선, 원본 순서)의 글상자를 자식 경로와 함께 방문한다.
+    pub fn for_each_text_box<'a>(&'a self, visit: &mut impl FnMut(&[usize], &'a TextBox)) {
+        fn walk<'a>(
+            shape: &'a ShapeObject,
+            path: &mut Vec<usize>,
+            visit: &mut impl FnMut(&[usize], &'a TextBox),
+        ) {
+            if let Some(text_box) = shape
+                .drawing()
+                .and_then(|drawing| drawing.text_box.as_ref())
+            {
+                visit(path, text_box);
+            }
+            if let ShapeObject::Group(group) = shape {
+                for (index, child) in group.children.iter().enumerate() {
+                    path.push(index);
+                    walk(child, path, visit);
+                    path.pop();
+                }
+            }
+        }
+        walk(self, &mut Vec::new(), visit);
+    }
+
     /// 편집 셀 주소의 글상자 번호. 독립 도형은 0, 묶음은 원본 자식 순서의 깊이 우선 글상자 번호다.
     /// 장식 도형과 중간 묶음은 번호를 소비하지 않는다. 저장 모델을 풀거나 복제하지 않는다.
     pub fn textbox_shape_count(&self) -> usize {

@@ -921,6 +921,8 @@ pub enum FootnoteSource {
     ShapeTextBox {
         para_index: usize,
         shape_control_index: usize,
+        /// [#9833] 묶음 개체 안 자식 글상자의 자식 번호 경로(최상위 도형이면 빈 경로).
+        child_path: Vec<usize>,
         tb_para_index: usize,
         tb_control_index: usize,
     },
@@ -963,11 +965,13 @@ impl crate::storage::CloneWithStorage for FootnoteSource {
             Self::ShapeTextBox {
                 para_index,
                 shape_control_index,
+                child_path,
                 tb_para_index,
                 tb_control_index,
             } => Ok(Self::ShapeTextBox {
                 para_index: crate::storage::try_clone(para_index, storage)?,
                 shape_control_index: crate::storage::try_clone(shape_control_index, storage)?,
+                child_path: crate::storage::try_clone(child_path, storage)?,
                 tb_para_index: crate::storage::try_clone(tb_para_index, storage)?,
                 tb_control_index: crate::storage::try_clone(tb_control_index, storage)?,
             }),
@@ -2066,11 +2070,13 @@ impl PaginationResult {
                             FootnoteSource::ShapeTextBox {
                                 para_index,
                                 shape_control_index,
+                                child_path,
                                 tb_para_index,
                                 tb_control_index,
                             } => FootnoteSource::ShapeTextBox {
                                 para_index: (*para_index as i64 + offset as i64).max(0) as usize,
                                 shape_control_index: *shape_control_index,
+                                child_path: child_path.clone(),
                                 tb_para_index: *tb_para_index,
                                 tb_control_index: *tb_control_index,
                             },

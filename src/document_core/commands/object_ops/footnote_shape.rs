@@ -275,6 +275,7 @@ fn footnote_at<'a>(
         FootnoteSource::ShapeTextBox {
             para_index,
             shape_control_index,
+            child_path,
             tb_para_index,
             tb_control_index,
         } => {
@@ -285,7 +286,7 @@ fn footnote_at<'a>(
             else {
                 return None;
             };
-            let text_box = shape.drawing_mut()?.text_box.as_mut()?;
+            let text_box = shape.text_box_at_mut(child_path)?;
             note(
                 text_box
                     .paragraphs
