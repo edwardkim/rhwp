@@ -4,10 +4,10 @@
 
 use rhwp::document_core::native_interaction::{NativeTextPosition, NativeTextSelection};
 use rhwp::native_host::accessibility::{
-    native_scalar_to_utf16, native_utf16_to_scalar, NativeAccessibilityGeometryStatus,
-    NativeAccessibilityLimitation, NativeAccessibilityRange, NativeAccessibilityRequest,
-    NativeAccessibilityRole, MAX_ACCESSIBILITY_DEPTH, MAX_ACCESSIBILITY_NODES,
-    MAX_ACCESSIBILITY_TEXT_BYTES, MAX_ACCESSIBILITY_WORK_ITEMS,
+    native_scalar_to_utf16, native_utf16_to_scalar, NativeAccessibilityCellLayout,
+    NativeAccessibilityGeometryStatus, NativeAccessibilityLimitation, NativeAccessibilityRange,
+    NativeAccessibilityRequest, NativeAccessibilityRole, MAX_ACCESSIBILITY_DEPTH,
+    MAX_ACCESSIBILITY_NODES, MAX_ACCESSIBILITY_TEXT_BYTES, MAX_ACCESSIBILITY_WORK_ITEMS,
 };
 use rhwp::native_host::editor::NativeEditor;
 use rhwp::native_host::{NativeDocumentSession, NativeHostError};
@@ -78,6 +78,39 @@ fn issue_536_native_accessibility_fast_snapshot_is_read_only_and_scalar_addresse
 }
 
 #[test]
+fn page_accessibility_uses_laid_out_page_even_beyond_document_snapshot_limit() {
+    let mut document = multi_paragraph();
+    document
+        .mark_page_break_at_paragraph_start_native(0, 2)
+        .unwrap();
+    assert_eq!(document.page_count(), 2);
+    let session = NativeDocumentSession::from_core(document);
+    let mut request = NativeAccessibilityRequest {
+        max_nodes: 1,
+        ..Default::default()
+    };
+    let prefix = session.accessibility_snapshot(&request, None).unwrap();
+    assert_eq!(prefix.nodes[0].text, "first");
+    assert!(prefix.truncated);
+
+    request.page = Some(1);
+    let later = session.accessibility_snapshot(&request, None).unwrap();
+    assert_eq!(later.page, Some(1));
+    assert_eq!(later.nodes.len(), 1);
+    let node = &later.nodes[0];
+    assert_eq!(node.text, "third");
+    assert_eq!(node.start, body(2, 0));
+    let size = session.page_size(1).unwrap();
+    assert!(!node.page_bounds.is_empty());
+    assert!(node.page_bounds.iter().all(|bounds| bounds.x >= 0.0
+        && bounds.y >= 0.0
+        && bounds.width > 0.0
+        && bounds.height > 0.0
+        && bounds.x + bounds.width <= size.width + 0.001
+        && bounds.y + bounds.height <= size.height + 0.001));
+}
+
+#[test]
 fn issue_536_native_accessibility_nested_cells_keep_full_paths_and_structural_order() {
     let session = nested();
     let snapshot = session
@@ -114,6 +147,71 @@ fn issue_536_native_accessibility_nested_cells_keep_full_paths_and_structural_or
     let unique: std::collections::HashSet<_> =
         snapshot.nodes.iter().map(|node| &node.key).collect();
     assert_eq!(unique.len(), snapshot.nodes.len());
+}
+
+#[test]
+fn issue_536_native_accessibility_cell_layout_uses_immediate_table_and_merged_spans() {
+    let mut core = core("");
+    core.paste_html_native(
+        0,
+        0,
+        0,
+        concat!(
+            "<table><tr><td><p>바깥</p>",
+            "<table><tr><td colspan='2'><p>병합</p><p>둘째 줄</p></td></tr>",
+            "<tr><td><p>아래 왼쪽</p></td><td><p>아래 오른쪽</p></td></tr></table>",
+            "</td></tr></table>",
+        ),
+    )
+    .unwrap();
+    let session = NativeDocumentSession::from_core(core);
+    let ordinary = session
+        .accessibility_snapshot(&NativeAccessibilityRequest::default(), None)
+        .unwrap();
+    assert!(ordinary.nodes.iter().all(|node| node.cell_layout.is_none()));
+
+    let snapshot = session
+        .accessibility_snapshot(
+            &NativeAccessibilityRequest {
+                include_cell_layout: true,
+                ..Default::default()
+            },
+            None,
+        )
+        .unwrap();
+    let node = |text| {
+        snapshot
+            .nodes
+            .iter()
+            .find(|node| node.text == text)
+            .unwrap()
+    };
+    let merged = NativeAccessibilityCellLayout {
+        row: 0,
+        column: 0,
+        row_span: 1,
+        column_span: 2,
+        row_count: 2,
+        column_count: 2,
+    };
+    assert_eq!(node("바깥").cell_layout.unwrap().column_count, 1);
+    assert_eq!(node("병합").start.cell_path.len(), 2);
+    assert_eq!(node("병합").cell_layout, Some(merged));
+    assert_eq!(node("둘째 줄").cell_layout, Some(merged));
+    assert_eq!(
+        node("아래 오른쪽").cell_layout,
+        Some(NativeAccessibilityCellLayout {
+            row: 1,
+            column: 1,
+            column_span: 1,
+            ..merged
+        })
+    );
+    assert!(snapshot
+        .nodes
+        .iter()
+        .filter(|node| node.start.cell_path.is_empty())
+        .all(|node| node.cell_layout.is_none()));
 }
 
 #[test]
@@ -456,7 +554,13 @@ fn issue_536_native_accessibility_request_and_selection_validation_fail_before_s
     assert!(session
         .accessibility_snapshot(&NativeAccessibilityRequest::default(), Some(&invalid))
         .is_err());
-    assert!(serde_json::from_str::<NativeAccessibilityRequest>(r#"{"page":0}"#).is_err());
+    let inconsistent: NativeAccessibilityRequest = serde_json::from_str(
+        r#"{"page":0,"range":{"section":0,"startParagraph":0,"endParagraph":1}}"#,
+    )
+    .unwrap();
+    assert!(session.accessibility_snapshot(&inconsistent, None).is_err());
+    let out_of_range: NativeAccessibilityRequest = serde_json::from_str(r#"{"page":1}"#).unwrap();
+    assert!(session.accessibility_snapshot(&out_of_range, None).is_err());
     assert!(serde_json::from_str::<NativeAccessibilityRequest>(r#"{"maxNodes":1.5}"#).is_err());
     assert!(serde_json::from_str::<NativeAccessibilityRequest>(
         r#"{"range":{"section":0,"startParagraph":0,"endParagraph":1,"extra":true}}"#

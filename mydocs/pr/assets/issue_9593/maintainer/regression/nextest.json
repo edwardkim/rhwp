@@ -1,0 +1,20 @@
+{
+  "source_sha": "06657984e1533076787c7e08cc0c08196f7a3d8b",
+  "platform": "macOS arm64",
+  "rustc": "1.93.1",
+  "cargo_nextest": "0.9.145",
+  "command": "cargo nextest run --locked --cargo-profile release-test --tests --test-threads 6 --no-fail-fast",
+  "font_isolation": "sandbox-exec에서 macOS 추가 설치 글꼴의 파일 접근 및 CoreText 조회를 제한. Fontconfig는 시스템 기본과 저장소 공개 fallback을 노출. RHWP_FONT_PATH 해제.",
+  "font_files_before_execution": {
+    "coretext_os_font_files": 203,
+    "fontconfig_os_font_files": 371,
+    "fontconfig_repo_fallback_files": 5
+  },
+  "passed": 14348,
+  "failed": 0,
+  "slow": 1,
+  "skipped": 45,
+  "elapsed_test_seconds": 484.157,
+  "log_sha256": "486543711fc95ba6bcc3e7a294e8faccdff608383710ab07a8d54c3e7097eb06",
+  "test_binaries": 55
+}

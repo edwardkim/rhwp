@@ -1,0 +1,17 @@
+{
+  "handbook-hwpx/native": {
+    "pages": 383,
+    "declines": [],
+    "lowest": "99.97"
+  },
+  "issue8472/native": {
+    "pages": 2,
+    "declines": [],
+    "lowest": "100.00"
+  },
+  "issue8472/wasm": {
+    "pages": 2,
+    "declines": [],
+    "lowest": "100.00"
+  }
+}

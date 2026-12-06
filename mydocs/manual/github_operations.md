@@ -46,9 +46,11 @@ main에 정상 release된 뒤 활성화된다. policy 모듈은 live base에서 
 
 ## Archive 분산과 로컬 실행 (#8267)
 
-기본 Rust CI는 A(lib)와 B/C/D/E(integration)의 다섯 archive를 각각 한 worker에서 실행한다.
-Integration target은 같은 고정 duration policy와 현재 source manifest로 배정하며, 다섯 archive의
-예상 runnable 수를 해당 worker의 실제 실행 수와 각각 대조한다. Worker timeout은 60분이고,
+기본 Rust CI의 A(lib)는 빌드 checkout에서 라이브러리 테스트를 직접 실행한다.
+A의 후속 required check는 별도 checkout 없이 예상 runnable 수와 실제 실행 수를 대조하고
+`shard-count-a-1`을 게시한다. A 테스트가 실패하면 빌드와 테스트가 있는 job을 함께 재실행한다.
+B/C/D/E(integration)는 고정 duration policy와 현재 source manifest로 대상을 배정하고,
+그룹별 archive를 별도 worker에서 실행한다. 전체 집계는 다섯 그룹의 예상·실제 실행 수를 각각 대조한다. Worker timeout은 60분이고,
 archive builder는 checkout·setup 시간을 포함해 `release-test:60`·`release:60`분을 사용한다.
 Lint·Proptest는 45분, Frontend package는 60분이다. PR #8548에서 관측한 checkout 8–24분과
 후속 검사가 기존 20·30분 job 상한에 함께 계상되는 문제를 반영한 유한 상한이며,
@@ -349,6 +351,12 @@ PR 생성은 별도 승인을 받는다. GitHub 설정을 직접 바꾸는 O1·O
 - push에서 검증이 끝난 reference-only 변경을 다시 full lane으로 실행할 이유가 없다면 event filter에서
   억제한다. PR 설정을 그대로 복사하지 않는다.
 
+Draft PR의 자동 검증은 job 조건에서 생략한다. Draft에서 Ready for review로 전환하면 같은 커밋도
+`ready_for_review` 이벤트로 검증한다. 다시 Draft로 전환하면 `converted_to_draft` 이벤트가 같은 PR의
+동시 실행 그룹에서 진행 중인 검증을 취소한다. Draft의 생략된 집계는 `Draft Build & Test`로 표시해
+필수 검사 `Build & Test`와 구분한다. CI Impact Policy는 live PR의 Draft 상태를 확인한 뒤 판정하며,
+기본 브랜치에 변경이 반영되면 이 조건이 활성화된다.
+
 ### 7.2 `paths-ignore` 의미
 
 `paths-ignore`는 변경 파일이 **모두** ignore pattern에 맞을 때만 workflow를 억제한다. 한 commit에
@@ -421,6 +429,33 @@ step이 각각 completed/success여야 하며, package job의 success만으로 �
 review-only 재사용에서는 검증한 code candidate와 실행 신원을 확인하는 기존 계약을 유지한다.
 처음 정책을 바꾸는 PR은 trusted base의 기존 분류에 따라 Full CI가 실행될 수 있다.
 그 실행 시간을 frontend-only 선택 실행의 개선 실측으로 보고하지 않는다.
+
+#### Render Diff와 Visual Sweep 결과 찾기
+
+Actions 실행의 해당 시도에서 `Canvas visual diff` 작업 요약을 열면 비교 종류, 기존 판정 또는 참고 결과,
+실제 비교한 문서·쪽, 근거 파일의 경로와 SHA-256을 확인할 수 있다. 같은 색인은 `render-diff-artifacts`의
+`output/render-diff-build/evidence.md`에 포함된다. 요약의 다운로드 링크는 해당 작업이 올린 artifact ID를
+가리킨다. Canvas legacy/layer, Direct/compatibility PDF, CanvasKit readiness는 각각 기존 gate 결과를
+기록한다. Canvas와 compatibility PDF raster 비교는 참고용이다.
+
+`build.json`의 source SHA는 실제 WASM 빌드에 사용한 checkout을 뜻한다. PR head와 합친 커밋을 빌드하면
+두 SHA가 다를 수 있다. `consumption/`에는 브라우저가 받은 WASM 해시, `native-build.txt`에는 Native PDF
+CLI의 빌드 소스와 실행 파일 해시가 있다. 이전 artifact는 남아 있는 기록만 표시한다.
+
+ZIP이나 압축을 푼 디렉터리에 같은 색인 명령을 실행할 수 있다. 아래 예는 run `44925877031`의 첫 번째 시도다.
+
+```sh
+python3 scripts/render_diff_evidence.py render-diff-artifacts.zip \
+  --run-url https://github.com/edwardkim/rhwp/actions/runs/44925877031/attempts/1 \
+  --pr-head f0f9fc76b4306aef9571467e1a3453eee6e68ff4 \
+  --tested-sha 83835e4daf912fc4af47c69f415a72bf61b6aa94 --json-output evidence.json
+```
+
+실제로 실행한 [Print Visual Sweep](verification/visual_sweep_guide.md)의 실루엣 결과를 함께 찾으려면
+입력 루트 아래 결과 디렉터리를 `--print-sweep <상대 경로>`로 지정한다. Native와 fresh WASM에 대해
+반복 지정할 수 있다. Print 출처가 기록된 완료 manifest와 쪽 목록·raw 일치율이 같은 `silhouette.tsv`가 함께 있어야
+두 파일이 표시된다. 기준 PDF의 인쇄 출처와 PR 판정은 Visual Sweep 절차에 따라 확인한다.
+색인 명령은 기존 파일만 읽으므로 비교·빌드·캡처를 다시 실행할 필요가 없다.
 
 ### 7.5 workflow PR의 후행 review 기록
 
@@ -508,6 +543,8 @@ mutation이므로 메인테이너 승인 뒤에만 실행한다. inventory에 �
 | Verify release WASM composite | 위 Publish All Packages의 같은 commit 호출 | verify-only, `release-wasm-validation` 및 package·publish verdict artifact 필수 |
 | CI Impact Policy Controller | 위 수동 CI의 Release operations contracts 호출 | contracts-only, write 권한 없이 정책·controller·실패 증거 계약 실행 |
 | Release operations contracts | 위 `gh workflow run ci.yml --ref devel -f release_grade=false`의 reusable job | contracts-only, issue label·duration refresh·trusted reuse의 실제 스크립트/API 실패 계약 |
+| Cancel stale PR runs | 위 수동 CI의 Release operations contracts 호출 | contracts-only, Draft 제외와 취소 결과 확인 계약 실행 |
+| Print receipt index | 위 `devel` 수동 CI의 Print receipt index 호출 | direct, 등록된 Print 영수증의 형식·SHA-256 확인 |
 
 `build-nextest-archives.yml`과 `run-nextest-archives.yml`은 독립 dispatch 대신 같은 exact SHA의 CI caller run을 증적으로 쓴다. 각각 다섯 archive build/worker job과 CI preflight·Build & Test의 success를 모두 요구한다. metadata workflow 네 개와 `release-operations-contracts.yml`도 등록된 CI의 manual caller run을 사용하며, `CI preflight`, `Build & Test`, `release-operations-contracts / Release operations contracts`의 success를 모두 요구한다. 새 adapter를 main에 먼저 등록하지 않아도 같은 commit의 local reusable 호출로 검증할 수 있다. PR/push에서는 이 job을 실행하지 않는다. 원래 label/metrics/status 쓰기 이벤트를 실행하지 않으며, 공유 caller/adapter run에서도 각 변경 파일의 hash·mode·필수 job을 개별 유지한다. contracts-only는 실제 repository metadata 쓰기 성공의 증거와 구분한다. 실행 횟수는 고정 숫자가 아니라 해당 inventory의 고유 `evidencePath`로 산출한다.
 
@@ -520,6 +557,9 @@ Native host package는 기본값 false인 수동 입력을 켰을 때만 CI call
 기본 브랜치 등록 전에도 이 caller로 실행 증거를 만들며, PR/push와 일반 수동 CI에서는 package job을
 생략한다. promotion은 CI run의 `CI preflight`·`Build & Test`와
 `native-host-package / Package <platform>` 세 job 및 세 artifact를 함께 확인한다.
+
+Print 영수증 검사 workflow는 `devel` 대상 PR과 `devel`에서 수동 실행한 CI에서 작동한다.
+승격 사전검사는 동일한 `devel` 커밋의 `print-receipt-index / Check registered Print receipts` 성공을 조회한다.
 
 `workflow_dispatch` API의 `ref`는 branch 또는 tag이므로 명령에 commit SHA를 직접 넘겨 exact성을
 보장하지 않는다. 따라서 dispatch 직전의 `candidate_sha`를 기록하고, 생성된 모든 run의
@@ -565,6 +605,28 @@ verify-only run은
 직접 호출 배선·artifact·외부 publish skip을 검증하지만 production tag와 실제 registry 게시를 만들지
 않는다. 따라서 promotion preflight 성공을 정식 tag의 package publish 성공으로 해석하지 않고,
 다음 release의 exact tag run에서 `release-publish-evidence`와 네 공개 채널을 별도로 확인한다.
+
+#### 동일 트리의 릴리즈 회귀 재사용
+
+`edwardkim`이 `devel`의 exact SHA에서 `ci.yml`을 `release_grade=false`로 실행해 회귀 증거를 만든다.
+Native Skia 검사 뒤 실제 checkout의 commit과 tree를
+`devel-regression-v1-<attempt>-<commit>-<tree>` artifact에 기록한다. 보관 기간은 7일이다.
+
+같은 저장소의 `devel → main` PR은 GitHub가 생성한 병합 커밋의 부모와 tree를 확인한다.
+태그에서는 `release-regression-promotion-v1-<PR>-<attempt>-<commit>` artifact로 승격 PR에서 검사한
+병합 tree를 태그 커밋과 대조하고, 승격 PR의 `Workflow promotion preflight`와 `Build & Test`가
+병합 전에 성공했는지 검증한다. 이 artifact도 7일 동안 보관한다. 양쪽 모두 병합 tree와 `devel` tree가 같고, 해당
+수동 CI attempt에서 아래 검사를 모두 통과했을 때 회귀를 재사용한다.
+
+- Rust archive A–E의 빌드와 실행, archive별 테스트 수 합계, lint
+- Native Skia 전체 검사와 checkout 증거 업로드
+- 프런트엔드 패키지와 Canvas 검사
+
+`Build & Test` 로그에 원본 run ID, attempt, tree를 남긴다. 불일치·만료·실패·API 오류가 있으면 기존
+실행 경로를 사용한다. 태그의 기존 Native Skia 재사용 경로도 이때 적용된다.
+수동 실행과 승격 PR은 `release-test` 프로필로 제품 회귀를 검사하며, 실제 `release` 프로필 배포물은
+기존 Release Binary에서 빌드하고 검사한다. 승격 사전검사, CodeQL, WASM Build, 다른 workflow와
+외부 게시 검증은 기존 조건으로 실행한다.
 
 ### 7.7 CI Impact Policy Controller 실패 진단 읽기 (#6899)
 
@@ -847,3 +909,13 @@ gh workflow enable <workflow-file> --repo edwardkim/rhwp
 새 GitHub 운영 절차가 생기면 먼저 이 문서의 기존 등급과 수명주기로 표현할 수 있는지 확인한다. 별도
 매뉴얼이 필요하면 이 문서에 경계와 라우팅만 추가한다. 정보구조 또는 canonical 관계를 바꾸면
 [문서 링크와 메타데이터 로컬 검사](markdown_link_check_guide.md)를 실행한다.
+
+## PR CI 요약 코멘트
+
+devel 대상 PR에는 CI, CodeQL, Render Diff의 현재 head·run·attempt를 확인한 보고 코멘트 하나를 유지한다. 실패 job과 실제 완료된 시각 검증 단계는 GitHub 실행 기록에 연결한다. 검증 항목, 결과, 리뷰 포인트, 근거를 한 표에 표시한다. 실패 단계와 취소 작업을 먼저 표시하고 해당 head에서 확인한 실행만 포함한다. «최근 실행 갱신»은 표에 포함된 GitHub 실행의 가장 최근 updated_at을 UTC로 표시한다. 이 코멘트의 게시 여부는 병합 판정에 사용하지 않는다.
+
+Render Diff는 `output/render-diff-build/evidence.json`(schema_version 1)을 수치와 출처의 공통 색인으로 쓴다. `run_id`, `run_attempt`, `pr_head`, `tested_sha`로 실행을 구별한다. `comparisons`의 검사별 `metrics`, `pages`, `evidence` 및 `files`의 경로별 SHA-256을 사용하면 Markdown 없이 결과를 읽을 수 있다. 빌드와 실행 증거는 `build`, `native_build`, `consumption`에 기록한다. 실제 측정이 확인된 Print만 포함하며, 측정 커밋과 TSV 해시·쪽·점수가 일치해야 한다.
+
+새로 생성한 색인의 `pr_event_base`는 PR 이벤트에 기록된 기준 SHA이고, `tested_tree`는 실제 측정 checkout의 tree SHA다. `tested_merge_first_parent`는 측정 커밋에 부모가 두 개 있고 두 번째 부모가 제출 head와 일치할 때 기록한다. 이벤트 base가 실행 사이에 전진할 수 있으므로 두 값을 별도로 대조한다. PR merge로 확인할 수 없으면 첫 부모는 `null`이며, 과거 색인에는 세 필드가 없을 수 있다.
+
+보고 workflow는 현재 attempt가 올린 소형 `render-diff-index-<run_id>-<attempt>`의 JSON만 읽는다. 압축을 디스크에 풀거나 PR 코드를 실행하지 않는다. 결과 파일이 없는 완료 단계는 결과 미확인으로 표시한다. 기본 브랜치 반영 뒤 실제 PR에서 최초 코멘트 ID와 재실행 뒤 ID가 같은지 확인한다.

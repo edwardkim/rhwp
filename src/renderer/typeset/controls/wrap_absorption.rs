@@ -1,6 +1,6 @@
 //! 표 옆에 흡수할 문단/접두 줄과 저장 좌표 끝점의 읽기 전용 계산.
 //! 포맷·예산 판정·밴드 종료·쪽 전환은 호출자가 기존 순서대로 수행한다.
-use super::wrap_match::WrapBand;
+use super::wrap_match::{stored_rows_flank_anchor_table, WrapBand};
 use crate::model::paragraph::Paragraph;
 use crate::renderer::hwpunit_to_px;
 use crate::renderer::pagination::WrapAroundPara;
@@ -20,6 +20,7 @@ pub(in crate::renderer::typeset) fn whole_paragraph(
     para_idx: usize,
     is_empty_para: bool,
     band: WrapBand,
+    preserve_stored_rows: bool,
     dpi: f64,
 ) -> Option<WrapAbsorption> {
     let last_seg_match = para
@@ -29,6 +30,16 @@ pub(in crate::renderer::typeset) fn whole_paragraph(
         .unwrap_or(false);
     if last_seg_match || is_empty_para {
         let source_offset_to_text_bottom = source_offset_to_bottom(paragraphs, para, band, dpi);
+        let end_line = if preserve_stored_rows
+            && !is_empty_para
+            && para.controls.is_empty()
+            && !para.cell_format_vpos_dirty
+            && stored_rows_flank_anchor_table(para, paragraphs, band)
+        {
+            para.line_segs.len()
+        } else {
+            usize::MAX
+        };
         return Some(WrapAbsorption {
             source_offset_px: source_offset_to_text_bottom,
             paragraph: WrapAroundPara {
@@ -36,7 +47,7 @@ pub(in crate::renderer::typeset) fn whole_paragraph(
                 table_para_index: band.anchor_para,
                 has_text: !is_empty_para,
                 start_line: 0,
-                end_line: usize::MAX,
+                end_line,
             },
         });
     }

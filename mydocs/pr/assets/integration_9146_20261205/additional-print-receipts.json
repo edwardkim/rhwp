@@ -1,0 +1,41 @@
+[
+  {
+    "input": "samples/issue9146/nested-row-deleted.hwpx",
+    "input_sha256": "a02b4e13822c9374d561f5158c93b5c9959af219f5cde412fa659c68637fff04",
+    "output": "pdf/issue9146/nested-row-deleted-2020.pdf",
+    "output_sha256": "06bd421dc2394facd84c0bc0aedcdb36f4abbdcba93bac52659e06633eb17b71",
+    "output_bytes": 12221,
+    "pages": 1,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "engine": "2020",
+    "mode": "Hancom PDF Print",
+    "mcp_job_id": "32a4c8b6-9632-44d7-a740-19f13f6f5340"
+  },
+  {
+    "input": "samples/issue9873/master-number-hwp.hwp",
+    "input_sha256": "4c33fd46dc37cb3fd8427fddab38f2da8c65bbf6aac14ed773e53a27f2a23f8c",
+    "output": "pdf/issue9873/master-number-hwp-2020.pdf",
+    "output_sha256": "47c33eb208544d469ddf6e6220a67a74bfbcd93234224b1635feab04dbdb6310",
+    "output_bytes": 10869,
+    "pages": 2,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "engine": "2020",
+    "mode": "Hancom PDF Print",
+    "mcp_job_id": "37b8a066-0269-45af-9a29-75ed6ee4fd40"
+  },
+  {
+    "input": "samples/issue9873/master-number-hwpx.hwpx",
+    "input_sha256": "c5c364e3bd41a16791545981b2e3b8591777cb88f4cd5ff1fab7f09093ea1344",
+    "output": "pdf/issue9873/master-number-hwpx-2020.pdf",
+    "output_sha256": "9ce06d89892779268ab636ac7daf0b016a1cc0922fa58cf3e616b7d871a8f52d",
+    "output_bytes": 10869,
+    "pages": 2,
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "engine": "2020",
+    "mode": "Hancom PDF Print",
+    "mcp_job_id": "5e7c20bd-05e4-4d4d-9319-b3f879c662a1"
+  }
+]

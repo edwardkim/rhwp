@@ -12,6 +12,7 @@ use rhwp::document_core::native_interaction::{
     NativeCellPathEntry, NativeTextPosition, NativeTextSelection,
 };
 use rhwp::model::control::Control;
+use rhwp::native_host::commands::{NativeCharacterFormatting, NativeEditCommand};
 use rhwp::native_host::editor::ime_edit::{
     NativeImeEdit, NativeImeEditContext, NativeImePreedit, NativeImeReplacement,
     NativeImeUtf16Range, NativeImeUtf16Selection, MAX_IME_EDIT_BYTES, MAX_IME_EDIT_SCALARS,
@@ -106,6 +107,91 @@ fn native_ime_utf16_commit_and_reversed_selection_are_one_undo() {
 }
 
 #[test]
+fn native_ime_batch_preserves_unmodified_formatting_across_save_and_history() {
+    let mut editor = editor("abcdefghijklmno");
+    editor.set_selection(0, selected(6, 9)).unwrap();
+    editor
+        .execute_command(
+            0,
+            NativeEditCommand::FormatCharacters(NativeCharacterFormatting {
+                bold: Some(true),
+                font_size: Some(2000),
+                ..NativeCharacterFormatting::default()
+            }),
+        )
+        .unwrap();
+    let before = revision(&editor);
+    let context = editor.ime_edit_context(before).unwrap();
+    let wire = serde_json::json!({
+        "kind": "commitBatch",
+        "replacements": [replace(0, 1, "X"), replace(14, 15, "Y")],
+        "selection": { "anchor": 15, "focus": 15 }
+    });
+    let outcome = editor
+        .apply_ime_edit(before, &context, serde_json::from_value(wire).unwrap())
+        .unwrap();
+    assert!(outcome.document_changed && outcome.history_changed);
+    assert_eq!(revision(&editor), before + 1);
+    assert_eq!(editor.selection(), &selected(15, 15));
+
+    let check = |core: &DocumentCore, expected: &str| {
+        let document = core.document();
+        let paragraph = &document.sections[0].paragraphs[0];
+        assert_eq!(paragraph.text, expected);
+        for offset in 0..15 {
+            let id = paragraph.char_shape_id_at(offset).unwrap() as usize;
+            let shape = &document.doc_info.char_shapes[id];
+            assert_eq!(shape.bold, (6..9).contains(&offset), "offset {offset}");
+            if shape.bold {
+                assert_eq!(shape.base_size, 2000);
+            }
+        }
+    };
+    check(editor.session().document(), "XbcdefghijklmnY");
+    for format in [NativeSaveFormat::Hwp, NativeSaveFormat::Hwpx] {
+        let prepared = editor.prepare_save(format).unwrap();
+        let reopened = DocumentCore::from_bytes(prepared.bytes()).unwrap();
+        check(&reopened, "XbcdefghijklmnY");
+        editor.cancel_save(prepared.token()).unwrap();
+    }
+    editor.undo(revision(&editor)).unwrap();
+    check(editor.session().document(), "abcdefghijklmno");
+    assert_eq!(editor.selection(), &selected(6, 9));
+    editor.redo(revision(&editor)).unwrap();
+    check(editor.session().document(), "XbcdefghijklmnY");
+    assert_eq!(editor.selection(), &selected(15, 15));
+}
+
+#[test]
+fn native_ime_batch_rejects_an_invalid_later_range_without_changing_history() {
+    let mut editor = editor("가나다😀");
+    editor.replace_selection(0, "x").unwrap();
+    editor.undo(revision(&editor)).unwrap();
+    let before = revision(&editor);
+    let context = editor.ime_edit_context(before).unwrap();
+    for replacements in [
+        vec![replace(0, 1, "한"), replace(4, 5, "x")],
+        vec![replace(0, 3, "한"), replace(2, 3, "다")],
+        vec![replace(2, 3, "한"), replace(0, 1, "x")],
+    ] {
+        assert!(editor
+            .apply_ime_edit(
+                before,
+                &context,
+                NativeImeEdit::CommitBatch {
+                    replacements,
+                    selection: None
+                },
+            )
+            .is_err());
+        assert_eq!(text(&editor), "가나다😀");
+        assert_eq!(revision(&editor), before);
+        assert_eq!(editor.selection(), &context.selection);
+        assert!(editor.can_redo() && !editor.can_undo());
+    }
+}
+
+#[test]
 fn native_ime_invalid_surrogates_offsets_text_and_selection_preserve_redo() {
     let mut editor = editor("가😀나");
     editor.replace_selection(0, "x").unwrap();
@@ -116,7 +202,7 @@ fn native_ime_invalid_surrogates_offsets_text_and_selection_preserve_redo() {
         commit(replace(2, 3, "x")),
         commit(replace(3, 2, "x")),
         commit(replace(0, 99, "x")),
-        commit(replace(0, 0, "\n")),
+        commit(replace(0, 0, "\u{0000}")),
         NativeImeEdit::Commit {
             replacement: replace(0, 0, ""),
             selection: Some(NativeImeUtf16Selection {
@@ -141,6 +227,144 @@ fn native_ime_invalid_surrogates_offsets_text_and_selection_preserve_redo() {
     }
     editor.redo(revision(&editor)).unwrap();
     assert_eq!(text(&editor), "x가😀나");
+}
+
+fn editor_with_matching_cells() -> NativeEditor {
+    let mut core = core("");
+    core.paste_html_native(
+        0,
+        0,
+        0,
+        "<table><tr><td><p>가😀나</p></td><td><p>가😀나</p></td></tr></table>",
+    )
+    .unwrap();
+    let (paragraph, control) = core.document().sections[0]
+        .paragraphs
+        .iter()
+        .enumerate()
+        .find_map(|(paragraph, host)| {
+            host.controls
+                .iter()
+                .position(|item| matches!(item, Control::Table(_)))
+                .map(|control| (paragraph as u32, control as u32))
+        })
+        .expect("table in fixture");
+    let mut selection = selected(2, 1);
+    for position in [&mut selection.anchor, &mut selection.focus] {
+        position.paragraph = paragraph;
+        position.cell_path.push(NativeCellPathEntry {
+            control,
+            cell: 0,
+            paragraph: 0,
+        });
+    }
+    NativeEditor::new(NativeDocumentSession::from_core(core), selection).unwrap()
+}
+
+fn cell_texts(editor: &NativeEditor) -> [&str; 2] {
+    let pos = &editor.selection().focus;
+    let para =
+        &editor.session().document().document().sections[0].paragraphs[pos.paragraph as usize];
+    let Control::Table(table) = &para.controls[pos.cell_path[0].control as usize] else {
+        panic!("missing fixture table");
+    };
+    [
+        &table.cells[0].paragraphs[0].text,
+        &table.cells[1].paragraphs[0].text,
+    ]
+}
+
+#[test]
+fn native_ime_cell_uses_leaf_text_and_cancels_only_new_preedit() {
+    let mut editor = editor_with_matching_cells();
+    let original = editor.selection().clone();
+    let context = editor.ime_edit_context(0).unwrap();
+    assert_eq!(context.context.text, "가😀나");
+    assert_eq!(context.context.selected_text, "😀");
+    assert_eq!(context.context.anchor_scalar, Some(2));
+    assert!(editor
+        .apply_ime_edit(0, &context, commit(replace(1, 2, "한")))
+        .is_err());
+    assert_eq!(editor.ime_edit_context(0).unwrap(), context);
+
+    let first = editor.begin_composition(0).unwrap().composition_id.unwrap();
+    editor.update_composition(0, first, "ㅎ").unwrap();
+    apply(
+        &mut editor,
+        NativeImeEdit::Continue {
+            replacement: replace(1, 2, "하"),
+            selection: None,
+        },
+    );
+    assert_eq!(cell_texts(&editor), ["가하나", "가😀나"]);
+    apply(
+        &mut editor,
+        NativeImeEdit::Commit {
+            replacement: replace(1, 2, "한"),
+            selection: None,
+            preedit: Some(NativeImePreedit {
+                replacement: replace(2, 2, "ㄱ"),
+                selection: None,
+            }),
+        },
+    );
+    assert_eq!(cell_texts(&editor), ["가한ㄱ나", "가😀나"]);
+    let second = editor.composition_id().unwrap();
+    assert_ne!(first, second);
+    editor
+        .cancel_composition(revision(&editor), second)
+        .unwrap();
+    assert_eq!(cell_texts(&editor), ["가한나", "가😀나"]);
+    let committed_selection = editor.selection().clone();
+    editor.undo(revision(&editor)).unwrap();
+    assert_eq!(editor.selection(), &original);
+    assert_eq!(cell_texts(&editor), ["가😀나", "가😀나"]);
+    assert!(!editor.can_undo());
+    editor.redo(revision(&editor)).unwrap();
+    assert_eq!(editor.selection(), &committed_selection);
+    assert_eq!(cell_texts(&editor), ["가한나", "가😀나"]);
+}
+
+#[test]
+fn native_ime_rejects_equal_sibling_context_and_stale_cell_composition() {
+    let mut editor = editor_with_matching_cells();
+    let original = editor.ime_edit_context(0).unwrap();
+    let first = editor.begin_composition(0).unwrap().composition_id.unwrap();
+    let old_composition = editor.ime_edit_context(0).unwrap();
+    editor.cancel_composition(0, first).unwrap();
+    let mut sibling = original.selection.clone();
+    sibling.anchor.cell_path[0].cell = 1;
+    sibling.focus.cell_path[0].cell = 1;
+    editor.set_selection(0, sibling).unwrap();
+    let current = editor.ime_edit_context(0).unwrap();
+    assert_eq!(current.context.text, original.context.text);
+    assert_eq!(
+        current.context.selected_text,
+        original.context.selected_text
+    );
+    assert!(editor
+        .apply_ime_edit(0, &original, commit(replace(1, 3, "X")))
+        .is_err());
+    assert_eq!(editor.ime_edit_context(0).unwrap(), current);
+
+    let second = editor.begin_composition(0).unwrap().composition_id.unwrap();
+    assert_ne!(first, second);
+    let current = editor.ime_edit_context(0).unwrap();
+    assert!(editor
+        .apply_ime_edit(
+            0,
+            &old_composition,
+            NativeImeEdit::Continue {
+                replacement: replace(1, 3, "X"),
+                selection: None,
+            }
+        )
+        .is_err());
+    assert_eq!(editor.ime_edit_context(0).unwrap(), current);
+    editor.cancel_composition(0, second).unwrap();
+    assert_eq!(revision(&editor), 0);
+    assert_eq!(cell_texts(&editor), ["가😀나", "가😀나"]);
+    assert!(!editor.can_undo() && !editor.can_redo());
 }
 
 #[test]
@@ -381,7 +605,7 @@ fn native_ime_snapshot_budget_rejection_preserves_live_composition() {
 }
 
 #[test]
-fn native_ime_context_rejects_semantic_paragraphs_cells_and_cross_paragraph_selection() {
+fn native_ime_context_rejects_semantic_paragraphs_and_mixed_selection_scopes() {
     let mut core = core("AB");
     let mut document = core.document().clone();
     document.sections[0].paragraphs[0]
@@ -628,6 +852,19 @@ fn atomic_ime_worker_rejects_retained_input_capacity_before_execution() {
             },
             selection: None,
             preedit: None,
+        },
+    };
+    let rejected = runtime.try_submit(command).unwrap_err();
+    assert_eq!(rejected.error, NativeRuntimeError::ByteCapacity);
+    let command = NativeRuntimeCommand::ApplyImeEdit {
+        target: NativeRuntimeTarget {
+            document_id: NativeRequestId::from_raw(1),
+            revision: 0,
+        },
+        expected: Box::new(editor.ime_edit_context(0).unwrap()),
+        edit: NativeImeEdit::CommitBatch {
+            replacements: Vec::with_capacity(8192),
+            selection: None,
         },
     };
     let rejected = runtime.try_submit(command).unwrap_err();

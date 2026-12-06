@@ -41,9 +41,9 @@ use crate::model::HwpUnit16;
 use crate::parser::tags;
 
 use super::utils::{
-    attr_str, local_name, parse_bool, parse_color, parse_gradient_type, parse_hatch_style,
-    parse_i16, parse_i32, parse_i32_wrapping, parse_i8, parse_u16, parse_u32, parse_u8,
-    skip_element,
+    attr_str, local_name, parse_alpha_byte, parse_bool, parse_color, parse_fill_alpha_byte,
+    parse_gradient_type, parse_hatch_style, parse_i16, parse_i32, parse_i32_wrapping, parse_i8,
+    parse_u16, parse_u32, parse_u8, skip_element,
 };
 use super::HwpxError;
 
@@ -999,7 +999,8 @@ fn parse_paragraph_body(
                         let utf16_pos = calc_utf16_len_from_parts(&text_parts);
                         char_shape_changes.push((utf16_pos, current_char_shape_id));
                     }
-                    b"lineBreak" | b"softHyphen" => {
+                    // 줄바꿈은 hp:t의 인라인 요소로만 처리한다.
+                    b"softHyphen" => {
                         text_parts.push("\n".to_string());
                     }
                     b"columnBreak" => {
@@ -1056,7 +1057,18 @@ fn parse_paragraph_body(
                     .copied()
                     .unwrap_or((0, 0));
                 field_end_idx += 1;
-                if let Some((start_char_idx, begin_control_idx)) = field_stack.pop() {
+                let open =
+                    crate::parser::body_text::open_field_for_end(&field_stack, |&(_, idx)| {
+                        match para.controls.get(idx) {
+                            Some(Control::Field(f)) => {
+                                begin_id_ref != 0 && f.field_id == begin_id_ref
+                            }
+                            _ => false,
+                        }
+                    });
+                if let Some((start_char_idx, begin_control_idx)) =
+                    open.map(|i| field_stack.remove(i))
+                {
                     // 필드 안쪽 컨트롤 슬롯 수 — 표·그림을 감싼 누름틀이 텍스트 축에서
                     // 0길이가 되어도 직렬화기가 fieldEnd 위치를 잃지 않게 한다.
                     // (begin 자신의 컨트롤 1개는 제외)
@@ -2480,6 +2492,9 @@ fn parse_table(
     // 표 내용 파싱 (행/셀)
     let mut buf = Vec::new();
     let mut current_row: u16 = 0;
+    let mut physical_rows = 0usize;
+    let mut inside_row = false;
+    let mut all_cells_inside_rows = true;
 
     loop {
         match reader.read_event_into(&mut buf) {
@@ -2488,10 +2503,12 @@ fn parse_table(
                 let local = local_name(cname.as_ref());
                 match local {
                     b"tr" => {
-                        // 새 행
+                        physical_rows += 1;
+                        inside_row = true;
                     }
                     b"tc" => {
                         // 셀 파싱
+                        all_cells_inside_rows &= inside_row;
                         let cell = parse_table_cell(ce, reader, current_row)?;
                         table.cells.push(cell);
                     }
@@ -2506,6 +2523,8 @@ fn parse_table(
                 let cname = ce.name();
                 let local = local_name(cname.as_ref());
                 match local {
+                    b"tr" => physical_rows += 1,
+                    b"tc" => all_cells_inside_rows = false,
                     b"sz" => {
                         for attr in ce.attributes().flatten() {
                             match attr.key.as_ref().as_bytes() {
@@ -2638,8 +2657,16 @@ fn parse_table(
                 let eename = ee.name();
                 let local = local_name(eename.as_ref());
                 match local {
-                    b"tr" => current_row += 1,
-                    b"tbl" => break,
+                    b"tr" => {
+                        current_row += 1;
+                        inside_row = false;
+                    }
+                    b"tbl" => {
+                        if physical_rows == 1 && current_row == 1 && all_cells_inside_rows {
+                            normalize_shifted_single_table_row(&mut table);
+                        }
+                        break;
+                    }
                     _ => {}
                 }
             }
@@ -2670,6 +2697,43 @@ fn parse_table(
     materialize_hwpx_table_attrs(&mut table, table_record_flags);
     table.rebuild_grid();
     Ok(table)
+}
+
+/// Recover a sole HWPX row whose addresses include nonexistent leading rows.
+fn normalize_shifted_single_table_row(table: &mut Table) {
+    let Some(row) = table.row_count.checked_sub(1).filter(|row| *row > 0) else {
+        return;
+    };
+    if table.col_count == 0
+        || table.zones.iter().any(|zone| {
+            zone.start_row != row
+                || zone.end_row != row
+                || zone.start_col > zone.end_col
+                || zone.end_col >= table.col_count
+        })
+    {
+        return;
+    }
+
+    // The only serialized row must already have complete, disjoint ownership.
+    let covered_columns = table.cells.iter().try_fold(0u16, |next_column, cell| {
+        if cell.row != row || cell.row_span != 1 || cell.col != next_column || cell.col_span == 0 {
+            return None;
+        }
+        next_column.checked_add(cell.col_span)
+    });
+    if covered_columns != Some(table.col_count) {
+        return;
+    }
+
+    table.row_count = 1;
+    for cell in &mut table.cells {
+        cell.row = 0;
+    }
+    for zone in &mut table.zones {
+        zone.start_row = 0;
+        zone.end_row = 0;
+    }
 }
 
 fn parse_size_criterion(value: &str, allow_column_para: bool) -> SizeCriterion {
@@ -3104,6 +3168,10 @@ fn parse_table_cell(
         cell.paragraphs.push(Paragraph::new_empty());
     }
 
+    if HWPX_HWP5_ORIGIN_SOURCE.with(|source| source.get()) {
+        super::super::shadow_margin_scope::invalidate_legacy_cell_shape_lines(&mut cell);
+    }
+
     Ok(cell)
 }
 
@@ -3523,7 +3591,7 @@ fn parse_picture(
     pic.caption = caption;
     pic.img_dim = img_dim;
     pic.reverse = reverse;
-    pic.lock = lock;
+    pic.set_locked(lock);
 
     Ok(Control::Picture(Box::new(pic)))
 }
@@ -4289,6 +4357,7 @@ fn parse_line_shape_attr(e: &quick_xml::events::BytesStart) -> ShapeBorderLine {
         match attr.key.as_ref().as_bytes() {
             b"color" => bl.color = parse_color(&attr),
             b"width" => bl.width = parse_i32(&attr),
+            b"alpha" => bl.alpha = parse_alpha_byte(&attr_str(&attr)).unwrap_or(0),
             b"style" => {
                 // 선 스타일 → attr 비트 플래그 (하위 바이트)
                 let style_val: u32 = match attr_str(&attr).as_str() {
@@ -4327,18 +4396,19 @@ fn parse_line_shape_attr(e: &quick_xml::events::BytesStart) -> ShapeBorderLine {
             b"tailStyle" => {
                 bl.attr = (bl.attr & !(0x3F << 16)) | (arrow_shape(&attr_str(&attr)) << 16);
             }
+            // HWP5 선 속성처럼 시작 채움은 bit 30, 끝 채움은 bit 31이다.
             b"headfill" => {
-                if parse_bool(&attr) {
-                    bl.attr |= 0x8000_0000;
-                } else {
-                    bl.attr &= !0x8000_0000;
-                }
-            }
-            b"tailfill" => {
                 if parse_bool(&attr) {
                     bl.attr |= 0x4000_0000;
                 } else {
                     bl.attr &= !0x4000_0000;
+                }
+            }
+            b"tailfill" => {
+                if parse_bool(&attr) {
+                    bl.attr |= 0x8000_0000;
+                } else {
+                    bl.attr &= !0x8000_0000;
                 }
             }
             b"headSz" => {
@@ -4431,9 +4501,8 @@ fn parse_shape_fill_brush(reader: &mut Reader<&[u8]>) -> Result<Fill, HwpxError>
                                     }
                                 }
                                 b"alpha" => {
-                                    let val = attr_str(&attr);
-                                    if let Ok(f) = val.parse::<f64>() {
-                                        fill.alpha = (f.clamp(0.0, 1.0) * 255.0) as u8;
+                                    if let Some(alpha) = parse_fill_alpha_byte(&attr_str(&attr)) {
+                                        fill.alpha = alpha;
                                     }
                                 }
                                 _ => {}
@@ -4455,9 +4524,8 @@ fn parse_shape_fill_brush(reader: &mut Reader<&[u8]>) -> Result<Fill, HwpxError>
                                 b"blur" | b"step" => grad.blur = parse_i16(&attr),
                                 b"stepCenter" => grad.step_center = parse_u8(&attr),
                                 b"alpha" => {
-                                    let val = attr_str(&attr);
-                                    if let Ok(f) = val.parse::<f64>() {
-                                        fill.alpha = (f.clamp(0.0, 1.0) * 255.0) as u8;
+                                    if let Some(alpha) = parse_fill_alpha_byte(&attr_str(&attr)) {
+                                        fill.alpha = alpha;
                                     }
                                 }
                                 _ => {}
@@ -7032,6 +7100,7 @@ fn parse_equation(
     }
 
     let mut equation = Equation {
+        align_equation_rows_independently: false,
         common,
         // [#2727] HWPX lineMode → EQEDIT attribute bit0
         attr: eq_attr,

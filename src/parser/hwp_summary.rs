@@ -37,6 +37,26 @@ pub fn last_saved_with(extra_streams: &[(String, Vec<u8>)]) -> Option<HancomOffi
     save_version(&revision_number)
 }
 
+/// Hancom versions whose HWP and HWPX shape margins were compared independently.
+pub(super) fn has_hwp_shadow_margin_contract(summary: &[u8]) -> bool {
+    let Some(revision) = summary_property_string(summary, REVISION_NUMBER_PID) else {
+        return false;
+    };
+    if let Some(save) = save_version(&revision) {
+        return matches!(
+            save.product,
+            Some("hancom-office-2020" | "hancom-office-2024")
+        );
+    }
+    let mut parts = revision.split_whitespace();
+    parts
+        .next()
+        .is_some_and(|version| version.starts_with("12.30."))
+        && parts
+            .next()
+            .is_some_and(|platform| platform.starts_with("MAC64LE"))
+}
+
 /// HWPX 보조 엔트리의 `version.xml/appVersion`에서 마지막 저장 제품을 읽는다.
 ///
 /// HWPX 파서는 `version.xml` 원문을 라운드트립용 보조 엔트리에 보존한다. 속성이

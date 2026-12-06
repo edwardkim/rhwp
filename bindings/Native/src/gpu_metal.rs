@@ -8,7 +8,10 @@ use serde_json::{json, Value};
 
 #[path = "gpu_metal/admission.rs"]
 #[cfg_attr(
-    not(all(feature = "native-skia-metal", target_os = "macos")),
+    not(all(
+        feature = "native-skia-metal",
+        any(target_os = "macos", target_os = "ios")
+    )),
     allow(dead_code)
 )]
 mod admission;
@@ -29,7 +32,10 @@ fn response(f: impl FnOnce() -> Result<Value, NativeHostError>) -> *mut c_char {
                 "unpublishedTargetSafeToDiscard":stale,"error":error.to_string()})
         }
         Err(_) => {
-            #[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
+            #[cfg(all(
+                feature = "native-skia-metal",
+                any(target_os = "macos", target_os = "ios")
+            ))]
             enabled::abandon_all();
             json!({"ok":false,"code":"panic","error":"Metal presenter panicked; owner handles abandoned"})
         }
@@ -46,9 +52,9 @@ pub extern "C" fn rhwp_metal_capabilities() -> *mut c_char {
     response(|| {
         Ok(json!({
             "ok":true,"abiVersion":1,
-            "available":cfg!(all(feature="native-skia-metal",target_os="macos")),
+            "available":cfg!(all(feature="native-skia-metal",any(target_os = "macos", target_os = "ios"))),
             "backend":"metalGanesh","typedPointers":true,"ownerThreadHandles":true,
-            "cacheTrim":cfg!(all(feature="native-skia-metal",target_os="macos")),
+            "cacheTrim":cfg!(all(feature="native-skia-metal",any(target_os = "macos", target_os = "ios"))),
             "pixelFormat":"bgra8UnormPremultiplied","origin":"topLeft","colorSpace":"srgb",
             "producerGpuCompletion":"synchronousOwnerThread","consumerGpuCompletion":false,
             "hardwareAccelerationVerified":false,
@@ -60,10 +66,13 @@ pub extern "C" fn rhwp_metal_capabilities() -> *mut c_char {
     })
 }
 
-#[cfg(not(all(feature = "native-skia-metal", target_os = "macos")))]
+#[cfg(not(all(
+    feature = "native-skia-metal",
+    any(target_os = "macos", target_os = "ios")
+)))]
 fn disabled() -> Result<Value, NativeHostError> {
     Ok(
-        json!({"ok":false,"code":"featureDisabled","error":"native-skia-metal on macOS is required"}),
+        json!({"ok":false,"code":"featureDisabled","error":"native-skia-metal on macOS or iOS is required"}),
     )
 }
 
@@ -81,11 +90,17 @@ pub unsafe extern "C" fn rhwp_metal_presenter_create(
     config_len: usize,
 ) -> *mut c_char {
     response(|| {
-        #[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
+        #[cfg(all(
+            feature = "native-skia-metal",
+            any(target_os = "macos", target_os = "ios")
+        ))]
         {
             unsafe { enabled::create(device, command_queue, device_generation, config, config_len) }
         }
-        #[cfg(not(all(feature = "native-skia-metal", target_os = "macos")))]
+        #[cfg(not(all(
+            feature = "native-skia-metal",
+            any(target_os = "macos", target_os = "ios")
+        )))]
         {
             let _ = (device, command_queue, device_generation, config, config_len);
             disabled()
@@ -108,11 +123,17 @@ pub unsafe extern "C" fn rhwp_metal_presenter_render(
     request_len: usize,
 ) -> *mut c_char {
     response(|| {
-        #[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
+        #[cfg(all(
+            feature = "native-skia-metal",
+            any(target_os = "macos", target_os = "ios")
+        ))]
         {
             unsafe { enabled::render(presenter, texture, request, request_len) }
         }
-        #[cfg(not(all(feature = "native-skia-metal", target_os = "macos")))]
+        #[cfg(not(all(
+            feature = "native-skia-metal",
+            any(target_os = "macos", target_os = "ios")
+        )))]
         {
             let _ = (presenter, texture, request, request_len);
             disabled()
@@ -130,11 +151,17 @@ pub unsafe extern "C" fn rhwp_metal_presenter_request(
     request_len: usize,
 ) -> *mut c_char {
     response(|| {
-        #[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
+        #[cfg(all(
+            feature = "native-skia-metal",
+            any(target_os = "macos", target_os = "ios")
+        ))]
         {
             unsafe { enabled::request(presenter, request, request_len) }
         }
-        #[cfg(not(all(feature = "native-skia-metal", target_os = "macos")))]
+        #[cfg(not(all(
+            feature = "native-skia-metal",
+            any(target_os = "macos", target_os = "ios")
+        )))]
         {
             let _ = (presenter, request, request_len);
             disabled()
@@ -154,11 +181,17 @@ pub unsafe extern "C" fn rhwp_metal_frame_check(
     request_len: usize,
 ) -> *mut c_char {
     response(|| {
-        #[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
+        #[cfg(all(
+            feature = "native-skia-metal",
+            any(target_os = "macos", target_os = "ios")
+        ))]
         {
             unsafe { enabled::check_frame(request, request_len) }
         }
-        #[cfg(not(all(feature = "native-skia-metal", target_os = "macos")))]
+        #[cfg(not(all(
+            feature = "native-skia-metal",
+            any(target_os = "macos", target_os = "ios")
+        )))]
         {
             let _ = (request, request_len);
             disabled()
@@ -166,7 +199,10 @@ pub unsafe extern "C" fn rhwp_metal_frame_check(
     })
 }
 
-#[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
+#[cfg(all(
+    feature = "native-skia-metal",
+    any(target_os = "macos", target_os = "ios")
+))]
 mod enabled {
     use super::*;
     use rhwp_core::native_host::gpu_metal::{

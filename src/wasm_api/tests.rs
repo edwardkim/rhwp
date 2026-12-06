@@ -5,6 +5,8 @@ mod exam_fixtures {
     ));
 }
 
+mod issue_7813_deferred_pagination;
+
 use super::*;
 use crate::model::document::{Document, Section};
 use crate::model::paragraph::{LineSeg, Paragraph};
@@ -1733,7 +1735,7 @@ fn test_empty_document_canvaskit_preflight_api_schema() {
     assert_eq!(parsed["pageCount"].as_u64(), Some(1));
     assert!(parsed["scannedPages"].is_u64());
     assert!(parsed["scannedWorkUnits"].is_u64());
-    assert_eq!(parsed["limits"]["maxPages"].as_u64(), Some(128));
+    assert_eq!(parsed["limits"]["maxPages"].as_u64(), Some(1_000));
     assert_eq!(parsed["limits"]["maxWorkUnits"].as_u64(), Some(200_000));
     assert_eq!(parsed["limits"]["maxBlockers"].as_u64(), Some(32));
     assert_eq!(
@@ -25241,8 +25243,86 @@ fn task1413_remove_field_at_in_cell_ex_equivalent() {
     assert_eq!(rp, re);
 }
 
+fn issue9678_formula_options_reject_invalid_addresses_before_writing() {
+    let mut doc = HwpDocument::create_empty();
+    doc.create_table_native(0, 0, 0, 1, 3).unwrap();
+    for (cell_idx, text) in [(0, "keep"), (1, "7"), (2, "5")] {
+        doc.insert_text_in_cell_native(0, 0, 0, cell_idx, 0, 0, text)
+            .unwrap();
+    }
+    let cell_text =
+        |doc: &HwpDocument, idx| doc.get_text_in_cell_native(0, 0, 0, idx, 0, 0, 4).unwrap();
+    let original = serde_json::json!({
+        "sectionIdx": 0, "parentParaIdx": 0, "controlIdx": 0, "targetRow": 0,
+        "targetCol": 0, "formula": "=SUM(B1:C1)", "writeResult": true
+    });
+    for field in [
+        "sectionIdx",
+        "parentParaIdx",
+        "controlIdx",
+        "targetRow",
+        "targetCol",
+    ] {
+        let mut missing = original.clone();
+        missing.as_object_mut().unwrap().remove(field);
+        let result = doc.evaluate_table_formula_options(&missing.to_string());
+        assert!(result.is_err(), "accepted missing {field}");
+    }
+    for value in [
+        Value::Null,
+        (-1).into(),
+        0.5.into(),
+        "0".into(),
+        4294967296u64.into(),
+        3.into(),
+    ] {
+        let mut invalid = original.clone();
+        invalid["targetCol"] = value;
+        let result = doc.evaluate_table_formula_options(&invalid.to_string());
+        assert!(result.is_err(), "accepted {invalid}");
+    }
+    let mut invalid_flag = original.clone();
+    invalid_flag["writeResult"] = "true".into();
+    assert!(doc
+        .evaluate_table_formula_options(&invalid_flag.to_string())
+        .is_err());
+    let mut nested_address = original.clone();
+    nested_address.as_object_mut().unwrap().remove("targetCol");
+    nested_address["nested"] = serde_json::json!({"targetCol": 0});
+    assert!(doc
+        .evaluate_table_formula_options(&nested_address.to_string())
+        .is_err());
+    assert!(doc
+        .evaluate_table_formula_options(r#"[0,0,0,0,0,"=1+1",true]"#)
+        .is_err());
+    assert!(doc.evaluate_table_formula_options("{").is_err());
+    assert_eq!(
+        [cell_text(&doc, 0), cell_text(&doc, 1), cell_text(&doc, 2)],
+        ["keep", "7", "5"]
+    );
+
+    let mut read_only = original.clone();
+    read_only.as_object_mut().unwrap().remove("writeResult");
+    let result = doc
+        .evaluate_table_formula_options(&read_only.to_string())
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&result).unwrap()["result"].as_f64(),
+        Some(12.0)
+    );
+    assert_eq!(cell_text(&doc, 0), "keep");
+
+    doc.evaluate_table_formula_options(&original.to_string())
+        .unwrap();
+    assert_eq!(
+        [cell_text(&doc, 0), cell_text(&doc, 1), cell_text(&doc, 2)],
+        ["12", "7", "5"]
+    );
+}
+
 #[test]
 fn task1413_evaluate_table_formula_ex_equivalent_and_issue_4135_rendering() {
+    issue9678_formula_options_reject_invalid_addresses_before_writing();
     let mut a = create_doc_with_table();
     let rp = a.evaluate_table_formula(0, 0, 0, 0, 0, "=1+1", false);
     let mut b = create_doc_with_table();

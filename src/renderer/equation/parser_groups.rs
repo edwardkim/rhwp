@@ -38,6 +38,21 @@ impl EqParser {
             if self.current_type() == TokenType::RBrace {
                 break;
             }
+            if self.document_terms && self.current_type() == TokenType::Whitespace {
+                match self.current_value() {
+                    // MATRIX·PILE·EQALIGN은 자신의 본문에서 구분자를 소비한다.
+                    // 일반 그룹은 # 앞의 항만 남기고 &에 열을 예약하지 않는다.
+                    "#" => {
+                        self.stopped_document_input = true;
+                        break;
+                    }
+                    "&" if !self.legacy_display => {
+                        self.pos += 1;
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
             // OVER/ATOP 중위 연산자: 그룹 내에서도 동일하게 처리
             if self.try_consume_infix_over_atop(&mut children, &mut over_run) {
                 continue;

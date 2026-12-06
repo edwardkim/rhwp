@@ -2,6 +2,33 @@
 use super::super::GlyphOutlineCommand;
 use super::EqLayout;
 
+/// 여러 줄 BMATRIX의 신축 대괄호. 양끝 사이에서 세로획만 늘어난다.
+pub(super) fn matrix_bracket_outline(
+    height: f64,
+    fs: f64,
+    right: bool,
+) -> Vec<GlyphOutlineCommand> {
+    use GlyphOutlineCommand::{Close, Line, Move};
+    // 독립 Print의 UPM 1024 양끝 잉크 상자와 글줄 가장자리 여백.
+    // 사설 글꼴 윤곽의 복사 없이 직선 세 획을 하나의 면으로 연결한다.
+    let unit = fs / 1024.0;
+    let top = fs * 0.8 - 751.0 * unit;
+    let bottom = height - fs * 0.2 + 156.0 * unit;
+    let stroke = 61.0 * unit;
+    let point = |x, y| (if right { 512.0 - x } else { x } * unit, y);
+    vec![
+        Move(point(225.0, top)),
+        Line(point(451.0, top)),
+        Line(point(451.0, top + stroke)),
+        Line(point(286.0, top + stroke)),
+        Line(point(286.0, bottom - stroke)),
+        Line(point(451.0, bottom - stroke)),
+        Line(point(451.0, bottom)),
+        Line(point(225.0, bottom)),
+        Close,
+    ]
+}
+
 impl EqLayout {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn delimiter_outline(

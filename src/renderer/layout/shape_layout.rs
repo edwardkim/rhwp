@@ -120,6 +120,15 @@ fn connector_line_style(
     }
 }
 
+/// 공통 접선이 만나는 모서리와 양 끝점으로 ¼타원을 그린다.
+fn connector_quarter_ellipse(from: (f64, f64), corner: (f64, f64), to: (f64, f64)) -> PathCommand {
+    const KAPPA: f64 = 0.552_284_749_830_793_6;
+    let tangent = |(x, y): (f64, f64)| (x + KAPPA * (corner.0 - x), y + KAPPA * (corner.1 - y));
+    let (c1x, c1y) = tangent(from);
+    let (c2x, c2y) = tangent(to);
+    PathCommand::CurveTo(c1x, c1y, c2x, c2y, to.0, to.1)
+}
+
 /// 글상자에 공백이 아닌 실제 텍스트가 한 글자라도 있는지.
 /// 그림을 원래 크기로 상자 안 한 자리에 놓는 채우기 모드.
 fn is_placement_fill_mode(mode: crate::model::style::ImageFillMode) -> bool {
@@ -144,6 +153,22 @@ fn textbox_contains_non_tac_picture(text_box: &TextBox) -> bool {
             .iter()
             .any(|control| matches!(control, Control::Picture(pic) if !pic.common.treat_as_char))
     })
+}
+
+/// 종이를 세로 기준으로 쓰는 자식 도형은 글상자 밖에서 그린다.
+/// 글상자 안의 텍스트를 정렬할 때도 같은 좌표계 소유를 사용한다.
+fn textbox_child_uses_paper_origin(common: &CommonObjAttr) -> bool {
+    !common.treat_as_char && common.vert_rel_to == VertRelTo::Paper
+}
+
+/// 글상자의 저장 줄에 놓인 제한 묶음은 본문처럼 앵커 문단의 위끝을 따른다.
+/// 내용 높이와 실제 묶음 배치가 같은 유효 오프셋을 사용한다.
+fn textbox_child_shape_vertical_offset_hu(shape: &ShapeObject, para: &Paragraph) -> i32 {
+    if matches!(shape, ShapeObject::Group(_)) && !para.line_segs.is_empty() {
+        crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(shape.common())
+    } else {
+        shape.common().vertical_offset as i32
+    }
 }
 
 fn textbox_vpos_origin_hu(common: &CommonObjAttr, matrix_positioned: bool) -> Option<i32> {
@@ -173,7 +198,7 @@ fn textbox_vpos_px(vertical_pos: i32, origin_hu: Option<i32>, dpi: f64) -> f64 {
     hwpunit_to_px(normalize_textbox_vpos_hu(vertical_pos, origin_hu), dpi)
 }
 
-/// 글상자 안 글앞으로/글뒤로 표의 (가로, 세로) 오프셋(px). 오프셋에 표 바깥 여백(왼쪽·위)을 더한다.
+/// 글상자 안 글 앞·뒤 표와 저장된 어울림 표의 (가로, 세로) 오프셋(px).
 /// 가로 단·문단 기준 왼쪽 정렬, 세로 문단 기준만 다룬다. 그 밖의 배치는 None 이며 기존처럼 문단 정렬로 놓는다.
 fn textbox_floating_table_offset_px(
     common: &CommonObjAttr,
@@ -182,10 +207,11 @@ fn textbox_floating_table_offset_px(
     unstored: bool,
     dpi: f64,
 ) -> Option<(f64, f64)> {
-    let floating = matches!(
-        common.text_wrap,
-        TextWrap::InFrontOfText | TextWrap::BehindText
-    );
+    let floating =
+        matches!(
+            common.text_wrap,
+            TextWrap::InFrontOfText | TextWrap::BehindText
+        ) || (!unstored && common.flow_with_text && common.text_wrap == TextWrap::Square);
     let horz = matches!(common.horz_rel_to, HorzRelTo::Column | HorzRelTo::Para)
         && common.horz_align == HorzAlign::Left;
     let vert = common.vert_rel_to == VertRelTo::Para && common.vert_align == VertAlign::Top;
@@ -274,14 +300,14 @@ fn textbox_topbottom_table_band_extent_px(para: &Paragraph, dpi: f64) -> Option<
 }
 
 /// [PK-40987] 저장 줄 있는 글상자의 세로 정렬 높이에 드는 비글자처럼 표의 바닥(문단 저장 vpos 기준 HU).
-/// 문단 기준 위 정렬의 글 앞으로·글 뒤로·자리차지 표만 다룬다: 세로 오프셋 + 바깥 위 + 높이 + 바깥 아래.
+/// 문단 기준 위 정렬에서 세로 오프셋과 표의 바깥 높이를 합한다.
 fn textbox_stored_table_bottom_hu(table: &crate::model::table::Table) -> Option<i32> {
     let common = &table.common;
     (!common.treat_as_char
-        && matches!(
+        && (matches!(
             common.text_wrap,
             TextWrap::InFrontOfText | TextWrap::BehindText | TextWrap::TopAndBottom
-        )
+        ) || (common.flow_with_text && common.text_wrap == TextWrap::Square))
         && common.vert_rel_to == VertRelTo::Para
         && common.vert_align == VertAlign::Top)
         .then(|| {
@@ -365,9 +391,8 @@ fn push_placeholder_render_node(
     parent.children.push(node);
 }
 
-/// [#4694] 셀/글상자 안 ole 의 컨테이너 문맥. 비어 있으면(본문 직속) None —
-/// 방출도 비어 selection ref 가 3좌표로 유지된다(회귀 0).
-fn ole_cell_context(
+/// OLE와 묶음의 편집 주소에 셀 경로를 포함한다. 본문 직속 개체에는 경로가 없다.
+fn control_cell_context(
     parent_cell_path: &[CellPathEntry],
     para_index: usize,
 ) -> Option<crate::renderer::layout::CellContext> {
@@ -400,7 +425,7 @@ fn push_ole_placeholder_render_node(
             section_index,
             para_index,
             control_index,
-            ole_cell_context(parent_cell_path, para_index),
+            control_cell_context(parent_cell_path, para_index),
         )),
         bbox,
     );
@@ -440,7 +465,7 @@ fn push_ole_raw_svg_render_node(
             section_index,
             para_index,
             control_index,
-            ole_cell_context(parent_cell_path, para_index),
+            control_cell_context(parent_cell_path, para_index),
         )),
         bbox,
     );
@@ -870,6 +895,32 @@ fn should_reflow_matrix_textbox_lines(
         })
 }
 
+/// 한/글 개체 속성의 기울이기만 저장한 독립 도형(회전·대칭 없음)의 쪽 공간 행렬과
+/// 원래 크기(px). 저장 행렬은 원래 좌표를 개체 틀(외접 상자) 안으로 옮긴다.
+/// 다각형은 꼭짓점에 저장 행렬을 직접 적용하므로 여기서 다시 기울이지 않는다.
+fn skew_page_matrix(
+    shape: &crate::model::shape::ShapeObject,
+    x: f64,
+    y: f64,
+    dpi: f64,
+) -> Option<([f64; 6], f64, f64)> {
+    let [a, c, b, d, tx, ty] = crate::model::shape::shadow::frame_skew_hu(shape)?;
+    let sa = shape.shape_attr();
+    let unit = dpi / super::super::HWPUNIT_PER_INCH;
+    Some((
+        [
+            a,
+            c,
+            b,
+            d,
+            x - a * x - b * y + tx * unit,
+            y - c * x - d * y + ty * unit,
+        ],
+        f64::from(sa.original_width) * unit,
+        f64::from(sa.original_height) * unit,
+    ))
+}
+
 fn reflow_matrix_textbox_para(
     para: &mut Paragraph,
     available_width: f64,
@@ -942,7 +993,7 @@ impl LayoutEngine {
                 section_index,
                 para_index,
                 control_index,
-                ole_cell_context(parent_cell_path, para_index),
+                control_cell_context(parent_cell_path, para_index),
             )),
             bbox,
         );
@@ -1156,6 +1207,18 @@ impl LayoutEngine {
             Control::Shape(s) => s.as_ref(),
             _ => return,
         };
+        let running_rule = (self.profile.get().hwp3_native_layout()
+            && !self.profile.get().session_edited()
+            && matches!(
+                parent.node_type,
+                RenderNodeType::Header | RenderNodeType::Footer
+            )
+            && para.text.is_empty()
+            && matches!(para.controls.as_slice(), [Control::Shape(_)])
+            && para.line_segs.len() == 1)
+            .then(|| source_line_frame::hwp3_running_rule(shape))
+            .flatten();
+        let shape = running_rule.as_ref().unwrap_or(shape);
 
         let common = shape.common();
         // [#6185] 세로 오프셋이 **자기 높이의 정확한 음수**인 자리차지 글상자는 그
@@ -1180,9 +1243,17 @@ impl LayoutEngine {
             && i64::from(crate::renderer::float_placement::signed_hwpunit(
                 common.vertical_offset,
             )) == -i64::from(common.height as i32);
+        // '쪽 영역 안으로 제한'(`flow_with_text`)인 글 앞·뒤 도형도 문단 기준 음수 세로
+        // 오프셋을 0 으로 본다. 한/글 12.30 Mac 에서 #8324 타원(문단 기준·위 정렬, -876)을
+        // 글 앞·글 뒤로 열면 문단 위끝에 그리고, 제한을 끄면 876 만큼 위에 그린다. 글이
+        // 비켜 가지 않는 배치라 조판 점유는 바뀌지 않는다.
+        let overlay_offset =
+            crate::renderer::float_placement::para_overlay_vertical_offset_hu(common);
+        let clamps_negative_offset =
+            clamp_negative_para_offset || overlay_offset != common.vertical_offset as i32;
         let adjusted_common;
         let common_for_position = if self_displacement_offset
-            || clamp_negative_para_offset
+            || clamps_negative_offset
                 && !common.treat_as_char
                 && matches!(common.vert_rel_to, crate::model::shape::VertRelTo::Para)
                 && matches!(
@@ -1205,6 +1276,9 @@ impl LayoutEngine {
             self.resolve_object_size(common, col_area, body_area, paper_area);
         if let Some(required) = shape.restricted_textbox_table_height_hu() {
             shape_h = shape_h.max(hwpunit_to_px(required, self.dpi));
+        }
+        if let Some(saved_height) = overlay_textbox::saved_line_box_height(shape, self.dpi) {
+            shape_h = shape_h.max(saved_height);
         }
 
         if shape
@@ -1300,7 +1374,7 @@ impl LayoutEngine {
                 alignment,
             );
             let overlay_margin =
-                crate::renderer::float_placement::overlay_shape_margin_origin_hu(common);
+                crate::renderer::float_placement::overlay_shape_margin_origin_hu(shape);
             x += hwpunit_to_px(overlay_margin.0, self.dpi);
             y += hwpunit_to_px(overlay_margin.1, self.dpi);
             y += hwpunit_to_px(
@@ -1450,11 +1524,25 @@ impl LayoutEngine {
         // 캡션 렌더링
         if let Some(caption) = caption {
             use crate::model::shape::CaptionVertAlign;
+            let body_caption = matches!(
+                parent.node_type,
+                RenderNodeType::Column(_) | RenderNodeType::Body { .. }
+            );
+            // '여백 부분까지 너비 확대'면 위·아래 캡션이 왼쪽·오른쪽 바깥 여백까지 넓어진다(한컴 12.30).
+            let ext_left = hwpunit_to_px(
+                caption.margin_extension_left(&common.margin) as i32,
+                self.dpi,
+            );
+            let ext_w = hwpunit_to_px(
+                caption.text_width(common.width, &common.margin) as i32 - common.width as i32,
+                self.dpi,
+            )
+            .max(0.0);
             let (cap_x, cap_w, cap_y) = match caption.direction {
-                CaptionDirection::Top => (adjusted_shape_x, shape_w, shape_y),
+                CaptionDirection::Top => (adjusted_shape_x - ext_left, shape_w + ext_w, shape_y),
                 CaptionDirection::Bottom => (
-                    adjusted_shape_x,
-                    shape_w,
+                    adjusted_shape_x - ext_left,
+                    shape_w + ext_w,
                     adjusted_shape_y + shape_h + caption_spacing,
                 ),
                 CaptionDirection::Left | CaptionDirection::Right => {
@@ -1477,6 +1565,7 @@ impl LayoutEngine {
                     (cx, cw, cy)
                 }
             };
+            let caption_first = parent.children.len();
             self.layout_caption(
                 tree,
                 parent,
@@ -1487,13 +1576,33 @@ impl LayoutEngine {
                 cap_w,
                 cap_y,
                 bin_data_content,
-                None,
+                // 표 캡션처럼 셀 65534 주소를 달아 캡션 글의 캐럿·누르기가 셀 API로 이어지게 한다.
+                // 머리말·꼬리말·바탕쪽 개체에는 본문 주소를 만들지 않는다.
+                body_caption.then(|| super::CellContext {
+                    in_textbox: false,
+                    parent_para_index: para_index,
+                    path: vec![super::CellPathEntry {
+                        control_index,
+                        cell_index: 65534,
+                        cell_para_index: 0,
+                        text_direction: 0,
+                    }],
+                }),
                 CaptionOwner::new(
                     Some(section_index),
                     Some(para_index),
                     Some(control_index),
                     CaptionControlKind::Shape,
                 ),
+            );
+            Self::clip_side_caption(
+                parent,
+                caption_first,
+                caption,
+                cap_x,
+                cap_w,
+                adjusted_shape_y,
+                adjusted_shape_y + shape_h,
             );
         }
     }
@@ -1652,34 +1761,22 @@ impl LayoutEngine {
                 // 회전된 타원: 원래 상자에 내접한 타원을 베지어 4개로 만들어 아핀 변환한다.
                 // 아핀 변환은 베지어 제어점에 그대로 적용되므로 모양이 정확히 유지된다.
                 // 두 모서리 AABB 폴백은 회전 타원을 축 정렬 타원으로 찌그러뜨렸다.
-                const K: f64 = 0.552_284_749_830_793_4;
                 let (rx, ry) = (
                     sa.original_width as f64 / 2.0,
                     sa.original_height as f64 / 2.0,
                 );
-                let pt = |ux: f64, uy: f64| transform_pt(rx + rx * ux, ry + ry * uy);
-                let quarters = [
-                    [(1.0, K), (K, 1.0), (0.0, 1.0)],
-                    [(-K, 1.0), (-1.0, K), (-1.0, 0.0)],
-                    [(-1.0, -K), (-K, -1.0), (0.0, -1.0)],
-                    [(K, -1.0), (1.0, -K), (1.0, 0.0)],
-                ];
-                let start = pt(1.0, 0.0);
-                let mut commands = vec![PathCommand::MoveTo(start.0, start.1)];
-                let (mut min_x, mut min_y, mut max_x, mut max_y) =
-                    (start.0, start.1, start.0, start.1);
-                for q in quarters {
-                    let [c1, c2, end] = q.map(|(ux, uy)| pt(ux, uy));
-                    commands.push(PathCommand::CurveTo(c1.0, c1.1, c2.0, c2.1, end.0, end.1));
-                    for (px, py) in [c1, c2, end] {
-                        min_x = min_x.min(px);
-                        min_y = min_y.min(py);
-                        max_x = max_x.max(px);
-                        max_y = max_y.max(py);
-                    }
-                }
-                commands.push(PathCommand::ClosePath);
+                let (mut min_x, mut min_y) = (f64::INFINITY, f64::INFINITY);
+                let (mut max_x, mut max_y) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
                 let (style, gradient) = drawing_to_shape_style(&ellipse.drawing, self.dpi);
+                let patterned = style.stroke_color.is_some() && style.stroke_dash.is_hwp_pattern();
+                let commands = crate::renderer::ellipse::outline(patterned, |x, y| {
+                    let (px, py) = transform_pt(rx + rx * x, ry + ry * y);
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                    (px, py)
+                });
                 let node_id = tree.next_id();
                 parent.children.push(RenderNode::new(
                     node_id,
@@ -1696,7 +1793,10 @@ impl LayoutEngine {
                 let child_w = (p1x - p0x).abs();
                 let child_h = (p1y - p0y).abs();
                 let empty_map = std::collections::HashMap::new();
-                self.layout_shape_object(
+                // 자식의 render 행렬은 최상위 묶음 로컬 좌표계로 합성돼 있다. 중첩 묶음
+                // 자식도 회전 없는 분기와 같이 최상위 묶음 원점을 물려받아야 한다.
+                // 물려받지 않으면 group_level > 0 묶음이 용지 원점(0,0)에서 그려진다.
+                self.layout_shape_object_with_group_origin(
                     tree,
                     parent,
                     child,
@@ -1713,6 +1813,7 @@ impl LayoutEngine {
                     parent_cell_path,
                     None, // [Task #1138] TODO: layout_group_child_affine 에 cell ctx propagate (별도 후속)
                     true,
+                    Some((group_origin_x, group_origin_y)),
                 );
             }
         }
@@ -1892,15 +1993,19 @@ impl LayoutEngine {
         // 같은 원점을 소비하도록 실제 좌표를 만들기 전에 한 번 이동한다.
         // 묶음 자식은 renderingInfo가 정한 본체 원점을 그대로 보존한다.
         let (base_x, base_y) = if !matrix_positioned {
+            let unit = self.dpi / super::super::HWPUNIT_PER_INCH;
+            // 기울인 도형은 한/글 12.30처럼 기울인 외곽에서 그림자를 잰다.
+            let outline = crate::model::shape::shadow::skewed_outline_hu(shape);
             let origin = shape.drawing().and_then(|drawing| {
-                crate::model::shape::shadow::parallel_body_origin_hu(
+                crate::model::shape::shadow::extents_hu(
                     drawing.shadow_type,
-                    drawing.shadow_offset_x,
-                    drawing.shadow_offset_y,
+                    (drawing.shadow_offset_x, drawing.shadow_offset_y),
+                    w / unit,
+                    h / unit,
+                    outline.as_ref(),
                 )
             });
-            origin.map_or((base_x, base_y), |(x, y)| {
-                let unit = self.dpi / super::super::HWPUNIT_PER_INCH;
+            origin.map_or((base_x, base_y), |[x, y, _, _]| {
                 (base_x + x * unit, base_y + y * unit)
             })
         } else {
@@ -1908,7 +2013,7 @@ impl LayoutEngine {
         };
 
         // 공통: 회전/대칭 정보 추출
-        let transform = if matrix_positioned {
+        let mut transform = if matrix_positioned {
             ShapeTransform::default()
         } else {
             let mut transform = extract_shape_transform(shape.shape_attr());
@@ -1921,10 +2026,35 @@ impl LayoutEngine {
             transform
         };
 
+        // 기울인 독립 도형은 원래 크기로 그리고 저장 행렬로 기울인다. 개체 틀은 기울인 외접 상자다.
+        let (w, h) = match (!matrix_positioned)
+            .then(|| skew_page_matrix(shape, base_x, base_y, self.dpi))
+            .flatten()
+        {
+            Some((matrix, width, height)) => {
+                transform.skew = Some(matrix);
+                (width, height)
+            }
+            None => (w, h),
+        };
+
         // [Task #1138] 표 셀 내 도형 식별을 위한 cell 정보 추출 (helper)
         let cell_index = table_cell_ref.map(|(ci, _, _)| ci);
         let cell_para_index = table_cell_ref.map(|(_, cpi, _)| cpi);
         let outer_table_control_index = table_cell_ref.map(|(_, _, otci)| otci);
+        // 표 셀 도형은 상위 경로 대신 table_cell_ref로 온다(#1138). 글상자 글의 경로는 그 셀부터
+        // 시작해야 커서·히트·경로 편집 API가 같은 문단을 가리킨다.
+        let textbox_parent_path: Vec<CellPathEntry> = match table_cell_ref {
+            Some((cell_idx, cell_para_idx, outer_ctrl)) if parent_cell_path.is_empty() => {
+                vec![CellPathEntry {
+                    control_index: outer_ctrl,
+                    cell_index: cell_idx,
+                    cell_para_index: cell_para_idx,
+                    text_direction: 0,
+                }]
+            }
+            _ => parent_cell_path.to_vec(),
+        };
 
         // 회전/대칭이 있으면 current 크기로 중앙 배치
         // 그렇지 않으면 호출자가 전달한 w, h를 그대로 사용
@@ -1946,6 +2076,14 @@ impl LayoutEngine {
 
         match shape {
             ShapeObject::Rectangle(rect) => {
+                // 본문에서 바로 배치하는 도형도 같은 글줄 높이를 소비한다.
+                let render_h = if !matrix_positioned && !transform.has_transform() {
+                    overlay_textbox::refreshed_line_box_height(shape, self.dpi)
+                        .or_else(|| overlay_textbox::saved_line_box_height(shape, self.dpi))
+                        .map_or(render_h, |height| render_h.max(height))
+                } else {
+                    render_h
+                };
                 // 글상자의 텍스트·채우기와 선의 가시성은 별개다.
                 // 그룹 자식도 원본의 명시된 SOLID/NONE을 그대로 소비한다.
                 let (style, gradient) = drawing_to_shape_style(&rect.drawing, self.dpi);
@@ -2001,7 +2139,7 @@ impl LayoutEngine {
                     styles,
                     bin_data_content,
                     overflow_map,
-                    parent_cell_path,
+                    &textbox_parent_path,
                     shape.common().treat_as_char,
                     matrix_positioned,
                     textbox_vpos_origin_hu(shape.common(), matrix_positioned),
@@ -2116,7 +2254,20 @@ impl LayoutEngine {
                         let mut path_end_y = conn_y2;
                         commands.push(PathCommand::MoveTo(path_start_x, path_start_y));
 
-                        if conn.link_type.is_arc() {
+                        if conn.link_type.is_arc() && conn.midpoint_axis().is_some() {
+                            // 가운데 점이 있는 곡선 연결선: 한/글 인쇄처럼 안쪽 제어점 둘을 모서리로 삼아
+                            // 시작점→가운데 점(두 점의 가운데)→끝점을 4분의 1 타원 두 개로 잇는다.
+                            // 곡선은 옮긴 가운데 점을 지나고 거기서 가운데 선 방향으로 꺾임 없이 이어진다.
+                            let a = connector_point_xy(&conn.control_points[1]);
+                            let b = connector_point_xy(&conn.control_points[2]);
+                            let mid = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+                            let end = (conn_x2, conn_y2);
+                            for (from, at, to) in
+                                [((path_start_x, path_start_y), a, mid), (mid, b, end)]
+                            {
+                                commands.push(connector_quarter_ellipse(from, at, to));
+                            }
+                        } else if conn.link_type.is_arc() {
                             // 곡선 연결선: 제어점(type=2)을 bezier 제어점으로, 나머지는 앵커로 사용
                             let cps = &conn.control_points;
                             let end_x = conn_x2;
@@ -2128,9 +2279,25 @@ impl LayoutEngine {
                                 .map(connector_point_xy)
                                 .collect();
                             match ctrl_pts.len() {
+                                // 양 끝 표식만 저장한 곡선에는 그릴 호가 없다.
+                                0 if first_control_is_start
+                                    && last_control_is_end
+                                    && cps.len() == 2 => {}
                                 0 => {
                                     // 제어점 없음 → 직선
                                     commands.push(PathCommand::LineTo(end_x, end_y));
+                                }
+                                1 if first_control_is_start
+                                    && last_control_is_end
+                                    && cps.len() == 3
+                                    && ((cps[1].x == cps[0].x && cps[1].y == cps[2].y)
+                                        || (cps[1].y == cps[0].y && cps[1].x == cps[2].x)) =>
+                                {
+                                    commands.push(connector_quarter_ellipse(
+                                        (path_start_x, path_start_y),
+                                        ctrl_pts[0],
+                                        (end_x, end_y),
+                                    ));
                                 }
                                 1 => {
                                     // 제어점 1개 → quadratic bezier (cubic으로 변환)
@@ -2196,12 +2363,13 @@ impl LayoutEngine {
 
                         // 비표시 연결선도 원본 제어점·선택 끝점을 유지한다.
                         // 직선 fallback으로 바꾸지 않고 획·화살촉만 제외한다.
-                        let line_visible = line.drawing.border_line.attr & 0x3F != 0;
-                        let style = if line_visible {
+                        let has_stroke = line_visible && commands.len() > 1;
+                        let style = if has_stroke {
                             ShapeStyle {
                                 stroke_color: Some(line_style.color),
                                 stroke_width: line_style.width,
                                 stroke_dash: line_style.dash.clone(),
+                                stroke_alpha: line_style.alpha,
                                 fill_color: None,
                                 ..Default::default()
                             }
@@ -2220,7 +2388,7 @@ impl LayoutEngine {
                         // 연결선: 시작/끝 좌표 (선 선택 방식용) + 화살표
                         path_node.connector_endpoints =
                             Some((path_start_x, path_start_y, path_end_x, path_end_y));
-                        if line_visible
+                        if has_stroke
                             && (line_style.start_arrow != super::super::ArrowStyle::None
                                 || line_style.end_arrow != super::super::ArrowStyle::None)
                         {
@@ -2331,7 +2499,7 @@ impl LayoutEngine {
                     styles,
                     bin_data_content,
                     &empty_map,
-                    parent_cell_path,
+                    &textbox_parent_path,
                     shape.common().treat_as_char,
                     matrix_positioned,
                     textbox_vpos_origin_hu(shape.common(), matrix_positioned),
@@ -2561,7 +2729,7 @@ impl LayoutEngine {
                     styles,
                     bin_data_content,
                     &empty_map,
-                    parent_cell_path,
+                    &textbox_parent_path,
                     shape.common().treat_as_char,
                     matrix_positioned,
                     textbox_vpos_origin_hu(shape.common(), matrix_positioned),
@@ -2629,7 +2797,7 @@ impl LayoutEngine {
                     styles,
                     bin_data_content,
                     &empty_map,
-                    parent_cell_path,
+                    &textbox_parent_path,
                     shape.common().treat_as_char,
                     matrix_positioned,
                     textbox_vpos_origin_hu(shape.common(), matrix_positioned),
@@ -2653,6 +2821,7 @@ impl LayoutEngine {
                         section_index: Some(section_index),
                         para_index: Some(para_index),
                         control_index: Some(control_index),
+                        cell_context: control_cell_context(&textbox_parent_path, para_index),
                     }),
                     BoundingBox::new(base_x, base_y, w, h),
                 );
@@ -2713,10 +2882,11 @@ impl LayoutEngine {
                         );
                     }
                     if textbox_offset > 0 {
+                        // 묶음 단계는 글상자 경로(표 셀 안 묶음이면 그 셀 단계 뒤)의 끝에 붙는다.
                         for rendered in &mut group_node.children[first_child..] {
                             offset_group_textbox_sources(
                                 rendered,
-                                parent_cell_path.len(),
+                                textbox_parent_path.len(),
                                 textbox_offset,
                             );
                         }
@@ -2743,6 +2913,7 @@ impl LayoutEngine {
                         crop,
                         original_size_hu,
                         soft_edge_radius_hu: pic.effects.soft_edge_radius,
+                        outer_shadow: pic.outer_shadow(),
                         effect: pic.image_attr.effect,
                         brightness: pic.image_attr.brightness,
                         contrast: pic.image_attr.contrast,
@@ -2820,9 +2991,14 @@ impl LayoutEngine {
                                             &fallback_bytes,
                                         )
                                     {
-                                        // 두 OOXML 사본이 다른 입력은 미리보기 색을 빌리지 않는다.
-                                        if container.ooxml_chart.as_deref()
-                                            == Some(ole_bytes.as_slice())
+                                        if chart.color_index == Some(-1)
+                                            && container.ooxml_chart.as_deref().is_some_and(
+                                                |saved| {
+                                                    crate::ole_chart::preview_palette_matches_chart(
+                                                        &ole_bytes, saved,
+                                                    )
+                                                },
+                                            )
                                         {
                                             if let (Some(contents), Some(preview)) = (
                                                 container.raw_contents.as_deref(),
@@ -2884,6 +3060,41 @@ impl LayoutEngine {
                                         control_index,
                                         &ole_container_path,
                                     );
+                                    if self.profile.get().hwp5_stored_pagination_layout()
+                                        && !self.profile.get().session_edited()
+                                        && container.raw_contents.as_deref().is_some_and(|contents| {
+                                            crate::ole_chart::saved_presentation_matches_chart_data(contents, &chart)
+                                        })
+                                    {
+                                        // OLE 서버가 저장한 장치 비트맵에는 현재 개체 크기에서의
+                                        // 실제 축과 값 레이블 배치가 들어 있다.
+                                        if let Some(RenderNode {
+                                            node_type: RenderNodeType::RawSvg(raw),
+                                            ..
+                                        }) = parent.children.last_mut()
+                                        {
+                                            let scale = crate::renderer::DEFAULT_DPI / self.dpi;
+                                            raw.print_emf_source = container
+                                                .preview_emf
+                                                .as_deref()
+                                                .filter(|bytes| {
+                                                    crate::emf::saved_ole_bitmap_covers_frame(
+                                                        bytes,
+                                                        render_w * scale,
+                                                        render_h * scale,
+                                                    )
+                                                })
+                                                .map(|bytes| crate::emf::EmfReplaySource {
+                                                    data: std::sync::Arc::from(bytes),
+                                                    render_rect: (
+                                                        render_x as f32,
+                                                        render_y as f32,
+                                                        render_w as f32,
+                                                        render_h as f32,
+                                                    ),
+                                                });
+                                        }
+                                    }
                                     rendered = true;
                                 }
                             }
@@ -3283,6 +3494,24 @@ impl LayoutEngine {
                             &ole_container_path,
                         );
                     }
+                } else if ole.raw_tag_data.len() == 26
+                    && ole.drawing.border_line.attr & 0x3F != 0
+                    && parent
+                        .children
+                        .last()
+                        .is_some_and(|node| matches!(node.node_type, RenderNodeType::RawSvg(_)))
+                {
+                    // 프레젠테이션 자체의 안쪽 선과 OLE 레코드의 바깥 선을 각각 그린다.
+                    let border = crate::model::shape::DrawingObjAttr {
+                        border_line: ole.drawing.border_line,
+                        ..Default::default()
+                    };
+                    let (style, _) = drawing_to_shape_style(&border, self.dpi);
+                    parent.children.push(RenderNode::new(
+                        tree.next_id(),
+                        RenderNodeType::Rectangle(RectangleNode::new(0.0, style, None)),
+                        BoundingBox::new(render_x, render_y, render_w, render_h),
+                    ));
                 }
             }
         }
@@ -3529,6 +3758,9 @@ impl LayoutEngine {
                 inner_area.height,
             ),
         );
+        // 글상자 안 종이 기준 개체는 글상자 밖 종이 좌표에 놓인다. 글상자 clip·내용 높이에
+        // 들지 않도록 따로 모아 글상자 노드 뒤에 싣는다.
+        let mut paper_children: Vec<RenderNode> = Vec::new();
 
         if let Some(paths) = &text_box.paint_clip {
             let scale = self.dpi / 7200.0;
@@ -3616,6 +3848,27 @@ impl LayoutEngine {
                 .paragraphs
                 .iter()
                 .any(hidden_guide_object_rows_need_reflow);
+        // 폭을 줄이고 높이를 늘린 독립 인라인 글상자는 이미 현재 크기의
+        // 세로 행을 저장한다. 실제 폭으로 줄 경계만 다시 나눈다.
+        let refolds_resized_inline = text_direction == 0
+            && parent_treat_as_char
+            && self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && matches!(shape_node.node_type, RenderNodeType::Rectangle(_))
+            && sa.group_level == 0
+            && sa.render_sx > 0.0
+            && sa.render_sx < 1.0
+            && sa.render_sy > 1.0
+            && sa.render_b == 0.0
+            && sa.render_c == 0.0
+            && !sa.horz_flip
+            && !sa.vert_flip
+            && sa.rotation_angle.rem_euclid(360) == 0
+            && text_box.vertical_align == crate::model::table::VerticalAlign::Center
+            && text_box.paint_clip.is_none()
+            && matches!(text_box.paragraphs.as_slice(), [para]
+                if matrix_textbox_lines_need_reflow(para) && !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty);
         let reflowed_textbox_paragraphs = if reflows_matrix_lines || reflows_hidden_guide_rows {
             let mut paragraphs = text_box.paragraphs.clone();
             for index in 0..paragraphs.len() {
@@ -3658,6 +3911,15 @@ impl LayoutEngine {
                     );
                 }
             }
+            Some(paragraphs)
+        } else if refolds_resized_inline {
+            let mut paragraphs = text_box.paragraphs.clone();
+            textbox_reflow::refold_preserving_row_geometry(
+                &mut paragraphs[0],
+                inner_area.width,
+                styles,
+                self.dpi,
+            );
             Some(paragraphs)
         } else {
             None
@@ -3847,10 +4109,19 @@ impl LayoutEngine {
         let mut composed_paras: Vec<_> = textbox_paragraphs[..para_count]
             .iter()
             .map(|para| {
-                let composed =
+                let mut composed =
                     crate::renderer::composer::compose_paragraph_in_context(para, styles);
                 if !para.line_segs.is_empty() {
                     return composed;
+                }
+                // 빈 개요 머리의 본문 거리는 줄 채움과 paint가 함께 점유한다.
+                // 사전 계산한 빈 머리만 소비하므로 글상자가 본문 번호를 진행하지 않는다.
+                if let crate::model::paragraph::NumberingMarker::Text(text, head) =
+                    &para.numbering_marker
+                {
+                    if text.is_empty() {
+                        composed.numbering_text = Some((text.clone(), *head));
+                    }
                 }
 
                 // [#4968 R4C-4] 저장 LINE_SEG가 없는 가로 글상자는 본문·표 셀과
@@ -3960,19 +4231,25 @@ impl LayoutEngine {
                             })
                             .unwrap_or(0);
                         for ctrl in &para.controls {
-                            let common = match ctrl {
+                            let child_frame = match ctrl {
                                 Control::Picture(pic) if !pic.common.treat_as_char => {
-                                    Some(&pic.common)
+                                    Some((pic.common.vertical_offset as i32, pic.common.height))
                                 }
-                                Control::Shape(shape) if !shape.as_ref().common().treat_as_char => {
-                                    Some(shape.as_ref().common())
+                                Control::Shape(shape)
+                                    if !shape.common().treat_as_char
+                                        && !textbox_child_uses_paper_origin(shape.common()) =>
+                                {
+                                    Some((
+                                        textbox_child_shape_vertical_offset_hu(shape, para),
+                                        shape.common().height,
+                                    ))
                                 }
                                 _ => None,
                             };
 
-                            if let Some(common) = common {
-                                let top = para_vpos.saturating_add(common.vertical_offset as i32);
-                                let bottom = top.saturating_add(common.height as i32);
+                            if let Some((offset, height)) = child_frame {
+                                let top = para_vpos.saturating_add(offset);
+                                let bottom = top.saturating_add(height as i32);
                                 total_content_height =
                                     total_content_height.max(hwpunit_to_px(bottom, self.dpi));
                             }
@@ -4582,12 +4859,28 @@ impl LayoutEngine {
                         let child_w = hwpunit_to_px(child_common.width as i32, self.dpi);
                         let child_h = hwpunit_to_px(child_common.height as i32, self.dpi);
 
+                        // 웹한글기안기는 글상자 안 종이 기준 사각형(세로 597px)을 글상자 위끝이
+                        // 아니라 종이 위끝에서 잰 자리에 그린다.
+                        let paper_anchored = textbox_child_uses_paper_origin(child_common);
                         let (child_x, child_y) = if child_common.treat_as_char {
                             // 인라인 도형: 텍스트 내 삽입 위치까지의 advance를 반영하여 배치
                             advance_to_control(&mut inline_x);
                             let x = inline_x;
                             inline_x += child_w;
                             (x, inline_obj_y)
+                        } else if paper_anchored {
+                            let x = if matches!(
+                                child_common.horz_rel_to,
+                                crate::model::shape::HorzRelTo::Paper
+                            ) {
+                                0.0
+                            } else {
+                                base_x
+                            };
+                            (
+                                x + hwpunit_to_px(child_common.horizontal_offset as i32, self.dpi),
+                                hwpunit_to_px(child_common.vertical_offset as i32, self.dpi),
+                            )
                         } else {
                             // 절대 위치 도형 — 세로 기준이 Para(앵커 문단)이면 글상자
                             // 상단이 아니라 앵커 문단의 시작 y 에서 오프셋을 적용한다.
@@ -4618,7 +4911,10 @@ impl LayoutEngine {
                                         self.dpi,
                                     ),
                                 anchor_y
-                                    + hwpunit_to_px(child_common.vertical_offset as i32, self.dpi),
+                                    + hwpunit_to_px(
+                                        textbox_child_shape_vertical_offset_hu(shape, para),
+                                        self.dpi,
+                                    ),
                             )
                         };
 
@@ -4631,6 +4927,7 @@ impl LayoutEngine {
                             text_direction: 0,
                         });
                         let empty_map = std::collections::HashMap::new();
+                        let first_new_child = textbox_node.children.len();
                         self.layout_shape_object(
                             tree,
                             &mut textbox_node,
@@ -4649,6 +4946,9 @@ impl LayoutEngine {
                             None, // [Task #1138] TODO: layout_textbox_content 에 cell ctx propagate (별도 후속)
                             false,
                         );
+                        if paper_anchored {
+                            paper_children.extend(textbox_node.children.drain(first_new_child..));
+                        }
                     }
                     Control::Picture(pic) => {
                         // [Task #1171] 글상자 내부 picture — cellPath sentinel(cell_index=0)을
@@ -5042,6 +5342,7 @@ impl LayoutEngine {
             }
             shape_node.children.push(textbox_node);
         }
+        shape_node.children.extend(paper_children);
     }
 
     /// 글상자 세로쓰기 레이아웃

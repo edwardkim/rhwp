@@ -1,12 +1,16 @@
 mod body_page_fields;
 mod bookmark_query;
+pub use bookmark_query::{parse_bookmark_place, BookmarkHeaderFooter, BookmarkPlace};
 mod cursor_nav;
 mod cursor_rect;
 pub(crate) mod doc_tree_nav;
+/// 한컴 문서 정보 창의 문서 요약·그림 정보·저작권·개체 수.
+pub mod document_info;
 /// [#3828] `explain` 명령 전용 집계(각주/미주 개수) — 다른 조회가 채우지 못하는 구멍.
 pub mod explain;
 /// [#gym] `explore` 명령의 어포던스 라우터 — 기존 조회 개수에서 문서별 행동 메뉴를 유도.
 pub mod explore;
+mod flow_equation_hit;
 mod transformed_text;
 // [#3281] `fields` CLI 가 필드 위치(NestedEntry)를 읽어야 하므로 공개한다.
 // 읽기 전용 질의 모듈이며 `structure`·`rendering` 과 같은 가시성이다.

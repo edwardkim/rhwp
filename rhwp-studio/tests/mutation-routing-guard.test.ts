@@ -240,12 +240,13 @@ function mutatorCallCount(src: string): number {
 // 뮤테이션 표면 원장 (2026-07-17 동결). 이관/추가 시 이 표를 의식적으로 갱신한다.
 // 값을 낮추는 방향(이관)만 무해하며, 높이거나 신규 키 추가는 리뷰 대상이다.
 const BASELINE: Readonly<Record<string, number>> = {
+  'src/command/commands/memo.ts': 4, // #9011: 삽입·본문 수정·삭제 모두 executeOperation snapshot 내부
   'src/command/commands/hyperlink.ts': 7, // #6963: 삽입·주소/표시 문자열 수정·해제 및 본문/셀 글자 삽입 모두 executeOperation snapshot 내부
   'src/command/commands/edit.ts': 1,
   'src/command/commands/format.ts': 1,
   'src/command/commands/insert.ts': 16, // -3: z순서 4 호출부를 changeZOrder 헬퍼 1곳으로 합침(#2370 A)
   'src/command/commands/page.ts': 13,
-  'src/command/commands/table.ts': 37, // +1 [#8262]: 칸 안 표 만들기 createTableInCellByPath — 본문 생성과 같은 executeOperation snapshot 안 (undo 기록됨) / +1: 블록계산 이관 시 evaluateTableFormula dry-run(write=false, 검증) 추가 / +2: 표 나누기·붙이기(splitTable·mergeTableWithNext) — 둘 다 executeOperation snapshot 으로 라우팅 (undo 기록됨)
+  'src/command/commands/table.ts': 39, // +1 [#8262]: 칸 안 표 만들기 createTableInCellByPath — 본문 생성과 같은 executeOperation snapshot 안 (undo 기록됨) / +1: 블록계산 이관 시 evaluateTableFormula dry-run(write=false, 검증) 추가 / +2: 표 나누기·붙이기(splitTable·mergeTableWithNext) — 둘 다 executeOperation snapshot 으로 라우팅 (undo 기록됨) / +2 [#9146]: 중첩 표 구조·병합·분할·삭제 ByPath 분기 추가(중복 평면 6곳 헬퍼 통합 상쇄, 모두 기존 executeOperation snapshot 내부에서 평면과 배타 실행)
   'src/ui/bookmark-dialog.ts': 3,
   'src/ui/cell-border-bg-dialog.ts': 5,
   'src/ui/chart-data-dialog.ts': 3, // [#4694] dryRun 선검증 1 + snapshot 라우팅 실쓰기 1 + services 미주입 폴백 1
@@ -263,14 +264,14 @@ const BASELINE: Readonly<Record<string, number>> = {
   'src/ui/section-settings-dialog.ts': 2,
   'src/ui/style-dialog.ts': 2, // +1: [#3387] 삭제를 snapshot 으로 라우팅하며 services 미주입 fallback 분기 추가(원장은 표면 수만 세므로 라우팅해도 줄지 않는다)
   'src/ui/style-edit-dialog.ts': 6,
-  'src/ui/table-cell-props-dialog.ts': 2,
+  'src/ui/table-cell-props-dialog.ts': 4, // +2 [#9146]: 중첩 표 setCellPropertiesByPath·setTablePropertiesByPath 분기 (기존 objectProps executeOperation snapshot 내부, 평면 호출과 배타)
   'src/ui/toolbar.ts': 4,
   // engine/input-handler* — 드래그/nudge 등 직접-뮤테이션 최고밀도 영역.
-  'src/engine/input-handler.ts': 38, // +1: 누름틀 제거 이관 시 removeFieldAt 이 양식모드(직접 유지)/일반모드(snapshot) 두 분기로 분리 / +1: Edit 오버레이 커밋이 셀 내부는 setFormValueInCell 로 분기(CheckBox 와 동일 조건 — 기존 flat 호출은 표 컨트롤 슬롯을 가리켜 실패) / +1: 셀 블록 글자 서식이 applyCharFormatInCell 을 executeOperation snapshot 안에서 호출(여러 셀에 걸친 글자 서식 커맨드 부재) / +1: 중첩 셀 블록 글자 서식도 applyCharFormatInCellByPath 를 같은 snapshot 안에서 호출 / +2: 머리말·꼬리말(applyParaFormatInHf)과 각주(applyParaFormatInFootnote) 문단 서식 배선 — 둘 다 snapshot 라우팅 / +2: #4121 HF 범위 치환·부분 글자 서식을 SubmodeSelectionSnapshotCommand 안에서 원자 기록 / +2: #6741 셀 블록 내용 지우기가 deleteRangeInCell·deleteRangeInCellByPath 를 executeOperation snapshot 안에서 호출(선택 칸 전체를 한 엔트리로) / +3: 셀 블록 구조 삭제 deleteTableControl·deleteTableRow·deleteTableColumn 은 deleteCellBlock snapshot 안에서 원자 기록(부분 실패는 throw로 rollback)
+  'src/engine/input-handler.ts': 39, // +1: 누름틀 제거 이관 시 removeFieldAt 이 양식모드(직접 유지)/일반모드(snapshot) 두 분기로 분리 / +1: Edit 오버레이 커밋이 셀 내부는 setFormValueInCell 로 분기(CheckBox 와 동일 조건 — 기존 flat 호출은 표 컨트롤 슬롯을 가리켜 실패) / +1: 셀 블록 글자 서식이 applyCharFormatInCell 을 executeOperation snapshot 안에서 호출(여러 셀에 걸친 글자 서식 커맨드 부재) / +1: 중첩 셀 블록 글자 서식도 applyCharFormatInCellByPath 를 같은 snapshot 안에서 호출 / +2: 머리말·꼬리말(applyParaFormatInHf)과 각주(applyParaFormatInFootnote) 문단 서식 배선 — 둘 다 snapshot 라우팅 / +2: #4121 HF 범위 치환·부분 글자 서식을 SubmodeSelectionSnapshotCommand 안에서 원자 기록 / +2: #6741 셀 블록 내용 지우기가 deleteRangeInCell·deleteRangeInCellByPath 를 executeOperation snapshot 안에서 호출(선택 칸 전체를 한 엔트리로) / +3: 셀 블록 구조 삭제 deleteTableControl·deleteTableRow·deleteTableColumn 은 deleteCellBlock snapshot 안에서 원자 기록(부분 실패는 throw로 rollback) / +1 [#9146]: 중첩 표 삭제·셀 블록 구조 삭제 ByPath 분기 (모두 기존 executeOperation snapshot 내부, 평면 호출과 배타)
   // #8174: addressed form updates + text insertion, both inside one formAction SnapshotCommand.
   'src/engine/input-handler-form-action.ts': 2,
   'src/engine/input-handler-connector.ts': 1,
-  'src/engine/input-handler-keyboard.ts': 21,
+  'src/engine/input-handler-keyboard.ts': 22, // +1 [#9146]: 중첩 표 마지막 칸 Tab 줄 추가 insertTableRowByPath (기존 insertTableRow executeOperation snapshot 내부, 평면과 배타)
   'src/engine/input-handler-mouse.ts': 3,
   'src/engine/input-handler-picture.ts': 13, // #7375 셀 도형 삭제 + #8557 그림 재배치: 각각 기존 snapshot 안의 독립 호출 1개를 유지
   'src/engine/input-handler-table.ts': 10, // +1 [#7189]: 중첩 표 확정이 resizeTableCellsByPath 로 갈라진다 (같은 executeOperation snapshot 안, 평면 호출과 배타) / -2: 한컴 3모드 셀 크기 조절의 직접 WASM 호출을 executeOperation snapshot 경로로 이관 (undo 기록됨) / +2 [#7442]: applyKeyboardResize·resizeTableProportional 도 중첩 ctx 에서 resizeTableCellsByPath 로 갈라진다 (같은 snapshot 안, 평면 호출과 배타)

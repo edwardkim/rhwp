@@ -1,0 +1,266 @@
+{
+  "source_head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)",
+  "handbook": {
+    "documentSha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+    "librarySha256": "565d92b2423e20858bce5e2e88cd4f2f021738b03de59bbef72433c4db4477a7",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "frames": [
+      {
+        "visit": 1,
+        "page": 1,
+        "width": 512,
+        "height": 512,
+        "sha256": "2c2971f0f604f65cc1a434d45c03a3a15c96c9303950142a9ea16ca903dc9e05",
+        "requestToCopyMs": 261.094907
+      },
+      {
+        "visit": 1,
+        "page": 192,
+        "width": 512,
+        "height": 512,
+        "sha256": "a3cb241f6c34185cf2e13d7991ec2c72cd2f05bd60a0f22c8775e574b687eb4f",
+        "requestToCopyMs": 660.151016
+      },
+      {
+        "visit": 1,
+        "page": 256,
+        "width": 512,
+        "height": 512,
+        "sha256": "64d2b6124cc7c734e58663104c7d98038b60f6708a0d9ed7ca540ce6d05f13bc",
+        "requestToCopyMs": 344.255363
+      },
+      {
+        "visit": 1,
+        "page": 257,
+        "width": 512,
+        "height": 512,
+        "sha256": "b833d51e5a6645aa8c883e7f3ae8e0bfd15012c4973f8629bd8ce20218b0fbc5",
+        "requestToCopyMs": 635.846523
+      },
+      {
+        "visit": 1,
+        "page": 383,
+        "width": 512,
+        "height": 512,
+        "sha256": "b60400ad41514f250858cabe7469d8afdf9f5cc0ee67e659fb5dd3f00e17241a",
+        "requestToCopyMs": 12.027228
+      },
+      {
+        "visit": 2,
+        "page": 1,
+        "width": 512,
+        "height": 512,
+        "sha256": "2c2971f0f604f65cc1a434d45c03a3a15c96c9303950142a9ea16ca903dc9e05",
+        "requestToCopyMs": 4.06876
+      },
+      {
+        "visit": 2,
+        "page": 192,
+        "width": 512,
+        "height": 512,
+        "sha256": "a3cb241f6c34185cf2e13d7991ec2c72cd2f05bd60a0f22c8775e574b687eb4f",
+        "requestToCopyMs": 4.097782
+      },
+      {
+        "visit": 2,
+        "page": 256,
+        "width": 512,
+        "height": 512,
+        "sha256": "64d2b6124cc7c734e58663104c7d98038b60f6708a0d9ed7ca540ce6d05f13bc",
+        "requestToCopyMs": 4.095332
+      },
+      {
+        "visit": 2,
+        "page": 257,
+        "width": 512,
+        "height": 512,
+        "sha256": "b833d51e5a6645aa8c883e7f3ae8e0bfd15012c4973f8629bd8ce20218b0fbc5",
+        "requestToCopyMs": 4.048258
+      },
+      {
+        "visit": 2,
+        "page": 383,
+        "width": 512,
+        "height": 512,
+        "sha256": "b60400ad41514f250858cabe7469d8afdf9f5cc0ee67e659fb5dd3f00e17241a",
+        "requestToCopyMs": 3.815271
+      }
+    ],
+    "openMs": 79854.328648,
+    "pageCount": 383,
+    "openToFirstTileMs": 80115.67019,
+    "cacheAfterFirstVisit": {
+      "bypassedOversized": 0,
+      "entries": 0,
+      "evictions": 0,
+      "hits": 0,
+      "invalidations": 1,
+      "misses": 0,
+      "offPageRequests": 0,
+      "replays": 0,
+      "retainedBytes": 5283920,
+      "tileBypassedOversized": 0,
+      "tileEntries": 5,
+      "tileEvictions": 0,
+      "tileHits": 0,
+      "tileMisses": 5,
+      "tileReplays": 5,
+      "tileRetainedBytes": 5283920
+    },
+    "cacheBeforeTrim": {
+      "bypassedOversized": 0,
+      "entries": 0,
+      "evictions": 0,
+      "hits": 0,
+      "invalidations": 1,
+      "misses": 0,
+      "offPageRequests": 0,
+      "replays": 0,
+      "retainedBytes": 5283920,
+      "tileBypassedOversized": 0,
+      "tileEntries": 5,
+      "tileEvictions": 0,
+      "tileHits": 5,
+      "tileMisses": 5,
+      "tileReplays": 5,
+      "tileRetainedBytes": 5283920
+    },
+    "revisitTileHits": 5,
+    "cacheAfterTrim": {
+      "bypassedOversized": 0,
+      "entries": 0,
+      "evictions": 0,
+      "hits": 0,
+      "invalidations": 2,
+      "misses": 0,
+      "offPageRequests": 0,
+      "replays": 0,
+      "retainedBytes": 0,
+      "tileBypassedOversized": 0,
+      "tileEntries": 0,
+      "tileEvictions": 5,
+      "tileHits": 5,
+      "tileMisses": 5,
+      "tileReplays": 5,
+      "tileRetainedBytes": 0
+    },
+    "processPeakRssBytes": 2992254976,
+    "workerReleased": true
+  },
+  "report": {
+    "documentSha256": "bde80abc635f46e8af68ff9a962229379d17f32bf7939398617774bb40635f66",
+    "librarySha256": "565d92b2423e20858bce5e2e88cd4f2f021738b03de59bbef72433c4db4477a7",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "frames": [
+      {
+        "visit": 1,
+        "page": 1,
+        "width": 512,
+        "height": 512,
+        "sha256": "41ce08ab59638ef5ba7ea9ebc2e332f2180ad8513fcf5c23b92dd27b4407799a",
+        "requestToCopyMs": 80.834943
+      },
+      {
+        "visit": 1,
+        "page": 98,
+        "width": 512,
+        "height": 512,
+        "sha256": "0b9a588ff0ffa8306b64f4055688435737788eea6d258ec0d6bb349a0e41d003",
+        "requestToCopyMs": 265.86538
+      },
+      {
+        "visit": 1,
+        "page": 195,
+        "width": 512,
+        "height": 512,
+        "sha256": "1fdc346571501a257f4167ef3663efa9e15225146c19d4f688a02ba5eae507ed",
+        "requestToCopyMs": 165.74546
+      },
+      {
+        "visit": 2,
+        "page": 1,
+        "width": 512,
+        "height": 512,
+        "sha256": "41ce08ab59638ef5ba7ea9ebc2e332f2180ad8513fcf5c23b92dd27b4407799a",
+        "requestToCopyMs": 4.062066
+      },
+      {
+        "visit": 2,
+        "page": 98,
+        "width": 512,
+        "height": 512,
+        "sha256": "0b9a588ff0ffa8306b64f4055688435737788eea6d258ec0d6bb349a0e41d003",
+        "requestToCopyMs": 4.211286
+      },
+      {
+        "visit": 2,
+        "page": 195,
+        "width": 512,
+        "height": 512,
+        "sha256": "1fdc346571501a257f4167ef3663efa9e15225146c19d4f688a02ba5eae507ed",
+        "requestToCopyMs": 4.04029
+      }
+    ],
+    "openMs": 25139.388213,
+    "pageCount": 195,
+    "openToFirstTileMs": 25220.474589,
+    "cacheAfterFirstVisit": {
+      "bypassedOversized": 0,
+      "entries": 0,
+      "evictions": 0,
+      "hits": 0,
+      "invalidations": 1,
+      "misses": 0,
+      "offPageRequests": 0,
+      "replays": 0,
+      "retainedBytes": 3170352,
+      "tileBypassedOversized": 0,
+      "tileEntries": 3,
+      "tileEvictions": 0,
+      "tileHits": 0,
+      "tileMisses": 3,
+      "tileReplays": 3,
+      "tileRetainedBytes": 3170352
+    },
+    "cacheBeforeTrim": {
+      "bypassedOversized": 0,
+      "entries": 0,
+      "evictions": 0,
+      "hits": 0,
+      "invalidations": 1,
+      "misses": 0,
+      "offPageRequests": 0,
+      "replays": 0,
+      "retainedBytes": 3170352,
+      "tileBypassedOversized": 0,
+      "tileEntries": 3,
+      "tileEvictions": 0,
+      "tileHits": 3,
+      "tileMisses": 3,
+      "tileReplays": 3,
+      "tileRetainedBytes": 3170352
+    },
+    "revisitTileHits": 3,
+    "cacheAfterTrim": {
+      "bypassedOversized": 0,
+      "entries": 0,
+      "evictions": 0,
+      "hits": 0,
+      "invalidations": 2,
+      "misses": 0,
+      "offPageRequests": 0,
+      "replays": 0,
+      "retainedBytes": 0,
+      "tileBypassedOversized": 0,
+      "tileEntries": 0,
+      "tileEvictions": 3,
+      "tileHits": 3,
+      "tileMisses": 3,
+      "tileReplays": 3,
+      "tileRetainedBytes": 0
+    },
+    "processPeakRssBytes": 2721837056,
+    "workerReleased": true
+  }
+}

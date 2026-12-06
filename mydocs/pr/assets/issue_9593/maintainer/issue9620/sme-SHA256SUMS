@@ -1,0 +1,13 @@
+a899262fdd94c680d08b18156a9fd817f27fd17462ba587d0e479b0b4b3cd78c  ../../../../../../pdf/issue-9620/sme-insert-2020.pdf
+445751342ecc54b4b96f66482053f9766c5b2217ccce2d7f5c62e7b927dee3e1  tsv/sme-insert-native.tsv
+6ffc99eda30332a87962d78c3e365adb4d2414699f1c55e0c6e2156389836cd5  tsv/sme-insert-wasm.tsv
+74c47aadd103a67fc8540fafa6db2bdda99855864d9ce41dd7f755b7f42ab104  png/sme-insert-p04.png
+4ddce90ec063979f371d404b1a7a5196c3bfb5c0cf61ce215e7e9af38b92e40c  ../../../../../../pdf/issue-9620/sme-single-2020.pdf
+445751342ecc54b4b96f66482053f9766c5b2217ccce2d7f5c62e7b927dee3e1  tsv/sme-single-native.tsv
+6ffc99eda30332a87962d78c3e365adb4d2414699f1c55e0c6e2156389836cd5  tsv/sme-single-wasm.tsv
+7132c5676cc855e0176c5cb44ae8979b7f3cb8feedcf8d5d35a9d175849f6aa7  png/sme-single-p04.png
+c263266e3427d5f3262590f1bd465927814ccacbd8f01ab612ac9dd7f3b5be17  ../../../../../../pdf/issue-9620/sme-multi-2020.pdf
+445751342ecc54b4b96f66482053f9766c5b2217ccce2d7f5c62e7b927dee3e1  tsv/sme-multi-native.tsv
+6ffc99eda30332a87962d78c3e365adb4d2414699f1c55e0c6e2156389836cd5  tsv/sme-multi-wasm.tsv
+14398e2b62b17b98cbb187a18b32aa31cb9300c1aaf3ebc57b25c9e56a304820  png/sme-multi-p04.png
+5b1ad942c17216ca570e63854647523cfaafd3a78e401c5e2e2ee39f631ffbe4  sme-verification.json

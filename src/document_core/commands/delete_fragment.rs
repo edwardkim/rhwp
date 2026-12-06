@@ -30,12 +30,19 @@
 //!   클래스)을 만들 이유가 없다.
 //! - 셀 내부 삭제(cell_ctx)는 아직 스냅샷 폴백이다(Stage 3에서 조각 소비자로 확대).
 
+use crate::document_core::table_reflow_owners::TableReflowSnapshot;
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::event::DocumentEvent;
 use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::raw_provenance::SectionSeal;
-use crate::renderer::render_normalization::RenderPath;
+
+#[derive(Debug, Clone)]
+struct TailLineFrame {
+    lines: Vec<LineSeg>,
+    source_origins: Option<Vec<i32>>,
+    first_origin: Option<i32>,
+}
 
 /// 선택 삭제 1회분의 복원 조각.
 #[derive(Debug, Clone)]
@@ -52,9 +59,8 @@ pub struct DeleteFragment {
     /// line_segs·char_shapes·controls·ctrl_data_records·range_tags 등
     /// 문단 소속 전 필드를 통째로 되돌린다.
     pub captured_paras: Vec<Paragraph>,
-    /// 삭제 범위 **뒤** 문단들의 line_segs 스냅샷 — index 0 이 `end_para+1`.
-    /// `recalculate_section_vpos` 가 start_para 이후 vertical_pos 를 덮어쓰는 것을 되돌린다.
-    pub tail_line_segs: Vec<Vec<LineSeg>>,
+    /// 삭제 범위 뒤 문단들의 현재 줄과 저장 좌표 스냅샷. 첫 항목은 `end_para + 1`이다.
+    tail_line_frames: Vec<TailLineFrame>,
     /// 삭제 직전 구역 raw 스트림(None 이면 원래도 None). delete 가 None 으로 박는 것을 되돌려
     /// 저장 바이트 왕복 동일성을 지킨다.
     pub raw_stream: Option<Vec<u8>>,
@@ -66,7 +72,7 @@ pub struct DeleteFragment {
     pub caret: (u32, u32),
     /// Renderer provenance projected to logical paths before paragraph clones
     /// replace their live Box identities.
-    pub text_reflowed_table_paths: std::collections::HashSet<RenderPath>,
+    pub(crate) text_reflowed_table_paths: TableReflowSnapshot,
 }
 
 impl DocumentCore {
@@ -104,9 +110,13 @@ impl DocumentCore {
         }
 
         let captured_paras = section.paragraphs[start_para..=end_para].to_vec();
-        let tail_line_segs = section.paragraphs[end_para + 1..]
+        let tail_line_frames = section.paragraphs[end_para + 1..]
             .iter()
-            .map(|p| p.line_segs.clone())
+            .map(|p| TailLineFrame {
+                lines: p.line_segs.clone(),
+                source_origins: p.source_line_seg_vertical_pos.clone(),
+                first_origin: p.layout_stored_first_origin,
+            })
             .collect();
         let fragment = DeleteFragment {
             section_idx,
@@ -114,7 +124,7 @@ impl DocumentCore {
             end_para,
             pre_para_count: section.paragraphs.len(),
             captured_paras,
-            tail_line_segs,
+            tail_line_frames,
             raw_stream: section.raw_stream.clone(),
             raw_provenance: section.raw_provenance.clone(),
             caret: (
@@ -182,10 +192,12 @@ impl DocumentCore {
         );
 
         // 꼬리 줄 좌표 저널 복원 — recalculate_section_vpos 의 덮어쓰기를 되돌린다
-        for (offset, segs) in frag.tail_line_segs.iter().enumerate() {
+        for (offset, frame) in frag.tail_line_frames.iter().enumerate() {
             let pi = frag.end_para + 1 + offset;
-            if pi < section.paragraphs.len() {
-                section.paragraphs[pi].line_segs = segs.clone();
+            if let Some(paragraph) = section.paragraphs.get_mut(pi) {
+                paragraph.line_segs = frame.lines.clone();
+                paragraph.source_line_seg_vertical_pos = frame.source_origins.clone();
+                paragraph.layout_stored_first_origin = frame.first_origin;
             }
         }
 

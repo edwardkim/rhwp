@@ -887,11 +887,8 @@ impl DocumentCore {
         options_json: &str,
         native_observer: Option<
             &dyn Fn(
-                &str,
+                &crate::renderer::TextStyle,
                 char,
-                bool,
-                bool,
-                bool,
             ) -> crate::renderer::font_decision::BackendDecision,
         >,
         native_unavailable_reason: &'static str,
@@ -916,11 +913,8 @@ impl DocumentCore {
         requested_limits: TraceLimits,
         native_observer: Option<
             &dyn Fn(
-                &str,
+                &crate::renderer::TextStyle,
                 char,
-                bool,
-                bool,
-                bool,
             ) -> crate::renderer::font_decision::BackendDecision,
         >,
         native_unavailable_reason: &'static str,
@@ -1042,17 +1036,8 @@ impl DocumentCore {
                     }
                 }
                 if let Some(metric) = width.metric {
-                    if metric.requested_name != metric.alias_resolved_name {
-                        provenance.push(metric_alias_provenance(
-                            metric.requested_name,
-                            metric.alias_resolved_name,
-                            metric.alias_rule_id.ok_or_else(|| {
-                                HwpError::RenderError(format!(
-                                    "font trace provenance: generated metric ruleId missing for {}",
-                                    metric.requested_name
-                                ))
-                            })?,
-                        )?);
+                    if let Some((source, target, rule_id)) = metric.projected_alias() {
+                        provenance.push(metric_alias_provenance(source, target, rule_id)?);
                     }
                     provenance.push(metric_entry_provenance(
                         &metric,
@@ -1152,13 +1137,7 @@ impl DocumentCore {
                     paint: PaintDecision::stage3(
                         Some(run.style.font_family.clone()),
                         native_observer.map(|observe| {
-                            observe(
-                                &crate::renderer::native_font_family_for_style(&run.style),
-                                ch,
-                                run.style.bold,
-                                run.style.italic,
-                                run.style.source_font_is_ttf,
-                            )
+                            observe(&run.style, ch)
                         }),
                         native_unavailable_reason,
                     ),

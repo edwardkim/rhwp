@@ -1,12 +1,15 @@
 //! 문서 생성/로딩/저장/설정 관련 native 메서드
 
 mod cell_line_frame;
+mod font_line_height;
 mod grown_table_heights;
-mod hft_outline_fonts;
 mod initial_fields;
+mod legacy_font_outlines;
 mod metafile_fonts;
+mod nested_row_page_starts;
 mod reflowed_table_frames;
 mod section_activation;
+mod word_compatibility_cache;
 
 use crate::document_core::validation::{
     CellPath, ValidationReport, ValidationWarning, WarningKind,
@@ -172,6 +175,20 @@ impl DocumentCore {
         Self::from_bytes_inner(data, None)
     }
 
+    /// 구형 rhwp에서 저장한 HWPX의 무표지 채움 투명도 1을 완전 투명으로 복원한다.
+    /// 일반 HWPX는 같은 숫자를 1/255로 쓰므로 사용자가 출처를 확인한 경우에만 호출한다.
+    pub fn from_legacy_rhwp_hwpx(data: &[u8], password: Option<&[u8]>) -> Result<Self, HwpError> {
+        let format = crate::parser::FileFormat::Hwpx;
+        if crate::parser::detect_format(data) != format {
+            return Err(HwpError::InvalidFile(
+                "구버전 투명도 복원에는 HWPX 입력이 필요합니다".into(),
+            ));
+        }
+        let parsed = crate::parser::parse_document_for_core(data, password, true)
+            .map_err(|e| HwpError::InvalidFile(e.to_string()))?;
+        Self::from_parsed_document(parsed, format)
+    }
+
     /// 문서를 열어 현재 Core를 원자적으로 교체한다.
     ///
     /// 성공 결과에는 문서·암호·metadata를 싣지 않는다. 암호의 보관 수명은
@@ -179,7 +196,8 @@ impl DocumentCore {
     /// 성공 뒤 기존 조회 API로 완성된 문서를 사용한다. 인증·파싱에 실패하면 현재
     /// 문서와 편집 상태를 그대로 유지한다. 성공하면 새 문서의 초기 상태로 교체한다.
     pub fn load_bytes(&mut self, data: &[u8], password: Option<&[u8]>) -> Result<(), HwpError> {
-        let replacement = Self::from_bytes_inner(data, password)?;
+        let mut replacement = Self::from_bytes_inner(data, password)?;
+        replacement.last_canvas_metric_ticket = self.last_canvas_metric_ticket;
         *self = replacement;
         Ok(())
     }
@@ -228,7 +246,7 @@ impl DocumentCore {
                 .map_err(|e| HwpError::InvalidFile(format!("PDF 오류: {e}")))?;
             return Self::from_pdf_bytes(data, &options);
         }
-        let parsed = crate::parser::parse_document_for_core(data, password)
+        let parsed = crate::parser::parse_document_for_core(data, password, false)
             .map_err(|e| HwpError::InvalidFile(e.to_string()))?;
         Self::from_parsed_document(parsed, source_format)
     }
@@ -264,6 +282,7 @@ impl DocumentCore {
         // [#4813] 손상 입력 DoS 방어 — 파싱 직후, compose/pagination/layout 이 저장
         // line_seg 를 소비하기 전에 물리적으로 불가능한 과다 line_seg 배열을 제거한다.
         Self::drop_corrupt_oversized_linesegs(&mut document);
+        crate::renderer::equation::document_alignment::prepare(&mut document);
 
         // 저장 줄을 재조판하기 전에 물리 셀 프레임을 공통 모델에 복구한다.
         // 이미 닫힌 표와 입증되지 않은 후보는 원본 폭을 유지한다.
@@ -322,7 +341,7 @@ impl DocumentCore {
         // [#7051] 계보 신호가 없는 저장본은 저장 줄 사다리로 HFT ASCII 반각 조판을 판정한다.
         // 편집 중 판정이 흔들리지 않도록 로드 시 한 번만 내린다.
         if !styles.hft_ascii_halfwidth {
-            let witnesses = crate::renderer::hft_ascii_evidence::count_hft_ascii_witnesses(
+            let witnesses = crate::renderer::legacy_ascii_evidence::count_hft_ascii_witnesses(
                 &document,
                 &styles,
                 DEFAULT_DPI,
@@ -348,14 +367,18 @@ impl DocumentCore {
         // [#8310] 한컴 HWPX 에서 만든 HWP(`/RhwpHwpxOrigin` = 2)는 원본 HWPX 의 저장 줄
         // 계약을 지닌다 — 원본 좌표와 "저장 줄 없음". 같은 문서가 같은 조판 입력이 되도록
         // HWPX 와 같은 XML import 규칙으로 연다.
-        let use_xml_import_semantics =
-            (matches!(
+        // [#9039] `/RhwpHwpxOrigin` = 1 계약을 옮겨 실은 HWPX 는 원래의 HWP 처럼 저장 줄을
+        // HWP 규칙으로 읽는다. XML 파서가 비워 두는 문단 필드 정규화는 그대로 한다.
+        let hwpx_with_hwp_line_rules = matches!(source_format, crate::parser::FileFormat::Hwpx)
+            && document.hwpx_origin_hwp_line_rules().is_some();
+        let use_xml_import_semantics = !hwpx_with_hwp_line_rules
+            && (matches!(
                 source_format,
                 crate::parser::FileFormat::Hwpx | crate::parser::FileFormat::Hml
             ) || (matches!(source_format, crate::parser::FileFormat::Hwp)
                 && document.hwpx_origin_keeps_source_lines()))
-                && !hwp5_origin_hwpx
-                && !document.layout_profile().hwp3_native_layout();
+            && !hwp5_origin_hwpx
+            && !document.layout_profile().hwp3_native_layout();
 
         // 비표준 lineseg 감지 — reflow 이전 시점에 IR을 그대로 검증.
         // 경고는 사용자에게 고지되며, 자동 reflow 는 `needs_line_seg_reflow` 조건에만 한정.
@@ -363,6 +386,7 @@ impl DocumentCore {
         // LinesegTextRunReflow는 HWPX textRun 전용 패턴. HWP3/HWP5/HML에는 확대 적용하지 않는다.
         let check_textrun_reflow = matches!(source_format, crate::parser::FileFormat::Hwpx)
             && !hwp5_origin_hwpx
+            && !hwpx_with_hwp_line_rules
             && !document.layout_profile().hwp3_native_layout();
         let validation_report = Self::validate_linesegs(&document, check_textrun_reflow);
 
@@ -384,6 +408,8 @@ impl DocumentCore {
         // [#7436] 저장 줄 없는 번호 문단도 번호 폭을 뺀 상자로 줄을 나눈다 — 재조판 전에
         // 문서 순서로 번호 문자열을 정해 둔다.
         crate::renderer::layout::assign_numbering_markers(&mut document.sections, &styles);
+        // [#9379] 글꼴에 어울리는 줄 높이를 적용하지 않고 저장된 줄의 세로 치수를 먼저 고친다.
+        font_line_height::refresh_stale_font_line_heights(&mut document);
         Self::reflow_zero_height_paragraphs(
             &mut document,
             &styles,
@@ -402,6 +428,7 @@ impl DocumentCore {
             );
         }
         Self::clear_missing_lineseg_placeholders(&mut document);
+        tac_cache_repair::repair_legacy_cell_shape_ladders(&mut document, &styles, DEFAULT_DPI)?;
         if !document.layout_profile().hwp3_native_layout() {
             Self::project_unstored_float_bands(&mut document, &styles, DEFAULT_DPI);
         }
@@ -416,7 +443,7 @@ impl DocumentCore {
         // XML 파서가 채우지 않는 paragraph 필드를 HWP 직렬화/파싱 라운드트립 결과와 일치시킨다.
         // 1) char_shapes 빈 paragraph 에 default [(0,0)] 추가 (HWP 스펙상 최소 1개 요구)
         // 2) control_mask 를 controls 기반으로 재계산
-        if use_xml_import_semantics {
+        if use_xml_import_semantics || hwpx_with_hwp_line_rules {
             Self::normalize_xml_import_paragraphs(&mut document);
         }
 
@@ -431,7 +458,8 @@ impl DocumentCore {
             pagination: Vec::new(),
             styles,
             canvas_metrics: None,
-            hft_outline_fonts: Default::default(),
+            last_canvas_metric_ticket: 0,
+            legacy_font_outlines: Default::default(),
             metafile_fonts: Default::default(),
             font_environment: None,
             host_font_environment: None,
@@ -445,16 +473,21 @@ impl DocumentCore {
             layout_engine: LayoutEngine::new(DEFAULT_DPI),
             clipboard: None,
             table_transpose_clipboard: None,
+            aside_table_transpose_clipboard: None,
             paste_cascade_count: 0,
             show_paragraph_marks: false,
             annotate_metric_font: false,
             show_control_codes: false,
             show_transparent_borders: false,
+            show_pictures: true,
             dim_master_pages: false,
             clip_enabled: true,
             debug_overlay: false,
             respect_vpos_reset: false,
             hangul2024_compat: false,
+            print_png_rgb555: None,
+            print_bmp_full_color: false,
+            print_job_context: None,
             measured_tables: Vec::new(),
             dirty_sections: storage
                 .collect(std::iter::repeat_n(true, sec_count))
@@ -469,8 +502,9 @@ impl DocumentCore {
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),
+            print_alpha_prefix: RefCell::new(Vec::new()),
             bin_data_epoch: 0,
-            loaded_unreferenced_bin_data: std::collections::BTreeSet::new(),
+            loaded_unreferenced_bin_data: Default::default(),
             batch_mode: false,
             pending_cell_format_vpos: false,
             event_log: Vec::new(),
@@ -862,7 +896,31 @@ impl DocumentCore {
                         para,
                         &source_doc_info.para_shapes,
                     );
+                // An HWP5 export omits temporary lines but writes a distinct
+                // placeholder for paragraphs that actually had no lines.
+                // Rebuild omitted body rows for paper-anchored wrap shapes so
+                // pagination can place them at the text anchor's page.
+                let unlined_paper_shape_host = profile.hwp5_origin_hwpx()
+                    && !profile.hwp3_layout()
+                    && para.line_segs.is_empty()
+                    && !para.text.trim().is_empty()
+                    && para
+                        .controls
+                        .iter()
+                        .any(|control| matches!(control, Control::Shape(_)))
+                    && para.controls.iter().all(|control| match control {
+                        Control::Shape(shape) => {
+                            crate::renderer::composer::control_is_square_float_object(control)
+                                && shape.common().vert_rel_to
+                                    == crate::model::shape::VertRelTo::Paper
+                                && crate::renderer::composer::shape_caption_for_layout(shape)
+                                    .is_none()
+                        }
+                        Control::SectionDef(_) | Control::ColumnDef(_) => true,
+                        _ => false,
+                    });
                 if unlined_grid_paragraph
+                    || unlined_paper_shape_host
                     || Self::needs_line_seg_reflow_in_scope(para, include_empty, section_sized)
                 {
                     let para_style = styles.para_styles.get(para.para_shape_id as usize);
@@ -1005,10 +1063,12 @@ impl DocumentCore {
                                 // 컨트롤(중첩 표 등) 호스트 문단은 typeset 표 줄
                                 // 계산이 담당한다 — 합성 시 중첩 표 높이와 이중
                                 // 계상(80168 pi=1243 행6 264→467px, 158 회귀).
+                                // 단 정의처럼 크기 없는 컨트롤만 든 빈 문단은 순수 빈
+                                // 문단과 같이 합성한다. 줄 없이 두면 칸 높이 계산이 그
+                                // 문단을 400HU 로 세어 행이 줄 하나만큼 짧아진다.
                                 let inc = include_empty
                                     || (include_cell_empty
-                                        && cell_para.text.is_empty()
-                                        && cell_para.controls.is_empty()
+                                        && Self::cell_paragraph_is_sizeless_empty(cell_para)
                                         && !cell_diagonal);
                                 // [#4898] 본문과 셀은 같은 구역의 저장 lineseg
                                 // 좌표계를 공유한다. 셀만 구역 권위를 무시하면 한컴이
@@ -1043,6 +1103,10 @@ impl DocumentCore {
                                                 .para_styles
                                                 .get(cell_para.para_shape_id as usize),
                                             dpi,
+                                        )
+                                        .with_line_wrap_squeeze(
+                                            cell.line_wrap
+                                                == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
                                         ),
                                         styles,
                                         dpi,
@@ -1741,6 +1805,21 @@ impl DocumentCore {
     /// HWPX 파서는 linesegarray 부재 문단을 빈 채 보존하므로(#1380) 로드 시 합성이
     /// 필요하다. HWP5/HWP3 는 빈 line_segs 를 reflow 하지 않던 종전 동작을 유지한다
     /// (확장 시 sample16-hwp5 페이지 수 64→over-split 회귀 확인).
+    /// 저장 줄 없는 칸 문단 가운데 글자 크기로 줄을 합성할 빈 문단인가.
+    ///
+    /// 글자가 없고 컨트롤이 없거나, 단 정의처럼 크기 없는 컨트롤만 든 문단이다. 한/글은 단 정의만
+    /// 든 빈 칸 문단도 빈 문단과 같은 줄 하나로 센다. 표·그림·도형 같은 크기 있는 컨트롤을 든
+    /// 문단은 그 개체의 높이 회계가 따로 있으므로 여기서 줄을 합성하지 않는다.
+    fn cell_paragraph_is_sizeless_empty(para: &Paragraph) -> bool {
+        use crate::model::control::Control;
+
+        para.text.is_empty()
+            && para
+                .controls
+                .iter()
+                .all(|control| matches!(control, Control::ColumnDef(_)))
+    }
+
     fn needs_line_seg_reflow(
         para: &crate::model::paragraph::Paragraph,
         include_empty: bool,
@@ -1839,6 +1918,89 @@ impl DocumentCore {
             })
     }
 
+    /// 저장 줄이 하나도 없는 칸에서 문단 기준 어울림(Square) 그림 한 장을 든 host 와 뒤 글.
+    ///
+    /// 한/글은 그림 옆에 남은 폭(최소 줄 폭 이상)으로 뒤 문단 글을 글자 단위로 흘려 쓴다.
+    /// 저장 줄이 없으면 이 줄을 만들 소유자가 밴드 프레임뿐이다. 저장 줄이 있는 칸은 그 줄이
+    /// 권위이므로 기존 소유자에 둔다.
+    fn unstored_local_square_picture_band(paragraphs: &[Paragraph], host: usize) -> bool {
+        use crate::model::shape::{HorzRelTo, TextWrap, VertRelTo};
+        let Some(p) = paragraphs.get(host) else {
+            return false;
+        };
+        let mut band = p.controls.iter().filter(|c| control_owns_body_band(c));
+        let single_square_picture = matches!(
+            (band.next(), band.next()),
+            (Some(Control::Picture(picture)), None)
+                if picture.common.text_wrap == TextWrap::Square
+                    && picture.common.horz_rel_to == HorzRelTo::Para
+                    && picture.common.vert_rel_to == VertRelTo::Para
+        );
+        // 다른 문단의 어울림 개체와 쌓이는 칸(겹침 허용 안 함 쌓기)은 그림 원점이 밴드 밖에서
+        // 정해지므로 기존 소유자에 둔다.
+        single_square_picture
+            && paragraphs
+                .iter()
+                .filter(|paragraph| paragraph.controls.iter().any(control_owns_body_band))
+                .count()
+                == 1
+            && paragraphs
+                .iter()
+                .all(crate::renderer::para_has_no_stored_line_segs)
+            && paragraphs[host + 1..]
+                .iter()
+                .any(|paragraph| paragraph.text.chars().any(|ch| !ch.is_whitespace()))
+    }
+
+    /// 그림 밴드가 실제로 그림 옆에 글을 흘리는가.
+    ///
+    /// host 빈 줄이 그림 옆(밴드 원점)에 남고, 뒤 문단의 글줄 하나 이상이 그림 옆 좁은 폭으로
+    /// 깎여야 한다. 그림이 칸 폭을 거의 덮어 옆에 최소 줄 폭이 없으면 밴드는 host 빈 줄을 그림
+    /// 아래로 내리는데, 한/글은 그 빈 줄로 칸을 키우지 않는다. 그런 칸은 기존 소유자
+    /// (`CellSquareStackTextFloor`)가 뒤 글을 그림 아래에 놓는다.
+    fn picture_band_flows_text_beside(
+        band_paragraphs: &[Paragraph],
+        rows: &[Vec<crate::model::paragraph::LineSeg>],
+        width: f64,
+        styles: &ResolvedStyleSet,
+        dpi: f64,
+    ) -> bool {
+        let host_stays_at_origin = rows
+            .first()
+            .and_then(|host_rows| host_rows.first())
+            .is_some_and(|row| row.vertical_pos == 0);
+        // 같은 높이에 놓인 두 조각은 LineSeg의 첫 조각·끝 조각 플래그를 유지한다.
+        // 칸 높이 측정과 실제 배치에서 두 조각이 같은 물리 줄을 차지한다.
+        // host 와 글 사이의 빈 문단은 기존 소유자가 자리 줄(400HU)로 세는 계약이 따로 있다.
+        // 밴드가 그 빈 줄을 다시 세면 칸 높이가 바뀌므로 뒤 문단이 모두 글일 때만 소유한다.
+        let successors_have_text = band_paragraphs
+            .iter()
+            .skip(1)
+            .all(|paragraph| paragraph.text.chars().any(|ch| !ch.is_whitespace()));
+        host_stays_at_origin
+            && successors_have_text
+            && band_paragraphs
+                .iter()
+                .zip(rows)
+                .skip(1)
+                .any(|(paragraph, paragraph_rows)| {
+                    let paragraph_box = crate::renderer::composer::ParagraphBox::body_for_style(
+                        width,
+                        styles.para_styles.get(paragraph.para_shape_id as usize),
+                        dpi,
+                    )
+                    .effective();
+                    paragraph.text.chars().any(|ch| !ch.is_whitespace())
+                        && paragraph_rows.iter().any(|row| {
+                            crate::renderer::composer::row_is_carved_from_box(
+                                row.column_start,
+                                row.segment_width,
+                                &paragraph_box,
+                            )
+                        })
+                })
+    }
+
     /// 셀·글상자·머리말/꼬리말의 문단 기준 어울림 개체는 본문과 같은 밴드 프레임을 쓴다.
     /// 실제 배제 영역을 함께 가진 프레임에서 원본 저장 줄을 수용하고, 맞지 않는 줄만
     /// 다시 발행한다. 쪽/용지 기준 개체와 저장 좌표를 보존하는 형식은 기존 소유자에 둔다.
@@ -1864,7 +2026,9 @@ impl DocumentCore {
                         if shape.common().horz_rel_to == HorzRelTo::Para
                             && shape.common().vert_rel_to == VertRelTo::Para)
                         });
-                if !local_shapes
+                let picture_band =
+                    !local_shapes && Self::unstored_local_square_picture_band(paragraphs, host);
+                if !(local_shapes || picture_band)
                     || !p.controls.iter().any(control_owns_body_band)
                     || (!admit_stored && !crate::renderer::para_has_no_stored_line_segs(p))
                 {
@@ -1880,7 +2044,16 @@ impl DocumentCore {
                     admit_stored,
                 ) {
                     let range = band.paragraph_range.clone();
-                    if range.start == host {
+                    if range.start == host
+                        && (!picture_band
+                            || Self::picture_band_flows_text_beside(
+                                &paragraphs[range.clone()],
+                                &band.line_segs,
+                                width,
+                                styles,
+                                dpi,
+                            ))
+                    {
                         for ((paragraph, (rows, spaces)), preserved) in paragraphs[range.clone()]
                             .iter_mut()
                             .zip(band.line_segs.into_iter().zip(band.space_metrics))
@@ -2271,8 +2444,7 @@ impl DocumentCore {
                     });
                 for child_para in &mut cell.paragraphs {
                     if !diagonal
-                        && child_para.text.is_empty()
-                        && child_para.controls.is_empty()
+                        && Self::cell_paragraph_is_sizeless_empty(child_para)
                         && Self::needs_line_seg_reflow_in_scope(child_para, true, section_sized)
                     {
                         reflow_line_segs(
@@ -2284,6 +2456,9 @@ impl DocumentCore {
                                 inner_width,
                                 styles.para_styles.get(child_para.para_shape_id as usize),
                                 dpi,
+                            )
+                            .with_line_wrap_squeeze(
+                                cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
                             ),
                             styles,
                             dpi,
@@ -2627,6 +2802,10 @@ impl DocumentCore {
                                                 .para_styles
                                                 .get(cell_para.para_shape_id as usize),
                                             dpi,
+                                        )
+                                        .with_line_wrap_squeeze(
+                                            cell.line_wrap
+                                                == crate::model::table::CELL_LINE_WRAP_SQUEEZE,
                                         ),
                                         &styles,
                                         dpi,
@@ -2693,6 +2872,7 @@ impl DocumentCore {
         self.composed = composed;
         self.clipboard = None;
         self.table_transpose_clipboard = None;
+        self.aside_table_transpose_clipboard = None;
         self.dirty_sections = vec![true; sec_count];
         self.measured_tables = Vec::new();
         self.measured_sections = Vec::new();
@@ -2702,6 +2882,7 @@ impl DocumentCore {
         self.snapshot_store.clear();
         self.next_snapshot_id = 0;
         self.source_format = crate::parser::FileFormat::Hwp;
+        self.hml_metadata = None;
         #[cfg(feature = "pdf-import")]
         {
             self.pdf_metadata = None;
@@ -2823,20 +3004,41 @@ impl DocumentCore {
         let grown_tables = self.grown_table_heights();
         let grows_tables = grown_tables.iter().any(Option::is_some);
         let page_starts = self.shifted_page_starts();
+        let nested_starts = self.nested_row_page_starts();
         let cache_updates = self.managed_line_cache_updates();
+        let has_hf_field_markers =
+            super::header_footer_ops::has_header_footer_field_markers(&self.document);
         if !grows_tables
             && page_starts.is_empty()
+            && nested_starts.is_empty()
             && self.render_normalization.text_reflowed_tables.is_empty()
             && cache_updates.is_empty()
+            && !has_hf_field_markers
         {
-            return crate::serializer::serialize_document(&self.document)
+            return self
+                .with_edit_orphaned_bin_data_pruned(
+                    &self.document,
+                    true,
+                    crate::serializer::serialize_document,
+                )
                 .map_err(|e| HwpError::RenderError(e.to_string()));
         }
         let mut snapshot = self.document.clone();
         Self::apply_managed_line_cache_updates(&mut snapshot, cache_updates);
+        // [#9878] 줄 캐시 갱신은 문단을 live IR 사본으로 바꾸므로 그 뒤에 정리해야 옮긴
+        // 그림 참조 번호가 남는다. 뒤의 단계는 줄·높이만 고친다.
+        self.prune_edit_orphaned_bin_data(&mut snapshot, true);
         grown_table_heights::apply_grown_table_heights(&mut snapshot, &grown_tables);
         self.write_page_starts(&mut snapshot, &page_starts);
+        Self::write_nested_row_page_starts(&mut snapshot, &nested_starts);
         self.writeback_reflowed_table_frames(&mut snapshot);
+        // [#9871] 머리말/꼬리말 필드 마커도 adapter 저장(`try_prepare_hwp_export_snapshot`)과
+        // 같은 컨트롤로 바꾼다. 마커를 그대로 쓰면 HWP 문단이 깨진다(#7528).
+        super::header_footer_ops::lower_header_footer_field_markers(
+            &mut snapshot,
+            &self.file_name,
+            false,
+        );
         crate::serializer::serialize_document(&snapshot)
             .map_err(|e| HwpError::RenderError(e.to_string()))
     }
@@ -2864,9 +3066,11 @@ impl DocumentCore {
     /// 공간이 아닌 조각(rowspan 블록 분할·중첩 행 커서)은 이 매핑으로 줄 자리를 정할 수
     /// 없으므로 그 표의 사다리를 그대로 둔다 — 종전 동작이다.
     fn writeback_reflowed_table_frames(&self, snapshot: &mut Document) {
-        match self
-            .writeback_reflowed_table_frames_with_storage(snapshot, &crate::storage::Unbounded)
-        {
+        match self.writeback_reflowed_table_frames_with_storage(
+            snapshot,
+            true,
+            &crate::storage::Unbounded,
+        ) {
             Ok(v) => v,
             Err(never) => match never {},
         }
@@ -2875,13 +3079,15 @@ impl DocumentCore {
     pub(crate) fn writeback_reflowed_table_frames_with_storage<S: crate::storage::Storage>(
         &self,
         snapshot: &mut Document,
+        write_parent_frames: bool,
         storage: &S,
     ) -> Result<(), S::Error> {
         use self::reflowed_table_frames::{
-            generated_block_host_lines_with_storage, mark_generated_host_lines, CellFrameWriteback,
+            generated_block_host_lines_with_storage, mark_generated_host_lines,
+            write_reflowed_nested_source_frames, CellFrameWriteback,
         };
         use crate::model::control::Control;
-        use crate::renderer::layout::table_layout::CellUnitLineAnchor;
+        use crate::renderer::layout::{table_layout::CellUnitLineAnchor, LayoutEngine};
         use crate::renderer::pagination::PageItem;
         use std::collections::{BTreeMap, BTreeSet};
 
@@ -2896,6 +3102,9 @@ impl DocumentCore {
             let Some(pagination) = self.pagination.get(section_idx) else {
                 continue;
             };
+            let _tabs = self
+                .styles
+                .section_tab_scope(section.section_def.default_tab_spacing, self.dpi);
             for (para_idx, paragraph) in section.paragraphs.iter().enumerate() {
                 for (control_idx, control) in paragraph.controls.iter().enumerate() {
                     let Control::Table(table) = control else {
@@ -2906,6 +3115,8 @@ impl DocumentCore {
                     }
                     let mut per_cell: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
                     let mut unmappable = false;
+                    let mut opening_layout = None;
+                    let mut cut_engine = None;
                     for page in &pagination.pages {
                         for column in &page.column_contents {
                             for item in &column.items {
@@ -2924,6 +3135,9 @@ impl DocumentCore {
                                 if *para_index != para_idx || *control_index != control_idx {
                                     continue;
                                 }
+                                let layout = *opening_layout.get_or_insert(
+                                    column.zone_layout.as_ref().unwrap_or(&page.layout),
+                                );
                                 if start_cut.is_empty() {
                                     continue;
                                 }
@@ -2931,16 +3145,32 @@ impl DocumentCore {
                                     unmappable = true;
                                     continue;
                                 }
-                                let row_cells =
-                                    crate::renderer::layout::LayoutEngine::row_cut_cell_order_with_storage(table, *start_row,storage)?;
+                                let row_cells = LayoutEngine::row_cut_cell_order_with_storage(
+                                    table, *start_row, storage,
+                                )?;
                                 if row_cells.len() != start_cut.len() {
                                     unmappable = true;
                                     continue;
                                 }
                                 // 소스 소유 컷은 연속으로 남겨 두고, 실제 배치와 같은
                                 // 물리 시작점에 저장 사다리의 프레임 재시작을 기록한다.
-                                let physical_start_cut = self
-                                    .layout_engine
+                                // The cut ordinals belong to the active profile and the
+                                // opening layout used by the table scanner. The paint
+                                // engine may have never rendered a page, or may hold a
+                                // different section's geometry and cached units.
+                                let engine = cut_engine.get_or_insert_with(|| {
+                                    let engine = LayoutEngine::new(self.dpi);
+                                    engine.set_layout_profile(self.effective_layout_profile());
+                                    engine.set_section_column_spacing_hu(i32::from(
+                                        section.section_def.column_spacing,
+                                    ));
+                                    engine.prime_column_layout_env(layout);
+                                    engine.set_render_normalization_overlay(std::sync::Arc::clone(
+                                        &self.render_normalization.overlay,
+                                    ));
+                                    engine
+                                });
+                                let physical_start_cut = engine
                                     .skip_leading_free_spacers_in_row_cut_with_storage(
                                         table,
                                         *start_row,
@@ -2963,14 +3193,17 @@ impl DocumentCore {
                             }
                         }
                     }
-                    if unmappable || per_cell.is_empty() {
+                    if unmappable {
                         continue;
                     }
+                    let Some(cut_engine) = cut_engine else {
+                        continue;
+                    };
                     for (cell_idx, units) in per_cell {
                         let Some(cell) = table.cells.get(cell_idx) else {
                             continue;
                         };
-                        let anchors = self.layout_engine.cell_unit_line_anchors_with_storage(
+                        let anchors = cut_engine.cell_unit_line_anchors_with_storage(
                             cell,
                             table,
                             &self.styles,
@@ -2990,8 +3223,8 @@ impl DocumentCore {
                                 });
                             if let Some(t) = normalized_table {
                                 if let Some(normalized_cell) = t.cells.get(cell_idx) {
-                                    let normalized_anchors =
-                                        self.layout_engine.cell_unit_line_anchors_with_storage(
+                                    let normalized_anchors = cut_engine
+                                        .cell_unit_line_anchors_with_storage(
                                             normalized_cell,
                                             t,
                                             &self.styles,
@@ -3006,6 +3239,19 @@ impl DocumentCore {
                                 }
                             }
                         }
+                        let keep_source_before = self
+                            .render_normalization
+                            .overlay
+                            .cell_text_reflow_start(table, cell)
+                            .unwrap_or(0);
+                        let nested_frames = cut_engine.reflowed_nested_source_frames_with_storage(
+                            cell,
+                            table,
+                            &self.styles,
+                            keep_source_before,
+                            &units,
+                            storage,
+                        )?;
                         let mut preserved_frames = Vec::new();
                         let generated_host_lines =
                             generated_block_host_lines_with_storage(cell, &anchors, storage)?;
@@ -3060,7 +3306,7 @@ impl DocumentCore {
                         }
                         storage.extend(
                             &mut preserved_frames,
-                            self.layout_engine
+                            cut_engine
                                 .cell_deferred_picture_source_frames_with_storage(
                                     cell,
                                     table,
@@ -3071,25 +3317,24 @@ impl DocumentCore {
                                 .map(|(start, end)| ((start, 0), (end, 0))),
                         )?;
                         resets.retain(|line| {
-                            !preserved_frames
-                                .iter()
-                                .any(|(start, end)| start <= line && line <= end)
+                            line.0 >= keep_source_before
+                                && !preserved_frames
+                                    .iter()
+                                    .any(|(start, end)| start <= line && line <= end)
                         });
                         resets.sort_unstable();
                         resets.dedup();
-                        if resets.is_empty() {
+                        if resets.is_empty() && nested_frames.is_empty() {
                             continue;
                         }
                         // 줄간격을 계상하지 않은 중첩 표 host — 뒤의 되감김을 없앨 때
                         // 사다리 등식(`lh + ls`)을 새로 만들지 않도록 채울 간격을 줄인다.
-                        let uncharged_hosts = self
-                            .layout_engine
-                            .cell_uncharged_nested_hosts_with_storage(
-                                cell,
-                                table,
-                                &self.styles,
-                                storage,
-                            )?;
+                        let uncharged_hosts = cut_engine.cell_uncharged_nested_hosts_with_storage(
+                            cell,
+                            table,
+                            &self.styles,
+                            storage,
+                        )?;
                         storage.push(
                             &mut plans,
                             CellFrameWriteback {
@@ -3097,6 +3342,8 @@ impl DocumentCore {
                                 para_idx,
                                 control_idx,
                                 cell_idx,
+                                keep_source_before,
+                                nested_frames,
                                 resets,
                                 uncharged_hosts,
                                 generated_host_lines,
@@ -3119,6 +3366,8 @@ impl DocumentCore {
             para_idx,
             control_idx,
             cell_idx,
+            keep_source_before,
+            nested_frames,
             resets,
             uncharged_hosts,
             generated_host_lines,
@@ -3136,6 +3385,20 @@ impl DocumentCore {
             let Some(cell) = table.cells.get_mut(cell_idx) else {
                 continue;
             };
+            write_reflowed_nested_source_frames(cell, &nested_frames);
+            let body_shift = self.document.sections[section_idx].paragraphs[para_idx]
+                .controls
+                .get(control_idx)
+                .is_some_and(|control| match control {
+                    Control::Table(table) => self
+                        .render_normalization
+                        .text_reflowed_tables
+                        .owns_body_shift(&super::super::TableTextReflowKey::from_table(table)),
+                    _ => false,
+                });
+            if (!write_parent_frames && !body_shift) || resets.is_empty() {
+                continue;
+            }
             let resets: BTreeSet<(usize, usize)> = storage.set_from(resets)?;
             let mut previous: Option<(i32, i32, i32)> = None; // (원래 vpos, 새 vpos, 줄 점유 높이)
             for (cell_para_idx, cell_para) in cell.paragraphs.iter_mut().enumerate() {
@@ -3150,6 +3413,10 @@ impl DocumentCore {
                     } else {
                         seg.line_height.saturating_add(seg.line_spacing)
                     };
+                    if cell_para_idx < keep_source_before {
+                        previous = Some((stored, stored, occupied));
+                        continue;
+                    }
                     let next = match previous {
                         None => stored,
                         Some((previous_stored, previous_new, previous_occupied)) => {
@@ -3181,6 +3448,15 @@ impl DocumentCore {
                         }
                     };
                     seg.vertical_pos = next;
+                    if body_shift {
+                        if let Some(origin) = cell_para
+                            .source_line_seg_vertical_pos
+                            .as_mut()
+                            .and_then(|origins| origins.get_mut(line_idx))
+                        {
+                            *origin = next;
+                        }
+                    }
                     previous = Some((stored, next, occupied));
                 }
             }
@@ -3219,13 +3495,19 @@ impl DocumentCore {
         Self::apply_managed_line_cache_updates(&mut snapshot, cache_updates);
         grown_table_heights::apply_grown_table_heights(&mut snapshot, &grown_tables);
         self.write_page_starts(&mut snapshot, &self.shifted_page_starts());
-        self.writeback_reflowed_table_frames_with_storage(&mut snapshot, storage)?;
+        Self::write_nested_row_page_starts(
+            &mut snapshot,
+            &self.nested_row_page_starts_with_storage(storage)?,
+        );
+        self.writeback_reflowed_table_frames_with_storage(&mut snapshot, true, storage)?;
         let _report = try_convert_if_hwpx_source(&mut snapshot, self.source_format, storage)?;
         super::header_footer_ops::lower_header_footer_field_markers(
             &mut snapshot,
             &self.file_name,
             false,
         );
+        // [#9878] 정리로 바뀐 BIN_DATA 목록은 아래 DocInfo 재구성에 실린다.
+        self.prune_edit_orphaned_bin_data(&mut snapshot, true);
         Self::refresh_doc_info_raw_cache(&mut snapshot, storage)?;
         Ok(HwpExportSnapshot { document: snapshot })
     }
@@ -3392,22 +3674,38 @@ impl DocumentCore {
         self.with_hwpx_export_document(Clone::clone)
     }
 
+    /// [#8941][#9878] 편집으로 참조가 끊긴 `BinData` 를 저장 사본에서 뺀다.
+    /// live IR과 불러올 때부터 참조가 없던 자원은 원래 계약대로 보존한다.
+    fn prune_edit_orphaned_bin_data(&self, document: &mut Document, preserve_hwp_raw: bool) {
+        super::bin_data_prune::prune_unreferenced_bin_data_except(
+            document,
+            &self.loaded_unreferenced_bin_data,
+            preserve_hwp_raw,
+        );
+    }
+
+    /// 처음부터 보존하기로 한 자원만 있으면 복제 없이 문서를 그대로 넘긴다.
+    fn with_edit_orphaned_bin_data_pruned<T>(
+        &self,
+        document: &Document,
+        preserve_hwp_raw: bool,
+        consume: impl FnOnce(&Document) -> T,
+    ) -> T {
+        let keep = &self.loaded_unreferenced_bin_data;
+        if (0..document.bin_data_content.len())
+            .all(|index| keep.contains(&super::bin_data_prune::retention_key(document, index)))
+        {
+            return consume(document);
+        }
+        let mut pruned = document.clone();
+        self.prune_edit_orphaned_bin_data(&mut pruned, preserve_hwp_raw);
+        consume(&pruned)
+    }
+
     fn with_hwpx_export_document<T>(&self, consume: impl FnOnce(&Document) -> T) -> T {
         // [#8941] 실제 저장과 검증 기대값이 같은 사본에서 삭제된 그림만 제거한다.
-        // live IR과 불러올 때부터 참조가 없던 자원은 원래 계약대로 보존한다.
-        let keep = &self.loaded_unreferenced_bin_data;
-        let consume = |document: &Document| {
-            if document
-                .bin_data_content
-                .iter()
-                .all(|c| keep.contains(&c.id))
-            {
-                return consume(document);
-            }
-            let mut pruned = document.clone();
-            super::bin_data_prune::prune_unreferenced_bin_data_except(&mut pruned, keep);
-            consume(&pruned)
-        };
+        let consume =
+            |document: &Document| self.with_edit_orphaned_bin_data_pruned(document, false, consume);
 
         let hwp3_origin = matches!(self.source_format, crate::parser::FileFormat::Hwp3)
             || self.document.provenance.hwp3_lineage;
@@ -3417,6 +3715,7 @@ impl DocumentCore {
         let grown_tables = self.grown_table_heights();
         let grows_tables = grown_tables.iter().any(Option::is_some);
         let page_starts = self.shifted_page_starts();
+        let nested_starts = self.nested_row_page_starts();
         let cache_updates = self.managed_line_cache_updates();
         // [#8302] rhwp 가 HWPX 에서 만든 HWP(`/RhwpHwpxOrigin`, `hwpx_lineage`)는 HWP5 계보가
         // 아니다. 그 IR 은 HWPX 저장 계약(줄 축·저장 줄 유무)을 그대로 지니므로 HWP5-origin
@@ -3429,6 +3728,12 @@ impl DocumentCore {
             Self::apply_managed_line_cache_updates(&mut doc, cache_updates);
             grown_table_heights::apply_grown_table_heights(&mut doc, &grown_tables);
             self.write_page_starts(&mut doc, &page_starts);
+            Self::write_nested_row_page_starts(&mut doc, &nested_starts);
+            let Ok(()) = self.writeback_reflowed_table_frames_with_storage(
+                &mut doc,
+                false,
+                &crate::storage::Unbounded,
+            );
             if let Some((_, value)) = doc
                 .hwpx_aux_entries
                 .iter_mut()
@@ -3445,6 +3750,7 @@ impl DocumentCore {
             if hwp3_origin {
                 Self::push_hwp3_origin_marker(&mut doc);
             }
+            self.write_word_compatibility_rows(&mut doc);
             Self::materialize_hwp5_missing_linesegs_for_hwpx_export(&mut doc);
             lower_markers(&mut doc);
             consume(&doc)
@@ -3459,6 +3765,12 @@ impl DocumentCore {
             Self::apply_managed_line_cache_updates(&mut doc, cache_updates);
             grown_table_heights::apply_grown_table_heights(&mut doc, &grown_tables);
             self.write_page_starts(&mut doc, &page_starts);
+            Self::write_nested_row_page_starts(&mut doc, &nested_starts);
+            let Ok(()) = self.writeback_reflowed_table_frames_with_storage(
+                &mut doc,
+                false,
+                &crate::storage::Unbounded,
+            );
             if let Some((_, value)) = doc
                 .hwpx_aux_entries
                 .iter_mut()
@@ -3471,11 +3783,22 @@ impl DocumentCore {
             }
             lower_markers(&mut doc);
             consume(&doc)
-        } else if grows_tables || !page_starts.is_empty() || !cache_updates.is_empty() {
+        } else if grows_tables
+            || !page_starts.is_empty()
+            || !nested_starts.is_empty()
+            || !cache_updates.is_empty()
+            || !self.render_normalization.text_reflowed_tables.is_empty()
+        {
             let mut doc = self.document.clone();
             Self::apply_managed_line_cache_updates(&mut doc, cache_updates);
             grown_table_heights::apply_grown_table_heights(&mut doc, &grown_tables);
             self.write_page_starts(&mut doc, &page_starts);
+            Self::write_nested_row_page_starts(&mut doc, &nested_starts);
+            let Ok(()) = self.writeback_reflowed_table_frames_with_storage(
+                &mut doc,
+                false,
+                &crate::storage::Unbounded,
+            );
             consume(&doc)
         } else {
             consume(&self.document)
@@ -4025,11 +4348,12 @@ impl DocumentCore {
         self.flush_cell_format_vpos();
         let id = self.next_snapshot_id;
         self.next_snapshot_id += 1;
-        self.snapshot_store.push((
+        self.snapshot_store.push(super::super::DocumentSnapshot {
             id,
-            self.document.clone(),
-            self.text_reflowed_table_paths_for_snapshot(),
-        ));
+            document: self.document.clone(),
+            text_reflowed_tables: self.text_reflowed_table_paths_for_snapshot(),
+            loaded_unreferenced_bin_data: self.loaded_unreferenced_bin_data.clone(),
+        });
         // 초과 시 가장 오래된 스냅샷 제거. 상한은 `Self::MAX_SNAPSHOTS` 하나뿐이고
         // studio 는 `snapshotCapacity()` 로 그 값을 받아 예산을 계산한다(#7002 후속).
         while self.snapshot_store.len() > Self::MAX_SNAPSHOTS {
@@ -4063,20 +4387,25 @@ impl DocumentCore {
         let idx = self
             .snapshot_store
             .iter()
-            .position(|(sid, _, _)| *sid == id)
+            .position(|snapshot| snapshot.id == id)
             .ok_or_else(|| HwpError::RenderError(format!("스냅샷 {} 없음", id)))?;
-        let (_, doc, text_reflowed_table_paths) = self.snapshot_store[idx].clone();
-        self.document = doc;
-        self.restore_text_reflowed_tables_from_snapshot(&text_reflowed_table_paths);
+        let snapshot = self.snapshot_store[idx].clone();
+        self.document = snapshot.document;
+        self.loaded_unreferenced_bin_data = snapshot.loaded_unreferenced_bin_data;
+        self.restore_text_reflowed_tables_from_snapshot(&snapshot.text_reflowed_tables);
         self.bump_bin_data_epoch();
         // 문서를 통째로 갈아끼웠으므로 파생 상태는 전부 새 원본에서 다시 만든다.
         self.rebuild_derived_state();
         Ok(super::super::helpers::json_ok())
     }
 
+    pub(crate) fn snapshot_count(&self) -> usize {
+        self.snapshot_store.len()
+    }
+
     /// 지정 ID의 스냅샷을 저장소에서 제거하여 메모리를 해제한다.
     pub fn discard_snapshot_native(&mut self, id: u32) {
-        self.snapshot_store.retain(|(sid, _, _)| *sid != id);
+        self.snapshot_store.retain(|snapshot| snapshot.id != id);
     }
 
     pub fn measure_width_diagnostic_native(

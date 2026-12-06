@@ -5,13 +5,22 @@ use std::collections::HashMap;
 use std::ffi::CString;
 use std::os::raw::c_char;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use rhwp_core::document_core::native_interaction::{
     NativeTextPosition, NativeTextSelection, NativeVerticalDirection,
 };
 use rhwp_core::native_host::accessibility::NativeAccessibilityRequest;
+use rhwp_core::native_host::commands::{
+    MAX_CREATE_TABLE_CELLS, MAX_CREATE_TABLE_COLUMNS, MAX_CREATE_TABLE_ROWS,
+    MAX_EQUATION_FONT_SIZE, MAX_EQUATION_SCRIPT_BYTES, MAX_SHAPE_SIZE, MIN_EQUATION_FONT_SIZE,
+    MIN_SHAPE_SIZE,
+};
 use rhwp_core::native_host::editor::ime_edit::{NativeImeEdit, NativeImeEditContext};
 use rhwp_core::native_host::editor::{NativeCompositionFocusLoss, NativeEditOutcome, NativeEditor};
+use rhwp_core::native_host::picture_object::{
+    NativePictureObjectAddress, NativePictureOriginal, MAX_PICTURE_BYTES, MAX_PICTURE_SIZE,
+};
 use rhwp_core::native_host::presentation::{NativePresentationId, NativePresentationStamp};
 use rhwp_core::native_host::runtime::{
     NativeRequestId, NativeRuntime, NativeRuntimeCommand, NativeRuntimeConfig, NativeRuntimeOutput,
@@ -19,6 +28,10 @@ use rhwp_core::native_host::runtime::{
 };
 use rhwp_core::native_host::save::{
     NativeSaveFormat, NativeSaveStatus, NativeSaveToken, PreparedSave,
+};
+use rhwp_core::native_host::search::NativeSearchRequest;
+use rhwp_core::native_host::table_cell_selection::{
+    NativeCellGridRange, NativeTableCellMove, NativeTableCellPoint, NativeTableCellQuery,
 };
 use rhwp_core::native_host::view::{
     NativePagePoint, NativeView, NativeViewConfig, NativeViewPoint, NativeViewRect, NativeViewState,
@@ -31,6 +44,7 @@ const MAX_SESSIONS: usize = 8;
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 const MAX_BUFFER_BYTES: usize = 128 * 1024 * 1024;
 const MAX_BUFFERS: usize = 64;
+const MAX_WORKER_POLL_WAIT_MS: u64 = 10;
 static NEXT_HANDLE: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Default)]
@@ -184,9 +198,68 @@ thread_local! {
     deny_unknown_fields
 )]
 enum Request {
+    ExportPictureOriginal {
+        expected_revision: u64,
+        address: NativePictureObjectAddress,
+        max_output_bytes: Option<usize>,
+    },
     ExecuteCommand {
         command: rhwp_core::native_host::commands::NativeEditCommand,
         expected_revision: u64,
+    },
+    SelectionFormatting {
+        expected_revision: u64,
+        font_generation: u64,
+        selection: NativeTextSelection,
+    },
+    ParagraphStyles {
+        expected_revision: u64,
+        selection: NativeTextSelection,
+    },
+    PageSetup {
+        expected_revision: u64,
+        page: Option<u32>,
+        section: Option<u32>,
+    },
+    TableObject {
+        expected_revision: u64,
+        position: NativeTextPosition,
+        page: u32,
+    },
+    TableCellAppearance {
+        expected_revision: u64,
+        selection: NativeTextSelection,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+    },
+    TableCellSelection {
+        expected_revision: u64,
+        font_generation: u64,
+        page: u32,
+        anchor: Option<NativeTextPosition>,
+        focus: Option<NativeTextPosition>,
+        point: Option<NativeTableCellPoint>,
+        grid_range: Option<NativeCellGridRange>,
+        #[serde(default)]
+        summary_only: bool,
+        outer_border_tolerance: Option<f64>,
+        movement: Option<NativeTableCellMove>,
+        #[serde(default)]
+        extend: bool,
+        #[serde(default)]
+        all: bool,
+        #[serde(default)]
+        cells: Vec<u32>,
+    },
+    SystemFontFamilies {
+        expected_revision: u64,
+    },
+    ReplaceAllMatches {
+        expected_revision: u64,
+        request: NativeSearchRequest,
+        text: String,
     },
     ImeContext {
         expected_revision: u64,
@@ -316,6 +389,14 @@ enum Request {
         height: f64,
         scale: f64,
     },
+    RenderPatch {
+        page: u32,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        scale: f64,
+    },
     RenderTiledRegion {
         page: u32,
         x: f64,
@@ -351,8 +432,13 @@ enum HostRequest {
         worker: u64,
         replace: Option<NativeRuntimeTarget>,
     },
+    WorkerInsertPicture {
+        worker: u64,
+        target: NativeRuntimeTarget,
+    },
     WorkerPoll {
         worker: u64,
+        wait_ms: Option<u64>,
     },
     WorkerCancel {
         worker: u64,
@@ -418,7 +504,7 @@ enum ViewCommand {
     },
 }
 
-/// Platform-neutral host operations. The worker open operations consume binary document bytes.
+/// Platform-neutral host operations. Worker open and picture insertion consume binary bytes.
 /// # Safety
 /// Each nonempty span must be readable for its declared length during the call.
 #[no_mangle]
@@ -430,18 +516,21 @@ pub unsafe extern "C" fn rhwp_native_host_request(
 ) -> *mut c_char {
     response(|| {
         let request = unsafe { input(request, request_len, MAX_REQUEST_BYTES)? };
-        let data = unsafe { input(data, data_len, MAX_DOCUMENT_BYTES)? };
         let request: HostRequest = serde_json::from_slice(request)
             .map_err(|_| NativeHostError::InvalidArgument("invalid host request JSON".into()))?;
-        if !matches!(
-            &request,
-            HostRequest::WorkerOpen { .. } | HostRequest::WorkerOpenRecovery { .. }
-        ) && !data.is_empty()
-        {
-            return Err(NativeHostError::InvalidArgument(
-                "this request does not accept binary data".into(),
-            ));
-        }
+        let byte_limit = match &request {
+            HostRequest::WorkerOpen { .. } | HostRequest::WorkerOpenRecovery { .. } => {
+                MAX_DOCUMENT_BYTES
+            }
+            HostRequest::WorkerInsertPicture { .. } => MAX_PICTURE_BYTES,
+            _ if data_len != 0 => {
+                return Err(NativeHostError::InvalidArgument(
+                    "this request does not accept binary data".into(),
+                ))
+            }
+            _ => 0,
+        };
+        let data = unsafe { input(data, data_len, byte_limit)? };
         match request {
             HostRequest::WorkerCreate { config } => HOST.with(|host| {
                 let mut host = host.borrow_mut();
@@ -466,15 +555,35 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                 let runtime=host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
                 Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::OpenRecovery {replace,bytes:data.to_vec()})))
             }),
-            HostRequest::WorkerPoll { worker } => HOST.with(|host| {
+            HostRequest::WorkerInsertPicture { worker, target } => HOST.with(|host| {
+                let mut host = host.borrow_mut();
+                let runtime = host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
+                Ok(worker_submit_result(runtime.try_submit(NativeRuntimeCommand::InsertPicture {
+                    target,
+                    bytes: data.to_vec(),
+                })))
+            }),
+            HostRequest::WorkerPoll { worker, wait_ms } => HOST.with(|host| {
                 let mut host=host.borrow_mut();
                 let runtime=host.workers.get_mut(&worker).ok_or_else(invalid_handle)?;
-                match runtime.try_recv() {
+                let wait = Duration::from_millis(wait_ms.unwrap_or(0).min(MAX_WORKER_POLL_WAIT_MS));
+                match runtime.recv_timeout(wait) {
                     Ok(None) => Ok(json!({"ok":true,"completion":null})),
                     Ok(Some(completion)) => {
                         let mut output=match completion.result {
                             Ok(output) => worker_output(&mut host,worker,output),
-                            Err(error) => json!({"ok":false,"code":error.code,"error":error.message}),
+                            Err(error) => {
+                                let response = json!({"ok":false,"code":error.code,"error":error.message});
+                                #[cfg(feature = "native-skia")]
+                                let response = if let Some(diagnostic) = error.pdf_diagnostic {
+                                    let mut response = response;
+                                    response["pdfDiagnostic"] = json!(diagnostic);
+                                    response
+                                } else {
+                                    response
+                                };
+                                response
+                            },
                         };
                         output["requestId"]=json!(completion.request_id);
                         Ok(json!({"ok":true,"completion":output}))
@@ -589,6 +698,73 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             NativeRuntimeOutput::CommandExecuted(result) => {
                 json!({"ok":true,"kind":"command","outcome":result.outcome,"preferredX":result.preferred_x})
             }
+            NativeRuntimeOutput::SelectionFormatting {
+                target,
+                font_generation,
+                selection,
+                formatting,
+            } => {
+                json!({"ok":true,"kind":"selectionFormatting","target":target,
+                    "fontGeneration":font_generation,"selection":selection,"formatting":formatting})
+            }
+            NativeRuntimeOutput::ParagraphStyles {
+                target,
+                selection,
+                paragraph_styles,
+            } => {
+                json!({"ok":true,"kind":"paragraphStyles","target":target,"selection":selection,
+                    "currentStyleId":paragraph_styles.current_style_id,"styles":paragraph_styles.styles})
+            }
+            NativeRuntimeOutput::PageSetup { target, page_setup } => {
+                json!({"ok":true,"kind":"pageSetup","target":target,"pageSetup":page_setup})
+            }
+            NativeRuntimeOutput::TableObject {
+                target,
+                font_generation,
+                page,
+                table,
+            } => {
+                json!({"ok":true,"kind":"tableObject","target":target,
+                    "fontGeneration":font_generation,"page":page,"table":table})
+            }
+            NativeRuntimeOutput::EditableObject {
+                target,
+                font_generation,
+                page,
+                object,
+                picture_address,
+            } => {
+                json!({"ok":true,"kind":"editableObject","target":target,"fontGeneration":font_generation,"page":page,"object":object,"pictureAddress":picture_address})
+            }
+            NativeRuntimeOutput::PictureOriginal { target, original } => {
+                let mut value = picture_original_result(host, original)?;
+                value["target"] = json!(target);
+                value
+            }
+            NativeRuntimeOutput::TableCellAppearance { target, appearance } => {
+                json!({"ok":true,"kind":"tableCellAppearance","target":target,"appearance":appearance})
+            }
+            NativeRuntimeOutput::TableCellSelection {
+                target,
+                font_generation,
+                page,
+                selection,
+            } => {
+                json!({"ok":true,"kind":"tableCellSelection","target":target,
+                    "fontGeneration":font_generation,"page":page,"selection":selection})
+            }
+            NativeRuntimeOutput::PictureObject {
+                target,
+                font_generation,
+                page,
+                picture,
+            } => {
+                json!({"ok":true,"kind":"pictureObject","target":target,
+                    "fontGeneration":font_generation,"page":page,"picture":picture})
+            }
+            NativeRuntimeOutput::SystemFontFamilies { target, families } => {
+                json!({"ok":true,"kind":"systemFontFamilies","target":target,"families":families})
+            }
             NativeRuntimeOutput::ImeContext(context) => {
                 json!({"ok":true,"kind":"imeContext","context":context})
             }
@@ -597,6 +773,12 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             }
             NativeRuntimeOutput::Clipboard { payload, outcome } => {
                 json!({"ok":true,"kind":"clipboard","payload":payload,"outcome":outcome})
+            }
+            NativeRuntimeOutput::SearchText { target, result } => {
+                json!({"ok":true,"kind":"searchText","target":target,"result":result})
+            }
+            NativeRuntimeOutput::ReplaceAllMatches { target, result } => {
+                json!({"ok":true,"kind":"replaceAllMatches","target":target,"result":result})
             }
             NativeRuntimeOutput::Accessibility { target, snapshot } => {
                 json!({"ok":true,"kind":"accessibility","target":target,"snapshot":snapshot})
@@ -657,6 +839,18 @@ fn worker_output(host: &mut Host, worker: u64, output: NativeRuntimeOutput) -> V
             }
             NativeRuntimeOutput::Edited(outcome) => {
                 json!({"ok":true,"kind":"edited","outcome":outcome})
+            }
+            NativeRuntimeOutput::ExportedPdf {
+                target,
+                font_generation,
+                first_page,
+                page_count,
+                bytes,
+            } => {
+                let byte_length = bytes.len();
+                let buffer = retain_buffer(host, bytes.into_vec())?;
+                json!({"ok":true,"kind":"exportedPdf","buffer":buffer,"byteLength":byte_length,
+                "target":target,"fontGeneration":font_generation,"firstPage":first_page,"pageCount":page_count})
             }
             NativeRuntimeOutput::Frame { document_id, frame } => {
                 let mut value = frame_result(host, frame)?;
@@ -779,6 +973,17 @@ fn retain_buffer(host: &mut Host, bytes: Vec<u8>) -> Result<u64, NativeHostError
     Ok(id)
 }
 
+fn picture_original_result(
+    host: &mut Host,
+    original: NativePictureOriginal,
+) -> Result<Value, NativeHostError> {
+    let byte_length = original.bytes.len();
+    let buffer = retain_buffer(host, original.bytes.into_vec())?;
+    Ok(
+        json!({"ok":true,"kind":"pictureOriginal","buffer":buffer,"byteLength":byte_length,"mimeType":original.mime_type,"extension":original.extension}),
+    )
+}
+
 fn frame_result(
     host: &mut Host,
     frame: rhwp_core::native_host::NativeFrame,
@@ -802,16 +1007,68 @@ fn frame_result(
 #[no_mangle]
 pub extern "C" fn rhwp_session_capabilities() -> *mut c_char {
     response(|| {
-        Ok(
-            json!({"ok":true,"abiVersion":1,"nativeSkia":cfg!(feature="native-skia"),
+        let mut capabilities = json!({"ok":true,"abiVersion":1,"nativeSkia":cfg!(feature="native-skia"),
+        "tableCellParagraphCommands":true,
+        "tableCellNavigation":true,
+        "tableCellTextNavigation":true,
+        "basicTextFormatting":true,
+        "selectionFormatting":true,
+        "createTable":true,
+        "maxCreateTableRows":MAX_CREATE_TABLE_ROWS,
+        "maxCreateTableColumns":MAX_CREATE_TABLE_COLUMNS,
+        "maxCreateTableCells":MAX_CREATE_TABLE_CELLS,
         "renderTiledRegion":cfg!(feature="native-skia"),"rasterCacheControls":cfg!(feature="native-skia"),
         "cooperativeTiledCancellation":cfg!(feature="native-skia"),"presentation":crate::presentation::capabilities(),"gpuGl":crate::gpu_gl::capabilities(),
         "recoveryOpen":true,
+        "tableCellTextClipboard":true,
         "atomicImeEdits":true,
+        "imeParagraphBreaks":true,
+        "workerTextSearch":true,
+        "workerWait":true,
+        "replaceAllMatches":true,
+        "accessibilityCellLayout":true,
+        "accessibilityPageSnapshots":true,
         "worker":true,"maxWorkers":4,"hostRequests":true,"viewState":true,"accessibilitySnapshots":true,"threadAffine":true,"maxSessions":MAX_SESSIONS,"maxDocumentBytes":MAX_DOCUMENT_BYTES,
         "maxRequestBytes":MAX_REQUEST_BYTES,"maxBufferBytes":MAX_BUFFER_BYTES,
-        "pixelFormat":"rgba8Premultiplied","colorSpace":"srgb"}),
-        )
+        "livePdfExport":cfg!(feature="native-skia"),
+        "maxLivePdfPages":rhwp_core::native_host::runtime::MAX_LIVE_PDF_PAGES,
+        "maxLivePdfBytes":rhwp_core::native_host::runtime::MAX_LIVE_PDF_BYTES,
+        "pixelFormat":"rgba8Premultiplied","colorSpace":"srgb"});
+        capabilities["gpuMetal"] = json!({
+            "available": cfg!(all(feature = "native-skia-metal", any(target_os = "macos", target_os = "ios")))
+        });
+        capabilities["renderPatch"] = cfg!(feature = "native-skia").into();
+        capabilities["maxPatchDimension"] = rhwp_core::native_host::MAX_PATCH_DIMENSION.into();
+        capabilities["maxPatchPixels"] = rhwp_core::native_host::MAX_PATCH_PIXELS.into();
+        capabilities["tableCellParagraphSelection"] = true.into();
+        capabilities["tableObjectProperties"] = true.into();
+        capabilities["pageSetup"] = true.into();
+        capabilities["insertEquation"] = true.into();
+        capabilities["maxEquationScriptBytes"] = MAX_EQUATION_SCRIPT_BYTES.into();
+        capabilities["minEquationFontSize"] = MIN_EQUATION_FONT_SIZE.into();
+        capabilities["maxEquationFontSize"] = MAX_EQUATION_FONT_SIZE.into();
+        capabilities["characterFontColorFormatting"] = true.into();
+        capabilities["characterDecorationFormatting"] = true.into();
+        capabilities["characterHighlightFormatting"] = true.into();
+        capabilities["systemFontFamilies"] = cfg!(feature = "native-skia").into();
+        capabilities["textUnitSelection"] = true.into();
+        capabilities["insertShape"] = true.into();
+        capabilities["minShapeSize"] = MIN_SHAPE_SIZE.into();
+        capabilities["maxShapeSize"] = MAX_SHAPE_SIZE.into();
+        capabilities["paragraphStyles"] = true.into();
+        capabilities["insertPicture"] = true.into();
+        capabilities["maxPictureBytes"] = MAX_PICTURE_BYTES.into();
+        capabilities["exportPictureOriginal"] = true.into();
+        capabilities["tableCellSelection"] = true.into();
+        capabilities["tableCellGridRange"] = true.into();
+        capabilities["tableCellSelectionSummary"] = true.into();
+        capabilities["tableCellAppearance"] = true.into();
+        capabilities["nonContiguousTableCells"] = true.into();
+        capabilities["deleteTableAndPictureObjects"] = true.into();
+        capabilities["editableObjectAt"] = true.into();
+        capabilities["pictureObjectProperties"] = true.into();
+        capabilities["maxPictureObjectSize"] = MAX_PICTURE_SIZE.into();
+        Ok(capabilities)
     })
 }
 
@@ -871,6 +1128,19 @@ pub unsafe extern "C" fn rhwp_session_request(
             .map_err(|_| NativeHostError::InvalidArgument("invalid native request JSON".into()))?;
         HOST.with(|host| {
             let mut host = host.borrow_mut();
+            if let Request::ExportPictureOriginal { expected_revision, address, max_output_bytes } = request {
+                let limit = max_output_bytes.unwrap_or(MAX_BUFFER_BYTES);
+                if !(1..=MAX_BUFFER_BYTES).contains(&limit) {
+                    return Err(NativeHostError::InvalidArgument("invalid original image byte limit".into()));
+                }
+                let record = host.sessions.get(&handle).ok_or_else(invalid_handle)?;
+                let original = record.session().picture_original(expected_revision, &address, limit, |bytes| {
+                    host.buffers.len() < MAX_BUFFERS && bytes <= MAX_BUFFER_BYTES.saturating_sub(host.buffer_bytes)
+                })?;
+                let mut value = picture_original_result(&mut host, original)?;
+                value["revision"] = json!(expected_revision);
+                return Ok(value);
+            }
             if let Request::BeginEdit { selection, expected_revision } = request {
                 return host.begin_edit(handle, expected_revision, selection);
             }
@@ -885,6 +1155,45 @@ pub unsafe extern "C" fn rhwp_session_request(
                     Ok(json!({"ok":true,"snapshot":session.accessibility_snapshot(&request, selection)?}))
                 }
                 Request::ExecuteCommand {command,expected_revision}=>{let result=record.editor_mut()?.execute_command(expected_revision,command)?;Ok(json!({"ok":true,"outcome":result.outcome,"preferredX":result.preferred_x}))},
+                Request::SelectionFormatting {expected_revision, font_generation, selection}=>{
+                    let formatting=record.editor_mut()?.selection_formatting(expected_revision,font_generation,&selection)?;
+                    Ok(json!({"ok":true,"kind":"selectionFormatting","revision":expected_revision,
+                        "fontGeneration":font_generation,"selection":selection,"formatting":formatting}))
+                },
+                Request::ParagraphStyles { expected_revision, selection } => {
+                    let styles = record.editor_mut()?.paragraph_styles(expected_revision, &selection)?;
+                    Ok(json!({"ok":true,"kind":"paragraphStyles","revision":expected_revision,
+                        "selection":selection,"currentStyleId":styles.current_style_id,"styles":styles.styles}))
+                },
+                Request::PageSetup { expected_revision, page, section } => {
+                    let page_setup = session.page_setup(expected_revision, page, section)?;
+                    Ok(json!({"ok":true,"kind":"pageSetup","revision":expected_revision,"pageSetup":page_setup}))
+                },
+                Request::TableObject {expected_revision, position, page}=>{
+                    let table=session.table_object(expected_revision,&position,page)?;
+                    Ok(json!({"ok":true,"kind":"tableObject","revision":expected_revision,
+                        "fontGeneration":session.font_generation(),"page":page,"table":table}))
+                },
+                Request::TableCellAppearance { expected_revision, selection, all, cells } => {
+                    let appearance = session.table_cell_appearance_for_cells(expected_revision, &selection, all, &cells)?;
+                    Ok(json!({"ok":true,"kind":"tableCellAppearance","revision":expected_revision,"appearance":appearance}))
+                },
+                Request::TableCellSelection { expected_revision, font_generation, page, anchor, focus, point, grid_range, summary_only, outer_border_tolerance, movement, extend, all, cells } => {
+                    let selection = session.table_cell_selection(expected_revision, NativeTableCellQuery {
+                        font_generation, page, anchor, focus, point, grid_range, summary_only, outer_border_tolerance, movement, extend, all, cells,
+                    })?;
+                    Ok(json!({"ok":true,"kind":"tableCellSelection","revision":expected_revision,
+                        "fontGeneration":font_generation,"page":page,"selection":selection}))
+                },
+                Request::SystemFontFamilies { expected_revision } => {
+                    let families = session.system_font_families(expected_revision)?;
+                    Ok(json!({"ok":true,"kind":"systemFontFamilies","revision":expected_revision,
+                        "families":families}))
+                },
+                Request::ReplaceAllMatches {expected_revision, request, text}=>{
+                    let result=record.editor_mut()?.replace_all_matches(expected_revision,&request,&text)?;
+                    Ok(json!({"ok":true,"kind":"replaceAllMatches","result":result}))
+                },
                 Request::ImeContext {expected_revision}=>Ok(json!({"ok":true,"context":record.editor_mut()?.ime_context(expected_revision)?})),
                 Request::ImeEditContext {expected_revision}=>Ok(json!({"ok":true,"context":record.editor_mut()?.ime_edit_context(expected_revision)?})),
                 Request::ApplyImeEdit {expected_revision, expected, edit}=>Ok(edit_result(record.editor_mut()?.apply_ime_edit(expected_revision,&expected,edit)?)),
@@ -920,6 +1229,7 @@ pub unsafe extern "C" fn rhwp_session_request(
                     let status = record.cancel_save(token)?;
                     Ok(json!({"ok":true,"isDirty":status.dirty,"status":status}))
                 }
+                Request::ExportPictureOriginal { .. } => unreachable!("handled before borrowing session"),
                 Request::BeginEdit { .. } => unreachable!("handled before borrowing session"),
                 Request::SetSelection { selection, expected_revision } => Ok(edit_result(record.editor_mut()?.set_selection(expected_revision,selection)?)),
                 Request::ReplaceSelection { text, expected_revision } => Ok(edit_result(record.editor_mut()?.replace_selection(expected_revision,&text)?)),
@@ -973,9 +1283,14 @@ pub unsafe extern "C" fn rhwp_session_request(
                     let frame = session.render_page(page, scale)?;
                     frame_result(&mut host, frame)
                 }
-                Request::RenderRegion { page, x, y, width, height, scale } => {
-                    let frame = session.render_region(page,
-                        rhwp_core::renderer::raster_pixels::RasterRegion { x, y, width, height }, scale)?;
+                Request::RenderRegion { page, x, y, width, height, scale }
+                | Request::RenderPatch { page, x, y, width, height, scale } => {
+                    let region = rhwp_core::renderer::raster_pixels::RasterRegion { x, y, width, height };
+                    let frame = if matches!(request, Request::RenderPatch { .. }) {
+                        session.render_patch(page, region, scale)?
+                    } else {
+                        session.render_region(page, region, scale)?
+                    };
                     frame_result(&mut host, frame)
                 }
                 Request::RenderTiledRegion { page, x, y, width, height, scale } => {

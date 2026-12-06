@@ -35,6 +35,7 @@ pub(super) fn print() {
     println!("      --font-style            @font-face local() 참조 삽입 (폰트 데이터 미포함)");
     println!("      --embed-fonts           폰트 서브셋 임베딩 (사용 글자만 base64)");
     println!("      --embed-fonts=full      폰트 전체 임베딩 (base64)");
+    println!("      --print-job-context <JSON> 자동 인쇄 바닥글용 파일명과 현지 시각");
     println!("      --font-path <경로>      폰트 파일 탐색 경로 (여러 번 지정 가능)");
     println!("      --json                  산출물 매니페스트를 JSON으로 stdout에 출력");
     println!();
@@ -61,6 +62,10 @@ pub(super) fn print() {
     println!("      --json                 stdout에 PNG 산출물·전체 쪽수 JSON만 출력");
     println!("      --metadata-only        PNG 없이 전체 쪽수 JSON만 출력");
     println!("      --render-tree-output <폴더> 같은 문서의 선택 쪽 render tree를 함께 저장");
+    println!("      --print-bmp-full-color  Print JPEG에서 24·32비트 BI_RGB의 원본 색을 유지");
+    println!("      --print-png-rgb555     Print의 불투명 PNG 압축에 RGB555 장치색을 적용");
+    println!("      --print-png-full-color  Print JPEG에서 불투명 PNG의 원본 색을 유지");
+    println!("      --print-job-context <JSON> 자동 인쇄 바닥글용 파일명과 현지 시각");
     println!("      --font-environment <JSON> 조판/출력의 명시적 글꼴 환경 적용");
     println!("      -o, --output <폴더>     출력 폴더 (기본: output/)");
     println!("      -p, --page <번호>       선택 쪽 (0부터 시작, 여러 번 지정 가능)");
@@ -235,6 +240,7 @@ pub(super) fn print() {
     println!("      -o, --output <파일>      출력 PDF 파일 (기본: output/<입력명>.pdf)");
     println!("      -p, --page <번호>       특정 페이지만 내보내기 (0부터 시작)");
     println!("      --backend <svg|direct>  PDF backend (기본값: svg)");
+    println!("      --preflight             direct PDF 정적 검사만 수행 (--json 지원)");
     println!(
         "      --profile <프로필>      layer 출력 프로필: screen|print|high-quality|fast-preview"
     );
@@ -266,6 +272,7 @@ pub(super) fn print() {
     println!();
     println!("  export-hwpx <입력.hwp|입력.hwpx> [출력.hwpx] [--verify] [--verify-pages]");
     println!("      HWP 문서를 HWPX(ZIP+XML)로 변환 저장. 출력 생략 시 <입력 stem>.hwpx");
+    println!("      --recover-legacy-alpha  구버전 rhwp가 저장한 HWPX의 완전 투명 채움 복원");
     println!(
         "      --verify              변환 후 산출물을 재파싱해 IR 차이를 검출 (차이 시 exit 3)"
     );

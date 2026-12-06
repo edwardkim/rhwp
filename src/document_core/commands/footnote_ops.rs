@@ -14,7 +14,7 @@ use crate::renderer::composer::{reflow_line_segs, restamp_indentation, Paragraph
 
 impl DocumentCore {
     /// 구역의 각주 번호를 문서 순서대로 1부터 다시 매긴다.
-    fn renumber_footnotes_in_section(&mut self, section_idx: usize) {
+    pub(crate) fn renumber_footnotes_in_section(&mut self, section_idx: usize) {
         let section = &mut self.document.sections[section_idx];
         let mut footnote_number = 1u16;
         for para in &mut section.paragraphs {
@@ -183,6 +183,13 @@ impl DocumentCore {
             if control_idx < para.ctrl_data_records.len() {
                 para.ctrl_data_records.remove(control_idx);
             }
+            // 뒤 컨트롤 번호가 하나씩 당겨진다. 누름틀 범위가 옛 번호에 남으면 다음 컨트롤을
+            // 가리켜, 각주 뒤 누름틀이 조회와 저장에서 사라진다.
+            for range in &mut para.field_ranges {
+                if range.control_idx > control_idx {
+                    range.control_idx -= 1;
+                }
+            }
             if para.char_count >= 8 {
                 para.char_count -= 8;
             }
@@ -199,6 +206,16 @@ impl DocumentCore {
             section.raw_stream = None;
         }
 
+        Self::remap_active_field_root_control(
+            &mut self.active_field,
+            section_idx,
+            para_idx,
+            |index| match index.cmp(&control_idx) {
+                std::cmp::Ordering::Less => Some(index),
+                std::cmp::Ordering::Equal => None,
+                std::cmp::Ordering::Greater => Some(index - 1),
+            },
+        );
         self.renumber_footnotes_in_section(section_idx);
         // 미주 번호는 구역마다 미주 모양의 번호 매기기를 따른다(뒤 구역까지).
         self.refresh_endnote_numbers(section_idx);
@@ -289,6 +306,67 @@ impl DocumentCore {
         }
     }
 
+    /// 다단 쪽에서 단 폭 각주 영역에 그리는 본문 각주의 영역 폭(px). 쪽 폭 영역이면 None.
+    fn footnote_column_frame_width(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        control_idx: usize,
+    ) -> Option<f64> {
+        use crate::renderer::footnote_frames::FramePolicy;
+        use crate::renderer::pagination::FootnoteSource;
+
+        let section = self.document.sections.get(section_idx)?;
+        if !matches!(
+            section.paragraphs.get(para_idx)?.controls.get(control_idx),
+            Some(Control::Footnote(_))
+        ) {
+            return None;
+        }
+        let pages = &self.pagination.get(section_idx)?.pages;
+        pages.iter().find_map(|page| {
+            let note = page.footnotes.iter().find(|note| {
+                matches!(note.source, FootnoteSource::Body { para_index, control_index }
+                    if para_index == para_idx && control_index == control_idx)
+            })?;
+            let policy = FramePolicy {
+                placement: section.section_def.footnote_shape.placement,
+                columns: page.layout.column_areas.len() as u16,
+            };
+            (!policy.spans_page()).then(|| policy.area(&page.layout, note.column_index).width)
+        })
+    }
+
+    /// 각주 영역 폭이 바뀌면(단 각주 위치·단 수·단 간격·쪽 여백) 구역의 본문 각주 줄을 새 폭으로 나눈다.
+    /// 영역 폭은 쪽 배정을 따르므로 새 조판으로 쪽을 나눈 뒤에 부른다.
+    pub(crate) fn reflow_body_footnotes(&mut self, section_idx: usize) {
+        let notes: Vec<(usize, usize, usize)> = self.document.sections[section_idx]
+            .paragraphs
+            .iter()
+            .enumerate()
+            .flat_map(|(para, paragraph)| {
+                paragraph.controls.iter().enumerate().filter_map(
+                    move |(control, ctrl)| match ctrl {
+                        Control::Footnote(note) => Some((para, control, note.paragraphs.len())),
+                        _ => None,
+                    },
+                )
+            })
+            .collect();
+        if notes.is_empty() {
+            return;
+        }
+        for (para, control, count) in notes {
+            for note_para in 0..count {
+                self.reflow_footnote_paragraph(section_idx, para, control, note_para);
+            }
+        }
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+        self.invalidate_page_tree_cache();
+    }
+
     /// 각주 문단 리플로우
     pub(crate) fn reflow_footnote_paragraph(
         &mut self,
@@ -299,14 +377,18 @@ impl DocumentCore {
     ) {
         use crate::renderer::hwpunit_to_px;
 
-        // 각주 영역 폭 = 페이지 텍스트 영역 폭
-        let available_width = {
-            let section = &self.document.sections[section_idx];
-            let page_def = &section.section_def.page_def;
-            let text_width =
-                page_def.width as i32 - page_def.margin_left as i32 - page_def.margin_right as i32;
-            hwpunit_to_px(text_width, self.dpi)
-        };
+        // 각주 영역 폭 = 페이지 텍스트 영역 폭. 다단 쪽의 각 단 아래·오른쪽 단 아래 각주는
+        // 그 단 폭 영역에 그리므로(한컴 12.30) 저장 줄도 그 폭으로 나눈다.
+        let available_width = self
+            .footnote_column_frame_width(section_idx, para_idx, control_idx)
+            .unwrap_or_else(|| {
+                let section = &self.document.sections[section_idx];
+                let page_def = &section.section_def.page_def;
+                let text_width = page_def.width as i32
+                    - page_def.margin_left as i32
+                    - page_def.margin_right as i32;
+                hwpunit_to_px(text_width, self.dpi)
+            });
 
         // 문단 모양 변경 직후에는 새 id가 이전 rebuild의 styles에 없을 수 있다.
         // 머리말/꼬리말과 셀의 재조판처럼 현재 doc_info에서 해석한 같은 스타일로
@@ -462,44 +544,23 @@ impl DocumentCore {
         let ctrl = para.controls.get(control_idx).ok_or_else(|| {
             HwpError::RenderError(format!("컨트롤 인덱스 {} 범위 초과", control_idx))
         })?;
-        match ctrl {
-            Control::Footnote(f) => {
-                let para_count = f.paragraphs.len();
-                let texts: Vec<String> = f
-                    .paragraphs
-                    .iter()
-                    .map(|p| p.text.replace('\\', "\\\\").replace('"', "\\\""))
-                    .collect();
-                let total_len: usize = f.paragraphs.iter().map(|p| p.text.chars().count()).sum();
-                Ok(format!(
-                    "{{\"ok\":true,\"paraCount\":{},\"totalTextLen\":{},\"number\":{},\"texts\":[{}]}}",
-                    para_count,
-                    total_len,
-                    f.number,
-                    texts.iter().map(|t| format!("\"{}\"", t)).collect::<Vec<_>>().join(","),
-                ))
-            }
-            Control::Endnote(e) => {
-                let para_count = e.paragraphs.len();
-                let texts: Vec<String> = e
-                    .paragraphs
-                    .iter()
-                    .map(|p| p.text.replace('\\', "\\\\").replace('"', "\\\""))
-                    .collect();
-                let total_len: usize = e.paragraphs.iter().map(|p| p.text.chars().count()).sum();
-                Ok(format!(
-                    "{{\"ok\":true,\"paraCount\":{},\"totalTextLen\":{},\"number\":{},\"texts\":[{}]}}",
-                    para_count,
-                    total_len,
-                    e.number,
-                    texts.iter().map(|t| format!("\"{}\"", t)).collect::<Vec<_>>().join(","),
-                ))
-            }
-            _ => Err(HwpError::RenderError(format!(
-                "컨트롤 {}은 각주/미주가 아닙니다",
-                control_idx
-            ))),
-        }
+        note_info_json(ctrl, control_idx)
+    }
+
+    /// 셀 경로(`...ByPath` API 꼴, 마지막 단계 문단이 주석 번호가 든 문단)로 각주·미주 정보를 준다.
+    /// 표 셀·글상자(중첩 포함) 안 주석도 본문 `get_footnote_info_native`와 같은 꼴로 읽는다.
+    pub fn get_footnote_info_by_path_native(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        control_idx: usize,
+    ) -> Result<String, HwpError> {
+        let para = self.resolve_paragraph_by_path(section_idx, parent_para_idx, path)?;
+        let ctrl = para.controls.get(control_idx).ok_or_else(|| {
+            HwpError::RenderError(format!("컨트롤 인덱스 {} 범위 초과", control_idx))
+        })?;
+        note_info_json(ctrl, control_idx)
     }
 
     /// 각주 내 텍스트 삽입
@@ -513,9 +574,15 @@ impl DocumentCore {
         text: &str,
     ) -> Result<String, HwpError> {
         let new_chars_count = text.chars().count();
+        let active = super::text_editing::active_field_control(
+            self.active_field.as_ref(),
+            section_idx,
+            para_idx,
+            Some(&[(control_idx, 0, fn_para_idx)]),
+        );
         let fn_para =
             self.get_footnote_paragraph_mut(section_idx, para_idx, control_idx, fn_para_idx)?;
-        fn_para.insert_text_at(char_offset, text);
+        let inserted_at = super::text_editing::insert_area_text(fn_para, char_offset, text, active);
 
         self.reflow_footnote_paragraph(section_idx, para_idx, control_idx, fn_para_idx);
 
@@ -523,11 +590,11 @@ impl DocumentCore {
         self.mark_section_dirty(section_idx);
         self.paginate_if_needed();
 
-        let new_offset = char_offset + new_chars_count;
+        let new_offset = inserted_at + new_chars_count;
         self.event_log.push(DocumentEvent::TextInserted {
             section: section_idx,
             para: para_idx,
-            offset: char_offset,
+            offset: inserted_at,
             len: new_chars_count,
         });
         Ok(super::super::helpers::json_ok_with(&format!(
@@ -551,7 +618,7 @@ impl DocumentCore {
         // [Task #2337] undo 재삽입용 삭제 텍스트 확보 (HF 와 동일 방식 — char 슬라이스로
         // delete_text_at 클램핑과 동일 범위). 역연산 삭제 커맨드가 사용한다.
         let deleted_text: String = fn_para.text.chars().skip(char_offset).take(count).collect();
-        fn_para.delete_text_at(char_offset, count);
+        fn_para.delete_text_at_removing_owned_controls(char_offset, count);
 
         self.reflow_footnote_paragraph(section_idx, para_idx, control_idx, fn_para_idx);
 
@@ -731,6 +798,32 @@ impl DocumentCore {
             prev_idx, merge_offset, removed_meta
         )))
     }
+}
+
+/// 각주·미주 컨트롤의 정보 JSON(`getFootnoteInfo`·`getFootnoteInfoByPath` 공용).
+pub(crate) fn note_info_json(ctrl: &Control, control_idx: usize) -> Result<String, HwpError> {
+    let (paragraphs, number) = match ctrl {
+        Control::Footnote(f) => (&f.paragraphs, f.number),
+        Control::Endnote(e) => (&e.paragraphs, e.number),
+        _ => {
+            return Err(HwpError::RenderError(format!(
+                "컨트롤 {}은 각주/미주가 아닙니다",
+                control_idx
+            )))
+        }
+    };
+    let texts: Vec<String> = paragraphs
+        .iter()
+        .map(|p| format!("\"{}\"", p.text.replace('\\', "\\\\").replace('"', "\\\"")))
+        .collect();
+    let total_len: usize = paragraphs.iter().map(|p| p.text.chars().count()).sum();
+    Ok(format!(
+        "{{\"ok\":true,\"paraCount\":{},\"totalTextLen\":{},\"number\":{},\"texts\":[{}]}}",
+        paragraphs.len(),
+        total_len,
+        number,
+        texts.join(","),
+    ))
 }
 
 #[cfg(test)]

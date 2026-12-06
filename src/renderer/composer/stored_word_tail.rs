@@ -18,6 +18,21 @@ pub(crate) fn projects_current_marker_geometry(
             .is_some_and(|marker| marker.marker_visible)
 }
 
+/// 원본과 같은 가로 상자에서 고정 글머리표 칸과 저장 줄 높이가 일치한다.
+pub(crate) fn stored_fixed_bullet_keeps_rows(
+    para: &Paragraph,
+    box_: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    stored_rows_match_paragraph_box(para, box_)
+        && crate::renderer::layout::list_marker_geometry(para, styles).is_some_and(|marker| {
+            marker.uses_fixed_bullet_cell
+                && para.line_segs[0].line_height
+                    >= (marker.line_font_size_px * 7200.0 / dpi).round() as i32
+        })
+}
+
 /// 현재 번호·글머리표의 크기와 본문 시작을 공통 채움에 함께 반영한다.
 /// 줄 수가 같아도 마커 뒤의 문자 소속은 바뀔 수 있다. 가로 캐시만 갱신할
 /// 때에는 같은 높이의 원본 물리 줄 슬롯을 보존한다.
@@ -62,7 +77,9 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
         let minimum_height = (marker.line_font_size_px * 7200.0 / dpi).round() as i32;
         let first = para.line_segs.first()?;
         let marker_changes_height = first.line_height < minimum_height;
-        if !marker_changes_height && para.line_segs.len() < 2 {
+        // 문서가 글머리표 칸을 지정했고 그 높이도 이미 포함했다면
+        // 원래 가로 상자에서 저장한 줄 경계를 같은 칸으로 다시 계산할 이유가 없다.
+        if !marker_changes_height && (marker.uses_fixed_bullet_cell || para.line_segs.len() < 2) {
             return None;
         }
         let mut frame = box_.frame(first.vertical_pos);
@@ -72,8 +89,9 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
             ),
             failure,
         )??;
-        let changed_partition = rows.len() == para.line_segs.len()
-            && rows
+        let same_line_count = rows.len() == para.line_segs.len();
+        let changed_partition = !same_line_count
+            || rows
                 .iter()
                 .zip(&para.line_segs)
                 .any(|(fresh, stored)| fresh.text_start != stored.text_start);
@@ -88,10 +106,12 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
             }
             // 같은 수·높이의 슬롯에서 문자 경계만 새 마커 기하로 옮긴다.
             // 원본 프레임 원점과 명시적 쪽/단 경계를 재래핑의 부산물로 바꾸지 않는다.
-            for (fresh, stored) in rows.iter_mut().zip(&para.line_segs) {
-                let text_start = fresh.text_start;
-                *fresh = stored.clone();
-                fresh.text_start = text_start;
+            if same_line_count {
+                for (fresh, stored) in rows.iter_mut().zip(&para.line_segs) {
+                    let text_start = fresh.text_start;
+                    *fresh = stored.clone();
+                    fresh.text_start = text_start;
+                }
             }
         }
         if rows
@@ -152,6 +172,63 @@ pub(crate) fn project_current_body_box_rows(
         Err(never) => match never {},
     }
 }
+/// 미기입 필드의 안내문이 사라진 뒤 보이는 글자 없이 남은 줄 상자를 확인한다.
+/// 실제 폭에서 한 줄에 들어가면 저장한 첫 줄 메트릭을 유지할 수 있다.
+pub(crate) fn hidden_field_guide_fits_one_row<S: crate::storage::Storage>(
+    para: &Paragraph,
+    box_: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    if para.line_segs.len() < 2
+        || !box_.is_usable()
+        || !para.stored_rows_include_hidden_guide()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || !para
+            .text
+            .chars()
+            .all(|ch| ch.is_whitespace() && !ch.is_control())
+        || !crate::renderer::cell_paragraph_has_only_text_metadata(para)
+    {
+        return Ok(false);
+    }
+    let first = &para.line_segs[0];
+    if first.text_start != 0
+        || first.vertical_pos < 0
+        || first.segment_width <= 0
+        || para.line_segs.iter().any(|line| {
+            line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || !line.is_first_segment()
+                || !line.is_last_segment()
+                || line.line_height <= 0
+                || line.line_spacing < 0
+                || line.column_start != first.column_start
+                || line.segment_width != first.segment_width
+        })
+        || para.line_segs.windows(2).any(|pair| {
+            let [previous, next] = pair else {
+                unreachable!();
+            };
+            next.is_first_line_of_page()
+                || next.is_first_line_of_column()
+                || previous.text_start >= next.text_start
+                || i64::from(previous.vertical_pos)
+                    + i64::from(previous.line_height)
+                    + i64::from(previous.line_spacing)
+                    != i64::from(next.vertical_pos)
+        })
+    {
+        return Ok(false);
+    }
+    let mut frame = box_.frame(first.vertical_pos);
+    let rows = line_breaking::layout_paragraph_in_frame_with_storage(
+        para, &mut frame, styles, dpi, storage,
+    )?;
+    Ok(rows.is_some_and(|rows| rows.len() == 1))
+}
+
 pub(crate) fn project_current_body_box_rows_with_storage<S: crate::storage::Storage>(
     para: &Paragraph,
     box_: &ParagraphBox,
@@ -225,20 +302,75 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
     storage: &S,
 ) -> Result<Option<(Vec<LineSeg>, Vec<(u32, SpaceMetric)>)>, S::Error> {
     crate::storage::with_optional(|failure| {
+        let trace = std::env::var("RHWP_DIAG_SOURCE_ROWS").is_ok_and(|filter| {
+            filter == "all"
+                || filter
+                    .split(',')
+                    .any(|value| value.parse().ok() == Some(para.para_shape_id))
+        });
         if styles.source_program_projection_slots.is_empty() {
+            if trace {
+                eprintln!("SOURCE_ROWS shape={} no_slots", para.para_shape_id);
+            }
             return None;
         }
         if !stored_rows_match_paragraph_box(para, box_)
             || !crate::renderer::cell_paragraph_has_only_text_metadata(para)
             || para.text.chars().any(char::is_control)
         {
+            if trace {
+                eprintln!(
+                    "SOURCE_ROWS shape={} guard box={} metadata={} control_text={}",
+                    para.para_shape_id,
+                    stored_rows_match_paragraph_box(para, box_),
+                    crate::renderer::cell_paragraph_has_only_text_metadata(para),
+                    para.text.chars().any(char::is_control)
+                );
+            }
             return None;
         }
         let composed = crate::storage::optional(
             super::compose_paragraph_in_context_with_storage(para, styles, storage),
             failure,
         )?;
+        use crate::renderer::style_resolver::SourceProgramRowOwner;
+        if composed
+            .lines
+            .iter()
+            .flat_map(|line| &line.runs)
+            .any(|run| {
+                !run.text.trim().is_empty()
+                    && matches!(
+                        styles
+                            .source_program_projection_slots
+                            .get(&(run.char_style_id, run.lang_index)),
+                        Some(SourceProgramRowOwner::ScopedNaturalReplacement)
+                    )
+            })
+        {
+            // 선택한 프로그램의 전진으로 같은 물리 줄 안에서 문자 경계만 갱신한다.
+            // 명시적 줄·쪽·단과 저장 줄의 높이·기준선은 원래 소유자에 남긴다.
+            if para.line_segs.len() < 2 || super::stored_row_fragments::crosses_physical_frame(para)
+            {
+                return None;
+            }
+            let frame = box_.frame(para.line_segs[0].vertical_pos);
+            let (mut rows, spaces) = crate::storage::optional(
+                project_stored_rows_with_storage(para, &frame, styles, dpi, false, true, storage),
+                failure,
+            )??;
+            if rows.len() != para.line_segs.len() {
+                return None;
+            }
+            for (fresh, stored) in rows.iter_mut().zip(&para.line_segs) {
+                let text_start = fresh.text_start;
+                *fresh = stored.clone();
+                fresh.text_start = text_start;
+            }
+            return Some((rows, spaces));
+        }
         let mut fallbacks = crate::storage::optional(storage.vec(0), failure)?;
+        let mut saw_declared_program = false;
         for run in composed.lines.iter().flat_map(|line| &line.runs) {
             if run.text.chars().all(char::is_whitespace) {
                 let original = styles.char_styles.get(run.char_style_id as usize)?;
@@ -262,10 +394,28 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                 }
                 continue;
             }
-            let fallback = styles
+            let Some(owner) = styles
                 .source_program_projection_slots
-                .get(&(run.char_style_id, run.lang_index))?;
+                .get(&(run.char_style_id, run.lang_index))
+            else {
+                if trace {
+                    eprintln!(
+                        "SOURCE_ROWS shape={} missing_slot cs={} lang={} inserted={}",
+                        para.para_shape_id,
+                        run.char_style_id,
+                        run.lang_index,
+                        run.inserted_control_text
+                    );
+                }
+                return None;
+            };
             if run.inserted_control_text {
+                if trace {
+                    eprintln!(
+                        "SOURCE_ROWS shape={} inserted_control cs={} lang={}",
+                        para.para_shape_id, run.char_style_id, run.lang_index
+                    );
+                }
                 return None;
             }
             let original = styles.char_styles.get(run.char_style_id as usize)?;
@@ -292,51 +442,108 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                     &actual_style,
                     &run.text,
                 ) {
+                    if trace {
+                        eprintln!(
+                            "SOURCE_ROWS shape={} unverified_glyph cs={} lang={}",
+                            para.para_shape_id, run.char_style_id, run.lang_index
+                        );
+                    }
                     return None;
                 }
             }
-            crate::storage::optional(
-                storage.push(&mut fallbacks, (run.char_style_id, fallback)),
-                failure,
-            )?;
+            match owner {
+                crate::renderer::style_resolver::SourceProgramRowOwner::DeclaredTrueType => {
+                    saw_declared_program = true;
+                }
+                crate::renderer::style_resolver::SourceProgramRowOwner::StoredFallback(
+                    fallback,
+                ) => {
+                    crate::storage::optional(
+                        storage.push(&mut fallbacks, (run.char_style_id, fallback.as_ref())),
+                        failure,
+                    )?;
+                }
+                SourceProgramRowOwner::ScopedNaturalReplacement => return None,
+            }
         }
-        if fallbacks.is_empty() {
+        if fallbacks.is_empty() && !saw_declared_program {
             return None;
-        }
-        let mut fallback_styles =
-            crate::storage::optional(crate::storage::try_clone(styles, storage), failure)?;
-        fallback_styles.source_program_projection_slots = Default::default();
-        for (id, fallback) in fallbacks {
-            *fallback_styles.char_styles.get_mut(id as usize)? =
-                crate::storage::optional(crate::storage::try_clone(fallback, storage), failure)?;
         }
         let first = para.line_segs.first()?.vertical_pos;
         let frame = box_.frame(first);
         // 대체 선언이 있다는 사실이나 현재 글자가 한 자 더 들어간다는 사실은
         // 저장 줄이 다른 프로그램의 캐시라는 증거가 아니다. 문서가 지정한 대체
         // 프로그램이 같은 상자에서 저장 줄 전체를 재현하는지 먼저 확인한다.
-        let fallback_rows = crate::storage::optional(
-            line_breaking::layout_paragraph_in_frame_with_storage(
-                para,
-                &mut crate::storage::optional(crate::storage::try_clone(&frame, storage), failure)?,
-                &fallback_styles,
-                dpi,
-                storage,
-            ),
-            failure,
-        )??;
-        if fallback_rows.len() != para.line_segs.len()
-            || fallback_rows
-                .iter()
-                .enumerate()
-                .any(|(index, row)| row.text_start != para.line_seg_text_start(index))
-        {
-            return None;
+        // 명시적 HWPX TTF는 앞서 선택한 동적 줄 정책이 소유한다. 유형이 불명확한
+        // 슬롯이 섞이면 기존 대체 프로그램의 전체 줄 재현 인증을 그대로 요구한다.
+        if !fallbacks.is_empty() {
+            let mut fallback_styles =
+                crate::storage::optional(crate::storage::try_clone(styles, storage), failure)?;
+            fallback_styles.source_program_projection_slots = Default::default();
+            for (id, fallback) in fallbacks {
+                *fallback_styles.char_styles.get_mut(id as usize)? = crate::storage::optional(
+                    crate::storage::try_clone(fallback, storage),
+                    failure,
+                )?;
+            }
+            let fallback_rows = crate::storage::optional(
+                line_breaking::layout_paragraph_in_frame_with_storage(
+                    para,
+                    &mut crate::storage::optional(
+                        crate::storage::try_clone(&frame, storage),
+                        failure,
+                    )?,
+                    &fallback_styles,
+                    dpi,
+                    storage,
+                ),
+                failure,
+            )??;
+            if fallback_rows.len() != para.line_segs.len()
+                || fallback_rows
+                    .iter()
+                    .enumerate()
+                    .any(|(index, row)| row.text_start != para.line_seg_text_start(index))
+            {
+                return None;
+            }
         }
-        crate::storage::optional(
+        if trace {
+            let rows = crate::storage::optional(
+                line_breaking::layout_paragraph_in_frame_with_storage(
+                    para,
+                    &mut crate::storage::optional(
+                        crate::storage::try_clone(&frame, storage),
+                        failure,
+                    )?,
+                    styles,
+                    dpi,
+                    storage,
+                ),
+                failure,
+            )??;
+            eprintln!(
+                "SOURCE_ROWS shape={} declared={saw_declared_program} source={:?} fresh={:?}",
+                para.para_shape_id,
+                para.line_segs
+                    .iter()
+                    .map(|l| l.text_start)
+                    .collect::<Vec<_>>(),
+                rows.iter().map(|l| l.text_start).collect::<Vec<_>>()
+            );
+        }
+        let projected = crate::storage::optional(
             project_stored_rows_with_storage(para, &frame, styles, dpi, false, true, storage),
             failure,
-        )?
+        )?;
+        if trace {
+            eprintln!(
+                "SOURCE_ROWS shape={} projected={:?}",
+                para.para_shape_id,
+                projected.as_ref().map(|(rows, _)| rows.len())
+            );
+        }
+        projected
     })
 }
 

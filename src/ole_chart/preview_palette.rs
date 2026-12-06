@@ -11,6 +11,86 @@ use image::{DynamicImage, GenericImageView};
 use crate::ole_chart::OleChart;
 use crate::ooxml_chart::{BarGrouping, OoxmlChart, OoxmlChartType};
 
+/// 원본 OLE의 차트 자료와 현재 OOXML이 같은 제목·계열을 가리키는지 확인한다.
+pub(crate) fn saved_presentation_matches_chart_data(contents: &[u8], chart: &OoxmlChart) -> bool {
+    let Ok(saved) = super::parse_ole_chart_contents(contents) else {
+        return false;
+    };
+    saved.title == chart.title
+        && (chart.categories.is_empty() || saved.categories == chart.categories)
+        && saved.series.len() == chart.series.len()
+        && saved
+            .series
+            .iter()
+            .zip(&chart.series)
+            .all(|(saved, current)| {
+                saved.name.as_deref().unwrap_or_default() == current.name
+                    && saved.values == current.values
+            })
+}
+
+/// 범례의 글자 모양을 편집해도 같은 차트가 사용하는 문서 팔레트는 유지한다.
+/// 주 복사본과 OLE 복사본의 나머지 내용은 이름공간을 포함해서 일치해야 한다.
+pub(crate) fn preview_palette_matches_chart(primary: &[u8], fallback: &[u8]) -> bool {
+    if primary == fallback {
+        return true;
+    }
+    let (Ok(primary), Ok(fallback)) = (std::str::from_utf8(primary), std::str::from_utf8(fallback))
+    else {
+        return false;
+    };
+    let (Ok(primary), Ok(fallback)) = (
+        roxmltree::Document::parse(primary),
+        roxmltree::Document::parse(fallback),
+    ) else {
+        return false;
+    };
+
+    let mut pending = vec![(primary.root_element(), fallback.root_element())];
+    while let Some((current, saved)) = pending.pop() {
+        if current.tag_name() != saved.tag_name()
+            || (current.is_text() && current.text() != saved.text())
+            || current.attributes().len() != saved.attributes().len()
+            || current.attributes().any(|attribute| {
+                let saved_value = match attribute.namespace() {
+                    Some(namespace) => saved.attribute((namespace, attribute.name())),
+                    None => saved.attribute(attribute.name()),
+                };
+                saved_value != Some(attribute.value())
+            })
+        {
+            return false;
+        }
+
+        let mut current_children = palette_xml_children(current);
+        let mut saved_children = palette_xml_children(saved);
+        for current in current_children.by_ref() {
+            let Some(saved) = saved_children.next() else {
+                return false;
+            };
+            pending.push((current, saved));
+        }
+        if saved_children.next().is_some() {
+            return false;
+        }
+    }
+    true
+}
+
+fn palette_xml_children<'a, 'input>(
+    node: roxmltree::Node<'a, 'input>,
+) -> impl Iterator<Item = roxmltree::Node<'a, 'input>> {
+    const CHART_NS: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+    let legend = node.has_tag_name((CHART_NS, "legend"));
+    node.children().filter(move |child| {
+        if child.is_element() {
+            !(legend && child.has_tag_name((CHART_NS, "txPr")))
+        } else {
+            child.text().is_some_and(|text| !text.trim().is_empty()) && child.is_text()
+        }
+    })
+}
+
 fn saturated([r, g, b]: [u8; 3]) -> bool {
     r.max(g).max(b) - r.min(g).min(b) >= 30 && r.min(g).min(b) < 245
 }

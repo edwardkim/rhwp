@@ -9,7 +9,8 @@
      래칫으로 작동해 창을 넓혔다 줄이면 트랙이 줄지 않는다(#1191). 최소를 0으로
      고정해 창 축소 시에도 트랙이 정상 축소되어 가운데 정렬이 유지된다. */
   /* 셋째 열은 오른쪽 패널(#side-panel-host) 자리다. 패널이 숨으면 auto 열은 0 이 된다. */
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  position: relative;
   grid-template-rows: 20px minmax(0, 1fr);
   flex: 1;
   overflow: hidden;
@@ -151,3 +152,117 @@
     -1px 0 0 var(--doc-paper);
   white-space: nowrap;
 }
+
+.memo-margin {
+  grid-column: 4;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: clamp(116px, 24vw, 250px);
+  border-left: 1px solid var(--ui-border);
+  background: var(--ui-bg-light);
+  color: var(--ui-text);
+}
+.memo-margin[hidden] { display: none; }
+/* Studio 오른쪽 패널과 같은 헤더를 사용하며 터치 버튼만큼 높이를 늘린다. */
+.memo-margin .memo-margin-header { height: auto; min-height: 32px; }
+.memo-margin .memo-margin-close { flex: none; }
+.memo-margin .memo-margin-close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .memo-margin .memo-margin-close {
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+  }
+}
+.memo-margin-cards { position: relative; overflow: auto; }
+.memo-margin-cards p { margin: 8px; color: var(--ui-text-muted); }
+.memo-card, .memo-inline-editor {
+  background: var(--ui-memo-bg);
+  color: var(--ui-note-text);
+  border: 1px solid var(--ui-note-border);
+  border-radius: 4px;
+  padding: 7px 8px;
+  overflow-wrap: anywhere;
+}
+.memo-card, .memo-draft {
+  position: absolute;
+  inset-inline: 2px 6px;
+}
+.memo-draft { top: 4px; }
+.memo-card.is-active, .memo-draft {
+  background: var(--ui-memo-active);
+  border-color: var(--doc-memo-guide);
+}
+.memo-card header { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; }
+.memo-card header > * { min-width: 0; }
+.memo-card time { font-variant-numeric: tabular-nums; }
+.memo-card button, .memo-inline-editor button {
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 3px 4px;
+  font: inherit;
+  cursor: pointer;
+}
+.memo-card :is(button, summary):hover, .memo-inline-editor button:hover { border-color: var(--ui-note-border); }
+.memo-card :is(button, summary):focus-visible, .memo-inline-editor :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.memo-card .memo-card-open, .memo-card .memo-reply-open {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.memo-card > .memo-card-open { max-height: 6em; overflow: auto; }
+.memo-card-actions { display: flex; flex-wrap: wrap; justify-content: end; font-size: 11px; }
+.memo-card-actions button, .memo-inline-editor button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.memo-card-actions button { min-height: 24px; }
+.memo-card details { border-top: 1px solid var(--ui-note-border); font-size: 12px; }
+.memo-card summary { cursor: pointer; padding: 3px; }
+.memo-card-reply {
+  margin-inline-start: 7px;
+  border-inline-start: 2px solid var(--ui-note-border);
+  padding: 5px 0 5px 5px;
+}
+.memo-card-reply + .memo-card-reply { border-top: 1px solid var(--ui-note-border); }
+.memo-inline-editor { display: grid; gap: 6px; min-width: 0; }
+.memo-margin > .memo-inline-editor { grid-row: 2; margin: 4px; }
+.memo-margin:has(> .memo-inline-editor) { grid-template-rows: auto auto minmax(0, 1fr); }
+.memo-inline-editor :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  resize: none;
+}
+.memo-inline-editor button { border-color: var(--ui-note-border); }
+.memo-inline-editor [role="alert"]:empty, .memo-inline-editor [hidden] { display: none; }
+.memo-highlight-layer { position: absolute; inset: 0; pointer-events: none; overflow: clip; z-index: 2; }
+.memo-highlight-layer span { position: absolute; background: var(--doc-memo-mark); mix-blend-mode: multiply; }
+.memo-highlight-layer .is-active { background: var(--doc-memo-mark-active); box-shadow: inset 0 -1px var(--doc-memo-ink); }
+.memo-margin-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+.memo-margin-guides polyline {
+  fill: none;
+  stroke: var(--doc-memo-guide);
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 4 3;
+}
+
+.memo-margin-guides polyline.is-active { stroke-width: 2; stroke-dasharray: none; }

@@ -1,0 +1,57 @@
+{
+  "issue": 8048,
+  "baseGitSha": "80d3dc3d3aea10b402c917de73eb306bee9fda6d",
+  "baseNativeSha256": "2fd26abaee65dac67bfee6ceda32f9b00f3d43c6168ee0a1f78a7962e3ee5794",
+  "baseWasmSha256": "5f8358a9ad957390246a9e1ff5ef16f0be458c7eaba21ef8ec04174ea0ba485a",
+  "dpi": 96,
+  "compat": "2024",
+  "originalSha256": "ac18790848382ace4f6e8fbcdbdb01f37cf1d889a1bcf4787d909d6561cc7844",
+  "originalPrintJob": "498567f2-76d0-4d6f-80f5-10837254ced9",
+  "originalPrintFailure": "document paper size exceeds the Hancom PDF driver range",
+  "controls": {
+    "narrow": {
+      "hancomPrintJob": "afca3a68-b31c-4b55-8d2a-67834fee37d0",
+      "hancomVersion": "13.0.0.4225",
+      "hancomPrintMethod": 0,
+      "hancomPrintOutputMode": "hancom2024_pdf_driver_one_up",
+      "pageCount": 1,
+      "nativeRawSilhouettePercent": [
+        100.0
+      ],
+      "freshWasmRawSilhouettePercent": [
+        100.0
+      ],
+      "sourceCellStoredLineStarts": [
+        0,
+        8
+      ]
+    },
+    "wide": {
+      "hancomPrintJob": "d73a92be-a69a-4834-98ec-9c5291b8fa81",
+      "hancomVersion": "13.0.0.4225",
+      "hancomPrintMethod": 0,
+      "hancomPrintOutputMode": "hancom2024_pdf_driver_one_up",
+      "pageCount": 1,
+      "nativeRawSilhouettePercent": [
+        100.0
+      ],
+      "freshWasmRawSilhouettePercent": [
+        100.0
+      ],
+      "sourceCellStoredLineStarts": [
+        0
+      ]
+    }
+  },
+  "files": {
+    "narrow-2024.pdf": "1fe92be5400018a03f27a91ad63df9e56768a6ef914e25dd24a3e843cd78dd30",
+    "narrow-native.tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "narrow-wasm.tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "narrow.hwpx": "609738875b808cc72884d0c847489bd7b17cf22a970f9b8401f6d2b3384b7507",
+    "review.png": "3f8c993384695e96026fc0856a998f132cffc06ff762ae2bbea10c5f16294152",
+    "wide-2024.pdf": "c61fe3ac0c7c1451597b05a2dffdebe94afe18c145d4788984f7242d092846db",
+    "wide-native.tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "wide-wasm.tsv": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "wide.hwpx": "9d3b0f4793592d8c6f009435533f16fb37149c0ad87f752b5c3a04b6be6ee9a2"
+  }
+}

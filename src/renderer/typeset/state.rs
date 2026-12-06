@@ -106,6 +106,10 @@ impl TypesetState {
         self.data.wrap_around_derived_band
     }
 
+    pub(super) fn following_wrap_is_stored_flow(&self) -> bool {
+        self.data.wrap_around_stored_flow
+    }
+
     pub(super) fn following_wrap_layout(&self) -> &crate::renderer::page_layout::PageLayoutInfo {
         &self.data.layout
     }
@@ -140,6 +144,7 @@ impl TypesetState {
         self.data.wrap_around_sw = -1;
         self.data.wrap_around_any_seg = false;
         self.data.wrap_around_derived_band = false;
+        self.data.wrap_around_stored_flow = false;
         self.close_square_band();
     }
 
@@ -250,6 +255,53 @@ impl TypesetState {
         (pen + 0.5 < self.data.square_band_bottom).then_some(pen)
     }
 
+    /// 저장 줄이 확정한 다음 문단의 시작을 실제 흐름과 그리기에 게시한다.
+    pub(in crate::renderer::typeset) fn place_stored_overlay_guide_successor<
+        S: crate::storage::Storage,
+    >(
+        &mut self,
+        paragraphs: &[Paragraph],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        index: usize,
+        dpi: f64,
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        use crate::renderer::pagination::PageItem;
+        let Some(PageItem::PartialTable {
+            para_index: anchor,
+            control_index,
+            is_continuation: true,
+            ..
+        }) = self.current_items.first()
+        else {
+            return Ok(());
+        };
+        let (anchor, control_index) = (*anchor, *control_index);
+        if !self.current_items.iter().skip(1).all(|item| {
+            matches!(item, PageItem::FullParagraph { para_index }
+                if *para_index > anchor && *para_index < index &&
+                    paragraphs.get(*para_index).is_some_and(|p| p.controls.is_empty()
+                        && p.text.chars().all(char::is_whitespace)))
+        }) || !self.pages.iter().rev().nth(1).is_some_and(|previous| {
+            previous.column_contents.iter().flat_map(|column| &column.items).any(|item| {
+                matches!(item, PageItem::PartialTable { para_index, control_index: owner, is_continuation: false, .. }
+                    if *para_index == anchor && *owner == control_index)
+            })
+        }) {
+            return Ok(());
+        }
+        let origin = crate::renderer::float_placement::ParagraphFloatPlacement::stored_overlay_guide_successor_origin(
+            paragraphs, anchor, index, self.layout.body_area.height, styles, dpi,
+        );
+        if let Some(origin) = origin
+            .filter(|origin| *origin > self.current_height && *origin < self.available_height())
+        {
+            storage.insert_map(&mut self.data.page_band_flow_starts, index, origin)?;
+            self.align_flow_to(origin);
+        }
+        Ok(())
+    }
+
     /// 밴드 안 차선의 펜에서 문단을 시작한다. 배치도 같은 시작을 소비한다.
     pub(super) fn start_paragraph_at_band_pen(&mut self, para_idx: usize, pen: f64) {
         self.data.current_height = pen;
@@ -307,6 +359,7 @@ impl TypesetState {
         self.data.wrap_around_table_para = para_idx;
         self.data.wrap_around_any_seg = true;
         self.data.wrap_around_derived_band = false;
+        self.data.wrap_around_stored_flow = false;
     }
 
     pub(super) fn register_host_wrap_anchor(
@@ -325,6 +378,7 @@ impl TypesetState {
         self.data.wrap_around_table_para = para_idx;
         self.data.wrap_around_any_seg = false;
         self.data.wrap_around_derived_band = true;
+        self.data.wrap_around_stored_flow = false;
     }
 
     /// 강제 경계 준비 뒤의 문단 흐름 힌트에 사용할 현재 상태의 profile.
@@ -481,20 +535,26 @@ impl TypesetState {
     ) -> Result<(), S::Error> {
         if let Some(continuation) = continuation {
             let fragment = continuation.row_fragment;
-            storage.push(
-                &mut self.data.pending_overlay_continuations,
-                crate::renderer::pagination::OverlayContinuation {
-                    para_index: para_idx,
-                    control_index: ctrl_idx,
-                    start_row: continuation.first_unfit,
-                    start_cut: match &fragment {
-                        Some(f) => storage.copy_slice(&f.end_cut)?,
-                        None => Vec::new(),
+            let resumed = fragment.as_ref().filter(|row| !row.fully_consumed);
+            // 잔여 행이 없는 컷(모든 행을 이 쪽에 그림)은 다음 쪽 대기열에 올리지 않는다.
+            let carries_rows = continuation.remaining_px > 0.0 || resumed.is_some();
+            if carries_rows {
+                storage.push(
+                    &mut self.data.pending_overlay_continuations,
+                    crate::renderer::pagination::OverlayContinuation {
+                        para_index: para_idx,
+                        control_index: ctrl_idx,
+                        start_row: continuation.first_unfit
+                            + usize::from(fragment.as_ref().is_some_and(|f| f.fully_consumed)),
+                        start_cut: match resumed {
+                            Some(f) => storage.copy_slice(&f.end_cut)?,
+                            None => Vec::new(),
+                        },
+                        start_row_height: resumed.map(|f| f.remaining_height),
+                        reserve_px: continuation.reserve_px,
                     },
-                    start_row_height: fragment.as_ref().map(|f| f.remaining_height),
-                    reserve_px: continuation.reserve_px,
-                },
-            )?;
+                )?;
+            }
             storage.push(
                 &mut self.data.current_column_overlay_cuts,
                 (
@@ -505,6 +565,7 @@ impl TypesetState {
                         end_row_height: fragment.as_ref().map(|f| f.opening_height),
                         owns_stored_frame: fragment.as_ref().is_some_and(|f| f.owns_stored_frame),
                         end_cut: fragment.map_or_else(Vec::new, |f| f.end_cut),
+                        body_clip: continuation.body_clip,
                     },
                 ),
             )?;
@@ -584,6 +645,61 @@ impl TypesetState {
             has_items: !self.data.current_items.is_empty(),
             current_height: self.data.current_height,
         }
+    }
+
+    /// 같은 문단에서 이미 열었던 표가 현재 쪽에 이어질 때 고정 장식을
+    /// 그 표의 첫 조각에 추가한다. 문단의 흐름 높이는 변경하지 않는다.
+    pub(super) fn place_paper_overlay_on_opening_table_fragment<S: crate::storage::Storage>(
+        &mut self,
+        para_idx: usize,
+        ctrl_idx: usize,
+        storage: &S,
+    ) -> Result<bool, S::Error> {
+        let Some(table_control) =
+            self.data
+                .current_items
+                .iter()
+                .rev()
+                .find_map(|item| match item {
+                    PageItem::PartialTable {
+                        para_index,
+                        control_index,
+                        is_continuation: true,
+                        ..
+                    } if *para_index == para_idx && *control_index < ctrl_idx => {
+                        Some(*control_index)
+                    }
+                    _ => None,
+                })
+        else {
+            return Ok(false);
+        };
+        let section = self.data.section_index;
+        let first_column = self
+            .data
+            .pages
+            .iter_mut()
+            .rev()
+            .take_while(|page| page.section_index == section)
+            .flat_map(|page| &mut page.column_contents)
+            .find(|column| {
+                column.items.iter().any(|item| {
+                    matches!(item, PageItem::PartialTable {
+                    para_index, control_index, is_continuation: false, ..
+                } if *para_index == para_idx && *control_index == table_control)
+                })
+            });
+        if let Some(column) = first_column {
+            storage.push(
+                &mut column.items,
+                PageItem::Shape {
+                    para_index: para_idx,
+                    control_index: ctrl_idx,
+                },
+            )?;
+            return Ok(true);
+        }
+        Ok(false)
     }
 
     /// 단/쪽 전환 뒤 현재 페이지에 항목을 추가하고 기존 우선순위대로 높이를 반영한다.
@@ -688,6 +804,7 @@ impl TypesetState {
     pub(super) fn empty_float_page(
         &self,
         paragraphs: &[crate::model::paragraph::Paragraph],
+        para_index: usize,
     ) -> EmptyFloatPage<'_> {
         EmptyFloatPage {
             layout: &self.data.layout,
@@ -696,6 +813,9 @@ impl TypesetState {
             current_height: self.data.current_height,
             current_items: &self.data.current_items,
             visible_float_exclusions: &self.data.visible_float_exclusions,
+            source_prefix_origin_hu: super::stored_reset_ownership::accepted_source_prefix_origin(
+                self, paragraphs, para_index,
+            ),
             // 원본 0 줄이 실제 첫 완전한 본문 항목으로 수용된 단만 원점을
             // 증명한다. 이어받기 조각·첫 표·추가 zone의 raw vpos는 다른 축이다.
             original_column_origin: self.data.current_zone_y_offset == 0.0
@@ -772,6 +892,7 @@ impl TypesetState {
         TacFitPage {
             profile: self.data.profile,
             current_height: self.data.current_height,
+            base_column_height: self.base_available_height(),
             vpos_page_base: self.data.vpos_page_base,
             current_items: &self.data.current_items,
         }

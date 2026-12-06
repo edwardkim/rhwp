@@ -1,0 +1,29 @@
+{
+  "source": "https://github.com/edwardkim/rhwp/pull/9753",
+  "head": "428fb4dac265189ae6f37fc76478379a18bc9fc2",
+  "identical_tables_by_hash": {
+    "ff1bae45b85f358d840cc703c14fec6f303d1e3bdbd9600f0bcd26b8f66cec61": {
+      "file": "submitted-native-base.tsv",
+      "source_paths": [
+        "visual/native-baseline-hwp/native-baseline-hwp/silhouette.tsv",
+        "visual/native-baseline-hwpx/native-baseline-hwpx/silhouette.tsv"
+      ]
+    },
+    "75a9bab7c2e3c98ae402a8caf9e39fecf6b6081c5a8aa222f99b01cf9da24690": {
+      "file": "submitted-candidate.tsv",
+      "source_paths": [
+        "visual/native-replay-candidate-hwp/native-replay-candidate-hwp/silhouette.tsv",
+        "visual/native-replay-candidate-hwpx/native-replay-candidate-hwpx/silhouette.tsv",
+        "visual/wasm-candidate-hwp/wasm-candidate-hwp/silhouette.tsv",
+        "visual/wasm-candidate-hwpx/wasm-candidate-hwpx/silhouette.tsv"
+      ]
+    },
+    "77fba773fabede8dba041be78bc79fc23b4d45e996cfd6e24f1ce1c573665439": {
+      "file": "submitted-wasm-base.tsv",
+      "source_paths": [
+        "visual/wasm-baseline-hwp/wasm-baseline-hwp/silhouette.tsv",
+        "visual/wasm-baseline-hwpx/wasm-baseline-hwpx/silhouette.tsv"
+      ]
+    }
+  }
+}

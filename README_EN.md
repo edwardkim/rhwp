@@ -2,7 +2,7 @@
   <img src="assets/logo/logo-256.png" alt="rhwp logo" width="128" />
 </p>
 
-> **0.9.1 release preparation:** see the [release notes](mydocs/release/release_notes_v0.9.1_EN.md) for changes, credits and support limits. Check each channel for publication status.
+> **0.9.2 release preparation:** see the [release notes](mydocs/release/release_notes_v0.9.2_EN.md) for changes, credits and support limits. Check each channel for publication status.
 
 
 <h1 align="center">rhwp</h1>
@@ -46,14 +46,14 @@ rhwp changes that. Built with Rust and compiled to WebAssembly, it renders HWP d
   <img src="assets/screenshots/render-example-1.png" alt="rhwp rendering example — KTX route map" width="700" />
 </p>
 
-## 0.9.1: PDF developer onboarding
+## 0.9.2: PDF developer onboarding
 
 Import PDF into editable HWP/HWPX through the CLI, Rust, WASM and Studio. Default codecs include
 JBIG2, JPEG 2000 and ICC, with password authentication, resource profiles and cancellable page progress.
 Follow the [PDF quick start](mydocs/manual/pdf_developer_onboarding_EN.md) for builds, conversion and Worker hosting.
-See [0.9.1 release notes and credits](mydocs/release/release_notes_v0.9.1_EN.md).
-**crates.io distribution started with 0.9.0** for Rust library and CLI users. Once 0.9.1 is published, add
-`rhwp = "0.9.1"` or run `cargo install rhwp --version 0.9.1 --locked --bin rhwp`.
+See [0.9.2 release notes and credits](mydocs/release/release_notes_v0.9.2_EN.md).
+**crates.io distribution started with 0.9.0** for Rust library and CLI users. Once 0.9.2 is published, add
+`rhwp = "0.9.2"` or run `cargo install rhwp --version 0.9.2 --locked --bin rhwp`.
 See the [Rust API, features and CLI guide](packaging/crates-io/README_PACKAGE.md).
 Add `--features native-skia` for PNG/PDF export, Sixel or Kitty graphics.
 
@@ -61,7 +61,7 @@ Add `--features native-skia` for PNG/PDF export, Sixel or Kitty graphics.
 
 Build the skeleton solo, grow the muscle together, complete it as a public good.
 
-The project is currently **v0.9.1 — systematizing the v1.0 typesetting engine** while also
+The project is currently **v0.9.2 — systematizing the v1.0 typesetting engine** while also
 growing its v2.0 collaboration foundation with more than 40 external contributors and two
 collaborators. The single [project roadmap](ROADMAP.md) explains what each version aims to achieve,
 how overlapping work is tracked, how completion is judged, and where the detailed AI-agent roadmap
@@ -515,6 +515,12 @@ Authoritative resources useful to contributors and fork users are organized in t
 - [Hyper-Waterfall Document Guide](https://github.com/edwardkim/rhwp/wiki/Hyper‐Waterfall-문서-체계-가이드)
 - [Investigation PR Guide](https://github.com/edwardkim/rhwp/wiki/Investigation-PR-가이드)
 - [Legal FAQ](https://github.com/edwardkim/rhwp/wiki/Legal-FAQ)
+
+## Acknowledgments
+
+![Contributor support: OpenAI](https://img.shields.io/badge/Contributor%20support-OpenAI-64748b?style=flat-square)
+
+We thank OpenAI for supporting rhwp contributors in their development and maintenance work.
 
 ## Notice
 

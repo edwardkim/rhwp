@@ -1,6 +1,6 @@
 //! 선택한 실제 face와 본문 스타일로 동일한 글자 폰트를 만든다.
 use super::super::font_lookup::{
-    select_typeface_for_character, supplied_family_names, TypefaceCandidate,
+    font_style_for_text, resolve_typeface_for_character, supplied_family_names, TypefaceCandidate,
 };
 use super::super::synthetic_typeface::{unemboldened_typeface, unobliqued_typeface};
 use crate::renderer::{internal_font_family_members, TextStyle};
@@ -19,11 +19,27 @@ pub(in crate::renderer::skia) fn compatibility_glyph(font: &Font, text: &str) ->
         })
 }
 
+const MAX_FACE_DECISIONS: usize = 256;
+const MAX_CACHED_FAMILY_BYTES: usize = 256;
+
 thread_local! {
     static OUTLINE_REPLAY_FACES: RefCell<HashMap<u32, bool>> = RefCell::new(HashMap::new());
     static OWN_HEAVY_FACES: RefCell<HashMap<(u32, String), bool>> = RefCell::new(HashMap::new());
     static SYSTEM_PROGRAM_FACES: RefCell<SystemProgramFaces> = RefCell::new(SystemProgramFaces::default());
     static VERIFIED_SYSTEM_GLYPHS: RefCell<HashMap<(u32, u32, char), bool>> = RefCell::new(HashMap::new());
+}
+
+// Once full, start admitting the next document's faces. These decisions own
+// IDs and metadata only, so evicting them never changes the selected face.
+fn remember_face_decision<K: Eq + std::hash::Hash>(
+    cache: &mut HashMap<K, bool>,
+    key: K,
+    value: bool,
+) {
+    if cache.len() >= MAX_FACE_DECISIONS {
+        cache.clear();
+    }
+    cache.insert(key, value);
 }
 
 #[derive(Default)]
@@ -170,8 +186,13 @@ fn owns_intrinsic_heavy_face(typeface: &Typeface, style: &TextStyle) -> bool {
     if !crate::renderer::style_resolver::is_heavy_display_face(requested) {
         return false;
     }
-    let key = (typeface.unique_id(), requested.to_owned());
-    if let Some(owned) = OWN_HEAVY_FACES.with(|cache| cache.borrow().get(&key).copied()) {
+    // 따옴표를 감싼 굵은 계열 이름은 임의로 길 수 있다. 긴 입력도 같은 방식으로 판정한다.
+    let key = (requested.len() <= MAX_CACHED_FAMILY_BYTES)
+        .then(|| (typeface.unique_id(), requested.to_owned()));
+    if let Some(owned) = key
+        .as_ref()
+        .and_then(|key| OWN_HEAVY_FACES.with(|cache| cache.borrow().get(key).copied()))
+    {
         return owned;
     }
     let primary = typeface.family_name();
@@ -188,64 +209,81 @@ fn owns_intrinsic_heavy_face(typeface: &Typeface, style: &TextStyle) -> bool {
                 })
             })
             .unwrap_or(false);
-    OWN_HEAVY_FACES.with(|cache| cache.borrow_mut().insert(key, owned));
+    if let Some(key) = key {
+        OWN_HEAVY_FACES.with(|cache| remember_face_decision(&mut cache.borrow_mut(), key, owned));
+    }
     owned
 }
 
 pub(super) fn for_text(
+    replay: &super::SkiaTextReplay<'_>,
     chain: &[TypefaceCandidate],
     sample: &str,
     size: f32,
     style: &TextStyle,
-    font_mgr: &FontMgr,
-    geometric_text: bool,
-    observer: Option<&super::super::font_observation::FontFallbackObserver>,
 ) -> Option<Font> {
+    let font_mgr = replay.font_mgr;
+    let observer = replay.font_fallback_observer;
     if let Some(ch) = sample
         .chars()
         .find(|ch| !crate::renderer::text_glyph_visibility::is_nonprinting_character(*ch))
     {
-        let selected = select_typeface_for_character(chain, ch);
-        if selected.is_none() {
+        let Some(candidate) = resolve_typeface_for_character(
+            chain,
+            ch,
+            font_mgr,
+            font_style_for_text(style),
+            replay.custom_typefaces,
+            replay.bundled_typefaces,
+        ) else {
             if let Some(observer) = observer {
                 observer.missing(&style.font_family);
             }
-        }
-        return selected.map(|candidate| {
-            let font = finish(
-                candidate_typeface(candidate, font_mgr, sample),
-                size,
-                style,
-                font_mgr,
-                geometric_text,
-            );
-            if !candidate.declared {
-                if let Some(observer) = observer {
-                    observer.selected(
-                        &style.font_family,
-                        font.typeface().family_name(),
-                        candidate.source,
-                        style,
-                    );
-                }
+            // An absent visible glyph still occupies its composed position. Use the
+            // font's own .notdef outline after exhausting real character coverage.
+            // Explicit glyph fallbacks retain their declared order.
+            if crate::renderer::text_glyph_visibility::visible_missing_sign(ch) {
+                return chain.iter().find_map(|candidate| {
+                    let face = &candidate.typeface;
+                    let font = Font::new(face.clone(), size);
+                    (face.unichar_to_glyph(ch as i32) == 0
+                        && font.get_path(0).is_some_and(|path| !path.is_empty()))
+                    .then(|| finish(face.clone(), size, style, replay))
+                });
             }
-            font
-        });
+            return None;
+        };
+        let font = finish(
+            candidate_typeface(&candidate, font_mgr, sample),
+            size,
+            style,
+            replay,
+        );
+        if !candidate.declared {
+            if let Some(observer) = observer {
+                observer.selected(
+                    &style.font_family,
+                    font.typeface().family_name(),
+                    candidate.source,
+                    style,
+                );
+            }
+        }
+        return Some(font);
     }
     if let Some(candidate) = chain.first() {
         Some(finish(
             candidate_typeface(candidate, font_mgr, sample),
             size,
             style,
-            font_mgr,
-            geometric_text,
+            replay,
         ))
     } else {
         let mut font = Font::default();
         font.set_size(size);
         font.set_edging(font::Edging::AntiAlias);
         font.set_subpixel(true);
-        preserve_geometry(&mut font, geometric_text);
+        preserve_geometry(&mut font, replay.geometric_text);
         Some(font)
     }
 }
@@ -258,13 +296,8 @@ pub(super) fn preserve_geometry(font: &mut Font, geometric_text: bool) {
     }
 }
 
-fn finish(
-    tf: Typeface,
-    size: f32,
-    style: &TextStyle,
-    font_mgr: &FontMgr,
-    geometric_text: bool,
-) -> Font {
+fn finish(tf: Typeface, size: f32, style: &TextStyle, replay: &super::SkiaTextReplay<'_>) -> Font {
+    let font_mgr = replay.font_mgr;
     let tf = if style.italic {
         unobliqued_typeface(font_mgr, &tf).unwrap_or(tf)
     } else {
@@ -282,7 +315,10 @@ fn finish(
     };
     let is_bold_face = *tf.font_style().weight() >= 600;
     let is_slanted_face = tf.font_style().slant() != skia_safe::font_style::Slant::Upright;
-    let mut font = Font::new(tf, size);
+    let mut font = Font::new(
+        super::super::pdf_fonts::for_output(replay.pdf_fonts, font_mgr, tf),
+        size,
+    );
     font.set_edging(font::Edging::AntiAlias);
     // 글줄이 정한 소수 원점을 glyph raster에서도 보존한다.
     font.set_subpixel(true);
@@ -291,7 +327,7 @@ fn finish(
     if style.fixed_glyph_advances {
         font.set_baseline_snap(false);
     }
-    preserve_geometry(&mut font, geometric_text);
+    preserve_geometry(&mut font, replay.geometric_text);
     if style.is_visually_bold() && !is_bold_face && !owns_heavy {
         font.set_embolden(true);
     }
@@ -321,9 +357,7 @@ fn has_monochrome_source_outline(font: &Font) -> bool {
                 .iter()
                 .any(contains)
         });
-        if cache.borrow().len() < 256 {
-            cache.borrow_mut().insert(id, supported);
-        }
+        remember_face_decision(&mut cache.borrow_mut(), id, supported);
         supported
     })
 }

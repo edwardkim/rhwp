@@ -1,0 +1,13 @@
+issue	case	pages	native_min	wasm_min
+8044	chart-prep	140	96.30	96.19
+8044	legend-width	2	97.96	97.41
+8044	legend-font-size	2	97.92	98.00
+8044	legend-font-face	2	98.89	97.10
+8046	equations	66	98.49	97.74
+8047	metafile	1	100.00	100.00
+8048	stored-wide	1	100.00	100.00
+8048	stored-narrow	1	100.00	100.00
+8230	field-original	3	100.00	100.00
+8230	field-center	2	100.00	100.00
+8230	field-top	2	100.00	100.00
+8230	field-bottom	2	100.00	100.00

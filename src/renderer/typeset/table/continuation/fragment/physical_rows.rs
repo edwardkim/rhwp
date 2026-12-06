@@ -114,6 +114,170 @@ impl TypesetEngine {
         })
     }
 
+    fn stored_header_ordinary_row_height_hu(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+    ) -> Option<i32> {
+        if self.render_normalization.row_frame_reflowed(table, row) {
+            return None;
+        }
+        let cells = table.cells.iter().filter(|cell| {
+            let first = usize::from(cell.row);
+            first <= row && row < first + usize::from(cell.row_span)
+        });
+        let height = cells.clone().next()?.height;
+        if height == 0
+            || height > i32::MAX as u32
+            || cells.clone().any(|cell| {
+                usize::from(cell.row) != row
+                    || cell.row_span != 1
+                    || cell.height != height
+                    || cell.dirty_flag
+                    || cell.paragraphs.iter().any(|para| {
+                        para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty
+                    })
+            })
+            || cells.map(|cell| usize::from(cell.col_span)).sum::<usize>()
+                != usize::from(table.col_count)
+        {
+            return None;
+        }
+        Some(height as i32)
+    }
+
+    fn stored_header_successor_frame_hu(
+        &self,
+        st: &TypesetState,
+        input: FragmentInput<'_>,
+        header: f64,
+    ) -> Option<(i32, i32)> {
+        let source = input.source;
+        let table = source.row_geometry_table;
+        if st.col_count != 1
+            || header <= 0.0
+            || !self.stored_header_physical_rows(st, source)
+            || table.caption.is_some()
+            || table.cell_spacing != 0
+            || !std::ptr::eq(table, source.table)
+        {
+            return None;
+        }
+        let (_, successor) = st.table_flow_successor(source.para_index, source.paragraphs_all)?;
+        let line = successor.line_segs.first()?;
+        if successor.stored_text_partition_is_dirty()
+            || successor.cell_format_vpos_dirty
+            || crate::renderer::typeset::is_synthetic_line_seg(line)
+            || line.vertical_pos <= 0
+        {
+            return None;
+        }
+        let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        let frame_overhead =
+            crate::renderer::px_to_hwpunit(header, self.dpi).checked_add(margins)?;
+        let body = crate::renderer::px_to_hwpunit(st.layout.body_area.height, self.dpi);
+        (line.vertical_pos > frame_overhead && line.vertical_pos <= body)
+            .then_some((line.vertical_pos - frame_overhead, body - frame_overhead))
+    }
+
+    /// 남은 빈 행 상자와 반복 머리행이 다음 저장 문단의 원점을 닫을 때,
+    /// 내용이 소진된 행도 다음 조각에서 그 물리 공간을 소유한다.
+    pub(super) fn stored_repeated_header_terminal_tail(
+        &self,
+        st: &TypesetState,
+        input: FragmentInput<'_>,
+        row: usize,
+        accepted: f64,
+        header: f64,
+    ) -> Option<f64> {
+        let (closing, _) = self.stored_header_successor_frame_hu(st, input, header)?;
+        let declared = self.stored_header_ordinary_row_height_hu(input.source.table, row)?;
+        let remaining = declared - crate::renderer::px_to_hwpunit(accepted, self.dpi);
+        (remaining > 0 && (i64::from(remaining) - i64::from(closing)).abs() <= 2)
+            .then_some(hwpunit_to_px(remaining, self.dpi))
+    }
+
+    /// 두 행이 저장 쪽 경계와 마지막 문단의 원점까지 서로 맞물릴 때,
+    /// 앞 행 간격을 접지 않고 선언 높이의 남은 분량을 다음 조각으로 넘긴다.
+    pub(super) fn stored_repeated_header_closing_row(
+        &self,
+        st: &TypesetState,
+        input: FragmentInput<'_>,
+        row: usize,
+        accepted: f64,
+        header: f64,
+    ) -> Option<f64> {
+        let table = input.source.table;
+        let last = usize::from(table.row_count).checked_sub(1)?;
+        if row + 1 < last || table.leading_header_rows().contains(&row) {
+            return None;
+        }
+        let (final_box, capacity) = self.stored_header_successor_frame_hu(st, input, header)?;
+        let declared = self.stored_header_ordinary_row_height_hu(table, row)?;
+        let remaining = declared - crate::renderer::px_to_hwpunit(accepted, self.dpi);
+        let closing = if row == last {
+            final_box
+        } else {
+            let last_declared = self.stored_header_ordinary_row_height_hu(table, last)?;
+            let first_box = last_declared - final_box;
+            if first_box <= 0 || first_box >= capacity {
+                return None;
+            }
+            capacity - first_box
+        };
+        // 각 조각 하단의 저장 눈금 차이는 앞뒤 경계를 합쳐 확인한다.
+        (closing > 0 && (i64::from(remaining) - i64::from(closing)).abs() <= 4)
+            .then_some(hwpunit_to_px(closing, self.dpi))
+    }
+
+    /// 독립된 첫 상자를 닫은 마지막 행은 같은 행의 선언 높이까지 차지한다.
+    /// 뒤 저장 줄이 새 쪽을 열고 선언 잔여 뒤에는 그 줄이 들어가지 않아야 한다.
+    pub(super) fn stored_repeated_header_first_frame_remainder(
+        &self,
+        st: &TypesetState,
+        input: FragmentInput<'_>,
+        row: usize,
+        accepted: f64,
+    ) -> Option<f64> {
+        let source = input.source;
+        let table = source.table;
+        if st.col_count != 1
+            || row + 1 != usize::from(table.row_count)
+            || !std::ptr::eq(table, source.row_geometry_table)
+            || table.cell_spacing != 0
+            || table.caption.is_some()
+            || !self.stored_header_physical_rows(st, source)
+        {
+            return None;
+        }
+        let (_, successor) = st.table_flow_successor(source.para_index, source.paragraphs_all)?;
+        let line = successor.line_segs.first()?;
+        if successor.stored_text_partition_is_dirty()
+            || successor.cell_format_vpos_dirty
+            || crate::renderer::typeset::is_synthetic_line_seg(line)
+            || line.vertical_pos != 0
+            || line.line_height <= 0
+        {
+            return None;
+        }
+        let header: f64 = table
+            .leading_header_rows()
+            .iter()
+            .map(|&row| source.measured_table.row_heights[row])
+            .sum();
+        let declared = self.stored_header_ordinary_row_height_hu(table, row)?;
+        let remainder = hwpunit_to_px(declared, self.dpi) - accepted;
+        let outer = hwpunit_to_px(
+            i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
+            self.dpi,
+        );
+        let occupied = remainder + header + outer;
+        (remainder > 0.0
+            && occupied <= st.layout.body_area.height
+            && occupied + hwpunit_to_px(line.line_height, self.dpi) > st.layout.body_area.height)
+            .then_some(remainder)
+    }
+
     /// 쪽 끝 내용 컷에 걸리는 병합 칸의 최소 높이 중 현재 조각이 소유하는 잔여다.
     /// 앞서 수용한 물리 행 상자와 현재 조각을 차감한다. 후속 행으로 이어지는 칸은
     /// 같은 행의 남은 내용과 뒤 행의 높이도 예약한다.
@@ -173,7 +337,8 @@ impl TypesetEngine {
         let span_share = table
             .cells
             .iter()
-            .filter(|cell| {
+            .enumerate()
+            .filter(|(_, cell)| {
                 let first = usize::from(cell.row);
                 cell.row_span > 1
                     && cell.height > 0
@@ -181,19 +346,34 @@ impl TypesetEngine {
                     && first <= row
                     && row < first + usize::from(cell.row_span)
             })
-            .filter_map(|cell| {
+            .filter_map(|(cell_index, cell)| {
                 let first = usize::from(cell.row);
                 // 이어받은 시작 행은 앞 조각과 이 조각에 걸친 한 행이다 — 그 행의 측정 높이를 앞 행 상자로 센다.
-                let prefix = (first..row).try_fold(0.0, |sum, prior| {
-                    let height = if prior < first_row {
-                        cursor.accepted_row_boxes.get(prior).copied().flatten()?
-                    } else if prior == first_row && !input.start.start_cut.is_empty() {
-                        *source.measured_table.row_heights.get(prior)?
-                    } else {
-                        *fragment_rows.get(prior)?
-                    };
-                    Some(sum + height + cs)
-                })?;
+                let prefix = (first..row)
+                    .try_fold(0.0, |sum, prior| {
+                        let height = if prior < first_row {
+                            cursor.accepted_row_boxes.get(prior).copied().flatten()?
+                        } else if prior == first_row && !input.start.start_cut.is_empty() {
+                            *source.measured_table.row_heights.get(prior)?
+                        } else {
+                            *fragment_rows.get(prior)?
+                        };
+                        Some(sum + height + cs)
+                    })
+                    .or_else(|| {
+                        // 이전 조각의 부분 행은 완전 행 원장에 아직 없을 수 있다.
+                        // 간격 없는 격자에서는 같은 걸침 칸이 이미 수용한 물리
+                        // 상자와 현재 조각의 앞 행 합이 그 구간을 정확히 덮는다.
+                        if cs != 0.0 || first >= first_row || !input.start.start_cut.is_empty() {
+                            return None;
+                        }
+                        let accepted = cursor
+                            .straddle_page_bands
+                            .iter()
+                            .find(|carry| carry.cell_index == cell_index)?
+                            .accepted_prefix_physical_height()?;
+                        Some(accepted + fragment_rows.get(first_row..row)?.iter().sum::<f64>())
+                    })?;
                 let declared = hwpunit_to_px(cell.height as i32, self.dpi);
                 // 이 행에서 닫히는 병합 칸도 실제 끝 상자를 소유한다. 선언보다
                 // 내용이 큰 칸은 전체 줄·안여백의 점유에서 이미 수용한 앞 행만
@@ -335,6 +515,11 @@ impl TypesetEngine {
     ) -> Option<Vec<f64>> {
         let table = source.row_geometry_table;
         let layout = &prepared.layout_engine;
+        if cursor.row == 0 && !cursor.is_continuation && physical_start_cut.is_empty() {
+            if let Some(rows) = prepared.relocated_picture_caption_rows {
+                return Some(rows.to_vec());
+            }
+        }
         if let Some(frame) = cursor
             .stored_block_frame
             .as_ref()
@@ -591,8 +776,29 @@ impl TypesetEngine {
                     floor = floor.max((demand.required() - prefix).max(0.0));
                 }
             }
+            let independent_opening_row = row == cursor.row
+                && physical_start_cut.is_empty()
+                && cursor.start_row_height_override.is_none()
+                && layout.stored_ordinary_row_closes_content(table, row, source.styles);
             let required = closing.iter().fold(floor, |height, cell| {
                 let first = cell.row as usize;
+                if independent_opening_row
+                    && first < row
+                    && cursor.straddle_page_bands.iter().any(|carry| {
+                        table
+                            .cells
+                            .get(carry.cell_index)
+                            .is_some_and(|owner| std::ptr::eq(owner, *cell))
+                            && layout.accepted_text_span_exhausted(
+                                table,
+                                cell,
+                                carry,
+                                source.styles,
+                            )
+                    })
+                {
+                    return height;
+                }
                 let used = heights[first..row].iter().sum::<f64>()
                     + prepared.cell_spacing * (row - first) as f64;
                 // 같은 종료 행에 새로 시작한 병합 칸도 실제 내용 하한을 소유한다.

@@ -1,0 +1,17 @@
+format	sample	hancom	renderer	page	tolerant_content_match_percent
+hwp	hwp-equation-behind-2024	2024	native	1	100.00
+hwp	hwp-equation-behind-2024	2024	wasm	1	100.00
+hwpx	hwpx-equation-behind-2024	2024	native	1	100.00
+hwpx	hwpx-equation-behind-2024	2024	wasm	1	100.00
+hwp	hwp-equation-front-2024	2024	native	1	100.00
+hwp	hwp-equation-front-2024	2024	wasm	1	100.00
+hwpx	hwpx-equation-front-2024	2024	native	1	100.00
+hwpx	hwpx-equation-front-2024	2024	wasm	1	100.00
+hwp	hwp-equation-square-2024	2024	native	1	100.00
+hwp	hwp-equation-square-2024	2024	wasm	1	100.00
+hwpx	hwpx-equation-square-2024	2024	native	1	100.00
+hwpx	hwpx-equation-square-2024	2024	wasm	1	100.00
+hwp	hwp-plane-before-2024	2024	native	1	100.00
+hwp	hwp-plane-before-2024	2024	wasm	1	100.00
+hwpx	hwpx-plane-before-2024	2024	native	1	100.00
+hwpx	hwpx-plane-before-2024	2024	wasm	1	100.00

@@ -13,9 +13,18 @@ export function replayFingerprint(value: unknown): string | null {
     if (remainingBytes < 0) throw new Error('fingerprint byte budget');
     hash.update(bytes);
   };
+  // Adjacent metadata tokens always end in ASCII punctuation. Encoding them
+  // together preserves their UTF-8 bytes, including unpaired surrogates.
+  let pendingText = '';
+  const flushText = () => {
+    if (pendingText.length === 0) return;
+    append(encoder.encode(pendingText));
+    pendingText = '';
+  };
   const text = (source: string) => {
     if (source.length > remainingBytes) throw new Error('fingerprint string budget');
-    append(encoder.encode(source));
+    pendingText += source;
+    if (pendingText.length >= 4096) flushText();
   };
   const visit = (item: unknown, depth: number): void => {
     if (--remainingValues < 0 || depth > 128) throw new Error('fingerprint work budget');
@@ -31,7 +40,7 @@ export function replayFingerprint(value: unknown): string | null {
       if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
         const bytes = item instanceof ArrayBuffer ? new Uint8Array(item)
           : new Uint8Array(item.buffer, item.byteOffset, item.byteLength);
-        text(`bytes:${bytes.length}:`); append(bytes);
+        text(`bytes:${bytes.length}:`); flushText(); append(bytes);
       } else if (Array.isArray(item)) {
         if (item.length > remainingValues) throw new Error('fingerprint array budget');
         text(`array:${item.length}:`);
@@ -44,5 +53,5 @@ export function replayFingerprint(value: unknown): string | null {
       }
     } finally { active.delete(item); }
   };
-  try { visit(value, 0); return bytesToHex(hash.digest()); } catch { return null; }
+  try { visit(value, 0); flushText(); return bytesToHex(hash.digest()); } catch { return null; }
 }

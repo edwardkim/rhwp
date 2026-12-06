@@ -6,10 +6,13 @@
 
 pub mod grid;
 pub mod ir;
+mod legacy_auto_combo_renderer;
 mod legacy_column_layout;
 mod legacy_column_renderer;
 mod legacy_combo_renderer;
 mod legacy_legend_layout;
+mod legacy_percent_bar_renderer;
+mod legacy_pie_renderer;
 mod legacy_presentation;
 mod legacy_string;
 mod legacy_text_metrics;
@@ -33,6 +36,9 @@ pub use parser::{
     OleChartParseError, OleChartSeries, OleChartType,
 };
 pub use preview_palette::apply_preview_palette;
+pub(crate) use preview_palette::{
+    preview_palette_matches_chart, saved_presentation_matches_chart_data,
+};
 pub use svg_renderer::{
     render_ole_chart_standalone_svg, render_ole_chart_svg_body, render_ole_chart_svg_fragment,
 };
@@ -73,8 +79,22 @@ pub fn render_ole_chart_svg_fragment_with_contents_at_dpi(
                 dpi,
             );
         }
-        if let Some(svg) = legacy_combo_renderer::render(chart, &presentation, bounds) {
+        if presentation.automatic_axes {
+            if let Some(svg) = legacy_auto_combo_renderer::render(chart, &presentation, bounds, dpi)
+            {
+                return svg;
+            }
+        } else if let Some(svg) = legacy_combo_renderer::render(chart, &presentation, bounds) {
             return svg;
+        }
+        if matches!(presentation.chart_type, 11 | 14) {
+            return svg_renderer::render_fragment(
+                chart,
+                Some(&presentation),
+                bounds,
+                bin_data_id,
+                dpi,
+            );
         }
     }
     let [x, y, width, height] = bounds;

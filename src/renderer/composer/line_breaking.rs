@@ -11,8 +11,8 @@ use crate::model::paragraph::{CharShapeRef, ColumnBreakType, LineSeg, Paragraph,
 use crate::model::style::{Alignment, HeadType, LineSpacingType};
 use crate::renderer::equation_tac_flow::indent_leaves_line_room_hwp;
 use crate::renderer::layout::{
-    estimate_text_width, estimate_text_width_unrounded, glyph_letter_spacing_advance,
-    hancom_regenerated_space_width, is_cjk_char, kopub_space_advance_em, resolved_letter_spacing,
+    estimate_text_width, glyph_letter_spacing_advance, hancom_regenerated_space_width, is_cjk_char,
+    kopub_space_advance_em, line_break_text_width, resolved_letter_spacing,
 };
 use crate::renderer::layout_frame::{FrameRowMetrics, LayoutFrame, ParagraphBox, RowSegment};
 use crate::renderer::style_resolver::storage::{Storage, Unbounded};
@@ -262,6 +262,11 @@ fn break_before_text_token(
         return false;
     }
     let previous = text_chars[start_idx - 1];
+    // 독립 한컴 Print는 같은 폭의 연속 하이픈을 번호 뒤에도 채운다.
+    // 이미 분리된 두 하이픈 토큰 사이에 후보를 두어 앞 공백까지 되감지 않는다.
+    if previous == '-' && text_chars[start_idx] == '-' {
+        return true;
+    }
     // UAX #14의 CB(OBJECT REPLACEMENT CHARACTER, LB20)는 개체 앞의
     // 줄바꿈 기회를 갖는다. 이 경계를 빠뜨리면 넓은 인라인 표 앞의
     // 이모지·라틴 글자까지 이전 공백으로 되감겨 빈 줄이 하나 더 생긴다.
@@ -280,11 +285,6 @@ fn break_before_text_token(
     {
         return true;
     }
-    // A'·AA'의 prime/닫는 따옴표는 여는 작은따옴표와 문자값이 같다.
-    // 실제 앞 글자를 확인해 닫힌 낱말 뒤 한글 경계를 허용한다. 공백 뒤의
-    // 여는 따옴표와 방향이 명시된 여는 괄호/따옴표는 기존 금칙을 유지한다.
-    let closing_apostrophe =
-        previous == '\'' && start_idx >= 2 && text_chars[start_idx - 2].is_alphanumeric();
     // 독립 한컴 Print의 `<개정 ...>`은 여는 꺾쇠와 다음 글자가 한 줄을
     // 소유한다. 단독 `<`는 비교·리다이렉션 연산자로 줄 끝에 올 수 있으므로
     // 뒤에 공백 없이 이어지는 짝 닫힘이 확인된 경우에만 이 계약을 쓴다.
@@ -301,16 +301,21 @@ fn break_before_text_token(
         && start_idx > line_start_idx
         && text_chars.get(start_idx).is_some_and(|c| is_hangul(*c))
         && text_chars.get(start_idx - 1).is_some_and(|prev| {
-            !prev.is_whitespace()
-                && !paired_angle_open
-                && (!is_line_end_forbidden(*prev) || closing_apostrophe)
+            !prev.is_whitespace() && !paired_angle_open && !is_line_end_forbidden(*prev)
         })
 }
 
 /// 독립 Print에서 낱말 유지 문단도 한점 리더·분철점 뒤에서 나뉜다.
 /// 같은 폭의 U+00B7·ASCII 마침표는 라틴 낱말을 유지한다. 글꼴 슬롯과
 /// 줄 경계는 별도 계약이며, 이미 분리한 기호 토큰의 끝을 공통 소비한다.
-fn can_break_after_text_token(ch: char, korean_break_unit: u8) -> bool {
+pub(crate) fn can_break_after_text_token(token: &[char], korean_break_unit: u8) -> bool {
+    let Some((&ch, tail)) = token.split_first() else {
+        return false;
+    };
+    // 글자 단위의 줄 끝은 그 글자에 붙은 줄머리 금칙 문자까지 함께 소비한다.
+    if !tail.iter().all(|ch| is_line_start_forbidden(*ch)) {
+        return false;
+    }
     if is_hangul(ch) || ch.is_ascii_digit() {
         korean_break_unit == 1
     } else {
@@ -323,14 +328,14 @@ fn can_break_after_text_token(ch: char, korean_break_unit: u8) -> bool {
 }
 
 pub(crate) fn is_line_end_forbidden(ch: char) -> bool {
-    // ASCII 큰따옴표는 여는/닫는 모양이 같아 문자값만으로 줄끝 금칙으로
-    // 분류할 수 없다. 독립 Print에서도 큰따옴표 뒤 한글 경계가 줄끝이 된다.
+    // ASCII 작은/큰따옴표는 여는/닫는 모양이 같아 문자값만으로 줄끝 금칙으로
+    // 분류할 수 없다. 독립2020 Print의 공백 뒤 여는 ASCII 따옴표도 줄끝에
+    // 남고, 다음 한글은 다음 줄로 간다. A' 같은 기존 닫는 prime 경계도 유지한다.
     // 방향이 명시된 여는 따옴표·괄호와 기존 줄머리 금칙은 별도로 유지한다.
     matches!(
         ch,
         '(' | '['
             | '{'
-            | '\''
             | '\u{300A}'
             | '\u{300C}'
             | '\u{300E}'
@@ -441,13 +446,30 @@ impl SpaceMetric {
                     style.font_space_em = Some(em);
                 }
             }
+            Self::Word { latin, reduced } => {
+                let program_space = || {
+                    crate::renderer::style_resolver::declared_space_advance_em(
+                        &style.font_family,
+                        style.bold,
+                        style.italic,
+                    )
+                };
+                let em = style
+                    .font_space_em
+                    .or_else(|| latin.then(program_space).flatten())
+                    .or(style.layout_half_space_em)
+                    .unwrap_or(0.5);
+                // 같은 원문의 한컴 2020·2024 Print에서 네 글꼴의 반각과
+                // 글꼴 hmtx 전진을 대조하면 2024 조정은 양쪽 모두 원래 폭의 70%다.
+                style.font_space_em = Some(if reduced { em * 0.7 } else { em });
+            }
         }
     }
 
     fn space_advance(self, style: &crate::renderer::TextStyle) -> f64 {
         let mut selected = style.clone();
         self.apply_to_style(&mut selected);
-        estimate_text_width_unrounded(" ", &selected)
+        line_break_text_width(" ", &selected)
     }
 }
 
@@ -479,7 +501,7 @@ pub(crate) fn text_word_ranges_with_storage<S: crate::storage::Storage>(
     styles: &ResolvedStyleSet,
     storage: &S,
 ) -> Result<Vec<Range<usize>>, S::Error> {
-    let chars: Vec<_> = storage.collect(para.text.chars())?;
+    let chars: Vec<_> = storage.collect(styles.body_chars(&para.text))?;
     let style = styles.para_styles.get(para.para_shape_id as usize);
     storage.collect(
         try_tokenize_paragraph_with_regenerated_space_metric(
@@ -576,7 +598,7 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
                 &mut tokens,
                 BreakToken::DiscretionaryHyphen {
                     idx: i,
-                    width: estimate_text_width_unrounded("-", &style),
+                    width: line_break_text_width("-", &style),
                     max_font_size: token_line_font_size(styles, shape),
                 },
             )?;
@@ -808,7 +830,7 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
                 let cluster_end = hangul_jamo_cluster_end(text_chars, i);
                 let mut single = [0u8; 4];
                 let display = metric_display(&text_chars[i..cluster_end], &mut single, storage)?;
-                let mut w = estimate_text_width_unrounded(&display, &ts)
+                let mut w = line_break_text_width(&display, &ts)
                     + (i..cluster_end)
                         .map(|idx| inline_width_px_at(inline_controls, idx, styles))
                         .sum::<f64>();
@@ -1033,7 +1055,7 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
 fn reflow_scalar_width(ch: char, style: &crate::renderer::TextStyle) -> f64 {
     let display = super::verified_pua_replay_scalar(ch).unwrap_or(ch);
     let mut bytes = [0u8; 4];
-    estimate_text_width_unrounded(display.encode_utf8(&mut bytes), style)
+    line_break_text_width(display.encode_utf8(&mut bytes), style)
 }
 
 /// 토큰 텍스트의 폭을 글자별 언어 인식 측정으로 합산한다.
@@ -1152,8 +1174,8 @@ fn try_measure_token_chars<S: crate::renderer::style_resolver::storage::Storage>
         // 원문과 언어 슬롯은 유지하고 paint와 같은 1:1 표시 글리프로 잰다.
         let mut single = [0u8; 4];
         let display = metric_display(&chars[offset..cluster_end], &mut single, storage)?;
-        let width = estimate_text_width_unrounded(&display, &ts)
-            + inline_width_px_at(inline_controls, idx, styles);
+        let width =
+            line_break_text_width(&display, &ts) + inline_width_px_at(inline_controls, idx, styles);
         total += width;
         if retain_widths {
             char_widths.push(width);
@@ -1398,7 +1420,7 @@ pub(super) fn compose_horizontal_shaping_handoff(
         return None;
     }
 
-    let text_chars = para.text.chars().collect::<Vec<_>>();
+    let text_chars = styles.body_chars(&para.text).collect::<Vec<_>>();
     let inline_controls = flow_inline_controls(para, styles);
     let projection = prepare_paragraph_projection(
         para,
@@ -1583,20 +1605,20 @@ fn space_is_line_leading(text_chars: &[char], line_start: usize, space_idx: usiz
         .is_none_or(|before| before.iter().all(|c| *c == ' '))
 }
 
-/// 공백 하나를 condense 로 줄일 수 있는 폭. `space_width_hwp` 는 자간 **적용 전** 폭이다
-/// (`BreakToken::Space::condense_base`).
-fn condense_space_savings_hwp(space_width_hwp: i32, condense_min_space: u8) -> i32 {
-    if condense_min_space == 0 || space_width_hwp <= 0 {
-        return 0;
-    }
-    let shrink_percent = condense_min_space.min(75) as i32;
-    space_width_hwp * shrink_percent / 100
+/// 자간 적용 전 공백 폭에서 구한 압축 예산. 줄의 모든 공백을 합산하기 전에는
+/// HWPUNIT의 100분의 1까지 유지한다.
+fn condense_space_budget(space_width_hwp: i32, percent: u8) -> i64 {
+    i64::from(space_width_hwp.max(0)) * i64::from(percent.min(75))
+}
+
+pub(crate) fn whole_space_savings_hwp(budget: i64) -> i32 {
+    (budget / 100).clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
 }
 
 /// 실제 배치도 줄 수용과 같은 원본 HU 공백 예산을 소비한다.
-pub(crate) fn condense_space_savings_px(space_width_px: f64, percent: u8, dpi: f64) -> f64 {
+pub(crate) fn condense_space_budget_for_px(space_width_px: f64, percent: u8, dpi: f64) -> i64 {
     let source_width = to_hwp(space_width_px * crate::renderer::DEFAULT_DPI / dpi);
-    crate::renderer::hwpunit_to_px(condense_space_savings_hwp(source_width, percent), dpi)
+    condense_space_budget(source_width, percent)
 }
 
 fn condensed_line_width_hwp(width_hwp: i32, space_savings_hwp: i32) -> i32 {
@@ -1913,6 +1935,37 @@ fn list_marker_breaker_box(
         .map_or((0.0, indent_px), |geometry| geometry.breaker_box(indent_px))
 }
 
+/// 현재 상자와 같은 저장 목록에서 별도 줄에 남은 마지막 음절은
+/// 문단 끝 음수 자간을 되돌린 실제 폭으로 흡수 여부를 판정한다.
+fn saved_marker_tail_owns_terminal_ink(
+    para: &Paragraph,
+    paragraph_box: &ParagraphBox,
+    styles: &ResolvedStyleSet,
+) -> bool {
+    if para.line_segs.len() < 2
+        || !para.controls.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || para.text.contains(['\n', '\r'])
+        || super::stored_row_fragments::crosses_physical_frame(para)
+        || para
+            .line_segs
+            .iter()
+            .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || !super::stored_word_tail::projects_current_marker_geometry(para, paragraph_box, styles)
+    {
+        return false;
+    }
+    let visible = para.text.trim_end();
+    visible
+        .char_indices()
+        .next_back()
+        .is_some_and(|(index, ch)| {
+            ('\u{ac00}'..='\u{d7a3}').contains(&ch)
+                && visible[..index].encode_utf16().count()
+                    == para.line_seg_text_start(para.line_segs.len() - 1) as usize
+        })
+}
+
 /// 토큰이 줄에 들어가는가 — 문단 `condense`(공백 최소값) 규칙 포함.
 ///
 /// [#7418] 한/글은 공백을 condense% 까지 줄여 **이미 시작한 낱말**의 글자를 더 담는다.
@@ -1929,14 +1982,14 @@ fn list_marker_breaker_box(
 fn text_token_fits_line_hwp(
     current_width_hwp: i32,
     token_width: FitWidthHwp,
-    space_savings_hwp: i32,
+    space_budget: i64,
     effective_width_hwp: i32,
     new_word_natural_before_hwp: Option<i32>,
 ) -> bool {
     text_token_fits_in_line_with_tolerance_hwp(
         current_width_hwp,
         token_width,
-        space_savings_hwp,
+        whole_space_savings_hwp(space_budget),
         effective_width_hwp,
         new_word_natural_before_hwp,
         line_break_tolerance_hwp(effective_width_hwp),
@@ -1978,19 +2031,21 @@ struct FillCursor {
     initial_start_idx: usize,
     line_start_idx: usize,
     lw: i32,
-    line_space_savings: i32,
+    line_condense_budget: i64,
     line_max_fs: f64,
     is_first_line: bool,
     last_break_token_idx: Option<usize>,
     last_break_char_idx: usize,
     width_at_last_break: i32,
-    space_savings_at_last_break: i32,
+    condense_budget_at_last_break: i64,
     fs_at_last_break: f64,
     /// [#7418] 마지막으로 소비한 토큰이 이 줄의 공백이면, 그 공백 묶음 직전까지의 자연폭.
     /// 다음 글자 토큰이 새 낱말을 시작하는지와 그때 줄이 자연폭 안인지를 판정한다.
     word_gap_natural_hwp: Option<i32>,
     /// 물리 프레임의 폭이 확정되면 추정 메트릭의 초과 허용을 얹지 않는다.
     allow_metric_tolerance: bool,
+    /// 문단 끝의 자동 줄바꿈은 마지막 글자의 끝 자간을 제외한 폭으로 판정한다.
+    fit_terminal_ink: bool,
     /// 등간격 탭 격자가 속한 단/셀 좌표계의 현재 줄 원점.
     tab_grid_origin_px: Option<f64>,
     finished: bool,
@@ -2005,16 +2060,17 @@ impl FillCursor {
             initial_start_idx,
             line_start_idx: initial_start_idx,
             lw: 0,
-            line_space_savings: 0,
+            line_condense_budget: 0,
             line_max_fs: 0.0,
             is_first_line: initial_is_first_line,
             last_break_token_idx: None,
             last_break_char_idx: 0,
             width_at_last_break: 0,
-            space_savings_at_last_break: 0,
+            condense_budget_at_last_break: 0,
             fs_at_last_break: 0.0,
             word_gap_natural_hwp: None,
             allow_metric_tolerance: true,
+            fit_terminal_ink: false,
             tab_grid_origin_px: None,
             finished: false,
             emitted_any: false,
@@ -2248,11 +2304,11 @@ fn fill_one_interval(
     mut kerning: Option<&mut crate::renderer::kerning::KerningParagraphBreakSession<'_, '_, '_>>,
 ) -> Option<FilledInterval> {
     let allow_metric_tolerance = cursor.allow_metric_tolerance;
-    let fits_physical_line = |current, token, savings, width, word| {
+    let fits_physical_line = |current, token, space_budget, width, word| {
         text_token_fits_in_line_with_tolerance_hwp(
             current,
             token,
-            savings,
+            whole_space_savings_hwp(space_budget),
             width,
             word,
             if allow_metric_tolerance {
@@ -2352,7 +2408,7 @@ fn fill_one_interval(
                     && fits_physical_line(
                         cursor.lw,
                         FitWidthHwp(to_hwp(*width)),
-                        cursor.line_space_savings,
+                        cursor.line_condense_budget,
                         eff_w(cursor.is_first_line),
                         None,
                     )
@@ -2361,7 +2417,7 @@ fn fill_one_interval(
                     cursor.last_break_char_idx = *idx + 1;
                     // 전진은 0이다. 다음 줄로 넘길 때 표시 하이픈 폭을 빼지 않는다.
                     cursor.width_at_last_break = cursor.lw;
-                    cursor.space_savings_at_last_break = cursor.line_space_savings;
+                    cursor.condense_budget_at_last_break = cursor.line_condense_budget;
                     cursor.fs_at_last_break = size;
                 }
                 cursor.line_max_fs = size;
@@ -2376,7 +2432,7 @@ fn fill_one_interval(
                 };
                 cursor.line_start_idx = *idx + 1;
                 cursor.lw = 0;
-                cursor.line_space_savings = 0;
+                cursor.line_condense_budget = 0;
                 cursor.line_max_fs = 0.0;
                 cursor.is_first_line = false;
                 cursor.last_break_token_idx = None;
@@ -2438,7 +2494,7 @@ fn fill_one_interval(
                     };
                     cursor.line_start_idx = end_idx;
                     cursor.lw = 0;
-                    cursor.line_space_savings = 0;
+                    cursor.line_condense_budget = 0;
                     cursor.line_max_fs = 0.0;
                     cursor.is_first_line = false;
                     cursor.last_break_token_idx = None;
@@ -2464,7 +2520,7 @@ fn fill_one_interval(
                         };
                         cursor.line_start_idx = cursor.last_break_char_idx;
                         cursor.lw -= cursor.width_at_last_break;
-                        cursor.line_space_savings -= cursor.space_savings_at_last_break;
+                        cursor.line_condense_budget -= cursor.condense_budget_at_last_break;
                         result
                     } else {
                         let result = LineBreakResult {
@@ -2475,7 +2531,7 @@ fn fill_one_interval(
                         };
                         cursor.line_start_idx = *idx;
                         cursor.lw = 0;
-                        cursor.line_space_savings = 0;
+                        cursor.line_condense_budget = 0;
                         cursor.line_max_fs = *max_font_size;
                         result
                     };
@@ -2499,7 +2555,7 @@ fn fill_one_interval(
                 cursor.last_break_token_idx = Some(ti);
                 cursor.last_break_char_idx = *idx;
                 cursor.width_at_last_break = cursor.lw;
-                cursor.space_savings_at_last_break = cursor.line_space_savings;
+                cursor.condense_budget_at_last_break = cursor.line_condense_budget;
                 cursor.fs_at_last_break = cursor.line_max_fs;
                 cursor.lw = next_tab_hwp;
                 cursor.token_index += 1;
@@ -2518,19 +2574,23 @@ fn fill_one_interval(
                 let space_hwp = to_hwp(*width);
                 // [#7418] 줄 맨 앞 공백은 condense 로 줄지 않는다.
                 let leading = space_is_line_leading(text_chars, cursor.line_start_idx, *idx);
-                let space_savings = if leading {
+                let space_budget = if leading {
                     0
                 } else {
-                    condense_space_savings_hwp(to_hwp(*condense_base), condense_min_space)
+                    condense_space_budget(to_hwp(*condense_base), condense_min_space)
                 };
                 if let Some(cut) = overflowing_space_cut(
                     cursor.line_start_idx,
                     *idx,
                     cursor.lw + space_hwp,
-                    cursor.line_space_savings + space_savings,
+                    whole_space_savings_hwp(cursor.line_condense_budget + space_budget),
                     eff_w(cursor.is_first_line),
-                    (*inline_width > 0.0)
-                        .then(|| (cursor.lw + to_hwp(*inline_width), cursor.line_space_savings)),
+                    (*inline_width > 0.0).then(|| {
+                        (
+                            cursor.lw + to_hwp(*inline_width),
+                            whole_space_savings_hwp(cursor.line_condense_budget),
+                        )
+                    }),
                 )
                 .filter(|_| {
                     !first_interword_separator(tokens, ti, text_chars, cursor.line_start_idx)
@@ -2593,7 +2653,7 @@ fn fill_one_interval(
                     cursor.line_start_idx = cut;
                     cursor.lw = if absorbed { 0 } else { space_hwp };
                     // 넘어간 공백은 새 줄의 맨 앞 공백이다.
-                    cursor.line_space_savings = 0;
+                    cursor.line_condense_budget = 0;
                     cursor.line_max_fs = if absorbed { 0.0 } else { *max_font_size };
                     cursor.is_first_line = false;
                     cursor.last_break_token_idx = None;
@@ -2617,13 +2677,13 @@ fn fill_one_interval(
                 cursor.last_break_token_idx = Some(ti);
                 cursor.last_break_char_idx = *idx;
                 cursor.width_at_last_break = cursor.lw;
-                cursor.space_savings_at_last_break = cursor.line_space_savings;
+                cursor.condense_budget_at_last_break = cursor.line_condense_budget;
                 cursor.fs_at_last_break = cursor.line_max_fs;
                 if cursor.word_gap_natural_hwp.is_none() && !leading {
                     cursor.word_gap_natural_hwp = Some(cursor.lw);
                 }
                 cursor.lw += space_hwp;
-                cursor.line_space_savings += space_savings;
+                cursor.line_condense_budget += space_budget;
                 cursor.token_index += 1;
             }
             BreakToken::Text {
@@ -2706,7 +2766,7 @@ fn fill_one_interval(
                     cursor.last_break_token_idx = Some(ti - 1);
                     cursor.last_break_char_idx = *start_idx;
                     cursor.width_at_last_break = cursor.lw;
-                    cursor.space_savings_at_last_break = cursor.line_space_savings;
+                    cursor.condense_budget_at_last_break = cursor.line_condense_budget;
                     cursor.fs_at_last_break = cursor.line_max_fs;
                 }
                 if *max_font_size > cursor.line_max_fs {
@@ -2729,8 +2789,10 @@ fn fill_one_interval(
                         !matches!(token, BreakToken::Space { inline_width, .. } if *inline_width == 0.0)
                     })
                     .is_none_or(|token| matches!(token, BreakToken::LineBreak { .. }));
-                let w_hwp_fit = if at_written_line_end
-                    && fit_test_letter_spacing_trim_hwp(letter_spacing_px, *end_idx) < 0
+                let terminal_tracking = at_written_line_end
+                    && fit_test_letter_spacing_trim_hwp(letter_spacing_px, *end_idx) < 0;
+                let w_hwp_fit = if terminal_tracking
+                    && !cursor.fit_terminal_ink
                     && cursor.lw + w_hwp
                         <= effective_width + line_break_tolerance_hwp(effective_width)
                 {
@@ -2746,7 +2808,7 @@ fn fill_one_interval(
                 let token_fits = fits_physical_line(
                     cursor.lw,
                     w_hwp_fit.with_pair_adjustment(pair_adjustment_hwp),
-                    cursor.line_space_savings,
+                    cursor.line_condense_budget,
                     effective_width,
                     new_word_natural,
                 );
@@ -2766,10 +2828,12 @@ fn fill_one_interval(
                 // admitted the same glyph on 36966 − 980 = 35708 ≤ 36587. Sharing
                 // `text_token_fits_line_hwp` makes all six rows of that cell
                 // character-identical to the HWP 2024 PDF.
-                let tail_all_line_start_forbidden = text_chars[*start_idx + 1..*end_idx]
-                    .iter()
-                    .all(|c| is_line_start_forbidden(*c));
-                if tail_all_line_start_forbidden && token_fits {
+                if token_fits
+                    && can_break_after_text_token(
+                        &text_chars[*start_idx..*end_idx],
+                        korean_break_unit,
+                    )
+                {
                     // 글자 모드의 후행 금칙 흡수분도 같은 "줄 끝 자리"로 본다.
                     //
                     // 한컴은 줄 끝 금칙 문자를 상자 밖에 매달지 않고 **그 줄 안에** 넣는다
@@ -2777,16 +2841,11 @@ fn fill_one_interval(
                     // 종전 `== 1` 가드는 흡수가 만든 2글자 묶음(`력·`)을 폭 판정에 통과하고도
                     // 줄 끝 후보에서 배제해, 줄이 묶음 **앞** 한 글자로 되감겼다 — 원본이
                     // `…상호 협력·` 로 끝내는 자리에서 우리는 `…상호 협` 으로 끝나 두 글자를 잃었다.
-                    // 1글자 토큰은 아래 슬라이스가 비어 `all()` 이 참이라 종전 동작 그대로다.
-                    let c = text_chars[*start_idx];
-                    let allow_break = can_break_after_text_token(c, korean_break_unit);
-                    if allow_break {
-                        cursor.last_break_token_idx = Some(ti);
-                        cursor.last_break_char_idx = *end_idx; // 이 글자 다음 (이 글자 포함)
-                        cursor.width_at_last_break = cursor.lw + w_hwp; // 이 글자 폭 포함
-                        cursor.space_savings_at_last_break = cursor.line_space_savings;
-                        cursor.fs_at_last_break = cursor.line_max_fs;
-                    }
+                    cursor.last_break_token_idx = Some(ti);
+                    cursor.last_break_char_idx = *end_idx; // 이 글자 다음 (이 글자 포함)
+                    cursor.width_at_last_break = cursor.lw + w_hwp; // 이 글자 폭 포함
+                    cursor.condense_budget_at_last_break = cursor.line_condense_budget;
+                    cursor.fs_at_last_break = cursor.line_max_fs;
                 }
                 if !token_fits {
                     if *start_idx > cursor.line_start_idx {
@@ -2813,12 +2872,8 @@ fn fill_one_interval(
                             }
                             cursor.line_start_idx = next_start;
                             cursor.lw = recalc_width_hwp(tokens, ti, next_start);
-                            cursor.line_space_savings = recalc_space_savings_hwp(
-                                tokens,
-                                ti,
-                                next_start,
-                                condense_min_space,
-                            );
+                            cursor.line_condense_budget =
+                                recalc_condense_budget(tokens, ti, next_start, condense_min_space);
                             cursor.line_max_fs = *max_font_size;
                             cursor.is_first_line = false;
                             cursor.last_break_token_idx = None;
@@ -2828,7 +2883,7 @@ fn fill_one_interval(
                             if detached_tail.is_some() || cursor.lw > eff_w(false) {
                                 cursor.token_index = first_token_at_or_after(tokens, next_start);
                                 cursor.lw = 0;
-                                cursor.line_space_savings = 0;
+                                cursor.line_condense_budget = 0;
                                 if let Some(BreakToken::Text { start_idx, .. }) =
                                     tokens.get(cursor.token_index)
                                 {
@@ -2875,7 +2930,7 @@ fn fill_one_interval(
                                         0
                                     },
                                 ),
-                                cursor.line_space_savings,
+                                cursor.line_condense_budget,
                                 eff_w(false),
                                 new_word_natural_before_hwp(tokens, ti, cursor.line_start_idx),
                             ) {
@@ -2888,7 +2943,7 @@ fn fill_one_interval(
                                 });
                             }
 
-                            cursor.line_space_savings = 0;
+                            cursor.line_condense_budget = 0;
                             cursor.last_break_token_idx = None;
                             cursor.fallback_char_idx = Some(*start_idx);
                             cursor.emitted_any = true;
@@ -2900,7 +2955,7 @@ fn fill_one_interval(
                     }
 
                     // 토큰에 저장된 개별 글자 폭을 HWPUNIT로 변환
-                    cursor.line_space_savings = 0;
+                    cursor.line_condense_budget = 0;
                     cursor.last_break_token_idx = None;
                     cursor.fallback_char_idx = Some(*start_idx);
                     continue;
@@ -2948,14 +3003,14 @@ fn fill_lines_before_cursor(
     let mut results = Vec::new();
     let mut line_start_idx = initial_start_idx;
     let mut lw = 0i32; // HWPUNIT 정수 누적
-    let mut line_space_savings = 0i32;
+    let mut line_condense_budget = 0i64;
     let mut line_max_fs = 0.0f64;
     let mut is_first_line = initial_is_first_line;
 
     let mut last_break_token_idx: Option<usize> = None;
     let mut last_break_char_idx: usize = 0;
     let mut width_at_last_break = 0i32;
-    let mut space_savings_at_last_break = 0i32;
+    let mut condense_budget_at_last_break = 0i64;
     let mut fs_at_last_break = 0.0f64;
 
     let eff_w = |first: bool| -> i32 {
@@ -2985,12 +3040,15 @@ fn fill_lines_before_cursor(
             } => {
                 line_max_fs = line_max_fs.max(*max_font_size);
                 if *idx > line_start_idx
-                    && lw + to_hwp(*width) - line_space_savings <= eff_w(is_first_line)
+                    && condensed_line_width_hwp(
+                        lw + to_hwp(*width),
+                        whole_space_savings_hwp(line_condense_budget),
+                    ) <= eff_w(is_first_line)
                 {
                     last_break_token_idx = Some(ti);
                     last_break_char_idx = *idx + 1;
                     width_at_last_break = lw;
-                    space_savings_at_last_break = line_space_savings;
+                    condense_budget_at_last_break = line_condense_budget;
                     fs_at_last_break = line_max_fs;
                 }
             }
@@ -3003,7 +3061,7 @@ fn fill_lines_before_cursor(
                 });
                 line_start_idx = *idx + 1;
                 lw = 0;
-                line_space_savings = 0;
+                line_condense_budget = 0;
                 line_max_fs = 0.0;
                 is_first_line = false;
                 last_break_token_idx = None;
@@ -3029,7 +3087,7 @@ fn fill_lines_before_cursor(
                         });
                         line_start_idx = last_break_char_idx;
                         lw = lw - width_at_last_break;
-                        line_space_savings -= space_savings_at_last_break;
+                        line_condense_budget -= condense_budget_at_last_break;
                     } else {
                         results.push(LineBreakResult {
                             start_idx: line_start_idx,
@@ -3039,7 +3097,7 @@ fn fill_lines_before_cursor(
                         });
                         line_start_idx = *idx;
                         lw = 0;
-                        line_space_savings = 0;
+                        line_condense_budget = 0;
                         line_max_fs = *max_font_size;
                     }
                     is_first_line = false;
@@ -3051,7 +3109,7 @@ fn fill_lines_before_cursor(
                     last_break_token_idx = Some(ti);
                     last_break_char_idx = *idx;
                     width_at_last_break = lw;
-                    space_savings_at_last_break = line_space_savings;
+                    condense_budget_at_last_break = line_condense_budget;
                     fs_at_last_break = line_max_fs;
                     lw = next_tab_hwp;
                 }
@@ -3069,13 +3127,13 @@ fn fill_lines_before_cursor(
                 last_break_token_idx = Some(ti);
                 last_break_char_idx = *idx;
                 width_at_last_break = lw;
-                space_savings_at_last_break = line_space_savings;
+                condense_budget_at_last_break = line_condense_budget;
                 fs_at_last_break = line_max_fs;
                 let space_hwp = to_hwp(*width);
                 lw += space_hwp;
                 if !space_is_line_leading(text_chars, line_start_idx, *idx) {
-                    line_space_savings +=
-                        condense_space_savings_hwp(to_hwp(*condense_base), condense_min_space);
+                    line_condense_budget +=
+                        condense_space_budget(to_hwp(*condense_base), condense_min_space);
                 }
             }
             BreakToken::Text {
@@ -3095,7 +3153,7 @@ fn fill_lines_before_cursor(
                     last_break_token_idx = Some(ti - 1);
                     last_break_char_idx = *start_idx;
                     width_at_last_break = lw;
-                    space_savings_at_last_break = line_space_savings;
+                    condense_budget_at_last_break = line_condense_budget;
                     fs_at_last_break = line_max_fs;
                 }
                 if *max_font_size > line_max_fs {
@@ -3112,30 +3170,28 @@ fn fill_lines_before_cursor(
                 let token_fits = text_token_fits_line_hwp(
                     lw,
                     FitWidthHwp(w_hwp),
-                    line_space_savings,
+                    line_condense_budget,
                     effective_width,
                     new_word_natural,
                 );
                 // Same single predicate as the live fill — see the note there.
-                let tail_all_line_start_forbidden = text_chars[*start_idx + 1..*end_idx]
-                    .iter()
-                    .all(|c| is_line_start_forbidden(*c));
                 // 위 `fill_one_interval` 과 같은 계약(흡수 묶음도 줄 끝 후보).
-                if tail_all_line_start_forbidden && token_fits {
-                    let c = text_chars[*start_idx];
-                    let allow_break = can_break_after_text_token(c, korean_break_unit);
-                    if allow_break {
-                        last_break_token_idx = Some(ti);
-                        last_break_char_idx = *end_idx; // 이 글자 다음 (이 글자 포함)
-                        width_at_last_break = lw + w_hwp; // 이 글자 폭 포함
-                        space_savings_at_last_break = line_space_savings;
-                        fs_at_last_break = line_max_fs;
-                    }
+                if token_fits
+                    && can_break_after_text_token(
+                        &text_chars[*start_idx..*end_idx],
+                        korean_break_unit,
+                    )
+                {
+                    last_break_token_idx = Some(ti);
+                    last_break_char_idx = *end_idx; // 이 글자 다음 (이 글자 포함)
+                    width_at_last_break = lw + w_hwp; // 이 글자 폭 포함
+                    condense_budget_at_last_break = line_condense_budget;
+                    fs_at_last_break = line_max_fs;
                 }
                 if !text_token_fits_line_hwp(
                     lw,
                     FitWidthHwp(w_hwp),
-                    line_space_savings,
+                    line_condense_budget,
                     effective_width,
                     new_word_natural,
                 ) {
@@ -3153,12 +3209,8 @@ fn fill_lines_before_cursor(
                             }
                             line_start_idx = next_start;
                             lw = recalc_width_hwp(tokens, ti, next_start);
-                            line_space_savings = recalc_space_savings_hwp(
-                                tokens,
-                                ti,
-                                next_start,
-                                condense_min_space,
-                            );
+                            line_condense_budget =
+                                recalc_condense_budget(tokens, ti, next_start, condense_min_space);
                             line_max_fs = *max_font_size;
                             is_first_line = false;
                             last_break_token_idx = None;
@@ -3177,7 +3229,7 @@ fn fill_lines_before_cursor(
                             if text_token_fits_line_hwp(
                                 lw,
                                 FitWidthHwp(w_hwp),
-                                line_space_savings,
+                                line_condense_budget,
                                 eff_w(false),
                                 new_word_natural_before_hwp(tokens, ti, line_start_idx),
                             ) {
@@ -3205,7 +3257,7 @@ fn fill_lines_before_cursor(
                         is_first_line = false;
                     }
                     lw = remaining_w;
-                    line_space_savings = 0;
+                    line_condense_budget = 0;
                     line_max_fs = remaining_fs;
                     last_break_token_idx = None;
                     continue;
@@ -3269,14 +3321,14 @@ fn recalc_width_hwp(tokens: &[BreakToken], current_token_idx: usize, new_line_st
     w
 }
 
-/// 줄 바꿈 지점 이후 공백 압축 가능 폭 재계산 (HWPUNIT)
-fn recalc_space_savings_hwp(
+/// 이월된 줄의 공백 압축 예산을 다시 모은다 (HWPUNIT의 100분의 1).
+fn recalc_condense_budget(
     tokens: &[BreakToken],
     current_token_idx: usize,
     new_line_start: usize,
     condense_min_space: u8,
-) -> i32 {
-    let mut w = 0i32;
+) -> i64 {
+    let mut budget = 0i64;
     // [#7418] 줄 맨 앞 공백(첫 글자 토큰 앞)은 줄지 않는다.
     let mut line_has_text = false;
     for t in &tokens[..current_token_idx] {
@@ -3284,7 +3336,7 @@ fn recalc_space_savings_hwp(
             BreakToken::Space {
                 idx, condense_base, ..
             } if *idx >= new_line_start && line_has_text => {
-                w += condense_space_savings_hwp(to_hwp(*condense_base), condense_min_space);
+                budget += condense_space_budget(to_hwp(*condense_base), condense_min_space);
             }
             BreakToken::Text { start_idx, .. } if *start_idx >= new_line_start => {
                 line_has_text = true;
@@ -3292,7 +3344,7 @@ fn recalc_space_savings_hwp(
             _ => {}
         }
     }
-    w
+    budget
 }
 
 /// 뒤 ASCII 낱말이 한 줄을 넘을 때 끊는 자리 토큰 끝의 줄머리 금칙 묶음 앞에서 줄을 끝낼
@@ -3453,6 +3505,204 @@ fn explicit_zero_size_paragraph(para: &Paragraph, styles: &ResolvedStyleSet) -> 
         })
 }
 
+/// [#8582] 호환 대상이 MS 워드인 문서에서 범위 안 글자의 한 줄 높이(px) 최대.
+///
+/// 글자마다 `글자 크기 × 자기 언어 슬롯 글꼴의 한 줄 높이 배율` 을 잰다. 고정 줄 간격은
+/// 고정값이 피치이므로 대상이 아니다. 워드 줄 높이를 쓰지 않는 문서(`word_line_factors`
+/// 없음)는 `None` 이다.
+fn word_compat_glyph_height(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    line_spacing_type: LineSpacingType,
+    range: std::ops::Range<usize>,
+) -> Option<f64> {
+    let factors = styles.word_line_factors.as_deref()?;
+    if matches!(line_spacing_type, LineSpacingType::Fixed) {
+        return None;
+    }
+    let mut largest = 0.0f64;
+    for (index, ch) in para
+        .text
+        .chars()
+        .enumerate()
+        .skip(range.start)
+        .take(range.end.saturating_sub(range.start))
+    {
+        if ch == '\u{FFFC}' || ch.is_control() && ch != '\t' {
+            continue;
+        }
+        let utf16_pos = para
+            .char_offsets
+            .get(index)
+            .copied()
+            .unwrap_or(index as u32);
+        let style_id = find_active_char_shape(&para.char_shapes, utf16_pos);
+        // 빈칸은 영문 슬롯 글꼴로 잰다(한글 사이 빈칸도 같다).
+        let lang = if ch == ' ' {
+            1
+        } else {
+            crate::renderer::style_resolver::detect_lang_category(ch)
+        };
+        largest = largest.max(word_compat_scaled(styles, factors, style_id, lang));
+    }
+    Some(largest)
+}
+
+fn word_compat_scaled(
+    styles: &ResolvedStyleSet,
+    factors: &[[f64; 7]],
+    style_id: u32,
+    lang: usize,
+) -> f64 {
+    let size = styles
+        .char_styles
+        .get(style_id as usize)
+        .map_or(0.0, |style| style.font_size);
+    let factor = factors
+        .get(style_id as usize)
+        .map_or(1.0, |slots| slots[lang.min(6)]);
+    size * factor
+}
+
+/// [#8582] 워드 호환 문서의 문단 끝 표지 한 줄 높이(px): 끝 글자 모양의 영문 슬롯 글꼴로 잰다.
+fn word_compat_mark_size(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    line_spacing_type: LineSpacingType,
+) -> Option<f64> {
+    let factors = styles.word_line_factors.as_deref()?;
+    if matches!(line_spacing_type, LineSpacingType::Fixed) {
+        return None;
+    }
+    let end_pos = para.char_count.checked_sub(1)?;
+    Some(word_compat_scaled(
+        styles,
+        factors,
+        find_active_char_shape(&para.char_shapes, end_pos),
+        1,
+    ))
+}
+
+/// [#8582] 워드 호환 문서에서 저장 줄 없는 빈 문단의 한 줄 높이(px).
+/// 빈 문단은 끝 표지(영문 슬롯 글꼴)로 잰다. 한글 문서·고정 줄 간격은 `None` 이다.
+pub(crate) fn word_compat_empty_paragraph_font_size(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    line_spacing_type: LineSpacingType,
+) -> Option<f64> {
+    word_compat_mark_size(para, styles, line_spacing_type)
+}
+
+/// [#8582] 호환 대상이 MS 워드인 문서의 한 줄 높이(px). 줄 높이 글자 크기 자리에 쓴다.
+///
+/// 범위 안 글자의 최대이고, 문단 끝 표지를 포함하면 표지도 넣는다.
+pub(crate) fn word_compat_line_font_size(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    line_spacing_type: LineSpacingType,
+    range: std::ops::Range<usize>,
+    include_paragraph_end: bool,
+) -> Option<f64> {
+    let glyph = word_compat_glyph_height(para, styles, line_spacing_type, range)?;
+    let mark = include_paragraph_end
+        .then(|| word_compat_mark_size(para, styles, line_spacing_type))
+        .flatten()
+        .unwrap_or(0.0);
+    Some(glyph.max(mark))
+}
+
+/// [#8582] 워드 호환 문서의 문단 마지막 줄 보정량(px, 줄 상자 아래에 더한다).
+///
+/// 문단 끝 표지(영문 슬롯 글꼴)의 한 줄 높이가 그 줄 글자들보다 크면 줄 피치는
+/// `줄 간격(표지 한 줄) + 줄 글자의 아래쪽(한 줄 높이의 1/4)` 이다(데스크톱 한컴 인쇄:
+/// 함초롬바탕 한글 + 맑은 고딕 표지 11pt 2371 HU = 1902 + 465). 표지 글꼴이 줄 글자에도
+/// 쓰이거나 표지가 더 작으면 0 이다. 빈 문단도 0 이다.
+fn word_compat_last_line_extra_px(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    line_spacing_type: LineSpacingType,
+    range: std::ops::Range<usize>,
+) -> f64 {
+    let Some(glyph) = word_compat_glyph_height(para, styles, line_spacing_type, range) else {
+        return 0.0;
+    };
+    let mark = word_compat_mark_size(para, styles, line_spacing_type).unwrap_or(0.0);
+    if glyph > 0.0 && mark > glyph + 1e-6 {
+        glyph * 0.25
+    } else {
+        0.0
+    }
+}
+
+/// [#8582] 워드 호환 문서의 줄 상자를 한컴 워드 호환 규칙으로 고친다(HU).
+///
+/// 기준선은 한 줄 높이의 3/4 이고 줄 간격은 줄 상자에 담는다. 고정 줄 간격은 고정값이 줄
+/// 높이(간격 0)이고 기준선은 그
+/// 4/5 다(데스크톱 한컴 인쇄: 함초롬바탕 10pt 첫 줄 기준선 1270 HU, 고정 1800 HU 기준선
+/// 1440 HU). 한글 문서는 바꾸지 않는다.
+pub(crate) fn word_compat_reframe(
+    styles: &ResolvedStyleSet,
+    line_spacing_type: LineSpacingType,
+    line_spacing_value: f64,
+    dpi: f64,
+    line_height: i32,
+    text_height: i32,
+    line_spacing: i32,
+) -> Option<WordCompatFrame> {
+    styles.word_line_factors.as_ref()?;
+    if matches!(line_spacing_type, LineSpacingType::Fixed) {
+        let fixed = round_px_to_hwpunit(line_spacing_value, dpi);
+        return (fixed > 0).then(|| WordCompatFrame {
+            line_height: fixed,
+            text_height: fixed,
+            baseline_distance: (fixed as f64 * 0.8).round() as i32,
+            line_spacing: 0,
+        });
+    }
+    // 줄 간격은 줄 상자에 담는다(워드는 배수 줄 간격을 줄 높이로 본다). 칸 높이처럼 마지막 줄
+    // 뒤 간격을 빼는 소비자도 이 간격을 칸 안에 둔다(데스크톱 한컴: 160% 칸 문단의 칸 높이).
+    // 글자 높이도 같은 상자로 둔다. 그리기가 저장 글자 높이를 줄 높이로 되돌리지 않게 한다.
+    Some(WordCompatFrame {
+        line_height: line_height + line_spacing,
+        text_height: line_height + line_spacing,
+        baseline_distance: (text_height as f64 * 0.75).round() as i32,
+        line_spacing: 0,
+    })
+}
+
+/// [#8582] 워드 호환 문서에서 글자처럼 취급한 개체가 높이를 정한 줄.
+///
+/// 개체 아래끝이 기준선이고, 그 아래에 문단 끝 표지의 아래쪽(한 줄 높이의 1/4)이 붙는다
+/// (데스크톱 한컴 인쇄: 함초롬바탕 11pt 문단의 글자처럼 취급한 표 아래 465 HU). 고정 줄
+/// 간격과 한글 문서는 바꾸지 않는다.
+fn word_compat_object_row(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    line_spacing_type: LineSpacingType,
+    dpi: f64,
+    seg: &mut LineSeg,
+    object_height: i32,
+) {
+    if seg.line_height != object_height || object_height <= 0 {
+        return;
+    }
+    let Some(mark) = word_compat_mark_size(para, styles, line_spacing_type) else {
+        return;
+    };
+    // 개체 줄은 줄 높이가 개체 상자이고 그 뒤 간격이 줄 아래 몫이다(한/글 문서의 개체 줄과
+    // 같은 짜임). 아래쪽을 간격에 둬야 개체 높이로 흐름을 세는 소비자도 같은 값을 쓴다.
+    seg.baseline_distance = object_height;
+    seg.line_spacing = round_px_to_hwpunit(mark * 0.25, dpi);
+}
+
+/// [#8582] [`word_compat_reframe`] 의 결과.
+pub(crate) struct WordCompatFrame {
+    pub(crate) line_height: i32,
+    pub(crate) text_height: i32,
+    pub(crate) baseline_distance: i32,
+    pub(crate) line_spacing: i32,
+}
+
 /// 표시되지 않는 문단 끝 문자도 마지막 줄의 글자모양 높이를 소유한다.
 /// 문자 수는 확장 제어를 포함한 원본 UTF-16 축이므로 표시 문자열 길이로 대신하지 않는다.
 pub(crate) fn paragraph_end_font_size_px(para: &Paragraph, styles: &ResolvedStyleSet) -> f64 {
@@ -3534,16 +3784,42 @@ fn floating_anchor_font_size_px(
         .fold(0.0, f64::max)
 }
 
-/// [#8167] 글자처럼 취급한 도형이 줄에서 차지하는 상자(HU) — 도형 크기에 바깥 여백을 더한다.
-/// 한/글 저장 줄은 이 상자 높이를 줄 높이로 쓴다(samples HWPX 의 바깥 여백 있는 글자처럼
-/// 사각형 78줄 전부 `vertsize = 높이 + 위 + 아래 여백`). 배치도 같은 상자로 줄 안 폭과
-/// 기준선 자리를 센다(`tac_object_outer_margins_px`).
+/// 머리말·꼬리말의 내용은 별도 영역에 그리지만 원본의 제어문자는 자신을
+/// 포함하는 본문 줄의 글자 높이에 참여한다.
+fn header_footer_anchor_font_sizes<S: Storage>(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    storage: &S,
+) -> Result<Vec<(usize, f64)>, S::Error> {
+    let is_header_footer =
+        |control: &Control| matches!(control, Control::Header(_) | Control::Footer(_));
+    if !para.controls.iter().any(is_header_footer) {
+        return Ok(Vec::new());
+    }
+    let positions = para.try_control_text_positions(storage)?;
+    let offsets = para.control_utf16_positions_with_storage(storage)?;
+    storage.collect(
+        para.controls
+            .iter()
+            .zip(positions)
+            .zip(offsets)
+            .filter(|((control, _), _)| is_header_footer(control))
+            .filter_map(|((_, position), offset)| {
+                let id = find_active_char_shape(&para.char_shapes, offset);
+                styles
+                    .char_styles
+                    .get(id as usize)
+                    .map(|style| (position, style.font_size))
+            }),
+    )
+}
+
+/// 재조판에 쓰는 실제 흐름 크기에 일반 여백과 그림자가 차지하는 몫을 포함한다.
 fn tac_shape_box_hu(shape: &crate::model::shape::ShapeObject) -> (i32, i32) {
-    let common = shape.common();
-    let margin = &common.margin;
+    let [left, right, top, bottom] = super::inline_shape_outsets_hu(shape);
     (
-        shape.flow_width_hu() + i32::from(margin.left) + i32::from(margin.right),
-        shape.flow_height_hu() + i32::from(margin.top) + i32::from(margin.bottom),
+        shape.flow_width_hu().saturating_add(left + right),
+        shape.flow_height_hu().saturating_add(top + bottom),
     )
 }
 
@@ -3582,7 +3858,9 @@ pub(crate) fn inline_control_size_hwp_with_storage<S: crate::storage::Storage>(
     Ok({
         let (width, height) = match ctrl {
             Control::Picture(pic) if pic.common.treat_as_char => {
-                super::inline_picture_occupied_size_hu(pic)
+                super::inline_picture_metrics::inline_picture_occupied_size_hu_with_storage(
+                    pic, storage,
+                )?
             }
             Control::Shape(shape) if shape.common().treat_as_char => tac_shape_box_hu(shape),
             Control::Table(table) if table.common.treat_as_char => {
@@ -3822,6 +4100,36 @@ pub(crate) fn control_is_width_neutral_marker(control: &Control) -> bool {
     inline_control_size_hwp(control).is_none() && !control_owns_a_layout_box(control)
 }
 
+/// 폭은 없지만 줄의 내용인 확장 제어 문자 — 필드 시작·책갈피·새 번호·감추기·쪽 번호
+/// 위치·쪽 번호 제어·찾아보기 표식 등.
+///
+/// [#8684] 그 뒤 남은 폭에 들지 않는 글자처럼 취급 개체가 오면 한/글은 이 제어 문자만 담은
+/// 첫 줄(글자 높이)을 두고 개체를 다음 줄에서 시작한다. 한/글 2020 재저장(누름틀·하이퍼링크·
+/// 책갈피·새 번호·감추기·쪽 번호 위치·쪽 번호 제어·찾아보기 표식 8종)이 모두 첫 줄 textpos 0,
+/// 개체 줄 textpos 8 로 같다. 구역·단 정의는 줄 내용이 아니라 개체가 첫 줄에 남는다(같은
+/// 실험의 단 정의 변형: 줄 하나). 숨은 설명은 확인하지 못해(합성본의 숨은 설명을 한/글이
+/// 재저장 때 버렸다) 종전대로 둔다. 자기 상자를 갖는 개체·각주·머리말은 여기에 들지 않는다.
+pub(crate) fn control_is_line_content_marker(control: &Control) -> bool {
+    !matches!(
+        control,
+        Control::SectionDef(_) | Control::ColumnDef(_) | Control::HiddenComment(_)
+    ) && control.occupies_ctrl_char_slot()
+        && control_is_width_neutral_marker(control)
+}
+
+/// 본문 글과 각주 참조만 줄 폭을 소비하는 문단. 각주 내용은 별도 영역에 조판한다.
+pub(crate) fn is_footnote_text_host(para: &Paragraph) -> bool {
+    let mut has_note = false;
+    for control in &para.controls {
+        match control {
+            Control::Footnote(_) => has_note = true,
+            marker if control_is_width_neutral_marker(marker) => {}
+            _ => return false,
+        }
+    }
+    has_note
+}
+
 /// Controls that resolve their own geometry, inline or floating, and therefore
 /// have a layout owner that is not this frame.
 ///
@@ -4031,7 +4339,8 @@ pub(super) fn supports_cached_body_frame_controls(para: &Paragraph) -> bool {
             || (crate::renderer::para_has_no_stored_line_segs(para)
                 && crate::model::border_paint::is_cell_frame_paint(control))
             || (remeasured && matches!(control, Control::Equation(eq) if eq.common.treat_as_char))
-            || (remeasured && matches!(control, Control::Footnote(_)))
+            // 각주 본문은 단 아래에 따로 놓이고 참조 번호만 본문 폭을 소비한다.
+            || matches!(control, Control::Footnote(_))
     })
 }
 
@@ -4064,6 +4373,7 @@ pub(super) fn supports_tac_table_band_frame_controls(para: &Paragraph) -> bool {
 
 pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
     let mut non_tac_pictures = 0usize;
+    let mut has_floating_square_equation = false;
     for control in &para.controls {
         match control {
             Control::Picture(picture) if !picture.common.treat_as_char => {
@@ -4080,16 +4390,25 @@ pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
             // 아이콘 폭이 통째로 빠져 후속 텍스트가 아이콘 위에 겹친다.
             Control::Picture(picture) if picture.common.treat_as_char => {}
             Control::Equation(equation) if equation.common.treat_as_char => {}
+            Control::Equation(equation)
+                if equation.common.text_wrap == crate::model::shape::TextWrap::Square =>
+            {
+                has_floating_square_equation = true;
+            }
             other if control_is_width_neutral_marker(other) => {}
             _ => return false,
         }
     }
     non_tac_pictures <= 1
+        && (!has_floating_square_equation
+            || (crate::renderer::para_has_no_stored_line_segs(para)
+                && para.controls.iter().any(control_is_square_float_object)))
 }
 
-/// 저장 줄이 없는 글자처럼 그림 호스트 — 프레임 fill 이 유일한 소유자다.
-fn no_ls_inline_picture_host_fill(para: &Paragraph) -> bool {
-    para.line_segs.is_empty() && supports_inline_picture_frame_controls(para)
+/// 저장 줄이 없는 인라인 개체 호스트는 현재 프레임이 줄을 구성한다.
+fn no_ls_inline_object_host_fill(para: &Paragraph) -> bool {
+    (para.line_segs.is_empty() && supports_inline_picture_frame_controls(para))
+        || super::inline_frame_admission::supports_uncached_inline_shape_host(para)
 }
 
 // Captioned pictures and floating controls have separate layout owners. A
@@ -4123,13 +4442,14 @@ pub(super) fn supports_inline_form_frame_controls(para: &Paragraph) -> bool {
         })
 }
 
-/// 글자 앞에 놓인 개체 가운데 원시 스트림에서 필드 시작이 앞선 개체.
+/// 글자 앞에 놓인 개체 가운데 원시 스트림에서 줄 내용 제어 문자가 앞선 개체.
 ///
 /// [#8773] 필드 시작(누름틀 등)은 폭이 없어도 줄 안의 제어 문자다. 그 뒤에 남은 폭에
 /// 들어가지 않는 개체가 오면 한/글은 필드 시작만 담은 첫 줄을 두고 개체를 다음 줄
 /// (개체 원시 위치)에서 시작한다. 공개 결재문서 한/글 저장 사다리 26건이 모두 이 모양이다
 /// (첫 줄 textpos 0, 표 줄 textpos 8). 앞에 아무 제어 문자도 없거나 구역·단 정의만 있으면
-/// 개체는 첫 줄에 남는다 — 구역·단 정의는 줄 내용이 아니다.
+/// 개체는 첫 줄에 남는다 — 구역·단 정의는 줄 내용이 아니다. [#8684] 책갈피 등 다른 폭 없는
+/// 확장 제어 문자도 같다([`control_is_line_content_marker`]).
 fn field_led_leading_control(
     para: &Paragraph,
     occupied_controls: &[(usize, u32, i32, i32)],
@@ -4142,12 +4462,12 @@ fn field_led_leading_control(
     if leading.next().is_some() {
         return None;
     }
-    let field_before = para
+    let marker_before = para
         .controls
         .iter()
         .zip(para.control_utf16_positions())
-        .any(|(control, start)| matches!(control, Control::Field(_)) && start < candidate.1);
-    field_before.then_some(candidate)
+        .any(|(control, start)| control_is_line_content_marker(control) && start < candidate.1);
+    marker_before.then_some(candidate)
 }
 
 /// 본문 뒤 남은 폭에 놓이지 않는 inline control은 별도 physical line을 가진다.
@@ -4302,6 +4622,26 @@ fn line_start_utf16_offset(
         .filter(|control| control.char_position == char_index)
         .map(|control| control.utf16_position)
         .fold(end, u32::min)
+}
+
+/// 저장된 줄이 없는 문서를 다른 형식에 전달할 때 실제 조판 줄의 UTF-16 시작을 사용한다.
+pub(crate) fn composed_line_text_starts(
+    para: &Paragraph,
+    char_starts: impl Iterator<Item = usize>,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Vec<u32> {
+    let controls = flow_inline_controls_with_tac_tables(para, styles, dpi);
+    char_starts
+        .enumerate()
+        .map(|(index, char_start)| {
+            if index == 0 {
+                0
+            } else {
+                line_start_utf16_offset(para, char_start, &controls)
+            }
+        })
+        .collect()
 }
 
 /// `baseline_distance` from a row's height — the one expression, so the frame
@@ -4475,7 +4815,7 @@ pub(crate) fn frame_metrics_for_line(
 /// 발행하면 편집한 문단의 들여쓰기·내어쓰기가 그려지지 않는다.
 ///
 /// 기준은 문단 모양의 `indent` 다. 렌더러가 비트를 보고 얹는 값이 이것이므로, 조판용
-/// 지역 `indent_px` 를 넘겨받지 않는다. 한글 기록(`stored`, 조판 전 저장 줄)이 이 규칙과
+/// 지역 `indent_px` 를 넘겨받지 않는다. 유효한 한글 기록(`stored`)이 이 규칙과
 /// 다르면 기록을 따른다.
 /// - 들여쓰기가 있는데 저장 줄의 비트가 모두 꺼져 있으면, 한글이 이 문단에 들여쓰기를
 ///   적용하지 않은 것이다(#6190 표본). 새 줄도 끈다. 내어쓰기는 둘째 줄이 있어야 이
@@ -4532,23 +4872,30 @@ fn reflow_indentation_pattern(
     line_width_hwp: i32,
 ) -> (bool, bool) {
     let indent = para_style.map_or(0.0, |style| style.indent);
-    let indented = |line: &LineSeg| line.tag & LineSeg::TAG_INDENTATION != 0;
-    let hancom_record = !stored.is_empty()
-        && stored
-            .iter()
-            .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
-    if hancom_record
-        && (indent > 0.0 || (indent < 0.0 && stored.len() > 1))
-        && !stored.iter().any(indented)
-    {
+    if stored_rows_suppress_indentation(stored, indent) {
         (false, false)
     } else if indent == 0.0 && para_style.is_some_and(|style| style.head_type != HeadType::None) {
-        (false, hancom_record && stored.iter().skip(1).any(indented))
+        let hancom_record = stored
+            .iter()
+            .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0);
+        let continuation_indented = stored
+            .iter()
+            .skip(1)
+            .any(|line| line.tag & LineSeg::TAG_INDENTATION != 0);
+        (false, hancom_record && continuation_indented)
     } else if !indent_leaves_line_room_hwp(to_hwp(indent), line_width_hwp) {
         (false, false)
     } else {
         (indent > 0.0, indent < 0.0)
     }
+}
+
+fn stored_rows_suppress_indentation(stored: &[LineSeg], indent: f64) -> bool {
+    !stored.is_empty()
+        && (indent > 0.0 || (indent < 0.0 && stored.len() > 1))
+        && stored.iter().all(|line| {
+            line.tag & (LineSeg::TAG_IMPLEMENTATION_PROPERTY | LineSeg::TAG_INDENTATION) == 0
+        })
 }
 
 /// [#7490] 문단 모양이 바뀌어 들여쓰기가 달라졌으면 저장 줄의 bit 20 을 새 들여쓰기로
@@ -4728,6 +5075,40 @@ enum FrameStart {
 /// "한 줄로 입력" 문단의 줄 채움 폭. 어떤 글도 넘지 않을 만큼 크고 HWPUNIT 환산에서 넘치지 않는다.
 const UNBROKEN_LINE_WIDTH_PX: f64 = 1.0e6;
 
+pub(super) fn stored_rows_match_without_footnote_advances<S: Storage>(
+    para: &Paragraph,
+    frame: &LayoutFrame,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    let mut trial = crate::storage::try_clone(frame, storage)?;
+    let rows = try_layout_paragraph_in_frame_impl(
+        para,
+        &mut trial,
+        styles,
+        dpi,
+        true,
+        FrameStart::Scalar(0),
+        FramePurpose::VerifyUnmeasuredFootnotes,
+        storage,
+    )?;
+    Ok(rows.is_some_and(|rows| {
+        let extent = |line: &LineSeg| {
+            (
+                line.column_start,
+                line.segment_width,
+                line.tag & LineSeg::TAG_INDENTATION,
+            )
+        };
+        rows.len() == para.line_segs.len()
+            && rows.iter().zip(&para.line_segs).all(|(computed, stored)| {
+                computed.text_start == para.line_seg_text_start_of(stored.text_start)
+                    && extent(computed) == extent(stored)
+            })
+    }))
+}
+
 fn try_layout_paragraph_in_frame_impl<S: Storage>(
     para: &Paragraph,
     frame: &mut LayoutFrame,
@@ -4742,14 +5123,16 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     // 않으므로(자기 레이아웃 소유자가 따로 배치) 텍스트만 재래핑하면 된다.
     // [#7160] 저장 줄이 없는 글자처럼 취급 표 host 는 이 채움이 유일한 소유자다.
     let supported = match purpose {
-        FramePurpose::Body => {
+        FramePurpose::Body
+        | FramePurpose::StoredMarkerTailReflow
+        | FramePurpose::VerifyUnmeasuredFootnotes => {
             supports_picture_band_frame_controls(para)
                 || supports_cached_body_frame_controls(para)
                 || supports_inline_form_frame_controls(para)
                 || (para.line_segs.is_empty() && supports_tac_table_band_frame_controls(para))
                 || (para.line_segs.is_empty() && supports_overlay_table_frame_controls(para))
                 || supports_overlay_shape_frame_controls(para)
-                || no_ls_inline_picture_host_fill(para)
+                || no_ls_inline_object_host_fill(para)
         }
         FramePurpose::PictureAnchor => picture_anchor_projection::admits(para),
     };
@@ -4765,7 +5148,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     let projected = if (para.line_segs.is_empty()
         && (supports_tac_table_band_frame_controls(para)
             || supports_inline_form_frame_controls(para)))
-        || no_ls_inline_picture_host_fill(para)
+        || no_ls_inline_object_host_fill(para)
         || remeasured_equation_start_row(para).is_some()
     {
         // 종단 수식도 실제 폭을 가진 토큰이다. 원문에 없는 마커는 이 입력에만 투영한다.
@@ -4780,7 +5163,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
             .char_offsets
             .partition_point(|offset| *offset < source_start_utf16),
     };
-    let mut text_chars = storage.collect(para.text.chars())?;
+    let mut text_chars = storage.collect(styles.body_chars(&para.text))?;
     // 필드는 공백을 건너뛰는 줄 경계가 아닌 원자 토큰이다. 토큰화 전용
     // 필드 마커로 투영하며 원문과 모델 축은 바꾸지 않는다.
     for (position, _) in &para.layout_field_values {
@@ -4838,7 +5221,9 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     // Keep Equation width and height ownership with the current scalar
     // `FlowInlineControl` path. A non-TAC Picture deliberately contributes no
     // inline token: it is represented by the caller's exclusion instead.
-    let mut inline_controls = if let Some((_, controls)) = projected.as_ref() {
+    let mut inline_controls = if purpose == FramePurpose::VerifyUnmeasuredFootnotes {
+        inline_control_flow::measured_flow_controls(para, styles, storage, false)?
+    } else if let Some((_, controls)) = projected.as_ref() {
         storage.copy_slice(controls)?
     } else if para.line_segs.is_empty() && supports_tac_table_band_frame_controls(para) {
         // [#7160] 저장 줄이 없는 TAC 표 host 는 표 폭까지 줄 경계 판정에 넣는다.
@@ -4964,12 +5349,17 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     // 글자 토큰은 크기 0 을 대체 크기(12px)로 세므로, 모든 글자가 크기 0 인 문단은
     // 줄의 글자 높이를 0 으로 되돌린다(한컴: 이 문단은 줄간격 설정만 남는다).
     let zero_size_paragraph = explicit_zero_size_paragraph(para, styles);
+    let header_footer_anchors = header_footer_anchor_font_sizes(para, styles, storage)?;
     let fallback_font_size = if para.text.is_empty() {
-        para.char_shapes
+        let size = para
+            .char_shapes
             .first()
             .and_then(|char_shape| styles.char_styles.get(char_shape.char_shape_id as usize))
             .map(|style| style.font_size)
-            .unwrap_or(12.0)
+            .unwrap_or(12.0);
+        // [#8582] 워드 호환 문서의 빈 문단은 끝 표지(영문 슬롯 글꼴)의 배율로 잰다.
+        word_compat_line_font_size(para, styles, line_spacing_type, 0..0, true)
+            .map_or(size, |scaled| size.max(scaled))
     } else if zero_size_paragraph {
         0.0
     } else {
@@ -5018,6 +5408,23 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     let first_row = frame.row_count();
     let frame_checkpoint = frame.try_append_checkpoint(storage)?;
     let mut cursor = FillCursor::replay_from_boundary(&tokens, start_char, start_char == 0);
+    // 확정된 상자에서 저장 줄 없이 자동 조판한 문단은 마지막 음절까지
+    // 실제 글자 폭으로 담는다. 한컴 2024 인쇄의 본문과 표 칸에서 동일하다.
+    // 폭을 소비하지 않는 표식은 본문과 같은 폭을 쓴다. 명시 개행·필드 값·개체에는
+    // 종전의 끝 전진 계약을 적용한다.
+    let unsegmented_plain_paragraph = para.line_segs.is_empty()
+        && para.layout_field_values.is_empty()
+        && para.controls.iter().all(control_is_width_neutral_marker)
+        && !para.text.contains(['\n', '\r']);
+    cursor.fit_terminal_ink = unsegmented_plain_paragraph
+        || (start_char == 0
+            && !frame.models_exclusions()
+            && (purpose == FramePurpose::StoredMarkerTailReflow
+                || saved_marker_tail_owns_terminal_ink(
+                    para,
+                    &ParagraphBox::content(frame.horizontal.clone()),
+                    styles,
+                )));
     // 확정된 물리 구간은 원본 격자 폭 자체가 경계다. 추정 여유를 더하면
     // 4 HU 격자로 내린 칸에도 26 HU 초과 글자가 들어가 격자 계약이 무효화된다.
     cursor.allow_metric_tolerance = false;
@@ -5062,6 +5469,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
 
                 let mut segments = storage.vec(intervals.len())?;
                 // 번호·글머리표도 첫 물리 줄의 글자다. 뒤 줄에는 참여하지 않는다.
+                let mut word_row_range: Option<std::ops::Range<usize>> = None;
                 let mut maximum_font_size = if start_char == 0 && frame.row_count() == first_row {
                     marker_font_size
                 } else {
@@ -5075,10 +5483,11 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                     .flatten();
                 let mut row_terminated = false;
                 // "한 줄로 입력" 문단은 글이 구간 폭을 넘어도 줄을 나누지 않는다.
-                let line_wrap_squeeze = styles
-                    .para_styles
-                    .get(para.para_shape_id as usize)
-                    .is_some_and(|style| style.line_wrap_squeeze);
+                let line_wrap_squeeze = frame.line_wrap_squeeze
+                    || styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .is_some_and(|style| style.line_wrap_squeeze);
                 let interval_width = |index: usize, interval: &std::ops::Range<i32>| {
                     if line_wrap_squeeze {
                         return UNBROKEN_LINE_WIDTH_PX;
@@ -5153,6 +5562,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                             cursor.is_first_line,
                         );
                         replay.allow_metric_tolerance = false;
+                        replay.fit_terminal_ink = cursor.fit_terminal_ink;
                         replay.tab_grid_origin_px = Some(tab_grid_origin_px);
                         let filled = fill_one_interval(
                             terminal_tokens,
@@ -5195,9 +5605,28 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                         filled
                     };
                     let line = &filled.line;
+                    word_row_range = Some(match word_row_range.take() {
+                        Some(range) => range.start.min(line.start_idx)..range.end.max(line.end_idx),
+                        None => line.start_idx..line.end_idx,
+                    });
                     if !zero_size_paragraph {
                         maximum_font_size = maximum_font_size.max(line.max_font_size);
+                        if let Some(size) = word_compat_line_font_size(
+                            para,
+                            styles,
+                            line_spacing_type,
+                            line.start_idx..line.end_idx,
+                            false,
+                        ) {
+                            maximum_font_size = maximum_font_size.max(size);
+                        }
                     }
+                    maximum_font_size = maximum_font_size.max(floating_anchor_font_size_px(
+                        &header_footer_anchors,
+                        line.start_idx..line.end_idx,
+                        filled.termination == FillTermination::ParagraphEnd,
+                        text_chars.len(),
+                    ));
                     if filled.termination == FillTermination::ParagraphEnd {
                         maximum_font_size = maximum_font_size.max(paragraph_end_font_size);
                     }
@@ -5259,6 +5688,11 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                 if cursor.finished {
                     maximum_font_size =
                         maximum_font_size.max(paragraph_end_font_size_px(para, styles));
+                    if let Some(size) =
+                        word_compat_line_font_size(para, styles, line_spacing_type, 0..0, true)
+                    {
+                        maximum_font_size = maximum_font_size.max(size);
+                    }
                 }
                 let mut metrics = frame_metrics_for_line(
                     maximum_font_size,
@@ -5267,6 +5701,21 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                     line_spacing_value,
                     dpi,
                 );
+                // [#8582] 워드 호환 문서의 줄 상자(기준선·고정 줄 간격). 개체 높이 반영 전이다.
+                if let Some(frame) = word_compat_reframe(
+                    styles,
+                    line_spacing_type,
+                    line_spacing_value,
+                    dpi,
+                    metrics.line_height,
+                    metrics.text_height,
+                    metrics.line_spacing,
+                ) {
+                    metrics.line_height = frame.line_height;
+                    metrics.text_height = frame.text_height;
+                    metrics.baseline_distance = frame.baseline_distance;
+                    metrics.line_spacing = frame.line_spacing;
+                }
                 if let Some(height) = inline_spacing_height {
                     // Match scalar reflow: only participating objects enlarge
                     // the line-spacing basis, alongside this row's text strut.
@@ -5284,6 +5733,19 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                         if let Some(baseline_distance_hwp) = baseline_distance_hwp {
                             metrics.baseline_distance = baseline_distance_hwp;
                         }
+                    }
+                }
+                // [#8582] 워드 호환 문서의 문단 마지막 줄 보정은 줄 상자 아래에 더한다.
+                if cursor.finished {
+                    let extra = word_compat_last_line_extra_px(
+                        para,
+                        styles,
+                        line_spacing_type,
+                        word_row_range.clone().unwrap_or(0..0),
+                    );
+                    if extra > 0.0 {
+                        metrics.line_height += round_px_to_hwpunit(extra, dpi);
+                        metrics.text_height = metrics.line_height;
                     }
                 }
                 if metrics.line_height != candidate_height {
@@ -5563,7 +6025,7 @@ pub(crate) fn resolve_stored_line_segs_in_frame_with_storage<S: crate::storage::
                     || supports_overlay_shape_frame_controls(para));
             if !supports_picture_band_frame_controls(para)
                 && !tac_table_host_fill
-                && !no_ls_inline_picture_host_fill(para)
+                && !no_ls_inline_object_host_fill(para)
                 && !(para.line_segs.is_empty() && supports_inline_form_frame_controls(para))
             {
                 if !supports_cached_body_frame_controls(para)
@@ -5703,12 +6165,7 @@ pub(crate) fn resolve_stored_line_segs_in_frame_with_storage<S: crate::storage::
                 report_stored_row_key_mismatch_with_storage(para, frame, styles, dpi, storage)?;
             }
 
-            let mut reflow_input = storage.clone_paragraph(para)?;
-            // A rejected row cannot remain the provenance template for fresh rows:
-            // placement/empty flags describe the stored physical rows, not this
-            // frame's newly carved projection.
-            reflow_input.line_segs.clear();
-            layout_paragraph_in_frame_with_storage(&reflow_input, frame, styles, dpi, storage)?
+            try_fill_frame_after_discarding_stored_rows(para, frame, styles, dpi, storage)?
                 .map(|_| StoredRowResolution::Reflowed)
         })
     })();
@@ -5718,6 +6175,39 @@ pub(crate) fn resolve_stored_line_segs_in_frame_with_storage<S: crate::storage::
         }
     }
     resolved
+}
+
+fn try_fill_frame_after_discarding_stored_rows<S: Storage>(
+    para: &Paragraph,
+    frame: &mut LayoutFrame,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<Option<Vec<LineSeg>>, S::Error> {
+    // 확정된 목록 상자의 마지막 자동 줄이라는 증거만 폭 판정에 전달한다.
+    // 나머지 플래그는 거절한 저장 줄의 기록이므로 새 줄의 기하에 쓰지 않는다.
+    let purpose = if !frame.models_exclusions()
+        && saved_marker_tail_owns_terminal_ink(
+            para,
+            &ParagraphBox::content(frame.horizontal.clone()),
+            styles,
+        ) {
+        FramePurpose::StoredMarkerTailReflow
+    } else {
+        FramePurpose::Body
+    };
+    let mut input = storage.clone_paragraph(para)?;
+    input.line_segs.clear();
+    try_layout_paragraph_in_frame_impl(
+        &input,
+        frame,
+        styles,
+        dpi,
+        true,
+        FrameStart::Scalar(0),
+        purpose,
+        storage,
+    )
 }
 
 /// [#6175] 저장 행의 결손 폭이 어울림 개체의 흐름 폭과 같다고 볼 허용 오차(HWPUNIT).
@@ -6133,6 +6623,62 @@ pub(crate) fn reflow_line_segs(
     super::equation_line_metrics::publish_regenerated_rows(para, styles);
 }
 
+/// 앞 `kept`줄은 그대로 두고, `start`(UTF-16) 글자부터 뒤를 `paragraph_box` 너비로 다시 접는다.
+///
+/// `start`는 저장 줄의 시작이 아니어도 된다. 너비가 다른 단을 거쳐 다시 나눈 각주 조각을
+/// 또 다른 너비의 단으로 이을 때, 앞 단에서 다시 나눈 줄의 시작부터 접는다
+/// (`footnote_frames::refold_note_paragraphs`). 그때 `kept`째 저장 줄은 `start` 앞에서 끝난다.
+pub(crate) fn reflow_line_segs_from(
+    para: &mut Paragraph,
+    kept: usize,
+    start: u32,
+    paragraph_box: ParagraphBox,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    if kept == 0 || kept > para.line_segs.len() || !paragraph_box.is_usable() {
+        return false;
+    }
+    let vertical_pos = para.line_segs.get(kept).map_or_else(
+        || {
+            let last = &para.line_segs[kept - 1];
+            last.vertical_pos + last.line_height + last.line_spacing
+        },
+        |line| line.vertical_pos,
+    );
+    let mut frame = paragraph_box.frame(vertical_pos);
+    let tail = match try_layout_paragraph_in_frame_impl(
+        para,
+        &mut frame,
+        styles,
+        dpi,
+        true,
+        FrameStart::SourceUtf16(start),
+        FramePurpose::Body,
+        &Unbounded,
+    ) {
+        Ok(Some(tail)) if !tail.is_empty() => tail,
+        Ok(_) => return false,
+        Err(never) => match never {},
+    };
+    let tail_metrics = match frame.try_project_space_metrics_since(0, &Unbounded) {
+        Ok(metrics) => metrics,
+        Err(never) => match never {},
+    };
+    let mut lines = para.line_segs[..kept].to_vec();
+    lines.extend(tail);
+    let mut metrics: Vec<_> = para
+        .layout_space_metrics
+        .iter()
+        .filter(|(position, _)| *position < start)
+        .cloned()
+        .collect();
+    metrics.extend(tail_metrics);
+    para.replace_line_segs_with_space_metrics(lines, metrics);
+    super::equation_line_metrics::publish_regenerated_rows(para, styles);
+    true
+}
+
 /// 셀 분할로 저장 폭이 stale해진 문단을 다시 조판한다.
 ///
 /// 한컴은 좁아진 셀에서만 본문 뒤의 inline control을 별도 source line으로 저장한다.
@@ -6200,19 +6746,34 @@ fn reflow_line_segs_impl(
     split_stale_cell_reflow: bool,
     object_line_font_basis: bool,
 ) -> bool {
-    match try_reflow_line_segs_impl(
+    // 한 줄 셀을 편집하면 기존 줄의 소유권도 끝난다. 재생성된 줄은
+    // 저장 후에도 원본 한컴 줄에만 적용하는 자간 판정으로 돌아가지 않는다.
+    let edited_squeeze = paragraph_box.is_usable()
+        && paragraph_box.line_wrap_squeeze()
+        && (preserve_prefix_for_edit.is_some() || para.stored_text_partition_is_dirty());
+    let preserved = match try_reflow_line_segs_impl(
         para,
         paragraph_box,
         styles,
         dpi,
-        preserve_prefix_for_edit,
+        if edited_squeeze {
+            None
+        } else {
+            preserve_prefix_for_edit
+        },
         split_stale_cell_reflow,
         object_line_font_basis,
         &Unbounded,
     ) {
         Ok(result) => result,
         Err(never) => match never {},
+    };
+    if edited_squeeze {
+        for line in &mut para.line_segs {
+            line.tag |= LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+        }
     }
+    preserved
 }
 
 pub(crate) fn try_reflow_line_segs<S: Storage>(
@@ -6291,7 +6852,8 @@ fn try_reflow_line_segs_impl<S: Storage>(
     let (marker_hang_px, indent_px) = list_marker_breaker_box(para, styles, indent_px);
     let available_width_px = (paragraph_box.width_px(dpi) - marker_hang_px).max(1.0);
     // "한 줄로 입력" 문단은 글이 폭을 넘어도 줄을 나누지 않는다.
-    let line_wrap_squeeze = para_style.is_some_and(|style| style.line_wrap_squeeze);
+    let line_wrap_squeeze = paragraph_box.line_wrap_squeeze()
+        || para_style.is_some_and(|style| style.line_wrap_squeeze);
     let available_width_px = if line_wrap_squeeze {
         UNBROKEN_LINE_WIDTH_PX
     } else {
@@ -6351,6 +6913,30 @@ fn try_reflow_line_segs_impl<S: Storage>(
         let text_height_hwp = line_height_hwp;
         let baseline_distance_hwp = baseline_distance_hwp(line_height_hwp);
         let line_spacing_hwp = compute_line_spacing_hwp(ls_type, ls_value, line_height_hwp, dpi);
+        // [#8582] 워드 호환 문서의 줄 상자(기준선·고정 줄 간격).
+        let (line_height_hwp, text_height_hwp, baseline_distance_hwp, line_spacing_hwp) =
+            match word_compat_reframe(
+                styles,
+                ls_type,
+                ls_value,
+                dpi,
+                line_height_hwp,
+                text_height_hwp,
+                line_spacing_hwp,
+            ) {
+                Some(frame) => (
+                    frame.line_height,
+                    frame.text_height,
+                    frame.baseline_distance,
+                    frame.line_spacing,
+                ),
+                None => (
+                    line_height_hwp,
+                    text_height_hwp,
+                    baseline_distance_hwp,
+                    line_spacing_hwp,
+                ),
+            };
         // [Task #1811] 원본 linesegarray 부재(orig=None) 시 합성 seg 에 구현속성
         // 태그를 부여 — vpos 보정 등에서 실제 저장 증거와 구분한다 (컨버터의
         // 합성 lineseg flags=0x8000_0000 관례와 정합).
@@ -6384,6 +6970,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
         // [#9058] 줄 시작은 제어 위치(`control_source_positions`)와 같은 축으로 센다. 제어 앞에
         // 놓인 `controls[]` 밖 슬롯(누름틀 끝·제목 차례 표시)을 빼면 그 뒤 개체가 저장 줄보다
         // 8유닛 앞에서 시작하고, 제어 위치와 비교할 때 한 줄 뒤로 판정된다.
+        let mut seen_object = false;
         let inline_sizes = storage.collect(
             para.controls
                 .iter()
@@ -6397,12 +6984,17 @@ fn try_reflow_line_segs_impl<S: Storage>(
                     Some((start, ctrl))
                 })
                 .filter_map(|(start, ctrl)| {
-                    inline_control_occupied_size_hwp(ctrl, styles, dpi)
+                    let occupied = inline_control_occupied_size_hwp(ctrl, styles, dpi);
+                    // [#8684] 필드 시작 밖의 줄 내용 제어 문자는 첫 개체 앞에서만 센다.
+                    // 개체 뒤 표식이 만드는 꼬리 줄은 이 이슈가 확인한 범위가 아니다.
+                    let marker = matches!(ctrl, Control::Field(_))
+                        || (!seen_object && control_is_line_content_marker(ctrl));
+                    seen_object |= occupied.is_some();
+                    occupied
                         .map(|occupied| (start, Some(occupied)))
                         .or_else(|| {
-                            (matches!(ctrl, Control::Field(_))
-                                || inline_frame_input::is_nonflow_anchor(ctrl))
-                            .then_some((start, None))
+                            (marker || inline_frame_input::is_nonflow_anchor(ctrl))
+                                .then_some((start, None))
                         })
                 }),
         )?;
@@ -6421,7 +7013,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
             let mut line_start = 0u32;
             let mut line_width = 0i32;
             let mut line_height = 0i32;
-            // 필드 시작과 종이층 개체의 앵커는 폭이 없어도 줄의 내용이다. 한/글 2020은 그 뒤
+            // 필드 시작 등 줄 내용 제어 문자(#8684)와 종이층 개체의 앵커는 폭이 없어도 줄의 내용이다. 한/글 2020은 그 뒤
             // 글자처럼 취급 개체가 남은 폭에 들지 않으면 개체를 다음 줄로 넘기고 필드 줄을
             // 글자 높이의 빈 줄로 남긴다(합성 field_over19: 표 바깥 폭이 줄보다 19HU 넓으면
             // 표가 160%·10pt 빈 줄 1600HU 만큼 아래). 줄 맨 앞 개체는 넘쳐도 그 줄에 둔다.
@@ -6484,6 +7076,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
                     };
                 }
                 apply_inline_control_line_height(&mut seg, height_hwp);
+                word_compat_object_row(para, styles, ls_type, dpi, &mut seg, height_hwp);
                 storage.push(&mut new_line_segs, seg)?;
             }
 
@@ -6514,6 +7107,9 @@ fn try_reflow_line_segs_impl<S: Storage>(
             // 빈 문단도 활성 글자 모양의 크기로 줄을 만든다. 앞 문단 LINE_SEG의
             // 치수를 복사하면 TAC 그림 높이까지 상속되므로 vpos 원점만 보존한다.
             let font_size = paragraph_font_size_px(para, styles).unwrap_or(12.0);
+            // [#8582] 워드 호환 문서의 빈 문단은 끝 표지(영문 슬롯 글꼴)의 배율로 잰다.
+            let font_size = word_compat_line_font_size(para, styles, ls_type, 0..0, true)
+                .map_or(font_size, |scaled| font_size.max(scaled));
             let mut seg = make_line_seg(0, font_size);
             if let Some(template) = orig.as_ref() {
                 seg.vertical_pos = template.vertical_pos;
@@ -6529,6 +7125,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
             }
             if let Some(height_hwp) = inline_control_line_height_hwp(para) {
                 apply_inline_control_line_height(&mut seg, height_hwp);
+                word_compat_object_row(para, styles, ls_type, dpi, &mut seg, height_hwp);
             }
             // 덧말만 든 문단도 글자 있는 줄처럼 덧말 높이·기준선·간격을 쓴다(한컴 12.30 저장 줄).
             if let Some((height_hwp, baseline)) =
@@ -6564,16 +7161,46 @@ fn try_reflow_line_segs_impl<S: Storage>(
         // `0..seg_width_hwp`(문단 기준, 미스냅)라 열 기준 렌더 프레임과 어긋났다.
         let mut frame =
             paragraph_box.frame(orig.as_ref().map(|line| line.vertical_pos).unwrap_or(0));
-        if let Some(projected) = try_layout_paragraph_in_frame_impl(
-            para,
-            &mut frame,
-            styles,
-            dpi,
-            true,
-            FrameStart::Scalar(0),
-            FramePurpose::Body,
-            storage,
-        )? {
+        // [#7407] 읽기 경로가 #7416의 과소충전으로 거절하는 저장 줄은 내어쓰기
+        // 비트도 재사용할 수 없다. 같은 프레임에 현재 문단 모양으로 새 줄을 낸다.
+        let discard_stored_rows = if stored_rows_suppress_indentation(
+            &para.line_segs,
+            para_style.map_or(0.0, |style| style.indent),
+        ) && !para.stored_text_partition_is_dirty()
+            && !stored_rows_require_external_geometry(para, &frame, &[], false)
+        {
+            let composed = super::try_compose_paragraph_scoped(
+                para,
+                styles.supplemental_metrics.is_some(),
+                Some(styles),
+                storage,
+            )?;
+            composed.lines.len() == para.line_segs.len()
+                && super::stored_rows_underfill_inside_token_with_storage(
+                    &composed,
+                    para,
+                    paragraph_box.width_px(dpi),
+                    styles,
+                    storage,
+                )?
+        } else {
+            false
+        };
+        let projected = if discard_stored_rows {
+            try_fill_frame_after_discarding_stored_rows(para, &mut frame, styles, dpi, storage)?
+        } else {
+            try_layout_paragraph_in_frame_impl(
+                para,
+                &mut frame,
+                styles,
+                dpi,
+                true,
+                FrameStart::Scalar(0),
+                FramePurpose::Body,
+                storage,
+            )?
+        };
+        if let Some(projected) = projected {
             para.replace_line_segs_with_space_metrics(
                 projected,
                 frame.try_project_space_metrics_since(0, storage)?,
@@ -6582,7 +7209,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
         }
     }
 
-    let mut text_chars = storage.collect(para.text.chars())?;
+    let mut text_chars = storage.collect(styles.body_chars(&para.text))?;
     // 필드는 공백을 건너뛰는 줄 경계가 아닌 원자 토큰이다. 토큰화 전용
     // 필드 마커로 투영하며 원문과 모델 축은 바꾸지 않는다.
     for (position, _) in &para.layout_field_values {
@@ -6592,7 +7219,22 @@ fn try_reflow_line_segs_impl<S: Storage>(
     }
 
     let text_len = text_chars.len();
-    let inline_controls = flow_inline_controls_with_storage(para, styles, storage)?;
+    // The synthesized row for a leading TAC table owns its outer width before
+    // the common fill decides which of its trailing spaces fit on that row.
+    // A floating table shares the host in #9062. Its separate placement already
+    // reserves the space below the inline title and the following text.
+    let inline_controls = if para.line_segs.is_empty()
+        && crate::renderer::tac_table_host_text_is_line_tail(para)
+        && text_chars.iter().all(|ch| *ch == ' ')
+        && !para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Table(table) if !table.common.treat_as_char))
+    {
+        flow_inline_controls_with_tac_tables_with_storage(para, styles, dpi, storage)?
+    } else {
+        flow_inline_controls_with_storage(para, styles, storage)?
+    };
 
     // 문단 스타일에서 들여쓰기 및 줄 나눔 설정 조회 (들여쓰기는 목록 마커를 얹은 값)
     let para_style = styles.para_styles.get(para.para_shape_id as usize);
@@ -6836,6 +7478,7 @@ fn try_reflow_line_segs_impl<S: Storage>(
             })
             .flatten();
     let floating_anchors = floating_anchor_char_font_sizes_with_storage(para, styles, storage)?;
+    let header_footer_anchors = header_footer_anchor_font_sizes(para, styles, storage)?;
     let preserved_prefix_len = preserved_prefix.len();
     let mut new_line_segs: Vec<LineSeg> = preserved_prefix;
     for (line_idx, lb) in line_breaks.iter().enumerate() {
@@ -6850,6 +7493,10 @@ fn try_reflow_line_segs_impl<S: Storage>(
         };
         let fs = if lb.max_font_size > 0.0 && !zero_size_paragraph {
             lb.max_font_size
+        } else if lb.start_idx == text_len && text_chars.last() == Some(&'\n') {
+            // 강제 개행 뒤의 빈 줄은 문단 끝 문자의 크기를 쓴다. 앞 줄의
+            // 가시 글자나 구조 제어문자의 크기를 문단 최대값으로 물려받지 않는다.
+            paragraph_end_font_size_px(para, styles)
         } else {
             paragraph_font_size_px(para, styles).unwrap_or(12.0)
         };
@@ -6860,12 +7507,35 @@ fn try_reflow_line_segs_impl<S: Storage>(
             lb.end_idx == text_len,
             text_len,
         ));
+        let fs = fs.max(floating_anchor_font_size_px(
+            &header_footer_anchors,
+            lb.start_idx..lb.end_idx,
+            line_idx + 1 == line_breaks.len(),
+            text_len,
+        ));
         let fs = if line_idx + 1 == line_breaks.len() {
             fs.max(paragraph_end_font_size_px(para, styles))
         } else {
             fs
         };
+        // [#8582] 워드 호환 문서는 글꼴별 배율로 잰 글자 크기를 줄 높이에 쓴다.
+        let fs = word_compat_line_font_size(
+            para,
+            styles,
+            ls_type,
+            lb.start_idx..lb.end_idx,
+            line_idx + 1 == line_breaks.len(),
+        )
+        .map_or(fs, |scaled| fs.max(scaled));
         let mut text_seg = make_line_seg(utf16_start, fs);
+        if line_idx + 1 == line_breaks.len() {
+            let extra =
+                word_compat_last_line_extra_px(para, styles, ls_type, lb.start_idx..lb.end_idx);
+            if extra > 0.0 {
+                text_seg.line_height += round_px_to_hwpunit(extra, dpi);
+                text_seg.text_height = text_seg.line_height;
+            }
+        }
         // A control assigned its own row after this text prefix owns that
         // row's height only. A terminal anchor can also equal text_len; the
         // general last-line ownership rule must not reserve it in both rows.
@@ -6942,10 +7612,10 @@ fn try_reflow_line_segs_impl<S: Storage>(
 
     if new_line_segs.is_empty() {
         storage.reserve(&mut new_line_segs, 1)?;
-        new_line_segs.push(make_line_seg(
-            0,
-            paragraph_font_size_px(para, styles).unwrap_or(12.0),
-        ));
+        let font_size = paragraph_font_size_px(para, styles).unwrap_or(12.0);
+        let font_size = word_compat_line_font_size(para, styles, ls_type, 0..0, true)
+            .map_or(font_size, |scaled| font_size.max(scaled));
+        new_line_segs.push(make_line_seg(0, font_size));
     }
 
     if forced_inline_line.is_none() && inline_controls.is_empty() {
@@ -7070,6 +7740,35 @@ pub(crate) fn recalculate_section_vpos(
     dpi: f64,
     is_hwp3_variant: bool,
 ) {
+    recalculate_section_vpos_with_start(
+        paragraphs,
+        start_para,
+        ignore_reset_range,
+        SectionReflowStart {
+            stored_end: start_stored_end,
+            retained_origin: None,
+        },
+        styles,
+        dpi,
+        is_hwp3_variant,
+    );
+}
+
+pub(crate) struct SectionReflowStart {
+    pub(crate) stored_end: Option<i32>,
+    pub(crate) retained_origin: Option<i32>,
+}
+
+pub(crate) fn recalculate_section_vpos_with_start(
+    paragraphs: &mut [Paragraph],
+    start_para: usize,
+    ignore_reset_range: Option<std::ops::Range<usize>>,
+    start: SectionReflowStart,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) {
+    let start_stored_end = start.stored_end;
     if paragraphs.is_empty() || start_para >= paragraphs.len() {
         return;
     }
@@ -7185,8 +7884,32 @@ pub(crate) fn recalculate_section_vpos(
             && !is_ignored(pi)
             && prev_stored_bound.is_some_and(|bound| current_start < bound);
 
-        let delta = if is_reset {
-            // 단/쪽 리셋 경계 — 저장 좌표 유지.
+        // [#9620] 편집한 문단의 저장 첫 줄이 앞 자리차지 표의 바깥 상자 끝이면
+        // 그 끝이 글줄 원점을 소유한다. 표 호스트의 줄 전진량만으로 다시 이으면
+        // 개체가 이미 소비한 높이를 잃고 글줄이 표 안으로 올라간다.
+        let follows_stored_float = pi == start_para
+            && !is_ignored(pi)
+            && prev_idx.is_some_and(|owner| {
+                use crate::renderer::float_placement::{
+                    is_para_topbottom_float, para_relative_float_table_host,
+                    stored_float_successor_at_box_end,
+                };
+
+                let host = &paragraphs[owner];
+                owner + 1 == pi
+                    && para_relative_float_table_host(host)
+                    && host.controls.iter().any(|control| {
+                        matches!(control, Control::Table(table)
+                            if is_para_topbottom_float(&table.common)
+                                && table.common.flow_with_text
+                                && matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
+                                && stored_float_successor_at_box_end(host, table, &paragraphs[pi]))
+                    })
+            });
+        let retained_start =
+            pi == start_para && !is_ignored(pi) && start.retained_origin == Some(current_start);
+        let delta = if is_reset || follows_stored_float || retained_start {
+            // 단/쪽 리셋 또는 편집한 글줄의 표 끝 원점은 저장 좌표를 유지한다.
             0
         } else if skipped_unlined && !para_modified {
             // 저장 줄 없는 문단의 높이는 조판이 그때 정하고, 그 자리는 이 문단의 저장
@@ -7230,21 +7953,33 @@ pub(crate) fn recalculate_section_vpos(
         let orig_first = current_start;
         let orig_end = seg_end(&paragraphs[pi]);
 
+        let mut tail_delta = delta;
         if delta != 0 {
-            // 모든 LineSeg의 vpos를 delta만큼 이동
+            let mut saved_line_end = None;
             for seg in &mut paragraphs[pi].line_segs {
+                // [#9593] 바뀌지 않은 문단이 여러 쪽에 걸치면 첫 쪽의 이동량만
+                // 전달한다. 다음 저장 쪽의 줄과 그 뒤 문단은 별도 원점을 쓴다.
+                if !para_modified
+                    && is_original_lineseg
+                    && seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    && saved_line_end.is_some_and(|end| seg.vertical_pos < end)
+                {
+                    tail_delta = 0;
+                    break;
+                }
+                saved_line_end = Some(seg.vertical_pos.saturating_add(seg_advance(seg)));
                 seg.vertical_pos = seg.vertical_pos.saturating_add(delta);
             }
         }
 
         // 다음 문단의 시작 vpos 계산 (이동 후 end = 저장 end + delta)
         if let Some(end) = orig_end {
-            next_vpos = end.saturating_add(delta);
+            next_vpos = end.saturating_add(tail_delta);
         }
         orig_prev_first = Some(orig_first);
         orig_prev_end = orig_end;
         prev_modified = para_modified;
-        prev_delta = delta;
+        prev_delta = tail_delta;
         prev_idx = Some(pi);
         skipped_unlined = false;
         if !para_modified {

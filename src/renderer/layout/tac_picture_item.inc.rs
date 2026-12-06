@@ -77,6 +77,22 @@ impl LayoutEngine {
         // (wrap 처리 포함) 뒤로 옮김. 그 전에는 placeholder 로 default 값 사용.
         let _ = is_single_pic;
         let comp = composed.get(para_index);
+        let owner_line = control_line_seg_index(para, control_index);
+        // 앞 쪽에서 끝난 같은 문단의 표 줄은 다음 쪽 그림의 원점과 전진량에 포함하지 않는다.
+        let restarted_line = owner_line
+            .and_then(|line| line.checked_sub(1))
+            .and_then(|previous| para.line_segs.get(previous..=previous + 1))
+            .filter(|lines| {
+                !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+                    && crate::renderer::typeset::stored_line_restarts_page(&lines[0], &lines[1])
+                    && page_content.column_contents.iter().any(|column| {
+                        matches!(column.items.first(), Some(PageItem::Shape {
+                            para_index: owner, control_index: control,
+                        }) if (*owner, *control) == (para_index, control_index))
+                    })
+            })
+            .map(|lines| &lines[1]);
         // sibling 자리차지 표 예약은 통짜 배치 가정이다 — 표가 분할
         // 이월된 쪽에서는 "문단 시작 + 전체 표 높이"가 단 하단을 넘어
         // tac 그림이 쪽 밖에 그려진다(재현 문서 A 셀 Enter: 로고만
@@ -92,9 +108,13 @@ impl LayoutEngine {
             }
         };
         // [#8441] 저장 줄 사다리로 정한 줄 위치가 있으면 그것이 원점이다.
-        let default_pic_y = stored_line_y.unwrap_or_else(|| {
-            self.compute_tac_picture_shape_y(para, comp, styles, para_y_for_pic, pic_h)
-        });
+        let default_pic_y = if restarted_line.is_some() {
+            y_offset
+        } else {
+            stored_line_y.unwrap_or_else(|| {
+                self.compute_tac_picture_shape_y(para, comp, styles, para_y_for_pic, pic_h)
+            })
+        };
         let para_style_id = comp
             .map(|c| c.para_style_id as usize)
             .unwrap_or(para.para_shape_id as usize);
@@ -213,6 +233,20 @@ impl LayoutEngine {
                 )
             })
         });
+        // 문단의 일부 줄만 이 쪽에 낸 항목도 그 줄에 실린 그림의 줄 전진을 이미 소비한다.
+        // 줄 높이를 여기서 다시 더하면 같은 그림 줄이 두 번 전진한다(07612 52쪽 문단 240:
+        // 저장 vpos 0 으로 되감긴 줄 1 의 글자처럼 취급한 그림 — 뒤 문단 241 이 338px 아래로).
+        let line_owner_item = has_full_para_item
+            || page_content.column_contents.iter().any(|cc| {
+                cc.items.iter().any(|it| {
+                    matches!(
+                        it,
+                        PageItem::PartialParagraph { para_index: pi, start_line, end_line }
+                            if *pi == para_index
+                                && owner_line.is_some_and(|line| *start_line <= line && line < *end_line)
+                    )
+                })
+            });
         // [Task #418/#376] paragraph_layout 의 빈 문단 + TAC Picture 분기에서
         // 이미 ImageNode 가 emit 되어 inline_shape_position 이 등록된 경우,
         // 여기서 또 push 하면 이중 emit 이 된다. 등록된 경우 push 를 스킵하고
@@ -271,6 +305,13 @@ impl LayoutEngine {
             }
         }
 
+        let line_advance = || {
+            restarted_line
+                .or_else(|| para.line_segs.first())
+                .map(|line| hwpunit_to_px(line.line_height + line.line_spacing, self.dpi))
+                .unwrap_or(pic_h)
+        };
+
         if !already_registered && !para_path_draws_picture {
             let bin_data_id = pic.image_attr.bin_data_id;
             let image_data = find_bin_data_bytes(bin_data_content, bin_data_id);
@@ -286,6 +327,7 @@ impl LayoutEngine {
                     crop,
                     original_size_hu,
                     soft_edge_radius_hu: pic.effects.soft_edge_radius,
+                    outer_shadow: pic.outer_shadow(),
                     effect: pic.image_attr.effect,
                     brightness: pic.image_attr.brightness,
                     contrast: pic.image_attr.contrast,
@@ -342,12 +384,7 @@ impl LayoutEngine {
                 // [Task #1151 v9 결함 D] 가로 분배 시퀀스의 중간 picture 는 result_y
                 // 진행 안 함 (y_offset 유지). 시퀀스 마지막 picture 또는 단일 picture
                 // 에서만 advance — 다음 paragraph 가 가로 분배 영역 아래로 진행.
-                if !has_full_para_item {
-                    let line_advance = para
-                        .line_segs
-                        .first()
-                        .map(|ls| hwpunit_to_px(ls.line_height + ls.line_spacing, self.dpi))
-                        .unwrap_or(pic_h);
+                if !line_owner_item {
                     if is_single_pic || is_last_in_seq {
                         // 시퀀스 마지막: state 의 line_height (시퀀스 최대 height) 기반 advance
                         let line_top_y = para_inline_state
@@ -358,22 +395,17 @@ impl LayoutEngine {
                             .get(&para_index)
                             .map(|s| s.line_height)
                             .unwrap_or(pic_h);
-                        result_y = line_top_y + line_advance.max(line_height);
+                        result_y = line_top_y + line_advance().max(line_height);
                     }
                     // 중간 picture: result_y = y_offset (그대로 유지, line 4527 의 default)
                 }
             }
-        } else if !has_real_text && !has_full_para_item {
+        } else if !has_real_text && !line_owner_item {
             // [Task #418/#376] paragraph_layout 가 이미 emit 함 — push 스킵, result_y 만 갱신
             // [Task #462] 동일하게 LINE_SEG 기반 advance 사용
             // [Task #1151 v9 결함 D] 가로 분배 시퀀스의 중간 picture 는 result_y
             // 진행 안 함 (y_offset 유지). 시퀀스 마지막 picture 또는 단일 picture
             // 에서만 advance — 다음 paragraph 가 가로 분배 영역 아래로 진행.
-            let line_advance = para
-                .line_segs
-                .first()
-                .map(|ls| hwpunit_to_px(ls.line_height + ls.line_spacing, self.dpi))
-                .unwrap_or(pic_h);
             if is_single_pic || is_last_in_seq {
                 // 시퀀스 마지막: state 의 line_height (시퀀스 최대 height) 기반 advance
                 let line_top_y = para_inline_state
@@ -384,7 +416,7 @@ impl LayoutEngine {
                     .get(&para_index)
                     .map(|s| s.line_height)
                     .unwrap_or(pic_h);
-                result_y = line_top_y + line_advance.max(line_height);
+                result_y = line_top_y + line_advance().max(line_height);
             }
             // 중간 picture: result_y = y_offset (그대로 유지, line 4527 의 default)
         }
@@ -421,14 +453,29 @@ impl LayoutEngine {
                     text_direction: 0,
                 }],
             };
+            // 캡션은 실제로 그려진 그림 왼쪽에서 시작한다. 글줄이 그린 그림은 등록 자리가
+            // 정렬 계산과 달라 그 자리를 쓴다(한컴 12.30: 글자처럼 취급 그림 바로 아래).
+            let image_x = registered_inline_pos
+                .map(|(registered_x, _)| registered_x)
+                .unwrap_or(pic_x + margin_left);
+            let ext_left = hwpunit_to_px(
+                caption.margin_extension_left(&pic.common.margin) as i32,
+                self.dpi,
+            );
+            let ext_w = hwpunit_to_px(
+                caption.text_width(pic.common.width, &pic.common.margin) as i32
+                    - pic.common.width as i32,
+                self.dpi,
+            )
+            .max(0.0);
             self.layout_caption(
                 tree,
                 col_node,
                 caption,
                 styles,
                 col_area,
-                pic_x,
-                pic_w,
+                image_x - ext_left,
+                pic_w + ext_w,
                 cap_y,
                 bin_data_content,
                 Some(cell_ctx),
@@ -470,6 +517,51 @@ impl LayoutEngine {
                 pic_content_bottom
             });
         result_y
+    }
+}
+
+/// 부분 문단보다 먼저 처리된 Shape 항목은 그림이 빠지지 않도록 단에 예비 그림을 둔다.
+/// 같은 단의 글줄이 원본 그림을 실제로 그렸을 때만 글줄의 배치로 확정한다.
+fn finish_partial_paragraph_pictures(
+    column: &mut RenderNode,
+    fragment_start: usize,
+    para: &Paragraph,
+    section: usize,
+    para_index: usize,
+) {
+    let (earlier, fragment) = column.children.split_at(fragment_start);
+    let inline_pictures = fragment
+        .iter()
+        .filter(|node| matches!(&node.node_type, RenderNodeType::TextLine(_)))
+        .flat_map(|line| &line.children);
+    let mut replaced = Vec::new();
+    for node in inline_pictures {
+        let RenderNodeType::Image(image) = &node.node_type else {
+            continue;
+        };
+        let Some(control) = image.control_index.filter(|&control| {
+            image.section_index == Some(section)
+                && image.para_index == Some(para_index)
+                // 캡션 원점은 별도 Shape 항목의 그림 좌표를 사용한다.
+                && matches!(para.controls.get(control), Some(Control::Picture(picture))
+                    if picture.common.treat_as_char && picture.caption.is_none())
+        }) else {
+            continue;
+        };
+        replaced.extend(earlier.iter().filter_map(|node| {
+            matches!(&node.node_type, RenderNodeType::Image(image)
+                if image.section_index == Some(section)
+                    && image.para_index == Some(para_index)
+                    && image.control_index == Some(control))
+            .then_some(node.id)
+        }));
+    }
+    if !replaced.is_empty() {
+        column.children.retain(|node| {
+            !replaced.contains(&node.id)
+                && !matches!(&node.node_type, RenderNodeType::Rectangle(border)
+                    if border.image_frame_owner.is_some_and(|owner| replaced.contains(&owner)))
+        });
     }
 }
 

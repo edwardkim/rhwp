@@ -14,6 +14,8 @@ impl TypesetEngine {
         para: &Paragraph,
         paragraphs: &[Paragraph],
         styles: &ResolvedStyleSet,
+        composed: &[crate::renderer::composer::ComposedParagraph],
+        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
         section_index: usize,
         has_table: bool,
         picture_host_origin: (usize, u16, f64, bool),
@@ -25,6 +27,8 @@ impl TypesetEngine {
             para,
             paragraphs,
             styles,
+            composed,
+            measured_tables,
             section_index,
             has_table,
             picture_host_origin,
@@ -43,6 +47,8 @@ impl TypesetEngine {
         para: &Paragraph,
         paragraphs: &[Paragraph],
         styles: &ResolvedStyleSet,
+        composed: &[crate::renderer::composer::ComposedParagraph],
+        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
         section_index: usize,
         has_table: bool,
         picture_host_origin: (usize, u16, f64, bool),
@@ -188,6 +194,50 @@ impl TypesetEngine {
                 continue;
             }
             match ctrl {
+                // 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 경로를 타지 않는다
+                // (`decoration_table_beside_inline_row`).
+                // 표 경로와 같은 장식 배치를 쓰되, 앵커는 흐름이 이미 문단 끝까지 전진했으므로
+                // 문단 시작 원점(같은 쪽·단일 때)이다.
+                Control::Table(table)
+                    if !has_table
+                        && crate::renderer::height_measurer::is_non_flow_decoration_table(
+                            table,
+                        ) =>
+                {
+                    let anchor_origin = ((st.pages.len(), st.current_column)
+                        == (picture_host_origin.0, picture_host_origin.1))
+                        .then_some(picture_host_origin.2);
+                    let next_para = paragraphs.get(para_idx + 1);
+                    crate::renderer::typeset::controls::place_decoration_table_with_storage(
+                        st,
+                        para_idx,
+                        ctrl_idx,
+                        para,
+                        table,
+                        next_para,
+                        paragraphs,
+                        self.dpi,
+                        anchor_origin,
+                        |is_column_top| {
+                            self.format_table_with_storage(
+                                para,
+                                para_idx,
+                                ctrl_idx,
+                                table,
+                                measured_tables,
+                                styles,
+                                composed.get(para_idx),
+                                para_idx.checked_sub(1).and_then(|i| paragraphs.get(i)),
+                                next_para,
+                                is_column_top,
+                                storage,
+                            )
+                        },
+                        self,
+                        styles,
+                        storage,
+                    )?;
+                }
                 // [#6266] 비-TAC 양식 개체는 자기 배치(기준·정렬·오프셋)를 갖는
                 // 개체다. 종전에는 IR 에 배치가 없어 무조건 인라인으로 흘렀고,
                 // 쪽 하단 가운데 서식 번호가 제목 줄 안에 그려졌다.
@@ -248,6 +298,44 @@ impl TypesetEngine {
                                 st.defer_stored_frame(crate::renderer::typeset::DeferredStoredFrameControl {
                                     target_page: None,
                                     following_body_para_index: None,
+                                    kind: crate::renderer::typeset::DeferredStoredFrameKind::Picture,
+                                    para_index: para_idx,
+                                    control_index: ctrl_idx,
+                                    placement,
+                                });
+                                continue;
+                            }
+                            let blocked_by_opening_stack =
+                                para_idx.checked_sub(1).and_then(|owner| {
+                                    let previous = paragraphs.get(owner)?;
+                                    let index = previous.controls.len().checked_sub(1)?;
+                                    if !st.current_items.iter().any(|item| {
+                                        matches!(item,
+                                            PageItem::Shape { para_index, control_index }
+                                            if *para_index == owner && *control_index == index
+                                        )
+                                    }) {
+                                        return None;
+                                    }
+                                    crate::renderer::float_placement::picture_after_opening_stack(
+                                        previous,
+                                        para,
+                                        paragraphs.get(para_idx + 1)?,
+                                        *st.paragraph_float_placements.get(&(owner, index))?,
+                                        crate::renderer::px_to_hwpunit(
+                                            st.inline_flow_column().width,
+                                            self.dpi,
+                                        ),
+                                        st.available_height(),
+                                        self.dpi,
+                                    )
+                                });
+                            if let Some(placement) = blocked_by_opening_stack {
+                                // 앞 호스트가 소유한 그림 무리는 2행을 같은 쪽에 쌓고,
+                                // 이 그림과 뒤 빈 문단은 다음 물리 쪽에 둔다(#9698).
+                                st.defer_stored_frame(crate::renderer::typeset::DeferredStoredFrameControl {
+                                    target_page: Some(st.pages.len() + 1),
+                                    following_body_para_index: Some(para_idx + 1),
                                     kind: crate::renderer::typeset::DeferredStoredFrameKind::Picture,
                                     para_index: para_idx,
                                     control_index: ctrl_idx,
@@ -431,20 +519,41 @@ impl TypesetEngine {
                         }
                         // 빈 저장 호스트 앞을 같은 앵커의 겹침 금지 그림들이 닫으면,
                         // 측정한 전체 프레임 예약과 각 그림의 개별 원점을 함께 발행한다.
+                        let opening_picture_stack = st.col_count == 1
+                            && st.current_start_height == 0.0
+                            && st.current_zone_y_offset == 0.0
+                            && matches!(st.current_items.first(),
+                                Some(PageItem::FullParagraph { para_index })
+                                if *para_index == para_idx);
                         if !self.profile.get().session_edited()
                             && (self.profile.get().hwp5_stored_pagination_layout()
                                 || self.profile.get().hwpx_stored_layout())
-                            && (st.pages.len(), st.current_column)
-                                == (picture_host_origin.0, picture_host_origin.1)
+                            && (opening_picture_stack
+                                || (st.pages.len(), st.current_column)
+                                    == (picture_host_origin.0, picture_host_origin.1))
                         {
                             let host_style = styles.para_styles.get(para.para_shape_id as usize);
                             if let Some(placements) =
                                 crate::renderer::float_placement::stored_picture_stack_before_host(
                                     para,
-                                    st.vpos_page_base.unwrap_or(0),
-                                    picture_host_origin.2,
+                                    if opening_picture_stack {
+                                        0
+                                    } else {
+                                        st.vpos_page_base.unwrap_or(0)
+                                    },
+                                    if opening_picture_stack {
+                                        0.0
+                                    } else {
+                                        picture_host_origin.2
+                                    },
                                     host_style.map_or(0.0, |s| s.margin_left),
                                     host_style.map_or(0.0, |s| s.spacing_after),
+                                    opening_picture_stack.then(|| {
+                                        crate::renderer::px_to_hwpunit(
+                                            st.inline_flow_column().width,
+                                            self.dpi,
+                                        )
+                                    }),
                                     self.dpi,
                                 )
                             {
@@ -519,8 +628,11 @@ impl TypesetEngine {
                                 let next = paragraphs.get(para_idx + 1)?;
                                 let host_style = styles.para_styles.get(para.para_shape_id as usize)?;
                                 let next_style = styles.para_styles.get(next.para_shape_id as usize)?;
+                                let previous_spacing_after = styles.para_styles
+                                    .get(previous.para_shape_id as usize)
+                                    .map_or(0.0, |style| style.spacing_after);
                                 crate::renderer::float_placement::stored_picture_before_host_placement(
-                                    previous, para, next, host_style.spacing_after,
+                                    previous, para, next, previous_spacing_after, host_style.spacing_after,
                                     next_style.spacing_before, st.vpos_page_base.unwrap_or(0),
                                     picture_host_origin.2, self.dpi,
                                 ).or_else(|| crate::renderer::float_placement::stored_picture_empty_host_placement(
@@ -697,17 +809,14 @@ impl TypesetEngine {
                                 let hr = hl + hwpunit_to_px(pic.common.width as i32, self.dpi);
                                 // [#7470] 그림 띠에 흡수된 빈 host 줄은 이미 흐름에 더한 문단
                                 // 높이에서 돌려준다(배치 `layout_shape_item` #683 과 같은 판별).
-                                let absorbed_host_line = if pic.caption.is_none() {
+                                let absorbed_host_line =
                                     crate::renderer::absorbed_host_line_return_px(
                                         para,
                                         &pic.common,
                                         host_spacing_before,
                                         host_spacing_after,
                                         self.dpi,
-                                    )
-                                } else {
-                                    0.0
-                                };
+                                    );
                                 let host_line = hwpunit_to_px(
                                     crate::renderer::hwp3_caption_host::line_advance_hwp(
                                         para,

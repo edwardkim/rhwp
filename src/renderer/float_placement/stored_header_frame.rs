@@ -173,7 +173,9 @@ pub(crate) fn stored_rowbreak_opening_uses_host_budget(
         && table.row_count > 1
         && table.outer_margin_top > 0
         && table.caption.is_none()
-        && stored_flow_table_sequence_host(host)
+        && (stored_flow_table_sequence_host(host)
+            || (profile.hwp5_stored_pagination_layout()
+                && crate::renderer::composer::stored_split_float_before_tac_reset(host)))
 }
 
 fn stored_flow_table_sequence_host(host: &Paragraph) -> bool {

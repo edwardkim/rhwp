@@ -3,6 +3,7 @@
 // --dart-define=RHWP_NATIVE_LIBRARY=/absolute/native.so followed by this file.
 import 'dart:convert';
 import 'dart:ffi';
+import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/services.dart';
@@ -106,6 +107,259 @@ void _expectNoPresentationResources(Map<String, Object?> stats) {
 }
 
 void main() {
+  test('queued platform edits follow paragraph breaks once and keep the next preedit', () async {
+    final (document, editor, _) = await _openEditor();
+    if (document.transport.capabilities['imeParagraphBreaks'] != true) {
+      markTestSkipped('Native has no structural IME edits.');
+      return;
+    }
+    TextEditingValue caret(
+      String text, {
+      TextRange composing = TextRange.empty,
+    }) => TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+      composing: composing,
+    );
+    Future<void> insert(String old, String text) => editor.applyDeltas([
+      TextEditingDeltaInsertion(
+        oldText: old,
+        textInserted: text,
+        insertionOffset: old.length,
+        selection: TextSelection.collapsed(offset: old.length + text.length),
+        composing: TextRange.empty,
+      ),
+    ]);
+    await Future.wait([
+      editor.setEditingValue(caret('앞\t😀\r\n')),
+      insert('앞\t😀\r\n', '한'),
+      insert('앞\t😀\r\n한', '글'),
+    ]);
+    expect(editor.error, isNull);
+    expect(editor.value, caret('한글'));
+    expect(document.info!.selection!['focus'], containsPair('paragraph', 1));
+    // A late full-value echo and a following delta may arrive before the
+    // platform processes the replacement text window sent by the client.
+    final revision = document.info!.revision;
+    await editor.setEditingValue(caret('앞\t😀\r\n한글'));
+    expect(document.info!.revision, revision);
+    await editor.setEditingValue(caret('앞\t😀\r\n한글!'));
+    expect(editor.value, caret('한글!'));
+    await Future.wait([
+      editor.setEditingValue(
+        caret('한글!\u2028ㅎ', composing: const TextRange(start: 3, end: 5)),
+      ),
+      editor.setEditingValue(
+        caret('한글!\u2028하', composing: const TextRange(start: 3, end: 5)),
+      ),
+      editor.setEditingValue(caret('한글!\u2028한')),
+    ]);
+    expect(editor.value, caret('한'));
+    expect(document.info!.selection!['focus'], containsPair('paragraph', 2));
+    expect(document.info!.compositionId, isNull);
+    expect(editor.error, isNull);
+  }, skip: _missingLibraries ? _skipReason : false);
+
+  test('queued platform control bytes preserve surrounding text and UTF-16 selection', () async {
+    final (_, editor, _) = await _openEditor();
+    TextEditingValue caret(String text) => TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    await Future.wait([
+      editor.setEditingValue(caret('한\u0000😀\u0080')),
+      editor.setEditingValue(caret('한\u0000😀\u0080글')),
+    ]);
+    expect(editor.value, caret('한😀글'));
+    expect(editor.error, isNull);
+  }, skip: _missingLibraries ? _skipReason : false);
+
+  for (final replacement in ['하', '한']) {
+    test(
+      'moving selection outside composing $replacement settles it once',
+      () async {
+        final (document, editor, _) = await _openEditor();
+        const baseline = TextEditingValue(
+          text: '앞😀뒤',
+          selection: TextSelection.collapsed(offset: 3),
+        );
+        const composing = TextRange(start: 3, end: 4);
+        const preview = TextEditingValue(
+          text: '앞😀하뒤',
+          selection: TextSelection.collapsed(offset: 4),
+          composing: composing,
+        );
+        const outside = TextSelection(baseOffset: 5, extentOffset: 1);
+        await editor.setEditingValue(baseline);
+        await editor.setEditingValue(preview);
+        expect(document.info!.compositionId, isNotNull);
+
+        // The system can move both selection ends and still report the old
+        // composing range. It can also supply the final syllable in that edit.
+        final moved = TextEditingValue(
+          text: '앞😀$replacement뒤',
+          selection: outside,
+          composing: composing,
+        );
+        await editor.applyDeltas([
+          if (replacement == '하')
+            const TextEditingDeltaNonTextUpdate(
+              oldText: '앞😀하뒤',
+              selection: outside,
+              composing: composing,
+            )
+          else
+            TextEditingDeltaReplacement(
+              oldText: preview.text,
+              replacementText: replacement,
+              replacedRange: composing,
+              selection: outside,
+              composing: composing,
+            ),
+        ]);
+        final settled = moved.copyWith(composing: TextRange.empty);
+        expect(editor.value, settled);
+        expect(document.info!.compositionId, isNull);
+        expect(
+          document.info!.selection!['anchor'],
+          containsPair('scalarOffset', 4),
+        );
+        expect(
+          document.info!.selection!['focus'],
+          containsPair('scalarOffset', 1),
+        );
+
+        // A late full-value echo must not re-open the composition or cause an
+        // extra undo entry. The next delta uses that platform value as oldText.
+        final revision = document.info!.revision;
+        await Future.wait([
+          editor.setEditingValue(moved),
+          editor.applyDeltas([
+            TextEditingDeltaReplacement(
+              oldText: moved.text,
+              replacementText: '글',
+              replacedRange: const TextRange(start: 1, end: 5),
+              selection: const TextSelection.collapsed(offset: 2),
+              composing: TextRange.empty,
+            ),
+          ]),
+        ]);
+        expect(editor.error, isNull);
+        expect(editor.value.text, '앞글');
+        expect(editor.value.composing, TextRange.empty);
+        expect(document.info!.revision, revision + 1);
+        await editor.command('undo');
+        expect(editor.value, settled);
+        await editor.command('undo');
+        expect(editor.value, baseline);
+      },
+      skip: _missingLibraries ? _skipReason : false,
+    );
+  }
+
+  test(
+    'owner drains a burst of replies and finishes close with work queued',
+    () async {
+      final transport = await NativeOwnerTransport.connect(
+        dispatcherLibrary: _ownerLibrary,
+        nativeLibrary: _nativeLibrary,
+      );
+      addTearDown(transport.close);
+      final worker = await transport.createWorker();
+      Future<Map<String, Object?>> status() =>
+          transport.hostRequest({'op': 'workerStatus', 'worker': worker});
+      final replies = await Future.wait(List.generate(40, (_) => status()));
+      expect(replies.every((reply) => reply['ok'] == true), isTrue);
+      final pending = List.generate(
+        40,
+        (_) => expectLater(status(), throwsA(isA<NativeDisposedException>())),
+      );
+      await transport.close();
+      await Future.wait(pending);
+    },
+    skip: _missingLibraries ? _skipReason : false,
+  );
+
+  for (final format in ['hwpx', 'hwp']) {
+    test(
+      '$format save/reopen twice preserves baseline and accepted Hangul preedit',
+      () async {
+        final (document, editor, _) = await _openEditor();
+        final directory = await Directory.systemTemp.createTemp(
+          'rhwp-ime-save-',
+        );
+        addTearDown(() => directory.delete(recursive: true));
+        final path = '${directory.path}/document.$format';
+        final files = NativeFileStore(document);
+        final lifecycle = NativeDocumentLifecycle(
+          document: document,
+          files: files,
+          settleInput: editor.focusLost,
+          confirmUnsaved: (_) async => NativeUnsavedDecision.cancel,
+          chooseSavePath: () async => path,
+        );
+        addTearDown(lifecycle.dispose);
+        const baseline = '기존 본문 ';
+        const firstText = '$baseline한';
+        await editor.setEditingValue(
+          TextEditingValue(
+            text: baseline,
+            selection: TextSelection.collapsed(offset: baseline.length),
+          ),
+        );
+        await editor.setEditingValue(
+          TextEditingValue(
+            text: firstText,
+            selection: TextSelection.collapsed(offset: firstText.length),
+            composing: TextRange(start: baseline.length, end: firstText.length),
+          ),
+        );
+        expect(document.info!.compositionId, isNotNull);
+        expect(await lifecycle.save(), isTrue);
+        expect(document.info!.compositionId, isNull);
+        expect(document.info!.isDirty, isFalse);
+        await files.openPath(path);
+        final reopened = NativeEditorController(document);
+        addTearDown(reopened.dispose);
+        await reopened.initialize();
+        expect(reopened.value.text, firstText);
+        expect(reopened.value.composing, TextRange.empty);
+
+        const secondText = '$firstText글';
+        await reopened.setEditingValue(
+          TextEditingValue(
+            text: secondText,
+            selection: TextSelection.collapsed(offset: secondText.length),
+            composing: TextRange(
+              start: firstText.length,
+              end: secondText.length,
+            ),
+          ),
+        );
+        expect(document.info!.compositionId, isNotNull);
+        final secondLifecycle = NativeDocumentLifecycle(
+          document: document,
+          files: files,
+          settleInput: reopened.focusLost,
+          confirmUnsaved: (_) async => NativeUnsavedDecision.cancel,
+          chooseSavePath: () async =>
+              throw StateError('The reopened document must retain its path.'),
+        );
+        addTearDown(secondLifecycle.dispose);
+        expect(await secondLifecycle.save(), isTrue);
+        expect(document.info!.compositionId, isNull);
+        expect(document.info!.isDirty, isFalse);
+        await files.openPath(path);
+        final reopenedAgain = NativeEditorController(document);
+        addTearDown(reopenedAgain.dispose);
+        await reopenedAgain.initialize();
+        expect(reopenedAgain.value.text, secondText);
+        expect(reopenedAgain.value.composing, TextRange.empty);
+        expect(document.info!.isDirty, isFalse);
+      },
+      skip: _missingLibraries ? _skipReason : false,
+    );
+  }
   test(
     'real Dart owner IME composes Hangul once and preserves scalar selections',
     () async {

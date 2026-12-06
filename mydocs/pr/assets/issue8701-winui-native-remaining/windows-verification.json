@@ -1,0 +1,128 @@
+{
+  "source": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc",
+  "nativeAbiCases": [
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "accessibility",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "file-store",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "search",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "clipboard",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "cell-paragraph",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "commands",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "ime",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "equation",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "shapes",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "paragraph-style",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "picture",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "pdf",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    },
+    {
+      "librarySha256": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+      "exitCode": 0,
+      "case": "font-raster",
+      "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc"
+    }
+  ],
+  "protectedCell": {
+    "selection": true,
+    "copy": true,
+    "replaceRejected": true,
+    "cutRejected": true,
+    "revisionUnchanged": true,
+    "bodyUnchanged": true,
+    "dirty": false
+  },
+  "fontRaster": {
+    "installedSkiaFamilies": 773,
+    "selectedFamily": "Arial",
+    "beforeRedPixels": 0,
+    "afterRedPixels": 443,
+    "undoRedPixels": 0
+  },
+  "managedChecks": [
+    "managed-editor",
+    "managed-table",
+    "managed-local-agent",
+    "native-worker"
+  ],
+  "package": {
+    "executableBytes": 360448,
+    "files": 453,
+    "deploymentBytes": 245799809,
+    "excludedRuntimeFiles": 0,
+    "nativeLibrary": "9B21D6CE0C9C6ABF4B9C08C94895987F1E8D7127C6B55E17E68FBCC88EC2836B",
+    "sourceRevision": "bc72f1fb3fd11cdea8009758dd4ff162fbef0ffc",
+    "executable": "2EC72ABF4FB7A6E8C8C8D8BFEF8DCC7AD3E272D592BF699D306D78478795C276"
+  },
+  "guiCases": [
+    "open-and-uia",
+    "property-windows",
+    "document-shell-drop",
+    "viewport-and-cell-selection",
+    "text-unit-clicks",
+    "font-color",
+    "picture-drop-and-properties",
+    "korean-ime",
+    "rich-editing",
+    "virtual-print"
+  ],
+  "printedPageInspection": "한 쪽으로 출력된 Microsoft Print to PDF 파일을 확대해 입력의 둘째 쪽 표식 731을 확인했습니다.",
+  "printedPageSha256": "c2bb77b8a9318b5a484dede7240be9c87db856abd8bf1108492bb4652a9160f0"
+}

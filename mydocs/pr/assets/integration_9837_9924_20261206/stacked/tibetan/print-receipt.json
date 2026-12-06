@@ -1,0 +1,43 @@
+{
+  "source_sha256": "70ea585951931c229cd1e4bddf8d591950c3b959196beeab643e184a9e194fd5",
+  "sha256": "4d0be9a4c4631ab24b8a8c84c3fedfbf9df2aebe5ff3d29b454b87ef2b01dff1",
+  "size": 10854,
+  "job_id": "b10a1f61-34f0-4c81-a41d-ab338562f66b",
+  "engine": 2024,
+  "status": {
+    "job_id": "b10a1f61-34f0-4c81-a41d-ab338562f66b",
+    "status": "succeeded",
+    "stage": "completed",
+    "engine": "2024",
+    "error_code": null,
+    "terminal": true
+  },
+  "result": {
+    "job_id": "b10a1f61-34f0-4c81-a41d-ab338562f66b",
+    "status": "success",
+    "engine": "2024",
+    "engine_profile": "2024",
+    "hancom_version": "13.0.0.4225",
+    "backend": "hwp-managed-direct-dll-host",
+    "pdf_page_count": 1,
+    "worker_bits": 32,
+    "input_preprocess": "none",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up"
+  },
+  "server": {
+    "job_id": "b10a1f61-34f0-4c81-a41d-ab338562f66b",
+    "status": "success",
+    "size": 10854,
+    "sha256": "4d0be9a4c4631ab24b8a8c84c3fedfbf9df2aebe5ff3d29b454b87ef2b01dff1",
+    "engine": "2024",
+    "engine_profile": "2024",
+    "hancom_version": "13.0.0.4225",
+    "backend": "hwp-managed-direct-dll-host",
+    "pdf_page_count": 1,
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "worker_bits": 32,
+    "input_preprocess": "none"
+  }
+}

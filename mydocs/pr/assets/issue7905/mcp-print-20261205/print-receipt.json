@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+      "input_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+      "pdf": "pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf",
+      "pdf_sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "8b5fa513-bf6b-47ef-b3d0-7a71f0436e57",
+        "print_result": {
+          "job_id": "8b5fa513-bf6b-47ef-b3d0-7a71f0436e57",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 6,
+          "bytes": 288764
+        },
+        "download_result": {
+          "job_id": "8b5fa513-bf6b-47ef-b3d0-7a71f0436e57",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 6,
+          "size": 288764,
+          "sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4"
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    }
+  ]
+}

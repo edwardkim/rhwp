@@ -1,0 +1,46 @@
+{
+  "apple_sdk": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk",
+  "head": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "steps": [
+    {
+      "tool": "rustup",
+      "exit": 0,
+      "seconds": 0.34
+    },
+    {
+      "tool": "clang++",
+      "exit": 0,
+      "seconds": 3.9
+    },
+    {
+      "tool": "clang++",
+      "exit": 0,
+      "seconds": 0.73
+    },
+    {
+      "tool": "clang++",
+      "exit": 0,
+      "seconds": 1.84
+    },
+    {
+      "tool": "clang++",
+      "exit": 0,
+      "seconds": 2.01
+    },
+    {
+      "tool": "clang++",
+      "exit": 0,
+      "seconds": 6.73
+    },
+    {
+      "tool": "rhwp_cv_closed_status_test",
+      "exit": 0,
+      "seconds": 2.07
+    },
+    {
+      "tool": "rhwp_metal_view_animation_test",
+      "exit": 0,
+      "seconds": 0.5
+    }
+  ]
+}

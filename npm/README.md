@@ -1,6 +1,6 @@
 # @rhwp/core
 
-> **0.9.1 배포 준비:** 최신 변경·기여자·지원 범위는 [릴리즈 노트](https://github.com/edwardkim/rhwp/blob/main/mydocs/release/release_notes_v0.9.1.md)를 참고하세요. 실제 설치 가능 버전은 해당 배포 채널에서 확인합니다.
+> **0.9.2 배포 준비:** 최신 변경·기여자·지원 범위는 [릴리즈 노트](https://github.com/edwardkim/rhwp/blob/main/mydocs/release/release_notes_v0.9.2.md)를 참고하세요. 실제 설치 가능 버전은 해당 배포 채널에서 확인합니다.
 
 **알(R), 모두의 한글** — 브라우저에서 HWP/HWPX 파일을 열어보세요
 
@@ -18,7 +18,7 @@ HWP/HWPX 파일을 파싱하고 SVG로 렌더링하는 저수준 API를 제공�
 | **@rhwp/core** (이 패키지) | WASM 파서/렌더러 — 직접 API 호출 |
 | **@rhwp/editor** | 완전한 에디터 UI — iframe 임베드 |
 
-## v0.9.1 (배포 준비)
+## v0.9.2 (배포 준비)
 
 PDF 가져오기·JBIG2·JPEG 2000·ICC 색 변환이 기본 포함됩니다. 암호 PDF 인증,
 선택 쪽·편집 배치·자원 프로필과 쪽별 Worker 진행률을 제공합니다.
@@ -149,7 +149,7 @@ const doc = new HwpDocument(new Uint8Array(await resp.arrayBuffer()));
 
 일반 빌드는 PDF·JBIG2·JPEG 2000·ICC와 예산 있는 xref 복구를 포함합니다.
 초기화 뒤 `JSON.parse(HwpDocument.getPdfImportSupport())`로 실제 지원을 확인합니다.
-0.9.1 게시 전에는 같은 checkout의 `pkg/`를 사용합니다. JS와 WASM의 버전을 맞춥니다.
+0.9.2 게시 전에는 같은 checkout의 `pkg/`를 사용합니다. JS와 WASM의 버전을 맞춥니다.
 
 ```javascript
 const doc = HwpDocument.importPdf(pdfBytes, {

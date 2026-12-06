@@ -8,6 +8,8 @@
 
 - 기여 구현과 제출은 [CONTRIBUTING.md](CONTRIBUTING.md)의 변경 범위별 절차를 따른다.
   외부 기여자에게 메인터너 전용 review/오늘할일 문서를 제출 조건으로 요구하지 않는다.
+- 저장 파서·직렬화기의 필드나 레코드 배치 변경은 이전 rhwp 릴리스 저장본을 영향받는 배치별로
+  열고 편집·재저장한 뒤 값의 보존을 확인한다. [기여자 반복 저장 검증](CONTRIBUTING.md#편집저장열기-기능과-반복-저장-검증)을 따른다.
 - 메인터너 검토, merge와 후속 처리는
   [PR review workflow](mydocs/manual/pr_review_workflow.md)와
   [자식 문서 선택표](mydocs/manual/pr_review/README.md)를 먼저 따른다.
@@ -32,6 +34,13 @@
   별도 정리 지시나 재승인 없이 자동 삭제하며 추가 백업·압축·이관을 하지 않는다. debug는 빌드·테스트 사용 종료 후
   삭제하며, 상세 범위·실제 사용 판정·완료 검증은 [종료 정리](mydocs/manual/pr_review/post_merge.md#77-branch-worktree-검토-전용-target-정리)를 따른다.
 
+## 이슈 개선 착수
+
+이슈 상태 확인이나 일괄 분류에서 실제 개선으로 전환하면 **원인 조사·구현 전에 GitHub
+담당자(assignee)를 지정하고 다시 조회해 확인한다.** 기존 브랜치에서 이어서 작업하거나 여러
+이슈를 한 PR에서 해결해도 개선하는 이슈마다 적용한다. 기존 담당 확인, 지정 계정과 권한에
+따른 절차는 [공통 이슈 작업 절차](mydocs/manual/codex/docs_and_git_workflow.md#issue-workflow)를 따른다.
+
 ## 이슈 작업 브랜치 명명
 
 이슈 작업 브랜치는 **`task/<이슈번호>-<영문 설명>`**으로 명명한다.
@@ -42,6 +51,14 @@
 `review/integration-<대표 이슈번호>-<설명>`을 사용한다. 대표 이슈가 없으면 이슈 번호 대신
 `YYYYMMDD`를 쓴다. 원본 head 보존·SHA 기록 등은
 [체리픽 통합 브랜치 명명](mydocs/manual/codex/docs_and_git_workflow.md#외부-pr-검토와-체리픽-통합-브랜치-명명)을 따른다.
+
+## 최신 devel 비교용 빌드
+
+- 로컬 `devel`이 최신 `upstream/devel`과 같으면 기본 rhwp 작업공간에서 기준을 빌드한다. 비교용
+  임시 worktree 생성을 생략하고, 후보 빌드 전에 Native 실행 파일과 WASM 패키지를
+  `output/pr-review/<검토명>/base-tools/`에 고정한다.
+- 기준 source SHA·빌드 옵션·산출물 SHA-256이 일치하는 기존 결과를 재사용한다.
+  [기준 빌드 보존 절차](mydocs/manual/pr_review/local_validation.md#최신-devel-비교용-빌드-보존)를 따른다.
 
 ## PR 제출 전 검증과 Draft 제한
 
@@ -64,14 +81,27 @@ head CI와 충돌 해소를 확인한 뒤 신규 PR을 진행한다. **새 PR �
 4.3과 해당 보조 절차의 필수 검증을 빠짐없이 완료한 뒤 일반 Open PR을 제출한다. 실패·미실행을
 PR CI나 Draft로 우회하지 않는다. Draft는 특별한 조기 논의·WIP 목적을 작업지시자가 명시적으로
 승인한 경우만 허용하고 목적·미완료 항목·완료 계획을 본문에 적는다. 번호 확보·CI 대기는 사유가 아니다.
+렌더러·조판·글꼴 공급·Native 출력 또는 관련 Skia 회귀를 바꾼 새 제출 후보는
+[CI와 같은 Native Skia 사전 검사](mydocs/manual/pr_review/local_validation.md#ci와-같은-native-skia-사전-검사)의
+라이브러리·통합 모듈 실행 결과를 남긴다.
 Docker는 필수 설치 조건이 아니며 [환경별 fresh WASM 경로](mydocs/manual/pr_review/local_validation.md#환경에-따른-fresh-wasm-검증)의
 Docker 또는 호스트 빌드를 선택해 동일한 필수 검증을 완료한다.
 
 조판에 영향을 주는 변경이 포함된 PR은 일반 기여자를 포함하여 제출 전 최종 head에서
-행정업무운영 편람 HWPX Native 383쪽 `--handbook-gate`를 실행해 통과한다. 지원 웹폰트를
-사용할 수 있으며 비공개 원본 OTF 보유는 요구하지 않는다. 정본 보호 TSV 전체의 특별 하락 금지
+행정업무운영 편람 HWPX Native 383쪽을 정본에 대조해 통과한다. 같은 조건의 정본 보호 전쪽
+결과가 있으면 그 TSV를 제출하고, 없으면 `--handbook-gate`를 실행한다. 지원 웹폰트를 사용할 수
+있으며 비공개 원본 OTF 보유는 요구하지 않는다. 정본 보호 TSV 전체의 특별 하락 금지
 검증은 통합 담당 collaborator·maintainer에게만 추가 적용한다. 일반 Visual Sweep에서는 자동 실행하지 않으며,
 실행과 판정은 [로컬 사전 검증](mydocs/manual/pr_review/local_validation.md)을 따른다.
+통합 담당자는 첫 전쪽 실행 전에 [동명 글꼴과 실제 사용 글리프 확인](mydocs/manual/verification/visual_sweep_guide.md#동명-글꼴과-실제-사용-글리프-확인)의
+절차로 수용 당시 공급 파일과 실제 사용 프로그램을 대조한다.
+
+정본 보호는 기본 검증 환경 한 곳에서 등록 문서의 Native·fresh WASM 전쪽을 검사한다.
+OS 전용 경로 변경, 확인된 OS별 출력·공급 차이 또는 작업 지시가 있을 때 해당 환경의 영향 범위를
+추가 검증한다. [정본 보호 TSV의 공식 표시값 보존](mydocs/manual/verification/visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)을 따른다.
+공급과 실제 선택에 [글꼴 공급 매니페스트](mydocs/verification/protected-font-supply/manifest.json)의
+파일명·SHA-256 제외 목록을 적용한다. `RHWPLegacyEquation-Original.otf`와 `HYHWPEQ.TTF` 1.10을
+제외하며, 수식 글꼴은 문서에 지정한 `HYHWPEQ.TTF` 1.13을 공급한다.
 
 ## 리뷰어 지정 후 추가 커밋 제한
 
@@ -91,12 +121,23 @@ Docker 또는 호스트 빌드를 선택해 동일한 필수 검증을 완료한
 CI 성공으로 대체하지 않는다. 후퇴·필수 증거 부족이 남으면 PR 생성·승인·통합을 보류한다.
 [공통 검증 절차](mydocs/manual/pr_review/local_validation.md#리베이스로-반영한-pr의-기능-보존-검증)를 따른다.
 
+체리픽 통합 PR은 각 원 PR의 제출 TSV를 최종 후보와 페이지별로 대조한다. 원 PR보다 낮은 쪽은
+같은 조건으로 다시 검사하고 원인을 해결한 뒤 제출·승인·병합한다.
+[원 PR 대비 시각 하락 확인](mydocs/manual/pr_review/multi_pr_update_branch.md#원-pr-대비-시각-하락-확인)을 따른다.
+
 ## 페이지별 TSV와 PR 재검토 필수 조건
 
 조판·렌더링에 영향을 주는 변경은 **검증 대상 각 문서의 전체 페이지 TSV를 먼저 산출**한다.
 `silhouette_raw_match_percent`(색상 경계 보정 전2px 내용 실루엣 일치율)를 페이지별로 확인하며,
 **한 페이지라도 90% 미만이면 PR을 재검토한다.** 평균값이나 대표 페이지의 높은 점수로
-미달 쪽을 상쇄하지 않는다. 정확히 90%는 통과한다.
+미달 쪽을 상쇄하지 않는다. 정확히 90%는 자동 검사 하한을 충족한다.
+
+**조판·렌더링 변경은 Native와 fresh WASM 양쪽에서 전쪽 98% 이상으로 보정한 뒤 PR을 제출한다.**
+가능한 쪽은 100%까지 개선한다. 제출 기준은 TSV의 소수 둘째 자리 표시값으로 판정한다.
+동일한 글꼴을 확보해 적용할 수 없어 그 글꼴 차이만 남은 쪽은
+예외로 검토한다. 기준 글꼴·실제 사용 글꼴·공급 시도·영향 쪽과 확대 비교를 기록하며, 줄바꿈·쪽수·내용·배치
+차이가 함께 있으면 먼저 해결한다.
+[페이지별 제출 판정](mydocs/manual/verification/visual_verification_governance.md#페이지별-tsv와-pr-재검토-필수-조건)을 따른다.
 
 `re_review_required` 상태에서는 새 PR 생성과 열린 PR의 승인·통합을 보류한다.
 작성자는 원본·독립 한컴 Print PDF·overlay를 대조해 원인을 수정하고 새 head에서 다시 산출한다.
@@ -214,7 +255,8 @@ CI 성공으로 대체하지 않는다. 후퇴·필수 증거 부족이 남으�
 독립 PDF와 직접 확대 판독까지 완료됐으면, 해당 쪽의 독립 기대 좌표를 ±2px 오차로 유지·추가할 수 있다.
 양쪽 raw가 소수 둘째 자리에서 각각 100.00%로 표시되는 쪽은 ±1px도 선택할 수 있다.
 100.00%라는 이유만으로 좌표 검사나 전쪽 검사를 의무화하지 않는다.
-문서 전체가 98% 이상일 필요는 없다. [페이지별 px 회귀 조건](mydocs/manual/pr_review/visual_fixture_evidence.md#완료-페이지의-98-이상-실루엣과-px-좌표-회귀)을 따른다.
+좌표 검사 자격은 해당 페이지에서 판정하며 PR 제출에는 위 전쪽 시각 기준을 적용한다.
+[페이지별 px 회귀 조건](mydocs/manual/pr_review/visual_fixture_evidence.md#완료-페이지의-98-이상-실루엣과-px-좌표-회귀)을 따른다.
 문서마다 변경한 핵심 위치를 보호하며, 같은 핵심 동작을 검증할 수 있는 완료 페이지는
 Native/fresh WASM 양쪽 raw 일치율의 최솟값이 **100% → 99%대 → 98%대**인 순서로 우선 선정한다.
 표 시작·이어받기·종료·후속 본문·수식·각주 등 해당 변경의 중요한 경계도 검사에 포함한다.
@@ -281,7 +323,7 @@ SHA-256·이전/보존 경로·활성 유지/제거 목록·복원 조건을 기
   Native/fresh WASM과 base/후보는 하위 폴더나 파일명으로 구분한다. 실행 로그·중간 JSON은 커밋하지 않는다.
   [TSV 원본 보존·링크](mydocs/manual/verification/visual_sweep_guide.md#tsv-원문-본문-삽입과-저장소-링크)를 따른다.
 - 페이지별 TSV 명령·저장 위치는 [「실루엣 보조값만 빠르게 TSV 산출」](mydocs/manual/verification/visual_sweep_guide.md#실루엣-보조값만-빠르게-tsv-산출)를 따른다. Native/fresh WASM 예제를 각각 실행한다.
-  검증 대상 전체 페이지의 Native/fresh WASM TSV에서 최저값·90% 미만·누락 쪽을 기록하고,
+  검증 대상 전체 페이지의 Native/fresh WASM TSV에서 최저값·98% 미만·누락 쪽을 기록하고,
   미달/구조 차이/대표 경계만 비교 PNG를 추가 생성해 직접 판독한다. 대표 PR 이미지 제출은 유지한다.
   실루엣 계산 방법·이진화 원값·색상 경계 대조 픽셀 수도 함께 기록한다.
   TSV 성공·`not_evaluated`만으로 승인하지 않으며 각주 수량·문단 소속·누락·중복·전체 쪽수를 별도 검증한다.
@@ -318,8 +360,9 @@ SHA-256·이전/보존 경로·활성 유지/제거 목록·복원 조건을 기
   차트 뒤 캡션 위치를 한컴 PDF에서 확인하고, 값 변경 후 낡은 미리보기 반례를 검사한다.
   상세 분류는 [차트 OLE v1 경계](mydocs/tech/chart_ole_v1_boundary.md)를 따른다.
   검증 대상 TSV의 한 페이지라도 **90% 미만** 또는 측정 불가이면 작성자가 자기 branch에서
-  원인을 재검토·수정하고 새 head로 재실행한다. **정확히 90%는 통과**한다.
-  해결 불가능한 실제 글꼴 문제는 [PR 제출 예외 계약](mydocs/manual/verification/visual_sweep_guide.md#해결-불가능한-글꼴의-pr-제출-예외)의
+  원인을 재검토·수정하고 새 head로 재실행한다. 정확히 90%는 자동 검사 하한을 충족하며,
+  제출에는 위의 전쪽 98% 기준을 적용한다.
+  동일한 글꼴을 확보해 적용할 수 없고 그 글꼴 차이만 남았다면 [PR 제출 예외 계약](mydocs/manual/verification/visual_sweep_guide.md#해결-불가능한-글꼴의-pr-제출-예외)의
   JSON 증거를 `--font-mismatch-evidence`로 기록해 `font_mismatch_exception`으로 90% 미만이어도 제출할 수 있다.
   측정 불가·쪽수 불일치·배치 차이는 면제하지 않는다.
   PDF와 rhwp의 표 괘선·문단 시작·그림 경계를 같은 좌표계에서 대조하고 위치 차이는 먼저 고친다(#7359 p14).
@@ -337,12 +380,13 @@ SHA-256·이전/보존 경로·활성 유지/제거 목록·복원 조건을 기
 - 완료 보고 전에 [구현 주장과 검증 증거의 대조](AGENTS.md#구현-주장과-검증-증거의-대조)를 수행한다.
   증적의 존재뿐 아니라 실제 검사 항목이 PR 본문의 주장을 입증하는지 확인한다. 부족한 필수 근거는
   자료 확보·추가 실행으로 보완하고 보정·재검증까지 완료한 뒤 PR을 제출한다. 메인터너 보정에도 적용한다.
-- 원본과 대응하는 유효한 한컴 PDF가 있으면 재사용한다. PDF 형식 버전, Creator의 한컴 연도나
-  `0.0.0.0` 표기만으로 기준을 폐기하거나 MCP 재변환을 요구하지 않는다. 형식 버전·생성 제품
-  정보·MCP engine을 구분하고 공통 기준 PDF 재사용 절차를 따른다.
-  일반 기여자에게 메인터너 MCP 사용을 요구하지 않는다. 렌더링 검증에 필요한 기준 PDF가 없으면
-  기여자가 검증 대상 한컴 버전에서 직접 PDF를 출력해 원본 HWP/HWPX와 함께 첨부한다.
-  여러 한컴 버전의 동작을 주장하면 해당 버전별 PDF와 실제 생성 환경을 구분해 제출한다.
+- 공식 기준 PDF는 한컴 2020·2024의 `Hancom PDF` 인쇄본을 기본으로 수용한다.
+  MCP가 인쇄 오류를 검출해 같은 엔진의 검증된 PDF 저장본을 반환하면
+  [한컴 Print 버그 예외](mydocs/manual/verification/visual_verification_governance.md#한컴-print-오류-시-mcp-대체-저장본-수용)를 기록하고 Visual Sweep을 계속한다.
+  전쪽 TSV·쪽수·일치율·확대 판독 기준은 유지한다. Cairo 출력은
+  원본 저장 제품에 맞는 MCP 엔진으로, `Creator: Hwp 2022` 출력은 MCP 2024로 다시 인쇄한다.
+  일반 기여자는 한컴 2020 또는 2024에서 직접 인쇄한 PDF와 원본 HWP/HWPX를 함께 첨부한다.
+  [기준 PDF 재사용·재출력](mydocs/manual/pr_review/visual_fixture_evidence.md#35-시각-검증-원칙) 절차를 따른다.
   [시각 증적 정책](mydocs/manual/pr_review/visual_fixture_evidence.md)에 따라
   보존용 증거와 임시 로그/중간 산출물을 분리한다.
 - 작성자 검증은 CONTRIBUTING의 현재 범위별 게이트를 충족한다. Rust 변경을 native Clippy와

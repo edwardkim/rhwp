@@ -6,26 +6,48 @@
 pub mod accessibility;
 pub mod clipboard;
 pub mod commands;
+pub mod editable_object;
 pub mod editor;
 pub mod fonts;
 #[cfg(all(feature = "native-skia-d3d", target_os = "windows"))]
 pub mod gpu_d3d;
-#[cfg(all(feature = "native-skia-gl", target_os = "linux"))]
+#[cfg(all(
+    feature = "native-skia-gl",
+    any(target_os = "linux", target_os = "android")
+))]
 pub mod gpu_gl;
-#[cfg(all(feature = "native-skia-metal", target_os = "macos"))]
+#[cfg(all(
+    feature = "native-skia-metal",
+    any(target_os = "macos", target_os = "ios")
+))]
 pub mod gpu_metal;
 #[cfg(any(
-    all(feature = "native-skia-gl", target_os = "linux"),
-    all(feature = "native-skia-metal", target_os = "macos"),
+    all(
+        feature = "native-skia-gl",
+        any(target_os = "linux", target_os = "android")
+    ),
+    all(
+        feature = "native-skia-metal",
+        any(target_os = "macos", target_os = "ios")
+    ),
     all(feature = "native-skia-d3d", target_os = "windows"),
 ))]
 pub(crate) mod gpu_tiles;
+#[cfg(feature = "native-skia")]
+mod live_pdf;
+mod object_deletion;
+pub mod page_setup;
+pub mod paragraph_style;
+pub mod picture_object;
 pub mod presentation;
 #[cfg(feature = "native-skia")]
 pub mod region_cache;
 pub mod render_snapshot;
 pub mod runtime;
 pub mod save;
+pub mod search;
+pub mod table_cell_selection;
+pub mod table_object;
 pub mod view;
 
 use std::marker::PhantomData;
@@ -37,6 +59,8 @@ use crate::{DocumentCore, HwpError};
 
 pub const MAX_DOCUMENT_BYTES: usize = 128 * 1024 * 1024;
 pub const MAX_FRAME_PIXELS: u64 = 16 * 1024 * 1024;
+pub const MAX_PATCH_PIXELS: u64 = 1024 * 1024;
+pub const MAX_PATCH_DIMENSION: i32 = 4096;
 pub const MAX_RENDER_CACHE_ENTRIES: usize = 64;
 pub const MAX_RENDER_CACHE_BYTES: usize = 8 * 1024 * 1024;
 
@@ -46,8 +70,13 @@ pub enum NativeHostError {
     LimitExceeded(String),
     Unsupported(String),
     FeatureDisabled,
-    StaleRevision { expected: u64, actual: u64 },
+    StaleRevision {
+        expected: u64,
+        actual: u64,
+    },
     Core(HwpError),
+    #[cfg(feature = "native-skia")]
+    DirectPdf(crate::renderer::pdf::DirectPdfFailure),
 }
 
 impl From<crate::document_core::native_interaction::NativeInteractionError> for NativeHostError {
@@ -85,6 +114,8 @@ impl std::fmt::Display for NativeHostError {
                 write!(f, "expected revision {expected}, current revision {actual}")
             }
             Self::Core(error) => error.fmt(f),
+            #[cfg(feature = "native-skia")]
+            Self::DirectPdf(error) => error.fmt(f),
         }
     }
 }
@@ -100,6 +131,8 @@ impl NativeHostError {
             Self::FeatureDisabled => "featureDisabled",
             Self::StaleRevision { .. } => "staleRevision",
             Self::Core(_) => "documentError",
+            #[cfg(feature = "native-skia")]
+            Self::DirectPdf(_) => "documentError",
         }
     }
 }
@@ -317,6 +350,26 @@ impl NativeDocumentSession {
             let _ = region;
             Err(NativeHostError::FeatureDisabled)
         }
+    }
+
+    /// Render a small transient patch for interactive editing. The origin is
+    /// on the same device-pixel grid as full detail. Its guarded translation
+    /// can affect antialiasing; subsequent detail uses the caller's usual path.
+    pub fn render_patch(
+        &self,
+        page: u32,
+        region: crate::renderer::raster_pixels::RasterRegion,
+        scale: f64,
+    ) -> Result<NativeFrame, NativeHostError> {
+        self.check_page(page)?;
+        Self::check_scale(scale)?;
+        region.pixel_window(scale, MAX_PATCH_DIMENSION, MAX_PATCH_PIXELS)?;
+        #[cfg(feature = "native-skia")]
+        {
+            self.render_patch_region(page, region, scale)
+        }
+        #[cfg(not(feature = "native-skia"))]
+        Err(NativeHostError::FeatureDisabled)
     }
 
     /// Opt-in fixed-grid rendering for large pages and high scales.

@@ -5,6 +5,72 @@ use crate::model::table::{Cell, Table};
 use crate::renderer::hwpunit_to_px;
 
 impl LayoutEngine {
+    /// A complete leading cell keeps the physical row offset already used by
+    /// the opening block cut for its same-column successor.
+    pub(super) fn stored_opening_block_row_minimum(
+        &self,
+        table: &Table,
+        block: (usize, usize),
+        row: usize,
+        start: &[usize],
+        end: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        if row != block.0 || row + 1 >= block.1 || !start.is_empty() || end.is_empty() {
+            return None;
+        }
+        let mut cells = Self::row_block_cells(table, block.0, block.1);
+        cells.sort_by_key(|cell| (cell.row, cell.col));
+        if end.len() != cells.len() {
+            return None;
+        }
+        let mut owners = cells
+            .iter()
+            .zip(end)
+            .filter(|(cell, _)| usize::from(cell.row) == row && cell.row_span == 1);
+        let (cell, &cut) = owners.next()?;
+        if owners.next().is_some()
+            || cell.height > i32::MAX as u32
+            || !self.stored_plain_text_cell_frame(table, cell)
+            || !crate::renderer::cell_vpos_ladder_is_intact(&cell.paragraphs)
+        {
+            return None;
+        }
+        let units = self.cell_units(cell, table, styles);
+        if cut == 0 || cut != units.len() {
+            return None;
+        }
+        let padding_only = |peer: &Cell| {
+            let padding = peer.effective_padding(&table.padding);
+            i64::from(peer.height) == i64::from(padding.top) + i64::from(padding.bottom)
+        };
+        let closes_into_successor = cells.iter().zip(end).any(|(peer, &selected)| {
+            usize::from(peer.row) == row + 1
+                && peer.row_span == 1
+                && peer.col == cell.col
+                && peer.col_span == cell.col_span
+                && peer.width == cell.width
+                && selected > 0
+                && padding_only(peer)
+                && self.stored_plain_text_cell_frame(table, peer)
+        });
+        let shares_spanning_flow = cells.iter().zip(end).any(|(peer, &selected)| {
+            usize::from(peer.row) == row
+                && peer.row_span > 1
+                && selected > 0
+                && padding_only(peer)
+                && self.stored_plain_text_cell_frame(table, peer)
+                && selected < self.cell_units(peer, table, styles).len()
+        });
+        if !closes_into_successor || !shares_spanning_flow {
+            return None;
+        }
+        let height = hwpunit_to_px(cell.height as i32, self.dpi);
+        let (_, _, top, bottom) = self.resolve_cell_padding(cell, table);
+        let content = self.cell_cut_visible_height(cell, table, styles, 0, cut);
+        (height > content + top + bottom).then_some(height)
+    }
+
     /// 이어받은 병합 블록에서도 완전한 일반 칸의 선언 공간은 따로 남는다.
     /// 같은 원본 행 사슬이 병합 상자를 닫고 이번 컷이 일반 칸 전체를 소유할 때만 인증한다.
     pub(in crate::renderer::layout) fn stored_complete_block_row_minimum(
@@ -475,9 +541,16 @@ impl LayoutEngine {
             // 경우에만 선언 최소의 잔여를 유지한다. 그 근거가 없는 후속
             // 원본 행의 마지막 프레임을 전체 전진 합의 잔여로 늘리지 않는다.
             let content = self.row_cut_content_height(table, row, &[], &end, styles);
-            let source_minimum = cells
-                .iter()
-                .any(|cell| self.first_source_frame_owner(table, cell, styles).is_some());
+            let repeated_header_restart = self.profile.get().hwp5_stored_pagination_layout()
+                && crate::renderer::float_placement::native_square_repeated_header_rowbreak(table)
+                && self
+                    .row_plain_restart_capacity_cut(table, row, styles)
+                    .as_deref()
+                    == Some(cut);
+            let source_minimum = repeated_header_restart
+                || cells
+                    .iter()
+                    .any(|cell| self.first_source_frame_owner(table, cell, styles).is_some());
             let minimum = if declared > content && source_minimum {
                 (carried.unwrap_or(declared) - accepted).max(0.0)
             } else {

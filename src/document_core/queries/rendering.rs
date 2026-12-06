@@ -342,26 +342,18 @@ fn load_bounded_embedded_font_bytes(
     bytes_by_id
 }
 
-/// 실제 필요한 문자 출처에 한해 같은 bounded 문단 순회를 사용한다.
-#[derive(Clone, Copy)]
-pub(crate) enum ExactFontSlotFilter {
-    All,
-    Pua,
-    LiteralFigureSpace,
-}
-
 fn collect_exact_font_slots_from_paragraphs(
     paragraphs: &[Paragraph],
     slots: &mut std::collections::HashSet<ExactFontSlot>,
     remaining_work_units: &mut usize,
     depth: usize,
 ) {
-    collect_exact_font_slots_from_paragraphs_filtered(
+    collect_exact_font_slots_from_paragraphs_selected(
         paragraphs,
         slots,
         remaining_work_units,
         depth,
-        ExactFontSlotFilter::All,
+        ExactFontSlotSelection::All,
     );
 }
 
@@ -369,7 +361,7 @@ fn collect_exact_font_slots_from_paragraphs(
 #[derive(Clone, Copy)]
 pub(crate) enum ExactFontSlotSelection<'a> {
     All,
-    NativePua,
+    NativePua(&'a crate::renderer::style_resolver::ResolvedStyleSet),
     LiteralFigureSpace,
     Tab(&'a crate::model::document::DocInfo),
     Shadow(
@@ -378,26 +370,6 @@ pub(crate) enum ExactFontSlotSelection<'a> {
             std::collections::HashMap<ExactFontSlot, std::collections::BTreeSet<char>>,
         >,
     ),
-}
-
-pub(crate) fn collect_exact_font_slots_from_paragraphs_filtered(
-    paragraphs: &[Paragraph],
-    slots: &mut std::collections::HashSet<ExactFontSlot>,
-    remaining_work_units: &mut usize,
-    depth: usize,
-    filter: ExactFontSlotFilter,
-) {
-    collect_exact_font_slots_from_paragraphs_selected(
-        paragraphs,
-        slots,
-        remaining_work_units,
-        depth,
-        match filter {
-            ExactFontSlotFilter::All => ExactFontSlotSelection::All,
-            ExactFontSlotFilter::Pua => ExactFontSlotSelection::NativePua,
-            ExactFontSlotFilter::LiteralFigureSpace => ExactFontSlotSelection::LiteralFigureSpace,
-        },
-    );
 }
 
 pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
@@ -437,7 +409,12 @@ pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
             _ => true,
         };
         if has_selected_runs {
-            let composed = compose_paragraph(paragraph);
+            let composed = match selection {
+                ExactFontSlotSelection::NativePua(styles) if styles.legacy_body_symbols => {
+                    crate::renderer::composer::compose_paragraph_in_context(paragraph, styles)
+                }
+                _ => compose_paragraph(paragraph),
+            };
             for run in composed.lines.iter().flat_map(|line| &line.runs) {
                 if *remaining_work_units == 0 {
                     return;
@@ -451,10 +428,9 @@ pub(crate) fn collect_exact_font_slots_from_paragraphs_selected(
                 if has_text
                     && match selection {
                         ExactFontSlotSelection::All => true,
-                        ExactFontSlotSelection::NativePua => run
-                            .text
-                            .chars()
-                            .any(crate::renderer::native_pua_fonts::is_supported_symbol),
+                        ExactFontSlotSelection::NativePua(_) => run.text.chars().any(|ch| {
+                            crate::renderer::native_pua_fonts::SUPPORTED_SYMBOLS.contains(&ch)
+                        }),
                         ExactFontSlotSelection::LiteralFigureSpace => run.literal_figure_space,
                         ExactFontSlotSelection::Tab(_) => run.text.contains('\t'),
                         ExactFontSlotSelection::Shadow(info, _) => info
@@ -1512,10 +1488,57 @@ impl DocumentCore {
             .map(|tree| tree.as_ref().clone())
     }
 
+    pub(in crate::document_core) fn with_profile_page_tree<T>(
+        &self,
+        page_num: u32,
+        profile: RenderProfile,
+        read: impl FnOnce(&PageRenderTree) -> Result<T, HwpError>,
+    ) -> Result<T, HwpError> {
+        if !profile.shows_editor_visuals() && (self.show_control_codes || !self.show_pictures) {
+            // The screen cache can contain placeholders or spacing for editor marks.
+            let tree = self.build_page_tree_with_header_footer_override(page_num, None, false);
+            self.layout_engine
+                .set_show_control_codes(self.show_control_codes);
+            return read(&tree?);
+        }
+        self.with_page_tree_cached(page_num, read)
+    }
+
     fn build_canvas_page_layer_tree_shared_with_profile(
         &self,
         page_num: u32,
         profile: RenderProfile,
+    ) -> Result<Arc<PageLayerTree>, HwpError> {
+        self.build_page_layer_tree_with_paint_fonts(page_num, profile, None)
+    }
+
+    fn print_alpha_order_before(&self, page: u32) -> Result<u8, HwpError> {
+        if self.print_alpha_prefix.borrow().is_empty() {
+            self.print_alpha_prefix.borrow_mut().push(0);
+        }
+        loop {
+            let (previous, order) = {
+                let prefix = self.print_alpha_prefix.borrow();
+                if let Some(&order) = prefix.get(page as usize) {
+                    return Ok(order);
+                }
+                (prefix.len() - 1, prefix.last().copied().unwrap_or(0))
+            };
+            let (count, _) =
+                self.with_profile_page_tree(previous as u32, RenderProfile::Print, |tree| {
+                    Ok(LayerBuilder::page_print_alpha_count(tree))
+                })?;
+            self.print_alpha_prefix
+                .borrow_mut()
+                .push(order.wrapping_add(count));
+        }
+    }
+
+    pub(super) fn build_page_layer_tree_with_paint_fonts(
+        &self,
+        page_num: u32,
+        profile: RenderProfile,
+        supplied_fonts: Option<&crate::paint::metafile_fonts::MetafileFonts>,
     ) -> Result<Arc<PageLayerTree>, HwpError> {
         // Canvas 화면의 보충 폭은 인쇄 조판의 정본이 아니다. SVG·Native와
         // 마찬가지로 호출자가 전체 인쇄 쪽수 조회 전에 portable로 전환해야 한다.
@@ -1524,7 +1547,26 @@ impl DocumentCore {
         }
         // 앞쪽 Print 이력을 읽기 전에 요청한 쪽 자체의 범위를 확인한다.
         // 잘못된 요청의 오류를 중간 페이지 번호로 바꾸지 않는다.
-        self.find_page(page_num)?;
+        let (print_page, _, _) = self.find_page(page_num)?;
+        let print_footer = self
+            .print_job_context
+            .as_ref()
+            .filter(|_| profile == RenderProfile::Print && self.document.print_auto_footer())
+            .and_then(|job| {
+                let section = self.document.sections.get(print_page.section_index)?;
+                let layout = &print_page.layout;
+                let bottom_margin =
+                    f64::from(section.section_def.page_def.margin_bottom) * self.dpi / 7200.0;
+                Some(crate::paint::automatic_print_footer::AutomaticPrintFooter {
+                    file_name: job.file_name(),
+                    local_date_time: job.local_date_time(),
+                    page_number: print_page.page_number,
+                    page_count: self.page_count(),
+                    left: layout.body_area.x,
+                    right: layout.body_area.x + layout.body_area.width,
+                    bottom_margin_top: layout.page_height - bottom_margin,
+                })
+            });
         let _overflows = self.layout_engine.take_overflows();
         let idx = page_num as usize;
         // Print의 fill 이후 device CTM 정밀도는 문서 paint 순서의 상태다.
@@ -1534,7 +1576,7 @@ impl DocumentCore {
         let mut prior_print_solid_fill = false;
         if profile == RenderProfile::Print {
             for previous in 0..page_num {
-                if self.with_page_tree_cached(previous, |tree| {
+                if self.with_profile_page_tree(previous, profile, |tree| {
                     Ok(LayerBuilder::page_has_print_solid_fill(
                         tree,
                         hangul2024_print,
@@ -1547,11 +1589,23 @@ impl DocumentCore {
         }
         let fingerprint = self
             .layer_output_options_fingerprint(profile, crate::paint::LayerJsonOptions::default());
-        if let Some(variants) = self.page_layer_tree_cache.borrow().get(idx) {
-            if let Some((_, tree)) = variants.iter().find(|(value, _)| *value == fingerprint) {
-                return Ok(Arc::clone(tree));
+        // Native가 빌린 쪽별 공급은 문서에 등록한 글꼴 세대와 다르다.
+        if supplied_fonts.is_none() {
+            if let Some(variants) = self.page_layer_tree_cache.borrow().get(idx) {
+                if let Some((_, tree)) = variants.iter().find(|(value, _)| *value == fingerprint) {
+                    return Ok(Arc::clone(tree));
+                }
             }
         }
+        let prior_print_alpha_order = if profile == RenderProfile::Print
+            && page_num != 0
+            && self.with_profile_page_tree(page_num, profile, |tree| {
+                Ok(LayerBuilder::page_print_alpha_count(tree).1)
+            })? {
+            self.print_alpha_order_before(page_num)?
+        } else {
+            0
+        };
         let show_editor_visuals = profile.shows_editor_visuals();
         let output_options = LayerOutputOptions {
             show_paragraph_marks: show_editor_visuals && self.show_paragraph_marks,
@@ -1560,7 +1614,7 @@ impl DocumentCore {
             clip_enabled: self.clip_enabled,
             debug_overlay: show_editor_visuals && self.debug_overlay,
         };
-        let layer_tree = self.with_page_tree_cached(page_num, |tree| {
+        let layer_tree = self.with_profile_page_tree(page_num, profile, |tree| {
             let mut used_font_slots = Vec::new();
             let mut nodes = vec![&tree.root];
             while let Some(node) = nodes.pop() {
@@ -1721,6 +1775,7 @@ impl DocumentCore {
                         crate::renderer::DEFAULT_DPI
                     },
             );
+            let paint_fonts = supplied_fonts.unwrap_or(&self.metafile_fonts);
             let mut builder = LayerBuilder::new(profile)
                 .with_layout_dpi(self.dpi)
                 .with_metafile_fonts(&if profile == RenderProfile::Print
@@ -1728,9 +1783,9 @@ impl DocumentCore {
                         || crate::paint::text_shadow::needs_font_metrics(&tree.root)
                         || crate::paint::dot_leader::needs_font_program(&tree.root))
                 {
-                    metafile_fonts::with_document_fonts(&self.metafile_fonts, &self.document)
+                    metafile_fonts::with_document_fonts(paint_fonts, &self.document)
                 } else {
-                    self.metafile_fonts.clone()
+                    paint_fonts.clone()
                 })
                 .with_metafile_catalogue(
                     if !self.hangul2024_compat
@@ -1744,15 +1799,18 @@ impl DocumentCore {
                 )
                 .with_metafile_device_pixel_width(metafile_pixel)
                 .with_hancom2024_print_bitmap(self.hangul2024_compat)
+                .with_print_png_rgb555(self.print_png_rgb555)
+                .with_print_bmp_full_color(self.print_bmp_full_color)
                 .with_output_options(output_options)
                 .with_bin_data_epoch(self.bin_data_epoch)
                 .with_prior_print_solid_fill(prior_print_solid_fill)
+                .with_prior_print_alpha_order(prior_print_alpha_order)
                 .with_hangul2024_print(hangul2024_print)
                 .with_print_crop_marks(self.document.print_crop_marks());
-            Ok(builder.build_with_embedded_fonts(tree, &embedded_fonts))
+            Ok(builder.build_with_print_footer(tree, &embedded_fonts, print_footer))
         })?;
         let layer_tree = Arc::new(layer_tree);
-        {
+        if supplied_fonts.is_none() {
             let mut cache = self.page_layer_tree_cache.borrow_mut();
             if cache.len() <= idx {
                 cache.resize_with(idx + 1, Vec::new);
@@ -1803,7 +1861,7 @@ impl DocumentCore {
         let tree = self.build_page_tree(page_num)?;
         let _overflows = self.layout_engine.take_overflows();
         let mut renderer = SvgRenderer::new();
-        renderer.source_font_coverage = self.hft_outline_fonts.pua_coverage.clone();
+        renderer.source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
         renderer.show_paragraph_marks = self.show_paragraph_marks;
         renderer.show_control_codes = self.show_control_codes;
         renderer.debug_overlay = self.debug_overlay;
@@ -1847,7 +1905,7 @@ impl DocumentCore {
         let profile = layer_tree.profile;
 
         let mut renderer = SvgLayerRenderer::new();
-        renderer.inner_mut().source_font_coverage = self.hft_outline_fonts.pua_coverage.clone();
+        renderer.inner_mut().source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
         let embedded_fonts = self.collect_embedded_font_bytes_by_name();
         for (family, bytes) in &embedded_fonts {
             let _ = renderer
@@ -1877,8 +1935,11 @@ impl DocumentCore {
         if !profile.shows_editor_visuals() {
             let links = self
                 .hyperlinks_in_layer_tree(&layer_tree)?
-                .iter()
-                .map(|l| l.pdf_link())
+                .into_iter()
+                .map(|link| crate::renderer::hyperlinks::PdfLink {
+                    uri: link.uri,
+                    rect: link.rect,
+                })
                 .collect::<Vec<_>>();
             crate::renderer::hyperlinks::append_svg_links(&mut svg, &links);
         }
@@ -1935,6 +1996,18 @@ impl DocumentCore {
         profile: RenderProfile,
         options: &crate::renderer::pdf::PdfExportOptions,
     ) -> Result<Vec<u8>, HwpError> {
+        self.render_pages_pdf_native_with_report(page_nums, profile, options)
+            .map(|export| export.bytes)
+    }
+
+    /// SVG compatibility PDF and the outcome of each requested page.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_pages_pdf_native_with_report(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::PdfExportOptions,
+    ) -> Result<crate::renderer::pdf::SvgPdfExport, HwpError> {
         if page_nums.is_empty() {
             return Err(HwpError::RenderError(
                 "PDF export requires at least one page".to_string(),
@@ -1948,20 +2021,57 @@ impl DocumentCore {
             let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
             svg_pages.push(self.render_layer_tree_svg(&tree)?);
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+            page_links.push(self.pdf_links_in_layer_tree(&tree)?);
         }
-        crate::renderer::pdf::svgs_to_pdf_with_annotations(
+        let outline = self.pdf_outline_for_pages(page_nums);
+        crate::renderer::pdf::svgs_to_pdf_with_document_navigation(
             &svg_pages,
             &page_links,
             &destinations,
+            &outline,
             options,
         )
         .map_err(HwpError::RenderError)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn pdf_outline_for_pages(
+        &self,
+        page_nums: &[u32],
+    ) -> Vec<crate::renderer::pdf::PdfOutlineEntry> {
+        let mut first_selection = std::collections::HashMap::new();
+        for (index, &page) in page_nums.iter().enumerate() {
+            first_selection.entry(page).or_insert(index);
+        }
+        self.outline_navigation()
+            .outline
+            .into_iter()
+            .map(|entry| {
+                let request_index = entry
+                    .page
+                    .checked_sub(1)
+                    .and_then(|page| first_selection.get(&page).copied());
+                let title = format!("{} {}", entry.number, entry.title)
+                    .trim()
+                    .to_owned();
+                crate::renderer::pdf::PdfOutlineEntry {
+                    title,
+                    level: entry.level,
+                    request_index,
+                    #[cfg(feature = "native-skia")]
+                    section: entry.section,
+                    #[cfg(feature = "native-skia")]
+                    paragraph: entry.paragraph,
+                    #[cfg(feature = "native-skia")]
+                    cell_path: entry.cell.map(|cell| {
+                        cell.cell_path
+                            .into_iter()
+                            .map(|step| (step.control_index, step.cell_index, step.cell_para_index))
+                            .collect()
+                    }),
+                }
+            })
+            .collect()
     }
 
     /// PDF export for the full document.
@@ -2022,33 +2132,69 @@ impl DocumentCore {
         profile: RenderProfile,
         options: &crate::renderer::pdf::DirectPdfExportOptions,
     ) -> Result<Vec<u8>, HwpError> {
-        if page_nums.is_empty() {
-            return Err(HwpError::RenderError(
-                "PDF export requires at least one page".to_string(),
-            ));
-        }
+        self.render_pages_pdf_direct_with_source_diagnostic(
+            page_nums,
+            profile,
+            options,
+            |_, _, error| error,
+            |failure| HwpError::RenderError(failure.to_string()),
+        )
+    }
 
+    /// Direct PDF export with structured source-page diagnostics.
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    pub fn render_pages_pdf_direct_native_with_diagnostics(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::DirectPdfExportOptions,
+    ) -> Result<Vec<u8>, crate::renderer::pdf::DirectPdfFailure> {
+        use crate::renderer::pdf::{DirectPdfFailure, DirectPdfFailureStage};
+        self.render_pages_pdf_direct_with_source_diagnostic(
+            page_nums,
+            profile,
+            options,
+            |index, page, error| {
+                DirectPdfFailure::new(DirectPdfFailureStage::LayerTree, error.to_string())
+                    .with_page(index, Some(page))
+            },
+            std::convert::identity,
+        )
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    fn render_pages_pdf_direct_with_source_diagnostic<E>(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::DirectPdfExportOptions,
+        page_error: impl Fn(usize, u32, HwpError) -> E,
+        export_error: impl Fn(crate::renderer::pdf::DirectPdfFailure) -> E,
+    ) -> Result<Vec<u8>, E> {
         let mut layer_trees = Vec::with_capacity(page_nums.len());
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
-        for &page_num in page_nums {
-            let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
-            destinations.push(self.bookmarks_in_layer_tree(&tree)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+        for (index, &page_num) in page_nums.iter().enumerate() {
+            let prepare_error = |error| page_error(index, page_num, error);
+            let tree = self
+                .build_page_layer_tree_with_profile(page_num, profile)
+                .map_err(prepare_error)?;
+            destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
+            page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);
             layer_trees.push(tree);
         }
-        crate::renderer::pdf::layer_trees_to_pdf_with_annotations(
+        let outline = self.pdf_outline_for_pages(page_nums);
+        crate::renderer::pdf::layer_trees_to_pdf_with_document_navigation(
             &layer_trees,
             &page_links,
-            &destinations,
+            crate::renderer::pdf::DirectPdfNavigation {
+                destinations: &destinations,
+                outline: &outline,
+                source_pages: page_nums,
+            },
             options,
         )
-        .map_err(HwpError::RenderError)
+        .map_err(export_error)
     }
 
     /// Direct PageLayerTree PDF export for the full document.
@@ -2132,7 +2278,7 @@ impl DocumentCore {
     ) -> Result<String, HwpError> {
         let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
         let mut renderer = SvgLayerRenderer::new();
-        renderer.inner_mut().source_font_coverage = self.hft_outline_fonts.pua_coverage.clone();
+        renderer.inner_mut().source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
         let embedded_fonts = self.collect_embedded_font_bytes_by_name();
         for (family, bytes) in &embedded_fonts {
             let _ = renderer
@@ -3481,7 +3627,8 @@ impl DocumentCore {
         set_bit(flags, 0x00080000, sd.hide_empty_line); // bit 19
                                                         // bit 20-21: 쪽 번호 종류
         *flags &= !0x00300000; // clear bits 20-21
-        *flags |= ((sd.page_num_type as u32) & 0x03) << 20;
+        *flags |=
+            (u32::from(crate::model::document::hwp_page_num_type(sd.page_num_type)) & 0x03) << 20;
 
         // paragraphs[0]의 Control::SectionDef에도 동기화
         let updated_sd = section.section_def.clone();
@@ -3536,11 +3683,26 @@ impl DocumentCore {
             .get(section_idx)
             .and_then(|section| section.section_def.cell_grid());
         self.apply_section_def_json(section_idx, json)?;
+        Self::renumber_objects_for_section_def(&mut self.document, json);
         // 구역 기본 탭은 composition/측정/배치가 현재 SectionDef에서 읽는다.
         // 공통 문단·글꼴 스타일을 다시 해소할 필요가 없다.
         self.refit_cell_grid(section_idx, grid_before);
         let page_count = self.recompose_and_paginate();
         Ok(format!("{{\"ok\":true,\"pageCount\":{}}}", page_count))
+    }
+
+    /// 구역의 그림·표·수식 시작 번호가 바뀌면 캡션 번호를 문서 순서로 다시 매긴다.
+    /// 한컴 12.30은 시작 번호를 준 구역의 첫 개체부터 그 번호로 매기고 뒤 개체는 잇는다.
+    fn renumber_objects_for_section_def(
+        document: &mut crate::model::document::Document,
+        json: &str,
+    ) {
+        if ["pictureNum", "tableNum", "equationNum"]
+            .iter()
+            .any(|key| super::super::helpers::json_u16(json, key).is_some())
+        {
+            crate::parser::assign_auto_numbers(document);
+        }
     }
 
     /// 원고지 격자가 바뀐 구역의 문단 줄을 새 칸 수로 다시 나누고 문단 세로 위치를 처음부터 잇는다.
@@ -3581,6 +3743,7 @@ impl DocumentCore {
         for idx in 0..count {
             self.apply_section_def_json(idx, json)?;
         }
+        Self::renumber_objects_for_section_def(&mut self.document, json);
         for (idx, grid_before) in grids_before.into_iter().enumerate() {
             self.refit_cell_grid(idx, grid_before);
         }
@@ -3923,7 +4086,8 @@ impl DocumentCore {
         //
         // 범위는 이 구역의 본문 문단뿐이다 — 표 셀 폭은 용지 여백이 아니라 표 자신이 정하므로
         // 셀 문단의 저장 분할은 여전히 유효하다.
-        if self.body_wrap_width(section_idx) != wrap_width_before {
+        let wrap_changed = self.body_wrap_width(section_idx) != wrap_width_before;
+        if wrap_changed {
             self.reflow_body_paragraphs_in_section(section_idx);
         }
 
@@ -3931,6 +4095,10 @@ impl DocumentCore {
         self.recompose_all_with_horizontal_shaping();
         self.mark_all_sections_dirty();
         self.paginate();
+        // 각주 영역 폭도 본문 폭을 따르므로 이미 있는 각주를 새 폭으로 다시 나눈다.
+        if wrap_changed {
+            self.reflow_body_footnotes(section_idx);
+        }
 
         let page_count = self.page_count();
         Ok(format!("{{\"ok\":true,\"pageCount\":{}}}", page_count))
@@ -4059,12 +4227,12 @@ impl DocumentCore {
         Ok(format!("{{\"runs\":[{}]}}", runs.join(",")))
     }
 
-    /// [#4694] 셀/글상자 안 ole 노드의 컨테이너 문맥 방출 — Image 방출(#1151/#1161)과
+    /// [#4694] 셀/글상자 안 OLE·묶음의 컨테이너 문맥 방출 — Image 방출(#1151/#1161)과
     /// 동형. 이것이 비면 studio 선택 ref 가 본문 직속과 구분 불가한 3좌표로 떨어져,
     /// 같은 문단에 앵커된 다른 차트를 조용히 여는 오매칭이 성립한다. 단일 레벨 스칼라
     /// (`cellIdx`/`cellParaIdx`/`outerTableControlIdx`)는 studio 의 by_path 폴백 조립과의
     /// 하위호환, `cellPath` 가 정본이다. 본문 직속(None)은 빈 문자열 — 기존 JSON 그대로.
-    fn ole_layout_context_json(ctx: Option<&crate::renderer::layout::CellContext>) -> String {
+    fn control_layout_context_json(ctx: Option<&crate::renderer::layout::CellContext>) -> String {
         let Some(ctx) = ctx else {
             return String::new();
         };
@@ -4095,7 +4263,7 @@ impl DocumentCore {
 
     /// [#7005] 칸 안 도형(사각형·직선·타원·path)의 칸 좌표 JSON.
     ///
-    /// `ole_layout_context_json` 과 같은 계약이다 — **`cellPath` 가 정본**이고 단일 레벨
+    /// `control_layout_context_json` 과 같은 계약이다 — **`cellPath` 가 정본**이고 단일 레벨
     /// 스칼라는 studio 하위호환이다. 도형 노드는 `CellContext` 대신 #1138 의 평평한 3필드를
     /// 들고 있으므로 그것으로 1단계 경로를 만든다. 셋은 같은 `table_cell_ref` 에서 함께
     /// 오므로 전부 있거나 전부 없다.
@@ -4236,11 +4404,39 @@ impl DocumentCore {
                         }
                     }
 
+                    // 칸·글상자 안 표는 문단·컨트롤 번호가 그 안쪽 문단 기준이라 본문 주소와 겹친다.
+                    // 표 노드의 경로는 마지막 마디가 표 자신(`nested_table_meta`)이므로 그 앞까지를
+                    // 그림·도형처럼 표가 든 칸의 경로(parentParaIdx·cellPath)로 낸다.
+                    let container = table_node
+                        .cell_context
+                        .as_ref()
+                        .filter(|ctx| {
+                            ctx.path.len() > 1
+                                && ctx.path.last().map(|e| e.control_index)
+                                    == table_node.control_index
+                        })
+                        .map(|ctx| {
+                            let path = ctx.path[..ctx.path.len() - 1]
+                                .iter()
+                                .map(|e| {
+                                    format!(
+                                        "{{\"controlIndex\":{},\"cellIndex\":{},\"cellParaIndex\":{}}}",
+                                        e.control_index, e.cell_index, e.cell_para_index
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join(",");
+                            format!(
+                                ",\"parentParaIdx\":{},\"cellPath\":[{path}]",
+                                public_para(ctx.parent_para_index)
+                            )
+                        })
+                        .unwrap_or_default();
                     controls.push(format!(
-                        "{{\"type\":\"table\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"rowCount\":{},\"colCount\":{}{}{},\"cells\":[{}]}}",
+                        "{{\"type\":\"table\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"rowCount\":{},\"colCount\":{}{}{}{},\"cells\":[{}]}}",
                         node.bbox.x, node.bbox.y, node.bbox.width, node.bbox.height,
                         table_node.row_count, table_node.col_count,
-                        doc_coords, layer_str,
+                        doc_coords, container, layer_str,
                         cells.join(",")
                     ));
                     // Table 내부도 탐색 (셀 내 수식 등 수집)
@@ -4424,7 +4620,7 @@ impl DocumentCore {
                             public_section(Some(control_ref.section_index)).unwrap_or(control_ref.section_index),
                             public_para(control_ref.para_index),
                             control_ref.control_index,
-                            DocumentCore::ole_layout_context_json(raw_node.cell_context.as_ref()),
+                            DocumentCore::control_layout_context_json(raw_node.cell_context.as_ref()),
                             layer_str
                         ));
                         return;
@@ -4445,7 +4641,7 @@ impl DocumentCore {
                             public_section(Some(control_ref.section_index)).unwrap_or(control_ref.section_index),
                             public_para(control_ref.para_index),
                             control_ref.control_index,
-                            DocumentCore::ole_layout_context_json(placeholder_node.cell_context.as_ref()),
+                            DocumentCore::control_layout_context_json(placeholder_node.cell_context.as_ref()),
                             layer_str
                         ));
                         return;
@@ -4511,9 +4707,10 @@ impl DocumentCore {
                         group_node.control_index,
                     ) {
                         controls.push(format!(
-                            "{{\"type\":\"group\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"secIdx\":{},\"paraIdx\":{},\"controlIdx\":{}{}}}",
+                            "{{\"type\":\"group\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"secIdx\":{},\"paraIdx\":{},\"controlIdx\":{}{}{}}}",
                             node.bbox.x, node.bbox.y, node.bbox.width, node.bbox.height,
-                            si, public_para(pi), ci, layer_str
+                            si, public_para(pi), ci,
+                            DocumentCore::control_layout_context_json(group_node.cell_context.as_ref()), layer_str
                         ));
                         return; // 자식 개별 수집하지 않음 — 묶음 전체가 하나의 컨트롤
                     }
@@ -4911,25 +5108,26 @@ impl DocumentCore {
 
     pub(crate) fn text_reflowed_table_paths_for_snapshot(
         &self,
-    ) -> std::collections::HashSet<crate::renderer::render_normalization::RenderPath> {
-        let mut paths = std::collections::HashSet::new();
+    ) -> super::super::table_reflow_owners::TableReflowSnapshot {
+        let mut paths = super::super::table_reflow_owners::TableReflowSnapshot::new();
+        let owners = &self.render_normalization.text_reflowed_tables;
         for (section_index, section) in self.document.sections.iter().enumerate() {
             for (paragraph_index, paragraph) in section.paragraphs.iter().enumerate() {
                 for (control_index, control) in paragraph.controls.iter().enumerate() {
                     let Control::Table(table) = control else {
                         continue;
                     };
-                    if self
-                        .render_normalization
-                        .text_reflowed_tables
-                        .contains(&super::super::TableTextReflowKey::from_table(table))
-                    {
-                        paths.insert(crate::renderer::render_normalization::RenderPath {
-                            section_index,
-                            parent_paragraph_index: paragraph_index,
-                            entries: Vec::new(),
-                            target_control_index: Some(control_index),
-                        });
+                    let key = super::super::TableTextReflowKey::from_table(table);
+                    if owners.contains(&key) {
+                        paths.insert(
+                            crate::renderer::render_normalization::RenderPath {
+                                section_index,
+                                parent_paragraph_index: paragraph_index,
+                                entries: Vec::new(),
+                                target_control_index: Some(control_index),
+                            },
+                            owners.owns_body_shift(&key),
+                        );
                     }
                 }
             }
@@ -4939,10 +5137,10 @@ impl DocumentCore {
 
     pub(crate) fn restore_text_reflowed_tables_from_snapshot(
         &mut self,
-        paths: &std::collections::HashSet<crate::renderer::render_normalization::RenderPath>,
+        paths: &super::super::table_reflow_owners::TableReflowSnapshot,
     ) {
         self.render_normalization.text_reflowed_tables.clear();
-        for path in paths {
+        for (path, body_shift) in paths {
             let Some(control_index) = path.target_control_index else {
                 continue;
             };
@@ -4953,9 +5151,13 @@ impl DocumentCore {
                 .and_then(|section| section.paragraphs.get(path.parent_paragraph_index))
                 .and_then(|paragraph| paragraph.controls.get(control_index))
             {
-                self.render_normalization
-                    .text_reflowed_tables
-                    .insert(super::super::TableTextReflowKey::from_table(table));
+                let key = super::super::TableTextReflowKey::from_table(table);
+                let owners = &mut self.render_normalization.text_reflowed_tables;
+                if *body_shift {
+                    owners.insert_body_shift(key);
+                } else {
+                    owners.insert(key);
+                }
             }
         }
     }
@@ -4993,6 +5195,7 @@ impl DocumentCore {
     /// 만들면 같은 패스 안에서 옛 값이 섞인다.
     pub(crate) fn rebuild_derived_state(&mut self) {
         self.pending_cell_format_vpos = false;
+        crate::renderer::equation::document_alignment::prepare(&mut self.document);
         self.rebuild_resolved_styles();
         self.rebuild_embedded_exact_font_sources();
         self.recompose_all_with_horizontal_shaping();
@@ -5936,13 +6139,16 @@ impl DocumentCore {
                 storage,
             )?;
 
-            // 구역 간 page_number_pos 상속: 이 구역에 PageNumberPos가 없으면 이전 구역 값 사용
-            let section_has_own_pnp = result.pages.iter().any(|p| p.page_number_pos.is_some());
-            if !section_has_own_pnp {
-                if let Some(ref prev_pnp) = carry_page_number_pos {
-                    for page in &mut result.pages {
-                        page.page_number_pos = Some(crate::storage::try_clone(prev_pnp, storage)?);
-                    }
+            // 새 구역의 첫 위치 선언이 실제로 적용되기 전까지는 앞 구역 설정을 잇는다.
+            // 구역 뒤쪽에 선언이 있다는 이유로 그 앞 쪽들의 쪽번호를 지우지 않는다.
+            // 명시적인 위치 0도 Some이므로, 첫 선언 이후의 표시/감추기는 그대로 보존한다.
+            if let Some(ref prev_pnp) = carry_page_number_pos {
+                for page in result
+                    .pages
+                    .iter_mut()
+                    .take_while(|page| page.page_number_pos.is_none())
+                {
+                    page.page_number_pos = Some(crate::storage::try_clone(prev_pnp, storage)?);
                 }
             }
 
@@ -5950,20 +6156,29 @@ impl DocumentCore {
             // `page_num > 0`)가 있으면 구역 첫 쪽을 그 번호로 매긴다. 없으면 NewNumber(Page)
             // 컨트롤이 없을 때 이전 구역에서 이어짐.
             let start_page_num = u32::from(section.section_def.page_num);
+            let has_new_number = {
+                use crate::model::control::{AutoNumberType, Control};
+                section.paragraphs.iter().any(|p|
+                    p.controls.iter().any(|c| matches!(c, Control::NewNumber(nn) if nn.number_type == AutoNumberType::Page))
+                )
+            };
             let page_number_offset = if start_page_num > 0 {
                 start_page_num - 1
-            } else if idx > 0 {
-                use crate::model::control::{AutoNumberType, Control};
-                let has_new_number = section.paragraphs.iter().any(|p|
-                    p.controls.iter().any(|c| matches!(c, Control::NewNumber(nn) if nn.number_type == AutoNumberType::Page))
-                );
-                if has_new_number {
-                    0
-                } else {
-                    carry_last_page_number
-                }
-            } else {
+            } else if has_new_number {
                 0
+            } else {
+                let carried = if idx > 0 { carry_last_page_number } else { 0 };
+                // 시작 쪽 번호 홀수(1)·짝수(2): 한컴 12.30은 빈 쪽을 넣지 않고, 이어 받을 번호가
+                // 그 홀짝이 아니면 번호를 하나 건너뛴다(첫 구역은 1에서 2로).
+                let wants_odd = match section.section_def.page_num_type {
+                    1 => Some(true),
+                    2 => Some(false),
+                    _ => None,
+                };
+                match wants_odd {
+                    Some(odd) if ((carried + 1) % 2 == 1) != odd => carried + 1,
+                    _ => carried,
+                }
             };
             if page_number_offset > 0 {
                 // [Issue #6206] 표 셀 안 `newNum` 은 위 최상위 스캔(`has_new_number`)에
@@ -6354,8 +6569,35 @@ impl DocumentCore {
                     profile.hwpx_container() && !profile.legacy_hwp3_stored_geometry(),
                     storage,
                 )?;
-            let source_paragraphs = cached_frames.as_deref().unwrap_or(&section.paragraphs);
             let pd = &section.section_def.page_def;
+            use crate::renderer::render_normalization::stored_equation_ladder::EquationFlowSource;
+            let equation_flow_source = if self.source_format == crate::parser::FileFormat::Hml {
+                Some(EquationFlowSource::ShapeFreeHml)
+            } else if profile.hwp5_stored_pagination_layout() && !profile.session_edited() {
+                Some(EquationFlowSource::SavedHwp)
+            } else if profile.hwpx_container()
+                && profile.hwpx_stored_layout()
+                && !profile.session_edited()
+            {
+                Some(EquationFlowSource::SavedHwpx)
+            } else {
+                None
+            };
+            let stored_equation_ladder = if let Some(source) = equation_flow_source {
+                crate::renderer::render_normalization::stored_equation_ladder::normalize_with_storage(
+                    cached_frames.as_deref().unwrap_or(&section.paragraphs),
+                    &self.document.doc_info,
+                    pd,
+                    source,
+                    storage,
+                )?
+            } else {
+                None
+            };
+            let source_paragraphs = stored_equation_ladder
+                .as_deref()
+                .or(cached_frames.as_deref())
+                .unwrap_or(&section.paragraphs);
             let body_area = PageAreas::from_page_def(pd).body_area;
             let body_h_hu = body_area.height();
             let body_bottom_hu = body_area.bottom;
@@ -6404,6 +6646,7 @@ impl DocumentCore {
                     self.dpi,
                     profile.hwpx_stored_layout() && !profile.hwp5_origin_hwpx(),
                     owned_hwp5_cells,
+                    profile.hwp5_stored_pagination_layout() && !profile.session_edited(),
                     storage,
                 )?
             } else {
@@ -6475,6 +6718,7 @@ impl DocumentCore {
                 None
             };
             let paragraph_geometry_changed = cached_frames.is_some()
+                || stored_equation_ladder.is_some()
                 || stored_word_tails.is_some()
                 || math_textboxes.is_some()
                 || math_tables.is_some();
@@ -6724,10 +6968,19 @@ impl DocumentCore {
             )?;
         }
         self.render_normalization.sections = out;
+        let rendered_sections = self
+            .render_normalization
+            .sections
+            .iter()
+            .filter_map(|section| section.as_ref())
+            .map(|section| section.paragraphs.as_slice());
         let mut overlay =
             crate::renderer::render_normalization::RenderNormalizationOverlay::from_document_reusing_with_storage(
                 &self.document,
-                &self.render_normalization.overlay,storage)?;
+                &self.render_normalization.overlay,
+                rendered_sections,
+                storage,
+            )?;
         for (source, rendered) in self
             .document
             .sections
@@ -6757,7 +7010,14 @@ impl DocumentCore {
                     {
                         continue;
                     }
+                    let direct_cell_text = self
+                        .render_normalization
+                        .text_reflowed_tables
+                        .owns_cell_text_reflow(&key);
                     overlay.register_text_reflowed_table_with_storage(table, storage)?;
+                    if direct_cell_text {
+                        overlay.register_cell_text_reflow_start(table, table, storage)?;
+                    }
                     if let Some(Control::Table(normalized)) = self
                         .render_normalization
                         .sections
@@ -6767,6 +7027,9 @@ impl DocumentCore {
                         .and_then(|paragraph| paragraph.controls.get(control_index))
                     {
                         overlay.register_text_reflowed_table_with_storage(normalized, storage)?;
+                        if direct_cell_text {
+                            overlay.register_cell_text_reflow_start(table, normalized, storage)?;
+                        }
                     }
                 }
             }
@@ -6864,6 +7127,19 @@ impl DocumentCore {
                 RenderPathEntry::TableCell {
                     control_index: control_idx,
                     cell_index: cell_idx,
+                    paragraph_index: cell_para_idx,
+                }
+            }
+            Control::Shape(shape) if cell_idx == super::super::TABLE_CAPTION_CELL_SENTINEL => {
+                let valid = Self::shape_caption_ref(shape)
+                    .is_some_and(|caption| cell_para_idx < caption.paragraphs.len());
+                if !valid {
+                    return Err(HwpError::RenderError(format!(
+                        "render normalization shape-caption path mismatch: control={control_idx} para={cell_para_idx}"
+                    )));
+                }
+                RenderPathEntry::ShapeCaption {
+                    control_index: control_idx,
                     paragraph_index: cell_para_idx,
                 }
             }
@@ -7921,6 +8197,9 @@ impl DocumentCore {
     pub(crate) fn invalidate_page_tree_cache_from(&self, from_page: u32) {
         let mut cache = self.page_tree_cache.borrow_mut();
         let from = from_page as usize;
+        self.print_alpha_prefix
+            .borrow_mut()
+            .truncate(from.saturating_add(1));
         for i in from..cache.len() {
             cache[i] = None;
         }
@@ -7941,6 +8220,9 @@ impl DocumentCore {
     /// 한 페이지의 렌더 트리와 그 파생 표현을 함께 무효화한다.
     pub(crate) fn invalidate_page_tree_cache_page(&self, page_num: u32) {
         let idx = page_num as usize;
+        self.print_alpha_prefix
+            .borrow_mut()
+            .truncate(idx.saturating_add(1));
         if let Some(slot) = self.page_tree_cache.borrow_mut().get_mut(idx) {
             *slot = None;
         }
@@ -8229,6 +8511,7 @@ impl DocumentCore {
     /// 페이지 렌더 트리 캐시 전체 무효화.
     pub(crate) fn invalidate_page_tree_cache(&self) {
         self.page_tree_cache.borrow_mut().clear();
+        self.print_alpha_prefix.borrow_mut().clear();
         self.header_footer_preview_tree_cache.borrow_mut().take();
         self.layer_tree_json_cache.borrow_mut().clear();
         self.page_layer_tree_cache.borrow_mut().clear();
@@ -8311,13 +8594,14 @@ impl DocumentCore {
             .pagination
             .get(section_idx)
             .ok_or_else(|| HwpError::RenderError(format!("구역 {} 범위 초과", section_idx)))?;
-        result
-            .pages
-            .first()
-            .map(|page| page.page_index)
-            .ok_or_else(|| {
-                HwpError::RenderError(format!("구역 {}에 편집할 페이지가 없습니다", section_idx))
-            })
+        if result.pages.is_empty() {
+            return Err(HwpError::RenderError(format!(
+                "구역 {}에 편집할 페이지가 없습니다",
+                section_idx
+            )));
+        }
+        // 공개 렌더 API의 쪽 번호는 문서 전체 기준이다.
+        Ok(self.global_page_base_for_section(section_idx))
     }
 
     fn header_footer_ref_for_edit_target(
@@ -8374,6 +8658,7 @@ impl DocumentCore {
         let tree = self.build_page_tree_with_header_footer_override(
             page_num,
             Some((section_idx, is_header, apply_to)),
+            true,
         )?;
         *self.header_footer_preview_tree_cache.borrow_mut() = Some((key, tree.clone()));
         Ok(tree)
@@ -8381,13 +8666,14 @@ impl DocumentCore {
 
     /// 페이지 렌더 트리를 빌드한다.
     pub(crate) fn build_page_tree(&self, page_num: u32) -> Result<PageRenderTree, HwpError> {
-        self.build_page_tree_with_header_footer_override(page_num, None)
+        self.build_page_tree_with_header_footer_override(page_num, None, true)
     }
 
     fn build_page_tree_with_header_footer_override(
         &self,
         page_num: u32,
         header_footer_override: Option<(usize, bool, u8)>,
+        show_editor_visuals: bool,
     ) -> Result<PageRenderTree, HwpError> {
         if let Some(error) = &self.body_page_field_error {
             return Err(HwpError::RenderError(error.clone()));
@@ -8403,7 +8689,7 @@ impl DocumentCore {
             .set_show_transparent_borders(self.show_transparent_borders);
         self.layout_engine.set_clip_enabled(self.clip_enabled);
         self.layout_engine
-            .set_show_control_codes(self.show_control_codes);
+            .set_show_control_codes(show_editor_visuals && self.show_control_codes);
         // [#2403] 소스분기 파생 일원화 — paginate_pass 와 동일하게 layout_profile
         // 단일 소유 (Issue #1770 규칙 승계). set_layout_profile 의 결합 부수효과
         // (variant → flow spacing_before)는 다음 줄이 종전 순서대로 덮어쓴다.
@@ -8714,6 +9000,9 @@ impl DocumentCore {
         // 두 그림의 미세한 세로 스케일 차이로 인한 잔상(이중 라인) 제거.
         // build 직후 1회만 적용 — 모든 렌더러(SVG/Canvas/Skia/HTML/Layer) 공통.
         tree.clip_overlapping_same_bin_images();
+        if show_editor_visuals && !self.show_pictures {
+            crate::renderer::hidden_pictures::hide_pictures(&mut tree);
+        }
         Ok(tree)
     }
 
@@ -8788,7 +9077,7 @@ impl DocumentCore {
                     // 모델에 제어문자 1자라 그대로 내보내면 값이 사라진다 (Task #3216).
                     // [#3385] 렌더가 폰트 정합을 위해 원문으로 흘리는 PUA 는 텍스트
                     // 표면에서만 읽을 수 있는 문자로 바꾼다 (렌더 결정은 불변).
-                    out.push_str(&crate::renderer::composer::pua_to_text_surface(
+                    out.push_str(&crate::renderer::composer::body_text_surface(
                         tr.display_or_text(),
                     ));
                     *has_token = true;
@@ -9912,6 +10201,8 @@ mod tests {
                     paragraphs: vec![Paragraph::default()],
                     ..Default::default()
                 }),
+                // 글상자와 캡션을 함께 가진 도형: 셀 0은 글상자, 셀 65534는 캡션이다.
+                caption: Some(caption()),
                 ..Default::default()
             },
             ..Default::default()
@@ -9951,6 +10242,14 @@ mod tests {
             .expect("shape textbox path");
         core.mark_render_normalization_path_dirty(0, 0, 2, 0, 0)
             .expect("picture caption path");
+        core.mark_render_normalization_path_dirty(
+            0,
+            0,
+            1,
+            crate::document_core::TABLE_CAPTION_CELL_SENTINEL,
+            0,
+        )
+        .expect("shape caption path");
 
         let entries = core
             .render_normalization
@@ -9985,6 +10284,13 @@ mod tests {
             entry,
             RenderPathEntry::PictureCaption {
                 control_index: 2,
+                paragraph_index: 0
+            }
+        )));
+        assert!(entries.iter().any(|entry| matches!(
+            entry,
+            RenderPathEntry::ShapeCaption {
+                control_index: 1,
                 paragraph_index: 0
             }
         )));

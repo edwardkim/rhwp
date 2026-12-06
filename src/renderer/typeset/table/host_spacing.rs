@@ -20,6 +20,7 @@ pub(super) struct HostSpacingInput<'a> {
     pub(super) table: &'a Table,
     pub(super) styles: &'a ResolvedStyleSet,
     pub(super) composed: Option<&'a ComposedParagraph>,
+    pub(super) prev_para: Option<&'a Paragraph>,
     pub(super) next_para: Option<&'a Paragraph>,
     pub(super) is_column_top: bool,
     pub(super) is_tac: bool,
@@ -41,6 +42,7 @@ pub(super) fn resolve(
         table,
         styles,
         composed,
+        prev_para,
         next_para,
         is_column_top,
         is_tac,
@@ -204,6 +206,14 @@ pub(super) fn resolve(
         })
         .unwrap_or(false);
     let suppress_empty_anchor_spacing = is_topbottom_empty_anchor && !next_is_empty_table_anchor;
+    // 문단 기준 자리차지 표는 그리기에서 문단 앞 간격 이전 원점에 놓인다(layout
+    // `para_y_for_table`, #6267). 앞 간격을 표 위에 남기는 빈 앵커 스택은 다음 문단도
+    // 자리차지 표 앵커인 경우뿐이다 — 그리기의 스택 판정과 같은 조건이다. 다음 문단이
+    // 글자처럼 취급한 표 앵커이면 표는 앞 간격 없이 놓이므로 조판도 그 원점에서 잰다.
+    let next_is_empty_topbottom_table_anchor =
+        next_is_empty_table_anchor && next_para.is_some_and(para_is_empty_topbottom_table_anchor);
+    let keeps_stack_spacing_before =
+        is_topbottom_empty_anchor && next_is_empty_topbottom_table_anchor;
 
     // 같은 빈 호스트의 흐름 표는 각 개체의 바깥 여백을 소유하지만,
     // 호스트 줄간격은 마지막 흐름 표 뒤에서 한 번만 소비한다.
@@ -248,13 +258,40 @@ pub(super) fn resolve(
         crate::renderer::float_placement::stored_empty_square_host_uses_paragraph_origin(
             para, table,
         );
+    // 저장 줄이 없는 HWPX에서 문단 첫 제어인 0 오프셋 표는 재조판한
+    // 본문보다 먼저 흐름을 점유한다. 표 앞에는 개체의 바깥 위 여백만 둔다.
+    let computed_rowbreak_precedes_text = profile().hwpx_stored_layout()
+        && is_visible_host_float
+        && crate::renderer::para_has_no_stored_line_segs(para)
+        && table.common.flow_with_text
+        && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+        && signed_hwpunit(table.common.vertical_offset) == 0
+        && matches!(
+            para.controls.as_slice(),
+            [crate::model::control::Control::Table(_)]
+        )
+        && para.control_text_positions().get(ctrl_idx) == Some(&0);
+    // [#9673] 앞 빈 앵커 표의 저장 사다리가 이 문단 첫 줄을 그 바깥 상자 아래끝에 두었으면 흐름은
+    // 이미 이 문단 윗변(줄 − 앞 간격)에 있다. 세로 오프셋은 문단 윗변에서 재므로 앞 간격을 다시
+    // 열지 않는다. layout `table_partial` 의 문단 원점 하한과 같은 판정이다.
+    let closed_onto_by_previous = (profile().hwp5_stored_pagination_layout()
+        || profile().hwpx_stored_layout())
+        && !profile().session_edited()
+        && prev_para.is_some_and(|previous| {
+            previous.controls.iter().any(|control| {
+                matches!(control, crate::model::control::Control::Table(previous_table)
+                    if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
+                        previous, para, previous_table,
+                    ))
+            })
+        });
     let before = if square_paragraph_origin
-        || (!is_tac
-            && table_wrap_take_place
-            && !(is_topbottom_empty_anchor && next_is_empty_table_anchor))
+        || closed_onto_by_previous
+        || computed_rowbreak_precedes_text
+        || (!is_tac && table_wrap_take_place && !keeps_stack_spacing_before)
     {
         outer_top
-    } else if suppress_empty_anchor_spacing && !is_column_top {
+    } else if is_topbottom_empty_anchor && !keeps_stack_spacing_before && !is_column_top {
         outer_top
     } else {
         (if !is_column_top { sb } else { 0.0 }) + outer_top
@@ -289,8 +326,33 @@ pub(super) fn resolve(
         )
     })
     .flatten();
-    let after = closed_square_margin
-        .unwrap_or(sa + outer_bottom + host_line_tail + positive_empty_host_rowbreak_tail);
+    // [#9673] 다음 빈 앵커의 저장 첫 줄이 이 표의 바깥 상자 아래끝에 있으면 한/글은 뒤 줄을
+    // 띠 아래끝에서 시작한다. host 뒤 간격·줄간격은 띠 안에 묻혀 흐름을 더 밀지 않는다.
+    // layout 의 같은 판정(`stored_empty_anchor_stack_closes_at_outer_box`)과 대칭이다.
+    let stack_closes_at_outer_box = (profile().hwp5_stored_pagination_layout()
+        || profile().hwpx_stored_layout())
+        && !profile().session_edited()
+        && next_para.is_some_and(|next| {
+            crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
+                para, next, table,
+            )
+        });
+    // 밀린 것은 뒤 문단의 **줄**이고 그 문단 윗변은 줄에서 앞 간격만큼 위다. 흐름은 문단 윗변을
+    // 가리키므로 띠 아래끝에서 뒤 문단 앞 간격을 뺀 자리에서 닫는다.
+    let next_spacing_before = next_para
+        .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+        .map_or(0.0, |style| style.spacing_before);
+    let after = if stack_closes_at_outer_box {
+        outer_bottom - next_spacing_before
+    } else {
+        closed_square_margin
+            .unwrap_or(sa + outer_bottom + host_line_tail + positive_empty_host_rowbreak_tail)
+    };
+    let host_line_spacing = if stack_closes_at_outer_box {
+        0.0
+    } else {
+        host_line_spacing
+    };
     let host_spacing = HostSpacing {
         before,
         // 위 세 갈래 모두 단 상단에서는 바깥 위 여백만 남는다.
@@ -301,11 +363,8 @@ pub(super) fn resolve(
         // 전체 표와 같은 바깥여백을 마지막 조각 뒤 흐름에 한 번 전달한다.
         // 호스트 줄간격은 첫 조각의 계약이므로 여기서 반복하지 않는다.
         spacing_after_only: sa,
-        terminal_outer_bottom_flow: if is_para_topbottom_float(&table.common) && !is_tac {
-            outer_bottom
-        } else {
-            0.0
-        },
+        terminal_outer_bottom_flow:
+            crate::renderer::float_placement::terminal_table_outer_bottom_flow_px(table, dpi),
         after_for_fit: after - outer_bottom_flow_only,
     };
 

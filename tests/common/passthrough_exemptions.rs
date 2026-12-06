@@ -5,6 +5,24 @@
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
+        "commands/object_ops/shape.rs",
+        "apply_shape_z_order_pairs_native",
+        Exempt::DelegatesTo("write_shape_z_order_pairs"),
+        "순위 대입을 위임한다. 대상 검증이 끝난 뒤 대입과 구역 raw_stream 무효화를 함께 수행한다.",
+    ),
+    (
+        "commands/table_ops.rs",
+        "set_cell_properties_native",
+        Exempt::DelegatesTo("set_cell_properties_at_path_native"),
+        "최상위 셀을 Native 경로 편집으로 전달한다. 위임 함수가 구역 원본 스트림을 무효화한다.",
+    ),
+    (
+        "commands/table_ops.rs",
+        "set_cell_zone_properties_native",
+        Exempt::DelegatesTo("set_cell_zone_properties_at_path_native"),
+        "최상위 표의 셀 영역 편집을 Native 경로 함수에 위임한다. 위임 함수가 구역 원본 스트림을 무효화한다.",
+    ),
+    (
         "queries/memo_query.rs",
         "remove_memo",
         Exempt::DelegatesTo("remove_memo_only"),
@@ -96,6 +114,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "순수 조각과 논리 위치를 검증한 뒤 구역 무효화 공통 구현에 위임한다.",
     ),
     (
+        "commands/clipboard.rs",
+        "paste_internal_logical_native",
+        Exempt::DelegatesTo("paste_internal_at_caret_native"),
+        "논리 캐럿을 조각에 맞는 자리로 바꾼 뒤 캐럿 붙이기 공통 함수에 위임한다. 공통 함수가 raw_stream을 무효화한다.",
+    ),
+    (
         "commands/html_import.rs",
         "paste_html_native",
         Exempt::DelegatesTo("paste_html_at_caret_native"),
@@ -180,28 +204,28 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "문서 IR을 바꾸지 않고 host font 세대와 paint cache만 해제한다. metafile_font_session_contract가 저장 bytes와 원본 IR 보존을 검사한다.",
     ),
     (
-        "commands/document/hft_outline_fonts.rs",
+        "commands/document/legacy_font_outlines.rs",
         "clear_text_font_family_native",
         Exempt::SessionState,
-        "선택한 family의 paint 전용 글꼴 공급과 coverage만 해제한다. hft_outline_font_contract에서 해제 전후 원본 IR과 저장 HWP 바이트 보존을 검사한다.",
+        "선택한 family의 paint 전용 글꼴 공급과 coverage만 해제한다. legacy_font_outline_contract에서 해제 전후 원본 IR과 저장 HWP 바이트 보존을 검사한다.",
     ),
     (
-        "commands/document/hft_outline_fonts.rs",
+        "commands/document/legacy_font_outlines.rs",
         "register_text_font_glyph_coverage_native",
         Exempt::SessionState,
         "원문 IR·raw stream 대신 paint용 pua_coverage 세션만 등록한다. text_font_coverage_registration의 registered_upright_face_resolves_quoted_css_and_keeps_document_source가 공개 등록 전후 HWP/HWPX 바이트 보존을 검사한다.",
     ),
     (
-        "commands/document/hft_outline_fonts.rs",
+        "commands/document/legacy_font_outlines.rs",
         "register_hft_outline_font_native",
         Exempt::SessionState,
-        "#7902: hft_outline_fonts의 paint 전용 프로그램만 등록·교체한다. 문서 IR과 저장 HWP 바이트 보존은 hft_outline_font_contract의 public API 실행으로 검사한다.",
+        "#7902: legacy_font_outlines의 paint 전용 프로그램만 등록·교체한다. 문서 IR과 저장 HWP 바이트 보존은 legacy_font_outline_contract의 public API 실행으로 검사한다.",
     ),
     (
-        "commands/document/hft_outline_fonts.rs",
+        "commands/document/legacy_font_outlines.rs",
         "register_hft_outline_font_candidates_native",
         Exempt::SessionState,
-        "실제 후보 순서의 paint 전용 CFF 세션만 원자적으로 등록·교체한다. hft_outline_font_contract가 공개 단일·분할 API의 저장 IR·HWP 바이트 보존과 오류 시 기존 후보 보존을 검사한다. raw stream을 무효화할 문서 편집은 하지 않는다.",
+        "실제 후보 순서의 paint 전용 CFF 세션만 원자적으로 등록·교체한다. legacy_font_outline_contract가 공개 단일·분할 API의 저장 IR·HWP 바이트 보존과 오류 시 기존 후보 보존을 검사한다. raw stream을 무효화할 문서 편집은 하지 않는다.",
     ),
     (
         "font_environment.rs",
@@ -357,6 +381,30 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "[#5524] 세션 호환 모드 플래그·재페이지네이션만 갱신. 문서 IR 무변경.",
     ),
     (
+        "mod.rs",
+        "set_print_bmp_full_color",
+        Exempt::SessionState,
+        "Print의 BMP 색상 처리 옵션을 설정하고 출력 캐시를 비운다. 문서 IR과 원본 저장 스트림은 유지한다.",
+    ),
+    (
+        "mod.rs",
+        "set_print_png_rgb555",
+        Exempt::SessionState,
+        "현재 세션의 Print 이미지 색상 옵션을 설정하고 출력 캐시만 비운다. 저장 문서의 IR과 원본 스트림은 유지한다.",
+    ),
+    (
+        "mod.rs",
+        "set_print_png_full_color",
+        Exempt::SessionState,
+        "인쇄용 PNG의 색상 정책과 출력 캐시만 갱신한다. 저장 문서의 IR과 원본 스트림은 유지한다.",
+    ),
+    (
+        "mod.rs",
+        "set_print_job_context",
+        Exempt::SessionState,
+        "인쇄 작업의 파일명·현지 시각과 출력 레이어 캐시만 갱신한다. 원본 DocInfo와 본문 스트림은 유지한다.",
+    ),
+    (
         "queries/rendering.rs",
         "begin_deferred_pagination",
         Exempt::SessionState,
@@ -386,6 +434,18 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         Exempt::SessionState,
         "dirty 구역을 다시 쪽으로 나눌 뿐(pagination·측정 캐시). 문서 IR 무변경 — \
          선행 편집 뮤테이터가 이미 무효화했다.",
+    ),
+    (
+        "queries/document_info.rs",
+        "update_document_summary",
+        Exempt::SurgicalRawEdit,
+        "문서 요약은 구역·DocInfo 밖 저장 자리다. HWP 요약 스트림(extra_streams)과 HWPX content.hpf metadata 원문을 직접 고쳐 쓴다.",
+    ),
+    (
+        "queries/document_info.rs",
+        "set_document_summary_json",
+        Exempt::SurgicalRawEdit,
+        "JSON 을 풀어 update_document_summary 로 요약 원문만 고쳐 쓴다. 구역·DocInfo 패스스루와 무관하다.",
     ),
     (
         "queries/memo_query.rs",
@@ -453,6 +513,36 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "copy_selection_in_cell_by_path_native",
         Exempt::SessionState,
         "경로 기반 복사 — 읽기 후 `self.clipboard` 에만 기록.",
+    ),
+    (
+        "commands/clipboard.rs",
+        "copy_selection_in_cell_by_path_logical_native",
+        Exempt::SessionState,
+        "경로 기반 논리 범위 복사 — 읽기 후 `self.clipboard` 에만 기록.",
+    ),
+    (
+        "commands/clipboard.rs",
+        "paste_internal_in_cell_by_path_native",
+        Exempt::DelegatesTo("paste_internal_in_cell_by_path_at"),
+        "글자 캐럿으로 셀 붙이기 공통 함수에 위임한다. 공통 함수가 구역의 raw_stream을 비운다.",
+    ),
+    (
+        "commands/clipboard.rs",
+        "paste_internal_in_cell_by_path_logical_native",
+        Exempt::DelegatesTo("paste_internal_in_cell_by_path_at"),
+        "논리 캐럿으로 셀 붙이기 공통 함수에 위임한다. 공통 함수가 구역의 raw_stream을 비운다.",
+    ),
+    (
+        "commands/html_import.rs",
+        "paste_html_in_cell_by_path_native",
+        Exempt::DelegatesTo("paste_html_in_cell_by_path_at"),
+        "글자 캐럿으로 셀 HTML 붙이기 공통 함수에 위임한다. 공통 함수가 구역의 raw_stream을 비운다.",
+    ),
+    (
+        "commands/html_import.rs",
+        "paste_html_in_cell_by_path_logical_native",
+        Exempt::DelegatesTo("paste_html_in_cell_by_path_at"),
+        "논리 캐럿으로 셀 HTML 붙이기 공통 함수에 위임한다. 공통 함수가 구역의 raw_stream을 비운다.",
     ),
     (
         "commands/formatting_runs.rs",
@@ -569,6 +659,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "복사 — `table_transpose_clipboard` 에만 기록.",
     ),
     (
+        "commands/table_ops.rs",
+        "swap_table_transpose_clipboard_native",
+        Exempt::SessionState,
+        "행/열 바꿈 버퍼 두 자리를 맞바꿀 뿐 문서 IR·저장 raw stream을 바꾸지 않는다.",
+    ),
+    (
         "queries/field_query.rs",
         "set_active_field",
         Exempt::SessionState,
@@ -585,6 +681,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "set_active_field_by_path",
         Exempt::SessionState,
         "편집 세션의 활성 필드 포커스. 직렬화 비대상.",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "set_active_field_at",
+        Exempt::SessionState,
+        "주소의 컨트롤 번호로 고른 활성 필드 포커스 + 렌더 캐시 무효화. 직렬화 비대상.",
     ),
     (
         "queries/field_query.rs",
@@ -744,6 +846,18 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "[#7866] 지운 글자의 모양을 잇는 한 단계 바꾸기 — 무효화·재조판은 `delete_text_native` \
          와 같은 `apply_body_text_edit` 가 수행한다. issue_7866_replace_inherits_char_shapes 가 \
          저장·재열기 뒤 모양 보존을 검사한다.",
+    ),
+    (
+        "commands/text_editing.rs",
+        "insert_text_in_cell_by_path",
+        Exempt::DelegatesTo("replace_text_in_cell_by_path"),
+        "[#9398] 단일 칸은 insert_text_in_cell_native에 위임한다. 중첩 칸은 replace_text_in_cell_by_path가 변경한 구역의 raw_stream을 무효화한다.",
+    ),
+    (
+        "commands/text_editing.rs",
+        "delete_text_in_cell_by_path",
+        Exempt::DelegatesTo("replace_text_in_cell_by_path"),
+        "[#9398] 단일 칸은 delete_text_in_cell_native에 위임한다. 중첩 칸은 replace_text_in_cell_by_path가 변경한 구역의 raw_stream을 무효화한다.",
     ),
     (
         "commands/text_editing.rs",
@@ -918,5 +1032,29 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
          다만 docstring 이 효과를 렌더 기준으로 서술하고, studio 는 #2527 이후 이 API 를 \
          호출하지 않아 관측된 유실이 없다. 구역 전체 재직렬화(FIX-4 계열) 위험이 있어 \
          추정으로 고치지 않고 지속성 계약 확정까지 보류한다.",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "add_bookmark_at_native",
+        Exempt::DelegatesTo("bookmark_edited"),
+        "보통 책갈피를 넣은 뒤 주소 공통 후처리에 맡긴다. 그 helper가 구역 raw_stream을 비우고 다시 조판한다(바탕쪽은 구역 정의도 옮긴다).",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "add_block_bookmark_native",
+        Exempt::DelegatesTo("bookmark_edited"),
+        "블록 책갈피를 넣은 뒤 주소 공통 후처리에 맡긴다. 그 helper가 구역 raw_stream을 비우고 다시 조판한다(바탕쪽은 구역 정의도 옮긴다).",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "rename_bookmark_at_native",
+        Exempt::DelegatesTo("bookmark_edited"),
+        "책갈피 이름을 바꾼 뒤 주소 공통 후처리에 맡긴다. 그 helper가 구역 raw_stream을 비우고 다시 조판한다(바탕쪽은 구역 정의도 옮긴다).",
+    ),
+    (
+        "queries/bookmark_query.rs",
+        "delete_bookmark_at_native",
+        Exempt::DelegatesTo("bookmark_edited"),
+        "책갈피를 지운 뒤 주소 공통 후처리에 맡긴다. 그 helper가 구역 raw_stream을 비우고 다시 조판한다(바탕쪽은 구역 정의도 옮긴다).",
     ),
 ];

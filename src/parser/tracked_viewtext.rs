@@ -7,6 +7,7 @@
 
 use super::{body_text::BodyTextError, record::Record, tags};
 use crate::model::document::DocInfo;
+use crate::model::paragraph::LineSeg;
 
 const INSERT: u32 = 0x10;
 const DELETE: u32 = 0x11;
@@ -124,8 +125,135 @@ fn extended_slot(unit: u16) -> bool {
     matches!(unit, 1..=9 | 11..=12 | 14..=23)
 }
 
+fn source_token_width(units: &[u16], position: usize) -> usize {
+    let unit = units[position];
+    if extended_slot(unit) {
+        8
+    } else if (0xd800..=0xdbff).contains(&unit)
+        && units
+            .get(position + 1)
+            .is_some_and(|u| (0xdc00..=0xdfff).contains(u))
+    {
+        2
+    } else {
+        1
+    }
+}
+
 fn owned_slot(unit: u16) -> bool {
     matches!(unit, 1..=3 | 11..=12 | 14..=18 | 21..=23)
+}
+
+/// Hancom can store the rows of a hidden-terminator group on its first
+/// paragraph, with offsets into the concatenated source (including hidden CRs).
+/// Remap those offsets without changing the saved geometry.
+struct JoinedRows {
+    record: Record,
+    source_units: usize,
+    visible_units: u32,
+    next_row: usize,
+    previous_start: u32,
+}
+
+impl JoinedRows {
+    const ROW_SIZE: usize = 36;
+
+    fn capture(node: &Node, first_units: usize) -> Option<Self> {
+        let mut children = node
+            .children
+            .iter()
+            .filter(|child| child.record.tag_id == tags::HWPTAG_PARA_LINE_SEG);
+        let child = children.next()?;
+        let data = &child.record.data;
+        if children.next().is_some()
+            || !child.children.is_empty()
+            || data.len() < Self::ROW_SIZE * 2
+            || !data.len().is_multiple_of(Self::ROW_SIZE)
+            || data.len() / Self::ROW_SIZE > usize::from(u16::MAX)
+            || word(data, 0) != Some(0)
+        {
+            return None;
+        }
+        let first_x = word(data, 24).unwrap();
+        let first_width = word(data, 28).unwrap() as i32;
+        let mut previous = None;
+        for row in data.chunks_exact(Self::ROW_SIZE) {
+            let start = word(row, 0).unwrap();
+            let y = word(row, 4).unwrap() as i32;
+            let flags = word(row, 32).unwrap();
+            let frame_start = LineSeg::TAG_FIRST_LINE_OF_PAGE | LineSeg::TAG_FIRST_LINE_OF_COLUMN;
+            if word(row, 8).unwrap() as i32 <= 0
+                || first_width <= 0
+                || word(row, 24) != Some(first_x)
+                || word(row, 28).unwrap() as i32 != first_width
+                || flags & LineSeg::TAG_SINGLE_SEGMENT_LINE != LineSeg::TAG_SINGLE_SEGMENT_LINE
+                || flags & LineSeg::TAG_EMPTY_SEGMENT != 0
+                || (previous.is_some() && flags & frame_start != 0)
+                || previous.is_some_and(|(prev_start, prev_y)| start <= prev_start || y <= prev_y)
+            {
+                return None;
+            }
+            previous = Some((start, y));
+        }
+        // A row owned by the first paragraph must actually reach a later
+        // paragraph. Its ordinary local rows cannot establish a shared axis.
+        if (previous?.0 as usize) < first_units {
+            return None;
+        }
+        Some(Self {
+            record: child.record.clone(),
+            source_units: 0,
+            visible_units: 0,
+            next_row: 0,
+            previous_start: 0,
+        })
+    }
+
+    fn project_part(&mut self, units: &[u16], hidden: &[bool], mapping: &[u32]) -> Option<()> {
+        let mut token = 0;
+        for row in self
+            .record
+            .data
+            .chunks_exact_mut(Self::ROW_SIZE)
+            .skip(self.next_row)
+        {
+            let start = (word(row, 0).unwrap() as usize).checked_sub(self.source_units)?;
+            if start >= units.len() {
+                break;
+            }
+            while token < start {
+                token += source_token_width(units, token);
+            }
+            if token != start || (self.next_row != 0 && (hidden[start] || units[start] == 13)) {
+                return None;
+            }
+            let start = self.visible_units.checked_add(mapping[start])?;
+            if self.next_row != 0 && start <= self.previous_start {
+                return None;
+            }
+            row[..4].copy_from_slice(&start.to_le_bytes());
+            self.next_row += 1;
+            self.previous_start = start;
+        }
+        self.source_units = self.source_units.checked_add(units.len())?;
+        self.visible_units = self.visible_units.checked_add(*mapping.last()?)?;
+        Some(())
+    }
+
+    fn attach(self, node: &mut Node) -> Result<(), BodyTextError> {
+        let text_units = text_child(node).map(|index| node.children[index].record.data.len() / 2);
+        if self.next_row == self.record.data.len() / Self::ROW_SIZE
+            && text_units == Some(self.visible_units as usize)
+            && node.record.level.checked_add(1) == Some(self.record.level)
+        {
+            node.children.push(Node {
+                record: self.record,
+                children: Vec::new(),
+            });
+            update_header(node)?;
+        }
+        Ok(())
+    }
 }
 
 fn retain_visible_control_bits(node: &mut Node) {
@@ -153,6 +281,8 @@ fn retain_visible_control_bits(node: &mut Node) {
 fn project_paragraph(
     mut node: Node,
     visibility: &Visibility,
+    joining: bool,
+    joined_rows: &mut Option<JoinedRows>,
 ) -> Result<(Node, bool, bool), BodyTextError> {
     let text_index = text_child(&node);
     let units = match text_index {
@@ -168,7 +298,10 @@ fn project_paragraph(
         }
         // Empty paragraphs can have an implicit CR, with no PARA_TEXT record.
         None if word(&node.record.data, 0).map(|n| n & 0x7fff_ffff) == Some(1) => vec![13],
-        None => return Ok((node, false, false)),
+        None => {
+            *joined_rows = None;
+            return Ok((node, false, false));
+        }
     };
     let mut hidden = vec![false; units.len()];
     for child in &node.children {
@@ -193,17 +326,7 @@ fn project_paragraph(
     let mut position = 0;
     while position < units.len() {
         let unit = units[position];
-        let width = if extended_slot(unit) {
-            8
-        } else if (0xd800..=0xdbff).contains(&unit)
-            && units
-                .get(position + 1)
-                .is_some_and(|u| (0xdc00..=0xdfff).contains(u))
-        {
-            2
-        } else {
-            1
-        };
+        let width = source_token_width(&units, position);
         let flags = hidden
             .get(position..position + width)
             .ok_or_else(|| invalid("incomplete tracked source token"))?;
@@ -223,6 +346,28 @@ fn project_paragraph(
             visible.push(unit);
         }
         mapping.push(visible.len() as u32);
+    }
+    if !joining && join {
+        *joined_rows = JoinedRows::capture(&node, units.len());
+    }
+    if let Some(rows) = joined_rows {
+        let has_competing_rows = joining
+            && node
+                .children
+                .iter()
+                .any(|child| child.record.tag_id == tags::HWPTAG_PARA_LINE_SEG);
+        let has_controls = !removed_controls.is_empty()
+            || node
+                .children
+                .iter()
+                .any(|child| child.record.tag_id == tags::HWPTAG_CTRL_HEADER);
+        if has_competing_rows
+            || has_controls
+            || units.last() != Some(&13)
+            || rows.project_part(&units, &hidden, &mapping).is_none()
+        {
+            *joined_rows = None;
+        }
     }
     let fully_hidden = visible.is_empty() && join;
     if join {
@@ -307,7 +452,8 @@ fn project_paragraph(
 }
 
 fn merge_paragraphs(first: &mut Node, mut next: Node) -> Result<(), BodyTextError> {
-    // Joining across a hidden paragraph end changes the paragraph partition.
+    // Local rows no longer describe the joined paragraph. Shared rows are
+    // attached only after the whole source group has been projected.
     first
         .children
         .retain(|c| c.record.tag_id != tags::HWPTAG_PARA_LINE_SEG);
@@ -394,12 +540,14 @@ fn project_nodes(nodes: Vec<Node>, visibility: &Visibility) -> Result<Vec<Node>,
     let mut output: Vec<Node> = Vec::new();
     let mut join = false;
     let mut pending: Option<Node> = None;
+    let mut joined_rows = None;
     for mut node in nodes {
         node.children = project_nodes(node.children, visibility)?;
         if node.record.tag_id != tags::HWPTAG_PARA_HEADER {
             // A separate list/control is an ownership boundary for paragraph joins.
             join = false;
             pending = None;
+            joined_rows = None;
             if node.record.tag_id == tags::HWPTAG_LIST_HEADER && node.record.data.len() >= 2 {
                 let count = node
                     .children
@@ -415,7 +563,9 @@ fn project_nodes(nodes: Vec<Node>, visibility: &Visibility) -> Result<Vec<Node>,
             output.push(node);
             continue;
         }
-        let (mut node, hidden_end, fully_hidden) = project_paragraph(node, visibility)?;
+        let joining = join || pending.is_some();
+        let (mut node, hidden_end, fully_hidden) =
+            project_paragraph(node, visibility, joining, &mut joined_rows)?;
         if join
             && output
                 .last()
@@ -435,6 +585,11 @@ fn project_nodes(nodes: Vec<Node>, visibility: &Visibility) -> Result<Vec<Node>,
                 node = first;
             }
             output.push(node);
+        }
+        if !hidden_end {
+            if let (Some(rows), Some(paragraph)) = (joined_rows.take(), output.last_mut()) {
+                rows.attach(paragraph)?;
+            }
         }
         join = hidden_end;
     }

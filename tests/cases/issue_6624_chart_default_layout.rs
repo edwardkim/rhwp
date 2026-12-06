@@ -1,9 +1,13 @@
-//! [#6624] OOXML 차트 자동 레이아웃·기본 서식 — 한/글 정답지(`pdf/chart/**`) 실측 계약.
+//! 관계형과 고정형 검사 — #6624 OOXML 차트 자동 레이아웃과 기본 서식.
+//! 주석 갱신 2026-11-29T05:53:36+09:00. 직전 변경 2026-10-27T12:57:13+09:00, b4003b826224035de947cd634c4f18ad4fce2a24.
+//! 2026-11-29 독립 한컴 Print와 96 DPI·2px raw 실루엣으로 묶은 세로 막대형 전 1쪽을 비교했다.
+//! 한컴 2020 기준 Native 99.58% / fresh WASM 97.94%, 2022 기준 99.56% / 97.93%로 각 경로의 전쪽 최저값이다.
+//! TSV와 확대 비교는 mydocs/pr/assets/issue7445/subissue-completion/8044/6624/에 보존한다.
 //!
 //! 차트 XML 에는 글꼴 크기가 `c:chartSpace/c:txPr` 의 10pt 하나뿐이고 제목 크기·계열 선
 //! 굵기·배치(`c:manualLayout`)는 없다. 한/글은 그 자리를 기본 서식으로 채운다: 제목 14pt
 //! 검정, 라벨 10pt 검정, 격자·축선 #8c8c8c 1px, 계열 선 2.25pt. 제목의 잉크 하단과
-//! SVG 기준선은 다르므로 실제 상단 앵커와 제목·플롯·라벨의 순서를 구분해 검사한다.
+//! SVG 기준선을 구분하고 제목 줄의 논리 범위로 프레임·플롯과의 순서를 검사한다.
 //! 이 파일은 표본 문서의 1쪽 SVG 에서 그 서식이 실제로 나오는지 본다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -43,6 +47,17 @@ fn num_after(s: &str, pat: &str) -> f64 {
         .unwrap_or_else(|_| panic!("{pat} 뒤 숫자 아님: {rest:.20}"))
 }
 
+fn title_line_bounds(title: &str) -> (f64, f64) {
+    let anchor = num_after(title, " y=\"");
+    let em = num_after(title, " font-size=\"");
+    // SVG 상단 앵커와 기본 문자 기준선을 같은 논리 범위로 환산한다.
+    if title.contains("dominant-baseline=\"text-before-edge\"") {
+        (anchor, anchor + em)
+    } else {
+        (anchor - em, anchor)
+    }
+}
+
 #[test]
 fn clustered_column_uses_hancom_default_typography_and_axis() {
     let svg = page0_svg("samples/chart/세로막대형/묶은세로막대형.hwp");
@@ -65,21 +80,17 @@ fn clustered_column_uses_hancom_default_typography_and_axis() {
     );
     assert!(!g.contains("stroke=\"#e8e8e8\""), "옛 연회색 격자 잔존");
 
-    // 실제 상단 앵커의 제목과 축은 같은 프레임 안에서 겹치지 않는다.
+    // 제목 줄과 축은 같은 프레임 안에서 겹치지 않는다.
     let frame_y = num_after(g, " y=\"");
     let frame_h = num_after(g, " height=\"");
-    let title = &g[g.find("class=\"hwp-chart-title\"").unwrap()..];
-    let title_y = num_after(title, " y=\"");
+    let title = tag_after(g, "class=\"hwp-chart-title\"");
+    let (title_top, title_bottom) = title_line_bounds(title);
     let axis = &g[g.find("class=\"hwp-chart-axis\"").unwrap()..];
     let plot_top = num_after(axis, " y1=\"");
     let plot_bottom = num_after(axis, " y2=\"");
     assert!(
-        title.contains("dominant-baseline=\"text-before-edge\""),
-        "제목 y를 잉크 하단이나 alphabetic 기준선으로 오인하지 않는다"
-    );
-    assert!(
-        frame_y < title_y
-            && title_y + num_after(title, " font-size=\"") < plot_top
+        frame_y < title_top
+            && title_bottom < plot_top
             && plot_top < plot_bottom
             && plot_bottom < frame_y + frame_h,
         "프레임 안 제목·플롯의 순서와 비겹침"
@@ -384,9 +395,8 @@ fn hancom_default_layout_keeps_title_plot_and_labels_in_order() {
     let title = tag_after(&svg, "class=\"hwp-chart-title\"");
     assert!(title.contains("font-size=\"18.67\""), "제목 14pt: {title}");
     assert!(title.contains("fill=\"#000000\""), "제목 검정: {title}");
-    let ty = num_after(title, " y=\"");
-    assert!(title.contains("dominant-baseline=\"text-before-edge\""));
-    assert!(ty > 0.0, "제목은 프레임 위 여백 안쪽");
+    let (title_top, title_bottom) = title_line_bounds(title);
+    assert!(title_top > 0.0, "제목은 프레임 위 여백 안쪽");
 
     let axis = tag_after(&svg, "class=\"hwp-chart-axis\"");
     assert!(
@@ -395,7 +405,7 @@ fn hancom_default_layout_keeps_title_plot_and_labels_in_order() {
     );
     let top = num_after(axis, " y1=\"");
     let bottom = num_after(axis, " y2=\"");
-    assert!(ty + num_after(title, " font-size=\"") < top);
+    assert!(title_bottom < top);
     assert!(top < bottom, "플롯의 위아래 순서");
 
     let cat = svg
@@ -435,15 +445,12 @@ fn explicit_text_and_title_sizes_are_honored() {
     let default_svg = render_chart_svg(&default_chart, 0.0, 0.0, 430.0, 250.0);
     let title = tag_after(&svg, "class=\"hwp-chart-title\"");
     assert!(title.contains("font-size=\"28.00\""), "제목 21pt: {title}");
-    let ty = num_after(title, " y=\"");
-    assert!(title.contains("dominant-baseline=\"text-before-edge\""));
-    assert_eq!(
-        ty,
-        num_after(
-            tag_after(&default_svg, "class=\"hwp-chart-title\""),
-            " y=\""
-        ),
-        "글꼴 크기가 달라도 프레임 위 여백 앵커는 유지"
+    let (title_top, title_bottom) = title_line_bounds(title);
+    let default_title = tag_after(&default_svg, "class=\"hwp-chart-title\"");
+    let (default_top, default_bottom) = title_line_bounds(default_title);
+    assert!(
+        (title_top - default_top).abs() < 0.02 && title_bottom > default_bottom,
+        "커진 제목 줄은 같은 위 여백에서 아래로 늘어난다"
     );
     let cat = svg
         .split("<text ")
@@ -452,7 +459,7 @@ fn explicit_text_and_title_sizes_are_honored() {
     assert!(cat.contains("font-size=\"16.00\""), "라벨 12pt: {cat}");
     let axis = tag_after(&svg, "class=\"hwp-chart-axis\"");
     let top = num_after(axis, " y1=\"");
-    assert!(ty + num_after(title, " font-size=\"") < top);
+    assert!(title_bottom < top);
     assert!(
         top > num_after(
             tag_after(&default_svg, "class=\"hwp-chart-axis\""),

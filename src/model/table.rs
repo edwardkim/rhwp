@@ -31,6 +31,7 @@ pub const CELL_FLAG_HAS_MARGIN: u16 = 0x0001;
 pub const CELL_FLAG_PROTECT: u16 = 0x0002;
 pub const CELL_FLAG_HEADER: u16 = 0x0004;
 pub const CELL_FLAG_EDITABLE_IN_FORM: u16 = 0x0008;
+pub(crate) const MIN_RESIZED_CELL_SIZE: HwpUnit = 200;
 
 #[cfg(test)]
 std::thread_local! {
@@ -453,13 +454,20 @@ impl Cell {
     /// LIST_HEADER 속성 상위 절반의 비트를 세우거나 지운다.
     ///
     /// **이 필드는 이름과 달리 폭이 아니다** — LIST_HEADER 속성 u32 의 상위 16비트다(계획서
-    /// §4.21). 진짜 텍스트 영역 폭은 `raw_list_extra` 앞머리 u16 에 있다.
+    /// §4.21). 진짜 텍스트 영역 폭은 `raw_list_extra` 앞머리 u32 에 있다.
     /// LIST_HEADER offset 34 의 **텍스트 영역 폭**을 델타만큼 옮긴다(라운드트립 보존 바이트).
     ///
     /// 이 값은 대개 셀 폭과 같지만 표본 전수에서 **414셀은 폭+30**이었다(안 여백 따위). 그래서
     /// 리사이즈 때 `cell.width` 를 절대값으로 덮으면 그 오프셋을 지운다 — 한글은 이 필드를
     /// **폭과 같은 델타**로 옮기므로(실측: 7384→7667 일 때 216,28→243,29 = +283) 증분한다.
     pub fn shift_text_area_width(&mut self, delta: i64) {
+        if let Some(bytes) = self.raw_list_extra.get_mut(..4) {
+            let current = i64::from(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]));
+            let next = u32::try_from(current.saturating_add(delta).max(0)).unwrap_or(u32::MAX);
+            bytes.copy_from_slice(&next.to_le_bytes());
+            return;
+        }
+        // Preserve the earlier low-word update for a truncated source extension.
         if self.raw_list_extra.len() < 2 {
             return;
         }
@@ -573,6 +581,19 @@ impl Cell {
 }
 
 impl Table {
+    /// 이 표나 자식 표에 이번 편집에서 다시 만든 칸 글줄이 있는가.
+    /// 저장된 호스트의 끝과 현재 칸의 끝을 구분할 때 사용한다.
+    pub(crate) fn has_edited_cell_lines(&self) -> bool {
+        self.cells.iter().any(|cell| {
+            cell.paragraphs.iter().any(|paragraph| {
+                paragraph.cell_lines_edited
+                    || paragraph.controls.iter().any(|control| {
+                        matches!(control, crate::model::control::Control::Table(child) if child.has_edited_cell_lines())
+                    })
+            })
+        })
+    }
+
     /// [#9005] 저장 표 크기(`common.height`)가 숨긴 안내문을 담은 칸 내용으로 잰 값인가.
     ///
     /// 한/글은 표를 저장할 때 미기입 누름틀 안내문이 든 칸 글줄로 행 높이를 재고 그 합을
@@ -1461,6 +1482,77 @@ impl Table {
         self.common.height = total_height;
     }
 
+    /// 저장한 행·병합 셀 높이와 내용 맞춤 행의 측정값으로 편집 시점의 행 점유 합을 구한다.
+    ///
+    /// `update_ctrl_dimensions`는 병합하지 않은 셀만 보고 높이를 정하지 않은 행(0)을 400HU로 센다.
+    /// - 병합 셀은 걸친 행의 합보다 크면 마지막 행을 모자란 만큼 키운다(조판의 `solve_rowspan_row_heights`).
+    ///   보지 않으면 병합 셀을 키워도 표 높이가 그대로라 글자처럼 취급한 표 뒤 문단이 옛 자리에 남는다.
+    /// - 병합 셀이 걸치지 않은 높이 0 행은 내용으로 높이가 정해지므로 그린 높이(`drawn_rows`, HU)로 센다.
+    ///   400HU로 세면 표 높이가 실제 행보다 작아져 글자처럼 취급한 표가 다른 행을 눌러 그린다.
+    pub(crate) fn edited_row_height_sum(&self, drawn_rows: &[HwpUnit]) -> HwpUnit {
+        let drawn_rows = if drawn_rows.len() == usize::from(self.row_count) {
+            drawn_rows
+        } else {
+            &[]
+        };
+        let row_count = usize::from(self.row_count);
+        let spanned = self.rows_touched_by_rowspans(row_count);
+        let mut rows: Vec<u64> = self
+            .get_raw_row_heights()
+            .iter()
+            .enumerate()
+            .map(|(row, &height)| {
+                let drawn = drawn_rows.get(row).copied().filter(|&h| h > 0);
+                u64::from(match (height, drawn) {
+                    (0, Some(drawn)) if !spanned.get(row).copied().unwrap_or(false) => drawn,
+                    (0, _) => 400,
+                    _ => height,
+                })
+            })
+            .collect();
+        let mut spans: Vec<(usize, usize, u64)> = self
+            .cells
+            .iter()
+            .filter(|cell| cell.row_span > 1 && cell.height < 0x8000_0000)
+            .map(|cell| {
+                let span = usize::from(cell.row_span);
+                let inner = self.inner_cell_spacing_hu(span).max(0) as u64;
+                (
+                    usize::from(cell.row),
+                    span,
+                    u64::from(cell.height).saturating_sub(inner),
+                )
+            })
+            .filter(|&(row, span, _)| row + span <= rows.len())
+            .collect();
+        spans.sort_by_key(|&(row, span, _)| (row + span, span));
+        for (row, span, height) in spans {
+            let sum: u64 = rows[row..row + span].iter().sum();
+            if height > sum {
+                rows[row + span - 1] += height - sum;
+            }
+        }
+        let total: u64 = rows.iter().sum();
+        total.min(u64::from(HwpUnit::MAX)) as HwpUnit
+    }
+
+    /// 여러 행의 저장 외곽 높이가 행 점유 합보다 크면 그 여유분을 편집 후에도 보존한다.
+    pub(crate) fn row_height_surplus(&self, drawn_rows: &[HwpUnit]) -> HwpUnit {
+        if self.row_count <= 1 {
+            return 0;
+        }
+        self.common
+            .height
+            .saturating_sub(self.edited_row_height_sum(drawn_rows))
+    }
+
+    pub(crate) fn sync_ctrl_height_from_rows(&mut self, drawn_rows: &[HwpUnit], surplus: HwpUnit) {
+        self.sync_ctrl_height(
+            self.edited_row_height_sum(drawn_rows)
+                .saturating_add(surplus),
+        );
+    }
+
     pub(crate) fn sync_ctrl_height(&mut self, height: HwpUnit) {
         self.common.height = height;
         if self.raw_ctrl_data.len() >= common_obj_offsets::HEIGHT.end {
@@ -1559,6 +1651,9 @@ impl Table {
                     }
                 }
             }
+            if widths.contains(&0) {
+                self.solve_merged_only_columns(&mut widths);
+            }
             // 폭이 0인 열은 기본값 1800 HWPUNIT (약 6.35mm)
             for w in &mut widths {
                 if *w == 0 {
@@ -1567,6 +1662,45 @@ impl Table {
             }
             widths
         })
+    }
+
+    /// 홀로 선(`col_span == 1`) 셀이 없고 가로 병합 셀로만 덮인 열의 폭을 병합 셀 폭에서 푼다.
+    ///
+    /// 머리 줄 `A | B+C | D`, 맨 아래 줄 `A+B | C+D`처럼 병합된 서식 표는 B·C 열을 홀로 선
+    /// 셀로 알 수 없다. 기본값으로 떨어뜨리면 줄·칸을 넣을 때 새 셀이 좁아지고 표 전체
+    /// 폭(개체 폭)이 줄어든다. 레이아웃 `resolve_column_widths` 2단계처럼 모르는 열이
+    /// 하나뿐인 병합 셀에서 아는 열 폭을 빼 채운다. 셀 폭만으로 정해지지 않는 열은 고르게
+    /// 나누지 않고 그대로 둔다: 추측한 폭은 테두리 그림 소유 증명(`grid`)을 거짓으로 통과시킨다.
+    fn solve_merged_only_columns(&self, widths: &mut [HwpUnit]) {
+        let spacing = HwpUnit::try_from(self.cell_spacing).unwrap_or(0);
+        let len = widths.len();
+        let merged = |cell: &Cell| {
+            let start = cell.col as usize;
+            let end = start + cell.col_span as usize;
+            (cell.col_span > 1 && end <= len).then(|| {
+                let gaps = spacing.saturating_mul(HwpUnit::from(cell.col_span - 1));
+                (start..end, cell.width.saturating_sub(gaps))
+            })
+        };
+        let sum = |widths: &[HwpUnit]| widths.iter().fold(0, |a: HwpUnit, w| a.saturating_add(*w));
+        // 한 바퀴마다 0인 열이 하나 이상 채워질 때만 다시 도므로 열 수만큼 돌면 끝난다.
+        let mut progress = true;
+        while progress {
+            progress = false;
+            for cell in &self.cells {
+                let Some((span, total)) = merged(cell) else {
+                    continue;
+                };
+                let mut unknown = span.clone().filter(|&c| widths[c] == 0);
+                if let (Some(col), None) = (unknown.next(), unknown.next()) {
+                    let rest = total.saturating_sub(sum(&widths[span]));
+                    if rest > 0 {
+                        widths[col] = rest;
+                        progress = true;
+                    }
+                }
+            }
+        }
     }
 
     /// Base grid column widths.
@@ -1765,6 +1899,20 @@ impl Table {
             400
         };
 
+        // 한컴은 새 행을 기준 행의 가로 병합대로 만든다(2칸을 합친 셀 아래에는 2칸짜리
+        // 새 셀). 기준 행을 덮는 셀마다 시작 열과 열 span을 옮기기 전에 적어 둔다.
+        let mut base_spans: Vec<Option<(u16, u16)>> = vec![None; self.col_count as usize];
+        for cell in &self.cells {
+            if cell.row <= row_idx
+                && checked_table_span_end(cell.row, cell.row_span, "행")? > row_idx
+            {
+                let end = cell.col.saturating_add(cell.col_span).min(self.col_count);
+                for c in cell.col.min(self.col_count)..end {
+                    base_spans[c as usize] = Some((cell.col, end - cell.col));
+                }
+            }
+        }
+
         // 병합 셀 확장 + 기존 셀 시프트 (커버리지 맵 생성용으로 먼저 처리)
         // 삽입 지점을 걸치는 병합 셀 추적
         let mut covered_cols = vec![false; self.col_count as usize];
@@ -1791,16 +1939,40 @@ impl Table {
         // 새 셀 생성: 병합 셀에 의해 커버되지 않는 열에만
         // 삽입 지점 아래 행의 셀을 템플릿으로 우선 사용 (헤더 행 대신 데이터 행)
         // target_row 아래(+1)의 셀이 원래 데이터 행이므로 먼저 시도, 없으면 위(-1), 그래도 없으면 아무 셀
+        // 옮긴 뒤 기준 행의 인덱스. 위에 넣으면 기준 행이 한 줄 내려간다.
+        let base_row = if below { row_idx } else { target_row + 1 };
         for c in 0..self.col_count {
             if !covered_cols[c as usize] {
-                let width = col_widths[c as usize];
-                let template = self
-                    .cells
+                // 기준 행의 가로 병합 셀: 시작 열에서 한 번만 같은 폭으로 만든다.
+                let span = match base_spans[c as usize] {
+                    Some((start, span)) if span > 1 => {
+                        if start != c {
+                            continue;
+                        }
+                        span
+                    }
+                    _ => 1,
+                };
+                let width = col_widths[c as usize..(c + span) as usize]
                     .iter()
-                    .find(|cell| {
-                        cell.col == c
-                            && cell.col_span == 1
-                            && cell.row == target_row.saturating_add(1)
+                    .fold(0, |sum: HwpUnit, w| sum.saturating_add(*w));
+                let merged = (span > 1)
+                    .then(|| {
+                        self.cells.iter().find(|cell| {
+                            cell.col == c
+                                && cell.col_span == span
+                                && cell.row <= base_row
+                                && cell.row.saturating_add(cell.row_span) > base_row
+                        })
+                    })
+                    .flatten();
+                let template = merged
+                    .or_else(|| {
+                        self.cells.iter().find(|cell| {
+                            cell.col == c
+                                && cell.col_span == 1
+                                && cell.row == target_row.saturating_add(1)
+                        })
                     })
                     .or_else(|| {
                         if target_row > 0 {
@@ -1819,7 +1991,9 @@ impl Table {
                     // 열 c 가 전부 병합 셀이면 위 탐색이 모두 실패한다. 서식 0 짜리 셀을
                     // 만드느니 표의 아무 셀이나 템플릿으로 쓴다 (주석의 "아무 셀").
                     .or_else(|| self.cells.first());
-                let new_cell = if let Some(tpl) = template {
+                // 합친 셀의 폭은 그 셀이 가진 값이 맞다. 열마다 나눈 폭은 추정일 수 있다.
+                let width = merged.map_or(width, |cell| cell.width);
+                let mut new_cell = if let Some(tpl) = template {
                     let cell = Cell::new_from_template(c, target_row, width, new_cell_height, tpl);
                     inherit(&cell, tpl);
                     cell
@@ -1827,6 +2001,7 @@ impl Table {
                     // 셀이 하나도 없는 표 — 상속원이 존재하지 않는 유일한 경우
                     Cell::new_empty(c, target_row, width, new_cell_height, self.border_fill_id)
                 };
+                new_cell.col_span = span;
                 self.cells.push(new_cell);
             }
         }
@@ -2005,12 +2180,25 @@ impl Table {
             .and_then(|heights| heights.get(row_idx as usize).copied());
         let original_height = self.common.height;
 
-        // 삭제 행을 걸치는 병합 셀: row_span 축소
+        // 삭제 행의 높이 (병합 셀 height 축소용). row_span 1 셀이 없는 행은
+        // 높이를 알 수 없으므로(0) 병합 셀 height 를 건드리지 않는다.
+        let deleted_height = self
+            .get_raw_row_heights()
+            .get(row_idx as usize)
+            .copied()
+            .unwrap_or(0);
+
+        // 삭제 행을 걸치는 병합 셀: row_span 축소, height 축소
         // [#4264] row/row_span은 파일에서 그대로 온 u16이라 saturating_add 없이
         // 더하면 오버플로 패닉한다(rebuild_grid()와 동일 원인).
+        // [#9095] 병합 셀 height 는 덮는 행 높이의 합이므로 지운 행 높이만큼
+        // 함께 줄인다. 줄이지 않으면 남은 행 높이를 병합 셀이 혼자 정한다.
         for cell in &mut self.cells {
             if cell.row < row_idx && cell.row.saturating_add(cell.row_span) > row_idx {
                 cell.row_span -= 1;
+                if cell.height > deleted_height {
+                    cell.height -= deleted_height;
+                }
             }
         }
 
@@ -2022,6 +2210,9 @@ impl Table {
         for cell in &mut self.cells {
             if cell.row == row_idx && cell.row_span > 1 {
                 cell.row_span -= 1;
+                if cell.height > deleted_height {
+                    cell.height -= deleted_height;
+                }
             }
         }
 

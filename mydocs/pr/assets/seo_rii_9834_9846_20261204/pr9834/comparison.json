@@ -1,0 +1,62 @@
+{
+  "input": "samples/issue7688/arrow-controls/control-compound.hwpx",
+  "reference": "samples/issue7688/reference/compound-2020.pdf",
+  "dpi": 96,
+  "base": "8f667a44b3f35d17be7793038ed39c06ec9f91d9",
+  "candidate": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "rows": [
+    {
+      "producer": "base",
+      "backend": "native",
+      "page": 1,
+      "input_sha256": "ab309908bce072332ab3b635a4a99ae58b1afe2806aada41871baefd321b804d",
+      "pdf_sha256": "1bd27989056bead55663b4b8735a822e613519ce00c4fe59865dfd285570d6f4",
+      "raw_silhouette_percent": 100.0,
+      "rhwp_png_sha256": "17fabb1f5c15b15b72cbbe8af0eb83edf714b958261608c907e24cae33a982f0",
+      "pdf_png_sha256": "7d15b93fe8b34b52676c68cc4f1be0fca0fb3422e261c8010f503e1f233a82e4"
+    },
+    {
+      "producer": "candidate",
+      "backend": "native",
+      "page": 1,
+      "input_sha256": "ab309908bce072332ab3b635a4a99ae58b1afe2806aada41871baefd321b804d",
+      "pdf_sha256": "1bd27989056bead55663b4b8735a822e613519ce00c4fe59865dfd285570d6f4",
+      "raw_silhouette_percent": 100.0,
+      "rhwp_png_sha256": "17fabb1f5c15b15b72cbbe8af0eb83edf714b958261608c907e24cae33a982f0",
+      "pdf_png_sha256": "7d15b93fe8b34b52676c68cc4f1be0fca0fb3422e261c8010f503e1f233a82e4"
+    },
+    {
+      "producer": "base",
+      "backend": "wasm",
+      "page": 1,
+      "input_sha256": "ab309908bce072332ab3b635a4a99ae58b1afe2806aada41871baefd321b804d",
+      "pdf_sha256": "1bd27989056bead55663b4b8735a822e613519ce00c4fe59865dfd285570d6f4",
+      "raw_silhouette_percent": 100.0,
+      "rhwp_png_sha256": "767a1b49e8384a01d8277dfd2fced44a5c33a15c3b361e9fcbab2330d748350a",
+      "pdf_png_sha256": "7d15b93fe8b34b52676c68cc4f1be0fca0fb3422e261c8010f503e1f233a82e4"
+    },
+    {
+      "producer": "candidate",
+      "backend": "wasm",
+      "page": 1,
+      "input_sha256": "ab309908bce072332ab3b635a4a99ae58b1afe2806aada41871baefd321b804d",
+      "pdf_sha256": "1bd27989056bead55663b4b8735a822e613519ce00c4fe59865dfd285570d6f4",
+      "raw_silhouette_percent": 100.0,
+      "rhwp_png_sha256": "767a1b49e8384a01d8277dfd2fced44a5c33a15c3b361e9fcbab2330d748350a",
+      "pdf_png_sha256": "7d15b93fe8b34b52676c68cc4f1be0fca0fb3422e261c8010f503e1f233a82e4"
+    }
+  ],
+  "direct_tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "direct_sheet": [
+    1
+  ],
+  "base_direct_diagnostics": {
+    "backend": "direct",
+    "message": "direct PDF page 1 cannot replay line without visual loss: multi-line or shadow style; use the svg backend",
+    "reason": "unsupportedLineStyle",
+    "selectionIndex": 0,
+    "sourcePage": 0,
+    "stage": "preflight",
+    "suggestedBackend": "svg"
+  }
+}

@@ -187,3 +187,41 @@ test('명시적 물리 선 패턴의 빈 배열은 일반 실선으로 우회하
     assert.deepEqual([...value.unsupportedOps], ['strokeDash:invalidPhysicalPattern']);
   } finally { paint.delete(); }
 });
+
+test('CanvasKit page replay uses the screen zoom and the active margin-guide edges', async () => {
+  const { PageRenderer } = await vite.ssrLoadModule('/src/view/page-renderer.ts');
+  const { CanvasKitLayerRenderer } = await vite.ssrLoadModule('/src/view/canvaskit-renderer.ts');
+  const renderer = new CanvasKitLayerRenderer(kit, 'default', 'software', null, null);
+  const target = { width: 100, height: 100, parentElement: null };
+  const surface = kit.MakeSurface(target.width, target.height)!;
+  renderer.makeSurface = () => ({ surface, canvas: target });
+
+  const wasm = {
+    getPageInfo: () => ({ width: 100, height: 100, marginLeft: 30.5, marginRight: 30.5,
+      marginTop: 24.5, marginBottom: 24.5, marginHeader: 6, marginFooter: 6 }),
+    getPageLayerTreeObject: (_page: number, profile: string) => ({ profile,
+      pageWidth: 100, pageHeight: 100, root: { kind: 'group', children: [] } }),
+  };
+  function sample(profile: 'screen' | 'print', edges: 'both' | 'top' | 'bottom', zoom: number) {
+    const page = new PageRenderer(wasm, 'canvaskit', profile, renderer);
+    page.setPageMarginGuideEdges(edges);
+    page.renderPage(0, target, 1, zoom, 1 / zoom);
+    assert.equal(renderer.diagnostics().lastRenderCompleted, true);
+    const image = surface.makeImageSnapshot();
+    try {
+      // 20px from each corner, between the former 15px and the shared 22px guide length.
+      return [[10, 30], [89, 30], [10, 69], [89, 69], [10, 29], [7, 30]].map(([x, y]) =>
+        image.readPixels(x, y, { width: 1, height: 1, colorType: kit.ColorType.RGBA_8888,
+          alphaType: kit.AlphaType.Unpremul, colorSpace: kit.ColorSpace.SRGB })![0]);
+    } finally { image.delete(); }
+  }
+  try {
+    assert.deepEqual(sample('screen', 'both', 1), [192, 192, 192, 192, 255, 255]);
+    assert.deepEqual(sample('screen', 'bottom', 1).slice(0, 4), [255, 255, 192, 192]);
+    assert.deepEqual(sample('screen', 'top', 1).slice(0, 4), [192, 192, 255, 255]);
+    assert.ok(sample('screen', 'both', .4)[4] < 255);
+    const highZoom = sample('screen', 'both', 2)[0];
+    assert.ok(highZoom > 192 && highZoom < 255);
+    assert.deepEqual(sample('print', 'both', 1), Array(6).fill(255));
+  } finally { renderer.dispose(); }
+});

@@ -129,7 +129,7 @@ impl TypesetEngine {
         }
         // 렌더는 단을 물리 본문 하단에서 끝낸다. 누계 판정용 쪽 나눔 허용치는
         // 잉크 판정에 싣지 않는다(표 판정과 같은 물리 경계).
-        let available = (available - st.layout.pagination_tolerance_px).max(0.0);
+        let available = (available - st.endnote_flow_tolerance()).max(0.0);
         self.measure_endnote_render_ink_fit(
             st,
             paragraphs,
@@ -356,6 +356,7 @@ impl TypesetEngine {
                     row_cursor_is_nested,
                     end_row_height_override,
                     start_row_height_override,
+                    remaining_child_row,
                     straddle_row_relief,
                     straddle_page_bands,
                     fragment_row_heights,
@@ -375,6 +376,7 @@ impl TypesetEngine {
                     end_row_height_override: *end_row_height_override,
                     start_row_height_override: *start_row_height_override,
                     straddle_row_relief: straddle_row_relief.clone(),
+                    remaining_child_row: remaining_child_row.clone(),
                     straddle_page_bands: straddle_page_bands.clone(),
                     fragment_row_heights: fragment_row_heights.clone(),
                     fragment_block_frames: fragment_block_frames.clone(),

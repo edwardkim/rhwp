@@ -14,6 +14,7 @@ use crate::renderer::{height_measurer::MeasuredTable, hwpunit_to_px, pagination:
 pub(in crate::renderer::typeset) struct TacFitPage<'a> {
     pub profile: LayoutCompatibilityProfile,
     pub current_height: f64,
+    pub base_column_height: f64,
     pub vpos_page_base: Option<i32>,
     pub current_items: &'a [PageItem],
 }
@@ -27,7 +28,8 @@ pub(in crate::renderer::typeset) struct TacFitPlan {
 }
 
 /// 가용 높이(진단 포함)는 원래 저장 경계/최종 fit 위치에서만 조회한다.
-pub(super) fn prepare(
+#[allow(clippy::too_many_arguments)]
+pub(super) fn prepare<S: crate::storage::Storage>(
     para_idx: usize,
     para: &Paragraph,
     fmt: &FormattedParagraph,
@@ -35,7 +37,8 @@ pub(super) fn prepare(
     page: TacFitPage<'_>,
     available_height: impl Fn() -> f64,
     flow: TacFlowQuery<'_>,
-) -> TacFitPlan {
+    storage: &S,
+) -> Result<TacFitPlan, S::Error> {
     let dpi = flow.dpi();
     // TAC 표 카운트 및 플러시 판단
     let tac_count = para
@@ -135,10 +138,14 @@ pub(super) fn prepare(
                 _ => None,
             })
             .fold(0.0f64, f64::max);
-        // 저장 줄 없는 문단의 `height_for_fit` 에는 format 이 이미 같은 여백을 더했다
-        // (`tac_outer_margin_v_px`). 두 번 더하면 쪽 끝에 들어가는 표를 다음 쪽으로 민다.
-        let base = first_line_tac_height.unwrap_or(fmt.height_for_fit - fmt.tac_outer_margin_v_px)
-            + tac_outer_margin_px;
+        // 저장 줄 없는 문단의 `height_for_fit` 은 바깥 여백을 이미 다 담는다. 글자 있는 host 의
+        // 조성 줄은 `표 높이 + 바깥 여백` 으로 발행되고, 글자 없는 host 줄의 부족분은 format 이
+        // `tac_outer_margin_v_px` 로 더했다. 여기서 또 더하면 쪽 끝에 들어가는 표를 다음 쪽으로 민다.
+        let base = match first_line_tac_height {
+            Some(line) => line + tac_outer_margin_px,
+            None if crate::renderer::para_has_no_stored_line_segs(para) => fmt.height_for_fit,
+            None => fmt.height_for_fit - fmt.tac_outer_margin_v_px + tac_outer_margin_px,
+        };
         measured_tac_floor.map_or(base, |grown| base.max(grown))
     } else {
         fmt.total_height
@@ -178,32 +185,37 @@ pub(super) fn prepare(
     // 벌어진다 (10k r15 156744475: 붙임 포스터+차기 붙임 헤더 표 문단 ×2 →
     // rhwp 5쪽 vs 한글 3쪽, 저장 ls[0] vpos=5435 는 같은 쪽 배치를 명시).
     // 리셋 이전 줄들의 높이만 fit 기준으로 삼는다.
-    let pre_reset_height_for_fit = if has_tac
-        && tac_count == 1
-        && first_line_tac_height.is_none()
-        && para.text.is_empty()
-        && para.line_segs.len() == para.controls.len()
-    {
-        para.controls
-            .iter()
-            .position(
-                |c| matches!(c, Control::Table(t) if flow.is_effective_tac_table(para, t, fmt)),
-            )
-            .filter(|&ti| {
-                ti > 0
-                    && ti <= fmt.line_heights.len()
-                    && para.line_segs.get(ti).map(|s| s.vertical_pos) == Some(0)
-                    && para.controls[..ti].iter().all(|c| match c {
-                        Control::Picture(p) => p.common.treat_as_char,
-                        Control::Shape(s) => s.common().treat_as_char,
-                        _ => false,
-                    })
-            })
-            // 쪽 끝 줄은 줄 높이까지만 들어가면 된다. 리셋 앞 마지막 줄의 줄간격은 세지 않는다.
-            .map(|ti| fmt.line_content_height(0..ti, 0.0))
-    } else {
-        None
-    };
+    // [#8997] 표의 줄은 컨트롤 순번이 아니라 표가 실린 저장 줄로 찾는다. 쪽 번호 위치·머리말·
+    // 감추기처럼 줄을 차지하지 않는 컨트롤이 표 앞에 있어도 같은 문단이다(1543000-202100035
+    // s0 pi11: 컨트롤 [그림 TAC, 쪽번호위치, 머리말, 감추기, 표 TAC], 저장 줄 0 vpos 42652 로고 ·
+    // 줄 1 vpos 0 목차 표. 한컴 Print 1쪽 아래에 로고, 2쪽에 목차 표).
+    let pre_reset_height_for_fit =
+        if has_tac && tac_count == 1 && first_line_tac_height.is_none() && para.text.is_empty() {
+            para.controls
+                .iter()
+                .enumerate()
+                .find_map(|(index, c)| match c {
+                    Control::Table(t) if flow.is_effective_tac_table(para, t, fmt) => flow
+                        .tac_table_line_index(para, t, fmt)
+                        .map(|line| (index, line)),
+                    _ => None,
+                })
+                .filter(|&(ti, line)| {
+                    line > 0
+                        && line <= fmt.line_heights.len()
+                        && para.line_segs.get(line).map(|s| s.vertical_pos) == Some(0)
+                        && para.controls[..ti].iter().all(|c| match c {
+                            Control::Picture(p) => p.common.treat_as_char,
+                            Control::Shape(s) => s.common().treat_as_char,
+                            Control::Table(_) | Control::Equation(_) | Control::Form(_) => false,
+                            _ => true,
+                        })
+                })
+                // 쪽 끝 줄은 줄 높이까지만 들어가면 된다. 리셋 앞 마지막 줄의 줄간격은 세지 않는다.
+                .map(|(_, line)| fmt.line_content_height(0..line, 0.0))
+        } else {
+            None
+        };
     let height_for_fit = pre_reset_height_for_fit.unwrap_or(height_for_fit);
 
     // 넘치면 flush (단일 TAC 표만)
@@ -225,11 +237,29 @@ pub(super) fn prepare(
         && has_tac
         && tac_count <= 1
         && !saved_single_tac_bottom_fits
-        && !prefix_fits_separately;
-    TacFitPlan {
+        && !prefix_fits_separately
+        // 앞서 배치되는 분할 표는 현재 단의 잔여 공간을 먼저 사용한다.
+        // 뒤 TAC의 높이로 host 전체를 이월하면 첫 조각의 쪽 소유를 잃는다.
+        && !super::order::for_paragraph_with_storage(
+            para,
+            fmt,
+            flow,
+            page.base_column_height,
+            false,
+            &[],
+            storage,
+        )?
+            .first_placed_table
+            .is_some_and(|index| {
+                matches!(&para.controls[index], Control::Table(table)
+                    if super::super::is_para_topbottom_float(&table.common)
+                        && table.common.flow_with_text
+                        && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak)
+            });
+    Ok(TacFitPlan {
         tac_count,
         has_tac,
         measured_tac_floor,
         advance_before_place,
-    }
+    })
 }

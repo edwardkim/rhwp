@@ -20,6 +20,8 @@ CI 와 회귀 시험은 만들어진 TSV 만 읽는다 — Rust 쪽에 PDF 파�
 제품에 맞는 한컴 엔진 연도가 확인된 정답지만 고른다. 저장 제품 메타데이터가 없으면
 2020 엔진을 쓴다. 형식 미표기·상대 형식·kopub/no-ttf 는 한 허용 집합에 섞지
 않으며, 엔진 연도가 여럿이라고 가장 최근 연도를 추측해 고르지 않는다.
+이미 독립 출력으로 검증한 과거 경로는 원본·PDF SHA-256, 출처와 쪽수를 등록한
+`oracle_page_count_verified_references.json`의 정확한 짝만 재사용한다.
 
 ## 모아 찍기 제외
 
@@ -30,7 +32,10 @@ CI 와 회귀 시험은 만들어진 TSV 만 읽는다 — Rust 쪽에 PDF 파�
 """
 import argparse
 import collections
+from ctypes import ArgumentError
 import io
+import hashlib
+from pathlib import Path
 import json
 import os
 import re
@@ -44,6 +49,10 @@ if TOOLS_DIR not in sys.path:
     sys.path.insert(0, TOOLS_DIR)
 
 from oracle_pdf_selection import choose_canonical, engine_for_product, stem  # noqa: E402
+from oracle_page_count.logical_page_reference import (  # noqa: E402
+    permits_logical_pages,
+    validate_logical_page_comparison,
+)
 
 FIXTURE = 'tests/fixtures/oracle_page_count_baseline.tsv'
 
@@ -181,16 +190,16 @@ def git_pdf_paths():
     return [p.strip() for p in out.split('\n') if p.strip().lower().endswith('.pdf')]
 
 
-def sample_paths():
+def sample_paths(registered=()):
     # 활성 회귀에서 제거한 입력은 원본을 보존해도 재생성 원장에 다시 넣지 않는다.
     retired = inactive_oracle_samples()
-    found = []
+    found = set(registered) - retired
     for root, _, files in os.walk('samples'):
         for f in files:
             if f.lower().endswith(('.hwp', '.hwpx')):
                 path = os.path.join(root, f).replace(os.sep, '/')
                 if path not in retired:
-                    found.append(path)
+                    found.add(path)
     return sorted(found)
 
 
@@ -208,6 +217,16 @@ def inactive_oracle_samples():
     return retired
 
 
+def oracle_page_text(page):
+    text = page.get_textpage()
+    try:
+        return squeeze(text.get_text_range())
+    except (RecursionError, ArgumentError):
+        # PDFium excludes unmapped glyphs from text indices. Its range helper
+        # can exhaust Python's stack while skipping a long run of them.
+        return squeeze(text.get_text_bounded())
+
+
 def oracle_pages_and_text(git_path, tmp):
     """정답지 PDF 의 (쪽 수, 쪽별 본문). 쪽별로 두는 이유는 수록 범위 확인 때문이다."""
     import pypdfium2 as pdfium
@@ -215,11 +234,8 @@ def oracle_pages_and_text(git_path, tmp):
         if subprocess.run(['git', 'show', 'HEAD:' + git_path], stdout=fh).returncode != 0:
             return None, []
     try:
-        doc = pdfium.PdfDocument(tmp)
-        n = len(doc)
-        pages = [squeeze(doc[i].get_textpage().get_text_range()) for i in range(n)]
-        doc.close()
-        return n, pages
+        with pdfium.PdfDocument(tmp) as doc:
+            return len(doc), [oracle_page_text(page) for page in doc]
     except Exception:
         return None, []
 
@@ -268,16 +284,65 @@ def rhwp_info(rhwp, path):
 ROW_NOTES = {}
 
 
+VERIFIED_REFERENCES = 'tests/fixtures/oracle_page_count_verified_references.json'
+
+
+def load_verified_references(root=None):
+    """검증한 과거 원본/PDF의 정확한 경로·바이트·쪽수만 재생성에 등록한다.
+
+    이름이 비슷한 PDF를 자동 대체하는 fallback이 아니다. 본문·원본 형식·출력 출처를
+    이미 교차 확인한 소수 입력이며, 다른 원본은 기존 canonical 선택을 그대로 사용한다.
+    """
+    root = Path.cwd() if root is None else Path(root)
+    root = root.resolve()
+    data = json.loads((root / VERIFIED_REFERENCES).read_text(encoding='utf-8'))
+    if data.get('schema_version') != 1 or not isinstance(data.get('references'), list):
+        raise ValueError('검증 PDF 등록 목록의 스키마가 잘못됐다')
+    refs = {}
+    for entry in data['references']:
+        sample = entry['sample']
+        if sample in refs:
+            raise ValueError(f'원본 등록 중복: {sample}')
+        if type(entry.get('pages')) is not int or entry['pages'] <= 0:
+            raise ValueError(f'독립 PDF 쪽수가 잘못됐다: {sample}')
+        if entry.get('provenance') not in ('desktop_hancom_print', 'official_hancom_specification'):
+            raise ValueError(f'독립 PDF 출처가 확인되지 않았다: {sample}')
+        for field, hash_field, prefix, extensions in [
+            ('sample', 'source_sha256', 'samples', {'.hwp', '.hwpx'}),
+            ('pdf', 'pdf_sha256', 'pdf', {'.pdf'}),
+        ]:
+            relative = entry[field]
+            name = Path(relative)
+            path = (root / name).resolve()
+            digest = entry[hash_field]
+            allowed = (root / prefix, root / 'mydocs/pr/assets')
+            if (name.is_absolute() or '..' in name.parts or name.as_posix() != relative
+                    or name.suffix.lower() not in extensions
+                    or not any((root / name).is_relative_to(folder) and path.is_relative_to(folder)
+                               for folder in allowed)):
+                raise ValueError(f'저장소 밖 또는 잘못된 등록 경로: {relative}')
+            if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+                raise ValueError(f'SHA-256 형식 오류: {relative}')
+            if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise ValueError(f'등록된 바이트와 다르다: {relative}')
+        validate_logical_page_comparison(root, entry)
+        refs[sample] = entry
+    return refs
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--rhwp', default='target/release-test/rhwp.exe')
     args = ap.parse_args()
 
+    verified = load_verified_references()
+    registered_pdfs = {entry['pdf'] for entry in verified.values()}
+    pdf_hashes = {}
     pmap = {}
     for p in git_pdf_paths():
         pmap.setdefault(stem(p), []).append(p)
 
-    samples = sample_paths()
+    samples = sample_paths(verified)
     # 각 정답지의 "디렉터리 주인" — 그 정답지와 같은 상대 디렉터리에 있는 같은 이름의
     # 샘플. 주인이 있으면 이름만 같은 다른 디렉터리의 샘플은 그 정답지를 넘볼 수 없다.
     owners = {}
@@ -298,15 +363,17 @@ def main():
     skipped_coverage = []
     for sample in samples:
         key = stem(sample)
-        if key not in pmap:
+        registration = verified.get(sample)
+        if key not in pmap and registration is None:
             continue
         got, nup, product = rhwp_info(args.rhwp, sample)
         if got is None:
             continue
-        if nup:
+        if nup and not permits_logical_pages(registration):
             skipped_nup.append(sample)
             continue
-        picked = pick_oracles(sample, pmap[key], product)
+        picked = ([registration['pdf']] if registration is not None
+                  else pick_oracles(sample, pmap[key], product))
         if not picked:
             skipped_canonical.append((sample, product))
             continue
@@ -316,7 +383,13 @@ def main():
         for pdf in picked:
             if pdf not in cache:
                 cache[pdf] = oracle_pages_and_text(pdf, tmp)
+                if pdf in registered_pdfs and cache[pdf][0]:
+                    # 쪽수가 같은 다른 PDF를 Git HEAD에서 읽은 경우에도 수용하지 않는다.
+                    pdf_hashes[pdf] = hashlib.sha256(Path(tmp).read_bytes()).hexdigest()
             pages, opages = cache[pdf]
+            if registration is not None and (pages != registration['pages']
+                    or pdf_hashes.get(pdf) != registration['pdf_sha256']):
+                raise ValueError(f'등록한 독립 PDF와 Git PDF가 일치하지 않는다: {pdf}')
             if not pages:
                 continue
             otext = ''.join(opages)
@@ -369,11 +442,15 @@ def main():
         '# 한글 정답지 PDF 대비 rhwp pageCount 기준선.',
         '# 생성: python tools/oracle_page_count/regenerate.py',
         '# 열: 상대경로 <TAB> 정답지쪽수(쉼표구분) <TAB> 이 기준선의 rhwp쪽수',
-        '# 정답지쪽수는 원본 형식·rhwp info --json 저장 제품 엔진이 일치하는 canonical PDF만 쓴다.',
+        '# 정답지는 형식·저장 제품 엔진이 일치하는 canonical PDF 또는 SHA로 검증한 등록 PDF다.',
         '# 형식 미표기·kopub/no-ttf 쪽수는 섞지 않는다. rhwp가 다르면 미해결 격차다.',
         '# 모아 찍기(print_method 4·5) 문서는 장 수가 애초에 달라 제외한다.',
+        '# 검증한 과거 경로는 oracle_page_count_verified_references.json의 원본/PDF SHA·출처·쪽수를 확인한다.',
     ]
     for sample, counts, got in rows:
+        if sample in verified:
+            lines.append('# 검증한 과거 경로: %s (%s), 원본·PDF SHA와 쪽수 고정.'
+                         % (verified[sample]['pdf'], verified[sample]['provenance']))
         lines.extend(ROW_NOTES.get(sample, ()))
         lines.append('%s\t%s\t%d' % (sample, ','.join(str(c) for c in counts), got))
     with open(FIXTURE, 'w', encoding='utf-8', newline='\n') as fh:

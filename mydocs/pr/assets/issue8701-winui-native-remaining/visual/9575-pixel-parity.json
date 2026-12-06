@@ -1,0 +1,9 @@
+{
+  "comparedPages": 448,
+  "equalPngBytes": {
+    "native-skia": 224,
+    "wasm-canvas2d": 224
+  },
+  "equalPixelsDifferentPng": {},
+  "differingPixels": []
+}

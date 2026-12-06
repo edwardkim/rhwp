@@ -35,6 +35,7 @@ pub mod ole_container;
 #[cfg(feature = "pdf-import")]
 pub mod pdf;
 pub mod record;
+mod shadow_margin_scope;
 pub mod tags;
 pub(crate) mod tracked_viewtext;
 
@@ -43,6 +44,7 @@ use crate::model::document::{
     Document, FileHeader as ModelFileHeader, HwpVersion as ModelHwpVersion, Preview, PreviewImage,
     PreviewImageFormat,
 };
+use crate::model::shape::shadow_margin_provenance as shadow_margins;
 
 /// 파일 포맷 종류
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -73,6 +75,10 @@ const DRM_PROTECTED_CODE: &str = "DRM_PROTECTED";
 const DRM_PROTECTED_HINT: &str =
     "DRM/보안 컨테이너로 보호된 문서입니다. 한컴오피스 등 DRM 클라이언트에서 보호를 해제한 뒤 저장해 열어주세요.";
 const EMPTY_FILE_CODE: &str = "EMPTY_FILE";
+/// [Issue #8561] 배포용 HWPX(`hpf:distribution="1"`)는 비밀번호 문서가 아니다.
+pub const HWPX_DISTRIBUTION_CODE: &str = "HWPX_DISTRIBUTION_UNSUPPORTED";
+const HWPX_DISTRIBUTION_HINT: &str =
+    "배포용으로 저장한 HWPX입니다. 사용자 비밀번호가 없는 문서이며, 배포용 복호화 키 규칙은 공개 사양이 없어 rhwp가 지원하지 않습니다. 한컴오피스에서 일반 HWPX 또는 HWP로 다시 저장하면 열 수 있습니다.";
 const EMPTY_FILE_HINT: &str = "빈 파일(0 바이트)입니다.";
 pub(crate) const PDF_IMPORT_DISABLED_HINT: &str =
     "이 빌드는 PDF 가져오기가 제외되었습니다. pdf-import feature를 포함해 다시 빌드하세요.";
@@ -305,6 +311,11 @@ impl From<hwpx::HwpxError> for ParseError {
     fn from(e: hwpx::HwpxError) -> Self {
         match e {
             hwpx::HwpxError::Encrypted(_) => ParseError::EncryptedDocument,
+            hwpx::HwpxError::DistributionProtected(_) => ParseError::UnsupportedFormat {
+                code: HWPX_DISTRIBUTION_CODE,
+                format: "배포용 HWPX",
+                hint: HWPX_DISTRIBUTION_HINT,
+            },
             other => ParseError::HwpxError(other),
         }
     }
@@ -493,10 +504,26 @@ fn parse_hwp_with_cfb(
         )
         .map(|bytes| crate::model::line_seg_tags::decode(&bytes))
         .unwrap_or_default();
+    let shadow_margin_producer = if cfb_reader::CfbReader::has_rhwp_writer_timestamp(raw_data) {
+        ShadowMarginProducer::Rhwp
+    } else if cfb
+        .read_stream_raw_limited("/\u{5}HwpSummaryInformation", 64 * 1024)
+        .is_ok_and(|summary| hwp_summary::has_hwp_shadow_margin_contract(&summary))
+    {
+        ShadowMarginProducer::Hancom
+    } else {
+        ShadowMarginProducer::Unknown
+    };
+    let mut shadow_sections = cfb
+        .read_stream_raw_limited(shadow_margins::STREAM, shadow_margins::MAX_BYTES)
+        .map(|bytes| shadow_margins::decode(&bytes))
+        .unwrap_or_default();
     let section_count = cfb.section_count();
     let sections = parse_sections_strict(
         &mut cfb,
         &rhwp_line_seg_sections,
+        shadow_margin_producer,
+        &mut shadow_sections,
         section_count,
         compressed,
         distribution,
@@ -518,13 +545,15 @@ fn parse_hwp_with_cfb(
         encrypted,
         password,
     );
-    let extra_streams = collect_extra_streams(
+    let mut extra_streams = collect_extra_streams(
         &mut cfb,
         &doc_info.bin_data_list,
         &bin_data_content,
         encrypted,
         password,
     );
+
+    store_shadow_section_metadata(&mut extra_streams, shadow_sections);
 
     // Document 조립
     let model_header = ModelFileHeader {
@@ -840,13 +869,55 @@ fn decode_viewtext_paragraph_stream(
     }
 }
 
+fn store_shadow_section_metadata(
+    streams: &mut Vec<(String, Vec<u8>)>,
+    sections: shadow_margins::Sections,
+) {
+    streams.retain(|(path, _)| path != shadow_margins::STREAM);
+    if let Ok(Some(bytes)) = shadow_margins::encode(sections) {
+        streams.push((shadow_margins::STREAM.to_owned(), bytes));
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ShadowMarginProducer {
+    Rhwp,
+    Hancom,
+    Unknown,
+}
+
 fn parse_visible_section(
     data: &[u8],
     previous: &mut [crate::model::document::Section],
     doc_info: &crate::model::document::DocInfo,
+    producer: ShadowMarginProducer,
+    shadow_sections: &mut shadow_margins::Sections,
 ) -> Result<crate::model::document::Section, body_text::BodyTextError> {
     let projected = tracked_viewtext::project(data, doc_info)?;
-    body_text::parse_section_with_previous(projected.as_deref().unwrap_or(data), previous)
+    let native_hancom = producer == ShadowMarginProducer::Hancom;
+    let section_key = (native_hancom || !shadow_sections.is_empty()).then(|| {
+        (
+            previous.len(),
+            crate::model::line_seg_tags::section_digest(data),
+        )
+    });
+    let mut witness = section_key.and_then(|key| shadow_sections.get(&key).cloned());
+    if native_hancom && witness.is_none() {
+        witness = Some(shadow_margins::SectionMargins::Hancom);
+    }
+    // Change-tracking projection can change record ordinals. Only the original
+    // buffer can use the saved ordinal mapping.
+    if projected.is_some() && matches!(witness, Some(shadow_margins::SectionMargins::Explicit(_))) {
+        witness = None;
+    }
+    let shadow_scope =
+        shadow_margin_scope::Scope::enter(witness, producer == ShadowMarginProducer::Rhwp);
+    let section =
+        body_text::parse_section_with_previous(projected.as_deref().unwrap_or(data), previous)?;
+    if let Some(key) = section_key.filter(|_| shadow_scope.converted_hancom()) {
+        shadow_sections.insert(key, shadow_margins::SectionMargins::Hancom);
+    }
+    Ok(section)
 }
 
 /// CfbReader로 섹션들 파싱
@@ -854,6 +925,8 @@ fn parse_visible_section(
 fn parse_sections_strict(
     cfb: &mut cfb_reader::CfbReader,
     rhwp_line_seg_sections: &[[u8; 32]],
+    producer: ShadowMarginProducer,
+    shadow_sections: &mut shadow_margins::Sections,
     section_count: u32,
     compressed: bool,
     distribution: bool,
@@ -918,10 +991,21 @@ fn parse_sections_strict(
             .consume(section_data.len())
             .map_err(ParseError::CfbError)?;
 
-        let _rhwp_line_seg_tags = rhwp_line_seg_sections
-            .contains(&crate::model::line_seg_tags::section_digest(&section_data))
-            .then(body_text::RhwpLineSegTagScope::enter);
-        match parse_visible_section(&section_data, &mut sections, doc_info) {
+        let rhwp_section = rhwp_line_seg_sections
+            .contains(&crate::model::line_seg_tags::section_digest(&section_data));
+        let _rhwp_line_seg_tags = rhwp_section.then(body_text::RhwpLineSegTagScope::enter);
+        let section_producer = if producer == ShadowMarginProducer::Hancom && rhwp_section {
+            ShadowMarginProducer::Unknown
+        } else {
+            producer
+        };
+        match parse_visible_section(
+            &section_data,
+            &mut sections,
+            doc_info,
+            section_producer,
+            shadow_sections,
+        ) {
             Ok(mut section) => {
                 // 원본 BodyText 스트림 보존 (라운드트립용)
                 section.raw_stream = Some(section_data);
@@ -1006,6 +1090,10 @@ fn parse_hwp_with_lenient(
     // BodyText 섹션별 파싱
     let section_count = lenient.section_count();
     let mut sections = Vec::new();
+    let mut shadow_sections = lenient
+        .read_stream_raw_limited(shadow_margins::STREAM, shadow_margins::MAX_BYTES)
+        .map(|bytes| shadow_margins::decode(&bytes))
+        .unwrap_or_default();
 
     for i in 0..section_count {
         let section_output_limit = decompression_budget.stream_limit();
@@ -1060,7 +1148,13 @@ fn parse_hwp_with_lenient(
             .consume(section_data.len())
             .map_err(ParseError::CfbError)?;
 
-        match parse_visible_section(&section_data, &mut sections, &doc_info) {
+        match parse_visible_section(
+            &section_data,
+            &mut sections,
+            &doc_info,
+            ShadowMarginProducer::Unknown,
+            &mut shadow_sections,
+        ) {
             Ok(mut section) => {
                 section.raw_stream = Some(section_data);
                 sections.push(section);
@@ -1090,7 +1184,10 @@ fn parse_hwp_with_lenient(
         password,
     );
 
-    // Document 조립 (preview, extra_streams는 lenient에서 생략)
+    let mut extra_streams = Vec::new();
+    store_shadow_section_metadata(&mut extra_streams, shadow_sections);
+
+    // Document 조립 (lenient에서는 원본 미리보기를 읽지 않는다.)
     let model_header = ModelFileHeader {
         version: ModelHwpVersion {
             major: file_header.version.major,
@@ -1113,7 +1210,7 @@ fn parse_hwp_with_lenient(
         sections,
         preview: None,
         bin_data_content,
-        extra_streams: Vec::new(),
+        extra_streams,
         is_hwpx_variant: false,
         hwpx_aux_entries: Vec::new(),
         is_hwp3_variant: false,
@@ -1209,7 +1306,7 @@ fn load_bin_data_content_lenient(
             BinDataType::Storage => true,
             BinDataType::Link => {
                 // 연결 레코드도 순번 자리를 지켜야 뒤 그림이 제 항목을 가리킨다.
-                contents.push(crate::model::bin_data::hwp5_link_slot());
+                contents.push(crate::model::bin_data::link_slot());
                 continue;
             }
         };
@@ -1478,7 +1575,7 @@ fn parse_document_inner(
     data: &[u8],
     password: Option<&[u8]>,
 ) -> Result<ParsedDocument, ParseError> {
-    parse_document_inner_unsealed(data, password).map(seal_parsed_document)
+    parse_document_inner_unsealed(data, password, false).map(seal_parsed_document)
 }
 
 /// `DocumentCore` 로 여는 경로 전용 — DocInfo 만 봉인하고 본문 봉인은 호출자에게 맡긴다.
@@ -1490,8 +1587,10 @@ fn parse_document_inner(
 pub(crate) fn parse_document_for_core(
     data: &[u8],
     password: Option<&[u8]>,
+    recover_legacy_hwpx_alpha: bool,
 ) -> Result<ParsedDocument, ParseError> {
-    parse_document_inner_unsealed(data, password).map(seal_parsed_doc_info)
+    parse_document_inner_unsealed(data, password, recover_legacy_hwpx_alpha)
+        .map(seal_parsed_doc_info)
 }
 
 fn seal_parsed_doc_info(mut parsed: ParsedDocument) -> ParsedDocument {
@@ -1518,18 +1617,16 @@ fn seal_parsed_document(parsed: ParsedDocument) -> ParsedDocument {
 fn parse_document_inner_unsealed(
     data: &[u8],
     password: Option<&[u8]>,
+    recover_legacy_hwpx_alpha: bool,
 ) -> Result<ParsedDocument, ParseError> {
     let open_policy = document_open_decompression_policy();
     match detect_format(data) {
         FileFormat::Hwp => {
             parse_hwp_inner_with_limits(data, password, open_policy.hwp5).map(without_hml_metadata)
         }
-        FileFormat::Hwpx => match password {
-            Some(password) => hwpx::parse_hwpx_with_password(data, password),
-            None => hwpx::parse_hwpx(data),
-        }
-        .map_err(ParseError::from)
-        .map(without_hml_metadata),
+        FileFormat::Hwpx => hwpx::parse_hwpx_for_open(data, password, recover_legacy_hwpx_alpha)
+            .map_err(ParseError::from)
+            .map(without_hml_metadata),
         FileFormat::Hwp3 => match password {
             Some(password) => hwp3::parse_hwp3_with_open_body_limit_and_password(
                 data,
@@ -1958,34 +2055,25 @@ impl crate::model::bin_data::BinDataResolver for Hwp5BinResolver {
             Ok(cfb) => cfb,
             Err(poisoned) => poisoned.into_inner(),
         };
-        // 암호 문서는 블록 단위 복호화가 전체 스트림을 요구하므로 제한 없이 읽는다.
-        let raw = if self.encrypted {
-            match cfb.read_bin_data(key) {
-                Ok(data) => data,
-                Err(error) => {
-                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
-                    return None;
-                }
-            }
-        } else {
-            match cfb.read_bin_data_limited(key, max_bytes) {
-                Ok(data) => data,
-                Err(error) => {
-                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
-                    return None;
-                }
-            }
-        };
-
         let mut bytes = if self.encrypted {
+            // 암호 문서는 블록 단위 복호화가 전체 스트림을 요구한다.
+            let raw = match cfb.read_bin_data(key) {
+                Ok(data) => data,
+                Err(error) => {
+                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
+                    return None;
+                }
+            };
             let password = self.password.as_deref().unwrap_or(&[]);
             let compressed = self.compressed_streams.get(key).copied().unwrap_or(false);
             decode_encrypted_stream_limited(&raw, password, compressed, max_bytes)?
         } else {
-            match cfb_reader::decompress_stream_limited(&raw, max_bytes) {
+            match cfb.read_decoded_bin_data_limited(key, max_bytes) {
                 Ok(data) => data,
-                Err(cfb_reader::CfbError::LimitExceeded(_)) => return None,
-                Err(_) => raw,
+                Err(error) => {
+                    eprintln!("경고: BinData '{}' bounded 로드 실패: {}", key, error);
+                    return None;
+                }
             }
         };
         if self.ole_streams.contains(key) && bytes.len() >= 12 {
@@ -2160,7 +2248,7 @@ fn load_bin_data_content(
             BinDataType::Storage => true,
             BinDataType::Link => {
                 // 연결 레코드도 순번 자리를 지켜야 뒤 그림이 제 항목을 가리킨다.
-                contents.push(crate::model::bin_data::hwp5_link_slot());
+                contents.push(crate::model::bin_data::link_slot());
                 continue;
             }
         };

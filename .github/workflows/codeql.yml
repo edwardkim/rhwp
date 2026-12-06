@@ -3,6 +3,7 @@ name: CodeQL
 on:
   pull_request:
     branches: [main, devel]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths-ignore:
       # samples는 PR preflight에서 신규 reference-only와 기존 자료 변경을
       # 구분해 CodeQL no-op/full 판정을 발행한다.
@@ -36,11 +37,12 @@ on:
 # [Task #1192 F] 같은 PR 에 새 push 가 오면 진행 중 run 을 취소해 중복 실행 제거.
 # Branch push에서는 분석하지 않는다. schedule/manual 분석은 별도 명시 정책이다.
 concurrency:
-  group: codeql-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   trusted_postmerge_reuse:
+    if: ${{ github.event.pull_request.draft != true }}
     uses: ./.github/workflows/trusted-postmerge-ci-reuse.yml
     permissions:
       actions: read
@@ -121,6 +123,12 @@ jobs:
 
             function isAllowedReviewPath(file) {
               const filename = file.filename;
+              if (file.previous_filename && (
+                !file.previous_filename.startsWith('mydocs/')
+                || renderContractPaths.has(file.previous_filename)
+              )) {
+                return false;
+              }
               if (filename === 'AGENTS.md' || filename === 'CLAUDE.md') {
                 return !file.previous_filename
                   && (file.status === 'added' || file.status === 'modified');
@@ -415,12 +423,12 @@ jobs:
                 return;
               }
 
-              const latestCommitSha = commits.at(-1).sha;
-              const { data: latestCommit } = await github.rest.repos.getCommit({
-                owner,
-                repo,
-                ref: latestCommitSha,
-              });
+              const latestCommit = commits.at(-1);
+              const latestCommitSha = latestCommit.sha;
+              if (latestCommitSha !== pr.head.sha) {
+                setResult(false, 'review-tail-parent-mismatch');
+                return;
+              }
               if (isCurrentBaseUpdateMerge(latestCommit, pr.base.sha)) {
                 if (prFiles.some((file) => isCiExecutionPath(file.filename))) {
                   setResult(false, 'current-base-source-ci-execution-change');
@@ -455,14 +463,10 @@ jobs:
               let expectedSha = pr.head.sha;
 
               for (let index = commits.length - 1; index >= 0; index -= 1) {
-                const sha = commits[index].sha;
-                const { data: commit } = await github.rest.repos.getCommit({
-                  owner,
-                  repo,
-                  ref: sha,
-                });
+                const commit = commits[index];
+                const sha = commit.sha;
                 const parents = commit.parents || [];
-                if (sha !== expectedSha || commit.sha !== sha) {
+                if (sha !== expectedSha) {
                   setResult(false, 'review-tail-parent-mismatch');
                   return;
                 }
@@ -483,10 +487,18 @@ jobs:
                   core.info(`including current-base update merge bridge ${sha}`);
                   continue;
                 }
-                const files = commit.files || [];
-
-                // The commit endpoint may truncate very large file lists. Fall back to full CodeQL.
-                if (files.length === 0 || files.length >= 300) {
+                // 300개를 넘는 증적 커밋도 끝까지 읽는다. API 상한에서는 전체 CI로 돌아간다.
+                const files = await github.paginate(github.rest.repos.getCommit, {
+                  owner, repo, ref: sha, per_page: 100,
+                }, ({ data }) => {
+                  if (data.sha !== sha || !Array.isArray(data.files) || !data.files.length) {
+                    throw new Error(`unusable-commit-file-page:${sha}`);
+                  }
+                  return data.files;
+                });
+                if (files.length === 0 || files.length >= 3000
+                  || files.some((file) => !file?.filename)
+                  || new Set(files.map((file) => file.filename)).size !== files.length) {
                   setResult(false, `unusable-file-list:${sha}`);
                   return;
                 }
@@ -830,7 +842,7 @@ jobs:
     # 분석 범위를 줄이지 않고 실제 완료까지 허용한다.
     timeout-minutes: 90
     needs: preflight
-    if: ${{ always() && needs.preflight.outputs.fast_pass != 'true' }}
+    if: ${{ always() && github.event.pull_request.draft != true && needs.preflight.outputs.fast_pass != 'true' }}
     # preflight가 cancel·runner 장애로 job output을 발행하지 못해도 빈 선택이
     # 네 no-op success로 열리지 않도록 consumer에서 다시 네 언어 full로 닫는다.
     env:
@@ -860,13 +872,13 @@ jobs:
       # 포화·스톨) 및 task_m100_3289_report.md 거버넌스 절 참조.
       - name: Initialize CodeQL (non-Rust)
         if: ${{ matrix.language != 'rust' && contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) }}
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
 
       - name: Initialize CodeQL (Rust)
         if: ${{ matrix.language == 'rust' && contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) && github.event_name == 'pull_request' }}
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: rust
           build-mode: none
@@ -876,7 +888,7 @@ jobs:
       # #6877에서 제외한 내부 metric 3개만 생략한다. PR의 paths는 가져오지 않는다.
       - name: Initialize CodeQL (Rust post-merge)
         if: ${{ matrix.language == 'rust' && contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) && github.event_name == 'push' && github.ref == 'refs/heads/devel' }}
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: rust
           build-mode: none
@@ -885,7 +897,7 @@ jobs:
       # main push, schedule, workflow_dispatch retain all paths and all queries.
       - name: Initialize CodeQL (Rust full scan)
         if: ${{ matrix.language == 'rust' && contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) && github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/devel') }}
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: rust
           build-mode: none
@@ -898,4 +910,4 @@ jobs:
       # 추출 파일·SARIF 지표가 같았고, none 모드가 더 짧아 Rust 자동 빌드 의존을 제거한다.
       - name: Perform CodeQL Analysis
         if: ${{ contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) }}
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

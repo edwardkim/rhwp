@@ -138,7 +138,81 @@ class ViewTransport extends FakeTransport {
   }
 }
 
+// FakeTransport supplies a four-pixel-wide page at the viewport's top.
+Future<void> tapSmallTestPage(WidgetTester tester) {
+  final editor = find.byType(NativeEditorView);
+  return tester.tapAt(
+    Offset(tester.getCenter(editor).dx, tester.getTopLeft(editor).dy + 2),
+  );
+}
+
 void main() {
+  for (final refreshInfo in [false, true]) {
+    test(
+      'collapsed IME edit reads context once after mutation (refreshed: $refreshInfo)',
+      () async {
+        final transport = ViewTransport();
+        final document = await NativeDocument.connect(transport);
+        addTearDown(document.dispose);
+        await document.newDocument();
+        final editor = NativeEditorController(document);
+        addTearDown(editor.dispose);
+        await editor.initialize();
+        transport.requests.clear();
+        if (refreshInfo) await document.refreshInfo();
+
+        await editor.setEditingValue(
+          const TextEditingValue(
+            text: 'AB',
+            selection: TextSelection.collapsed(offset: 2),
+          ),
+        );
+        expect(transport.requests.map((request) => request['op']), [
+          if (refreshInfo) 'imeEditContext',
+          'applyImeEdit',
+          'imeEditContext',
+          'caretRect',
+        ]);
+        expect(editor.value.text, 'AB');
+        expect(editor.rectangles, isEmpty);
+        expect(editor.caret, isNotNull);
+        expect(editor.pending, 0);
+        await waitFor(
+          () => editor.semantics?['revision'] == document.info!.revision,
+        );
+        expect(
+          transport.requests.where(
+            (request) => request['op'] == 'accessibility',
+          ),
+          hasLength(1),
+        );
+      },
+    );
+  }
+
+  testWidgets(
+    'interactive command and its info barrier do not wait for a timer tick',
+    (tester) async {
+      final transport = ViewTransport();
+      final document = await NativeDocument.connect(transport);
+      try {
+        final opening = document.newDocument();
+        await pumpUntil(tester, () => document.info != null);
+        await opening;
+        final before = document.info!;
+        final editing = document.request('setSelection', {
+          'selection': before.selection,
+        });
+        await tester.pump();
+        expect(document.info, isNot(same(before)));
+        expect((await editing)['kind'], 'edited');
+        expect(document.info!.revision, before.revision);
+      } finally {
+        await document.dispose();
+      }
+    },
+  );
+
   test(
     'editor requests a valid bounded text-only accessibility snapshot',
     () async {
@@ -212,6 +286,7 @@ void main() {
     (tester) async {
       final semantics = tester.ensureSemantics();
       final transport = ViewTransport();
+      transport.capabilities['imeParagraphBreaks'] = true;
       final document = await NativeDocument.connect(transport);
       final opened = document.newDocument();
       await pumpUntil(tester, () => document.info != null);
@@ -223,7 +298,7 @@ void main() {
         tester,
         () => transport.requests.any((r) => r['op'] == 'accessibility'),
       );
-      await tester.tapAt(tester.getCenter(find.byType(NativeEditorView)));
+      await tapSmallTestPage(tester);
       await pumpUntil(tester, () => tester.testTextInput.hasAnyClients);
       expect(tester.testTextInput.isVisible, isTrue);
       await pumpUntil(
@@ -250,6 +325,20 @@ void main() {
       );
       expect((edit['expected']! as Map)['revision'], 0);
       expect(((edit['edit']! as Map)['replacement']! as Map)['text'], 'B');
+      // Multiline platforms report an action after already inserting the line
+      // break through the editing-state channel.
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(
+        transport.requests.where((r) => r['op'] == 'executeCommand'),
+        isEmpty,
+      );
+      transport.capabilities.remove('imeParagraphBreaks');
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await pumpUntil(
+        tester,
+        () => transport.requests.any((r) => r['op'] == 'executeCommand'),
+      );
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 20));
       final close = document.dispose();

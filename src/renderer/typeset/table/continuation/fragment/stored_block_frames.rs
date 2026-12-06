@@ -9,7 +9,7 @@ pub(super) struct StoredBlockAcceptance {
     pub(super) frame: Option<StoredBlockPhysicalFrame>,
     pub(super) range: (usize, usize),
     pub(super) rows: Vec<f64>,
-    pub(super) extra: f64,
+    pub(super) height_delta: f64,
 }
 
 impl TypesetEngine {
@@ -89,7 +89,7 @@ impl TypesetEngine {
             frame: None,
             range: (first, end),
             rows,
-            extra: height - occupied,
+            height_delta: height - occupied,
         })
     }
 
@@ -135,10 +135,38 @@ impl TypesetEngine {
             return None;
         }
         let before = scan.consumed - occupied;
+        let room = budget.avail_for_rows - before;
+        // 원본이 별도로 인증한 빈 띠가 있으면 그 물리 하단이 권위다.
+        let has_explicit_bottom = budget.source_frame_bottom.is_some()
+            || input.start.stored_fragment_body_bottom_inset.is_some();
+        let closing_height = if has_explicit_bottom {
+            None
+        } else {
+            layout.stored_text_block_closing_height(
+                table,
+                (first, end),
+                &input.start.start_cut,
+                &scan.split_end_cut,
+                input.source.styles,
+            )
+        };
+        if let Some(height) = closing_height {
+            if height > room {
+                return None;
+            }
+            let mut rows = input.source.measured_table.row_heights.clone();
+            rows[first..end - 1].fill(0.0);
+            rows[end - 1] = height;
+            return Some(StoredBlockAcceptance {
+                frame: None,
+                range: (first, end),
+                rows,
+                height_delta: height - occupied,
+            });
+        }
         // 같은 열·각주·프레임 원점에서 이미 계산한 빈 띠를 현재 블록이 수용한다.
         // 일반 행에만 생성되는 source_frame_bottom을 새로 추정하지 않는다.
         let height = budget.reflow_blank_avail_for_rows? - before;
-        let room = budget.avail_for_rows - before;
         if !height.is_finite() || height < occupied || height > room {
             return None;
         }
@@ -170,7 +198,7 @@ impl TypesetEngine {
             frame: None,
             range: (first, end),
             rows,
-            extra: height - occupied,
+            height_delta: height - occupied,
         })
     }
 
@@ -184,7 +212,9 @@ impl TypesetEngine {
         let first = scan.split_block_start?;
         let (_, end, _) = input.source.measured_table.row_block_for(first);
         let occupied = scan.split_block_physical_height?;
-        if scan.end_row != end || occupied <= 0.0 || scan.end_row_height_override.is_some() {
+        let stop = scan.end_row;
+        if stop <= first || stop > end || occupied <= 0.0 || scan.end_row_height_override.is_some()
+        {
             return None;
         }
         let layout = &input.prepared.layout_engine;
@@ -221,6 +251,23 @@ impl TypesetEngine {
             },
             styles,
         );
+        if stop < end
+            && layout.row_block_cut_row_content_height(
+                table,
+                first,
+                end,
+                stop - 1,
+                if input.start.cursor_row == first {
+                    &input.start.start_cut
+                } else {
+                    &[]
+                },
+                &scan.split_end_cut,
+                styles,
+            ) <= 0.0
+        {
+            return None;
+        }
         let before = scan.consumed - occupied;
         let room = budget
             .reflow_blank_avail_for_rows
@@ -238,14 +285,15 @@ impl TypesetEngine {
             .max(occupied);
         let mut rows = input.source.measured_table.row_heights.clone();
         let mut rest = height;
-        for (row, &source) in (first..end).zip(&current) {
+        // 이번 컷의 가시 행에만 수용한 높이를 넣는다. 나머지 원본 행은
+        // 장부에 남아 다음 컷의 잔여를 계산할 때 차감되지 않는다.
+        for (row, &source) in (first..stop).zip(&current) {
             let accepted = rest.min(source).max(0.0);
             rows[row] = accepted;
             rest -= accepted;
         }
-        // 내용이 원본 최소보다 커지면 마지막 행이 그 증가분을 소유한다.
         if rest > 0.0 {
-            rows[end - 1] += rest;
+            rows[stop - 1] += rest;
         }
         frame.accepted += height;
         if std::env::var_os("RHWP_TABLE_DRIFT").is_some() {
@@ -257,7 +305,7 @@ impl TypesetEngine {
             frame: Some(frame),
             range: (first, end),
             rows,
-            extra: height - occupied,
+            height_delta: height - occupied,
         })
     }
 }

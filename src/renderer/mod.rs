@@ -26,6 +26,7 @@ pub(crate) mod footnote_frames;
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod mipmap_sampling;
 pub use conjoining_jamo::IsolatedJamoFont;
+pub(crate) mod ellipse;
 pub(crate) mod emphasis;
 pub(crate) mod enclosed_pua_geometry;
 pub(crate) mod endnote_spacing;
@@ -51,8 +52,7 @@ pub(crate) mod gradient_geometry;
 pub(crate) mod hancom_pua;
 pub mod height_cursor;
 pub mod height_measurer;
-pub(crate) mod hft_ascii_evidence;
-pub(crate) mod hft_outline;
+pub(crate) mod hidden_pictures;
 pub mod html;
 pub(crate) mod hwp3_caption_host;
 pub mod hyperlinks;
@@ -67,7 +67,9 @@ pub mod kitty;
 pub mod layer_renderer;
 pub mod layout;
 pub(crate) mod layout_frame;
+pub(crate) mod legacy_ascii_evidence;
 pub(crate) mod legacy_font_advances;
+pub(crate) mod legacy_font_outline;
 pub(crate) mod line_style;
 mod measured_glyph_supplier;
 pub(crate) mod metafile_geometry;
@@ -84,6 +86,8 @@ pub(crate) mod paint_order;
 pub(crate) mod partial_replay;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf;
+#[cfg(not(target_arch = "wasm32"))]
+mod pdf_outline;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf_raster_fidelity;
 mod physical_units;
@@ -332,7 +336,7 @@ pub(crate) fn canvas_cluster_fit(
     cluster: &str,
     layout_cluster_advance: f64,
     visual_width: f64,
-    ink_width: Option<f64>,
+    ink: Option<(f64, f64)>,
     pin_ascii_advance: bool,
 ) -> Option<(f64, f64)> {
     glyph_fit::canvas_cluster_fit(
@@ -340,7 +344,7 @@ pub(crate) fn canvas_cluster_fit(
         cluster,
         layout_cluster_advance,
         visual_width,
-        ink_width,
+        ink,
         pin_ascii_advance,
     )
 }
@@ -423,6 +427,9 @@ pub struct TextStyle {
     /// HWP3 원본의 HFT 굵기 전진 계약을 적용한다.
     #[serde(skip_serializing)]
     pub source_hwp3_hft_bold: bool,
+    /// 실제 공급 글꼴에서 확인한 합성 굵기 전진. 출력 세션 안에서만 사용한다.
+    #[serde(skip_serializing)]
+    pub h2gtrm_faux_bold_tracking: bool,
     /// 원본 글자 스타일에서 크기를 해소했는지. 명시적인 0과 미지정을 구별한다.
     #[serde(skip_serializing)]
     pub resolved_font_size: bool,
@@ -439,12 +446,18 @@ pub struct TextStyle {
     /// 원문 유형을 추정하지 않으며 Type3 그래픽의 fill 상태와 구분한다.
     #[serde(skip_serializing)]
     pub print_text_device_frame: bool,
+    /// 원 TTF의 전진을 유지하면서 인쇄 DC의 현재 좌표 정밀도로 윤곽을 그린다.
+    #[serde(skip_serializing)]
+    pub source_dc_frame: bool,
     /// 명시적으로 선택한 실제 프로그램의 잉크 폭. 논리 전진과 구분한다.
     #[serde(skip_serializing)]
     pub preserve_glyph_ink: bool,
     /// 자연 프로그램의 전진을 명시적으로 선택했는지. 윤곽 폭 보존과 별개다.
     #[serde(skip)]
     pub natural_program_metrics: bool,
+    /// 대체 잉크 원본의 확인된 숫자 전진을 공통 측정에 전달한다.
+    #[serde(skip)]
+    pub latin_decimal_halfwidth: bool,
     /// 글자 색상
     pub color: ColorRef,
     /// 진하게
@@ -504,6 +517,9 @@ pub struct TextStyle {
     pub unjustified_leading_spaces: usize,
     /// 배분/나눔 정렬용: 글자당 추가 간격 (px)
     pub extra_char_spacing: f64,
+    /// 한 줄 셀의 문자·탭 원점 배율. 글리프의 장평과는 독립이다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cell_advance_scale: Option<f64>,
     /// Task #352: dash leader (3+ 연속 '-') 시퀀스의 글자당 추가 간격 (px).
     /// PDF 와 같이 라인 슬랙을 dash leader 가 흡수하도록 하여, 공백 분배
     /// 부담을 줄이고 자연스러운 단어 간격을 유지한다. 0 이면 미적용.
@@ -629,7 +645,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub ascii_punct_latin: Option<Box<LatinSlotMetrics>>,
 }
-crate::storage::clone_fields!(TextStyle, {literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, preserve_glyph_ink, natural_program_metrics, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
+crate::storage::clone_fields!(TextStyle, {literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, h2gtrm_faux_bold_tracking, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, ascii_punct_latin});
 
 /// [#7418] 영문 슬롯의 기본 메트릭 — [`TextStyle::ascii_punct_latin`] 참조.
 #[derive(Debug, Clone, PartialEq)]
@@ -850,13 +866,16 @@ impl Default for TextStyle {
             selected_primary_font_program: None,
             source_verified_hft_bold_tracking: false,
             source_hwp3_hft_bold: false,
+            h2gtrm_faux_bold_tracking: false,
             resolved_font_size: false,
             print_ink_font_size: None,
             font_position: None,
             hft_print_frame: false,
             print_text_device_frame: false,
+            source_dc_frame: false,
             preserve_glyph_ink: false,
             natural_program_metrics: false,
+            latin_decimal_halfwidth: false,
             color: 0,
             bold: false,
             italic: false,
@@ -878,6 +897,7 @@ impl Default for TextStyle {
             extra_word_spacing: 0.0,
             unjustified_leading_spaces: 0,
             extra_char_spacing: 0.0,
+            cell_advance_scale: None,
             extra_dash_advance: 0.0,
             text_paint: None,
             outline_type: 0,
@@ -942,10 +962,22 @@ pub struct ShapeStyle {
     pub stroke_width: f64,
     /// 테두리 종류
     pub stroke_dash: StrokeDash,
-    /// 투명도 (0.0=완전투명, 1.0=불투명)
+    /// 채우기 불투명도 (0.0=완전 투명, 1.0=불투명).
     pub opacity: f64,
+    /// 선 투명도 (0=불투명 ~ 255=투명). 채우기 투명도와 따로 선에만 건다.
+    #[serde(skip_serializing_if = "is_opaque")]
+    pub stroke_alpha: u8,
     /// 그림자 (None이면 그림자 없음)
     pub shadow: Option<ShadowStyle>,
+}
+
+fn is_opaque(alpha: &u8) -> bool {
+    *alpha == 0
+}
+
+/// 선 투명도(0=불투명 ~ 255=투명)를 그리기 불투명도(1.0=불투명)로 바꾼다.
+pub fn alpha_to_opacity(alpha: u8) -> f64 {
+    1.0 - f64::from(alpha) / 255.0
 }
 
 /// 도형 그림자 스타일
@@ -972,6 +1004,7 @@ impl Default for ShapeStyle {
             stroke_width: 0.0,
             stroke_dash: StrokeDash::default(),
             opacity: 1.0,
+            stroke_alpha: 0,
             shadow: None,
         }
     }
@@ -1288,6 +1321,9 @@ pub struct LineStyle {
     pub end_arrow_size: u8,
     /// 그림자
     pub shadow: Option<ShadowStyle>,
+    /// 선 투명도 (0=불투명 ~ 255=투명). 화살표도 같이 옅어진다.
+    #[serde(skip_serializing_if = "is_opaque")]
+    pub alpha: u8,
 }
 
 /// 테두리 점선 종류
@@ -1369,30 +1405,45 @@ pub enum PathCommand {
 pub fn svg_arc_to_beziers(
     x1: f64,
     y1: f64,
-    mut rx: f64,
-    mut ry: f64,
+    rx: f64,
+    ry: f64,
     phi_deg: f64,
     large_arc: bool,
     sweep: bool,
     x2: f64,
     y2: f64,
 ) -> Vec<PathCommand> {
-    use std::f64::consts::PI;
-
-    let mut result = Vec::new();
-
-    // 퇴화 케이스: 시작점 == 끝점
     if (x1 - x2).abs() < 1e-6 && (y1 - y2).abs() < 1e-6 {
-        return result;
+        return Vec::new();
     }
-    // 퇴화 케이스: 반지름 0
-    rx = rx.abs();
-    ry = ry.abs();
-    if rx < 1e-6 || ry < 1e-6 {
-        result.push(PathCommand::LineTo(x2, y2));
-        return result;
+    if rx.abs() < 1e-6 || ry.abs() < 1e-6 {
+        return vec![PathCommand::LineTo(x2, y2)];
     }
+    svg_arc_curves(
+        (x1, y1),
+        (x2, y2),
+        (rx.abs(), ry.abs()),
+        phi_deg,
+        large_arc,
+        sweep,
+        1e-10,
+    )
+}
 
+// The endpoints must be distinct and the radii positive. Page-space callers
+// retain their existing denominator cutoff. Glyph coordinates can be magnified
+// by the run transform, so those callers can request the full f64 geometry.
+fn svg_arc_curves(
+    (x1, y1): (f64, f64),
+    (x2, y2): (f64, f64),
+    (mut rx, mut ry): (f64, f64),
+    phi_deg: f64,
+    large_arc: bool,
+    sweep: bool,
+    min_denominator: f64,
+) -> Vec<PathCommand> {
+    use std::f64::consts::PI;
+    let mut result = Vec::new();
     let phi = phi_deg.to_radians();
     let cos_phi = phi.cos();
     let sin_phi = phi.sin();
@@ -1418,7 +1469,11 @@ pub fn svg_arc_to_beziers(
     // Step 3: 중심점' (cx', cy') 계산
     let num = (rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2).max(0.0);
     let den = rx2 * y1p2 + ry2 * x1p2;
-    let sq = if den > 1e-10 { (num / den).sqrt() } else { 0.0 };
+    let sq = if den > min_denominator {
+        (num / den).sqrt()
+    } else {
+        0.0
+    };
     let sign = if large_arc == sweep { -1.0 } else { 1.0 };
     let cxp = sign * sq * rx * y1p / ry;
     let cyp = sign * sq * (-ry * x1p) / rx;
@@ -2290,7 +2345,8 @@ pub(crate) fn unstored_host_text_follows_topbottom_table(
 /// 없어 표 **아래**로 내려가므로, 표 바닥 뒤 흐름은 `바깥여백 아래 + host 줄(lh+ls)`
 /// 만큼 더 전진한다.
 ///
-/// 줄이 오프셋 위 틈에 들어가는 경우(오프셋 ≥ 줄 높이)와 옆 띠가 있는 경우는 None 으로
+/// 오프셋이 줄 높이 이상인 경우(구역·단 정의와 표만 가진 구역 첫 문단은 제외)와 옆 띠가
+/// 있는 경우는 None 으로
 /// 일반 어울림 표 경로에 남긴다. typeset(흐름 전진)과 layout(표 위치·뒤 흐름)이
 /// 같은 값을 쓴다.
 pub(crate) fn unstored_empty_square_table_host_geometry_px(
@@ -2307,6 +2363,9 @@ pub(crate) fn unstored_empty_square_table_host_geometry_px(
     };
     // 글자 하나가 들어갈 최소 띠 — `no_lineseg_square_table_host_band` 와 같은 값.
     const MIN_BAND_HU: i32 = 2000;
+    // 구역·단 정의를 함께 가진 host 의 띠가 이 값 이상이면 `inline_flow` 의 표 옆 줄
+    // 경로(한/글 최소 줄 폭 1440HU, #8573)에 남긴다. 그 host 는 종전에 늘 그 경로였다.
+    const MARKER_HOST_MIN_BAND_HU: i32 = 1440;
 
     let is_square_float =
         |c: &CommonObjAttr| !c.treat_as_char && matches!(c.text_wrap, TextWrap::Square);
@@ -2326,11 +2385,19 @@ pub(crate) fn unstored_empty_square_table_host_geometry_px(
     }
     let mut square_floats = 0usize;
     let mut has_overlay = false;
+    let mut has_marker = false;
     for control in &p.controls {
         let common = match control {
             Control::Table(table) => &table.common,
             Control::Picture(pic) => &pic.common,
             Control::Shape(shape) => shape.common(),
+            // 구역 첫 문단의 구역·단 정의처럼 앵커 줄을 차지하지 않는 제어는 이 문단을
+            // "표만 가진 빈 host" 에서 빼지 않는다. 빼면 일반 어울림 경로로 떨어져
+            // 세로 오프셋이 사라지고 표가 문단 상단에 붙는다.
+            other if float_placement::control_leaves_table_anchor_empty(other) => {
+                has_marker = true;
+                continue;
+            }
             _ => return None,
         };
         if is_square_float(common) {
@@ -2349,7 +2416,12 @@ pub(crate) fn unstored_empty_square_table_host_geometry_px(
     let offset = t.common.horizontal_offset as i32;
     let obj_left = offset - t.outer_margin_left as i32;
     let obj_right = offset + t.common.width as i32 + t.outer_margin_right as i32;
-    if obj_left.max(0) >= MIN_BAND_HU || column_width_hu - obj_right >= MIN_BAND_HU {
+    let min_band = if has_marker {
+        MARKER_HOST_MIN_BAND_HU
+    } else {
+        MIN_BAND_HU
+    };
+    if obj_left.max(0) >= min_band || column_width_hu - obj_right >= min_band {
         return None;
     }
 
@@ -2371,11 +2443,16 @@ pub(crate) fn unstored_empty_square_table_host_geometry_px(
     );
     let line_advance = line_height + line_spacing;
     let v_off = hwpunit_to_px(t.common.vertical_offset as i32, dpi);
-    if v_off >= line_advance {
-        return None;
-    }
     let table_top = v_off + hwpunit_to_px(t.outer_margin_top as i32, dpi);
     let outer_bottom = hwpunit_to_px(t.outer_margin_bottom as i32, dpi);
+    // 오프셋이 host 줄보다 깊으면 일반 어울림 경로에 남긴다. 예외는 구역·단 정의와 표만
+    // 가진 구역 첫 문단이다. 이 host 는 자기 빈 줄이 없어 오프셋 위 틈에 들어갈 줄도 없고,
+    // 표 상단은 오프셋이 깊어도 같은 규칙(오프셋 + 바깥여백 위)이다. 표시 컨트롤 없는 빈
+    // host 의 깊은 오프셋(쪽 높이의 절반 이상 등)은 앵커 문단의 흐름 위치와 다른 기준을
+    // 가리키는 문서가 있어 열지 않는다.
+    if v_off >= line_advance && !(has_marker && !has_overlay) {
+        return None;
+    }
     if !has_overlay {
         return Some((table_top, outer_bottom));
     }
@@ -2694,7 +2771,10 @@ pub(crate) fn stored_overlap_spacer_advance(
         return None;
     }
     let forward = i64::from(next.vertical_pos) - i64::from(seg.vertical_pos);
-    if forward <= 0 || forward > i64::from(seg.line_height) {
+    // [docs#1101] 전진 0 은 되감김이 아니라 줄 전진(`lh + ls`)이 0 인 겹침 빈 줄이다.
+    // 그 줄도 자기 앞 간격은 점유한다 — 50627 p[18](앞 간격 500HU, lh 1200 ls −1200)의
+    // 저장 vpos 는 앞 문단 끝 + 500 이고 다음 문단과 같다. 접으면 앞 간격째 사라진다.
+    if forward < 0 || forward > i64::from(seg.line_height) {
         return None;
     }
     let spacing_before = |p: &crate::model::paragraph::Paragraph| {
@@ -2863,6 +2943,25 @@ pub(crate) fn tac_table_host_line_metrics(
     ))
 }
 
+/// 저장 줄 없이 다시 만드는 제어 전용 문단의 나눔 표시 글자 크기.
+fn unstored_control_paragraph_end_font_size(
+    para: &crate::model::paragraph::Paragraph,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+) -> Option<f64> {
+    if !para.line_segs.is_empty() {
+        return None;
+    }
+    let end = para.char_shapes.last()?;
+    if end.start_pos.checked_add(1) != Some(para.char_count) {
+        return None;
+    }
+    para.empty_control_stream_position(0)?;
+    styles
+        .char_styles
+        .get(end.char_shape_id as usize)
+        .map(|style| style.font_size)
+}
+
 /// [#7079] 합성 TAC 줄의 leading — 호스트 문단의 글자 크기와 문단 줄간격에서 나온다.
 ///
 /// 저장 사다리 둘이 그 값을 못박는다. 156060125 2쪽은 `p[11] vpos=30525 lh=600 ls=0`
@@ -2891,16 +2990,16 @@ pub(crate) fn tac_object_stack_line_leading_px(
     if !para.line_segs.is_empty() {
         return 0.0;
     }
-    let Some(char_shape_id) = para
-        .char_shape_id_at(0)
-        .or_else(|| para.char_shapes.first().map(|shape| shape.char_shape_id))
-    else {
+    // 제어 문자만 있는 완전한 원본 스트림에서는 문단 나눔 표시의
+    // 글자 모양을 줄 뒤 간격에 쓴다. 개체의 물리 높이는 해당 상자에서 나온다.
+    let Some(font_size) = unstored_control_paragraph_end_font_size(para, styles).or_else(|| {
+        para.char_shape_id_at(0)
+            .or_else(|| para.char_shapes.first().map(|shape| shape.char_shape_id))
+            .and_then(|id| styles.char_styles.get(id as usize))
+            .map(|style| style.font_size)
+    }) else {
         return 0.0;
     };
-    let Some(char_style) = styles.char_styles.get(char_shape_id as usize) else {
-        return 0.0;
-    };
-    let font_size = char_style.font_size;
     if font_size <= 0.0 {
         return 0.0;
     }
@@ -2934,6 +3033,86 @@ pub(crate) fn declared_column_type_at(
             _ => None,
         })
     })
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum InlineHeadingBoundary {
+    Heading,
+    Notice,
+}
+
+/// 닫힌 다단 머리표와 단일 단 안내 문단의 경계를 원본 단 정의에서 찾는다.
+pub(crate) fn inline_heading_boundary(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    next: usize,
+) -> Option<InlineHeadingBoundary> {
+    use crate::model::{control::Control, page::ColumnType, paragraph::LineSeg, shape::TextWrap};
+    let column_count = |para: &crate::model::paragraph::Paragraph| {
+        para.controls.iter().find_map(|control| match control {
+            Control::ColumnDef(def) if def.column_type == ColumnType::Normal => {
+                Some(def.column_count.max(1))
+            }
+            _ => None,
+        })
+    };
+    let next_count = column_count(paragraphs.get(next)?)?;
+    let previous = paragraphs[..next]
+        .iter()
+        .rposition(|para| column_count(para).is_some())?;
+    let is_heading = |index: usize| {
+        let host = &paragraphs[index];
+        column_count(host).is_some_and(|count| count > 1)
+            && host.text.trim().is_empty()
+            && matches!(host.line_segs.as_slice(), [line]
+                if line.line_height > 0 && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+            && host
+                .controls
+                .iter()
+                .filter(|control| matches!(control, Control::Table(_)))
+                .count()
+                == 1
+            && host.controls.iter().all(|control| match control {
+                Control::Table(table) => table.common.treat_as_char && table.caption.is_none(),
+                Control::SectionDef(_) | Control::ColumnDef(_) => true,
+                _ => false,
+            })
+    };
+    let notice = |zone: &[crate::model::paragraph::Paragraph]| {
+        zone.iter().any(|para| !para.text.trim().is_empty())
+            && zone.iter().all(|para| {
+                para.controls.iter().all(|control| match control {
+                    Control::ColumnDef(_) => true,
+                    Control::Shape(shape) => {
+                        let common = shape.common();
+                        !common.treat_as_char
+                            && matches!(
+                                common.text_wrap,
+                                TextWrap::BehindText | TextWrap::InFrontOfText
+                            )
+                    }
+                    _ => false,
+                })
+            })
+    };
+    if next_count == 1 && previous + 1 == next && is_heading(previous) {
+        let end = next
+            + 1
+            + paragraphs[next + 1..]
+                .iter()
+                .position(|para| column_count(para).is_some())?;
+        if column_count(&paragraphs[end]).is_some_and(|count| count > 1)
+            && notice(&paragraphs[next..end])
+        {
+            return Some(InlineHeadingBoundary::Heading);
+        }
+    } else if next_count > 1
+        && column_count(&paragraphs[previous]) == Some(1)
+        && previous.checked_sub(1).is_some_and(is_heading)
+        && notice(&paragraphs[previous..next])
+    {
+        return Some(InlineHeadingBoundary::Notice);
+    }
+    None
 }
 
 /// 개체와 문단 묶음 제약이 없는 일반 단 사이에서만 실제 첫 줄 높이로 수용한다.
@@ -3606,16 +3785,8 @@ pub fn base_family_without_weight_suffix(font_family: &str) -> Option<String> {
     (tokens.len() < original_len).then(|| tokens.join(" "))
 }
 
-/// 현재 설치된 글꼴로 보완 가능한 legacy face 의 대체명.
-///
-/// HWPX 는 `한양중고딕`이라는 legacy name을 보존하지만 실제 한양 face의 family는
-/// `HY중고딕`(fontconfig full name: `HYGothic-Medium`)이다. 두 이름을 모두
-/// 체인에 넣어 원 font가 설치된 호스트에서는 해당 glyph를 먼저 선택한다.
-/// 원 font가 없는 호스트에서는 `Malgun Gothic`이 종전과 같은 마지막 대체다.
-///
-/// 다만 이름을 그대로 넣는 것만으로는 Windows(DirectWrite/Chrome)에서 안 잡히는
-/// face 가 있다. 아래 중고딕 arm 의 주석을 볼 것.
-/// 확인한 원본 글꼴의 설치 이름을 제공한다. 별도 글꼴의 호환 대체·generic·successor는 제외한다.
+/// 같은 원본 SFNT에서 확인한 설치 이름만 제공한다.
+/// 한양 계열 HFT와 HY 계열 TrueType은 별도 프로그램이며, 표시용 대체 체인과 구분한다.
 fn installed_font_program_aliases(name: &str) -> &'static [&'static str] {
     match name {
         // 같은 SFNT의 name 1/4에는 굵기가 붙지만 fontdb는 name 16의
@@ -3669,10 +3840,14 @@ fn installed_font_program_aliases(name: &str) -> &'static [&'static str] {
         "궁서" => &["Gungsuh"],
         "궁서체" => &["GungsuhChe"],
         "HY신명조" => &["HYSinMyeongJo", "HYSinMyeongJo-Medium"],
-        // 한양중고딕의 TTF 설치본 H2GTRM은 HY중고딕/HYGothic-Medium으로 등록된다.
-        // 원본 이름에서 이 후보를 누락하면 TTF가 있어도 HFT 변환 CFF만 선택한다.
-        // 형식 우선순위는 호출자의 공통 TTF → TTC → OpenType 선택에 맡긴다.
-        "한양중고딕" => &["HY중고딕", "HYGothic", "HYGothic-Medium", "HY Junggothic"],
+        // 원본 HFT 분할 프로그램의 name 1/4에 있는 같은 파일의 영문 이름이다.
+        // H2GTRM 등 별도 HY TTF를 원본의 설치 별칭으로 인증하지 않는다.
+        "한양중고딕" => &["HY Junggothic"],
+        "한양신명조" => &["HY Sinmyeongjo"],
+        "한양견고딕" => &["HY Gyeongothic"],
+        "한양견명조" => &["HY Gyeonmyeongjo"],
+        "한양그래픽" => &["HY Graphic"],
+        "한양궁서" => &["HY Gungseo"],
         "HY중고딕" => &["HYGothic", "HYGothic-Medium"],
         "HY견고딕" => &["HYGothic-Extra"],
         "HY견명조" => &["HYMyeongJo-Extra"],
@@ -3688,6 +3863,10 @@ fn installed_font_program_aliases(name: &str) -> &'static [&'static str] {
 
 pub(crate) fn installed_render_font_aliases(font_family: &str) -> &'static [&'static str] {
     match font_family {
+        // Native supply identifies the exact program by PostScript name. CSS
+        // family lookup (including svg2pdf) uses name ID 1 of the same face.
+        "NotoSerifKRExtraLight-Regular" => &["Noto Serif KR ExtraLight"],
+        "NotoSerifCJKkr-Regular" => &["Noto Serif CJK KR"],
         // 같은 gulim.TTC의 face 2도 한국어/영문 family 이름이 공존한다.
         // 이 별칭이 빠지면 Native는 설치된 돋움 대신 맑은 고딕을 선택한다.
         "돋움" => &["Dotum"],
@@ -3722,6 +3901,7 @@ pub(crate) fn installed_render_font_aliases(font_family: &str) -> &'static [&'st
         // 떨어져 뒤 글자와의 틈이 8.88pt 가 된다 — 한글 오라클 2.50pt, rhwp PDF 2.38pt.
         // (체인에서 이 이름만 뺀 통제 렌더로 잰 값. 이 arm 을 넣으면 2.25pt.)
         "한양중고딕" => &[
+            "HY Junggothic",
             "HY중고딕",
             "HYGothic",
             "HYGothic-Medium",
@@ -3735,25 +3915,45 @@ pub(crate) fn installed_render_font_aliases(font_family: &str) -> &'static [&'st
             "함초롬돋움",
             "Malgun Gothic",
         ],
-        // [#6171] 견고딕/견명조도 같은 legacy ↔ 설치 face 짝이다. 이 arm 이 없으면
+        // [#6171] 원본 HFT가 없을 때 HY 견고딕/견명조를 표시용 대체로 사용한다.
+        // 서로 다른 원본을 같은 설치 face로 인증하는 별칭은 아니다. 이 arm이 없으면
         // 체인이 `'한양견고딕'` 하나 뒤에 바로 generic(=Malgun Gothic)으로 떨어져,
         // `HY견고딕`이 설치된 호스트에서도 Malgun Regular 로 그려진다 — 3146683 1쪽
         // `『별표 7』`의 `별표` 획이 견고딕(Extra)보다 가늘어지는 원인.
         // Windows 글꼴 레지스트리 실측: `HY견고딕`=H2GTRE.TTF(family `HYGothic-Extra`),
         // `HY견명조`=H2MJRE.TTF(family `HYMyeongJo-Extra`).
-        "한양견고딕" => &["HY견고딕", "HYGothic-Extra", "HCR Dotum", "함초롬돋움"],
-        "한양견명조" => &["HY견명조", "HYMyeongJo-Extra", "HCR Batang", "함초롬바탕"],
-        // 신명조도 같은 짝인데 이 arm 만 빠져 있었다. `svg.rs` 의 local()·embed 두 표는
-        // 이미 `한양신명조 → HY신명조 / HYSinMyeongJo-Medium / H2MJSM.TTF` 를 알고 있는데,
-        // 정작 체인을 만드는 여기가 몰라서 `'한양신명조','Batang',…` 로 바로 떨어졌다.
-        // 156573118 8쪽 실측: 그 쪽 텍스트 런 600개가 이 체인을 쓰고, `HY신명조`가 설치된
-        // 호스트에서도 Batang 으로 그려졌다(형제 `한양중고딕` 은 `'한양중고딕','HY중고딕',…`).
-        // 이름 순서가 중요하다. `H2MJSM.TTF` 의 name 테이블은 family(ko) `HY신명조`,
+        // 첫 영문 이름만 원본 HFT의 이름이다. 그 뒤 HY·HCR은 결측 표시용
+        // 대체 후보이며 installed_font_program_aliases의 원본 신원에 포함하지 않는다.
+        "한양견고딕" => &[
+            "HY Gyeongothic",
+            "HY견고딕",
+            "HYGothic-Extra",
+            "HCR Dotum",
+            "함초롬돋움",
+        ],
+        "한양견명조" => &[
+            "HY Gyeonmyeongjo",
+            "HY견명조",
+            "HYMyeongJo-Extra",
+            "HCR Batang",
+            "함초롬바탕",
+        ],
+        // 원본 HFT의 영문 이름은 `HY Sinmyeongjo`다. 뒤의 HY 계열은 원본 부재 시
+        // 표시용 대체이며, 원본 local()/embed의 같은 파일 이름으로 등록하지 않는다.
+        // [#6263] H2MJSM.TTF 대체가 필요한 경우 이름 순서도 중요하다.
+        // 이 파일의 name 테이블은 family(ko) `HY신명조`,
         // family(en) `HYSinMyeongJo-Medium` 인데, headless Chrome 실측으로는 **둘 다
         // 매칭되지 않고** 스타일 접미사를 뗀 `HYSinMyeongJo` 만 잡힌다(각각 serif 로
         // 떨어지는 것을 통제 SVG 로 확인). 그래서 실제로 해석되는 이름을 앞에 둔다.
         // 형제 항목과 다른 점이라 주의 — `HY견고딕`·`HYGothic-Extra` 는 둘 다 잡힌다.
-        "한양신명조" => &["HYSinMyeongJo", "HY신명조", "HYSinMyeongJo-Medium"],
+        "한양신명조" => &[
+            "HY Sinmyeongjo",
+            "HYSinMyeongJo",
+            "HY신명조",
+            "HYSinMyeongJo-Medium",
+        ],
+        "한양그래픽" => &["HY Graphic"],
+        "한양궁서" => &["HY Gungseo"],
         // [#6263] 같은 접미사 절단 규칙의 나머지 한컴 face 다. 문서가 한국어 이름을
         // 그대로 들고 있는데 Windows 는 그 이름으로 face 를 못 찾는다. 위 `한양신명조`
         // arm 은 legacy 이름으로 들어오는 경우고, 이 셋은 문서가 `HY…` 이름을 직접
@@ -3805,7 +4005,7 @@ pub(crate) fn installed_render_font_aliases(font_family: &str) -> &'static [&'st
 /// Native paint와 진단이 같은 요청 사다리를 사용한다.
 /// 저장 줄이 없는 HFT 번호는 원 face의 설치 별칭을 함께 찾는다.
 pub(crate) fn native_font_family_for_style(style: &TextStyle) -> std::borrow::Cow<'_, str> {
-    if !style.fixed_glyph_advances {
+    if !style.fixed_glyph_advances || style.glyph_fallback_advance_explicit {
         return std::borrow::Cow::Borrowed(&style.font_family);
     }
     std::borrow::Cow::Owned(
@@ -4500,11 +4700,17 @@ pub(crate) fn textless_host_line_above_topbottom_float(
 }
 
 /// 띠에 흡수된 빈 host 줄([`empty_host_line_absorbed_by_topbottom_float`])이 흐름에서 돌려받는
-/// 높이(px). 문단 측정은 `위 간격 + 줄 높이 + 줄간격 + 아래 간격` 을 이미 더했고, 띠는 문단
-/// 시작에서 `max(위 간격, 세로 오프셋)` 아래에 놓이므로 위 간격을 넘는 오프셋만큼은 돌려주지
-/// 않는다. 다음 문단은 띠 아래끝에서 시작하므로 host 의 아래 간격도 띠 안에 든다([#8795]
+/// 높이(px). 문단 측정은 `위 간격 + 줄 높이 + 줄간격 + 아래 간격` 을 이미 더했고, 띠(바깥 여백을
+/// 포함한 개체 상자)는 배치 `layout_body_picture` 와 같이 문단 시작 + 세로 오프셋에서 시작해
+/// 위 여백 뒤에 개체를 둔다. 그래서 측정이 더한 높이 가운데 `세로 오프셋 + 위 여백` 을 넘는
+/// 부분을 돌려준다. 다음 문단은 띠 아래끝에서 시작하므로 host 의 아래 간격도 띠 안에 든다([#8795]
 /// 1351000-201500141 pi975: 아래 간격 1000HU, 다음 저장 vpos 32185 = 오프셋 307 + 그림 31878.
 /// 배치 `layout_shape_item` 도 그림 아래끝에서 다음 문단을 잇는다).
+///
+/// 위 간격은 띠 시작을 미루지 않는다([#8997] 1543000-202100035 s2 pi952: 위 간격 500·오프셋 0·
+/// 위아래 여백 283HU 의 캡션 그림, 다음 문단 저장 vpos 20984 = 500 + 283 + 19918 + 283 —
+/// 문단 시작은 저장 줄 vpos 500 에서 위 간격을 뺀 0 이고, 한컴 Print 의 캡션 위끝도 본문 위끝 +
+/// 위 여백이다).
 pub(crate) fn absorbed_host_line_return_px(
     para: &crate::model::paragraph::Paragraph,
     common: &crate::model::shape::CommonObjAttr,
@@ -4522,9 +4728,12 @@ pub(crate) fn absorbed_host_line_return_px(
         crate::renderer::float_placement::signed_hwpunit(common.vertical_offset),
         dpi,
     );
-    (hwpunit_to_px(seg.line_height + seg.line_spacing, dpi) + spacing_after_px.max(0.0)
-        - (offset - spacing_before_px.max(0.0)).max(0.0))
-    .max(0.0)
+    let margin_top = hwpunit_to_px(common.margin.top as i32, dpi);
+    spacing_before_px.max(0.0)
+        + hwpunit_to_px(seg.line_height + seg.line_spacing, dpi)
+        + spacing_after_px.max(0.0)
+        - offset
+        - margin_top
 }
 
 /// 앞 문단이 저장 사다리에서 차지한 끝 — 마지막 줄 아래끝과, 앞 문단 자신의 문단 기준
@@ -4702,27 +4911,27 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            canvas_cluster_fit(&style, "∙", 6.0, 12.0, Some(3.0), false),
+            canvas_cluster_fit(&style, "∙", 6.0, 12.0, Some((0.0, 3.0)), false),
             Some((1.0, -3.0))
         );
         assert_eq!(
-            canvas_cluster_fit(&style, "∘", 6.0, 12.0, Some(3.0), false),
+            canvas_cluster_fit(&style, "∘", 6.0, 12.0, Some((0.0, 3.0)), false),
             Some((1.0, -3.0))
         );
         assert_eq!(
-            canvas_cluster_fit(&style, "∙", 6.0, 12.0, Some(6.4), false),
+            canvas_cluster_fit(&style, "∙", 6.0, 12.0, Some((0.0, 6.4)), false),
             Some((1.0, -3.0))
         );
         assert_eq!(
-            canvas_cluster_fit(&style, "∙", 6.0, 12.0, Some(6.8), false),
+            canvas_cluster_fit(&style, "∙", 6.0, 12.0, Some((0.0, 6.8)), false),
             Some((1.0, -3.0))
         );
         assert_eq!(
-            canvas_cluster_fit(&style, "A", 6.0, 12.0, Some(3.0), false),
+            canvas_cluster_fit(&style, "A", 6.0, 12.0, Some((0.0, 3.0)), false),
             None
         );
         assert_eq!(
-            canvas_cluster_fit(&style, "∙", 6.0, 12.0, Some(9.0), false),
+            canvas_cluster_fit(&style, "∙", 6.0, 12.0, Some((0.0, 9.0)), false),
             None
         );
 
@@ -4761,7 +4970,7 @@ mod tests {
         // 고정폭 원 글꼴의 `1` 칸(0.5em)에 대체 글꼴의 좁은 `1`(0.25em).
         // 종전에는 2배로 늘려 굵은 글자처럼 보였다.
         assert_eq!(
-            canvas_cluster_fit(&style, "1", 8.0, 4.0, Some(2.0), true),
+            canvas_cluster_fit(&style, "1", 8.0, 4.0, Some((0.0, 2.0)), true),
             Some((1.0, 2.0))
         );
         // HFT 자동 쪽번호(`fixed_glyph_advances`)는 원본 폭 점유 계약을 유지한다.
@@ -4770,25 +4979,60 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            canvas_cluster_fit(&fixed, "1", 8.0, 4.0, Some(2.0), true),
+            canvas_cluster_fit(&fixed, "1", 8.0, 4.0, Some((0.0, 2.0)), true),
             Some((2.0, 0.0))
         );
         // 전각 대체 글꼴의 `•`: 상자 16px, 잉크 4px, 칸 6px.
         // 종전에는 상자를 칸에 맞춰 0.375배로 눌렀다. 잉크가 칸에 들어가므로
         // 누르지 않고 상자를 칸 가운데에 둔다.
         assert_eq!(
-            canvas_cluster_fit(&style, "•", 6.0, 16.0, Some(4.0), false),
+            canvas_cluster_fit(&style, "•", 6.0, 16.0, Some((0.0, 4.0)), false),
             Some((1.0, -5.0))
         );
         // 잉크가 칸보다 넓으면 잉크만 칸 폭에 맞춘다 (상자 폭 배율보다 덜 누른다).
         assert_eq!(
-            canvas_cluster_fit(&style, "μ", 6.0, 16.0, Some(8.0), false),
+            canvas_cluster_fit(&style, "μ", 6.0, 16.0, Some((0.0, 8.0)), false),
             Some((0.75, -3.0))
         );
         // 한글 음절은 상자를 채우는 glyph라 종전대로 상자 폭을 맞춘다.
         assert_eq!(
-            canvas_cluster_fit(&style, "가", 6.0, 16.0, Some(4.0), false),
+            canvas_cluster_fit(&style, "가", 6.0, 16.0, Some((0.0, 4.0)), false),
             Some((0.375, 0.0))
+        );
+        // #8697 독립 Print의 한양중고딕(HFT) 따옴표는 원래 칸의 왼쪽 잉크 위치를
+        // 유지한다. 네 글자의 전진과 베어링은 한컴 2020 문자표에서 측정했다.
+        let hft = TextStyle {
+            source_font_is_hft: true,
+            metric_font_family: Some("한양중고딕 (HFT)".into()),
+            ..Default::default()
+        };
+        let em = hft.effective_font_size();
+        for (quote, advance, source_left, substitute_left) in [
+            ("‘", 225.0, 71.0, 829.0),
+            ("’", 225.0, 60.0, 103.0),
+            ("“", 375.0, 71.0, 651.0),
+            ("”", 375.0, 60.0, 100.0),
+        ] {
+            let cell = em * advance / 1000.0;
+            let original_left = em * source_left / 1000.0;
+            let wide_left = em * substitute_left / 1024.0;
+            let (scale, shift) =
+                canvas_cluster_fit(&hft, quote, cell, em, Some((wide_left, 1.0)), false)
+                    .expect("원 칸보다 넓은 대체 글리프의 잉크 정렬");
+            assert_eq!(scale, 1.0);
+            assert!((wide_left + shift - original_left).abs() < 1e-9);
+            assert_eq!(
+                canvas_cluster_fit(&hft, quote, cell, cell, Some((original_left, 1.0)), false),
+                None,
+            );
+        }
+        let ttf = TextStyle {
+            source_font_is_hft: false,
+            ..hft
+        };
+        assert_eq!(
+            canvas_cluster_fit(&ttf, "“", em, em, Some((em / 2.0, 1.0)), false),
+            None,
         );
         verified_font_glyph_ink_preserves_natural_width_without_explicit_fit();
     }
@@ -5270,7 +5514,7 @@ mod tests {
         assert_eq!(
             render_font_family_chain("한양중고딕"),
             format!(
-                "'한양중고딕','HY중고딕','HYGothic','HYGothic-Medium','HCR Dotum','함초롬돋움',{}",
+                "'한양중고딕','HY Junggothic','HY중고딕','HYGothic','HYGothic-Medium','HCR Dotum','함초롬돋움',{}",
                 generic_fallback("한양중고딕")
             )
         );
@@ -5288,14 +5532,14 @@ mod tests {
         assert_eq!(
             render_font_family_chain("한양견고딕"),
             format!(
-                "'한양견고딕','HY견고딕','HYGothic-Extra','HCR Dotum','함초롬돋움',{}",
+                "'한양견고딕','HY Gyeongothic','HY견고딕','HYGothic-Extra','HCR Dotum','함초롬돋움',{}",
                 generic_fallback("한양견고딕")
             )
         );
         assert_eq!(
             render_font_family_chain("한양견명조"),
             format!(
-                "'한양견명조','HY견명조','HYMyeongJo-Extra','HCR Batang','함초롬바탕',{}",
+                "'한양견명조','HY Gyeonmyeongjo','HY견명조','HYMyeongJo-Extra','HCR Batang','함초롬바탕',{}",
                 generic_fallback("한양견명조")
             )
         );
@@ -5310,7 +5554,7 @@ mod tests {
         assert_eq!(
             render_font_family_chain("한양신명조"),
             format!(
-                "'한양신명조','HYSinMyeongJo','HY신명조','HYSinMyeongJo-Medium',{}",
+                "'한양신명조','HY Sinmyeongjo','HYSinMyeongJo','HY신명조','HYSinMyeongJo-Medium',{}",
                 generic_fallback("한양신명조")
             )
         );

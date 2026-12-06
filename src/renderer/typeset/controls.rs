@@ -190,6 +190,9 @@ pub(super) fn place_decoration_table_with_storage<S: crate::storage::Storage>(
         dpi,
         || st.base_available_height(),
         |row, available| {
+            decoration_table::whole_row_fits_query(engine, st, table, &ft, styles, row, available)
+        },
+        |row, available| {
             decoration_table::partial_row_query(engine, st, table, &ft, styles, row, available)
         },
     );
@@ -221,6 +224,7 @@ pub(super) fn prepare_table_control(
     ctrl_idx: usize,
     order_pos: usize,
     next_para: Option<&Paragraph>,
+    following: &[Paragraph],
     measured_tables: &[MeasuredTable],
     has_tac: bool,
     host_col_w: f64,
@@ -235,6 +239,7 @@ pub(super) fn prepare_table_control(
         ctrl_idx,
         order_pos,
         next_para,
+        following,
         measured_tables,
         has_tac,
         host_col_w,
@@ -255,6 +260,7 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
     ctrl_idx: usize,
     order_pos: usize,
     next_para: Option<&Paragraph>,
+    following: &[Paragraph],
     measured_tables: &[MeasuredTable],
     has_tac: bool,
     host_col_w: f64,
@@ -307,6 +313,8 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
         *frame.body,
         frame.page_height,
         dpi,
+        st.decoration_table_flow_height(),
+        following,
         || st.base_available_height(),
         original_hwpx,
     ))
@@ -538,6 +546,23 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
     if st.has_spilled_page_tail_float(para_idx, ctrl_idx) {
         return Ok(());
     }
+    // 활성 표 조각이 여러 쪽으로 이어져도 같은 호스트의 고정 장식은
+    // 원본 문단의 첫 표 조각이 있는 용지에 한 번만 놓는다.
+    if st.profile.hwpx_stored_layout() && !st.profile.session_edited() {
+        use crate::model::shape::{HorzRelTo, TextWrap, VertRelTo};
+        let fixed_paper_overlay = matches!(ctrl, Control::Shape(shape)
+            if !shape.common().treat_as_char
+                && !shape.common().flow_with_text
+                && shape.common().allow_overlap
+                && shape.common().horz_rel_to == HorzRelTo::Paper
+                && shape.common().vert_rel_to == VertRelTo::Paper
+                && shape.common().text_wrap == TextWrap::InFrontOfText);
+        if fixed_paper_overlay
+            && st.place_paper_overlay_on_opening_table_fragment(para_idx, ctrl_idx, storage)?
+        {
+            return Ok(());
+        }
+    }
     // [#8660] 쪽 영역 안으로 제한한 문단 기준 개체가 본문 아래 끝을 넘으면 개체만 다음 쪽
     // 본문 맨 위에 놓는다. 표를 품은 기준 문단도 본문 문단과 같다(표 칸 안 개체는 무관).
     if st.col_count == 1 {
@@ -670,6 +695,10 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
         });
     }
     st.register_side_wrap_picture(para_idx, ctrl_idx, para, Some(para_start_height), styles);
+    // 쪽·종이 기준 자리차지 개체의 밴드는 표를 품은 문단에서도 뒤 문단의 시작을 민다. 글 문단의
+    // 개체 배치(`section/controls.rs`)와 같은 등록을 쓴다([#9698] 2016 본예산 교육자료 10쪽 문단 110: 종이 기준 그림
+    // 밴드 아래끝 28344 = 다음 문단 저장 줄).
+    st.register_page_anchored_topbottom_band(para_idx, ctrl_idx, para);
     if spills_to_leaving_page {
         // 개체만 남기고 그 줄은 저장 리셋대로 다음 쪽에서 시작한다. 줄에 다른 내용이 없어도
         // 쪽은 열린다(156569782: 한컴 2쪽은 빈 줄 하나뿐인 쪽).
@@ -711,7 +740,7 @@ pub(super) fn try_place_empty_para_float_table(
         styles,
         para_start_height,
         lanes,
-        st.empty_float_page(paragraphs),
+        st.empty_float_page(paragraphs, para_idx),
         table_reflowed,
         preceding_fragment_reflowed,
         || st.empty_float_available_height(ft.table_footnote_height, ft.table_footnote_count),
@@ -753,14 +782,15 @@ pub(super) fn flush_deferred_tables(
 }
 
 /// Query 결과를 확정한 뒤에만 기존 페이지 전이를 수행한다.
-pub(super) fn prepare_tac_paragraph(
+pub(super) fn prepare_tac_paragraph<S: crate::storage::Storage>(
     st: &mut TypesetState,
     para_idx: usize,
     para: &Paragraph,
     fmt: &FormattedParagraph,
     measured_tables: &[MeasuredTable],
     flow: tac_flow::TacFlowQuery<'_>,
-) -> tac_fit::TacFitPlan {
+    storage: &S,
+) -> Result<tac_fit::TacFitPlan, S::Error> {
     let plan = tac_fit::prepare(
         para_idx,
         para,
@@ -769,11 +799,12 @@ pub(super) fn prepare_tac_paragraph(
         st.tac_fit_page(),
         || st.available_height(),
         flow,
-    );
+        storage,
+    )?;
     if plan.advance_before_place {
-        st.advance_column_or_new_page();
+        st.advance_column_or_new_page_with_storage(storage)?;
     }
-    plan
+    Ok(plan)
 }
 
 /// 기존 저장 줄 경로가 문단 전체를 수용한 경우에만 일반 컨트롤 경로를 생략한다.
@@ -850,6 +881,7 @@ pub(super) fn try_place_stored_tac_paragraph(
                             measured_tables,
                             styles,
                             composed,
+                            para_idx.checked_sub(1).and_then(|i| paragraphs.get(i)),
                             paragraphs.get(para_idx + 1),
                             is_column_top,
                         )
@@ -880,7 +912,7 @@ pub(super) fn try_place_stored_tac_paragraph(
         // 원본 저장 줄의 좌표축은 이미 확립돼 있다. 합성 줄의 확정 끝만
         // lazy 원점으로 역산하며, 실제 저장 표 뒤 사다리는 유지한다.
         if rebase_line_origin {
-            st.commit_deferred_table_anchor(para_idx, paragraphs);
+            st.commit_deferred_table_anchor(para_idx, paragraphs, styles);
             st.record_vpos_lazy_origin(lazy_origin);
             st.mark_vpos_ladder_dirty();
         }
@@ -931,7 +963,7 @@ pub(super) fn try_place_stored_tac_paragraph(
         st.commit_stored_tac_control(para_idx, placement);
     }
     if let Some(frame) = plan.source_frame {
-        st.commit_deferred_table_anchor(para_idx, paragraphs);
+        st.commit_deferred_table_anchor(para_idx, paragraphs, styles);
         st.record_vpos_page_origin(Some(frame.source_origin_hu));
         st.record_vpos_column_anchor(frame.column_anchor_y);
         st.record_vpos_origin_provenance(true);

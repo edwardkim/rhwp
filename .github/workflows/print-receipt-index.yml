@@ -1,0 +1,42 @@
+name: Print receipt index
+
+on:
+  workflow_call:
+  pull_request:
+    branches: [devel]
+    paths:
+      - '**/*.json'
+      - 'tools/oracle_public/*.py'
+      - 'tools/oracle_public/tests/test_print_receipt_index.py'
+      - '.github/workflows/print-receipt-index.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Check registered Print receipts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/oracle_public/*.py
+            /tools/oracle_public/print_receipt_index.json
+            /tools/oracle_public/tests/test_print_receipt_index.py
+
+      - name: Check registered receipt bytes in the tested tree
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | git --literal-pathspecs restore --source=HEAD --worktree --ignore-skip-worktree-bits --pathspec-from-file=- --pathspec-file-nul
+          import json
+          import sys
+          from pathlib import Path
+          index = json.loads(Path("tools/oracle_public/print_receipt_index.json").read_bytes())
+          for entry in index["receipts"]:
+              sys.stdout.buffer.write(entry["path"].encode() + b"\0")
+          PY
+          python3 -m unittest tools/oracle_public/tests/test_print_receipt_index.py

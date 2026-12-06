@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "key": "nested",
+  "basis": "한컴 2020 Print에 사용된 휴먼명조를 공급해 중첩 표 Native·fresh WASM 17쪽의 최저 98.27%를 검증. 새 기준 PDF는 별도 신원으로 등록.",
+  "previous_document_id": "78e1720edfe2277d",
+  "document_id": "c0f945d2f6e0e778",
+  "previous_reference_pdf": {
+    "path": "pdf/review-integration-20261026/issue2007_nested_cell_pagination_42065-2020.pdf",
+    "sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
+    "bytes": 625577
+  },
+  "reference_pdf": {
+    "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+    "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+    "bytes": 990719
+  },
+  "previous_table_sha256": "c724070c5055322f0d0adbb9d2698360ac49e063292458d7c32715bddea8ee94",
+  "table_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e",
+  "condition_evidence": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/validation.json",
+  "condition_evidence_sha256": "e630c9688860465f719ca36474f3722c8bc0806f002d7644f4ffe608f23b17cb",
+  "source_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+  "evidence_commit": "b5b4a65728ca99f86e65323b31c7dd4a0e02c0c2",
+  "comparison_rows": [
+    {
+      "backend": "native",
+      "page": 1,
+      "previous_reference": "99.93",
+      "new_reference": "99.93"
+    },
+    {
+      "backend": "native",
+      "page": 2,
+      "previous_reference": "99.83",
+      "new_reference": "99.83"
+    },
+    {
+      "backend": "native",
+      "page": 3,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "native",
+      "page": 4,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "native",
+      "page": 5,
+      "previous_reference": "99.65",
+      "new_reference": "99.68"
+    },
+    {
+      "backend": "native",
+      "page": 6,
+      "previous_reference": "99.64",
+      "new_reference": "99.61"
+    },
+    {
+      "backend": "native",
+      "page": 7,
+      "previous_reference": "99.80",
+      "new_reference": "99.78"
+    },
+    {
+      "backend": "native",
+      "page": 8,
+      "previous_reference": "98.35",
+      "new_reference": "98.27"
+    },
+    {
+      "backend": "native",
+      "page": 9,
+      "previous_reference": "99.91",
+      "new_reference": "99.90"
+    },
+    {
+      "backend": "native",
+      "page": 10,
+      "previous_reference": "99.98",
+      "new_reference": "99.99"
+    },
+    {
+      "backend": "native",
+      "page": 11,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "native",
+      "page": 12,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "native",
+      "page": 13,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "native",
+      "page": 14,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "native",
+      "page": 15,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "native",
+      "page": 16,
+      "previous_reference": "99.81",
+      "new_reference": "99.79"
+    },
+    {
+      "backend": "native",
+      "page": 17,
+      "previous_reference": "99.71",
+      "new_reference": "99.69"
+    },
+    {
+      "backend": "wasm",
+      "page": 1,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 2,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 3,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 4,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 5,
+      "previous_reference": "99.82",
+      "new_reference": "99.86"
+    },
+    {
+      "backend": "wasm",
+      "page": 6,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 7,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 8,
+      "previous_reference": "98.35",
+      "new_reference": "98.27"
+    },
+    {
+      "backend": "wasm",
+      "page": 9,
+      "previous_reference": "99.94",
+      "new_reference": "99.94"
+    },
+    {
+      "backend": "wasm",
+      "page": 10,
+      "previous_reference": "99.98",
+      "new_reference": "99.99"
+    },
+    {
+      "backend": "wasm",
+      "page": 11,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 12,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 13,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 14,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 15,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 16,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 17,
+      "previous_reference": "100.00",
+      "new_reference": "100.00"
+    }
+  ]
+}

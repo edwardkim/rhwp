@@ -10,6 +10,7 @@ use crate::model::control::Control;
 use crate::model::event::DocumentEvent;
 use crate::model::path::{path_from_flat, PathSegment};
 use crate::model::shape::common_obj_offsets;
+use crate::model::table::MIN_RESIZED_CELL_SIZE;
 
 /// [#6388] 표 CTRL_HEADER raw 캐시의 한 필드를 제자리에 덧쓴다 — **raw 를 늘리지 않는다.**
 ///
@@ -139,6 +140,31 @@ impl DocumentCore {
         control_idx: usize,
         row_idx: u16,
     ) -> Result<String, HwpError> {
+        use crate::renderer::composer::{
+            paragraph_flow_end, recalculate_section_vpos_with_start, stored_owned_tac_line,
+            SectionReflowStart,
+        };
+
+        // 표가 홀로 소유하던 저장 줄에는 삭제 전 외곽 높이가 남는다. 편집 전에
+        // 소유권과 저장 끝을 확보해 두어 표를 줄인 뒤 같은 쪽의 뒤 문단만 이어 붙인다.
+        let stored_start = self.document.sections.get(section_idx).and_then(|section| {
+            let parent = section.paragraphs.get(parent_para_idx)?;
+            let (index, line) = stored_owned_tac_line(parent, control_idx)?;
+            (index == 0
+                && parent.line_segs.len() == 1
+                // 수식·양식 등과 공유하는 줄은 표 높이만으로 갱신할 수 없다.
+                && !parent.controls.iter().enumerate().any(|(index, control)| {
+                    index != control_idx && control.is_logical_inline()
+                })
+                && !parent.cell_format_vpos_dirty
+                && line.line_height > 0
+                && line.text_height == line.line_height
+                && (0..=line.line_height).contains(&line.baseline_distance))
+            .then(|| SectionReflowStart {
+                stored_end: paragraph_flow_end(parent),
+                retained_origin: Some(line.vertical_pos),
+            })
+        });
         let (row_count, col_count) = self.mutate_table_structure(
             section_idx,
             parent_para_idx,
@@ -146,6 +172,36 @@ impl DocumentCore {
             super::border_paint_structure::StructureEdit::DeleteRow(row_idx),
         )?;
 
+        let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
+        if let Some(start) = stored_start {
+            let paragraphs = &mut self.document.sections[section_idx].paragraphs;
+            let parent = &mut paragraphs[parent_para_idx];
+            if let Control::Table(table) = &parent.controls[control_idx] {
+                let outer_height = i64::from(table.common.height)
+                    + i64::from(table.outer_margin_top)
+                    + i64::from(table.outer_margin_bottom);
+                let line = &mut parent.line_segs[0];
+                if let Ok(height) = i32::try_from(outer_height) {
+                    if height > 0 && height != line.line_height {
+                        let previous = i64::from(line.line_height);
+                        line.baseline_distance =
+                            ((i64::from(line.baseline_distance) * i64::from(height) + previous / 2)
+                                / previous) as i32;
+                        line.line_height = height;
+                        line.text_height = height;
+                        recalculate_section_vpos_with_start(
+                            paragraphs,
+                            parent_para_idx,
+                            None,
+                            start,
+                            &self.styles,
+                            self.dpi,
+                            doc_hwp3_layout,
+                        );
+                    }
+                }
+            }
+        }
         self.document.sections[section_idx].raw_stream = None;
         self.recompose_section(section_idx);
         self.paginate_if_needed();
@@ -589,6 +645,36 @@ impl DocumentCore {
         end_row: u16,
         end_col: u16,
     ) -> Result<String, HwpError> {
+        let cell_count = self.merge_table_cells_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            (start_row, start_col, end_row, end_col),
+        )?;
+
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+
+        self.event_log.push(DocumentEvent::CellsMerged {
+            section: section_idx,
+            para: parent_para_idx,
+            ctrl: control_idx,
+        });
+        Ok(super::super::helpers::json_ok_with(&format!(
+            "\"cellCount\":{}",
+            cell_count
+        )))
+    }
+
+    /// `merge_table_cells_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기·이벤트를 맡는다.
+    pub(super) fn merge_table_cells_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        (start_row, start_col, end_row, end_col): (u16, u16, u16, u16),
+    ) -> Result<usize, HwpError> {
         self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
         table
@@ -632,20 +718,7 @@ impl DocumentCore {
                 cell_idx,
             );
         }
-
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        self.event_log.push(DocumentEvent::CellsMerged {
-            section: section_idx,
-            para: parent_para_idx,
-            ctrl: control_idx,
-        });
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"cellCount\":{}",
-            cell_count
-        )))
+        Ok(cell_count)
     }
 
     pub fn split_table_cell_native(
@@ -656,28 +729,12 @@ impl DocumentCore {
         row: u16,
         col: u16,
     ) -> Result<String, HwpError> {
-        self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        table
-            .split_cell(row, col)
-            .map_err(|e| HwpError::RenderError(e))?;
-        let cell_count = table.cells.len();
-
-        self.reflow_stale_cells_after_split(section_idx, parent_para_idx, control_idx);
-
+        let cell_count =
+            self.split_table_cells_edit(section_idx, parent_para_idx, control_idx, true, |t| {
+                t.split_cell(row, col)
+            })?;
         self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        self.event_log.push(DocumentEvent::CellSplit {
-            section: section_idx,
-            para: parent_para_idx,
-            ctrl: control_idx,
-        });
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"cellCount\":{}",
-            cell_count
-        )))
+        self.finish_table_cell_split(section_idx, parent_para_idx, control_idx, cell_count)
     }
 
     /// 셀을 N줄 × M칸으로 분할한다 (네이티브).
@@ -693,18 +750,44 @@ impl DocumentCore {
         equal_row_height: bool,
         merge_first: bool,
     ) -> Result<String, HwpError> {
-        if n_rows != 1 || m_cols != 1 {
+        let cell_count = self.split_table_cells_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            n_rows != 1 || m_cols != 1,
+            |t| t.split_cell_into(row, col, n_rows, m_cols, equal_row_height, merge_first),
+        )?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_table_cell_split(section_idx, parent_para_idx, control_idx, cell_count)
+    }
+
+    /// 셀 분할 호출의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기·이벤트를 맡는다.
+    pub(super) fn split_table_cells_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        check_topology: bool,
+        split: impl FnOnce(&mut crate::model::table::Table) -> Result<(), String>,
+    ) -> Result<usize, HwpError> {
+        if check_topology {
             self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
         }
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        table
-            .split_cell_into(row, col, n_rows, m_cols, equal_row_height, merge_first)
-            .map_err(|e| HwpError::RenderError(e))?;
+        split(table).map_err(HwpError::RenderError)?;
         let cell_count = table.cells.len();
 
         self.reflow_stale_cells_after_split(section_idx, parent_para_idx, control_idx);
+        Ok(cell_count)
+    }
 
-        self.document.sections[section_idx].raw_stream = None;
+    fn finish_table_cell_split(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        cell_count: usize,
+    ) -> Result<String, HwpError> {
         self.recompose_section(section_idx);
         self.paginate_if_needed();
 
@@ -749,13 +832,13 @@ impl DocumentCore {
                 .iter()
                 .enumerate()
                 .filter(|(cell_idx, cell)| {
-                    let Some(&(owner_width, _, _)) = metrics.get(*cell_idx) else {
+                    let Some(frame) = metrics.get(*cell_idx) else {
                         return false;
                     };
                     cell.paragraphs
                         .iter()
                         .flat_map(|p| p.line_segs.iter())
-                        .any(|ls| i64::from(ls.segment_width) > i64::from(owner_width))
+                        .any(|ls| i64::from(ls.segment_width) > i64::from(frame.width))
                 })
                 .map(|(ci, cell)| (ci, cell.paragraphs.len()))
                 .collect();
@@ -792,38 +875,25 @@ impl DocumentCore {
         m_cols: u16,
         equal_row_height: bool,
     ) -> Result<String, HwpError> {
-        if n_rows != 1 || m_cols != 1 {
-            self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
-        }
-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        table
-            .split_cells_in_range(
-                start_row,
-                start_col,
-                end_row,
-                end_col,
-                n_rows,
-                m_cols,
-                equal_row_height,
-            )
-            .map_err(|e| HwpError::RenderError(e))?;
-        let cell_count = table.cells.len();
-
-        self.reflow_stale_cells_after_split(section_idx, parent_para_idx, control_idx);
-
+        let cell_count = self.split_table_cells_edit(
+            section_idx,
+            parent_para_idx,
+            control_idx,
+            n_rows != 1 || m_cols != 1,
+            |t| {
+                t.split_cells_in_range(
+                    start_row,
+                    start_col,
+                    end_row,
+                    end_col,
+                    n_rows,
+                    m_cols,
+                    equal_row_height,
+                )
+            },
+        )?;
         self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        self.event_log.push(DocumentEvent::CellSplit {
-            section: section_idx,
-            para: parent_para_idx,
-            ctrl: control_idx,
-        });
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"cellCount\":{}",
-            cell_count
-        )))
+        self.finish_table_cell_split(section_idx, parent_para_idx, control_idx, cell_count)
     }
 
     /// 선택된 셀 범위를 행/열 바꿈 복사용 내부 버퍼에 저장한다.
@@ -989,6 +1059,15 @@ impl DocumentCore {
     /// 행/열 바꿈 복사 버퍼 보유 여부.
     pub fn has_table_transpose_clipboard_native(&self) -> bool {
         self.table_transpose_clipboard.is_some()
+    }
+
+    /// 행/열 바꿈 복사 버퍼를 둘째 자리와 맞바꾼다. 다른 주체의 복사·붙이기를 앞뒤로 감싸면
+    /// 사용자의 버퍼는 그대로 남고, 그 주체의 복사는 둘째 자리에 남아 다음에 다시 맞바꿔 쓴다.
+    pub fn swap_table_transpose_clipboard_native(&mut self) {
+        std::mem::swap(
+            &mut self.table_transpose_clipboard,
+            &mut self.aside_table_transpose_clipboard,
+        );
     }
 
     pub(crate) fn get_table_dimensions_native(
@@ -1242,7 +1321,7 @@ impl DocumentCore {
         self.cell_properties_json(table, cell_idx, true)
     }
 
-    fn cell_properties_json(
+    pub(crate) fn cell_properties_json(
         &self,
         table: &crate::model::table::Table,
         cell_idx: usize,
@@ -1267,11 +1346,11 @@ impl DocumentCore {
         let bf_json = self.build_border_fill_json_by_id(border_fill_id);
 
         Ok(format!(
-            "{{\"width\":{},\"height\":{},\"paddingLeft\":{},\"paddingRight\":{},\"paddingTop\":{},\"paddingBottom\":{},\"applyInnerMargin\":{},\"verticalAlign\":{},\"textDirection\":{},\"isHeader\":{},\"cellProtect\":{},\"fieldName\":{},\"editableInForm\":{},{}}}",
+            "{{\"width\":{},\"height\":{},\"paddingLeft\":{},\"paddingRight\":{},\"paddingTop\":{},\"paddingBottom\":{},\"applyInnerMargin\":{},\"verticalAlign\":{},\"textDirection\":{},\"lineWrap\":{},\"isHeader\":{},\"cellProtect\":{},\"fieldName\":{},\"editableInForm\":{},{}}}",
             cell.width, cell.height,
             cell.padding.left, cell.padding.right, cell.padding.top, cell.padding.bottom,
             cell.apply_inner_margin,
-            va, cell.text_direction, cell.is_header, cell.cell_protect(),
+            va, cell.text_direction, cell.line_wrap, cell.is_header, cell.cell_protect(),
             json_escape(cell.field_name.as_deref().unwrap_or("")),
             cell.editable_in_form(),
             bf_json,
@@ -1287,9 +1366,71 @@ impl DocumentCore {
         cell_idx: usize,
         json: &str,
     ) -> Result<String, HwpError> {
+        self.set_cell_properties_at_path_native(
+            section_idx,
+            parent_para_idx,
+            &[(control_idx, cell_idx, 0)],
+            cell_idx,
+            json,
+            true,
+        )
+    }
+
+    pub(crate) fn set_cell_properties_at_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        cell_idx: usize,
+        json: &str,
+        capture_inverse: bool,
+    ) -> Result<String, HwpError> {
+        let response = self.set_cell_properties_edit(
+            section_idx,
+            parent_para_idx,
+            path,
+            cell_idx,
+            json,
+            capture_inverse,
+        )?;
+        self.document.sections[section_idx].raw_stream = None;
+        if self.batch_mode {
+            self.mark_section_dirty(section_idx);
+        } else {
+            self.recompose_section(section_idx);
+            self.paginate_if_needed();
+        }
+        Ok(response)
+    }
+
+    /// 표 모델을 편집한다. 호출자가 구역 갱신과 재조판을 맡는다.
+    pub(super) fn set_cell_properties_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        cell_idx: usize,
+        json: &str,
+        capture_inverse: bool,
+    ) -> Result<String, HwpError> {
+        let (&(control_idx, _, _), container) = path
+            .split_last()
+            .ok_or_else(|| HwpError::RenderError("셀 경로가 비어 있습니다".into()))?;
         let parsed: serde_json::Value =
             serde_json::from_str(json).unwrap_or(serde_json::Value::Null);
         let obj = parsed.as_object();
+        let line_wrap = obj
+            .and_then(|m| m.get("lineWrap"))
+            .map(|value| {
+                value
+                    .as_u64()
+                    .filter(|&v| v <= 2)
+                    .map(|v| v as u8)
+                    .ok_or_else(|| {
+                        HwpError::RenderError("lineWrap은 0, 1, 2 중 하나여야 합니다".into())
+                    })
+            })
+            .transpose()?;
         let top_u32 = |key: &str| -> Option<u32> {
             obj.and_then(|m| m.get(key))
                 .and_then(|v| v.as_u64())
@@ -1323,7 +1464,7 @@ impl DocumentCore {
             let normalized = self.normalize_cell_border_fill_json_for_edit(
                 section_idx,
                 parent_para_idx,
-                control_idx,
+                path,
                 cell_idx,
                 json,
             );
@@ -1331,7 +1472,7 @@ impl DocumentCore {
                 serde_json::from_str(&normalized).unwrap_or_default();
             if value.get("borderFillId").is_none() {
                 let id = self
-                    .get_table_mut(section_idx, parent_para_idx, control_idx)?
+                    .resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?
                     .cells
                     .get(cell_idx)
                     .ok_or_else(|| HwpError::RenderError("셀 인덱스 범위 초과".into()))?
@@ -1349,7 +1490,7 @@ impl DocumentCore {
         let mut paint_sides = [false; 4];
         if let Some(value) = cell_border_fill_json.as_deref() {
             let value: serde_json::Value = serde_json::from_str(value).unwrap_or_default();
-            let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
             let id = table
                 .cells
                 .get(cell_idx)
@@ -1391,8 +1532,12 @@ impl DocumentCore {
             }
         }
         let paint_plan = {
-            self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-            let parent = &self.document.sections[section_idx].paragraphs[parent_para_idx];
+            self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
+            let parent = if container.is_empty() {
+                &self.document.sections[section_idx].paragraphs[parent_para_idx]
+            } else {
+                self.resolve_paragraph_by_path(section_idx, parent_para_idx, container)?
+            };
             let Control::Table(table) = &parent.controls[control_idx] else {
                 unreachable!()
             };
@@ -1405,7 +1550,8 @@ impl DocumentCore {
                 &mut crate::model::border_paint::Resources::new(&self.document.bin_data_content),
             )?
         };
-        if !paint_plan.is_empty()
+        if capture_inverse
+            && !paint_plan.is_empty()
             && (self.border_paint_store.len() >= 4096 || self.next_border_paint_id == u32::MAX)
         {
             return Err(HwpError::RenderError(
@@ -1441,12 +1587,19 @@ impl DocumentCore {
         // 대상 셀의 적용 직전 id — 아래 borrow 블록이 정상 완료되면 채워진다.
         let mut target_bf_before = 0u16;
 
-        let (needs_reflow, reflow_para_count) = {
+        let drawn_rows = top_u32("height")
+            .filter(|_| container.is_empty())
+            .map(|_| self.measured_top_level_row_heights(section_idx, parent_para_idx, control_idx))
+            .unwrap_or_default();
+
+        let (needs_reflow, wrap_changed, reflow_para_count, inline_height_changed) = {
             let mut needs_reflow = false;
-            let mut size_changed = false;
             let mut width_changed = false;
-            let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-            let original_width = table.common.width;
+            let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
+            let original_height = table.common.height;
+            let height_surplus = top_u32("height")
+                .map(|_| table.row_height_surplus(&drawn_rows))
+                .unwrap_or_default();
             let direct_border_fill_id = if has_border_fill_change {
                 None
             } else {
@@ -1468,13 +1621,13 @@ impl DocumentCore {
             if let Some(v) = top_u32("width") {
                 needs_reflow |= cell.width != v;
                 width_changed = cell.width != v;
-                size_changed |= width_changed;
                 cell.width = v;
             }
-            if let Some(v) = top_u32("height") {
-                size_changed |= cell.height != v;
+            let height_changed = top_u32("height").is_some_and(|v| {
+                let changed = cell.height != v;
                 cell.height = v;
-            }
+                changed
+            });
             if let Some(v) = top_i16("paddingLeft") {
                 needs_reflow |= cell.padding.left != v;
                 cell.padding.left = v;
@@ -1523,34 +1676,58 @@ impl DocumentCore {
                 }
                 cell.border_fill_id = v;
             }
-            if size_changed {
-                table.update_ctrl_dimensions();
-                if !width_changed {
-                    // 행마다 칸 경계가 다르면 열별 최댓값 합은 실제 표 너비보다 크다.
-                    // 높이만 바꿀 때 선언 너비와 HWP 원본 헤더는 그대로 둔다.
-                    table.common.width = original_width;
-                    patch_raw_ctrl_field(
-                        &mut table.raw_ctrl_data,
-                        common_obj_offsets::WIDTH,
-                        &original_width.to_le_bytes(),
-                    );
+            let new_wrap = line_wrap.filter(|value| *value != cell.line_wrap);
+            let wrap_changed = new_wrap.is_some();
+            if let Some(value) = new_wrap {
+                cell.line_wrap = value;
+                // 셀의 줄바꿈 방식은 각 문단의 줄 분할과 글자 배치를 함께 바꾼다.
+                for paragraph in &mut cell.paragraphs {
+                    paragraph.invalidate_layout_inputs();
                 }
             }
-            if text_direction_changed {
+            if width_changed {
+                table.update_ctrl_dimensions();
+                table.sync_ctrl_height(original_height);
+            }
+            if height_changed {
+                table.sync_ctrl_height_from_rows(&drawn_rows, height_surplus);
+            }
+            if text_direction_changed || wrap_changed {
                 table.invalidate_layout_page_break();
             }
-            (needs_reflow, table.cells[cell_idx].paragraphs.len())
+            (
+                needs_reflow || wrap_changed,
+                wrap_changed,
+                table.cells[cell_idx].paragraphs.len(),
+                height_changed
+                    && table.common.treat_as_char
+                    && table.common.height != original_height,
+            )
         };
 
-        if needs_reflow {
-            let para_count = reflow_para_count;
-            for cell_para_idx in 0..para_count {
-                self.reflow_cell_paragraph(
+        if inline_height_changed {
+            self.invalidate_resized_table_host(section_idx, parent_para_idx, container)?;
+        }
+        if needs_reflow || wrap_changed {
+            let mut cell_path = path.to_vec();
+            let depth = cell_path.len() - 1;
+            for cell_para_idx in 0..reflow_para_count {
+                cell_path[depth] = (control_idx, cell_idx, cell_para_idx);
+                self.reflow_cell_paragraph_by_path(
                     section_idx,
                     parent_para_idx,
-                    control_idx,
-                    cell_idx,
+                    &cell_path,
                     cell_para_idx,
+                );
+            }
+            if wrap_changed {
+                cell_path[depth] = (control_idx, cell_idx, 0);
+                self.recalculate_cell_paragraph_vpos_by_path(
+                    section_idx,
+                    parent_para_idx,
+                    &cell_path,
+                    0,
+                    None,
                 );
             }
         }
@@ -1588,7 +1765,8 @@ impl DocumentCore {
 
             // 대상 셀 정보 추출 + border_fill_id 변경
             let (target_row, target_col, target_col_span, target_row_span) = {
-                let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+                let table =
+                    self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
                 let (row, col, col_span, row_span) = {
                     let cell = table.cells.get_mut(cell_idx).ok_or_else(|| {
                         HwpError::RenderError(format!("셀 인덱스 {} 범위 초과", cell_idx))
@@ -1633,7 +1811,9 @@ impl DocumentCore {
 
             // 이웃 셀의 공유 엣지 테두리를 갱신
             // borders 배열: [좌(0), 우(1), 상(2), 하(3)]
-            let neighbors = if changed_sides == [true; 4] {
+            let neighbors = if !changed_sides.iter().any(|changed| *changed) {
+                Vec::new()
+            } else if container.is_empty() && changed_sides == [true; 4] {
                 self.update_neighbor_borders(
                     section_idx,
                     parent_para_idx,
@@ -1649,7 +1829,7 @@ impl DocumentCore {
                 self.update_neighbor_borders_for_sides(
                     section_idx,
                     parent_para_idx,
-                    control_idx,
+                    path,
                     cell_idx,
                     target_row,
                     target_col,
@@ -1665,11 +1845,20 @@ impl DocumentCore {
             }
         }
 
-        let border_paint_undo_id =
-            self.commit_border_paint_plan((section_idx, parent_para_idx, control_idx), paint_plan);
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
+        let border_paint_undo_id = if paint_plan.is_empty() {
+            None
+        } else if capture_inverse {
+            self.commit_border_paint_plan((section_idx, parent_para_idx, control_idx), paint_plan)
+        } else {
+            // The native editor already owns an undo snapshot of the complete nested table.
+            let parent = if container.is_empty() {
+                &mut self.document.sections[section_idx].paragraphs[parent_para_idx]
+            } else {
+                self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, container)?
+            };
+            super::border_paint_edit::apply_to_parent(parent, control_idx, &paint_plan);
+            None
+        };
 
         // [#5959] self-describing 변경 기록 — TS 커맨드가 undo 때 이대로 되돌린다
         // (z-order moves[] 선례). changes 는 borderFillId 전환만 담는다.
@@ -1766,7 +1955,7 @@ impl DocumentCore {
         &self,
         section_idx: usize,
         parent_para_idx: usize,
-        control_idx: usize,
+        path: &[(usize, usize, usize)],
         cell_idx: usize,
         json: &str,
     ) -> String {
@@ -1785,16 +1974,7 @@ impl DocumentCore {
             return json.to_string();
         }
 
-        let Some(table) = self
-            .document
-            .sections
-            .get(section_idx)
-            .and_then(|section| section.paragraphs.get(parent_para_idx))
-            .and_then(|para| match para.controls.get(control_idx) {
-                Some(Control::Table(table)) => Some(table),
-                _ => None,
-            })
-        else {
+        let Ok(table) = self.resolve_table_by_path(section_idx, parent_para_idx, path) else {
             return json.to_string();
         };
         let Some(cell) = table.cells.get(cell_idx) else {
@@ -1890,7 +2070,8 @@ impl DocumentCore {
     }
 
     /// 선택 영역을 하나의 셀처럼 취급하는 cellzone 테두리/배경 속성을 적용한다.
-    pub(crate) fn set_cell_zone_properties_native(
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_cell_zone_properties_native(
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -1901,12 +2082,61 @@ impl DocumentCore {
         end_col: u16,
         json: &str,
     ) -> Result<String, HwpError> {
+        self.set_cell_zone_properties_at_path_native(
+            section_idx,
+            parent_para_idx,
+            &[(control_idx, 0, 0)],
+            start_row,
+            start_col,
+            end_row,
+            end_col,
+            json,
+        )
+    }
+
+    pub(crate) fn set_cell_zone_properties_at_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        start_row: u16,
+        start_col: u16,
+        end_row: u16,
+        end_col: u16,
+        json: &str,
+    ) -> Result<String, HwpError> {
+        let response = self.set_cell_zone_properties_edit(
+            section_idx,
+            parent_para_idx,
+            path,
+            (start_row, start_col, end_row, end_col),
+            json,
+        )?;
+        self.document.sections[section_idx].raw_stream = None;
+        if self.batch_mode {
+            self.mark_section_dirty(section_idx);
+        } else {
+            self.recompose_section(section_idx);
+            self.paginate_if_needed();
+        }
+        Ok(response)
+    }
+
+    /// 표 모델을 편집한다. 호출자가 구역 갱신과 재조판을 맡는다.
+    pub(super) fn set_cell_zone_properties_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        (start_row, start_col, end_row, end_col): (u16, u16, u16, u16),
+        json: &str,
+    ) -> Result<String, HwpError> {
         // [#5959] 역연산 기록 기준선 — 생성 전 스타일 테이블 길이·dirty 플래그와
         // 매칭 zone 의 이전 id(None 이면 신설)를 응답으로 돌려 undo 가 쓴다.
         let border_fill_len_before = self.document.doc_info.border_fills.len();
         let doc_info_dirty_before = self.document.doc_info.raw_stream_dirty;
         let (zone_before_id, sr, er, sc, ec) = {
-            let t = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            let t = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
             if t.row_count == 0 || t.col_count == 0 {
                 return Err(HwpError::RenderError(
                     "빈 표에는 cellzone을 적용할 수 없습니다".to_string(),
@@ -1933,7 +2163,7 @@ impl DocumentCore {
 
         let cellzone_json = Self::strip_center_line_for_cellzone_json(json);
         let new_bf_id = self.create_border_fill_from_json(&cellzone_json);
-        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
 
         if let Some(zone) = table.zones.iter_mut().find(|zone| {
             zone.start_row == sr && zone.end_row == er && zone.start_col == sc && zone.end_col == ec
@@ -1948,10 +2178,6 @@ impl DocumentCore {
                 border_fill_id: new_bf_id,
             });
         }
-
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
 
         let response = serde_json::json!({
             "ok": true,
@@ -1980,6 +2206,22 @@ impl DocumentCore {
         control_idx: usize,
         json: &str,
     ) -> Result<String, HwpError> {
+        self.apply_cell_border_fill_ids_edit(section_idx, parent_para_idx, control_idx, json)?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+
+        Ok("{\"ok\":true}".to_string())
+    }
+
+    /// `apply_cell_border_fill_ids_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기를 맡는다.
+    pub(super) fn apply_cell_border_fill_ids_edit(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        json: &str,
+    ) -> Result<(), HwpError> {
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "camelCase")]
         struct CellIdPair {
@@ -2102,12 +2344,7 @@ impl DocumentCore {
             self.discard_border_paint_undo_native(id);
         }
         self.rebuild_resolved_styles();
-
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-
-        Ok("{\"ok\":true}".to_string())
+        Ok(())
     }
 
     /// [#5959] 이번 apply 가 push 한 BorderFill 꼬리 항목 절단.
@@ -2230,7 +2467,7 @@ impl DocumentCore {
         self.update_neighbor_borders_for_sides(
             section_idx,
             parent_para_idx,
-            control_idx,
+            &[(control_idx, 0, 0)],
             skip_cell_idx,
             target_row,
             target_col,
@@ -2245,7 +2482,7 @@ impl DocumentCore {
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
-        control_idx: usize,
+        path: &[(usize, usize, usize)],
         skip_cell_idx: usize,
         target_row: usize,
         target_col: usize,
@@ -2263,10 +2500,11 @@ impl DocumentCore {
         // 1단계: 이웃 셀 탐색 — (셀 인덱스, old_bf_id, 갱신할 방향, 새 테두리)
         let mut updates: Vec<(usize, u16, usize, BorderLine)> = Vec::new();
         {
-            let table = match self.get_table_mut(section_idx, parent_para_idx, control_idx) {
-                Ok(t) => t,
-                Err(_) => return neighbor_changes,
-            };
+            let table =
+                match self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path) {
+                    Ok(t) => t,
+                    Err(_) => return neighbor_changes,
+                };
             for (ci, cell) in table.cells.iter().enumerate() {
                 if ci == skip_cell_idx {
                     continue;
@@ -2359,10 +2597,11 @@ impl DocumentCore {
                 }
             };
 
-            let table = match self.get_table_mut(section_idx, parent_para_idx, control_idx) {
-                Ok(t) => t,
-                Err(_) => return neighbor_changes,
-            };
+            let table =
+                match self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path) {
+                    Ok(t) => t,
+                    Err(_) => return neighbor_changes,
+                };
             if bf_id != old_bf_id {
                 neighbor_changes.push((ci, old_bf_id, bf_id));
             }
@@ -2374,6 +2613,48 @@ impl DocumentCore {
         neighbor_changes
     }
 
+    /// 좌표가 가리키는 최상위 표의 내용 맞춤 행에만 현재 측정 높이를 공급한다.
+    fn measured_top_level_row_heights(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+    ) -> Vec<u32> {
+        self.measured_tables
+            .get(section_idx)
+            .and_then(|tables| {
+                tables.iter().find(|t| {
+                    t.para_index == parent_para_idx
+                        && t.control_index == control_idx
+                        && t.unwrapped_table_depth == 0
+                })
+            })
+            .map(|t| {
+                t.row_heights
+                    .iter()
+                    .map(|&h| crate::renderer::px_to_hwpunit(h, self.dpi).max(0) as u32)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// 줄에 참여하는 표의 높이가 바뀌면 원래 표를 기준으로 저장한 줄 높이와 기준선도 만료된다.
+    fn invalidate_resized_table_host(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+    ) -> Result<(), HwpError> {
+        let paragraph = if path.is_empty() {
+            &mut self.document.sections[section_idx].paragraphs[parent_para_idx]
+        } else {
+            self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, path)?
+        };
+        paragraph.replace_line_segs(Vec::new());
+        paragraph.invalidate_layout_inputs();
+        Ok(())
+    }
+
     /// 여러 셀의 width/height를 한 번에 조절한다 (네이티브).
     ///
     /// json 형식: `[{"cellIdx":0,"widthDelta":150},{"cellIdx":2,"heightDelta":-100}]`
@@ -2383,16 +2664,20 @@ impl DocumentCore {
     /// 로만 닿는 **최상위 표 전용**이었다. 중첩 표는 그 좌표계로 가리킬 수 없어 studio 의
     /// 크기 조절이 아예 닿지 못했다. 본문을 `&mut Table` 기준으로 떼어 내 경로 변형과 공유한다.
     ///
-    /// 반환값은 폭이 바뀐 셀의 `(셀 번호, 문단 수)` — 호출부가 평면/경로에 맞는 리플로우를 건다.
+    /// 폭이 바뀐 셀의 `(셀 번호, 문단 수)`와 표를 담은 줄의 높이 변경 여부를 돌려준다.
     fn apply_cell_resize_updates(
         table: &mut crate::model::table::Table,
         updates: &[CellResizeUpdate],
-    ) -> Vec<(usize, usize)> {
-        const MIN_CELL_SIZE: u32 = 200; // 최소 셀 크기 (HWPUNIT)
-
+        drawn_rows: &[u32],
+    ) -> (Vec<(usize, usize)>, bool) {
         let original_width = table.common.width;
         let original_height = table.common.height;
-        let original_row_height_sum: u32 = table.get_row_heights().iter().sum();
+        let height_surplus = if updates.iter().any(|u| u.height_delta != 0) {
+            table.row_height_surplus(drawn_rows)
+        } else {
+            0
+        };
+        let columns_before = table.column_bounds();
         let mut applied_width_delta: i64 = 0;
         let mut applied_height_delta: i64 = 0;
         for update in updates {
@@ -2401,37 +2686,32 @@ impl DocumentCore {
             };
             if update.width_delta != 0 {
                 let old_width = cell.width;
-                cell.width =
-                    (cell.width as i32 + update.width_delta).max(MIN_CELL_SIZE as i32) as u32;
-                applied_width_delta += i64::from(cell.width) - i64::from(old_width);
+                cell.width = (cell.width as i32 + update.width_delta)
+                    .max(MIN_RESIZED_CELL_SIZE as i32) as u32;
+                let delta = i64::from(cell.width) - i64::from(old_width);
+                cell.shift_text_area_width(delta);
+                applied_width_delta += delta;
             }
             if update.height_delta != 0 {
                 let old_height = cell.height;
-                cell.height =
-                    (cell.height as i32 + update.height_delta).max(MIN_CELL_SIZE as i32) as u32;
+                cell.height = (cell.height as i32 + update.height_delta)
+                    .max(MIN_RESIZED_CELL_SIZE as i32) as u32;
                 applied_height_delta += i64::from(cell.height) - i64::from(old_height);
             }
         }
+        // 일부 줄의 칸 너비만 바꿔 줄마다 경계가 달라지면 한컴처럼 그 경계로 열 격자를 나눈다.
+        if let Some(before) = columns_before {
+            if updates.iter().any(|u| u.width_delta != 0) && table.column_bounds().is_none() {
+                table.regrid_columns_from_widths(&before);
+            }
+        }
         table.update_ctrl_dimensions();
-        if updates.iter().any(|u| u.height_delta != 0)
-            && original_height > original_row_height_sum
-            && table.row_count > 1
-        {
-            // 여러 행 표에서 일부 행을 조절할 때만 생성 표의 표시 height 여유분을 보존한다.
-            // 1행 표는 조절한 셀 높이가 곧 표 높이라는 기존 TAC 전환 회귀 규칙을 유지해야 한다.
-            let resized_row_height_sum: u32 = table.get_row_heights().iter().sum();
-            let row_height_delta = resized_row_height_sum as i64 - original_row_height_sum as i64;
-            let adjusted_height = if row_height_delta >= 0 {
-                original_height.saturating_add(row_height_delta.min(u32::MAX as i64) as u32)
-            } else {
-                original_height.saturating_sub((-row_height_delta).min(u32::MAX as i64) as u32)
-            }
-            .max(resized_row_height_sum);
-            table.common.height = adjusted_height;
-            if table.raw_ctrl_data.len() >= common_obj_offsets::HEIGHT.end {
-                table.raw_ctrl_data[common_obj_offsets::HEIGHT]
-                    .copy_from_slice(&adjusted_height.to_le_bytes());
-            }
+        if applied_height_delta == 0 {
+            // 이웃 셀의 크기로 보상한 편집은 표 외곽 높이를 보존한다.
+            // 최소 셀 크기에 걸릴 수 있으므로 실제 적용한 변화량을 합한다.
+            table.sync_ctrl_height(original_height);
+        } else {
+            table.sync_ctrl_height_from_rows(drawn_rows, height_surplus);
         }
         if applied_width_delta == 0 {
             table.common.width = original_width;
@@ -2440,19 +2720,15 @@ impl DocumentCore {
                     .copy_from_slice(&original_width.to_le_bytes());
             }
         }
-        if applied_height_delta == 0 {
-            table.common.height = original_height;
-            if table.raw_ctrl_data.len() >= common_obj_offsets::HEIGHT.end {
-                table.raw_ctrl_data[common_obj_offsets::HEIGHT]
-                    .copy_from_slice(&original_height.to_le_bytes());
-            }
-        }
 
-        updates
+        let reflow_cells = updates
             .iter()
             .filter(|u| u.width_delta != 0)
             .filter_map(|u| Some((u.cell_idx, table.cells.get(u.cell_idx)?.paragraphs.len())))
-            .collect()
+            .collect();
+        let inline_height_changed =
+            table.common.treat_as_char && table.common.height != original_height;
+        (reflow_cells, inline_height_changed)
     }
 
     /// 셀 크기 조절 갱신 목록을 파싱한다 — `[{"cellIdx":N,"widthDelta":D,"heightDelta":D}, ...]`.
@@ -2557,7 +2833,16 @@ impl DocumentCore {
         }
 
         let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
-        let reflow_cells = Self::apply_cell_resize_updates(table, &updates);
+        // 최상위 표의 측정값을 같은 셀 번호의 중첩 표에 적용하지 않는다.
+        let (reflow_cells, inline_height_changed) =
+            Self::apply_cell_resize_updates(table, &updates, &[]);
+        if inline_height_changed {
+            self.invalidate_resized_table_host(
+                section_idx,
+                parent_para_idx,
+                &path[..path.len() - 1],
+            )?;
+        }
 
         // 리플로우는 **안쪽 셀 폭**을 기준으로 해야 한다 — 바깥 표의 셀 폭이나 본문 폭으로
         // 다시 재면 중첩 표 글줄이 제 칸을 넘는다. `reflow_cell_paragraph_by_path` 가
@@ -2591,6 +2876,17 @@ impl DocumentCore {
         control_idx: usize,
         json: &str,
     ) -> Result<String, HwpError> {
+        self.resize_top_level_table_cells(section_idx, parent_para_idx, control_idx, json, None)
+    }
+
+    pub(crate) fn resize_top_level_table_cells(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        json: &str,
+        unchanged_single_row_height: Option<u32>,
+    ) -> Result<String, HwpError> {
         let (updates, force_local_resize) = Self::parse_cell_resize_updates(json)?;
 
         if updates.is_empty() {
@@ -2601,9 +2897,24 @@ impl DocumentCore {
             return Err(HwpError::RenderError(LOCAL_RESIZE_UNSUPPORTED.to_string()));
         }
 
-        // 셀 업데이트 적용
+        let drawn_rows = if updates.iter().any(|u| u.height_delta != 0) {
+            self.measured_top_level_row_heights(section_idx, parent_para_idx, control_idx)
+        } else {
+            Vec::new()
+        };
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        let reflow_cells = Self::apply_cell_resize_updates(table, &updates);
+        let prior_height = table.common.height;
+        let (reflow_cells, _) = Self::apply_cell_resize_updates(table, &updates, &drawn_rows);
+        if let Some(height) = unchanged_single_row_height {
+            // A fixed single row can already have the requested height while
+            // the declared table extent still carries an older, taller size.
+            debug_assert_eq!(table.row_count, 1);
+            debug_assert!(updates.iter().all(|update| update.height_delta == 0));
+            table.sync_ctrl_height(height);
+        }
+        if table.common.treat_as_char && prior_height != table.common.height {
+            self.invalidate_resized_table_host(section_idx, parent_para_idx, &[])?;
+        }
 
         // 너비가 변경된 셀의 모든 문단에 대해 line_segs 재계산 (텍스트 리플로우)
         self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, &reflow_cells);
@@ -2940,7 +3251,7 @@ impl DocumentCore {
     }
 
     /// 표 속성을 조회한다 (네이티브).
-    pub(crate) fn get_table_properties_native(
+    pub fn get_table_properties_native(
         &self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -2965,7 +3276,14 @@ impl DocumentCore {
                 ))
             }
         };
+        self.table_properties_json(table)
+    }
 
+    /// `get_table_properties_native`의 응답 JSON 생성.
+    pub(super) fn table_properties_json(
+        &self,
+        table: &crate::model::table::Table,
+    ) -> Result<String, HwpError> {
         let pb = match table.page_break {
             crate::model::table::TablePageBreak::None => 0,
             crate::model::table::TablePageBreak::CellBreak => 1,
@@ -3065,6 +3383,22 @@ impl DocumentCore {
 
     /// 표 속성을 수정한다 (네이티브).
     pub fn set_table_properties_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        json: &str,
+    ) -> Result<String, HwpError> {
+        let response =
+            self.set_table_properties_edit(section_idx, parent_para_idx, control_idx, json)?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+        Ok(response)
+    }
+
+    /// `set_table_properties_native`의 모델 편집 부분. 호출자가 구역 재조판·쪽 나누기를 맡는다.
+    pub(super) fn set_table_properties_edit(
         &mut self,
         section_idx: usize,
         parent_para_idx: usize,
@@ -3486,9 +3820,6 @@ impl DocumentCore {
                 hwp3_layout,
             );
         }
-        self.document.sections[section_idx].raw_stream = None;
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
 
         if caption_created {
             let char_offset = {
@@ -3536,43 +3867,61 @@ impl DocumentCore {
         control_idx: usize,
         page_idx: usize,
     ) -> Result<Option<String>, HwpError> {
-        use crate::renderer::render_tree::{RenderNode, RenderNodeType};
+        Ok(self
+            .find_top_level_table_bounds(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                page_idx as u32,
+            )?
+            .map(|bounds| {
+                format!(
+                    "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"width\":{:.1},\"height\":{:.1}}}",
+                    page_idx, bounds.x, bounds.y, bounds.width, bounds.height
+                )
+            }))
+    }
+
+    pub(crate) fn find_top_level_table_bounds(
+        &self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        page: u32,
+    ) -> Result<Option<crate::renderer::render_tree::BoundingBox>, HwpError> {
+        use crate::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 
         fn find_table_bbox(
             node: &RenderNode,
             sec: usize,
             ppi: usize,
             ci: usize,
-            page_idx: usize,
-        ) -> Option<String> {
+        ) -> Option<BoundingBox> {
+            if node.node_type.is_page_area() {
+                return None;
+            }
             if let RenderNodeType::Table(ref tn) = node.node_type {
                 if tn.section_index == Some(sec)
                     && tn.para_index == Some(ppi)
                     && tn.control_index == Some(ci)
+                    && tn.cell_context.is_none()
                 {
-                    return Some(format!(
-                        "{{\"pageIndex\":{},\"x\":{:.1},\"y\":{:.1},\"width\":{:.1},\"height\":{:.1}}}",
-                        page_idx,
-                        node.bbox.x, node.bbox.y, node.bbox.width, node.bbox.height
-                    ));
+                    return Some(node.bbox);
                 }
             }
-            for child in &node.children {
-                if let Some(result) = find_table_bbox(child, sec, ppi, ci, page_idx) {
-                    return Some(result);
-                }
-            }
-            None
+            node.children
+                .iter()
+                .find_map(|child| find_table_bbox(child, sec, ppi, ci))
         }
 
-        let tree = self.build_page_tree_cached(page_idx as u32)?;
-        Ok(find_table_bbox(
-            &tree.root,
-            section_idx,
-            parent_para_idx,
-            control_idx,
-            page_idx,
-        ))
+        self.with_page_tree_cached(page, |tree| {
+            Ok(find_table_bbox(
+                &tree.root,
+                section_idx,
+                parent_para_idx,
+                control_idx,
+            ))
+        })
     }
 
     /// 표 전체의 첫 번째 fragment 바운딩박스를 반환한다 (네이티브).
@@ -3633,7 +3982,7 @@ impl DocumentCore {
 
     /// [Task #919] 글상자/도형 컨트롤의 페이지 좌표 바운딩박스를 반환한다 (네이티브).
     ///
-    /// render_tree 의 Rectangle/Ellipse/Path 노드 중 (sec, ppi, ci) 매칭되는 것을 찾아
+    /// 렌더 트리의 도형 노드 중 (sec, ppi, ci)와 일치하는 것을 찾아
     /// bbox 를 반환. `getTableBBox` 동등 패턴. studio 의 `isShapeBorderClick` 에서 사용.
     pub(crate) fn get_shape_bbox_native(
         &self,
@@ -3675,6 +4024,8 @@ impl DocumentCore {
                     Some((e.section_index, e.para_index, e.control_index))
                 }
                 RenderNodeType::Path(p) => Some((p.section_index, p.para_index, p.control_index)),
+                RenderNodeType::Line(l) => Some((l.section_index, l.para_index, l.control_index)),
+                RenderNodeType::Group(g) => Some((g.section_index, g.para_index, g.control_index)),
                 _ => None,
             };
             if let Some((Some(si), Some(pi), Some(cidx))) = meta {
@@ -3936,7 +4287,7 @@ impl DocumentCore {
     ///
     /// 걸음은 **283 HWPUNIT** 으로 개체 크기 조절과 같다(개체 이동의 56 과 다르다).
     ///
-    /// **`raw_list_extra` 를 함께 고쳐야 한다.** 그 앞머리 u16 이 셀 폭 그 자체인데
+    /// **`raw_list_extra` 를 함께 고쳐야 한다.** 그 앞머리 u32 가 텍스트 영역 폭인데
     /// (7384 → `[216,28]`) LIST_HEADER 뒤의 보존 바이트라 `cell.width` 만 고치면 저장에서
     /// 묻힌다. `attr`·`raw_rendering`·배치 비트에 이은 네 번째 같은 덫이다. 세로 조절에서는
     /// 안 건드린다 — 폭 필드이기 때문이다(실측: 높이가 바뀌어도 0건).

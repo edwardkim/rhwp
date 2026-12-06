@@ -1,0 +1,47 @@
+{
+  "input": "samples/issue9699/cold-tac-flat-page-end.hwp",
+  "input_sha256": "ccccd1f5d628513167afaf763fc8b6a0167c2baf937c7ce03bb0dec7cd90b72c",
+  "pdf": "pdf/issue9699/cold-tac-flat-page-end-2020.pdf",
+  "pdf_sha256": "c13a897d488aa585f4f52e588cdfefdd7121a10cbb53360057fa75dbdf979fd7",
+  "job_id": "f3db5457-08ba-4ab8-8f54-3f43bf592238",
+  "status": "downloaded",
+  "result": {
+    "job_id": "f3db5457-08ba-4ab8-8f54-3f43bf592238",
+    "status": "success",
+    "engine": "2020",
+    "engine_profile": "2020",
+    "hancom_version": "11.0.0.9172",
+    "backend": "hwp-automation-local-server",
+    "input_format": "hwp",
+    "format": "pdf",
+    "bytes": 13752,
+    "pdf_page_count": 2,
+    "logical_page_count": 2,
+    "elapsed_ms": 11556,
+    "worker_elapsed_ms": 10589,
+    "worker_bits": 32,
+    "font_scope": {
+      "mode": "session0",
+      "status": "verified",
+      "profile_source": "protected_config",
+      "session_id": 0,
+      "mapped_font_count": 2,
+      "registered_font_count": 2,
+      "failed_font_count": 0,
+      "parent_visibility": "verified",
+      "child_visibility": "verified"
+    },
+    "input_preprocess": "scripts_disabled",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up"
+  },
+  "verification_note": {
+    "input_preprocess_recorded": "scripts_disabled",
+    "default_jscript_stream_sha256": "1b4833c1d5a47fcf6cc76e769cf6b12b27401152387d99dfd313469881bcf590",
+    "decoded_header_and_source_wchars": [
+      0,
+      0
+    ],
+    "reference_scope": "글자처럼 취급한 표의 쪽 소유·본문 순서"
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "source_head": "b17c5cbe0286573e1f66809c6a0f2db45fcc2f77",
+  "base_head": "cb0e19c27152103236d7c96b0cbd9ec31a98d1d9",
+  "dpi": 96,
+  "compat": "2022",
+  "reference": {
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "method": "hancom2020_pdf_driver_one_up"
+  },
+  "cases": [
+    {
+      "case": "hwp-multi-001",
+      "pages": 9,
+      "input": "mydocs/pr/assets/issue_9593/inputs/hwp-multi-001-del12-13-candidate.hwp",
+      "input_sha256": "860737391ef1c36eac8dac26a3f6d114515e163f4ff2c11487fb053a2a17499b",
+      "pdf": "pdf/issue-9593/hwp-multi-001-edited-hancom2020.pdf",
+      "pdf_sha256": "32ebc13d477e209d2bf447f8373f419368e80dc5674da49bf1f45d3808f87a77",
+      "minimum": {
+        "native": "99.91",
+        "wasm": "99.91"
+      },
+      "representative_pages": {
+        "native": {
+          "1": "100.00"
+        },
+        "wasm": {
+          "1": "100.00"
+        }
+      }
+    },
+    {
+      "case": "issue157",
+      "pages": 2,
+      "input": "mydocs/pr/assets/issue_9593/inputs/issue_157-del5-6-candidate.hwp",
+      "input_sha256": "a5e265c0af6e3ced96f7f738ce9b6379b2eb7e03a7dd5759ad68c7aefb43e102",
+      "pdf": "pdf/issue-9593/issue157-edited-hancom2020.pdf",
+      "pdf_sha256": "c3e10af21a7938f6d3a0f052fb8dc00de3c32f608c025ab9873a6c59941cbca6",
+      "minimum": {
+        "native": "99.84",
+        "wasm": "99.97"
+      },
+      "representative_pages": {
+        "native": {
+          "2": "99.84"
+        },
+        "wasm": {
+          "2": "99.97"
+        }
+      }
+    },
+    {
+      "case": "issue5701",
+      "pages": 2,
+      "input": "mydocs/pr/assets/issue_9593/maintainer/inputs/issue5701.hwp",
+      "input_sha256": "c125d23b7a3bd7646add0ece7b2520bfe53b6b5e5bda7f9ba40e1b2708aee4ea",
+      "pdf": "pdf/issue-9593/issue5701-edited-hancom2020.pdf",
+      "pdf_sha256": "0e8a8c25942a2edc08e424041c62f6b354d583dea07366ba789f591adf9b924a",
+      "minimum": {
+        "native": "97.76",
+        "wasm": "97.80"
+      },
+      "representative_pages": {
+        "native": {
+          "1": "97.76",
+          "2": "99.95"
+        },
+        "wasm": {
+          "1": "97.80",
+          "2": "99.95"
+        }
+      }
+    },
+    {
+      "case": "issue6101",
+      "pages": 11,
+      "input": "mydocs/pr/assets/issue_9593/maintainer/inputs/issue6101.hwpx",
+      "input_sha256": "1958f2b1272d05c99a0a718b1db1c5a07349f9957966985dce67a8f708830201",
+      "pdf": "pdf/issue-9593/issue6101-edited-hancom2020.pdf",
+      "pdf_sha256": "5dab8ad3652166b5d9c759e6b6080a3556a2f7039811d8b4f5321027c2d1d1ad",
+      "minimum": {
+        "native": "98.52",
+        "wasm": "98.56"
+      },
+      "representative_pages": {
+        "native": {
+          "5": "100.00"
+        },
+        "wasm": {
+          "5": "100.00"
+        }
+      }
+    },
+    {
+      "case": "issue9038",
+      "pages": 46,
+      "input": "mydocs/pr/assets/issue_9593/maintainer/inputs/issue9038.hwpx",
+      "input_sha256": "f8ab489591ca0848c9d3828111d45db8fb102d7962db71a47086e044cb5da693",
+      "pdf": "pdf/issue-9593/issue9038-edited-hancom2020.pdf",
+      "pdf_sha256": "c263266e3427d5f3262590f1bd465927814ccacbd8f01ab612ac9dd7f3b5be17",
+      "minimum": {
+        "native": "98.37",
+        "wasm": "98.37"
+      },
+      "representative_pages": {
+        "native": {
+          "4": "100.00",
+          "5": "100.00"
+        },
+        "wasm": {
+          "4": "100.00",
+          "5": "100.00"
+        }
+      }
+    },
+    {
+      "case": "pic-in-head-02",
+      "pages": 6,
+      "input": "mydocs/pr/assets/issue_9593/inputs/pic-in-head-02-del11-12-base-candidate.hwp",
+      "input_sha256": "40f53859a6068dcbe2c1863bfd1b41a6c9d25f9b8959d7c7aea9f5be37a6f202",
+      "pdf": "pdf/issue-9593/pic-in-head-02-edited-hancom2020.pdf",
+      "pdf_sha256": "0730ee0c676eba6a829df7225bc4c8d860c2cc1a2ad0b45b97ec5c38ca783ddf",
+      "minimum": {
+        "native": "98.01",
+        "wasm": "98.03"
+      },
+      "representative_pages": {
+        "native": {
+          "4": "99.88"
+        },
+        "wasm": {
+          "4": "99.97"
+        }
+      }
+    }
+  ]
+}

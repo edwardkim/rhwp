@@ -17,6 +17,7 @@ mod heading;
 mod post_flow;
 mod stored_reset;
 mod tail;
+mod trailing_float_prefix;
 mod vpos;
 impl TypesetEngine {
     pub(in crate::renderer::typeset) fn run_section_with_storage<S: crate::storage::Storage>(
@@ -160,13 +161,30 @@ impl TypesetEngine {
         }
         let issue2424_loop_started = issue2424_ts_enabled.then(std::time::Instant::now);
 
+        let mut placed_through = None;
         for (para_idx, para) in paragraphs.iter().enumerate() {
+            if placed_through.is_some_and(|last| para_idx <= last) {
+                continue;
+            }
             // [Task #1753] 지연 이월 표 직전에 선행 채움(prefill)으로 이미 배치된 문단 스킵.
             if st.prefilled_paras.contains(&para_idx) {
                 continue;
             }
             st.apply_deferred_source_frame_body_page_with_storage(para_idx, storage)?;
             st.consume_pending_table_terminal_gap(para_idx, paragraphs, styles, self.dpi);
+            if let Some(last) = self.try_place_trailing_float_prefix(
+                &mut st,
+                paragraphs,
+                para_idx,
+                styles,
+                measured_tables,
+                force_break_before,
+                storage,
+            )? {
+                placed_through = Some(last);
+                variant_prev_para_idx = Some(last);
+                continue;
+            }
             // 후속 본문이 사이에 없는 새 표 문단은 이전 묶음의 일부가 아니다.
             // 이전 문단의 후행 표를 먼저 완료한다. 새 문단의 명시적 쪽/단 나눔과
             // 저장 vpos를 적용하기 전이어야 이전 표가 새 문단 뒤로 밀리지 않는다.
@@ -245,6 +263,15 @@ impl TypesetEngine {
                     }
                 }
             }
+            st.observe_stored_empty_line_ladder(
+                crate::renderer::pagination::stored_ladder_keeps_empty_line(
+                    self.profile.get().saved_vertical_ladder(),
+                    para,
+                    paragraphs.get(para_idx + 1),
+                    &styles.para_styles,
+                    self.dpi,
+                ),
+            );
             // [#4533 HWP3] 자리차지 밴드 비예약 판별용 — 표 경로 포함 전 문단 공통.
             st.observe_following_paragraph(
                 paragraphs.get(para_idx + 1).and_then(|p| {
@@ -357,6 +384,20 @@ impl TypesetEngine {
                 &mut st, para_idx, para, paragraphs, storage,
             )?;
 
+            let absorbed_opening_blank =
+                super::paragraph::stored_lines::stored_blank_prefix_fits_reduced_frame(
+                    &st, paragraphs, para_idx, styles,
+                );
+            if st.col_count == 1
+                && st.current_start_height == 0.0
+                && st.current_zone_y_offset == 0.0
+                && !profile.session_edited()
+                && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            {
+                st.place_stored_overlay_guide_successor(
+                    paragraphs, styles, para_idx, self.dpi, storage,
+                )?;
+            }
             let picture_host_origin = (
                 st.pages.len(),
                 st.current_column,
@@ -399,12 +440,22 @@ impl TypesetEngine {
                 para,
                 paragraphs,
                 styles,
+                composed,
+                measured_tables,
                 section_index,
                 has_table,
                 picture_host_origin,
                 native_hwp5_footnote_break,
                 storage,
             )?;
+
+            if absorbed_opening_blank
+                && st.pages.len() == picture_host_origin.0
+                && matches!(st.current_items.last(), Some(super::PageItem::FullParagraph { para_index })
+                    if *para_index == para_idx)
+            {
+                st.advance_column_or_new_page_with_storage(storage)?;
+            }
 
             // [Task #1007] variant vpos reset 감지용 prev_para_idx 갱신
             variant_prev_para_idx = Some(para_idx);
@@ -418,11 +469,17 @@ impl TypesetEngine {
         // source tail에 뒤따르는 본문이 없어 자연 page break가 일어나지 않은 경우에도,
         // 지연 그림과 확정 개체 프레임은 독립한 다음 physical page를 가져야 한다.
         // 일반 흐름을 되감지 않고 다음 쪽 소유가 확정된 항목을 모두 배출한다.
+        // 각 단 아래 각주의 남은 조각은 같은 쪽 다음 단이 있으면 그 단에 잇는다.
+        let notes_continue_in_next_column = st.has_deferred_body_footnotes()
+            && st.footnote_frame_policy().continues_in_next_column()
+            && st.current_column + 1 < st.col_count;
         if !st.deferred_next_page_square_pictures.is_empty()
             || !st.deferred_next_page_stored_frames.is_empty()
-            || st.has_deferred_body_footnotes()
+            || (st.has_deferred_body_footnotes() && !notes_continue_in_next_column)
         {
             st.force_new_page();
+        } else if notes_continue_in_next_column {
+            st.advance_column_or_new_page();
         }
         while !st.deferred_next_page_stored_frames.is_empty() {
             st.force_new_page();
@@ -464,13 +521,46 @@ impl TypesetEngine {
         );
         st.finish_next_column_stored_frames_with_storage(storage)?;
         st.finish_deferred_column_shapes_with_storage(storage)?;
-        if st.has_column_content() {
+        // 글 앞/뒤 표는 본문 흐름을 밀지 않는다. 본문보다 긴 표나, 실제 앵커 아래
+        // 남은 공간에서 중첩 표 행이 잘린 경우에는 마지막 본문 뒤에도 그 행을 이어 그린다.
+        let base_available = st.base_available_height();
+        let needs_overlay_page = st.pending_overlay_continuations.iter().any(|cont| {
+            let control = paragraphs.get(cont.para_index)
+                .and_then(|host| host.controls.get(cont.control_index));
+            matches!(control, Some(crate::model::control::Control::Table(table))
+                if matches!(table.layout_page_break(), crate::model::table::TablePageBreak::RowBreak)
+                    && table.cells.iter().any(crate::renderer::float_placement::cell_contains_detached_paragraph_table))
+                || measured_tables.iter().any(|mt| {
+                    mt.para_index == cont.para_index
+                        && mt.control_index == cont.control_index
+                        && mt.total_height > base_available
+                })
+        });
+        if needs_overlay_page {
+            st.force_new_page_with_storage(storage)?;
+            st.flush_column_always_with_storage(storage)?;
+        } else if st.has_column_content() {
+            st.flush_column_always_with_storage(storage)?;
+        }
+        // 쪽 끝을 넘어 다음 쪽 대기열에 남은 장식 표의 잔여 행은 뒤따르는 흐름이 쪽을 열 때
+        // 그 쪽 위에 그린다. 흐름이 먼저 끝나 쪽이 열리지 않으면 잔여 행이 어디에도 그려지지
+        // 않으므로, 잔여 행만 담을 쪽을 연다.
+        if !st.pending_overlay_continuations.is_empty() {
+            st.push_new_page_with_storage(storage)?;
             st.flush_column_always_with_storage(storage)?;
         }
         // 마지막 본문 뒤의 저장 각주 suffix도 버리지 않는다. 실제 다음 쪽을
         // 열면 전환 command가 큐를 인출하고 기존 각주 lane에 높이를 예약한다.
-        if st.has_deferred_body_footnotes() {
-            st.push_new_page_with_storage(storage)?;
+        // 쪽보다 긴 각주는 쪽마다 들어가는 줄까지만 인출되므로 큐가 빌 때까지 연다.
+        // 각 단 아래 각주는 같은 쪽 다음 단부터 잇는다.
+        while st.has_deferred_body_footnotes() {
+            if st.footnote_frame_policy().continues_in_next_column()
+                && st.current_column + 1 < st.col_count
+            {
+                st.advance_column_or_new_page_with_storage(storage)?;
+            } else {
+                st.push_new_page_with_storage(storage)?;
+            }
         }
         st.ensure_page_with_storage(storage)?;
 

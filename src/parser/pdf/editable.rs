@@ -17,7 +17,7 @@ use crate::model::control::Control;
 use crate::model::document::Document;
 use crate::model::page::{ColumnDef, ColumnDirection, ColumnType};
 use crate::model::paragraph::{ColumnBreakType, Paragraph};
-use crate::model::shape::ShapeObject;
+use crate::model::shape::{ShapeObject, TextWrap};
 use crate::model::style::LineSpacingType;
 use crate::storage::Storage;
 use serde_json::Value;
@@ -31,6 +31,8 @@ pub(super) struct BodyFrame {
     pub bottom: f32,
     /// Widest source line of each paragraph, in frame order.
     pub paragraph_rights: Vec<f32>,
+    /// Paint order of occluding pictures and shapes drawn before this text.
+    pub backdrops: Vec<i32>,
 }
 
 /// Frames committed on one output section (one source page).
@@ -60,6 +62,12 @@ pub(super) fn page_frames(
                     .flatten()
                     .filter_map(|v| v.as_f64().map(|v| v as f32))
                     .collect();
+                let backdrops = f["backdrops"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| i32::try_from(v.as_i64()?).ok())
+                    .collect();
                 Some(BodyFrame {
                     inst_id: u32::try_from(f["instanceId"].as_u64()?).ok()?,
                     left: n(0)?,
@@ -67,6 +75,7 @@ pub(super) fn page_frames(
                     right: n(2)?,
                     bottom: n(3)?,
                     paragraph_rights,
+                    backdrops,
                 })
             }),
     )?;
@@ -148,6 +157,20 @@ fn take_frame(paragraph: &mut Paragraph, inst_id: u32) -> Option<Vec<Paragraph>>
     // The anchor's control count shrinks with the removed frame.
     paragraph.char_count = paragraph.char_count.saturating_sub(8);
     rect.drawing.text_box.map(|b| b.paragraphs)
+}
+
+/// [#8362] 흐름으로 옮긴 본문보다 먼저 칠한 배경 도형을 글 뒤로 보낸다. 글 앞에 두면 채움이
+/// 원본에서 그 위에 있던 낱말을 덮는다.
+fn send_backdrops_behind(anchor: &mut Paragraph, backdrops: &[i32]) {
+    for control in &mut anchor.controls {
+        let Control::Shape(shape) = control else {
+            continue;
+        };
+        let common = shape.common_mut();
+        if backdrops.contains(&common.z_order) {
+            common.text_wrap = TextWrap::BehindText;
+        }
+    }
 }
 
 /// A retained text owner in the column's leading band must travel with its
@@ -683,7 +706,9 @@ fn column_def(
         column_type: ColumnType::Normal,
         column_count: boxes.len() as u16,
         direction: ColumnDirection::LeftToRight,
-        same_width: false,
+        // [#8406] 1단은 한/글 저장본 대부분처럼 너비 동일로 둔다. 비례 너비는 i16 에 잘려
+        // 32767 이 되므로 쌍으로 저장하면 한/글 단 너비가 1/32768 줄어든다.
+        same_width: boxes.len() <= 1,
         spacing,
         widths,
         gaps,
@@ -844,16 +869,27 @@ pub(super) fn reflow(
                 }
             }
         }
-        let flowing = || {
-            run.iter()
-                .zip(&placed)
-                .flat_map(|(p, owners)| p.frames.iter().zip(owners))
-                .filter(|(_, g)| g.is_some())
-                .map(|(f, _)| f)
-        };
         let margin_top = hu(body_top).max(0);
-        let margin_bottom =
-            (height - hu(flowing().map(|f| f.bottom).fold(f32::MIN, f32::max))).max(0);
+        // [#8406] 본문 아래 끝은 흐름으로 옮긴 가장 낮은 줄 바닥보다 아래여야 한다.
+        // - 첫 쪽 첫 단은 구역 첫 문단(구역·단 정의만 담은 기준 줄)이 맨 위에 ANCHOR_HEIGHT 를
+        //   차지해 그 단의 본문을 그만큼 밀어 내린다(단 맨 위 문단의 위 간격은 적용되지 않아
+        //   위 여백을 올려 갚을 수 없다 — 기준 줄 없는 다른 단·쪽이 함께 올라간다). 원본 글자
+        //   아래 끝만으로 아래 여백을 잡으면 그 단의 마지막 줄이 다음 쪽으로 간다(1쪽 원본이 2쪽).
+        // - 한/글은 줄 바닥이 본문 아래 끝과 같은 줄을 다음 쪽으로 넘긴다(issue7688 short 저장본의
+        //   아래 여백만 1HU 줄이면 한/글 2024 Print 1쪽). 그래서 1HU 아래에 둔다.
+        let lowest_row_bottom = run
+            .iter()
+            .zip(&placed)
+            .enumerate()
+            .flat_map(|(page_no, (p, owners))| {
+                p.frames.iter().zip(owners).filter_map(move |(f, g)| {
+                    let pushed = page_no == 0 && *g == Some(0);
+                    g.map(|_| hu(f.bottom) + if pushed { ANCHOR_HEIGHT } else { 0 })
+                })
+            })
+            .max()
+            .unwrap_or(height);
+        let margin_bottom = (height - lowest_row_bottom - 1).max(0);
         let mut flow_bottoms = allocation
             .try_collect(run.iter().map(|page| {
                 allocation.collect(page.frames.iter().map(|frame| hu(frame.bottom)))
@@ -1078,6 +1114,7 @@ pub(super) fn reflow(
                     let Some(mut paragraphs) = take_frame(&mut anchor, frame.inst_id) else {
                         continue;
                     };
+                    send_backdrops_behind(&mut anchor, &frame.backdrops);
                     let top = hu(frame.top);
                     if first_in_column {
                         if let Some(first) = paragraphs.first_mut() {

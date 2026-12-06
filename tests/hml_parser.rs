@@ -15,6 +15,24 @@ const HML_29: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="no"?>
   <TAIL />
 </HWPML>"#;
 
+#[test]
+#[cfg(feature = "wasm-api")]
+fn blank_document_clears_hml_open_metadata() {
+    use rhwp::wasm_api::HwpDocument;
+
+    let mut doc = HwpDocument::new(HML_29.as_bytes()).unwrap();
+    assert_eq!(doc.get_source_format(), "hml");
+    assert_ne!(doc.get_hml_open_metadata(), "null");
+
+    doc.create_blank_document().unwrap();
+    assert_eq!(doc.get_source_format(), "hwp");
+    assert_eq!(doc.get_hml_open_metadata(), "null");
+    assert_eq!(doc.get_text_range(0, 0, 0, 4).unwrap(), "");
+
+    doc.insert_text(0, 0, 0, "새 문서").unwrap();
+    assert_eq!(doc.get_text_range(0, 0, 0, 4).unwrap(), "새 문서");
+}
+
 fn utf16le_bom(text: &str) -> Vec<u8> {
     let mut bytes = vec![0xff, 0xfe];
     for unit in text.encode_utf16() {

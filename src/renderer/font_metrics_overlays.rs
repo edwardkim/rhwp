@@ -15,10 +15,11 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
     }
     match character {
         '\u{F09E}' | '\u{F0A0}' => Some(312.0 / 1000.0),
-        // 웹한글기안기 인쇄는 Wingdings 원문자·흰 원·체크 상자를 문서 글꼴과
-        // 상관없이 Haan Wings로 그린다. 내장 글꼴 폭: 0x80~0x95·0xA1 /W891,
-        // 0xFE /W892 (1000 단위). 표시용 ①·○·☑ 의 전각 폭을 빌리지 않는다.
-        '\u{F080}'..='\u{F095}' | '\u{F0A1}' => Some(891.0 / 1000.0),
+        // 웹한글기안기 인쇄는 Wingdings 원문자·체크 상자를 문서 글꼴과
+        // 상관없이 Haan Wings로 그린다. 내장 글꼴 폭: 0x80~0x95 /W891,
+        // 0xFE /W892 (1000 단위). 표시용 ①·☑ 의 전각 폭을 빌리지 않는다.
+        // 0xA1 고리는 독립 한컴 Print 윤곽(1825/2048)을 implicit_symbol이 소유한다.
+        '\u{F080}'..='\u{F095}' => Some(891.0 / 1000.0),
         '\u{F0FE}' => Some(892.0 / 1000.0),
         // 독립 한컴 2020 Print issue8680: Wingdings-Regular CID9 /W385.
         // 표시용 U+1F8AD를 공급하는 Noto 글꼴의 356/1000 폭으로 바꾸지 않는다.
@@ -27,11 +28,6 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // A854/A855 프로그램을 사용한다. /W512, UPEM1024이며 표시용
         // 전각 흰 겹낫표의 폭으로 원본 반각 전진을 덮어쓰지 않는다.
         '\u{F0854}' | '\u{F0855}' => Some(0.5),
-        // #5793의 독립 Print와 sample10 474쪽은 원 HNC 이중선을
-        // 본문 face와 별개인 Haansoft Batang의 반각 프로그램으로 출력한다.
-        // 원시 HWP5 별칭과 평면15 키는 같은 프로그램이며 굵은 본문에도
-        // 기호 고유 전진을 쓴다. 리터럴 Unicode ═에는 이 계약을 옮기지 않는다.
-        '\u{A827}' | '\u{F0827}' => Some(0.5),
         // 편람의 한컴 2020·2024 Print는 원 PUA 삼각 기호를
         // Haansoft Batang CID13, /W500으로 출력한다. 실제 원 프로그램을
         // 준비한 경우의 전진은 앞선 native_pua_metrics가 소유하고,
@@ -39,6 +35,13 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         '\u{F02FC}' => Some(0.5),
         _ => None,
     }
+}
+
+/// #5793과 sample10 474쪽 독립 Print에서 원 HNC 이중선은 본문과 별도인
+/// Haansoft Batang 반각 프로그램을 사용한다. 표시용 PUA의 hmtx가 이
+/// 원본 전진을 정하지 않는다. 리터럴 Unicode ═에는 적용하지 않는다.
+pub(crate) fn implicit_double_rule_advance_em(character: char) -> Option<f64> {
+    matches!(character, '\u{A827}' | '\u{F0827}').then_some(0.5)
 }
 
 /// 원본 face의 일부 글리프만 독립적으로 확인한 경우의 자연 전진폭.
@@ -67,6 +70,18 @@ static ORIGINAL_GLYPH_METRICS: &[OriginalGlyphMetric] = &[
         character: '≤',
         advance_units: 1000,
         em_units: 1000,
+    },
+    // #9217 한컴 2024 Print 10·14쪽의 휴먼명조 HFT U+FFED.
+    // 사각형 원점 705에서 공백 없이 뒤따르는 한글 원점 822까지 117 장치
+    // 단위(1em)다. 표시용 한컴바탕의 반각 hmtx는 뒤 글자 원점을 결정하지
+    // 않는다. 같은 Print 대조군의 반각 화살표·원은 기존 반각을 유지한다.
+    OriginalGlyphMetric {
+        face: "휴먼명조",
+        bold: false,
+        italic: false,
+        character: '\u{FFED}',
+        advance_units: 1,
+        em_units: 1,
     },
     // 80168 구판 HWPX의 한컴2020 Print 30쪽 T10(Type3, xref348):
     // ToUnicode1630의 code79→00B7, Widths1629=384, FontMatrix.001.
@@ -155,18 +170,25 @@ static ORIGINAL_GLYPH_METRICS: &[OriginalGlyphMetric] = &[
     },
 ];
 
-// samples/hwp3-empty-cell.hwp의 HCI Tulip regular: 독립 한컴 2020 Print
-// pdf/hwp3-empty-cell-2020.pdf /T1의 ToUnicode와 /Widths, FontMatrix 0.001.
-// 한컴 재저장본의 charPr 12도 '1. ' 등 번호 런의 LATIN face를 HCI Tulip로
-// 보존한다. 표시 폴백 HY견명조의 숫자 폭(약 2/3 em)을 원본 폭으로 쓰면
-// 번호 뒤 한글이 밀린다. 확인한 글리프만 사용하고 미확인 문자/굵기/기울임은
-// 기존 폴백에 맡긴다. 전체 face의 메트릭 표로 확장하거나 추정하지 않는다.
+// HCI Tulip regular의 원본 HFT 전진폭(FontMatrix 0.001, /Widths = CharProc d1).
+// 두 독립 한컴 Print의 Type3 ToUnicode·/Widths에서 확인한 글리프만 담는다.
+// - samples/hwp3-empty-cell.hwp, 한컴 2020 pdf/hwp3-empty-cell-2020.pdf /T1:
+//   ( ) , . 0~7 : N O [ ] — 한컴 재저장본 charPr 12의 '1. ' 등 번호 런.
+// - samples/issue677/1480000-200900112-hci-tulip-table.hwp, 한컴 2022
+//   pdf/issue677/1480000-200900112-hci-tulip-table-2022.pdf 7쪽 /T8(obj 132):
+//   [표 3-1] 셀 영문(charPr 27·29~33, LATIN face HCI Tulip HFT) 59자.
+//   겹치는 ( ) , . 0 1 4 5 6 N O는 위 표본과 같은 값이다.
+// 표시 폴백 HY견명조의 영문 폭(M 0.96em 등)을 원본 폭으로 쓰면 숫자 뒤 한글이 밀리고
+// 표 칸의 영문이 한컴보다 1.3배 넓어진다. 미확인 문자(8·9·대문자 J K Q V 등)와
+// 굵기/기울임은 기존 폴백에 맡긴다. 확인하지 않은 글자를 추정해 채우지 않는다.
 // useFontSpace=false의 일반 공백은 문서의 반각 공백 계약이 소유한다.
-// /T1의 공백 글리프 폭 250을 그 문서 전진폭으로 덮어쓰지 않는다.
+// 두 Print의 공백 글리프 폭 250을 그 문서 전진폭으로 덮어쓰지 않는다.
 static HCI_TULIP_REGULAR_ADVANCES: &[(char, u16)] = &[
+    ('%', 832),
     ('(', 332),
     (')', 332),
     (',', 248),
+    ('-', 332),
     ('.', 248),
     ('0', 498),
     ('1', 498),
@@ -177,10 +199,55 @@ static HCI_TULIP_REGULAR_ADVANCES: &[(char, u16)] = &[
     ('6', 498),
     ('7', 498),
     (':', 277),
+    ('>', 564),
+    ('A', 722),
+    ('B', 667),
+    ('C', 667),
+    ('D', 722),
+    ('E', 609),
+    ('F', 554),
+    ('G', 722),
+    ('H', 722),
+    ('I', 332),
+    ('L', 609),
+    ('M', 888),
     ('N', 722),
     ('O', 722),
+    ('P', 554),
+    ('R', 667),
+    ('S', 554),
+    ('T', 609),
+    ('U', 722),
+    ('W', 943),
+    ('X', 722),
+    ('Y', 722),
+    ('Z', 609),
     ('[', 332),
     (']', 332),
+    ('a', 443),
+    ('b', 498),
+    ('c', 443),
+    ('d', 498),
+    ('e', 443),
+    ('f', 332),
+    ('g', 498),
+    ('h', 498),
+    ('i', 277),
+    ('k', 498),
+    ('l', 277),
+    ('m', 777),
+    ('n', 498),
+    ('o', 498),
+    ('p', 498),
+    ('q', 498),
+    ('r', 332),
+    ('s', 388),
+    ('t', 277),
+    ('u', 498),
+    ('v', 498),
+    ('w', 722),
+    ('x', 498),
+    ('y', 498),
 ];
 
 // 독립 Print의 원본 HFT 자연 폭. 호출자가 선언 프로그램을 확인한 경우만 쓴다.
@@ -191,7 +258,7 @@ pub(crate) fn has_declared_original_glyph_metrics(face: &str) -> bool {
     has_original_glyph_metrics(face)
         || matches!(
             face,
-            "한양신명조" | "한양중고딕" | "고딕" | "명조" | "산세리프"
+            "한양신명조" | "한양중고딕" | "고딕" | "명조" | "산세리프" | "필기"
         )
 }
 
@@ -201,6 +268,36 @@ pub(crate) fn declared_original_glyph_advance_em(
     italic: bool,
     character: char,
 ) -> Option<f64> {
+    // SO-SUEOP HWP3 원본의 독립 한컴 2020 Print 27쪽 T13과 필기 HFT의
+    // 원본 계열 프로그램에서 확인한 구두점 폭이다. /Widths와 CharProc d1은
+    // 모두 500/1000em이며 확인한 정체의 이 글리프에만 적용한다.
+    if face == "필기" && !bold && !italic && matches!(character, ',' | '.' | '(' | ')' | '‘' | '’')
+    {
+        return Some(0.5);
+    }
+    // 독립 화학 원본 92쪽의 한양신명조 HFT U+257A는 Type3 T11의
+    // /Widths=1000, FontMatrix=.001, CharProc d1=1000이다. 표시 프로그램의
+    // cmap 결측을 반각 추정으로 재면 fallback 잉크도 절반 폭에 맞춰 눌린다.
+    // 원본 선언을 확인한 regular HFT만 전각으로 소비하며 동명 TTF에는 옮기지 않는다.
+    if face == "한양신명조" && !bold && !italic && character == '\u{257A}' {
+        return Some(1.0);
+    }
+    // 화학 원본의 독립 한컴2020 Print T11 U+2022는 /Widths와 d1이
+    // 모두1000/1000em이다. 표시용 중고딕 프로그램의 cmap 결측 때문에
+    // 이 원본 전진을 반각으로 추정하지 않는다. 동명 TTF·다른 style은 별개다.
+    // #9217 한컴2024 Print 3쪽 T10의 U+2023도 /Widths=1000, FontMatrix=.001이다.
+    // 세 문단에서 삼각형 원점부터 뒤 한글 원점까지 실제로 1em 전진한다.
+    if face == "한양중고딕" && !bold && !italic && matches!(character, '\u{2022}' | '\u{2023}')
+    {
+        return Some(1.0);
+    }
+    // 10k 오라클 547(`pdf/issue547/online-search-rfp-2022.pdf`) 14·15쪽의 기호 슬롯
+    // 한양중고딕 HFT U+2219는 Type3 /T14(obj 129)의 ToUnicode <02>=2219, /Widths 1000,
+    // FontMatrix .001, CharProc d1 1000이다. 잉크(HFT115)는 x 335~665로 칸 가운데다.
+    // 표시용 HY중고딕(H2GTRM) 표의 U+2219 결측(0)을 반각으로 추정하지 않는다.
+    if face == "한양중고딕" && !bold && !italic && character == '\u{2219}' {
+        return Some(1.0);
+    }
     // 원본 HFT U+2027은 기존 독립 Print의 Type3 /Widths=500/1000em이다.
     // 표시용 OTF의 cmap 결측에서 일반 구두점 폭으로 내려가면 뒤 글자가 당겨진다.
     // glyph 표의 같은 반각 계약을 측정·paint가 함께 소비한다. 명시 TTF/OTF는 비대상이다.
@@ -213,6 +310,17 @@ pub(crate) fn declared_original_glyph_advance_em(
     if face == "한양신명조" && !bold && !italic && matches!(character, '\u{2218}' | '\u{2219}')
     {
         return Some(1.0);
+    }
+    // SQL 변환본의 한컴 2024 Print는 명조 굵은 기울임 대괄호를 0.5em으로
+    // 전진시킨다. 표시용 CFF의 전각 hmtx와 구분해 원본 폭을 소비한다.
+    if face == "명조" && bold && italic && matches!(character, '[' | ']') {
+        return Some(0.5);
+    }
+    // 독립 한컴 Print의 중첩 표 6·12·16쪽은 굵은 HCI Poppy의 가운뎃점을
+    // 같은 Type 3 글리프로 그린다. /Widths와 CharProc의 전진은 모두 384/1000em이다.
+    // 문서가 선언한 원본 폭을 적용하며 표시용 글꼴의 hmtx와 구분한다.
+    if face == "HCI Poppy" && bold && !italic && character == '·' {
+        return original_glyph_advance_em(face, false, false, character);
     }
     // 독립 전체 ASCII 표본의 한컴2020 Print Type3는 95자 모두500/1000em이다.
     // 원본 HFT 선언을 확인한 호출자만 이 부분 표를 받는다. 실제 TrueType,
@@ -247,6 +355,12 @@ pub(crate) fn declared_original_glyph_advance_em(
     if face == "명조" && !bold && !italic && matches!(character, '─' | '│' | '═') {
         return Some(1.0);
     }
+    // 독립 한컴 Print 26쪽의 HWP3 T18과 HWPX T14에서 원본 명조
+    // HFT 정체의 U+2024는 Widths와 CharProc d1 모두 1000/1000em이다.
+    // 뒤 한글의 원점은 같은 원본 글꼴의 한 글자 폭만큼 전진한다.
+    if face == "명조" && !bold && !italic && character == '\u{2024}' {
+        return Some(1.0);
+    }
     // 원본 명조의 글머리표는 한컴 Print에서 한 글자 폭을 점유한다.
     // 원본 프로그램이 해당 글리프를 제공하면 호출자가 그 실제 폭을 우선한다.
     if face == "명조" && !bold && !italic && character == '•' {
@@ -256,6 +370,22 @@ pub(crate) fn declared_original_glyph_advance_em(
         (face == "한양중고딕" && !bold && !italic && matches!(character, '\u{2018}' | '\u{2019}'))
             .then_some(225.0 / 1000.0)
     })
+}
+
+/// 독립 Print의 CharProc 잉크가 원본 em 칸 가운데에 있는 HFT 기호의 전진(em)이다.
+/// 표시용 대체 glyph는 모양을 바꾸지 않고 이 칸 가운데에 둔다.
+///
+/// - 한양중고딕 U+2219: `pdf/issue547/online-search-rfp-2022.pdf` /T14 HFT115의
+///   `d1 1000`, 잉크 x 335~665(중심 500/1000).
+pub(crate) fn declared_original_centered_glyph_advance_em(
+    face: &str,
+    bold: bool,
+    italic: bool,
+    character: char,
+) -> Option<f64> {
+    (face == "한양중고딕" && character == '\u{2219}')
+        .then(|| declared_original_glyph_advance_em(face, bold, italic, character))
+        .flatten()
 }
 
 pub(crate) fn has_original_glyph_metrics(face: &str) -> bool {

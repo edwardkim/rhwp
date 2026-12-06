@@ -69,6 +69,15 @@ pub struct Picture {
 }
 
 impl Picture {
+    pub(crate) fn is_locked(&self) -> bool {
+        self.lock || self.common.locked
+    }
+
+    pub(crate) fn set_locked(&mut self, locked: bool) {
+        self.lock = locked;
+        self.common.set_locked(locked);
+    }
+
     /// Construct an embedded picture with the existing insertion geometry contract.
     /// `common` owns placement; the source crop and imgDim both use pixels × 75.
     pub(crate) fn from_embedded_image(
@@ -110,6 +119,32 @@ impl Picture {
                 external_path: None,
             },
             ..Default::default()
+        }
+    }
+
+    /// 교체한 그림의 전체 자르기 창과 HWP 원본 크기를 같은 단위로 갱신한다.
+    pub(crate) fn set_replacement_size(&mut self, width: u32, height: u32) {
+        self.img_dim = (width, height);
+        self.crop = CropInfo {
+            left: 0,
+            top: 0,
+            right: width as i32,
+            bottom: height as i32,
+        };
+
+        let extra = &mut self.raw_picture_extra;
+        // 구형 레코드가 테두리 투명도나 인스턴스 ID에서 끝나면, 생략한 효과 플래그는 0이다.
+        if matches!(extra.len(), 1 | 5) {
+            extra.resize(9, 0);
+        }
+        if let Some(layout) = known_picture_extra_layout(extra) {
+            if let Some(offset) = layout.dim_offset {
+                extra[offset..offset + 4].copy_from_slice(&width.to_le_bytes());
+                extra[offset + 4..offset + 8].copy_from_slice(&height.to_le_bytes());
+            } else {
+                extra.extend_from_slice(&width.to_le_bytes());
+                extra.extend_from_slice(&height.to_le_bytes());
+            }
         }
     }
 
@@ -200,6 +235,116 @@ pub(crate) fn picture_soft_edge_radius(extra: &[u8]) -> Option<f64> {
     }
     let radius = f32::from_le_bytes(extra.get(9..13)?.try_into().ok()?) as f64;
     (radius.is_finite() && radius >= 0.0).then_some(radius)
+}
+
+/// Parameters of an unscaled outer picture shadow, in document units.
+#[derive(Debug, Clone, Copy)]
+pub struct PictureOuterShadow {
+    pub opacity: f64,
+    pub radius_hu: f64,
+    pub offset_hu: (f64, f64),
+    pub rgb: [u8; 3],
+}
+
+impl PictureOuterShadow {
+    fn new(
+        transparency: f64,
+        radius_hu: f64,
+        direction: f64,
+        distance_hu: f64,
+        rgb: [u8; 3],
+    ) -> Option<Self> {
+        if !(0.0..1.0).contains(&transparency)
+            || !radius_hu.is_finite()
+            || radius_hu < 0.0
+            || !direction.is_finite()
+            || !distance_hu.is_finite()
+            || distance_hu < 0.0
+        {
+            return None;
+        }
+        let (sin, cos) = direction.rem_euclid(360.0).to_radians().sin_cos();
+        Some(Self {
+            opacity: 1.0 - transparency,
+            radius_hu,
+            offset_hu: (distance_hu * cos, distance_hu * sin),
+            rgb,
+        })
+    }
+
+    fn from_hwp(extra: &[u8]) -> Option<Self> {
+        let word = |offset| {
+            extra
+                .get(offset..offset + 4)
+                .and_then(|bytes| bytes.try_into().ok().map(u32::from_le_bytes))
+        };
+        let value = |offset| word(offset).map(|bits| f64::from(f32::from_bits(bits)));
+        // HWP5 tables 108, 109 and 113. The shadow is the first effect.
+        // Preserve the raw record and accept an unscaled, unskewed RGB shadow.
+        let flags = word(5)?;
+        if flags & 1 == 0
+            || flags & !0x0f != 0
+            || word(9)? != 0
+            || value(33)? != 0.0
+            || value(37)? != 0.0
+            || value(41)? != 1.0
+            || value(45)? != 1.0
+            || word(53)? != 0
+            || word(61)? != 0
+        {
+            return None;
+        }
+        let [_, red, green, blue] = word(57)?.to_be_bytes();
+        Self::new(
+            value(13)?,
+            value(17)?,
+            value(21)?,
+            value(25)?,
+            [red, green, blue],
+        )
+    }
+
+    fn from_hwpx(shadow: &PictureShadow) -> Option<Self> {
+        let exactly = |point: Option<&EffectPoint>, expected: f64| {
+            point.is_none_or(|point| {
+                [&point.x, &point.y].into_iter().all(|axis| {
+                    axis.as_deref()
+                        .is_none_or(|axis| axis.parse::<f64>() == Ok(expected))
+                })
+            })
+        };
+        if shadow.style.as_deref() != Some("OUTSIDE")
+            || !exactly(shadow.skew.as_ref(), 0.0)
+            || !exactly(shadow.scale.as_ref(), 1.0)
+        {
+            return None;
+        }
+        let color = shadow.color.as_ref()?;
+        if color.color_type.as_deref() != Some("RGB") {
+            return None;
+        }
+        let color = color.rgb.as_ref()?;
+        Self::new(
+            shadow.alpha.as_ref()?.parse().ok()?,
+            shadow.radius.as_ref()?.parse().ok()?,
+            shadow.direction.as_ref()?.parse().ok()?,
+            shadow.distance.as_ref()?.parse().ok()?,
+            [
+                color.r.as_ref()?.parse().ok()?,
+                color.g.as_ref()?.parse().ok()?,
+                color.b.as_ref()?.parse().ok()?,
+            ],
+        )
+    }
+}
+
+impl Picture {
+    pub(crate) fn outer_shadow(&self) -> Option<PictureOuterShadow> {
+        match &self.effects.shadow {
+            Some(shadow) => PictureOuterShadow::from_hwpx(shadow),
+            None => PictureOuterShadow::from_hwp(&self.raw_picture_extra),
+        }
+    }
 }
 
 /// HWPX 그림 그림자 효과 (`hp:shadow`).
@@ -310,27 +455,25 @@ const PICTURE_EFFECT_SOFT_EDGE: u32 = 0x4;
 /// 확인한 효과의 가변 색상 레코드를 건너뛰어 크기·alpha의 공용 위치를 구한다.
 /// 기존 soft-edge 처리와 파서·직렬화기의 단일 판정을 유지한다.
 pub(crate) fn picture_extra_layout(extra: &[u8]) -> PictureExtraLayout {
-    let legacy = PictureExtraLayout {
+    known_picture_extra_layout(extra).unwrap_or_else(|| PictureExtraLayout {
         dim_offset: (extra.len() >= 17).then_some(9),
         alpha_offset: (extra.len() >= 18).then(|| extra.len() - 1),
-    };
-    let Some(offset) = picture_dimensions_offset(extra) else {
-        return legacy;
-    };
-    match extra.len().checked_sub(offset) {
-        Some(0) => PictureExtraLayout {
+    })
+}
+
+// 효과 끝을 확인한 레코드만 편집한다. 과거 읽기 호환용 고정 위치는 쓰기에 사용하지 않는다.
+fn known_picture_extra_layout(extra: &[u8]) -> Option<PictureExtraLayout> {
+    let offset = picture_dimensions_offset(extra)?;
+    match extra.len() - offset {
+        0 => Some(PictureExtraLayout {
             dim_offset: None,
             alpha_offset: None,
-        },
-        Some(8) => PictureExtraLayout {
+        }),
+        8 | 9 => Some(PictureExtraLayout {
             dim_offset: Some(offset),
-            alpha_offset: None,
-        },
-        Some(9) => PictureExtraLayout {
-            dim_offset: Some(offset),
-            alpha_offset: Some(offset + 8),
-        },
-        _ => legacy,
+            alpha_offset: (extra.len() - offset == 9).then_some(offset + 8),
+        }),
+        _ => None,
     }
 }
 
@@ -361,15 +504,16 @@ fn picture_dimensions_offset(extra: &[u8]) -> Option<usize> {
 
 fn skip_picture_effect_color(bytes: &[u8]) -> Option<&[u8]> {
     let kind = u32::from_le_bytes(bytes.get(..4)?.try_into().ok()?);
-    if kind != 0 {
-        return None;
-    }
-    let count = u32::from_le_bytes(bytes.get(8..12)?.try_into().ok()?);
-    let length = usize::try_from(count)
-        .ok()?
-        .checked_mul(8)?
-        .checked_add(12)?;
-    bytes.get(length..)
+    // 표 113과 한컴 EFFECTCOLORTYPE 순서. ScRGB와 HSL은 실수 성분 3개를 저장한다.
+    let value_size = match kind {
+        0..=4 => 4,  // RGB, CMYK, scheme, system, preset
+        5 | 6 => 12, // ScRGB, HSL
+        _ => return None,
+    };
+    let effects = bytes.get(4 + value_size..)?;
+    let count = u32::from_le_bytes(effects.get(..4)?.try_into().ok()?);
+    let length = usize::try_from(count).ok()?.checked_mul(8)?;
+    effects.get(4..)?.get(length..)
 }
 
 /// 이미지 효과

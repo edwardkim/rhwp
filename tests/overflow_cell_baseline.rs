@@ -1,3 +1,11 @@
+//! 관계형·고정형: 기존 계약을 유지하고 #7754~#7765의 수용한 원본 범위를 복원한다.
+//! 주석 갱신: 2026-11-22T03:21:21+09:00; 직전 파일 변경: 2026-11-21T10:11:20+09:00 ca231d64f43f19da1d1d1aec4cf26a05b817aa22.
+//! 복원 원본 측정: 2026-11-22 KST,96DPI·Print·PDFium·보정 전2px raw, 각 독립 Print와 같은 전체 쪽수.
+//! Native/fresh WASM 전쪽 최저: 7754 평문24쪽98.29/98.22%,7755 315쪽98.40/98.40%,
+//! 7756 1쪽99.00/98.99%,7757 3쪽99.78/99.80%,7759 1쪽99.94/99.94%,7760 19쪽99.18/99.18%,
+//! 7761 HWP46쪽99.98/99.98%,7762 HWPX46쪽99.98/99.98%,7765 HWP64쪽98.08/98.11%·HWPX64쪽98.69/98.69%.
+//! 근거: mydocs/pr/assets/issues7754_7765/source32/README.md; 시장구조조사의 선행 전쪽 교차 증거는 같은 상위 market-source7/README.md.
+//! 이번 복원 범위 밖 입력의 기존 계약·근거는 아래 기록을 유지한다. 시스템 글꼴을 요구하지 않는다.
 //! [#3668] `LAYOUT_OVERFLOW_CELL` 원장 게이트 — samples 전수 렌더 래칫.
 //!
 //! 셀 안 줄의 윗변이 쪽 하단 밖에 그려지면 그 줄은 어느 부분도 보이지 않는다
@@ -46,24 +54,7 @@ const DEDICATED_SLOW_FIXTURES: &[&str] = &["issue2063_huge_cellbreak_table.hwp"]
 /// #7382의 실제 차단 입력 중 독립 한컴 비교가 90% 미만인 셀 넘침 판정만 보류한다.
 /// #7445 및 cgmp6035_cell_blocking_scope_validation.json에 근거를 보존한다.
 /// 원문과 수집/분할은 유지하여 다른 입력의 소속과 원장 관측값을 바꾸지 않는다.
-const DEFERRED_CELL_OVERFLOW_FIXTURES: &[&str] = &[
-    // 사용자 요청: 아래 세 HWPX의 조판 보정은 다른 브랜치에서 진행한다.
-    "table_giant_cell_overfill.hwpx",
-    "issue5792/2700727_animal_facility_standards.hwpx",
-    "issue6035/cgmp_evaluation_table.hwpx",
-    // #7445 / #7749: 같은 80550 원본의 두 경로. 원문은 보존하고 실패한 셀 넘침 판정만 이관.
-    "issue3637/regulatory_impact_nested_table_escape.hwpx",
-    "issue6697/80550-agricultural-machinery-act-amendment.hwpx",
-    // #7445: 전74쪽 시각 기준 미달 문서는 렌더링 원장에서 제외한다.
-    "hwpctl_ParameterSetID_Item_v1.2.hwp",
-];
-
-/// #7751로 이관한 편람 HWP의 셀 넘침 검사는 원장에서 제거한다.
-/// 원본과 독립 Print PDF는 보존하며, 다른 원문의 분할/기준값은 바꾸지 않는다.
-const REMOVED_CELL_OVERFLOW_FIXTURES: &[&str] = &[
-    // #7812: 원본은 유지하고 다른 브랜치의 보정 대상으로 분리한다.
-    "table_giant_cell_overfill.hwpx",
-];
+const DEFERRED_CELL_OVERFLOW_FIXTURES: &[&str] = &["issue6035/cgmp_evaluation_table.hwpx"];
 
 /// 독립 PDF에서도 용지 경계에서 잘리는 입력은 원시 진단 줄 수 대신
 /// 기존 `issue_7418_host_text_and_split_row_geometry`의 표/후속 문단 쪽 소속 계약으로 검사한다.
@@ -177,7 +168,7 @@ fn count_doc(path: &Path) -> Option<u64> {
 
 fn overflow_cell_lines_do_not_grow_partition(part: usize) {
     let buckets = partition_samples(collect_samples(), PARTITIONS);
-    let mut samples = buckets
+    let samples = buckets
         .into_iter()
         .nth(part)
         .unwrap_or_else(|| panic!("없는 partition: {part}"));
@@ -185,7 +176,6 @@ fn overflow_cell_lines_do_not_grow_partition(part: usize) {
         !samples.is_empty(),
         "overflow-cell partition {part} 이 비어 있음"
     );
-    samples.retain(|(_, rel)| !REMOVED_CELL_OVERFLOW_FIXTURES.contains(&rel.as_str()));
     let selected_rels: BTreeSet<String> = samples.iter().map(|(_, rel)| rel.clone()).collect();
     let baseline = load_baseline();
 

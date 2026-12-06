@@ -9,7 +9,9 @@ BATCH_PAGES = 64
 
 
 def prepare_target_plan(vs, root, out_root, targets, selected_pages, *, resume,
-                        rhwp_bin, dpi, compat, rasterizer, wasm_pkg, linked_images):
+                        rhwp_bin, dpi, compat, rasterizer, wasm_pkg, linked_images,
+                        print_job_context=None, print_bmp_full_color=False,
+                        print_png_full_color=False):
     """다중 대상의 시작 전·중단 후 목록과 입력을 고정한다."""
     plan = {
         'version': 1,
@@ -30,6 +32,13 @@ def prepare_target_plan(vs, root, out_root, targets, selected_pages, *, resume,
         'sweep_sha256': vs.sha256_file(Path(vs.__file__)),
         'implementation_sha256': vs.sha256_file(Path(__file__)),
     }
+    if print_job_context is not None:
+        context = vs.resolve_input_path(root, print_job_context)
+        plan['print_job_context'] = {'path': str(context), 'sha256': vs.sha256_file(context)}
+    if print_bmp_full_color:
+        plan['print_bmp_full_color'] = True
+    if print_png_full_color:
+        plan['print_png_full_color'] = True
     path = out_root / 'silhouette-target-plan.json'
     if resume:
         if not path.is_file() or vs.load_json_object(path, '실루엣 대상 목록') != plan:
@@ -60,6 +69,13 @@ def render_silhouette_resumable(vs, root, target, out_root, rhwp_bin, dpi,
         'batch_pages': BATCH_PAGES,
         'implementation_sha256': vs.sha256_file(Path(__file__)),
     }
+    if kwargs.get('print_bmp_full_color'):
+        identity['print_bmp_full_color'] = True
+    if kwargs.get('print_png_full_color'):
+        identity['print_png_full_color'] = True
+    if kwargs.get('print_job_context') is not None:
+        context = vs.resolve_input_path(root, kwargs['print_job_context'])
+        identity['print_job_context'] = {'path': str(context), 'sha256': vs.sha256_file(context)}
     if resume:
         if not checkpoint.is_file():
             raise SystemExit(f'실루엣 체크포인트가 없습니다: {checkpoint}')
@@ -163,7 +179,7 @@ def render_silhouette_resumable(vs, root, target, out_root, rhwp_bin, dpi,
             publish(source, base / 'svg' / source.name)
     pairs.sort(key=lambda item: item[0])
     result = vs.write_silhouette_tsv(
-        pairs, base, target.key, document_counts=counts,
+        pairs, base, target.key, document_counts=counts, dpi=dpi,
         workers=kwargs.get('page_workers', 1),
         excluded_regions=kwargs.get('excluded_regions'),
         exclusion_evidence=kwargs.get('exclusion_evidence'),

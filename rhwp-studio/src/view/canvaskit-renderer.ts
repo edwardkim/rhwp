@@ -3,13 +3,21 @@ import { compatibilityGlyphView } from './canvaskit/compatibility-glyph-view.ts'
 import { CanvasKitBundledFontFamily, syntheticItalicSkew } from './canvaskit/font-style-selection.ts';
 import { ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-substitution.ts';
 import { textRequiresComplexShaping } from './canvaskit/nominal-text-replay.ts';
+import { isStackedSyllable, isSylotiShapingRun, shapePositionedScript, type PositionedGlyphs } from './canvaskit/positioned-script-text';
 import { enclosedPua, enclosedPuaInnerFaces, enclosedPuaInnerText } from '../core/enclosed-pua.ts';
 import { enclosedPuaGeometry } from './canvaskit/enclosed-pua-geometry.ts';
 import { imageRectIsReduced, imageRectUsesCubic } from './canvaskit/image-reduction.ts';
 import { rasterLineGeometry } from './canvaskit/raster-stroke.ts';
 import { textShadowOffsets } from './canvaskit/text-shadow.ts';
 import { scriptDrawMetrics } from './canvaskit/script-metrics.ts';
-import { shouldDrawPageMarginGuides } from './page-margin-guides.ts';
+import {
+  appendPageMarginGuideCorners,
+  PAGE_MARGIN_GUIDE_COLOR,
+  pageMarginGuideRect,
+  resolvePageMarginGuideLineWidth,
+  shouldDrawPageMarginGuides,
+  type PageMarginGuideEdges,
+} from './page-margin-guides.ts';
 import squareGradientSkSL from '../../../src/renderer/square_gradient.sksl?raw';
 import * as bitmapRasterWasm from '@wasm/rhwp.js';
 import { drawAnisotropicPrintImage, drawPrintFrameImage } from './canvaskit/anisotropic-image.ts';
@@ -215,6 +223,12 @@ interface CanvasKitLocalTypeface {
   fontFamily: string | null;
   record?: LocalFontRecord;
   bytesDigest?: string;
+}
+
+// Native and Canvas2D also preserve the ink of an uncovered printable sign.
+// Braille pattern blank is a deliberately empty symbol.
+function isPrintableSign(ch: string): boolean {
+  return ch !== '\u2800' && /^[\p{N}\p{P}\p{S}]$/u.test(ch);
 }
 
 function primaryFontFamily(value: string | null | undefined): string {
@@ -987,6 +1001,7 @@ export class CanvasKitLayerRenderer {
     resolveFontBytes?: FontBytesResolver,
     documentGeneration = 0,
     resolveImageBytes?: (key: string) => Uint8Array | null,
+    marginGuides?: { edges: PageMarginGuideEdges; displayScale: number },
   ): HTMLCanvasElement {
     if (this.disposed) {
       throw new Error('CanvasKit renderer가 이미 dispose되었습니다');
@@ -1042,7 +1057,7 @@ export class CanvasKitLayerRenderer {
         tree.outputOptions?.clipEnabled,
       );
       this.selectedTextVariantOps = new WeakSet<LayerPaintOp>();
-      this.selectTextVariants(tree.root, canvas);
+      const hasPageBackground = this.selectTextVariants(tree.root, canvas);
       this.currentTreeFingerprint = replayFingerprint(tree);
       this.currentDeviceStrokeFloor = Number.isFinite(scale) && scale > 0 ? 1 / scale : 0;
       // The stroke floor follows the scale, so static pictures are recorded per scale.
@@ -1059,18 +1074,6 @@ export class CanvasKitLayerRenderer {
         fingerprints.add(this.currentTreeFingerprint);
         this.treeFingerprints.set(inputTree as PageLayerTree, fingerprints);
       }
-      let hasPageBackground = false;
-      const stack: LayerNode[] = [tree.root];
-      while (stack.length > 0 && !hasPageBackground) {
-        const node = stack.pop()!;
-        if (node.kind === 'group') {
-          stack.push(...node.children);
-        } else if ((node.kind === 'clipRect' || node.kind === 'clipPath')) {
-          stack.push(node.child);
-        } else {
-          hasPageBackground = node.ops.some((op) => op.type === 'pageBackground');
-        }
-      }
       canvas.save();
       canvas.clear(this.color(hasPageBackground ? 'rgba(0,0,0,0)' : '#ffffff'));
       canvas.scale(scale, scale);
@@ -1084,21 +1087,19 @@ export class CanvasKitLayerRenderer {
         this.renderNode(canvas, tree.root, tree.profile ?? 'screen', replayPlane, null);
       }
       if (pageInfo && shouldDrawPageMarginGuides(tree.profile)) {
-        const paint = this.makeStrokePaint('#c0c0c0', 0.3);
-        const left = pageInfo.marginLeft;
-        const top = pageInfo.marginHeader + pageInfo.marginTop;
-        const right = pageInfo.width - pageInfo.marginRight;
-        const bottom = pageInfo.height - pageInfo.marginFooter - pageInfo.marginBottom;
-        const length = 15;
-        canvas.drawLine(left, top - length, left, top, paint);
-        canvas.drawLine(left, top, left - length, top, paint);
-        canvas.drawLine(right + length, top, right, top, paint);
-        canvas.drawLine(right, top, right, top - length, paint);
-        canvas.drawLine(left - length, bottom, left, bottom, paint);
-        canvas.drawLine(left, bottom, left, bottom + length, paint);
-        canvas.drawLine(right, bottom + length, right, bottom, paint);
-        canvas.drawLine(right, bottom, right + length, bottom, paint);
-        paint.delete();
+        const builder = new this.canvasKit.PathBuilder();
+        appendPageMarginGuideCorners(builder, pageMarginGuideRect(pageInfo), marginGuides?.edges ?? 'both');
+        const path = builder.detachAndDelete();
+        const paint = this.makeStrokePaint(
+          PAGE_MARGIN_GUIDE_COLOR,
+          resolvePageMarginGuideLineWidth(marginGuides?.displayScale ?? 1),
+        );
+        try {
+          canvas.drawPath(path, paint);
+        } finally {
+          paint.delete();
+          path.delete();
+        }
       }
       canvas.restore();
       surface.flush();
@@ -1423,6 +1424,9 @@ export class CanvasKitLayerRenderer {
         : null)
       ?? (primary?.typeface !== this.symbolFallbackTypeface && this.defaultTypeface !== this.symbolFallbackTypeface
         ? observe(this.symbolFallbackTypeface, 'CanvasKit symbol fallback', 'symbol')
+        : null)
+      ?? (isPrintableSign(character)
+        ? observe(this.additionalMathFallbackTypeface, this.additionalMathFallbackFamily ?? 'CanvasKit math fallback', 'symbol')
         : null);
     if (selected) {
       return {
@@ -1581,14 +1585,17 @@ export class CanvasKitLayerRenderer {
     throw new Error('CanvasKit surface를 만들 수 없습니다');
   }
 
-  private selectTextVariants(node: LayerNode, canvas: SkCanvas): void {
+  /** Select replay variants in every leaf and report whether the page supplies its own clear color. */
+  private selectTextVariants(node: LayerNode, canvas: SkCanvas): boolean {
     if (node.kind === 'group') {
-      for (const child of node.children) this.selectTextVariants(child, canvas);
-      return;
+      let hasPageBackground = false;
+      for (const child of node.children) {
+        if (this.selectTextVariants(child, canvas)) hasPageBackground = true;
+      }
+      return hasPageBackground;
     }
-    if ((node.kind === 'clipRect' || node.kind === 'clipPath')) {
-      this.selectTextVariants(node.child, canvas);
-      return;
+    if (node.kind === 'clipRect' || node.kind === 'clipPath') {
+      return this.selectTextVariants(node.child, canvas);
     }
 
     const selected = selectLayerTextVariantsForLeaf(
@@ -1606,10 +1613,15 @@ export class CanvasKitLayerRenderer {
     for (const op of selected) {
       this.selectedTextVariantOps.add(op);
     }
-    const groups = new Set(node.ops.flatMap(op => 'variant' in op && op.variant?.equivalenceGroup
-      ? [op.variant.equivalenceGroup] : []));
+    let hasPageBackground = false;
+    const groups = new Set<string>();
+    for (const op of node.ops) {
+      if (op.type === 'pageBackground') hasPageBackground = true;
+      if ('variant' in op && op.variant?.equivalenceGroup) groups.add(op.variant.equivalenceGroup);
+    }
     for (const op of selected) if ('variant' in op && op.variant?.equivalenceGroup) groups.delete(op.variant.equivalenceGroup);
     if (groups.size > 0) this.unsupportedOps.add('textVariant:noReplayableVariant');
+    return hasPageBackground;
   }
 
   private glyphRunVariantReplayable(op: LayerGlyphRunOp, canvas: SkCanvas): boolean {
@@ -1834,16 +1846,16 @@ export class CanvasKitLayerRenderer {
       } finally { canvas.restore(); }
       return;
     }
-    if (node.kind === 'group') {
+    if (node.kind === 'group' && !this.recordingStaticPicture
+      && this.currentPictureContext && this.currentTreeFingerprint
+      && (node.cacheHint === 'staticSubtree' || node.cacheHint === 'preferVectorRecording')) {
       const recordingBounds = this.staticPictureBounds(node);
       // Print 그림 표본은 실제 장치 CTM에 종속된다. Native와 같이 그 CTM에서
       // 기록하고 재생 때만 역행렬을 상쇄해, cache가 격자를 다시 확대하지 않게 한다.
-      const strokeDeviceMatrix = canvas.getTotalMatrix?.() ?? null;
+      const strokeDeviceMatrix = recordingBounds ? canvas.getTotalMatrix?.() ?? null : null;
       const deviceMatrix = profile === 'print' ? strokeDeviceMatrix : null;
       const inverseMatrix = deviceMatrix ? this.canvasKit.Matrix?.invert(deviceMatrix) : null;
-      if (!this.recordingStaticPicture && this.currentPictureContext && this.currentTreeFingerprint
-        && (node.cacheHint === 'staticSubtree' || node.cacheHint === 'preferVectorRecording')
-        && recordingBounds && (profile !== 'print' || inverseMatrix)) {
+      if (recordingBounds && (profile !== 'print' || inverseMatrix)) {
         const nodeKey = replayFingerprint([node, activeLayer, strokeDeviceMatrix]);
         if (nodeKey) {
           const key = `${this.currentPictureContext}:${profile}:${replayPlane}:${nodeKey}`;
@@ -1915,6 +1927,8 @@ export class CanvasKitLayerRenderer {
           return;
         }
       }
+    }
+    if (node.kind === 'group') {
       for (const child of node.children) {
         this.renderNode(canvas, child, profile, replayPlane, activeLayer);
       }
@@ -2234,7 +2248,7 @@ export class CanvasKitLayerRenderer {
         canvas.restore();
       }
     }
-    this.drawCompoundLine(canvas, x1, y1, x2, y2, style, 1, singlePaintWidth);
+    this.drawCompoundLine(canvas, x1, y1, x2, y2, style, style.strokeOpacity ?? 1, singlePaintWidth);
     // A zero-length straight line has no endpoint direction, matching the producer.
     if (x1 !== x2 || y1 !== y2) this.drawLineArrows(canvas, op.arrowHeads, style, color, width);
   }
@@ -2251,6 +2265,7 @@ export class CanvasKitLayerRenderer {
       strokeColor: style.strokeColor ?? op.lineStyle?.color,
       strokeWidth: op.lineStyle?.width ?? style.strokeWidth,
       strokeDash: op.lineStyle?.dash ?? style.strokeDash,
+      strokeOpacity: op.lineStyle?.strokeOpacity ?? style.strokeOpacity,
       shadow: style.shadow ?? op.lineStyle?.shadow,
     };
 
@@ -3108,7 +3123,7 @@ export class CanvasKitLayerRenderer {
     }
   }
 
-  private recordTextRunCoverageGaps(op: LayerTextRunOp, codePoints: readonly string[]): boolean {
+  private recordTextRunCoverageGaps(op: LayerTextRunOp, codePoints: readonly string[], positionedScript: boolean): boolean {
     const style = op.style ?? {};
     const decorationsAreExternal = op.legacyVisuals?.decorations === 'mirror';
     if (!decorationsAreExternal && style.underline && style.underline !== 'none') {
@@ -3127,7 +3142,7 @@ export class CanvasKitLayerRenderer {
         || (codePoint >= 0xa960 && codePoint <= 0xa97f)
         || (codePoint >= 0xd7b0 && codePoint <= 0xd7ff);
     });
-    const requiresUnsupportedShaping = textRequiresComplexShaping(replayText)
+    const requiresUnsupportedShaping = (!positionedScript && textRequiresComplexShaping(replayText))
       || (textRunHasPaintEffects(style) && hasOldHangul);
     if (requiresUnsupportedShaping) {
       this.unsupportedOps.add('textRun:scriptTextRequiresShaping');
@@ -3227,7 +3242,11 @@ export class CanvasKitLayerRenderer {
       this.unsupportedOps.add('textRun:scriptTextRequiresShaping');
       return;
     }
-    if (this.recordTextRunCoverageGaps(op, replayCodePoints)) return;
+    const singleSyllable = isStackedSyllable(replayText);
+    const positionedScript = !op.isVertical && !op.puaGlyphCandidates?.length
+      && (singleSyllable || isSylotiShapingRun(replayText, replayCodePoints))
+      && replayPositions?.length === replayCodePoints.length + 1 && replayPositions.every(Number.isFinite);
+    if (this.recordTextRunCoverageGaps(op, replayCodePoints, positionedScript)) return;
     const verticalPresentationText = op.isVertical
       && op.orientation !== 'vertical-sideways'
       ? VERTICAL_PRESENTATION_BASE_TEXT.get(replayText)
@@ -3320,6 +3339,7 @@ export class CanvasKitLayerRenderer {
           hasOldHangul = codePoints.some(ch => /[\u1100-\u11ff\ua960-\ua97f\ud7b0-\ud7ff]/.test(ch));
         }
         const candidateFonts = [font];
+        const candidateManagers = [fontManager];
         const candidateFontSources: CanvasKitFontSubstitutionDiagnostic['source'][] = [
           'unregisteredDefault',
         ];
@@ -3327,7 +3347,10 @@ export class CanvasKitLayerRenderer {
           preparedTypeface?.fontFamily ?? this.defaultFontFamily ?? 'CanvasKit default',
         ];
         let candidateGlyphIds: Uint16Array[] = [];
+        let missingSignFont: number | undefined;
+        const visibleMissingSigns = new Set<number>();
         const fallbackSpans: Array<{ start: number; end: number; fontIndex: number }> = [];
+        const wingdingsDiamond = -4;
         let oldHangulTypeface: CanvasKitLocalTypeface | null = null;
         if (hasLayoutPositions) {
           const primaryGlyphIds = font.getGlyphIDs(glyphReplayText, codePoints.length);
@@ -3341,6 +3364,7 @@ export class CanvasKitLayerRenderer {
               adjustFont(fallbackFont, fallback);
               fallbackFonts.push(fallbackFont);
               candidateFonts.push(fallbackFont);
+              candidateManagers.push(fallback.fontManager);
               candidateFontSources.push('missingGlyphFamily');
               candidateFontFamilies.push(fallback.fontFamily ?? 'Declared family fallback');
               candidateGlyphIds.push(fallbackFont.getGlyphIDs(glyphReplayText, codePoints.length));
@@ -3349,16 +3373,21 @@ export class CanvasKitLayerRenderer {
           oldHangulTypeface = hasOldHangul
             ? this.findPreparedTypeface(OLD_HANGUL_FONT_FAMILY)
             : null;
-          for (const candidate of this.ordinaryTextTypefaces(style.fontFamily, style)) {
-            if (candidate.typeface === typeface || !candidate.typeface) continue;
-            if (!codePoints.some((_, index) => candidateGlyphIds.every(ids => (ids[index] ?? 0) === 0))) break;
-            const fallbackFont = this.makeFont(candidate.typeface, fontSize);
-            adjustFont(fallbackFont, candidate);
-            fallbackFonts.push(fallbackFont);
-            candidateFonts.push(fallbackFont);
-            candidateFontSources.push('missingGlyphFamily');
-            candidateFontFamilies.push(candidate.fontFamily ?? 'CanvasKit family fallback');
-            candidateGlyphIds.push(fallbackFont.getGlyphIDs(glyphReplayText, codePoints.length));
+          const hasUnmappedGlyph = () => codePoints.some((_, index) =>
+            candidateGlyphIds.every(ids => (ids[index] ?? 0) === 0));
+          if (hasUnmappedGlyph()) {
+            for (const candidate of this.ordinaryTextTypefaces(style.fontFamily, style)) {
+              if (candidate.typeface === typeface || !candidate.typeface) continue;
+              const fallbackFont = this.makeFont(candidate.typeface, fontSize);
+              adjustFont(fallbackFont, candidate);
+              fallbackFonts.push(fallbackFont);
+              candidateFonts.push(fallbackFont);
+              candidateManagers.push(candidate.fontManager);
+              candidateFontSources.push('missingGlyphFamily');
+              candidateFontFamilies.push(candidate.fontFamily ?? 'CanvasKit family fallback');
+              candidateGlyphIds.push(fallbackFont.getGlyphIDs(glyphReplayText, codePoints.length));
+              if (!hasUnmappedGlyph()) break;
+            }
           }
           if (primaryGlyphIds.some(glyphId => glyphId === 0)
             && this.defaultTypeface !== null
@@ -3367,6 +3396,7 @@ export class CanvasKitLayerRenderer {
             adjustFont(defaultFont, null);
             fallbackFonts.push(defaultFont);
             candidateFonts.push(defaultFont);
+            candidateManagers.push(this.defaultFontManager);
             candidateFontSources.push('missingGlyphDefault');
             candidateFontFamilies.push(this.defaultFontFamily ?? 'CanvasKit default');
             candidateGlyphIds.push(defaultFont.getGlyphIDs(glyphReplayText, codePoints.length));
@@ -3379,13 +3409,31 @@ export class CanvasKitLayerRenderer {
             adjustFont(symbolFont, null);
             fallbackFonts.push(symbolFont);
             candidateFonts.push(symbolFont);
+            candidateManagers.push(null);
             candidateFontSources.push('missingGlyphSymbol');
             candidateFontFamilies.push('CanvasKit symbol fallback');
             candidateGlyphIds.push(symbolFont.getGlyphIDs(glyphReplayText, codePoints.length));
           }
+          // The bundled math face is already loaded. It also supplies a visible
+          // missing-glyph outline on hosts whose body and symbol faces leave gid 0 blank.
+          if (this.additionalMathFallbackTypeface && primaryGlyphIds.includes(0) && codePoints.some((ch, i) =>
+            isPrintableSign(ch) && candidateGlyphIds.every(ids => !ids[i]))) {
+            const signFont = this.makeFont(this.additionalMathFallbackTypeface, fontSize);
+            adjustFont(signFont, null);
+            fallbackFonts.push(signFont);
+            candidateFonts.push(signFont);
+            candidateManagers.push(null);
+            candidateFontSources.push('missingGlyphSymbol');
+            candidateFontFamilies.push(this.additionalMathFallbackFamily ?? 'CanvasKit math fallback');
+            candidateGlyphIds.push(signFont.getGlyphIDs(glyphReplayText, codePoints.length)
+              .map((id, i) => isPrintableSign(codePoints[i]) ? id : 0));
+          }
+          const sourcePoints = op.text.includes('\uf077') ? Array.from(op.text) : null;
           const selectedFontIndices = codePoints.map((codePoint, index) => {
             // 위치/전진은 공통 positions가 소유한다. TAB·공백은 font가 visible gid를 갖고 있어도 글리프 잉크가 아니다.
             if (/^\s$/u.test(codePoint)) return -3;
+            if (sourcePoints?.length === codePoints.length && sourcePoints[index] === '\uf077'
+              && (codePoint === '⬥' || codePoint === '\uf077')) return wingdingsDiamond;
             const code = codePoint.codePointAt(0) ?? 0;
             if (!sourceGlyphIndices.has(index) && ((code >= 0x1100 && code <= 0x11ff)
               || (code >= 0xa960 && code <= 0xa97f)
@@ -3394,9 +3442,21 @@ export class CanvasKitLayerRenderer {
             }
             const candidateIndex = candidateGlyphIds.findIndex(ids => (ids[index] ?? 0) !== 0);
             if (candidateIndex >= 0) return candidateIndex;
+            // A printable sign uses the first visible .notdef only after every
+            // prepared face has failed cmap lookup. Its advance still belongs to the producer.
+            if (isPrintableSign(codePoint)) {
+              missingSignFont ??= candidateFonts.findIndex(candidate => {
+                const bounds = candidate.getGlyphBounds?.(Uint16Array.of(0));
+                return bounds && bounds[2] > bounds[0] && bounds[3] > bounds[1];
+              });
+              if (missingSignFont >= 0) {
+                visibleMissingSigns.add(index);
+                return missingSignFont;
+              }
+            }
             return enclosedPua(code) ? -1 : 0;
           });
-          for (const fontIndex of new Set(selectedFontIndices)) {
+          for (const fontIndex of new Set(selectedFontIndices.filter((_, i) => !visibleMissingSigns.has(i)))) {
             if (fontIndex > 0) {
               this.recordFontSubstitution({
                 requestedFamily: requestedFontFamily || this.defaultFontFamily || 'CanvasKit default',
@@ -3417,7 +3477,7 @@ export class CanvasKitLayerRenderer {
           while (spanStart < codePoints.length) {
             const fontIndex = selectedFontIndices[spanStart];
             let spanEnd = spanStart + 1;
-            if (fontIndex !== -1) {
+            if (fontIndex !== -1 && fontIndex !== wingdingsDiamond) {
               while (spanEnd < codePoints.length && selectedFontIndices[spanEnd] === fontIndex) {
                 spanEnd += 1;
               }
@@ -3431,12 +3491,55 @@ export class CanvasKitLayerRenderer {
           }
         }
 
+        // Shape with the same physical face that will paint the glyph IDs.
+        // Several paint passes can share the cluster offsets and shaped glyphs.
+        let shaped: PositionedGlyphs | null = null;
+        let shapedFont = font;
+        if (positionedScript) {
+          for (const [i, manager] of candidateManagers.entries()) {
+            if (!manager || codePoints.some((ch, j) =>
+              !/[\s\u200c\u200d]/u.test(ch) && !candidateGlyphIds[i][j])) continue;
+            shaped = shapePositionedScript(this.canvasKit, manager, codePoints, replayPositions!,
+              fontSize, ratio, !!style.bold, !!style.italic, CanvasKitLayerRenderer.MAX_SHAPED_TEXT_WIDTH,
+              CanvasKitLayerRenderer.MAX_TEXT_RUN_CODE_POINTS, singleSyllable);
+            if (shaped) {
+              shapedFont = candidateFonts[i];
+              // An isolated base uses the HWP cell advance, as in native nominal replay.
+              // Inside a stack, SkParagraph owns both the consonant and vowel advances.
+              if (singleSyllable && codePoints.length === 1 && shaped.glyphs.length === 1) {
+                const advance = replayPositions![1] - replayPositions![0];
+                const natural = shapedFont.getGlyphWidths(shaped.glyphs)[0];
+                if (advance > 0 && natural > advance + 0.25) {
+                  const bounds = shapedFont.getGlyphBounds(shaped.glyphs);
+                  const inkWidth = bounds[2] - bounds[0];
+                  const boxScale = Math.max(0.1, advance / natural);
+                  const scale = inkWidth > 0 ? Math.min(1, Math.max(boxScale, advance / inkWidth)) : boxScale;
+                  shapedFont.setScaleX(ratio * scale);
+                  shaped.positions[0] += (advance - natural * scale) / 2;
+                }
+              }
+              break;
+            }
+          }
+          if (!shaped) {
+            this.unsupportedOps.add('textRun:scriptTextRequiresShaping');
+            return;
+          }
+        }
         const drawPass = (
           fillPaint: SkPaint,
           offsetX = 0,
           offsetY = 0,
           strokePaint?: SkPaint,
         ) => {
+          if (shaped) {
+            const range = { start: 0, length: glyphReplayText.length };
+            this.drawCachedGlyphs(canvas, shaped.glyphs, shaped.positions, originX + offsetX,
+              originY + baselineShift + offsetY, shapedFont, fillPaint, range);
+            if (strokePaint) this.drawCachedGlyphs(canvas, shaped.glyphs, shaped.positions,
+              originX + offsetX, originY + baselineShift + offsetY, shapedFont, strokePaint, range);
+            return;
+          }
           if (verticalPresentationText !== undefined) {
             const selectedFont = hasLayoutPositions
               ? candidateFonts[fallbackSpans[0]?.fontIndex ?? 0] ?? font!
@@ -3521,6 +3624,25 @@ export class CanvasKitLayerRenderer {
           let hasMissingGlyph = false;
           for (const { start: runStart, end: runEnd, fontIndex } of fallbackSpans) {
             if (fontIndex === -3) continue;
+            if (fontIndex === wingdingsDiamond) {
+              // implicit_symbol.rs의 원 글꼴 좌표. 가로 장평과 paint pass의 이동만 적용한다.
+              const x = originX + replayPositions![runStart] + offsetX;
+              const y = originY + baselineShift + offsetY;
+              const sy = fontSize / 2048;
+              const sx = sy * ratio;
+              const path = this.createCommandPath([
+                { type: 'moveTo', x: x + 173 * sx, y: y - 740 * sy },
+                { type: 'lineTo', x: x + 592 * sx, y: y - 1159 * sy },
+                { type: 'lineTo', x: x + 1010 * sx, y: y - 740 * sy },
+                { type: 'lineTo', x: x + 592 * sx, y: y - 321 * sy },
+                { type: 'closePath' },
+              ]);
+              try {
+                canvas.drawPath(path, fillPaint);
+                if (strokePaint) canvas.drawPath(path, strokePaint);
+              } finally { path.delete(); }
+              continue;
+            }
             if (fontIndex === -2) {
               if (!this.renderShapedScriptText(
                 canvas,
@@ -3641,7 +3763,7 @@ export class CanvasKitLayerRenderer {
               runGlyphIds[index - runStart] = glyphId;
               runPositions[(index - runStart) * 2] = replayPositions![index];
               runPositions[(index - runStart) * 2 + 1] = baselineShift;
-              hasMissingGlyph ||= glyphId === 0;
+              hasMissingGlyph ||= glyphId === 0 && !visibleMissingSigns.has(index);
             }
             this.drawCachedGlyphs(canvas,
               runGlyphIds,
@@ -4614,6 +4736,10 @@ export class CanvasKitLayerRenderer {
 
   private drawCachedGlyphs(canvas: SkCanvas, glyphs: Uint16Array, positions: Float32Array, x: number, y: number, font: Font, paint: SkPaint,
     range?: { start: number; length: number }): void {
+    // Keep fractional glyph origins from the layout. Slight hinting aligns
+    // horizontal strokes while preserving their spacing along the baseline.
+    font.setSubpixel(true);
+    font.setHinting(this.canvasKit.FontHinting.Slight);
     const fontKey = this.textBlobFontKey(font);
     const runKey = fontKey ? replayFingerprint([glyphs, positions]) : null;
     if (!fontKey || !runKey || !this.canvasKit.TextBlob?.MakeFromRSXformGlyphs || typeof canvas.drawTextBlob !== 'function') {
@@ -4652,12 +4778,28 @@ export class CanvasKitLayerRenderer {
     const candidates = [primary];
     const seen = new Set<Typeface | null>([primary.typeface]);
     for (const family of ordinaryTextFontFamilies(fontFamily ?? '')) {
-      const candidate = this.findPreparedTypeface(family, style);
-      if (!candidate?.typeface || seen.has(candidate.typeface)) continue;
-      seen.add(candidate.typeface);
-      candidates.push(candidate);
+      for (const candidate of [...this.preparedLocalTypefaces(family, style), this.findPreparedTypeface(family, style)]) {
+        if (!candidate?.typeface || seen.has(candidate.typeface)) continue;
+        seen.add(candidate.typeface);
+        candidates.push(candidate);
+      }
     }
     return candidates;
+  }
+
+  /** 원본 family/style 분할 후보 중 실제 준비를 마친 프로그램만 같은 순서로 소비한다. */
+  private preparedLocalTypefaces(family: string, style?: LayerTextStyle): CanvasKitLocalTypeface[] {
+    return resolveRendererLocalFontCandidates(family, hostFontStyle(style)).flatMap(record => {
+      const prepared = this.localTypefaces.get(localFontFaceKey(record));
+      return prepared ? [prepared] : [];
+    });
+  }
+
+  private preparedLocalFamily(family: string, style?: LayerTextStyle): CanvasKitLocalTypeface | null {
+    const candidates = this.preparedLocalTypefaces(family, style);
+    if (candidates.length === 0) return null;
+    return candidates.length === 1 ? candidates[0] : { ...candidates[0],
+      paragraphTypefaces: candidates.map(candidate => candidate.typeface) };
   }
 
   private resolvePreparedTypeface(fontFamily: string | undefined, style?: LayerTextStyle): CanvasKitLocalTypeface | null {
@@ -4666,8 +4808,7 @@ export class CanvasKitLayerRenderer {
       // A document substitute is an actual font candidate. Do not truncate it
       // before local/host preparation and silently choose a bundled primary alias.
       for (const family of families) {
-        const record = resolveRendererLocalFont(family, hostFontStyle(style));
-        const prepared = record ? this.localTypefaces.get(localFontFaceKey(record)) : null;
+        const prepared = this.preparedLocalFamily(family, style);
         if (prepared) return prepared;
       }
       for (const family of families) {
@@ -4678,8 +4819,7 @@ export class CanvasKitLayerRenderer {
     }
     const key = normalizedFontFamily(fontFamily);
     if (!key) return null;
-    const record = resolveRendererLocalFont(primaryFontFamily(fontFamily), hostFontStyle(style));
-    let local = record ? this.localTypefaces.get(localFontFaceKey(record)) ?? null : null;
+    let local = this.preparedLocalFamily(primaryFontFamily(fontFamily), style);
     if (!hasHostFontProvider()) {
       local = closestLocalFontStyle(local,
         [...this.localTypefaces.values()].filter(candidate =>
@@ -4708,11 +4848,14 @@ export class CanvasKitLayerRenderer {
   private findPreparedFamilyFallbacks(fontFamily: string | undefined, style?: LayerTextStyle): CanvasKitLocalTypeface[] {
     const selected: CanvasKitLocalTypeface[] = [];
     const visited = new Set<Typeface>();
-    for (const family of parseCssFontFamilyList(fontFamily ?? '').slice(1)) {
-      const prepared = this.findPreparedTypeface(family, style);
-      if (!prepared?.typeface || visited.has(prepared.typeface)) continue;
-      visited.add(prepared.typeface);
-      selected.push(prepared);
+    const primary = this.findPreparedTypeface(fontFamily, style)?.typeface;
+    if (primary) visited.add(primary);
+    for (const family of parseCssFontFamilyList(fontFamily ?? '')) {
+      for (const prepared of [...this.preparedLocalTypefaces(family, style), this.findPreparedTypeface(family, style)]) {
+        if (!prepared?.typeface || visited.has(prepared.typeface)) continue;
+        visited.add(prepared.typeface);
+        selected.push(prepared);
+      }
     }
     return selected;
   }
@@ -5591,7 +5734,7 @@ export class CanvasKitLayerRenderer {
       paint.delete?.();
     }
     if (style?.strokeColor && (style.strokeWidth ?? 0) > 0) {
-      const paint = this.makeStrokePaint(style.strokeColor, this.deviceStrokeWidth(canvas, style.strokeWidth ?? 1), style.opacity);
+      const paint = this.makeStrokePaint(style.strokeColor, this.deviceStrokeWidth(canvas, style.strokeWidth ?? 1), style.strokeOpacity ?? style.opacity);
       try {
         this.drawStrokeWithDash(style.strokeDash, paint, () => draw(paint), undefined, style.strokeWidth ?? 1);
       } finally {
@@ -5655,6 +5798,14 @@ export class CanvasKitLayerRenderer {
       MakeRadialGradient?: (...args: unknown[]) => unknown;
     };
     const gradientType = gradient.gradientType ?? 1;
+    if (gradientType === 3 && gradient.conicalCenter) {
+      const [cx, cy] = gradient.conicalCenter;
+      const half = positions.map(t => t / 2);
+      const rgba = shaderColors.map(color => new Float32Array(color));
+      return this.canvasKit.Shader.MakeSweepGradient(cx, cy,
+        [...rgba, ...rgba.slice().reverse()], [...half, ...half.slice().reverse().map(t => 1 - t)],
+        this.canvasKit.TileMode.Clamp);
+    }
     if (gradientType === 4) {
       const cx = bounds.x + bounds.width * ((gradient.centerX ?? 50) / 100);
       const cy = bounds.y + bounds.height * ((gradient.centerY ?? 50) / 100);
@@ -5825,8 +5976,8 @@ export class CanvasKitLayerRenderer {
     }
     for (const head of heads ?? []) {
       const path = this.createCommandPath(head.commands, 0, 0);
-      const fill = this.makeFillPaint(head.filled ? color : '#ffffff');
-      const outline = head.filled ? null : this.makeStrokePaint(color, Math.max(0.5, width * 0.3), 1);
+      const fill = this.makeFillPaint(head.filled ? color : '#ffffff', style.strokeOpacity);
+      const outline = head.filled ? null : this.makeStrokePaint(color, Math.max(0.5, width * 0.3), style.strokeOpacity);
       try {
         canvas.drawPath(path, fill);
         if (outline) canvas.drawPath(path, outline);

@@ -503,6 +503,10 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
     let mut word_metrics = std::collections::BTreeMap::new();
     let mut attached_word_metrics = std::collections::BTreeMap::new();
     let spaces = separator_spaces::classify_with_storage(&atoms, &chars, storage)?;
+    // 문단 끝 공백 걸기는 줄 머리 글자처럼 취급 표 하나와 공백뿐인 문단에만 쓴다.
+    // 표 앞 공백·가시 글자·다른 글자처럼 취급 개체(두 번째 표 등)가 있으면 넘친
+    // 끝 공백은 다음 줄로 넘어가 그 줄 높이를 정한다(한/글 2020 Print 실측).
+    let hang_paragraph_tail = crate::renderer::tac_table_host_text_is_line_tail(para);
     let mut index = 0;
     while index < atoms.len() {
         let Atom::Box(first) = &atoms[index] else {
@@ -530,6 +534,7 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
             continue;
         };
         let start = first_range.start;
+        let mut end = start;
         let mut metrics = RowMetrics::default();
         while let Some(Atom::Box(item)) = atoms.get(index) {
             let InlineFlowContent::Text { range, .. } = &item.content else {
@@ -538,6 +543,7 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
             if !word.contains(&range.start) {
                 break;
             }
+            end = range.end;
             metrics = metrics.with(item);
             index += 1;
         }
@@ -545,8 +551,16 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
         if let Some(Atom::Box(next)) = atoms.get(index) {
             if matches!(next.content, InlineFlowContent::Table { .. }) {
                 // 구분 공백 없이 붙은 TAC는 앞 어절의 수용 후보에 속한다.
-                // 후보가 한 줄보다 크면 새 줄에서 개체 앞 경계를 분리한다.
-                storage.insert_tree_map(&mut attached_word_metrics, start, metrics.with(next))?;
+                // 글자의 줄 끝을 허용하는 문단은 결합 폭이 한 줄보다 크면 표 앞에서 나눈다.
+                let can_break = super::composer::can_break_after_text_token(
+                    &chars[start..end],
+                    style.korean_break_unit,
+                );
+                storage.insert_tree_map(
+                    &mut attached_word_metrics,
+                    start,
+                    (metrics.with(next), can_break),
+                )?;
             }
         }
     }
@@ -579,7 +593,8 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
     let mut float_tail_hang: Option<usize> = None;
     // 이 줄에서 건 꼬리 공백이 시작하는 줄 안 위치.
     let mut float_tail_hung_from: Option<usize> = None;
-    for atom in atoms {
+    let atom_count = atoms.len();
+    for (index, atom) in atoms.into_iter().enumerate() {
         match atom {
             Atom::Float(exclusion) => {
                 // 후행 anchor가 선행 텍스트/표를 소급 이동시키지 않는다.
@@ -641,11 +656,12 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                     float_tail_hang = None;
                     float_tail_hung_from = None;
                 }
-                // 부동 앵커만 뒤에 남은 꼬리 공백은 일반 글줄의 공백 걸기를 따른다(#7168·#8639).
+                // 부동 앵커 또는 줄 머리의 표 뒤 꼬리 공백은 일반 글줄의 공백 걸기를 따른다.
                 // 넘친 첫 공백을 줄 끝에 걸고, 바로 앞이 글자나 글자처럼 개체면 하나 더 건다.
                 // 나머지는 다음 줄로 넘긴다. 한/글은 이 공백 글자 크기로 다음 줄 높이를 정한다.
                 if let InlineFlowContent::Text { range, .. } = &item.content {
-                    if spaces.float_tail.contains(&range.start)
+                    if (spaces.float_tail.contains(&range.start)
+                        || (hang_paragraph_tail && spaces.trailing.contains(&range.start)))
                         && row_metrics.width + item.width > row_width + 0.01
                         && separator_spaces::has_flow_content(&row, &chars)
                     {
@@ -673,7 +689,9 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                             row_metrics = row_metrics.with(&item);
                             storage.push(&mut row, item)?;
                             float_tail_hang = Some(left - 1);
-                            if left == 1 {
+                            // 마지막 공백까지 이 줄이 소유하면 문단 끝 정렬을 적용한다.
+                            // 그래야 줄 안에 들어간 밑줄 공백이 정렬 폭에 남는다(#497).
+                            if left == 1 && index + 1 < atom_count {
                                 let Some(()) = finish_row_with_storage(
                                     &mut result,
                                     &mut row,
@@ -739,11 +757,10 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                         InlineFlowContent::Text { range, .. } if cut == range.end));
                 // A separator consumed by a soft wrap remains in the source
                 // row. It must not create a whitespace-only row before the
-                // next word/table, nor after the last flow content of the
-                // paragraph (Hancom hangs trailing whitespace). Space-only
-                // paragraphs and authored breaks retain their real line boxes.
+                // next word/table. Space-only paragraphs and authored breaks
+                // retain their real line boxes.
                 if matches!(&item.content, InlineFlowContent::Text { range, .. }
-                    if spaces.wrap.contains(&range.start) || spaces.trailing.contains(&range.start))
+                    if spaces.wrap.contains(&range.start))
                     && row_metrics.width + item.width > row_width + 0.01
                     && !first_overhang_space
                     && !keep_oversized_space
@@ -776,7 +793,12 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                 let lookahead = match &item.content {
                     InlineFlowContent::Text { range, .. } => attached_word_metrics
                         .get(&range.start)
-                        .copied()
+                        .filter(|(metrics, can_break)| {
+                            // 글자 뒤에서 줄을 나눌 수 있으면 남은 폭에 표까지
+                            // 들어갈 때만 합쳐 본다. 표가 넘쳐도 끝 글자는 앞 줄을 소유한다.
+                            !can_break || row_metrics.width + metrics.width <= row_width + 0.01
+                        })
+                        .map(|(metrics, _)| *metrics)
                         .or_else(|| {
                             word_metrics
                                 .get(&range.start)
@@ -846,6 +868,17 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
             }
         }
     }
+    let paragraph_end_trailing = alignment::paragraph_end_aligned_trailing_spaces(
+        &row,
+        &chars,
+        style.alignment,
+        |char_style| {
+            styles
+                .char_styles
+                .get(char_style as usize)
+                .is_some_and(|cs| cs.underline != crate::model::style::UnderlineType::None)
+        },
+    );
     let Some(()) = finish_row_with_storage(
         &mut result,
         &mut row,
@@ -853,7 +886,11 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
         &exclusions,
         style,
         frame.dpi,
-        RowEnding::ParagraphEnd(&chars),
+        RowEnding::ParagraphEnd {
+            chars: &chars,
+            trailing_spaces: paragraph_end_trailing,
+            mark_font_size: super::unstored_control_paragraph_end_font_size(para, styles),
+        },
         float_tail_hung_from,
         storage,
     )?
@@ -919,6 +956,14 @@ fn finish_row_with_storage<S: crate::storage::Storage>(
             .map(|item| item.width)
             .sum::<f64>();
     }
+    // 문단 끝 줄은 호출자가 정한 말미 공백만 정렬 폭에서 뺀다. 상자의 전진량은
+    // 그대로 두어 글자 원점·커서 위치는 바뀌지 않는다.
+    row_metrics.width -= row
+        .iter()
+        .rev()
+        .take(ending.paragraph_end_trimmed_boxes())
+        .map(|item| item.width)
+        .sum::<f64>();
     let row_horizontal = paragraph_row_horizontal(horizontal, style, plan.boxes.is_empty());
     let Some((mut x, y, carved, available_width)) = row_geometry_with_storage(
         row_metrics,
@@ -957,11 +1002,20 @@ fn finish_row_with_storage<S: crate::storage::Storage>(
         .then_some(item.height)
     };
     let hung_from = hung_from.unwrap_or(row.len()).min(row.len());
+    // 저장 줄 없는 개체 전용 문단의 마지막 표 줄은 문단 나눔 표시가
+    // 뒤 간격의 글자 크기를 정한다. 표 자체의 높이와 기준선은 그대로 쓴다.
+    let spacing_fallback = match ending {
+        RowEnding::ParagraphEnd {
+            mark_font_size: Some(size),
+            ..
+        } if has_table && size > 0.0 => size,
+        _ => plan.fallback_font_size,
+    };
     let row_font_size = row[..hung_from]
         .iter()
         .filter_map(spacing_font)
         .reduce(f64::max)
-        .unwrap_or(plan.fallback_font_size);
+        .unwrap_or(spacing_fallback);
     let row_font_size = row[hung_from..]
         .iter()
         .filter_map(spacing_font)
@@ -1141,6 +1195,10 @@ pub(crate) fn supports_square_float_host(para: &Paragraph) -> bool {
             Control::Shape(shape) => {
                 super::composer::control_is_square_float_object(control)
                     && super::composer::shape_caption_for_layout(shape).is_none()
+            }
+            Control::Equation(equation) => {
+                !equation.common.treat_as_char
+                    && equation.common.text_wrap == crate::model::shape::TextWrap::Square
             }
             Control::SectionDef(_)
             | Control::ColumnDef(_)
@@ -1454,11 +1512,18 @@ pub(crate) fn plan_square_table_host(
     if !uses_stored_rows
         && !uncached
         && rows.len() == para.line_segs.len()
-        && rows.iter().zip(&para.line_segs).all(|(row, source)| {
-            row.column_start == source.column_start && row.segment_width == source.segment_width
-        })
+        && rows
+            .iter()
+            .zip(&para.line_segs)
+            .enumerate()
+            .all(|(index, (row, source))| {
+                row.text_start == para.line_seg_text_start(index)
+                    && row.column_start == source.column_start
+                    && row.segment_width == source.segment_width
+            })
     {
-        // 같은 물리 구간의 저장 줄은 기존 소유자에게 남긴다.
+        // 같은 물리 상자에서도 문자 경계가 바뀌면 현재 계획을 fit과 배치에 전달한다.
+        // 원문 문자 소속까지 같은 저장 줄만 기존 소유자에게 남긴다.
         return None;
     }
     // 글자 없는 host 의 줄 하나는 개체 조판 부호의 글자 모양까지 든 가장 큰 글자로 높이를

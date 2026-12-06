@@ -1,0 +1,63 @@
+{
+  "platform": "macos",
+  "source_head": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "nativeSourceHead": "9d7c6cdfbb146a655b0615fd7e74dc6861d78b6c",
+  "nativeRebuilt": true,
+  "architecture": "arm64",
+  "rustTarget": "aarch64-apple-darwin",
+  "flutterRevision": "90673a4eef275d1a6692c26ac80d6d746d41a73a",
+  "engineRevision": "6c0baaebf70e0148f485f27d5616b3d3382da7bf",
+  "frameworkSha256": "a24a125dabb0d098e6ffd10c2e8b343cb9e173a52cb1fe3b87c2b0b73223e7d9",
+  "targetSdkCompileLinkVerified": true,
+  "metalProducerReadbackVerified": true,
+  "cvTerminalStatusVerified": true,
+  "metalViewAnimationPolicyVerified": true,
+  "metalTileGroupBridgeVerified": true,
+  "metalTileGroupGpuPresentationVerified": false,
+  "consumerGpuCompletionVerified": false,
+  "flutterConsumerSamplingVerified": false,
+  "sdk": "MacOSX.sdk",
+  "step_exits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "artifacts": {
+    "native": {
+      "sha256": "72d44270a783327c6eeea6d58a75573aaba96d425fb449e736e07b1b2fe2469a",
+      "bytes": 181932888
+    },
+    "plugin": {
+      "sha256": "e231fc909cd7a5666184f32043f075723f7336b56706e802b4947f84dc4c59da",
+      "bytes": 925160
+    },
+    "bridge": {
+      "sha256": "fec80b7da8de41fe32c1e4c9a1a4980418102e4f87604dc57ee0bde3b1520db0",
+      "bytes": 81864
+    },
+    "cvCloseStatus": {
+      "sha256": "b52e6d38f680dfa4970623bb41096be139dfd0c1a45050275db8a4f863f7c967",
+      "bytes": 929864
+    },
+    "metalViewAnimationPolicy": {
+      "sha256": "a7f73a3b23b94e1c5a0c46ae21751dacb9907c77d6fd83e97343dcbb331aa9ab",
+      "bytes": 931328
+    },
+    "metalTileGroupBridge": {
+      "sha256": "b26ff0c7390ca62355dc513c617c55080be8ebc89e05f3cc49aeb6ab549b5874",
+      "bytes": 975656
+    }
+  },
+  "receipt_sha256": "a25c2300bf8bcbf66291929140dc36de78ac5820de7c4532102a8ea769cb8a06",
+  "producer_receipt_sha256": "c0011facd879b1a5e309cf72aade7f26e28860a4492cb338a557228bf0314bc2"
+}

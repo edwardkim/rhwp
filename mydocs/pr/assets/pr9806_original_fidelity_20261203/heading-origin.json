@@ -1,0 +1,50 @@
+{
+  "input": "samples/issue9698/tac_table_after_decoration.hwp",
+  "reference_pdf": "pdf/issue9698/tac_table_after_decoration-2020.pdf",
+  "page": 1,
+  "dpi": 96,
+  "measurement": "Hancom Print PDF bbox xMin converted from points; RHWP render tree text-run bbox",
+  "pdf_word_start_x_px": {
+    "경상남도": "315.029",
+    "산청군의회인사위원회위원장": "406.180"
+  },
+  "render_tree_text_run_px": {
+    "devel_native": {
+      "x": 280.2,
+      "y": 336.2,
+      "w": 437.9,
+      "h": 20.0
+    },
+    "final_native": {
+      "x": 315.6,
+      "y": 336.2,
+      "w": 402.5,
+      "h": 20.0
+    },
+    "final_wasm": {
+      "x": 315.6,
+      "y": 336.2,
+      "w": 402.5,
+      "h": 20.0
+    }
+  },
+  "source_records": {
+    "paragraph_text_utf16": "'\\x0b漠杳\\x00\\x00\\x00\\x00\\x0b                            경상남도 산청군의회인사위원회위원장 귀하\\x0b氠瑢\\x00\\x00\\x00\\x00\\x0b\\r'",
+    "controls": [
+      {
+        "utf16": 0,
+        "tag": 11,
+        "type_bytes": "206f7367"
+      },
+      {
+        "utf16": 57,
+        "tag": 11,
+        "type_bytes": "206c6274"
+      }
+    ],
+    "stored_line_utf16_starts": [
+      0,
+      57
+    ]
+  }
+}

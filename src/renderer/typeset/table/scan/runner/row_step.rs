@@ -324,6 +324,16 @@ impl TypesetEngine {
                         self.dpi,
                     );
                     let closing_box = rest - v.unreserved_outer_bottom - fragment_bottom_inset;
+                    // 저장 HWPX의 자리차지 어울림 표도 noAdjust가 지정한
+                    // 물리 하단에 내용이 들어오면 해당 행을 이 쪽에서 닫는다.
+                    let stored_closing_frame = st.profile.hwp5_stored_pagination_layout()
+                        || (st.profile.hwpx_stored_layout()
+                            && (table.attr | table.raw_table_record_attr) & 0x08 != 0
+                            && crate::renderer::float_placement::square_float_outer_margin_top_hu(
+                                table,
+                            )
+                            .is_some()
+                            && layout_engine.table_uses_stored_fragment_coordinates(table));
                     if v.is_continuation
                         && !source_certified_band
                         && !table::scan::row::retains_blank_tail(&probe, visible_height, rest)
@@ -336,7 +346,7 @@ impl TypesetEngine {
                             .iter()
                             .any(|cell| cell.row as usize == r && cell.row_span <= 1)
                         && visible_height <= closing_box
-                        && st.profile.hwp5_stored_pagination_layout()
+                        && stored_closing_frame
                         && !st.profile.session_edited()
                     {
                         consumed += cs_before + closing_box;
@@ -452,7 +462,10 @@ impl TypesetEngine {
             // (`cut_row_h`)로 자르되, #3820의 native HWP5 rewind 형상에서 온전한
             // 행을 남길지 판단할 때는 renderer가 paint할 footprint를 사용한다.
             let row_start_cut: &[usize] = if r == cursor_row { &start_cut } else { &[] };
-            let row_total = row_query.whole_row_height(row_start_cut, whole_row_fit_h);
+            let row_total = v
+                .deferred_opening_row_height
+                .filter(|_| r == cursor_row)
+                .unwrap_or_else(|| row_query.whole_row_height(row_start_cut, whole_row_fit_h));
             // 온전한 행 후보에는 rowspan 잔여 내용도 예약한다. 아래에서 실제
             // end_cut을 선택하면 row_cut_content_height로 분할 높이를 다시 측정하고,
             // 렌더러도 같은 end_cut을 받아 잔여 전체 높이 보정을 생략한다.
@@ -769,13 +782,28 @@ impl TypesetEngine {
             // Stored vpos-frame resets are source-owned physical fragment boundaries.
             // First take the ordinary budget cut, then extend only to the end of
             // the recorded source frame when that exact CellUnit boundary is known.
-            let (mut res, mut budget) = layout_engine.advance_row_cut_for_physical_band(
-                table,
-                r,
-                row_start_cut,
-                (avail_for_rows - consumed - cs_before + source_cell_rounding_slack).max(0.0),
-                styles,
-            );
+            let stored_nested_page_band = (!start_cut_is_block)
+                .then_some(v.reflow_blank_avail_for_rows)
+                .flatten()
+                .and_then(|limit| {
+                    layout_engine.advance_stored_nested_page_band(
+                        table,
+                        r,
+                        row_start_cut,
+                        (limit.min(avail_for_rows) - consumed - cs_before).max(0.0),
+                        v.remaining_child_row,
+                        styles,
+                    )
+                });
+            let (mut res, mut budget) = stored_nested_page_band.unwrap_or_else(|| {
+                layout_engine.advance_row_cut_for_physical_band(
+                    table,
+                    r,
+                    row_start_cut,
+                    (avail_for_rows - consumed - cs_before + source_cell_rounding_slack).max(0.0),
+                    styles,
+                )
+            });
             if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                 eprintln!(
                     "DIAG_SCAN CUT_BASE r={} cursor={} avail={:.3} prior={:.3} cs={:.3} padding={:.3} content_budget={:.3} cut_budget={:.3} height={:.3} fully={} end_cut={:?}",
@@ -906,6 +934,47 @@ impl TypesetEngine {
                 r, budget, padding, res.consumed_height, res.fully_consumed, res.end_cut
             );
             }
+            // 한 쪽의 기존 각주 위에서 가른 첫 조각은 표의 종료 바깥 여백을
+            // 아직 소비하지 않는다. 칸 모두의 저장 되감김이 선언 상자를 닫고
+            // 그 상자가 각주 영역 전에 들어갈 때에만 원본 컷과 물리 높이를 받는다.
+            let existing_note_opening_band = (!is_continuation
+                && cursor_row == 0
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && st.profile.hwp5_stored_pagination_layout()
+                && !st.profile.session_edited()
+                && !v.source_frame_origin_unverified
+                && v.existing_note_opening_rows.is_some()
+                && v.unreserved_outer_bottom > 0.0
+                && res.consumed_height > 0.0
+                && !res.fully_consumed)
+                .then(|| {
+                    layout_engine.stored_joint_row_opening_height(
+                        table,
+                        r,
+                        whole_row_fit_h,
+                        row_start_cut,
+                        &res.end_cut,
+                        styles,
+                    )
+                })
+                .flatten()
+                .filter(|height| {
+                    let frame_end = consumed + cs_before + height;
+                    frame_end > avail_for_rows
+                        && frame_end <= avail_for_rows + v.unreserved_outer_bottom
+                        && frame_end <= v.avail_for_rows
+                        && v.existing_note_opening_rows
+                            .is_some_and(|rows| frame_end <= rows)
+                });
+            if let Some(height) = existing_note_opening_band {
+                consumed += cs_before + height;
+                end_row = r + 1;
+                split_end_limit = res.consumed_height;
+                split_end_cut = res.end_cut;
+                end_row_height_override = Some(height);
+                return false;
+            }
             // Native HWP5의 empty-host → 1×1 child → 내부 표 형상은 child 본문의
             // 앞 몇 줄만 쪽 끝에 두면 실제 ink가 다음 internal table보다 한 쪽 먼저
             // 누출한다. 선행 묶음 전체가 새 본문에는 들어가는 경우에만, 현재 row를
@@ -992,6 +1061,38 @@ impl TypesetEngine {
                 }
             }
             if res.fully_consumed {
+                // 온전한 끝 행이 저장 쪽의 하단을 넘으면 같은 컷이 수용한
+                // 내용으로 물리 상자를 닫는다. 선언의 빈 잔여는 다음 쪽으로 넘기지 않는다.
+                let closing_band = (v.blank_row_available_height() - consumed - cs_before).max(0.0);
+                if v.owns_continued_source_bottom
+                    && is_continuation
+                    && r == cursor_row
+                    && r + 1 == row_count
+                    && !start_cut_is_block
+                    && !row_start_cut.is_empty()
+                    && !rowspan_touched[r]
+                    && row_total > closing_band
+                    && res.consumed_height > 0.0
+                    && layout_engine.row_aligned_content_bottom(
+                        table,
+                        r,
+                        res.consumed_height + padding,
+                        closing_band,
+                        styles,
+                    ) <= closing_band
+                {
+                    if std::env::var_os("RHWP_DIAG_SCAN").is_some() {
+                        eprintln!(
+                            "DIAG_SCAN CLOSING_SOURCE_BAND r={r} physical={closing_band:.6} content={:.6}",
+                            res.consumed_height + padding
+                        );
+                    }
+                    plain_cut_owns_blank_band = true;
+                    consumed += cs_before + closing_band;
+                    end_row = r + 1;
+                    end_row_height_override = Some(closing_band);
+                    return false;
+                }
                 // 선언 첫 조각과 실제 본문 잔여가 같은 끝을 증언하면,
                 // 완결한 행 내용은 그 상자 안에서 닫는다. 후속 쪽에서
                 // 이 행의 빈 선언 꼬리를 다시 소비하지 않는다.
@@ -1446,6 +1547,19 @@ impl TypesetEngine {
             // 분할 행의 표시 높이(per-cell content+visible pad). advance_row_cut 의
             // consumed_height 는 패딩을 제외하므로, 좁은 #2439 strict 경로의 orphan
             // 판정은 렌더러가 실제로 그리는 이 높이를 사용한다(content 24px + pad 3.8px).
+            if !res.fully_consumed && !res.hit_hard_break && !rowspan_touched[r] {
+                let available = (v.blank_row_available_height() - consumed - cs_before).max(0.0);
+                if let Some(band) = layout_engine.reflow_nested_opening_minimum_band(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    available,
+                    styles,
+                ) {
+                    res.physical_height = Some(band.parent_height);
+                }
+            }
             let split_total = saved_opening_frame_height.unwrap_or_else(|| {
                 res.physical_height.unwrap_or_else(|| {
                     layout_engine.row_cut_content_height(
@@ -1668,9 +1782,57 @@ impl TypesetEngine {
                     )
                 })
                 .flatten();
-            let split_total = plain_cut_frame.unwrap_or(split_total);
+            // A complete text cell may start the row in the remaining body
+            // band while the independent picture moves with its empty anchor.
+            let remaining_band = (avail_for_rows - consumed - cs_before).max(0.0);
+            let picture_opening_box = (r > cursor_row
+                && row_start_cut.is_empty()
+                && !rowspan_touched[r]
+                && !table.common.treat_as_char
+                && mt.allows_row_break_split()
+                && !res.hit_hard_break
+                && res.end_cut.contains(&0)
+                && split_total <= remaining_band
+                && layout_engine.row_cut_separates_text_from_unstored_picture(
+                    table,
+                    r,
+                    &res.end_cut,
+                    styles,
+                ))
+            .then_some(remaining_band);
+            let split_total = plain_cut_frame
+                .or(picture_opening_box)
+                .unwrap_or(split_total);
             let row_split_min_keep_uses_painted_height =
                 row_split_min_keep_uses_painted_height || plain_cut_frame.is_some();
+            // [#8688] 남은 공간에 들지 않는 자리차지 그림 앞에서 멈춘 컷은 고아 줄 문턱과
+            // 무관하게 글줄을 현재 조각에 남긴다(한/글 Print: 18.4px 띠 + 다음 쪽 그림 조각).
+            let deferred_picture_band_keep = mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && res.consumed_height > 0.5
+                && layout_engine.row_cut_ends_before_deferred_picture(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    styles,
+                );
+            // 한/글은 그 쪽 끝 조각을 내용과 칸 선언 중 큰 높이로 닫되 쪽 바닥을 넘기지 않는다
+            // (#8472 선언 2648HU → 198.6px, 합성 선언 5000HU → 66.7px; 선언이 작으면 내용 18.4px).
+            let (split_total, source_blank_band) =
+                if deferred_picture_band_keep && row_start_cut.is_empty() {
+                    let declared = table
+                        .cells
+                        .iter()
+                        .filter(|cell| cell.row as usize == r && cell.row_span == 1)
+                        .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
+                        .fold(0.0f64, f64::max);
+                    let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
+                    let band = split_total.max(declared.min(band_rest));
+                    (band, Some(band).filter(|band| *band > split_total))
+                } else {
+                    (split_total, source_blank_band)
+                };
             let stored_page_reset_keep = mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && res.consumed_height > 0.5
@@ -1739,8 +1901,10 @@ impl TypesetEngine {
                 && (defer_single_unit_row_start
                     || (!cellbreak_complete_unit_keep
                         && !plain_paragraph_keep_contract
+                        && picture_opening_box.is_none()
                         && !complete_list_item_keep
                         && !stored_page_reset_keep
+                        && !deferred_picture_band_keep
                         && !stored_plain_reset_boundary_keep
                         && !landscape_boundary_band_keep
                         && !stored_zero_origin_rewind_keep
@@ -2023,6 +2187,7 @@ impl TypesetEngine {
                     plain_cut_owns_blank_band |= physical - content > roundoff;
                 }
                 if let Some(height) = plain_cut_frame
+                    .or(picture_opening_box)
                     .or(source_blank_band)
                     .or(res.physical_height)
                 {

@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 
 use skia_safe::{FontMgr, FontStyle, Typeface};
+use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
 use super::font_catalog::TypefaceCatalog;
 use crate::renderer::{
@@ -13,10 +14,65 @@ use crate::renderer::{
 #[derive(Clone, Default)]
 pub(super) struct SystemFontFamilies {
     names: HashSet<String>,
+    preferred_truetype: RefCell<HashMap<FontLookupKey, Option<Typeface>>>,
     postscript_faces: Arc<OnceLock<HashMap<String, Typeface>>>,
 }
 
 impl SystemFontFamilies {
+    pub(super) fn sorted_names(&self) -> Vec<String> {
+        let mut names: Vec<_> = self.names.iter().cloned().collect();
+        names.sort_unstable();
+        names
+    }
+
+    fn installed_family_name<'a>(&'a self, requested: &'a str) -> Option<&'a str> {
+        if self.names.contains(requested) {
+            return Some(requested);
+        }
+        let mut matches = self
+            .names
+            .iter()
+            .filter(|name| name.eq_ignore_ascii_case(requested));
+        let first = matches.next()?;
+        // If two installed names differ only in case, let the OS resolve the request.
+        Some(if matches.next().is_none() {
+            first.as_str()
+        } else {
+            requested
+        })
+    }
+
+    /// Resolving the OS-selected outline may read an entire TTC on Windows.
+    /// Both the selected face and a miss are stable for this catalog and style.
+    fn preferred_truetype(
+        &self,
+        font_mgr: &FontMgr,
+        family: &str,
+        style: FontStyle,
+    ) -> Option<Typeface> {
+        let key = FontLookupKey {
+            family: family.to_owned(),
+            style: FontStyleCacheKey::new(style),
+        };
+        if let Some(face) = self.preferred_truetype.borrow().get(&key) {
+            return face.clone();
+        }
+        let selected = font_mgr
+            .match_family_style(family, style)
+            .filter(|face| !is_placeholder_typeface(face) && typeface_is_truetype(face))
+            .or_else(|| {
+                matching_system_programs(font_mgr, family, style)
+                    .into_iter()
+                    .find(typeface_is_truetype)
+            });
+        let mut cache = self.preferred_truetype.borrow_mut();
+        if cache.len() >= crate::renderer::font_paths::MAX_NATIVE_CUSTOM_FONT_FILES {
+            cache.clear();
+        }
+        cache.insert(key, selected.clone());
+        selected
+    }
+
     fn postscript_face(&self, font_mgr: &FontMgr, requested: &str) -> Option<Typeface> {
         // OpenType name ID 6은 공백·비ASCII·PostScript 구분 문자를 허용하지 않는다.
         // 일반 family의 이름 수용과 구별하며 없는 한국어 family를 색인하지 않는다.
@@ -102,12 +158,7 @@ pub(super) fn supplied_family_names(data: &[u8], face_index: u32, primary: &str)
     // Read the same collection face that the bounded catalog constructed.
     if let Ok(face) = ttf_parser::Face::parse(data, face_index) {
         for name in face.names() {
-            if !matches!(
-                name.name_id,
-                ttf_parser::name_id::FAMILY
-                    | ttf_parser::name_id::TYPOGRAPHIC_FAMILY
-                    | ttf_parser::name_id::WWS_FAMILY
-            ) {
+            if !is_family_name_record(name.name_id) {
                 continue;
             }
             if let Some(family) = name.to_string() {
@@ -121,11 +172,32 @@ pub(super) fn supplied_family_names(data: &[u8], face_index: u32, primary: &str)
     families
 }
 
+fn is_family_name_record(id: u16) -> bool {
+    matches!(
+        id,
+        ttf_parser::name_id::FAMILY
+            | ttf_parser::name_id::TYPOGRAPHIC_FAMILY
+            | ttf_parser::name_id::WWS_FAMILY
+    )
+}
+
 /// 실제 선택된 face의 family 레코드로 요청 계열 소속을 확인한다.
 pub(super) fn typeface_declares_family(typeface: &Typeface, requested: &str) -> bool {
     let primary = typeface.family_name();
     if primary.eq_ignore_ascii_case(requested) {
         return true;
+    }
+    // DWrite exposes tables for the selected TTC face. A localized name
+    // lookup needs only that face's name records, not the other outlines.
+    if let Some(data) = typeface.copy_table_data(u32::from_be_bytes(*b"name")) {
+        if let Some(table) = ttf_parser::name::Table::parse(data.as_bytes()) {
+            return table.names.into_iter().any(|name| {
+                is_family_name_record(name.name_id)
+                    && name.to_string().is_some_and(|value| {
+                        !value.trim().is_empty() && value.trim().eq_ignore_ascii_case(requested)
+                    })
+            });
+        }
     }
     let matches = |data: &[u8], index| {
         supplied_family_names(data, index, &primary)
@@ -145,7 +217,32 @@ pub(super) fn text_family_candidates(requested: &str) -> Vec<String> {
 }
 
 fn text_family_candidates_for_weight(requested: &str, bold: bool) -> Vec<String> {
-    let mut families = declared_family_candidates(requested);
+    text_family_candidates_for_selection(requested, bold, false)
+}
+
+fn text_family_candidates_for_selection(
+    requested: &str,
+    bold: bool,
+    explicit_glyph_fallbacks: bool,
+) -> Vec<String> {
+    let declared = declared_family_candidates(requested);
+    let mut families = if explicit_glyph_fallbacks {
+        // Canvas와 같은 계약: 명시한 glyph 공급자를 일반 표시 별칭이 선점하지 않는다.
+        // 주 face의 실제 hit는 첫 위치에 남기며 일반 환경의 별칭 순서는 바꾸지 않는다.
+        let mut selected: Vec<String> = Vec::new();
+        for family in internal_font_family_members(requested)
+            .into_iter()
+            .map(str::to_owned)
+            .chain(declared)
+        {
+            if !selected.contains(&family) {
+                selected.push(family);
+            }
+        }
+        selected
+    } else {
+        declared
+    };
     let requested_members = internal_font_family_members(requested);
     // SVG/Canvas와 같은 서체 분류·굵기 계약을 소비한다. 원 바탕 face가
     // 없다는 이유로 고딕을 우선하거나 굵은 본문에 ExtraLight를 고르지 않는다.
@@ -237,6 +334,80 @@ pub(super) fn text_typeface_candidates_for_source(
     (families, chain)
 }
 
+struct LastTextCandidates {
+    family: String,
+    font_style: FontStyle,
+    fixed_advances: bool,
+    explicit_advances: bool,
+    source_ttf: bool,
+    chain: std::rc::Rc<Vec<TypefaceCandidate>>,
+}
+
+/// Catalogs are fixed for a single replay request. Cache only its most recent
+/// style; actual glyph coverage remains a per-character decision.
+#[derive(Default)]
+pub(super) struct TextCandidateCache(RefCell<Option<LastTextCandidates>>);
+
+impl TextCandidateCache {
+    pub(super) fn for_style(
+        &self,
+        style: &crate::renderer::TextStyle,
+        font_style: FontStyle,
+        build: impl FnOnce() -> Vec<TypefaceCandidate>,
+    ) -> std::rc::Rc<Vec<TypefaceCandidate>> {
+        if let Some(last) = self.0.borrow().as_ref() {
+            if last.family == style.font_family
+                && last.font_style == font_style
+                && last.fixed_advances == style.fixed_glyph_advances
+                && last.explicit_advances == style.glyph_fallback_advance_explicit
+                && last.source_ttf == style.source_font_is_ttf
+            {
+                return last.chain.clone();
+            }
+        }
+        let chain = std::rc::Rc::new(build());
+        if style.font_family.len() <= MAX_CACHED_FAMILY_BYTES && chain.len() <= 64 {
+            *self.0.borrow_mut() = Some(LastTextCandidates {
+                family: style.font_family.clone(),
+                font_style,
+                fixed_advances: style.fixed_glyph_advances,
+                explicit_advances: style.glyph_fallback_advance_explicit,
+                source_ttf: style.source_font_is_ttf,
+                chain: chain.clone(),
+            });
+        }
+        chain
+    }
+}
+
+/// 명시적 glyph 공급 여부까지 실제 style에서 읽어 paint와 관측을 일치시킨다.
+pub(super) fn text_typeface_candidates_for_style(
+    font_mgr: &FontMgr,
+    system_families: &SystemFontFamilies,
+    custom_typefaces: &TypefaceCatalog,
+    bundled_typefaces: &TypefaceCatalog,
+    style: &crate::renderer::TextStyle,
+) -> (Vec<String>, Vec<TypefaceCandidate>) {
+    let requested = crate::renderer::native_font_family_for_style(style);
+    let font_style = font_style_for_text(style);
+    let families = text_family_candidates_for_selection(
+        &requested,
+        *font_style.weight() >= 600,
+        style.glyph_fallback_advance_explicit,
+    );
+    let chain = typeface_candidates_for_families_for_source(
+        font_mgr,
+        system_families,
+        custom_typefaces,
+        bundled_typefaces,
+        &families,
+        &declared_family_candidates(&requested),
+        font_style,
+        style.source_font_is_ttf,
+    );
+    (families, chain)
+}
+
 /// 본문과 수식이 같은 글꼴 계열 순서와 공급 경로로 후보를 조회한다.
 pub(super) fn typeface_candidates_for_families(
     font_mgr: &FontMgr,
@@ -295,31 +466,24 @@ fn typeface_candidates_for_families_for_source(
         // 고르면 선언 순서를 뒤집는다. 공급 출처는 각 face 내부에서 우선한다.
         // 생성 fallback은 family 요청이다. 원본/설치 별칭의 명시 ID 6만
         // 별도 프로그램으로 해석하며 같은 family의 문자 fallback은 유지한다.
-        if let Some(typeface) = (has_system_family(system_families, family)
-            || postscript_requests.contains(family))
-        .then(|| match_system_family_style(font_mgr, system_families, family, style))
-        .flatten()
+        let installed = system_families.installed_family_name(family);
+        // Only fold installed family spellings. PostScript names are exact identifiers.
+        let system_name = installed.unwrap_or(family);
+        if let Some(typeface) = (installed.is_some() || postscript_requests.contains(family))
+            .then(|| match_system_family_style(font_mgr, system_families, system_name, style))
+            .flatten()
         {
-            if source_ttf && has_system_family(system_families, family) {
-                // 명시 TrueType 원본은 OS가 선택한 같은 스타일의 face도 확인한다.
-                // 명시 TTF에서는 먼저 OS 원래 선택을 확인하고, 그것이 CFF이면
-                // 같은 스타일의 설치 TTF를 찾는다. 없는 경우 기존 사다리를 유지한다.
-                let original = font_mgr.match_family_style(family, style);
-                let ttf = original
-                    .filter(|face| !is_placeholder_typeface(face) && typeface_is_truetype(face))
-                    .or_else(|| {
-                        matching_system_programs(font_mgr, family, style)
-                            .into_iter()
-                            .find(typeface_is_truetype)
-                    });
-                if let Some(ttf) = ttf {
-                    push(ttf, "system", family_order);
+            if let Some(family) = installed {
+                if source_ttf {
+                    // 명시 TTF에서는 먼저 OS 원래 선택을 확인하고, 그것이 CFF이면
+                    // 같은 스타일의 설치 TTF를 찾는다. 없는 경우 기존 사다리를 유지한다.
+                    if let Some(ttf) = system_families.preferred_truetype(font_mgr, family, style) {
+                        push(ttf, "system", family_order);
+                    }
                 }
-            }
-            // 같은 family와 스타일이라도 한글·영문 OTF와 TTF가 서로 다른
-            // 글리프를 담을 수 있다. 원 family의 모든 프로그램을 먼저 찾고, 없는
-            // 글리프는 같은 family의 다른 프로그램을 대체 family보다 앞에 둔다.
-            if has_system_family(system_families, family) {
+                // 같은 family와 스타일이라도 한글·영문 OTF와 TTF가 서로 다른
+                // 글리프를 담을 수 있다. 원 family의 모든 프로그램을 먼저 찾고, 없는
+                // 글리프는 같은 family의 다른 프로그램을 대체 family보다 앞에 둔다.
                 // fontconfig의 합성 Bold·Oblique는 매칭 결과의 스타일만 바꾼다.
                 // 실제 Regular 프로그램을 기준으로 같은 family의 분리된
                 // 글리프 공급자를 찾고, paint에서 요청한 굵기를 적용한다.
@@ -347,7 +511,13 @@ fn typeface_candidates_for_families_for_source(
     chain.sort_by_key(|candidate| {
         (
             candidate.family_order,
-            super::font_catalog::supplied_style_rank(style, candidate.typeface.font_style()),
+            super::font_catalog::supplied_style_rank(
+                style,
+                custom_typefaces
+                    .program_style(&candidate.typeface)
+                    .or_else(|| bundled_typefaces.program_style(&candidate.typeface))
+                    .unwrap_or_else(|| candidate.typeface.font_style()),
+            ),
             custom_typefaces
                 .program_order(&candidate.typeface)
                 .or_else(|| bundled_typefaces.program_order(&candidate.typeface))
@@ -372,6 +542,64 @@ pub(super) fn select_typeface_for_character<'a>(
             && candidate.typeface.unichar_to_glyph(codepoint) != 0
             && !has_empty_symbol_glyph(&candidate.typeface, character)
     })
+}
+
+/// Keep the declared/supplied ladder first, then ask the platform for a real
+/// glyph rather than dropping text when a subset does not contain it. The
+/// Korean language preference matches the existing generic CJK ladder.
+pub(super) fn resolve_typeface_for_character<'a>(
+    chain: &'a [TypefaceCandidate],
+    character: char,
+    font_mgr: &FontMgr,
+    style: FontStyle,
+    custom: &TypefaceCatalog,
+    bundled: &TypefaceCatalog,
+) -> Option<std::borrow::Cow<'a, TypefaceCandidate>> {
+    if let Some(candidate) = select_typeface_for_character(chain, character) {
+        return Some(std::borrow::Cow::Borrowed(candidate));
+    }
+    // Private-use glyphs require the declared program's meaning. An unrelated
+    // installed font cannot establish that meaning by sharing its codepoint.
+    if crate::renderer::text_glyph_visibility::is_nonprinting_character(character)
+        || character.general_category() == GeneralCategory::PrivateUse
+    {
+        return None;
+    }
+    let covered = |face, source| {
+        let candidate = TypefaceCandidate {
+            typeface: face,
+            source,
+            declared: false,
+            family_order: usize::MAX,
+        };
+        select_typeface_for_character(std::slice::from_ref(&candidate), character)
+            .is_some()
+            .then_some(std::borrow::Cow::Owned(candidate))
+    };
+    if let Some(candidate) = font_mgr
+        .match_family_style_character("", style, &["ko"], character as i32)
+        .and_then(|face| covered(face, "system"))
+    {
+        return Some(candidate);
+    }
+
+    // Fontconfig/CoreText cannot see private fonts passed to Native Skia.
+    // A GulimChe run can exhaust its monospace and platform candidates even
+    // though the supplied Korean text fallback covers the missing syllable.
+    if !matches!(character, '가'..='힣') {
+        return None;
+    }
+    let families = generic_fallback_for_weight("", *style.weight() >= 600);
+    for (catalog, source) in [(custom, "custom"), (bundled, "bundled")] {
+        if let Some(candidate) = catalog
+            .candidates(&families, style)
+            .into_iter()
+            .find_map(|face| covered(face, source))
+        {
+            return Some(candidate);
+        }
+    }
+    None
 }
 
 fn has_empty_symbol_glyph(typeface: &Typeface, character: char) -> bool {
@@ -508,6 +736,25 @@ struct FontLookupKey {
     style: FontStyleCacheKey,
 }
 
+// Each thread retains at most 64 KiB of family-name payload per lookup cache.
+const MAX_SYSTEM_LOOKUPS: usize = 256;
+const MAX_CACHED_FAMILY_BYTES: usize = 256;
+
+fn remember_system_lookup<T: Clone>(
+    cache: &RefCell<HashMap<FontLookupKey, T>>,
+    key: FontLookupKey,
+    value: &T,
+) {
+    if key.family.len() > MAX_CACHED_FAMILY_BYTES {
+        return;
+    }
+    let mut entries = cache.borrow_mut();
+    if entries.len() >= MAX_SYSTEM_LOOKUPS {
+        entries.clear();
+    }
+    entries.insert(key, value.clone());
+}
+
 thread_local! {
     static EMPTY_SYMBOL_CACHE: RefCell<HashMap<u32, std::collections::BTreeSet<u32>>> =
         RefCell::new(HashMap::new());
@@ -546,6 +793,8 @@ fn typeface_is_truetype(typeface: &Typeface) -> bool {
         .is_some_and(|(bytes, index)| has_glyf(&bytes, index))
 }
 
+const MAX_PROGRAM_ORDER_ENTRIES: usize = 256;
+
 /// 파일 확장자 대신 실제 SFNT/collection의 선택 face를 확인한다.
 fn typeface_program_order(face: &Typeface) -> u8 {
     SYSTEM_PROGRAM_ORDER.with(|cache| {
@@ -578,7 +827,11 @@ fn typeface_program_order(face: &Typeface) -> u8 {
             });
             installed.unwrap_or_else(|| if typeface_is_cff(face) { 2 } else { 3 })
         };
-        cache.borrow_mut().insert(face.unique_id(), order);
+        let mut entries = cache.borrow_mut();
+        if entries.len() >= MAX_PROGRAM_ORDER_ENTRIES {
+            entries.clear();
+        }
+        entries.insert(face.unique_id(), order);
         order
     })
 }
@@ -604,14 +857,12 @@ fn matching_system_programs(font_mgr: &FontMgr, family: &str, style: FontStyle) 
                 if !typeface_declares_family(&candidate, family) {
                     return None;
                 }
-                let cff = typeface_is_cff(&candidate);
-                Some((candidate, cff))
+                Some(candidate)
             })
             .collect();
         // 같은 family의 TTF → TTC face → OTF를 모두 다른 family보다 앞에 둔다.
-        found.sort_by_key(|(candidate, _)| typeface_program_order(candidate));
-        let found: Vec<_> = found.into_iter().map(|(candidate, _)| candidate).collect();
-        cache.borrow_mut().insert(key, found.clone());
+        found.sort_by_key(typeface_program_order);
+        remember_system_lookup(cache, key, &found);
         found
     })
 }
@@ -627,11 +878,7 @@ pub(super) fn has_system_family(system_families: &SystemFontFamilies, family: &s
     // Skia의 실제 family 조회는 ASCII 대소문자를 구분하지 않는다.
     // 설치 이름 HyhwpEQ를 요청 HYhwpEQ의 사전 필터에서 제외하면
     // 측정 face 대신 대체 글꼴로 표시하게 된다. 없는 이름은 계속 제외한다.
-    system_families.names.contains(family)
-        || system_families
-            .names
-            .iter()
-            .any(|installed| installed.eq_ignore_ascii_case(family))
+    system_families.installed_family_name(family).is_some()
 }
 
 pub(super) fn match_system_family_style(
@@ -685,7 +932,7 @@ pub(super) fn match_system_family_style(
         } else {
             matched
         };
-        cache.borrow_mut().insert(key, matched.clone());
+        remember_system_lookup(cache, key, &matched);
         matched
     })
 }
@@ -711,6 +958,7 @@ mod tests {
     #[test]
     fn missing_family_is_filtered_before_system_lookup() {
         installed_localized_family_is_not_discarded_by_primary_name_enumeration();
+        program_order_cache_recomputes_evicted_faces();
         let font_mgr = FontMgr::default();
         let mut system_families = SystemFontFamilies::default();
 
@@ -738,6 +986,34 @@ mod tests {
             )
             .is_none());
         }
+        let missing = |family: &str| {
+            assert!(match_system_family_style(
+                &font_mgr,
+                &system_families,
+                family,
+                FontStyle::normal(),
+            )
+            .is_none());
+        };
+        let last_missing = format!("RHWP missing family {MAX_SYSTEM_LOOKUPS}");
+        for index in 0..=MAX_SYSTEM_LOOKUPS {
+            missing(&format!("RHWP missing family {index}"));
+        }
+        SYSTEM_TYPEFACE_CACHE.with(|cache| {
+            assert!(cache.borrow().keys().any(|key| key.family == last_missing));
+        });
+        let at_limit = format!("RHWP {}", "x".repeat(MAX_CACHED_FAMILY_BYTES - 5));
+        missing(&at_limit);
+        let too_long = "찾".repeat(MAX_CACHED_FAMILY_BYTES / 3 + 1);
+        missing(&too_long);
+        SYSTEM_TYPEFACE_CACHE.with(|cache| {
+            let entries = cache.borrow();
+            assert!(entries.len() <= MAX_SYSTEM_LOOKUPS);
+            assert!(entries.keys().any(|key| key.family == at_limit));
+            assert!(entries
+                .keys()
+                .all(|key| key.family.len() <= MAX_CACHED_FAMILY_BYTES));
+        });
         // 사양상 ID 6일 수 없는 요청은 실제 시스템 색인을 시작하지 않는다.
         assert!(system_families.postscript_faces.get().is_none());
 
@@ -767,6 +1043,44 @@ mod tests {
         assert!(has_system_family(&system_families, "APPLEGOTHIC"));
         assert!(!has_system_family(&system_families, "AppleGothic Extra"));
         assert!(!has_system_family(&system_families, "Missing Family"));
+        assert_eq!(
+            system_families.installed_family_name("APPLEGOTHIC"),
+            Some("AppleGothic")
+        );
+        system_families.names.insert("Applegothic".into());
+        assert_eq!(
+            system_families.installed_family_name("Applegothic"),
+            Some("Applegothic")
+        );
+        assert_eq!(
+            system_families.installed_family_name("APPLEGOTHIC"),
+            Some("APPLEGOTHIC")
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    fn program_order_cache_recomputes_evicted_faces() {
+        let manager = FontMgr::default();
+        let ttf =
+            include_bytes!("../../../tests/fixtures/native_font_family_names/family-contract.ttf");
+        let cff =
+            include_bytes!("../../../assets/fonts/LatinModernMath-VariableOutline-subset.otf");
+        let first = manager
+            .new_from_data(skia_safe::Data::new_copy(ttf), 0)
+            .unwrap();
+        assert_eq!(typeface_program_order(&first), 0);
+        for _ in 0..MAX_PROGRAM_ORDER_ENTRIES {
+            let face = manager
+                .new_from_data(skia_safe::Data::new_copy(cff), 0)
+                .unwrap();
+            assert_eq!(typeface_program_order(&face), 2);
+        }
+        SYSTEM_PROGRAM_ORDER.with(|cache| {
+            let entries = cache.borrow();
+            assert!(entries.len() <= MAX_PROGRAM_ORDER_ENTRIES);
+            assert!(!entries.contains_key(&first.unique_id()));
+        });
+        assert_eq!(typeface_program_order(&first), 0);
     }
 
     fn installed_localized_family_is_not_discarded_by_primary_name_enumeration() {

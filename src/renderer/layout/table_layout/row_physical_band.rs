@@ -45,6 +45,60 @@ impl<'a> RowCutCapacity<'a> {
 }
 
 impl LayoutEngine {
+    /// The selected cut can finish one cell's text while a sibling cell's
+    /// indivisible picture and empty anchor both belong to the next page.
+    pub(crate) fn row_cut_separates_text_from_unstored_picture(
+        &self,
+        table: &Table,
+        row: usize,
+        end_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let mut finished_text = false;
+        let mut deferred_picture = false;
+        for (slot, index) in Self::row_cut_cell_order(table, row).into_iter().enumerate() {
+            let cell = &table.cells[index];
+            let Some(&end) = end_cut.get(slot) else {
+                return false;
+            };
+            let units = self.cell_units(cell, table, styles);
+            if cell
+                .paragraphs
+                .iter()
+                .any(|para| !crate::renderer::para_has_no_stored_line_segs(para))
+            {
+                return false;
+            }
+            if end < units.len() {
+                let Some((index, picture)) =
+                    crate::renderer::float_placement::unstored_standalone_topbottom_picture(cell)
+                else {
+                    return false;
+                };
+                if end != 0
+                    || !picture.common.flow_with_text
+                    || !units.last().is_some_and(|unit| {
+                        unit.top_and_bottom_flow
+                            && unit.non_inline_control_range == Some((index, index))
+                    })
+                {
+                    return false;
+                }
+                deferred_picture = true;
+            } else if end == units.len() {
+                finished_text |= units.iter().any(|unit| {
+                    unit.vis_start < unit.vis_end
+                        && crate::renderer::layout::para_has_non_whitespace_text(
+                            &cell.paragraphs[unit.para_idx],
+                        )
+                });
+            } else {
+                return false;
+            }
+        }
+        finished_text && deferred_picture
+    }
+
     /// 원본 병합 칸의 같은 문단이 저장 쪽 프레임에서 재시작하면 앞 슬롯은
     /// 수용과 물리 출력이 함께 소유한다. 마지막 테두리 접기도 같은 계약을 쓴다.
     pub(in crate::renderer::layout) fn stored_reset_span_owns_closing_slot(
@@ -382,6 +436,11 @@ impl LayoutEngine {
         if start >= end || end >= units.len() {
             return (stored, stored);
         }
+        if let Some(spacing) =
+            self.mixed_child_next_paragraph_spacing(table, cell, units, start, end, styles)
+        {
+            return (stored.max(spacing), stored.max(spacing));
+        }
         let original_slot = !last.reflowed_line_slot
             && cell.paragraphs.get(last.para_idx).is_some_and(|para| {
                 !para.stored_text_partition_is_dirty()
@@ -424,7 +483,12 @@ impl LayoutEngine {
         } else {
             0.0
         };
-        (stored.max(capacity), stored.max(occupied))
+        let child_closing =
+            self.stored_transparent_child_closing_advance(table, cell, units, start, end, styles);
+        (
+            stored.max(capacity),
+            stored.max(occupied).max(child_closing),
+        )
     }
 
     /// 저장 줄이 증언한 컷의 수용량만 완화한다. 새 줄의 잉크 높이로 용량을 늘리지 않는다.

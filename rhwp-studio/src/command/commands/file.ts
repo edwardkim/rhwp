@@ -44,7 +44,6 @@ import {
   pdfPrintTitle,
   printProgressText,
   printReadyText,
-  type PrintIntent,
   type PrintPage,
 } from '@/command/print-pages';
 import {
@@ -63,11 +62,13 @@ import {
   type FileSystemWindowLike,
 } from '@/command/file-system-access';
 import { openDocumentViaPicker } from '../file-open-picker';
+import { composePrintMemos, createPrintMemoOptions, type PrintMemoOptions } from '@/command/print-memo';
 import { PdfPrintDialog } from '@/ui/pdf-print-dialog';
 import { userSettings } from '@/core/user-settings';
 import { showToast } from '@/ui/toast';
 import { addRecentDoc, clearRecentDocs, listRecentDocs, removeRecentDoc } from '@/recent/recent-store';
 import { openRecentEntry } from '@/recent/recent-open';
+import { isDesktopFormat } from '@/desktop/desktop-host';
 
 import { t } from '../../i18n/index.ts';
 /**
@@ -75,6 +76,10 @@ import { t } from '../../i18n/index.ts';
  * 문서를 로드한다. `file:open` 커맨드와 "최근 문서" 메타-only 항목 재열기가 공유한다.
  */
 async function openFileViaPicker(services: CommandServices): Promise<void> {
+  if (services.desktopFiles) {
+    await services.desktopFiles.request('open');
+    return;
+  }
   await openDocumentViaPicker({
     pdfImportEnabled: services.wasm.hasPdfImportCapability?.() === true,
     canReplace: () => confirmSaveBeforeReplacingDocument(services),
@@ -117,7 +122,7 @@ function saveBaseNameFor(fileName: string, format: SaveFormat): string {
   return fileNameForFormat(fileName, format).replace(/\.(hwp|hwpx|hml)$/i, '');
 }
 
-function flushDeferredPaginationBeforeExplicitOutput(
+export function flushDeferredPaginationBeforeExplicitOutput(
   services: CommandServices,
   reason: string,
 ): void {
@@ -330,6 +335,12 @@ async function saveAsFormat(services: CommandServices, format: SaveFormat): Prom
     const options = await promptSaveAsOptions(services, format);
     if (options === null) return;
     password = options.password;
+    if (services.desktopFiles && password === null && isDesktopFormat(format)
+      && isDesktopFormat(sourceFormat) && !services.wasm.requiresPasswordForSave) {
+      if (services.wasm.documentGeneration !== generation) throw new Error('DOCUMENT_CHANGED_DURING_SAVE');
+      await services.desktopFiles.request('saveAs', format, options.fileName);
+      return;
+    }
 
     flushDeferredPaginationBeforeExplicitOutput(services, 'save-as');
     const saveName = options.fileName;
@@ -404,6 +415,10 @@ export async function saveCurrentDocument(services: CommandServices): Promise<Sa
   let recoveryCipher: RecoveryCipher | null = null;
   const generation = services.wasm.documentGeneration;
   try {
+    if (services.desktopFiles && isDesktopFormat(services.wasm.getSourceFormat()) && !services.wasm.requiresPasswordForSave) {
+      const result = await services.desktopFiles.request('save');
+      return result === 'completed' ? 'failed' : result;
+    }
     flushDeferredPaginationBeforeExplicitOutput(services, 'save');
     const sourceFormat = services.wasm.getSourceFormat();
     let target = resolveSaveTarget(
@@ -526,6 +541,7 @@ function setupPrintDocument(
   fileName: string,
   printPages: PrintPage[],
   previewWindow: Window | null = null,
+  updateMemos?: (options: PrintMemoOptions) => PrintPage[],
 ): void {
   doc.documentElement.lang = 'ko';
 
@@ -544,7 +560,7 @@ function setupPrintDocument(
   doc.body.replaceChildren();
   doc.body.className = previewWindow ? 'rhwp-print-preview' : '';
   if (previewWindow) {
-    appendPrintPreviewBar(doc, previewWindow, fileName, printPages.length);
+    appendPrintPreviewBar(doc, previewWindow, fileName, printPages.length, updateMemos);
   }
   for (const printPage of printPages) {
     appendSvgPage(doc, doc.body, printPage);
@@ -556,6 +572,7 @@ function appendPrintPreviewBar(
   printWindow: Window,
   fileName: string,
   pageCount: number,
+  updateMemos?: (options: PrintMemoOptions) => PrintPage[],
 ): void {
   const bar = doc.createElement('div');
   bar.className = 'print-preview-bar';
@@ -580,6 +597,33 @@ function appendPrintPreviewBar(
   title.textContent = t('command.file.title.text', { p1: fileName, p2: pageCount });
 
   bar.append(printButton, closeButton, title);
+  if (updateMemos) {
+    const options = createPrintMemoOptions(doc);
+    const disclosure = doc.createElement('details');
+    const summary = doc.createElement('summary');
+    summary.textContent = t('dialog.memo.printOptions');
+    disclosure.append(summary, options.fieldset);
+    const feedback = doc.createElement('span');
+    feedback.setAttribute('role', 'status');
+    options.fieldset.addEventListener('change', () => {
+      try {
+        const pages = updateMemos(options.value());
+        const replacement = doc.createDocumentFragment();
+        for (const page of pages) appendSvgPage(doc, replacement, page);
+        doc.querySelector('style')?.remove();
+        appendPrintStyle(doc, pages);
+        doc.body.querySelectorAll(':scope > .page').forEach(page => page.remove());
+        doc.body.append(replacement);
+        title.textContent = t('command.file.title.text', { p1: fileName, p2: pages.length });
+        feedback.textContent = '';
+        printButton.disabled = false;
+      } catch (error) {
+        feedback.textContent = String(error);
+        printButton.disabled = true;
+      }
+    });
+    bar.append(disclosure, feedback);
+  }
   doc.body.appendChild(bar);
 }
 
@@ -602,25 +646,31 @@ function setPrintPreviewLoading(
   if (loadingMessage) loadingMessage.textContent = message;
 }
 
-async function preparePrintPages(
-  services: CommandServices,
-  intent: PrintIntent,
-  onProgress: (currentPage: number, pageCount: number) => void,
-): Promise<PrintPage[]> {
+function capturePrintSource(services: CommandServices, captureMemos: boolean) {
   const wasm = services.wasm;
-  // Capture a portable pagination consistently; restore Canvas before yielding.
-  const pages = wasm.withPortableMetrics(() => Array.from({ length: wasm.pageCount }, (_, i) => ({
-    svg: wasm.renderPageSvgWithProfile(i, 'print'), info: wasm.getPageInfo(i),
+  // 기준 글자와 본문은 같은 portable print 쪽 배치에서 읽는다.
+  return wasm.withPrintJobContext(() => wasm.withPortableMetrics(() => ({
+    pages: Array.from({ length: wasm.pageCount }, (_, i) => ({
+      svg: wasm.renderPageSvgWithProfile(i, 'print'),
+      info: wasm.getPageInfo(i),
+    })),
+    memos: captureMemos ? wasm.getMemos().map(memo => ({ memo, rect: wasm.getMemoTarget(memo)?.rect ?? null })) : [],
   })));
-  const pageCount = pages.length;
-  const printPages: PrintPage[] = [];
-  for (let i = 0; i < pageCount; i++) {
-    onProgress(i + 1, pageCount);
-    const { svg, info: pageInfo } = pages[i];
-    printPages.push(createPrintPage(svg, pageInfo, i));
+}
+
+function makePrintPages(source: ReturnType<typeof capturePrintSource>, options: PrintMemoOptions): PrintPage[] {
+  return composePrintMemos(source.pages, source.memos, options)
+    .map(({ svg, info }, index) => createPrintPage(svg, info, index));
+}
+
+async function reportPreparedPages(
+  pages: PrintPage[], onProgress: (current: number, total: number) => void,
+): Promise<PrintPage[]> {
+  for (let i = 0; i < pages.length; i++) {
+    onProgress(i + 1, pages.length);
     if (i % 5 === 0) await new Promise(resolve => setTimeout(resolve, 0));
   }
-  return printPages;
+  return pages;
 }
 
 let printJobActive = false;
@@ -652,7 +702,7 @@ async function runPdfPrint(services: CommandServices): Promise<void> {
     if (pageCount === 0) return;
 
     const showGuidance = userSettings.getShowPdfPrintGuidance();
-    dialog = new PdfPrintDialog(pageCount, showGuidance);
+    dialog = new PdfPrintDialog(pageCount, showGuidance, wasm.getMemos().length > 0);
     dialogVisible = true;
     const decision = await dialog.showAsync();
     if (!decision.confirmed) return;
@@ -670,9 +720,10 @@ async function runPdfPrint(services: CommandServices): Promise<void> {
     await waitForHostPaint();
 
     surface = await createPrintSurface();
-    const printPages = await preparePrintPages(services, 'pdf', (current, total) => {
+    const source = capturePrintSource(services, decision.memos.include);
+    const printPages = await reportPreparedPages(makePrintPages(source, decision.memos), (current, total) => {
       if (statusEl) statusEl.textContent = printProgressText('pdf', current, total);
-      dialog?.updateProgress(current);
+      dialog?.updateProgress(Math.min(current, source.pages.length));
     });
 
     setupPrintDocument(surface.document, wasm.fileName, printPages);
@@ -736,13 +787,15 @@ async function runPrintPreview(services: CommandServices): Promise<void> {
     if (!surface) return;
     setPrintPreviewLoading(surface, initialProgress);
 
-    const printPages = await preparePrintPages(services, 'print', (current, total) => {
+    const source = capturePrintSource(services, true);
+    const updateMemos = (options: PrintMemoOptions) => makePrintPages(source, options);
+    const printPages = await reportPreparedPages(updateMemos({ include: false, list: false }), (current, total) => {
       const progressText = printProgressText('print', current, total);
       if (statusEl) statusEl.textContent = progressText;
       if (surface) setPrintPreviewLoading(surface, progressText);
     });
-
-    setupPrintDocument(surface.document, wasm.fileName, printPages, surface.window);
+    setupPrintDocument(surface.document, wasm.fileName, printPages, surface.window,
+      source.memos.length ? updateMemos : undefined);
     await waitForPrintSurfaceReady(surface);
     if (statusEl) statusEl.textContent = printReadyText('print');
     keepPreviewOpen = true;

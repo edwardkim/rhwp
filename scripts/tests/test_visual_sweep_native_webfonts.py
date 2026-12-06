@@ -1,11 +1,12 @@
 """관계형: Native 글꼴 공급 우선순위와 실제 웹폰트 대체 계약을 검증한다."""
-# 주석 갱신: 2026-11-15T09:43:19+09:00 (Asia/Seoul); 직전 파일 커밋: 2026-11-09T21:27:26+09:00 (72216ada1c5015ccc4d9e23c5d5e50f322194bfb)
+# 주석 갱신: 2026-11-20T10:33:21+09:00 (Asia/Seoul); 직전 파일 커밋: 2026-11-15T09:43:19+09:00 (f39e2f3b876df7774bdab2d23701a5d3633aaaea)
 # 합성 요청·응답을 사용하는 공급 경로 관계 검사이며 시각 일치율을 고정하지 않는다.
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from scripts import visual_sweep_native_webfonts as web
 
@@ -16,11 +17,8 @@ class NativeWebfontTests(unittest.TestCase):
 
         source = self.root / 'assets/fonts/stable.woff2'
         source.parent.mkdir(parents=True)
-        fixture = (Path(__file__).resolve().parents[2]
-                   / 'tests/fixtures/native_font_family_names/family-contract.ttf')
-        with TTFont(fixture, recalcTimestamp=False) as font:
-            font.flavor = 'woff2'
-            font.save(source)
+        fixture = Path(__file__).resolve().parents[2] / 'assets/fonts/NotoSansKR-Regular.woff2'
+        shutil.copyfile(fixture, source)
         cache = self.root / 'cache'
         with patch('fontTools.ttLib.tables._h_e_a_d.timestampNow', return_value=3_900_000_000):
             first = web._resource(self.root, cache, 'fonts/stable.woff2')
@@ -56,6 +54,21 @@ class NativeWebfontTests(unittest.TestCase):
                 names = web._installed_names(Path(temp), [])
             self.assertFalse(any('blocked' in name for name in names))
             self.assertTrue({'available', 'availableregular', 'availableps'} <= names)
+
+    def test_os_font_directories_are_scanned_only_without_fontconfig(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as temp:
+            os_fonts = Path(temp) / 'Windows' / 'Fonts'
+            inventory = MagicMock(return_value={('휴먼명조', 'hmmj.ttf')})
+            with patch.object(web.subprocess, 'run', side_effect=FileNotFoundError('fc-list')),                     patch.object(web.handbook, 'system_font_roots', return_value=[os_fonts]),                     patch.object(web.handbook, '_file_font_inventory', inventory):
+                names = web._installed_names(Path(temp), [])
+            self.assertIn(str(os_fonts), inventory.call_args.args[0])
+            self.assertIn('휴먼명조', names)
+
+            inventory.reset_mock()
+            with patch.object(web.subprocess, 'run', return_value=SimpleNamespace(stdout='')),                     patch.object(web.handbook, 'system_font_roots', return_value=[os_fonts]),                     patch.object(web.handbook, '_file_font_inventory', inventory):
+                web._installed_names(Path(temp), [])
+            self.assertNotIn(str(os_fonts), inventory.call_args.args[0])
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -119,6 +132,22 @@ class NativeWebfontTests(unittest.TestCase):
         self.assertEqual(result['font_environment'], path)
         self.assertEqual(result['evidence']['mappings'], {})
 
+    def test_supplied_hancom_default_replaces_generic_noto_for_unregistered_source(self):
+        # planet6897/rhwp-issue-docs#547: 글꼴 계획의 한컴 기본 대체가 공급 경로에 있으면
+        # 원장 밖 원본을 일반 Noto로 치환하지 않는다. 없을 때만 기존 일반 공급을 쓴다.
+        plan = {'embeddedFamilies': [], 'requests': [
+            {'source': 'Absent', 'primary': ['Absent'], 'substitute': [],
+             'hancomMissingDefault': ['한컴바탕', 'Haansoft Batang']},
+            {'source': 'Unknown', 'primary': ['Unknown'], 'substitute': []},
+        ]}
+        with patch.object(web, '_installed_names', return_value={'haansoftbatang', '한컴바탕'}), \
+                patch.object(web, '_resource', side_effect=self.resource) as resource, \
+                patch.object(web, '_run', side_effect=[plan, {'fontEnvironment': None}]):
+            result = web.prepare(self.root, self.hwp, 'rhwp', [], None, '2022', 96)
+        self.assertEqual(result['evidence']['mappings'],
+                         {'Absent': '한컴바탕', 'Unknown': 'WebGenericPS'})
+        self.assertEqual(resource.call_count, 1)
+
     def test_declared_local_substitute_precedes_a_registered_webfont(self):
         plan = {'embeddedFamilies': [], 'requests': [
             {'source': 'Missing', 'primary': ['Missing'], 'substitute': ['LocalSub']},
@@ -131,6 +160,25 @@ class NativeWebfontTests(unittest.TestCase):
         self.assertEqual(result['evidence']['mappings'], {})
         self.assertEqual(result['evidence']['local_document_substitutes'], ['Missing'])
         self.assertIsNone(result['font_environment'])
+
+    def test_installed_display_alias_precedes_generic_public_fallback(self):
+        # #886: 원 HFT(한양견고딕)와 문서 대체·공급 원장이 없고, 렌더러 사슬이 선언한
+        # 표시 대체(HY견고딕)만 설치된 경우 공개 Noto 로 치환하지 않는다(Native 공급과 같음).
+        # 표시 대체도 없으면 종전대로 공개 일반 대체를 쓴다.
+        plan = {'embeddedFamilies': [], 'requests': [
+            {'source': '한양견고딕', 'primary': ['한양견고딕', 'HY Gyeongothic'], 'substitute': [],
+             'displayAliases': ['HY견고딕', 'HYGothic-Extra', 'HCR Dotum']},
+            {'source': 'NoAlias', 'primary': ['NoAlias'], 'substitute': [],
+             'displayAliases': ['AbsentAlias']},
+        ]}
+        with patch.object(web, '_installed_names', return_value={'hy견고딕'}), \
+                patch.object(web, '_postscript_aliases', return_value={}), \
+                patch.object(web, '_resource', side_effect=self.resource), \
+                patch.object(web, '_run', side_effect=[plan, {'fontEnvironment': None}]):
+            result = web.prepare(self.root, self.hwp, 'rhwp', [], None, '2022', 96)
+        self.assertEqual(result['evidence']['mappings'], {'NoAlias': 'WebGenericPS'})
+        self.assertEqual(result['evidence']['display_alias_substitutes'], ['한양견고딕'])
+        self.assertEqual(result['evidence']['unmapped_sources'], ['NoAlias', '한양견고딕'])
 
     def test_supplied_postscript_alias_wins_document_substitute(self):
         plan = {'embeddedFamilies': [], 'requests': [
@@ -231,17 +279,22 @@ class NativeWebfontTests(unittest.TestCase):
         self.assertIsNone(result['font_environment'])
 
     def test_ambiguous_postscript_names_are_not_used_as_aliases(self):
-        from fontTools.ttLib import TTFont
-        fixture = Path(__file__).resolve().parents[2] / 'tests/fixtures/fonts/RHWPExactKerningSmoke.ttf'
-        for filename, name in (('first.ttf', 'Face-Light'), ('second.ttf', 'FaceLight')):
-            font = TTFont(fixture)
-            for record in font['name'].names:
-                if record.nameID == 6:
-                    record.string = name.encode(record.getEncoding())
-            font.save(self.root / filename)
-            font.close()
-        aliases = web._postscript_aliases([self.root])
-        self.assertNotIn('facelight', aliases)
+        fixtures = Path(__file__).resolve().parents[2] / 'tests/fixtures'
+        paths = [
+            fixtures / 'fonts/RHWPExactKerningSmoke.ttf',
+            fixtures / 'native_font_family_names/family-contract.ttf',
+        ]
+        names = dict(zip(paths, ('Face-Light', 'FaceLight'), strict=True))
+
+        def parse(path, *, lazy):
+            self.assertTrue(lazy)
+            font = MagicMock()
+            font['name'].getDebugName.return_value = names[path]
+            return font
+
+        with patch('fontTools.ttLib.TTFont', side_effect=parse):
+            self.assertEqual(web._postscript_aliases(paths[:1]), {'facelight': 'Face-Light'})
+            self.assertNotIn('facelight', web._postscript_aliases(paths))
 
     def test_no_font_plan_fails_instead_of_claiming_fallback(self):
         with patch.object(web, '_installed_names', return_value=set()), \

@@ -43,7 +43,10 @@ impl LayoutEngine {
         );
         if cell_ctx.is_some_and(|ctx| !ctx.in_textbox)
             && !picture.common.treat_as_char
-            && matches!(picture.common.text_wrap, TextWrap::BehindText)
+            && matches!(
+                picture.common.text_wrap,
+                TextWrap::BehindText | TextWrap::InFrontOfText
+            )
         {
             let stable_index = cell_ctx
                 .and_then(|ctx| ctx.path.last())
@@ -51,15 +54,18 @@ impl LayoutEngine {
                     Self::object_stable_index(entry.cell_para_index, control_index.unwrap_or(0))
                 })
                 .unwrap_or(0);
+            // 셀의 편집 소유는 ImageNode.cell_context에 남기고 그리기 소속만 구분한다.
+            let behind = matches!(picture.common.text_wrap, TextWrap::BehindText);
+            // 글 앞으로 그림은 셀 본문 안에서만 앞선다. z 순서를 정할 때까지
+            // 정렬 키를 보관하되 표 전체의 쪽 그리기 계층은 덮어쓰지 않는다.
             let mut layer = RenderLayerInfo::new(
-                Some(TextWrap::BehindText),
+                behind.then_some(TextWrap::BehindText),
                 picture.common.z_order,
                 stable_index,
             );
-            // 셀의 편집 소유는 ImageNode.cell_context에 남기고 그리기 소속만 구분한다.
-            if !picture.common.flow_with_text
-                && !crate::model::border_paint::is_cell_frame_attributes(&picture.common)
-            {
+            let cell_frame =
+                behind && crate::model::border_paint::is_cell_frame_attributes(&picture.common);
+            if behind && !picture.common.flow_with_text && !cell_frame {
                 layer.independent_page_paint = parent_node
                     .children
                     .get(children_before)
@@ -67,8 +73,7 @@ impl LayoutEngine {
             }
             for child in parent_node.children.iter_mut().skip(children_before) {
                 child.set_layer(layer);
-                child.cell_frame_paint =
-                    crate::model::border_paint::is_cell_frame_attributes(&picture.common);
+                child.cell_frame_paint = cell_frame;
             }
         }
     }
@@ -118,7 +123,8 @@ impl LayoutEngine {
         for child in &mut node.children {
             Self::order_cell_anchored_objects(child, active_layer, page_paint);
         }
-        if !matches!(node.node_type, RenderNodeType::TableCell(_)) {
+        let is_cell = matches!(node.node_type, RenderNodeType::TableCell(_));
+        if !is_cell && !matches!(node.node_type, RenderNodeType::Table(_)) {
             return;
         }
         let lifts = |child: &RenderNode| {
@@ -126,18 +132,24 @@ impl LayoutEngine {
                 .layer
                 .is_some_and(|layer| !matches!(layer.text_wrap, Some(TextWrap::BehindText)))
         };
-        if !node.children.iter().any(|child| child.layer.is_some()) {
+        let has_layer_to_order = |child: &RenderNode| {
+            child
+                .layer
+                .is_some_and(|layer| is_cell || layer.independent_page_paint.is_some())
+        };
+        if !node.children.iter().any(has_layer_to_order) {
             return;
         }
-        // 셀 채우기 등 순수 장식은 내용 앞에 유지한다. 셀 흐름을 따르는 그림은
-        // 이 배경 뒤, 셀 본문 앞에 놓고 그리기 계층을 표에서 상속한다.
+        // 용지·쪽에 붙는 셀 도형은 칸 클립을 벗어나도록 표에 직접 실린다.
+        // 이 묶음도 쪽에서 다른 도형과 같은 순서로 합친다.
         let content_start = node
             .children
             .iter()
             .position(|child| {
-                child.layer.is_some()
-                    || matches!(child.node_type, RenderNodeType::TextLine(_))
-                    || crate::renderer::render_tree::doc_path_for_node(child).is_some()
+                has_layer_to_order(child)
+                    || (is_cell
+                        && (matches!(child.node_type, RenderNodeType::TextLine(_))
+                            || crate::renderer::render_tree::doc_path_for_node(child).is_some()))
             })
             .unwrap_or(node.children.len());
         let content = node.children.split_off(content_start);
@@ -156,7 +168,9 @@ impl LayoutEngine {
                 continue;
             }
             previous_page_group = None;
-            if lifts(&child) {
+            if !is_cell {
+                kept.push(child);
+            } else if lifts(&child) {
                 lifted.push(child);
             } else if child
                 .layer
@@ -175,6 +189,11 @@ impl LayoutEngine {
         };
         behind.sort_by_key(order);
         lifted.sort_by_key(order);
+        for child in &mut lifted {
+            if child.layer.is_some_and(|key| key.text_wrap.is_none()) {
+                child.layer = active_layer;
+            }
+        }
         for child in &mut behind {
             child.layer = active_layer;
             if let RenderNodeType::Image(image) = &mut child.node_type {

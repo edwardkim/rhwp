@@ -2,12 +2,12 @@
 kind: reference
 status: active
 canonical: mydocs/tech/native_ime_edit.md
-last_verified: 2026-11-07
+last_verified: 2026-11-29
 ---
 
 # 원자적 Native IME 범위 치환
 
-`native_host::editor::ime_edit`는 한 본문 문단의 bounded UTF-16 delta를 처리한다.
+`native_host::editor::ime_edit`는 본문 또는 편집 가능한 표 셀 문단의 bounded UTF-16 delta를 처리한다.
 Qt·Flutter UI나 runtime/C ABI transport는 포함하지 않는다. 기존 NativeEditor의 조합·undo·저장
 계약을 이용하며 실제 OS 입력기·재변환 검증을 완료했다고 주장하지 않는다.
 
@@ -27,15 +27,21 @@ context를 보내도 된다는 권한 토큰이 아니다.
 모든 UTF-16 범위는 half-open이다. 처음 replacement는 원 context를, Commit의 selection과 새
 preedit replacement는 commit 결과를, 새 preedit selection은 최종 결과를 기준으로 한다.
 기본 selection은 삽입 끝의 collapsed caret이다. preedit 중 selection의 두 끝은 preview 안에 있어야
-한다. 같은 본문 문단만 허용하고 셀·개체·semantic control·다른 문단으로의 치환은 거절한다.
+한다. 치환할 원래 범위는 본문이나 셀의 편집 가능한 한 문단에 있어야 한다.
 
 문맥은 기존 query의 최대 4096 scalar이며, 전체 preview와 원 selection이 이 창에 들어와야 한다.
 범위를 벗어난 긴 조합/선택은 거절하고 기존 API나 다른 호스트 경로의 명시적 처리를 요구한다.
-새 selection과 preview도 다음 문맥 query의 창 안에 들어오는지 mutation 전에 검사한다.
+새 selection과 preview도 호출이 성공하기 전에 다음 문맥 창에 들어오는지 검사한다.
 긴 preview의 기본 끝 caret가 이 조건을 만족하지 않으면 명시적인 범위 내 selection을 보내거나
 입력을 나눠야 한다. 입력 offset을 자동으로 바꾸지 않는다.
 입력 commit+preedit 문자열은 합계 UTF-8 16KiB와 4096 scalar 이하다. 큰 문자열은 scalar 수를
-세기 전에 byte 상한으로 거절한다. control 문자·개행·탭은 기존 본문 입력 규칙대로 거절한다.
+세기 전에 byte 상한으로 거절한다.
+
+`imeParagraphBreaks`를 제공하는 엔진은 IME에 입력된 탭을 보존한다. `Commit`에 들어온
+LF·CR·CRLF·U+2028·U+2029는 본문 또는 같은 표 셀의 새 문단을 만든다. CRLF는 한 번 줄을
+바꾸며 두 문자 사이의 커서 위치는 거절한다. 한 번에 생성할 수 있는 줄은 첫 줄을 포함해 최대 256개다.
+확정 후 선택과 새 조합의 위치는 플랫폼이 보낸 UTF-16 문자열 기준이며 엔진이 새 문단 주소로 환산한다.
+새 조합과 그 선택은 한 문단에 있어야 한다. 한 번의 실행 취소로 해당 확정 전체를 되돌린다.
 
 ## 조합과 history
 

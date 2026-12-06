@@ -1,0 +1,474 @@
+{
+  "chrome": "Chrome/158.0.8127.108",
+  "fixture_sha256": "1c902d41d47e532f42d2b24a44058efd370ee6496927c32e76e955029a0b9eec",
+  "sources": {
+    "base": {
+      "head": "efa9c6fceb376de4a98d290fb27e308db02f24f7",
+      "wasm": "729fb00c81c77fb8ded080206a800e677d72850b0639073ad53a095bdf4a441a"
+    },
+    "candidate": {
+      "head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+      "wasm": "393282b6aad3484a620d10c976e34da801f32340a2fc811356552d41fe2e7657"
+    }
+  },
+  "before_candidate_same_per_case": true,
+  "default_canvas_readback": {
+    "default-context": [
+      {
+        "label": "zero",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "negative",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            233
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            234
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "sameReport": true
+      },
+      {
+        "label": "NaN",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            233
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            234
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "sameReport": true
+      },
+      {
+        "label": "infinite",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            233
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            234
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "sameReport": true
+      },
+      {
+        "label": "invalid-profile",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            233
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            234
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "rejected": true
+      },
+      {
+        "label": "invalid-page",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            233
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            234
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "rejected": true
+      },
+      {
+        "label": "default-api",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null
+      }
+    ],
+    "cpu-readback": [
+      {
+        "label": "zero",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            234
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            233
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "sameReport": true
+      },
+      {
+        "label": "negative",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            234
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            233
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "sameReport": true
+      },
+      {
+        "label": "NaN",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            234
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            233
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "sameReport": true
+      },
+      {
+        "label": "infinite",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            234
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            233
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "sameReport": true
+      },
+      {
+        "label": "invalid-profile",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            234
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            233
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "rejected": true
+      },
+      {
+        "label": "invalid-page",
+        "count": 1123,
+        "maxDelta": 43,
+        "first": {
+          "x": 793,
+          "y": 0,
+          "before": [
+            255,
+            255,
+            255,
+            234
+          ],
+          "after": [
+            255,
+            255,
+            255,
+            233
+          ]
+        },
+        "box": [
+          793,
+          0,
+          793,
+          1122
+        ],
+        "rejected": true
+      },
+      {
+        "label": "default-api",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null
+      }
+    ]
+  },
+  "software_flags": [
+    "--disable-gpu",
+    "--disable-accelerated-2d-canvas"
+  ],
+  "software_canvas_readback": {
+    "default-context": [
+      {
+        "label": "zero",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "negative",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "NaN",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "infinite",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "invalid-profile",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "rejected": true
+      },
+      {
+        "label": "invalid-page",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "rejected": true
+      },
+      {
+        "label": "default-api",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null
+      }
+    ],
+    "cpu-readback": [
+      {
+        "label": "zero",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "negative",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "NaN",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "infinite",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "sameReport": true
+      },
+      {
+        "label": "invalid-profile",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "rejected": true
+      },
+      {
+        "label": "invalid-page",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null,
+        "rejected": true
+      },
+      {
+        "label": "default-api",
+        "count": 0,
+        "maxDelta": 0,
+        "first": null,
+        "box": null
+      }
+    ]
+  },
+  "browser_suite_passed": 13,
+  "browser_suite_failed": 0,
+  "log_sha256": "0b96170af0919a600ef1b7985da5ab7a5cae2d02cd3155480d44e204dbc318bd"
+}

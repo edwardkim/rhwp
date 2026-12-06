@@ -93,3 +93,31 @@ fn document_core_pdf_export_preserves_page_range_errors() {
         "unexpected error: {err:?}"
     );
 }
+
+#[cfg(feature = "pdf-import")]
+#[test]
+fn svg_pdf_outline_keeps_document_order_but_targets_selected_output_pages() {
+    use pdf_oxide::outline::Destination;
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/pr4093/outline_navigation_panel_demo.hwpx");
+    let doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let bytes = doc.render_pages_pdf_native(&[1, 0]).unwrap();
+    let pdf = pdf_oxide::PdfDocument::from_bytes_with_limits(bytes, Default::default()).unwrap();
+    let items = pdf.get_outline().unwrap().unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0].title, "1. 총칙");
+    assert!(matches!(items[0].dest, Some(Destination::PageIndex(1))));
+    assert_eq!(items[0].children[0].title, "가. 목적");
+    assert_eq!(items[0].children[0].children[0].title, "1) 배경");
+    assert_eq!(items[1].title, "2. 본문 규정");
+    assert!(matches!(items[1].dest, Some(Destination::PageIndex(0))));
+}
+
+#[cfg(feature = "pdf-import")]
+#[test]
+fn svg_pdf_without_outline_paragraphs_has_no_outline_dictionary() {
+    let bytes = sample_doc().render_document_pdf_native().unwrap();
+    let pdf = pdf_oxide::PdfDocument::from_bytes_with_limits(bytes, Default::default()).unwrap();
+    assert!(pdf.get_outline().unwrap().is_none());
+}

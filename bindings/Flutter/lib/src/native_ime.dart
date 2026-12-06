@@ -113,6 +113,152 @@ class NativeImeSnapshot {
   );
 }
 
+final _unsupportedImeControl = RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]');
+final _imeParagraphBreak = RegExp(r'\r\n|[\r\n\u2028\u2029]');
+
+/// Translate one platform change while the IME still sees the previous, larger
+/// editing window. The caller verifies that this window produced [native].
+TextEditingValue nativeImeWindowEdit(
+  TextEditingValue native,
+  TextEditingValue before,
+  TextEditingValue after, {
+  required bool continuingWindow,
+}) {
+  if (!continuingWindow &&
+      (native.text != before.text ||
+          native.selection.baseOffset != before.selection.baseOffset ||
+          native.selection.extentOffset != before.selection.extentOffset ||
+          native.composing != before.composing)) {
+    throw const FormatException('Stale platform IME state.');
+  }
+  final composing = after.composing;
+  if (composing.isValid &&
+      !composing.isCollapsed &&
+      (after.selection.start < composing.start ||
+          after.selection.end > composing.end)) {
+    // Some keyboards move the selection before removing the composing span.
+    // Native cannot keep that composition active. Commit the same text and
+    // selection atomically instead of dropping this edit or clamping offsets.
+    checkNativeTextBoundary(after.text, composing.start);
+    checkNativeTextBoundary(after.text, composing.end);
+    if (!composing.isNormalized) {
+      throw const FormatException('Reversed composing range.');
+    }
+    after = after.copyWith(composing: TextRange.empty);
+  }
+  if (!continuingWindow &&
+      !_unsupportedImeControl.hasMatch(after.text) &&
+      (!after.composing.isValid || !_imeParagraphBreak.hasMatch(after.text))) {
+    return after;
+  }
+  after = _paragraphPreedit(after);
+  final difference = nativeTextDifference(before.text, after.text);
+  final inserted = difference.text;
+  final clean = inserted.replaceAll(_unsupportedImeControl, '');
+  var next = after;
+  if (continuingWindow || clean != inserted) {
+    final source = before.text;
+    final dest = native.text;
+    final origin = before.selection.extentOffset;
+    checkNativeTextBoundary(source, origin);
+    final mapped = List<int?>.filled(source.length + 1, null);
+    mapped[origin] = native.selection.extentOffset;
+    for (final step in [-1, 1]) {
+      var a = origin, b = native.selection.extentOffset;
+      while (a + step >= 0 && a + step <= source.length) {
+        final ch = source.codeUnitAt(step < 0 ? a - 1 : a);
+        final destIndex = step < 0 ? b - 1 : b;
+        if (destIndex >= 0 &&
+            destIndex < dest.length &&
+            dest.codeUnitAt(destIndex) == ch) {
+          b += step;
+        } else if (!_unsupportedImeControl.hasMatch(String.fromCharCode(ch))) {
+          break;
+        }
+        a += step;
+        mapped[a] = b;
+      }
+    }
+    int map(int i) {
+      if (i < 0 || i >= mapped.length || mapped[i] == null) {
+        throw const FormatException(
+          'IME edit crosses its Native paragraph window.',
+        );
+      }
+      return mapped[i]!;
+    }
+
+    if (map(before.selection.baseOffset) != native.selection.baseOffset) {
+      throw const FormatException('Stale platform IME selection.');
+    }
+    final range = source == after.text
+        ? TextRange.collapsed(origin)
+        : difference.range;
+    final start = map(range.start), end = map(range.end);
+    int offset(int index) {
+      checkNativeTextBoundary(after.text, index);
+      if (index <= range.start) return map(index);
+      final added = index - range.start;
+      if (added <= inserted.length) {
+        return start +
+            inserted
+                .substring(0, added)
+                .replaceAll(_unsupportedImeControl, '')
+                .length;
+      }
+      return map(index - inserted.length + range.end - range.start) +
+          clean.length -
+          (end - start);
+    }
+
+    final composing = after.composing;
+    next = TextEditingValue(
+      text: dest.replaceRange(start, end, clean),
+      selection: after.selection.copyWith(
+        baseOffset: offset(after.selection.baseOffset),
+        extentOffset: offset(after.selection.extentOffset),
+      ),
+      composing: composing.isValid
+          ? TextRange(
+              start: offset(composing.start),
+              end: offset(composing.end),
+            )
+          : TextRange.empty,
+    );
+  }
+  return next;
+}
+
+TextEditingValue _paragraphPreedit(TextEditingValue next) {
+  final composing = next.composing;
+  if (composing.isValid && !composing.isCollapsed) {
+    // A platform can mark a committed line break and the first syllable in
+    // the next paragraph as a single composing region.
+    var start = composing.start, end = composing.end;
+    for (final line in _imeParagraphBreak.allMatches(
+      composing.textInside(next.text),
+    )) {
+      final a = composing.start + line.start, b = composing.start + line.end;
+      if (b <= next.selection.start) {
+        start = b;
+      } else if (a >= next.selection.end) {
+        end = a;
+        break;
+      } else {
+        return next.copyWith(composing: TextRange.empty);
+      }
+    }
+    if (start != composing.start || end != composing.end) {
+      next = next.copyWith(
+        composing: start < end
+            ? TextRange(start: start, end: end)
+            : TextRange.empty,
+      );
+    }
+  }
+  return next;
+}
+
 Map<String, Object?> nativeImeDelta(
   NativeImeSnapshot snapshot,
   TextEditingValue before,

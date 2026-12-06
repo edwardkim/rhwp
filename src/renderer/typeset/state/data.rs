@@ -99,10 +99,13 @@ pub(in crate::renderer::typeset) struct StateView {
         Vec<crate::renderer::footnote_frames::Reservation>,
     /// 저장 각주 reset 뒤 조각과 그 뒤 번호는 다음 물리 쪽을 소유한다.
     /// 현재 본문을 먼저 이월하지 않고 실제 쪽 전환 때 같은 순서로 예약한다.
-    pub(in crate::renderer::typeset) deferred_body_footnotes: Vec<(FootnoteRef, f64)>,
+    pub(in crate::renderer::typeset) deferred_body_footnotes:
+        Vec<super::notes::DeferredBodyFootnote>,
     /// 지금 배치 중인 문단의 본문 각주와 그 참조가 든 줄. 분할 판정이 앞 줄의
     /// 각주 높이를 뒤 줄보다 먼저 예약하고, 조각 확정 때 그 쪽에 등록한다.
     pub(in crate::renderer::typeset) own_line_notes: Vec<crate::renderer::typeset::OwnLineNote>,
+    /// 너비가 다른 단으로 이어받은 각주를 그 단 폭으로 다시 나눌 스타일. 그런 단이 없으면 비어 있다.
+    pub(in crate::renderer::typeset) note_refold: Option<super::notes::NoteRefold>,
     /// 분할 조각 확정 때 이미 등록한 (문단, 컨트롤) 각주. 컨트롤 순회는 건너뛴다.
     pub(in crate::renderer::typeset) line_registered_notes:
         std::collections::HashSet<(usize, usize)>,
@@ -253,6 +256,10 @@ pub(in crate::renderer::typeset) struct StateView {
     /// [Task #1755] 이월 전 쪽에 host 텍스트 줄을 PartialParagraph 로 pre-emit 한 문단 —
     /// layout 의 마지막 fragment 뒤 host 렌더 억제 신호(PaginationResult 로 전달).
     pub(in crate::renderer::typeset) pre_emitted_host_paras: std::collections::HashSet<usize>,
+    /// 저장 사다리가 호스트 줄 중간에서 다음 쪽으로 되감아 앞 줄만 이월 전 쪽에 낸 문단의 남은
+    /// 줄 범위. 이월한 표를 놓은 뒤 그 아래에서 낸다(#9698).
+    pub(in crate::renderer::typeset) pre_emitted_host_tails:
+        std::collections::HashMap<usize, (usize, usize)>,
     /// [#8652] 호스트 글줄을 거두고 다음 쪽으로 넘긴 뒤 새 쪽에서 다시 준비할 표 문단.
     pub(in crate::renderer::typeset) restart_block_table_para: Option<usize>,
     /// [#2015] pre-emit 한 host 텍스트의 실제 높이(px). vert_offset(para_start 기준)를
@@ -333,6 +340,11 @@ pub(in crate::renderer::typeset) struct StateView {
     /// 비-TAC Picture/Shape Square wrap: any_seg_matches만으로 후속 문단 판정 허용.
     /// 그림의 lineseg는 첫 seg cs=0일 수 있어 전체 seg 중 하나라도 일치하면 흡수.
     pub(in crate::renderer::typeset) wrap_around_any_seg: bool,
+    /// 밴드를 연 host 의 저장 사다리가 host 줄만 전진했다. 표 상자 옆의 뒤 문단은 띠에
+    /// 흡수되지 않고 자기 높이를 소비한다.
+    pub(in crate::renderer::typeset) wrap_around_stored_flow: bool,
+    /// 표 배치가 host 줄만 전진시킨 host 문단. 이 문단이 여는 밴드가 위 상태를 받는다.
+    pub(in crate::renderer::typeset) stored_flow_wrap_host: Option<usize>,
     /// [#6175] 밴드가 호스트 문단의 저장 사다리가 아니라 어울림 개체의 기하에서
     /// 유도됐다 — 개체 종류(묶음 포함)와 무관하게 뒤따르는 문단을 개체 옆으로 흘린다.
     pub(in crate::renderer::typeset) wrap_around_derived_band: bool,
@@ -344,6 +356,9 @@ pub(in crate::renderer::typeset) struct StateView {
     /// [#4533 HWP3] 현재 문단 다음 문단의 첫 저장 lineseg vpos — 자리차지
     /// 밴드 비예약(사다리 증거) 판별용. 문단 루프 머리에서 세팅.
     pub(in crate::renderer::typeset) next_para_first_stored_vpos: Option<i32>,
+    /// 현재 빈 문단의 저장 줄 전진을 다음 문단의 저장 첫 줄이 이어받는가 — 쪽 첫 빈 줄
+    /// 감추기에서 한/글이 그 줄을 남겼다는 저장 증거. 문단 루프 머리에서 세팅.
+    pub(in crate::renderer::typeset) stored_ladder_keeps_empty_line: bool,
     /// [#7548] 다음 문단 저장 첫 줄의 차선 증거(어울림 표 옆 시작 판정).
     pub(in crate::renderer::typeset) next_para_lane_probe:
         Option<crate::renderer::float_placement::StoredLineLaneProbe>,

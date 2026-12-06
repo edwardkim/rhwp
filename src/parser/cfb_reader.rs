@@ -7,7 +7,7 @@
 //! - ViewText/Section{N}: 배포용 문서 (암호화 + 압축)
 //! - BinData/BIN{XXXX}.{ext}: 바이너리 데이터
 
-use std::io::{Cursor, Read};
+use std::io::{Cursor, Read, Seek};
 
 /// CFB 컨테이너 리더
 pub struct CfbReader {
@@ -53,6 +53,25 @@ impl CfbReader {
             cfb::CompoundFile::open(cursor).map_err(|e| CfbError::OpenError(e.to_string()))?;
 
         Ok(CfbReader { compound })
+    }
+
+    /// The rhwp CFB writer has assigned both root timestamps this constant since v0.5.0.
+    pub(super) fn has_rhwp_writer_timestamp(data: &[u8]) -> bool {
+        // CFB header: sector shift at 30, first directory sector at 48.
+        // The root directory entry occupies the first 128-byte slot.
+        let root = (|| {
+            let sector_shift = u16::from_le_bytes(data.get(30..32)?.try_into().ok()?);
+            let sector_size = 1usize.checked_shl(u32::from(sector_shift))?;
+            let directory_sector = u32::from_le_bytes(data.get(48..52)?.try_into().ok()?);
+            let offset = (directory_sector as usize)
+                .checked_add(1)?
+                .checked_mul(sector_size)?;
+            data.get(offset..)?.get(..128)
+        })();
+        let timestamp = crate::serializer::mini_cfb::RHWP_STORAGE_FILETIME.to_le_bytes();
+        root.is_some_and(|root| {
+            root[66] == 5 && root[100..108] == timestamp && root[108..116] == timestamp
+        })
     }
 
     /// 스트림 존재 여부 확인
@@ -230,6 +249,27 @@ impl CfbReader {
     pub fn read_bin_data(&mut self, storage_name: &str) -> Result<Vec<u8>, CfbError> {
         let path = format!("/BinData/{}", storage_name);
         self.read_stream_raw(&path)
+    }
+
+    /// 출력 예산은 풀린 이미지에 적용한다. 이미 압축된 PNG 등은 CFB에 저장한
+    /// deflate 스트림이 원본보다 클 수 있으므로 중간 버퍼 없이 스트림에서 읽는다.
+    pub(super) fn read_decoded_bin_data_limited(
+        &mut self,
+        storage_name: &str,
+        max_bytes: usize,
+    ) -> Result<Vec<u8>, CfbError> {
+        let path = format!("/BinData/{}", storage_name);
+        let mut stream = self
+            .compound
+            .open_stream(&path)
+            .map_err(|error| CfbError::StreamError(format!("{}: {}", path, error)))?;
+        match decompress_reader_limited(&mut stream, max_bytes) {
+            // 압축되지 않은 BinData에 대해서도 같은 출력 상한을 지킨다.
+            Err(CfbError::DecompressError(_)) => {
+                self.read_bin_data_limited(storage_name, max_bytes)
+            }
+            result => result,
+        }
     }
 
     /// BinData 스트림을 `max_bytes` 바이트까지만 읽는다.
@@ -1154,6 +1194,13 @@ pub fn decompress_stream(data: &[u8]) -> Result<Vec<u8>, CfbError> {
 
 /// zlib/raw-deflate 데이터를 `max_bytes` 바이트까지만 압축 해제한다.
 pub fn decompress_stream_limited(data: &[u8], max_bytes: usize) -> Result<Vec<u8>, CfbError> {
+    decompress_reader_limited(&mut Cursor::new(data), max_bytes)
+}
+
+fn decompress_reader_limited<R: Read + Seek>(
+    input: &mut R,
+    max_bytes: usize,
+) -> Result<Vec<u8>, CfbError> {
     fn decode_limited<R: Read>(reader: R, max_bytes: usize) -> Result<Vec<u8>, CfbError> {
         let mut output = Vec::new();
         reader
@@ -1166,13 +1213,16 @@ pub fn decompress_stream_limited(data: &[u8], max_bytes: usize) -> Result<Vec<u8
         Ok(output)
     }
 
-    let raw_result = decode_limited(flate2::read::DeflateDecoder::new(data), max_bytes);
+    let raw_result = decode_limited(flate2::read::DeflateDecoder::new(&mut *input), max_bytes);
     if let Ok(output) = raw_result {
         return Ok(output);
     }
     let raw_exceeded = matches!(raw_result, Err(CfbError::LimitExceeded(_)));
 
-    match decode_limited(flate2::read::ZlibDecoder::new(data), max_bytes) {
+    input
+        .rewind()
+        .map_err(|error| CfbError::StreamError(error.to_string()))?;
+    match decode_limited(flate2::read::ZlibDecoder::new(input), max_bytes) {
         Ok(output) => Ok(output),
         Err(CfbError::LimitExceeded(_)) => Err(CfbError::LimitExceeded(max_bytes)),
         Err(_) if raw_exceeded => Err(CfbError::LimitExceeded(max_bytes)),

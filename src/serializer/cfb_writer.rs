@@ -181,15 +181,37 @@ where
         .find(|(path, _)| path == crate::model::line_seg_tags::HWP_STREAM)
         .map(|(_, bytes)| crate::model::line_seg_tags::decode(bytes))
         .unwrap_or_default();
+    use crate::model::shape::shadow_margin_provenance as shadow_margins;
+    let previous_shadow_sections = doc
+        .extra_streams
+        .iter()
+        .find(|(path, _)| path == shadow_margins::STREAM)
+        .map(|(_, bytes)| shadow_margins::decode(bytes))
+        .unwrap_or_default();
+    let mut shadow_sections = shadow_margins::Sections::new();
     let mut rhwp_line_seg_sections = Vec::new();
-    let mut record_line_seg_semantics = |section: &crate::model::document::Section,
-                                         bytes: &[u8]| {
-        let digest = crate::model::line_seg_tags::section_digest(bytes);
-        let reused_source = section.raw_stream.as_deref() == Some(bytes);
-        if !reused_source || previous_line_seg_sections.contains(&digest) {
-            rhwp_line_seg_sections.push(digest);
-        }
-    };
+    let mut record_section_metadata =
+        |section: &crate::model::document::Section,
+         original_index: usize,
+         output_index: usize,
+         bytes: &[u8],
+         shadow_entries: Vec<shadow_margins::Entry>| {
+            let digest = crate::model::line_seg_tags::section_digest(bytes);
+            let reused_source = section.raw_stream.as_deref() == Some(bytes);
+            if !reused_source || previous_line_seg_sections.contains(&digest) {
+                rhwp_line_seg_sections.push(digest);
+            }
+            if !shadow_entries.is_empty() {
+                shadow_sections.insert(
+                    (output_index, digest),
+                    shadow_margins::SectionMargins::Explicit(shadow_entries),
+                );
+            } else if reused_source {
+                if let Some(source) = previous_shadow_sections.get(&(original_index, digest)) {
+                    shadow_sections.insert((output_index, digest), source.clone());
+                }
+            }
+        };
     let mut form_id_allocator = None;
     let memos =
         crate::model::section_tail::collect(&doc.sections, storage).map_err(storage_error)?;
@@ -220,6 +242,7 @@ where
             let prepared =
                 super::form_identity::prepare_section(section, doc, &mut form_id_allocator)?;
             let prepared = super::hwpx_lineage_lines::prepare_section(prepared, doc);
+            let shadow_capture = super::shadow_margin_metadata::Capture::start();
             let bytes = super::body_text::try_serialize_section_for_version(
                 &prepared,
                 output_version,
@@ -236,13 +259,25 @@ where
                     // as BodyText alone loses the distinction between current
                     // content and review history in a Hancom round trip.
                     // 읽기는 ViewText 의 원본 바이트를 구역 레코드로 쓴다.
-                    record_line_seg_semantics(section, &bytes);
+                    record_section_metadata(
+                        section,
+                        section_idx,
+                        section_bytes_list.len(),
+                        &bytes,
+                        shadow_capture.entries(),
+                    );
                     viewtext_history.push((section_bytes_list.len(), bytes));
                     section_bytes_list.push(visible);
                     continue;
                 }
             }
-            record_line_seg_semantics(section, &bytes);
+            record_section_metadata(
+                section,
+                section_idx,
+                section_bytes_list.len(),
+                &bytes,
+                shadow_capture.entries(),
+            );
             section_bytes_list.push(bytes);
             continue;
         }
@@ -278,6 +313,7 @@ where
             let prepared =
                 super::form_identity::prepare_section(&sub, doc, &mut form_id_allocator)?;
             let prepared = super::hwpx_lineage_lines::prepare_section(prepared, doc);
+            let shadow_capture = super::shadow_margin_metadata::Capture::start();
             let bytes = super::body_text::try_serialize_section_for_version(
                 &prepared,
                 output_version,
@@ -285,7 +321,13 @@ where
                 storage,
             )
             .map_err(storage_error)?;
-            record_line_seg_semantics(&sub, &bytes);
+            record_section_metadata(
+                &sub,
+                section_idx,
+                section_bytes_list.len(),
+                &bytes,
+                shadow_capture.entries(),
+            );
             section_bytes_list.push(bytes);
         }
     }
@@ -353,6 +395,22 @@ where
             crate::model::line_seg_tags::HWP_STREAM.to_string(),
             crate::model::line_seg_tags::encode(&rhwp_line_seg_sections),
         ));
+    }
+    extra_streams.retain(|(path, _)| path != shadow_margins::STREAM);
+    if let Some(bytes) =
+        shadow_margins::encode(shadow_sections).map_err(SerializeError::UnsupportedInput)?
+    {
+        storage
+            .push(
+                &mut extra_streams,
+                (
+                    storage
+                        .string(shadow_margins::STREAM)
+                        .map_err(storage_error)?,
+                    bytes,
+                ),
+            )
+            .map_err(storage_error)?;
     }
     extra_streams.retain(|(path, _)| path != crate::model::border_paint::HWP_STREAM);
     if let Some(bytes) = crate::model::border_paint::encode_with_storage(doc, storage)
@@ -710,7 +768,7 @@ where
     const CFB_MAGIC: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
     for (index, content) in bin_data_content.iter().enumerate() {
         // 연결 레코드 자리 항목은 저장 스트림이 없다.
-        if crate::model::bin_data::is_hwp5_link_slot(content, bin_data_list.get(index)) {
+        if crate::model::bin_data::is_link_slot(content, bin_data_list.get(index)) {
             continue;
         }
         let (storage_id, ext, mut should_compress) =

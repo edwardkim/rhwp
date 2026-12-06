@@ -124,3 +124,31 @@ fn png_json_metadata_and_render_preserve_feature_and_provenance_contracts() {
         }
     }
 }
+
+#[test]
+fn direct_pdf_preflight_reports_without_writing_a_pdf() {
+    let sample = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/samples/issue7688/arrow-controls/control-1.hwpx"
+    );
+    let args = [
+        "export-pdf",
+        sample,
+        "--backend",
+        "direct",
+        "--preflight",
+        "--json",
+    ];
+    let result = assert_code(&args, 0);
+    let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(report["mode"], "preflight");
+    assert_eq!(report["admitted"], true);
+    assert_eq!(report["issues"].as_array().unwrap().len(), 0);
+    assert!(report["workItemsChecked"].as_u64().unwrap() > 0);
+    assert_code(&["export-pdf", sample, "--preflight"], 2);
+    let output = unique_temp_path("preflight").join("out.pdf");
+    let mut with_output = args.to_vec();
+    with_output.extend(["-o", output.to_str().unwrap()]);
+    assert_code(&with_output, 2);
+    assert!(!output.parent().unwrap().exists());
+}

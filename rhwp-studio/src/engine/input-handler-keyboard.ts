@@ -17,13 +17,16 @@ import {
   type NavigationAction,
   type NavigationKeyInput,
 } from './navigation-keymap';
-import type { DocumentPosition, CursorRect, CellBbox, CellPathLike } from '@/core/types';
+import type { DocumentPosition, CursorRect, CellBbox, CellPathLike, ControlPlace } from '@/core/types';
+import { atOtherSelectedField, controlPlaceOf, positionOfPlace, selectedFieldAt } from './control-place';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlining } from './office-clipboard-images';
+import { unsupportedHwpJsonControls } from './hwpjson-paste-guard';
 import { sanitizeOfficeHtmlForCore } from './office-html-sanitize';
 import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
+import { readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
 
 const RHWP_CLIPBOARD_MARKER_RE = /<!--\s*rhwp-studio-clipboard:([A-Za-z0-9._:-]+)\s*-->/;
 const PAGINATION_BOUNDARY_KEYS = new Set([
@@ -216,6 +219,58 @@ function tableCellStartPosition(pos: DocumentPosition, cellIndex: number): Docum
   };
 }
 
+function insertRowAfterLastNestedTableCellByTab(this: any, pos: DocumentPosition): boolean {
+  const sec = pos.sectionIndex;
+  const ppi = pos.parentParaIndex;
+  const cellPath = pos.cellPath;
+  if (ppi === undefined || !cellPath || cellPath.length <= 1) return false;
+  const targetCellIdx = cellPath[cellPath.length - 1].cellIndex;
+  const pathJson = JSON.stringify(cellPath);
+
+  try {
+    const info = this.wasm.getCellInfoByPath(sec, ppi, pathJson);
+    const insertAfterRow = info.row + Math.max(1, info.rowSpan || 1) - 1;
+    const { rowCount } = this.wasm.getTableDimensionsByPath(sec, ppi, pathJson);
+    if (insertAfterRow !== rowCount - 1) return false;
+
+    const cells = readTableCellInfosByPath(this.wasm, sec, ppi, cellPath);
+    if (!cells[targetCellIdx] || cells.some(cell =>
+      cell.row > info.row || (cell.row === info.row && cell.col > info.col),
+    )) return false;
+
+    this.executeOperation({
+      kind: 'snapshot',
+      operationType: 'insertTableRow',
+      operation: (wasm: WasmBridge) => {
+        const result = wasm.insertTableRowByPath(sec, ppi, cellPath, insertAfterRow, true);
+        if (!result.ok) throw new Error('중첩 표 줄 추가 실패');
+        const insertedRow = insertAfterRow + 1;
+        const nextCells = readTableCellInfosByPath(wasm, sec, ppi, cellPath);
+        let nextCellIdx = targetCellIdx;
+        let firstColumn = Infinity;
+        for (const [index, cell] of nextCells.entries()) {
+          if (cell.row === insertedRow && cell.col < firstColumn) {
+            nextCellIdx = index;
+            firstColumn = cell.col;
+          }
+        }
+        return {
+          ...pos,
+          ...cellPath[0],
+          paragraphIndex: 0,
+          charOffset: 0,
+          cursorRect: undefined,
+          cellPath: withCellPathTarget(cellPath, nextCellIdx),
+        };
+      },
+    });
+    return true;
+  } catch (error) {
+    console.warn('[InputHandler] 중첩 표 마지막 셀 Tab 행 추가 실패:', error);
+    return false;
+  }
+}
+
 function insertRowAfterLastTableCellByTab(this: any): boolean {
   const pos = this.cursor.getPosition() as DocumentPosition;
   const sec = pos.sectionIndex;
@@ -223,7 +278,7 @@ function insertRowAfterLastTableCellByTab(this: any): boolean {
   const ci = pos.controlIndex;
   const currentCellIdx = pos.cellIndex;
   if (ppi === undefined || ci === undefined || currentCellIdx === undefined) return false;
-  if (isNestedCellPosition(pos)) return false;
+  if (isNestedCellPosition(pos)) return insertRowAfterLastNestedTableCellByTab.call(this, pos);
 
   try {
     const order = uniqueCellsInReadingOrder(this.wasm.getTableCellBboxes(sec, ppi, ci));
@@ -433,6 +488,7 @@ function pastePlainText(this: any, text: string, hasSelection: boolean): void {
   if (!text) return;
 
   const lines = text.split(/\r?\n/);
+  if (!hasSelection && lines.length > 1 && this.tryPasteBodyParagraphs(lines)) return;
   for (let i = 0; i < lines.length; i++) {
     if (lines[i]) {
       this.executeOperation({ kind: 'command', command: new InsertTextCommand(this.cursor.getPosition(), lines[i]) });
@@ -975,9 +1031,9 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         };
         const paraIdx = this.cursor.hfParaIdx;
         const charOffset = this.cursor.hfCharOffset;
-        this.wasm.insertTextInHeaderFooter(target.sectionIdx, isHeader, target.applyTo, paraIdx, charOffset, '\n');
-        this.executeOperation({ kind: 'record', command: new InsertTextInHeaderFooterCommand(target, paraIdx, charOffset, '\n') });
-        this.cursor.setHfCursorPosition(paraIdx, charOffset + 1);
+        const { charOffset: end } = JSON.parse(this.wasm.insertTextInHeaderFooter(target.sectionIdx, isHeader, target.applyTo, paraIdx, charOffset, '\n'));
+        this.executeOperation({ kind: 'record', command: new InsertTextInHeaderFooterCommand(target, paraIdx, charOffset, '\n', end - 1) });
+        this.cursor.setHfCursorPosition(paraIdx, end);
         this.afterEdit();
       } catch { /* ignore */ }
       return;
@@ -1589,7 +1645,8 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
         this.moveToAdjacentFormField?.(e.shiftKey ? -1 : 1);
         return;
       }
-      if (this.cursor.isInCell() && !this.cursor.isInTextBox()) {
+      if (this.cursor.isInCell() &&
+          (!this.cursor.isInTextBox() || isNestedCellPosition(this.cursor.getPosition()))) {
         if (e.shiftKey) {
           this.cursor.moveToCellPrev();
         } else if (insertRowAfterLastTableCellByTab.call(this)) {
@@ -2153,6 +2210,13 @@ export function extractHwpJsonModel(html: string): string | null {
  * 호출한 쪽이 종전 HTML 경로로 되돌아가게 한다.
  */
 function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boolean {
+  // 코어가 모르는 제어문자(누름틀 등)가 있으면 코어를 부르지 않는다 — 실패가 명령 오류
+  // 경계를 거치는 동안 뒤이은 HTML 붙여넣기까지 거절돼 아무것도 붙지 않던 것.
+  const unsupported = unsupportedHwpJsonControls(model);
+  if (unsupported === null || unsupported.length > 0) {
+    console.debug('[paste] 문서모델에 코어가 모르는 개체가 있어 HTML 경로로:', unsupported ?? 'JSON 아님');
+    return false;
+  }
   let ok = false;
   try {
     this.executeOperation({
@@ -2302,31 +2366,44 @@ function clearAllControlSelection(self: any): void {
 export function handleF11(this: any): void {
   try {
     // 현재 선택 상태에 따라 검색 시작점 결정
-    // - 필드 텍스트 선택 중: anchor(선택 시작점)에서 검색 → 같은 필드 재선택 방지
-    // - 표/그림 객체 선택 중: 선택된 컨트롤 위치에서 검색
-    // - 그 외: 현재 커서 위치
+    // - 표/그림 객체 선택 중: 선택된 컨트롤의 앞 형제부터
+    // - 캐럿이 F11로 고른 누름틀의 현재 범위에 있으면: 그 컨트롤의 앞 형제부터 → 같은 자리 누름틀을 하나씩 고름
+    // - 그 밖의 선택 중: anchor(선택 시작점)에서 검색
+    // - 그 외: 현재 커서 위치 (셀·글상자 안이면 그 영역부터 훑고 표·개체로 나온다)
     let searchSec: number, searchPara: number, searchCharOffset: number;
+    let place: ControlPlace;
+    let fromControl = -1;
+    const pin = this.f11Field;
+    const caret = this.cursor.getPosition();
 
     if (this.cursor.isInTableObjectSelection()) {
       const ref = this.cursor.getSelectedTableRef();
       searchSec = ref!.sec; searchPara = ref!.ppi; searchCharOffset = 0;
+      place = { section: searchSec, para: searchPara, cellPath: [] };
+      fromControl = ref!.ci;
     } else if (this.cursor.isInPictureObjectSelection()) {
       const ref = this.cursor.getSelectedPictureRef();
       searchSec = ref!.sec; searchPara = ref!.ppi;
       // 선택된 도형의 텍스트 위치를 검색 시작점으로 사용
       const ctrlPositions = this.wasm.getControlTextPositions?.(ref!.sec, ref!.ppi);
       searchCharOffset = ctrlPositions?.[ref!.ci] ?? 0;
-    } else if (this.cursor.hasSelection()) {
-      const sel = this.cursor.getSelection()!;
-      searchSec = sel.anchor.sectionIndex;
-      searchPara = sel.anchor.paragraphIndex;
-      searchCharOffset = sel.anchor.charOffset;
+      place = { section: searchSec, para: searchPara, cellPath: [] };
+      fromControl = ref!.ci;
+    } else if (pin && (selectedFieldAt(this.wasm, caret, pin) || atOtherSelectedField(caret, pin))) {
+      searchSec = caret.sectionIndex; searchPara = caret.paragraphIndex; searchCharOffset = caret.charOffset;
+      place = pin.place;
+      fromControl = pin.controlIndex;
     } else {
-      const pos = this.cursor.getPosition();
+      const pos = this.cursor.hasSelection() ? this.cursor.getSelection()!.anchor : caret;
       searchSec = pos.sectionIndex; searchPara = pos.paragraphIndex; searchCharOffset = pos.charOffset;
+      place = controlPlaceOf(pos);
     }
+    this.f11Field = null;
 
-    const result = this.wasm.findNearestControlBackward(searchSec, searchPara, searchCharOffset);
+    // 머리말·꼬리말·각주 편집 중에는 커서가 그 영역 좌표를 쓴다 — 본문 검색을 그대로 둔다.
+    const result = this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()
+      ? this.wasm.findNearestControlBackward(searchSec, searchPara, searchCharOffset)
+      : this.wasm.findNearestControlAt(place, searchCharOffset, fromControl, false);
 
     if (result.type === 'none') {
       // 더 이상 이전 컨트롤 없음 → 현재 선택 해제
@@ -2387,10 +2464,30 @@ export function handleF11(this: any): void {
     } else if (result.type === 'bookmark') {
       // 책갈피: 해당 위치로 커서 이동
       const charPos = result.charPos ?? 0;
-      try { this.cursor.moveTo({ sectionIndex: result.sec, paragraphIndex: result.para, charOffset: charPos }); } catch {}
+      const at = result.place ? positionOfPlace(result.place, charPos, result.areas)
+        : { sectionIndex: result.sec, paragraphIndex: result.para, charOffset: charPos };
+      try { this.cursor.moveTo(at); } catch {}
       this.updateCaret();
       // 책갈피 대화상자를 열어 수정/삭제 가능하게
       this.dispatcher?.dispatch('insert:bookmark');
+    } else if (result.type === 'field' && result.place) {
+      // 누름틀: 필드 글자 범위 선택. 빈 누름틀은 그 자리에 캐럿만 둔다.
+      // 같은 자리 누름틀을 가릴 수 있게 고른 컨트롤을 붙들고 활성으로 둔다 (updateCaret → activateFieldAt).
+      const start = result.start ?? 0;
+      const end = result.end ?? start;
+      const startPos = positionOfPlace(result.place, start, result.areas);
+      if (end > start) {
+        this.cursor.moveTo(positionOfPlace(result.place, end, result.areas));
+        this.cursor.setAnchor();
+      }
+      this.cursor.moveTo(startPos);
+      const info = {
+        fieldId: result.fieldId, fieldType: result.fieldType,
+        guideName: result.fieldId === undefined ? undefined : this.wasm.getClickHereProps(result.fieldId).guide,
+      };
+      this.f11Field = { startOffset: start, place: result.place, controlIndex: result.ci, info };
+      this.updateCaret();
+      this.eventBus.emit('field-info-changed', info);
     } else if (result.type === 'field') {
       // 누름틀: 필드 텍스트 블록 선택 (charPos = 필드의 텍스트 내 위치)
       const fieldPos = { sectionIndex: result.sec, paragraphIndex: result.para, charOffset: result.charPos ?? 0 };

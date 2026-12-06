@@ -29,6 +29,8 @@ mod native_pua_fonts;
 pub use native_pua_fonts::NativePuaFontRequest;
 mod font_environment;
 mod host_font_environment;
+mod print_job;
+pub use print_job::PrintJobContext;
 mod loaded_frame_restore;
 mod table_reflow_owners;
 mod tac_host_rows;
@@ -48,7 +50,8 @@ pub use commands::paragraph_block::{
     TEMPLATE_REQUEST_MAX_BYTES,
 };
 pub use commands::{
-    check_picture_props, check_shape_props, ComposeHost, TableColumnWidths, TableCreationOptions,
+    check_picture_props, check_shape_props, ComposeHost, ControlCode, TableColumnWidths,
+    TableCreationOptions,
 };
 pub mod converters;
 pub(crate) mod html_table_import;
@@ -216,6 +219,17 @@ pub(crate) struct RenderNormalizationState {
     pub(crate) overlay: Arc<RenderNormalizationOverlay>,
 }
 
+type BinDataRetention =
+    Arc<std::collections::BTreeSet<commands::bin_data_prune::BinDataRetentionKey>>;
+
+#[derive(Clone)]
+struct DocumentSnapshot {
+    id: u32,
+    document: Document,
+    text_reflowed_tables: table_reflow_owners::TableReflowSnapshot,
+    loaded_unreferenced_bin_data: BinDataRetention,
+}
+
 /// HWP 문서 핵심 도메인 모델
 ///
 /// 문서 데이터, 레이아웃 상태, 설정, 캐시를 포함한다.
@@ -229,7 +243,9 @@ pub struct DocumentCore {
     pub(crate) styles: ResolvedStyleSet,
     native_pua_fonts: std::sync::Arc<crate::renderer::native_pua_fonts::NativePuaFonts>,
     pub(crate) canvas_metrics: Option<canvas_metrics::CanvasMetricSession>,
-    pub(crate) hft_outline_fonts: crate::renderer::hft_outline::HftOutlineFonts,
+    // Preserve request identity across document and font-session replacement.
+    last_canvas_metric_ticket: u64,
+    pub(crate) legacy_font_outlines: crate::renderer::legacy_font_outline::HftOutlineFonts,
     pub(crate) metafile_fonts: crate::paint::metafile_fonts::MetafileFonts,
     pub(crate) font_environment: Option<crate::renderer::font_environment::FontEnvironment>,
     pub(crate) host_font_environment: Option<host_font_environment::HostFontEnvironment>,
@@ -251,6 +267,9 @@ pub struct DocumentCore {
     pub(crate) clipboard: Option<ClipboardData>,
     /// 표 셀 행/열 바꿈 복사 버퍼
     pub(crate) table_transpose_clipboard: Option<TableTransposeClipboard>,
+    /// 행/열 바꿈 복사 버퍼의 둘째 자리. `swap_table_transpose_clipboard_native`로 맞바꿔
+    /// 자동화처럼 다른 주체가 사용자의 버퍼를 덮지 않고 자기 복사를 따로 둔다.
+    pub(crate) aside_table_transpose_clipboard: Option<TableTransposeClipboard>,
     /// [Task #1161] 떠 있는 개체(treat_as_char=false) 반복 붙여넣기 cascade 카운터.
     /// 새 컨트롤 복사 시 0 으로 리셋, 붙여넣기마다 +1 하여 위치 오프셋 누적(한컴 정합).
     pub(crate) paste_cascade_count: u32,
@@ -262,6 +281,8 @@ pub struct DocumentCore {
     pub(crate) show_control_codes: bool,
     /// 투명선 표시 여부
     pub(crate) show_transparent_borders: bool,
+    /// 편집 화면에 그림을 그릴지(한컴 보기 > 그림). 끄면 그림 자리만 표시한다.
+    pub(crate) show_pictures: bool,
     /// 편집 화면의 바탕쪽을 흐리게 그릴지(한컴: 편집 화면에서는 본문보다 흐리게, 인쇄는 본래 모양)
     pub(crate) dim_master_pages: bool,
     /// 잘림 보기 (body/셀 클리핑 활성화 여부)
@@ -274,6 +295,9 @@ pub struct DocumentCore {
     /// 문서 출처가 아니므로 provenance 가 아닌 여기서 들고,
     /// [`Self::effective_layout_profile`] 이 profile 에 합성한다.
     pub(crate) hangul2024_compat: bool,
+    pub(crate) print_png_rgb555: Option<bool>,
+    pub(crate) print_bmp_full_color: bool,
+    print_job_context: Option<PrintJobContext>,
     /// 구역별 표 측정 데이터 (페이지네이션 결과 보존)
     pub(crate) measured_tables: Vec<Vec<MeasuredTable>>,
     /// 구역별 dirty 플래그 (true = 재페이지네이션 필요)
@@ -311,16 +335,18 @@ pub struct DocumentCore {
     /// Native의 공유 조회는 node·text·image payload를 깊게 복제하지 않는다.
     /// 기존 소유값 조회는 호출자가 독립적으로 수정할 수 있는 clone을 반환한다.
     pub(crate) page_layer_tree_cache: RefCell<Vec<Vec<(u16, Arc<PageLayerTree>)>>>,
+    /// 페이지 시작 전까지 인쇄된 투명 PNG의 순번. 의미 트리와 함께 무효화한다.
+    pub(crate) print_alpha_prefix: RefCell<Vec<u8>>,
     /// 그림 신원 키(`imageKey`)의 문서 단위 세대 번호 (Task #3315).
     ///
     /// `bin_data_id` 는 append-only 라 세션 중 id→바이트가 안정하지만, undo 스냅샷
     /// 복원은 문서를 통째로 갈아끼워 같은 id 가 다른 바이트를 가리키게 만들 수 있다.
     /// 그래서 그림을 새로 등록할 때와 스냅샷을 되돌릴 때 세대를 올린다.
     pub(crate) bin_data_epoch: u32,
-    /// [#8941] 불러온 원본이 처음부터 참조 없이 지니고 있던 `BinData` 의 storage id.
+    /// [#8941] 불러온 원본이 처음부터 참조 없이 지니고 있던 `BinData` 의 보존 키.
     ///
     /// HWPX 저장은 편집으로 참조가 끊긴 그림만 버리고, 이 항목들은 원본 그대로 옮긴다.
-    pub(crate) loaded_unreferenced_bin_data: std::collections::BTreeSet<u16>,
+    pub(crate) loaded_unreferenced_bin_data: BinDataRetention,
     /// Batch 모드 플래그 — true이면 paginate() 스킵
     pub(crate) batch_mode: bool,
     /// 셀 문단 서식으로 무효화된 vpos. RowBreak 조각별 첫 변경부터 한 번만 갱신한다.
@@ -331,7 +357,7 @@ pub struct DocumentCore {
     pub(crate) overflow_links_cache:
         RefCell<HashMap<usize, Vec<queries::doc_tree_nav::OverflowLink>>>,
     /// Undo/Redo용 Document 스냅샷 저장소 (ID → Document 클론)
-    pub(crate) snapshot_store: Vec<(u32, Document, std::collections::HashSet<RenderPath>)>,
+    snapshot_store: Vec<DocumentSnapshot>,
     /// 다음 스냅샷 ID
     pub(crate) next_snapshot_id: u32,
     /// [#5769] Undo/Redo용 삭제 조각 저장소 (ID → DeleteFragment).
@@ -469,10 +495,11 @@ impl DocumentCore {
                 }
             }
         }
+        let legacy_symbols = self.document.uses_legacy_body_symbols();
         for section in &self.document.sections {
-            queries::content_fonts::collect(&section.paragraphs, &mut fonts);
+            queries::content_fonts::collect(&section.paragraphs, &mut fonts, legacy_symbols);
             for master in &section.section_def.master_pages {
-                queries::content_fonts::collect(&master.paragraphs, &mut fonts);
+                queries::content_fonts::collect(&master.paragraphs, &mut fonts, legacy_symbols);
             }
         }
         let fonts_json: Vec<String> = fonts
@@ -594,6 +621,40 @@ impl DocumentCore {
         }
     }
 
+    /// Print JPEG 변환에 원본 24·32비트 BI_RGB DIB의 색을 사용한다.
+    pub fn set_print_bmp_full_color(&mut self, enabled: bool) {
+        if self.print_bmp_full_color != enabled {
+            self.print_bmp_full_color = enabled;
+            self.invalidate_page_tree_cache();
+        }
+    }
+
+    /// 한컴 Print 장치의 PNG 압축 전 색상 변환을 조판 세대와 별도로 지정한다.
+    pub fn set_print_png_rgb555(&mut self, enabled: bool) {
+        self.set_print_png_color_policy(enabled.then_some(true));
+    }
+
+    /// Print JPEG 전달 시 불투명 PNG의 원본 RGB를 유지한다.
+    pub fn set_print_png_full_color(&mut self, enabled: bool) {
+        self.set_print_png_color_policy(enabled.then_some(false));
+    }
+
+    fn set_print_png_color_policy(&mut self, rgb555: Option<bool>) {
+        if self.print_png_rgb555 != rgb555 {
+            self.print_png_rgb555 = rgb555;
+            self.invalidate_page_tree_cache();
+        }
+    }
+
+    /// 같은 인쇄 작업에서 사용할 파일명·현지 시각을 전달한다.
+    pub fn set_print_job_context(&mut self, context: Option<PrintJobContext>) {
+        if self.print_job_context != context {
+            self.print_job_context = context;
+            self.layer_tree_json_cache.borrow_mut().clear();
+            self.page_layer_tree_cache.borrow_mut().clear();
+        }
+    }
+
     /// DPI를 설정하고 스타일을 재해소한 후 재페이지네이션한다.
     pub fn set_dpi(&mut self, dpi: f64) {
         self.dpi = dpi;
@@ -609,7 +670,8 @@ impl DocumentCore {
             styles: ResolvedStyleSet::default(),
             native_pua_fonts: Default::default(),
             canvas_metrics: None,
-            hft_outline_fonts: Default::default(),
+            last_canvas_metric_ticket: 0,
+            legacy_font_outlines: Default::default(),
             metafile_fonts: Default::default(),
             font_environment: None,
             host_font_environment: None,
@@ -621,16 +683,21 @@ impl DocumentCore {
             layout_engine: LayoutEngine::new(DEFAULT_DPI),
             clipboard: None,
             table_transpose_clipboard: None,
+            aside_table_transpose_clipboard: None,
             paste_cascade_count: 0,
             show_paragraph_marks: false,
             annotate_metric_font: false,
             show_control_codes: false,
             show_transparent_borders: false,
+            show_pictures: true,
             dim_master_pages: false,
             clip_enabled: true,
             debug_overlay: false,
             respect_vpos_reset: false,
             hangul2024_compat: false,
+            print_png_rgb555: None,
+            print_bmp_full_color: false,
+            print_job_context: None,
             measured_tables: Vec::new(),
             dirty_sections: Vec::new(),
             measured_sections: Vec::new(),
@@ -643,8 +710,9 @@ impl DocumentCore {
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),
+            print_alpha_prefix: RefCell::new(Vec::new()),
             bin_data_epoch: 0,
-            loaded_unreferenced_bin_data: std::collections::BTreeSet::new(),
+            loaded_unreferenced_bin_data: Default::default(),
             batch_mode: false,
             pending_cell_format_vpos: false,
             event_log: Vec::new(),

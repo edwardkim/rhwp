@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/publish_guide.md
-last_verified: 2026-11-18
+last_verified: 2026-12-06
 ---
 
 # 배포 가이드
@@ -12,9 +12,9 @@ GitHub repository·Actions의 공통 권한, 승인, 적용 후 관찰과 rollba
 [GitHub 저장소 운영 매뉴얼](github_operations.md)을 먼저 적용하고, 이 문서는 release·package·스토어별
 배포 절차를 담당한다.
 
-현재 준비 버전은 **0.9.1**이다. [준비 계획](../plans/release_0_9_1_20261118.md)과
-[국문](../release/release_notes_v0.9.1.md)·[영문](../release/release_notes_v0.9.1_EN.md) 안내를 따른다.
-0.9.0의 실제 게시·복구 기록은 당시 증거로 보존하며 새 후보의 완료 증거로 사용하지 않는다.
+현재 준비 버전은 **0.9.2**이다. [준비 계획](../plans/release_0_9_2_20261206.md)과
+[국문](../release/release_notes_v0.9.2.md)·[영문](../release/release_notes_v0.9.2_EN.md) 안내를 따른다.
+직전 0.9.1의 게시·검증 결과는 [실행 보고서](../report/release_0_9_1_execution_report.md)에 보존한다.
 
 ---
 
@@ -39,7 +39,7 @@ GitHub repository·Actions의 공통 권한, 승인, 적용 후 관찰과 rollba
 
 본체와 13개 내부·보정 의존 패키지의 준비·소비 계약·수동 절차는
 [crates.io 가이드](crates_io_guide.md)를 따른다. **0.9.0부터 crates.io 배포를 시작한다.**
-0.9.1은 변경된 8개 새 버전을 의존 순서로 게시하고, 변경 없는 6개 공개 버전은 그대로 재사용한다.
+0.9.2는 본체·차트·문서 암호 처리 크레이트의 새 버전 3개를 의존 순서로 게시하고, 이미 공개된 11개 버전을 재사용한다.
 공개 registry의 Rust·CLI·WASM 소비 확인을 이번 릴리즈의 완료 조건에 포함한다.
 현재 tag workflow의 네 채널에 crates.io를 자동 연결하지 않는다.
 게시·보안 업데이트·부분 실패 복구 책임자는 edwardkim이다. 토큰 준비 여부와 실제 업로드
@@ -286,7 +286,7 @@ Firefox AMO는 `rhwp-firefox` 빌드 산출물을 사용한다.
 
 ```bash
 # 저장소 루트에서 실행한다. 미게시 준비 산출물은 output/에만 둔다.
-release_version=0.9.1
+release_version=0.9.2
 release_out="$PWD/output/release-v${release_version}/packages"
 mkdir -p "$release_out"
 npm --prefix rhwp-chrome run build
@@ -295,7 +295,7 @@ cp "${release_out}/rhwp-chrome-${release_version}.zip" "${release_out}/rhwp-edge
 npm --prefix rhwp-firefox run build
 (cd rhwp-firefox/dist && zip -qr "${release_out}/rhwp-firefox-${release_version}.zip" .)
 
-git archive --format=zip --prefix=rhwp-source/ --output="${release_out}/rhwp-source-${release_version}-amo.zip" HEAD Cargo.toml Cargo.lock build.rs rust-toolchain.toml rustfmt.toml Dockerfile docker-compose.yml .env.docker.example LICENSE README.md README_EN.md CHANGELOG.md CHANGELOG_EN.md THIRD_PARTY_LICENSES.md llms.txt src crates vendor rhwp-studio rhwp-firefox rhwp-shared licenses assets/licenses assets/fonts assets/font-rules data/font-metrics packaging/crates-io assets/logo/logo-32.png saved/blank2010.hwp ttfs/opensource/NotoSansKR-Regular.ttf ttfs/opensource/NotoSansKR-OFL.txt scripts npm/README.md npm/editor npm/hwpctrl-ocx bindings/Native tools/rhwp-subsecond tools/batch-convert tools/llm_verifier/verdict_protocol tools/llm_verifier/claim_bind tools/llm_verifier/criteria_decomp mydocs/manual/agent_knowledge_map.md mydocs/manual/agent_troubleshooting_guide.md mydocs/manual/recipes mydocs/manual/gym_optional_tool.md mydocs/tech/agent_roadmap/atlas_r1_r200.md mydocs/tech/agent_runtime/version_policy.md mydocs/release/release_notes_v0.9.1.md mydocs/release/release_notes_v0.9.1_EN.md
+git archive --format=zip --prefix=rhwp-source/ --output="${release_out}/rhwp-source-${release_version}-amo.zip" HEAD Cargo.toml Cargo.lock build.rs rust-toolchain.toml rustfmt.toml Dockerfile docker-compose.yml .env.docker.example LICENSE README.md README_EN.md CHANGELOG.md CHANGELOG_EN.md THIRD_PARTY_LICENSES.md llms.txt src crates vendor rhwp-studio rhwp-firefox rhwp-shared licenses assets/licenses assets/fonts assets/font-rules data/font-metrics packaging/crates-io assets/logo/logo-32.png saved/blank2010.hwp ttfs/opensource/NotoSansKR-Regular.ttf ttfs/opensource/NotoSansKR-OFL.txt scripts npm/README.md npm/editor npm/hwpctrl-ocx bindings/Native tools/rhwp-subsecond tools/batch-convert tools/llm_verifier/verdict_protocol tools/llm_verifier/claim_bind tools/llm_verifier/criteria_decomp mydocs/manual/agent_knowledge_map.md mydocs/manual/agent_troubleshooting_guide.md mydocs/manual/recipes mydocs/manual/gym_optional_tool.md mydocs/tech/agent_roadmap/atlas_r1_r200.md mydocs/tech/agent_runtime/version_policy.md mydocs/release/release_notes_v0.9.2.md mydocs/release/release_notes_v0.9.2_EN.md
 zip -d "${release_out}/rhwp-source-${release_version}-amo.zip" \
   "rhwp-source/rhwp-studio/public/samples/*" \
   "rhwp-source/tools/llm_verifier/*/fixtures/*" \
@@ -331,9 +331,9 @@ Git archive의 과거 mtime과 공용 Cargo target을 함께 쓰면 이전 작�
 | `edge-{version}_reviewer_notes.md` | Microsoft Edge Add-ons 심사 노트 |
 | `firefox-{version}_amo_notes.md` | Firefox AMO 패키지·source ZIP·재빌드·심사 안내 |
 
-0.9.1 제출 후보: [Chrome 한국어](../feedback/chrome-0.9.1_kor.md),
-[Chrome 영어](../feedback/chrome-0.9.1_eng.md), [Edge](../feedback/edge-0.9.1_reviewer_notes.md),
-[Firefox AMO](../feedback/firefox-0.9.1_amo_notes.md).
+0.9.2 제출 후보: [Chrome 한국어](../feedback/chrome-0.9.2_kor.md),
+[Chrome 영어](../feedback/chrome-0.9.2_eng.md), [Edge](../feedback/edge-0.9.2_reviewer_notes.md),
+[Firefox AMO](../feedback/firefox-0.9.2_amo_notes.md).
 이전 버전 제출 기록을 덮어쓰지 않고 이번 버전의 파일을 사용한다.
 
 사용자·개발자 안내, CHANGELOG, 기여자 명단, 스토어 제출 초안은 **main 승격 전에 devel에
@@ -370,7 +370,7 @@ npm/editor/package.json:  0.6.1 → 0.6.2  (다른 파일 변경 없음)
 
 - 태그는 `v{MAJOR}.{MINOR}.{PATCH}` 형식 (예: `v0.6.0`)
 - Cargo.toml 기준 제품 전체 릴리즈는 MINOR·PATCH 모두 stable 태그를 생성한다.
-  제품 전체 0.9.1도 `v0.9.1` 태그와 정규 main 승격·배포 경로를 사용한다.
+  제품 전체 0.9.2도 `v0.9.2` 태그와 정규 main 승격·배포 경로를 사용한다.
 - 제품 버전을 바꾸지 않는 단일 npm 패키지 전용 PATCH(해당 패키지 README 등)는
   제품 전체 태그를 새로 만들지 않고 해당 채널의 승인된 절차를 따른다.
 
@@ -405,24 +405,24 @@ CHROME_CDP=http://localhost:19222 node e2e/edit-pipeline.test.mjs --mode=host
 
 **Cargo.toml** (Rust 패키지 + npm @rhwp/core 버전 원본):
 ```toml
-version = "0.9.1"
+version = "0.9.2"
 ```
 
 **rhwp-vscode/package.json**:
 ```json
-"version": "0.9.1"
+"version": "0.9.2"
 ```
 
 **rhwp-vscode/CHANGELOG.md** 새 버전 항목 추가.
 
 **npm/editor/package.json**:
 ```json
-"version": "0.9.1"
+"version": "0.9.2"
 ```
 
 **rhwp-studio/package.json** (제품정보 대화창 버전 자동 주입):
 ```json
-"version": "0.9.1"
+"version": "0.9.2"
 ```
 
 ### 3단계: README 점검
@@ -442,7 +442,7 @@ version = "0.9.1"
 ```bash
 # release 준비 변경은 작업 브랜치에서 커밋하고 devel 대상 PR로 통합
 git add -A
-git commit -m "v0.9.1 릴리즈 준비"
+git commit -m "v0.9.2 릴리즈 준비"
 
 # merge된 최신 devel 검증
 git fetch upstream
@@ -458,7 +458,7 @@ python3 scripts/measure_render_diff_wasm.py --profile release --build-mode stand
 
 # release 시 devel → main PR 생성
 gh pr create --repo edwardkim/rhwp --base main --head devel \
-  --title "v0.9.1 릴리즈" --body-file <release-pr-body.md>
+  --title "v0.9.2 릴리즈" --body-file <release-pr-body.md>
 ```
 
 release 검증도 고정 thread 수를 복사하지 않는다. nextest 기본 동시성을 먼저 사용하고, release host의
@@ -482,14 +482,16 @@ promotion gate의 verify-only 실행이 성공해도 정식 tag에서 `Publish A
 > release 준비 변경도 `upstream/devel`에 직접 push하지 않는다. 작업 브랜치 PR과 CI를 거쳐 통합하고,
 > 검증된 `devel`을 `main` 대상 release PR로 올린다.
 >
-> main PR에서 `ci.yml` 검증을 마친 뒤 병합한다. main push는
+> main PR에서 `Workflow promotion preflight`와 `Build & Test` 성공을 확인한 뒤 병합한다.
+> 동일 트리의 회귀 결과를 사용할 때는 `Build & Test` 로그에 기록된 devel run ID·attempt·tree를 확인한다.
+> main push는
 > `deploy-pages.yml`의 GitHub Pages 배포를 시작하며 `ci.yml`을 다시 기동하지 않는다.
 
 ### 5단계: stable tag push → Release·package 자동 배포
 
 ```bash
-git tag v0.9.1
-git push origin v0.9.1
+git tag v0.9.2
+git push origin v0.9.2
 ```
 
 tag push 직후 별도의 `gh release create`를 동시에 실행하지 않는다. `Release Binary`가 다섯 플랫폼을
@@ -502,14 +504,22 @@ Linux runner에는 fontconfig·FreeType 개발 패키지를 설치한다. 첨부
 공개 소형 입력의 첫 쪽 PNG 생성을 검사한다. `--version` 성공만으로 PNG 지원을 판정하지 않는다.
 이 검사는 배포 기능의 smoke gate이며 한컴 출력과의 시각 일치를 대신하지 않는다.
 
+기준 `devel`에서 `gh workflow run ci.yml --ref devel -f release_grade=false`로 회귀를 한 번 실행한다.
+`main` 승격 PR과 그 병합 커밋의 태그 CI는 병합 tree와 이 실행의 tree가 같고 이번 attempt의
+Rust archive A–E, lint, Native Skia, 프런트엔드 패키지·Canvas 검사가 모두 성공했을 때 이 결과를 재사용한다.
+태그 CI는 승격 PR의 사전검사와 `Build & Test`가 병합 전에 성공했는지도 확인한다.
+증거가 없거나 만료되면 기존 CI 경로로 돌아가며, 태그의 Native Skia는 기존 승격 증거가 있으면 재사용한다.
+태그의 WASM Build, CodeQL, 실제 포장한 배포용 `release` CLI의 PNG 검사와 패키지 검증은 각 경로에서 실행한다.
+상세 판정과 증거는 [GitHub 운영 규칙](github_operations.md#동일-트리의-릴리즈-회귀-재사용)을 따른다.
+
 v0.8.7의 기존 공식 archive에는 Native Skia가 빠져 있다. 해당 tag의 workflow 재실행만으로는
 빌드 옵션이 바뀌지 않는다. 수정은 devel PR과 정규 devel → main 통합을 거치며, 기존 Release
 asset 교체나 새 tag 배포는 별도 릴리즈 승인 범위에서 수행한다.
 
 ```bash
-gh release edit v0.9.1 \
+gh release edit v0.9.2 \
   --repo edwardkim/rhwp \
-  --title "v0.9.1 — 제목" \
+  --title "v0.9.2 — 제목" \
   --notes-file path/to/release-notes.md
 ```
 
@@ -551,6 +561,9 @@ Actions 탭에서 하나의 `Release Binary` tag run이 다섯 native build, Rel
 | npm @rhwp/editor | https://www.npmjs.com/package/@rhwp/editor |
 
 ### 8단계: 브라우저 확장 스토어 업로드
+
+메인테이너가 스토어에 직접 업로드하고 심사를 요청한다. 제출 전에는 최종 태그의 ZIP,
+SHA-256, 권한 대조 및 reviewer note를 준비한다. 제출과 공개 설치는 각각 확인일을 기록한다.
 
 1. `rhwp-chrome` build zip을 Chrome Web Store에 업로드한다.
 2. 같은 zip을 `rhwp-edge-{version}.zip`으로 복사해 Microsoft Edge Add-ons에 업로드한다.

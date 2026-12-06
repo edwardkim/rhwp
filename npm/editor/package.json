@@ -1,6 +1,6 @@
 {
   "name": "@rhwp/editor",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "HWP 에디터 웹 컴포넌트 — iframe 기반 임베드",
   "type": "module",
   "main": "index.js",
@@ -13,6 +13,7 @@
     "index.d.ts",
     "transport.js",
     "document-agent-contract.js",
+    "password-save-contract.js",
     "README.md"
   ],
   "keywords": [

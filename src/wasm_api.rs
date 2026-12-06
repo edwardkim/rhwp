@@ -247,7 +247,7 @@ fn render_page_to_canvas_filtered_with_profile_impl(
         canvas.set_height(scaled_canvas_extent(tree.page_height, scale));
 
         let mut renderer = WebCanvasRenderer::new(canvas)?;
-        renderer.set_hft_outline_fonts(&document.hft_outline_fonts);
+        renderer.set_hft_outline_fonts(&document.legacy_font_outlines);
         renderer.show_paragraph_marks = document.show_paragraph_marks;
         renderer.show_control_codes = document.show_control_codes;
         renderer.set_scale(scale);
@@ -314,7 +314,7 @@ fn render_page_patch_to_canvas_filtered_with_profile_impl(
     }
 
     let mut renderer = WebCanvasRenderer::new(canvas)?;
-    renderer.set_hft_outline_fonts(&document.hft_outline_fonts);
+    renderer.set_hft_outline_fonts(&document.legacy_font_outlines);
     renderer.show_paragraph_marks = document.show_paragraph_marks;
     renderer.show_control_codes = document.show_control_codes;
     renderer.set_scale(scale);
@@ -500,10 +500,111 @@ impl From<DocumentCore> for HwpDocument {
     }
 }
 
+/// Parse each cell options object once. An invalid address must never select index zero.
+struct CellEditOptions(serde_json::Map<String, serde_json::Value>);
+
+impl CellEditOptions {
+    fn parse(json: &str) -> Result<Self, HwpError> {
+        serde_json::from_str(json)
+            .map(Self)
+            .map_err(|error| HwpError::RenderError(format!("표 셀 옵션 오류: {error}")))
+    }
+
+    fn invalid(key: &str) -> HwpError {
+        HwpError::RenderError(format!("표 셀 옵션 {key} 값이 없거나 올바르지 않습니다"))
+    }
+
+    fn unsigned(&self, key: &str) -> Option<u32> {
+        self.0.get(key)?.as_u64()?.try_into().ok()
+    }
+
+    fn index(&self, key: &str) -> Result<usize, HwpError> {
+        self.unsigned(key)
+            .map(|value| value as usize)
+            .ok_or_else(|| Self::invalid(key))
+    }
+
+    fn grid_index(&self, key: &str) -> Result<u16, HwpError> {
+        let index = self.unsigned(key).ok_or_else(|| Self::invalid(key))?;
+        u16::try_from(index).map_err(|_| Self::invalid(key))
+    }
+
+    fn offset(&self) -> Result<usize, HwpError> {
+        if self.0.contains_key("charOffset") {
+            self.index("charOffset")
+        } else {
+            Ok(0)
+        }
+    }
+
+    fn flag(&self, key: &str) -> Result<bool, HwpError> {
+        self.0.get(key).map_or(Ok(false), |value| {
+            value.as_bool().ok_or_else(|| Self::invalid(key))
+        })
+    }
+
+    fn text(&self, key: &str) -> Result<&str, HwpError> {
+        self.0
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| Self::invalid(key))
+    }
+
+    fn field_text(&self, key: &str) -> Result<&str, HwpError> {
+        if self.0.contains_key(key) {
+            self.text(key)
+        } else {
+            Ok("")
+        }
+    }
+
+    fn field_position(&self) -> Result<[usize; 6], HwpError> {
+        Ok([
+            self.index("sectionIdx")?,
+            self.index("parentParaIdx")?,
+            self.index("controlIdx")?,
+            self.index("cellIdx")?,
+            self.index("cellParaIdx")?,
+            self.offset()?,
+        ])
+    }
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TableFormulaOptions {
+    section_idx: u32,
+    parent_para_idx: u32,
+    control_idx: u32,
+    target_row: u32,
+    target_col: u32,
+    formula: String,
+    #[serde(default)]
+    write_result: bool,
+}
+
 /// 네이티브(비-WASM) 환경용 래퍼 메서드.
-///
 /// 테스트 및 CLI 환경에서 `HwpDocument::from_bytes()` 등을 직접 호출할 수 있도록 한다.
 impl HwpDocument {
+    fn evaluate_table_formula_options(&mut self, options_json: &str) -> Result<String, HwpError> {
+        if !options_json.trim_start().starts_with('{') {
+            return Err(HwpError::RenderError(
+                "표 계산식 옵션은 JSON 객체여야 함".into(),
+            ));
+        }
+        let options: TableFormulaOptions = serde_json::from_str(options_json)
+            .map_err(|e| HwpError::RenderError(format!("표 계산식 옵션 오류: {e}")))?;
+        self.core.evaluate_table_formula(
+            options.section_idx as usize,
+            options.parent_para_idx as usize,
+            options.control_idx as usize,
+            options.target_row as usize,
+            options.target_col as usize,
+            &options.formula,
+            options.write_result,
+        )
+    }
+
     pub fn from_bytes(data: &[u8]) -> Result<HwpDocument, HwpError> {
         DocumentCore::from_bytes(data).map(|core| HwpDocument { core })
     }
@@ -838,7 +939,27 @@ impl HwpDocument {
         .map_err(JsValue::from)
     }
 
-    /// 실제 FontFace의 원본 HFT 프로그램을 paint 전용으로 등록한다. 재조판하지 않는다.
+    /// 인쇄용 글꼴 윤곽을 연결할 때 사용하는 원본 글꼴 선언과 현재 환경.
+    #[cfg(target_arch = "wasm32")]
+    #[wasm_bindgen(js_name = getHftOutlineFontContext)]
+    pub fn get_hft_outline_font_context(&self) -> Result<String, JsValue> {
+        let faces: Vec<Vec<_>> = self
+            .document()
+            .doc_info
+            .font_faces
+            .iter()
+            .map(|language| {
+                language
+                    .iter()
+                    .map(|face| (face.name.as_str(), face.alt_type == 2))
+                    .collect()
+            })
+            .collect();
+        serde_json::to_string(&(faces, self.resolved_font_environment()))
+            .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+
+    /// FontFace에 적재한 글꼴을 인쇄용 윤곽으로 등록한다. 쪽 배치는 그대로 유지한다.
     #[wasm_bindgen(js_name = registerHftOutlineFont)]
     pub fn register_hft_outline_font(
         &mut self,
@@ -890,7 +1011,7 @@ impl HwpDocument {
     #[cfg(target_arch = "wasm32")]
     #[wasm_bindgen(js_name = clearTextFontOutline)]
     pub fn clear_text_font_outline_wasm(&mut self, family: &str) {
-        self.hft_outline_fonts.clear_outline_family(family);
+        self.legacy_font_outlines.clear_outline_family(family);
     }
 
     /// TTC 원본 신원을 보존한 paint 후보. FontFace용 정규화 사본과 구분한다.
@@ -1220,6 +1341,20 @@ impl HwpDocument {
         self.invalidate_page_tree_cache();
     }
 
+    /// 편집 화면에 그림을 그리는지 반환한다.
+    #[wasm_bindgen(js_name = getShowPictures)]
+    pub fn get_show_pictures(&self) -> bool {
+        self.show_pictures
+    }
+
+    /// 한컴 보기 > 그림. 끄면 그림 개체는 회색 파선 자리 상자로, 쪽·셀 배경 그림은 빼고 그린다.
+    /// 도형 면을 채운 그림·차트·수식은 그대로다. 인쇄할 때는 켜고 그린다.
+    #[wasm_bindgen(js_name = setShowPictures)]
+    pub fn set_show_pictures(&mut self, enabled: bool) {
+        self.show_pictures = enabled;
+        self.invalidate_page_tree_cache();
+    }
+
     /// 편집 화면의 바탕쪽을 흐리게 그릴지 반환한다.
     #[wasm_bindgen(js_name = getDimMasterPages)]
     pub fn get_dim_master_pages(&self) -> bool {
@@ -1333,7 +1468,7 @@ impl HwpDocument {
             canvas.set_height(scaled_canvas_extent(tree.page_height, scale));
 
             let mut renderer = WebCanvasRenderer::new(canvas)?;
-            renderer.set_hft_outline_fonts(&self.hft_outline_fonts);
+            renderer.set_hft_outline_fonts(&self.legacy_font_outlines);
             renderer.show_paragraph_marks = self.show_paragraph_marks;
             renderer.show_control_codes = self.show_control_codes;
             renderer.dim_master_pages = self.dim_master_pages;
@@ -1397,7 +1532,7 @@ impl HwpDocument {
         canvas.set_height(scaled_canvas_extent(tree.root.bbox.height, scale));
 
         let mut renderer = WebCanvasRenderer::new(canvas)?;
-        renderer.set_hft_outline_fonts(&self.hft_outline_fonts);
+        renderer.set_hft_outline_fonts(&self.legacy_font_outlines);
         renderer.show_paragraph_marks = self.show_paragraph_marks;
         renderer.show_control_codes = self.show_control_codes;
         renderer.set_scale(scale);
@@ -1516,7 +1651,7 @@ impl HwpDocument {
         canvas.set_height(scaled_canvas_extent(tree.root.bbox.height, scale));
 
         let mut renderer = WebCanvasRenderer::new(canvas)?;
-        renderer.set_hft_outline_fonts(&self.hft_outline_fonts);
+        renderer.set_hft_outline_fonts(&self.legacy_font_outlines);
         renderer.show_paragraph_marks = self.show_paragraph_marks;
         renderer.show_control_codes = self.show_control_codes;
         renderer.set_scale(scale);
@@ -1639,6 +1774,18 @@ impl HwpDocument {
         self.core
             .set_font_environment(environment)
             .map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    /// 인쇄 작업 문맥을 선택한다. 일반 화면과 원본 문서에는 반영하지 않는다.
+    #[wasm_bindgen(js_name = setPrintJobContext)]
+    pub fn set_print_job_context_json(&mut self, json: Option<String>) -> Result<(), JsValue> {
+        let context = json
+            .as_deref()
+            .map(crate::document_core::PrintJobContext::from_json)
+            .transpose()
+            .map_err(|error| JsValue::from_str(&error.to_string()))?;
+        self.core.set_print_job_context(context);
+        Ok(())
     }
 
     /// CanvasKit direct replay 정책 진단을 JSON 문자열로 반환한다.
@@ -2172,15 +2319,15 @@ impl HwpDocument {
     /// charOffset?, text: string }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = insertTextInCellEx)]
     pub fn insert_text_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_str, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.insert_text_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            &json_str(options_json, "text").unwrap_or_default(),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.text("text")?,
         )
         .map_err(|e| e.into())
     }
@@ -2217,15 +2364,15 @@ impl HwpDocument {
     /// charOffset?, count }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = deleteTextInCellEx)]
     pub fn delete_text_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.delete_text_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "count").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.index("count")?,
         )
         .map_err(|e| e.into())
     }
@@ -2301,6 +2448,57 @@ impl HwpDocument {
             text,
         )
         .map_err(|e| e.into())
+    }
+
+    /// Studio의 커서 좌표는 인라인 개체도 한 자리로 센다. 문자 범위 API와 구별한다.
+    #[wasm_bindgen(js_name = replaceTextAtCellCaretByPath)]
+    pub fn replace_text_at_cell_caret_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        offset: u32,
+        count: u32,
+        text: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.replace_text_in_cell_by_path(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            offset as usize,
+            count as usize,
+            text,
+            true,
+        )
+        .map_err(Into::into)
+    }
+
+    #[wasm_bindgen(js_name = getTextAtCellCaretByPath)]
+    pub fn get_text_at_cell_caret_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        offset: u32,
+        count: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        let (start, length, _) = self.cell_caret_text_range(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            offset as usize,
+            count as usize,
+        )?;
+        self.get_text_in_cell_by_path(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            start,
+            length,
+        )
+        .map_err(Into::into)
     }
 
     #[wasm_bindgen(js_name = deleteTextInCellByPath)]
@@ -2826,10 +3024,10 @@ impl HwpDocument {
             section_idx as usize,
             parent_para_idx as usize,
             control_idx as usize,
-            start_row as u16,
-            start_col as u16,
-            end_row as u16,
-            end_col as u16,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
         )
         .map_err(|e| e.into())
     }
@@ -2840,15 +3038,15 @@ impl HwpDocument {
     /// endRow, endCol }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = mergeTableCellsEx)]
     pub fn merge_table_cells_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.merge_table_cells_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startRow").unwrap_or(0) as u16,
-            json_u32(options_json, "startCol").unwrap_or(0) as u16,
-            json_u32(options_json, "endRow").unwrap_or(0) as u16,
-            json_u32(options_json, "endCol").unwrap_or(0) as u16,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.grid_index("startRow")?,
+            options.grid_index("startCol")?,
+            options.grid_index("endRow")?,
+            options.grid_index("endCol")?,
         )
         .map_err(|e| e.into())
     }
@@ -2869,8 +3067,8 @@ impl HwpDocument {
             section_idx as usize,
             parent_para_idx as usize,
             control_idx as usize,
-            row as u16,
-            col as u16,
+            row_index_from_u32(row)?,
+            row_index_from_u32(col)?,
         )
         .map_err(|e| e.into())
     }
@@ -2895,10 +3093,10 @@ impl HwpDocument {
             section_idx as usize,
             parent_para_idx as usize,
             control_idx as usize,
-            row as u16,
-            col as u16,
-            n_rows as u16,
-            m_cols as u16,
+            row_index_from_u32(row)?,
+            row_index_from_u32(col)?,
+            row_index_from_u32(n_rows)?,
+            row_index_from_u32(m_cols)?,
             equal_row_height,
             merge_first,
         )
@@ -2911,17 +3109,17 @@ impl HwpDocument {
     /// equalRowHeight?, mergeFirst? }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = splitTableCellIntoEx)]
     pub fn split_table_cell_into_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.split_table_cell_into_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "row").unwrap_or(0) as u16,
-            json_u32(options_json, "col").unwrap_or(0) as u16,
-            json_u32(options_json, "nRows").unwrap_or(1) as u16,
-            json_u32(options_json, "mCols").unwrap_or(1) as u16,
-            json_bool(options_json, "equalRowHeight").unwrap_or(false),
-            json_bool(options_json, "mergeFirst").unwrap_or(false),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.grid_index("row")?,
+            options.grid_index("col")?,
+            options.grid_index("nRows")?,
+            options.grid_index("mCols")?,
+            options.flag("equalRowHeight")?,
+            options.flag("mergeFirst")?,
         )
         .map_err(|e| e.into())
     }
@@ -2947,12 +3145,12 @@ impl HwpDocument {
             section_idx as usize,
             parent_para_idx as usize,
             control_idx as usize,
-            start_row as u16,
-            start_col as u16,
-            end_row as u16,
-            end_col as u16,
-            n_rows as u16,
-            m_cols as u16,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
+            row_index_from_u32(n_rows)?,
+            row_index_from_u32(m_cols)?,
             equal_row_height,
         )
         .map_err(|e| e.into())
@@ -2964,18 +3162,18 @@ impl HwpDocument {
     /// endRow, endCol, nRows, mCols, equalRowHeight? }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = splitTableCellsInRangeEx)]
     pub fn split_table_cells_in_range_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.split_table_cells_in_range_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startRow").unwrap_or(0) as u16,
-            json_u32(options_json, "startCol").unwrap_or(0) as u16,
-            json_u32(options_json, "endRow").unwrap_or(0) as u16,
-            json_u32(options_json, "endCol").unwrap_or(0) as u16,
-            json_u32(options_json, "nRows").unwrap_or(1) as u16,
-            json_u32(options_json, "mCols").unwrap_or(1) as u16,
-            json_bool(options_json, "equalRowHeight").unwrap_or(false),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.grid_index("startRow")?,
+            options.grid_index("startCol")?,
+            options.grid_index("endRow")?,
+            options.grid_index("endCol")?,
+            options.grid_index("nRows")?,
+            options.grid_index("mCols")?,
+            options.flag("equalRowHeight")?,
         )
         .map_err(|e| e.into())
     }
@@ -3068,6 +3266,12 @@ impl HwpDocument {
     #[wasm_bindgen(js_name = hasTableTransposeClipboard)]
     pub fn has_table_transpose_clipboard(&self) -> bool {
         self.has_table_transpose_clipboard_native()
+    }
+
+    /// 행/열 바꿈 복사 버퍼를 둘째 자리와 맞바꾼다.
+    #[wasm_bindgen(js_name = swapTableTransposeClipboard)]
+    pub fn swap_table_transpose_clipboard(&mut self) {
+        self.swap_table_transpose_clipboard_native()
     }
 
     /// 캐럿 위치에서 문단을 분할한다 (Enter 키).
@@ -3296,6 +3500,58 @@ impl HwpDocument {
         )
     }
 
+    /// 주소 문단(`getBookmarks`의 `place` 꼴 JSON)의 글자 자리에서 앞(`forward`면 뒤)으로 가장 가까운
+    /// 선택 가능 컨트롤을 찾는다. 표 셀·글상자·캡션·각주·미주·머리말·꼬리말 안이면 그 영역을 먼저 훑고
+    /// 그 영역을 가진 컨트롤로 나온다. 결과의 `place`는 그 컨트롤이 든 문단 주소이고, 필드면 그 범위를 준다.
+    /// `from_control`이 0 이상이면 글자 자리 대신 그 컨트롤 앞(뒤) 형제부터 찾는다.
+    #[wasm_bindgen(js_name = findNearestControlAt)]
+    pub fn find_nearest_control_at(
+        &self,
+        place_json: &str,
+        char_offset: u32,
+        from_control: i32,
+        forward: bool,
+    ) -> Result<String, JsValue> {
+        self.core
+            .find_nearest_control_at_native(
+                &crate::document_core::queries::parse_bookmark_place(place_json)?,
+                char_offset as usize,
+                usize::try_from(from_control).ok(),
+                forward,
+            )
+            .map_err(|e| e.into())
+    }
+
+    /// 지정한 누름틀이 글자 위치를 포함하면 해당 필드 정보와 현재 범위를 반환한다.
+    #[wasm_bindgen(js_name = getFieldInfoForControlAt)]
+    pub fn get_field_info_for_control_at(
+        &self,
+        place_json: &str,
+        control_idx: u32,
+        char_offset: u32,
+    ) -> Result<String, JsValue> {
+        let place = crate::document_core::queries::parse_bookmark_place(place_json)?;
+        Ok(self
+            .core
+            .field_info_for_control_at(&place, control_idx as usize, char_offset as usize))
+    }
+
+    /// 주소 문단(`place` 꼴 JSON)의 `control_idx` 누름틀을 활성 필드로 둔다. 같은 글자 자리의 여러 누름틀 가운데
+    /// 고른 것에 입력이 들게 한다. 바뀌었으면 true다.
+    #[wasm_bindgen(js_name = setActiveFieldAt)]
+    pub fn set_active_field_at(
+        &mut self,
+        place_json: &str,
+        control_idx: u32,
+    ) -> Result<bool, JsValue> {
+        self.core
+            .set_active_field_at(
+                &crate::document_core::queries::parse_bookmark_place(place_json)?,
+                control_idx as usize,
+            )
+            .map_err(|e| e.into())
+    }
+
     /// 문단 내 컨트롤의 텍스트 위치 배열을 반환한다.
     #[wasm_bindgen(js_name = getControlTextPositions)]
     pub fn get_control_text_positions(&self, section_idx: u32, para_idx: u32) -> String {
@@ -3520,15 +3776,15 @@ impl HwpDocument {
     /// charOffset?, count }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = getTextInCellEx)]
     pub fn get_text_in_cell_ex(&self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.get_text_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "count").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.index("count")?,
         )
         .map_err(|e| e.into())
     }
@@ -4189,6 +4445,355 @@ impl HwpDocument {
     ) -> Result<String, JsValue> {
         let path = parse_cell_path_arg(cell_path_json)?;
         self.resize_table_cells_by_cell_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    // ── 표 구조·속성 호출의 셀 경로판 (#9146) ──
+    //
+    // `cell_path_json`은 `getTableDimensionsByPath`와 같은 표 경로 규약(`parse_table_path`)을
+    // 따른다. 앞 단계는 `controlIndex`·`cellIndex`·`cellParaIndex` 세 필드가 모두 필요하고,
+    // 마지막 단계는 대상 표를 고르므로 `controlIndex`만 필수다(`cellIndex`·`cellParaIndex`는
+    // 생략할 수 있고 주어져도 쓰지 않는다). 깊이 1이면 평면 호출로 위임하고, 첫 단계만 글상자를
+    // 허용한다. 잘못된 경로·개체 테두리 표·안쪽 표 캡션 변경은 문서를 바꾸지 않고 오류를 돌려준다.
+
+    /// 경로가 가리키는 표에 행을 삽입한다 (`insertTableRow`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = insertTableRowByPath)]
+    pub fn insert_table_row_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        row_idx: u32,
+        below: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.insert_table_row_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(row_idx)?,
+            below,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에 열을 삽입한다 (`insertTableColumn`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = insertTableColumnByPath)]
+    pub fn insert_table_column_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        col_idx: u32,
+        right: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.insert_table_column_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(col_idx)?,
+            right,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에서 행을 삭제한다 (`deleteTableRow`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = deleteTableRowByPath)]
+    pub fn delete_table_row_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        row_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.delete_table_row_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(row_idx)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에서 열을 삭제한다 (`deleteTableColumn`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = deleteTableColumnByPath)]
+    pub fn delete_table_column_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        col_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.delete_table_column_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(col_idx)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀을 병합한다 (`mergeTableCells`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = mergeTableCellsByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn merge_table_cells_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        start_row: u32,
+        start_col: u32,
+        end_row: u32,
+        end_col: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.merge_table_cells_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 병합된 셀을 나눈다 (`splitTableCell`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = splitTableCellByPath)]
+    pub fn split_table_cell_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        row: u32,
+        col: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.split_table_cell_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(row)?,
+            row_index_from_u32(col)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀을 N줄 × M칸으로 나눈다 (`splitTableCellInto`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = splitTableCellIntoByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn split_table_cell_into_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        row: u32,
+        col: u32,
+        n_rows: u32,
+        m_cols: u32,
+        equal_row_height: bool,
+        merge_first: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.split_table_cell_into_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(row)?,
+            row_index_from_u32(col)?,
+            row_index_from_u32(n_rows)?,
+            row_index_from_u32(m_cols)?,
+            equal_row_height,
+            merge_first,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 범위 셀을 N줄 × M칸으로 나눈다 (`splitTableCellsInRange`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = splitTableCellsInRangeByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn split_table_cells_in_range_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        start_row: u32,
+        start_col: u32,
+        end_row: u32,
+        end_col: u32,
+        n_rows: u32,
+        m_cols: u32,
+        equal_row_height: bool,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.split_table_cells_in_range_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
+            row_index_from_u32(n_rows)?,
+            row_index_from_u32(m_cols)?,
+            equal_row_height,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀 속성을 수정한다 (`setCellProperties`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = setCellPropertiesByPath)]
+    pub fn set_cell_properties_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        cell_idx: u32,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.set_cell_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            cell_idx as usize,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀 고유 속성(cellzone 제외)을 조회한다 (`getCellOwnProperties`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = getCellOwnPropertiesByPath)]
+    pub fn get_cell_own_properties_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        cell_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.get_cell_own_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            cell_idx as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에 cellzone 테두리·배경을 적용한다 (`setCellZoneProperties`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = setCellZonePropertiesByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_cell_zone_properties_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        start_row: u32,
+        start_col: u32,
+        end_row: u32,
+        end_col: u32,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.set_cell_zone_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(start_row)?,
+            row_index_from_u32(start_col)?,
+            row_index_from_u32(end_row)?,
+            row_index_from_u32(end_col)?,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 셀·zone `borderFillId`를 직접 대입한다 (`applyCellBorderFillIds`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = applyCellBorderFillIdsByPath)]
+    pub fn apply_cell_border_fill_ids_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.apply_cell_border_fill_ids_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            json,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 속성을 조회한다 (`getTableProperties`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = getTablePropertiesByPath)]
+    pub fn get_table_properties_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.get_table_properties_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표의 속성을 수정한다 (`setTableProperties`의 경로판).
+    /// 안쪽 표의 캡션을 넣거나 빼거나 바꾸는 JSON은 거절한다.
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    #[wasm_bindgen(js_name = setTablePropertiesByPath)]
+    pub fn set_table_properties_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.set_table_properties_by_path_native(
             section_idx as usize,
             parent_para_idx as usize,
             &path,
@@ -5496,37 +6101,61 @@ impl HwpDocument {
     /// 반환: JSON `{"ok":true, "paraIdx":N, "controlIdx":N}`
     #[wasm_bindgen(js_name = groupShapes)]
     pub fn group_shapes(&mut self, json: &str) -> Result<String, JsValue> {
-        let sec = json_u32(json, "sectionIdx").unwrap_or(0) as usize;
-        // targets 배열 파싱
-        let targets: Vec<(usize, usize)> = {
-            let mut result = Vec::new();
-            // 간단한 JSON 배열 파싱: "targets":[{"paraIdx":N,"controlIdx":N},...]
-            if let Some(start) = json.find("\"targets\"") {
-                let rest = &json[start..];
-                if let Some(arr_start) = rest.find('[') {
-                    if let Some(arr_end) = rest.find(']') {
-                        let arr = &rest[arr_start + 1..arr_end];
-                        // 각 {} 블록에서 paraIdx, controlIdx 추출
-                        let mut pos = 0;
-                        while let Some(obj_start) = arr[pos..].find('{') {
-                            let obj_start = pos + obj_start;
-                            if let Some(obj_end) = arr[obj_start..].find('}') {
-                                let obj = &arr[obj_start..obj_start + obj_end + 1];
-                                let pi = json_u32(obj, "paraIdx").unwrap_or(0) as usize;
-                                let ci = json_u32(obj, "controlIdx").unwrap_or(0) as usize;
-                                result.push((pi, ci));
-                                pos = obj_start + obj_end + 1;
-                            } else {
-                                break;
-                            }
-                        }
+        // serde's derived structs also accept positional arrays by default.
+        struct JsonObject<T>(T);
+
+        impl<'de, T: serde::Deserialize<'de>> serde::Deserialize<'de> for JsonObject<T> {
+            fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                struct ObjectVisitor<T>(std::marker::PhantomData<T>);
+
+                impl<'de, T: serde::Deserialize<'de>> serde::de::Visitor<'de> for ObjectVisitor<T> {
+                    type Value = JsonObject<T>;
+
+                    fn expecting(
+                        &self,
+                        formatter: &mut std::fmt::Formatter<'_>,
+                    ) -> std::fmt::Result {
+                        formatter.write_str("a JSON object")
+                    }
+
+                    fn visit_map<A: serde::de::MapAccess<'de>>(
+                        self,
+                        map: A,
+                    ) -> Result<Self::Value, A::Error> {
+                        T::deserialize(serde::de::value::MapAccessDeserializer::new(map))
+                            .map(JsonObject)
                     }
                 }
+
+                deserializer.deserialize_map(ObjectVisitor(std::marker::PhantomData))
             }
-            result
-        };
-        self.group_shapes_native(sec, &targets)
-            .map_err(|e| e.into())
+        }
+
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Target {
+            para_idx: u32,
+            control_idx: u32,
+        }
+
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Options {
+            section_idx: u32,
+            targets: Vec<JsonObject<Target>>,
+        }
+
+        let JsonObject(options): JsonObject<Options> =
+            serde_json::from_str(json).map_err(|error| {
+                HwpError::RenderError(format!("도형 묶기 대상 JSON이 올바르지 않습니다: {error}"))
+            })?;
+        let targets: Vec<_> = options
+            .targets
+            .into_iter()
+            .map(|JsonObject(target)| (target.para_idx as usize, target.control_idx as usize))
+            .collect();
+        self.group_shapes_native(options.section_idx as usize, &targets)
+            .map_err(|error| error.into())
     }
 
     /// GroupShape를 풀어 자식 개체들을 개별로 복원한다.
@@ -5561,6 +6190,34 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// 직선 끝점 이동의 경로 변형: 표 셀·글상자·머리말/꼬리말 안 직선 (글로벌 HWPUNIT 좌표).
+    /// `cell_path_json`은 `setCellShapePropertiesByPath`와 같은 경로다.
+    #[wasm_bindgen(js_name = moveLineEndpointByPath)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_line_endpoint_by_path(
+        &mut self,
+        sec: u32,
+        parent_para: u32,
+        cell_path_json: &str,
+        ci: u32,
+        sx: i32,
+        sy: i32,
+        ex: i32,
+        ey: i32,
+    ) -> Result<String, JsValue> {
+        self.move_line_endpoint_by_path_native(
+            sec as usize,
+            parent_para as usize,
+            cell_path_json,
+            ci as usize,
+            sx,
+            sy,
+            ex,
+            ey,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// `moveLineEndpoint` 의 options object 변형 (#1413).
     ///
     /// options JSON 키: `{ sec, para, ci, sx, sy, ex, ey }` (좌표는 i32). positional 과 동일 동작.
@@ -5575,6 +6232,44 @@ impl HwpDocument {
             json_i32(options_json, "sy").unwrap_or(0),
             json_i32(options_json, "ex").unwrap_or(0),
             json_i32(options_json, "ey").unwrap_or(0),
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 꺾인·곡선 연결선의 가운데 점(안쪽 제어점 둘)을 그 축으로 옮긴다 (HWPUNIT 거리).
+    /// 축은 `getShapeProperties`의 `connectorMidAxis`("x"·"y")이며, 그 축의 거리만 쓴다.
+    #[wasm_bindgen(js_name = moveConnectorMidpoint)]
+    pub fn move_connector_midpoint(
+        &mut self,
+        sec: u32,
+        para: u32,
+        ci: u32,
+        dx: i32,
+        dy: i32,
+    ) -> Result<String, JsValue> {
+        self.move_connector_midpoint_native(sec as usize, para as usize, ci as usize, dx, dy)
+            .map_err(|e| e.into())
+    }
+
+    /// 가운데 점 이동의 경로 변형: 표 셀·글상자·머리말/꼬리말 안 연결선.
+    /// `cell_path_json`은 `setCellShapePropertiesByPath`와 같은 경로다.
+    #[wasm_bindgen(js_name = moveConnectorMidpointByPath)]
+    pub fn move_connector_midpoint_by_path(
+        &mut self,
+        sec: u32,
+        parent_para: u32,
+        cell_path_json: &str,
+        ci: u32,
+        dx: i32,
+        dy: i32,
+    ) -> Result<String, JsValue> {
+        self.move_connector_midpoint_by_path_native(
+            sec as usize,
+            parent_para as usize,
+            cell_path_json,
+            ci as usize,
+            dx,
+            dy,
         )
         .map_err(|e| e.into())
     }
@@ -5601,6 +6296,27 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 표 셀·글상자(중첩 포함) 문단에 각주를 넣는다. `path_json`은 `...ByPath` API의 셀 경로이고
+    /// 마지막 단계 문단이 각주 번호를 둘 문단, `char_offset`은 그 문단의 글자 자리다.
+    /// 반환: `{"ok":true,"controlIdx":N,"footnoteNumber":N}`
+    #[wasm_bindgen(js_name = insertFootnoteByPath)]
+    pub fn insert_footnote_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.insert_footnote_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            char_offset as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 미주를 삽입한다.
     #[wasm_bindgen(js_name = insertEndnote)]
     pub fn insert_endnote(
@@ -5612,6 +6328,27 @@ impl HwpDocument {
         self.insert_endnote_native(
             section_idx as usize,
             para_idx as usize,
+            char_offset as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 표 셀·글상자(중첩 포함) 문단에 미주를 넣는다. `path_json`은 `...ByPath` API의 셀 경로이고
+    /// 마지막 단계 문단이 미주 번호를 둘 문단, `char_offset`은 그 문단의 글자 자리다.
+    /// 반환: `{"ok":true,"controlIdx":N,"endnoteNumber":N}`
+    #[wasm_bindgen(js_name = insertEndnoteByPath)]
+    pub fn insert_endnote_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.insert_endnote_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
             char_offset as usize,
         )
         .map_err(|e| e.into())
@@ -5668,6 +6405,26 @@ impl HwpDocument {
         self.promote_ole_equation_native(
             section_idx as usize,
             para_idx as usize,
+            control_idx as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 셀 경로로 표 셀·글상자(중첩 포함) 안 각주·미주 정보를 조회한다. `path_json`의 마지막 단계
+    /// 문단이 주석 번호가 든 문단이고, `control_idx`는 그 문단의 주석 컨트롤이다.
+    #[wasm_bindgen(js_name = getFootnoteInfoByPath)]
+    pub fn get_footnote_info_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        control_idx: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.get_footnote_info_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
             control_idx as usize,
         )
         .map_err(|e| e.into())
@@ -5893,6 +6650,42 @@ impl HwpDocument {
             char_offset as usize,
         )
         .map_err(|e| e.into())
+    }
+
+    /// 표 셀·글상자(중첩 포함) 안 미주 안의 커서 렉트. `path_json`은 미주 번호가 든 문단까지의
+    /// 셀 경로(`...ByPath` API 꼴), `control_idx`는 그 문단의 미주 컨트롤이다.
+    #[wasm_bindgen(js_name = getCursorRectInNoteByPath)]
+    pub fn get_cursor_rect_in_note_by_path(
+        &self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        control_idx: u32,
+        note_para_idx: u32,
+        char_offset: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.get_cursor_rect_in_note_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            control_idx as usize,
+            note_para_idx as usize,
+            char_offset as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 구역 끝·문서 끝에 모아 그린 미주 가상 문단(히트 테스트의 문단 번호)의 원본 미주 주소.
+    /// 반환: `{"ok":true,"sectionIdx","paraIdx","notePath","noteControlIdx","noteParaIdx"}`, 아니면 `{"ok":false}`.
+    #[wasm_bindgen(js_name = getEndnoteSourceAt)]
+    pub fn get_endnote_source_at(
+        &self,
+        section_idx: u32,
+        virtual_para_idx: u32,
+    ) -> Result<String, JsValue> {
+        self.get_endnote_source_at_native(section_idx as usize, virtual_para_idx as usize)
+            .map_err(|e| e.into())
     }
 
     /// 각주/미주 내부 문단 속성 조회
@@ -6149,19 +6942,19 @@ impl HwpDocument {
         &mut self,
         options_json: &str,
     ) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_str, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.insert_click_here_field_at_in_cell(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_bool(options_json, "isTextbox").unwrap_or(false),
-            &json_str(options_json, "guide").unwrap_or_default(),
-            &json_str(options_json, "memo").unwrap_or_default(),
-            &json_str(options_json, "name").unwrap_or_default(),
-            json_bool(options_json, "editable").unwrap_or(false),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.flag("isTextbox")?,
+            options.field_text("guide")?,
+            options.field_text("memo")?,
+            options.field_text("name")?,
+            options.flag("editable")?,
         )
         .map_err(|e| e.into())
     }
@@ -6202,18 +6995,17 @@ impl HwpDocument {
         &mut self,
         options_json: &str,
     ) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_str, json_u32};
-        let path_json = json_str(options_json, "path").unwrap_or_default();
-        let path = DocumentCore::parse_cell_path(&path_json)?;
+        let options = CellEditOptions::parse(options_json)?;
+        let path = DocumentCore::parse_cell_path(options.text("path")?)?;
         self.insert_click_here_field_at_by_path(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
             &path,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            &json_str(options_json, "guide").unwrap_or_default(),
-            &json_str(options_json, "memo").unwrap_or_default(),
-            &json_str(options_json, "name").unwrap_or_default(),
-            json_bool(options_json, "editable").unwrap_or(false),
+            options.offset()?,
+            options.field_text("guide")?,
+            options.field_text("memo")?,
+            options.field_text("name")?,
+            options.flag("editable")?,
         )
         .map_err(|e| e.into())
     }
@@ -6403,18 +7195,35 @@ impl HwpDocument {
     ///
     /// options JSON 키: `{ sec, tablePara, tableCi, cellIdx, cellPara, formCi, value: object }`.
     /// positional 과 동일 동작.
+    /// 여섯 주소는 모두 필수 u32 정수이며, value는 JSON 객체여야 한다.
     #[wasm_bindgen(js_name = setFormValueInCellEx)]
     pub fn set_form_value_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_object, json_u32};
-        let value_json = json_object(options_json, "value").unwrap_or_else(|| "{}".to_string());
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Options {
+            sec: u32,
+            table_para: u32,
+            table_ci: u32,
+            cell_idx: u32,
+            cell_para: u32,
+            form_ci: u32,
+            value: serde_json::Map<String, serde_json::Value>,
+        }
+
+        if !options_json.trim_start().starts_with('{') {
+            return Err(HwpError::RenderError("표 셀 양식 옵션은 JSON 객체여야 함".into()).into());
+        }
+        let options: Options = serde_json::from_str(options_json)
+            .map_err(|error| HwpError::RenderError(format!("표 셀 양식 옵션 오류: {error}")))?;
+        let value_json = serde_json::Value::Object(options.value).to_string();
         self.core
             .set_form_value_in_cell_native(
-                json_u32(options_json, "sec").unwrap_or(0) as usize,
-                json_u32(options_json, "tablePara").unwrap_or(0) as usize,
-                json_u32(options_json, "tableCi").unwrap_or(0) as usize,
-                json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "cellPara").unwrap_or(0) as usize,
-                json_u32(options_json, "formCi").unwrap_or(0) as usize,
+                options.sec as usize,
+                options.table_para as usize,
+                options.table_ci as usize,
+                options.cell_idx as usize,
+                options.cell_para as usize,
+                options.form_ci as usize,
                 &value_json,
             )
             .map_err(|e| e.into())
@@ -6584,15 +7393,21 @@ impl HwpDocument {
     /// charOffset?, isTextbox? }`. positional 과 동일 동작(String 반환).
     #[wasm_bindgen(js_name = getFieldInfoAtInCellEx)]
     pub fn get_field_info_at_in_cell_ex(&self, options_json: &str) -> String {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let position = CellEditOptions::parse(options_json)
+            .and_then(|options| Ok((options.field_position()?, options.flag("isTextbox")?)));
+        let Ok(([section, paragraph, control, cell, cell_paragraph, offset], is_textbox)) =
+            position
+        else {
+            return r#"{"inField":false}"#.to_string();
+        };
         self.get_field_info_at_in_cell(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_bool(options_json, "isTextbox").unwrap_or(false),
+            section,
+            paragraph,
+            control,
+            cell,
+            cell_paragraph,
+            offset,
+            is_textbox,
         )
     }
 
@@ -6652,15 +7467,21 @@ impl HwpDocument {
     /// charOffset?, isTextbox? }`. positional 과 동일 동작(String 반환).
     #[wasm_bindgen(js_name = removeFieldAtInCellEx)]
     pub fn remove_field_at_in_cell_ex(&mut self, options_json: &str) -> String {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let position = CellEditOptions::parse(options_json)
+            .and_then(|options| Ok((options.field_position()?, options.flag("isTextbox")?)));
+        let Ok(([section, paragraph, control, cell, cell_paragraph, offset], is_textbox)) =
+            position
+        else {
+            return r#"{"ok":false,"error":"invalid cell options"}"#.to_string();
+        };
         match self.remove_field_at_in_cell(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_bool(options_json, "isTextbox").unwrap_or(false),
+            section,
+            paragraph,
+            control,
+            cell,
+            cell_paragraph,
+            offset,
+            is_textbox,
         ) {
             Ok(s) => s,
             Err(e) => {
@@ -6715,15 +7536,21 @@ impl HwpDocument {
     /// charOffset?, isTextbox? }`. positional 과 동일 동작(bool 반환).
     #[wasm_bindgen(js_name = setActiveFieldInCellEx)]
     pub fn set_active_field_in_cell_ex(&mut self, options_json: &str) -> bool {
-        use crate::document_core::helpers::{json_bool, json_u32};
+        let position = CellEditOptions::parse(options_json)
+            .and_then(|options| Ok((options.field_position()?, options.flag("isTextbox")?)));
+        let Ok(([section, paragraph, control, cell, cell_paragraph, offset], is_textbox)) =
+            position
+        else {
+            return false;
+        };
         self.set_active_field_in_cell(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            json_bool(options_json, "isTextbox").unwrap_or(false),
+            section,
+            paragraph,
+            control,
+            cell,
+            cell_paragraph,
+            offset,
+            is_textbox,
         )
     }
 
@@ -6991,10 +7818,72 @@ impl HwpDocument {
         self.table_edit_at_cursor(list_id, op).map_err(|e| e.into())
     }
 
+    /// 문서 요약(제목·주제·지은이·날짜·키워드·기타·마지막 저장한 사람·만든 날짜·마지막 저장한 날짜) —
+    /// 한컴 파일 > 문서 정보의 문서 요약·문서 통계 탭.
+    #[wasm_bindgen(js_name = getDocumentSummary)]
+    pub fn get_document_summary(&self) -> String {
+        self.core.document_summary_json()
+    }
+
+    /// 문서 요약을 고친다. JSON 에 든 칸만 바꾸고 HWP·HWPX 저장 자리를 함께 쓴다.
+    #[wasm_bindgen(js_name = setDocumentSummary)]
+    pub fn set_document_summary(&mut self, json: &str) -> Result<String, JsValue> {
+        self.core
+            .set_document_summary_json(json)
+            .map_err(|e| e.into())
+    }
+
+    /// 문서에 든 그림 파일(BinData) — 삽입·연결, 경로, 처음 그리는 쪽. 문서 정보 > 그림 정보.
+    #[wasm_bindgen(js_name = getBinDataList)]
+    pub fn get_bin_data_list(&self) -> String {
+        self.core.bin_data_infos_json()
+    }
+
+    /// 문서의 저작권 표시(`{type, flag, lang}` 또는 `null`). 문서 정보 > 저작권.
+    #[wasm_bindgen(js_name = getLicenseMark)]
+    pub fn get_license_mark(&self) -> String {
+        self.core.license_mark_json()
+    }
+
+    /// 표·그림·글상자 수(본문·머리말·꼬리말·바탕쪽). 문서 정보 > 문서 통계.
+    #[wasm_bindgen(js_name = getObjectCount)]
+    pub fn get_object_count(&self) -> String {
+        self.core.object_count_json()
+    }
+
     /// 문서가 담은 컨트롤 사슬 — `HeadCtrl`·`LastCtrl` 과 `Next`·`Prev` 가 딛는다.
     #[wasm_bindgen(js_name = getControls)]
     pub fn get_controls(&self) -> String {
         self.controls_json()
+    }
+
+    /// 한컴 조판 부호 지우기·찾아가기의 자리 — `kinds_json`(한컴 목록 이름 배열) 갈래를
+    /// 본문·표 셀·글상자·캡션·머리말·꼬리말·각주·미주까지 문서 차례로 준다.
+    #[wasm_bindgen(js_name = getControlCodes)]
+    pub fn get_control_codes(&self, kinds_json: &str) -> Result<String, JsValue> {
+        let kinds: Vec<String> =
+            serde_json::from_str(kinds_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        serde_json::to_string(&self.core.control_codes_native(&kinds))
+            .map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    /// 한컴 조판 부호 지우기. `indices_json` 이 `null` 이면 갈래의 자리를 모두, 배열이면
+    /// `getControlCodes` 가 준 차례 번호의 것만 지운다. `{"ok":true,"count":n}`.
+    #[wasm_bindgen(js_name = eraseControlCodes)]
+    pub fn erase_control_codes(
+        &mut self,
+        kinds_json: &str,
+        indices_json: &str,
+    ) -> Result<String, JsValue> {
+        let kinds: Vec<String> =
+            serde_json::from_str(kinds_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let indices: Option<Vec<usize>> =
+            serde_json::from_str(indices_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let count = self
+            .core
+            .erase_control_codes_native(&kinds, indices.as_deref())
+            .map_err(JsValue::from)?;
+        Ok(format!("{{\"ok\":true,\"count\":{count}}}"))
     }
 
     /// 컨트롤 하나를 지운다 — 웹한글컨트롤 `DeleteCtrl`.
@@ -7164,6 +8053,26 @@ impl HwpDocument {
     ) -> Result<String, JsValue> {
         self.set_text_box_at(para_in_list as usize, control_index as usize, attach)
             .map_err(|e| e.into())
+    }
+
+    /// 표 셀·글상자·머리말/꼬리말 안 도형에 글상자를 붙이거나 뗀다(경로는 `setCellShapePropertiesByPath`와 같다).
+    #[wasm_bindgen(js_name = setTextBoxAtByPath)]
+    pub fn set_text_box_at_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        inner_control_idx: u32,
+        attach: bool,
+    ) -> Result<String, JsValue> {
+        self.set_text_box_at_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            cell_path_json,
+            inner_control_idx as usize,
+            attach,
+        )
+        .map_err(|e| e.into())
     }
 
     /// 개체에 캡션을 붙인다 — 웹한글컨트롤 `Run("ShapeObjAttachCaption")`.
@@ -7617,19 +8526,21 @@ impl HwpDocument {
     /// page hint가 누락되거나 유효하지 않으면 positional 과 동일한 전체 탐색을 사용한다.
     #[wasm_bindgen(js_name = getSelectionRectsInCellEx)]
     pub fn get_selection_rects_in_cell_ex(&self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.get_selection_rects_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
             Some((
-                json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
+                options.index("parentParaIdx")?,
+                options.index("controlIdx")?,
+                options.index("cellIdx")?,
             )),
-            json_u32(options_json, "startPageHint").zip(json_u32(options_json, "endPageHint")),
+            options
+                .unsigned("startPageHint")
+                .zip(options.unsigned("endPageHint")),
         )
         .map_err(|e| e.into())
     }
@@ -7672,17 +8583,19 @@ impl HwpDocument {
         &self,
         options_json: &str,
     ) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_str, json_u32};
-        let path_json = json_str(options_json, "path").unwrap_or_default();
+        let options = CellEditOptions::parse(options_json)?;
+        let path_json = options.text("path")?;
         self.get_selection_rects_in_cell_by_path_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            &path_json,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "startPageHint").zip(json_u32(options_json, "endPageHint")),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            path_json,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
+            options
+                .unsigned("startPageHint")
+                .zip(options.unsigned("endPageHint")),
         )
         .map_err(|e| e.into())
     }
@@ -7788,17 +8701,17 @@ impl HwpDocument {
     /// startCharOffset, endCellParaIdx, endCharOffset }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = deleteRangeInCellEx)]
     pub fn delete_range_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.delete_range_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
             Some((
-                json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
+                options.index("parentParaIdx")?,
+                options.index("controlIdx")?,
+                options.index("cellIdx")?,
             )),
         )
         .map_err(|e| e.into())
@@ -8694,7 +9607,13 @@ impl HwpDocument {
         if let Some(clipboard) = &mut self.core.clipboard {
             remap_paragraphs(&mut clipboard.paragraphs);
         }
-        if let Some(transpose) = &mut self.core.table_transpose_clipboard {
+        for transpose in [
+            &mut self.core.table_transpose_clipboard,
+            &mut self.core.aside_table_transpose_clipboard,
+        ]
+        .into_iter()
+        .flatten()
+        {
             for paragraphs in transpose.data.cells.iter_mut().flatten() {
                 remap_paragraphs(paragraphs);
             }
@@ -8907,6 +9826,20 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// 문단 번호 정의의 10수준 값을 통째로 바꾼다(한/글 '문단 번호/개요 번호 사용자 정의 모양').
+    ///
+    /// numberingId는 1부터이고 0이면 새로 만든다. 고친 정의는 번호가 그대로라 그 번호를 가리키는
+    /// 문단 모양·구역 개요 번호가 함께 바뀐다(한/글 개요 번호 모양처럼). json은
+    /// `{"levels":[{"format":"^1.","numberFormat":0,"start":1,"align":0,"useInstWidth":true,
+    /// "autoIndent":true,"widthAdjust":0,"textOffset":50,"charShape":null}, …]}`(수준 10개 또는 7개).
+    /// 반환값: Numbering ID (1-based)
+    #[wasm_bindgen(js_name = setNumbering)]
+    pub fn set_numbering(&mut self, numbering_id: u16, json: &str) -> Result<u16, JsValue> {
+        self.core
+            .set_numbering_native(numbering_id, json)
+            .map_err(|e| e.into())
+    }
+
     /// 글머리표 정의를 새로 만든다(한/글 '글머리표/그림 글머리표 사용자 정의 모양').
     ///
     /// json: {"char":"❏","align":1,"useInstWidth":false,"autoIndent":false,"widthAdjust":1000,
@@ -9083,20 +10016,11 @@ impl HwpDocument {
     /// `evaluateTableFormula` 의 options object 변형 (#1413).
     ///
     /// options JSON 키: `{ sectionIdx, parentParaIdx, controlIdx, targetRow, targetCol,
-    /// formula: string, writeResult? }`. positional 과 동일 동작.
+    /// formula: string, writeResult? }`. `writeResult`를 생략하면 읽기 전용이다.
+    /// 필수 주소는 0 이상의 u32 정수이며, 누락되거나 잘못된 옵션은 계산 전에 거절한다.
     #[wasm_bindgen(js_name = evaluateTableFormulaEx)]
     pub fn evaluate_table_formula_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_bool, json_str, json_u32};
-        self.core
-            .evaluate_table_formula(
-                json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-                json_u32(options_json, "targetRow").unwrap_or(0) as usize,
-                json_u32(options_json, "targetCol").unwrap_or(0) as usize,
-                &json_str(options_json, "formula").unwrap_or_default(),
-                json_bool(options_json, "writeResult").unwrap_or(false),
-            )
+        self.evaluate_table_formula_options(options_json)
             .map_err(|e| e.into())
     }
 
@@ -9301,17 +10225,21 @@ impl HwpDocument {
     /// 의 props_json 과 동일). positional 과 동일 동작.
     #[wasm_bindgen(js_name = applyCharFormatInCellEx)]
     pub fn apply_char_format_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_object, json_u32};
-        let props_json = json_object(options_json, "props").unwrap_or_else(|| "{}".to_string());
+        let options = CellEditOptions::parse(options_json)?;
+        let props = options
+            .0
+            .get("props")
+            .filter(|value| value.is_object())
+            .ok_or_else(|| CellEditOptions::invalid("props"))?;
         self.apply_char_format_in_cell_native(
-            json_u32(options_json, "secIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endOffset").unwrap_or(0) as usize,
-            &props_json,
+            options.index("secIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.index("startOffset")?,
+            options.index("endOffset")?,
+            &props.to_string(),
         )
         .map_err(|e| e.into())
     }
@@ -9412,16 +10340,18 @@ impl HwpDocument {
     /// startOffset, endOffset, charShapeId }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = setCharShapeIdInCellEx)]
     pub fn set_char_shape_id_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.set_char_shape_id_in_cell_native(
-            json_u32(options_json, "secIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "charShapeId").unwrap_or(0),
+            options.index("secIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.index("startOffset")?,
+            options.index("endOffset")?,
+            options
+                .unsigned("charShapeId")
+                .ok_or_else(|| CellEditOptions::invalid("charShapeId"))?,
         )
         .map_err(|e| e.into())
     }
@@ -9468,6 +10398,53 @@ impl HwpDocument {
             json_bool(options_json, "hideBorder").unwrap_or(false),
             json_bool(options_json, "hideFill").unwrap_or(false),
             json_bool(options_json, "hidePageNum").unwrap_or(false),
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 쪽(문서 전체 쪽 번호)에 적용되는 감추기 조판 부호 목록.
+    /// `{ok, section, hides:[{para, cellPath, controlIdx, hideHeader, …}]}` — 마지막 것이 그 쪽을 정한다.
+    #[wasm_bindgen(js_name = getPageHidesOnPage)]
+    pub fn get_page_hides_on_page(&self, page: u32) -> Result<String, JsValue> {
+        self.get_page_hides_on_page_native(page)
+            .map_err(|e| e.into())
+    }
+
+    /// 한/글 쪽 > 감추기: 쪽의 감추기 조판 부호 하나를 고치거나, 없으면 캐럿 자리(본문 문단
+    /// `para` 또는 그 문단 표의 `cell_path_json` 셀 문단, `char_offset`)에 넣는다. 모두 끄면 지운다.
+    #[wasm_bindgen(js_name = setPageHideOnPage)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_page_hide_on_page(
+        &mut self,
+        page: u32,
+        para: u32,
+        cell_path_json: &str,
+        char_offset: u32,
+        hide_header: bool,
+        hide_footer: bool,
+        hide_master: bool,
+        hide_border: bool,
+        hide_fill: bool,
+        hide_page_num: bool,
+    ) -> Result<String, JsValue> {
+        let path = if cell_path_json.trim().is_empty() {
+            Vec::new()
+        } else {
+            DocumentCore::parse_cell_path(cell_path_json).map_err(JsValue::from)?
+        };
+        self.set_page_hide_on_page_native(
+            page,
+            para as usize,
+            &path,
+            char_offset as usize,
+            crate::model::control::PageHide {
+                hide_header,
+                hide_footer,
+                hide_master_page: hide_master,
+                hide_border,
+                hide_fill,
+                hide_page_num,
+            },
         )
         .map_err(|e| e.into())
     }
@@ -9746,16 +10723,16 @@ impl HwpDocument {
     /// startCharOffset, endCellParaIdx, endCharOffset }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = copySelectionInCellEx)]
     pub fn copy_selection_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.copy_selection_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
         )
         .map_err(|e| e.into())
     }
@@ -9781,6 +10758,32 @@ impl HwpDocument {
             start_char_offset as usize,
             end_cell_para_idx as usize,
             end_char_offset as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// cellPath가 가리키는 셀의 논리 캐럿 범위(글자와 글자처럼 취급한 개체가 한 칸씩)를 내부
+    /// 클립보드에 복사한다. 수식 같은 개체 바로 뒤에서 시작한 선택은 그 개체를 담지 않는다.
+    #[wasm_bindgen(js_name = copySelectionInCellByPathLogical)]
+    pub fn copy_selection_in_cell_by_path_logical(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        start_cell_para_idx: u32,
+        start_logical: u32,
+        end_cell_para_idx: u32,
+        end_logical: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.copy_selection_in_cell_by_path_logical_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            start_cell_para_idx as usize,
+            start_logical as usize,
+            end_cell_para_idx as usize,
+            end_logical as usize,
         )
         .map_err(|e| e.into())
     }
@@ -9849,6 +10852,24 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 내부 클립보드를 본문 논리 캐럿(`insertTextLogical` 과 같은 축)에 붙인다.
+    ///
+    /// 각주·글자처럼 취급한 개체 바로 뒤에서도 그 뒤에 붙인다. 반환값은 `pasteInternal` 과 같다.
+    #[wasm_bindgen(js_name = pasteInternalLogical)]
+    pub fn paste_internal_logical(
+        &mut self,
+        section_idx: u32,
+        para_idx: u32,
+        logical_offset: u32,
+    ) -> Result<String, JsValue> {
+        self.paste_internal_logical_native(
+            section_idx as usize,
+            para_idx as usize,
+            logical_offset as usize,
+        )
+        .map_err(|error| error.into())
+    }
+
     /// 순수 서식 글 조각을 본문 논리 캐럿의 누름틀 안팎 소속으로 붙인다.
     #[wasm_bindgen(js_name = pasteInternalTextLogical)]
     pub fn paste_internal_text_logical(
@@ -9910,6 +10931,26 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 내부 클립보드를 cellPath가 가리키는 셀 문단의 논리 캐럿에 붙인다. 반환값은
+    /// `pasteInternalInCellByPath` 와 같다(`charOffset`은 글자 자리).
+    #[wasm_bindgen(js_name = pasteInternalInCellByPathLogical)]
+    pub fn paste_internal_in_cell_by_path_logical(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        logical_offset: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.paste_internal_in_cell_by_path_logical_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            logical_offset as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 선택 영역을 HTML 문자열로 변환한다 (본문).
     #[wasm_bindgen(js_name = exportSelectionHtml)]
     pub fn export_selection_html(
@@ -9962,16 +11003,16 @@ impl HwpDocument {
     /// startCharOffset, endCellParaIdx, endCharOffset }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = exportSelectionInCellHtmlEx)]
     pub fn export_selection_in_cell_html_ex(&self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::json_u32;
+        let options = CellEditOptions::parse(options_json)?;
         self.export_selection_in_cell_html_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "startCharOffset").unwrap_or(0) as usize,
-            json_u32(options_json, "endCellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "endCharOffset").unwrap_or(0) as usize,
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("startCellParaIdx")?,
+            options.index("startCharOffset")?,
+            options.index("endCellParaIdx")?,
+            options.index("endCharOffset")?,
         )
         .map_err(|e| e.into())
     }
@@ -10148,15 +11189,15 @@ impl HwpDocument {
     /// charOffset?, html: string }`. positional 과 동일 동작.
     #[wasm_bindgen(js_name = pasteHtmlInCellEx)]
     pub fn paste_html_in_cell_ex(&mut self, options_json: &str) -> Result<String, JsValue> {
-        use crate::document_core::helpers::{json_str, json_u32};
+        let options = CellEditOptions::parse(options_json)?;
         self.paste_html_in_cell_native(
-            json_u32(options_json, "sectionIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "parentParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "controlIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "cellParaIdx").unwrap_or(0) as usize,
-            json_u32(options_json, "charOffset").unwrap_or(0) as usize,
-            &json_str(options_json, "html").unwrap_or_default(),
+            options.index("sectionIdx")?,
+            options.index("parentParaIdx")?,
+            options.index("controlIdx")?,
+            options.index("cellIdx")?,
+            options.index("cellParaIdx")?,
+            options.offset()?,
+            options.text("html")?,
         )
         .map_err(|e| e.into())
     }
@@ -10177,6 +11218,28 @@ impl HwpDocument {
             parent_para_idx as usize,
             &path,
             char_offset as usize,
+            html,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// HTML을 cellPath가 가리키는 셀 문단의 논리 캐럿에 붙인다. 반환값은
+    /// `pasteHtmlInCellByPath` 와 같다(`charOffset`은 글자 자리).
+    #[wasm_bindgen(js_name = pasteHtmlInCellByPathLogical)]
+    pub fn paste_html_in_cell_by_path_logical(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        logical_offset: u32,
+        html: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.paste_html_in_cell_by_path_logical_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            logical_offset as usize,
             html,
         )
         .map_err(|e| e.into())
@@ -10211,14 +11274,22 @@ impl HwpViewer {
     #[wasm_bindgen(constructor)]
     pub fn new(document: HwpDocument) -> Self {
         let page_count = document.page_count();
-        let scheduler = RenderScheduler::new(page_count);
+        let mut scheduler = RenderScheduler::new(page_count);
+        let heights: Vec<f64> = document
+            .core
+            .pagination
+            .iter()
+            .flat_map(|result| &result.pages)
+            .map(|page| page.layout.page_height)
+            .collect();
+        scheduler.set_page_heights(&heights);
         Self {
             document,
             scheduler,
         }
     }
 
-    /// 뷰포트 업데이트 (스크롤/리사이즈 시 호출)
+    /// 확대된 문서의 CSS px 단위로 뷰포트를 업데이트한다 (쪽 간격은 기준 배율에서 10px).
     #[wasm_bindgen(js_name = updateViewport)]
     pub fn update_viewport(&mut self, scroll_x: f64, scroll_y: f64, width: f64, height: f64) {
         let event = RenderEvent::ViewportChanged(Viewport {
@@ -10226,7 +11297,7 @@ impl HwpViewer {
             scroll_y,
             width,
             height,
-            zoom: self.scheduler_zoom(),
+            zoom: self.scheduler.zoom(),
         });
         self.scheduler.on_event(&event);
     }
@@ -10283,12 +11354,6 @@ impl HwpViewer {
     #[wasm_bindgen(js_name = renderPageHtml)]
     pub fn render_page_html(&self, page_num: u32) -> Result<String, JsValue> {
         self.document.render_page_html(page_num)
-    }
-}
-
-impl HwpViewer {
-    fn scheduler_zoom(&self) -> f64 {
-        1.0
     }
 }
 
@@ -10627,6 +11692,77 @@ impl HwpDocument {
     ) -> Result<String, JsValue> {
         self.core
             .rename_bookmark_native(sec as usize, para as usize, ctrl_idx as usize, new_name)
+            .map_err(|e| e.into())
+    }
+
+    /// 주소 문단(`getBookmarks`의 `place` 꼴 JSON: 본문·표 셀·글상자·캡션·각주·미주·머리말·꼬리말·바탕쪽)의
+    /// 글자 자리에 보통 책갈피를 넣는다.
+    #[wasm_bindgen(js_name = addBookmarkAt)]
+    pub fn add_bookmark_at(
+        &mut self,
+        place_json: &str,
+        char_offset: u32,
+        name: &str,
+    ) -> Result<String, JsValue> {
+        self.core
+            .add_bookmark_at_native(
+                &crate::document_core::queries::parse_bookmark_place(place_json)?,
+                char_offset as usize,
+                name,
+            )
+            .map_err(|e| e.into())
+    }
+
+    /// 주소 문단의 `start`부터 같은 문단 목록 `end_para` 문단의 `end`까지를 블록 책갈피로 감싼다.
+    #[wasm_bindgen(js_name = addBlockBookmark)]
+    pub fn add_block_bookmark(
+        &mut self,
+        place_json: &str,
+        start: u32,
+        end_para: u32,
+        end: u32,
+        name: &str,
+    ) -> Result<String, JsValue> {
+        self.core
+            .add_block_bookmark_native(
+                &crate::document_core::queries::parse_bookmark_place(place_json)?,
+                start as usize,
+                end_para as usize,
+                end as usize,
+                name,
+            )
+            .map_err(|e| e.into())
+    }
+
+    /// 주소 문단의 보통·블록 책갈피 이름을 바꾼다.
+    #[wasm_bindgen(js_name = renameBookmarkAt)]
+    pub fn rename_bookmark_at(
+        &mut self,
+        place_json: &str,
+        ctrl_idx: u32,
+        new_name: &str,
+    ) -> Result<String, JsValue> {
+        self.core
+            .rename_bookmark_at_native(
+                &crate::document_core::queries::parse_bookmark_place(place_json)?,
+                ctrl_idx as usize,
+                new_name,
+            )
+            .map_err(|e| e.into())
+    }
+
+    /// 주소 문단의 보통·블록 책갈피를 지운다. 블록은 감싼 글을 남긴다.
+    #[wasm_bindgen(js_name = deleteBookmarkAt)]
+    pub fn delete_bookmark_at(
+        &mut self,
+        place_json: &str,
+        ctrl_idx: u32,
+    ) -> Result<String, JsValue> {
+        self.core
+            .delete_bookmark_at_native(
+                &crate::document_core::queries::parse_bookmark_place(place_json)?,
+                ctrl_idx as usize,
+            )
             .map_err(|e| e.into())
     }
 }

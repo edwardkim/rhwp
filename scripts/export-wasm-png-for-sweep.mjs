@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // Print Canvas를 PNG로 직접 내보낸다. 각 작업자는 Chrome 하나·탭 하나를 재사용한다.
+import {wasmConsumptionCheck} from '../rhwp-studio/e2e/wasm-artifact-check.mjs';
+import {startFontProbe, readFontProbe} from './visual-sweep-font-probe.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -127,9 +129,30 @@ export async function createPrintCaptureCanvas(page) {
   return page.$eval('#page', preparePrintReadbackCanvas);
 }
 
+// Keep each browser's original page assignment: it also determines its font supply.
+export async function runSweepWorkers(count, worker) {
+  const results = await Promise.all(Array.from({length: count}, async (_, index) => {
+    try {
+      return await worker(index);
+    } catch (error) {
+      if (count === 1 || error?.name !== 'ProtocolError' ||
+          !/^Runtime\.callFunctionOn timed out\b/.test(error.message)) throw error;
+      console.warn(`Canvas worker ${index + 1}/${count} timed out; retrying after the other workers finish`);
+      return null;
+    }
+  }));
+  for (const [index, result] of results.entries()) {
+    if (result === null) results[index] = await worker(index);
+  }
+  return results.filter(Boolean);
+}
+
 async function main() {
   const pkg = option('--pkg'), input = option('--input'), output = option('--out');
   const settings = JSON.parse(readFileSync(option('--options'), 'utf8'));
+  if (settings.printPngRgb555 === true && settings.printPngFullColor === true) {
+    throw Error('PNG 색상 정책은 하나만 지정합니다.');
+  }
   // 옵션 JSON·명령 인자·증적에는 비밀번호를 저장하지 않는다. 공백은 암호의 일부다.
   const sourcePassword = process.argv.includes('--password-stdin')
     ? readFileSync(0, 'utf8').split(/\r?\n/u, 1)[0] : null;
@@ -146,6 +169,7 @@ async function main() {
   if (wanted !== null && (!Array.isArray(wanted) || !wanted.length || wanted.some(p => !Number.isInteger(p) || p < 1)
       || new Set(wanted).size !== wanted.length)) throw Error('선택 쪽이 올바르지 않습니다.');
   const environmentJson = settings.fontEnvironment ? readFileSync(settings.fontEnvironment, 'utf8') : null;
+  const printJobJson = settings.printJobContext ? readFileSync(settings.printJobContext, 'utf8') : null;
   const sourceBytes = readFileSync(input);
   const require = createRequire(join(root, 'rhwp-studio/package.json'));
   const studioModule = name => stripTypeScriptTypes(
@@ -188,13 +212,14 @@ async function main() {
   let environmentSignature;
   let fontEnvironment;
   const browsers = new Set();
-  const pageRecords = [];
-  const workers = [];
   const workerCount = wanted ? Math.min(settings.workers, wanted.length) : settings.workers;
   mkdirSync(join(output, 'rhwp_png'), {recursive: true});
   mkdirSync(join(output, 'render_tree'), {recursive: true});
   try {
+    rmSync(join(output, 'wasm-export-complete.json'), {force: true});
     async function worker(index) {
+      const pageRecords = [];
+      const workers = [];
       const userDataDir = createSweepBrowserProfile(output, index);
       let browser;
       try {
@@ -204,15 +229,38 @@ async function main() {
         });
         browsers.add(browser);
         const page = await browser.newPage();
+        const manifestPath = process.env.RHWP_WASM_BUILD_MANIFEST;
+        const checkConsumption = manifestPath && wasmConsumptionCheck(page, manifestPath);
         await page.goto(`http://127.0.0.1:${server.address().port}`);
         const canvasContext = await page.$eval('#page', preparePrintReadbackCanvas);
-        const info = await page.evaluate(async ({compat, environmentJson, fonts, observedFontFallbacks, linkedImages, sourcePassword}) => {
+        const info = await page.evaluate(async ({verifyWasm, compat, printPngRgb555, printBmpFullColor, printPngFullColor, environmentJson, printJobJson, fonts, observedFontFallbacks, linkedImages, sourcePassword}) => {
           const module = await import('/rhwp.js');
-          await module.default({module_or_path: '/rhwp_bg.wasm'});
+          let wasmReceipt;
+          if (verifyWasm) {
+            const response = await fetch('/rhwp_bg.wasm');
+            // Hash a clone of the exact response passed to streaming initialization.
+            const bytes = response.clone().arrayBuffer();
+            await module.default({module_or_path: response});
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await bytes));
+            wasmReceipt = {url: response.url, status: response.status,
+              sha256: Array.from(hash, b => b.toString(16).padStart(2, '0')).join('')};
+          } else {
+            await module.default({module_or_path: '/rhwp_bg.wasm'});
+          }
           const {openSweepDocument} = await import('/font-supply.js');
           const doc = openSweepDocument(module, new Uint8Array(await (await fetch('/source')).arrayBuffer()), sourcePassword);
           if (typeof doc.renderPageToCanvasFilteredWithProfile !== 'function') throw Error('Print Canvas API가 없는 이전 WASM입니다.');
           doc.setHangul2024Compat(compat === '2024');
+          if (printJobJson !== null) doc.setPrintJobContext(printJobJson);
+          if (printPngRgb555) doc.setPrintPngRgb555(true);
+          if (printPngFullColor) {
+            if (typeof doc.setPrintPngFullColor !== 'function') throw Error('PNG 원본 색의 Print 장치 API가 없는 WASM입니다.');
+            doc.setPrintPngFullColor(true);
+          }
+          if (printBmpFullColor) {
+            if (typeof doc.setPrintBmpFullColor !== 'function') throw Error('BMP 원본 색의 Print 장치 API가 없는 WASM입니다.');
+            doc.setPrintBmpFullColor(true);
+          }
           if (linkedImages.length) {
             if (typeof doc.getExternalImageBasenames !== 'function' || typeof doc.injectExternalImage !== 'function') {
               throw Error('연결 그림 주입 API가 없는 WASM입니다.');
@@ -255,7 +303,7 @@ async function main() {
               return imageDescriptor.set.call(this, value);
             },
           });
-          const {prepareNativePuaFonts, prepareObservedFontFallbacks, prepareHftOtfFonts} = await import('/font-registration.mjs');
+          const {prepareNativePuaFonts, prepareObservedFontFallbacks, prepareSweepLayoutFonts} = await import('/font-registration.mjs');
           const loadBytes = async record => {
             const response = await fetch(record.url);
             if (!response.ok) throw Error('공급 글꼴을 읽을 수 없습니다.');
@@ -263,7 +311,7 @@ async function main() {
           };
           const observedFonts = await prepareObservedFontFallbacks(doc, fonts, observedFontFallbacks, loadBytes);
           const nativePuaFonts = await prepareNativePuaFonts(doc, fonts, loadBytes);
-          const hftOtfFonts = await prepareHftOtfFonts(doc, fonts, loadBytes);
+          const hftOtfFonts = await prepareSweepLayoutFonts(doc, fonts, loadBytes);
           // Studio와 같은 Canvas 측정 세션을 페이지 수 조회 전에 적용한다.
           const {CanvasMetricSession} = await import('/canvas-metric-session.js');
           const metricSession = new CanvasMetricSession();
@@ -275,8 +323,11 @@ async function main() {
           // portable 메트릭을 쓴다. 작업자 문서는 인쇄 전용이므로 복원할 화면이 없다.
           doc.selectCanvasMetrics(false);
           const canvasMetricsActive = doc.canvasMetricsActive();
-          return {pageCount: doc.pageCount(), version: module.version(), nativePuaFonts, hftOtfFonts, observedFonts, fontEnvironment, screenCanvasMetricsActive, canvasMetricsActive};
-        }, {compat: settings.compat, environmentJson, fonts, observedFontFallbacks, linkedImages, sourcePassword});
+          return {wasmReceipt, pageCount: doc.pageCount(), version: module.version(), nativePuaFonts, hftOtfFonts, observedFonts, fontEnvironment, screenCanvasMetricsActive, canvasMetricsActive};
+        }, {verifyWasm: Boolean(checkConsumption), compat: settings.compat, printPngRgb555: settings.printPngRgb555 === true,
+            printBmpFullColor: settings.printBmpFullColor === true,
+            printPngFullColor: settings.printPngFullColor === true,
+            environmentJson, printJobJson, fonts, observedFontFallbacks, linkedImages, sourcePassword});
         const signature = JSON.stringify(info.fontEnvironment);
         if (environmentSignature !== undefined && environmentSignature !== signature) throw Error('WASM 작업자의 실제 글꼴 환경이 다릅니다.');
         environmentSignature = signature;
@@ -286,6 +337,7 @@ async function main() {
         pageCount = info.pageCount;
         const requested = wanted || Array.from({length: pageCount}, (_, i) => i + 1);
         if (requested.some(p => p > pageCount)) throw Error('요청 쪽이 WASM 전체 쪽수를 벗어납니다.');
+        if (checkConsumption) checkConsumption([info.wasmReceipt]);
         const pages = requested.filter((_, i) => i % workerCount === index);
         if (!pages.length) return;
         // Canvas2D는 레이어의 내장 font blob을 자동 FontFace로 등록하지 않는다.
@@ -336,23 +388,31 @@ async function main() {
         }
         // 같은 문서의 필요한 face를 한 번만 공급한다. 데이터는 SVG/base64로 복제하지 않는다.
         const fontInfo = await page.evaluate(async ({pages, fonts, scale}) => {
-          const {installCanvasFont, selectSweepPaintFontFaces, collectSweepPaintFontRequests, orderSweepFontPrograms} = await import('/font-registration.mjs');
+          const {installCanvasFont, selectSweepPaintFontFaces, collectSweepPaintFontRequests, orderSweepFontPrograms, selectSweepPaintFontPrograms} = await import('/font-registration.mjs');
           const doc = globalThis.sweepDocument, canvas = document.getElementById('page');
           for (const page of pages) doc.renderPageToCanvasFilteredWithProfile(page - 1, canvas, scale, 'all', 'print');
-          // 이전 devel의 요청에는 실제 글자가 없는 SVG text 그룹도 있다.
-          // 글리프가 없으면 공급할 face도 없으므로 장치 글꼴 바이트를 소모하지 않는다.
-          const paintRequests = collectSweepPaintFontRequests(doc, pages);
-          const metafileRequests = paintRequests.metafile.filter(request => typeof request.text === 'string' && request.text.length > 0);
+          const bytesCache = new Map();
           const loadRequestedFont = async record => {
-            const response = await fetch(record.url);
-            if (!response.ok) throw Error('요청한 글꼴의 실제 프로그램을 읽을 수 없습니다.');
-            return response.arrayBuffer();
+            if (!bytesCache.has(record.sha256)) {
+              const response = await fetch(record.url);
+              if (!response.ok) throw Error('요청한 글꼴의 실제 프로그램을 읽을 수 없습니다.');
+              bytesCache.set(record.sha256, await response.arrayBuffer());
+            }
+            return bytesCache.get(record.sha256);
           };
-          const effectRequests = paintRequests.effects;
-          // 사용하지 않는 fallback 글꼴이 메타파일 바이트 상한을 소진하지 않게 한다.
-          const metafileFaces = await selectSweepPaintFontFaces(
-            doc, fonts, metafileRequests, effectRequests, loadRequestedFont);
-          metafileRequests.push(...effectRequests);
+          const perPagePaintFonts = typeof doc.getPagePaintFontRequests === 'function'
+            && typeof doc.clearMetafileFonts === 'function';
+          const pageFaces = new Map(), metafileFaces = new Set(), paintJobs = [];
+          const metafileRequests = [];
+          for (const range of perPagePaintFonts ? pages.map(number => [number]) : [pages]) {
+            const paint = collectSweepPaintFontRequests(doc, range);
+            // 이전 WASM의 SVG text 그룹에도 실제로 그릴 글자가 있어야 한다.
+            const metafiles = paint.metafile.filter(request => typeof request.text === 'string' && request.text.length > 0);
+            const faces = await selectSweepPaintFontFaces(doc, fonts, metafiles, paint.effects, loadRequestedFont);
+            for (const number of range) pageFaces.set(number, faces);
+            for (const key of faces) metafileFaces.add(key);
+            metafileRequests.push(...metafiles, ...paint.effects);
+          }
           const requested = new Set(), intrinsicRequested = new Set(), ttfRequested = new Set();
           if (metafileRequests.length) {
             for (const request of metafileRequests) {
@@ -405,7 +465,7 @@ async function main() {
             // CSS는 나중에 등록한 face를 먼저 검색하므로 후보 순서의 역순으로 적재한다.
             for (const candidate of [...ordered].reverse()) jobs.push({family, key, record: candidate, ordered});
           }
-          const bytesCache = new Map(), preparedPrograms = new Map();
+          const preparedPrograms = new Map();
           for (const {family, key, record, ordered} of jobs) {
             if (supplied.has(`${key}|${record.sha256}`)) continue;
             let bytes = bytesCache.get(record.sha256);
@@ -414,11 +474,12 @@ async function main() {
               if (!response.ok) throw Error(`공급 글꼴을 읽을 수 없습니다: ${record.url}`);
               bytes = await response.arrayBuffer(); bytesCache.set(record.sha256, bytes);
             }
+            const paintSelected = metafileFaces.has(key) && selectSweepPaintFontPrograms(ordered).includes(record);
             let textProgramSha256 = null;
             let font;
             try {
               font = await installCanvasFont(family, bytes, {weight: String(record.weight), style: record.style}, doc,
-                metafileFaces.has(`${family.toLowerCase()}|${record.weight}|${record.style}`),
+                !perPagePaintFonts && paintSelected,
                 intrinsicRequested.has(family.toLowerCase()), async program => {
                   preparedPrograms.set(`${key}|${record.sha256}`, new Uint8Array(program));
                   const digest = await crypto.subtle.digest('SHA-256', program);
@@ -429,9 +490,10 @@ async function main() {
             }
             catch (error) { throw Error(`선택한 Canvas 글꼴을 적재할 수 없습니다: ${family}, ${record.source}, ${error}`); }
             supplied.add(`${family.toLowerCase()}|${record.weight}|${record.style}|${record.sha256}`);
+            if (perPagePaintFonts && paintSelected) paintJobs.push({family, key, bytes});
             loaded.push({family, registeredFamily: font.family, sourceSha256: record.sourceSha256, sha256: record.sha256, textProgramSha256, faceIndex: record.faceIndex, weight: record.weight, style: record.style, repairs: record.repairs, sourceKind: record.sourceKind || 'external'});
           }
-          // 성공한 FontFace와 같은 바이트·후보 순서만 분할 HFT 윤곽에 공급한다.
+          // FontFace에 적재한 바이트와 순서를 인쇄용 분할 CFF 윤곽에도 적용한다.
           const outlinedFamilies = new Set();
           for (const {family, key, ordered} of jobs) {
             if (outlinedFamilies.has(key)) continue;
@@ -467,12 +529,30 @@ async function main() {
           // 캐시에 적재되기만 하고 아직 paint되지 않은 그림은 준비 뒤 다시 재생한다.
           await Promise.all([...globalThis.sweepImages]);
           if (globalThis.sweepImageErrors.length) throw Error(globalThis.sweepImageErrors.join('; '));
+          if (perPagePaintFonts) globalThis.sweepPagePaintFonts = {pageFaces, paintJobs, active: ''};
           return {requested: [...requested], loaded};
         }, {pages, fonts: workerFonts, scale: settings.scale});
+        const glyph = process.env.RHWP_REVIEW_FONT_GLYPH;
+        if (glyph) {
+          if (wanted?.length !== 1) throw Error('Choose exactly one page for the font probe');
+          await startFontProbe(page, glyph);
+        }
         for (const number of pages) {
           const captureCanvasContext = await createPrintCaptureCanvas(page);
           const result = await page.evaluate(async ({number, scale}) => {
             const doc = globalThis.sweepDocument, canvas = document.getElementById('page');
+            const paintFonts = globalThis.sweepPagePaintFonts;
+            if (paintFonts) {
+              const faces = paintFonts.pageFaces.get(number);
+              const active = [...faces].sort().join('\n');
+              if (active !== paintFonts.active) {
+                doc.clearMetafileFonts();
+                for (const {family, key, bytes} of paintFonts.paintJobs) {
+                  if (faces.has(key)) doc.registerMetafileFont(family, new Uint8Array(bytes), 0);
+                }
+                paintFonts.active = active;
+              }
+            }
             for (let attempt = 0; attempt < 3; attempt++) {
               doc.renderPageToCanvasFilteredWithProfile(number - 1, canvas, scale, 'all', 'print');
               if (!globalThis.sweepImages.size) break;
@@ -496,24 +576,41 @@ async function main() {
                             canvasContext: captureCanvasContext});
           console.log(`Canvas PNG p${suffix}: worker ${index + 1}`);
         }
-        workers.push({index, pages, fonts: fontInfo, nativePuaFonts: info.nativePuaFonts, hftOtfFonts: info.hftOtfFonts,
+        workers.push({index, pages, fonts: fontInfo,
+          ...(glyph ? {fontProbe: await readFontProbe(page, glyph)} : {}), nativePuaFonts: info.nativePuaFonts, hftOtfFonts: info.hftOtfFonts,
           observedFonts: info.observedFonts, fontEnvironment: info.fontEnvironment,
           screenCanvasMetricsActive: info.screenCanvasMetricsActive, canvasMetricsActive: info.canvasMetricsActive,
           canvasContext, browser: await browser.version()});
-        await page.evaluate(() => { globalThis.sweepDocument.free(); delete globalThis.sweepDocument; });
+        await page.evaluate(() => {
+          globalThis.sweepDocument.free();
+          delete globalThis.sweepDocument;
+          delete globalThis.sweepPagePaintFonts;
+        });
+        return {workers, pageRecords};
       } finally {
         if (browser) {
           // 종료에 실패하면 활성 프로필을 지우지 않고 바깥 finally가 다시 닫게 둔다.
           await browser.close(); browsers.delete(browser);
         }
-        rmSync(userDataDir, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});
+        try {
+          rmSync(userDataDir, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});
+        } catch (error) {
+          if (process.platform !== 'win32' || error.code !== 'EPERM') throw error;
+          // Windows can keep the scratch profile locked after Chrome has closed.
+          console.warn(`Chrome profile cleanup deferred: ${userDataDir}`);
+        }
       }
     }
-    await Promise.all(Array.from({length: workerCount}, (_, index) => worker(index)));
+    const completed = await runSweepWorkers(workerCount, worker);
+    const workers = completed.flatMap(result => result.workers);
+    const pageRecords = completed.flatMap(result => result.pageRecords);
     const expected = wanted || Array.from({length: pageCount}, (_, i) => i + 1);
     if (pageRecords.length !== expected.length || new Set(pageRecords.map(p => p.page)).size !== expected.length) throw Error('WASM PNG 쪽 누락·중복');
     writeFileSync(join(output, 'wasm-export-complete.json'), JSON.stringify({
       pageCount, layoutGeneration: settings.compat, comparisonProfile: 'print', rasterBackend: 'wasm-canvas2d', protocolTimeoutMs: protocolTimeout,
+      printPngRgb555: settings.printPngRgb555 === true,
+      printBmpFullColor: settings.printBmpFullColor === true,
+      printPngFullColor: settings.printPngFullColor === true,
       pngBackground: 'opaque-white-print-paper',
       captureCanvasPolicy: 'fresh-per-page-after-font-and-image-preparation',
       fontEnvironment,

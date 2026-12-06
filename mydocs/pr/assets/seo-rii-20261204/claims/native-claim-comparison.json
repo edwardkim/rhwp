@@ -1,0 +1,93 @@
+{
+  "9782": {
+    "red_pixel_count": [
+      0,
+      192
+    ],
+    "blue_pixel_count": [
+      799,
+      799
+    ],
+    "blue_unchanged": true,
+    "center_before": [
+      255,
+      255,
+      255
+    ],
+    "center_after": [
+      255,
+      0,
+      0
+    ],
+    "all_changed_bounding_box": [
+      96,
+      94,
+      192,
+      98
+    ],
+    "width": 794,
+    "height": 1122
+  },
+  "9796": {
+    "ink_extents_before": [
+      [
+        114,
+        138,
+        142,
+        186
+      ],
+      [
+        113,
+        247,
+        142,
+        306
+      ],
+      [
+        113,
+        367,
+        158,
+        426
+      ],
+      [
+        113,
+        490,
+        143,
+        546
+      ]
+    ],
+    "ink_extents_after": [
+      [
+        114,
+        138,
+        142,
+        186
+      ],
+      [
+        115,
+        240,
+        148,
+        306
+      ],
+      [
+        115,
+        360,
+        148,
+        426
+      ],
+      [
+        119,
+        491,
+        152,
+        546
+      ]
+    ]
+  },
+  "9798": {
+    "changed_pixels_before": 327,
+    "changed_pixels_after": 335,
+    "source_font_sha256": "abdc775b21b1bc470d50c97e790d276f2054b7504e56e5bd3e64f48d68582322",
+    "units_per_em": 2048,
+    "advance_A": 1401,
+    "advance_g": 1300
+  }
+}

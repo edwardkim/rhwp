@@ -1,0 +1,15 @@
+issue	backend	document	page	source_score	candidate_score	delta
+9423	native	two_tac_trailing_spaces	1	100.00	100.00	0.00
+9423	native	two_tac_trailing_spaces	2	100.00	100.00	0.00
+9423	wasm	two_tac_trailing_spaces	1	100.00	100.00	0.00
+9423	wasm	two_tac_trailing_spaces	2	100.00	100.00	0.00
+9440	native	cold-cell-row-page-end	1	100.00	100.00	0.00
+9440	native	cold-cell-row-page-end	2	100.00	100.00	0.00
+9440	native	overlay-tail-cell-taller	1	100.00	100.00	0.00
+9440	native	overlay-tail-rows-overflow	1	100.00	100.00	0.00
+9440	native	overlay-tail-rows-overflow	2	100.00	100.00	0.00
+9440	wasm	cold-cell-row-page-end	1	100.00	99.99	-0.01
+9440	wasm	cold-cell-row-page-end	2	100.00	100.00	0.00
+9440	wasm	overlay-tail-cell-taller	1	100.00	99.99	-0.01
+9440	wasm	overlay-tail-rows-overflow	1	100.00	100.00	0.00
+9440	wasm	overlay-tail-rows-overflow	2	100.00	100.00	0.00

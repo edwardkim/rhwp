@@ -1,3 +1,4 @@
+#if canImport(SwiftUI)
 import Foundation
 import SwiftUI
 
@@ -90,3 +91,4 @@ private extension Text {
         }
     }
 }
+#endif

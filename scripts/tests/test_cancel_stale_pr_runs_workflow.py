@@ -15,6 +15,21 @@ class CancelStalePrRunsWorkflowTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
 
+    def test_draft_filter_wraps_both_repository_routes(self):
+        self.assertIn(
+            "\n".join((
+                "    if: >-",
+                "      github.event.pull_request.draft != true && (",
+                "        (github.event_name == 'pull_request'",
+                "          && github.event.pull_request.head.repo.full_name == github.repository)",
+                "        || (github.event_name == 'pull_request_target'",
+                "          && github.event.pull_request.head.repo.full_name != github.repository)",
+                "      )",
+                "    runs-on: ubuntu-latest",
+            )),
+            self.workflow,
+        )
+
     def test_force_cancel_error_polls_bounded_window_for_completed_target(self):
         """오류 직후 상태 반영이 늦어도 유한 polling 안의 완료만 정상 처리한다."""
         body = self.workflow

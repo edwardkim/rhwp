@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "receipts": [
+    {
+      "path": "mydocs/pr/assets/issue9721-print/receipts.json",
+      "sha256": "b714d96c38d505b25f5bff5e9d9c397bec0220d04db89cad40ae3fa28e5bc7b3",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9602/receipts.json",
+      "sha256": "a41638e34d38860b8ed2707dfcf6b268ece12b41c45467a49ab23ed31a9672c4",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9724-print/receipts.json",
+      "sha256": "bdb0515f9e52e436c49c7a8aac3f1c82d28df5a3cf0eec80cace2400cb1ef85c",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/all_open_prs_20261116/mcp-print-references.json",
+      "sha256": "fb2cea9ed6d62cd641ac47f926126908e958e79fae02aa128efeecc73467bad2",
+      "format": "mcp-print-references-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/valign-fixtures-print/receipts.json",
+      "sha256": "b41b5ffb6a1b46751b91ee40bf4745207b04b8288b2b559b8748f6755aa1e0b0",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/hyunmyungjanelee_20261112/mcp-print-reference/receipts.json",
+      "sha256": "d520d543931cbc4f6163761e379328d36dbe08dedb54b9cfba620d673ac8980b",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/pr8340-maintainer-20261101/print-execution.json",
+      "sha256": "b4d36a0a1008925b77cbc431e96137d3f7e90cbeb842146e24e1df489316beb4",
+      "format": "mcp-print-execution-list-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/open_prs_20261117/reference-pdfs.json",
+      "sha256": "0bad208d71e9e313b19041221bc918d716e04abf4e6760b68b1733ae2b8fad36",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "mydocs/working/assets/review_integration_20261026/hancom_print_inputs.json",
+      "sha256": "e22691765d1365baa77bd263a4bfc04f39eb1dabd7079a11b1f03ea31763d422",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue8856/stage15-svg-note-locators/mcp-textbox-print.json",
+      "sha256": "8e839d1ffab2dd3c290aabb69fece4f324d2367c757d3c97356702e554f40849",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "tests/fixtures/issue1949/legacy-character-plane.print.json",
+      "sha256": "fe9dc1c685fa88d7c8e1a5109c6d0df4a45467d73a58df47f772da37d9eda672",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/semanticist21-20261124-rework/print-receipts.json",
+      "sha256": "51e6f638c7a27d98115c72896907d8ea3ef54fd1bca941e635ab076097647567",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue5590-5595-print/receipts.json",
+      "sha256": "9a92fd93634dfcc410874b472d8025e066a6086e9c82c773fa6b113b7c4f8c4b",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9604/receipts.json",
+      "sha256": "fb3fbaa52ed772f1b14f69a1525d06ff4428457071986d28ba45c58f2940939e",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9608/receipts.json",
+      "sha256": "d6c26e6d83d404e4fecfe5a93328f3eba7455ebe0d17bfe9f20fe8ad3eae620a",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9610/receipts.json",
+      "sha256": "cbee69c66e122e64d97995343d9ef248fcd943ca7b450932197c47c71f663753",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9627/receipts.json",
+      "sha256": "26708f3070af78fc356536104264b6f70365cb7a80c61bb4537065c5d6e9ab9e",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue9711-print/receipts.json",
+      "sha256": "f42144f8b0b788f4ab7825cb0e97d09aed83d6af2e31dbfd28339916227498c1",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue_9763/integration/control-print.json",
+      "sha256": "579973ca3867165224c95603a8e77efa0e9a124e84b5bc874e52720089c12a61",
+      "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/issue_9699/integration/control-print.json",
+      "sha256": "644f7bb7836fa2086da33c28dc9545bc25df5471ac5b2b3b4aae752e65413c93",
+      "format": "mcp-print-terminal-pairs-v1"
+    }
+  ]
+}

@@ -27,7 +27,7 @@ use crate::parser::tags;
 /// Control을 CTRL_HEADER 레코드(+자식)로 직렬화
 ///
 /// `ctrl_data_record`: 원본의 CTRL_DATA 레코드 데이터 (라운드트립 보존용).
-/// CTRL_HEADER 바로 다음에 삽입된다.
+/// 그림 개체에서는 최상위 SHAPE_COMPONENT의 자식이며, 헤더의 데이터는 개체가 보존한다.
 pub fn serialize_control(
     ctrl: &Control,
     level: u16,
@@ -599,7 +599,8 @@ fn write_section_def<W: std::io::Write>(
     // flags bit 20-21은 동기화하지 않는다. HWP5는 page_num_type을 별도 필드로
     // 갖지 않고 flags bit 20-21로만 표현하므로, 여기서 반영하지 않으면 HWPX
     // 출처 문서를 HWP5로 저장할 때 홀/짝 쪽번호 시작 설정이 유실된다.
-    let mut flags = (sd.flags & !0x0030_0000) | (((sd.page_num_type as u32) & 0x03) << 20);
+    let mut flags = (sd.flags & !0x0030_0000)
+        | ((u32::from(crate::model::document::hwp_page_num_type(sd.page_num_type)) & 0x03) << 20);
     // 모델이 저장하는 기본 바탕쪽은 한컴처럼 bit 29·30·31에 양 쪽·짝수 쪽·홀수 쪽이 있는지 적는다.
     // 한컴 12.30은 이 비트가 목록과 맞지 않는 HWP를 손상된 파일로 거절한다. 원본 레코드를 다시 쓰는
     // 바탕쪽은 원본의 비트를 그대로 둔다.
@@ -825,12 +826,20 @@ fn write_column_def<W: std::io::Write>(
 ) -> std::io::Result<()> {
     // [#7523] 파서는 bit 12 가 꺼져 있으면 단 수만큼 너비·간격 쌍을 읽는다. 단별 너비가
     // 모자라면(너비 동일을 끈 채 단 수만 정한 편집) 렌더러처럼 같은 너비로 기록한다.
+    // [#8406] bit 12 는 아래 바이트 배치와 같아야 한다. 한/글은 1단이어도 bit 12 가 꺼져 있으면
+    // 너비·간격 쌍으로 읽으므로, 쌍 없이 bit 12 만 끈 1단(PDF 편집 가져오기)은 단 너비 0 으로
+    // 읽혀 글자마다 줄을 바꿨다(한/글 2024 Print 1쪽 → 5쪽). 너비가 있으면 1단도 쌍으로 쓴다.
     let count = cd.column_count as usize;
-    let same_width = cd.same_width || (count > 1 && cd.widths.len() < count);
+    let same_width = cd.same_width || cd.widths.len() < count;
 
     // 표 141: 속성 bit 0-15 (원본이 있으면 그대로, 없으면 재구성)
     let attr: u16 = if cd.raw_attr != 0 {
-        cd.raw_attr
+        // bit 12 는 아래 바이트 배치와 같아야 한다.
+        if same_width {
+            cd.raw_attr | (1 << 12)
+        } else {
+            cd.raw_attr & !(1 << 12)
+        }
     } else {
         let mut a: u16 = match cd.column_type {
             ColumnType::Normal => 0,
@@ -855,7 +864,7 @@ fn write_column_def<W: std::io::Write>(
     w.write_u16(attr)?;
 
     // hwplib 기준: same_width 여부에 따라 바이트 순서가 다름
-    if !same_width && count > 1 {
+    if !same_width && count > 0 {
         // same_width=false: [attr2(2)] [col0_width(2) col0_gap(2)] ...
         w.write_u16(0)?; // attr2
         for i in 0..count {
@@ -864,7 +873,7 @@ fn write_column_def<W: std::io::Write>(
             w.write_i16(gap)?;
         }
     } else {
-        // same_width=true: [gap(2)] [attr2(2)]
+        // 너비 동일 또는 기본 단 정의(0단): [gap(2)] [attr2(2)]
         w.write_i16(cd.spacing)?;
         w.write_u16(0)?; // attr2
     }
@@ -1564,10 +1573,17 @@ fn try_serialize_picture_control<S: crate::storage::Storage>(
     records: &mut Vec<Record>,
     storage: &S,
 ) -> Result<(), S::Error> {
+    let drop_cap = pic.common.drop_cap_style.hwp5_ctrl_data();
+    let (header_data, component_data) = shape_ctrl_data(
+        &pic.common,
+        ctrl_data_record,
+        drop_cap.as_ref().map(|p| p.as_slice()),
+    );
     let mut header = storage.binary(&ControlPayload::Common(&pic.common))?;
     set_caption_attr_bit(&mut header, pic.caption.is_some());
     let record = try_make_ctrl_record(tags::CTRL_GEN_SHAPE, level, &header, storage)?;
     storage.push(records, record)?;
+    try_ctrl_data_record(header_data, level + 1, records, storage)?;
     if let Some(caption) = &pic.caption {
         try_serialize_caption(caption, level + 1, records, storage)?;
     }
@@ -1578,7 +1594,7 @@ fn try_serialize_picture_control<S: crate::storage::Storage>(
         records,
         storage,
     )?;
-    try_ctrl_data_record(ctrl_data_record, level + 2, records, storage)?;
+    try_ctrl_data_record(component_data, level + 2, records, storage)?;
     try_payload_record(
         ControlPayload::Picture(pic),
         tags::HWPTAG_SHAPE_COMPONENT_PICTURE,
@@ -1790,18 +1806,26 @@ fn write_picture_soft_edge<W: std::io::Write>(
 // 도형 ('gso ' + Shape)
 // ============================================================
 
-/// 그리기 개체의 CTRL_DATA를 (CTRL_HEADER 아래, SHAPE_COMPONENT 아래) 차례로 고른다.
-///
-/// 첫 글자 장식은 모델(`drop_cap_style`)에서 다시 만들어 한/글 12.30처럼 두 곳에 같은
-/// 파라미터 셋을 싣는다. 장식이 아닌 다른 원본 CTRL_DATA는 종전대로 SHAPE_COMPONENT 아래에만 둔다.
+/// 원본의 레코드 소유권을 보존한다. 첫 글자 장식을 편집한 경우에만
+/// 한/글의 두 장식 슬롯을 갱신하며, 다른 용도의 ParameterSet은 덮어쓰지 않는다.
 fn shape_ctrl_data<'a>(
-    record: Option<&'a [u8]>,
+    common: &'a CommonObjAttr,
+    component: Option<&'a [u8]>,
     drop_cap: Option<&'a [u8]>,
 ) -> (Option<&'a [u8]>, Option<&'a [u8]>) {
-    match record {
-        Some(data) if DropCapStyle::from_hwp5_ctrl_data(data).is_none() => (None, Some(data)),
-        _ => (drop_cap, drop_cap),
+    let header = common.hwp5_header_ctrl_data.as_deref();
+    let original_style = [header, component]
+        .into_iter()
+        .flatten()
+        .find(|data| DropCapStyle::from_hwp5_ctrl_data(data).is_some());
+    if original_style == drop_cap {
+        return (header, component);
     }
+    let update_style = |slot: Option<&'a [u8]>| match slot {
+        Some(data) if DropCapStyle::from_hwp5_ctrl_data(data).is_none() => Some(data),
+        _ => drop_cap,
+    };
+    (update_style(header), update_style(component))
 }
 
 fn serialize_shape_control(
@@ -1826,11 +1850,14 @@ fn serialize_shape_control(
         return;
     }
     let drop_cap = shape.common().drop_cap_style.hwp5_ctrl_data();
-    let (synthesized_ctrl_data, ctrl_data_record) =
-        shape_ctrl_data(ctrl_data_record, drop_cap.as_ref().map(|d| d.as_slice()));
+    let (header_data, component_data) = shape_ctrl_data(
+        shape.common(),
+        ctrl_data_record,
+        drop_cap.as_ref().map(|p| p.as_slice()),
+    );
 
-    let emit_top_level_synthesized_ctrl_data = |records: &mut Vec<Record>| {
-        if let Some(data) = synthesized_ctrl_data {
+    let emit_header_data = |records: &mut Vec<Record>| {
+        if let Some(data) = header_data {
             records.push(Record {
                 tag_id: tags::HWPTAG_CTRL_DATA,
                 level: level + 1,
@@ -1842,7 +1869,7 @@ fn serialize_shape_control(
 
     // CTRL_DATA를 SHAPE_COMPONENT 자식으로 배치하는 헬퍼
     let emit_ctrl_data = |records: &mut Vec<Record>| {
-        if let Some(data) = ctrl_data_record {
+        if let Some(data) = component_data {
             records.push(Record {
                 tag_id: tags::HWPTAG_CTRL_DATA,
                 level: level + 2,
@@ -1861,7 +1888,7 @@ fn serialize_shape_control(
     // `$pic`(그림)과 **동일한 30B LIST_HEADER** 를 SHAPE_COMPONENT 앞에 쓴다
     // (`samples/3-09월_교육_통합_2023.hwp`, `samples/draw-group.hwp` 실측).
     //
-    // 호출 위치는 반드시 `emit_top_level_synthesized_ctrl_data` **뒤**여야 한다 —
+    // 호출 위치는 반드시 `emit_header_data` **뒤**여야 한다 —
     // `parse_caption` 은 `records[1..]` 전체를 캡션 문단으로 넘기므로, 캡션과
     // SHAPE_COMPONENT 사이에 CTRL_DATA 가 끼면 문단 파싱이 오염된다.
     //
@@ -1884,7 +1911,7 @@ fn serialize_shape_control(
                     group.caption.is_some(),
                 ),
             ));
-            emit_top_level_synthesized_ctrl_data(records);
+            emit_header_data(records);
             emit_caption(&group.caption, records);
             // 그룹 컨테이너: SHAPE_COMPONENT + 자식 수 + 자식 ctrl_id 목록 (한컴 호환)
             records.push(Record {
@@ -1913,6 +1940,7 @@ fn serialize_shape_control(
                     ole.caption.is_some(),
                 ),
             ));
+            emit_header_data(records);
             // 캡션 (SHAPE_COMPONENT 앞, level+1)
             if let Some(ref caption) = ole.caption {
                 serialize_caption(caption, level + 1, records);
@@ -2023,13 +2051,31 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
         }
     };
     let drop_cap = common.drop_cap_style.hwp5_ctrl_data();
-    let (synthesized, data) =
-        shape_ctrl_data(ctrl_data_record, drop_cap.as_ref().map(|d| d.as_slice()));
+    let (header_data, data) = shape_ctrl_data(
+        common,
+        ctrl_data_record,
+        drop_cap.as_ref().map(|p| p.as_slice()),
+    );
+    let logical_margin = common.margin;
+    let physical_margin = crate::model::shape::shadow::hwp_margin(shape);
+    let shadowed;
+    let common = if physical_margin != common.margin {
+        shadowed = crate::model::shape::CommonObjAttr {
+            margin: physical_margin,
+            ..common.clone()
+        };
+        &shadowed
+    } else {
+        common
+    };
     let mut header = storage.binary(&ControlPayload::Common(common))?;
     set_caption_attr_bit(&mut header, caption.is_some());
     let record = try_make_ctrl_record(tags::CTRL_GEN_SHAPE, level, &header, storage)?;
+    if physical_margin != logical_margin {
+        super::shadow_margin_metadata::record(&record, logical_margin, storage)?;
+    }
     storage.push(records, record)?;
-    try_ctrl_data_record(synthesized, level + 1, records, storage)?;
+    try_ctrl_data_record(header_data, level + 1, records, storage)?;
     if let Some(caption) = caption {
         try_serialize_caption(caption, level + 1, records, storage)?;
     }
@@ -2508,14 +2554,23 @@ fn serialize_ole_data(ole: &OleShape) -> Vec<u8> {
         return ole.raw_tag_data.clone();
     }
 
+    // [#9893] 파서(`parse_ole_shape`)가 읽는 26바이트 배치로 쓴다: 속성, extent,
+    // BinData ID(UINT16), 테두리 색·두께·속성. 종전엔 BinData ID 를 UINT32 로 써
+    // 테두리 자리가 0 이 됐다. 속성 값은 읽은 레코드의 것을 이어 쓴다.
+    let property = ole
+        .raw_tag_data
+        .first_chunk::<4>()
+        .map_or(1, |bytes| u32::from_le_bytes(*bytes));
+    let border = &ole.drawing.border_line;
     let mut w = ByteWriter::new();
-    w.write_u32(1).unwrap(); // property/type
+    w.write_u32(property).unwrap();
     w.write_i32(ole.extent_x).unwrap();
     w.write_i32(ole.extent_y).unwrap();
-    w.write_u32(ole.bin_data_id).unwrap();
-    w.write_u32(0).unwrap();
-    w.write_u32(0).unwrap();
-    w.write_u16(0).unwrap();
+    // HWP BinData ID 는 UINT16 이다(DocInfo BinData 목록 번호).
+    w.write_u16(ole.bin_data_id as u16).unwrap();
+    w.write_u32(border.color).unwrap();
+    w.write_i32(border.width).unwrap();
+    w.write_u32(border.attr).unwrap();
     w.into_bytes()
 }
 
@@ -2970,9 +3025,9 @@ fn write_drawing_shape_component<W: std::io::Write>(
     w.write_i32(drawing.shadow_offset_x)?;
     w.write_i32(drawing.shadow_offset_y)?;
 
-    // 인스턴스 ID (4바이트) + 예약 (1바이트) + 그림자 투명도 (1바이트)
+    // 인스턴스 ID (4바이트) + 선 투명도 (1바이트) + 그림자 투명도 (1바이트)
     w.write_u32(drawing.inst_id)?;
-    w.write_u8(0)?; // 예약
+    w.write_u8(drawing.border_line.alpha)?;
     w.write_u8(drawing.shadow_alpha)?;
 
     Ok(())

@@ -21,7 +21,7 @@ pub(super) fn for_node(node: &RenderNode, inherited: BoundingBox) -> BoundingBox
             clip_rect: Some(clip),
         } => Some(*clip),
         RenderNodeType::TableCell(cell) if cell.clip => Some(node.bbox),
-        RenderNodeType::TextBox => Some(node.bbox),
+        RenderNodeType::TextBox => Some(node.print_clip_bbox.unwrap_or(node.bbox)),
         _ => None,
     };
     own.map_or(inherited, |own| intersect(inherited, own))

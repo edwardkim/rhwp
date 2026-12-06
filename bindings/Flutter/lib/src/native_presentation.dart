@@ -78,7 +78,14 @@ abstract interface class NativePresentation {
   static Future<NativePresentation> connect({
     required String nativeLibrary,
   }) async {
-    final path = await File(nativeLibrary).resolveSymbolicLinks();
+    if (Platform.isIOS && nativeLibrary.isEmpty) {
+      return _FfiPresentation(nativeLibrary, DynamicLibrary.process());
+    }
+    // Android's app linker namespace owns the bundled DSO. Resolving this
+    // exact soname as a filesystem path would create a different module identity.
+    final path = Platform.isAndroid && nativeLibrary == 'librhwp_native_ffi.so'
+        ? nativeLibrary
+        : await File(nativeLibrary).resolveSymbolicLinks();
     return _FfiPresentation(path, DynamicLibrary.open(path));
   }
 

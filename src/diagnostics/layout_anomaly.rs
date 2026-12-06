@@ -490,22 +490,6 @@ fn has_visible_text(s: &str) -> bool {
     s.chars().any(|c| !c.is_whitespace())
 }
 
-/// Empty paragraph carriers reserve cursor/line height without painting content.
-/// Keep whitespace, display substitutions, shading, borders and object children checked.
-fn is_empty_text_carrier(node: &RenderNode) -> bool {
-    matches!(node.node_type, RenderNodeType::TextLine(_))
-        && !node.children.is_empty()
-        && node.children.iter().all(|child| {
-            matches!(&child.node_type, RenderNodeType::TextRun(run)
-                if run.text.is_empty()
-                    && run.display_or_text().is_empty()
-                    && run.border_fill_id == 0
-                    && crate::model::color::char_shade(run.style.shade_color).is_none()
-                    && run.style.tab_leaders.is_empty())
-                && child.children.is_empty()
-        })
-}
-
 /// `TextRun` bbox 를 **글자 상자**로 좁힌다.
 ///
 /// 노드 bbox 는 줄 상자(전진폭 × 줄높이)이지 글리프 잉크가 아니다. 줄높이는 줄 간격을
@@ -673,7 +657,7 @@ fn deep_vertical_union_bbox(node: &RenderNode) -> BoundingBox {
             // 빈 운반 줄은 커서·흐름의 높이를 소유하지만 그 상자를 그리지는 않는다.
             // 세로 그리기 합집합에서도 기존 판정을 재사용한다. 공백·장식·대체 표시·
             // 개체 자식은 이 조건을 얻지 않으며 조판/배치의 점유 높이는 바꾸지 않는다.
-            if !child.visible || child.editor_only || is_empty_text_carrier(child) {
+            if !child.visible || child.editor_only || child.is_empty_text_carrier() {
                 continue;
             }
             if child.bbox.height > 0.0 && child.bbox.width > 0.0 {
@@ -803,6 +787,7 @@ fn walk(
     column: Option<u16>,
     suppress: bool,
     off_canvas_suppress: bool,
+    declared_fill_bottom: Option<f64>,
     boundary: &BoundingBox,
     page: &BoundingBox,
     inherited_text_clip: BoundingBox,
@@ -868,8 +853,14 @@ fn walk(
             next_off_canvas_suppress = true;
         }
         if !suppress && type_allowed(label, opts) {
-            if !is_empty_text_carrier(node) {
-                check_overflow(&node.bbox, &path, label, boundary, opts, overflow_out);
+            if !node.is_empty_text_carrier() {
+                // 수용 글줄의 원본 후행 채움만 본문 바닥을 넘을 수 있다. 도형·글자와
+                // 용지 밖 검사는 실제 상자를 유지하며, 선언 밴드 초과도 허용하지 않는다.
+                let mut fill_boundary = *boundary;
+                if let Some(bottom) = declared_fill_bottom {
+                    fill_boundary.height = fill_boundary.height.max(bottom - fill_boundary.y);
+                }
+                check_overflow(&node.bbox, &path, label, &fill_boundary, opts, overflow_out);
             }
             if is_overlap_candidate(node) {
                 flow_out.push(FlowCandidate {
@@ -887,12 +878,33 @@ fn walk(
 
     for (i, child) in node.children.iter().enumerate() {
         let child_path = format!("{path}/{}{i}", node_type_label(&child.node_type));
+        let declared_fill_bottom = child.paragraph_fill_owner.and_then(|(owner_id, bottom)| {
+            if !matches!(node.node_type, RenderNodeType::Column(_))
+                || !bottom.is_finite()
+                || child.bbox.y + child.bbox.height > bottom
+            {
+                return None;
+            }
+            node.children
+                .iter()
+                .find(|line| {
+                    line.id == owner_id
+                        && line.visible
+                        && !line.editor_only
+                        && matches!(line.node_type, RenderNodeType::TextLine(_))
+                        && line.bbox.y >= boundary.y
+                        && line.bbox.y + line.bbox.height <= boundary.y + boundary.height
+                        && child.bbox.y <= line.bbox.y + line.bbox.height
+                })
+                .map(|_| bottom)
+        });
         walk(
             child,
             child_path,
             column,
             next_suppress,
             next_off_canvas_suppress,
+            declared_fill_bottom,
             boundary,
             page,
             current_text_clip,
@@ -1306,6 +1318,7 @@ pub fn scan_page_with_source(
             None,
             false,
             false,
+            None,
             &boundary,
             &page_boundary,
             page_boundary,

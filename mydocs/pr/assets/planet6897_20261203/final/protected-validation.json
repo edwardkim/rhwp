@@ -1,0 +1,482 @@
+{
+  "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+  "baseline_sha256": "34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf",
+  "native": {
+    "conditions": 23,
+    "pages": 2023,
+    "declines": 0,
+    "rises": 0,
+    "tsv_sha256": "c6e401ad00647cc2bd5c7e0b77120447d38d5e6610ea7977399fd30d8c7207cd",
+    "documents": [
+      {
+        "document": "yeongwol",
+        "backend": "native",
+        "code": 0,
+        "observed": 4,
+        "expected": 4,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "seo-body-list-typed",
+        "backend": "native",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "handbook-hwp",
+        "backend": "native",
+        "code": 0,
+        "observed": 383,
+        "expected": 383,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.97"
+      },
+      {
+        "document": "seo-helvetica-styles",
+        "backend": "native",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "sample16-hwpx",
+        "backend": "native",
+        "code": 0,
+        "observed": 64,
+        "expected": 64,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.43"
+      },
+      {
+        "document": "sample16-hwp2022",
+        "backend": "native",
+        "code": 0,
+        "observed": 64,
+        "expected": 64,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.44"
+      },
+      {
+        "document": "seo-re-03-latin",
+        "backend": "native",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "angle-narrow",
+        "backend": "native",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "outline",
+        "backend": "native",
+        "code": 0,
+        "observed": 9,
+        "expected": 9,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "issue8040-insert",
+        "backend": "native",
+        "code": 0,
+        "observed": 4,
+        "expected": 4,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.99"
+      },
+      {
+        "document": "nested",
+        "backend": "native",
+        "code": 0,
+        "observed": 17,
+        "expected": 17,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "98.35"
+      },
+      {
+        "document": "sample16-hwp2024",
+        "backend": "native",
+        "code": 0,
+        "observed": 64,
+        "expected": 64,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.43"
+      },
+      {
+        "document": "handbook-hwpx",
+        "backend": "native",
+        "code": 0,
+        "observed": 383,
+        "expected": 383,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.97"
+      },
+      {
+        "document": "issue7905",
+        "backend": "native",
+        "code": 0,
+        "observed": 6,
+        "expected": 6,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "98.86"
+      },
+      {
+        "document": "sample10",
+        "backend": "native",
+        "code": 0,
+        "observed": 763,
+        "expected": 763,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "97.56"
+      },
+      {
+        "document": "issue8040-insert-delete",
+        "backend": "native",
+        "code": 0,
+        "observed": 4,
+        "expected": 4,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.99"
+      },
+      {
+        "document": "seo-pic-crop-01",
+        "backend": "native",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "seo-shape-group-02",
+        "backend": "native",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "chemical",
+        "backend": "native",
+        "code": 0,
+        "observed": 103,
+        "expected": 103,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.65"
+      },
+      {
+        "document": "spec13",
+        "backend": "native",
+        "code": 0,
+        "observed": 71,
+        "expected": 71,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.92"
+      },
+      {
+        "document": "outline-demo",
+        "backend": "native",
+        "code": 0,
+        "observed": 3,
+        "expected": 3,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "decree",
+        "backend": "native",
+        "code": 0,
+        "observed": 74,
+        "expected": 74,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.98"
+      },
+      {
+        "document": "outline-minimal",
+        "backend": "native",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      }
+    ]
+  },
+  "wasm": {
+    "conditions": 23,
+    "pages": 2023,
+    "declines": 0,
+    "rises": 0,
+    "tsv_sha256": "7c1667803d572ff554eed2b805dd9caae4d2a680e546e39fecd35bb7eb4e3f70",
+    "documents": [
+      {
+        "document": "yeongwol",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 4,
+        "expected": 4,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "seo-body-list-typed",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "handbook-hwp",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 383,
+        "expected": 383,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.96"
+      },
+      {
+        "document": "seo-helvetica-styles",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "sample16-hwpx",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 64,
+        "expected": 64,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.97"
+      },
+      {
+        "document": "sample16-hwp2022",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 64,
+        "expected": 64,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.97"
+      },
+      {
+        "document": "seo-re-03-latin",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "angle-narrow",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "outline",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 9,
+        "expected": 9,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "issue8040-insert",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 4,
+        "expected": 4,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.79"
+      },
+      {
+        "document": "nested",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 17,
+        "expected": 17,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "98.35"
+      },
+      {
+        "document": "sample16-hwp2024",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 64,
+        "expected": 64,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.97"
+      },
+      {
+        "document": "handbook-hwpx",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 383,
+        "expected": 383,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.96"
+      },
+      {
+        "document": "issue7905",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 6,
+        "expected": 6,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "98.86"
+      },
+      {
+        "document": "sample10",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 763,
+        "expected": 763,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "97.56"
+      },
+      {
+        "document": "issue8040-insert-delete",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 4,
+        "expected": 4,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.79"
+      },
+      {
+        "document": "seo-pic-crop-01",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "seo-shape-group-02",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "chemical",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 103,
+        "expected": 103,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.65"
+      },
+      {
+        "document": "spec13",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 71,
+        "expected": 71,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.92"
+      },
+      {
+        "document": "outline-demo",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 3,
+        "expected": 3,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      },
+      {
+        "document": "decree",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 74,
+        "expected": 74,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "99.98"
+      },
+      {
+        "document": "outline-minimal",
+        "backend": "wasm",
+        "code": 0,
+        "observed": 1,
+        "expected": 1,
+        "declines": 0,
+        "rises": 0,
+        "minimum": "100.00"
+      }
+    ]
+  }
+}

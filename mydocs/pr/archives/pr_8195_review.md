@@ -84,6 +84,6 @@ Rust 미변경에 따른 skipped job과 실행된 frontend package gate를 구�
 신규 오류가 아니었다. 변경 문서의 링크·메타데이터 검사 결과는 구현 보고에 기록했다.
 현재 base는 구현 검증 기준과 동일하여 리베이스 기능 보존 추가 검증은 비해당이다.
 
-호스트 앱 소비 구현·번들 반영·배포는 [alhangeul-macos #594](https://github.com/postmelee/alhangeul-macos/issues/594)의
+호스트 앱 소비 구현·번들 반영·배포는
 별도 범위다. 이번 승인과 merge를 해당 앱 배포 완료로 보고하지 않는다. issue close·외부 comment는
 이번 merge 명령에 포함하지 않으며, 실제 merge 결과는 작업 대화와 GitHub PR 상태로 확인한다.

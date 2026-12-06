@@ -669,6 +669,66 @@
   ],
   "repositoryOnlyFonts": [
     {
+      "repositoryPath": "assets/native-skia/RHWPParagraphMark-Regular.ttf",
+      "sha256": "e011ec30331900dd5395e6efd0fb872af45eef88025ef44dec34f231103c0ff7",
+      "copyrightNotices": [
+        "Copyright 2018 Google LLC. All Rights Reserved."
+      ],
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "assets/fonts/licenses/NotoSansMath-OFL.txt"
+      ],
+      "provenance": "scripts/generate-paragraph-mark-font.py"
+    },
+    {
+      "repositoryPath": "tests/fixtures/fonts/source-code-pro/SourceCodePro-Regular.otf",
+      "sha256": "9f9664e2edf6f045c11e774f9bd0be6993971f2544a39061a5ce478b96b051f8",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/fonts/source-code-pro/LICENSE.md"
+      ],
+      "copyrightNotices": [
+        "© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’"
+      ],
+      "provenance": "tests/fixtures/fonts/source-code-pro/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/fonts/source-sans-3/SourceSans3-3.028-Regular.otf",
+      "sha256": "65683beb272304ff66cdac84ad47d648a7eec925ea954f512afe0999855f7a89",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/fonts/source-sans-3/LICENSE-3.028.md"
+      ],
+      "copyrightNotices": [
+        "Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'."
+      ],
+      "provenance": "tests/fixtures/fonts/source-sans-3/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/fonts/source-sans-3/SourceSans3-3.052-Regular.otf",
+      "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/fonts/source-sans-3/LICENSE-3.052.md"
+      ],
+      "copyrightNotices": [
+        "© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’"
+      ],
+      "provenance": "tests/fixtures/fonts/source-sans-3/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/fonts/source-sans-3/SourceSans3-3.052-Bold.otf",
+      "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/fonts/source-sans-3/LICENSE-3.052.md"
+      ],
+      "copyrightNotices": [
+        "© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’"
+      ],
+      "provenance": "tests/fixtures/fonts/source-sans-3/README.md"
+    },
+    {
       "repositoryPath": "tests/fixtures/fonts/RHWPNativeContainer.ttf",
       "sha256": "a83760f59c9621a92ea17d86869cf8433030612e03d119a33efdc8347ae65bd1",
       "license": "OFL-1.1",
@@ -1032,6 +1092,19 @@
       ]
     },
     {
+      "repositoryPath": "tests/fixtures/issue7733_box_marker/program-present.ttf",
+      "sha256": "559240c406224560a9745405453ce8d8418e1e96a46c7e0de17fb10ffd788726",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE",
+        "tests/fixtures/issue7733_box_marker/LICENSE.txt"
+      ],
+      "copyrightNotices": [
+        "Copyright (c) 2025-2026 Edward Kim"
+      ],
+      "provenance": "tests/fixtures/issue7733_box_marker/README.md"
+    },
+    {
       "repositoryPath": "tests/fixtures/issue8533/RHWPPrintFallbackContext.ttf",
       "sha256": "0a91dfd51949cd4bff8eece75aa4ed49c26f976d25d5d07f11be5e0016f694d2",
       "license": "MIT",
@@ -1043,6 +1116,42 @@
         "Copyright (c) 2025-2026 Edward Kim"
       ],
       "provenance": "tests/fixtures/issue8533/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/fonts/last-resort/LastResortHE-Regular.ttf",
+      "sha256": "3a936fe2379e9e164a8f9819095cbf53d9305a2d08532d9be5b496f4be45bcde",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/fonts/last-resort/OFL.txt"
+      ],
+      "copyrightNotices": [
+        "© 2020–2025 Unicode, Inc."
+      ],
+      "provenance": "tests/fixtures/fonts/last-resort/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/native_stacked_scripts/tibetan.ttf",
+      "sha256": "1815d94e4b0529e99bff3ff4812a74715cb30791457ca012f193fc1ca65d6edf",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/native_stacked_scripts/OFL.txt"
+      ],
+      "copyrightNotices": [
+        "Copyright 2018 Google LLC. All Rights Reserved."
+      ],
+      "provenance": "tests/fixtures/native_stacked_scripts/README.md"
+    },
+    {
+      "repositoryPath": "tests/fixtures/native_stacked_scripts/myanmar.ttf",
+      "sha256": "707ed5c9cd2d21c9c897144b9f1c1f80cde28b2d3fb054cf5f34143174aed26a",
+      "license": "OFL-1.1",
+      "licenseFiles": [
+        "tests/fixtures/native_stacked_scripts/OFL.txt"
+      ],
+      "copyrightNotices": [
+        "Copyright 2015 Google Inc. All Rights Reserved."
+      ],
+      "provenance": "tests/fixtures/native_stacked_scripts/README.md"
     }
   ]
 }

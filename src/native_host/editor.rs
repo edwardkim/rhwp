@@ -1,14 +1,13 @@
 //! Opt-in native editor state. The document engine itself remains history-free.
 //!
-//! This first surface edits body text only. Offsets are Unicode scalar indices;
-//! cell editing, object-bearing paragraph mutations, inline-control affinity and
-//! tabs are rejected explicitly. Read-only selection may span floating objects.
-//! Paragraph split/join and grapheme navigation live in `commands`. OS IME events
-//! and screen coordinates belong to the host, not to this session.
+//! Offsets are Unicode scalar indices. Plain-text replacement supports body
+//! ranges within one body section or table cell, including nested tables.
+//! Object-bearing paragraph mutations, inline-control affinity and tabs are
+//! rejected explicitly. Cell IME composition stays within one paragraph.
 
 use std::collections::VecDeque;
 
-use crate::document_core::native_interaction::{NativeTextPosition, NativeTextSelection};
+use crate::document_core::native_interaction::{legacy_cell_path, NativeTextSelection};
 use crate::model::control::Control;
 use crate::DocumentCore;
 
@@ -163,18 +162,19 @@ impl NativeEditor {
         self.session.set_font_sources(paths, environment)
     }
 
-    /// Save without committing an unfinished IME preview. HWP stores current
-    /// body focus; HWPX retains its existing source-settings/default policy.
+    /// Save only after IME composition ends. HWP stamps a body focus or
+    /// retains the stored caret when a cell has focus. HWPX uses its source
+    /// settings or the serializer default.
     pub fn prepare_save(
         &mut self,
         format: super::save::NativeSaveFormat,
     ) -> Result<super::save::PreparedSave, NativeHostError> {
         self.require_no_composition()?;
         match format {
-            super::save::NativeSaveFormat::Hwp => self
+            super::save::NativeSaveFormat::Hwp if self.selection.focus.cell_path.is_empty() => self
                 .session
                 .prepare_save_with_caret(format, &self.selection.focus),
-            super::save::NativeSaveFormat::Hwpx => self.session.prepare_save(format),
+            _ => self.session.prepare_save(format),
         }
     }
 
@@ -235,8 +235,8 @@ impl NativeEditor {
     }
 
     /// Insert at a collapsed selection, delete with an empty string, or replace a
-    /// range. The selected body paragraphs may span one section. Newline and tab
-    /// input are not silently interpreted as paragraph/control insertion.
+    /// range within a body section or table cell. Newlines and tabs are outside
+    /// this text replacement contract.
     pub fn replace_selection(
         &mut self,
         expected_revision: u64,
@@ -258,20 +258,37 @@ impl NativeEditor {
         Self::validate_text(text)?;
         Self::validate_selection(&self.session.core, selection)?;
         let selection_after = Self::replacement_end(selection, text)?;
-        if self.selected_text(selection) == text {
+        let (start, end) = selection.ordered();
+        let joins_cell_paragraphs =
+            !start.cell_path.is_empty() && start.leaf_paragraph() != end.leaf_paragraph();
+        if !joins_cell_paragraphs && self.selected_text(selection) == text {
             self.selection = selection_after;
             return Ok(self.outcome(false, false));
         }
-        self.edit_transaction(expected_revision, |core| {
+        let edit = |core: &mut DocumentCore| {
             Self::apply_replacement(core, selection, text)?;
             Ok(selection_after)
-        })
+        };
+        if joins_cell_paragraphs {
+            self.edit_explicit_ranges_transaction(expected_revision, edit)
+        } else {
+            self.edit_transaction(expected_revision, edit)
+        }
     }
 
     pub(super) fn check_edit_ready(&self, expected_revision: u64) -> Result<(), NativeHostError> {
         self.session.check_revision(expected_revision)?;
         self.require_no_composition()?;
         Self::validate_selection(&self.session.core, &self.selection)
+    }
+
+    pub(super) fn require_body_selection(&self, operation: &str) -> Result<(), NativeHostError> {
+        if !self.selection.focus.cell_path.is_empty() {
+            return Err(NativeHostError::Unsupported(format!(
+                "{operation} currently supports body text only"
+            )));
+        }
+        Ok(())
     }
 
     /// Commit one known-changing action. The closure can mutate only the core;
@@ -283,7 +300,30 @@ impl NativeEditor {
         edit: impl FnOnce(&mut DocumentCore) -> Result<NativeTextSelection, NativeHostError>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
-        Self::check_body_text_span(&self.session.core, &self.selection)?;
+        Self::check_editable_text_span(&self.session.core, &self.selection)?;
+        self.commit_edit_transaction(edit)
+    }
+
+    /// Transact over independently validated ranges while retaining the live
+    /// selection as the undo origin. Explicit replacements check each edited leaf.
+    pub(super) fn edit_explicit_ranges_transaction(
+        &mut self,
+        expected_revision: u64,
+        edit: impl FnOnce(&mut DocumentCore) -> Result<NativeTextSelection, NativeHostError>,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
+        self.check_edit_ready(expected_revision)?;
+        let event_count = self.session.core.event_log.len();
+        let result = self.commit_edit_transaction(edit);
+        if result.is_err() {
+            self.session.core.event_log.truncate(event_count);
+        }
+        result
+    }
+
+    fn commit_edit_transaction(
+        &mut self,
+        edit: impl FnOnce(&mut DocumentCore) -> Result<NativeTextSelection, NativeHostError>,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_mutation_capacity()?;
         self.check_snapshot_slots(2)?;
         let selection_before = self.selection.clone();
@@ -317,6 +357,14 @@ impl NativeEditor {
         self.session.check_revision(expected_revision)?;
         self.require_no_composition()?;
         Self::validate_selection(&self.session.core, &self.selection)?;
+        if !self.selection.focus.cell_path.is_empty() {
+            if self.selection.anchor.leaf_paragraph() != self.selection.focus.leaf_paragraph() {
+                return Err(NativeHostError::Unsupported(
+                    "cell composition requires one paragraph".into(),
+                ));
+            }
+            Self::check_editable_text_span(&self.session.core, &self.selection)?;
+        }
         self.check_snapshot_slots(2)?;
         let next_id = self.next_composition_id.checked_add(1).ok_or_else(|| {
             NativeHostError::LimitExceeded("composition identifiers exhausted".into())
@@ -492,11 +540,11 @@ impl NativeEditor {
     }
 
     fn available_history_capacity(session: &NativeDocumentSession) -> usize {
-        DocumentCore::MAX_SNAPSHOTS.saturating_sub(session.core.snapshot_store.len() + 2) / 2
+        DocumentCore::MAX_SNAPSHOTS.saturating_sub(session.core.snapshot_count() + 2) / 2
     }
 
     fn check_snapshot_slots(&self, count: usize) -> Result<(), NativeHostError> {
-        if self.session.core.snapshot_store.len() + count > DocumentCore::MAX_SNAPSHOTS
+        if self.session.core.snapshot_count() + count > DocumentCore::MAX_SNAPSHOTS
             || self
                 .session
                 .core
@@ -538,10 +586,10 @@ impl NativeEditor {
             })
     }
 
-    fn validate_text(text: &str) -> Result<(), NativeHostError> {
+    pub(super) fn validate_text(text: &str) -> Result<(), NativeHostError> {
         if text.chars().any(char::is_control) {
             return Err(NativeHostError::Unsupported(
-                "body text input does not insert control characters, tabs or paragraphs".into(),
+                "text input does not insert control characters, tabs or paragraphs".into(),
             ));
         }
         Ok(())
@@ -552,10 +600,9 @@ impl NativeEditor {
         selection: &NativeTextSelection,
     ) -> Result<(), NativeHostError> {
         if !selection.anchor.cell_path.is_empty() || !selection.focus.cell_path.is_empty() {
-            return Err(NativeHostError::Unsupported(
-                "native editor currently supports body text only; cell editing is not supported"
-                    .into(),
-            ));
+            return core
+                .check_native_selection_support(selection)
+                .map_err(Into::into);
         }
         for position in [&selection.anchor, &selection.focus] {
             core.validate_native_text_position(position)
@@ -566,29 +613,43 @@ impl NativeEditor {
                 "cross-section text replacement is not supported".into(),
             ));
         }
-        let (start, end) = Self::ordered(selection);
-        for paragraph in start.paragraph..=end.paragraph {
-            core.check_native_interaction_support(&NativeTextPosition {
-                section: start.section,
-                paragraph,
-                scalar_offset: 0,
-                cell_path: Vec::new(),
-            })
-            .map_err(|error| NativeHostError::Unsupported(error.to_string()))?;
-        }
-        Ok(())
+        core.check_native_selection_support(selection)
+            .map_err(|error| NativeHostError::Unsupported(error.to_string()))
     }
 
-    pub(super) fn ordered(
+    pub(super) fn check_editable_text_span(
+        core: &DocumentCore,
         selection: &NativeTextSelection,
-    ) -> (&NativeTextPosition, &NativeTextPosition) {
-        if (selection.anchor.paragraph, selection.anchor.scalar_offset)
-            <= (selection.focus.paragraph, selection.focus.scalar_offset)
-        {
-            (&selection.anchor, &selection.focus)
-        } else {
-            (&selection.focus, &selection.anchor)
+    ) -> Result<(), NativeHostError> {
+        let (start, end) = selection.ordered();
+        if start.cell_path.is_empty() {
+            return Self::check_body_text_span(core, selection);
         }
+        let first = start.leaf_paragraph() as usize;
+        let last = end.leaf_paragraph() as usize;
+        // Resolve through the editable path to check every ancestor cell's
+        // protection before any mutation, including a join through the range.
+        let paragraph = core.native_editable_text_paragraph(start)?;
+        if first == last {
+            if !paragraph.controls.is_empty() {
+                return Err(NativeHostError::Unsupported(
+                    "cell text edits cannot include semantic controls".into(),
+                ));
+            }
+        } else {
+            let paragraphs = core.native_text_container(start)?;
+            if paragraphs[first..=last].iter().any(|paragraph| {
+                !paragraph.controls.is_empty()
+                    || !paragraph.field_ranges.is_empty()
+                    || !paragraph.orphan_field_ends.is_empty()
+            }) {
+                return Err(NativeHostError::Unsupported(
+                    "cell paragraph joins cannot include semantic controls or field boundaries"
+                        .into(),
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// The scalar body-edit surface cannot preserve/export semantic controls
@@ -600,7 +661,7 @@ impl NativeEditor {
         core: &DocumentCore,
         selection: &NativeTextSelection,
     ) -> Result<(), NativeHostError> {
-        let (start, end) = Self::ordered(selection);
+        let (start, end) = selection.ordered();
         for paragraph in &core.document().sections[start.section as usize].paragraphs
             [start.paragraph as usize..=end.paragraph as usize]
         {
@@ -619,11 +680,11 @@ impl NativeEditor {
         Ok(())
     }
 
-    fn replacement_end(
+    pub(super) fn replacement_end(
         selection: &NativeTextSelection,
         text: &str,
     ) -> Result<NativeTextSelection, NativeHostError> {
-        let (start, _) = Self::ordered(selection);
+        let (start, _) = selection.ordered();
         let length = u32::try_from(text.chars().count()).map_err(|_| {
             NativeHostError::LimitExceeded("input text exceeds the scalar address range".into())
         })?;
@@ -638,22 +699,35 @@ impl NativeEditor {
     }
 
     pub(super) fn selected_text(&self, selection: &NativeTextSelection) -> String {
-        let (start, end) = Self::ordered(selection);
-        let paragraphs = &self.session.core.document().sections[start.section as usize].paragraphs;
-        (start.paragraph..=end.paragraph)
-            .map(|paragraph| {
-                let text = &paragraphs[paragraph as usize].text;
-                let from = if paragraph == start.paragraph {
+        let (start, end) = selection.ordered();
+        let paragraphs = self
+            .session
+            .core
+            .native_text_container(start)
+            .expect("validated text container");
+        let first = start.leaf_paragraph() as usize;
+        let last = end.leaf_paragraph() as usize;
+        let selection_paragraphs = &paragraphs[first..=last];
+        selection_paragraphs
+            .iter()
+            .enumerate()
+            .map(|(index, paragraph)| {
+                let from = if index == 0 {
                     start.scalar_offset as usize
                 } else {
                     0
                 };
-                let to = if paragraph == end.paragraph {
-                    end.scalar_offset as usize
+                let count = if index + 1 == selection_paragraphs.len() {
+                    end.scalar_offset as usize - from
                 } else {
-                    text.chars().count()
+                    usize::MAX
                 };
-                text.chars().skip(from).take(to - from).collect::<String>()
+                paragraph
+                    .text
+                    .chars()
+                    .skip(from)
+                    .take(count)
+                    .collect::<String>()
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -666,11 +740,43 @@ impl NativeEditor {
     ) -> Result<(), NativeHostError> {
         // Also covers IME previews and command edit ranges distinct from the
         // editor's current selection. This check precedes all core mutations.
-        Self::check_body_text_span(core, selection)?;
-        let (start, end) = Self::ordered(selection);
+        Self::check_editable_text_span(core, selection)?;
+        let (start, end) = selection.ordered();
+        if !start.cell_path.is_empty() {
+            let path = legacy_cell_path(&start.cell_path);
+            let section = start.section as usize;
+            let paragraph = start.paragraph as usize;
+            let offset = start.scalar_offset as usize;
+            if start.leaf_paragraph() == end.leaf_paragraph() {
+                core.replace_text_in_cell_by_path(
+                    section,
+                    paragraph,
+                    &path,
+                    offset,
+                    (end.scalar_offset - start.scalar_offset) as usize,
+                    text,
+                    false,
+                )?;
+            } else {
+                core.delete_range_in_cell_by_path(
+                    section,
+                    paragraph,
+                    &path,
+                    start.leaf_paragraph() as usize,
+                    offset,
+                    end.leaf_paragraph() as usize,
+                    end.scalar_offset as usize,
+                )?;
+                if !text.is_empty() {
+                    core.insert_text_in_cell_by_path(section, paragraph, &path, offset, text)?;
+                }
+            }
+            return Ok(());
+        }
         if start.paragraph == end.paragraph
             && end.scalar_offset - start.scalar_offset <= 8
             && text.chars().count() <= 8
+            && !text.contains(['\r', '\n', '\t'])
         {
             core.replace_body_text_local_native(
                 start.section as usize,
@@ -743,7 +849,11 @@ impl NativeEditor {
         }
     }
 
-    fn outcome(&self, document_changed: bool, history_changed: bool) -> NativeEditOutcome {
+    pub(super) fn outcome(
+        &self,
+        document_changed: bool,
+        history_changed: bool,
+    ) -> NativeEditOutcome {
         NativeEditOutcome {
             revision: self.session.revision(),
             selection: self.selection.clone(),

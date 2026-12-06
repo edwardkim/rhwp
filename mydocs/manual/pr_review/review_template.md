@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/pr_review/intake_and_review.md
-last_verified: 2026-11-08
+last_verified: 2026-11-22
 ---
 
 # PR #N 리뷰 — 변경 요약
@@ -52,18 +52,23 @@ TSV를 같은 조건·페이지로 비교한 증거를 적는다. 원본/PDF·pr
 90% 이상·평균 개선·CI 성공과 관계없이 재검토다. 기준 TSV가 없으면 미검증으로 기록한다.
 [상세 비교 기준](../verification/visual_verification_governance.md#upstream-devel-대비-페이지별-실루엣-하락-재검토)을 따른다.
 
+체리픽 통합의 개별 검토 문서에는 원 PR head의 제출 TSV와 최종 통합 후보 TSV를 연결하고, 같은 페이지·출력
+경로의 비교 결과를 적는다. 하락하면 하락폭에 관계없이 페이지·전후 수치·원인·보정 및 재검증 증적을 기록한다.
+하락과 증적 누락을 해소한 뒤 통합 PR 제출·승인·병합을 진행한다.
+[원 PR 대비 시각 하락 확인](multi_pr_update_branch.md#원-pr-대비-시각-하락-확인)을 따른다.
+
 collaborator·maintainer의 조판·렌더링 PR review에는
 [정본 보호 TSV 비교](../verification/visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)도 기록한다.
 공식 두 자리 표시값의 페이지별 하락은 허용하지 않는다. 일반 사용자·외부 contributor에게 이 검증이나
-원본 OTF 설치를 제출 의무로 요구하지 않으며, 통합 담당자가 보호 기준·후보 TSV와 실제 결과를 연결한다.
+기준 글꼴 설치를 제출 의무로 요구하지 않으며, 통합 담당자가 보호 기준·후보 TSV와 실제 결과를 연결한다.
 
 실제 사용한 HWP/HWPX·한컴 기준 PDF의 저장소 경로, 출처·SHA-256·검토 commit 포함
 여부를 적는다. 실행한 명령과 대상 head·통과/실패/미실행 범위를 구분한다. 조판 원칙,
 focused·전체 회귀·lint·Native/WASM·시각 검증 중 적용되는 것을 기록한다.
-원 PR이 웹한글기안기 출력 PDF를 기준이라고 명시했다면
-[웹한글기안기 PDF 처리](visual_fixture_evidence.md#원-pr이-웹한글기안기-pdf를-기준으로-제시한-경우)에 따라
-해당 PDF의 판정 제외와 동일 입력의 데스크톱 Print 재검증을 명시한다. 실제 한컴 출력 제품·빌드와
-MCP engine 또는 수동 Print 확인을 연결하며, 저장 제품 연도를 출력 제품 연도로 바꾸어 쓰지 않는다.
+공식 기준 PDF에는 데스크톱 한컴 2020·2024의 `Hancom PDF` Print 출처를 적는다.
+기존 웹한글기안기·Cairo·`Hwp 2022` PDF가 있으면
+[재출력과 출처 확인](visual_fixture_evidence.md#35-시각-검증-원칙)에 따라 공식 판정에 사용한
+새 PDF와 동일 입력의 재검증 결과를 연결한다. 출력 제품·빌드와 MCP 영수증 또는 수동 인쇄 기록을 적는다.
 50 MiB 이상 PDF는 PR에서 제외하고 로컬 경로·바이트 수·SHA-256·출처·전체 쪽수와
 [대용량 PDF 로컬 보관 확인](intake_and_review.md#28-검증-입력-커밋-확인)을 기록한다.
 

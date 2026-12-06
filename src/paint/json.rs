@@ -3062,11 +3062,7 @@ fn write_text_decoration(
             0,
         ),
         TextDecorationKind::Strikethrough => (
-            if run.style.strike_color != 0 {
-                run.style.strike_color
-            } else {
-                run.style.color
-            },
+            run.style.strike_color,
             run.style.strike_shape,
             UnderlineType::None,
             0,
@@ -3165,6 +3161,13 @@ fn write_shape_style(buf: &mut String, style: &ShapeStyle) {
         stroke_dash_json(style.stroke_dash),
         style.opacity,
     );
+    if style.stroke_color.is_some() && (style.stroke_alpha != 0 || style.opacity < 1.0) {
+        let _ = write!(
+            buf,
+            ",\"strokeOpacity\":{:.6}",
+            crate::renderer::alpha_to_opacity(style.stroke_alpha)
+        );
+    }
     if let Some(shadow) = &style.shadow {
         buf.push_str(",\"shadow\":");
         write_shadow_style(buf, shadow);
@@ -3217,6 +3220,12 @@ fn write_gradient(buf: &mut String, gradient: &GradientFillInfo, bbox: BoundingB
         let _ = write!(buf, "{:.3}", position);
     }
     buf.push(']');
+    if let Some((cx, cy)) = crate::renderer::gradient_geometry::conical_center(
+        gradient,
+        (bbox.x, bbox.y, bbox.width, bbox.height),
+    ) {
+        let _ = write!(buf, ",\"conicalCenter\":[{cx:.6},{cy:.6}]");
+    }
     // Native·Canvas와 같은 물리 원을 전달해 소비자가 반경을 다시 계산하지 않게 한다.
     if gradient.gradient_type == 2 {
         if let Some((cx, cy, radius)) = crate::renderer::gradient_geometry::radial_circle(
@@ -3243,6 +3252,13 @@ fn write_line_style(buf: &mut String, style: &LineStyle) {
         style.start_arrow_size,
         style.end_arrow_size,
     );
+    if style.alpha != 0 {
+        let _ = write!(
+            buf,
+            ",\"strokeOpacity\":{:.6}",
+            crate::renderer::alpha_to_opacity(style.alpha)
+        );
+    }
     if let Some(intervals) = &style.dash_pattern {
         buf.push_str(",\"dashPattern\":[");
         for (index, value) in intervals.iter().enumerate() {

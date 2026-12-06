@@ -1,0 +1,422 @@
+{
+  "phase": "delivery",
+  "source": "51b25a0403a6124e1ed4277e52f8ad668738ac4d",
+  "records": [
+    {
+      "pr": 9901,
+      "name": "HWP OLE 원본·복사 차트 값 분리",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "91b59a9bf89b5f7f6026d313e86fe6b174a1962d8a984c4312520be65f27cd08",
+          "observed": [
+            "0.58630000000000004",
+            "17"
+          ]
+        },
+        {
+          "save": 2,
+          "sha256": "91b59a9bf89b5f7f6026d313e86fe6b174a1962d8a984c4312520be65f27cd08",
+          "observed": [
+            "0.58630000000000004",
+            "17"
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 9902,
+      "name": "HWPX 차트 다음 그림 두 개의 바이트·차트 값",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "361dc7639816554870562b313ff9bd7799ad27f45284084e088a3afa6af6d3e4",
+          "observed": [
+            "f270d429071f7d7f3e7e31ec634ea4729f3568aa18643931a9fdac521258b24a",
+            "ff8fe88734f375d07cddff821ec3972196ba375105c29cf5275ebcb31b60f317"
+          ]
+        },
+        {
+          "save": 2,
+          "sha256": "42e50f37b63453ae1868cce65f63d4b827904a1eed1747449fa13f532c192fdc",
+          "observed": [
+            "f270d429071f7d7f3e7e31ec634ea4729f3568aa18643931a9fdac521258b24a",
+            "ff8fe88734f375d07cddff821ec3972196ba375105c29cf5275ebcb31b60f317"
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 9903,
+      "name": "hwp 누름틀의 내장 키워드와 공백",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "2a52ee75ecd3a534e4a6350a67bceab33c14abd95a2ddf5e4146c57e2cbb043d",
+          "observed": {
+            "guide": "안내 HelpState: 예시",
+            "command": "Clickhere:set:72:Direction:wstring:16:안내 HelpState: 예시 HelpState:wstring:12:  메모가 있습니다    "
+          }
+        },
+        {
+          "save": 2,
+          "sha256": "2a52ee75ecd3a534e4a6350a67bceab33c14abd95a2ddf5e4146c57e2cbb043d",
+          "observed": {
+            "guide": "안내 HelpState: 예시",
+            "command": "Clickhere:set:72:Direction:wstring:16:안내 HelpState: 예시 HelpState:wstring:12:  메모가 있습니다    "
+          }
+        }
+      ]
+    },
+    {
+      "pr": 9904,
+      "name": "hwp 책갈피 이름의 선행·후행 공백",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "ba2cec2f024045a4c9807bbc4639dd862e1a9956372ac8bd90f3ee2d0c606ceb",
+          "observed": [
+            "  가 ",
+            "?  가 "
+          ]
+        },
+        {
+          "save": 2,
+          "sha256": "ba2cec2f024045a4c9807bbc4639dd862e1a9956372ac8bd90f3ee2d0c606ceb",
+          "observed": [
+            "  가 ",
+            "?  가 "
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 9904,
+      "name": "hwp 쿼리 주소 링크의 종류와 편집",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "4c4a19a3631191e6f510dce33dca9859cf446ebf3a0c86e7a277a1e3eb387f51",
+          "observed": "?r"
+        },
+        {
+          "save": 2,
+          "sha256": "fba390bb78d204948bdd9943926c04a15b4a863548f71f7c2b0cf6fc63a70c96",
+          "observed": "?r"
+        }
+      ]
+    },
+    {
+      "pr": 9905,
+      "name": "hwp 기존 HWPX 문단의 영문 줄바꿈 옵션",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "89d0a126c98fcb671f85be0d546943bd3b6350c3348c3fcc5c6e6f4ccd8b9d4d",
+          "observed": 1
+        },
+        {
+          "save": 2,
+          "sha256": "15a1725b1e436d51e54ec500696690957cbd02d66f2e7a1c862f614850eab465",
+          "observed": 1
+        }
+      ]
+    },
+    {
+      "pr": 9907,
+      "name": "hwp cross-end 메모와 링크 범위",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "595e1f9c0e9c0069b216cac6e5f82715412e2637fe9f9ee39a86900320cce3cf",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              2,
+              4
+            ]
+          }
+        },
+        {
+          "save": 2,
+          "sha256": "595e1f9c0e9c0069b216cac6e5f82715412e2637fe9f9ee39a86900320cce3cf",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              2,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pr": 9907,
+      "name": "hwp cross-start 메모와 링크 범위",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "7ffd69cc47b205165510c8329e9ea4c34cee26369459409d84025ace28504d88",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              0,
+              2
+            ]
+          }
+        },
+        {
+          "save": 2,
+          "sha256": "7ffd69cc47b205165510c8329e9ea4c34cee26369459409d84025ace28504d88",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              0,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pr": 9907,
+      "name": "hwp nested 메모와 링크 범위",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "95e46f16fabc521d848d9742487508708b9918a107ebca9f9eee65fa8cfd3fb1",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              0,
+              4
+            ]
+          }
+        },
+        {
+          "save": 2,
+          "sha256": "95e46f16fabc521d848d9742487508708b9918a107ebca9f9eee65fa8cfd3fb1",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              0,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pr": 9903,
+      "name": "hwpx 누름틀의 내장 키워드와 공백",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "c5fdf6c8de6ae0d182b565d40461a564322eaa6d8d86b9be6086a90c0015029e",
+          "observed": {
+            "guide": "안내 HelpState: 예시",
+            "command": "Clickhere:set:72:Direction:wstring:16:안내 HelpState: 예시 HelpState:wstring:12:  메모가 있습니다    "
+          }
+        },
+        {
+          "save": 2,
+          "sha256": "c5fdf6c8de6ae0d182b565d40461a564322eaa6d8d86b9be6086a90c0015029e",
+          "observed": {
+            "guide": "안내 HelpState: 예시",
+            "command": "Clickhere:set:72:Direction:wstring:16:안내 HelpState: 예시 HelpState:wstring:12:  메모가 있습니다    "
+          }
+        }
+      ]
+    },
+    {
+      "pr": 9904,
+      "name": "hwpx 책갈피 이름의 선행·후행 공백",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "47281f40ccd8a02a2d9e8ec63ea6a7026112dfbe28960480d0a18cc48306a7f2",
+          "observed": [
+            "  가 ",
+            "?  가 "
+          ]
+        },
+        {
+          "save": 2,
+          "sha256": "47281f40ccd8a02a2d9e8ec63ea6a7026112dfbe28960480d0a18cc48306a7f2",
+          "observed": [
+            "  가 ",
+            "?  가 "
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 9904,
+      "name": "hwpx 쿼리 주소 링크의 종류와 편집",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "c67d89d062213edd0b3af787a8e6dfed6b93e12e5310172299fd36d3d1f87a9a",
+          "observed": "?r"
+        },
+        {
+          "save": 2,
+          "sha256": "c67d89d062213edd0b3af787a8e6dfed6b93e12e5310172299fd36d3d1f87a9a",
+          "observed": "?r"
+        }
+      ]
+    },
+    {
+      "pr": 9905,
+      "name": "hwpx 기존 HWPX 문단의 영문 줄바꿈 옵션",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "6f3fed2dff9fcec03d31b6cb250eb9724cc9179a46471707813ee71d283ce483",
+          "observed": 1
+        },
+        {
+          "save": 2,
+          "sha256": "6f3fed2dff9fcec03d31b6cb250eb9724cc9179a46471707813ee71d283ce483",
+          "observed": 1
+        }
+      ]
+    },
+    {
+      "pr": 9907,
+      "name": "hwpx cross-end 메모와 링크 범위",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "cf3cac14aef94197e1dc70010d6b47fe0760a4a55c131ca05bf0c515c80275a1",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              2,
+              4
+            ]
+          }
+        },
+        {
+          "save": 2,
+          "sha256": "cf3cac14aef94197e1dc70010d6b47fe0760a4a55c131ca05bf0c515c80275a1",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              2,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pr": 9907,
+      "name": "hwpx cross-start 메모와 링크 범위",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "e003cd5d18a950642fa46a455596c1c524df17b9e10bb26243ad1dd0d2fc9faf",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              0,
+              2
+            ]
+          }
+        },
+        {
+          "save": 2,
+          "sha256": "e003cd5d18a950642fa46a455596c1c524df17b9e10bb26243ad1dd0d2fc9faf",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              0,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pr": 9907,
+      "name": "hwpx nested 메모와 링크 범위",
+      "passed": true,
+      "observed": [
+        {
+          "save": 1,
+          "sha256": "1901f73ffd347882bc2f8dcb88ba3d8c18026c7e0eb2dd733f06bcd182dada79",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              0,
+              4
+            ]
+          }
+        },
+        {
+          "save": 2,
+          "sha256": "1901f73ffd347882bc2f8dcb88ba3d8c18026c7e0eb2dd733f06bcd182dada79",
+          "observed": {
+            "link": [
+              1,
+              3
+            ],
+            "memo": [
+              0,
+              4
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

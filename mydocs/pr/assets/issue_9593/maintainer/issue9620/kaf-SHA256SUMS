@@ -1,0 +1,13 @@
+c0b0bd10b866a06ab6603444dca07e110ae7d9d0ba67e999b35fb7126638b1f4  ../../../../../../pdf/issue-9620/kaf-insert-2020.pdf
+3cb8d4d35e4cd8a2ec7b0f4fa530ea56a090d0c4e24b0c1bacf5c3f708c45917  tsv/kaf-insert-native.tsv
+bb65d3aa9747e545a34bc3f30e02dc53eaffadc5e2e12d71f1011b5c23b4fc34  tsv/kaf-insert-wasm.tsv
+b09765df19fcade22464be3eb6c8ec06e25a05fe67843331da3404730d1be5a3  png/kaf-insert-p19.png
+c2e6c299d04cf80d61e09ecd78d7efdf35dc1726efbfcc9154e41dd1fe76b1a9  ../../../../../../pdf/issue-9620/kaf-single-2020.pdf
+3cb8d4d35e4cd8a2ec7b0f4fa530ea56a090d0c4e24b0c1bacf5c3f708c45917  tsv/kaf-single-native.tsv
+bb65d3aa9747e545a34bc3f30e02dc53eaffadc5e2e12d71f1011b5c23b4fc34  tsv/kaf-single-wasm.tsv
+fcea9bd15d803da4cdf5579895d2ef7b4b3f3a004a2c02510bc61d9f36640357  png/kaf-single-p19.png
+98bfd6d5a85edb209bed8723b219225a86a2b26d33329323cb42ad22dc980f76  ../../../../../../pdf/issue-9620/kaf-multi-2020.pdf
+3cb8d4d35e4cd8a2ec7b0f4fa530ea56a090d0c4e24b0c1bacf5c3f708c45917  tsv/kaf-multi-native.tsv
+bb65d3aa9747e545a34bc3f30e02dc53eaffadc5e2e12d71f1011b5c23b4fc34  tsv/kaf-multi-wasm.tsv
+5968efc230a10b1131f6151fda720e77c12507c6305a359f1624ec613f8de7f3  png/kaf-multi-p19.png
+e294f959e90248d8afc1de0135e130d0bc806d0458b5e4e2b709b1c2d5db86a1  kaf-verification.json

@@ -1,3 +1,17 @@
+//! 고정형: #7834의 기존 본문 하단 넘침 한도와 검사 범위를 복원한다.
+//! 주석 갱신: 2026-11-28T19:58:50+09:00; 직전 파일 커밋: 2026-11-28T09:13:50+09:00 (1ac90dfbcb6054365f967e32114b4846e949a239).
+//! 2026-11-28 한컴 Print(96dpi, PDFium, 2px raw), Native / fresh WASM 순.
+//! #7834 6쪽 99.99% / 99.99%, 7쪽 100.00% / 100.00%, 8쪽 100.00% / 100.00%. 전 15쪽 최저 99.98% / 99.98%.
+//! 근거: mydocs/pr/assets/issues7813_8100/native/7834.tsv 및 wasm/7834.tsv.
+//!
+//! 관계형·고정형: 기존 계약을 유지하고 #7754~#7765의 수용한 원본 범위를 복원한다.
+//! 주석 갱신: 2026-11-22T03:21:21+09:00; 직전 파일 변경: 2026-11-21T10:11:20+09:00 ca231d64f43f19da1d1d1aec4cf26a05b817aa22.
+//! 복원 원본 측정: 2026-11-22 KST,96DPI·Print·PDFium·보정 전2px raw, 각 독립 Print와 같은 전체 쪽수.
+//! Native/fresh WASM 전쪽 최저: 7754 평문24쪽98.29/98.22%,7755 315쪽98.40/98.40%,
+//! 7756 1쪽99.00/98.99%,7757 3쪽99.78/99.80%,7759 1쪽99.94/99.94%,7760 19쪽99.18/99.18%,
+//! 7761 HWP46쪽99.98/99.98%,7762 HWPX46쪽99.98/99.98%,7765 HWP64쪽98.08/98.11%·HWPX64쪽98.69/98.69%.
+//! 근거: mydocs/pr/assets/issues7754_7765/source32/README.md; 시장구조조사의 선행 전쪽 교차 증거는 같은 상위 market-source7/README.md.
+//! 이번 복원 범위 밖 입력의 기존 계약·근거는 아래 기록을 유지한다. 시스템 글꼴을 요구하지 않는다.
 //! 고정형: 기존 본문 넘침 원장 상한. #7727은 전쪽 수용한 CBTA 입력의 검사 범위만 복원한다.
 //! 주석 갱신: 2026-11-06T08:29:51+09:00; 직전 파일 커밋: 2026-10-27T12:59:19+09:00 (bd0a42c14949).
 //! 복원 입력 2026-11-06 측정: 96DPI·compat2022·PDFium·2px raw 전204쪽,
@@ -97,30 +111,8 @@ const DEDICATED_SLOW_FIXTURES: &[&str] = &["issue2063_huge_cellbreak_table.hwp"]
 /// 각 원문의 증가/시각 근거는 #7445 증적과 corpus_scope_restore_validation.json에 연결한다.
 /// 원문은 samples에 유지하며 다른 래칫·쪽수·렌더러 비교 대상에서는 제외하지 않는다.
 const DEFERRED_BODY_OVERFLOW_FIXTURES: &[&str] = &[
-    // #7834: 고정 devel bfa28a77a 전15쪽 Native/fresh 최저45.18405%.
-    // 본문 넘침 원문과 기존0행을 보존하여 이 입력만 이관한다.
-    "issue6854/22037757-chuncheon-personnel-rule-annex13.hwpx",
-    // #7445: upstream/devel 74f9b71b1과 같은 원문의 한컴2024 Print
-    // 전2쪽 최저79.32995%; 중국어 원문의 본문 넘침 원장만 이관한다.
-    "issue6712/중국어_2026년 8호 가정통신문_여름철 영유아 감염병 예방.hwp",
-    // 사용자 요청: 아래 세 HWPX의 조판 보정은 다른 브랜치에서 진행한다.
-    "table_giant_cell_overfill.hwpx",
-    "issue5792/2700727_animal_facility_standards.hwpx",
     // #7445: CGMP 48쪽은 다른 작업이 보정한다. 사용자 요청으로 이 입력의 회귀를 제거한다.
     "issue6035/cgmp_evaluation_table.hwpx",
-    // #7445: PDF49쪽/Native47쪽, 공통47쪽 최저0.22%로 렌더링 회귀 보류.
-    "issue5699/37787_regulatory_impact.hwp",
-    // #7445: 전74쪽 최저22.71%, 전체 피델리티 개선 후 회귀 복원.
-    "hwpctl_ParameterSetID_Item_v1.2.hwp",
-    // #7445: pr-1674 HWP 전35쪽 최저54.09%, 렌더링 회귀 보류.
-    "pr-1674.hwp",
-    // #7445: 전11쪽 최저36.70%, 전체 피델리티 개선 전 렌더링 회귀 보류.
-    "hwpx/156160455-social-pig-farm-income.hwpx",
-    // #7445: 86712 두 형식의 전체 피델리티 개선은 별도 처리한다.
-    "86712_regulatory_analysis.hwp",
-    // #7445: 전52쪽 최저39.97%로 캡션·쪽수·본문 넘침 회귀를 함께 보류한다.
-    // deferred_caption1853_validation.json의 전체 비교 근거를 따른다.
-    "issue1853_caption_precedes_body_split.hwpx",
     "issue3637/press_release_split_cell_nested_table.hwpx",
     "issue6031/3249937_asset_management_rules.hwpx",
     "hwpctl_API_v2.4.hwp",
@@ -129,21 +121,6 @@ const DEFERRED_BODY_OVERFLOW_FIXTURES: &[&str] = &[
     "issue6844/30269-anticorruption-recommendation-toc.hwp",
     "issue6854/70833-electrical-safety-rule-regulatory-analysis.hwp",
     "rowbreak-problem-pages.hwp",
-    // #6778: 한컴2024 재출력 전12쪽도 최저17.50287%로 본문 배율·소속이 다르다.
-    // 인쇄 방식4를 rhwp 출력에 반영하지 않는 전체 피델리티는 #7445에서 복원한다.
-    "issue6778/156757920-animal-welfare-husbandry-guidelines.hwp",
-    // 보정160에서 #7445로 이관한 31쪽 정본/32쪽 출력의 중첩 표 문서다.
-    // 선택 쪽 최저25.15773%이며 이번 25쪽의 추가 넘침도 전체 피델리티 복원 범위다.
-    "issue6697/80550-agricultural-machinery-act-amendment.hwpx",
-    // #6697과 원본 바이트가 같고 별도 한컴 PDF도 31쪽이다. 현 head의 29~31쪽
-    // 최저23.93271%로 확인한 동일 #7445 범위이며 이 경로만 추가로 제외한다.
-    "issue3637/regulatory_impact_nested_table_escape.hwpx",
-    // #7445로 이관한 86712 원본의 정상 HWP에서 재생성한 HWPX다.
-    // 이 입력의 본문 넘침 회귀만 이관하며 파싱·저장 및 다른 문서는 유지한다.
-    "issue1891/86712_regulatory_analysis.hwpx",
-    // #6776: 74쪽 원문의 59·63쪽 표·참고 상자 피델리티가 각각 69.77/73.70%다.
-    // 기존 1건을 2건으로 완화하지 않고 이 원본의 본문 넘침 원장만 #7445로 이관한다.
-    "issue6776/78494-virtual-convergence-industry-decree.hwpx",
 ];
 
 fn collect_samples() -> Vec<(PathBuf, String)> {
@@ -281,16 +258,9 @@ fn body_overflow_does_not_grow_partition(part: usize) {
         !samples.is_empty(),
         "body-overflow partition {part} 이 비어 있음"
     );
-    // #7812: 다른 브랜치의 보정 대상은 원본을 보존하고 활성 회귀에서 분리한다.
-    // partition 배정 뒤 제외하므로 다른 문서의 배정은 바뀌지 않는다.
     // #7813: 같은 원본의 기존 전쪽 미달이 이관된 거대 중첩 셀 문서.
-    samples.retain(|(_, rel)| {
-        ![
-            "table_giant_cell_overfill.hwpx",
-            "issue1949_giant_cell_nested_tables_perf.hwpx",
-        ]
-        .contains(&rel.as_str())
-    });
+    // partition 배정 뒤 해당 입력만 제외한다.
+    samples.retain(|(_, rel)| rel != "issue1949_giant_cell_nested_tables_perf.hwpx");
     let selected_rels: BTreeSet<String> = samples.iter().map(|(_, rel)| rel.clone()).collect();
 
     let workers = std::thread::available_parallelism()

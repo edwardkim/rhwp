@@ -10,9 +10,12 @@ enum NativeUnsavedDecision { save, discard, cancel }
 
 /// Reference-host decisions around an existing document and its file store.
 ///
-/// [settleInput] must drain the attached editor's accepted input before returning
-/// (for NativeEditorController, call focusLost). Keep the viewport mounted while
-/// [retireViewport] waits for the platform's normal texture retirement path.
+/// [settleInput] must stop platform input admission, then drain the attached
+/// editor's accepted input before returning. A Flutter host should unfocus and
+/// apply pending focus changes to detach the input connection, then await
+/// NativeEditorController.focusLost. A save checkpoint must include the last
+/// accepted native preedit. Keep the viewport mounted while [retireViewport]
+/// waits for normal texture retirement.
 /// This controller does not create a parser, an editor or a platform window.
 class NativeDocumentLifecycle extends ChangeNotifier {
   NativeDocumentLifecycle({
@@ -20,7 +23,8 @@ class NativeDocumentLifecycle extends ChangeNotifier {
     required this.files,
     required this.settleInput,
     required this.confirmUnsaved,
-    required this.chooseSavePath,
+    this.chooseSavePath,
+    this.saveCheckpoint,
     this.approveLoss,
     this.approveOverwrite,
     this.retireViewport,
@@ -36,7 +40,11 @@ class NativeDocumentLifecycle extends ChangeNotifier {
   final Future<void> Function() settleInput;
   final Future<NativeUnsavedDecision> Function(NativeDocumentInfo)
   confirmUnsaved;
-  final Future<String?> Function() chooseSavePath;
+  final Future<String?> Function()? chooseSavePath;
+
+  /// An external document provider must acknowledge the Native revision only
+  /// after the destination confirms publication. Null means the user cancelled.
+  final Future<NativeSaveResult?> Function(NativeDocumentInfo)? saveCheckpoint;
   final Future<bool> Function(Map<String, Object?>)? approveLoss;
   final Future<bool> Function(NativeFileStamp)? approveOverwrite;
 
@@ -109,9 +117,14 @@ class NativeDocumentLifecycle extends ChangeNotifier {
     required NativeDocumentInfo expected,
     String? destination,
   }) async {
+    final publish = saveCheckpoint;
+    if (publish != null && destination == null) {
+      await _sameCheckpoint(expected);
+      return publish(expected);
+    }
     var path = destination ?? files.sourcePath;
     if (path == null) {
-      path = await chooseSavePath();
+      path = await chooseSavePath?.call();
       if (path == null) return null;
     }
     await _sameCheckpoint(expected);
@@ -156,6 +169,13 @@ class NativeDocumentLifecycle extends ChangeNotifier {
     } else {
       await files.openPath(path, replacing: checkpoint);
     }
+    return true;
+  });
+
+  Future<bool> openBytes(Uint8List bytes) => _run(() async {
+    final checkpoint = await _transitionCheckpoint();
+    if (checkpoint == null) return false;
+    await document.openBytes(bytes, replacing: checkpoint);
     return true;
   });
 

@@ -278,33 +278,6 @@ pub(super) fn draw_image_bytes(
             None,
         )
     };
-    let resolve_image_placement = |fill_mode: ImageFillMode,
-                                   x: f32,
-                                   y: f32,
-                                   width: f32,
-                                   height: f32,
-                                   image_width: f32,
-                                   image_height: f32| {
-        match fill_mode {
-            ImageFillMode::LeftTop => (x, y),
-            ImageFillMode::CenterTop => (x + (width - image_width) / 2.0, y),
-            ImageFillMode::RightTop => (x + width - image_width, y),
-            ImageFillMode::LeftCenter => (x, y + (height - image_height) / 2.0),
-            ImageFillMode::Center => (
-                x + (width - image_width) / 2.0,
-                y + (height - image_height) / 2.0,
-            ),
-            ImageFillMode::RightCenter => {
-                (x + width - image_width, y + (height - image_height) / 2.0)
-            }
-            ImageFillMode::LeftBottom => (x, y + height - image_height),
-            ImageFillMode::CenterBottom => {
-                (x + (width - image_width) / 2.0, y + height - image_height)
-            }
-            ImageFillMode::RightBottom => (x + width - image_width, y + height - image_height),
-            _ => (x, y),
-        }
-    };
     let draw_missing_image_placeholder = |x: f32, y: f32, width: f32, height: f32| {
         let rect = Rect::from_xywh(x, y, width, height);
         let mut fill = Paint::default();
@@ -522,41 +495,44 @@ pub(super) fn draw_image_bytes(
     let has_adjustments = brightness != 0 || contrast != 0;
     let use_linear_adjustments =
         has_adjustments && matches!(effect, ImageEffect::RealPic | ImageEffect::GrayScale);
-    let effect_key = byte_key(b"image-effect", &[], &(filter_effect, brightness, contrast));
-    let cached_effect = cache.get(effect_key, false);
-    let color_filter = if let Some(CachedImageResource::Effect(filter)) = cached_effect {
-        filter
-    } else {
-        let effect_filter = image_effect_filter(filter_effect);
-        let adjustment_filter = (brightness != 0 || contrast != 0)
-            .then(|| brightness_contrast_filter(brightness, contrast));
-        let filter = match (effect_filter, adjustment_filter) {
-            (Some(effect), Some(adjustment)) if use_linear_adjustments => {
-                color_filters::compose(effect, adjustment)
-            }
-            (Some(effect), Some(adjustment)) => color_filters::compose(adjustment, effect),
-            (Some(effect), None) => Some(effect),
-            (None, Some(adjustment)) => Some(adjustment),
-            (None, None) => None,
-        };
-        if let Some(key) = effect_key {
-            cache.insert(key, CachedImageResource::Effect(filter.clone()), 256);
-        }
-        filter
-    };
-    if let Some(color_filter) = color_filter {
-        // SVG 필터의 기본 색 공간은 linearRGB다. 검증한 일반 그림·회색조의
-        // 보정 체인 전체를 같은 공간에서 계산한다.
-        let color_filter = if use_linear_adjustments {
-            let Some(filter) = color_filter.with_working_color_space(ColorSpace::new_srgb_linear())
-            else {
-                return false;
-            };
+    if has_adjustments || !matches!(filter_effect, ImageEffect::RealPic) {
+        let effect_key = byte_key(b"image-effect", &[], &(filter_effect, brightness, contrast));
+        let cached_effect = cache.get(effect_key, false);
+        let color_filter = if let Some(CachedImageResource::Effect(filter)) = cached_effect {
             filter
         } else {
-            color_filter
+            let effect_filter = image_effect_filter(filter_effect);
+            let adjustment_filter =
+                has_adjustments.then(|| brightness_contrast_filter(brightness, contrast));
+            let filter = match (effect_filter, adjustment_filter) {
+                (Some(effect), Some(adjustment)) if use_linear_adjustments => {
+                    color_filters::compose(effect, adjustment)
+                }
+                (Some(effect), Some(adjustment)) => color_filters::compose(adjustment, effect),
+                (Some(effect), None) => Some(effect),
+                (None, Some(adjustment)) => Some(adjustment),
+                (None, None) => None,
+            };
+            if let Some(key) = effect_key {
+                cache.insert(key, CachedImageResource::Effect(filter.clone()), 256);
+            }
+            filter
         };
-        paint.set_color_filter(color_filter);
+        if let Some(color_filter) = color_filter {
+            // SVG 필터의 기본 색 공간은 linearRGB다. 검증한 일반 그림·회색조의
+            // 보정 체인 전체를 같은 공간에서 계산한다.
+            let color_filter = if use_linear_adjustments {
+                let Some(filter) =
+                    color_filter.with_working_color_space(ColorSpace::new_srgb_linear())
+                else {
+                    return false;
+                };
+                filter
+            } else {
+                color_filter
+            };
+            paint.set_color_filter(color_filter);
+        }
     }
 
     let mode = fill_mode.unwrap_or(ImageFillMode::FitToSize);
@@ -686,7 +662,7 @@ pub(super) fn draw_image_bytes(
             .flatten();
         let filtered = prepared
             .as_ref()
-            .and_then(|prepared| Image::from_encoded(Data::new_copy(prepared.bytes.as_slice())));
+            .and_then(|prepared| cache.prepared_image(&prepared.bytes));
         let (image, dst) = match (filtered.as_ref(), prepared.as_ref()) {
             (Some(image), Some(prepared)) => (
                 image,
@@ -943,11 +919,26 @@ pub(super) fn draw_image_bytes(
         canvas.restore();
         return true;
     } else {
-        let (image_x, image_y) =
-            resolve_image_placement(mode, x, y, width, height, image_width, image_height);
+        // 정렬 배치 사각형: 넘치는 축은 영역 크기로 줄인다(모든 출력 경로 공용).
+        let (image_x, image_y, placed_width, placed_height) =
+            crate::renderer::image_geometry::aligned_image_fill_rect(
+                mode,
+                (
+                    f64::from(x),
+                    f64::from(y),
+                    f64::from(width),
+                    f64::from(height),
+                ),
+                (f64::from(image_width), f64::from(image_height)),
+            );
         draw_image_rect(
             crop_src,
-            Rect::from_xywh(image_x, image_y, image_width, image_height),
+            Rect::from_xywh(
+                image_x as f32,
+                image_y as f32,
+                placed_width as f32,
+                placed_height as f32,
+            ),
         );
     }
 

@@ -1,3 +1,14 @@
+# #7754~#7765: source32 독립 Print·전쪽 두 경로98% 이상. 106쪽 두 줄은 Print에도 같은 간격이다.
+143E433F503322BD33.hwp	0
+86712_regulatory_analysis.hwp	0
+[2027] 온새미로 1 본교재.hwp	0
+[2027] 온새미로 1 본교재.hwpx	0
+issue1891/86712_regulatory_analysis.hwpx	0
+# #9000 파생 표본(KAF 회의자료 표 구간 44쪽, 한/글 2020 Print 44쪽): 21~26쪽 표 개체가 저장 높이대로 본문 아래 끝을 넘는다
+# (23쪽 마지막 글줄 「호, 건물번호, …」 가 한컴 PDF 에서도 쪽 번호 줄 아래 약 723px 에 인쇄, Native raw 99.34~99.93). 수정 전(devel 9ee9a5b0b1)과 같은 5건.
+issue9000/kaf_table_section.hwp	5
+복학원서.hwp	0
+
 # #7727: 전204쪽 Native/fresh WASM 최저92.05/92.16% 수용 후 복원. fixed170b/후보의 기존 계산식 실측 모두0; 다른 원장은 유지.
 # 조이기 (#6976 단계): devel 236a601da 실측으로 85행을 내렸다 — 대상 행 합계 1,037 -> 667,
 # 원장 전체 1,386 -> 1,016. 증가·신규는 0 이라 완화가 아니다. 측정은 이 게이트 자신의
@@ -27,18 +38,19 @@
 #
 # 0 행은 그대로 둔다 — 값 0 과 행 삭제는 이 게이트에서 같은 판정(증가 / 신규 발생)이다.
 # #9073: issue9073/proficiency_test_result_form.hwpx 1건 — 글자처럼 취급 표가 저장 줄을 혼자 소유해 1쪽에 통째로 놓인다(한컴 2022 Print 1쪽). 맨 아래 「210mm×297mm…」 줄은 한컴 PDF 에서도 아래끝 1049.97px 로 본문 바닥 1046.9px 를 넘는다.
+# #9223: issue9223/ccus-press-release-square-band.hwpx 1건 — 단 폭을 채운 어울림 사각형(안내 띠)이 밀린 글줄을 따라가지 않고 1쪽 말미에 남는다(한컴 2020 Print 1쪽). 띠의 그림 아래끝은 한컴 PDF 에서도 1031px 로 본문 바닥 1028.0px 를 넘는다.
 issue3637/press_release_split_cell_nested_table.hwpx	0
 issue6133/156483831_poster_title_above_offset_float.hwp	1
 issue6764/1613000-202200037-air-traffic-controller-cbta.hwp	0
 issue6782/1480000-201900042-chemical-product-labeling-study.hwp	6
 issue6921/148733091-briefing-stenographic-record.hwp	0
-156636617_240617 2024년 5월 월간 수출입 현황(확정치).hwp	1
+156636617_240617 2024년 5월 월간 수출입 현황(확정치).hwp	0
 2022년 국립국어원 업무계획.hwp	1
 2025년 기부·답례품 실적 지자체 보고서_양식.hwpx	3
 253E164F57A1BC6934-empty.hwp	1
 76076_regulatory_analysis.hwp	1
 80168_regulatory_analysis.hwp	1
-HWP5-nopassword-123456.hwpx	24
+HWP5-nopassword-123456.hwpx	0
 basic/issue1994_behindtext_table_20200830.hwp	1
 basic/sungeo.hwp	4
 byeolpyo1.hwp	2
@@ -71,6 +83,7 @@ hwpx/pr-1674.hwpx	1
 hwpx_sample2.hwp	2
 issue-986-receipt.hwp	0
 issue1835_tac_stale_height.hwp	1
+issue1853_caption_precedes_body_split.hwpx	0
 issue1858_paper_anchor_float_stack.hwpx	1
 issue1891/76076_regulatory_analysis.hwpx	2
 issue1891/80168_regulatory_analysis.hwpx	1
@@ -96,6 +109,7 @@ issue5057/21484591-gimcheon-sewage-ordinance.hwp	0
 issue5169_viewtext_changetracking.hwp	1
 issue5699/16758113_pruning_forms.hwp	0
 issue5699/20099369_yeongwol_forms.hwp	2
+issue5699/37787_regulatory_impact.hwp	0
 issue5701/1270000-202200012_slice_p76_rewound_host.hwp	10
 issue5701/1530000-200800002_slice_p139_tac_reset_tail.hwp	2
 issue5714/1490000-200800034_vietnam_labor_report.hwp	11
@@ -130,7 +144,7 @@ issue6551/113424_evaluation_guideline.hwpx	1
 issue6601/36331407_side_by_side_tac_tables.hwpx	1
 issue6712/한국어_2026년 8호 가정통신문_여름철 영유아 감염병 예방.hwp	1
 issue6718/27469-child-allowance-retroactive-support.hwp	0
-issue6782/1480000-201900042-chemical-labeling-standards.hwp	6
+issue6778/156757920-animal-welfare-husbandry-guidelines.hwp	0
 issue6795/1341000-201100013-cyber-university-application.hwp	4
 issue6879/156767332-broadcast-revenue-attachment.hwp	2
 issue6882/synth_cell_enter_table_growth.hwp	0
@@ -139,11 +153,15 @@ issue6896/156564340-ip-dispute-mediation.hwpx	1
 issue6946/44529-logistics-policy-rule-amendment.hwp	1
 issue8755/46551_road_traffic_rule_amendment.hwp	11
 issue9073/proficiency_test_result_form.hwpx	1
+issue9223/ccus-press-release-square-band.hwpx	1
+# #9291 신규 공개 샘플: base 17b17c934b 와 head 의 over_bottom 이 동일(16쪽 표 34.4px 1건, 수정과 무관).
+issue9291/consumer-price-trend-page-start-empty-line.hwp	1
 issues/2809/jubo_20260104.hwp	3
 kps-ai.hwp	2
 loading-fail-01.hwp	0
 pic-in-head-01.hwp	0
 pic-in-table-01.hwp	0
+pr-1674.hwp	0
 rowbreak-problem-pages.hwpx	1
 synam-001.hwp	2
 table_scattered_header_rowbreak.hwp	3
@@ -154,8 +172,8 @@ task1718/table_giant_cell_overfill.hwp	1
 task1725/text_footnote_tail_overpagination.hwp	13
 task1725/text_footnote_tail_overpagination.hwpx	13
 task1749/saved_bounds_cumulative_page_break.hwpx	1
-task1768/distribution_doc.hwpx	1
-task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	27
+task1768/distribution_doc.hwpx	0
+task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	0
 task2070/hy_ladder3.hwpx	2
 task2093/1192000_hydrogen_policy_research.hwp	1
 task2097/18095317_eogu_geumji.hwp	1
@@ -173,7 +191,6 @@ task2430/1382000_domestic_violence_survey.hwp	1
 task3307/issue3307_outline_number.hwpx	2
 정책연구용역사업 중간진도보고서(살아있는 간장 기증자의 의학적 선별기준 연구).hwp	2
 정책연구용역사업 중간진도보고서(살아있는 간장 기증자의 의학적 선별기준 연구).hwpx	1
-한글문서파일형식_5.0_revision1.3.hwp	8
 # New fixture: devel 37bd46a72f9fd9ffd709e35244df79c00e789780 measured count; no existing ceiling raised.
 issue6924/148751598-briefing.hwp	0
 # #6973 신규 공개 샘플: 이 PR 이 추가한 fixture 의 측정값이다. 수정 전에도 같은 1건이었고
@@ -224,6 +241,11 @@ issue8491/156736331-press-logo.hwpx	1
 # #8501 신규 공개 샘플(법령안 67477, 한/글 2020 저장): 수정 전(#8493 위)과 수정 후의 값이 같다 — 8·9쪽
 # 표(pi=38·39)가 본문 아래로 넘치는 기존 형상이며 이 PR 범위 밖이다. 같은 문서 전쪽 silhouette 은 98.8% 이상.
 issue8501/child_product_safety_rule.hwp	2
+# #8506 신규 공개 샘플(결재문서 36410942, 한/글 2020 저장 HWPX): 1쪽 바깥 4×1 글자처럼 취급 표의 저장 상자
+# 높이(74706HU = 996.1px)가 본문 높이(926px)보다 커서 보이지 않는 마지막 행이 본문 바닥(1039.4px) 아래로 간다.
+# 수정 전에도 1건(66.7px)이고, 수정 후 저장 상자 높이 그대로 73.9px 이다. 보이는 글자는 한/글 2020 Print
+# (pdf/issue8506/36410942_approval_cover_title-2020.pdf)와 같은 자리다(`(친환경차량과)` 아래끝 976px).
+issue8506/36410942_approval_cover_title.hwpx	1
 
 # #7700: 같은 원본의 Native/fresh WASM 전103쪽90% 이상 확인 뒤 활성 복원.
 # 최소 글꼴 Mac 전쪽 실제 진단: 본문 넘침1·글자 겹침1. 기존 이관 전 허용2/1보다 늘리지 않는다.
@@ -268,3 +290,24 @@ issue8993/31675-rowbreak-overflowing-frame.hwp	2
 # (pdf/issue8660/picture_unrestricted_over_12px-hwp-2020.pdf, 데스크톱 한컴 2020 Print 1쪽).
 # Native/fresh WASM 전쪽 raw 100.00%로 같은 배치를 확인했다. 의도된 넘침 1건.
 issue8660/picture_unrestricted_over_12px.hwp	1
+# #9239 신규 공개 샘플(고령자 취업지원 제도개선 30023, 한/글 Print 62쪽): 43쪽 문단 519 의 글자처럼 취급 표는 위 캡션이 285문단(5408px)이라 캡션 뒤쪽과 바깥 표(21×7)가 쪽 아래로 넘는다. 한 줄이라 나뉘지 않으며 한/글 Print 도 같다 — 기준 PDF 전체에 바깥 표의 글자(「이탈리아」)가 없고 43쪽에는 캡션 첫 문단의 표만 보인다. 수정 전(devel 411a9f944c)과 수정 후의 값이 같다.
+issue9239/senior-employment-policy-caption-float-table.hwp	3
+# #9379 파생 표본(KAF 회의자료 부록 54쪽, 한/글 2020 Print 54쪽): 21~26쪽 표 개체가 저장 높이대로 본문 아래 끝을 넘는다.
+# 원본 1~32쪽을 그대로 가진 #9000 파생 표본(issue9000/kaf_table_section.hwp)의 같은 5건이다 — 한컴 PDF 도 23쪽 마지막 글줄을
+# 쪽 번호 줄 아래에 인쇄한다. 수정 전(devel 8a26c00869)과 수정 후의 쪽·경로·넘침 값이 같다.
+issue9379/kaf_appendix.hwp	5
+# #9419 같은 문서를 한/글 2020 으로 HWPX 로 다시 저장한 표본(54쪽, 한/글 2020 Print 54쪽): layout-anomaly 의 쪽·경로·넘침 값이
+# 위 issue9379/kaf_appendix.hwp 와 같은 5건이다(수정 후 기준; 수정 전에는 21·23쪽 표가 위 간격만큼 올라가 있었다).
+issue9419/kaf_appendix_2020.hwpx	5
+
+# #9384 용지 끝 사진 대조. 한컴 2020 인쇄에서 같은 위치에서 잘리는 의도적 입력이다.
+pr9349-cell-floats/photo-a5-height.hwp	1
+pr9349-cell-floats/photo-short-page.hwp	1
+
+# #9528 본문(252mm)보다 높은 문단 기준 그림(258mm)은 다음 쪽 본문 맨 위에서 시작해 아래 끝이 본문 밖으로 나간다.
+# 한/글 2020 Print 3쪽에서도 그림 잉크가 y 94~1068px 로 본문 바닥 1046.9px 를 넘는다(rhwp 1069.6px). 수정 전(devel 274ae9d4c8)에도 2쪽에 끌어올린 그림이 같은 22.7px 를 넘어 1건이다.
+issue9528/oversized_para_picture.hwp	1
+
+# #8651 쪽보다 큰 쪽나눔 없음 자리차지 표(선언 946.7px > 본문 933.6px)만 2쪽으로 이월한다. 한/글 2024 13.0.0.4225 Print 도
+# 2쪽 표 괘선 149~1003px·잉크 끝 1042px 로 본문 바닥(1028.0px) 아래까지 그린다. rhwp 표 상자 96.3~1043.1px, over_bottom 15.0px.
+issue8651/policy_research_review_application.hwp	1

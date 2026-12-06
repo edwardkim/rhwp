@@ -4,7 +4,8 @@
 use super::super::paragraph::metrics::FormattedParagraph;
 use super::super::{is_para_topbottom_float, signed_hwpunit};
 use super::tac_flow::TacFlowQuery;
-use crate::model::{control::Control, paragraph::Paragraph};
+use crate::model::{control::Control, paragraph::Paragraph, table::Table};
+use crate::renderer::{height_measurer::MeasuredTable, hwpunit_to_px};
 
 /// 저장 줄의 분할 불가 흐름 표가 초기 오프셋 상자로 한 단을 넘는지 조회한다.
 /// 한 줄의 공동 앵커를 유지하며, 편집·합성 줄·겹침·절대 배치는 제외한다.
@@ -70,6 +71,225 @@ pub(in crate::renderer::typeset) struct ControlPlacementOrder {
     pub last_placed_table: Option<usize>,
 }
 
+struct RowbreakFloatStack<'a> {
+    anchor: usize,
+    controls: Vec<usize>,
+    height: f64,
+    min_offset: f64,
+    earliest_outer_height: f64,
+    has_caption: bool,
+    first: &'a Table,
+    first_measurement: &'a MeasuredTable,
+    first_opening_overhead: f64,
+}
+
+pub(super) struct RowbreakStackInput<'a> {
+    pub para_index: usize,
+    pub measured: &'a [MeasuredTable],
+    pub column_height: f64,
+    pub remaining: f64,
+    pub dpi: f64,
+}
+
+/// 같은 앵커와 가로 위치에서 물리적으로 이어지는 표들만 저장 순서로 배치한다.
+pub(super) fn rowbreak_float_stacks_in_storage_order<S: crate::storage::Storage>(
+    para: &Paragraph,
+    input: RowbreakStackInput<'_>,
+    first_cut_fits: impl Fn(&Table, &MeasuredTable, f64) -> bool,
+    storage: &S,
+) -> Result<Vec<Vec<usize>>, S::Error> {
+    use crate::renderer::float_placement::rowbreak_float_anchor_line;
+
+    if para.controls.len() < 2 {
+        return Ok(Vec::new());
+    }
+    let mut stacks: Vec<RowbreakFloatStack<'_>> = storage.vec(0)?;
+    for (index, control) in para.controls.iter().enumerate() {
+        if crate::renderer::float_placement::control_leaves_table_anchor_empty(control) {
+            continue;
+        }
+        let (Control::Table(table), Some(anchor)) =
+            (control, rowbreak_float_anchor_line(para, index))
+        else {
+            // 다른 종류의 개체와 배치하는 경로는 기존 문단 순서를 사용한다.
+            return Ok(Vec::new());
+        };
+        let common = &table.common;
+        let offset = signed_hwpunit(common.vertical_offset);
+        if common.width == 0 || offset < 0 {
+            return Ok(Vec::new());
+        }
+        let Some(measurement) = measured_body_table(&input, index) else {
+            return Ok(Vec::new());
+        };
+        let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        let margin_height = hwpunit_to_px(margins, input.dpi);
+        let outer_height = measurement.total_height + margin_height;
+        let offset = hwpunit_to_px(offset, input.dpi);
+        let stack = stacks.iter_mut().find(|stack| {
+            let first = &stack.first.common;
+            stack.anchor == anchor
+                && first.horz_rel_to == common.horz_rel_to
+                && first.horz_align == common.horz_align
+                && first.horizontal_offset == common.horizontal_offset
+        });
+        if let Some(stack) = stack {
+            storage.push(&mut stack.controls, index)?;
+            stack.height += outer_height;
+            if offset < stack.min_offset {
+                stack.min_offset = offset;
+                stack.earliest_outer_height = outer_height;
+            }
+            stack.has_caption |= table.caption.is_some();
+        } else {
+            let controls = storage.collect(std::iter::once(index))?;
+            storage.push(
+                &mut stacks,
+                RowbreakFloatStack {
+                    anchor,
+                    controls,
+                    height: outer_height,
+                    min_offset: offset,
+                    earliest_outer_height: outer_height,
+                    has_caption: table.caption.is_some(),
+                    first: table,
+                    first_measurement: measurement,
+                    first_opening_overhead: margin_height + offset,
+                },
+            )?;
+        }
+    }
+    let mut protected = storage.vec(0)?;
+    for stack in stacks
+        .into_iter()
+        .filter(|stack| stack.controls.len() > 1 && !stack.has_caption)
+    {
+        let first_offset = hwpunit_to_px(
+            signed_hwpunit(stack.first.common.vertical_offset),
+            input.dpi,
+        );
+        // 오프셋 순서의 첫 표는 이 단에 들어가지만, 저장 순서의 첫 표는
+        // 원점부터 단 밖에 있다. 뒤 표를 앞 단에 먼저 놓으면 순서가 역전된다.
+        let offset_order_crosses_column = stack.min_offset < input.remaining
+            && stack.min_offset + stack.earliest_outer_height <= input.remaining
+            && first_offset >= input.remaining;
+        // 같은 가로 위치의 표는 가장 이른 오프셋부터 쌓여도 이 높이보다 작을 수 없다.
+        // 저장 순서의 첫 표가 실제로 이 단을 열 수 있는지도 따로 확인한다.
+        let crosses_column = stack.height > input.column_height || offset_order_crosses_column || {
+            let physical_budget = input.remaining - stack.first_opening_overhead;
+            stack.height + stack.min_offset > input.remaining
+                && physical_budget > 0.0
+                && (stack.first_measurement.total_height <= physical_budget
+                    || first_cut_fits(stack.first, stack.first_measurement, physical_budget))
+        };
+        if crosses_column {
+            storage.push(&mut protected, stack.controls)?;
+        }
+    }
+    Ok(protected)
+}
+
+fn measured_body_table<'a>(
+    input: &RowbreakStackInput<'a>,
+    index: usize,
+) -> Option<&'a MeasuredTable> {
+    input.measured.iter().find(|entry| {
+        entry.para_index == input.para_index
+            && entry.control_index == index
+            && entry.unwrapped_table_depth == 0
+            && entry.total_height.is_finite()
+            && entry.total_height > 0.0
+    })
+}
+
+/// 이월한 첫 표의 잔여 행과 두 번째 표가 같은 새 쪽에서 host 줄을 닫는지 확인한다.
+/// 줄의 저장 좌표가 새 쪽의 합을 증언하면 두 표의 오프셋은 같은 축의 정렬 키가 아니다.
+pub(super) fn stored_split_float_pair_closes_host(
+    para: &Paragraph,
+    para_index: usize,
+    measured: &[MeasuredTable],
+    available: f64,
+    dpi: f64,
+) -> bool {
+    use crate::model::{shape::VertAlign, table::TablePageBreak};
+    let [Control::Table(first), Control::Table(second)] = para.controls.as_slice() else {
+        return false;
+    };
+    let [line] = para.line_segs.as_slice() else {
+        return false;
+    };
+    if para.empty_control_stream_position(0).is_none()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || line.vertical_pos <= 0
+        || super::super::is_synthetic_line_seg(line)
+        || first.common.width != second.common.width
+        || first.common.vertical_offset as i32 <= 0
+        || second.common.vertical_offset != 0
+        || first.row_count <= 1
+        || [first, second].iter().any(|table| {
+            !is_para_topbottom_float(&table.common)
+                || !table.common.flow_with_text
+                || table.common.allow_overlap
+                || table.common.vert_align != VertAlign::Top
+                || table.layout_page_break() != TablePageBreak::RowBreak
+                || table.caption.is_some()
+                || table.repeat_header
+                || table.cell_spacing != 0
+                || table.outer_margin_top < 0
+                || table.outer_margin_bottom < 0
+                || table.common.height == 0
+                || table.common.height > i32::MAX as u32
+                || table
+                    .cells
+                    .iter()
+                    .any(|cell| cell.dirty_flag || cell.row_span != 1)
+        })
+    {
+        return false;
+    }
+
+    let rows = |index| {
+        measured
+            .iter()
+            .find(|table| table.para_index == para_index && table.control_index == index)
+            .map(|table| table.row_heights.as_slice())
+    };
+    let (Some(first_rows), Some(second_rows)) = (rows(0), rows(1)) else {
+        return false;
+    };
+    if first_rows.len() != usize::from(first.row_count)
+        || second_rows.len() != usize::from(second.row_count)
+    {
+        return false;
+    }
+    let px = |hu| hwpunit_to_px(hu, dpi);
+    let margins = |table: &crate::model::table::Table| {
+        px(i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom))
+    };
+    let opening = px(first.common.height as i32);
+    let head_offset = px(first.common.vertical_offset as i32);
+    let first_height: f64 = first_rows.iter().sum();
+    let second_height: f64 = second_rows.iter().sum();
+    let roundoff = f64::EPSILON
+        * first_height.max(second_height)
+        * (first_rows.len() + second_rows.len() + 6) as f64;
+    let opening_follows_row = first_rows
+        .iter()
+        .take(first_rows.len() - 1)
+        .scan(0.0, |height, &row| {
+            *height += row;
+            Some(*height)
+        })
+        .any(|height| (height - opening).abs() <= roundoff);
+    let closing_host = first_height - opening + margins(first) + second_height + margins(second);
+    opening_follows_row
+        && (second_height - px(second.common.height as i32)).abs() <= roundoff
+        && opening + head_offset + margins(first) <= available + roundoff
+        && first_height + head_offset + margins(first) > available + roundoff
+        && (closing_host - px(line.vertical_pos)).abs() <= roundoff
+}
+
 /// 공백과 표의 원시 슬롯이 문단을 빠짐없이 소유할 때만 저장 줄 순서를 쓴다.
 pub(in crate::renderer::typeset) fn complete_whitespace_table_stream(para: &Paragraph) -> bool {
     match complete_whitespace_table_stream_with_storage(para, &crate::storage::Unbounded) {
@@ -130,7 +350,15 @@ pub(in crate::renderer::typeset) fn for_paragraph(
     flow: TacFlowQuery<'_>,
     column_height: f64,
 ) -> ControlPlacementOrder {
-    match for_paragraph_with_storage(para, fmt, flow, column_height, &crate::storage::Unbounded) {
+    match for_paragraph_with_storage(
+        para,
+        fmt,
+        flow,
+        column_height,
+        false,
+        &[],
+        &crate::storage::Unbounded,
+    ) {
         Ok(value) => value,
         Err(never) => match never {},
     }
@@ -141,6 +369,8 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
     fmt: &FormattedParagraph,
     flow: TacFlowQuery<'_>,
     column_height: f64,
+    preserve_float_order: bool,
+    rowbreak_stacks_in_storage_order: &[Vec<usize>],
     storage: &S,
 ) -> Result<ControlPlacementOrder, S::Error> {
     // 각 컨트롤에 대해 format → fits → place/split
@@ -260,6 +490,7 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
         .chars()
         .any(|c| c > '\u{001F}' && c != '\u{FFFC}' && !c.is_whitespace());
     let should_sort_para_float_tables = !host_has_real_text
+        && !preserve_float_order
         && !has_negative_para_float
         && !has_mid_para_vpos_reset
         && !has_tac_overlapped_by_positive_float
@@ -321,6 +552,14 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
         };
         key(a).cmp(&key(b))
     })?;
+    for stack in rowbreak_stacks_in_storage_order {
+        let mut declared = stack.iter().copied();
+        for control in &mut ctrl_order {
+            if stack.binary_search(control).is_ok() {
+                *control = declared.next().expect("stack retains its slots");
+            }
+        }
+    }
     // 공동 앵커의 첫 오프셋 상자에 들어가지 않는 개체는 뒤의 첫 수용 가능한
     // 형제에게 그 자리를 넘긴다. 이후 형제는 이미 소비한 앵커를 공유하므로
     // 높이 정렬을 반복하지 않는다. 앞쪽 끝에서 소진된 오프셋에는 적용하지 않는다.

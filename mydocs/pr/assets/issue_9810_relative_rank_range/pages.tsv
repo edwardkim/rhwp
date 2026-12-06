@@ -1,0 +1,9 @@
+format	sample	hancom	renderer	page	tolerant_content_match_percent
+hwp	hwp-rank-upper-before-2020	2020	native	1	100.00
+hwp	hwp-rank-upper-before-2020	2020	wasm	1	100.00
+hwp	hwp-rank-upper-before-2024	2024	native	1	100.00
+hwp	hwp-rank-upper-before-2024	2024	wasm	1	100.00
+hwp	hwp-rank-upper-after-2020	2020	native	1	100.00
+hwp	hwp-rank-upper-after-2020	2020	wasm	1	100.00
+hwp	hwp-rank-upper-after-2024	2024	native	1	100.00
+hwp	hwp-rank-upper-after-2024	2024	wasm	1	100.00

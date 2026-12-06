@@ -305,6 +305,8 @@ HWP/HWPX → SVG.
 - `--profile <프로필>` — layer 출력 프로필(공통 옵션 참조). 생략 시에도
   `render_page_svg_native`가 `RenderProfile::Screen`의 `PageLayerTree`를 직접 재생한다.
   인쇄 등가 산출물이 필요하면 `--profile print`(또는 `high-quality`)를 명시한다.
+  `--print-job-context <JSON 파일>`은 인쇄 프로필에서 문서의 자동 바닥글 설정을 재현한다.
+  JSON의 `fileName`에는 인쇄 작업의 파일명만, `printedAt`에는 시간대가 포함된 RFC 3339 일시를 넣는다.
   font style/embedding도 같은 screen layer tree를 소비하며, production routing은
   `RHWP_RENDER_PATH` 같은 환경변수로 legacy backend를 고르지 않는다.
   **제약**: `--font-style`/`--embed-fonts` 와 함께 사용할 수 없다(오류 종료).
@@ -324,6 +326,10 @@ HWP/HWPX → PNG(Skia raster, AI 파이프라인/VLM 연동). 상세: [export_pn
 - `--vlm-target <프리셋>` — claude / gpt4v-low / gpt4v-high(gpt4v) / gemini / qwen-vl(qwen) / llava
 - `--profile <프로필>` — **기본 `screen`**. 인쇄 비교에는 `--profile print`를 명시한다.
   Print에서는 편집 화면 안내문·미지정 그림 placeholder를 제외한다.
+- `--print-job-context <JSON 파일>` — `--profile print`에서 문서의 자동 바닥글을 재현한다.
+  인쇄 작업 정보의 JSON 형식은 위 SVG 명령과 같다.
+- `--print-png-rgb555` — `--profile print`에서 JPEG로 전달하는 고색수 불투명 PNG에
+  한컴 Print 장치의 RGB555 변환을 적용한다. 독립 인쇄에서 이 변환을 확인한 경우 지정한다.
 - `--compat 2022|2024` — 목표 한글 조판 세대. [조판 세대](#조판-세대-compat)
 
 > 네이티브 `gpu` 옵션과 `export-png-gpu`·`gpu-info` 명령은 제거되었습니다.
@@ -332,9 +338,19 @@ HWP/HWPX → PNG(Skia raster, AI 파이프라인/VLM 연동). 상세: [export_pn
 
 ### `export-pdf <파일> [옵션]`
 HWP/HWPX → PDF (svg2pdf + pdf-writer).
-- `--json` (#3596): 산출물 매니페스트를 stdout 에 JSON 으로 출력한다(렌더 동작 무변경).
-  `{"schemaVersion":"1.0","source","format":"pdf","backend","output","bytes","pageCount","renderedCount"}`
-  실패 경로의 stdout 은 비운다(export-svg 규약).
+- `--json` (#3596): PDF 산출물의 매니페스트를 stdout에 JSON으로 출력한다.
+  `pageCount`는 원본 전체 쪽 수, `requestedCount`는 요청한 쪽 수, `renderedCount`는
+  PDF에 실제로 기록한 쪽 수다. `pageResults`의 `sourcePage`와 `outputPage`는 0부터 시작한다.
+  SVG 변환은 `status`에 `embeddingEnabled`, `pathsRequested`, `pathsFallback`,
+  `skippedSubsetError`를 기록한다. 특히 `pathsFallback` 쪽의 글자는 윤곽선으로 출력된다.
+  Direct 변환에서 기록한 쪽의 상태는 `rendered`다.
+- `--backend direct --preflight`는 선택한 쪽의 정적 지원 범위를 검사한다. `--json`을
+  함께 주면 `issues`에 원본 쪽 번호, 노드·연산 위치와 사유가 담긴다. 검사를 모두
+  통과하면 종료 코드 0, 문제가 있거나 검사 한도에 도달하면 1이다. 이 모드에서는
+  출력 파일을 지정할 수 없다. 글꼴 공급과 이미지 디코딩은 실제 내보내기에서 확인한다.
+- 일부 쪽만 SVG PDF에 기록하면 파일을 보존하고 종료 코드 1을 반환한다. JSON에서는
+  `exportStatus: "partial"`과 생략한 쪽의 `outputPage: null`을 확인할 수 있다.
+  전체 쪽을 기록하면 `exportStatus`는 `complete`다. PDF 생성 자체가 실패하면 stdout은 비운다.
 - `-o <파일>`, `--output <파일>` — 출력 PDF 파일(기본 `output/<입력명>.pdf`)
 - `-p <번호>`, `--page <번호>` — 0-based 단일 페이지 선택. 생략하면 전체 문서를 다중 페이지 PDF로 내보낸다.
 - `--compat 2022|2024` — 목표 한글 조판 세대. [조판 세대](#조판-세대-compat)
@@ -368,6 +384,9 @@ HWP/HWPX → PDF (svg2pdf + pdf-writer).
   `direct`는 `PageLayerTree → PDF` direct/vector 경로. `direct`는 `native-skia` feature로
   빌드한 native CLI가 필요하며, 해당 feature 없이 빌드된 CLI에서 `--backend direct`를 쓰면
   종료코드 1과 함께 오류 메시지를 반환한다.
+  Direct PDF의 실패는 `--json`을 지정하면 stderr에 `pdfDiagnostic` JSON으로 출력한다.
+  `sourcePage`는 원본 쪽, `selectionIndex`는 내보내기 요청 안의 순서이며 모두 0부터 시작한다.
+  `stage`는 사전 검사·디코딩·재생 등을 구분한다. `suggestedBackend`가 있으면 해당 백엔드로 다시 요청할 수 있다.
 - `--raster-dpi <DPI>` — `direct` backend fallback raster DPI(기본값: 144). `direct` backend
   에서만 사용할 수 있다.
 - `--fallback-serif <family>` — PDF serif generic fallback family
@@ -1271,6 +1290,12 @@ rhwp search 개정본.hwp "2025년" --json | jq .matchCount     # → 0 이어�
 누름틀 없는 표 양식도 발견 → 기록 → 재독 검증을 하나의 주소로 닫는다.
 
 - `--table`/`--row`/`--col` — 본문 최상위 표의 0-based 격자 좌표
+- 칸 안의 표(#9587) — `--table` 에 `표/행,열/안쪽 표` 를 이어 쓴다. `3/1,2/0` 은 표 3 의 (1,2)
+  칸에 든 안쪽 표 0 이고, `--row`/`--col` 은 그 안쪽 표의 좌표다. 더 깊으면 `3/1,2/0/0,0/1` 처럼
+  잇는다. 값은 `export-tables` 의 `index`, `cells[].row`·`col`, `cells[].nested[].index` 다.
+  안쪽 표 번호는 칸마다 0부터 다시 매겨지므로 그 번호만으로는 표를 가리킬 수 없다.
+  `--json` 봉투의 `table` 은 받은 주소 문자열이다. 칸 안 글상자에 든 표는 거절한다.
+  `insert-text-in-cell`·`delete-text-in-cell`·`split-paragraph-in-cell`·`merge-paragraph-in-cell` 도 같은 주소를 받는다.
 - `--text <문자열>` — 셀에 넣을 값. 빈 문자열은 비우기이며 줄바꿈·탭은 v1에서 허용하지 않는다.
 - `--keep-style` — 셀 안내문의 글자 모양을 유지한다. 기본은 검정·비이탤릭·비진하게로 기록해,
   제출용 양식의 파란 안내문 스타일을 실값이 상속하지 않게 한다 (#3391).
@@ -1287,7 +1312,7 @@ rhwp search 개정본.hwp "2025년" --json | jq .matchCount     # → 0 이어�
     ASCII 반각 **근사**다(넘침 판정용이며 정밀 조판이 아니다). 실측 사례:
     [편집 맞춤 검사](../report/edit_demo_fit_check/README.md).
 - 병합으로 덮인 칸은 앵커 좌표를 안내하며 exit 2로 끝난다. 격자 밖 좌표도 exit 2다.
-- 실패 시 원본은 불변이며, v1 범위는 본문 최상위 표와 셀 첫 문단이다.
+- 실패 시 원본은 불변이며, 범위는 본문 최상위 표와 그 칸 안의 표, 셀 첫 문단이다.
 
 ```bash
 # 발견 → 기록 → 재독 검증
@@ -1458,7 +1483,8 @@ MCP `hwp_insert_table`은 `atField`, `widths`, `alignments`, `repeatHeader`로 �
 각주/미주 문단에서 글자를 지운다. 코어 `delete_text_in_footnote_native`. `--count` 는 1 이상.
 
 ### `edit group-shapes <파일> --targets P,C;P,C [--section N] [-o <출력>] [--dry-run] [--verify] [--json]`
-같은 구역의 도형/그림을 하나로 묶는다. 코어 `group_shapes_native`. `--targets` 는
+같은 구역의 같은 쪽에 배치된 도형·그림을 하나로 묶는다. 코어 `group_shapes_native`.
+대상 개체의 배치 쪽을 확인할 수 없거나 여러 쪽에 걸쳐 선택하면 문서를 수정하기 전에 거절한다. `--targets`는
 `para,ctrl;para,ctrl` (0 기준, 2개 이상). `--target P,C` 를 여러 번 써도 같다.
 
 ### `edit add-bookmark <파일> --name <이름> [--section N] [--para N] [--offset N] [-o <출력>] [--dry-run] [--verify] [--json]` (#5026)
@@ -1835,6 +1861,10 @@ rhwp edit sanitize 배포본.hwp -o /tmp/재확인.hwp --json | jq .removedCount
 ### `export-hwpx <입력.hwp|.hwpx> [출력.hwpx] [--verify] [--verify-pages] [--output-password-stdin]` (#1868, #1638)
 HWP 문서를 HWPX(ZIP+XML)로 변환 저장. `convert`(배포용 해제)와 별개의 포맷 변환 명령.
 - 입력 포맷 자동 감지(HWP5/HWP3/HWPX — HWPX 입력은 재직렬화).
+- v0.9.1 등 구버전 rhwp로 변환한 HWPX의 완전 투명 채움이 불투명하게 보이면
+  `rhwp export-hwpx old.hwpx recovered.hwpx --recover-legacy-alpha`를 실행한다.
+  이 옵션은 옛 파일의 채움 값 `1`을 `255`로 복원한다. 한컴에서 작성한 HWPX의 정수 `1`은
+  투명도 1/255이므로 일반 열기를 사용한다. 복원 후에는 모든 편집기에서 일반 열기로 재사용한다.
 - 출력 생략 시 입력과 같은 폴더에 `<입력 stem>.hwpx`. 입력==출력 경로면 거부(원본 보호).
 - `--verify` — 변환 후 산출물을 재파싱하여 원본 IR과 산출물 IR 차이를 검출한다.
   차이가 있으면 산출물은 남기고 종료 코드 3으로 실패한다.
@@ -2087,6 +2117,9 @@ HWP5 → IR → HWP5 roundtrip 무손실 검증(#1552). 재조립 `.rt.hwp` 와 
   `stored-line-escape`(저장 줄을 재현한 줄의 글자가 **남의** 저장 줄 baseline 에 앉음 — 상자를
   넘거나 겹치지 않는 배치 이탈, #7061) ·
   `empty_page`(콘텐츠 없는 중간 쪽 — 항상 "가능성 신호").
+- 본문에 수용된 글줄이 소유한 문단 배경의 선언된 후행 밴드는 독립 콘텐츠의 `overflow`와
+  구분한다. 소유 글줄이 본문을 넘거나 채움이 선언 밴드를 초과하면 계속 검출한다.
+  같은 위치의 독립 도형과 실제 용지 밖 채움(`off-canvas`)도 기존대로 검사한다.
 - 기본 종료 코드는 0(판정=데이터, 도구 실패 아님). `--strict` 만 확정 신호
   (overflow·off-canvas·overlap·text-overlap·stored-line-escape)를 종료 코드 3으로 낸다 — `empty_page` 는 `--strict` 로도
   실패를 유발하지 않는다(의도된 빈 쪽과 기하만으로 구분 불가). `text-overlap` 을 확정에 넣는

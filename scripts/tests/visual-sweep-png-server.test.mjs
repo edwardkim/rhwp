@@ -4,7 +4,7 @@ import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
-import {createSweepServer, registerCanvasFont, preparePrintReadbackCanvas} from '../export-wasm-png-for-sweep.mjs';
+import {runSweepWorkers, createSweepServer, registerCanvasFont, preparePrintReadbackCanvas} from '../export-wasm-png-for-sweep.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -125,5 +125,35 @@ test('unknown and traversal URLs cannot read files outside the supply list', asy
     const response = await fetch(`${base}${path}`);
     assert.equal(response.status, 404);
     assert.equal(await response.text(), '');
+  }
+});
+
+test('CDP 시간 초과 뒤에는 완료한 작업자를 보존하고 원래 쪽 배정을 한 번 재시도한다', async () => {
+  const counts = [0, 0, 0];
+  const timeout = Object.assign(new Error('Runtime.callFunctionOn timed out.'), {name: 'ProtocolError'});
+  const finished = [];
+  const results = await runSweepWorkers(3, async index => {
+    counts[index]++;
+    if (index === 1 && counts[index] === 1) throw timeout;
+    if (index === 1) assert.deepEqual(finished.sort(), [0, 2]);
+    await new Promise(resolve => setImmediate(resolve));
+    finished.push(index);
+    return {index};
+  });
+  assert.deepEqual(counts, [1, 2, 1]);
+  assert.deepEqual(results, [{index: 0}, {index: 1}, {index: 2}]);
+});
+
+test('반복 시간 초과·단독 작업자·다른 오류는 그대로 실패한다', async () => {
+  const timeout = Object.assign(new Error('Runtime.callFunctionOn timed out.'), {name: 'ProtocolError'});
+  for (const [count, error, expected] of [[3, timeout, 2], [1, timeout, 1],
+    [3, new Error('Runtime.callFunctionOn timed out.'), 1],
+    [3, Object.assign(new Error('Page.navigate failed'), {name: 'ProtocolError'}), 1]]) {
+    let attempts = 0;
+    await assert.rejects(runSweepWorkers(count, async index => {
+      if (index === 0) { attempts++; throw error; }
+      return {index};
+    }), actual => actual === error);
+    assert.equal(attempts, expected);
   }
 });

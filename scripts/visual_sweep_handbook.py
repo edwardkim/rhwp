@@ -18,7 +18,7 @@ BASELINE = Path('mydocs/pr/assets/visual-protected-baseline/final.tsv')
 BASELINE_MANIFEST = BASELINE.with_name('manifest.json')
 DOC_SHA = 'c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6'
 PDF_SHA = '299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e'
-BASELINE_SHA = '7eb001e3e30d6892d8bc03ba3e16456a4dd758cccb0e9aba073671366a9a5a1b'
+BASELINE_SHA = '31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e'
 PAGES = 383
 METRIC = 'silhouette_raw_match_percent'
 POLICY = 'pdfium_smooth_rgb_exact_dpi_v2'
@@ -90,6 +90,19 @@ def _file_font_inventory(paths):
     return inventory
 
 
+def system_font_roots():
+    """Fontconfig이 없는 환경(Windows 등)에서도 Native가 읽는 OS 글꼴 디렉터리."""
+    home = Path.home()
+    roots = [home / 'Library/Fonts', Path('/Library/Fonts'),
+             home / '.local/share/fonts', home / '.fonts', Path('/usr/share/fonts'),
+             Path('/usr/local/share/fonts')]
+    if os.environ.get('WINDIR'):
+        roots.append(Path(os.environ['WINDIR']) / 'Fonts')
+    if os.environ.get('LOCALAPPDATA'):
+        roots.append(Path(os.environ['LOCALAPPDATA']) / 'Microsoft/Windows/Fonts')
+    return roots
+
+
 def installed_face(family, style, font_paths=()):
     """Fontconfig이 다른 패밀리로 대체한 결과는 설치된 것으로 간주하지 않는다."""
     try:
@@ -103,14 +116,7 @@ def installed_face(family, style, font_paths=()):
             return True
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
-    home = Path.home()
-    roots = [*font_paths, home / 'Library/Fonts', Path('/Library/Fonts'),
-             home / '.local/share/fonts', home / '.fonts', Path('/usr/share/fonts'),
-             Path('/usr/local/share/fonts')]
-    if os.environ.get('WINDIR'):
-        roots.append(Path(os.environ['WINDIR']) / 'Fonts')
-    if os.environ.get('LOCALAPPDATA'):
-        roots.append(Path(os.environ['LOCALAPPDATA']) / 'Microsoft/Windows/Fonts')
+    roots = [*font_paths, *system_font_roots()]
     ranges = {'Light': (1, 350), 'Medium': (351, 599), 'Bold': (600, 1000),
               'Regular': (351, 500)}
     low, high = ranges[style]

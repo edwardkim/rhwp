@@ -29,3 +29,32 @@ Issue: #7642
 순서·누락·중복·포함·비겹침 검사도 유지한다. 테스트는
 `tests/cases/verified_radial_print_geometry.rs`, 세부 검증은
 `mydocs/working/task_m100_7642_stage1414.md`에 있다.
+
+## 원뿔형 채우기 재현 입력
+
+`conical-center-contract.hwpx`는 위 여섯 셀에서 채우기 유형만 `CONICAL`로 바꾼 문서다.
+`Contents/header.xml`의 여섯 `type="RADIAL"`을 `type="CONICAL"`로 치환했다.
+쪽별 셀 크기, 중심과 색은 위 표와 같다. 입력 SHA-256은
+`0268b7dd751592d6ce6b089b4148dd4f038183f284410e652a5f1834402bcc48`이다.
+
+저장소 루트에서 다음 명령으로 같은 쪽의 세 출력을 비교할 수 있다. 쪽 번호는 0부터 시작한다.
+
+```sh
+input=tests/fixtures/gradient/conical-center-contract.hwpx
+rhwp export-png "$input" --profile print --dpi 96 --page 0 -o output/conical/png
+rhwp export-svg "$input" --backend layer --profile print --page 0 -o output/conical/svg
+rhwp export-pdf "$input" --backend direct --profile print --page 0 -o output/conical/first.pdf
+```
+
+v0.9.1에서 첫 쪽 정사각형 셀의 같은 가로줄을 96 DPI로 읽으면 다음처럼 갈린다.
+
+| 좌표 (x, y) | Native PNG의 RGB | layer SVG를 librsvg로 그린 RGB |
+| --- | --- | --- |
+| (101, 216) | 246, 246, 253 | 226, 228, 251 |
+| (201, 216) | 200, 204, 248 | 226, 228, 251 |
+| (301, 216) | 246, 246, 253 | 226, 228, 251 |
+
+SVG는 이 셀에 수직 `linearGradient`를 기록한다. Direct PDF는
+`non-linear gradient fill`에서 내보내기를 중단한다. 위 수치는 두 경로의 차이를
+재현하기 위한 관측값이다. 같은 입력의 한컴 2020 Print 6쪽은 0°에서 오른쪽에 원래 색, 왼쪽에 흰색을
+그린다. [중심·방향별 Print, Native, WASM, layer SVG 색 측정](conical-print-measurement.md)

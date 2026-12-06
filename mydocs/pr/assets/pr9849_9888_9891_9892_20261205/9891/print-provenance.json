@@ -1,0 +1,24 @@
+{
+  "input": {
+    "path": "samples/issue8688/1079930-202300001_simgyeol_report.hwp",
+    "sha256": "c3f2472ec0546f25674727b9db7e3aacc05f8802d66aaec5abc39ca490eb917d"
+  },
+  "submitted_reference": {
+    "path": "pdf/issue8688/1079930-202300001_simgyeol_report-2024.pdf",
+    "sha256": "94a6dafd8f962c8d56c276384dc3097d036d51a784602a27b71b718afb7910fb"
+  },
+  "reprint": {
+    "name": "1079930-202300001_simgyeol_report-2024.pdf",
+    "sha256": "1dbe5914a9eb5fff882fc589aeb12d899077cce40812b64d5e45154b05588cec",
+    "bytes": 1906600,
+    "pages": 132,
+    "creator": "Hwp 2024 13.0.0.4225",
+    "producer": "Hancom PDF 1.3.0.550",
+    "method": "hancom2024_pdf_driver_one_up",
+    "job_id": "e0bc5c52-ba97-4535-856b-1ecad4b39b3d",
+    "status": "succeeded"
+  },
+  "focus_verified_prefix": "74fd699455f920fdc69ff86ec44a12eb01171c0b",
+  "latest_candidate": "b62a153b735b2878210b9895aba8ba3483341a87",
+  "repository_pdf": "pdf/issue8688/hancom-print-nanum/1079930-202300001_simgyeol_report-2024.pdf"
+}

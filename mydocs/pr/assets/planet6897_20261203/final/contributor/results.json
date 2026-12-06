@@ -1,0 +1,189 @@
+{
+  "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+  "results": [
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed",
+      "reference_pdf": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+      "page": 1,
+      "artifacts": {
+        "tsv": {
+          "path": "52ee61fe7201e36b/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "52ee61fe7201e36b/native/review_001.png",
+          "sha256": "99140ffe6e82a46ce02ed97cb33daece9b22c1ade9ea4706f6e82c1035682402"
+        },
+        "overlay": {
+          "path": "52ee61fe7201e36b/native/overlay_001.png",
+          "sha256": "6194870b90a86bb8711ae14d699b5d48567e9ac611c7d70632dd3d76e9f2dad4"
+        }
+      }
+    },
+    {
+      "document_id": "52ee61fe7201e36b",
+      "input": "samples/re-03-latin-only-hancom.hwp",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed",
+      "reference_pdf": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+      "page": 1,
+      "artifacts": {
+        "tsv": {
+          "path": "52ee61fe7201e36b/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "52ee61fe7201e36b/wasm/review_001.png",
+          "sha256": "f90bb47ffe56e701e7556124ddc1a2db686b61724a7e674967347980a7762bf8"
+        },
+        "overlay": {
+          "path": "52ee61fe7201e36b/wasm/overlay_001.png",
+          "sha256": "178dd4cec1f10dc661389c6b21bc4e8aff827481c2ce7b322d5d7d7b144fa56f"
+        }
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed",
+      "reference_pdf": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+      "page": 1,
+      "artifacts": {
+        "tsv": {
+          "path": "59f6ab1155623bda/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "59f6ab1155623bda/native/review_001.png",
+          "sha256": "7171ce1e55d635157b974215288be6f011183153b15de47a2f029439a2df941c"
+        },
+        "overlay": {
+          "path": "59f6ab1155623bda/native/overlay_001.png",
+          "sha256": "444c24a9054d988efc7c340dbbcdc8de3b0d93b2d57575233dcba72efd74f62a"
+        }
+      }
+    },
+    {
+      "document_id": "59f6ab1155623bda",
+      "input": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed",
+      "reference_pdf": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+      "page": 1,
+      "artifacts": {
+        "tsv": {
+          "path": "59f6ab1155623bda/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "59f6ab1155623bda/wasm/review_001.png",
+          "sha256": "34b3fdecb0d251c776319ff0725f31db6003e60e4cfaed595432777051ece003"
+        },
+        "overlay": {
+          "path": "59f6ab1155623bda/wasm/overlay_001.png",
+          "sha256": "1c23d0dddec03243269633a2b9db32cb2cf064c90827cb2de01f52e8bd724fbd"
+        }
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "native",
+      "minimum": "99.99756",
+      "status": "passed",
+      "reference_pdf": "pdf/pic-crop-01-2022.pdf",
+      "page": 1,
+      "artifacts": {
+        "tsv": {
+          "path": "cdacd874b6e6ac66/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "cdacd874b6e6ac66/native/review_001.png",
+          "sha256": "9a873dc0096a4c35ea3e1579d9dffcf39b71856603e0c660543252fe60a0ccc9"
+        },
+        "overlay": {
+          "path": "cdacd874b6e6ac66/native/overlay_001.png",
+          "sha256": "ed67286e4c1ec8e52dedd3a693ca5f3dbcde68cbd1f7b92d8b62f2662931fa2d"
+        }
+      }
+    },
+    {
+      "document_id": "cdacd874b6e6ac66",
+      "input": "samples/pic-crop-01.hwp",
+      "backend": "wasm",
+      "minimum": "99.99756",
+      "status": "passed",
+      "reference_pdf": "pdf/pic-crop-01-2022.pdf",
+      "page": 1,
+      "artifacts": {
+        "tsv": {
+          "path": "cdacd874b6e6ac66/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "cdacd874b6e6ac66/wasm/review_001.png",
+          "sha256": "669c10224db534295cd2560722cfdd3768cb05c1d5f6a7d4f3edcbf107fe5394"
+        },
+        "overlay": {
+          "path": "cdacd874b6e6ac66/wasm/overlay_001.png",
+          "sha256": "0db23d03f3bcf02a3dd46e0d4bc327e1719609b0b8f9902871bf6612644b96b6"
+        }
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "native",
+      "minimum": "100.0",
+      "status": "passed",
+      "reference_pdf": "pdf/shape-group-02-hwp-2020.pdf",
+      "page": 1,
+      "artifacts": {
+        "tsv": {
+          "path": "d03a9dde3d5dc7ac/native/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "d03a9dde3d5dc7ac/native/review_001.png",
+          "sha256": "d387ff23d31db6830ad73a84291cf52fc942088f5398000806f030543e93b37d"
+        },
+        "overlay": {
+          "path": "d03a9dde3d5dc7ac/native/overlay_001.png",
+          "sha256": "d34141591e4716760cfda69f71c5b33509eefce9e597781edafe3514aeecd729"
+        }
+      }
+    },
+    {
+      "document_id": "d03a9dde3d5dc7ac",
+      "input": "samples/shape-group-02.hwp",
+      "backend": "wasm",
+      "minimum": "100.0",
+      "status": "passed",
+      "reference_pdf": "pdf/shape-group-02-hwp-2020.pdf",
+      "page": 1,
+      "artifacts": {
+        "tsv": {
+          "path": "d03a9dde3d5dc7ac/wasm/silhouette.tsv",
+          "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+        },
+        "review": {
+          "path": "d03a9dde3d5dc7ac/wasm/review_001.png",
+          "sha256": "5f9da70be2d87115b0174dcd30ac6b988f528c062dab4cc9aaec8be93d05991e"
+        },
+        "overlay": {
+          "path": "d03a9dde3d5dc7ac/wasm/overlay_001.png",
+          "sha256": "10345293c906c28a2f464cfb01f0cf57604c1bd7727195a1d4991ffa3fd1c944"
+        }
+      }
+    }
+  ]
+}

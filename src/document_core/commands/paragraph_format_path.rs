@@ -1,6 +1,8 @@
 //! 중첩 셀의 문단 모양 조회·적용·ID 복원. UI 좌표는 전체 셀 경로로 해석한다.
 
-use super::formatting::{cell_para_shape_affects_vpos, marker_shape_changed};
+use super::formatting::{
+    cell_para_shape_affects_vpos, marker_shape_changed, omit_unchanged_line_spacing,
+};
 use crate::document_core::helpers::{
     build_tab_def_from_json, json_has_border_keys, json_has_tab_keys, parse_json_i16_array,
     parse_para_shape_mods,
@@ -85,6 +87,20 @@ impl DocumentCore {
         }
         if let Some(spacing) = parse_json_i16_array(props_json, "borderSpacing", 4) {
             mods.border_spacing = Some([spacing[0], spacing[1], spacing[2], spacing[3]]);
+        }
+        let spacing_unchanged = path.len() > 1
+            && self
+                .document
+                .doc_info
+                .para_shapes
+                .get(base_id as usize)
+                .is_some_and(|shape| omit_unchanged_line_spacing(&mut mods, shape));
+        if spacing_unchanged && mods == Default::default() {
+            self.event_log.push(DocumentEvent::ParaFormatChanged {
+                section,
+                para: parent,
+            });
+            return Ok("{\"ok\":true}".into());
         }
         let new_id = self.document.find_or_create_para_shape(base_id, &mods);
         self.set_cell_para_shape_id_by_path(section, parent, path, new_id)

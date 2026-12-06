@@ -352,9 +352,28 @@ impl DocumentCore {
             )));
         }
 
+        // 바탕쪽이 아닌 머리말·꼬리말의 활성 누름틀 주소는 그 정의를 가진 본문 문단에서 시작한다.
+        let active = master_page_slot(apply_to)
+            .is_none()
+            .then(|| {
+                self.find_header_footer_control(
+                    section_idx,
+                    is_header,
+                    header_footer_apply_from_u8(apply_to),
+                )
+            })
+            .flatten()
+            .and_then(|(host, control)| {
+                super::text_editing::active_field_control(
+                    self.active_field.as_ref(),
+                    section_idx,
+                    host,
+                    Some(&[(control, 0, hf_para_idx)]),
+                )
+            });
         let hf_para = self.get_hf_paragraph_mut(section_idx, is_header, apply_to, hf_para_idx)?;
         let new_chars_count = text.chars().count();
-        let inserted_at = hf_para.insert_text_at(char_offset, text);
+        let inserted_at = super::text_editing::insert_area_text(hf_para, char_offset, text, active);
 
         // 리플로우 (머리말/꼬리말 영역 폭 기반)
         self.reflow_hf_paragraph(section_idx, is_header, apply_to, hf_para_idx);
@@ -413,7 +432,7 @@ impl DocumentCore {
             .skip(actual_offset)
             .take(count)
             .collect();
-        hf_para.delete_text_at(actual_offset, count);
+        hf_para.delete_text_at_removing_owned_controls(actual_offset, count);
 
         // 리플로우
         self.reflow_hf_paragraph(section_idx, is_header, apply_to, hf_para_idx);
@@ -1480,9 +1499,9 @@ fn is_hf_field_marker(ch: char) -> bool {
     matches!(ch, '\u{0015}'..='\u{0017}')
 }
 
-/// 저장할 문서에 머리말/꼬리말 필드 마커가 있는지 — 없으면 저장 사본을 만들 필요가 없다.
+/// 저장할 문서에 머리말/꼬리말·바탕쪽 필드 마커가 있는지 — 없으면 저장 사본을 만들 필요가 없다.
 pub(crate) fn has_header_footer_field_markers(document: &crate::model::document::Document) -> bool {
-    document
+    let header_footer = document
         .sections
         .iter()
         .flat_map(|section| section.paragraphs.iter())
@@ -1491,11 +1510,52 @@ pub(crate) fn has_header_footer_field_markers(document: &crate::model::document:
             Control::Header(header) => header.paragraphs.as_slice(),
             Control::Footer(footer) => footer.paragraphs.as_slice(),
             _ => &[],
-        })
+        });
+    let master_pages = document
+        .sections
+        .iter()
+        .flat_map(|section| section.section_def.master_pages.iter())
+        .flat_map(|master| master.paragraphs.iter());
+    header_footer
+        .chain(master_pages)
         .any(|para| para.text.chars().any(is_hf_field_marker))
 }
 
+/// 필드 마커를 낮출 문단: 머리말/꼬리말, 그다음 바탕쪽.
+///
+/// 바탕쪽은 두 곳에 있다. HWPX 저장과 HWP 확장 바탕쪽은 구역의 `section_def` 를, HWP 기본
+/// 바탕쪽은 문단 안 구역 정의 컨트롤 사본을 쓴다(`sync_master_page_edit` 가 맞춰 둔다).
+/// 두 사본을 모두 낮춰야 어느 형식으로 저장해도 필드가 남는다.
+fn hf_field_paragraphs_mut(document: &mut crate::model::document::Document) -> Vec<&mut Paragraph> {
+    let mut header_footer = Vec::new();
+    let mut master_pages = Vec::new();
+    for section in &mut document.sections {
+        for master in &mut section.section_def.master_pages {
+            master_pages.extend(master.paragraphs.iter_mut());
+        }
+        for ctrl in section
+            .paragraphs
+            .iter_mut()
+            .flat_map(|para| para.controls.iter_mut())
+        {
+            match ctrl {
+                Control::Header(header) => header_footer.extend(header.paragraphs.iter_mut()),
+                Control::Footer(footer) => header_footer.extend(footer.paragraphs.iter_mut()),
+                Control::SectionDef(section_def) => {
+                    for master in &mut section_def.master_pages {
+                        master_pages.extend(master.paragraphs.iter_mut());
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    header_footer.extend(master_pages);
+    header_footer
+}
+
 /// 저장 사본의 머리말/꼬리말 필드 마커를 한컴이 만든 머리말과 같은 컨트롤로 바꾼다.
+/// 바탕쪽 문단도 같은 편집 API로 마커를 받으므로 함께 바꾼다(#9873).
 ///
 /// 편집 중에는 필드가 마커 한 글자다 — 되돌리기(#3212)·캐럿(#3216)·파일 이름 갱신(#1144)이
 /// 모두 그 한 글자에 기대므로 편집 문서는 그대로 두고 저장 사본에서만 바꾼다. 마커를 그대로
@@ -1524,17 +1584,7 @@ pub(crate) fn lower_header_footer_field_markers(
     }
     let mut next_field_id = max_field_id.saturating_add(1);
 
-    let hf_paragraphs = document
-        .sections
-        .iter_mut()
-        .flat_map(|section| section.paragraphs.iter_mut())
-        .flat_map(|para| para.controls.iter_mut())
-        .flat_map(|ctrl| match ctrl {
-            Control::Header(header) => header.paragraphs.iter_mut(),
-            Control::Footer(footer) => footer.paragraphs.iter_mut(),
-            _ => Default::default(),
-        });
-    for para in hf_paragraphs {
+    for para in hf_field_paragraphs_mut(document) {
         let markers: Vec<(usize, char)> = para
             .text
             .chars()

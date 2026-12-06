@@ -77,6 +77,7 @@ pub struct EqParser {
     invalid_document_script: bool,
     /// 잘못된 구조 인자 뒤 입력만 중단한다. 이미 읽은 앞 항은 유지한다.
     stopped_document_input: bool,
+    missing_matrix_body: bool,
     /// [#7873/#7975] Version 60의 `rm`/`it`는 그룹·분수·첨자·근호를 넘어 지속된다.
     /// `styled_literal`이 상태를 적용한다. 구형은 중괄호 종료 시 이전 상태를 복원한다.
     /// `bold`는 다음 원소 하나에 적용되며 그리스 문자는 이 전환의 대상이 아니다.
@@ -102,6 +103,7 @@ impl EqParser {
             term_limit,
             invalid_document_script: false,
             stopped_document_input: false,
+            missing_matrix_body: false,
             font_state: None,
             last_element: None,
         }
@@ -251,6 +253,10 @@ impl EqParser {
         }
     }
 
+    pub(super) fn missing_matrix_body(&self) -> bool {
+        self.missing_matrix_body
+    }
+
     /// OVER/ATOP/CHOOSE 중위 연산자 처리. 현재 토큰이 OVER/ATOP 이면 children 의 마지막 요소를
     /// pop 하여 분수/atop 으로 결합한다. 처리했으면 true, 아니면 false.
     /// CASES/PILE/EQALIGN 등 row-collecting 파서가 분수를 인식하지 못하는 결함(#505)을
@@ -285,6 +291,15 @@ impl EqParser {
         }
         *over_run += 1;
         self.pos += 1;
+        // 비어 있는 중괄호는 명시한 피연산자다. 행 시작에는 그 자리에
+        // 쓸 피연산자가 없으므로 한컴은 앞 행의 내용만 남긴다.
+        if self.document_terms
+            && (is_over || is_atop)
+            && matches!(children.last(), None | Some(EqNode::Newline))
+        {
+            self.stopped_document_input = true;
+            return true;
+        }
         let mut top = children.pop().unwrap_or(EqNode::Empty);
         // [#7873] 한/글 Print 실측(`a over {rm b} c` → a·b·c 로만체, `{rm a} over {b} c`
         // → b 만 이탤릭): 분수는 **분모를 먼저** 평가하고 그 뒤 분자, 그 뒤 후속 원소

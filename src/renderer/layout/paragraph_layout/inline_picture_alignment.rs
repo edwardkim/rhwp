@@ -1,6 +1,6 @@
 //! 한 줄 소유 그림·도형의 상자를 공통 글줄 기준선에 맞춘다.
 
-use super::{tac_object_box_height_px, tac_object_outer_margins_px, tac_picture_outer_margins_px};
+use super::{tac_object_box_height_px, tac_picture_outer_margins_px};
 use crate::model::{control::Control, image::Picture, paragraph::Paragraph, shape::ShapeObject};
 use crate::renderer::style_resolver::ResolvedStyleSet;
 use crate::renderer::{hwpunit_to_px, layout::LayoutEngine};
@@ -73,13 +73,13 @@ impl LayoutEngine {
     }
 
     fn inline_shape_box_height(&self, shape: &ShapeObject) -> f64 {
-        let (_, _, top, bottom) = tac_object_outer_margins_px(shape.common(), self.dpi);
+        let [_, _, top, bottom] = crate::renderer::composer::inline_shape_outsets_hu(shape);
         tac_object_box_height_px(
             hwpunit_to_px(shape.flow_height_hu(), self.dpi),
             &crate::renderer::composer::shape_caption_for_layout(shape),
             self.dpi,
-        ) + top
-            + bottom
+        ) + hwpunit_to_px(top, self.dpi)
+            + hwpunit_to_px(bottom, self.dpi)
     }
 
     fn inline_picture_box_height(&self, picture: &Picture) -> f64 {

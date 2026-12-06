@@ -1,15 +1,66 @@
 //! 이월한 부동 표의 호스트 글줄과 먼저 채운 본문을 같은 포맷 결과로 배치한다.
 
 use crate::model::paragraph::ColumnBreakType;
+use crate::renderer::float_placement::ParagraphFloatPlacement;
 use crate::renderer::typeset::{
     is_para_topbottom_float, is_synthetic_line_seg, next_boundary_reverts_spacing_trim,
-    para_has_visible_text, para_near_rowbreak_table, spacing_trim_restorable, ComposedParagraph,
-    PageItem, Paragraph, ResolvedStyleSet, TypesetEngine, TypesetState,
+    para_has_non_whitespace_text, para_has_visible_text, para_near_rowbreak_table,
+    spacing_trim_restorable, ComposedParagraph, PageItem, Paragraph, ResolvedStyleSet,
+    TypesetEngine, TypesetState,
 };
 
 pub(in crate::renderer::typeset) const MAX_PREFILL: usize = 8;
 
 impl TypesetEngine {
+    pub(in crate::renderer::typeset) fn prefill_stored_float_text_prefix(
+        &self,
+        st: &mut TypesetState,
+        host_index: usize,
+        paragraphs: &[Paragraph],
+        composed: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+        placement: ParagraphFloatPlacement,
+    ) {
+        let next_index = host_index + 1;
+        let Some(next) = paragraphs.get(next_index) else {
+            return;
+        };
+        let style_id = composed
+            .get(next_index)
+            .map_or(next.para_shape_id, |para| para.para_style_id);
+        if st.prefilled_line_prefixes.contains_key(&next_index)
+            || st.prefilled_paras.contains(&next_index)
+            || styles
+                .para_styles
+                .get(style_id as usize)
+                .is_some_and(|style| style.page_break_before)
+        {
+            return;
+        }
+        let format = self.format_paragraph(
+            next,
+            composed.get(next_index),
+            styles,
+            Some(st.inline_flow_column().width),
+        );
+        let Some(prefix) = crate::renderer::typeset::paragraph::plan_stored_float_text_prefix(
+            &paragraphs[host_index],
+            next,
+            &format,
+            next_index,
+            placement,
+            st.current_height,
+            self.dpi,
+        ) else {
+            return;
+        };
+        let PageItem::PartialParagraph { end_line, .. } = prefix.item else {
+            return;
+        };
+        st.record_prefilled_line_prefix(next_index, end_line);
+        st.commit_split_paragraph_fragment(prefix);
+    }
+
     pub(in crate::renderer::typeset) fn pre_emit_deferred_host_lines(
         &self,
         st: &mut TypesetState,
@@ -17,8 +68,35 @@ impl TypesetEngine {
         para: &Paragraph,
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
+        allow_empty_column: bool,
     ) -> bool {
-        if st.col_count != 1 || st.current_items.is_empty() {
+        self.pre_emit_deferred_host_lines_until(
+            st,
+            para_idx,
+            para,
+            composed_all,
+            styles,
+            allow_empty_column,
+            None,
+        )
+    }
+
+    /// `moved_table`: 표만 다음 쪽으로 넘기는 호출자의 표다. 저장 사다리가 호스트의 줄 `k` 에서
+    /// vpos 를 되감고 그 줄이 새 쪽에서 표 바깥 상자(위 여백 + 높이 + 아래 여백) 아래에서
+    /// 시작하면, 줄 `k..` 는 한/글이 넘긴 표 아래에 둔 줄이다. 그 앞 줄만 이 쪽에 내고 판정하며,
+    /// 남은 줄은 표를 놓은 뒤 낸다(#9698). 되감긴 줄이 표 위에 있으면 이 분할을 하지 않는다.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::renderer::typeset) fn pre_emit_deferred_host_lines_until(
+        &self,
+        st: &mut TypesetState,
+        para_idx: usize,
+        para: &Paragraph,
+        composed_all: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+        allow_empty_column: bool,
+        moved_table: Option<&crate::model::table::Table>,
+    ) -> bool {
+        if st.col_count != 1 || (!allow_empty_column && st.current_items.is_empty()) {
             return false;
         }
         if st.pre_emitted_host_paras.contains(&para_idx) {
@@ -40,7 +118,23 @@ impl TypesetEngine {
             .map(|a| a.width)
             .unwrap_or(st.layout.body_area.width);
         let host_fmt = self.format_paragraph(para, composed_all.get(para_idx), styles, Some(col_w));
-        let host_lines = host_fmt.line_heights.len();
+        let all_lines = host_fmt.line_heights.len();
+        let stored_ladder = (st.profile.hwp5_stored_pagination_layout()
+            || st.profile.hwpx_stored_layout())
+            && !st.profile.session_edited()
+            && !para.stored_text_partition_is_dirty()
+            && para.line_segs.len() == all_lines
+            && para.line_segs.iter().all(|seg| !is_synthetic_line_seg(seg));
+        let stored_rewind = moved_table.filter(|_| stored_ladder).and_then(|table| {
+            let line = (1..all_lines).find(|&line| {
+                para.line_segs[line].vertical_pos < para.line_segs[line - 1].vertical_pos
+            })?;
+            let table_box = i64::from(table.outer_margin_top)
+                + i64::from(table.common.height)
+                + i64::from(table.outer_margin_bottom);
+            (i64::from(para.line_segs[line].vertical_pos) >= table_box).then_some(line)
+        });
+        let host_lines = stored_rewind.unwrap_or(all_lines);
         let host_h = host_fmt.line_advances_sum(0..host_lines);
         // [Task #1763] 저장 flow 로 같은 쪽 후보임이 확인된 경우와 동일하게, host
         // 줄 자체는 추가 안전마진 없이 본문 가용 높이로 판정한다.
@@ -52,7 +146,23 @@ impl TypesetEngine {
         // 표와 함께 다음 쪽으로 밀려 그 쪽 흐름표 위에 겹쳐 그려진다. 한글은 같은
         // 줄을 1031.2..1047.2 로 본문 하단(1046.9)을 0.3px 넘겨 놓는다 — 말미
         // 간격을 요구하지 않는다는 뜻이다. 누적(advance)은 종전대로 전량.
-        let host_fit = host_fmt.height_for_fit.min(host_h);
+        // [#8997] 글자가 없는(공백뿐인) host 줄은 그린 높이가 없어 쪽 아래 띠와 겹치지 않는다
+        // (한/글 쪽 아래 판정은 줄 상자가 아니라 그린 글자 아래끝). 줄 전진은 그대로 소비한다
+        // (1543000-202100035 s2 pi893: 공백 한 칸 host 줄 [710.7, 725.0] 이 89쪽에 남고 뒤 빈
+        // 문단 pi894 저장 vpos 55334 = host 53304 + 줄 하나).
+        let host_fit = if !para_has_non_whitespace_text(para) {
+            0.0
+        } else if stored_rewind.is_some() {
+            host_h
+                - host_fmt
+                    .line_spacings
+                    .get(host_lines.saturating_sub(1))
+                    .copied()
+                    .unwrap_or(0.0)
+                    .max(0.0)
+        } else {
+            host_fmt.height_for_fit.min(host_h)
+        };
         if host_lines == 0 || st.current_height + host_fit > st.available_height() {
             return false;
         }
@@ -63,6 +173,12 @@ impl TypesetEngine {
         });
         st.advance_flow_by(host_h);
         st.mark_pre_emitted_host(para_idx);
+        if stored_rewind.is_some() {
+            // 되감긴 줄은 넘긴 표 아래에서 시작한다. 이 쪽에 남은 앞 줄 높이는 표 쪽의 오프셋
+            // 감액(#2015)·쪽 경계 오프셋 소진 판정 근거가 아니다(#9060 과 같은 계약).
+            st.record_pre_emitted_host_tail(para_idx, (host_lines, all_lines));
+            return true;
+        }
         // [#2015] vert_offset 이중계상 보정용 host 높이 기록.
         let host_trailing_spacing = host_fmt
             .line_spacings
@@ -85,10 +201,18 @@ impl TypesetEngine {
         paragraphs_all: &[Paragraph],
         composed_all: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
+        allow_empty_column: bool,
     ) {
         if para_has_visible_text(para)
             || !crate::renderer::para_has_no_stored_line_segs(para)
-            || !self.pre_emit_deferred_host_lines(st, para_idx, para, composed_all, styles)
+            || !self.pre_emit_deferred_host_lines(
+                st,
+                para_idx,
+                para,
+                composed_all,
+                styles,
+                allow_empty_column,
+            )
         {
             return;
         }
@@ -195,19 +319,7 @@ impl TypesetEngine {
                 break;
             }
             if let Some(host_vpos) = host_stored {
-                if next.stored_text_partition_is_dirty()
-                    || next.line_segs.is_empty()
-                    || next.line_segs.iter().any(is_synthetic_line_seg)
-                {
-                    break;
-                }
-                let band_top = host_vpos.saturating_add(v_off);
-                let first = next.line_segs[0].vertical_pos;
-                let last = next.line_segs.last().expect("저장 줄");
-                // 저장 사다리가 이 문단을 host 뒤, 개체 띠 위에 두었을 때만 채운다.
-                if first <= host_vpos
-                    || last.vertical_pos.saturating_add(last.line_height) > band_top
-                {
+                if !stored_paragraph_fits_float_gap(next, host_vpos, v_off) {
                     break;
                 }
             } else if !crate::renderer::para_has_no_stored_line_segs(next)
@@ -289,4 +401,35 @@ impl TypesetEngine {
         st.mark_prefilled_paragraph(next_idx);
         true
     }
+}
+
+/// 저장 글줄 끝이 원본 호스트 뒤, 자리차지 표의 위끝 앞에 속하는지 확인한다.
+pub(in crate::renderer::typeset) fn stored_paragraph_fits_float_gap(
+    paragraph: &Paragraph,
+    host_vpos: i32,
+    offset: i32,
+) -> bool {
+    if !paragraph.controls.is_empty()
+        || paragraph.column_type != ColumnBreakType::None
+        || paragraph.stored_text_partition_is_dirty()
+        || paragraph.cell_format_vpos_dirty
+        || paragraph.line_segs.iter().any(is_synthetic_line_seg)
+        || paragraph
+            .line_segs
+            .windows(2)
+            .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
+    {
+        return false;
+    }
+    paragraph
+        .line_segs
+        .first()
+        .zip(paragraph.line_segs.last())
+        .is_some_and(|(first, last)| {
+            first.vertical_pos > host_vpos
+                && !first.is_first_line_of_page()
+                && !first.is_first_line_of_column()
+                && last.vertical_pos.saturating_add(last.line_height)
+                    <= host_vpos.saturating_add(offset)
+        })
 }

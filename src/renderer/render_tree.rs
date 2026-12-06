@@ -6,7 +6,7 @@
 use serde::Serialize;
 use std::ops::{Deref, DerefMut};
 
-use super::composer::{legacy_hancom_product_display_text, CharOverlapInfo};
+use super::composer::CharOverlapInfo;
 use super::layout::CellContext;
 use super::shaping_publication::{
     HorizontalShapingPageSidecars, HorizontalShapingRunDecision, HorizontalShapingRunRange,
@@ -201,6 +201,9 @@ pub struct RenderNode {
     /// 표/셀의 BorderFill이 직접 생성한 배경. 셀 본문의 독립 도형과 구분한다.
     #[serde(skip)]
     pub(crate) table_background_paint: bool,
+    /// 본문 문단의 후행 채움 소유 글줄과 원본 밴드 끝. 독립 도형의 넘침과 구분한다.
+    #[serde(skip)]
+    pub(crate) paragraph_fill_owner: Option<(NodeId, f64)>,
     /// Source text clipping in absolute page pixels; not a layout height/cut.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paint_clip: Option<Vec<crate::model::text_clip::TextClipPath>>,
@@ -248,15 +251,42 @@ pub enum ControlCode {
 }
 
 impl RenderNode {
+    /// An empty paragraph may reserve a line for layout and the caret with no paint.
+    /// Preserve whitespace, display substitutions, and runs with their own decorations.
+    pub(crate) fn is_empty_text_carrier(&self) -> bool {
+        matches!(self.node_type, RenderNodeType::TextLine(_))
+            && !self.children.is_empty()
+            && self.children.iter().all(|child| {
+                matches!(&child.node_type, RenderNodeType::TextRun(run)
+                    if run.text.is_empty()
+                        && run.display_or_text().is_empty()
+                        && run.border_fill_id == 0
+                        && crate::model::color::char_shade(run.style.shade_color).is_none()
+                        && run.style.tab_leaders.is_empty())
+                    && child.children.is_empty()
+            })
+    }
+
+    /// 머리말·꼬리말·바탕쪽 부분 트리를 뺀다. 그 영역 표의 칸 글은 영역 문단 번호를 부모 문단으로
+    /// 가져, 같은 문단·컨트롤 번호의 본문 표 칸과 주소가 겹친다. 본문 칸 캐럿·상자 조회가 쓴다.
+    pub(crate) fn remove_page_areas(&mut self) {
+        self.children
+            .retain(|child| !child.node_type.is_page_area());
+        for child in &mut self.children {
+            child.remove_page_areas();
+        }
+    }
+
     pub fn new(id: NodeId, mut node_type: RenderNodeType, bbox: BoundingBox) -> Self {
         if let RenderNodeType::Image(image) = &mut node_type {
-            super::image_geometry::normalize_gif_crop(image);
+            super::image_geometry::normalize_bitmap_crop(image);
         }
         Self {
             cell_frame_paint: false,
             print_table_column_axes: None,
             source_inline_picture: false,
             table_background_paint: false,
+            paragraph_fill_owner: None,
             id,
             node_type,
             bbox,
@@ -522,6 +552,13 @@ pub enum RenderNodeType {
     RawSvg(RawSvgNode),
 }
 
+impl RenderNodeType {
+    /// 머리말·꼬리말·바탕쪽 영역 노드인지.
+    pub(crate) fn is_page_area(&self) -> bool {
+        matches!(self, Self::Header | Self::Footer | Self::MasterPage)
+    }
+}
+
 /// RawSvg/placeholder가 원본 문서 개체와 연결될 때 쓰는 상호작용 메타.
 #[derive(Debug, Clone, Serialize)]
 pub struct ObjectControlRef {
@@ -565,6 +602,9 @@ pub struct RawSvgNode {
     /// 장치에 맞춘 재생에 필요한 EMF 원문. 표시/선택용 JSON에는 싣지 않는다.
     #[serde(skip)]
     pub emf_source: Option<crate::emf::EmfReplaySource>,
+    /// 화면용 차트 모델과 함께 보존한 저장 OLE의 인쇄 장치 이미지.
+    #[serde(skip)]
+    pub(crate) print_emf_source: Option<crate::emf::EmfReplaySource>,
     /// 삽입할 SVG 조각 (유효한 `<g>...</g>` 또는 개별 요소)
     pub svg: String,
     /// 원본 개체 참조. OLE RawSvg 선택/속성 진입에 사용한다.
@@ -581,6 +621,7 @@ impl RawSvgNode {
     pub fn new(svg: String) -> Self {
         Self {
             emf_source: None,
+            print_emf_source: None,
             svg,
             control_ref: None,
             cell_context: None,
@@ -596,6 +637,7 @@ impl RawSvgNode {
     ) -> Self {
         Self {
             emf_source: None,
+            print_emf_source: None,
             svg,
             control_ref: Some(ObjectControlRef::ole(
                 section_index,
@@ -1011,6 +1053,9 @@ pub struct TextLineNode {
     /// Optional source ownership; ordinary body lines keep their existing JSON.
     #[serde(rename = "captionOwner", skip_serializing_if = "Option::is_none")]
     pub caption_owner: Option<CaptionOwner>,
+    /// 실제로 배치한 본문 줄의 문자 시작과 후행 간격(px). 저장 줄 재구성에 쓴다.
+    #[serde(skip)]
+    pub(crate) source_flow: Option<(usize, f64)>,
     /// 줄 높이 (px)
     pub line_height: f64,
     /// 베이스라인 위치 (줄 상단으로부터, px)
@@ -1030,6 +1075,7 @@ impl TextLineNode {
     pub fn new(line_height: f64, baseline: f64) -> Self {
         Self {
             caption_owner: None,
+            source_flow: None,
             line_height,
             baseline,
             section_index: None,
@@ -1054,6 +1100,7 @@ impl TextLineNode {
             line_index: None,
             vpos: None,
             caption_owner: None,
+            source_flow: None,
         }
     }
 
@@ -1074,6 +1121,7 @@ impl TextLineNode {
             line_index: Some(line_index),
             vpos: Some(vpos),
             caption_owner: None,
+            source_flow: None,
         }
     }
 }
@@ -1169,9 +1217,24 @@ impl TextRunNode {
         let suffix_style = self.style.for_text_fragment(tab + 1);
         let suffix_positions = super::layout::compute_char_positions(&suffix, &suffix_style);
         let suffix_width = *suffix_positions.last()?;
-        // 앞의 공백과 뒤 공백도 자연 전진을 갖는다. 요청 폭이 이보다 작으면
-        // 음수 탭이나 공백 절단 대신 최소 점유 폭을 같은 배열·bbox에 보존한다.
-        let width = requested_width.max(positions[tab] + suffix_width);
+        // 탭 앞의 말미 공백은 다음 블록의 원점까지 남은 폭을 나눠 쓴다.
+        // 앞선 잉크와 탭 뒤 공백의 위치는 그대로 보존한다.
+        let blank_start = chars[..tab]
+            .iter()
+            .rposition(|ch| !matches!(*ch, ' ' | '\u{2007}'))
+            .map_or(0, |index| index + 1);
+        let blank_origin = positions[blank_start];
+        let blank_end = requested_width - suffix_width;
+        let width = if blank_end >= blank_origin && blank_end < positions[tab] {
+            let scale = (blank_end - blank_origin) / (positions[tab] - blank_origin);
+            for position in &mut positions[blank_start..tab] {
+                *position = blank_origin + (*position - blank_origin) * scale;
+            }
+            positions[tab] = blank_end;
+            requested_width
+        } else {
+            requested_width.max(positions[tab] + suffix_width)
+        };
         let tab_end = width - suffix_width;
         if !tab_end.is_finite() || tab_end < positions[tab] {
             return None;
@@ -1355,6 +1418,10 @@ pub struct ShapeTransform {
     /// 흐름·선택 bbox는 유지하고 모든 paint 소비자가 같은 잉크 상자를 구한다.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image_frame_ratio: Option<[f64; 2]>,
+    /// 한/글 개체 속성의 가로·세로 기울이기. 원래 크기로 그린 도형을 쪽 공간에서 옮기는
+    /// 아핀 행렬 `[a, b, c, d, e, f]`이며, paint 단계가 공통 변환 묶음으로 내린다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skew: Option<[f64; 6]>,
 }
 
 impl ShapeTransform {
@@ -1729,6 +1796,8 @@ pub struct ImageNode {
     /// None은 효과 없음, Some(0)은 명시적인 0 반경이며 무효과 노드의 JSON은 유지한다.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub soft_edge_radius_hu: Option<f64>,
+    #[serde(skip_serializing)]
+    pub outer_shadow: Option<crate::model::image::PictureOuterShadow>,
     /// 텍스트 흐름 wrap 모드 (Task #516, 다층 레이어 분리용).
     /// `None` 또는 `Some(Square/TopAndBottom/Tight/Through)` 는 본문 layer 에 포함되고,
     /// `Some(BehindText)` / `Some(InFrontOfText)` 는 overlay layer 로 분리 후보.
@@ -1801,8 +1870,9 @@ impl ImageNode {
     /// #8957의 한컴 2024 Print는 정상 그림과 같은 페이지의 미해결 연결 그림만 비운다.
     /// 경로·배치 공간은 보존하고, 실제 바이트가 공급되면 연결 그림도 정상 인쇄한다.
     /// 외부 데이터의 디코딩 실패나 채우기 이미지까지 이 계약으로 확대하지 않는다.
-    pub(crate) fn is_nonprinting_picture_placeholder(&self) -> bool {
+    pub(crate) fn is_nonprinting_picture(&self) -> bool {
         self.is_missing_picture()
+            || crate::renderer::image_resolver::nonprinting_source_picture(self)
             || (self.fill_mode.is_none()
                 && self.external_path.is_some()
                 && self.data.as_deref().is_none_or(<[u8]>::is_empty))
@@ -1852,6 +1922,7 @@ impl ImageNode {
             contrast: 0,
             opacity: 1.0,
             soft_edge_radius_hu: None,
+            outer_shadow: None,
             text_wrap: None,
             external_path: None,
             header_footer_ref: None,
@@ -1928,6 +1999,9 @@ pub struct GroupNode {
     pub para_index: Option<usize>,
     /// 문단 내 컨트롤 인덱스
     pub control_index: Option<usize>,
+    /// 묶음을 소유한 셀 문단의 경로. Studio에서 묶음과 자식 글상자를 구분한다.
+    #[serde(skip)]
+    pub cell_context: Option<CellContext>,
 }
 
 /// 각주/미주 내부에 있는 컨트롤의 원본 위치.
@@ -2163,6 +2237,8 @@ pub struct PageLayoutContext {
     next_id: NodeId,
     /// 인라인 Shape 좌표 맵: (section, para, control, cell_path) → (x, y)
     inline_shape_positions: std::collections::HashMap<InlineShapeKey, (f64, f64)>,
+    /// 셀에서 나중에 그릴 인라인 그림의 왼쪽 잉크 경계. (출력한 글줄 ID, 원본 개체 번호).
+    deferred_picture_offsets: std::collections::HashMap<(NodeId, usize), f64>,
     /// 페이지 인덱스. 재귀가 페인트 root 의 `PageNode` 에서 읽던 값 (#4277).
     page_index: u32,
     /// 페이지 bbox. 재귀가 페인트 root 의 bbox 에서 읽던 값 — 레이아웃 도중 불변이다.
@@ -2171,6 +2247,10 @@ pub struct PageLayoutContext {
     horizontal_shaping_sidecars: HorizontalShapingPageSidecars,
     /// Q4-D2 bounded HWP5 vertical table-cell owners. Paint publication is D3-only.
     vertical_shaping_sidecars: VerticalShapingPageSidecars,
+    /// 칸 clip 밖에 놓이는 개체와 원본의 앞뒤 배치.
+    cell_overlay_nodes: std::collections::HashMap<NodeId, crate::model::shape::TextWrap>,
+    /// 기본 글꼴을 쓰는 2020 꼬리말 쪽번호와 논리 아래쪽 여백.
+    pub(crate) implicit_print_footer_number: Option<(NodeId, f64)>,
 }
 
 impl PageLayoutContext {
@@ -2179,11 +2259,42 @@ impl PageLayoutContext {
         Self {
             next_id: 1,
             inline_shape_positions: std::collections::HashMap::new(),
+            deferred_picture_offsets: std::collections::HashMap::new(),
             page_index,
             page_bbox: BoundingBox::new(0.0, 0.0, width, height),
             horizontal_shaping_sidecars: HorizontalShapingPageSidecars::default(),
             vertical_shaping_sidecars: VerticalShapingPageSidecars::default(),
+            cell_overlay_nodes: std::collections::HashMap::new(),
+            implicit_print_footer_number: None,
         }
+    }
+
+    pub(crate) fn mark_cell_overlay_node(
+        &mut self,
+        id: NodeId,
+        wrap: crate::model::shape::TextWrap,
+    ) {
+        self.cell_overlay_nodes.insert(id, wrap);
+    }
+
+    /// 종이·쪽 기준 도형의 ‘글 뒤’는 표 배경·괘선보다 먼저, 나머지는 완성된 표 위에 그린다.
+    /// 같은 층의 순서와 칸 안에 속한 그림의 그리기 순서는 보존한다.
+    pub(crate) fn order_cell_overlay_nodes(&self, table_node: &mut RenderNode) {
+        if self.cell_overlay_nodes.is_empty()
+            || !table_node
+                .children
+                .iter()
+                .any(|child| self.cell_overlay_nodes.contains_key(&child.id))
+        {
+            return;
+        }
+        table_node
+            .children
+            .sort_by_key(|child| match self.cell_overlay_nodes.get(&child.id) {
+                Some(crate::model::shape::TextWrap::BehindText) => 0,
+                None => 1,
+                Some(_) => 2,
+            });
     }
 
     /// 페이지 인덱스
@@ -2269,6 +2380,34 @@ impl PageLayoutContext {
     /// 인라인 Shape 좌표 전체 참조 (hitTest용)
     pub fn inline_shape_positions(&self) -> &std::collections::HashMap<InlineShapeKey, (f64, f64)> {
         &self.inline_shape_positions
+    }
+
+    pub(crate) fn defer_picture_left(&mut self, line: &RenderNode, control: usize, left: f64) {
+        self.deferred_picture_offsets
+            .insert((line.id, control), left - line.bbox.x);
+    }
+
+    pub(crate) fn take_cell_picture_left(
+        &mut self,
+        cell: &RenderNode,
+        section: usize,
+        paragraph: usize,
+        control: usize,
+    ) -> Option<f64> {
+        if self.deferred_picture_offsets.is_empty() {
+            return None;
+        }
+        cell.children.iter().rev().find_map(|node| {
+            let RenderNodeType::TextLine(line) = &node.node_type else {
+                return None;
+            };
+            if line.section_index != Some(section) || line.para_index != Some(paragraph) {
+                return None;
+            }
+            self.deferred_picture_offsets
+                .remove(&(node.id, control))
+                .map(|offset| node.bbox.x + offset)
+        })
     }
 
     /// 새 노드 ID 할당
@@ -2484,37 +2623,6 @@ impl PageRenderTree {
         self.frame.next_id()
     }
 
-    /// 한컴 PDF가 현대 글리프로 인쇄하는 닫힌 레거시 제품명 어휘를 최종 화면
-    /// 문자열에만 투영한다.
-    ///
-    /// 본문은 composer에서 이미 처리하지만, 표 셀·머리말처럼 `TextRunNode`를
-    /// 직접 만드는 경로는 composer를 거치지 않는다. 렌더 트리 완성 뒤 한 번
-    /// 순회하면 두 경로가 같은 표시 계약을 지키면서도 `text`/offset은 원문대로
-    /// 보존한다. 일반 옛한글이나 CharOverlap 런은 건드리지 않는다.
-    pub(crate) fn apply_legacy_hancom_product_display_projection(&mut self) {
-        fn visit(node: &mut RenderNode) {
-            if let RenderNodeType::TextRun(run) = &mut node.node_type {
-                if run.char_overlap.is_none() {
-                    // PUA `U+F53A`처럼 실제 옛한글을 display_text에서 `ᄒᆞᆫ`으로
-                    // 확장한 경우는 product convention이 아니다. raw model text에
-                    // 닫힌 제품명이 있을 때만 기존 화면 문자열(있다면 PUA 확장본)을
-                    // 다시 투영한다.
-                    if legacy_hancom_product_display_text(&run.text).is_some() {
-                        let source = run.display_or_text();
-                        if let Some(display) = legacy_hancom_product_display_text(source) {
-                            run.display_text = Some(display);
-                        }
-                    }
-                }
-            }
-            for child in &mut node.children {
-                visit(child);
-            }
-        }
-
-        visit(&mut self.root);
-    }
-
     /// 동일 `bin_data_id` 를 가진 ImageNode 가 세로로 인접 겹칠 때,
     /// 트리 순서상 먼저 그려지는 (z 가 작은) 쪽의 bbox/crop 을 위에 덮는
     /// (z 가 큰) 쪽의 top 까지 축소한다.
@@ -2718,95 +2826,6 @@ mod tests {
         let mut tree = PageRenderTree::new(0, 793.7, 1122.5);
         assert_eq!(tree.next_id(), 1);
         assert_eq!(tree.next_id(), 2);
-    }
-
-    #[test]
-    fn legacy_hancom_product_projection_covers_direct_text_runs_only() {
-        fn text_run(id: NodeId, text: &str) -> RenderNode {
-            RenderNode::new(
-                id,
-                RenderNodeType::TextRun(TextRunNode {
-                    text: text.to_owned(),
-                    style: TextStyle::default(),
-                    char_shape_id: None,
-                    para_shape_id: None,
-                    section_index: None,
-                    para_index: None,
-                    char_start: None,
-                    cell_context: None,
-                    is_para_end: false,
-                    is_line_break_end: false,
-                    rotation: 0.0,
-                    is_vertical: false,
-                    char_overlap: None,
-                    border_fill_id: 0,
-                    baseline: 0.0,
-                    field_marker: FieldMarkerType::None,
-                    layout_positions: None,
-                    display_text: None,
-                }),
-                BoundingBox::new(0.0, 0.0, 1.0, 1.0),
-            )
-        }
-
-        let mut tree = PageRenderTree::new(0, 100.0, 100.0);
-        let product_id = tree.next_id();
-        tree.root.children.push(text_run(product_id, "ᄒᆞᆫ글 97"));
-        let general_old_hangul_id = tree.next_id();
-        tree.root
-            .children
-            .push(text_run(general_old_hangul_id, "ᄒᆞᆫ겨울은 일반 옛한글이다"));
-
-        tree.apply_legacy_hancom_product_display_projection();
-
-        let RenderNodeType::TextRun(product) = &tree.root.children[0].node_type else {
-            panic!("expected product text run");
-        };
-        assert_eq!(product.text, "ᄒᆞᆫ글 97", "원문/offset 공간은 보존한다");
-        assert_eq!(product.display_text.as_deref(), Some("한글 97"));
-
-        let RenderNodeType::TextRun(general_old_hangul) = &tree.root.children[1].node_type else {
-            panic!("expected general old-Hangul text run");
-        };
-        assert_eq!(general_old_hangul.display_text, None);
-    }
-
-    #[test]
-    fn legacy_hancom_product_projection_does_not_rewrite_pua_old_hangul() {
-        let mut tree = PageRenderTree::new(0, 100.0, 100.0);
-        let id = tree.next_id();
-        tree.root.children.push(RenderNode::new(
-            id,
-            RenderNodeType::TextRun(TextRunNode {
-                text: "\u{f53a}글".to_owned(),
-                style: TextStyle::default(),
-                char_shape_id: None,
-                para_shape_id: None,
-                section_index: None,
-                para_index: None,
-                char_start: None,
-                cell_context: None,
-                is_para_end: false,
-                is_line_break_end: false,
-                rotation: 0.0,
-                is_vertical: false,
-                char_overlap: None,
-                border_fill_id: 0,
-                baseline: 0.0,
-                field_marker: FieldMarkerType::None,
-                layout_positions: None,
-                display_text: Some("ᄒᆞᆫ글".to_owned()),
-            }),
-            BoundingBox::new(0.0, 0.0, 1.0, 1.0),
-        ));
-
-        tree.apply_legacy_hancom_product_display_projection();
-
-        let RenderNodeType::TextRun(pua_old_hangul) = &tree.root.children[0].node_type else {
-            panic!("expected PUA old-Hangul text run");
-        };
-        assert_eq!(pua_old_hangul.text, "\u{f53a}글");
-        assert_eq!(pua_old_hangul.display_text.as_deref(), Some("ᄒᆞᆫ글"));
     }
 
     #[test]

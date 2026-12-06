@@ -108,6 +108,8 @@ pub struct ChartPartEntry {
 /// 1-pass 스캔으로 구축되는 직렬화 컨텍스트.
 #[derive(Debug)]
 pub struct SerializeContext {
+    /// HWP5 before 5.0.1.6 uses measured legacy BMP codes in paragraph text.
+    pub(super) legacy_body_symbols: bool,
     pub char_shape_ids: IdPool<u32>,
     pub para_shape_ids: IdPool<u16>,
     pub border_fill_ids: IdPool<u16>,
@@ -175,6 +177,8 @@ pub struct SerializeContext {
     pub line_segs_on_hwpx_axis: bool,
     /// 새 HWP5 계보 산출물은 실제 방출된 문단의 제어 슬롯을 함께 센다.
     pub line_segs_on_paragraph_axis: bool,
+    /// 지금 쓰는 구역 본문의 줄 위치 좌표계. `write_section` 이 구역마다 새로 둔다.
+    pub(crate) body_uses_source_frames: bool,
     /// 이번 HWPX 산출물에서 발생한 사용자 내용 손실 (#4430).
     ///
     /// ID 풀과 마찬가지로 한 번의 직렬화 생명주기에만 속하며, 완료 시 바이트와 함께
@@ -187,9 +191,11 @@ pub struct SerializeContext {
 impl Default for SerializeContext {
     fn default() -> Self {
         Self {
+            legacy_body_symbols: false,
             char_shape_ids: IdPool::default(),
             line_segs_on_hwpx_axis: false,
             line_segs_on_paragraph_axis: false,
+            body_uses_source_frames: false,
             para_shape_ids: IdPool::default(),
             border_fill_ids: IdPool::default(),
             tab_pr_ids: IdPool::default(),
@@ -234,7 +240,10 @@ impl SerializeContext {
     where
         S::Error: std::fmt::Display,
     {
-        let mut ctx = Self::default();
+        let mut ctx = Self {
+            legacy_body_symbols: doc.uses_legacy_body_symbols(),
+            ..Self::default()
+        };
         ctx.char_shape_ids.reservation = reservation.clone();
         ctx.para_shape_ids.reservation = reservation.clone();
         ctx.border_fill_ids.reservation = reservation.clone();
@@ -328,10 +337,9 @@ impl SerializeContext {
         // 순번(i+1) 명명은 링크 항목으로 id 에 구멍이 있는 문서(#1891 73504)에서
         // 이름과 id 가 어긋나 재파스 그림 참조가 엉킨다.
         for (index, bd) in doc.bin_data_content.iter().enumerate() {
-            // HWP5 연결 레코드 자리 항목은 BinData 가 아니다 — 아래 bin_data_list 루프가
+            // 연결 레코드 자리 항목은 BinData 가 아니다 — 아래 bin_data_list 루프가
             // 외부 참조로 처리한다.
-            if crate::model::bin_data::is_hwp5_link_slot(bd, doc.doc_info.bin_data_list.get(index))
-            {
+            if crate::model::bin_data::is_link_slot(bd, doc.doc_info.bin_data_list.get(index)) {
                 continue;
             }
             // [#3546] OOXML 차트 파트(HWPX 파서가 60000+N 으로 주입)는 BinData 가
@@ -483,6 +491,31 @@ impl SerializeContext {
                 .reserve_map(&mut ctx.bin_seq_to_storage, 1)
                 .map_err(context_error)?;
             ctx.bin_seq_to_storage.insert(seq, link_id);
+        }
+
+        // [#9896] 편집으로 넣은 그림의 `bin_data_id` 는 `bin_data_content` 위치다
+        // (`register_embedded_bin_data`). HWPX 파서는 차트 파트(60000+N)를 목록 끝에
+        // `bin_data_list` 항목 없이 붙이므로, 첫 차트 파트부터는 위치와 위 순번 축이
+        // 어긋난다. 그 구간은 렌더러(`content_index`)처럼 그 위치 칸의 storage id 로 잇는다.
+        // 차트 파트 앞은 두 축이 같아 그대로 둔다.
+        let first_chart = doc
+            .bin_data_content
+            .iter()
+            .position(|bd| bd.extension == "ooxml_chart" && bd.id > 60000);
+        if let Some(first_chart) = first_chart {
+            for (i, bd) in doc.bin_data_content.iter().enumerate().skip(first_chart) {
+                let Ok(seq) = u16::try_from(i + 1) else {
+                    break;
+                };
+                if !ctx.bin_data_map.contains_key(&bd.id) {
+                    continue;
+                }
+                let additional = usize::from(!ctx.bin_seq_to_storage.contains_key(&seq));
+                storage
+                    .reserve_map(&mut ctx.bin_seq_to_storage, additional)
+                    .map_err(context_error)?;
+                ctx.bin_seq_to_storage.insert(seq, bd.id);
+            }
         }
 
         ctx.check_storage()?;

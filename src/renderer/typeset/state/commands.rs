@@ -352,9 +352,32 @@ impl TypesetState {
     pub(in crate::renderer::typeset) fn mark_pre_emitted_host(&mut self, index: usize) {
         self.data.pre_emitted_host_paras.insert(index);
     }
+    /// 저장 되감김 앞 줄만 이월 전 쪽에 낸 호스트의 남은 줄 범위를 기록한다(#9698).
+    pub(in crate::renderer::typeset) fn record_pre_emitted_host_tail(
+        &mut self,
+        index: usize,
+        lines: (usize, usize),
+    ) {
+        self.data.pre_emitted_host_tails.insert(index, lines);
+    }
+    /// 이월한 표를 놓은 뒤 낼 호스트의 남은 줄 범위를 꺼낸다(#9698).
+    pub(in crate::renderer::typeset) fn take_pre_emitted_host_tail(
+        &mut self,
+        index: usize,
+    ) -> Option<(usize, usize)> {
+        self.data.pre_emitted_host_tails.remove(&index)
+    }
     /// 같은 호출이 이 쪽에 낸 호스트 글줄을 거둘 때 그 기록을 함께 지운다(#8652).
     pub(in crate::renderer::typeset) fn retract_pre_emitted_host(&mut self, index: usize) {
         self.data.pre_emitted_host_paras.remove(&index);
+        self.data.pre_emitted_host_tails.remove(&index);
+        self.data.pre_emitted_host_heights.remove(&index);
+        self.data.pre_emitted_host_content_heights.remove(&index);
+    }
+    /// [#9060] 호스트 글줄은 앞 쪽에 남고 표만 다음 쪽으로 넘어갈 때, 그 글줄 높이는 표 쪽의
+    /// 오프셋 감액(#2015)·쪽 경계 오프셋 소진(#6143) 판정 근거가 아니다. 선방출 표시는 남겨
+    /// 같은 글줄을 다시 내지 않게 하고 높이 기록만 지운다.
+    pub(in crate::renderer::typeset) fn forget_pre_emitted_host_height(&mut self, index: usize) {
         self.data.pre_emitted_host_heights.remove(&index);
         self.data.pre_emitted_host_content_heights.remove(&index);
     }
@@ -533,6 +556,22 @@ impl TypesetState {
         Ok(())
     }
 
+    /// 전폭으로 돌아온 빈 줄은 fit에서 쓴 높이·간격을 지키고, 예전 어울림 차선을 해제한다.
+    pub(in crate::renderer::typeset) fn record_square_blank_body_row<S: crate::storage::Storage>(
+        &mut self,
+        index: usize,
+        composed: &crate::renderer::composer::ComposedParagraph,
+        body_box: std::ops::Range<i32>,
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        let mut body_row = crate::storage::try_clone(composed, storage)?;
+        body_row.lines[0].column_start = body_box.start;
+        body_row.lines[0].segment_width = body_box.end - body_box.start;
+        storage.insert_map(&mut self.data.computed_paragraphs, index, body_row)?;
+        self.data.current_column_wrap_anchors.remove(&index);
+        Ok(())
+    }
+
     pub(in crate::renderer::typeset) fn discard_pending_paragraph_origins(&mut self) {
         self.data.pending_paragraph_origins.clear();
     }
@@ -653,6 +692,11 @@ impl TypesetState {
         self.data.wrap_around_sw = -1;
         self.data.wrap_around_any_seg = false;
         self.data.wrap_around_derived_band = false;
+        self.data.wrap_around_stored_flow = false;
+    }
+    /// 표 배치가 host 줄만 전진시켰다. 이 host 가 여는 밴드 옆의 문단은 흡수하지 않는다.
+    pub(in crate::renderer::typeset) fn record_stored_flow_wrap_host(&mut self, para_index: usize) {
+        self.data.stored_flow_wrap_host = Some(para_index);
     }
     pub(in crate::renderer::typeset) fn arm_control_wrap(
         &mut self,
@@ -666,6 +710,7 @@ impl TypesetState {
         self.data.wrap_around_table_para = para_index;
         self.data.wrap_around_any_seg = any_segment;
         self.data.wrap_around_derived_band = false;
+        self.data.wrap_around_stored_flow = self.data.stored_flow_wrap_host == Some(para_index);
     }
     pub(in crate::renderer::typeset) fn protect_current_ladder_floor(&mut self) {
         self.data.ladder_band_floor = self.data.ladder_band_floor.max(self.data.current_height);
@@ -952,6 +997,9 @@ impl TypesetState {
         self.data.next_para_lane_probe = lane_probe;
         self.data.next_para_is_empty_float_table_anchor = empty_float;
         self.data.next_para_is_plain_text = plain_text;
+    }
+    pub(in crate::renderer::typeset) fn observe_stored_empty_line_ladder(&mut self, keeps: bool) {
+        self.data.stored_ladder_keeps_empty_line = keeps;
     }
     pub(in crate::renderer::typeset) fn enter_column_definition(&mut self, count: u16) {
         self.data.col_count = count;

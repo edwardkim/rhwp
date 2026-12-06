@@ -1,0 +1,114 @@
+{
+  "source": "b454cc204a2313ddbf70f38b4df6a2c14e763137",
+  "nativeSha256": "4a57c97875fbfde6b6c12c9151deadfb4a953eb53dc07f772c808a0c79c45ec9",
+  "legacyPicture": {
+    "producer": "rhwp v0.9.1 macOS arm64 release",
+    "producerTagCommit": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
+    "inputSha256": "d2712a8a26a7a93da9128493c23aa87ca67ffcc8a80b83d751f24645941b3431",
+    "originalStreams": {
+      "BinData/BIN0001.png": "b1ff9c8ea3a780bad09b346c423d2d0e46815926879b18e841d928376a946640",
+      "BinData/BIN0002.png": "fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679"
+    },
+    "previousReleaseAfterDeletionStreams": {
+      "BinData/BIN0001.png": "b1ff9c8ea3a780bad09b346c423d2d0e46815926879b18e841d928376a946640",
+      "BinData/BIN0002.png": "fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679"
+    },
+    "candidateSaveReopen": [
+      {
+        "round": 1,
+        "fileSha256": "2b4334b6534b0358c32d16ca37aaa4724a9511b2d15f37877e4941d25e1f3201",
+        "pages": 1,
+        "pictureSlots": [
+          1
+        ],
+        "streams": {
+          "BinData/BIN0002.png": "fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679"
+        }
+      },
+      {
+        "round": 2,
+        "fileSha256": "2b4334b6534b0358c32d16ca37aaa4724a9511b2d15f37877e4941d25e1f3201",
+        "pages": 1,
+        "pictureSlots": [
+          1
+        ],
+        "streams": {
+          "BinData/BIN0002.png": "fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679"
+        }
+      }
+    ],
+    "verifyEdit": {
+      "candidate": {
+        "diffCount": 1,
+        "identical": false
+      },
+      "previousRelease": {
+        "diffCount": 1,
+        "identical": false
+      },
+      "commonDifference": "paragraph 0 stored LineSeg count expected 1, actual 0"
+    },
+    "verifyResave": {
+      "diffCount": 0,
+      "identical": true
+    }
+  },
+  "corpus": [
+    {
+      "documentId": "156672807",
+      "inputSha256": "72346431c3118504a4885b5499fddfb2788ea267ea39910fd118d1253f6104e7",
+      "distribution": "1",
+      "encryptedEntries": 27,
+      "withoutPassword": {
+        "code": 1,
+        "message": "HWPX_DISTRIBUTION_UNSUPPORTED"
+      },
+      "withPassword": {
+        "code": 1,
+        "message": "HWPX_DISTRIBUTION_UNSUPPORTED"
+      }
+    },
+    {
+      "documentId": "156644057",
+      "inputSha256": "9fb48562758e3e0053b0bfa971452cba8c0de1805127e94c0e624d94a99ef2aa",
+      "distribution": "1",
+      "encryptedEntries": 25,
+      "withoutPassword": {
+        "code": 1,
+        "message": "HWPX_DISTRIBUTION_UNSUPPORTED"
+      },
+      "withPassword": {
+        "code": 1,
+        "message": "HWPX_DISTRIBUTION_UNSUPPORTED"
+      }
+    },
+    {
+      "documentId": "156560319",
+      "inputSha256": "c6d40109e0a51b46285e88db5adb5605580972dfe2a7b898c4566e8c5511bdf3",
+      "distribution": null,
+      "encryptedEntries": 77,
+      "withoutPassword": {
+        "code": 2,
+        "message": "비밀번호가 필요한"
+      },
+      "withPassword": {
+        "code": 1,
+        "message": "비밀번호가 일치하지"
+      }
+    },
+    {
+      "documentId": "156711328",
+      "inputSha256": "494dee1f67babd7b42902672a69242e4d7b1b95e069061e15d3a93e99e7974ee",
+      "distribution": "1",
+      "encryptedEntries": 23,
+      "withoutPassword": {
+        "code": 1,
+        "message": "HWPX_DISTRIBUTION_UNSUPPORTED"
+      },
+      "withPassword": {
+        "code": 1,
+        "message": "HWPX_DISTRIBUTION_UNSUPPORTED"
+      }
+    }
+  ]
+}

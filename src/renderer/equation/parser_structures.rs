@@ -24,6 +24,7 @@ impl EqParser {
     /// 행렬 파싱: MATRIX{a & b # c & d}
     pub(super) fn parse_matrix(&mut self, style: MatrixStyle) -> EqNode {
         let Some(end) = self.begin_structure_body(true) else {
+            self.missing_matrix_body |= self.document_terms && style == MatrixStyle::Plain;
             return EqNode::Matrix {
                 rows: vec![vec![]],
                 style,
@@ -89,6 +90,12 @@ impl EqParser {
 
         self.expect(TokenType::RBrace);
 
+        if self.document_terms
+            && !self.legacy_display
+            && rows.iter().flatten().any(owns_matrix_cell_separator)
+        {
+            return matrix_with_alignment_cells(rows, style);
+        }
         EqNode::Matrix { rows, style }
     }
 
@@ -162,5 +169,71 @@ impl EqParser {
         self.expect(TokenType::RBrace);
 
         EqNode::Pile { rows, align }
+    }
+}
+
+fn owns_matrix_cell_separator(cell: &EqNode) -> bool {
+    match cell.ungrouped() {
+        EqNode::EqAlign {
+            alignment_marks, ..
+        } => alignment_marks.iter().any(|marked| *marked),
+        EqNode::Row(terms) => terms.iter().any(owns_matrix_cell_separator),
+        _ => false,
+    }
+}
+
+/// 한컴은 행렬 칸을 이루는 EQALIGN의 &도 칸 경계로 소비한다.
+/// EQALIGN의 #은 같은 칸 안에서 줄을 나누고, 선언한 행렬의 칸을
+/// 모두 채운 뒤 남은 원소는 닫힌 행렬 뒤에 배치한다.
+fn matrix_with_alignment_cells(rows: Vec<Vec<EqNode>>, style: MatrixStyle) -> EqNode {
+    let row_count = rows.len();
+    let col_count = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let mut cells = rows.into_iter().flatten().flat_map(matrix_cell_parts);
+    let rows = (0..row_count)
+        .map(|_| cells.by_ref().take(col_count).collect())
+        .collect();
+    let matrix = EqNode::Matrix { rows, style };
+    EqNode::Row(std::iter::once(matrix).chain(cells).collect()).simplify()
+}
+
+fn matrix_cell_parts(cell: EqNode) -> Vec<EqNode> {
+    if !owns_matrix_cell_separator(&cell) {
+        return vec![cell];
+    }
+    let mut parts = Vec::new();
+    let mut current = Vec::new();
+    split_matrix_cell(cell, &mut parts, &mut current);
+    parts.push(EqNode::Row(current).simplify());
+    parts
+}
+
+fn split_matrix_cell(cell: EqNode, parts: &mut Vec<EqNode>, current: &mut Vec<EqNode>) {
+    match cell {
+        EqNode::Group(body) if owns_matrix_cell_separator(&body) => {
+            split_matrix_cell(*body, parts, current);
+        }
+        EqNode::Row(terms) => {
+            for term in terms {
+                split_matrix_cell(term, parts, current);
+            }
+        }
+        EqNode::EqAlign {
+            rows,
+            alignment_marks,
+        } if alignment_marks.iter().any(|marked| *marked) => {
+            for (index, ((left, right), marked)) in
+                rows.into_iter().zip(alignment_marks).enumerate()
+            {
+                if index > 0 {
+                    current.push(EqNode::Newline);
+                }
+                current.push(left);
+                if marked {
+                    parts.push(EqNode::Row(std::mem::take(current)).simplify());
+                    current.push(right);
+                }
+            }
+        }
+        other => current.push(other),
     }
 }

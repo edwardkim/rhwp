@@ -1,7 +1,7 @@
 use super::region_plan::SkiaRegionPlan;
 use skia_safe::{
     paint, png_encoder, surfaces, Canvas, Color, Font, FontMgr, FontStyle, Matrix, Paint,
-    PathBuilder, PathEffect, Picture, PictureRecorder, RRect, Rect, Shaper,
+    PathBuilder, PathEffect, Picture, PictureRecorder, RRect, Rect, Shaper, Typeface,
 };
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -14,10 +14,10 @@ use crate::model::style::UnderlineType;
 use crate::model::ColorRef;
 use crate::paint::replay_order::layer_node_has_replay_plane;
 use crate::paint::{
-    paint_op_replay_plane_with_layer, text_visual_replay_role, validate_text_variant_scope,
-    CacheHint, GlyphRunOrientation, GlyphRunReplayEligibility, LayerGlyphRunPaint, LayerNode,
-    LayerNodeKind, LayerOutputOptions, PageLayerTree, PaintOp, PaintReplayPlane, ResourceArena,
-    TextDecorationKind, TextVariantKind, TextVariantQuality, TextVisualReplayRole,
+    paint_op_replay_plane_with_layer, text_visual_replay_role, CacheHint, GlyphRunOrientation,
+    GlyphRunReplayEligibility, LayerGlyphRunPaint, LayerNode, LayerNodeKind, LayerOutputOptions,
+    PageLayerTree, PaintOp, PaintReplayPlane, ResourceArena, TextDecorationKind, TextVariantKind,
+    TextVariantQuality, TextVisualReplayRole,
 };
 use crate::renderer::layer_renderer::{
     is_bounded_vertical_hwp5_replay_candidate, LayerRasterRenderer, LayerRenderDiagnostics,
@@ -28,11 +28,14 @@ use crate::renderer::raster_pixels::{
     RasterPixelFormat, RasterPixels, RasterRegion, RasterRegionPixels,
 };
 use crate::renderer::render_tree::RenderLayerInfo;
-use crate::renderer::{svg_arc_to_beziers, LineStyle, PathCommand, ShapeStyle, StrokeDash};
+use crate::renderer::{
+    alpha_to_opacity, svg_arc_to_beziers, LineStyle, PathCommand, ShapeStyle, StrokeDash,
+};
 
 use super::cache::{
-    debug_key, debug_size, inline_resource_estimate, BoundedCache, NativeSkiaCacheStats,
-    ReplayCacheContext, DEFAULT_CACHE_BYTES, DEFAULT_CACHE_ENTRIES,
+    debug_key, debug_size, inline_resource_estimate, BoundedCache, CheckedReplayPreparation,
+    NativeSkiaCacheStats, ReplayCacheContext, ReplayPreparation, DEFAULT_CACHE_BYTES,
+    DEFAULT_CACHE_ENTRIES,
 };
 use super::diagnostics::ReplayDiagnostics;
 use super::equation_conv::{render_equation, EquationFonts};
@@ -175,13 +178,14 @@ pub fn native_skia_glyph_run_replay_proof(
     run: &LayerGlyphRunPaint,
     resources: &ResourceArena,
 ) -> NativeGlyphRunReplayProof {
-    prepare_native_glyph_run(run, resources, &FontMgr::default()).0
+    prepare_native_glyph_run(run, resources, &FontMgr::default(), None).0
 }
 
 fn prepare_native_glyph_run(
     run: &LayerGlyphRunPaint,
     resources: &ResourceArena,
     font_mgr: &FontMgr,
+    pdf_fonts: Option<&super::pdf_fonts::PdfFontCache>,
 ) -> (NativeGlyphRunReplayProof, Option<PreparedGlyph>) {
     let mut contract_reasons = BTreeSet::new();
     let mut construction_reasons = BTreeSet::new();
@@ -420,7 +424,7 @@ fn prepare_native_glyph_run(
 
     let contract_replayable = contract_reasons.is_empty();
     let prepared = if contract_replayable {
-        match construct_glyph_font(run, resources, font_mgr) {
+        match construct_glyph_font(run, resources, font_mgr, pdf_fonts) {
             Ok(prepared) => Some(prepared),
             Err(reasons) => {
                 construction_reasons.extend(reasons);
@@ -497,6 +501,7 @@ pub struct SkiaLayerRenderer {
     viewport_culling: bool,
     font_fallback_observer: Option<super::font_observation::FontFallbackObserver>,
     font_mgr: FontMgr,
+    pdf_fonts: Option<super::pdf_fonts::PdfFontCache>,
     text_shaper: OnceCell<Option<Shaper>>,
     /// 사용자 지정 경로의 family별 TTC face·스타일 catalog.
     /// SVG 의 `--font-path` 와 같은 패턴으로 ttfs 디렉토리의 한컴 전용 폰트 (HY견명조 등) 도 사용 가능.
@@ -516,6 +521,10 @@ pub struct SkiaLayerRenderer {
 }
 
 impl SkiaLayerRenderer {
+    pub(crate) fn system_font_families(&self) -> Vec<String> {
+        self.system_families.sorted_names()
+    }
+
     pub fn new() -> Self {
         // [perf] FontMgr::default() + collect_system_families() (시스템 폰트 family 전수
         // 열거) 는 페이지당 ~8ms 가 드는데, 프로세스(스레드) 내에서 불변이다. 매 렌더마다
@@ -533,6 +542,7 @@ impl SkiaLayerRenderer {
             viewport_culling: true,
             font_fallback_observer: None,
             font_mgr: font_mgr.clone(),
+            pdf_fonts: None,
             text_shaper: OnceCell::new(),
             custom_typefaces: TypefaceCatalog::default(),
             bundled_typefaces: TypefaceCatalog::default(),
@@ -549,6 +559,12 @@ impl SkiaLayerRenderer {
         })
     }
 
+    /// Use PDF-specific font programs only while recording a direct PDF.
+    pub(crate) fn for_pdf(mut self) -> Self {
+        self.pdf_fonts = Some(super::pdf_fonts::PdfFontCache::new());
+        self
+    }
+
     /// Bound each of the picture, glyph and image caches independently. Zero
     /// disables retention; replay and fallback policy remain unchanged.
     pub fn with_cache_limits(mut self, max_entries: usize, max_bytes: usize) -> Self {
@@ -558,9 +574,9 @@ impl SkiaLayerRenderer {
         self
     }
 
-    /// Cull only proven simple-shape bounds outside a raster canvas clip.
-    /// Unknown text, SVG, image/effect bounds and strict vector replay remain
-    /// fully replayed. Disable for direct pixel/counter comparison.
+    /// Cull proven simple-shape bounds outside a raster canvas clip. Screen
+    /// tiles can also skip an empty device clip, regardless of the contents.
+    /// Disable for direct pixel/counter comparison.
     pub fn with_viewport_culling(mut self, enabled: bool) -> Self {
         self.viewport_culling = enabled;
         self
@@ -604,20 +620,19 @@ impl SkiaLayerRenderer {
         }
     }
 
-    /// 이미 준비된 native renderer의 font inventory로 decision trace를 보강한다.
+    /// 준비된 native renderer의 명시 공급과 실제 플랫폼 문자 대체로 trace를 보강한다.
     ///
-    /// 이 호출은 새 font path를 읽거나 typeface를 적재하지 않는다. 호출자가
-    /// `with_font_paths`로 구성한 현재 snapshot을 그대로 관측한다.
+    /// 호출자의 font catalog나 문서 공급을 변경하지 않는다. 명시 후보에 글리프가
+    /// 없으면 paint와 같은 FontMgr의 문자별 시스템 typeface 선택을 관측한다.
     pub fn get_font_decision_trace(
         &self,
         core: &crate::document_core::DocumentCore,
         page_num: u32,
         options_json: &str,
     ) -> Result<String, crate::error::HwpError> {
-        let observe =
-            |requested: &str, character: char, bold: bool, italic: bool, source_ttf: bool| {
-                self.font_decision(requested, character, bold, italic, source_ttf)
-            };
+        let observe = |style: &crate::renderer::TextStyle, character: char| {
+            self.font_decision(style, character)
+        };
         core.get_font_decision_trace_with_native_observer(
             page_num,
             options_json,
@@ -679,48 +694,55 @@ impl SkiaLayerRenderer {
     }
 
     /// 기본 native Skia paint와 동일한 후보 사다리에서 문자별 typeface 결정을 읽는다.
-    /// 렌더링, surface 생성, font 파일 적재를 시작하지 않는다.
+    /// 렌더링·surface 생성·문서의 글꼴 공급 변경 없이 실제 플랫폼 문자 대체까지 관측한다.
     pub(crate) fn font_decision(
         &self,
-        requested: &str,
+        style: &crate::renderer::TextStyle,
         character: char,
-        bold: bool,
-        italic: bool,
-        source_ttf: bool,
     ) -> crate::renderer::font_decision::BackendDecision {
         use super::font_lookup::{
-            select_typeface_for_character, text_typeface_candidates_for_source,
+            font_style_for_text, resolve_typeface_for_character, text_typeface_candidates_for_style,
         };
 
-        let style = font_style_for_text(&crate::renderer::TextStyle {
-            font_family: requested.into(),
-            bold,
-            italic,
-            ..Default::default()
-        });
-        let (candidates, typefaces) = text_typeface_candidates_for_source(
+        let requested = crate::renderer::native_font_family_for_style(style);
+        let (mut candidates, typefaces) = text_typeface_candidates_for_style(
             &self.font_mgr,
             &self.system_families,
             &self.custom_typefaces,
             &self.bundled_typefaces,
-            requested,
             style,
-            source_ttf,
         );
-        let selected = select_typeface_for_character(&typefaces, character);
+        let selected = resolve_typeface_for_character(
+            &typefaces,
+            character,
+            &self.font_mgr,
+            font_style_for_text(style),
+            &self.custom_typefaces,
+            &self.bundled_typefaces,
+        );
+        if let Some(std::borrow::Cow::Owned(candidate)) = selected.as_ref() {
+            let family = candidate.typeface.family_name();
+            if !candidates.contains(&family) {
+                candidates.push(family);
+            }
+        }
         let mut failures = Vec::new();
-        if typefaces.is_empty() {
-            failures.push("nativeTypefaceUnavailable".into());
-        } else if selected.is_none() {
-            failures.push("nativeGlyphMissingAllCandidates".into());
+        if selected.is_none() {
+            if typefaces.is_empty() {
+                failures.push("nativeTypefaceUnavailable".into());
+            } else {
+                failures.push("nativeGlyphMissingAllCandidates".into());
+            }
         }
         crate::renderer::font_decision::BackendDecision {
             status: "complete".into(),
             certainty: "observed".into(),
-            requested: Some(requested.into()),
+            requested: Some(requested.into_owned()),
             candidates,
-            resolved: selected.map(|candidate| candidate.typeface.family_name()),
-            source: selected.map(|candidate| candidate.source.into()),
+            resolved: selected
+                .as_ref()
+                .map(|candidate| candidate.typeface.family_name()),
+            source: selected.as_ref().map(|candidate| candidate.source.into()),
             capabilities: vec![
                 "nativeTypefaceChainEnumerated".into(),
                 "nativeGlyphCoverageObserved".into(),
@@ -960,8 +982,14 @@ impl SkiaLayerRenderer {
                 canvas.scale((options.scale as f32, options.scale as f32));
             }
             let outer_setup_time = total_start.elapsed();
-            let replay =
-                self.render_page_to_canvas_with_options(canvas, tree, options.scale as f32, false)?;
+            let replay = self.render_page_to_canvas_with_options(
+                canvas,
+                tree,
+                options.scale as f32,
+                false,
+                None,
+                None,
+            )?;
 
             let encode_start = Instant::now();
             let image = surface.image_snapshot();
@@ -1062,8 +1090,25 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, fallback_raster_scale, true)
-            .map(|_| ())
+        self.render_pdf_page_to_canvas(canvas, tree, fallback_raster_scale, None)
+    }
+
+    pub(crate) fn render_pdf_page_to_canvas(
+        &self,
+        canvas: &Canvas,
+        tree: &PageLayerTree,
+        fallback_raster_scale: f32,
+        pdf_headings: Option<&crate::renderer::pdf::PdfHeadingTags>,
+    ) -> LayerRenderResult<()> {
+        self.render_page_to_canvas_with_options(
+            canvas,
+            tree,
+            fallback_raster_scale,
+            true,
+            None,
+            pdf_headings,
+        )
+        .map(|_| ())
     }
 
     /// Shared non-strict raster replay for immutable prepared-page snapshots.
@@ -1072,8 +1117,9 @@ impl SkiaLayerRenderer {
         canvas: &Canvas,
         tree: &PageLayerTree,
         scale: f32,
+        preparation: Option<&OnceCell<CheckedReplayPreparation>>,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, scale, false)
+        self.render_page_to_canvas_with_options(canvas, tree, scale, false, preparation, None)
             .map(|_| ())
     }
 
@@ -1083,33 +1129,42 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
         strict_resource_failures: bool,
+        preparation: Option<&OnceCell<CheckedReplayPreparation>>,
+        pdf_headings: Option<&crate::renderer::pdf::PdfHeadingTags>,
     ) -> LayerRenderResult<PageReplayOutput> {
         let setup_start = Instant::now();
-        validate_text_variant_scope(tree).map_err(|error| {
-            HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
-        })?;
         if !fallback_raster_scale.is_finite() || fallback_raster_scale <= 0.0 {
             return Err(HwpError::RenderError(format!(
                 "invalid Skia fallback raster scale: {fallback_raster_scale}"
             )));
         }
+        let skip_empty_clip = preparation.is_some()
+            && self.viewport_culling
+            && tree.profile == crate::paint::RenderProfile::Screen;
         let mut next_text_source_id = 0_u32;
         let diagnostics = RefCell::new(ReplayDiagnostics::new(tree));
         let cache_before = self.cache_stats();
         let image_before = self.image_cache.observations();
-        let culling = super::culling::CullingIndex::new(
-            &tree.root,
-            self.viewport_culling && !strict_resource_failures,
-        );
-        // Resource bytes are fingerprinted once per page, not once per group.
+        let local_preparation = OnceCell::new();
+        let preparation = preparation
+            .unwrap_or(&local_preparation)
+            .get_or_init(|| {
+                ReplayPreparation::new(tree, self.viewport_culling && !strict_resource_failures)
+            })
+            .as_ref()
+            .map_err(|error| {
+                HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
+            })?;
         let mut cache_context = ReplayCacheContext::new(
             tree,
             fallback_raster_scale,
             strict_resource_failures,
             canvas.image_info().color_type() != skia_safe::ColorType::Unknown,
             &diagnostics,
-            &culling,
+            preparation,
         );
+        cache_context.skip_empty_clip = skip_empty_clip;
+        cache_context.pdf_headings = pdf_headings;
         let matrix = canvas.local_to_device_as_3x3();
         if tree.profile == crate::paint::RenderProfile::Print
             && cache_context.raster_target
@@ -1150,6 +1205,9 @@ impl SkiaLayerRenderer {
                 &cache_context,
             )?;
         }
+        if pdf_headings.is_some() {
+            skia_safe::pdf::set_node_id(canvas, 0);
+        }
         let replay_time = replay_start.elapsed();
         let mut diagnostics = diagnostics.into_inner();
         diagnostics.finish_caches(
@@ -1179,7 +1237,12 @@ impl SkiaLayerRenderer {
         }
         let prepared = Rc::new(match op {
             PaintOp::GlyphRun { run, .. } => {
-                let (proof, prepared) = prepare_native_glyph_run(run, resources, &self.font_mgr);
+                let (proof, prepared) = prepare_native_glyph_run(
+                    run,
+                    resources,
+                    &self.font_mgr,
+                    self.pdf_fonts.as_ref(),
+                );
                 prepared.ok_or(NativeGlyphPreparationFailure::GlyphRunRejected(proof))?
             }
             PaintOp::GlyphOutline { outline, bbox, .. } => {
@@ -1210,7 +1273,13 @@ impl SkiaLayerRenderer {
         strict_resource_failures: bool,
         cache_context: &ReplayCacheContext<'_>,
     ) -> LayerRenderResult<()> {
-        if cache_context.culling.is_outside(node, canvas) {
+        // Skia has already applied the active clips and device transform.
+        // Keep reusable picture recording and its diagnostics independent of
+        // this optimization on the actual tile surface.
+        let empty_tile_clip = cache_context.skip_empty_clip
+            && canvas.is_clip_empty()
+            && canvas.image_info().color_type() != skia_safe::ColorType::Unknown;
+        if empty_tile_clip || cache_context.culling.is_outside(node, canvas) {
             let mut diagnostics = cache_context.diagnostics.borrow_mut();
             diagnostics.output.layer_nodes_culled =
                 diagnostics.output.layer_nodes_culled.saturating_add(1);
@@ -1259,7 +1328,10 @@ impl SkiaLayerRenderer {
             } else {
                 1.0
             });
-            paint.set_color(colorref_to_skia(style.stroke_color?, style.opacity as f32));
+            paint.set_color(colorref_to_skia(
+                style.stroke_color?,
+                alpha_to_opacity(style.stroke_alpha) as f32,
+            ));
             apply_dash(&mut paint, style.stroke_dash);
             floor_stroke_to_device(canvas, &mut paint, raster_target);
             Some(paint)
@@ -1273,7 +1345,10 @@ impl SkiaLayerRenderer {
             } else {
                 1.0
             });
-            paint.set_color(colorref_to_skia(style.color, 1.0));
+            paint.set_color(colorref_to_skia(
+                style.color,
+                alpha_to_opacity(style.alpha) as f32,
+            ));
             apply_dash(&mut paint, style.dash);
             if let Some(intervals) = &style.dash_pattern {
                 let intervals = intervals.iter().map(|v| *v as f32).collect::<Vec<_>>();
@@ -1353,17 +1428,21 @@ impl SkiaLayerRenderer {
             )
         };
         let equation_fonts = EquationFonts {
+            pdf_fonts: self.pdf_fonts.as_ref(),
             font_mgr: &self.font_mgr,
             system_families: &self.system_families,
             custom_typefaces: &self.custom_typefaces,
             bundled_typefaces: &self.bundled_typefaces,
         };
         let text_replay = SkiaTextReplay {
+            candidate_cache: cache_context.text_candidates,
+            pdf_fonts: self.pdf_fonts.as_ref(),
             canvas,
             font_fallback_observer: self.font_fallback_observer.as_ref(),
             raster_target: cache_context.raster_target,
             geometric_text: cache_context.raster_target && cache_context.geometric_text,
             hft_outline_enabled,
+            hft_outlines: cache_context.hft_outlines,
             font_mgr: &self.font_mgr,
             text_shaper: &self.text_shaper,
             custom_typefaces: &self.custom_typefaces,
@@ -1427,12 +1506,13 @@ impl SkiaLayerRenderer {
                     }
                     Ok::<(), HwpError>(())
                 };
-                let current_matrix = canvas.local_to_device_as_3x3();
-                let cache_key = (*cache_hint == CacheHint::StaticSubtree
+                let cache_entry = (*cache_hint == CacheHint::StaticSubtree
+                    && cache_context.pdf_headings.is_none()
                     && self.picture_cache.borrow().enabled())
                 .then_some(cache_context.seed)
                 .flatten()
                 .and_then(|seed| {
+                    let current_matrix = canvas.local_to_device_as_3x3();
                     debug_key(&(
                         seed,
                         node,
@@ -1442,8 +1522,10 @@ impl SkiaLayerRenderer {
                         current_matrix,
                         child_context.policy,
                     ))
+                    .map(|key| (key, current_matrix))
                 });
-                let cached = cache_key.and_then(|key| self.picture_cache.borrow_mut().get(key));
+                let cached =
+                    cache_entry.and_then(|(key, _)| self.picture_cache.borrow_mut().get(key));
                 if let Some(cached) = cached {
                     for report in cached.selection_updates {
                         cache_context
@@ -1465,12 +1547,17 @@ impl SkiaLayerRenderer {
                     *next_text_source_id = cached.next_text_source_id;
                     return Ok(());
                 }
-                let recording = cache_key.and_then(|key| {
+                let recording = cache_entry.and_then(|(key, current_matrix)| {
                     let inverse = current_matrix.invert()?;
                     let (bounds, _) = current_matrix.map_rect(cache_context.page_bounds);
-                    (bounds.is_finite() && !bounds.is_empty()).then_some((key, inverse, bounds))
+                    (bounds.is_finite() && !bounds.is_empty()).then_some((
+                        key,
+                        current_matrix,
+                        inverse,
+                        bounds,
+                    ))
                 });
-                if let Some((key, inverse_matrix, bounds)) = recording {
+                if let Some((key, current_matrix, inverse_matrix, bounds)) = recording {
                     let (update_start, rejection_start, dropped_start) = {
                         let diagnostics = cache_context.diagnostics.borrow();
                         (
@@ -1861,6 +1948,19 @@ impl SkiaLayerRenderer {
                         diagnostics.output.paint_ops_replayed =
                             diagnostics.output.paint_ops_replayed.saturating_add(1);
                     }
+                    if let Some(tags) = cache_context.pdf_headings {
+                        let source = match op {
+                            PaintOp::TextRun { source, .. } => source.as_ref(),
+                            PaintOp::GlyphRun { run, .. } => Some(&run.source),
+                            PaintOp::GlyphOutline { outline, .. } => Some(&outline.source),
+                            _ => None,
+                        };
+                        let node_id = source
+                            .and_then(|source| tags.get(&source.id.0))
+                            .copied()
+                            .unwrap_or(0);
+                        skia_safe::pdf::set_node_id(canvas, node_id);
+                    }
                     if !op.glyph_paint_transform_is_valid() {
                         return Err(crate::error::HwpError::RenderError(
                             "invalid glyph paint transform".to_string(),
@@ -2244,11 +2344,13 @@ impl SkiaLayerRenderer {
                             }
                             let mut builder = PathBuilder::new();
                             let mut current = (0.0, 0.0);
+                            let mut subpath_start = current;
                             for command in &path.commands {
                                 match *command {
                                     PathCommand::MoveTo(x, y) => {
                                         builder.move_to((x as f32, y as f32));
                                         current = (x, y);
+                                        subpath_start = current;
                                     }
                                     PathCommand::LineTo(x, y) => {
                                         builder.line_to((x as f32, y as f32));
@@ -2283,12 +2385,15 @@ impl SkiaLayerRenderer {
                                                     (x2 as f32, y2 as f32),
                                                     (ex as f32, ey as f32),
                                                 );
-                                                current = (ex, ey);
+                                            } else if let PathCommand::LineTo(ex, ey) = segment {
+                                                builder.line_to((ex as f32, ey as f32));
                                             }
                                         }
+                                        current = (x, y);
                                     }
                                     PathCommand::ClosePath => {
                                         builder.close();
+                                        current = subpath_start;
                                     }
                                 }
                             }
@@ -2498,25 +2603,32 @@ impl LayerRasterRenderer for SkiaLayerRenderer {
 }
 
 impl SkiaLayerRenderer {
+    fn output_font(&self, face: Typeface, size: f32) -> Font {
+        Font::new(
+            super::pdf_fonts::for_output(self.pdf_fonts.as_ref(), &self.font_mgr, face),
+            size,
+        )
+    }
+
     fn make_form_font(&self, size: f32) -> Font {
         let style = FontStyle::default();
         for family in FORM_CJK_FAMILIES {
             if let Some(tf) = match_supplied_family(&self.custom_typefaces, family, style) {
-                return Font::new(tf, size);
+                return self.output_font(tf, size);
             }
             if let Some(tf) =
                 match_system_family_style(&self.font_mgr, &self.system_families, family, style)
             {
-                return Font::new(tf, size);
+                return self.output_font(tf, size);
             }
             // [#3300] 시스템 폰트가 없는 headless 환경에서는 번들 폰트가
             // custom·system 뒤의 최후 폴백으로 form caption의 한국어를 구제한다.
             if let Some(tf) = match_supplied_family(&self.bundled_typefaces, family, style) {
-                return Font::new(tf, size);
+                return self.output_font(tf, size);
             }
         }
         if let Some(tf) = legacy_typeface_for_style(&self.font_mgr, style) {
-            return Font::new(tf, size);
+            return self.output_font(tf, size);
         }
         let mut f = Font::default();
         f.set_size(size);
@@ -2616,7 +2728,7 @@ impl SkiaLayerRenderer {
                     match_supplied_family(&self.bundled_typefaces, &label.font_family, style)
                 });
             let font = typeface
-                .map(|tf| Font::new(tf, label.font_size as f32))
+                .map(|tf| self.output_font(tf, label.font_size as f32))
                 .unwrap_or_else(|| self.make_form_font(label.font_size as f32));
             let mut paint = Paint::default();
             paint.set_anti_alias(true);
@@ -2657,6 +2769,7 @@ fn draw_arrow_heads(
     style: &LineStyle,
     antialias: bool,
 ) {
+    let opacity = alpha_to_opacity(style.alpha) as f32;
     for head in heads {
         let mut builder = PathBuilder::new();
         for command in &head.commands {
@@ -2683,17 +2796,16 @@ fn draw_arrow_heads(
         let path = builder.detach();
         let mut fill = Paint::default();
         fill.set_anti_alias(antialias);
-        fill.set_color(if head.filled {
-            colorref_to_skia(style.color, 1.0)
-        } else {
-            Color::WHITE
-        });
+        fill.set_color(colorref_to_skia(
+            if head.filled { style.color } else { 0xFFFFFF },
+            opacity,
+        ));
         canvas.draw_path(&path, &fill);
         if !head.filled {
             let mut outline = Paint::default();
             outline.set_anti_alias(antialias);
             outline.set_style(paint::Style::Stroke);
-            outline.set_color(colorref_to_skia(style.color, 1.0));
+            outline.set_color(colorref_to_skia(style.color, opacity));
             outline.set_stroke_width((style.width * 0.3).max(0.5) as f32);
             canvas.draw_path(&path, &outline);
         }
@@ -3707,89 +3819,6 @@ mod tests {
         assert_channel(line_pixel, 0, 180, 255);
     }
 
-    // 합성 스타일 fixture: 기존 OFL 글꼴의 윤곽/advance는 그대로 두고
-    // 선언 weight·style만 Bold로 바꾼다. 원하는 style의 프로그램 선택을 검증한다.
-    fn synthetic_bold_font(mut bytes: Vec<u8>) -> Vec<u8> {
-        fn u16_at(b: &[u8], p: usize) -> u16 {
-            u16::from_be_bytes(b[p..p + 2].try_into().unwrap())
-        }
-        fn u32_at(b: &[u8], p: usize) -> u32 {
-            u32::from_be_bytes(b[p..p + 4].try_into().unwrap())
-        }
-        let count = usize::from(u16_at(&bytes, 4));
-        let records: Vec<_> = (0..count)
-            .map(|i| {
-                let r = 12 + i * 16;
-                (
-                    r,
-                    bytes[r..r + 4].to_vec(),
-                    u32_at(&bytes, r + 8) as usize,
-                    u32_at(&bytes, r + 12) as usize,
-                )
-            })
-            .collect();
-        let head = records.iter().find(|r| r.1 == b"head").unwrap().2;
-        let os2 = records.iter().find(|r| r.1 == b"OS/2").unwrap().2;
-        bytes[os2 + 4..os2 + 6].copy_from_slice(&700u16.to_be_bytes());
-        let selection = (u16_at(&bytes, os2 + 62) & !0x40) | 0x20;
-        bytes[os2 + 62..os2 + 64].copy_from_slice(&selection.to_be_bytes());
-        let mac_style = u16_at(&bytes, head + 44) | 1;
-        bytes[head + 44..head + 46].copy_from_slice(&mac_style.to_be_bytes());
-        let name = records.iter().find(|r| r.1 == b"name").unwrap().2;
-        let pool = name + usize::from(u16_at(&bytes, name + 4));
-        let names = usize::from(u16_at(&bytes, name + 2));
-        for i in 0..names {
-            let r = name + 6 + i * 12;
-            if ![2, 4, 6, 17].contains(&u16_at(&bytes, r + 6)) {
-                continue;
-            }
-            let start = pool + usize::from(u16_at(&bytes, r + 10));
-            let len = usize::from(u16_at(&bytes, r + 8));
-            let unicode = [0, 3].contains(&u16_at(&bytes, r));
-            let text = if unicode {
-                String::from_utf16(
-                    &bytes[start..start + len]
-                        .chunks_exact(2)
-                        .map(|x| u16::from_be_bytes([x[0], x[1]]))
-                        .collect::<Vec<_>>(),
-                )
-                .unwrap()
-            } else {
-                String::from_utf8_lossy(&bytes[start..start + len]).into_owned()
-            };
-            if !text.contains("Regular") {
-                continue;
-            }
-            let replacement = text.replace("Regular", "Bold");
-            let replacement: Vec<u8> = if unicode {
-                replacement
-                    .encode_utf16()
-                    .flat_map(u16::to_be_bytes)
-                    .collect()
-            } else {
-                replacement.into_bytes()
-            };
-            assert!(replacement.len() <= len);
-            bytes[start..start + replacement.len()].copy_from_slice(&replacement);
-            bytes[r + 8..r + 10].copy_from_slice(&(replacement.len() as u16).to_be_bytes());
-        }
-        bytes[head + 8..head + 12].fill(0);
-        let checksum = |data: &[u8]| {
-            data.chunks(4).fold(0u32, |sum, c| {
-                let mut word = [0u8; 4];
-                word[..c.len()].copy_from_slice(c);
-                sum.wrapping_add(u32::from_be_bytes(word))
-            })
-        };
-        for (r, _, off, len) in records {
-            let sum = checksum(&bytes[off..off + len]);
-            bytes[r + 4..r + 8].copy_from_slice(&sum.to_be_bytes());
-        }
-        let adjustment = 0xB1B0_AFBAu32.wrapping_sub(checksum(&bytes));
-        bytes[head + 8..head + 12].copy_from_slice(&adjustment.to_be_bytes());
-        bytes
-    }
-
     #[test]
     fn svg_images_and_raw_fragments_keep_bounded_input_and_raster_area() {
         let mut surface = surfaces::raster_n32_premul((8, 8)).unwrap();
@@ -3844,12 +3873,14 @@ mod tests {
 
     #[test]
     fn custom_font_paths_select_style_within_the_first_family_owner() {
-        let regular = std::fs::read(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("ttfs/opensource/NotoSansKR-Regular.ttf"),
-        )
-        .unwrap();
-        let bold = synthetic_bold_font(regular.clone());
+        use skia_safe::ConditionallySend;
+
+        const FAMILY: &str = "RHWP Supplied Style Contract";
+        const REGULAR: &[u8] = include_bytes!(
+            "../../../tests/fixtures/native_font_styles/RHWPSuppliedStyle-Regular.ttf"
+        );
+        const BOLD: &[u8] =
+            include_bytes!("../../../tests/fixtures/native_font_styles/RHWPSuppliedStyle-Bold.ttf");
         let root = std::env::temp_dir().join(format!(
             "rhwp-native-font-style-{}-{}",
             std::process::id(),
@@ -3862,19 +3893,36 @@ mod tests {
         let regular_dir = root.join("regular-second");
         std::fs::create_dir_all(&bold_dir).unwrap();
         std::fs::create_dir_all(&regular_dir).unwrap();
-        std::fs::write(bold_dir.join("01-bold.ttf"), &bold).unwrap();
-        std::fs::write(bold_dir.join("02-regular.ttf"), &regular).unwrap();
-        std::fs::write(regular_dir.join("regular.ttf"), &regular).unwrap();
+        std::fs::write(bold_dir.join("01-bold.ttf"), BOLD).unwrap();
+        std::fs::write(bold_dir.join("02-regular.ttf"), REGULAR).unwrap();
+        std::fs::write(regular_dir.join("regular.ttf"), REGULAR).unwrap();
         let renderer =
             SkiaLayerRenderer::new().with_font_paths(&[bold_dir.clone(), regular_dir.clone()]);
+        let regular = renderer
+            .font_mgr
+            .new_from_data(skia_safe::Data::new_copy(REGULAR), None)
+            .unwrap();
+        // Skia의 can_send는 이 face의 참조가 하나인지 확인한다. 첫 판정과
+        // 캐시 적중 모두 입력 글꼴에 대한 영구 참조를 추가하지 않아야 한다.
+        assert!(regular.can_send(), "독립 데이터로 연 face의 초기 소유권");
+        for _ in 0..2 {
+            let physical = super::super::synthetic_typeface::unemboldened_typeface(
+                &renderer.font_mgr,
+                &regular,
+            )
+            .unwrap();
+            assert_eq!(physical.unique_id(), regular.unique_id());
+            drop(physical);
+            assert!(regular.can_send(), "캐시가 원본 글꼴을 붙들고 있다");
+        }
         let declared_bold = renderer
             .font_mgr
-            .new_from_data(skia_safe::Data::new_copy(&bold), None)
+            .new_from_data(skia_safe::Data::new_copy(BOLD), None)
             .unwrap();
         assert_eq!(
             *declared_bold.font_style().weight(),
             700,
-            "합성 입력은 실제 Bold 선언을 갖는다"
+            "공급한 Bold 프로그램은 700 굵기를 선언한다"
         );
         for wanted in [FontStyle::normal(), FontStyle::bold()] {
             let (_, chain) = crate::renderer::skia::font_lookup::text_typeface_candidates(
@@ -3882,7 +3930,7 @@ mod tests {
                 &renderer.system_families,
                 &renderer.custom_typefaces,
                 &renderer.bundled_typefaces,
-                "Noto Sans KR",
+                FAMILY,
                 wanted,
             );
             assert_eq!(
@@ -3896,12 +3944,9 @@ mod tests {
         // 스타일을 뒤 경로의 동명 프로그램으로 보충하지 않는다.
         std::fs::remove_file(bold_dir.join("02-regular.ttf")).unwrap();
         let renderer = SkiaLayerRenderer::new().with_font_paths(&[bold_dir, regular_dir]);
-        let selected = match_supplied_family(
-            &renderer.custom_typefaces,
-            "Noto Sans KR",
-            FontStyle::normal(),
-        )
-        .expect("첫 경로의 family 공급");
+        let selected =
+            match_supplied_family(&renderer.custom_typefaces, FAMILY, FontStyle::normal())
+                .expect("첫 경로의 family 공급");
         assert_eq!(
             *selected.font_style().weight(),
             700,
@@ -4324,7 +4369,7 @@ mod tests {
     }
 
     #[test]
-    fn renders_tab_leader_for_empty_text_run() {
+    fn renders_tab_leader_and_paragraph_mark_for_empty_text_run() {
         let run = TextRunNode {
             text: String::new(),
             style: TextStyle {
@@ -4354,6 +4399,40 @@ mod tests {
             layout_positions: None,
             display_text: None,
         };
+        let mut empty = run.clone();
+        empty.is_para_end = true;
+        empty.style.tab_leaders.clear();
+        // Isolate the thread-local system font caches as well as the platform manager.
+        std::thread::spawn(move || {
+            let mut renderer = SkiaLayerRenderer::new()
+                .try_with_font_data(&[include_bytes!(
+                    "../../../ttfs/opensource/RHWPPublicBatang-Regular.ttf"
+                )
+                .to_vec()])
+                .unwrap();
+            renderer.font_mgr = FontMgr::empty();
+            renderer.system_families = Default::default();
+            let bounds = BoundingBox::new(4.0, 4.0, 60.0, 28.0);
+            let render = |visible| {
+                let mut ops = vec![PaintOp::text_run(bounds, empty.clone())];
+                if visible {
+                    ops.push(PaintOp::text_control_mark(bounds, empty.clone()));
+                }
+                let tree = PageLayerTree::new(72.0, 36.0, LayerNode::leaf(bounds, None, ops))
+                    .with_output_options(LayerOutputOptions {
+                        show_paragraph_marks: visible,
+                        ..Default::default()
+                    });
+                let output = renderer
+                    .render_raster_with_options(&tree, RasterRenderOptions::default())
+                    .unwrap();
+                count_ink(&decode_rgba(&output.bytes))
+            };
+            assert_eq!(render(false), 0);
+            assert!(render(true) > 0, "빈 문단에서도 U+21B5를 그려야 한다");
+        })
+        .join()
+        .unwrap();
         let bounds = BoundingBox::new(4.0, 4.0, 80.0, 28.0);
         let tree = PageLayerTree::new(
             88.0,
@@ -4401,34 +4480,59 @@ mod tests {
             layout_positions: None,
             display_text: None,
         };
-        let bounds = BoundingBox::new(4.0, 4.0, 60.0, 28.0);
-        let tree = PageLayerTree::new(
-            72.0,
-            36.0,
-            LayerNode::leaf(
-                BoundingBox::new(0.0, 0.0, 72.0, 36.0),
-                None,
-                vec![
-                    PaintOp::text_run(bounds, run.clone()),
-                    PaintOp::text_control_mark(bounds, run),
-                ],
-            ),
-        )
-        .with_output_options(LayerOutputOptions {
-            show_control_codes: true,
-            ..Default::default()
-        });
-        let output = SkiaLayerRenderer::new()
+        let renderer = SkiaLayerRenderer::new()
             .try_with_font_data(&[include_bytes!(
                 "../../../ttfs/opensource/RHWPPublicBatang-Regular.ttf"
             )
             .to_vec()])
-            .expect("load licensed test font")
-            .render_raster_with_options(&tree, RasterRenderOptions::default())
-            .expect("render control marks");
-        let image = decode_rgba(&output.bytes);
+            .expect("load licensed test font");
+        let mark_pixels = |run: TextRunNode| {
+            let bounds = BoundingBox::new(4.0, 4.0, 60.0, 28.0);
+            let tree = PageLayerTree::new(
+                88.0,
+                36.0,
+                LayerNode::leaf(
+                    BoundingBox::new(0.0, 0.0, 88.0, 36.0),
+                    None,
+                    vec![
+                        PaintOp::text_run(bounds, run.clone()),
+                        PaintOp::text_control_mark(bounds, run),
+                    ],
+                ),
+            )
+            .with_output_options(LayerOutputOptions {
+                show_control_codes: true,
+                ..Default::default()
+            });
+            let output = renderer
+                .render_raster_with_options(&tree, RasterRenderOptions::default())
+                .expect("render control marks");
+            decode_rgba(&output.bytes)
+                .enumerate_pixels()
+                .filter(|(_, _, p)| p[3] > 0 && p[2] > p[0])
+                .map(|(x, y, p)| (x, y, p.0))
+                .collect::<std::collections::BTreeSet<_>>()
+        };
 
-        assert!(count_ink(&image) > 0);
+        let paragraph = mark_pixels(run.clone());
+        let inline_only = mark_pixels(TextRunNode {
+            is_para_end: false,
+            ..run.clone()
+        });
+        let line_end = TextRunNode {
+            is_para_end: false,
+            is_line_break_end: true,
+            ..run
+        };
+        let combined = mark_pixels(line_end.clone());
+        let end_only = mark_pixels(TextRunNode {
+            text: "A".into(),
+            ..line_end
+        });
+        assert!(!inline_only.is_empty() && !end_only.is_empty());
+        assert!(inline_only.is_subset(&paragraph));
+        assert!(inline_only.is_disjoint(&end_only));
+        assert_eq!(combined, inline_only.union(&end_only).copied().collect());
     }
 
     #[test]

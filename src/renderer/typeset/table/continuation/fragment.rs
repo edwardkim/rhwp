@@ -14,6 +14,7 @@ mod physical_rows;
 mod scan;
 mod stored_block_frames;
 mod stored_frame_budget;
+mod terminal_source_axis;
 
 pub(super) struct FragmentProfile {
     pub(super) enabled: bool,
@@ -27,6 +28,7 @@ struct FragmentStart {
     is_continuation: bool,
     start_cut_is_block: bool,
     start_row_height_override: Option<f64>,
+    remaining_child_row: Option<(usize, f64)>,
     stored_fragment_outer_frame: bool,
     stored_fragment_body_bottom_inset: Option<f64>,
     start_cut: Vec<usize>,
@@ -48,6 +50,20 @@ struct FragmentInput<'a> {
 }
 
 impl FragmentInput<'_> {
+    fn closes_blank_source_row(&self) -> bool {
+        self.start.is_continuation
+            && self.start.cursor_row == 0
+            && self
+                .prepared
+                .source_row_frames
+                .as_ref()
+                .is_some_and(|frame| {
+                    frame.closing_is_blank
+                        && self.start.start_cut.as_slice() == frame.opening_cut.as_slice()
+                        && self.start.start_row_height_override == Some(frame.closing_height)
+                })
+    }
+
     /// 내용 컷을 보존하면서 마지막 물리 공간도 현재 수용 높이로 닫았는지 확인한다.
     /// 내용 소진과 물리 종료를 구분하고, 끝 여백 재스캔과 emit이 같은 인증을 쓴다.
     fn closes_terminal_content_cut(
@@ -137,6 +153,7 @@ struct FragmentBudget {
     fragment_outer_bottom_overhead: f64,
     fragment_opens_outer_top: bool,
     physical_content_limit: f64,
+    fragment_flow_origin: f64,
     vert_offset_overhead: f64,
     page_avail: f64,
     /// [#8081] 첫 조각 `page_avail` 을 0 으로 자르기 전 모자란 몫(px, 0 이상). 표 각주
@@ -145,6 +162,8 @@ struct FragmentBudget {
     first_fragment_shortfall: f64,
     /// 원본 물리 프레임이 반복해서 닫히는 하단. 종료 인증·예약·방출이 함께 쓴다.
     source_frame_bottom: Option<f64>,
+    /// 현재 이어받기의 실제 하단을 닫는 원본 상자를 수용했다.
+    accepted_continuation_frame: bool,
     fragment_placement: Option<crate::renderer::float_placement::ParagraphFloatPlacement>,
     scan_row_count: usize,
     saved_first_fragment_source_frame: Option<(f64, f64)>,
@@ -273,6 +292,7 @@ impl TypesetEngine {
             is_continuation: continuation.is_continuation,
             start_cut_is_block: continuation.start_cut_is_block,
             start_row_height_override: continuation.start_row_height_override,
+            remaining_child_row: continuation.remaining_child_row,
             stored_fragment_outer_frame: continuation.stored_fragment_outer_frame,
             stored_fragment_body_bottom_inset: continuation.stored_fragment_body_bottom_inset,
             start_cut,
@@ -284,6 +304,12 @@ impl TypesetEngine {
                 measured
                     .fragment_block_frames
                     .push((frame.start, frame.end));
+            } else if prepared.relocated_picture_caption_rows.is_some()
+                && continuation.row == 0
+                && !continuation.is_continuation
+                && start.start_cut.is_empty()
+            {
+                measured.fragment_block_frames.push((0, rows.len()));
             }
             measured.cumulative_heights = vec![0.0];
             for (row, &height) in rows.iter().enumerate() {

@@ -108,6 +108,7 @@ mod tests {
                 top: 300,
                 bottom: 400,
             },
+            hwp_shadow_margin: None,
             instance_id: 0xCAFEBABE,
             prevent_page_break: 0,
             treat_as_char: false,
@@ -129,6 +130,7 @@ mod tests {
             locked: false,
             numbering_type: crate::model::shape::ObjectNumberingType::None,
             drop_cap_style: crate::model::shape::DropCapStyle::None,
+            hwp5_header_ctrl_data: None,
         }
     }
 

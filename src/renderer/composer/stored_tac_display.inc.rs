@@ -98,7 +98,8 @@ pub(crate) fn ordinary_tac_prefix_rows(para: &Paragraph, owner: usize) -> bool {
 }
 
 /// 개체 줄 앞의 저장 줄이 이 문단이 실제로 쌓는 줄인가 — 공백 줄
-/// ([`ordinary_tac_prefix_rows`]) 또는 글자 없는 host 의 필드 시작 줄.
+/// ([`ordinary_tac_prefix_rows`]) 또는 글자 없는 host 의 필드 시작 줄(책갈피 등 다른 줄 내용
+/// 제어 문자 포함, [`control_is_line_content_marker`], #8684).
 ///
 /// [#8782] 필드 시작(누름틀 등)은 폭이 없어도 줄의 내용이라, 그 뒤 남은 폭에 들지 않는
 /// 개체는 다음 줄에서 시작하고 필드 시작은 글자 높이의 빈 줄로 남는다(#8507, #8684).
@@ -110,12 +111,25 @@ pub(crate) fn owned_tac_prefix_rows(para: &Paragraph, owner: usize) -> bool {
     ordinary_tac_prefix_rows(para, owner)
         || (para.text.is_empty()
             && !crate::renderer::para_has_no_stored_line_segs(para)
-            && para
-                .controls
-                .iter()
-                .take_while(|control| !control.is_treat_as_char_object())
-                .any(|control| matches!(control, Control::Field(_)))
+            && marker_led_prefix_rows(para, owner)
             && stored_prefix_rows_are_text_rows(para, owner))
+}
+
+/// 첫 글자처럼 취급 개체 앞에 줄 내용 제어 문자가 있어 앞 저장 줄이 그 제어 문자 줄인지.
+/// 필드 시작은 #8782 계약 그대로 받는다. [#8684] 다른 표식은 첫 개체가 이 개체 줄에 있을
+/// 때만 받는다 — 앞 줄에 묶음 개체 등이 함께 있으면(156739836 3쪽: 쪽 번호·새 번호와 묶음이
+/// 첫 줄, 표가 둘째 줄) 그 줄은 개체 줄이라 기존 경로가 그린다.
+fn marker_led_prefix_rows(para: &Paragraph, owner: usize) -> bool {
+    let first_object = para
+        .controls
+        .iter()
+        .position(|control| control.is_treat_as_char_object());
+    let leading = &para.controls[..first_object.unwrap_or(para.controls.len())];
+    leading
+        .iter()
+        .any(|control| matches!(control, Control::Field(_)))
+        || (leading.iter().any(control_is_line_content_marker)
+            && first_object.and_then(|ci| control_line_seg_index(para, ci)) == Some(owner))
 }
 
 /// 개체 줄 앞 저장 줄들이 같은 조각 안에서 앞으로만 진행하는 글자 높이 줄인지.
@@ -150,6 +164,10 @@ pub(crate) fn stored_tac_lines(para: &Paragraph) -> Option<Vec<StoredTacLine>> {
     let origin = para.line_segs.first()?.vertical_pos;
     let mut lines = Vec::new();
     let mut previous_owner = None;
+    let first_tac_table = para
+        .controls
+        .iter()
+        .position(|control| matches!(control, Control::Table(table) if table.common.treat_as_char));
     for (ci, control) in para.controls.iter().enumerate() {
         let table = match control {
             Control::Table(table) if table.common.treat_as_char => table,
@@ -164,6 +182,15 @@ pub(crate) fn stored_tac_lines(para: &Paragraph) -> Option<Vec<StoredTacLine>> {
             // 감추기는 쪽 표시 설정이며 본문 글줄을 점유하지 않는다.
             | Control::PageHide(_)
             | Control::Field(_) => continue,
+            // [#8684] 표 앞의 책갈피·새 번호·쪽 번호 제어·찾아보기 표식도 누름틀 시작처럼
+            // 8유닛 칸만 차지하고 개체 상자를 만들지 않는다. 그 뒤 넘친 표는 저장 줄이 다음
+            // 줄로 적는다. 표 뒤 표식 줄은 이 경로가 소유하지 않으므로 기존 경로에 둔다.
+            marker
+                if first_tac_table.is_some_and(|first| ci < first)
+                    && control_is_line_content_marker(marker) =>
+            {
+                continue
+            }
             _ => return None,
         };
         let owner = control_line_seg_index(para, ci)?;
@@ -325,6 +352,12 @@ pub(crate) fn caption_height_px_in_context_with_storage<S: crate::storage::Stora
         return Ok(0.0);
     }
 
+    // 여러 문단의 저장 줄이 한 사다리로 닫히면 그 끝이 캡션 높이다. 문단 사이 전진은 앞 문단
+    // 마지막 줄의 줄 간격(음수 포함)이고, 줄 높이만 더하면 그 간격을 잃는다.
+    if let Some(extent) = stored_closed_caption_extent_hu(caption) {
+        return Ok(hwpunit_to_px(extent, dpi));
+    }
+
     // line_segs가 비어 컴포즈로 대체할 때 쓰는 기본 줄 높이(HWPUNIT).
     const DEFAULT_LINE_HEIGHT_HWPUNIT: i32 = 400;
 
@@ -367,6 +400,38 @@ pub(crate) fn caption_height_px_in_context_with_storage<S: crate::storage::Stora
     Ok(line_seg_height.max(composed_height))
 }
 
+/// 캡션 문단이 둘 이상이고 모든 줄이 원본 저장 줄이며, 각 문단의 첫 줄이 앞 문단 마지막 줄의
+/// `vpos + 줄 높이 + 줄 간격` 에서 정확히 시작하면 마지막 줄 끝(HWPUNIT)을 돌려준다.
+/// 재조판 줄·문단 간격이 낀 사다리·되감긴 사다리는 종전 산식에 남긴다.
+fn stored_closed_caption_extent_hu(caption: &Caption) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    if caption.paragraphs.len() < 2 {
+        return None;
+    }
+    let mut expected: Option<i32> = None;
+    let mut end = 0;
+    for para in &caption.paragraphs {
+        if para.line_segs.is_empty()
+            || para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+        {
+            return None;
+        }
+        for line in &para.line_segs {
+            if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || line.line_height <= 0
+                || line.vertical_pos < 0
+                || expected.is_some_and(|top| top != line.vertical_pos)
+            {
+                return None;
+            }
+            end = line.vertical_pos.checked_add(line.line_height)?;
+            expected = Some(end.checked_add(line.line_spacing)?);
+        }
+    }
+    (caption.paragraphs[0].line_segs[0].vertical_pos == 0 && end > 0).then_some(end)
+}
+
 /// 도형 캡션 선택은 실제 배치와 흐름 측정이 같은 속성을 소비한다.
 /// 글줄이 예약하는 글자처럼 취급 도형의 가로 폭.
 ///
@@ -387,6 +452,29 @@ pub(crate) fn inline_shape_width_hu(shape: &ShapeObject) -> i32 {
         }
         _ => width,
     }
+}
+
+/// 글줄이 예약할 일반 여백과 틀 밖 그림자의 합(좌·우·상·하).
+/// 도형의 실제 위치는 일반 여백 안에서 paint가 그림자의 방향을 반영한다.
+pub(crate) fn inline_shape_outsets_hu(shape: &ShapeObject) -> [i32; 4] {
+    let margin = shape.common().margin;
+    let [left, right, top, bottom] =
+        crate::model::shape::shadow::hwp_margin_extents(shape).unwrap_or_default();
+    [
+        i32::from(margin.left) + i32::from(left),
+        i32::from(margin.right) + i32::from(right),
+        i32::from(margin.top) + i32::from(top),
+        i32::from(margin.bottom) + i32::from(bottom),
+    ]
+}
+
+pub(crate) fn inline_shape_occupied_size_hu(shape: &ShapeObject) -> (i32, i32) {
+    let [left, right, top, bottom] = inline_shape_outsets_hu(shape);
+    let height = i32::try_from(shape.common().height).unwrap_or(i32::MAX);
+    (
+        inline_shape_width_hu(shape).saturating_add(left + right),
+        height.saturating_add(top + bottom),
+    )
 }
 
 pub(crate) fn shape_caption_for_layout(shape: &ShapeObject) -> Option<Caption> {
@@ -423,7 +511,7 @@ pub(crate) fn captioned_shape_height_px(
     }
 }
 
-/// Hanyang-PUA 옛한글 코드포인트·한컴 PUA와 legacy 제품명을 렌더링용 텍스트로 변환한다.
+/// Hanyang-PUA 옛한글 코드포인트와 한컴 PUA를 렌더링용 텍스트로 변환한다.
 ///
 /// 한컴 자체 폰트 (함초롬바탕 LVT 등) 는 PUA 영역에 옛한글 글리프를 직접
 /// 보유하나, OFL 폰트 (Noto Serif KR / Source Han Serif K 등) 는 KS X 1026-1
@@ -435,28 +523,37 @@ pub(crate) fn captioned_shape_height_px(
 /// 불변성을 유지하기 위함이다(PUA 1 char = display N chars). `U+F012B` 서명·날인
 /// 기호처럼 렌더러가 합성하는 기호(`EnclosedPua`)는 원 키를 유지한다(#8201).
 ///
-/// 1990년대 한컴 제품 설명서는 `ᄒᆞᆫ글`·`ᄒᆞᆫ메일`처럼 제품명을 옛한글 자모로
-/// 저장했지만, 한컴 PDF는 이를 각각 `한글`·`한메일`로 인쇄한다. 이것은 일반
-/// 옛한글 정규화가 아니다. 아래의 닫힌 제품명 어휘만 display projection으로
-/// 바꾸며, 원문 IR·검색·캐럿 offset은 그대로 보존한다.
-///
 /// 매핑 표: KTUG HanyangPuaTableProject (Public Domain).
 fn try_convert_pua_display_text<S: crate::storage::Storage>(
     composed: &mut ComposedParagraph,
+    para: &Paragraph,
     soft_hyphen_control: bool,
     styles: Option<&ResolvedStyleSet>,
     storage: &S,
 ) -> Result<(), S::Error> {
     use super::pua_oldhangul::map_pua_old_hangul;
 
-    let product_prefix_starts = try_legacy_hancom_product_prefix_starts(composed, storage)?;
-    let mut run_char_start = 0usize;
-    for line in composed.lines.iter_mut() {
+    let total_chars = para.char_offsets.len();
+    let line_starts: Vec<usize> = composed.lines.iter().map(|line| line.char_start).collect();
+    for (line_index, line) in composed.lines.iter_mut().enumerate() {
         // [#7993] 제어 표기 소프트 하이픈은 줄 끝에서만 `-` 로 보이고, 줄 중간에서는
         // 보이지도 폭을 갖지도 않는다(한/글 2020 Print: task1725 162쪽 `<hp:hypen/>` 16개가
         // 줄 첫머리에 아무 자국도 남기지 않는다). 모델 글자는 offset 공간에 남기고
         // 표시 문자열만 바꾼다 — 줄 끝 판정은 이 줄의 마지막 모델 글자다.
         let line_last_run = line.runs.iter().rposition(|run| !run.text.is_empty());
+        // [#9426] 저장 줄 경계의 줄 끝 하이픈은 그 세그먼트의 auto-hyphenation 비트가
+        // 정한다. 한/글 2020·2024 Print 는 비트 없는 줄 끝 코드 24 를 그리지 않는다
+        // (rhwp 가 HWP3 에서 변환한 HWP5, 독일의 법령체계 260쪽). 현재 조판이 새로 나눈
+        // 줄은 세그먼트 발행 때 비트를 맞추며, 저장 경계가 아니면 종전처럼 그린다.
+        let line_end_model_char = line_starts[line_index + 1..]
+            .iter()
+            .copied()
+            .find(|&start| start > line.char_start)
+            .unwrap_or(total_chars)
+            .checked_sub(1);
+        let line_end_hyphen_visible = line_end_model_char
+            .and_then(|index| para.stored_line_end_hyphenation(index))
+            .unwrap_or(true);
         for (run_index, run) in line.runs.iter_mut().enumerate() {
             let program = match styles {
                 Some(styles) => run.try_text_style(styles, storage)?.native_pua_metrics,
@@ -464,10 +561,6 @@ fn try_convert_pua_display_text<S: crate::storage::Storage>(
             };
             let chars: Vec<char> = storage.collect(run.text.chars())?;
             run.literal_soft_hyphen = !soft_hyphen_control && chars.contains(&'\u{00AD}');
-            let run_char_end = run_char_start + chars.len();
-            let has_product_projection = product_prefix_starts
-                .iter()
-                .any(|start| *start < run_char_end && start.saturating_add(3) > run_char_start);
             let has_pua_display = chars.iter().any(|ch| {
                 pua_plain_text_display(*ch).is_some()
                     || map_pua_old_hangul(*ch).is_some()
@@ -479,41 +572,29 @@ fn try_convert_pua_display_text<S: crate::storage::Storage>(
             } else {
                 None
             };
-            if !has_product_projection && !has_pua_display {
-                run_char_start = run_char_end;
+            if !has_pua_display {
                 continue;
             }
             let mut display = storage.string("")?;
             let mut changed = false;
             for (index, ch) in chars.iter().copied().enumerate() {
-                let char_position = run_char_start + index;
-                if product_prefix_starts.contains(&char_position) {
-                    storage.push_char(&mut display, '한')?;
-                    changed = true;
-                } else if product_prefix_starts
-                    .iter()
-                    .any(|start| (start + 1..start + 3).contains(&char_position))
-                {
-                    // `ᄒᆞᆫ` 세 자모가 style/line 경계를 넘더라도 첫 위치에만
-                    // `한`을 투영한다. 뒤 두 model char는 offset 공간에만 남긴다.
-                    changed = true;
-                } else if ch == '\u{00AD}' {
+                if ch == '\u{00AD}' {
                     // 제어 표기는 줄 끝에서만, 리터럴은 본문에서도 하이픈으로 보인다.
                     // 모델 문자와 offset은 그대로 유지한다.
-                    if !soft_hyphen_control || line_end_char == Some(index) {
+                    if !soft_hyphen_control
+                        || (line_end_char == Some(index) && line_end_hyphen_visible)
+                    {
                         storage.push_char(&mut display, '-')?;
                     }
                     changed = true;
                 } else if program
                     .as_ref()
                     .is_some_and(|program| program.advance_em(ch).is_some())
-                    || super::enclosed_pua(hancom_symbol_display_key(ch)).is_some()
+                    || super::enclosed_pua(ch).is_some()
                 {
                     // 실제 공급한 원 glyph와 렌더러 합성 기호(#8201)는 Unicode 표시 대체보다
                     // 우선한다. 측정과 paint가 같은 원 키의 전진·표시를 소비한다.
-                    let source = hancom_symbol_display_key(ch);
-                    storage.push_char(&mut display, source)?;
-                    changed |= source != ch;
+                    storage.push_char(&mut display, ch)?;
                 } else if let Some(replacement) = pua_plain_text_display(ch) {
                     storage.push_str(&mut display, replacement)?;
                     changed = true;
@@ -533,63 +614,12 @@ fn try_convert_pua_display_text<S: crate::storage::Storage>(
                     }
                 }
             }
-            run_char_start = run_char_end;
             // 글꼴 공급 뒤 재구성할 때 앞선 일반 compose의 대체 문자열도 폐기한다.
             // 원 PUA를 그대로 쓰는 결과는 changed=false여도 이전 display와 다르다.
             run.display_text = changed.then_some(display);
         }
     }
     Ok(())
-}
-
-const LEGACY_HANCOM_PRODUCT_WORDS: [(&str, &str); 4] = [
-    ("ᄒᆞᆫ글", "한글"),
-    ("ᄒᆞᆫ메일", "한메일"),
-    ("ᄒᆞᆫ팩스", "한팩스"),
-    ("ᄒᆞᆫ소프트", "한소프트"),
-];
-
-/// 한컴 PDF가 현대 글리프로 인쇄하는 레거시 제품명만 화면 문자열로 투영한다.
-///
-/// 이 함수는 모델 문자열을 정규화하지 않는다. 표 셀처럼 composer를 우회해
-/// `TextRunNode`를 직접 만드는 레이아웃 경로에도 같은 제한된 표시 계약을
-/// 적용하기 위해 render-tree 최종화 단계에서 재사용한다.
-pub(crate) fn legacy_hancom_product_display_text(text: &str) -> Option<String> {
-    let mut display = text.to_owned();
-    for (legacy, modern) in LEGACY_HANCOM_PRODUCT_WORDS {
-        display = display.replace(legacy, modern);
-    }
-    (display != text).then_some(display)
-}
-
-/// `ᄒᆞᆫ`이 legacy 한컴 제품명으로 쓰인 model-character 시작 위치를 찾는다.
-///
-/// `ComposedParagraph`의 run은 줄·글자모양 경계에서 나뉠 수 있으므로, 먼저 모든
-/// run을 이어 검사한 뒤 model char 좌표를 돌려준다. 그 뒤 display projection은
-/// run별로 적용해도 줄 경계를 넘어선 제품명을 놓치지 않는다.
-fn try_legacy_hancom_product_prefix_starts<S: crate::storage::Storage>(
-    composed: &ComposedParagraph,
-    storage: &S,
-) -> Result<Vec<usize>, S::Error> {
-    let mut logical_text = storage.string("")?;
-    for text in composed
-        .lines
-        .iter()
-        .flat_map(|line| line.runs.iter())
-        .map(|run| run.text.as_str())
-    {
-        storage.push_str(&mut logical_text, text)?;
-    }
-    let mut starts = storage.vec(0)?;
-    for (char_index, (byte_index, _)) in logical_text.char_indices().enumerate() {
-        if LEGACY_HANCOM_PRODUCT_WORDS
-            .iter()
-            .any(|(legacy, _)| logical_text[byte_index..].starts_with(legacy))
-        {
-            storage.push(&mut starts, char_index)?;
-        }
-    }
-    Ok(starts)
 }
 
 /// 각주 마커를 해당 텍스트 위치의 런에 인라인 삽입

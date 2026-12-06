@@ -13,6 +13,27 @@ pub(in crate::renderer::typeset) struct OverlayContinuation {
     pub reserve_px: f64,
     pub room: f64,
     pub row_fragment: Option<OverlayRowFragment>,
+    /// 넘친 행을 이 쪽에 통째로 남겼을 때 표 위끝에서 본문 아래끝까지의 높이.
+    pub body_clip: Option<f64>,
+}
+
+fn row_contains_cell_overlay(table: &Table, row: usize) -> bool {
+    table.cells.iter().any(|cell| {
+        usize::from(cell.row) == row
+            && cell.row_span == 1
+            && crate::renderer::float_placement::cell_contains_detached_paragraph_table(cell)
+    })
+}
+
+fn overlay_opening_frame(table: &Table, available: f64, dpi: f64) -> f64 {
+    crate::renderer::float_placement::rowbreak_fragment_bounds(
+        table,
+        available - hwpunit_to_px(i32::from(table.outer_margin_top), dpi),
+        dpi,
+        false,
+        true,
+    )
+    .blank_bottom
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -24,6 +45,7 @@ pub(super) fn continuation(
     current_height: f64,
     dpi: f64,
     base_available_height: impl FnOnce() -> f64,
+    whole_row_fits: impl FnOnce(usize, f64) -> bool,
     partial_row: impl FnOnce(usize, f64) -> Option<OverlayRowFragment>,
 ) -> Option<OverlayContinuation> {
     // [#7441] 잔여 행 컷은 흐름을 따라 쪽 하단에 닿는 문단 기준 표만 대상이다(#4568 원 범위).
@@ -45,17 +67,48 @@ pub(super) fn continuation(
         // `cumulative_heights` 는 접두합(len = 행 수 + 1)이다 —
         // `cum[i]` 는 행 0..i 의 합이므로, 처음으로 room 을 넘는
         // 인덱스 i 는 "행 i-1 이 안 들어간다"는 뜻이다.
+        let opening_frame = matches!(
+            table.layout_page_break(),
+            crate::model::table::TablePageBreak::RowBreak
+        )
+        .then(|| overlay_opening_frame(table, room, dpi));
         let first_unfit = ft
             .cumulative_heights
             .iter()
-            .position(|cum| *cum > room)
+            .enumerate()
+            .position(|(end, &bottom)| {
+                bottom > room
+                    || (end > 0
+                        && opening_frame.is_some_and(|frame| bottom > frame)
+                        && row_contains_cell_overlay(table, end - 1))
+            })
             .map(|i| i.saturating_sub(1))
             .unwrap_or(ft.row_heights.len());
         if first_unfit > 0 && first_unfit < ft.row_heights.len() {
-            let row_fragment = partial_row(
-                first_unfit,
-                room - ft.cumulative_heights[first_unfit] - ft.cell_spacing,
-            );
+            let row_room = room - ft.cumulative_heights[first_unfit] - ft.cell_spacing;
+            // 기존 셀 유닛 컷이 넘친 행의 끝과 다음 쪽의 시작을 이미 정한 경우
+            // 그 컷이 외곽 괘선과 이어받기 양쪽을 소유한다.
+            let row_fragment = partial_row(first_unfit, row_room);
+            // 행 컷이 없고 글이 남은 자리에 다 들어가면 한/글은 그 행을 나누지 않고 이 쪽에
+            // 둔다. 선언 높이 가운데 본문 아래끝을 넘는 빈 몫은 깎아 버린다(한컴 2020 Print:
+            // 표 아래선이 본문 아래끝에 닿는다). 넘길 글이 없으므로 그 행 때문에 쪽을 열지 않는다.
+            if row_fragment.is_none() && whole_row_fits(first_unfit, row_room) {
+                let remaining_px = (ft.effective_height
+                    - ft.cumulative_heights
+                        .get(first_unfit + 1)
+                        .copied()
+                        .unwrap_or(ft.effective_height))
+                .max(0.0);
+                // 행 조각 없이 그 행까지 그리고(본문 아래끝에서 자름), 대기열은 다음 행부터다.
+                return Some(OverlayContinuation {
+                    first_unfit: first_unfit + 1,
+                    remaining_px,
+                    reserve_px: 0.0,
+                    room,
+                    row_fragment: None,
+                    body_clip: Some(room),
+                });
+            }
             let remaining_px = (ft.effective_height
                 - ft.cumulative_heights
                     .get(first_unfit)
@@ -92,10 +145,23 @@ pub(super) fn continuation(
                 reserve_px,
                 room,
                 row_fragment,
+                body_clip: None,
             });
         }
     }
     None
+}
+
+pub(super) fn whole_row_fits_query(
+    engine: &crate::renderer::typeset::TypesetEngine,
+    state: &crate::renderer::typeset::TypesetState,
+    table: &Table,
+    formatted: &FormattedTable,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    row: usize,
+    available: f64,
+) -> bool {
+    row_fragment::whole_row_fits(engine, state, table, formatted, styles, row, available)
 }
 
 pub(super) fn partial_row_query(

@@ -12,6 +12,10 @@ pub struct DeclaredEquationFrameSource {
 /// 수식 ('eqed' 컨트롤, HWP 스펙 표 105)
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct Equation {
+    /// 문서를 열 때 수식 문법에서 파생하는 배치 모드. 파일에는 저장하지 않는다.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub align_equation_rows_independently: bool,
     /// 개체 공통 속성 (위치, 크기, 배치)
     pub common: CommonObjAttr,
     /// [#2727] HWPTAG_EQEDIT 속성 (HWP5 spec 표 105 attribute, UINT32).
@@ -63,6 +67,16 @@ pub struct Equation {
 impl Equation {
     pub(crate) fn uses_implicit_legacy_font(&self) -> bool {
         self.implicit_legacy_font && self.font_name.is_empty() && self.version_info.is_empty()
+    }
+
+    /// Version 60은 글꼴 선택을 생략하면 기본 수식 글꼴을 사용한다.
+    /// 저장 문자열은 왕복을 위해 보존하고 해석할 때만 기본값을 해소한다.
+    pub(crate) fn uses_hyhwpeq_font(&self) -> bool {
+        self.font_name.eq_ignore_ascii_case("HYhwpEQ")
+            || (self.font_name.is_empty()
+                && self
+                    .version_info
+                    .eq_ignore_ascii_case("Equation Version 60"))
     }
 
     /// 색·호스트 이동과 분리된 수식 내용 및 선언 프레임의 서명.

@@ -1,0 +1,282 @@
+{
+  "hwp-equation-behind-2024": {
+    "input": "samples/issue9670/equation-behind.hwp",
+    "pdf": "pdf/issue9670/hwp/equation-behind-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "3da90719687c901378f322f3d1c5696134ed00826d84d81506a562ae507d83c9",
+    "pdf_sha256": "14c33b92592b6f7f77788cc471b4c497667a553231eba27239d218178c047113"
+  },
+  "hwpx-equation-behind-2024": {
+    "input": "samples/issue9670/equation-behind.hwpx",
+    "pdf": "pdf/issue9670/hwpx/equation-behind-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "e0480a27d0602168ee049b1a01a4d4692c160dd396bb2880b12d3c5ef6d16456",
+    "pdf_sha256": "fc6381b30c6599cadb587f4a87dcb5383ae9db9b3c327b92a14700c7e0f27ee5"
+  },
+  "hwp-equation-front-2024": {
+    "input": "samples/issue9670/equation-front.hwp",
+    "pdf": "pdf/issue9670/hwp/equation-front-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "ea08b124f3207cff98857bd1a8bd3f95da66f0b2d534a671c474e1c959df87e2",
+    "pdf_sha256": "e889e988d7a71783438500974209aa25d8316326572520a5d57734fe155d6d75"
+  },
+  "hwpx-equation-front-2024": {
+    "input": "samples/issue9670/equation-front.hwpx",
+    "pdf": "pdf/issue9670/hwpx/equation-front-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "c4794e498d58a49f889d14dba5fde95b6e709f8d80015ceb8cfcda62e13adc30",
+    "pdf_sha256": "80afbec5a0ba4a741649f8a055de909f990d04a9209ff389c9b7856655f7a881"
+  },
+  "hwp-equation-square-2024": {
+    "input": "samples/issue9670/equation-square.hwp",
+    "pdf": "pdf/issue9670/hwp/equation-square-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "32865ff1e96327bd56828699a0b78c565a33cf2026ee91d9ba091dd251dd216e",
+    "pdf_sha256": "b055e38bf3df0deca338c4c1f4247180caeac5d5f49024120b3073621aba1fe5"
+  },
+  "hwpx-equation-square-2024": {
+    "input": "samples/issue9670/equation-square.hwpx",
+    "pdf": "pdf/issue9670/hwpx/equation-square-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "e6b6a1d034318d63a2522a1f8f5bee063abea96a5259022f29e8c30197efa306",
+    "pdf_sha256": "bfbc756fcd8c9793c5875614734ec5c8bdc643fcba9590fb10b3cf5d66684fa7"
+  },
+  "hwp-plane-before-2024": {
+    "input": "samples/issue9770/plane-before.hwp",
+    "pdf": "pdf/issue9770/hwp/plane-before-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "0930a726e0c430b7332a68f5cbb604d6387dcac63acfcc94656ab9551431adcd",
+    "pdf_sha256": "829e2e71776a0f7338c40254f3de1952f42b645df4ab4c40358bbb28ecdf67ed"
+  },
+  "hwpx-plane-before-2024": {
+    "input": "samples/issue9770/plane-before.hwpx",
+    "pdf": "pdf/issue9770/hwpx/plane-before-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "dd6aa876495e26c55741be1c2ea9685ae225e037628d2492f0c4924a3741a285",
+    "pdf_sha256": "5a0b67f78c5913c0f2e65625c76cb70f9488a04dfa0739db126b8739f79a0362"
+  },
+  "hwp-signed-offset-before-2020": {
+    "input": "samples/issue9771/signed-offset-before.hwp",
+    "pdf": "pdf/issue9771/hwp/signed-offset-before-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "4faf75d434289859342f22aa3082679f7b9a1fb219e8bdc3d0fd1addc29c9f96",
+    "pdf_sha256": "3a934f266cdf98c07590cdaa7b5833d852423423dbc3b4f40ed1e00184c4f28c"
+  },
+  "hwp-signed-offset-before-2024": {
+    "input": "samples/issue9771/signed-offset-before.hwp",
+    "pdf": "pdf/issue9771/hwp/signed-offset-before-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "4faf75d434289859342f22aa3082679f7b9a1fb219e8bdc3d0fd1addc29c9f96",
+    "pdf_sha256": "cd8e862677e02bcf81f3e3d2793d34a8e1f30e4f952aa00bc4cf7e561fc5d838"
+  },
+  "hwp-signed-offset-after-2020": {
+    "input": "samples/issue9771/signed-offset-after.hwp",
+    "pdf": "pdf/issue9771/hwp/signed-offset-after-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "4cd547c407f06c27b8731599acbf42f432747ad37a81762b5646ce13fbc40999",
+    "pdf_sha256": "5f40379c75f2e0bc6798ea53c75a7e0de2d5f61c5c570e9f51254e0d954bbcb8"
+  },
+  "hwp-signed-offset-after-2024": {
+    "input": "samples/issue9771/signed-offset-after.hwp",
+    "pdf": "pdf/issue9771/hwp/signed-offset-after-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "4cd547c407f06c27b8731599acbf42f432747ad37a81762b5646ce13fbc40999",
+    "pdf_sha256": "dc46f80f1f2051e9e723d4b5539db75c056acaf1cd4d8cbc46c2a1b91aee449b"
+  },
+  "hwpx-signed-offset-before-2020": {
+    "input": "samples/issue9771/signed-offset-before.hwpx",
+    "pdf": "pdf/issue9771/hwpx/signed-offset-before-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "126e0738404d9b641d856e10dffccd1b6a04ce0b5b87bd9d32a9c0b72841882c",
+    "pdf_sha256": "329815f1d0f4705e8cb4dcb455ae4f78a418bc2e452b671abeb02db549f69373"
+  },
+  "hwpx-signed-offset-before-2024": {
+    "input": "samples/issue9771/signed-offset-before.hwpx",
+    "pdf": "pdf/issue9771/hwpx/signed-offset-before-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "126e0738404d9b641d856e10dffccd1b6a04ce0b5b87bd9d32a9c0b72841882c",
+    "pdf_sha256": "e56fb6da0c16e719693d493948c3213bad06647aac831d6753d17d2bdffb4b77"
+  },
+  "hwpx-signed-offset-after-2020": {
+    "input": "samples/issue9771/signed-offset-after.hwpx",
+    "pdf": "pdf/issue9771/hwpx/signed-offset-after-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "74c830bf27687431502cc5ede80959dac24119359ab83b71ddcad5d48584c12b",
+    "pdf_sha256": "53aacbd15ebb6cae2413cd0d0130bcdb6c291d28ac16a4e89402d4dc5ada9062"
+  },
+  "hwpx-signed-offset-after-2024": {
+    "input": "samples/issue9771/signed-offset-after.hwpx",
+    "pdf": "pdf/issue9771/hwpx/signed-offset-after-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "74c830bf27687431502cc5ede80959dac24119359ab83b71ddcad5d48584c12b",
+    "pdf_sha256": "323b63f6c6128e184401a87e8790156d3800ec72ed946e4fc5c1d2cb3a7146f9"
+  },
+  "hwp-re-03-latin-only-hancom-2020": {
+    "input": "samples/re-03-latin-only-hancom.hwp",
+    "pdf": "pdf/issue9784/hwp/re-03-latin-only-hancom-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+    "pdf_sha256": "cca10617a9dfb4a68cb04ce42315986544ff6dbca03a8e1e57a388371a29ed98"
+  },
+  "hwp-re-03-latin-only-hancom-2024": {
+    "input": "samples/re-03-latin-only-hancom.hwp",
+    "pdf": "pdf/issue9784/hwp/re-03-latin-only-hancom-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+    "pdf_sha256": "36e1c4a1ffc3e7f7c9dcbde15457a670439ac75512326dc0d0189c356ab0f5be"
+  },
+  "hwp-inner-table-01-2020": {
+    "input": "samples/inner-table-01.hwp",
+    "pdf": "pdf/issue9784/hwp/inner-table-01-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "15c24b0dabec0353da4e8445155f16a46eac6d370d5d65c81e8aa1cf47759bc1",
+    "pdf_sha256": "4eef775873ea9e62a5cc85be4dc083bb09422d44681220b6ef8951ef863071a1"
+  },
+  "hwp-inner-table-01-2024": {
+    "input": "samples/inner-table-01.hwp",
+    "pdf": "pdf/issue9784/hwp/inner-table-01-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "15c24b0dabec0353da4e8445155f16a46eac6d370d5d65c81e8aa1cf47759bc1",
+    "pdf_sha256": "b18dc49312548d085be481f10b1e34fd2ae9ae78ecccd454c621343cdb15b36f"
+  },
+  "hwp-inner-table-01-same-spacing-2020": {
+    "input": "samples/issue9784/inner-table-01-same-spacing.hwp",
+    "pdf": "pdf/issue9784/hwp/inner-table-01-same-spacing-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "83aa5fa9d2f5a35c429d8dcd97d75819e794365bda81979922c9f9d9852af90d",
+    "pdf_sha256": "44ff79ea5ff8e48bc73e06b2b4df04ca68f239cf450b1792554a47038bed6d17"
+  },
+  "hwp-inner-table-01-same-spacing-2024": {
+    "input": "samples/issue9784/inner-table-01-same-spacing.hwp",
+    "pdf": "pdf/issue9784/hwp/inner-table-01-same-spacing-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "83aa5fa9d2f5a35c429d8dcd97d75819e794365bda81979922c9f9d9852af90d",
+    "pdf_sha256": "81e09c42d614a4a168ce85c295de9d275402aa3dbeecb774b8b46ca4e5c9f0f3"
+  },
+  "hwpx-inner-table-01-same-spacing-2020": {
+    "input": "samples/issue9784/inner-table-01-same-spacing.hwpx",
+    "pdf": "pdf/issue9784/hwpx/inner-table-01-same-spacing-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "b83f1e6499cea2c9b88925d23fefa070f39c67bb6597bcda6d346218d58d56e2",
+    "pdf_sha256": "6f97fa972bb4befd6ce9fc0151f8ccb17c93b856abcb5b6450e7d25db5132ae6"
+  },
+  "hwpx-inner-table-01-same-spacing-2024": {
+    "input": "samples/issue9784/inner-table-01-same-spacing.hwpx",
+    "pdf": "pdf/issue9784/hwpx/inner-table-01-same-spacing-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "b83f1e6499cea2c9b88925d23fefa070f39c67bb6597bcda6d346218d58d56e2",
+    "pdf_sha256": "5e4551df725f4684b188390a4fe9a5c0ac149454a097369c15a251156269327f"
+  },
+  "hwp-re-03-latin-only-hancom-same-spacing-2020": {
+    "input": "samples/issue9784/re-03-latin-only-hancom-same-spacing.hwp",
+    "pdf": "pdf/issue9784/hwp/re-03-latin-only-hancom-same-spacing-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "dc432d5604fa29d9d25225627da4d76a3de51a567885c8515c6102e8e3fbd75e",
+    "pdf_sha256": "a314de50abfa23449058f97d3bd1a4d1ab2177760c3736d8f058026929f86209"
+  },
+  "hwp-re-03-latin-only-hancom-same-spacing-2024": {
+    "input": "samples/issue9784/re-03-latin-only-hancom-same-spacing.hwp",
+    "pdf": "pdf/issue9784/hwp/re-03-latin-only-hancom-same-spacing-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "dc432d5604fa29d9d25225627da4d76a3de51a567885c8515c6102e8e3fbd75e",
+    "pdf_sha256": "5b05b72ca7d840c96d7001a1a83a05f771dd156073fe60524cb881cc61cb8209"
+  },
+  "hwpx-re-03-latin-only-hancom-same-spacing-2020": {
+    "input": "samples/issue9784/re-03-latin-only-hancom-same-spacing.hwpx",
+    "pdf": "pdf/issue9784/hwpx/re-03-latin-only-hancom-same-spacing-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "2a2bf45d2d182f7908724cc3c5e79ee4a83f9daffa1dbb07036c647bb64f0756",
+    "pdf_sha256": "4714a94353c3881f60427fdcbfca02dfe8f24117975d55d371ece9eaf9ed4d18"
+  },
+  "hwpx-re-03-latin-only-hancom-same-spacing-2024": {
+    "input": "samples/issue9784/re-03-latin-only-hancom-same-spacing.hwpx",
+    "pdf": "pdf/issue9784/hwpx/re-03-latin-only-hancom-same-spacing-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "2a2bf45d2d182f7908724cc3c5e79ee4a83f9daffa1dbb07036c647bb64f0756",
+    "pdf_sha256": "d492a7a6c03efa2f7bdd2272cde6864a2b7378775f638eb65461c977bb86378f"
+  },
+  "hwp-rank-upper-before-2020": {
+    "input": "samples/issue9810/rank-upper-before.hwp",
+    "pdf": "pdf/issue9810/hwp/rank-upper-before-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "6d822a4bc5f1d1d08b7e9d48f63c580bbfc49a5a3f0d4ad9ffb49febba9aabab",
+    "pdf_sha256": "d871d1e65bc24ea18b939d4b11b3da46e2d4f9d919b1053156af005e8b8938b7"
+  },
+  "hwp-rank-upper-before-2024": {
+    "input": "samples/issue9810/rank-upper-before.hwp",
+    "pdf": "pdf/issue9810/hwp/rank-upper-before-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "6d822a4bc5f1d1d08b7e9d48f63c580bbfc49a5a3f0d4ad9ffb49febba9aabab",
+    "pdf_sha256": "f8c767618abe62f1a9d4a6c98139099f19a619d5d58edb6b00c417809b299a48"
+  },
+  "hwp-rank-upper-after-2020": {
+    "input": "samples/issue9810/rank-upper-after.hwp",
+    "pdf": "pdf/issue9810/hwp/rank-upper-after-2020.pdf",
+    "layout_generation": "2022",
+    "dpi": 96,
+    "input_sha256": "451bef0af3a51c97733b797471f7915a1e7d61d1202748e5c798fcd4fb90128d",
+    "pdf_sha256": "14b842a86d6006899fa5aa8912d8cf66c416e9cf522333f14bc195bc7a149da8"
+  },
+  "hwp-rank-upper-after-2024": {
+    "input": "samples/issue9810/rank-upper-after.hwp",
+    "pdf": "pdf/issue9810/hwp/rank-upper-after-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "451bef0af3a51c97733b797471f7915a1e7d61d1202748e5c798fcd4fb90128d",
+    "pdf_sha256": "6a14ce6f667e8cad14cc7372d06175d9e3ebe98894a508e180e598a1074661cc"
+  },
+  "narrow-portrait": {
+    "input": "samples/issue9807/narrow-portrait.hwp",
+    "pdf": "pdf/issue9807/narrow-portrait-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "5f41524e6aefbf19dde5a684c0fd3484d387fc1f706cab93371a7a741b86ae26",
+    "pdf_sha256": "c68a566c4f1c2506537bc81b5566172d8f582a5dc3de0e2c6c1eaf563ac31de1"
+  },
+  "narrow-portrait-converted": {
+    "input": "samples/issue9807/narrow-portrait-converted.hwpx",
+    "pdf": "pdf/issue9807/narrow-portrait-converted-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "3afc4760d32c52ecc3192998e5376ae5c9fb4a21775dd62f34072c87649a8287",
+    "pdf_sha256": "815ef53e36b756d3774e6b846c83e1129b8fe192db585e367d35156fbd98d39a"
+  },
+  "narrow-portrait-grouped": {
+    "input": "samples/issue9807/narrow-portrait-grouped.hwpx",
+    "pdf": "pdf/issue9807/narrow-portrait-grouped-2024.pdf",
+    "layout_generation": "2024",
+    "dpi": 96,
+    "input_sha256": "3a997849da091c7c1ef1af1f1e4a5e868ec096e503cbed912e1c8ff0e67b212a",
+    "pdf_sha256": "b5024e22626c583fda289b1d80b2a1b5b136cd346015e0ea8e9310f93b259bdf"
+  }
+}

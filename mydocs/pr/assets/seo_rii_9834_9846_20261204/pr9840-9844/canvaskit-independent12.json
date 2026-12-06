@@ -1,0 +1,211 @@
+{
+  "producer": "independent12",
+  "fonts": {
+    "tibetan": {
+      "screen": {
+        "base": {
+          "dimensions": [
+            null,
+            null,
+            null
+          ],
+          "warnings": [
+            "textRun:scriptTextRequiresShaping"
+          ]
+        },
+        "independent12": {
+          "dimensions": [
+            null,
+            null,
+            null
+          ],
+          "warnings": [
+            "textRun:scriptTextRequiresShaping"
+          ]
+        }
+      },
+      "print": {
+        "base": {
+          "dimensions": [
+            null,
+            null,
+            null
+          ],
+          "warnings": [
+            "textRun:scriptTextRequiresShaping"
+          ]
+        },
+        "independent12": {
+          "dimensions": [
+            null,
+            null,
+            null
+          ],
+          "warnings": [
+            "textRun:scriptTextRequiresShaping"
+          ]
+        }
+      }
+    },
+    "myanmar": {
+      "screen": {
+        "base": {
+          "dimensions": [
+            null,
+            null,
+            null
+          ],
+          "warnings": [
+            "textRun:scriptTextRequiresShaping"
+          ]
+        },
+        "independent12": {
+          "dimensions": [
+            null,
+            null,
+            null
+          ],
+          "warnings": [
+            "textRun:scriptTextRequiresShaping"
+          ]
+        }
+      },
+      "print": {
+        "base": {
+          "dimensions": [
+            null,
+            null,
+            null
+          ],
+          "warnings": [
+            "textRun:scriptTextRequiresShaping"
+          ]
+        },
+        "independent12": {
+          "dimensions": [
+            null,
+            null,
+            null
+          ],
+          "warnings": [
+            "textRun:scriptTextRequiresShaping"
+          ]
+        }
+      }
+    }
+  },
+  "optimizations": {
+    "lseg-05-tab/screen": [
+      {
+        "same_png": true,
+        "base_lookups": 19,
+        "candidate_lookups": 6,
+        "base_flags": [],
+        "candidate_flags": []
+      },
+      {
+        "same_png": true,
+        "base_lookups": 19,
+        "candidate_lookups": 6,
+        "base_flags": [],
+        "candidate_flags": []
+      }
+    ],
+    "lseg-05-tab/print": [
+      {
+        "same_png": true,
+        "base_lookups": 19,
+        "candidate_lookups": 6,
+        "base_flags": [],
+        "candidate_flags": []
+      },
+      {
+        "same_png": true,
+        "base_lookups": 19,
+        "candidate_lookups": 6,
+        "base_flags": [],
+        "candidate_flags": []
+      }
+    ],
+    "eq-01/screen": [
+      {
+        "same_png": true,
+        "base_lookups": 87,
+        "candidate_lookups": 14,
+        "base_flags": [
+          "equation:invalidLayout"
+        ],
+        "candidate_flags": [
+          "equation:invalidLayout"
+        ]
+      },
+      {
+        "same_png": true,
+        "base_lookups": 87,
+        "candidate_lookups": 14,
+        "base_flags": [
+          "equation:invalidLayout"
+        ],
+        "candidate_flags": [
+          "equation:invalidLayout"
+        ]
+      }
+    ],
+    "eq-01/print": [
+      {
+        "same_png": true,
+        "base_lookups": 87,
+        "candidate_lookups": 14,
+        "base_flags": [
+          "equation:invalidLayout"
+        ],
+        "candidate_flags": [
+          "equation:invalidLayout"
+        ]
+      },
+      {
+        "same_png": true,
+        "base_lookups": 87,
+        "candidate_lookups": 14,
+        "base_flags": [
+          "equation:invalidLayout"
+        ],
+        "candidate_flags": [
+          "equation:invalidLayout"
+        ]
+      }
+    ],
+    "baseline-box/screen": [
+      {
+        "same_png": true,
+        "base_lookups": 16,
+        "candidate_lookups": 0,
+        "base_flags": [],
+        "candidate_flags": []
+      },
+      {
+        "same_png": true,
+        "base_lookups": 16,
+        "candidate_lookups": 0,
+        "base_flags": [],
+        "candidate_flags": []
+      }
+    ],
+    "baseline-box/print": [
+      {
+        "same_png": true,
+        "base_lookups": 16,
+        "candidate_lookups": 0,
+        "base_flags": [],
+        "candidate_flags": []
+      },
+      {
+        "same_png": true,
+        "base_lookups": 16,
+        "candidate_lookups": 0,
+        "base_flags": [],
+        "candidate_flags": []
+      }
+    ]
+  }
+}

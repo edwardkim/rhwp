@@ -4,8 +4,8 @@ use rhwp::document_core::{hyperlink::HyperlinkTarget, DocumentCore};
 use rhwp::paint::{ClipKind, LayerNode, PageLayerTree, PaintOp, RenderProfile};
 use rhwp::renderer::hyperlinks::{export_uri, PdfLink};
 use rhwp::renderer::pdf::{
-    svg2pdf_subset_error_stub, svg2pdf_to_chunk, svgs_to_pdf_with_links,
-    svgs_to_pdf_with_links_and_to_chunk, PdfExportOptions,
+    svg2pdf_subset_error_stub, svg2pdf_to_chunk, svgs_to_pdf_with_annotations,
+    svgs_to_pdf_with_links, svgs_to_pdf_with_links_and_to_chunk, PdfExportOptions,
 };
 use rhwp::renderer::render_tree::{BoundingBox, FieldMarkerType, TextRunNode};
 
@@ -115,6 +115,7 @@ fn clipped_out_links_are_absent_and_unsupported_rotation_is_reported() {
     run.rotation = 90.0;
     let tree = synthetic_tree(run, BoundingBox::new(0.0, 0.0, 100.0, 100.0));
     assert!(core.hyperlinks_in_layer_tree(&tree).is_err());
+    assert!(core.pdf_links_in_layer_tree(&tree).unwrap().is_empty());
 }
 
 fn tiny_svg(width: u32) -> String {
@@ -353,4 +354,185 @@ fn direct_skia_pdf_keeps_link_annotations() {
     assert!(text.contains("/Subtype /Link"));
     assert!(text.contains("https://example.com/direct"));
     artifact("direct-skia.pdf", &pdf);
+}
+
+fn hancom_bookmark_fixture() -> DocumentCore {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/hwpx/143E433F503322BD33.hwpx");
+    DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap()
+}
+
+#[test]
+fn hancom_bookmark_command_exports_a_named_goto_in_svg_pdf() {
+    let core = hancom_bookmark_fixture();
+    let links = core
+        .page_hyperlinks_native(0, RenderProfile::Print)
+        .unwrap();
+    assert!(links.iter().any(|link| link.uri == "?참조"));
+
+    let pdf = core.render_pages_pdf_native(&[0]).unwrap();
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains("/D /rhwp-anchor-ecb0b8eca1b0"));
+    assert!(text.contains("/S /GoTo"));
+    assert!(text.contains("/rhwp-anchor-ecb0b8eca1b0 ["));
+    assert!(!text.contains("/S /Launch"));
+    artifact("hancom-bookmark-svg.pdf", &pdf);
+}
+
+#[cfg(feature = "native-skia")]
+#[test]
+fn hancom_bookmark_command_exports_a_named_destination_in_direct_pdf() {
+    let core = hancom_bookmark_fixture();
+    let pdf = core.render_pages_pdf_direct_native(&[0]).unwrap();
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains("/Dest /rhwp-anchor-ecb0b8eca1b0"));
+    assert!(text.contains("/rhwp-anchor-ecb0b8eca1b0 ["));
+    assert!(!text.contains("/S /URI"));
+    artifact("hancom-bookmark-direct.pdf", &pdf);
+}
+
+#[test]
+fn pdf_excludes_missing_internal_target_but_keeps_mail_link() {
+    let mut page_links = link("#outside-selection");
+    page_links.extend(link("mailto:a@example.com"));
+    let pdf = svgs_to_pdf_with_annotations(
+        &[tiny_svg(100)],
+        std::slice::from_ref(&page_links),
+        &[vec![]],
+        &PdfExportOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(page_uris(&pdf), vec![vec!["mailto:a@example.com"]]);
+    assert!(!String::from_utf8_lossy(&pdf).contains("/GoTo"));
+
+    #[cfg(feature = "native-skia")]
+    {
+        use rhwp::renderer::pdf::{layer_trees_to_pdf_with_annotations, DirectPdfExportOptions};
+
+        let tree = PageLayerTree::new(
+            100.0,
+            100.0,
+            LayerNode::leaf(BoundingBox::new(0.0, 0.0, 100.0, 100.0), None, vec![]),
+        );
+        let pdf = layer_trees_to_pdf_with_annotations(
+            &[tree],
+            &[page_links],
+            &[vec![]],
+            &DirectPdfExportOptions::default(),
+        )
+        .unwrap();
+        let text = String::from_utf8_lossy(&pdf);
+        assert!(text.contains("mailto:a@example.com"));
+        assert!(!text.contains("/Dest "));
+    }
+}
+
+#[test]
+fn block_bookmark_start_is_placed_at_the_first_visible_replay_boundary() {
+    let mut core = blank("Wi😀X");
+    let place = rhwp::document_core::queries::BookmarkPlace {
+        section: 0,
+        para: 0,
+        cell_path: Vec::new(),
+        header_footer: None,
+    };
+    let result = core
+        .add_block_bookmark_native(&place, 1, 0, 3, "block")
+        .unwrap();
+    assert!(result.contains(r#""ok":true"#), "{result}");
+    let run = text_run("Wi😀X", 0, vec![0.0, 24.0, 28.0, 51.0, 65.0]);
+    let tree = synthetic_tree(run.clone(), BoundingBox::new(0.0, 0.0, 100.0, 100.0));
+    let destinations = core.bookmarks_in_layer_tree(&tree).unwrap();
+    assert_eq!(destinations.len(), 1);
+    assert_eq!(destinations[0].name, "block");
+    assert_eq!((destinations[0].x, destinations[0].y), (34.0, 20.0));
+
+    let clipped = synthetic_tree(run, BoundingBox::new(40.0, 0.0, 60.0, 100.0));
+    assert!(core.bookmarks_in_layer_tree(&clipped).unwrap().is_empty());
+}
+
+#[test]
+fn block_bookmark_and_link_survive_both_pdf_writers() {
+    let mut core = blank("Link target");
+    let place = rhwp::document_core::queries::BookmarkPlace {
+        section: 0,
+        para: 0,
+        cell_path: Vec::new(),
+        header_footer: None,
+    };
+    let result = core
+        .add_block_bookmark_native(&place, 5, 0, 11, "block")
+        .unwrap();
+    assert!(result.contains(r#""ok":true"#), "{result}");
+    core.insert_bookmark_hyperlink_native(&HyperlinkTarget::body(0, 0), 0, 4, "block")
+        .unwrap();
+    let pdf = core.render_pages_pdf_native(&[0]).unwrap();
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains("/D /rhwp-anchor-626c6f636b"));
+    assert!(text.contains("/rhwp-anchor-626c6f636b ["));
+    artifact("block-bookmark-svg.pdf", &pdf);
+
+    #[cfg(feature = "native-skia")]
+    {
+        let pdf = core.render_pages_pdf_direct_native(&[0]).unwrap();
+        let text = String::from_utf8_lossy(&pdf);
+        assert!(text.contains("/Dest /rhwp-anchor-626c6f636b"));
+        assert!(text.contains("/rhwp-anchor-626c6f636b ["));
+        artifact("block-bookmark-direct.pdf", &pdf);
+    }
+}
+
+#[test]
+fn nested_cell_block_and_point_bookmarks_share_the_same_print_position() {
+    let mut core = blank("Body");
+    core.split_paragraph_native(0, 0, 4, None).unwrap();
+    let outer = core.create_table_native(0, 1, 0, 1, 1).unwrap();
+    let outer: serde_json::Value = serde_json::from_str(&outer).unwrap();
+    let para = outer["paraIdx"].as_u64().unwrap() as usize;
+    let control = outer["controlIdx"].as_u64().unwrap() as usize;
+    let inner = core
+        .create_table_in_cell_by_path_native(0, para, &[(control, 0, 0)], 0, 1, 1, None, None, true)
+        .unwrap();
+    let inner: serde_json::Value = serde_json::from_str(&inner).unwrap();
+    let path: Vec<_> = inner["cellPath"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|step| {
+            let index = |key: &str| step[key].as_u64().unwrap() as usize;
+            (
+                index("controlIndex"),
+                index("cellIndex"),
+                index("cellParaIndex"),
+            )
+        })
+        .collect();
+    assert_eq!(path.len(), 2);
+    core.insert_text_in_cell_by_path(0, para, &path, 0, "Cell bookmark")
+        .unwrap();
+    let place = rhwp::document_core::queries::BookmarkPlace {
+        section: 0,
+        para,
+        cell_path: path,
+        header_footer: None,
+    };
+    let result = core
+        .add_block_bookmark_native(&place, 1, 0, 4, "nested-block")
+        .unwrap();
+    assert!(result.contains(r#""ok":true"#), "{result}");
+    let result = core
+        .add_bookmark_at_native(&place, 1, "nested-point")
+        .unwrap();
+    assert!(result.contains(r#""ok":true"#), "{result}");
+    let tree = core
+        .build_page_layer_tree_with_profile(0, RenderProfile::Print)
+        .unwrap();
+    let destinations = core.bookmarks_in_layer_tree(&tree).unwrap();
+    assert_eq!(destinations.len(), 2, "{destinations:?}");
+    assert_eq!(destinations[0].name, "nested-block");
+    assert_eq!(destinations[1].name, "nested-point");
+    assert_eq!(
+        (destinations[0].x, destinations[0].y),
+        (destinations[1].x, destinations[1].y),
+    );
 }

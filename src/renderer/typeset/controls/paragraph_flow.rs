@@ -28,8 +28,11 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
     measured_tables: &[MeasuredTable],
     storage: &S,
 ) -> Result<bool, S::Error> {
-    if !crate::renderer::inline_flow::supports_table_text_rows_with_storage(para, storage)?
-        && !crate::renderer::inline_flow::supports_page_square_table_rows(para)
+    if !crate::renderer::inline_flow::supports_table_text_rows_with_storage(
+        para,
+        styles.legacy_body_symbols,
+        storage,
+    )? && !crate::renderer::inline_flow::supports_page_square_table_rows(para)
     {
         return Ok(false);
     }
@@ -53,7 +56,9 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
         // 단독 행 나눔 표도 전체가 들어가면 공백과 같은 물리 줄을 공유한다.
         // 들어가지 않는 조각은 상태를 바꾸기 전에 기존 분할 소유자에게 돌려준다.
         if crate::renderer::inline_flow::standalone_table_fragment_owner_with_storage(
-            para, storage,
+            para,
+            styles.legacy_body_symbols,
+            storage,
         )? {
             return Ok(false);
         }
@@ -127,7 +132,9 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             para,
             next_para,
             table,
+            st.body_top(),
             st.base_available_height(),
+            st.page_height(),
             engine.dpi,
         )
         .map(|(band_bottom, advance)| (para_idx, ci, band_bottom, advance))
@@ -237,7 +244,8 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         &fmt,
         measured_tables,
         engine.tac_flow_query(),
-    );
+        storage,
+    )?;
 
     st.ensure_page_with_storage(storage)?;
     // 저장 줄 없는 글앞/글뒤 표 host(서식 머리의 제목과 작은 표)는 자기 줄과 거기 앵커된
@@ -390,6 +398,55 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         .flatten();
     let mut para_float_lanes = FloatLaneSet::new();
 
+    let preserve_split_pair_order = engine.profile.get().hwp5_stored_pagination_layout()
+        && !engine.profile.get().session_edited()
+        && controls::order::stored_split_float_pair_closes_host(
+            para,
+            para_idx,
+            measured_tables,
+            st.available_height() - height_before,
+            engine.dpi,
+        );
+    let rowbreak_stacks = controls::order::rowbreak_float_stacks_in_storage_order(
+        para,
+        controls::order::RowbreakStackInput {
+            para_index: para_idx,
+            measured: measured_tables,
+            column_height: st.base_available_height(),
+            remaining: st.available_height() - height_before,
+            dpi: engine.dpi,
+        },
+        |table, measured, budget| {
+            let (_, block_end, _) = measured.row_block_for(0);
+            if block_end != 1
+                || !measured.is_row_splittable(0)
+                || (measured.repeat_header && measured.has_header_cells)
+            {
+                return false;
+            }
+            let layout_engine = crate::renderer::layout::LayoutEngine::new(engine.dpi);
+            engine.prime_section_cell_context(&layout_engine);
+            layout_engine.set_layout_profile(st.profile);
+            layout_engine.prime_column_layout_env(&st.layout);
+            layout_engine.set_render_normalization_overlay(std::sync::Arc::clone(
+                &engine.render_normalization,
+            ));
+            let (cut, _) =
+                layout_engine.advance_row_cut_for_physical_band(table, 0, &[], budget, styles);
+            cut.end_cut.iter().any(|&units| units > 0)
+                && layout_engine.row_content_fits_page_rest(
+                    cut.consumed_height + measured.max_padding_for_row(0),
+                    budget,
+                )
+                && (cut.fully_consumed
+                    || super::super::row_split_meets_min_top_keep(
+                        cut.consumed_height,
+                        cut.consumed_height,
+                        false,
+                    ))
+        },
+        storage,
+    )?;
     let controls::order::ControlPlacementOrder {
         ctrl_order,
         first_placed_table,
@@ -399,6 +456,8 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         &fmt,
         engine.tac_flow_query(),
         st.base_available_height(),
+        preserve_split_pair_order,
+        &rowbreak_stacks,
         storage,
     )?;
 
@@ -431,6 +490,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                     ctrl_idx,
                     order_pos,
                     next_para,
+                    paragraphs_all.get(para_idx + 1..).unwrap_or(&[]),
                     measured_tables,
                     has_tac,
                     host_col_w,
@@ -457,6 +517,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                                 measured_tables,
                                 styles,
                                 composed,
+                                para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
                                 next_para,
                                 is_column_top,
                                 storage,
@@ -488,6 +549,21 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                 // 혼합 컨트롤에 전체 PartialParagraph를 다시 추가하지 않는다.
                 flow_table_owns_host_text = true;
                 let flow_before_table = st.current_height;
+                // [#9038] 같은 문단의 앞 표가 쪽을 넘겨 나뉘고 그 이어지는 조각이 이 쪽에 놓였으면
+                // 문단 시작 높이는 지난 쪽의 좌표다. 그 값을 문단 기준 원점으로 쓰면 뒤 표의 쪽
+                // 예산이 지난 쪽 위치에서 계산돼 남은 공간을 넘겨 담는다. 이 쪽에서 뒤 표는 앞 표
+                // 조각 끝(현재 흐름)에서 이어진다. 문단 전체가 새 쪽으로 옮겨진 경우(이 쪽에 앞 표의
+                // 분할 조각이 없음)는 종전 원점을 그대로 쓴다.
+                let table_para_start_height = if st.flow_table_page_count() != page_count_before
+                    && st.current_items.iter().any(|item| {
+                        matches!(item, crate::renderer::pagination::PageItem::PartialTable {
+                            para_index, control_index, ..
+                        } if *para_index == para_idx && *control_index != ctrl_idx)
+                    }) {
+                    st.current_height
+                } else {
+                    para_start_height
+                };
                 let break_after_current_table = controls::flow_table::place(
                     engine,
                     st,
@@ -504,7 +580,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                         tac_count,
                         first_placed_table,
                         last_placed_table,
-                        para_start_height,
+                        para_start_height: table_para_start_height,
                         paragraphs_all,
                         composed_all,
                         ctrl_order: &ctrl_order,

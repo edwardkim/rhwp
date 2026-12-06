@@ -4,6 +4,8 @@
 //! - **RenderWorker**: 렌더링 작업을 우선순위에 따라 실행
 //! - **RenderScheduler**: Observer와 Worker를 연결하여 효율적인 렌더링을 조율
 
+use std::collections::BTreeMap;
+
 use super::render_tree::{BoundingBox, PageRenderTree};
 
 /// 렌더링 작업 우선순위
@@ -145,14 +147,14 @@ pub enum RenderError {
 /// Observer가 감지한 이벤트를 기반으로 RenderTask를 생성하고
 /// 우선순위에 따라 Worker에게 작업을 배분한다.
 pub struct RenderScheduler {
-    /// 작업 큐
-    task_queue: Vec<RenderTask>,
+    /// 쪽마다 활성 작업을 하나만 유지한다.
+    task_queue: BTreeMap<u32, QueuedTask>,
     /// 다음 작업 ID
     next_task_id: u32,
     /// 현재 뷰포트
     viewport: Viewport,
-    /// 페이지별 Y 오프셋 (연속 스크롤용)
-    page_offsets: Vec<f64>,
+    /// 배율 1에서의 페이지별 상단·하단 Y 경계. 높이를 받기 전까지는 첫 쪽을 예약한다.
+    page_bounds: Option<Vec<(f64, f64)>>,
     /// 페이지 간 간격 (px)
     page_gap: f64,
     /// 프리페치 범위 (뷰포트 위/아래 페이지 수)
@@ -161,13 +163,19 @@ pub struct RenderScheduler {
     total_pages: u32,
 }
 
+struct QueuedTask {
+    task: RenderTask,
+    /// 뷰포트 밖에서도 유지해야 하는 문서 변경 작업이다.
+    explicit: bool,
+}
+
 impl RenderScheduler {
     pub fn new(total_pages: u32) -> Self {
         Self {
-            task_queue: Vec::new(),
+            task_queue: BTreeMap::new(),
             next_task_id: 0,
-            viewport: Viewport::default(),
-            page_offsets: Vec::new(),
+            viewport: Viewport::new(0.0, 0.0),
+            page_bounds: None,
             page_gap: 10.0,
             prefetch_range: 2,
             total_pages,
@@ -176,12 +184,24 @@ impl RenderScheduler {
 
     /// 페이지 높이 목록으로 오프셋 계산
     pub fn set_page_heights(&mut self, heights: &[f64]) {
-        self.page_offsets.clear();
-        let mut offset = 0.0;
-        for &h in heights {
-            self.page_offsets.push(offset);
-            offset += h + self.page_gap;
-        }
+        let page_bounds = self.page_bounds.get_or_insert_with(Vec::new);
+        page_bounds.clear();
+        let mut top = 0.0;
+        page_bounds.extend(heights.iter().map(|&height| {
+            let bottom = top
+                + if height.is_finite() {
+                    height.max(0.0)
+                } else {
+                    0.0
+                };
+            let bounds = (top, bottom);
+            top = bottom + self.page_gap;
+            bounds
+        }));
+    }
+
+    pub(crate) fn zoom(&self) -> f64 {
+        self.viewport.zoom
     }
 
     /// 뷰포트 업데이트 및 작업 스케줄링
@@ -192,132 +212,146 @@ impl RenderScheduler {
 
     /// 줌 변경 처리
     pub fn update_zoom(&mut self, zoom: f64) {
+        if !zoom.is_finite() || zoom <= 0.0 || zoom == self.viewport.zoom {
+            return;
+        }
         self.viewport.zoom = zoom;
-        // 줌 변경 시 모든 캐시를 무효화하고 재스케줄링
-        self.cancel_all_tasks();
+        // 화면 기준 작업을 갱신할 때 문서 변경으로 예약한 작업을 보존한다.
         self.schedule_visible_pages();
     }
 
     /// 특정 페이지 무효화
     pub fn invalidate_page(&mut self, page_index: u32) {
-        // 기존 해당 페이지 작업 취소
-        for task in &mut self.task_queue {
-            if task.page_index == page_index {
-                task.status = TaskStatus::Cancelled;
-            }
+        if page_index >= self.total_pages {
+            return;
         }
-
-        // 보이는 페이지면 즉시 렌더링 예약
         let priority = self.page_priority(page_index);
-        self.enqueue_task(page_index, priority);
+        self.enqueue_task(page_index, priority, true);
     }
 
     /// 현재 뷰포트에서 보이는 페이지 인덱스 목록
     pub fn visible_pages(&self) -> Vec<u32> {
-        if self.page_offsets.is_empty() {
+        let Some(page_bounds) = &self.page_bounds else {
             return if self.total_pages > 0 {
                 vec![0]
             } else {
-                vec![]
+                Vec::new()
             };
+        };
+        let zoom = self.viewport.zoom;
+        if self.viewport.height <= 0.0
+            || !self.viewport.height.is_finite()
+            || !self.viewport.scroll_y.is_finite()
+            || !zoom.is_finite()
+            || zoom <= 0.0
+        {
+            return Vec::new();
         }
 
-        let vp_top = self.viewport.scroll_y;
-        let vp_bottom = vp_top + self.viewport.height;
-
-        let mut visible = Vec::new();
-        for (i, &offset) in self.page_offsets.iter().enumerate() {
-            let page_bottom = if i + 1 < self.page_offsets.len() {
-                self.page_offsets[i + 1] - self.page_gap
-            } else {
-                offset + self.viewport.height // 마지막 페이지 추정
-            };
-
-            if offset < vp_bottom && page_bottom > vp_top {
-                visible.push(i as u32);
-            }
-        }
-
-        visible
+        let vp_top = self.viewport.scroll_y / zoom;
+        let vp_bottom = (self.viewport.scroll_y + self.viewport.height) / zoom;
+        let start = page_bounds.partition_point(|&(_, bottom)| bottom <= vp_top);
+        page_bounds[start..]
+            .iter()
+            .take_while(|&&(top, _)| top < vp_bottom)
+            .enumerate()
+            .filter(|(_, (top, bottom))| top < bottom)
+            .map(|(index, _)| (start + index) as u32)
+            .collect()
     }
 
     /// 다음에 처리할 작업 가져오기 (우선순위 순)
     pub fn next_task(&mut self) -> Option<&RenderTask> {
-        // Pending 작업 중 우선순위가 가장 높은 것
-        self.task_queue.sort_by_key(|t| t.priority);
         self.task_queue
-            .iter()
-            .find(|t| t.status == TaskStatus::Pending)
+            .values()
+            .map(|queued| &queued.task)
+            .filter(|task| task.status == TaskStatus::Pending)
+            .min_by_key(|task| (task.priority, task.id))
     }
 
     /// 작업 완료 마킹
     pub fn complete_task(&mut self, task_id: u32) {
-        if let Some(task) = self.task_queue.iter_mut().find(|t| t.id == task_id) {
-            task.status = TaskStatus::Completed;
+        if let Some(queued) = self
+            .task_queue
+            .values_mut()
+            .find(|queued| queued.task.id == task_id)
+        {
+            queued.task.status = TaskStatus::Completed;
         }
     }
 
     /// 완료/취소된 작업 정리
     pub fn cleanup_tasks(&mut self) {
-        self.task_queue
-            .retain(|t| t.status == TaskStatus::Pending || t.status == TaskStatus::InProgress);
+        self.task_queue.retain(|_, queued| {
+            matches!(
+                queued.task.status,
+                TaskStatus::Pending | TaskStatus::InProgress
+            )
+        });
     }
 
     /// 대기 중인 작업 수
     pub fn pending_count(&self) -> usize {
         self.task_queue
-            .iter()
-            .filter(|t| t.status == TaskStatus::Pending)
+            .values()
+            .filter(|queued| queued.task.status == TaskStatus::Pending)
             .count()
     }
 
-    // --- 내부 메서드 ---
-
-    /// 보이는 페이지와 프리페치 페이지를 스케줄링
-    fn schedule_visible_pages(&mut self) {
-        let visible = self.visible_pages();
-
-        // 1) 보이는 페이지: Immediate
-        for &page_idx in &visible {
-            if !self.has_pending_task(page_idx) {
-                self.enqueue_task(page_idx, RenderPriority::Immediate);
+    fn viewport_priorities(&self) -> BTreeMap<u32, RenderPriority> {
+        let mut priorities = BTreeMap::new();
+        for page in self.visible_pages() {
+            priorities.insert(page, RenderPriority::Immediate);
+            let start = page.saturating_sub(self.prefetch_range);
+            let end = page
+                .saturating_add(self.prefetch_range)
+                .saturating_add(1)
+                .min(self.total_pages);
+            for candidate in start..end {
+                priorities
+                    .entry(candidate)
+                    .or_insert(RenderPriority::Prefetch);
             }
         }
+        priorities
+    }
 
-        // 2) 프리페치 페이지
-        for &page_idx in &visible {
-            let start = page_idx.saturating_sub(self.prefetch_range);
-            let end = (page_idx + self.prefetch_range + 1).min(self.total_pages);
-            for p in start..end {
-                if !visible.contains(&p) && !self.has_pending_task(p) {
-                    self.enqueue_task(p, RenderPriority::Prefetch);
-                }
+    /// 뷰포트 작업을 갱신하되 실행 중인 작업과 명시적 문서 변경 작업은 보존한다.
+    fn schedule_visible_pages(&mut self) {
+        let mut priorities = self.viewport_priorities();
+        self.cleanup_tasks();
+        self.task_queue.retain(|page, queued| {
+            if let Some(priority) = priorities.remove(page) {
+                queued.task.priority = priority;
+                return true;
             }
+            if queued.explicit || queued.task.status == TaskStatus::InProgress {
+                queued.task.priority = RenderPriority::Background;
+                return true;
+            }
+            false
+        });
+
+        for (page, priority) in priorities {
+            self.enqueue_task(page, priority, false);
         }
     }
 
-    /// 작업 큐에 추가
-    fn enqueue_task(&mut self, page_index: u32, priority: RenderPriority) {
+    fn enqueue_task(&mut self, page_index: u32, priority: RenderPriority, explicit: bool) {
         let id = self.next_task_id;
         self.next_task_id += 1;
-        self.task_queue
-            .push(RenderTask::new(id, page_index, priority));
+        self.task_queue.insert(
+            page_index,
+            QueuedTask {
+                task: RenderTask::new(id, page_index, priority),
+                explicit,
+            },
+        );
     }
 
-    /// 특정 페이지에 대기 중인 작업이 있는지 확인
-    fn has_pending_task(&self, page_index: u32) -> bool {
+    fn cancel_pending_tasks(&mut self) {
         self.task_queue
-            .iter()
-            .any(|t| t.page_index == page_index && t.status == TaskStatus::Pending)
-    }
-
-    /// 모든 대기 작업 취소
-    fn cancel_all_tasks(&mut self) {
-        for task in &mut self.task_queue {
-            if task.status == TaskStatus::Pending {
-                task.status = TaskStatus::Cancelled;
-            }
-        }
+            .retain(|_, queued| queued.task.status == TaskStatus::InProgress);
     }
 
     /// 페이지의 렌더링 우선순위 결정
@@ -352,7 +386,7 @@ impl RenderObserver for RenderScheduler {
                 self.invalidate_page(*page_idx);
             }
             RenderEvent::InvalidateAll => {
-                self.cancel_all_tasks();
+                self.cancel_pending_tasks();
                 self.schedule_visible_pages();
             }
         }
@@ -363,18 +397,10 @@ impl RenderObserver for RenderScheduler {
     }
 
     fn prefetch_pages(&self) -> Vec<u32> {
-        let visible = self.visible_pages();
-        let mut prefetch = Vec::new();
-        for &page_idx in &visible {
-            let start = page_idx.saturating_sub(self.prefetch_range);
-            let end = (page_idx + self.prefetch_range + 1).min(self.total_pages);
-            for p in start..end {
-                if !visible.contains(&p) && !prefetch.contains(&p) {
-                    prefetch.push(p);
-                }
-            }
-        }
-        prefetch
+        self.viewport_priorities()
+            .into_iter()
+            .filter_map(|(page, priority)| (priority == RenderPriority::Prefetch).then_some(page))
+            .collect()
     }
 }
 
@@ -457,8 +483,8 @@ mod tests {
             scheduler.task_queue.len() < before
                 || scheduler
                     .task_queue
-                    .iter()
-                    .all(|t| t.status != TaskStatus::Completed)
+                    .values()
+                    .all(|queued| queued.task.status != TaskStatus::Completed)
         );
     }
 

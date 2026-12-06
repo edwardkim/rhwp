@@ -1,0 +1,32 @@
+{
+  "source": "b62a153b735b2878210b9895aba8ba3483341a87",
+  "base_source": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+  "candidate": {
+    "chartBefore": [
+      "",
+      ""
+    ],
+    "chartBody": [
+      "분기별 <매출> & 실적",
+      "분기별 <매출> & 실적"
+    ],
+    "chartCell": [
+      "분기별 <매출> & 실적",
+      "분기별 <매출> & 실적"
+    ]
+  },
+  "base": {
+    "chartBefore": [
+      "",
+      ""
+    ],
+    "chartBody": [
+      "",
+      ""
+    ],
+    "chartCell": [
+      "",
+      ""
+    ]
+  }
+}

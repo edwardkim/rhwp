@@ -581,6 +581,7 @@ pub(crate) fn prune_incomplete_memos(paragraphs: &mut [Paragraph]) -> Result<(),
 /// Delete text, but drop a memo whose whole non-empty anchor disappears in this
 /// edit. A memo whose anchor is only shortened stays. Memos that were already
 /// zero-length anchors are untouched.
+/// 사용자 편집 지우기 전용이라 지운 글자를 차지한 자동 번호 같은 컨트롤도 함께 지운다.
 pub(crate) fn delete_text_at_keeping_memos(
     para: &mut Paragraph,
     char_offset: usize,
@@ -600,7 +601,7 @@ pub(crate) fn delete_text_at_keeping_memos(
             }
         }
     }
-    let deleted = para.delete_text_at(char_offset, count);
+    let deleted = para.delete_text_at_removing_owned_controls(char_offset, count);
     if deleted == 0 {
         return 0;
     }
@@ -1324,6 +1325,7 @@ impl DocumentCore {
                 .ok_or_else(|| MemoError::invalid_range("문단 위치를 찾을 수 없음"))?;
             insert_memo_field_in_para(para, start_char_idx, end_char_idx, field, check_overlap)?;
         }
+        self.forget_reply_links_of_new_memo(field_id);
 
         self.reflow_paragraph(section_idx, para_idx);
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
@@ -1417,6 +1419,7 @@ impl DocumentCore {
                 .map_err(|_| MemoError::invalid_range("문단 위치를 찾을 수 없음"))?;
             insert_memo_field_in_para(para, start_char_idx, end_char_idx, field, check_overlap)?;
         }
+        self.forget_reply_links_of_new_memo(field_id);
         let inner_para = path.last().map(|entry| entry.2).unwrap_or(0);
         self.reflow_cell_paragraph_by_path(section_idx, para_idx, path, inner_para);
         self.recalculate_cell_paragraph_vpos_by_path(section_idx, para_idx, path, inner_para, None);
@@ -1551,8 +1554,34 @@ impl DocumentCore {
                 pending.extend(replies.iter().copied());
             }
         }
+        // [#9624] 지우기는 전부 되거나 전혀 안 된다. `remove_memo_only` 는 답글 관계를 먼저 정리한 뒤
+        // 실패할 수 있는 단계(메모 자리·원시 위치·필드 범위·끝 표시 확인)를 지나고, 뒤 메모의 성공 여부는 앞
+        // 답글을 지운 뒤의 문단에 달려 있어 미리 다 확인할 수 없다. 그래서 시작할 때 문서를 떠 두고, 하나라도
+        // 실패하면 관계·앞서 지운 답글까지 통째로 되돌린다.
+        // - 첫 메모에서 실패하면 문서만 되돌린다. `remove_memo_only` 는 필드를 다 지운 뒤에야 재배치·조판을
+        //   고치므로, 그 전에 실패하면 바뀐 것은 문서 모델(답글 관계, 반쯤 지운 자리)뿐이다(표 칸 문단을 꺼낼 때의
+        //   관리 줄 캐시 인계는 구역을 dirty·정규화 무효로 둘 뿐이라 되돌린 문서에서 다시 파생된다). 덧말·
+        //   하이퍼링크가 있는 문단처럼 흔한 실패가 이 경우라, 큰 문서에서도 파생 상태를 다시 만들지 않는다.
+        // - 앞서 지운 메모가 있으면 그 재배치·조판까지 되돌려야 하므로 되돌리기 스냅샷 복원
+        //   (`restore_snapshot_native`)과 같은 순서로 파생 상태를 다시 만든다. 뜨기도 `save_snapshot_native` 와 같다.
+        self.flush_cell_format_vpos();
+        let backup = (
+            self.document.clone(),
+            self.text_reflowed_table_paths_for_snapshot(),
+        );
+        let mut removed_any = false;
         for current in order.into_iter().rev() {
-            self.remove_memo_only(current)?;
+            if let Err(error) = self.remove_memo_only(current) {
+                let (document, text_reflowed_table_paths) = backup;
+                self.document = document;
+                if removed_any {
+                    self.restore_text_reflowed_tables_from_snapshot(&text_reflowed_table_paths);
+                    self.bump_bin_data_epoch();
+                    self.rebuild_derived_state();
+                }
+                return Err(error);
+            }
+            removed_any = true;
         }
         Ok(r#"{"ok":true}"#.to_string())
     }
@@ -1704,6 +1733,20 @@ impl DocumentCore {
     fn next_memo_identity(&self) -> Result<(u32, u32), MemoError> {
         let number = max_memo_number(&self.document).saturating_add(1).max(1);
         Ok((number, self.next_click_here_field_id()))
+    }
+
+    /// [#9623] 방금 넣은 메모의 필드 id 가 든 답글 관계를 지운다.
+    ///
+    /// 답글 관계(`memo_parents`)는 메모 필드의 필드 id 로 적힌다(메모 번호 `number` 가 아니다). 메모 지우기는
+    /// 제 관계를 정리하지만, 글·문단 지우기로 메모 필드가 사라지면 관계가 모델에 남는다. 새 메모의 id 는
+    /// 모든 필드 id 의 가장 큰 값 + 1 이라 사라진 id 를 다시 받을 수 있고, 그러면 남은 관계가 살아나 따로 단
+    /// 메모가 답글이 된다(저장의 `live_links` 도 두 id 가 모두 있어 거르지 못한다). 이 id 의 메모는 방금
+    /// 생겼으므로 이 id 가 든 관계는 모두 지난 메모의 것이다. 답글 넣기는 이 뒤에 제 관계를 넣는다.
+    /// 넣기가 성공한 뒤에만 부른다(넣기가 실패하면 관계를 건드리지 않는다).
+    fn forget_reply_links_of_new_memo(&mut self, field_id: u32) {
+        self.document
+            .memo_parents
+            .retain(|(reply, parent)| *reply != field_id && *parent != field_id);
     }
 }
 

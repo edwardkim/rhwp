@@ -8,7 +8,10 @@ mod layout;
 mod structure;
 
 use coordinates::resolve_top_table;
-pub(crate) use coordinates::{resolve_table_cell, CellResolveError};
+pub(crate) use coordinates::{
+    resolve_cell_target, resolve_table_cell, CellResolveError, CellTarget, TableAddress,
+    TABLE_ADDRESS_USAGE,
+};
 pub(super) use grid::{
     edit_delete_col, edit_delete_row, edit_insert_col, edit_insert_row, edit_merge_cells,
     edit_split_cell, edit_split_cell_into,

@@ -20,14 +20,27 @@ on:
         description: Cargo test target group assigned to this archive.
         required: true
         type: string
+      security_sweep_samples_json:
+        description: Newly added sample documents for library clean-sweep tests.
+        required: false
+        type: string
+        default: '[]'
       duration_policy_sha:
         description: Pinned ci-metrics policy commit for integration B/C/D/E selection.
         required: false
         type: string
         default: ''
+    outputs:
+      lib_expected:
+        value: ${{ jobs.build.outputs.lib_expected }}
+      lib_executed:
+        value: ${{ jobs.build.outputs.lib_executed }}
 jobs:
   build:
     name: Build test archive (${{ inputs.archive_label }})
+    outputs:
+      lib_expected: ${{ steps.build.outputs.expected }}
+      lib_executed: ${{ steps.lib-tests.outputs.executed }}
     runs-on: ubuntu-24.04
     # [#4029 / #8548] checkout·setup을 포함해 두 profile 모두 60분을 caller가 전달한다.
     # 정상 소요시간 목표가 아니라 hang을 실패로 드러내는 상한이다.
@@ -96,7 +109,7 @@ jobs:
           toolchain: 1.93.1
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: nextest
 
@@ -143,6 +156,7 @@ jobs:
       # compile/link 임계 경로를 병렬화한다. integration 목록은 파생 suite 준비 뒤
       # metadata에서 구한다.
       - name: Build default-feature test archive
+        id: build
         run: |
           set -euo pipefail
           echo "profile=${{ inputs.cargo_profile }} target_group=${{ inputs.target_group }} event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
@@ -203,12 +217,14 @@ jobs:
               ;;
           esac
 
-          cargo nextest archive \
-            --package rhwp \
-            --cargo-profile "${{ inputs.cargo_profile }}" \
-            "${cargo_target_args[@]}" \
-            --archive-file tests.tar.zst
-          stat --printf='archive=%n bytes=%s\n' tests.tar.zst
+          if [[ "${{ inputs.target_group }}" != lib ]]; then
+            cargo nextest archive \
+              --package rhwp \
+              --cargo-profile "${{ inputs.cargo_profile }}" \
+              "${cargo_target_args[@]}" \
+              --archive-file tests.tar.zst
+            stat --printf='archive=%n bytes=%s\n' tests.tar.zst
+          fi
 
           cargo nextest list \
             --package rhwp \
@@ -222,8 +238,23 @@ jobs:
           fi
           printf '%s\n' "$runnable" > archive-expected-total.txt
           echo "archive=${{ inputs.archive_label }} expected_runnable=${runnable}"
+          echo "expected=${runnable}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Archive A library tests in the build checkout
+        id: lib-tests
+        if: inputs.target_group == 'lib'
+        env:
+          RHWP_SECURITY_SWEEP_SAMPLES_JSON: ${{ inputs.security_sweep_samples_json }}
+        run: |
+          set -euo pipefail
+          cargo nextest run --package rhwp --lib --cargo-profile "${{ inputs.cargo_profile }}" \
+            --filterset 'all()' --partition 'hash:1/1' --no-tests fail 2>&1 | tee nextest-a-1.log
+          summary=$(sed 's/\x1b\[[0-9;]*m//g' nextest-a-1.log | grep -E 'Summary \[' | tail -1)
+          executed=$(echo "$summary" | grep -oE '[0-9]+ tests? run' | cut -d' ' -f1)
+          echo "executed=${executed}" >> "$GITHUB_OUTPUT"
 
       - name: Upload test archive
+        if: inputs.target_group != 'lib'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: test-archive-${{ github.run_id }}-${{ inputs.archive_label }}

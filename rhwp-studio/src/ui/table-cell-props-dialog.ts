@@ -1,7 +1,7 @@
 import { ModalDialog } from './dialog';
 import { appendSvgMarkup } from './dom-utils';
 import type { WasmBridge } from '@/core/wasm-bridge';
-import type { CellProperties, TableProperties } from '@/core/types';
+import type { CellPathEntry, CellProperties, TableProperties } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandServices } from '@/command/types';
 
@@ -42,7 +42,7 @@ interface TabDef {
 export class TableCellPropsDialog extends ModalDialog {
   private wasm: WasmBridge;
   private eventBus: EventBus;
-  private tableCtx: { sec: number; ppi: number; ci: number };
+  private tableCtx: { sec: number; ppi: number; ci: number; cellPath?: CellPathEntry[] };
   private cellIdx: number;
   /** 'table' = 표 선택 (6탭), 'cell' = 셀 선택 (4탭: 테두리·배경 제외) */
   private mode: 'table' | 'cell';
@@ -134,7 +134,7 @@ export class TableCellPropsDialog extends ModalDialog {
   constructor(
     wasm: WasmBridge,
     eventBus: EventBus,
-    tableCtx: { sec: number; ppi: number; ci: number },
+    tableCtx: { sec: number; ppi: number; ci: number; cellPath?: CellPathEntry[] },
     cellIdx: number,
     mode: 'table' | 'cell' = 'cell',
     services?: CommandServices,
@@ -143,7 +143,10 @@ export class TableCellPropsDialog extends ModalDialog {
     this.wasm = wasm;
     this.eventBus = eventBus;
     this.tableCtx = tableCtx;
-    this.cellIdx = cellIdx;
+    const isNested = (tableCtx.cellPath?.length ?? 0) > 1;
+    this.cellIdx = isNested
+      ? (mode === 'cell' ? tableCtx.cellPath![tableCtx.cellPath!.length - 1].cellIndex : 0)
+      : cellIdx;
     this.mode = mode;
     this.services = services;
   }
@@ -152,9 +155,14 @@ export class TableCellPropsDialog extends ModalDialog {
     super.show();
     this.dialog.classList.add('tcp-dialog');
     // 속성 조회
-    const { sec, ppi, ci } = this.tableCtx;
-    this.cellProps = this.wasm.getCellProperties(sec, ppi, ci, this.cellIdx);
-    this.tableProps = this.wasm.getTableProperties(sec, ppi, ci);
+    const { sec, ppi, ci, cellPath } = this.tableCtx;
+    const isNested = (cellPath?.length ?? 0) > 1;
+    this.cellProps = isNested
+      ? this.wasm.getCellPropertiesByPath(sec, ppi, JSON.stringify(cellPath), this.cellIdx)
+      : this.wasm.getCellProperties(sec, ppi, ci, this.cellIdx);
+    this.tableProps = isNested
+      ? this.wasm.getTablePropertiesByPath(sec, ppi, cellPath!)
+      : this.wasm.getTableProperties(sec, ppi, ci);
     this.populateFields();
   }
 
@@ -1277,6 +1285,8 @@ export class TableCellPropsDialog extends ModalDialog {
     this.updateCellPaddingState();
     this.setButtonGroupActive(this.cellVAlignBtns, cp.verticalAlign);
     this.setButtonGroupActive(this.cellTextDirBtns, cp.textDirection);
+    this.cellSingleLineCheck.disabled = cp.lineWrap === undefined;
+    this.cellSingleLineCheck.checked = cp.lineWrap === 1;
     this.cellHeaderCheck.checked = cp.isHeader;
     this.cellProtectCheck.checked = cp.cellProtect ?? false;
     this.cellFieldNameInput.value = cp.fieldName ?? '';
@@ -1375,6 +1385,9 @@ export class TableCellPropsDialog extends ModalDialog {
     if (activeVAlign >= 0) newCellProps.verticalAlign = activeVAlign;
     const activeTextDir = this.cellTextDirBtns.findIndex(b => b.classList.contains('active'));
     if (activeTextDir >= 0) newCellProps.textDirection = activeTextDir;
+    if (!this.cellSingleLineCheck.disabled && this.cellSingleLineCheck.checked !== (this.cellProps.lineWrap === 1)) {
+      newCellProps.lineWrap = this.cellSingleLineCheck.checked ? 1 : 0;
+    }
     newCellProps.isHeader = this.cellHeaderCheck.checked;
     newCellProps.cellProtect = this.cellProtectCheck.checked;
     newCellProps.fieldName = this.cellFieldNameInput.value;
@@ -1457,8 +1470,14 @@ export class TableCellPropsDialog extends ModalDialog {
     }
 
     const applyProps = () => {
-      this.wasm.setCellProperties(sec, ppi, ci, this.cellIdx, newCellProps as Partial<CellProperties>);
-      this.wasm.setTableProperties(sec, ppi, ci, newTableProps as Partial<TableProperties>);
+      const { cellPath } = this.tableCtx;
+      if ((cellPath?.length ?? 0) > 1) {
+        this.wasm.setCellPropertiesByPath(sec, ppi, cellPath!, this.cellIdx, newCellProps as Partial<CellProperties>);
+        this.wasm.setTablePropertiesByPath(sec, ppi, cellPath!, newTableProps as Partial<TableProperties>);
+      } else {
+        this.wasm.setCellProperties(sec, ppi, ci, this.cellIdx, newCellProps as Partial<CellProperties>);
+        this.wasm.setTableProperties(sec, ppi, ci, newTableProps as Partial<TableProperties>);
+      }
     };
     // 표/셀 속성 변경도 undo 대상이다 — 편집 라우터를 통과시켜 스냅샷으로
     // 기록한다 (#1320 계약, picture-props-dialog(#2027)와 동일 패턴).

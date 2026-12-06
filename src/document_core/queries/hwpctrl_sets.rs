@@ -18,6 +18,7 @@ use crate::model::page::ColumnDef;
 use crate::model::paragraph::{ColumnBreakType, Paragraph};
 use crate::model::shape::{Caption, ShapeObject, TextBox};
 use crate::model::style::{Alignment, HeadType, LineSpacingType, UnderlineType};
+use crate::renderer::layout::LayoutEngine;
 
 /// 언어 일곱 갈래 — 항목 이름 접미사 순서가 모델 배열 순서와 같다.
 const LANGS: [&str; 7] = [
@@ -45,6 +46,41 @@ fn control_common_mut(ctrl: &mut Control) -> Option<&mut crate::model::shape::Co
         Control::Picture(p) => Some(&mut p.common),
         _ => None,
     }
+}
+
+/// 이미 정렬된 순위값을 가능한 한 그대로 쓰고, 동률의 문서 순서가 뒤집힌 곳만 보정한다.
+fn ranks_after_move(
+    slots: &mut [(usize, usize, i32)],
+    target: usize,
+    destination: usize,
+) -> Result<Vec<i32>, HwpError> {
+    let mut ranks: Vec<i64> = slots.iter().map(|&(_, _, rank)| i64::from(rank)).collect();
+    if target < destination {
+        slots[target..=destination].rotate_left(1);
+    } else {
+        slots[destination..=target].rotate_right(1);
+    }
+    let gaps = slots.windows(2).map(|pair| {
+        let (left_para, left_control, _) = pair[0];
+        let (right_para, right_control, _) = pair[1];
+        i64::from((left_para, left_control) > (right_para, right_control))
+    });
+    for (index, gap) in gaps.clone().enumerate() {
+        ranks[index + 1] = ranks[index + 1].max(ranks[index] + gap);
+    }
+    if let Some(last) = ranks.last_mut() {
+        *last = (*last).min(i64::from(i32::MAX));
+    }
+    for (index, gap) in gaps.enumerate().rev() {
+        ranks[index] = ranks[index].min(ranks[index + 1] - gap);
+    }
+    ranks
+        .into_iter()
+        .map(|rank| {
+            i32::try_from(rank)
+                .map_err(|_| HwpError::InvalidField("개체 순위 범위 초과".to_string()))
+        })
+        .collect()
 }
 
 /// 문단 켜고끄기 비트 — 원본은 `attr1`, 5.0.1.7 이후 문서는 `attr2` 에 같은 뜻을 싣는다.
@@ -825,21 +861,13 @@ impl DocumentCore {
                             continue;
                         }
                     }
-                    let common = match ctrl {
-                        Control::Table(t) => Some(&mut t.common),
-                        Control::Shape(s) => Some(s.common_mut()),
-                        Control::Picture(p) => Some(&mut p.common),
-                        _ => None,
-                    };
-                    let Some(c) = common else { continue };
-                    touched_sections.push(si);
-                    c.locked = locked;
-                    // 저장으로도 살아남게 원본 비트까지 맞춘다(파서가 읽는 자리와 같다).
-                    if locked {
-                        c.attr |= 1 << 30;
-                    } else {
-                        c.attr &= !(1u32 << 30);
+                    match ctrl {
+                        Control::Table(table) => table.common.set_locked(locked),
+                        Control::Shape(shape) => shape.common_mut().set_locked(locked),
+                        Control::Picture(picture) => picture.set_locked(locked),
+                        _ => continue,
                     }
+                    touched_sections.push(si);
                     touched += 1;
                 }
             }
@@ -1123,9 +1151,19 @@ impl DocumentCore {
             // 글자처럼 배치는 문단 흐름이 자리를 잡는다 — 옮겨지지 않는다.
             return Ok(r#"{"ok":true,"moved":false}"#.to_string());
         }
-        c.horizontal_offset = (c.horizontal_offset as i64 + dx as i64).max(0) as u32;
-        c.vertical_offset = (c.vertical_offset as i64 + dy as i64).max(0) as u32;
+        // 조판은 저장된 32비트 오프셋을 부호 있는 값으로 읽는다.
+        let horizontal = (c.horizontal_offset as i32).checked_add(dx);
+        let vertical = (c.vertical_offset as i32).checked_add(dy);
+        let (Some(horizontal), Some(vertical)) = (horizontal, vertical) else {
+            return Err(HwpError::InvalidField(
+                "개체 이동 오프셋 범위 초과".to_string(),
+            ));
+        };
+        c.horizontal_offset = horizontal as u32;
+        c.vertical_offset = vertical as u32;
         section.raw_stream = None;
+        self.recompose_paragraph(sec, para_idx);
+        self.paginate_if_needed();
         Ok(r#"{"ok":true,"moved":true}"#.to_string())
     }
 
@@ -1187,21 +1225,68 @@ impl DocumentCore {
             return Ok(r#"{"ok":true}"#.to_string());
         }
 
-        // 구역의 개체를 전부 모아 순서를 다시 매긴다.
+        let Some(target) = section
+            .paragraphs
+            .get(para_idx)
+            .and_then(|para| para.controls.get(control_index))
+            .and_then(control_common)
+        else {
+            return Ok(r#"{"ok":false,"reason":"순서를 가진 개체가 아니다"}"#.to_string());
+        };
+        let target_z = target.z_order;
+        let target_plane = LayoutEngine::render_layer_plane(Some(target.text_wrap));
+
+        // 순위 이동은 렌더러에서 같은 층으로 그리는 개체 사이에서만 일어난다.
         let mut slots: Vec<(usize, usize, i32)> = Vec::new();
         for (pi, para) in section.paragraphs.iter().enumerate() {
             for (ci, ctrl) in para.controls.iter().enumerate() {
                 if let Some(c) = control_common(ctrl) {
-                    slots.push((pi, ci, c.z_order));
+                    if LayoutEngine::render_layer_plane(Some(c.text_wrap)) == target_plane {
+                        slots.push((pi, ci, c.z_order));
+                    }
                 }
             }
         }
-        let Some(&(_, _, target_z)) = slots
+        let is_target = |&(pi, ci, _): &(usize, usize, i32)| pi == para_idx && ci == control_index;
+        // 한 단계 이동과 동률 개체의 끝 이동은 순위값 대신 문서 주소로 대상을 구별한다.
+        let tied_at_target = slots
             .iter()
-            .find(|&&(pi, ci, _)| pi == para_idx && ci == control_index)
-        else {
-            return Ok(r#"{"ok":false,"reason":"순서를 가진 개체가 아니다"}"#.to_string());
-        };
+            .filter(|&&(_, _, z)| z == target_z)
+            .nth(1)
+            .is_some();
+        if matches!(mode, "forward" | "backward")
+            || (matches!(mode, "front" | "back") && tied_at_target)
+        {
+            slots.sort_unstable_by_key(|&(pi, ci, rank)| (rank, pi, ci));
+            let target = slots
+                .iter()
+                .position(is_target)
+                .expect("대상 주소가 존재한다");
+            let destination = match mode {
+                "forward" => (target + 1 < slots.len()).then_some(target + 1),
+                "backward" => target.checked_sub(1),
+                "front" => Some(slots.len() - 1),
+                "back" => Some(0),
+                _ => unreachable!("정렬 이동 명령으로 제한했다"),
+            };
+            let Some(destination) = destination.filter(|&index| index != target) else {
+                return Ok(r#"{"ok":true,"moved":false}"#.to_string());
+            };
+            let ranks = ranks_after_move(&mut slots, target, destination)?;
+            for ((pi, ci, previous), rank) in slots.into_iter().zip(ranks) {
+                if previous == rank {
+                    continue;
+                }
+                if let Some(common) = control_common_mut(&mut section.paragraphs[pi].controls[ci]) {
+                    common.z_order = rank;
+                }
+            }
+            section.raw_stream = None;
+            self.recompose_section(sec);
+            self.paginate_if_needed();
+            return Ok(r#"{"ok":true,"moved":true}"#.to_string());
+        }
+
         let top = slots.iter().map(|&(_, _, z)| z).max().unwrap_or(target_z);
         let bottom = slots.iter().map(|&(_, _, z)| z).min().unwrap_or(target_z);
 
@@ -1226,29 +1311,10 @@ impl DocumentCore {
                         z
                     }
                 }
-                // 한 칸은 **맞바꾸기**다 — 위/아래 하나와만 자리를 바꾼다.
-                "forward" => {
-                    if z == target_z && target_z < top {
-                        z + 1
-                    } else if z == target_z + 1 && target_z < top {
-                        z - 1
-                    } else {
-                        z
-                    }
-                }
-                "backward" => {
-                    if z == target_z && target_z > bottom {
-                        z - 1
-                    } else if z == target_z - 1 && target_z > bottom {
-                        z + 1
-                    } else {
-                        z
-                    }
-                }
                 _ => z,
             }
         };
-        if !matches!(mode, "front" | "back" | "forward" | "backward") {
+        if !matches!(mode, "front" | "back") {
             return Ok(format!(
                 r#"{{"ok":false,"reason":"모르는 갈래: {}"}}"#,
                 mode
@@ -1660,30 +1726,15 @@ impl DocumentCore {
             .paragraphs
             .get_mut(para_idx)
             .ok_or_else(|| HwpError::InvalidField(format!("문단 {} 없음", para_idx)))?;
-        let Some(Control::Shape(shape)) = para.controls.get_mut(control_index) else {
-            return Ok(r#"{"ok":false,"reason":"그리기 개체가 아니다"}"#.to_string());
-        };
-        let Some(drawing) = shape.drawing_mut() else {
-            return Ok(r#"{"ok":false,"reason":"글상자를 담을 수 없는 개체다"}"#.to_string());
-        };
-        let changed = if attach {
-            if drawing.text_box.is_some() {
-                false
-            } else {
-                drawing.text_box = Some(TextBox {
-                    paragraphs: vec![Paragraph::new_empty()],
-                    ..Default::default()
-                });
-                true
+        match toggle_shape_text_box(para.controls.get_mut(control_index), attach) {
+            Ok(changed) => {
+                if changed {
+                    section.raw_stream = None;
+                }
+                Ok(format!("{{\"ok\":{}}}", changed))
             }
-        } else {
-            drawing.text_box.take().is_some()
-        };
-        if changed {
-            drawing.sync_text_box_storage_bit();
-            section.raw_stream = None;
+            Err(reason) => Ok(format!("{{\"ok\":false,\"reason\":\"{}\"}}", reason)),
         }
-        Ok(format!("{{\"ok\":{}}}", changed))
     }
 
     /// 캡션 붙이기 — 웹한글컨트롤 `Run("ShapeObjAttachCaption")`.
@@ -2460,6 +2511,34 @@ impl DocumentCore {
     }
 }
 
+/// 그리기 개체에 빈 글상자를 붙이거나 뗀다. 바뀌었으면 true, 개체가 글상자를 담을 수 없으면 Err(까닭).
+pub(crate) fn toggle_shape_text_box(
+    ctrl: Option<&mut Control>,
+    attach: bool,
+) -> Result<bool, &'static str> {
+    let Some(Control::Shape(shape)) = ctrl else {
+        return Err("그리기 개체가 아니다");
+    };
+    let Some(drawing) = shape.drawing_mut() else {
+        return Err("글상자를 담을 수 없는 개체다");
+    };
+    let changed = if attach {
+        drawing.text_box.is_none() && {
+            drawing.text_box = Some(TextBox {
+                paragraphs: vec![Paragraph::new_empty()],
+                ..Default::default()
+            });
+            true
+        }
+    } else {
+        drawing.text_box.take().is_some()
+    };
+    if changed {
+        drawing.sync_text_box_storage_bit();
+    }
+    Ok(changed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2700,6 +2779,7 @@ mod tests {
         /// 순서만 다른 개체 셋을 한 문단에 세운다.
         fn core_with_three() -> DocumentCore {
             let mut core = DocumentCore::new_empty();
+            core.create_blank_document_native().unwrap();
             let controls = (0..3)
                 .map(|z| {
                     let mut r = RectangleShape::default();
@@ -2707,13 +2787,16 @@ mod tests {
                     Control::Shape(Box::new(ShapeObject::Rectangle(r)))
                 })
                 .collect();
-            core.document.sections.push(Section {
+            core.document.sections[0] = Section {
                 paragraphs: vec![Paragraph {
                     controls,
                     ..Default::default()
                 }],
                 ..Default::default()
-            });
+            };
+            // 순위 변경은 실제 문서처럼 이미 조판된 구역을 다시 조합한다.
+            core.recompose_section(0);
+            core.paginate();
             core
         }
 

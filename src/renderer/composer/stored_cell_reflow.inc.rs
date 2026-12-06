@@ -84,12 +84,13 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
             return Ok(None);
         }
         // loader가 만든 합성 줄은 원본 저장 캐시가 아니다. 독립 개체가 없는
-        // 본문과 프레임이 소유하는 TAC 표 host는 현재 슬롯/폭으로 다시 구성한다.
+        // 본문·각주 참조와 프레임이 소유하는 TAC 표 host는 현재 슬롯/폭으로 다시 구성한다.
         // 옛 합성 줄을 수용하면 뒤의 폭 0 기준 문자가 차지한 줄이 사라진다.
         let fresh_body = if !para.line_segs.is_empty()
             && (para.controls.is_empty()
                 || (!stored_geometry_policy.preserve_hwp3_origins
-                    && line_breaking::supports_tac_table_band_frame_controls(para)))
+                    && (line_breaking::supports_tac_table_band_frame_controls(para)
+                        || line_breaking::is_footnote_text_host(para))))
             && crate::renderer::para_has_no_stored_line_segs(para)
         {
             let mut body = storage.clone_paragraph(para)?;
@@ -222,7 +223,7 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
                 para,
                 inner_width_px,
                 styles,
-                paragraph_box.line_wrap_squeeze(),
+                &frame,
                 storage,
             )?
             || line_breaking::remeasured_equation_start_row(para).is_some()
@@ -269,9 +270,8 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
                     && crate::renderer::para_has_no_stored_line_segs(para)
                     && line_breaking::supports_tac_table_band_frame_controls(para)
                 {
-                    frame_table_heights = reflow_inline_table_heights_with_storage(
-                        para, styles, dpi, storage,
-                    )?;
+                    frame_table_heights =
+                        reflow_inline_table_heights_with_storage(para, styles, dpi, storage)?;
                     frame_table_heights.as_slice()
                 } else {
                     measured_inline_table_heights
@@ -518,7 +518,7 @@ pub(crate) fn probe_stored_row_disposition(
             .unwrap_or(0),
     );
     let stale = stored_geometry_policy.requires_realign
-        || stored_rows_are_stale(&composed, para, inner_width_px, styles, paragraph_box.line_wrap_squeeze())
+        || stored_rows_are_stale(&composed, para, inner_width_px, styles, &frame)
         || (stored_geometry_policy.stored_rows_before_hancom_2020
             && stored_last_row_is_rejoinable_word_tail(&composed, para, styles)
             && fresh_rows_absorb_stored_tail(
@@ -933,7 +933,37 @@ pub(crate) fn missing_lineseg_indented_cell_has_uniform_metrics_with_tracking(
 /// | 1440 초과 | 83,127 | 0.8% |
 ///
 /// 근거·재현: `mydocs/report/2026-08-28-cell-min-line-width.md`
-const HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT: f64 = 1440.0;
+const HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT: i32 = 1440;
+
+/// 문단 여백으로 하한보다 좁아진 칸에서 원본이 기록한 줄 상자다.
+///
+/// #9709 원본 31쪽의 7pt 숫자·라벨 칸은 안쪽 폭이 약 1740HU이고
+/// 문단 왼쪽 여백은 1500HU다. 한/글은 안쪽 왼끝부터 1440HU로 줄을
+/// 저장하고 그 상자에 가운데 정렬한다. 여백을 다시 적용하면 700도
+/// 세 줄로 잘린다. 편집된 줄이나 실제 들여쓰기가 있는 줄은 제외한다.
+pub(crate) fn stored_minimum_cell_row_width(
+    paragraph: &Paragraph,
+    content_width: f64,
+    style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
+    dpi: f64,
+) -> Option<i32> {
+    let style = style?;
+    let minimum = HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT;
+    (style.indent == 0.0
+        && style.margin_left > 0.0
+        && matches!(style.head_type, crate::model::style::HeadType::None)
+        && crate::renderer::px_to_hwpunit(content_width, dpi) >= minimum
+        && ParagraphBox::content_for_style(content_width, Some(style), dpi).width_hwp() < minimum
+        && paragraph.controls.is_empty()
+        && !paragraph.stored_text_partition_is_dirty()
+        && !paragraph.line_segs.is_empty()
+        && paragraph.line_segs.iter().all(|line| {
+            line.column_start == 0
+                && line.segment_width == minimum
+                && line.tag & (LineSeg::TAG_IMPLEMENTATION_PROPERTY | LineSeg::TAG_INDENTATION) == 0
+        }))
+    .then_some(minimum)
+}
 
 /// 남는 폭이 하한선보다 좁으면 **오른쪽** 안 여백을 깎아 하한선을 확보한다.
 ///
@@ -949,7 +979,7 @@ pub(crate) fn floored_cell_line_width_padding(
     cell_w: f64,
     dpi: f64,
 ) -> (f64, f64) {
-    let min_width = HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT / 7200.0 * dpi;
+    let min_width = crate::renderer::hwpunit_to_px(HANGUL_MIN_CELL_LINE_WIDTH_HWPUNIT, dpi);
     let available = cell_w - pad_left - pad_right;
 
     // 폭이 없는 셀(선언 없음 → 0)에는 적용하지 않는다. 하한선은 실제 셀에 대한 규칙이고,
@@ -1137,15 +1167,18 @@ pub(crate) fn shrunk_cell_horizontal_padding(
         // 70833 pi=83 4행: 3줄 56.0(말미 5.33 포함) > 안높이 55.4 로 여백을 깎아 한/글보다
         // 5.7px 왼쪽에서 시작하고 줄 끝이 달라졌다. 말미를 빼면 50.7 ≤ 55.4 다.
         wrapped_height_hu -= last_line_spacing_hu.max(0);
-        let wrapped_height = wrapped_height_hu as f64 * dpi / crate::renderer::HWPUNIT_PER_INCH;
         if std::env::var_os("RHWP_DIAG_SHRINK").is_some() {
+            let wrapped_height = wrapped_height_hu as f64 * dpi / crate::renderer::HWPUNIT_PER_INCH;
             println!(
                 "D_SHRINK cell_w={cell_w:.1} avail={available:.1} inner_h={inner_height_px:.15} wrapped_h={wrapped_height:.15} max_line_w={max_line_w:.1}"
             );
         }
-        // 줄 피치를 더하고 셀 여백을 빼면 같은 물리 높이가 인접한 f64 값으로 반올림될 수 있다.
-        // 표현 가능한 값 한 단계의 차이는 여백을 축소할 오버플로우가 아니라 연산 오차다.
-        if wrapped_height <= inner_height_px.next_up() && !stored_fits_fewer_lines {
+        // 필요한 높이는 정수 HU다. 셀 상자에서 양쪽 여백을 뺀 값은 다시 HU로
+        // 비교하되, 여러 번의 축 변환과 뺄셈에서 생긴 부동소수점 오차만 허용한다.
+        let inner_height_hu = inner_height_px * crate::renderer::HWPUNIT_PER_INCH / dpi;
+        let required_hu = wrapped_height_hu as f64;
+        let roundoff = f64::EPSILON * 4.0 * required_hu.abs().max(inner_height_hu.abs());
+        if required_hu - inner_height_hu <= roundoff && !stored_fits_fewer_lines {
             return (pad_left, pad_right);
         }
     }
