@@ -1513,16 +1513,20 @@ impl SkiaLayerRenderer {
                 .flatten()
                 .and_then(|seed| {
                     let current_matrix = canvas.local_to_device_as_3x3();
-                    debug_key(&(
-                        seed,
-                        node,
-                        replay_plane,
-                        active_layer,
-                        *next_text_source_id,
-                        current_matrix,
-                        child_context.policy,
-                    ))
-                    .map(|key| (key, current_matrix))
+                    cache_context
+                        .static_subtree_keys
+                        .key(
+                            node,
+                            &(
+                                seed,
+                                replay_plane,
+                                active_layer,
+                                *next_text_source_id,
+                                current_matrix,
+                                child_context.policy,
+                            ),
+                        )
+                        .map(|key| (key, current_matrix))
                 });
                 let cached =
                     cache_entry.and_then(|(key, _)| self.picture_cache.borrow_mut().get(key));
@@ -1603,7 +1607,7 @@ impl SkiaLayerRenderer {
                     if rejection_start == 0 || native_glyph_rejections_dropped == 0 {
                         let bytes = picture
                             .approximate_bytes_used()
-                            .saturating_add(cache_context.retained_resource_estimate)
+                            .saturating_add(cache_context.retained_resource_estimate(resources))
                             .saturating_add(inline_resource_estimate(node, fallback_raster_scale))
                             .saturating_add(debug_size(&selection_updates).unwrap_or(usize::MAX))
                             .saturating_add(

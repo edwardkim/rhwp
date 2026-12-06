@@ -90,7 +90,7 @@ internal sealed partial class NativeWorkerDispatcher
     public Task<NativeDocumentInfo> BeginEditAsync(DocumentTarget expected, TextSelection selection,
         CancellationToken cancellation) =>
         Dispatch(token => AdoptInfo(Submit(EnsureWorker(),
-            new { op = "beginEdit", target = expected, selection }, token, interactive: true)), cancellation);
+            new { op = "beginEdit", target = expected, selection }, token, interactive: true), expected), cancellation);
 
     public Task<EditResult> SetSelectionAsync(DocumentTarget expected, TextSelection selection,
         CancellationToken cancellation) =>
@@ -100,10 +100,10 @@ internal sealed partial class NativeWorkerDispatcher
         ApplyEdit(expected, new { op = "replace", target = expected, text }, cancellation);
 
     public Task<EditResult> UndoAsync(DocumentTarget expected, CancellationToken cancellation) =>
-        ApplyEdit(expected, new { op = "undo", target = expected }, cancellation);
+        ApplyEdit(expected, new { op = "undo", target = expected }, cancellation, HistoryAction.Undo);
 
     public Task<EditResult> RedoAsync(DocumentTarget expected, CancellationToken cancellation) =>
-        ApplyEdit(expected, new { op = "redo", target = expected }, cancellation);
+        ApplyEdit(expected, new { op = "redo", target = expected }, cancellation, HistoryAction.Redo);
 
     public Task<ImeEditContext> ReadImeEditContextAsync(DocumentTarget expected, CancellationToken cancellation) =>
         Dispatch(token => Read<ImeEditContext>(Submit(EnsureWorker(),
@@ -138,17 +138,19 @@ internal sealed partial class NativeWorkerDispatcher
         Dispatch(token => Submit(EnsureWorker(), command, token, interactive: true).GetProperty(field).Deserialize<T>(WireJson),
             cancellation);
 
-    private Task<EditResult> ApplyEdit(DocumentTarget expected, object command, CancellationToken cancellation) =>
+    private Task<EditResult> ApplyEdit(DocumentTarget expected, object command, CancellationToken cancellation,
+        HistoryAction action = HistoryAction.Edit) =>
         Dispatch(token =>
         {
             JsonElement reply = Submit(EnsureWorker(), command, token, interactive: true);
             if (reply.GetProperty("kind").GetString() != "edited")
                 throw new InvalidDataException("Native 편집 응답이 올바르지 않습니다.");
 
-            return AdoptEditOutcome(expected, reply);
+            return AdoptEditOutcome(expected, reply, action);
         }, cancellation);
 
-    private EditResult AdoptEditOutcome(DocumentTarget expected, JsonElement reply)
+    private EditResult AdoptEditOutcome(DocumentTarget expected, JsonElement reply,
+        HistoryAction action = HistoryAction.Edit)
     {
         EditOutcome outcome = Read<EditOutcome>(reply.GetProperty("outcome"));
         if (outcome.Revision < expected.Revision)
@@ -159,10 +161,7 @@ internal sealed partial class NativeWorkerDispatcher
         // advances the dispatcher target even when a caller canceled its wait.
         target = current;
         if (outcome.HistoryChanged)
-        {
-            committedRevision = outcome.Revision;
-            dirty = true;
-        }
+            AdvanceSaveHistory(action);
 
         return new EditResult(current, outcome);
     }

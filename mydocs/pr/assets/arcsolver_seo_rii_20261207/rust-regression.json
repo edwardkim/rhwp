@@ -1,0 +1,91 @@
+{
+  "source": "a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1",
+  "base": "2132bb25ff9336b481d871bef63be54b1f0be797",
+  "platform": "macOS aarch64",
+  "font_environment": {
+    "method": "CoreText process isolation",
+    "visible_os_font_files": 203,
+    "bundled_test_fonts": [
+      "ttfs/opensource",
+      "ttfs/redistributable"
+    ]
+  },
+  "nextest": {
+    "cargo_profile": "release-test",
+    "runtime_seconds": 394.318,
+    "passed": 14667,
+    "slow": 1,
+    "skipped": 45,
+    "failed": 0,
+    "relevant_tests": {
+      "issue_7084_canvas_metric_session": [
+        "active_emoji_metric_preserves_unrelated_nominal_grapheme_run",
+        "cell_format_batch_keeps_metric_binding_when_style_ids_change",
+        "collected_original_requests_register_and_preserve_ir_and_portable_svg",
+        "canvas_session_switch_rebuilds_positions_and_protects_portable_output",
+        "control_display_text_does_not_shift_logical_cluster_membership",
+        "cached_standalone_metrics_preserve_cluster_ownership_and_width_provenance",
+        "request_envelope_rejects_partial_duplicate_and_descriptor_mismatch_atomically",
+        "new_generation_invalidates_retained_styles_and_rejects_late_results",
+        "document_replacement_drops_owner_and_batch_rejects_metric_mutation",
+        "requests_are_bound_to_latest_ticket_and_source_revision",
+        "style_boundaries_do_not_publish_partial_grapheme_requests",
+        "canvas_image_queries_use_the_selected_layout_without_exporting_image_bytes"
+      ],
+      "issue_9944_page_hide_at_paragraph_start": [
+        "a_new_page_hide_marker_sits_at_the_paragraph_start",
+        "turning_every_page_hide_off_restores_the_paragraphs",
+        "a_new_marker_hides_the_page_where_its_paragraph_starts"
+      ],
+      "issue_9945_page_number_inside_text": [
+        "a_page_number_inside_the_text_takes_the_same_stream_as_a_read_one",
+        "a_page_number_inside_the_text_stays_where_it_was_put"
+      ],
+      "issue_9948_delete_header_keeps_offsets": [
+        "deleting_a_header_at_the_paragraph_start_keeps_the_rest_of_the_paragraph",
+        "deleting_a_header_or_footer_restores_its_paragraph"
+      ],
+      "issue_7084_supplemental_metrics": [
+        "backend_advance_preserves_relative_positions_of_following_source_text",
+        "canvas_declared_size_and_horizontal_ratio_survive_script_setup",
+        "canvas_descriptor_must_match_requested_style_before_registration",
+        "canvas_measurements_cannot_be_registered_for_other_backends",
+        "canvas_measured_advance_receives_declared_horizontal_ratio_once",
+        "canvas_registration_rejects_invalid_units_without_changing_paint_defaults",
+        "canvas_rounded_css_size_keeps_provider_advance_in_its_measured_frame",
+        "dash_leader_keeps_explicit_advance_with_missing_family",
+        "closing_session_invalidates_styles_without_serializing_resources",
+        "effective_size_and_face_style_are_part_of_lookup_identity",
+        "existing_metrics_and_explicit_hwp_rules_are_not_overridden",
+        "malformed_measurements_are_rejected_and_zero_is_valid",
+        "faux_bold_uses_the_regular_canvas_measurement_without_changing_metric_ownership",
+        "measured_descriptor_cannot_leak_to_a_different_document_ratio",
+        "multi_scalar_graphemes_are_never_partially_overridden",
+        "replacing_valid_batch_invalidates_old_styles_until_rebound",
+        "ratio_and_spacing_are_applied_once_after_natural_advance",
+        "session_changes_invalidate_retained_styles_and_reject_late_responses",
+        "rejected_or_identical_batches_leave_current_snapshot_intact",
+        "unknown_non_emoji_glyph_uses_provider_width_not_square_rule",
+        "total_key_budget_is_atomic_not_just_per_entry",
+        "verified_source_uses_real_hmtx_and_preserves_source_identity"
+      ],
+      "issue_9954_transpose_keeps_zones": [
+        "transposing_a_table_swaps_its_zones",
+        "transposing_twice_restores_the_zones"
+      ],
+      "issue_9955_diagonal_color_keeps_bends": [
+        "a_dialog_write_with_the_same_shapes_keeps_the_turned_lines",
+        "changing_only_the_diagonal_colour_keeps_the_turned_lines",
+        "removing_the_slash_drops_only_its_turned_bit",
+        "writing_a_centre_line_still_replaces_the_diagonal_bits"
+      ]
+    }
+  },
+  "finalVerification": {
+    "source": "f17f867750f12784723281399e2cea8ab5903ba8",
+    "passed": 14667,
+    "skipped": 45,
+    "failed": 0,
+    "elapsedSeconds": 384.391
+  }
+}

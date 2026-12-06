@@ -1330,9 +1330,10 @@ export class WasmBridge {
   getPageFlowImageOps(pageNum: number): string | null {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     const d = this.doc as unknown as { getPageFlowImageOps?: (p: number) => string };
-    if (typeof d.getPageFlowImageOps !== 'function') return null;
     try {
-      return d.getPageFlowImageOps(pageNum);
+      const metrics = this.canvasMetricDocument();
+      if (metrics?.canvasMetricsActive()) return metrics.getCanvasPageFlowImageOps?.(pageNum) ?? null;
+      return d.getPageFlowImageOps?.(pageNum) ?? null;
     } catch {
       return null;
     }
@@ -1507,6 +1508,8 @@ export class WasmBridge {
 
   getPageOverlayImages(pageNum: number): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    const metrics = this.canvasMetricDocument();
+    if (metrics?.canvasMetricsActive()) return metrics.getCanvasPageOverlayImages?.(pageNum) ?? '';
     const d = this.doc as unknown as { getPageOverlayImages?: (p: number) => string };
     if (typeof d.getPageOverlayImages === 'function') {
       return d.getPageOverlayImages(pageNum);

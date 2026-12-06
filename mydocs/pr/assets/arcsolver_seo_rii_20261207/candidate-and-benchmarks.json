@@ -1,0 +1,31 @@
+{
+  "productSource": "a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1",
+  "testsSource": "f17f867750f12784723281399e2cea8ab5903ba8",
+  "comparisonBase": "2132bb25ff9336b481d871bef63be54b1f0be797",
+  "nativeSha256": "93570b72c1276757b5e47e362202f8b394290264a77ac0c56315993767f92a63",
+  "freshWasmSha256": "1f3e972a21bddd63b891c6fab3452847da157955ba217ad8c7991a29e188f6a6",
+  "studio": {
+    "passed": 2854,
+    "skipped": 2,
+    "typescript": "passed",
+    "build": "passed"
+  },
+  "flutter": {
+    "version": "3.50.2",
+    "dart": "3.14.2",
+    "passed": 529,
+    "skipped": 28,
+    "failed": 0,
+    "scope": "Widget and Android GPU protocol tests"
+  },
+  "winui": {
+    "framework": ".NET 10",
+    "pixelVectorCases": 90,
+    "pixelScalarCases": 90,
+    "deleteCases": 16,
+    "saveHistory": "passed",
+    "applicationBuild": "passed",
+    "managedSource": "a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1",
+    "nativeFfiExistingBinarySha256": "2ebcf5e6c095da639c0e95d489cbac084cf082086a2a373d6a36cc836d9a8db7"
+  }
+}

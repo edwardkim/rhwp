@@ -393,7 +393,7 @@ class NativeTextureController extends ChangeNotifier {
   NativePresentationStamp? _androidPostedStamp;
   bool _androidHasFrame = false;
   int? _androidPreviewGeneration;
-  int _androidSurfaceRejections = 0;
+  int _androidAdmissionRejections = 0;
   static const _androidPreviewDelay = Duration(milliseconds: 250);
   static const _androidPublicationLimit = Duration(seconds: 60);
   List<_OwnedSnapshot> _frames = const [];
@@ -709,7 +709,7 @@ class NativeTextureController extends ChangeNotifier {
     _view = document.beginPresentation();
     _raster = document.rasterInvalidationGeneration;
     _wanted = !_paused;
-    _androidSurfaceRejections = 0;
+    _androidAdmissionRejections = 0;
     _phase = NativeTexturePhase.pending;
     if (configurationChanged) _trace(NativeGpuTraceStage.configured);
     _trace(NativeGpuTraceStage.invalidated);
@@ -1378,26 +1378,29 @@ class NativeTextureController extends ChangeNotifier {
             }
           },
         );
+        final rejection = reply['errorCode'];
         if (platform == NativeTexturePlatform.android &&
             reply['accepted'] == false &&
-            reply['errorCode'] == 'notReady') {
+            rejection is String &&
+            (rejection == 'notReady' || rejection == 'staleFrame')) {
+          final message = reply['message'];
           throw PlatformException(
-            code: 'notReady',
-            message: reply['message'] as String?,
+            code: rejection,
+            message: message is String ? message : null,
           );
         }
       } catch (error) {
         // Only an explicit pre-accept rejection can release/retry a whole batch.
-        final retrySurface =
+        final retryAndroidAdmission =
             platform == NativeTexturePlatform.android &&
             error is PlatformException &&
-            error.code == 'notReady' &&
-            _androidSurfaceRejections < 4;
-        if ((retrySurface || _retryableBackpressure(error)) &&
+            (error.code == 'notReady' || error.code == 'staleFrame') &&
+            _androidAdmissionRejections < 4;
+        if ((retryAndroidAdmission || _retryableBackpressure(error)) &&
             snapshots.every((s) => !s.sending && !s.ambiguous) &&
             _current(generation)) {
-          if (retrySurface) {
-            ++_androidSurfaceRejections;
+          if (retryAndroidAdmission) {
+            ++_androidAdmissionRejections;
           } else {
             _trace(
               NativeGpuTraceStage.backpressure,

@@ -903,6 +903,8 @@ impl DocumentCore {
             let mut slash_bits = slash_bits_json.unwrap_or(((bf.attr >> 2) & 0x07) as u16);
             let mut backslash_bits = backslash_bits_json.unwrap_or(((bf.attr >> 5) & 0x07) as u16);
             let explicit_diagonal_bits = slash_bits_json.is_some() || backslash_bits_json.is_some();
+            let previous_attr = bf.attr;
+            let previous_center_line = bf.center_line;
             if let Some(center_line) = center_line_json {
                 bf.center_line = center_line;
             }
@@ -921,6 +923,17 @@ impl DocumentCore {
                 bf.center_line = CenterLine::None;
             }
 
+            // 모양이 그대로인 대각선은 꺾임(빗금 8~9, 반대 빗금 10)과 뒤집힘(11, 12) 비트를
+            // 지킨다. 중심선도 같은 비트를 쓰므로 앞뒤 어느 쪽에 중심선이 있으면 다시 쓴다(#9955).
+            let mut kept_shape_bits = 0;
+            if previous_center_line == CenterLine::None && bf.center_line == CenterLine::None {
+                if slash_bits != 0 && slash_bits == (previous_attr >> 2) & 0x07 {
+                    kept_shape_bits |= previous_attr & ((0x03 << 8) | (1 << 11));
+                }
+                if backslash_bits != 0 && backslash_bits == (previous_attr >> 5) & 0x07 {
+                    kept_shape_bits |= previous_attr & ((1 << 10) | (1 << 12));
+                }
+            }
             bf.attr &= !((0x07 << 2)
                 | (0x07 << 5)
                 | (0x03 << 8)
@@ -930,6 +943,7 @@ impl DocumentCore {
                 | (1 << 13));
             bf.attr |= (slash_bits & 0x07) << 2;
             bf.attr |= (backslash_bits & 0x07) << 5;
+            bf.attr |= kept_shape_bits;
             bf.attr |= bf.center_line.hwp_attr_bits();
         }
 

@@ -1432,7 +1432,11 @@ impl Table {
         self.col_count = target_cols;
         self.row_sizes = vec![target_cols as i16; target_rows as usize];
         self.cells = cells;
-        self.zones.clear();
+        // 칸 영역도 행과 열을 바꿔 남긴다. 다른 격자 연산처럼 영역 서식을 지킨다(#9954).
+        for zone in &mut self.zones {
+            std::mem::swap(&mut zone.start_row, &mut zone.start_col);
+            std::mem::swap(&mut zone.end_row, &mut zone.end_col);
+        }
         self.update_ctrl_dimensions();
         self.rebuild_grid();
 
