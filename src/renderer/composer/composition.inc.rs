@@ -690,8 +690,46 @@ fn stored_successor_restarts_owned_tac_frame(
                 || stored_successor_tac_line_follows_split_float(next, seg, first))
     }) && para.controls.iter().enumerate().any(|(index, _)| {
         stored_owned_tac_line(para, index)
+            .or_else(|| stored_owned_captioned_tac_line(para, index))
             .is_some_and(|(_, owner)| std::ptr::eq(owner, seg))
     })
+}
+
+/// [#9833] 캡션이 붙은 TAC 표도 저장 줄 높이가 표 바깥 상자와 캡션(간격 포함)의 합과
+/// 같으면 그 줄을 혼자 소유한다. 07362 문단 7.1309: lh 54260 = 표 50878 + 여백 141·141 +
+/// 캡션 3100HU(41.33px). 뒤 문단이 vpos 0 으로 새 쪽을 열었으므로 줄간격 전량이 이 쪽에
+/// 남아야 한다 — 반간격만 남기면 한/글이 다음 쪽으로 넘긴 첫 줄이 209쪽에 끼어든다.
+fn stored_owned_captioned_tac_line(
+    para: &Paragraph,
+    control_index: usize,
+) -> Option<(usize, &LineSeg)> {
+    let Control::Table(table) = para.controls.get(control_index)? else {
+        return None;
+    };
+    let caption = table.caption.as_ref()?;
+    if para.stored_text_partition_is_dirty()
+        || !table.common.treat_as_char
+        || para.controls.len() != 1
+        || para
+            .line_segs
+            .iter()
+            .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || para
+            .text
+            .chars()
+            .any(|c| !c.is_whitespace() && c > '\u{001f}' && c != '\u{fffc}')
+    {
+        return None;
+    }
+    let owner = control_line_seg_index(para, control_index)?;
+    let line = para.line_segs.get(owner)?;
+    let caption_hu = (caption_height_px(&table.caption, 7200.0) + f64::from(caption.spacing))
+        .round() as i64;
+    let expected = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom)
+        + caption_hu;
+    ((i64::from(line.line_height) - expected).abs() <= 2).then_some((owner, line))
 }
 
 /// 행 나눔 표의 앵커 뒤에서 글줄에 속한 표가 새 쪽의 저장 축을 연다.
