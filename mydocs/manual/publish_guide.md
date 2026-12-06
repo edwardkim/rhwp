@@ -482,7 +482,9 @@ promotion gate의 verify-only 실행이 성공해도 정식 tag에서 `Publish A
 > release 준비 변경도 `upstream/devel`에 직접 push하지 않는다. 작업 브랜치 PR과 CI를 거쳐 통합하고,
 > 검증된 `devel`을 `main` 대상 release PR로 올린다.
 >
-> main PR에서 `ci.yml` 검증을 마친 뒤 병합한다. main push는
+> main PR에서 `Workflow promotion preflight`와 `Build & Test` 성공을 확인한 뒤 병합한다.
+> 동일 트리의 회귀 결과를 사용할 때는 `Build & Test` 로그에 기록된 devel run ID·attempt·tree를 확인한다.
+> main push는
 > `deploy-pages.yml`의 GitHub Pages 배포를 시작하며 `ci.yml`을 다시 기동하지 않는다.
 
 ### 5단계: stable tag push → Release·package 자동 배포
@@ -502,11 +504,13 @@ Linux runner에는 fontconfig·FreeType 개발 패키지를 설치한다. 첨부
 공개 소형 입력의 첫 쪽 PNG 생성을 검사한다. `--version` 성공만으로 PNG 지원을 판정하지 않는다.
 이 검사는 배포 기능의 smoke gate이며 한컴 출력과의 시각 일치를 대신하지 않는다.
 
-Native Skia 전체 회귀는 main 승격 PR에서 `release-test`로 실행한다. 태그 CI는 같은 저장소의
-`devel → main` 승격 PR에서 검사한 병합 tree와 태그 tree가 일치하고, 해당 CI attempt의
-Native Skia·승격 사전검사·`Build & Test`가 병합 전에 통과했을 때만 Native Skia 결과를 재사용한다.
-성공 증거가 없거나 만료되면 태그 CI에서 `release-test`로 전체 Native Skia 회귀를 실행한다.
-실제로 포장한 배포용 `release` CLI의 PNG 검증은 위의 Release Binary 단계에서 실행한다.
+기준 `devel`에서 `gh workflow run ci.yml --ref devel -f release_grade=false`로 회귀를 한 번 실행한다.
+`main` 승격 PR과 그 병합 커밋의 태그 CI는 병합 tree와 이 실행의 tree가 같고 이번 attempt의
+Rust archive A–E, lint, Native Skia, 프런트엔드 패키지·Canvas 검사가 모두 성공했을 때 이 결과를 재사용한다.
+태그 CI는 승격 PR의 사전검사와 `Build & Test`가 병합 전에 성공했는지도 확인한다.
+증거가 없거나 만료되면 기존 CI 경로로 돌아가며, 태그의 Native Skia는 기존 승격 증거가 있으면 재사용한다.
+태그의 WASM Build, CodeQL, 실제 포장한 배포용 `release` CLI의 PNG 검사와 패키지 검증은 각 경로에서 실행한다.
+상세 판정과 증거는 [GitHub 운영 규칙](github_operations.md#동일-트리의-릴리즈-회귀-재사용)을 따른다.
 
 v0.8.7의 기존 공식 archive에는 Native Skia가 빠져 있다. 해당 tag의 workflow 재실행만으로는
 빌드 옵션이 바뀌지 않는다. 수정은 devel PR과 정규 devel → main 통합을 거치며, 기존 Release

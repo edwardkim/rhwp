@@ -500,6 +500,8 @@ class WorkflowPromotionExecutionPolicyTests(unittest.TestCase):
         ".github/workflows/refresh-nextest-duration.yml",
         ".github/workflows/trusted-postmerge-ci-reuse.yml",
         ".github/workflows/release-operations-contracts.yml",
+        ".github/workflows/cancel-stale-pr-runs.yml",
+        ".github/workflows/print-receipt-index.yml",
     }
 
     @classmethod

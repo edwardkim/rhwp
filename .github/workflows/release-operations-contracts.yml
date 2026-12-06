@@ -36,7 +36,8 @@ jobs:
             scripts.tests.test_ci_impact_policy_workflow \
             scripts.tests.test_ci_impact_workflow \
             scripts.tests.test_postmerge_duration_workflow \
-            scripts.tests.test_trusted_postmerge_ci_reuse_workflow
+            scripts.tests.test_trusted_postmerge_ci_reuse_workflow \
+            scripts.tests.test_cancel_stale_pr_runs_workflow
       - name: Execute label, duration, and trusted reuse contracts
         run: |
           node --test \
