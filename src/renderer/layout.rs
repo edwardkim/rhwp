@@ -2235,15 +2235,33 @@ fn native_empty_single_topbottom_table_saved_top(
     col_area: &LayoutRect,
     dpi: f64,
 ) -> Option<f64> {
-    if !native_hwp5_layout
-        || para_has_visible_text(para)
-        || !is_para_topbottom_float(&table.common)
-        || !(is_stored_anchor_picture_table(table)
-            || is_single_rowbreak_table_with_trustworthy_declared_height(
+    if !native_hwp5_layout || para_has_visible_text(para) || !is_para_topbottom_float(&table.common)
+    {
+        return None;
+    }
+    let table_count = para
+        .controls
+        .iter()
+        .filter(|control| matches!(control, Control::Table(_)))
+        .count();
+    // [#9833] host 줄이 바깥 상자 아래로 밀린 저장 사다리는 표 종류와 무관하게 상자 원점을
+    // 증명한다(07362 504쪽 5x7 표 3944: 앞 끝 + 위 여백 141). 조판의 블록 경로도 같은
+    // 위 여백을 예약하므로 출력 원점만 이 증거로 맞춘다.
+    if table_count == 1 {
+        if let Some(top) =
+            crate::renderer::stored_float_anchor::stored_single_topbottom_pushed_host_top_px(
+                para,
+                prev_para,
                 table,
-                effective_height,
+                col_area.height,
                 dpi,
-            ))
+            )
+        {
+            return Some(col_area.y + top);
+        }
+    }
+    if !(is_stored_anchor_picture_table(table)
+        || is_single_rowbreak_table_with_trustworthy_declared_height(table, effective_height, dpi))
         || para
             .controls
             .iter()
@@ -2256,15 +2274,8 @@ fn native_empty_single_topbottom_table_saved_top(
     // [#7203] 원점·수용 조건은 `stored_float_anchor` 한 곳이 정한다. 종전에는 여기와
     // typeset 이 각자 판정해, 같은 표를 두고 렌더는 저장 앵커를 쓰고 조판은 안 쓰는
     // 구간이 생겼다.
-    crate::renderer::stored_float_anchor::stored_single_topbottom_pushed_host_top_px(
-        para,
-        prev_para,
-        table,
-        col_area.height,
-        dpi,
-    )
-    .or_else(|| stored_single_topbottom_top_px(para, next_para, table, col_area.height, dpi, false))
-    .map(|top| col_area.y + top)
+    stored_single_topbottom_top_px(para, next_para, table, col_area.height, dpi, false)
+        .map(|top| col_area.y + top)
 }
 
 /// native HWP5의 빈-host 1×1 RowBreak 표에서 cell paragraph 경계를 넘는 저장

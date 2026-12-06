@@ -314,6 +314,8 @@ pub(crate) fn stored_single_topbottom_top_px(
 /// 07362 516쪽 문단 7.4119: 앞 문단 끝 15452 + 1000 + 700 (+ 뒤 간격 280) = 17432,
 /// host vpos 23046 = 17432 + 283 + 5048 + 283. 한/글 2020 Print 표 위끝 ≈ 428
 /// (본문 189 + 17432HU + 283HU = 425.2), 종전 rhwp 492.5(= host vpos − 위 여백).
+/// 500쪽 문단 7.3894 는 세로 오프셋 408 이 더해진다: 앞 끝 30624, host vpos 36363 =
+/// 30624 + 408 + 283 + 4765 + 283. 한/글 상자 윗변 ≈ 605, 종전 rhwp 599.0.
 pub(crate) fn stored_single_topbottom_pushed_host_top_px(
     para: &Paragraph,
     prev_para: Option<&Paragraph>,
@@ -321,7 +323,10 @@ pub(crate) fn stored_single_topbottom_pushed_host_top_px(
     available_px: f64,
     dpi: f64,
 ) -> Option<f64> {
-    if table.common.vertical_offset != 0
+    // 양수 세로 오프셋은 앵커(앞 문단 끝)에서 상자 윗변까지의 거리다. 음수 오프셋은 상자가
+    // 앵커 위로 올라가 host 줄과의 관계가 이 등식으로 정해지지 않는다.
+    let offset = crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset);
+    if offset < 0
         || table.common.treat_as_char
         || table.caption.is_some()
         || para.line_segs.len() != 1
@@ -343,7 +348,8 @@ pub(crate) fn stored_single_topbottom_pushed_host_top_px(
     let prev_bottom = i64::from(last.vertical_pos)
         + i64::from(last.line_height)
         + i64::from(last.line_spacing.max(0));
-    let outer_box = i64::from(table.outer_margin_top)
+    let outer_box = i64::from(offset)
+        + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
         + i64::from(table.outer_margin_bottom);
     let anchor = current - outer_box;
@@ -351,7 +357,10 @@ pub(crate) fn stored_single_topbottom_pushed_host_top_px(
     if i64::from(last.vertical_pos) >= current || anchor < prev_bottom {
         return None;
     }
-    let top = hwpunit_to_px((anchor + i64::from(table.outer_margin_top)) as i32, dpi);
+    let top = hwpunit_to_px(
+        (anchor + i64::from(offset) + i64::from(table.outer_margin_top)) as i32,
+        dpi,
+    );
     let bottom = top + hwpunit_to_px(table.common.height as i32, dpi);
     (top >= -0.5 && bottom <= available_px + 0.5).then_some(top)
 }
