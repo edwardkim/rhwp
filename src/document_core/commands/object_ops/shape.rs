@@ -1500,11 +1500,9 @@ impl DocumentCore {
                     drawing,
                     start: crate::model::Point { x: sx, y: sy },
                     end: crate::model::Point { x: ex, y: ey },
-                    started_right_or_bottom: if is_connector {
-                        false
-                    } else {
-                        line_flip_x || line_flip_y
-                    },
+                    // 끌기 방향은 위 끝점 좌표에 이미 담겼다. 방향 반전 플래그까지 켜면
+                    // 시작과 끝을 한 번 더 바꿔 그린다(`line_direction`, #8153).
+                    started_right_or_bottom: false,
                     connector,
                 })
             }
