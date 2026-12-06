@@ -2904,16 +2904,22 @@ export class CanvasKitLayerRenderer {
       op.originalSizeHu,
     );
     const opacity = Number.isFinite(op.opacity) ? Math.max(0, Math.min(1, op.opacity ?? 1)) : 1;
+    // Tiles share the image transform. Device-space reconstruction restores the canvas before returning.
+    let deviceMatrix: number[] | null | undefined;
+    const getDeviceMatrix = () => {
+      if (deviceMatrix === undefined) deviceMatrix = canvas.getTotalMatrix?.() ?? null;
+      return deviceMatrix;
+    };
     const drawImage = (dstX: number, dstY: number, dstW: number, dstH: number) => {
       if (this.currentProfile === 'print' && op.printImageCoverage === 'device') {
-        const mapped = printBitmapImage(canvas, { x: dstX, y: dstY, width: dstW, height: dstH });
+        const mapped = printBitmapImage(canvas, { x: dstX, y: dstY, width: dstW, height: dstH }, getDeviceMatrix());
         dstX = mapped.x; dstY = mapped.y; dstW = mapped.width; dstH = mapped.height;
       }
       if ((op.imageReconstruction === 'printArea' || op.imageReconstruction === 'printMaskedArea') && !crop && opacity === 1
         && this.currentProfile === 'print' && this.preferRasterDepth === 0 && this.currentPageExtent
         && drawPrintAreaImage(this.canvasKit, canvas, image,
           { x: dstX, y: dstY, width: dstW, height: dstH }, this.currentPageExtent, this.currentRasterScale,
-          op.imageReconstruction === 'printMaskedArea' ? this.printMaskedImageBytes(op) : undefined)) return;
+          op.imageReconstruction === 'printMaskedArea' ? this.printMaskedImageBytes(op) : undefined, getDeviceMatrix())) return;
       const src = crop
         ? this.canvasKit.XYWHRect(crop.x, crop.y, crop.width, crop.height)
         : this.canvasKit.XYWHRect(0, 0, imageWidth, imageHeight);
@@ -2922,9 +2928,14 @@ export class CanvasKitLayerRenderer {
       // grayscale and tone retain the profile's ordinary sampling policy.
       const binaryEffectWasApplied = !!canvasKitImageEffectKey(op)
         && (op.effect === 'blackWhite' || op.effect === 'pattern8x8');
-      const matrix = canvas.getTotalMatrix?.();
-      const sourceFiltering = magnificationFiltering(
-        op.imageInterpolation,
+      const canUseSourceFiltering = bitmapFiltering === undefined && !binaryEffectWasApplied;
+      const interpolation = canUseSourceFiltering && (op.imageInterpolation === 'nearest' || op.imageInterpolation === 'linear')
+        ? op.imageInterpolation : undefined;
+      const canPrepareRaster = canUseSourceFiltering && !crop && this.preferRasterDepth === 0
+        && (profile === 'print' || profile === 'highQuality');
+      const matrix = interpolation !== undefined || canPrepareRaster ? getDeviceMatrix() : null;
+      const sourceFiltering = interpolation === undefined ? undefined : magnificationFiltering(
+        interpolation,
         crop?.width ?? imageWidth, crop?.height ?? imageHeight,
         dstW * (matrix ? Math.hypot(matrix[0], matrix[3]) : 1),
         dstH * (matrix ? Math.hypot(matrix[1], matrix[4]) : 1),
@@ -2942,12 +2953,12 @@ export class CanvasKitLayerRenderer {
         && this.currentProfile !== 'fastPreview' && this.preferRasterDepth === 0
         && (this.renderMode === 'compat' || this.currentProfile === 'print' || this.currentProfile === 'highQuality')
         && ((crop?.width ?? imageWidth) > dstW * 1.2 || (crop?.height ?? imageHeight) > dstH * 1.2
-          || imageRectIsReduced(canvas, image, src, this.canvasKit.XYWHRect(dstX, dstY, dstW, dstH)));
+          || imageRectIsReduced(canvas, image, src, this.canvasKit.XYWHRect(dstX, dstY, dstW, dstH), getDeviceMatrix));
       this.drawImageRect(canvas, image, src, this.canvasKit.XYWHRect(dstX, dstY, dstW, dstH), opacity,
         explicitFiltering ?? (binaryEffectWasApplied ? 'nearest' : 'linear'), useMipmaps,
         op.imageReconstruction === 'catmullRom' && op.imageInterpolation === undefined,
         op.imageAnisotropicReduction === true && op.imageInterpolation === undefined,
-        op.imagePrintFrame);
+        op.imagePrintFrame, getDeviceMatrix);
     };
 
     const fillMode = op.fillMode ?? 'fitToSize';
@@ -3051,24 +3062,24 @@ export class CanvasKitLayerRenderer {
 
   private drawImageRect(canvas: SkCanvas, image: SkImage, source: Rect, dest: Rect, opacity = 1,
     filtering: 'nearest' | 'linear' = 'linear', useMipmaps = false, allowCubic = false,
-    allowAnisotropic = false, printFrame?: number[]): void {
+    allowAnisotropic = false, printFrame?: number[], getDeviceMatrix?: () => number[] | null): void {
     const paint = new this.canvasKit.Paint();
     paint.setAntiAlias?.(true);
     if (opacity < 1) {
       paint.setAlphaf(opacity);
     }
     if (filtering === 'linear' && this.currentProfile === 'print'
-      && drawPrintFrameImage(this.canvasKit, canvas, image, source, printFrame, paint)) {
+      && drawPrintFrameImage(this.canvasKit, canvas, image, source, printFrame, paint, getDeviceMatrix)) {
       paint.delete();
       return;
     }
     if (allowAnisotropic && filtering === 'linear' && useMipmaps
-      && drawAnisotropicPrintImage(this.canvasKit, canvas, image, source, dest, paint)) {
+      && drawAnisotropicPrintImage(this.canvasKit, canvas, image, source, dest, paint, getDeviceMatrix)) {
       paint.delete();
       return;
     }
     if (allowCubic && filtering === 'linear' && useMipmaps
-      && imageRectUsesCubic(canvas, image, source, dest)
+      && imageRectUsesCubic(canvas, image, source, dest, getDeviceMatrix)
       && typeof canvas.drawImageRectCubic === 'function') {
       try {
         canvas.drawImageRectCubic(image, source, dest, 0, 0.5, paint);

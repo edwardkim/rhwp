@@ -32,13 +32,13 @@ export function drawImageRectWithReduction(
 
 /** Native·Rust Canvas2D와 같은 한 레벨 이내의 축소 재구성 범위. */
 export function imageRectUsesCubic(
-  canvas: Canvas, image: Image, source: Rect, destination: Rect,
+  canvas: Canvas, image: Image, source: Rect, destination: Rect, getDeviceMatrix?: () => number[] | null,
 ): boolean {
   const width = typeof image.width === 'function' ? image.width() : Number(image.width);
   const height = typeof image.height === 'function' ? image.height() : Number(image.height);
-  const matrix = typeof canvas.getTotalMatrix === 'function' ? canvas.getTotalMatrix() : null;
-  if (!matrix || source[0] !== 0 || source[1] !== 0 || source[2] !== width || source[3] !== height
-    || matrix[1] !== 0 || matrix[3] !== 0 || matrix[6] !== 0 || matrix[7] !== 0 || matrix[8] !== 1
+  if (source[0] !== 0 || source[1] !== 0 || source[2] !== width || source[3] !== height) return false;
+  const matrix = getDeviceMatrix ? getDeviceMatrix() : canvas.getTotalMatrix?.();
+  if (!matrix || matrix[1] !== 0 || matrix[3] !== 0 || matrix[6] !== 0 || matrix[7] !== 0 || matrix[8] !== 1
     || matrix[0] <= 0 || matrix[4] <= 0) return false;
   const deviceWidth = (destination[2] - destination[0]) * matrix[0];
   const deviceHeight = (destination[3] - destination[1]) * matrix[4];
@@ -50,15 +50,16 @@ export function imageRectUsesCubic(
 
 /** 실제 장치 좌표에서 원본 전체가 축소되는지 공통 표본·cache 경로가 조회한다. */
 export function imageRectIsReduced(
-  canvas: Canvas, image: Image, source: Rect, destination: Rect,
+  canvas: Canvas, image: Image, source: Rect, destination: Rect, getDeviceMatrix?: () => number[] | null,
 ): boolean {
   // 잘린 그림의 strict source 경계와 1:1·확대의 기존 표본은 보존한다.
   const width = typeof image.width === 'function' ? image.width() : Number(image.width);
   const height = typeof image.height === 'function' ? image.height() : Number(image.height);
   const fullSource = source[0] === 0 && source[1] === 0
     && source[2] === width && source[3] === height;
-  const matrix = typeof canvas.getTotalMatrix === 'function' ? canvas.getTotalMatrix() : null;
-  return fullSource && matrix !== null
+  if (!fullSource) return false;
+  const matrix = getDeviceMatrix ? getDeviceMatrix() : canvas.getTotalMatrix?.();
+  return !!matrix
     && matrix[6] === 0 && matrix[7] === 0 && matrix[8] === 1
     && (source[2] > (destination[2] - destination[0]) * Math.hypot(matrix[0], matrix[3])
       || source[3] > (destination[3] - destination[1]) * Math.hypot(matrix[1], matrix[4]));
