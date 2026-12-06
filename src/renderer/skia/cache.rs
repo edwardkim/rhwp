@@ -1,6 +1,6 @@
 //! Renderer-local, bounded replay resources. Keys never outlive this process.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::fmt::{self, Debug, Write};
 
@@ -369,6 +369,7 @@ pub(super) struct ReplayPreparation {
     static_subtree_keys: StaticSubtreeKeys,
     resources: Option<(CacheKey, usize)>,
     hft_outlines: super::legacy_font_outline::HftPageOutlines,
+    decoded_image_cost: OnceCell<usize>,
 }
 
 impl ReplayPreparation {
@@ -383,6 +384,7 @@ impl ReplayPreparation {
             static_subtree_keys: StaticSubtreeKeys::default(),
             resources: resource_identity(&tree.resources),
             hft_outlines: Default::default(),
+            decoded_image_cost: OnceCell::new(),
         })
     }
 }
@@ -395,7 +397,7 @@ pub(super) struct ReplayCacheContext<'a> {
     pub seed: Option<CacheKey>,
     pub page_bounds: skia_safe::Rect,
     pub page_extent: (f64, f64),
-    pub retained_resource_estimate: usize,
+    encoded_resource_cost: usize,
     pub policy: ReplayPolicy,
     pub raster_target: bool,
     pub geometric_text: bool,
@@ -405,6 +407,7 @@ pub(super) struct ReplayCacheContext<'a> {
     pub diagnostics: &'a RefCell<ReplayDiagnostics>,
     pub pdf_headings: Option<&'a crate::renderer::pdf::PdfHeadingTags>,
     pub hft_outlines: &'a super::legacy_font_outline::HftPageOutlines,
+    decoded_image_cost: &'a OnceCell<usize>,
 }
 
 impl<'a> ReplayCacheContext<'a> {
@@ -439,8 +442,7 @@ impl<'a> ReplayCacheContext<'a> {
             ))
         });
         let pixels = tree.page_width * tree.page_height * f64::from(scale).powi(2);
-        // Picture's own estimate excludes retained images/fonts. Include the
-        // arena's decoded image estimates and a viewport per SVG resource.
+        // Include a decoded viewport per SVG resource as well as its source bytes.
         let svg_estimate = (pixels * 4.0 * tree.resources.svg_count() as f64) as usize;
         Self {
             culling: &preparation.culling,
@@ -449,7 +451,7 @@ impl<'a> ReplayCacheContext<'a> {
             seed,
             page_bounds: skia_safe::Rect::from_wh(tree.page_width as f32, tree.page_height as f32),
             page_extent: (tree.page_width, tree.page_height),
-            retained_resource_estimate: resources
+            encoded_resource_cost: resources
                 .map_or(usize::MAX, |(_, bytes)| bytes)
                 .saturating_add(svg_estimate),
             policy: ReplayPolicy::new(tree.profile),
@@ -461,12 +463,24 @@ impl<'a> ReplayCacheContext<'a> {
             diagnostics,
             pdf_headings: None,
             hft_outlines: &preparation.hft_outlines,
+            decoded_image_cost: &preparation.decoded_image_cost,
         }
     }
 
     pub fn with_hint(mut self, hint: crate::paint::CacheHint) -> Self {
         self.policy = self.policy.with_hint(hint);
         self
+    }
+
+    pub fn retained_resource_estimate(&self, resources: &ResourceArena) -> usize {
+        // Inspect encoded images once, when a recorded picture can be retained.
+        let decoded_bytes = self.decoded_image_cost.get_or_init(|| {
+            resources
+                .image_resources()
+                .map(|(_, bytes)| decoded_resource_cost(bytes, 0).saturating_sub(bytes.len()))
+                .fold(0, usize::saturating_add)
+        });
+        self.encoded_resource_cost.saturating_add(*decoded_bytes)
     }
 }
 
@@ -489,7 +503,7 @@ fn resource_identity(resources: &ResourceArena) -> Option<(CacheKey, usize)> {
     };
     for (id, bytes) in resources.image_resources() {
         mix(0, id.0, bytes)?;
-        retained_bytes = retained_bytes.saturating_add(decoded_resource_cost(bytes, 0));
+        retained_bytes = retained_bytes.saturating_add(bytes.len());
     }
     for (id, fragment) in resources.svg_resources() {
         mix(1, id.0, fragment.as_bytes())?;
