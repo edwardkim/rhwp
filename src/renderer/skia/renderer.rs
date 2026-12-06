@@ -1603,7 +1603,7 @@ impl SkiaLayerRenderer {
                     if rejection_start == 0 || native_glyph_rejections_dropped == 0 {
                         let bytes = picture
                             .approximate_bytes_used()
-                            .saturating_add(cache_context.retained_resource_estimate)
+                            .saturating_add(cache_context.retained_resource_estimate(resources))
                             .saturating_add(inline_resource_estimate(node, fallback_raster_scale))
                             .saturating_add(debug_size(&selection_updates).unwrap_or(usize::MAX))
                             .saturating_add(
