@@ -484,6 +484,16 @@ impl DocumentCore {
             if parent_para_idx >= section.paragraphs.len() {
                 return Err(HwpError::RenderError("문단 인덱스 범위 초과".to_string()));
             }
+            // 앞 표 문단에서 표 뒤에 놓인 글자와 컨트롤도 두 표 사이 내용이다(#9933).
+            let host = &section.paragraphs[parent_para_idx];
+            if let Some(&at) = host.control_text_positions().get(control_idx) {
+                let text_after: String = host.text.chars().skip(at).collect();
+                if !text_after.trim().is_empty() || host.controls.len() > control_idx + 1 {
+                    return Err(HwpError::RenderError(
+                        "표 사이에 다른 내용이 있어 붙일 수 없습니다".to_string(),
+                    ));
+                }
+            }
             let mut found: Option<(usize, usize, u16, u16)> = None;
             for (idx, para) in section
                 .paragraphs
