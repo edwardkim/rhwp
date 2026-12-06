@@ -1222,7 +1222,21 @@ fn replace_paragraph_text(
     active: Option<usize>,
     after_inline_control: bool,
 ) -> usize {
-    if !text.is_empty() && has_clickhere_field_range(para) {
+    let replaced_memos = para.memos_within(char_offset, char_offset + delete_count);
+    // Keep the object and the memo's opening slot before replacement text.
+    let replaces_memo_after_object = !text.is_empty()
+        && !replaced_memos.is_empty()
+        && para.field_ranges.iter().any(|range| {
+            range.start_char_idx == char_offset
+                && replaced_memos.contains(&range.control_idx)
+                && para
+                    .controls
+                    .iter()
+                    .take(range.control_idx)
+                    .zip(para.control_text_positions())
+                    .any(|(control, at)| at == char_offset && control.is_logical_inline())
+        });
+    if !text.is_empty() && (has_clickhere_field_range(para) || replaces_memo_after_object) {
         let deleted = para.replace_text_keeping_slots(
             char_offset,
             delete_count,
@@ -1233,7 +1247,6 @@ fn replace_paragraph_text(
         para.invalidate_layout_inputs();
         return deleted;
     }
-    let replaced_memos = para.memos_within(char_offset, char_offset + delete_count);
     let deleted = if delete_count > 0 {
         if text.is_empty() {
             crate::document_core::queries::memo_query::delete_text_at_keeping_memos(
