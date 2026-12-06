@@ -1613,6 +1613,76 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
     i32::try_from(previous_end - i64::from(para.line_segs[0].vertical_pos)).ok()
 }
 
+/// [#9833] 앞 줄 **뒤** 줄에 앵커된 문단 기준 자리차지 표가 쪽을 넘겨 갈라지며, 그
+/// 앵커 줄을 다음 쪽(표의 나머지 조각 아래)으로 밀어낸 저장 사다리의 첫 조각 위끝
+/// (문단 첫 줄 기준 px). 바깥 위 여백은 양수 오프셋과 같이 조각 원점 경로가 더한다.
+///
+/// #8435 와 같은 한/글 규칙이다 — 세로 오프셋의 기준은 앵커 줄이 놓일 자리, 곧 앞 줄의
+/// 끝(`vpos + line_height + line_spacing`)이다. 표가 이 쪽에서 끝나지 않으면 앵커 줄은
+/// 다음 쪽 사다리로 되감겨(`vpos` 가 앞 줄보다 작다) 간격이 상자 높이와 같다는 #8435 의
+/// 증거 대신 **되감김**이 그 밀림을 증언한다. 07362 344쪽 문단 7.2915: 줄0 은 줄바꿈 하나
+/// (vpos 30180), 줄1(표 제어 문자) vpos 24644 로 되감김. 한/글 2020 Print 표 위끝 619.4 =
+/// 줄0 위끝 591.4 + 줄0 끝 1872HU(24.96) + 바깥 위 여백 283HU(3.77) − 0.7.
+///
+/// 오프셋이 0 인 표만 받는다 — 양수 오프셋은 #6860 앵커 줄 경로가 소유한다.
+pub(crate) fn stored_rewound_anchor_line_table_top_px(
+    para: &Paragraph,
+    table: &crate::model::table::Table,
+    control_index: usize,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    let common = &table.common;
+    if common.treat_as_char
+        || table.caption.is_some()
+        || common.text_wrap != TextWrap::TopAndBottom
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || signed_hwpunit(common.vertical_offset) != 0
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|ls| ls.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return None;
+    }
+    let line = control_line_seg_index(para, control_index)?;
+    let previous = para.line_segs.get(line.checked_sub(1)?)?;
+    let anchor = para.line_segs.get(line)?;
+    if previous.line_spacing < 0 || anchor.vertical_pos >= previous.vertical_pos {
+        return None;
+    }
+    let previous_end = i64::from(previous.vertical_pos)
+        + i64::from(previous.line_height)
+        + i64::from(previous.line_spacing);
+    let offset = i32::try_from(previous_end - i64::from(para.line_segs[0].vertical_pos)).ok()?;
+    Some(hwpunit_to_px(offset, dpi))
+}
+
+/// [#9833] [`stored_rewound_anchor_line_table_top_px`] 형상에서 표 마지막 조각 **뒤**에
+/// 놓이는 밀린 줄들(앵커 줄부터 문단 끝까지)의 저장 전진량(px).
+///
+/// 한/글은 앵커 줄을 표 아래로 보내므로 그 줄의 상자·줄간격이 표 뒤 흐름을 차지한다.
+/// 07362 345쪽: 표 끝 + 바깥 아래 여백 = 줄1 vpos 24644(328.6px), 다음 문단 vpos 26816 =
+/// 24644 + 줄1 1100 + 772 + 앞 간격 300.
+pub(crate) fn stored_rewound_anchor_tail_advance_px(
+    para: &Paragraph,
+    table: &crate::model::table::Table,
+    control_index: usize,
+    dpi: f64,
+) -> Option<f64> {
+    stored_rewound_anchor_line_table_top_px(para, table, control_index, dpi)?;
+    let line = control_line_seg_index(para, control_index)?;
+    let advance: i64 = para.line_segs[line..]
+        .iter()
+        .map(|ls| i64::from(ls.line_height) + i64::from(ls.line_spacing.max(0)))
+        .sum();
+    Some(hwpunit_to_px(i32::try_from(advance).ok()?, dpi))
+}
+
 /// [#9396] 문단 마지막 줄에 앵커된 자리차지 개체가 **다음 문단**을 자기 아래로 민 저장
 /// 사다리의 개체 원점(문단 첫 줄 기준 HWPUNIT).
 ///

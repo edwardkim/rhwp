@@ -109,6 +109,15 @@ impl TypesetEngine {
                 });
                 st.advance_flow_by(fmt.line_advances_sum(range) + fmt.spacing_after);
                 st.record_stored_paragraph_flow_end(para_idx, st.current_height);
+            } else if let Some(advance) =
+                crate::renderer::layout::stored_rewound_anchor_tail_advance_px(
+                    para, table, ctrl_idx, self.dpi,
+                )
+            {
+                // [#9833] 표 아래로 밀린 앵커 줄은 마지막 조각 뒤 흐름을 차지한다.
+                let st = &mut continuation_context.flow_state;
+                st.advance_flow_by(advance);
+                st.record_stored_paragraph_flow_end(para_idx, st.current_height);
             }
         }
         if let Some(started) = issue2424_step_started {

@@ -497,6 +497,23 @@ impl TypesetEngine {
                     .unwrap_or(host_h)
                     .min(host_h);
                 raw.max(host_content_h) - host_h
+            } else if let Some(top) = (is_para_relative_table && start_cut.is_empty())
+                .then(|| {
+                    crate::renderer::layout::stored_rewound_anchor_line_table_top_px(
+                        para, table, ctrl_idx, self.dpi,
+                    )
+                })
+                .flatten()
+            {
+                // [#9833] 앵커 줄을 다음 쪽으로 밀어낸 첫 조각 — 배치(`table_partial`)와 같은
+                // 원점(문단 앞 간격 + 앞 줄 끝)을 예산에서도 뺀다.
+                let spacing_before = input
+                    .source
+                    .styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map_or(0.0, |style| style.spacing_before.max(0.0));
+                spacing_before + top
             } else {
                 // [#8810] 빈 쪽을 여는 쪽 기준 표의 첫 조각은 본문 위끝 + 오프셋에서 시작한다.
                 crate::renderer::float_placement::page_relative_first_fragment_offset_px(

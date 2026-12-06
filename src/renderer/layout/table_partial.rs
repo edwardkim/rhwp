@@ -7127,6 +7127,30 @@ impl LayoutEngine {
                     .unwrap_or(0.0))
             .max(pre_emitted_host_content_height.min(pre_emitted_host_height))
                 - pre_emitted_host_height
+        } else if let Some(top) =
+            (!is_continuation && start_cut.is_empty() && pre_emitted_host_height <= 0.0)
+                .then(|| {
+                    host.paragraphs.get(host.para_index).and_then(|anchor| {
+                        crate::renderer::layout::stored_rewound_anchor_line_table_top_px(
+                            anchor,
+                            table,
+                            host.control_index,
+                            self.dpi,
+                        )
+                        .map(|top| {
+                            // [#9833] 앵커 줄을 다음 쪽으로 밀어낸 첫 조각은 앞 줄 끝 아래에 선다.
+                            styles
+                                .para_styles
+                                .get(anchor.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_before.max(0.0))
+                                + top
+                                + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
+                        })
+                    })
+                })
+                .flatten()
+        {
+            top
         } else {
             // [#8810] 분할 예산(`budget.rs`)과 같은 조건 — 빈 쪽을 여는 첫 조각.
             crate::renderer::float_placement::page_relative_first_fragment_offset_px(
