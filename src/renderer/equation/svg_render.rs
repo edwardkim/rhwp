@@ -6,6 +6,7 @@
 use super::ast::MatrixStyle;
 use super::layout::*;
 use super::symbols::{DecoKind, FontStyleKind};
+use std::fmt::Write as _;
 
 /// 수식 전용 font-family
 /// 순서: Latin Modern Math (LaTeX 설치 시) → STIX Two Text (Mac/STIX 설치 시) → STIX Two Math → Times New Roman (Windows 기본) → serif
@@ -19,7 +20,34 @@ const EQ_FONT_FAMILY: &str = " font-family=\"'Latin Modern Math', 'STIX Two Text
 /// 진입점 default: italic=true (hwpeq 변수 기본 스타일). FontStyle::Roman(`rm`)
 /// 적용 영역에서는 자식 렌더링 시 italic=false 로 전환된다.
 pub fn render_equation_svg(layout: &LayoutBox, color: &str, base_font_size: f64) -> String {
-    let mut svg = String::new();
+    render_equation(layout, color, base_font_size, None)
+}
+
+/// Replay glyphs for a print surface with known source-face coverage.
+pub(crate) fn render_equation_svg_with_fallback(
+    layout: &LayoutBox,
+    color: &str,
+    base_font_size: f64,
+    source_covers: &dyn Fn(&str, char) -> bool,
+) -> String {
+    render_equation(layout, color, base_font_size, Some(source_covers))
+}
+
+struct EquationSvg<'a> {
+    content: String,
+    source_covers: Option<&'a dyn Fn(&str, char) -> bool>,
+}
+
+fn render_equation(
+    layout: &LayoutBox,
+    color: &str,
+    base_font_size: f64,
+    source_covers: Option<&dyn Fn(&str, char) -> bool>,
+) -> String {
+    let mut svg = EquationSvg {
+        content: String::new(),
+        source_covers,
+    };
     render_box(
         &mut svg,
         layout,
@@ -30,11 +58,11 @@ pub fn render_equation_svg(layout: &LayoutBox, color: &str, base_font_size: f64)
         true,
         false,
     );
-    svg
+    svg.content
 }
 
 fn render_box(
-    svg: &mut String,
+    svg: &mut EquationSvg<'_>,
     lb: &LayoutBox,
     parent_x: f64,
     parent_y: f64,
@@ -51,11 +79,27 @@ fn render_box(
         LayoutKind::HancomGlyphs(run) => {
             for ((glyph, offset), shear) in run.glyphs.chars().zip(&run.positions).zip(&run.shears)
             {
-                svg.push_str(&format!(
-                    "<text x=\"0\" y=\"0\" transform=\"matrix(1 0 {} 1 {:.2} {:.2})\" font-size=\"{:.2}\" fill=\"{}\" font-family=\"{}\">{}</text>\n",
+                let fallback = svg.source_covers.and_then(|covers| {
+                    super::hancom_glyphs::semantic_fallback_glyph(run.font_family, glyph)
+                        .filter(|_| !covers(run.font_family, glyph))
+                });
+                // Keep the producer's origin, baseline, size, and shear for either face.
+                let _ = write!(
+                    svg.content,
+                    "<text x=\"0\" y=\"0\" transform=\"matrix(1 0 {} 1 {:.2} {:.2})\" font-size=\"{:.2}\" fill=\"{}\"",
                     -shear, x + offset, y + lb.baseline + run.baseline_shift, fs, color,
-                    run.font_family, escape_xml(&glyph.to_string()),
-                ));
+                );
+                let display = if let Some((semantic, intrinsic_italic)) = fallback {
+                    svg.content.push_str(EQ_FONT_FAMILY);
+                    if intrinsic_italic {
+                        svg.content.push_str(" font-style=\"italic\"");
+                    }
+                    semantic
+                } else {
+                    let _ = write!(svg.content, " font-family=\"{}\"", run.font_family);
+                    glyph
+                };
+                let _ = writeln!(svg.content, ">{}</text>", escape_xml(&display.to_string()));
             }
         }
         LayoutKind::Row(children) => {
@@ -84,14 +128,14 @@ fn render_box(
             };
             if has_cjk && (lb.width - estimate_text_width(text, fi, false)).abs() > 0.01 {
                 for (ch, offset) in super::positioned_cjk_text(text, fi, lb.width) {
-                    svg.push_str(&format!(
+                    svg.content.push_str(&format!(
                         "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{} font-family=\"'Haansoft Batang', '한컴바탕', 'Batang', '바탕', serif\">{}</text>\n",
                         text_x + offset, text_y, fi, color, weight_attr, escape_xml(&ch.to_string()),
                     ));
                 }
                 return;
             }
-            svg.push_str(&format!(
+            svg.content.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{}{}{}>{}</text>\n",
                 text_x,
                 text_y,
@@ -113,7 +157,7 @@ fn render_box(
             let esc = escape_xml(text);
             let fi = fs;
             let style_attr = if bold { " font-weight=\"bold\"" } else { "" };
-            svg.push_str(&format!(
+            svg.content.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{}{}>{}</text>\n",
                 text_x, text_y, fi, color, style_attr, EQ_FONT_FAMILY, esc,
             ));
@@ -123,7 +167,7 @@ fn render_box(
             let text_y = y + lb.baseline;
             let esc = escape_xml(text);
             let fi = fs;
-            svg.push_str(&format!(
+            svg.content.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"middle\"{}>{}</text>\n",
                 text_x, text_y, fi, color, EQ_FONT_FAMILY, esc,
             ));
@@ -140,7 +184,7 @@ fn render_box(
                     " stroke=\"{color}\" stroke-width=\"{:.6}\" stroke-linejoin=\"miter\" stroke-miterlimit=\"10\"",
                     p.stroke_width,
                 ));
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                     "<path d=\"{}\" transform=\"translate({x:.4},{y:.4}) scale({scale_x:.8},1)\" fill=\"{color}\"{stroke}/>\n",
                     super::multiplication_outline::path_data(commands),
                 ));
@@ -148,12 +192,12 @@ fn render_box(
             }
             let scale_x = paint.map_or(1.0, |p| p.scale_x);
             if scale_x != 1.0 {
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                     "<text x=\"0\" y=\"0\" transform=\"translate({:.4},{:.4}) scale({scale_x:.8},1)\" font-size=\"{fs:.4}\" fill=\"{color}\" font-family=\"{}\">{}</text>\n",
                     x, y + lb.baseline, escape_xml(font_family), escape_xml(text),
                 ));
             } else {
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\" font-family=\"{}\">{}</text>\n",
                 x, y + lb.baseline, fs, color, escape_xml(font_family), escape_xml(text),
             ));
@@ -164,12 +208,12 @@ fn render_box(
             // 폰트 미임베딩 SVG 에서 뷰어 대체 폰트의 글리프 bbox 편차로 상·하한이
             // 어긋나던 문제를, 폰트 독립·결정적 path 로 해소한다(geom SSOT).
             if super::layout::is_integral_symbol(text) {
-                svg.push_str(&integral_path(x, y, fs, color));
+                svg.content.push_str(&integral_path(x, y, fs, color));
             } else {
                 let text_x = x;
                 let text_y = y + lb.baseline;
                 let esc = escape_xml(text);
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                     "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
                     text_x, text_y, fs, color, EQ_FONT_FAMILY, esc,
                 ));
@@ -180,7 +224,7 @@ fn render_box(
             let text_y = y + lb.baseline;
             let esc = escape_xml(name);
             let fi = fs;
-            svg.push_str(&format!(
+            svg.content.push_str(&format!(
                 "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
                 text_x, text_y, fi, color, EQ_FONT_FAMILY, esc,
             ));
@@ -198,7 +242,7 @@ fn render_box(
             // 분수선 — baseline에서 axis_height 위에 배치
             let line_y = y + lb.baseline - axis_height;
             let line_thick = rule_thickness;
-            svg.push_str(&format!(
+            svg.content.push_str(&format!(
                 "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{}\" stroke-width=\"{:.2}\"/>\n",
                 x + rule_start, line_y,
                 x + rule_end, line_y,
@@ -213,11 +257,11 @@ fn render_box(
         }
         LayoutKind::Sqrt { index, body } => {
             let geometry = super::radical_outline::geometry(lb, body, fs);
-            svg.push_str(&format!(
+            svg.content.push_str(&format!(
                 "<path d=\"{}\" transform=\"translate({x:.4},{y:.4})\" fill=\"{color}\"/>\n",
                 super::multiplication_outline::path_data(&geometry.outline),
             ));
-            svg.push_str(&format!(
+            svg.content.push_str(&format!(
                 "<line x1=\"{:.4}\" y1=\"{:.4}\" x2=\"{:.4}\" y2=\"{:.4}\" stroke=\"{color}\" stroke-width=\"{:.4}\"/>\n",
                 x + geometry.bar_start.0, y + geometry.bar_start.1,
                 x + geometry.bar_end.0, y + geometry.bar_end.1,
@@ -308,12 +352,13 @@ fn render_box(
             if is_integral {
                 // 적분: 기호는 왼쪽, 첨자는 오른쪽 위/아래 (nolimits).
                 // Task #1317: 폰트 `<text>` 대신 stroke path 로 렌더(geom SSOT).
-                svg.push_str(&integral_path(x + op_x, y + op_y, fs, color));
+                svg.content
+                    .push_str(&integral_path(x + op_x, y + op_y, fs, color));
             } else {
                 // ∑, ∏ 등: 기호는 중앙, 첨자는 위/아래 (limits)
                 let op_x = x + op_x;
                 let op_y = y + op_baseline;
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                     "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
                     op_x, op_y, op_fs, color, EQ_FONT_FAMILY, esc,
                 ));
@@ -355,7 +400,7 @@ fn render_box(
                 render_box(svg, name, x, y, color, name.height, false, false);
             } else {
                 let name = if *is_upper { "Lim" } else { "lim" };
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                     "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
                     x,
                     y + lb.baseline,
@@ -378,9 +423,18 @@ fn render_box(
                 MatrixStyle::Plain | MatrixStyle::Ladder | MatrixStyle::ShortLadder => ("", ""),
             };
             if !bracket_chars.0.is_empty() {
-                draw_stretch_bracket(svg, bracket_chars.0, x, y, fs * 0.3, lb.height, color, fs);
                 draw_stretch_bracket(
-                    svg,
+                    &mut svg.content,
+                    bracket_chars.0,
+                    x,
+                    y,
+                    fs * 0.3,
+                    lb.height,
+                    color,
+                    fs,
+                );
+                draw_stretch_bracket(
+                    &mut svg.content,
                     bracket_chars.1,
                     x + lb.width - fs * 0.3,
                     y,
@@ -427,15 +481,15 @@ fn render_box(
             if !left.is_empty() {
                 if let Some(commands) = left_outline {
                     let path = super::multiplication_outline::path_data(commands);
-                    svg.push_str(&format!("<path d=\"{path}\" transform=\"translate({x:.4},{y:.4})\" fill=\"{color}\"/>\n"));
+                    svg.content.push_str(&format!("<path d=\"{path}\" transform=\"translate({x:.4},{y:.4})\" fill=\"{color}\"/>\n"));
                 } else if use_glyph && (left == "(" || left == ")") {
-                    svg.push_str(&format!(
+                    svg.content.push_str(&format!(
                         "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
                         x, y + lb.baseline, fs, color, EQ_FONT_FAMILY, escape_xml(left),
                     ));
                 } else {
                     draw_stretch_bracket(
-                        svg,
+                        &mut svg.content,
                         left,
                         x,
                         y,
@@ -453,15 +507,15 @@ fn render_box(
                 let right_x = x + lb.width - right_width;
                 if let Some(commands) = right_outline {
                     let path = super::multiplication_outline::path_data(commands);
-                    svg.push_str(&format!("<path d=\"{path}\" transform=\"translate({right_x:.4},{y:.4})\" fill=\"{color}\"/>\n"));
+                    svg.content.push_str(&format!("<path d=\"{path}\" transform=\"translate({right_x:.4},{y:.4})\" fill=\"{color}\"/>\n"));
                 } else if use_glyph && (right == "(" || right == ")") {
-                    svg.push_str(&format!(
+                    svg.content.push_str(&format!(
                         "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{}>{}</text>\n",
                         right_x, y + lb.baseline, fs, color, EQ_FONT_FAMILY, escape_xml(right),
                     ));
                 } else {
                     draw_stretch_bracket(
-                        svg,
+                        &mut svg.content,
                         right,
                         right_x,
                         y,
@@ -481,7 +535,7 @@ fn render_box(
         } => {
             render_box(svg, body, x, y, color, fs, italic, bold);
             if let Some(commands) = outline {
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                     "<path d=\"{}\" transform=\"translate({x:.4},{y:.4})\" fill=\"{color}\"/>\n",
                     super::multiplication_outline::path_data(commands),
                 ));
@@ -489,19 +543,27 @@ fn render_box(
                 let g = negation
                     .clone()
                     .unwrap_or_else(|| super::negation_geometry::geometry(body));
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                     "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{}\" stroke-width=\"{:.2}\"/>\n",
                     x + g.start.0, y + g.start.1, x + g.end.0, y + g.end.1, color, g.thickness,
                 ));
             } else if *kind == DecoKind::Box {
-                svg.push_str(&format!(
+                svg.content.push_str(&format!(
                     "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.2}\"/>\n",
                     x, y, lb.width, lb.height, color, fs * 0.03,
                 ));
             } else {
                 let deco_y = y + fs * 0.05;
                 let mid_x = x + body.x + body.width / 2.0;
-                draw_decoration(svg, *kind, mid_x, deco_y, body.width, color, fs);
+                draw_decoration(
+                    &mut svg.content,
+                    *kind,
+                    mid_x,
+                    deco_y,
+                    body.width,
+                    color,
+                    fs,
+                );
             }
         }
         LayoutKind::Color { rgb, body } => {
