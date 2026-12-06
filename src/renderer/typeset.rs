@@ -6190,7 +6190,9 @@ impl TypesetEngine {
                 })
                 .flatten();
             // 쪽 기준 자리차지 표 띠에 걸린 빈 host 줄은 띠 아래의 독립 줄이다([#8554] 배치와
-            // 같은 판정). 흐름이 아직 띠 아래끝에 이르지 않았을 때만 띠 끝으로 옮긴다.
+            // 같은 판정). 흐름이 띠 아래끝을 지나지 않았을 때만 띠 끝으로 옮긴다. 이미 띠 끝에
+            // 맞춰진 흐름도 host 줄 전진은 소비한다([#9833] 07362 1쪽: 띠 끝 620HU 에서 시작한
+            // host 줄 2600 + 1560 = 다음 문단 4780).
             let page_band_host_line = (!table.common.treat_as_char
                 && is_first_placed
                 && is_last_placed
@@ -6201,7 +6203,7 @@ impl TypesetEngine {
                         .map(|(_, _, band_bottom, advance)| (band_bottom, advance))
                 })
                 .flatten()
-                .filter(|(band_bottom, _)| st.current_height + 0.5 < *band_bottom);
+                .filter(|(band_bottom, _)| st.current_height < *band_bottom + 0.5);
             // [#9274] 쪽·종이 기준 자리차지 표는 흐름 밖 절대 위치의 밴드다. host 줄이 밴드
             // 위끝에 닿지 않으면 한/글은 host 에서 흐름을 내리지 않고 뒤 문단을 밴드 위에
             // 먼저 채운 뒤, 밴드에 닿는 줄부터 밴드 아래로 보낸다(그림 밴드 #7696 과 같은
