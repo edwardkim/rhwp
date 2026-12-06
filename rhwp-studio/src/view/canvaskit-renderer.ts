@@ -314,6 +314,10 @@ export interface CanvasKitRenderDiagnostics {
   mipmapCacheBytes: number;
   mipmapCacheHits: number;
   mipmapCacheMisses: number;
+  preparedBitmapCacheEntries: number;
+  preparedBitmapCacheBytes: number;
+  preparedBitmapCacheHits: number;
+  preparedBitmapCacheMisses: number;
   imageFailureCacheHits: number;
   imageFailures: CanvasKitImageFailureDiagnostic[];
   localTypefaceCount: number;
@@ -419,6 +423,9 @@ export class CanvasKitLayerRenderer {
 
   private readonly imageCache = new Map<string, { image: SkImage; pixels: number }>();
   private readonly mipmapImages = new BoundedNativeCache<SkImage>(32, 64 * 1024 * 1024, image => image.delete());
+  private readonly preparedBitmapImages = new BoundedNativeCache<{ image: SkImage; bbox: Float64Array }>(
+    32, 32 * 1024 * 1024, entry => entry.image.delete(),
+  );
   private readonly imageNativeKeys = new WeakMap<SkImage, string>();
   private readonly croppedEffectImages = new WeakMap<SkImage, { width: number; height: number }>();
   private nextImageKey = 1;
@@ -1162,6 +1169,7 @@ export class CanvasKitLayerRenderer {
     this.resetImageEffectDiagnostics(); this.resetImageDiagnostics(); this.resetTextReplayDiagnostics(); this.resetEquationReplayDiagnostics(); this.resetPatternDiagnostics();
     this.textVariantReports.clear(); this.textVariantReportParts = 0; this.textV2ValidationIssues = []; this.imageRecoveries.clear();
     this.mipmapImages.clear(true);
+    this.preparedBitmapImages.clear(true);
     this.imageCachePixels = 0;
     this.imageDecodeFailures.clear();
     this.svgGlyphPathCache.clear();
@@ -1268,6 +1276,10 @@ export class CanvasKitLayerRenderer {
       mipmapCacheBytes: this.mipmapImages.bytes,
       mipmapCacheHits: this.mipmapImages.hits,
       mipmapCacheMisses: this.mipmapImages.misses,
+      preparedBitmapCacheEntries: this.preparedBitmapImages.size,
+      preparedBitmapCacheBytes: this.preparedBitmapImages.bytes,
+      preparedBitmapCacheHits: this.preparedBitmapImages.hits,
+      preparedBitmapCacheMisses: this.preparedBitmapImages.misses,
       imageFailureCacheHits: this.imageFailureCacheHits,
       imageFailures: [...this.currentImageFailures.values()].map((failure) => ({ ...failure })),
       localTypefaceCount: this.localTypefaces.size,
@@ -1911,7 +1923,8 @@ export class CanvasKitLayerRenderer {
             };
             // SkPicture's own estimate excludes retained images/fonts, so charge those as well.
             const bytes = Math.ceil(picture.approximateBytesUsed() + this.imageCachePixels * 4
-              + this.mipmapImages.bytes + this.glyphRunFonts.diagnostics().bytes + JSON.stringify(metadata).length * 2);
+              + this.mipmapImages.bytes + this.preparedBitmapImages.bytes
+              + this.glyphRunFonts.diagnostics().bytes + JSON.stringify(metadata).length * 2);
             if (this.pendingImageLoads.size === 0 && this.localTypefacePending.size === 0
               && this.staticPictures.set(key, { picture, treeFingerprint: this.currentTreeFingerprint,
                 diagnostics: metadata, inverseMatrix }, bytes)) {
@@ -2903,50 +2916,11 @@ export class CanvasKitLayerRenderer {
       // 실제 crop은 기존 source 선택을 유지한다. Glyph bitmap은 이 메서드의
       // 기본 Screen 경로를 사용하므로 그림용 축소를 글꼴에 적용하지 않는다.
       if (!crop && explicitFiltering === undefined && !binaryEffectWasApplied
-        && this.preferRasterDepth === 0 && (profile === 'print' || profile === 'highQuality')) {
-        if (matrix && matrix.length === 9 && matrix[6] === 0 && matrix[7] === 0 && matrix[8] === 1
-          && matrix[1] === 0 && matrix[3] === 0 && matrix[0] > 0 && matrix[4] > 0
-          && dstW * matrix[0] < imageWidth && dstH * matrix[4] < imageHeight) {
-          const query = (bitmapRasterWasm as unknown as {
-            prepareBitmapRaster?: (
-              bytes: Uint8Array, destination: Float64Array, matrix: Float64Array, profile: string,
-              paperGrid?: Float64Array | null,
-            ) => { bytes: Uint8Array; bbox: Float64Array } | undefined;
-          }).prepareBitmapRaster;
-          if (typeof query !== 'function') {
-            this.unsupportedOps.add('image:bitmapRasterBindingUnavailable');
-          } else {
-            let prepared: ReturnType<typeof query>;
-            try {
-              prepared = query(
-                image.encodeToBytes() ?? new Uint8Array(),
-                new Float64Array([dstX, dstY, dstW, dstH]),
-                new Float64Array([matrix[0], matrix[3], matrix[1], matrix[4], matrix[2], matrix[5]]),
-                profile,
-                this.currentBitmapPaperGrid,
-              );
-            } catch {
-              this.unsupportedOps.add('image:bitmapRasterPreparationFailed');
-            }
-            if (prepared) {
-              const filtered = this.canvasKit.MakeImageFromEncoded(prepared.bytes);
-              if (!filtered) {
-                this.unsupportedOps.add('image:bitmapRasterDecodeFailed');
-              } else {
-                try {
-                  const [x, y, width, height] = prepared.bbox;
-                  this.drawImageRect(canvas, filtered,
-                    this.canvasKit.XYWHRect(0, 0, filtered.width(), filtered.height()),
-                    this.canvasKit.XYWHRect(x, y, width, height), opacity);
-                  return;
-                } finally {
-                  filtered.delete?.();
-                }
-              }
-            }
-          }
-        }
-      }
+        && this.preferRasterDepth === 0 && (profile === 'print' || profile === 'highQuality')
+        && matrix && matrix.length === 9 && matrix[6] === 0 && matrix[7] === 0 && matrix[8] === 1
+        && matrix[1] === 0 && matrix[3] === 0 && matrix[0] > 0 && matrix[4] > 0
+        && dstW * matrix[0] < imageWidth && dstH * matrix[4] < imageHeight
+        && this.drawPreparedBitmap(canvas, image, [dstX, dstY, dstW, dstH], matrix, profile, opacity)) return;
       const useMipmaps = explicitFiltering === undefined && !binaryEffectWasApplied
         && this.currentProfile !== 'fastPreview' && this.preferRasterDepth === 0
         && (this.renderMode === 'compat' || this.currentProfile === 'print' || this.currentProfile === 'highQuality')
@@ -2994,6 +2968,70 @@ export class CanvasKitLayerRenderer {
     }
   }
 
+  private drawPreparedBitmap(
+    canvas: SkCanvas, image: SkImage, destination: number[], matrix: ArrayLike<number>,
+    profile: 'print' | 'highQuality', opacity: number,
+  ): boolean {
+    const transform = [matrix[0], matrix[3], matrix[1], matrix[4], matrix[2], matrix[5]];
+    const paperGrid = this.currentBitmapPaperGrid;
+    // The destination phase and the paper grid affect both the pixels and their placement.
+    const key = `${this.imageNativeKey(image)}|${profile}|${destination.join(',')}`
+      + `|${transform.join(',')}|${paperGrid?.join(',') ?? ''}`;
+    let entry = this.preparedBitmapImages.get(key);
+    let temporary: SkImage | undefined;
+    let encodedBytes = 0;
+    if (!entry) {
+      const query = (bitmapRasterWasm as unknown as {
+        prepareBitmapRaster?: (
+          bytes: Uint8Array, destination: Float64Array, matrix: Float64Array, profile: string,
+          paperGrid?: Float64Array | null,
+        ) => { bytes: Uint8Array; bbox: Float64Array } | undefined;
+      }).prepareBitmapRaster;
+      if (typeof query !== 'function') {
+        this.unsupportedOps.add('image:bitmapRasterBindingUnavailable');
+        return false;
+      }
+      let prepared: ReturnType<typeof query>;
+      try {
+        prepared = query(image.encodeToBytes() ?? new Uint8Array(),
+          new Float64Array(destination), new Float64Array(transform), profile, paperGrid);
+      } catch {
+        this.unsupportedOps.add('image:bitmapRasterPreparationFailed');
+      }
+      if (!prepared) return false;
+      const filtered = this.canvasKit.MakeImageFromEncoded(prepared.bytes);
+      if (!filtered) {
+        this.unsupportedOps.add('image:bitmapRasterDecodeFailed');
+        return false;
+      }
+      temporary = filtered;
+      encodedBytes = prepared.bytes.byteLength;
+      entry = { image: filtered, bbox: prepared.bbox };
+    }
+    try {
+      const width = entry.image.width();
+      const height = entry.image.height();
+      const [x, y, destinationWidth, destinationHeight] = entry.bbox;
+      this.drawImageRect(canvas, entry.image, this.canvasKit.XYWHRect(0, 0, width, height),
+        this.canvasKit.XYWHRect(x, y, destinationWidth, destinationHeight), opacity);
+      if (temporary && this.preparedBitmapImages.set(key, entry, width * height * 4 + encodedBytes)) {
+        temporary = undefined;
+      }
+      return true;
+    } finally {
+      temporary?.delete();
+    }
+  }
+
+  private imageNativeKey(image: SkImage): string {
+    let key = this.imageNativeKeys.get(image);
+    if (key === undefined) {
+      key = `nativeImage:${this.nextImageKey++}`;
+      this.imageNativeKeys.set(image, key);
+    }
+    return key;
+  }
+
   private drawImageRect(canvas: SkCanvas, image: SkImage, source: Rect, dest: Rect, opacity = 1,
     filtering: 'nearest' | 'linear' = 'linear', useMipmaps = false, allowCubic = false,
     allowAnisotropic = false, printFrame?: number[]): void {
@@ -3025,8 +3063,7 @@ export class CanvasKitLayerRenderer {
     let sampled = image;
     let temporary: SkImage | null = null;
     if (useMipmaps && typeof image.makeCopyWithDefaultMipmaps === 'function') {
-      let key = this.imageNativeKeys.get(image);
-      if (!key) { key = `nativeImage:${this.nextImageKey++}`; this.imageNativeKeys.set(image, key); }
+      const key = this.imageNativeKey(image);
       const cached = this.mipmapImages.get(key);
       if (cached) sampled = cached;
       else {
@@ -6245,8 +6282,11 @@ export class CanvasKitLayerRenderer {
       const oldestKey = this.imageCache.keys().next().value as string | undefined;
       if (oldestKey === undefined) break;
       const oldest = this.imageCache.get(oldestKey);
-      const mipmapKey = oldest ? this.imageNativeKeys.get(oldest.image) : undefined;
-      if (mipmapKey) this.mipmapImages.delete(mipmapKey);
+      const nativeKey = oldest ? this.imageNativeKeys.get(oldest.image) : undefined;
+      if (nativeKey) {
+        this.mipmapImages.delete(nativeKey);
+        this.preparedBitmapImages.deleteWhere(key => key.startsWith(`${nativeKey}|`));
+      }
       oldest?.image.delete?.();
       this.imageCache.delete(oldestKey);
       this.imageRecoveryByKey.delete(oldestKey);

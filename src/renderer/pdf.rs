@@ -138,6 +138,7 @@ pub enum DirectPdfPreflightReason {
     InvalidGradientAxis,
     InvalidRadialGradientCenter,
     InvalidRadialGradientCircle,
+    InvalidConicalGradientCenter,
     UnsupportedPatternFill,
     UnsupportedShapeShadow,
     InvalidOpacity,
@@ -704,7 +705,11 @@ mod direct_pdf_validation {
         if inspection.stopped {
             return;
         }
-        let supported_type = matches!(gradient.gradient_type, 1 | 2);
+        let conical = crate::renderer::gradient_geometry::conical_center(
+            gradient,
+            (bbox.x, bbox.y, bbox.width, bbox.height),
+        );
+        let supported_type = matches!(gradient.gradient_type, 1 | 2) || conical.is_some();
         if !supported_type {
             inspection.reject(unsupported(
                 page_index,
@@ -774,6 +779,20 @@ mod direct_pdf_validation {
             || !valid_stops
             || !valid_bounds
         {
+            return;
+        }
+        if let Some((cx, cy)) = conical {
+            let (cx, cy) = (cx as f32, cy as f32);
+            // Skia's PDF sweep gradient maps a unit segment starting at the
+            // center. Collapsing that segment leaves a singular shader matrix.
+            if !cx.is_finite() || !cy.is_finite() || cx + 1.0 <= cx {
+                inspection.reject(unsupported(
+                    page_index,
+                    op,
+                    Reason::InvalidConicalGradientCenter,
+                    "invalid conical gradient center for the PDF sweep shader",
+                ));
+            }
             return;
         }
         let (colors, positions) = crate::renderer::linear_gradient_color_stops(

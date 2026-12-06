@@ -1989,6 +1989,7 @@ impl SkiaLayerRenderer {
                                 },
                                 background.gradient.as_deref(),
                                 antialias,
+                                self.pdf_fonts.is_some(),
                             ) {
                                 canvas.draw_rect(rect, &paint);
                             }
@@ -2090,40 +2091,47 @@ impl SkiaLayerRenderer {
                                 .as_ref()
                                 .map(|(bbox, run)| (*bbox, run.as_ref()))
                                 .unwrap_or((*bbox, run.as_ref()));
-                            let mut projected = run.clone();
-                            projected.char_overlap = None;
-                            projected.style.tab_leaders.clear();
-                            projected.style.underline = UnderlineType::None;
-                            projected.style.strikethrough = false;
-                            projected.style.emphasis_dot = 0;
+                            let mut projected_style;
+                            let style = if run.style.tab_leaders.is_empty()
+                                && run.style.underline == UnderlineType::None
+                                && !run.style.strikethrough
+                                && run.style.emphasis_dot == 0
+                            {
+                                &run.style
+                            } else {
+                                projected_style = run.style.clone();
+                                if role != TextVisualReplayRole::TabLeader {
+                                    projected_style.tab_leaders.clear();
+                                }
+                                if role
+                                    != TextVisualReplayRole::Decoration(
+                                        TextDecorationKind::Underline,
+                                    )
+                                {
+                                    projected_style.underline = UnderlineType::None;
+                                }
+                                if role
+                                    != TextVisualReplayRole::Decoration(
+                                        TextDecorationKind::Strikethrough,
+                                    )
+                                {
+                                    projected_style.strikethrough = false;
+                                }
+                                if role
+                                    != TextVisualReplayRole::Decoration(
+                                        TextDecorationKind::EmphasisDot,
+                                    )
+                                {
+                                    projected_style.emphasis_dot = 0;
+                                }
+                                &projected_style
+                            };
                             let (suppress_glyphs, render_marks) = match role {
-                                TextVisualReplayRole::BaseText => (false, false),
-                                TextVisualReplayRole::CharOverlap => {
-                                    projected.char_overlap = run.char_overlap.clone();
-                                    (false, false)
-                                }
+                                TextVisualReplayRole::BaseText
+                                | TextVisualReplayRole::CharOverlap => (false, false),
                                 TextVisualReplayRole::ControlMark => (true, true),
-                                TextVisualReplayRole::TabLeader => {
-                                    projected
-                                        .style
-                                        .tab_leaders
-                                        .clone_from(&run.style.tab_leaders);
-                                    (true, false)
-                                }
-                                TextVisualReplayRole::Decoration(kind) => {
-                                    match kind {
-                                        TextDecorationKind::Underline => {
-                                            projected.style.underline = run.style.underline;
-                                        }
-                                        TextDecorationKind::Strikethrough => {
-                                            projected.style.strikethrough = run.style.strikethrough;
-                                        }
-                                        TextDecorationKind::EmphasisDot => {
-                                            projected.style.emphasis_dot = run.style.emphasis_dot;
-                                        }
-                                    }
-                                    (true, false)
-                                }
+                                TextVisualReplayRole::TabLeader
+                                | TextVisualReplayRole::Decoration(_) => (true, false),
                                 TextVisualReplayRole::SuppressedFallback
                                 | TextVisualReplayRole::Other => continue,
                             };
@@ -2135,22 +2143,26 @@ impl SkiaLayerRenderer {
                                 _ => 0,
                             };
                             let is_marker = !matches!(
-                                projected.field_marker,
+                                run.field_marker,
                                 crate::renderer::render_tree::FieldMarkerType::None
                             );
+                            let char_overlap = if role == TextVisualReplayRole::CharOverlap {
+                                run.char_overlap.as_ref()
+                            } else {
+                                None
+                            };
                             text_replay.draw_text(
-                                projected.metric_or_display_text(),
+                                run.metric_or_display_text(),
                                 bbox,
-                                &projected.style,
-                                projected.baseline,
-                                projected.rotation,
-                                projected.is_vertical,
-                                projected.char_overlap.as_ref(),
+                                style,
+                                run.baseline,
+                                run.rotation,
+                                run.is_vertical,
+                                char_overlap,
                                 is_marker,
-                                projected.is_para_end,
-                                projected.is_line_break_end,
-                                projected
-                                    .validated_layout_positions_for(projected.display_or_text()),
+                                run.is_para_end,
+                                run.is_line_break_end,
+                                run.validated_layout_positions_for(run.display_or_text()),
                                 decoration_trim,
                                 suppress_glyphs,
                                 render_marks,
@@ -2249,9 +2261,13 @@ impl SkiaLayerRenderer {
                                 bbox.width as f32,
                                 bbox.height as f32,
                             );
-                            if let Some(mut fill) =
-                                shape_fill(bbox, &rect.style, rect.gradient.as_deref(), antialias)
-                            {
+                            if let Some(mut fill) = shape_fill(
+                                bbox,
+                                &rect.style,
+                                rect.gradient.as_deref(),
+                                antialias,
+                                self.pdf_fonts.is_some(),
+                            ) {
                                 if let Some(fill_rect) = super::rectangle_fill::bounds(
                                     canvas,
                                     *bbox,
@@ -2328,6 +2344,7 @@ impl SkiaLayerRenderer {
                                 &ellipse.style,
                                 ellipse.gradient.as_deref(),
                                 antialias,
+                                self.pdf_fonts.is_some(),
                             ) {
                                 canvas.draw_oval(oval, &fill);
                             }
@@ -2398,9 +2415,13 @@ impl SkiaLayerRenderer {
                                 }
                             }
                             let sk_path = builder.detach();
-                            if let Some(fill) =
-                                shape_fill(bbox, &path.style, path.gradient.as_deref(), antialias)
-                            {
+                            if let Some(fill) = shape_fill(
+                                bbox,
+                                &path.style,
+                                path.gradient.as_deref(),
+                                antialias,
+                                self.pdf_fonts.is_some(),
+                            ) {
                                 canvas.draw_path(&sk_path, &fill);
                             }
                             if let Some(stroke) = make_stroke_paint(&path.style) {

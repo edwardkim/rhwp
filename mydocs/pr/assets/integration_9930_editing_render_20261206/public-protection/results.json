@@ -1,0 +1,86 @@
+{
+  "status": "passed",
+  "baseline_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e",
+  "cases": [
+    {
+      "backend": "native",
+      "document_id": "52ee61fe7201e36b",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "status": "passed",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_page": 1
+    },
+    {
+      "backend": "wasm",
+      "document_id": "52ee61fe7201e36b",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "status": "passed",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_page": 1
+    },
+    {
+      "backend": "native",
+      "document_id": "59f6ab1155623bda",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "status": "passed",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_page": 1
+    },
+    {
+      "backend": "wasm",
+      "document_id": "59f6ab1155623bda",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "status": "passed",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_page": 1
+    },
+    {
+      "backend": "native",
+      "document_id": "cdacd874b6e6ac66",
+      "exit_code": 0,
+      "minimum": "99.99756",
+      "regressions": [],
+      "status": "passed",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_page": 1
+    },
+    {
+      "backend": "wasm",
+      "document_id": "cdacd874b6e6ac66",
+      "exit_code": 0,
+      "minimum": "99.99756",
+      "regressions": [],
+      "status": "passed",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_page": 1
+    },
+    {
+      "backend": "native",
+      "document_id": "d03a9dde3d5dc7ac",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "status": "passed",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_page": 1
+    },
+    {
+      "backend": "wasm",
+      "document_id": "d03a9dde3d5dc7ac",
+      "exit_code": 0,
+      "minimum": "100.0",
+      "regressions": [],
+      "status": "passed",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+      "representative_page": 1
+    }
+  ]
+}
