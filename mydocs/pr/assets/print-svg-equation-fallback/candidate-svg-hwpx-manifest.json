@@ -1,0 +1,138 @@
+{
+  "key": "equation-hwpx",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1
+  ],
+  "completed_pages": [
+    1
+  ],
+  "missing_pages": [],
+  "tsv": "candidate-svg-hwpx.tsv",
+  "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+  "dpi": 96,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "workspace/official-candidate-svg/equation-hwpx/rhwp_png/rhwp_001.png",
+      "rhwp_sha256": "5dd68ea456ccc3b59c508797568c5716cad030708b0f26a13d27d7995826464b",
+      "pdf_png": "workspace/official-candidate-svg/equation-hwpx/pdf_png/pdf-001.png",
+      "pdf_sha256": "3a402cdab6cc1a02bcec05051ff0ba50b55678430cabac65c4bbf2dfecacdc00"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 289,
+      "tolerant_content_match_percent": 100.0
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "b55dc49c50e6bad027caa57e6d0f7d7e793993e4693cd8d80cec38dc102790ff",
+    "zlib_version": "1.2.13"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 1,
+      "pdf": 1
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "hwp": {
+      "path": "equation-verification/inputs/exam.hwpx",
+      "sha256": "39716b303c76ad81566217366b2aff44d614e148b3e7915f7b268b3a9cbac3d5"
+    },
+    "pdf": {
+      "path": "equation-verification/reference/exam-hwpx-2020.pdf",
+      "sha256": "e76083fe1f2c708fb361c0fb7f5e13d9d7090b7bf24e3664f388339f09f460c3"
+    },
+    "git_head": "7d1442e72d0a7bde59762458b1156f4496c615e0",
+    "sweep_script": {
+      "path": "scripts/visual_sweep.py",
+      "sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb"
+    },
+    "image_decoding": {
+      "alpha_background": "#ffffff",
+      "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+      "pillow_version": "12.3.0",
+      "pillow_core_sha256": "b55dc49c50e6bad027caa57e6d0f7d7e793993e4693cd8d80cec38dc102790ff",
+      "zlib_version": "1.2.13"
+    },
+    "svg_rasterizer": "webfont",
+    "pdf_rasterizer": {
+      "program": "pypdfium2",
+      "backend": "pdfium",
+      "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+      "antialias": {
+        "text": true,
+        "image": true,
+        "path": true
+      },
+      "coordinate_transform": {
+        "scale": "dpi/72 on both axes",
+        "buffer_extent": "ceil(page_points*dpi/72)",
+        "annotations": true
+      },
+      "script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+      "available": true,
+      "executable": "local-input/python3.11",
+      "executable_sha256": "9bee109da0dce17a7c9eeaca9f420cc6770a9fe143b9382d73bd22fe59b21a5f",
+      "library": "workspace/visual-python/pypdfium2_raw/libpdfium.so",
+      "library_sha256": "224f8ece41f7e35891f11c10073b7b7062d7a18e9ef870586162a85c46130f7d",
+      "version": "153.0.7999.0",
+      "wrapper_version": "5.13.0",
+      "version_exit_code": 0
+    },
+    "comparison_profile": "print",
+    "rhwp_binary": {
+      "configured": "local-input/rhwp-devel-native-skia",
+      "path": "local-input/rhwp-devel-native-skia",
+      "sha256": "f3da903a14c20caf9c551c311bde2320674cd14a19d056d0014b0a0ed8dc7b57"
+    },
+    "raster_backend": "svg-webfont",
+    "layout_generation": "2022",
+    "wasm": {
+      "files": [
+        {
+          "path": "equation-verification/candidate-pkg/rhwp.js",
+          "sha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0"
+        },
+        {
+          "path": "equation-verification/candidate-pkg/rhwp_bg.wasm",
+          "sha256": "150fd085ba4529c61595c031daf8f1d85f8b30af980e06fee3f02b8745e65d77"
+        }
+      ],
+      "exporter_sha256": "18ab17f86e05a63b1264f4e0b85314c74e63d836d02f0b4ba53cafeb24af971b",
+      "font_registration_sha256": null,
+      "comparison_profile": "print",
+      "font_policy": "same-input native --font-style; font-face CSS only",
+      "render_tree": "WASM getPageRenderTree"
+    },
+    "font_supply": {
+      "mode": "local",
+      "source": "none",
+      "files": []
+    }
+  },
+  "checkpoint": "workspace/official-candidate-svg/equation-hwpx/silhouette-checkpoint.json"
+}

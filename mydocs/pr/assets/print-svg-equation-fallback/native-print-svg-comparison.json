@@ -1,0 +1,27 @@
+{
+  "source": "7d1442e72d0a7bde59762458b1156f4496c615e0",
+  "cliSha256": "ebccba9eced32c6f566fcacfb433e032e9ede29f4c64efba99650a1418d77196",
+  "hostFontFiles": [],
+  "cases": [
+    {
+      "input": "exambank_math_equations_min.hwp",
+      "inputSha256": "701fedf957227d2432f859a5e6c99c170208a21ed8137c4e4e7e5704eeffe87c",
+      "referenceSha256": "45dff67c088f95e95cfed72f7a1f84e75132c77d891f8eabac65618325b94f55",
+      "referencePages": 1,
+      "outputSvgSha256": "e02d7ce7c4309192358616a03a21a3c91989544933ec3ba4406f81b92dec6f81",
+      "outputPages": 1,
+      "equationText": "x2+1x2+133",
+      "positionedGlyphs": 10
+    },
+    {
+      "input": "exambank_math_equations_min.hwpx",
+      "inputSha256": "39716b303c76ad81566217366b2aff44d614e148b3e7915f7b268b3a9cbac3d5",
+      "referenceSha256": "e76083fe1f2c708fb361c0fb7f5e13d9d7090b7bf24e3664f388339f09f460c3",
+      "referencePages": 1,
+      "outputSvgSha256": "71b1a56b08195e131ae6f446007ce9850dcf74b5484207a91d937d2e5347568b",
+      "outputPages": 1,
+      "equationText": "x2+1x2+133",
+      "positionedGlyphs": 10
+    }
+  ]
+}
