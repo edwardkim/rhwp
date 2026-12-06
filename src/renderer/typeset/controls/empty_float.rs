@@ -238,15 +238,25 @@ pub(super) fn prepare(
         .source_prefix_origin_hu
         .map_or(0.0, |origin| hwpunit_to_px(origin, dpi));
     // [#9833] host 빈 줄이 표 아래로 밀린 사다리는 표 상자와 그 줄까지가 문단 점유다.
-    let pushed_host_top =
-        (is_topbottom_para_float && topbottom_float_count == 1 && is_stored_anchor_table)
-            .then(|| {
-                crate::renderer::stored_float_anchor::stored_single_topbottom_pushed_host_top_px(
-                    para, prev_para, table, available, dpi,
-                )
-            })
-            .flatten()
-            .map(|top| top - source_prefix_px);
+    let pushed_host_top = (is_topbottom_para_float
+        && topbottom_float_count == 1
+        && is_stored_anchor_table)
+        .then(|| {
+            crate::renderer::stored_float_anchor::stored_single_topbottom_pushed_host_top_px(
+                para,
+                prev_para,
+                (!page.profile.session_edited())
+                    .then_some(prev_para)
+                    .flatten()
+                    .and_then(|prev| styles.para_styles.get(prev.para_shape_id as usize))
+                    .map(|style| crate::renderer::px_to_hwpunit(style.spacing_after, dpi) as i64),
+                table,
+                available,
+                dpi,
+            )
+        })
+        .flatten()
+        .map(|top| top - source_prefix_px);
     let pushed_host_line_bottom = pushed_host_top.and_then(|_| {
         let seg = para.line_segs.first()?;
         let prefix = page.source_prefix_origin_hu.unwrap_or(0);

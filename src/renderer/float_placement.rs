@@ -11142,6 +11142,7 @@ fn rowbreak_empty_host_line_advance_hu(
 /// 개체에서만 계상해 밴드마다 중복 가산되지 않게 한다.
 pub(crate) fn stored_empty_anchor_band_host_line_advance_hu(
     stored_layout: bool,
+    prev_para: Option<&Paragraph>,
     para: &Paragraph,
     control_index: usize,
     next_para: Option<&Paragraph>,
@@ -11193,8 +11194,9 @@ pub(crate) fn stored_empty_anchor_band_host_line_advance_hu(
     stored_anchor_band_host_line_from_ladder(
         para,
         control_index,
-        next_text_paragraph_vpos(next_para)
-            .or_else(|| pushed_host_line_next_anchor_vpos(para, control_index, next_para)),
+        next_text_paragraph_vpos(next_para).or_else(|| {
+            pushed_host_line_next_anchor_vpos(prev_para, para, control_index, next_para)
+        }),
     )
 }
 
@@ -11205,6 +11207,7 @@ pub(crate) fn stored_empty_anchor_band_host_line_advance_hu(
 /// host vpos 31230 → 뒤 앵커 3870 vpos 33102, 간격 1872 = lh 1100 + ls 772. 한/글 2020
 /// Print 의 뒤 상자 윗변 ≈ 633px 은 이 줄을 표 아래에 계상한 위치다.
 fn pushed_host_line_next_anchor_vpos(
+    prev_para: Option<&Paragraph>,
     para: &Paragraph,
     control_index: usize,
     next_para: Option<&Paragraph>,
@@ -11222,6 +11225,27 @@ fn pushed_host_line_next_anchor_vpos(
         .find(|(_, seg)| seg.tag & 0x8000_0000 == 0 && seg.line_height > 0)
         .map(|(index, seg)| ladder_vpos(para, index, seg.vertical_pos))?;
     let next_vpos = next_stored_paragraph_vpos(next_para)?;
+    // 앞 문단 끝과 host 줄 사이에 개체 바깥 상자가 통째로 들어가야 host 줄이 밀린 것이다.
+    // 이 증거가 없으면(앵커 스택을 합성한 #8731 변형) 뒤 앵커와의 간격을 줄 진행량으로 읽지 않는다.
+    let prev = prev_para?;
+    if prev.stored_text_partition_is_dirty() {
+        return None;
+    }
+    let last = prev
+        .line_segs
+        .iter()
+        .rev()
+        .find(|seg| seg.tag & 0x8000_0000 == 0)?;
+    let prev_bottom = i64::from(last.vertical_pos)
+        + i64::from(last.line_height)
+        + i64::from(last.line_spacing.max(0));
+    let outer_extent = i64::from(signed_hwpunit(table.common.vertical_offset).max(0))
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    if last.vertical_pos >= host_vpos || i64::from(host_vpos) - prev_bottom < outer_extent {
+        return None;
+    }
     let box_bottom_from_host = i64::from(signed_hwpunit(table.common.vertical_offset))
         + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)

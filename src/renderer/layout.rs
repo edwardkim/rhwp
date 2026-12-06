@@ -1594,6 +1594,15 @@ pub(crate) fn stored_pushed_anchor_line_offset_hu(
             .line_segs
             .iter()
             .any(|ls| ls.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        // 앞 줄이 글자처럼 취급한 개체를 담으면 한/글은 표를 그 개체 바로 뒤에 둔다
+        // (`pic-in-head-01.hwp` 문단 32: TAC 표 뒤 자리차지 표 — 한/글 2020 Print 10쪽
+        // 한 쪽에 통째, 쪽수 22). 이 규칙은 글줄만 있는 앞 줄에 한정한다.
+        || para.controls.iter().any(|control| match control {
+            Control::Table(other) => other.common.treat_as_char,
+            Control::Picture(picture) => picture.common.treat_as_char,
+            Control::Shape(shape) => shape.common().treat_as_char,
+            _ => false,
+        })
     {
         return None;
     }
@@ -1646,6 +1655,15 @@ pub(crate) fn stored_rewound_anchor_line_table_top_px(
             .line_segs
             .iter()
             .any(|ls| ls.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        // 앞 줄이 글자처럼 취급한 개체를 담으면 한/글은 표를 그 개체 바로 뒤에 둔다
+        // (`pic-in-head-01.hwp` 문단 32: TAC 표 뒤 자리차지 표 — 한/글 2020 Print 10쪽
+        // 한 쪽에 통째, 쪽수 22). 이 규칙은 글줄만 있는 앞 줄에 한정한다.
+        || para.controls.iter().any(|control| match control {
+            Control::Table(other) => other.common.treat_as_char,
+            Control::Picture(picture) => picture.common.treat_as_char,
+            Control::Shape(shape) => shape.common().treat_as_char,
+            _ => false,
+        })
     {
         return None;
     }
@@ -2229,6 +2247,7 @@ fn native_empty_single_topbottom_table_saved_top(
     native_hwp5_layout: bool,
     para: &Paragraph,
     prev_para: Option<&Paragraph>,
+    prev_spacing_after_hu: Option<i64>,
     next_para: Option<&Paragraph>,
     table: &crate::model::table::Table,
     effective_height: Option<f64>,
@@ -2252,6 +2271,7 @@ fn native_empty_single_topbottom_table_saved_top(
             crate::renderer::stored_float_anchor::stored_single_topbottom_pushed_host_top_px(
                 para,
                 prev_para,
+                prev_spacing_after_hu,
                 table,
                 col_area.height,
                 dpi,
@@ -14365,6 +14385,19 @@ impl LayoutEngine {
                                 para_index
                                     .checked_sub(1)
                                     .and_then(|prev| paragraphs.get(prev)),
+                                (!self.profile.get().session_edited())
+                                    .then(|| para_index.checked_sub(1))
+                                    .flatten()
+                                    .and_then(|prev| paragraphs.get(prev))
+                                    .and_then(|prev| {
+                                        styles.para_styles.get(prev.para_shape_id as usize)
+                                    })
+                                    .map(|style| {
+                                        crate::renderer::px_to_hwpunit(
+                                            style.spacing_after,
+                                            self.dpi,
+                                        ) as i64
+                                    }),
                                 paragraphs.get(para_index + 1),
                                 t,
                                 mt.map(|measured| measured.total_height),
@@ -17151,6 +17184,9 @@ impl LayoutEngine {
                             stored_empty_anchor_band_host_line_advance_hu(
                                 self.profile.get().hwp5_stored_pagination_layout()
                                     || self.profile.get().hwpx_stored_layout(),
+                                para_index
+                                    .checked_sub(1)
+                                    .and_then(|prev| paragraphs.get(prev)),
                                 para,
                                 control_index,
                                 paragraphs.get(para_index + 1),

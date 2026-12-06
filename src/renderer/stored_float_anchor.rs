@@ -319,6 +319,10 @@ pub(crate) fn stored_single_topbottom_top_px(
 pub(crate) fn stored_single_topbottom_pushed_host_top_px(
     para: &Paragraph,
     prev_para: Option<&Paragraph>,
+    // 앞 문단의 문단 아래 간격(저장 단위). 앵커는 앞 문단이 닫은 다음 줄 원점과 정확히 같아야
+    // 한다 — 부등식만 보면 저장 vpos 를 고정한 채 오프셋만 바꾼 합성 입력(#6797)까지
+    // 오프셋 차이를 상쇄해 버린다.
+    prev_spacing_after_hu: Option<i64>,
     table: &Table,
     available_px: f64,
     dpi: f64,
@@ -354,7 +358,9 @@ pub(crate) fn stored_single_topbottom_pushed_host_top_px(
         + i64::from(table.outer_margin_bottom);
     let anchor = current - outer_box;
     // 앞 문단과 같은 저장 쪽(되감김 없음)이고, 상자가 앞 문단 끝 이후에서 host 줄 직전에 닫힌다.
-    if i64::from(last.vertical_pos) >= current || anchor < prev_bottom {
+    if i64::from(last.vertical_pos) >= current
+        || (anchor - (prev_bottom + prev_spacing_after_hu?)).abs() > 2
+    {
         return None;
     }
     let top = hwpunit_to_px(

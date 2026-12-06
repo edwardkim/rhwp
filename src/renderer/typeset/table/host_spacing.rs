@@ -304,6 +304,7 @@ pub(super) fn resolve(
     } else {
         stored_empty_anchor_band_host_line_advance_hu(
             profile().hwp5_stored_pagination_layout() || profile().hwpx_stored_layout(),
+            prev_para,
             para,
             ctrl_idx,
             next_para,
