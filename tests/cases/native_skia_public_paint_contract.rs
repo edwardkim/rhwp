@@ -621,3 +621,37 @@ fn tibetan_and_myanmar_stacks_match_the_supplied_font_in_hwpx() {
         }
     }
 }
+
+#[test]
+fn tibetan_section_opening_line_keeps_the_saved_baseline_inside_its_box() {
+    use rhwp::renderer::hwpunit_to_px;
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType, TextLineNode};
+
+    fn section_opening_line(node: &RenderNode) -> Option<&TextLineNode> {
+        match &node.node_type {
+            RenderNodeType::TextLine(line)
+                if line.section_index == Some(0)
+                    && line.para_index == Some(0)
+                    && line.line_index == Some(0) =>
+            {
+                Some(line)
+            }
+            _ => node.children.iter().find_map(section_opening_line),
+        }
+    }
+
+    // 관계형: 같은 저장 줄의 기준선과 출력 줄을 비교한다.
+    // 한컴 2024 Print 1쪽에서 Native·fresh WASM 모두 raw 100.00%를 확인했다.
+    let fixture = include_bytes!("../../samples/issue8701/tibetan-stacked-resaved-2024.hwpx");
+    let source = rhwp::parser::parse_document(fixture).unwrap();
+    let saved = &source.sections[0].paragraphs[0].line_segs[0];
+    assert!(saved.text_height < saved.baseline_distance);
+    assert!(saved.baseline_distance <= saved.line_height);
+
+    let mut core = rhwp::DocumentCore::from_bytes(fixture).unwrap();
+    core.set_hangul2024_compat(true);
+    let tree = core.build_page_render_tree(0).unwrap();
+    let line = section_opening_line(&tree.root).expect("구역의 첫 저장 줄");
+    let stored_baseline = hwpunit_to_px(saved.baseline_distance, 96.0);
+    assert!((line.baseline - stored_baseline).abs() <= f64::EPSILON);
+}
