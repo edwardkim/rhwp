@@ -11193,8 +11193,41 @@ pub(crate) fn stored_empty_anchor_band_host_line_advance_hu(
     stored_anchor_band_host_line_from_ladder(
         para,
         control_index,
-        next_text_paragraph_vpos(next_para),
+        next_text_paragraph_vpos(next_para)
+            .or_else(|| pushed_host_line_next_anchor_vpos(para, control_index, next_para)),
     )
+}
+
+/// [#9833] 뒤 문단이 개체 앵커여도, 그 저장 시작점이 host 줄에 개체를 앵커했다면 개체가
+/// 들어갈 수 없는 거리에 있으면 host 줄은 개체 **아래로 밀린** 줄이다. 그때 두 저장 줄의
+/// 간격은 개체-개체 간격이 아니라 host 줄 진행량의 증거다.
+/// 07362 499쪽 문단 7.3869: 표 높이 14012HU(바깥 여백 141·141, 세로 오프셋 −2946) 인데
+/// host vpos 31230 → 뒤 앵커 3870 vpos 33102, 간격 1872 = lh 1100 + ls 772. 한/글 2020
+/// Print 의 뒤 상자 윗변 ≈ 633px 은 이 줄을 표 아래에 계상한 위치다.
+fn pushed_host_line_next_anchor_vpos(
+    para: &Paragraph,
+    control_index: usize,
+    next_para: Option<&Paragraph>,
+) -> Option<i32> {
+    let Some(Control::Table(table)) = para.controls.get(control_index) else {
+        return None;
+    };
+    if table.common.treat_as_char || table.caption.is_some() {
+        return None;
+    }
+    let host_vpos = para
+        .line_segs
+        .iter()
+        .enumerate()
+        .find(|(_, seg)| seg.tag & 0x8000_0000 == 0 && seg.line_height > 0)
+        .map(|(index, seg)| ladder_vpos(para, index, seg.vertical_pos))?;
+    let next_vpos = next_stored_paragraph_vpos(next_para)?;
+    let box_bottom_from_host = i64::from(signed_hwpunit(table.common.vertical_offset))
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    (next_vpos > host_vpos && box_bottom_from_host > i64::from(next_vpos - host_vpos))
+        .then_some(next_vpos)
 }
 
 /// [#6312] 글이 있는 자리차지 host 문단의 저장 사다리가 host 줄만 증언하면
