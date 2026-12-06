@@ -1108,6 +1108,16 @@ jobs:
     permissions:
       contents: read
 
+  print-receipt-index:
+    uses: ./.github/workflows/print-receipt-index.yml
+    needs: [preflight]
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      && github.ref == 'refs/heads/devel'
+      && needs.preflight.result == 'success'
+    permissions:
+      contents: read
+
   # Bootstrap the new packaging workflow from this registered manual caller.
   native-host-package:
     uses: ./.github/workflows/native-host-package.yml
