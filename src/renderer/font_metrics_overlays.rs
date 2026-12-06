@@ -311,6 +311,13 @@ pub(crate) fn declared_original_glyph_advance_em(
     {
         return Some(1.0);
     }
+    // [#9833] 기호 슬롯이 한양신명조 HFT인 U+2023도 한컴 2020 Print에서 1em 전진한다.
+    // 07362 274쪽 표 셀: `‣` 원점 255.68px → 뒤 한글 267.04px = 11.36px로, 9.5pt·장평 96%·
+    // 자간 −7%의 1em(11.27px)이다. 표시 대체 글꼴(Haansoft Batang)의 hmtx 477/1024em으로
+    // 재면 뒤 글자가 6px 당겨진다. 슬롯 분류는 `is_symbol_slot_char`가 맡는다.
+    if face == "한양신명조" && !bold && !italic && character == '\u{2023}' {
+        return Some(1.0);
+    }
     // SQL 변환본의 한컴 2024 Print는 명조 굵은 기울임 대괄호를 0.5em으로
     // 전진시킨다. 표시용 CFF의 전각 hmtx와 구분해 원본 폭을 소비한다.
     if face == "명조" && bold && italic && matches!(character, '[' | ']') {
