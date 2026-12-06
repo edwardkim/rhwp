@@ -3151,8 +3151,14 @@ impl Renderer for WebCanvasRenderer {
                         // 문맥 shaping의 내부 전진·결합은 브라우저가 결정한다.
                         // 저장 원점은 유지하며 낱글자 폭의 합으로 다시 압축하지 않는다.
                         let contextual = contextual_text::is_contextual(cluster_str);
+                        let retain_print_outline = self.print_device_clip
+                            && !style.fixed_glyph_advances
+                            && contextual_text::is_single_stacked_script_base(cluster_str);
                         let mut missing_font = None;
-                        let fit = if measured_descriptor.is_some() || contextual {
+                        let fit = if measured_descriptor.is_some()
+                            || contextual
+                            || retain_print_outline
+                        {
                             None
                         } else if cluster_advance > 0.0 {
                             self.ctx.measure_text(glyph_text).ok().and_then(|metrics| {

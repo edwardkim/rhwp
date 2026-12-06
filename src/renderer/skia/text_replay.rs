@@ -916,9 +916,14 @@ impl SkiaTextReplay<'_> {
                                     font.unichar_to_glyph(ch as i32) == 0
                                 && crate::renderer::text_glyph_visibility::visible_missing_sign(ch)
                                 });
+                            let retain_print_outline = self.geometric_text
+                                && !style.fixed_glyph_advances
+                                && crate::renderer::contextual_text::is_single_stacked_script_base(
+                                    cluster,
+                                );
                             let (fit_scale, fit_dx) = fit_positions
                                 .get(*char_idx)
-                                .filter(|_| !missing_glyph)
+                                .filter(|_| !missing_glyph && !retain_print_outline)
                                 .and_then(|start| {
                                     let end = *char_idx + cluster.chars().count();
                                     let advance = fit_positions.get(end)? - start;
