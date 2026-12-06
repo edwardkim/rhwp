@@ -5527,7 +5527,8 @@ fn stored_textless_float_box_origin(
     let frame = i64::from(table.common.vertical_offset)
         + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
-        + stored_empty_host_frame::stored_bottom_caption_hu(table)?
+        // 위·아래 캡션 모두 바깥 상자의 세로 높이에 들어간다(#9833 07362 481쪽 위 캡션 3100).
+        + stored_empty_host_frame::stored_vertical_caption_hu(table)?
         + i64::from(table.outer_margin_bottom);
     let origin = i64::from(next_line.vertical_pos) - frame;
     // 저장 host 줄이 앞 간격 뒤, 표 위 바깥 여백 띠 안에서 시작하는 형상. 다음 줄만으로 원점을
@@ -5552,7 +5553,12 @@ fn stored_textless_float_box_origin(
     }
     let below_origin = i64::from(source) - frame;
     let host_advance = i64::from(host.line_height) + i64::from(host.line_spacing);
-    (below_origin >= 0 && i64::from(next_line.vertical_pos) == i64::from(source) + host_advance)
+    let next_vpos = i64::from(next_line.vertical_pos);
+    let host_end = i64::from(source) + host_advance;
+    // [#9833] 단 원점(0)에서 상자가 정확히 닫히면 다음 줄은 host 줄 뒤 어디서든(문단 앞 간격)
+    // 시작할 수 있다. 07362 481쪽 문단 3757(쪽 나누기): 0 + 141 + 위 캡션 3100 + 24048 + 141
+    // = host 27430, 다음 문단 29702 = 27430 + 1100 + 772 + 앞 간격 400.
+    ((below_origin >= 0 && next_vpos == host_end) || (below_origin == 0 && next_vpos >= host_end))
         .then(|| i32::try_from(below_origin).ok())
         .flatten()
 }
