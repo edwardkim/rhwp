@@ -540,6 +540,11 @@ impl LayoutEngine {
             // 원본 Common 상자가 첫 내용 컷의 물리 공간을 함께 증언한
             // 경우에만 선언 최소의 잔여를 유지한다. 그 근거가 없는 후속
             // 원본 행의 마지막 프레임을 전체 전진 합의 잔여로 늘리지 않는다.
+            // 다만 이어받은 잔여가 없는 두 번째 조각(행이 한 번만 나뉨)은 앞 쪽에서
+            // 실제 수용한 첫 상자 하나만 뺀다 — 접힌 여러 쪽 간격이 없어 선언에서
+            // 그 상자를 뺀 값이 물리 잔여다(mode4 73쪽 행 5: 선언 1118.19 − 수용 315.60
+            // = 802.59px, 한컴 2024 Print 괘선 937~938px 일치). 편람 row12 처럼 여러 쪽을
+            // 이어받은(`carried`) 행은 종전대로 원본 첫 상자 근거가 있을 때만 유지한다.
             let content = self.row_cut_content_height(table, row, &[], &end, styles);
             let repeated_header_restart = self.profile.get().hwp5_stored_pagination_layout()
                 && crate::renderer::float_placement::native_square_repeated_header_rowbreak(table)
@@ -551,7 +556,7 @@ impl LayoutEngine {
                 || cells
                     .iter()
                     .any(|cell| self.first_source_frame_owner(table, cell, styles).is_some());
-            let minimum = if declared > content && source_minimum {
+            let minimum = if declared > content && (source_minimum || carried.is_none()) {
                 (carried.unwrap_or(declared) - accepted).max(0.0)
             } else {
                 0.0
