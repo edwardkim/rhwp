@@ -2597,6 +2597,15 @@ impl TypesetEngine {
                 <= hwpunit_to_px(1, self.dpi)
                     + f64::EPSILON * partial_height.abs().max(1.0) * (row_count + 1) as f64;
         let remaining_child_row = input.start.remaining_child_row;
+        // 저장 재시작·예산 컷으로 나뉜 끝 행이 스캔에서 수용한 상자 그대로 남으면 그 상자가
+        // 흐름과 외곽선을 함께 소유한다. 배치가 끝 줄간격으로 다시 접으면 예약과 괘선이 갈라진다
+        // (mode4 394쪽 행 20: 수용 55.15px, 한컴 2024 Print 괘선도 55px).
+        let reserved_other_end_band = other_content_cut
+            && split_block_start.is_none()
+            && split_end_reserved > 0.0
+            && end_row_height_override.is_some_and(|height| {
+                (height - ledger_end_row_trim - split_end_reserved).abs() < 0.01
+            });
         let next_child_row = end_row_height_override
             .filter(|_| !row_cursor_is_nested && !start_cut_is_block && split_block_start.is_none())
             .and_then(|height| {
@@ -2643,7 +2652,8 @@ impl TypesetEngine {
                 || (is_continuation && stored_complete_extent.is_some())
                 || span_band_owns_end_row
                 || completed_empty_row_frame
-                || completed_source_row_frame,
+                || completed_source_row_frame
+                || reserved_other_end_band,
         });
         // 저장 호스트 원점이 없는 조각은 흐름 좌표로 같은 상자를 잰다 — 위는 흐름 커서 +
         // 호스트·세로 오프셋, 아래는 비끝 조각 상자 바닥(7062 2~9쪽 996.49 ↔ 정본 996.43).
