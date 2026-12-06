@@ -2642,6 +2642,43 @@ fn six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader() {
     let dictionaries = String::from_utf8_lossy(&pdf);
     assert!(dictionaries.contains("/ShadingType 1"));
     assert!(dictionaries.contains("/FunctionType 4"));
+
+    // On the third page Hancom Print's band crossing 104–108 degrees is
+    // RGB 232, 234, 252. A Type 4 constant rounded below the source interval
+    // makes a truncating PDF reader replay the band one level darker.
+    let output = pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
+    let page = output.get_page(2).unwrap();
+    let resources = output
+        .resolve_object(&page.as_dict().unwrap()["Resources"])
+        .unwrap();
+    let patterns = output
+        .resolve_object(&resources.as_dict().unwrap()["Pattern"])
+        .unwrap();
+    let has_band = patterns.as_dict().unwrap().values().any(|pattern| {
+        let pattern = output.resolve_object(pattern).unwrap();
+        let Some(shading) = pattern.as_dict().unwrap().get("Shading") else {
+            return false;
+        };
+        let shading = output.resolve_object(shading).unwrap();
+        let shading = shading.as_dict().unwrap();
+        if shading["ShadingType"].as_integer() != Some(1) {
+            return false;
+        }
+        let function = output.resolve_object(&shading["Function"]).unwrap();
+        let program = String::from_utf8(function.decode_stream_data().unwrap()).unwrap();
+        let tokens: Vec<_> = program.split_ascii_whitespace().collect();
+        tokens.windows(3).any(|triple| {
+            triple.iter().zip([232, 234, 252]).all(|(token, expected)| {
+                token
+                    .parse::<f64>()
+                    .is_ok_and(|value| (value * 255.0) as u8 == expected)
+            })
+        })
+    });
+    assert!(
+        has_band,
+        "the PDF sweep program must preserve the Print band's RGB values"
+    );
 }
 
 #[test]
