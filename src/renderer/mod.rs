@@ -2710,6 +2710,30 @@ pub(crate) fn cell_vpos_ladder_is_intact(
     })
 }
 
+/// [#9960] 칸의 저장 vpos 가 단조 증가할 때 흐름의 끝(마지막 줄 끝, HU).
+///
+/// 같은 vpos 에 놓인 가로 조각들은 한 줄로 보고 그 중 가장 큰 끝을 쓴다. vpos 가
+/// 한 번이라도 되감기면(쪽·단·조각 경계) 마지막 줄이 흐름 끝이 아니므로 `None`.
+/// 음수 줄간격이 없으면 결과는 `max(vpos + lh)` 와 같다.
+pub(crate) fn stored_cell_monotonic_flow_end_hu(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+) -> Option<i32> {
+    let mut last: Option<(i32, i32)> = None; // (vpos, 그 vpos 줄들의 최대 끝)
+    for seg in paragraphs.iter().flat_map(|para| para.line_segs.iter()) {
+        if seg.vertical_pos < 0 || seg.line_height <= 0 {
+            continue;
+        }
+        let end = seg.vertical_pos.saturating_add(seg.line_height);
+        last = match last {
+            None => Some((seg.vertical_pos, end)),
+            Some((vpos, _)) if seg.vertical_pos > vpos => Some((seg.vertical_pos, end)),
+            Some((vpos, prev_end)) if seg.vertical_pos == vpos => Some((vpos, prev_end.max(end))),
+            Some(_) => return None,
+        };
+    }
+    last.map(|(_, end)| end)
+}
+
 /// [#6923] 이 칸의 저장 사다리가 **줄 상자를 계통적으로 겹쳐** 적었는가.
 ///
 /// 줄 전진(`다음 vpos − 이 vpos`)이 줄 높이보다 작은 걸음이 셋 이상이면 그 사다리의
