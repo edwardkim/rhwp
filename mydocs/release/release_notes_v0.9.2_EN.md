@@ -11,6 +11,8 @@ This release improves the layout of tables and text boxes after editing and reop
 - Improve font selection, legacy symbols, equation frames, and chart axes and legends. [#9322](https://github.com/edwardkim/rhwp/pull/9322) · [#9444](https://github.com/edwardkim/rhwp/pull/9444) · [#9473](https://github.com/edwardkim/rhwp/pull/9473)
 - Fixed duplicate inline logos when rendering a partial paragraph. [#9929](https://github.com/edwardkim/rhwp/pull/9929)
 
+- Correct the positioning of stacked consonants and leading vowels in Tibetan and Myanmar text. Preserve saved lines in HWP5 paragraphs with tracked changes. [#9940](https://github.com/edwardkim/rhwp/pull/9940)
+
 ### Studio and Native integration
 
 - Improve memo editing and printing, navigation between fields, multi-line selection, and editing and reopening hyperlinks next to pictures. Reapplying the same highlighting color removes it. Indentation preserves the distinction between newly entered lengths and copied formatting. [#9183](https://github.com/edwardkim/rhwp/pull/9183) · [#9380](https://github.com/edwardkim/rhwp/pull/9380) · [#9424](https://github.com/edwardkim/rhwp/pull/9424) · [#9447](https://github.com/edwardkim/rhwp/pull/9447) · [#9578](https://github.com/edwardkim/rhwp/pull/9578) · [#9821](https://github.com/edwardkim/rhwp/pull/9821)
@@ -24,12 +26,12 @@ This release improves the layout of tables and text boxes after editing and reop
 ### Packaging and validation
 
 - The product and browser extension candidates are version 0.9.2. The crates.io plan contains three new versions for the core, chart and document password crates, and reuses 11 previously published versions. The minimum Rust version is 1.93.1.
-- The promotion PR runs the full Native Skia regressions. Tag CI verifies successful evidence for the same tree before reuse. The release workflow separately exercises the CLI extracted from its published package. [#9191](https://github.com/edwardkim/rhwp/pull/9191)
+- Run the Rust, Native Skia and frontend regressions on the final `devel` commit. The promotion PR and tag CI reuse successful results for the same tree. The release workflow exercises the CLI extracted from the distribution package. [#9941](https://github.com/edwardkim/rhwp/pull/9941)
 - Review validation can reuse verified baseline builds and retry an individual WASM capture worker after a timeout. [#9916](https://github.com/edwardkim/rhwp/pull/9916) · [#9925](https://github.com/edwardkim/rhwp/pull/9925)
 
 ### Contributors
 
-We reviewed Git authors, co-authors and original PRs across 1,920 commits from v0.9.1 through `d757ca48428748ac975cc295e2fe4f1bc5e38d22`. Thank you to 22 contributors and Dependabot.
+We reviewed Git authors, co-authors and original PRs across 1,940 commits from v0.9.1 through `530bd909b27a5b50b1d3bd8b58697ae9d9d3d18c`. Thank you to 22 contributors and Dependabot.
 
 <!-- release-contributors:v0.9.2:start -->
 - @ArcSolver
