@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using System.Text.Json;
 
 namespace Rhwp.WinUI;
@@ -19,6 +21,8 @@ internal sealed partial class NativeWorkerDispatcher
     private const int MaxFrameBytes = PageViewport.MaxRasterDimension * PageViewport.MaxRasterDimension * 4;
     private const int PollIntervalMs = 10;
     private static readonly JsonSerializerOptions WireJson = new(JsonSerializerDefaults.Web);
+    private static readonly Vector128<byte> BgraShuffle = Vector128.Create(
+        (byte)2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15);
 
     private readonly BlockingCollection<Action> requests = new(boundedCapacity: 4);
     private readonly object gate = new();
@@ -282,18 +286,29 @@ internal sealed partial class NativeWorkerDispatcher
         return bytes;
     }
 
-    private static byte[] ToBgra(byte[] rgba, int width, int height, int stride)
+    internal static byte[] ToBgra(byte[] rgba, int width, int height, int stride)
     {
         int rowBytes = width * 4;
-        byte[] bgra = stride == rowBytes ? rgba : new byte[rowBytes * height];
-        for (int row = 0; row < height; row++)
+        int pixelBytes = rowBytes * height;
+        byte[] bgra = stride == rowBytes ? rgba : new byte[pixelBytes];
+        if (stride != rowBytes)
         {
-            if (stride != rowBytes)
+            for (int row = 0; row < height; row++)
                 Buffer.BlockCopy(rgba, row * stride, bgra, row * rowBytes, rowBytes);
-            int end = (row + 1) * rowBytes;
-            for (int i = row * rowBytes; i < end; i += 4)
-                (bgra[i], bgra[i + 2]) = (bgra[i + 2], bgra[i]);
         }
+
+        int offset = 0;
+        if (Vector128.IsHardwareAccelerated)
+        {
+            ref byte first = ref MemoryMarshal.GetArrayDataReference(bgra);
+            for (; offset <= pixelBytes - Vector128<byte>.Count; offset += Vector128<byte>.Count)
+            {
+                Vector128<byte> pixels = Vector128.LoadUnsafe(ref first, (nuint)offset);
+                Vector128.Shuffle(pixels, BgraShuffle).StoreUnsafe(ref first, (nuint)offset);
+            }
+        }
+        for (; offset < pixelBytes; offset += 4)
+            (bgra[offset], bgra[offset + 2]) = (bgra[offset + 2], bgra[offset]);
 
         return bgra;
     }
