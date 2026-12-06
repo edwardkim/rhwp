@@ -37,7 +37,7 @@ def run(binary: Path, *args: str) -> str:
 def verify(archive: Path, sample: Path) -> dict[str, object]:
     with tempfile.TemporaryDirectory(prefix="rhwp-release-smoke-") as tmp:
         directory = Path(tmp)
-        # The five official archives have one CLI at this exact member path.
+        # Official archives have one CLI at this exact member path.
         binary_name = "rhwp.exe" if archive.suffix == ".zip" else "rhwp"
         member_name = f"rhwp/{binary_name}"
         binary = directory / binary_name

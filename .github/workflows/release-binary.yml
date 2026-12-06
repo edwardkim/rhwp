@@ -1,7 +1,7 @@
 name: Release Binary
 
 # Issue #612 — CLI 바이너리 릴리즈 파이프라인
-# 5 플랫폼 (Linux x86_64 + aarch64 / macOS x86_64 + aarch64 / Windows x86_64) matrix 빌드
+# Linux, macOS, Windows의 x86_64 및 AArch64 matrix 빌드
 # release tag (v*) push 시 자동 트리거 + workflow_dispatch 수동 실행 (테스트용)
 
 on:
@@ -54,6 +54,11 @@ jobs:
             runner: windows-latest
             archive: zip
             archive_suffix: windows-x86_64
+            binary_name: rhwp.exe
+          - target: aarch64-pc-windows-msvc
+            runner: windows-11-arm
+            archive: zip
+            archive_suffix: windows-aarch64
             binary_name: rhwp.exe
 
     steps:

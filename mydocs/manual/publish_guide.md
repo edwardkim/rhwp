@@ -57,7 +57,7 @@ GitHub repository·Actions의 공통 권한, 승인, 적용 후 관찰과 rollba
 | `.github/workflows/ci.yml` | main/devel 대상 PR, `v*` 태그, 수동 실행 | 변경 범위에 따른 build·test·clippy 검증; main/devel push는 구독하지 않음 |
 | `.github/workflows/gym-release-gate.yml` | Gym 관련 PR, 수동 실행 | AI 에이전트 벤치마크 계약·전건 판별력 검증 |
 | `.github/workflows/deploy-pages.yml` | main push, 태그 | WASM 빌드 → rhwp-studio 빌드 → GitHub Pages 배포 |
-| `.github/workflows/release-binary.yml` | `v*` 태그, 수동 실행 | 5플랫폼 CLI → Release 첨부 → 같은 commit의 package workflow 직접 호출 |
+| `.github/workflows/release-binary.yml` | `v*` 태그, 수동 실행 | 6개 플랫폼 CLI → Release 첨부 → 같은 commit의 package workflow 직접 호출 |
 | `.github/workflows/npm-publish.yml` | `workflow_call` 또는 수동 실행 | exact source 검증 → WASM·VSIX → 네 채널 독립 배포·완료 집계 |
 
 ### CI/CD 자동 배포 흐름
@@ -71,7 +71,7 @@ main 대상 release PR merge → GitHub Pages 자동 배포
   ↓
 stable v* tag push → Release Binary 시작
   ↓ Linux x86_64/AArch64, macOS x86_64/AArch64,
-    Windows x86_64 CLI archive 빌드·검증
+    Windows x86_64/AArch64 CLI archive 빌드·검증
   ↓ GitHub Release 게시 + archive·SHA256SUMS.txt 첨부
   ↓ 같은 tag commit의 npm-publish.yml을 직접 호출
   ↓ exact tag/SHA/version/Release 검증 + WASM·VSIX 단일 빌드
@@ -127,7 +127,7 @@ Gym은 AI 에이전트가 rhwp CLI/API를 조합해 과제를 수행하는 기�
 
 ### GitHub Release CLI target
 
-`release-binary.yml`은 다음 다섯 native target을 만든다.
+`release-binary.yml`은 다음 여섯 native target을 만든다.
 
 | 운영체제·architecture | Rust target | runner | archive suffix |
 | --- | --- | --- | --- |
@@ -136,18 +136,21 @@ Gym은 AI 에이전트가 rhwp CLI/API를 조합해 과제를 수행하는 기�
 | macOS x86_64 | `x86_64-apple-darwin` | `macos-15` | `macos-x86_64` |
 | macOS AArch64 | `aarch64-apple-darwin` | `macos-15` | `macos-aarch64` |
 | Windows x86_64 | `x86_64-pc-windows-msvc` | `windows-latest` | `windows-x86_64` |
+| Windows AArch64 | `aarch64-pc-windows-msvc` | `windows-11-arm` | `windows-aarch64` |
 
 macOS 두 target은 Apple Silicon `macos-15`에서 빌드한다. Intel target은 교차 빌드하고,
 두 target 모두 같은 runner에서 `rhwp --version`을 확인한다. Cargo cache key와 restore prefix는
 Rust target과 runner label을 함께 포함해 이전 macOS SDK의 `target/`를 복원하지 않는다.
 
-Linux AArch64는 cross compile이나 self-hosted runner가 아니라 GitHub 표준 native ARM64 runner에서
-빌드하고 같은 runner에서 `rhwp --version`을 실행한다. runner label의 현재 지원 여부는
+Linux와 Windows AArch64는 GitHub 표준 native ARM64 runner에서 빌드하고 같은 runner에서
+`rhwp --version`을 실행한다. runner label의 현재 지원 여부는
 [GitHub-hosted runners 정본](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)을
 확인한다.
 
-릴리즈 전 dry-run은 작업 브랜치 exact head에서 `workflow_dispatch`의 `tag=test`로 실행한다.
-수동 실행에서는 Release job과 네 외부 publish job이 skipped되며, 다섯 CLI archive와 reusable package의
+`devel` 대상 PR에서는 해당 head의 필수 `Build & Test`를 확인한다. 릴리스 승격용 dry-run은
+메인테이너 승인 후 [Workflow promotion preflight](github_operations.md#76-workflow-promotion-preflight)에
+따라 `edwardkim`이 승격할 `devel`의 정확한 SHA에서 `workflow_dispatch`의 `tag=test`로 실행한다.
+수동 실행에서는 Release job과 네 외부 publish job이 skipped되며, 여섯 CLI archive와 reusable package의
 `wasm-pkg`, `vscode-vsix`, `release-publish-evidence` artifact를 만든다. evidence의 verdict는
 `completed`, 네 채널 상태는 `verify-only`여야 한다. Linux AArch64 job이 성공하면
 `rhwp-test-linux-aarch64.tar.gz`를 내려받아 다음을 확인한다.
@@ -156,7 +159,11 @@ Linux AArch64는 cross compile이나 self-hosted runner가 아니라 GitHub 표�
 - 실행 파일: ELF 64-bit AArch64
 - Actions log: `rhwp --version` 종료 코드 0
 
-정식 `v*` 실행에서는 다섯 archive가 모두 성공한 뒤에만 release job이 `SHA256SUMS.txt`와 함께
+Windows AArch64 job의 `rhwp-test-windows-aarch64.zip`에서 `rhwp/rhwp.exe`와 기존 안내·라이선스
+파일을 확인한다. 실행 파일의 PE Machine 값은 `0xAA64`(ARM64)이며, Actions 로그에서
+`rhwp.exe --version`과 패키지 PNG 내보내기 검사의 성공을 확인한다.
+
+정식 `v*` 실행에서는 여섯 archive가 모두 성공한 뒤에만 release job이 `SHA256SUMS.txt`와 함께
 GitHub Release에 첨부한다. stable tag는 이어서 같은 commit의 package workflow를 직접 호출하고,
 prerelease 표식(`-rc`, `-beta`, `-alpha` 등)이 있는 tag는 외부 package를 게시하지 않는다.
 
@@ -505,11 +512,11 @@ git tag v0.9.2
 git push origin v0.9.2
 ```
 
-tag push 직후 별도의 `gh release create`를 동시에 실행하지 않는다. `Release Binary`가 다섯 플랫폼을
+tag push 직후 별도의 `gh release create`를 동시에 실행하지 않는다. `Release Binary`가 여섯 플랫폼을
 모두 통과한 뒤 GitHub Release를 생성·첨부하고, 같은 workflow run에서 `npm-publish.yml`을 직접 호출한다.
 Release job이 성공한 뒤 준비된 release note를 반영한다.
 
-공식 CLI archive는 다섯 target 모두 `--locked --features native-skia`로 빌드한다.
+공식 CLI archive는 여섯 target 모두 `--locked --features native-skia`로 빌드한다.
 Linux runner에는 fontconfig·FreeType 개발 패키지를 설치한다. 첨부 전에
 `scripts/verify_release_binary.py`가 실제 archive에서 CLI를 꺼내 버전·`export-png` capability와
 공개 소형 입력의 첫 쪽 PNG 생성을 검사한다. `--version` 성공만으로 PNG 지원을 판정하지 않는다.
@@ -548,7 +555,7 @@ gh release edit v0.9.2 \
 
 ### 6단계: 배포 확인 (자동 완료 대기)
 
-Actions 탭에서 하나의 `Release Binary` tag run이 다섯 native build, Release, reusable package 호출까지
+Actions 탭에서 하나의 `Release Binary` tag run이 여섯 native build, Release, reusable package 호출까지
 이어지는지 확인한다. package 부분의 핵심 job은 다음과 같다.
 
 1. **Validate release source** — exact tag/SHA/version/Release 검증
@@ -622,8 +629,9 @@ SHA-256, 권한 대조 및 reviewer note를 준비한다. 제출과 공개 설�
 - [ ] THIRD_PARTY_LICENSES.md 현행화
 - [ ] 확장 스토어 제출 문서 현행화 (`mydocs/feedback/`)
 - [ ] 배포 zip에 `.env`, 개인 폰트, token, `node_modules/`, `target/`, `dist/` 불포함 확인
-- [ ] Release Binary dry-run 5플랫폼·WASM·VSIX·aggregate 성공 및 외부 publish 4 job skipped 확인
-- [ ] Linux AArch64 archive·ELF architecture 확인
+- [ ] Release Binary dry-run 6개 플랫폼·WASM·VSIX·aggregate 성공 및 외부 publish 4 job skipped 확인
+- [ ] Linux AArch64 archive의 ELF 아키텍처와 `rhwp --version` 성공 확인
+- [ ] Windows ARM64 dry-run ZIP의 `rhwp/rhwp.exe`, PE Machine `0xAA64`, `rhwp.exe --version`과 PNG 검사 성공 확인
 - [ ] exact `main..devel` workflow inventory 생성 및 필수 workflow exact-head 실행 완료
 
 ### 배포 순서
@@ -631,7 +639,9 @@ SHA-256, 권한 대조 및 reviewer note를 준비한다. 제출과 공개 설�
 - [ ] devel 대상 PR merge → CI 통과 확인
 - [ ] same-repository `devel -> main` PR의 `Workflow promotion preflight` 및 `Build & Test` 성공
 - [ ] main 대상 release PR merge → GitHub Pages 배포 확인
-- [ ] stable `<tag>` push 뒤 Release Binary 5개 archive와 `SHA256SUMS.txt` 확인
+- [ ] stable `<tag>` push 뒤 GitHub Release의 CLI 아카이브 6개와 `SHA256SUMS.txt` 확인
+- [ ] 같은 태그의 `rhwp-<tag>-windows-aarch64.zip`과 게시된 `SHA256SUMS.txt`를 내려받아 ZIP의 SHA-256 대조
+- [ ] 내려받은 Windows ARM64 ZIP의 `rhwp/rhwp.exe`와 PE Machine `0xAA64`를 확인하고 ARM64 Windows에서 `--version`과 PNG 검사 실행
 - [ ] 같은 Release Binary run에서 same-commit `Publish All Packages` 직접 호출 확인
 - [ ] `release-publish-evidence`의 tag SHA·`completed` verdict와 네 채널 상태 확인
 - [ ] @rhwp/core npm 배포 확인
@@ -752,7 +762,7 @@ gh workflow run npm-publish.yml \
 오류는 미게시로 추정하지 않고 실패한다. `publish`의 기본값은 `false`이며 branch ref에서
 `publish=true`를 요청하면 exact release source guard가 거부한다.
 
-package 복구를 위해 `Release Binary` 전체를 다시 실행하면 다섯 native build와 Release 첨부까지 반복된다.
+package 복구를 위해 `Release Binary` 전체를 다시 실행하면 여섯 native build와 Release 첨부까지 반복된다.
 binary artifact 복구가 목적이 아니라면 위 `npm-publish.yml` exact-tag 경로를 사용한다.
 
 ### Open VSX 배포 실패
