@@ -5461,9 +5461,18 @@ pub(crate) fn stored_table_column_origin(
             .para_styles
             .get(para.para_shape_id as usize)
             .map(|style| super::px_to_hwpunit(style.spacing_before.max(0.0), dpi));
+        let next_spacing_before_hu = next
+            .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+            .map(|style| super::px_to_hwpunit(style.spacing_before.max(0.0), dpi));
         Some(
-            stored_textless_float_box_origin(para, next, source, spacing_before_hu)
-                .unwrap_or(source),
+            stored_textless_float_box_origin(
+                para,
+                next,
+                source,
+                spacing_before_hu,
+                next_spacing_before_hu,
+            )
+            .unwrap_or(source),
         )
     }
 }
@@ -5480,7 +5489,7 @@ pub(crate) fn stored_inline_host_line_top_below_float(
         .any(|control| matches!(control, Control::Table(t) if t.common.treat_as_char))
         .then_some(())?;
     let source = para.line_segs.first()?.vertical_pos;
-    let origin = stored_textless_float_box_origin(para, next, source, None)?;
+    let origin = stored_textless_float_box_origin(para, next, source, None, None)?;
     Some(source - origin)
 }
 
@@ -5495,6 +5504,8 @@ fn stored_textless_float_box_origin(
     next: Option<&Paragraph>,
     source: i32,
     spacing_before_hu: Option<i32>,
+    // 다음 문단의 문단 앞 간격(HU). 모르면 다음 줄이 host 줄 끝에서 바로 시작해야 한다.
+    next_spacing_before_hu: Option<i32>,
 ) -> Option<i32> {
     // 글자처럼 취급한 표는 host 줄 안의 내용이다. 줄 높이에 이미 들어 있어 표 상자 등식에 끼지 않는다.
     let mut floats = para.controls.iter().filter_map(|control| match control {
@@ -5555,10 +5566,11 @@ fn stored_textless_float_box_origin(
     let host_advance = i64::from(host.line_height) + i64::from(host.line_spacing);
     let next_vpos = i64::from(next_line.vertical_pos);
     let host_end = i64::from(source) + host_advance;
-    // [#9833] 단 원점(0)에서 상자가 정확히 닫히면 다음 줄은 host 줄 뒤 어디서든(문단 앞 간격)
-    // 시작할 수 있다. 07362 481쪽 문단 3757(쪽 나누기): 0 + 141 + 위 캡션 3100 + 24048 + 141
-    // = host 27430, 다음 문단 29702 = 27430 + 1100 + 772 + 앞 간격 400.
-    ((below_origin >= 0 && next_vpos == host_end) || (below_origin == 0 && next_vpos >= host_end))
+    // [#9833] 다음 문단의 앞 간격도 같은 사다리의 일부다. 07362 481쪽 문단 3757(쪽 나누기):
+    // 0 + 141 + 위 캡션 3100 + 24048 + 141 = host 27430, 다음 문단 29702 = 27430 + 1100 + 772
+    // + 앞 간격 400. 간격과 맞지 않는 차이(#8878 반례 +500)는 등식이 깨진 것이다.
+    let next_lead = i64::from(next_spacing_before_hu.unwrap_or(0).max(0));
+    (below_origin >= 0 && (next_vpos == host_end || next_vpos == host_end + next_lead))
         .then(|| i32::try_from(below_origin).ok())
         .flatten()
 }
