@@ -228,3 +228,66 @@ test('memo boundaries at an inline shape survive HWP and HWPX edits and reopens'
     }
   }
 });
+
+// #9630: replacing a memo anchor must leave the following link's start after the new text.
+test('replacing a memo anchor keeps the next link outside the replacement', async () => {
+  const { HwpDocument, initSync } = await import('../pkg/rhwp.js');
+  if (initSync) initSync({ module: readFileSync(path.join(ROOT, 'pkg/rhwp_bg.wasm')) });
+  const target = { section: 0, para: 0, cellPath: [] };
+  const uri = 'https://example.com/memo-boundary';
+  const formats = ['exportHwp', 'exportHwpx'];
+
+  for (const [prefix, anchor, replacement] of [
+    ['', '한', '새글'],
+    ['앞 ', '메모', '글'],
+    ['앞 ', '한', '😀'],
+  ]) {
+    const start = [...prefix].length;
+    const end = start + [...anchor].length;
+    const nextLinkStart = start + [...replacement].length;
+    const seed = HwpDocument.createEmpty();
+    let sources;
+    try {
+      seed.createBlankDocument();
+      seed.insertText(0, 0, 0, prefix + anchor + '링크');
+      seed.insertHyperlinkEx(JSON.stringify({ target, start: end, end: end + 2, uri }));
+      assert.equal(JSON.parse(seed.insertMemo(0, 0, start, end, JSON.stringify({
+        author: 'tester', text: 'memo',
+      }))).ok, true);
+      sources = formats.map((format) => seed[format]());
+    } finally {
+      seed.free();
+    }
+
+    const check = (doc, label) => {
+      const { text, links } = JSON.parse(doc.getHyperlinkContext(JSON.stringify(target)));
+      assert.equal(text, prefix + replacement + '링크', label);
+      assert.deepEqual(links.map(({ start, end, text, uri }) => [start, end, text, uri]),
+        [[nextLinkStart, nextLinkStart + 2, '링크', uri]], label);
+      assert.deepEqual(JSON.parse(doc.getMemoList()).map(({ startCharIdx, endCharIdx, text }) =>
+        [startCharIdx, endCharIdx, text]), [[start, nextLinkStart, 'memo']], label);
+    };
+
+    for (const [input, source] of sources.entries()) {
+      const doc = new HwpDocument(source);
+      try {
+        assert.equal(JSON.parse(doc.replaceBodyTextLocal(0, 0, start, end - start, replacement)).ok, true);
+        check(doc, 'before save');
+        for (const format of formats) {
+          let bytes = doc[format]();
+          for (let pass = 0; pass < 2; pass++) {
+            const reopened = new HwpDocument(bytes);
+            try {
+              check(reopened, `${formats[input]} to ${format}, reopen ${pass + 1}`);
+              bytes = reopened[format]();
+            } finally {
+              reopened.free();
+            }
+          }
+        }
+      } finally {
+        doc.free();
+      }
+    }
+  }
+});
