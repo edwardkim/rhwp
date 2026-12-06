@@ -18412,6 +18412,25 @@ impl LayoutEngine {
             // 배치는 조각 하단에서 다시 시작해 그 앞 간격만 한 번 더한다. 여기서 문단 뒤 간격·
             // 종료 간격·바깥 아래 여백을 또 더하면 같은 흐름을 두 번 센다(경찰대학 중간보고서
             // 97쪽: 정본 조각 하단 +1.2px, 이중 가산 +25.6px — 본문이 각주 영역과 겹쳤다).
+            // [#9833] 꼬리 조각이 끝난 자리(바깥 아래 여백 포함)에 저장 host 글줄이 정확히 놓였는지.
+            // 한/글 2020 Print 07362 153쪽: 꼬리 조각 하단 621.27 + 바깥 여백 1.88 = host vpos
+            // 32564HU(434.2px) 위치이며, 다음 문단(33184HU)은 그 글줄 lh 300 + ls 120 + 뒤 간격 200 뒤다.
+            let host_line_at_tail_end = is_continuation
+                && !is_tac
+                && end_cut.is_empty()
+                && para.line_segs.first().is_some_and(|host| {
+                    host.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                        && host.vertical_pos > 0
+                        && para.controls.get(control_index).is_some_and(|control| {
+                            matches!(control, Control::Table(table)
+                                if end_row >= table.row_count as usize
+                                    && (col_area.y + hwpunit_to_px(host.vertical_pos, self.dpi)
+                                        - (y_offset
+                                            + hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi)))
+                                        .abs()
+                                        <= 1.0)
+                        })
+                });
             let host_line_owns_trailing_flow = is_continuation
                 && !is_tac
                 && host_item_emitted
@@ -18539,6 +18558,7 @@ impl LayoutEngine {
                             paragraphs.get(para_index + 1),
                             host_pre_emitted,
                             is_continuation,
+                            host_line_at_tail_end,
                             styles.para_styles.get(para.para_shape_id as usize).map_or(
                                 0,
                                 |style| {

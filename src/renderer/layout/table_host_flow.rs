@@ -16,6 +16,7 @@ pub(crate) fn stored_unconsumed_rowbreak_host_advance_hu(
     next_para: Option<&Paragraph>,
     host_line_consumed: bool,
     is_continuation: bool,
+    host_line_at_tail_end: bool,
     host_spacing_after_hu: i32,
 ) -> Option<i32> {
     // 표 제어만 있는 줄의 전진은 머리 조각의 앵커가 소비한다.
@@ -24,7 +25,8 @@ pub(crate) fn stored_unconsumed_rowbreak_host_advance_hu(
     // 조각의 쪽이 아니라 꼬리 조각이 끝나는 쪽에 저장된 것이다(156403546 pi=5: 앞 문단 vpos
     // 22923, host vpos 17787 = 2쪽 꼬리 조각 끝, 다음 문단 20923 = host + lh 1900 + ls 1236).
     // 한/글 2020 Print 2쪽: 꼬리 조각 아래끝 뒤 41.8px 에서 다음 문단 표가 시작한다.
-    let host_line_rewinds_to_tail_page = prev_para.is_some_and(|prev| {
+    // 꼬리 조각 끝에 저장 host 글줄이 정확히 놓인 경우도 같은 꼬리 쪽 흐름이다.
+    let host_line_rewinds_to_tail_page = host_line_at_tail_end || prev_para.is_some_and(|prev| {
         !prev.stored_text_partition_is_dirty()
             && !prev.cell_format_vpos_dirty
             && matches!(

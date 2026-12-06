@@ -11097,7 +11097,11 @@ fn rowbreak_empty_host_line_advance_hu(
         || !is_para_topbottom_float(&table.common)
         || has_non_whitespace_text(para)
         || !matches!(table.common.vert_rel_to, VertRelTo::Para)
-        || !matches!(table.layout_page_break(), TablePageBreak::RowBreak)
+        // [#9833] 끝 조각 뒤 host 줄은 셀 단위 나눔 표에서도 같은 저장 사다리를 쓴다
+        // (07362 153쪽 문단 843: CellBreak, host 32564 + 300 + 120 + 아래 200 = 다음 33184).
+        || !(matches!(table.layout_page_break(), TablePageBreak::RowBreak)
+            || (!leading_offset_contract
+                && matches!(table.layout_page_break(), TablePageBreak::CellBreak)))
         || (leading_offset_contract && signed_hwpunit(table.common.vertical_offset) <= 0)
         || para
             .controls

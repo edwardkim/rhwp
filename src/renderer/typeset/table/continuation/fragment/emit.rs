@@ -44,25 +44,46 @@ impl TypesetEngine {
         let relax_terminal_table_footnote_fit = input.prepared.relax_terminal_table_footnote_fit;
         let cursor_row = input.start.cursor_row;
         let is_continuation = input.start.is_continuation;
-        let terminal_host_spacing = input.prepared.terminal_host_spacing
-            + crate::renderer::layout::stored_unconsumed_rowbreak_host_advance_hu(
-                st.profile.hwp5_stored_pagination_layout(),
-                input.source.paragraph,
-                table,
-                para_idx
-                    .checked_sub(1)
-                    .and_then(|prev| input.source.paragraphs_all.get(prev)),
-                input.source.paragraphs_all.get(para_idx + 1),
-                st.pre_emitted_host_paras.contains(&para_idx),
-                is_continuation,
-                styles
-                    .para_styles
-                    .get(input.source.paragraph.para_shape_id as usize)
-                    .map_or(0, |style| {
-                        crate::renderer::px_to_hwpunit(style.spacing_after.max(0.0), self.dpi)
-                    }),
-            )
-            .map_or(0.0, |advance| hwpunit_to_px(advance, self.dpi));
+        // [#9833] 끝 조각 아래끝(바깥 아래 여백 포함, 단 기준)에 저장 host 글줄이 정확히 놓였으면
+        // 그 글줄은 꼬리 쪽 흐름이다. layout 의 같은 판정과 같은 증거를 쓴다.
+        let stored_pagination_layout = st.profile.hwp5_stored_pagination_layout();
+        let host_pre_emitted = st.pre_emitted_host_paras.contains(&para_idx);
+        let terminal_host_spacing_at = |tail_end: Option<f64>| {
+            let host_line_at_tail_end = tail_end.is_some_and(|end| {
+                input
+                    .source
+                    .paragraph
+                    .line_segs
+                    .first()
+                    .is_some_and(|host| {
+                        host.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                            == 0
+                            && host.vertical_pos > 0
+                            && (hwpunit_to_px(host.vertical_pos, self.dpi) - end).abs() <= 1.0
+                    })
+            });
+            input.prepared.terminal_host_spacing
+                + crate::renderer::layout::stored_unconsumed_rowbreak_host_advance_hu(
+                    stored_pagination_layout,
+                    input.source.paragraph,
+                    table,
+                    para_idx
+                        .checked_sub(1)
+                        .and_then(|prev| input.source.paragraphs_all.get(prev)),
+                    input.source.paragraphs_all.get(para_idx + 1),
+                    host_pre_emitted,
+                    is_continuation,
+                    host_line_at_tail_end,
+                    styles
+                        .para_styles
+                        .get(input.source.paragraph.para_shape_id as usize)
+                        .map_or(0, |style| {
+                            crate::renderer::px_to_hwpunit(style.spacing_after.max(0.0), self.dpi)
+                        }),
+                )
+                .map_or(0.0, |advance| hwpunit_to_px(advance, self.dpi))
+        };
+        let terminal_host_spacing = terminal_host_spacing_at(None);
         let start_cut_is_block = input.start.start_cut_is_block;
         let start_row_height_override = input.start.start_row_height_override;
         let start_cut = &input.start.start_cut;
@@ -1642,8 +1663,12 @@ impl TypesetEngine {
                                     })
                             })
                     });
-                let terminal_spacing = terminal_successor_gap
-                    .unwrap_or(host_spacing_after_only + terminal_host_spacing);
+                let terminal_spacing = terminal_successor_gap.unwrap_or_else(|| {
+                    host_spacing_after_only
+                        + terminal_host_spacing_at(Some(
+                            st.current_height + occupied + terminal_flow_outer_bottom,
+                        ))
+                });
                 st.advance_flow_by(occupied + terminal_spacing);
                 // [#8468] host 글줄은 조각 하단 + 바깥 아래 여백에 놓인다. 다음 문단과의
                 // 종료 간격은 그 글줄 뒤의 흐름이라 첫 줄의 앞 간격에 넣지 않는다(전진량은 같다).
@@ -2727,9 +2752,10 @@ impl TypesetEngine {
                         styles,
                     )
                 });
-            st.advance_flow_by(
-                terminal_successor_gap.unwrap_or(host_spacing_after_only + terminal_host_spacing),
-            );
+            let tail_end = st.current_height;
+            st.advance_flow_by(terminal_successor_gap.unwrap_or_else(|| {
+                host_spacing_after_only + terminal_host_spacing_at(Some(tail_end))
+            }));
             self.consume_stored_terminal_empty_line_gap(st, &input, is_continuation);
             commit_fragment(
                 st,
