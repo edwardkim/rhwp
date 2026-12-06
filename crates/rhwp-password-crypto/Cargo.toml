@@ -7,7 +7,7 @@ include = [
     "/README.md"
 ]
 name = "rhwp-password-crypto"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Shared HWP3, HWP5, and HWPX password cryptography for rhwp"
 license = "MIT"
