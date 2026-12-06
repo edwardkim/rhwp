@@ -591,7 +591,7 @@ impl DocumentCore {
             // row_sizes 가 어긋나 있던 문서에서도 결과가 자기 일관된다.
             table.rebuild_row_sizes();
             table.col_count = table.col_count.max(back_table.col_count);
-            // 폭은 아래 update_ctrl_dimensions() 가 병합된 칸 폭에서 재계산한다.
+            // 폭은 아래 update_ctrl_dimensions() 가 가장 넓은 행에서 재계산한다(두 표 중 큰 쪽).
             // zone 서식 보존: 뒤 표 zone 은 행 오프셋을 더해 이어 붙인다.
             let mut back_zones = back_table.zones;
             for z in &mut back_zones {

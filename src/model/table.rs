@@ -1464,9 +1464,29 @@ impl Table {
     ///   [12..16] width, [16..20] height, [20..24] z_order,
     ///   [24..32] outer_margin (i16×4), [32..36] instance_id
     pub fn update_ctrl_dimensions(&mut self) {
-        let total_width: HwpUnit = self.base_grid_column_widths().iter().sum();
+        // 한/글은 표 폭을 가장 넓은 행의 칸 폭 합으로 저장한다. 행마다 열 경계가 다른 표에서
+        // 열별 최댓값을 더하면 어느 행과도 다른 폭이 된다. 칸 폭이 없는 표만 열 폭 합을 쓴다.
+        let widest_row = self.widest_row_width();
+        let total_width: HwpUnit = if widest_row > 0 {
+            widest_row
+        } else {
+            self.base_grid_column_widths().iter().sum()
+        };
         let total_height: HwpUnit = self.get_row_heights().iter().sum();
         self.sync_ctrl_dimensions(total_width, total_height);
+    }
+
+    /// 행마다 그 행을 덮는 칸(세로 병합 칸 포함)의 폭을 더한 값 중 가장 큰 것.
+    fn widest_row_width(&self) -> HwpUnit {
+        (0..self.row_count)
+            .map(|row| {
+                self.cells
+                    .iter()
+                    .filter(|c| c.row <= row && row < c.row.saturating_add(c.row_span.max(1)))
+                    .fold(0u32, |sum, c| sum.saturating_add(c.width))
+            })
+            .max()
+            .unwrap_or(0)
     }
 
     fn sync_ctrl_dimensions(&mut self, total_width: HwpUnit, total_height: HwpUnit) {
