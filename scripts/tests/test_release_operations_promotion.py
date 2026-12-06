@@ -112,5 +112,13 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
                 job = expected[2 + "abcde".index(a)].split(" / ")[0]
                 block = re.search(rf"(?ms)^  {job}:\n.*?(?=^  [\w-]+:\n|\Z)", ci)
                 self.assertIsNotNone(block)
-                self.assertIn(f"uses: ./.github/workflows/{name}.yml", block.group())
-                self.assertIn(f"archive_label: {a}", block.group())
+                job_definition = block.group()
+                if name == "run-nextest-archives" and a == "a":
+                    self.assertIn("needs: [preflight, build-test-archive-a]", job_definition)
+                    self.assertIn("needs.build-test-archive-a.outputs.lib_expected", job_definition)
+                    self.assertIn("needs.build-test-archive-a.outputs.lib_executed", job_definition)
+                    self.assertIn('"$EXPECTED" == "$EXECUTED"', job_definition)
+                    self.assertIn("name: shard-count-a-1", job_definition)
+                    continue
+                self.assertIn(f"uses: ./.github/workflows/{name}.yml", job_definition)
+                self.assertIn(f"archive_label: {a}", job_definition)
