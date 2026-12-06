@@ -25,8 +25,8 @@ use super::paragraph_layout::{
     center_alignment_excludes_trailing_space, trailing_space_width_after_last_inline_object,
 };
 use super::text_measurement::{
-    estimate_text_width, is_cjk_char, is_vertical_rotate_char, resolved_to_text_style,
-    vertical_substitute_char,
+    estimate_text_width, is_cjk_char, is_vertical_rotate_char, is_vertical_upright_char,
+    resolved_to_text_style, vertical_substitute_char,
 };
 use super::utils::{
     drawing_to_line_style, drawing_to_shape_style, extract_shape_transform, find_bin_data,
@@ -5454,10 +5454,11 @@ impl LayoutEngine {
                             continue;
                         }
                         let is_rotate = is_vertical_rotate_char(ch);
-                        let needs_rotation = is_rotate || (text_direction == 1 && !is_cjk_char(ch));
+                        let needs_rotation =
+                            is_rotate || (text_direction == 1 && !is_vertical_upright_char(ch));
                         // 세로쓰기에서 구두점/기호만 반칸 advance (영문/숫자는 캐릭터 높이)
-                        let half_advance =
-                            needs_rotation || (!is_cjk_char(ch) && !ch.is_ascii_alphanumeric());
+                        let half_advance = needs_rotation
+                            || (!is_vertical_upright_char(ch) && !ch.is_ascii_alphanumeric());
                         let advance = if half_advance {
                             text_style.font_size * 0.5
                         } else {
@@ -5548,10 +5549,11 @@ impl LayoutEngine {
             for i in col.start_idx..col.end_idx {
                 let ci = &chars[i];
                 let is_rotate = is_vertical_rotate_char(ci.ch);
-                let needs_rotation = is_rotate || (text_direction == 1 && !is_cjk_char(ci.ch));
+                let needs_rotation =
+                    is_rotate || (text_direction == 1 && !is_vertical_upright_char(ci.ch));
                 // 세로쓰기에서 구두점/기호만 반칸 advance (영문/숫자는 캐릭터 높이)
-                let half_advance =
-                    needs_rotation || (!is_cjk_char(ci.ch) && !ci.ch.is_ascii_alphanumeric());
+                let half_advance = needs_rotation
+                    || (!is_vertical_upright_char(ci.ch) && !ci.ch.is_ascii_alphanumeric());
                 let advance = if half_advance {
                     ci.style.font_size * 0.5
                 } else {
@@ -5563,7 +5565,7 @@ impl LayoutEngine {
                     break;
                 }
 
-                let char_width = if is_cjk_char(ci.ch) || is_rotate {
+                let char_width = if is_vertical_upright_char(ci.ch) || is_rotate {
                     ci.style.font_size
                 } else if needs_rotation {
                     ci.style.font_size
