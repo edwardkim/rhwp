@@ -2,7 +2,7 @@
 //! 저장 쪽 되감김이 아니고, 잘려 위 정렬이 된 가운데 정렬 칸의 첫 줄은 저장 vpos 에 한 번만
 //! 놓인다. 쪽수 검사는 고정형이고, 칸 문단의 쪽 소속·칸 위끝과 첫 줄의 간격·칸 안 포함 검사는
 //! 관계형이다.
-//! 주석 갱신: 2026-12-02 00:25 KST (새 파일)
+//! 주석 갱신: 2026-12-06 KST (직전 파일 변경 커밋 394e75974c, 2026-12-03 21:17:52 +0900)
 //!
 //! 입력: `samples/issue9709/rowbreak_cell_negative_step.hwp` — 공개 문서 「제21대 대통령선거
 //! 경선후보자 및 그 후원회의 정치자금 회계실무 [별지서식]」(HWP 5.1.0.1, 한/글 2018 저장)에서
@@ -29,6 +29,10 @@
 //! - #9806 후속 보정 Native: 같은 2020 Print에서 1쪽 100.00, 2쪽 99.61, 3쪽 100.00.
 //! - #9806 후속 보정 fresh WASM: 같은 2020 Print에서 1쪽 100.00, 2쪽 99.62, 3쪽 100.00.
 //!
+//! - [#9833] 2026-12-06 300 DPI 재측정(같은 2020 Print 1쪽): 첫 조각을 조각 내용으로 가운데
+//!   정렬하면 글줄 윗변이 464·705·852px 로 PDF(464·705·852)와 같고, 저장 vpos 에 그대로 두면
+//!   2px(96 DPI 0.64px) 위다. 96 DPI raw 는 두 경우 모두 1쪽 100.00·2쪽 99.61·3쪽 100.00 이라
+//!   양쪽 100.00% 쪽의 ±1px 허용으로 첫 줄 위치를 고정한다.
 //! 증거: `mydocs/pr/assets/issue_9709/{native,wasm,base-native}/rowbreak_cell_negative_step_silhouette.tsv`
 //! 와 같은 폴더의 review·overlay PNG.
 #![cfg(not(target_arch = "wasm32"))]
@@ -123,7 +127,7 @@ fn centered_cell_cut_to_top_places_first_line_at_stored_vpos_once() {
     let expected = hu_to_px(CELL_PAD_TOP_HU + f64::from(FIRST_LINE_VPOS_HU));
     let actual = line.y - cell.bbox.y;
     assert!(
-        (actual - expected).abs() <= 0.5,
+        (actual - expected).abs() <= 1.0,
         "칸 첫 줄은 칸 위끝 + 안 여백 + 저장 vpos({expected:.2}px)에 한 번만 놓인다: {actual:.2}px"
     );
     let cell_bottom = cell.bbox.y + cell.bbox.height;

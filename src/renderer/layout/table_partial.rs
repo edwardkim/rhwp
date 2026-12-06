@@ -6521,8 +6521,6 @@ impl LayoutEngine {
             let mut placed_dy = 0.0_f64;
             if centers_pinned_fragment
                 && matches!(effective_align, VerticalAlign::Top)
-                // 이미 첫 원본 띠가 소유한 위치를 남은 여유로 다시 가운데로 옮기지 않는다.
-                && !first_source_band_owns_position
             {
                 let trailing_empty_extent = cut_units
                     .and_then(|(_, end_unit)| {
