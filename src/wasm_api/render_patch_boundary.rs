@@ -216,6 +216,12 @@ hot_render_boundaries! {
         page_num: u32,
     ) -> Result<String, JsValue> = super::get_page_overlay_images_impl;
 
+    exports ["getCanvasPageOverlayImages"]
+    fn get_canvas_page_overlay_images(
+        document: &HwpDocument,
+        page_num: u32,
+    ) -> Result<String, JsValue> = super::get_canvas_page_overlay_images_impl;
+
     // 본문 그림의 DOM 배치. 같은 평면 분류와 조상 clip 접기를 써서 `<img>` 의 bbox 를 낸다.
     // 이 값은 경계 뒤에서 그린 캔버스 위에 합성되므로 둘의 분류가 갈리면 그림이 어긋난다.
     exports ["getPageFlowImageOps"]
@@ -223,6 +229,12 @@ hot_render_boundaries! {
         document: &HwpDocument,
         page_num: u32,
     ) -> Result<String, JsValue> = super::get_page_flow_image_ops_impl;
+
+    exports ["getCanvasPageFlowImageOps"]
+    fn get_canvas_page_flow_image_ops(
+        document: &HwpDocument,
+        page_num: u32,
+    ) -> Result<String, JsValue> = super::get_canvas_page_flow_image_ops_impl;
 }
 
 /// 일부러 경계 밖에 둔 export 와 그 이유. 위 목록과 한 쌍이라 붙여 둔다.

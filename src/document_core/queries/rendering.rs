@@ -2828,6 +2828,12 @@ impl DocumentCore {
     /// `cacheable:false` 다 — 소비자는 그 페이지에 한해 종전의 전체 트리 경로로 되돌아가야
     /// 한다. 키가 없으면 바이트를 받을 방법이 없기 때문이다.
     pub fn get_page_flow_image_ops_native(&self, page_num: u32) -> Result<String, HwpError> {
+        self.require_portable_metrics()?;
+        self.get_canvas_page_flow_image_ops_native(page_num)
+    }
+
+    /// Canvas2D screen query using the currently selected layout.
+    pub fn get_canvas_page_flow_image_ops_native(&self, page_num: u32) -> Result<String, HwpError> {
         use crate::paint::{
             paint_op_replay_plane_with_layer, LayerNode, LayerNodeKind, PaintOp, PaintReplayPlane,
         };
@@ -3055,7 +3061,8 @@ impl DocumentCore {
             }
         }
 
-        let tree = self.build_page_layer_tree(page_num)?;
+        let tree =
+            self.build_canvas_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         let mut collector = Collector {
             images: String::new(),
             epoch: self.bin_data_epoch,
@@ -3079,6 +3086,12 @@ impl DocumentCore {
     /// [#5763] `flowStaticOccluded` 는 flow 그림 밑에 불투명 채우기가 깔려 있어 flow-static
     /// 분리가 그림을 지우는 페이지 표시다 — 소비자는 이 값이 참이면 분리하지 않는다.
     pub fn get_page_overlay_images_native(&self, page_num: u32) -> Result<String, HwpError> {
+        self.require_portable_metrics()?;
+        self.get_canvas_page_overlay_images_native(page_num)
+    }
+
+    /// Canvas2D screen query using the currently selected layout.
+    pub fn get_canvas_page_overlay_images_native(&self, page_num: u32) -> Result<String, HwpError> {
         use crate::model::image::ImageEffect;
         use crate::model::shape::TextWrap;
         use crate::paint::{
@@ -3352,7 +3365,8 @@ impl DocumentCore {
             }
         }
 
-        let tree = self.build_page_layer_tree(page_num)?;
+        let tree =
+            self.build_canvas_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         let mut behind = String::new();
         let mut front = String::new();
         let mut image_count = 0usize;
