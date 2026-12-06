@@ -6,6 +6,7 @@
 
 ## 접수 정보
 
+- 통합 PR [#9984](https://github.com/edwardkim/rhwp/pull/9984) · [통합 검토](pr_9984_review.md)
 - 원 PR [#9957](https://github.com/edwardkim/rhwp/pull/9957), seo-rii, 원 head `b22aa0792e6e30a45655a6673b7dc20aa22b8154`
 - 통합 기준 `2132bb25ff9336b481d871bef63be54b1f0be797`, 검토 후보 `a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1`, 지정 리뷰어 `jangster77`
 - 원 PR 커밋 적용 `133a3e71de2ed26f254ce17714c56bf1350a102d`

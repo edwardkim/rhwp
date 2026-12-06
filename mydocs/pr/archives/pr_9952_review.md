@@ -6,6 +6,7 @@
 
 ## 접수 정보
 
+- 통합 PR [#9984](https://github.com/edwardkim/rhwp/pull/9984) · [통합 검토](pr_9984_review.md)
 - 원 PR [#9952](https://github.com/edwardkim/rhwp/pull/9952), ArcSolver, 원 head `5039dbddf20a1dea812ec4174f6e71ad70bb58db`
 - 통합 기준 `2132bb25ff9336b481d871bef63be54b1f0be797`, 검토 후보 `a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1`, 지정 리뷰어 `jangster77`
 - 원 PR 커밋 적용 `f7207438bb0acd4329d45accdbcf6dba03d38e9f` · `d4293fad03b454fe9d48b0f7d1eb81cdc227a866`
