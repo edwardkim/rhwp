@@ -1,0 +1,24 @@
+{
+  "page": 14,
+  "sourceSha256": "aefaf3913470056723e8e58e0fb8f8ae4054cb57b31bc764a6dba5d6c8df2975",
+  "narrow": {
+    "wasm": [
+      "1f3e972a21bddd63b891c6fab3452847da157955ba217ad8c7991a29e188f6a6"
+    ],
+    "width": 794,
+    "height": 1123,
+    "imageElements": 3,
+    "canvasElements": 1,
+    "sha256": "1e61cb36052971d8e1fe539a10925e0a9e578ff7117e0e5e31b90844175b857e"
+  },
+  "full-tree": {
+    "wasm": [
+      "1f3e972a21bddd63b891c6fab3452847da157955ba217ad8c7991a29e188f6a6"
+    ],
+    "width": 794,
+    "height": 1123,
+    "imageElements": 3,
+    "canvasElements": 1,
+    "sha256": "1e61cb36052971d8e1fe539a10925e0a9e578ff7117e0e5e31b90844175b857e"
+  }
+}

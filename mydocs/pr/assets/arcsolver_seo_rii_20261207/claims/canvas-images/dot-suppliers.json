@@ -1,0 +1,78 @@
+{
+  "source": "a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1",
+  "input": "samples/tac-img-02.hwpx",
+  "reference": "pdf/tac-img-02-hwpx-2024.pdf",
+  "symbol": "U+2024 ONE DOT LEADER",
+  "pages": [
+    {
+      "page": 2,
+      "charPr": 8,
+      "symbolFontId": 4,
+      "requestedFace": "맑은 고딕 Bold",
+      "installedRequestedFont": "malgunbd.ttf",
+      "requestedCmapHasSymbol": false,
+      "printFont": "HCRDotum-Bold",
+      "localPrintEquivalent": "HANDotumB.ttf",
+      "printAdvance": [
+        288,
+        1000
+      ],
+      "matchingFontUnitsAndOutlineBounds": [
+        85,
+        205,
+        -38,
+        79
+      ],
+      "sourcePrDisplay": "99.94",
+      "candidateDisplay": "99.90",
+      "rawUnmatched": 115
+    },
+    {
+      "page": 3,
+      "charPr": 99,
+      "symbolFontId": 8,
+      "requestedFace": "휴먼고딕",
+      "installedRequestedFont": "HMKMG_MAC.TTF",
+      "requestedCmapHasSymbol": false,
+      "printFont": "Haansoft Batang",
+      "localPrintEquivalent": "HBATANG.TTF",
+      "printAdvance": [
+        178,
+        1024
+      ],
+      "matchingFontUnitsAndOutlineBounds": [
+        26,
+        151,
+        244,
+        368
+      ],
+      "sourcePrDisplay": "99.45",
+      "candidateDisplay": "99.36",
+      "rawUnmatched": 493
+    }
+  ],
+  "trials": [
+    "installed fonts only",
+    "per-slot glyph fallback",
+    "per-slot and face-wide glyph fallback"
+  ],
+  "trialResult": "unchanged displayed score on both pages",
+  "sameEnvironmentSourcePrComparison": {
+    "native": {
+      "pages": 66,
+      "min": "99.36",
+      "declines_from_origin_same_environment": [],
+      "declines_from_devel_gt_2_points": [],
+      "candidate_equal_origin_png": 66,
+      "candidate_equal_base_png": 66
+    },
+    "wasm": {
+      "pages": 66,
+      "min": "99.35",
+      "declines_from_origin_same_environment": [],
+      "declines_from_devel_gt_2_points": [],
+      "candidate_equal_origin_png": 66,
+      "candidate_equal_base_png": 66
+    }
+  }
+}
