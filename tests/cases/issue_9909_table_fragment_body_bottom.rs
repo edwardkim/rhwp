@@ -8,6 +8,7 @@
 //! - issue-docs #1109 `samples/issue9909_serious_accident_cases_2026_06.hwp` ↔ `pdf/issue9909/serious_accident_cases_2026_06-2024.pdf`
 //!   (한컴 2024 Print), 15쪽 = 15쪽. 대상 8쪽 Native 100.00 / WASM 100.00, 9쪽 100.00 / 100.00.
 //!   전쪽 최저 Native 98.69(1쪽) / WASM 98.67(1쪽). 수정 전 devel 02979c5c51 Native 8쪽 81.93, 9쪽 50.14.
+//!
 //! 증거: `mydocs/pr/assets/issue_9909/{native,wasm}/<문서>_silhouette.tsv`. 좌표 고정 검사는 두지 않는다.
 #![cfg(not(target_arch = "wasm32"))]
 
