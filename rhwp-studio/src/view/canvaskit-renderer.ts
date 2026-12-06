@@ -399,6 +399,23 @@ export type CanvasKitReadinessBlocker =
   | 'imageReplayFailure'
   | 'localFontsPending';
 
+const HATCH_TILE_DOTS = 8;
+
+/** Area covered by a one-dot diagonal stroke, as in Native Skia's hatch tile. */
+function printDiagonalHatchCoverage(kind: number, x: number, y: number): number {
+  const fallingPhase = Math.abs(x - y);
+  const risingPhase = (x + y) % HATCH_TILE_DOTS;
+  const falling = Math.min(fallingPhase, HATCH_TILE_DOTS - fallingPhase);
+  const rising = Math.min(risingPhase, HATCH_TILE_DOTS - risingPhase);
+  if (kind === 5) {
+    if (falling === 0 && rising === 0) return 1;
+    // At the crossing the two neighboring triangles overlap.
+    if (falling === 1 && rising === 1) return Math.SQRT1_2 - 0.25;
+  }
+  const distance = kind === 2 ? falling : kind === 3 ? rising : Math.min(falling, rising);
+  return distance === 0 ? Math.SQRT2 - 0.5 : distance === 1 ? 0.25 : 0;
+}
+
 export class CanvasKitLayerRenderer {
   // Prevent pathological tiled fills from monopolizing the render loop.
   private static readonly MAX_IMAGE_TILE_DRAWS = 4096;
@@ -5914,27 +5931,43 @@ export class CanvasKitLayerRenderer {
     const kind = pattern.patternType ?? -1;
     const bg = parseCssColor(pattern.backgroundColor ?? '#ffffff');
     const fg = parseCssColor(pattern.patternColor ?? '#000000');
-    const bytes = new Uint8Array(8 * 8 * 4);
-    for (let y = 0; y < 8; y++) {
-      for (let x = 0; x < 8; x++) {
+    const printDiagonal = this.currentProfile === 'print' && (kind === 2 || kind === 3 || kind === 5);
+    const bytes = new Uint8Array(HATCH_TILE_DOTS * HATCH_TILE_DOTS * 4);
+    for (let y = 0; y < HATCH_TILE_DOTS; y++) {
+      for (let x = 0; x < HATCH_TILE_DOTS; x++) {
         const horizontal = y === 0;
         const vertical = x === 0;
-        const slash = (x + y) % 8 === 0;
+        const slash = (x + y) % HATCH_TILE_DOTS === 0;
         const backslash = x === y;
         // HWP 무늬 종류 0~5: ─ │ ＼ ／ ＋ × (#8978)
         const ink = kind === 0 ? horizontal : kind === 1 ? vertical
           : kind === 2 ? backslash : kind === 3 ? slash
           : kind === 4 ? horizontal || vertical : kind === 5 ? slash || backslash : false;
-        const color = ink ? fg : bg;
-        bytes.set([color.r, color.g, color.b, Math.round(color.a * 255)], (y * 8 + x) * 4);
+        const coverage = printDiagonal ? printDiagonalHatchCoverage(kind, x, y) : Number(ink);
+        const offset = (y * HATCH_TILE_DOTS + x) * 4;
+        if (coverage === 0 || coverage === 1) {
+          const color = coverage === 1 ? fg : bg;
+          bytes.set([color.r, color.g, color.b, Math.round(color.a * 255)], offset);
+          continue;
+        }
+        const foregroundAlpha = fg.a * coverage;
+        const backgroundAlpha = bg.a * (1 - coverage);
+        const alpha = foregroundAlpha + backgroundAlpha;
+        const divisor = alpha || 1;
+        bytes.set([
+          Math.round((fg.r * foregroundAlpha + bg.r * backgroundAlpha) / divisor),
+          Math.round((fg.g * foregroundAlpha + bg.g * backgroundAlpha) / divisor),
+          Math.round((fg.b * foregroundAlpha + bg.b * backgroundAlpha) / divisor),
+          Math.round(alpha * 255),
+        ], offset);
       }
     }
     const image = this.canvasKit.MakeImage({
-      width: 8, height: 8, colorType: this.canvasKit.ColorType.RGBA_8888,
+      width: HATCH_TILE_DOTS, height: HATCH_TILE_DOTS, colorType: this.canvasKit.ColorType.RGBA_8888,
       alphaType: this.canvasKit.AlphaType.Unpremul, colorSpace: this.canvasKit.ColorSpace.SRGB,
-    }, bytes, 8 * 4);
+    }, bytes, HATCH_TILE_DOTS * 4);
     if (!image) return;
-    const scale = (pattern.tileSize ?? 7.68) / 8;
+    const scale = (pattern.tileSize ?? 7.68) / HATCH_TILE_DOTS;
     const shader = image.makeShaderOptions(
       this.canvasKit.TileMode.Repeat, this.canvasKit.TileMode.Repeat,
       this.canvasKit.FilterMode.Linear, this.canvasKit.MipmapMode.None,
