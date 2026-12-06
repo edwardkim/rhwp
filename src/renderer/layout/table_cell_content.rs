@@ -98,7 +98,24 @@ impl LayoutEngine {
             total_height: f64,
             alignment: Alignment,
             absorbed_spacing: f64, // 흡수된 line_spacing (px) — 마지막 칼럼 후처리용
+            // [#9833] 세로쓰기에서 문단 왼쪽 여백·들여쓰기는 열의 위쪽 시작을 민다(첫 열은
+            // 양의 들여쓰기, 나머지 열은 내어쓰기). 한/글 2020 Print 07362 245·331쪽 세로 셀:
+            // 들여쓰기 1000HU(13.3px)만큼 각 문단 첫 열이 칸 위끝보다 아래에서 시작한다.
+            lead: f64,
         }
+        let column_lead = |para_style_id: u16, first_line: bool| -> f64 {
+            styles
+                .para_styles
+                .get(para_style_id as usize)
+                .map_or(0.0, |style| {
+                    style.margin_left.max(0.0)
+                        + if first_line {
+                            style.indent.max(0.0)
+                        } else {
+                            (-style.indent).max(0.0)
+                        }
+                })
+        };
 
         let get_alignment = |para_style_id: u16| -> Alignment {
             styles
@@ -168,6 +185,7 @@ impl LayoutEngine {
                     total_height: 0.0,
                     alignment,
                     absorbed_spacing: spacing,
+                    lead: 0.0,
                 });
                 continue;
             }
@@ -205,7 +223,7 @@ impl LayoutEngine {
                             text_style.font_size * 0.5
                         } else {
                             text_style.font_size
-                        };
+                        } + text_style.letter_spacing;
                         chars.push(CharInfo {
                             ch,
                             style: text_style.clone(),
@@ -238,6 +256,7 @@ impl LayoutEngine {
                     total_height: col_height,
                     alignment,
                     absorbed_spacing,
+                    lead: column_lead(composed.para_style_id, line_idx == 0),
                 });
             }
         }
@@ -534,8 +553,9 @@ impl LayoutEngine {
         for col in &columns {
             col_x -= col.col_width;
 
-            let free_space = (inner_area.height - col.total_height).max(0.0);
+            let free_space = (inner_area.height - col.lead - col.total_height).max(0.0);
             let y_start = inner_area.y
+                + col.lead
                 + match col.alignment {
                     Alignment::Center | Alignment::Distribute => free_space / 2.0,
                     Alignment::Right => free_space,
@@ -556,7 +576,7 @@ impl LayoutEngine {
                     ci.style.font_size * 0.5
                 } else {
                     ci.style.font_size
-                };
+                } + ci.style.letter_spacing; // 자간도 세로 전진에 적용(07362 245·331쪽 자간 -5%)
 
                 // 열 높이 초과 시 렌더링 중단
                 if char_y + advance > col_bottom + 0.5 {
