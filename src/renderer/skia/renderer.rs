@@ -2261,13 +2261,30 @@ impl SkiaLayerRenderer {
                                 bbox.width as f32,
                                 bbox.height as f32,
                             );
-                            if let Some(mut fill) = shape_fill(
-                                bbox,
-                                &rect.style,
-                                rect.gradient.as_deref(),
-                                antialias,
-                                self.pdf_fonts.is_some(),
-                            ) {
+                            let filled_square = strict_resource_failures
+                                && super::fill::draw_pdf_square_gradient(
+                                    canvas,
+                                    *bbox,
+                                    rect.gradient.as_deref(),
+                                    rect.style.opacity,
+                                    &RRect::new_rect_xy(
+                                        sk_rect,
+                                        rect.corner_radius as f32,
+                                        rect.corner_radius as f32,
+                                    ),
+                                );
+                            let fill = if filled_square {
+                                None
+                            } else {
+                                shape_fill(
+                                    bbox,
+                                    &rect.style,
+                                    rect.gradient.as_deref(),
+                                    antialias,
+                                    self.pdf_fonts.is_some(),
+                                )
+                            };
+                            if let Some(mut fill) = fill {
                                 if let Some(fill_rect) = super::rectangle_fill::bounds(
                                     canvas,
                                     *bbox,
@@ -2339,13 +2356,26 @@ impl SkiaLayerRenderer {
                                 bbox.width as f32,
                                 bbox.height as f32,
                             );
-                            if let Some(fill) = shape_fill(
-                                bbox,
-                                &ellipse.style,
-                                ellipse.gradient.as_deref(),
-                                antialias,
-                                self.pdf_fonts.is_some(),
-                            ) {
+                            let filled_square = strict_resource_failures
+                                && super::fill::draw_pdf_square_gradient(
+                                    canvas,
+                                    *bbox,
+                                    ellipse.gradient.as_deref(),
+                                    ellipse.style.opacity,
+                                    &RRect::new_oval(oval),
+                                );
+                            let fill = if filled_square {
+                                None
+                            } else {
+                                shape_fill(
+                                    bbox,
+                                    &ellipse.style,
+                                    ellipse.gradient.as_deref(),
+                                    antialias,
+                                    self.pdf_fonts.is_some(),
+                                )
+                            };
+                            if let Some(fill) = fill {
                                 canvas.draw_oval(oval, &fill);
                             }
                             if let Some(stroke) = make_stroke_paint(&ellipse.style) {

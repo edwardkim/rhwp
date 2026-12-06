@@ -2,7 +2,7 @@
 
 use skia_safe::{
     gradient::{shaders, Colors, Gradient, Interpolation},
-    paint, Color4f, Data, Paint, Rect, RuntimeEffect, TileMode,
+    paint, Canvas, Color4f, Data, Paint, PathBuilder, RRect, Rect, RuntimeEffect, TileMode,
 };
 
 use crate::renderer::{render_tree::BoundingBox, GradientFillInfo};
@@ -10,6 +10,47 @@ use crate::renderer::{render_tree::BoundingBox, GradientFillInfo};
 thread_local! {
     static SQUARE_EFFECT: Option<RuntimeEffect> =
         RuntimeEffect::make_for_shader(include_str!("../square_gradient.sksl"), None).ok();
+}
+
+pub(super) fn draw_pdf_square_gradient(
+    canvas: &Canvas,
+    bounds: BoundingBox,
+    gradient: Option<&GradientFillInfo>,
+    opacity: f64,
+    clip: &RRect,
+) -> bool {
+    if opacity != 1.0 {
+        return false;
+    }
+    let Some(mut bands) = gradient.and_then(|gradient| {
+        crate::renderer::gradient_geometry::square_gradient_bands(gradient, bounds)
+    }) else {
+        return false;
+    };
+    let Some(outside) = bands.next_back() else {
+        return false;
+    };
+    canvas.save();
+    canvas.clip_rrect(clip, None, true);
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_color(super::renderer::colorref_to_skia(outside.color, 1.0));
+    canvas.draw_paint(&paint);
+    // Fill smaller squares over the outer color. Adjacent bands always have
+    // an opaque backing under their antialiased boundaries.
+    for band in bands.rev() {
+        let [first, rest @ ..] = band.corners;
+        let mut builder = PathBuilder::new();
+        builder.move_to(first);
+        for corner in rest {
+            builder.line_to(corner);
+        }
+        builder.close();
+        paint.set_color(super::renderer::colorref_to_skia(band.color, 1.0));
+        canvas.draw_path(&builder.detach(), &paint);
+    }
+    canvas.restore();
+    true
 }
 
 pub(super) fn gradient_paint(

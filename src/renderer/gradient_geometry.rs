@@ -77,3 +77,99 @@ pub(crate) fn mirrored_sweep_stops(gradient: &super::GradientFillInfo) -> (Vec<u
         .chain(stops.rev().map(|(c, t)| (c, 1.0 - t * 0.5)))
         .unzip()
 }
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) struct SquareGradientBand {
+    pub(crate) color: u32,
+    pub(crate) corners: [(f32, f32); 4],
+}
+
+/// Direct PDF records bounded, opaque square ramps as nested vector fills.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn square_gradient_bands(
+    gradient: &super::GradientFillInfo,
+    bounds: super::render_tree::BoundingBox,
+) -> Option<impl DoubleEndedIterator<Item = SquareGradientBand> + '_> {
+    const MAX_BANDS: usize = 100;
+    if gradient.gradient_type != 4
+        || !(0..=100).contains(&gradient.center_x)
+        || !(0..=100).contains(&gradient.center_y)
+        || !(4..=2 * MAX_BANDS).contains(&gradient.colors.len())
+        || !gradient.colors.len().is_multiple_of(2)
+        || gradient.colors.len() != gradient.positions.len()
+        || gradient.positions.last() != Some(&1.0)
+    {
+        return None;
+    }
+    let mut previous_end = 0.0;
+    for (colors, stops) in gradient
+        .colors
+        .chunks_exact(2)
+        .zip(gradient.positions.chunks_exact(2))
+    {
+        if colors[0] != colors[1]
+            || stops[0] != previous_end
+            || !(stops[0] < stops[1] && stops[1] <= 1.0)
+        {
+            return None;
+        }
+        previous_end = stops[1];
+    }
+
+    let replay_bounds = skia_safe::Rect::from_xywh(
+        bounds.x as f32,
+        bounds.y as f32,
+        bounds.width as f32,
+        bounds.height as f32,
+    );
+    if !replay_bounds.is_finite() || replay_bounds.is_empty() {
+        return None;
+    }
+    let (cx, cy, radius, cos, sin) =
+        super::square_gradient_geometry(gradient, bounds.x, bounds.y, bounds.width, bounds.height);
+    let bands = gradient
+        .colors
+        .chunks_exact(2)
+        .zip(gradient.positions.chunks_exact(2))
+        .map(move |(colors, stops)| {
+            let r = radius * stops[1];
+            SquareGradientBand {
+                color: colors[0],
+                corners: [(1.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0)].map(|(u, v)| {
+                    (
+                        (cx + r * (u * cos - v * sin)) as f32,
+                        (cy + r * (u * sin + v * cos)) as f32,
+                    )
+                }),
+            }
+        });
+
+    let left_of_edge = |(ax, ay), (bx, by), (x, y)| (bx - ax) * (y - ay) > (by - ay) * (x - ax);
+    let mut previous = [(f64::from(cx as f32), f64::from(cy as f32)); 4];
+    for band in bands.clone() {
+        if band
+            .corners
+            .iter()
+            .any(|(x, y)| !x.is_finite() || !y.is_finite())
+        {
+            return None;
+        }
+        let corners = band.corners.map(|(x, y)| (f64::from(x), f64::from(y)));
+        let [a, b, c, d] = corners;
+        // Narrow bands must remain convex and fully enclose the prior band
+        // after conversion to Skia's f32 geometry.
+        if [(a, b, c), (b, c, d), (c, d, a), (d, a, b)]
+            .into_iter()
+            .any(|(start, end, next)| {
+                !left_of_edge(start, end, next)
+                    || previous
+                        .iter()
+                        .any(|&point| !left_of_edge(start, end, point))
+            })
+        {
+            return None;
+        }
+        previous = corners;
+    }
+    Some(bands)
+}
