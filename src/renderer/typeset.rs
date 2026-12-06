@@ -4629,7 +4629,16 @@ impl TypesetEngine {
             // 쓰면 이전 쪽에 남은 선행 줄(전면 tac 그림 등)의 높이가 새 쪽에
             // 유령 계상되어 후속 문단을 한 쪽 더 밀어낸다 (156744475 4쪽→3쪽).
             let rows = tac_seg_idx..fmt.line_count();
-            if crate::renderer::composer::stored_split_float_before_tac_reset(para) {
+            // 표 줄이 글 없는 문단의 마지막 줄이면 그 줄의 끝 간격은 표 배치의 terminal
+            // 간격 복원(`restore_terminal_tac_spacing`)이 한 번 소비한다. 여기서도 더하면
+            // 뒤 문단이 줄간격만큼 더 내려간다(07362 381쪽 문단 3224: 되감긴 줄1 lh 24968 +
+            // ls 880 = 뒤 문단 vpos 25848, 한/글 2020 Print 533.6 ↔ 이중 계상 545.3).
+            let table_line_is_terminal = para.text.is_empty()
+                && tac_seg_idx + 1 == fmt.line_count()
+                && prior_tac + 1 == tac_count.max(1);
+            if crate::renderer::composer::stored_split_float_before_tac_reset(para)
+                || table_line_is_terminal
+            {
                 // 이 저장 줄의 끝 간격은 표 배치가 후행 간격으로 한 번 소비한다.
                 fmt.line_content_height(rows, 0.0)
             } else {
