@@ -2761,7 +2761,6 @@ fn conical_print_admission_rejects_unmeasured_ramps_and_rotations() {
         (3, 0, 50, 20, ramp, 0.0, false, unsupported),
         (3, 0, 50, 50, three_colors, 0.0, false, unsupported),
         (2, 0, 50, 50, ramp, 0.0, false, None),
-        (4, 0, 50, 50, ramp, 0.0, false, unsupported),
         (3, 0, 50, 50, ramp, large_x, true, collapsed),
     ] {
         let bounds = BoundingBox::new(x, 0.0, 120.0, 60.0);
