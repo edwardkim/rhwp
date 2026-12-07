@@ -3497,30 +3497,6 @@ impl TypesetEngine {
         TableContinuationIteration::Emitted
     }
 
-    /// [#8481] 호스트의 저장 글줄이 모두 표의 문단 기준 세로 오프셋 위에서 끝나면 그 글은
-    /// 표 앞 쪽에서 이미 흐름을 마쳤다. 끝 조각 뒤의 후속 문단 원점은 표만 닫는다
-    /// (mode4 353쪽 〈부표 2〉: 줄 높이 1200HU ≤ 오프셋 1680HU).
-    fn host_text_lines_precede_table(
-        host: &crate::model::paragraph::Paragraph,
-        table: &crate::model::table::Table,
-    ) -> bool {
-        use crate::model::paragraph::LineSeg;
-        let Some(first) = host.line_segs.first() else {
-            return false;
-        };
-        let offset = crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset);
-        !table.common.treat_as_char
-            && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
-            && offset > 0
-            && host.line_segs.iter().all(|line| {
-                line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-                    && line.line_height > 0
-                    && i64::from(line.vertical_pos) - i64::from(first.vertical_pos)
-                        + i64::from(line.line_height)
-                        <= i64::from(offset)
-            })
-    }
-
     /// 다음 실제 흐름 문단이 증언한 마지막 표 여백만 수용한다.
     /// 지연 배치하는 떠 있는 개체 앞에서 이미 채운 문단은 이 조각의 후속 문단이 아니다.
     fn consume_stored_terminal_empty_line_gap(
@@ -3548,11 +3524,10 @@ impl TypesetEngine {
             || host.stored_text_partition_is_dirty()
             || host.cell_format_vpos_dirty
             || input.source.control_index + 1 != host.controls.len()
-            || (host
+            || host
                 .text
                 .chars()
                 .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace())
-                && !Self::host_text_lines_precede_table(host, input.source.table))
         {
             return;
         }
