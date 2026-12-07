@@ -50,7 +50,7 @@
 | `hwp_doc_text` | query | `docId` | `hwp_export_text` | 연 핸들에서 쪽 본문을 이어 읽을 때. nextOffset 으로 창을 잇는다. |
 | `hwp_doc_info` | query | `docId` | `hwp_info` | 편집 후 pageCount 변화를 추적하거나 규모를 재확인할 때. |
 | `hwp_doc_fields` | query | `docId` | `hwp_fields` | hwp_doc_fill_fields 전에 이름·반복 순번을 조사할 때. |
-| `hwp_doc_tables` | query | `docId` | `hwp_export_tables` | hwp_doc_set_cell 전에 표 번호·병합 범위를 확인할 때. |
+| `hwp_doc_tables` | query | `docId` | `hwp_export_tables` | 표 번호·병합 범위를 확인하거나 큰 문서의 표를 window로 나누어 읽을 때. |
 | `hwp_doc_render_page` | query | `docId,page,output` | `hwp_export_svg` | changedPages 쪽만 SVG 로 눈검증할 때. |
 | `hwp_doc_search` | query | `docId,query` | `hwp_search` | 대형 문서에서 '어디를 고칠까'를 반복 탐색할 때. |
 | `hwp_doc_structure` | query | `docId` | `hwp_export_structure` | 법령·규정 조문 계층을 세션 안에서 반복 인용할 때. |

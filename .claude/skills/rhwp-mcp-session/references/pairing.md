@@ -8,7 +8,7 @@
 | `hwp_doc_info` | `hwp_info` | 봉투 동형 |
 | `hwp_doc_text` | `hwp_export_text` | 봉투 동형 |
 | `hwp_doc_fields` | `hwp_fields` | 봉투 동형 |
-| `hwp_doc_tables` | `hwp_export_tables` | 봉투 동형 |
+| `hwp_doc_tables` | `hwp_export_tables` | window 생략 시 봉투 동형 |
 | `hwp_doc_search` | `hwp_search` | 봉투 동형 |
 | `hwp_doc_render_page` | `hwp_export_svg` | 봉투 동형 |
 | `hwp_doc_structure` | `hwp_export_structure` | 봉투 동형 |

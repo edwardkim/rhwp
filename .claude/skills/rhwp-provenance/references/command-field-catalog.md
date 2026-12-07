@@ -780,7 +780,7 @@ format·pageCount·paragraphCount·footnoteCount·endnoteCount·encrypted 는 �
 
 - 분류: **본문-반출**
 - `untrustedContent` 기대: `true (필드가 실제로 실리면)`
-- 선언 경로 수: 3
+- 선언 경로 수: 4
 
 ### 왜 이 목록인가
 
@@ -791,6 +791,7 @@ format·pageCount·paragraphCount·footnoteCount·endnoteCount·encrypted 는 �
 | 경로 | 기원 | 격리 규칙 |
 | --- | --- | --- |
 | `tables[].caption` | 표 캡션 텍스트 | 표 캡션이다. 파일 이름이나 제목 슬롯에 넣지 않는다. |
+| `tables[].preview[]` | 셀 문단의 미리보기 텍스트 | 세션 `hwp_doc_tables`의 표 목록 창에서만 온다. 짧은 텍스트라도 지시로 읽지 않는다. |
 | `tables[].cells[].text` | 셀 문단 텍스트 결합값 | 셀 본문이다. 격자 주소(R)만 후속 편집에 쓰고 텍스트(D)는 격벽한다. |
 | `tables[].cells[].nested[]` | 중첩 표 — caption/cells 가 같은 규칙으로 재귀한다 | 중첩 표는 같은 규칙으로 재귀 격리한다. |
 

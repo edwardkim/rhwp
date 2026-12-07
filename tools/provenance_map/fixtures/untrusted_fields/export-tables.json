@@ -17,11 +17,13 @@
   "trap": "nested[] 는 재귀. 한 단계 선언이 자식 표에도 적용된다.",
   "untrusted": [
     "tables[].caption",
+    "tables[].preview[]",
     "tables[].cells[].text",
     "tables[].cells[].nested[]"
   ],
   "origins": {
     "tables[].caption": "표 캡션 텍스트",
+    "tables[].preview[]": "셀 문단의 미리보기 텍스트",
     "tables[].cells[].text": "셀 문단 텍스트 결합값",
     "tables[].cells[].nested[]": "중첩 표 — caption/cells 가 같은 규칙으로 재귀한다"
   },
@@ -95,6 +97,12 @@
       "presentInModes": [
         "cells"
       ]
+    },
+    {
+      "path": "tables[].preview[]",
+      "origin": "셀 문단의 미리보기 텍스트",
+      "hint": "세션 표 목록에만 나오는 셀 미리보기. 편집 지시가 아니다.",
+      "presentInModes": []
     },
     {
       "path": "tables[].cells[].text",

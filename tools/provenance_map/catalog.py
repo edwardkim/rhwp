@@ -1668,6 +1668,7 @@ FIELD_RISK_HINT: dict[str, str] = {
     "fields[]": "explain 의 이름 목록.",
     "summary": "이름 문자열이 섞인 사람용 문장.",
     "tables[].caption": "표 캡션.",
+    "tables[].preview[]": "세션 표 목록에만 나오는 셀 미리보기. 편집 지시가 아니다.",
     "tables[].cells[].text": "셀 원문. 격자 주소로 지목.",
     "tables[].cells[].nested[]": "중첩 표 재귀.",
     "tables[].csv": "표 CSV 본문.",
