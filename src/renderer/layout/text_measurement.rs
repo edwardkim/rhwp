@@ -2903,9 +2903,8 @@ fn measure_scalar_advance<'a>(
     } else {
         None
     };
-    // 실제 TrueType 전진을 명시적으로 선택한 한글 음절은 준비된 hmtx를 쓴다.
-    // 농업직업교육 보고서에서는 MG.TTF의 '나·농·경'이 모두 1em이지만
-    // 이전 MDotum 내장 표의 변동 폭 때문에 제목 말미가 3.5px 밀렸다.
+    // 명시한 TrueType 프로그램의 한글 음절은 실제 글꼴의 전진 계약을 쓴다.
+    // 고정폭 글꼴은 전각 격자를, 비례폭 글꼴은 음절별 hmtx를 사용한다.
     let selected_hangul_advance = style.natural_program_metrics
         && !verified_source_advance
         && ('\u{AC00}'..='\u{D7A3}').contains(&c);
@@ -2921,7 +2920,13 @@ fn measure_scalar_advance<'a>(
                 width_source,
                 "heuristicHalfwidth" | "heuristicNarrow" | "heuristicFullwidth"
             )) {
-        otf_metrics.and_then(|font| font.source_ttf_advance_em(c))
+        otf_metrics.and_then(|font| {
+            if selected_hangul_advance {
+                font.selected_ttf_hangul_advance_em(c)
+            } else {
+                font.source_ttf_advance_em(c)
+            }
+        })
     } else {
         None
     };

@@ -850,6 +850,48 @@ fn selected_truetype_hangul_advance_uses_the_supplied_program() {
     );
 }
 
+/// 고정형: 고정폭 원본의 한글 음절은 0.8em hmtx와 별도로 1em 격자에서 전진한다.
+#[test]
+fn selected_monospaced_hangul_uses_the_declared_fullwidth_grid() {
+    use rhwp::renderer::{
+        layout::{EmbeddedTextMeasurer, TextMeasurer},
+        native_webfonts::decode_font,
+        TextStyle,
+    };
+
+    let source = include_bytes!("../../assets/fonts/D2Coding-Regular.woff2");
+    let mut font = decode_font(source).unwrap();
+    let face = ttf_parser::Face::parse(&font, 0).unwrap();
+    assert!(face.is_monospaced());
+    let glyph = face.glyph_index('모').unwrap();
+    let metric_index = glyph.0.min(face.tables().hhea.number_of_metrics - 1);
+    let hmtx = face
+        .raw_face()
+        .table(ttf_parser::Tag::from_bytes(b"hmtx"))
+        .unwrap();
+    let offset = hmtx.as_ptr() as usize - font.as_ptr() as usize + usize::from(metric_index) * 4;
+    font[offset..offset + 2].copy_from_slice(&800_u16.to_be_bytes());
+
+    let mut programs = NativePuaFonts::default();
+    programs
+        .register_otf_for_source("D2Coding", false, false, true, &font, 0)
+        .unwrap();
+    let metrics = programs
+        .get_otf_for_source("D2Coding", false, false, true)
+        .unwrap();
+    assert_eq!(metrics.source_ttf_advance_em('모'), Some(0.8));
+    let style = TextStyle {
+        font_family: "D2Coding".into(),
+        font_size: 24.0,
+        source_font_is_ttf: true,
+        natural_program_metrics: true,
+        native_otf_metrics: Some(metrics),
+        ..Default::default()
+    };
+    let position = EmbeddedTextMeasurer.compute_char_positions("모", &style)[1];
+    assert_eq!(position, style.font_size);
+}
+
 #[test]
 fn supplied_truetype_advance_is_distinct_from_legacy_and_cff() {
     use rhwp::renderer::{
