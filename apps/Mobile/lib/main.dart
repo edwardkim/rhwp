@@ -233,10 +233,11 @@ class _MobileEditorState extends State<_MobileEditor>
       _changes = document.changes.listen((info) {
         if (!mounted) return;
         final inspectorSource = _objectInspectorSource;
+        final current = document.info;
         if (inspectorSource != null &&
-            (!_sameObjectSource(inspectorSource, info) ||
+            (!_sameObjectSource(inspectorSource, current) ||
                 jsonEncode(inspectorSource.selection) !=
-                    jsonEncode(info.selection))) {
+                    jsonEncode(current?.selection))) {
           _objectInspector.invalidate();
         }
         final next = (info.documentId, info.pageCount, info.isDirty);
@@ -1287,14 +1288,17 @@ class _MobileEditorState extends State<_MobileEditor>
 
   Future<void> _inspectObject({_ObjectCell? cell, bool showHint = true}) async {
     final document = _document;
-    final checkpoint = document?.info;
-    if (document == null || checkpoint == null) return;
-    final point = _currentObjectPoint(checkpoint);
+    final source = document?.info;
+    if (document == null || source == null) return;
+    final point = _currentObjectPoint(source);
     await _settleInput();
-    if (!mounted) return;
+    if (!mounted || !identical(_document, document)) return;
     var found = false;
     var focusedText = false;
-    if (_sameObjectSource(checkpoint, document.info)) {
+    // A canvas tap can queue a caret update just before the toolbar action.
+    // Capture that final selection after input settles, at the same revision.
+    final checkpoint = document.info;
+    if (checkpoint != null && _sameObjectSource(source, checkpoint)) {
       final inspector = _inspectorFor(checkpoint);
       if (cell != null) {
         await editMobileTableSelection(
@@ -1330,7 +1334,7 @@ class _MobileEditorState extends State<_MobileEditor>
         ..removeCurrentSnackBar()
         ..showSnackBar(const SnackBar(content: Text('속성을 볼 개체나 표 셀을 눌러 주세요.')));
     }
-    if (!focusedText && !_sameObjectSource(checkpoint, document.info)) {
+    if (!focusedText && !_sameObjectSource(source, document.info)) {
       await _editor?.refresh();
     }
   }
