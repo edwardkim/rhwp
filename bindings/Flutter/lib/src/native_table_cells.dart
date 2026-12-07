@@ -206,11 +206,14 @@ extension NativeTableCellSelection on NativeDocument {
     bool summaryOnly = false,
     List<int>? cells,
   }) async {
-    if (cells != null &&
+    // Native selection is asynchronous. Validate the reply against the same
+    // immutable set of requested indices that was submitted.
+    final requestedCells = cells == null ? null : List<int>.unmodifiable(cells);
+    if (requestedCells != null &&
         (!supportsExplicitCellSelection ||
             anchor == null ||
-            cells.isEmpty ||
-            cells.any((cell) => cell < 0 || cell > 0xffffffff) ||
+            requestedCells.isEmpty ||
+            requestedCells.any((cell) => cell < 0 || cell > 0xffffffff) ||
             range != null ||
             point != null ||
             all ||
@@ -227,7 +230,7 @@ extension NativeTableCellSelection on NativeDocument {
       'page': page,
       'fontGeneration': source.fontGeneration,
       'anchor': ?anchor,
-      'cells': ?cells,
+      'cells': ?requestedCells,
       if (range != null)
         'gridRange': {
           'startRow': range.startRow,
@@ -250,7 +253,7 @@ extension NativeTableCellSelection on NativeDocument {
     if (selected == null) return null;
     if (selected is! Map ||
         selected['rectangular'] is! bool ||
-        (cells == null && selected['rectangular'] != true) ||
+        (requestedCells == null && selected['rectangular'] != true) ||
         selected['anchor'] is! Map<String, Object?> ||
         selected['focus'] is! Map<String, Object?> ||
         selected['gridRange'] is! Map ||
@@ -277,9 +280,9 @@ extension NativeTableCellSelection on NativeDocument {
       throw const FormatException('Invalid cell selection range');
     }
     List<int>? explicitCells;
-    if (cells != null) {
+    if (requestedCells != null) {
       final chosen = selected['cellIndices'];
-      final requested = cells.toSet();
+      final requested = requestedCells.toSet();
       if (chosen is! List ||
           chosen.length != count ||
           requested.length != count ||
