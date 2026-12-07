@@ -866,7 +866,7 @@ impl DocumentCore {
 
             // 원고지 구역: 저장 줄이 없어 새로 짠 글 문단은 칸 수로 다시 나눈다.
             let cell_grid = section.section_def.cell_grid();
-            let mut body_line_seg_changed = false;
+            let mut changed_body_lines = vec![false; section.paragraphs.len()];
             // [Issue #1920] vpos 재계산(아래) 시 저장 vpos 의 새 쪽 시작 신호를 보존하기
             // 위해, 이번 패스에서 LINE_SEG 가 합성(reflow)된 문단 — 저장 vpos 신뢰 불가 —
             // 을 기록한다.
@@ -959,7 +959,7 @@ impl DocumentCore {
                             );
                         }
                     }
-                    body_line_seg_changed = true;
+                    changed_body_lines[pi] = true;
                     reflowed_paras.insert(pi);
                 }
 
@@ -1011,7 +1011,7 @@ impl DocumentCore {
                                     && seg.line_height < max_tac_h
                                 {
                                     seg.line_height = max_tac_h;
-                                    body_line_seg_changed = true;
+                                    changed_body_lines[pi] = true;
                                 }
                             }
                         }
@@ -1129,6 +1129,7 @@ impl DocumentCore {
                 }
             }
 
+            let body_line_seg_changed = changed_body_lines.contains(&true);
             if let (Some(grid), true) = (cell_grid, body_line_seg_changed) {
                 crate::renderer::cell_grid::fit_section_spacing(
                     &mut section.paragraphs,
@@ -1143,6 +1144,16 @@ impl DocumentCore {
             // 비-TAC TopAndBottom 표/그림이 있다는 이유만으로 section vpos를 다시 계산하면, 한컴이
             // 저장한 HWPX의 vertpos까지 덮어써 page sequence가 어긋난다 (#949 Stage 32).
             if body_line_seg_changed {
+                if profile.hwpx_stored_layout() && !profile.session_edited() && cell_grid.is_none()
+                {
+                    stored_body_frames::include_dependent_page_frames(
+                        &section.paragraphs,
+                        body_height_hu,
+                        &mut changed_body_lines,
+                    );
+                } else {
+                    changed_body_lines.fill(true);
+                }
                 let mut running_vpos: i32 = 0;
                 // [Issue #1920] 직전까지 본 "원본(비합성) lineseg 보유 문단"의 마지막 저장
                 // vpos. 결재문서류 생성기는 새 쪽 시작 문단(발신명의 틀 host)에 vpos=0 을
@@ -1271,8 +1282,19 @@ impl DocumentCore {
                             .unwrap_or(0)
                     })
                     .collect();
-                let body_height_hu = (layout.body_area.height * 7200.0 / dpi).round() as i32;
+                let mut skipped_frame = false;
                 for (pi, para) in section.paragraphs.iter_mut().enumerate() {
+                    if !changed_body_lines[pi] {
+                        skipped_frame = true;
+                        continue;
+                    }
+                    if std::mem::take(&mut skipped_frame) {
+                        running_vpos = 0;
+                        prev_stored_last_vpos = 0;
+                        source_anchor_end = None;
+                        previous_spacing_after_hu = None;
+                        pending_float_band = None;
+                    }
                     let was_reflowed = reflowed_paras.contains(&pi);
                     let text_only_controls = has_only_text_controls(para)
                         || stored_body_frames::inline_graphics_fit_saved_text_line(
