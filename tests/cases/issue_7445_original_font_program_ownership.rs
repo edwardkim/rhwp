@@ -22,6 +22,13 @@
 //! 공백 폭 관계형 검사 주석 갱신: 2026-11-24T02:45:03+09:00.
 //! 설치 글꼴 없이 같은 합성 글꼴의 양수·0 공백 전진을 대조한다. 공개 글꼴 결정 API의
 //! 폭 선택 계약을 확인하는 합성 검사이므로 실물 페이지 일치율과 좌표는 적용하지 않는다.
+//! 휴먼명조 HFT 굵은 한글 관계형 기대값 갱신: 2026-12-07T09:12:40+09:00.
+//! 직전 파일 변경: 2775373d8cd73bc263c15010352355538d6be744, 2026-11-23T22:53:14+09:00.
+//! HWP5 저장 HFT 휴먼명조의 굵은 한글은 일반 전진과 같다(1em). 공식 2024 기준
+//! input-17-hwp3-sample16-hwp5-2024.pdf·MCP 2024/2020 Print 모두 2쪽 굵은 15pt
+//! `사업개요`를 TrueType INPILL+휴먼명조로 15.0pt씩 전진한다. 1.05em(15.72/15.84pt)은
+//! 기준 아닌 Type3 직접 인쇄본(lossless-2024, Creator Hwp 2024 13.0.0.3901)뿐이다.
+//! HWP3 원 프로그램(native_program)의 굵기 전진은 별도 HWP3 근거로 유지한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::{renderer::font_environment::FontEnvironment, DocumentCore};
@@ -978,8 +985,9 @@ fn legacy_human_bold_tracking_preserves_regular_ttf_spaces_and_native_program_ow
         shape.bold = true;
     }
     program.set_document(source.clone());
+    // 공식 Print는 HFT 휴먼명조 굵은 한글을 설치 TrueType으로 1em 전진한다(파일 머리 근거).
     assert!(
-        (advance(&record(&program, "가")) / advance(&plain) - 1.05).abs() <= 2.0 / advance(&plain)
+        (advance(&record(&program, "가")) / advance(&plain) - 1.0).abs() <= 2.0 / advance(&plain)
     );
     assert_eq!(advance(&record(&program, " ")), advance(&space));
     assert_eq!(advance(&record(&program, "•")), advance(&bullet));
