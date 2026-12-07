@@ -1,0 +1,106 @@
+{
+  "reference_pdf": {
+    "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+    "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94"
+  },
+  "program": {
+    "postscript_name": "MDotum",
+    "filename": "MG.TTF",
+    "sha256": "7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd",
+    "units_per_em": 1000,
+    "post_fixed_pitch": true,
+    "hhea_advance_width_max": 1000
+  },
+  "measured_page_count": 7,
+  "occurrences": 12,
+  "print_font_size_pt": 11.88,
+  "source_width_units": 800,
+  "rows": [
+    {
+      "page": 71,
+      "character": "리",
+      "next_character": "위",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 72,
+      "character": "리",
+      "next_character": "위",
+      "advance_pt": 10.68
+    },
+    {
+      "page": 72,
+      "character": "모",
+      "next_character": "델",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 80,
+      "character": "목",
+      "next_character": "표",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 80,
+      "character": "모",
+      "next_character": "를",
+      "advance_pt": 10.68
+    },
+    {
+      "page": 85,
+      "character": "면",
+      "next_character": "평",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 100,
+      "character": "리",
+      "next_character": "어",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 100,
+      "character": "리",
+      "next_character": "어",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 101,
+      "character": "리",
+      "next_character": "어",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 101,
+      "character": "모",
+      "next_character": "형",
+      "advance_pt": 10.68
+    },
+    {
+      "page": 101,
+      "character": "리",
+      "next_character": "어",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 192,
+      "character": "망",
+      "next_character": "자",
+      "advance_pt": 10.56
+    }
+  ],
+  "before_hancom_batang_parenthesis": [
+    {
+      "page": 391,
+      "character": "마",
+      "next_character": ")",
+      "advance_pt": 10.56
+    },
+    {
+      "page": 420,
+      "character": "마",
+      "next_character": ")",
+      "advance_pt": 10.56
+    }
+  ]
+}

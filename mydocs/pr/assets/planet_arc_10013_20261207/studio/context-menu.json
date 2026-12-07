@@ -1,0 +1,334 @@
+{
+  "en": {
+    "body": [
+      {
+        "command": "edit:cut",
+        "label": "Cut",
+        "enabled": false
+      },
+      {
+        "command": "edit:copy",
+        "label": "Copy",
+        "enabled": false
+      },
+      {
+        "command": "edit:paste",
+        "label": "Paste",
+        "enabled": true
+      },
+      {
+        "command": "edit:format-copy",
+        "label": "Format Painter",
+        "enabled": true
+      },
+      {
+        "command": "edit:format-paste",
+        "label": "Paste Format",
+        "enabled": false
+      },
+      {
+        "command": "table:transpose-paste",
+        "label": "Paste Transposed",
+        "enabled": false
+      },
+      {
+        "command": "format:char-shape",
+        "label": "Character Formatting",
+        "enabled": true
+      },
+      {
+        "command": "format:para-shape",
+        "label": "Paragraph Formatting",
+        "enabled": true
+      },
+      {
+        "command": "format:para-num-shape",
+        "label": "Numbering Style(N)...",
+        "enabled": true
+      },
+      {
+        "command": "insert:comment",
+        "label": "Insert memo",
+        "enabled": true
+      }
+    ],
+    "cell": [
+      {
+        "command": "edit:cut",
+        "label": "Cut",
+        "enabled": false
+      },
+      {
+        "command": "edit:copy",
+        "label": "Copy",
+        "enabled": false
+      },
+      {
+        "command": "edit:paste",
+        "label": "Paste",
+        "enabled": true
+      },
+      {
+        "command": "edit:format-copy",
+        "label": "Format Painter",
+        "enabled": true
+      },
+      {
+        "command": "edit:format-paste",
+        "label": "Paste Format",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-props",
+        "label": "Cell Properties...",
+        "enabled": false
+      },
+      {
+        "command": "table:insert-row-col",
+        "label": "Insert Rows/Columns(I)...",
+        "enabled": false
+      },
+      {
+        "command": "table:delete-row-col",
+        "label": "Delete Rows/Columns(E)...",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-height-equal",
+        "label": "Distribute Rows Evenly",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-width-equal",
+        "label": "Distribute Columns Evenly",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-merge",
+        "label": "Merge Cells",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-split",
+        "label": "Split Cells",
+        "enabled": false
+      },
+      {
+        "command": "table:transpose-copy",
+        "label": "Copy Transposed",
+        "enabled": false
+      },
+      {
+        "command": "table:transpose-paste",
+        "label": "Paste Transposed",
+        "enabled": false
+      },
+      {
+        "command": "table:border-each",
+        "label": "Cell Borders/Shading - Apply to Each Cell(E)...",
+        "enabled": false
+      },
+      {
+        "command": "table:border-one",
+        "label": "Cell Borders/Shading - Apply as One Cell(Z)...",
+        "enabled": false
+      },
+      {
+        "command": "table:caption-toggle",
+        "label": "Insert Caption(A)",
+        "enabled": false
+      },
+      {
+        "command": "table:formula",
+        "label": "Formula(F)...",
+        "enabled": false
+      },
+      {
+        "command": "table:split",
+        "label": "Split Table",
+        "enabled": false
+      },
+      {
+        "command": "table:attach",
+        "label": "Attach Tables",
+        "enabled": false
+      },
+      {
+        "command": "table:delete",
+        "label": "Delete Table",
+        "enabled": false
+      },
+      {
+        "command": "insert:comment",
+        "label": "Insert memo",
+        "enabled": true
+      }
+    ]
+  },
+  "ko": {
+    "body": [
+      {
+        "command": "edit:cut",
+        "label": "오려 두기",
+        "enabled": false
+      },
+      {
+        "command": "edit:copy",
+        "label": "복사하기",
+        "enabled": false
+      },
+      {
+        "command": "edit:paste",
+        "label": "붙이기",
+        "enabled": true
+      },
+      {
+        "command": "edit:format-copy",
+        "label": "모양 복사",
+        "enabled": true
+      },
+      {
+        "command": "edit:format-paste",
+        "label": "모양 붙여넣기",
+        "enabled": false
+      },
+      {
+        "command": "table:transpose-paste",
+        "label": "행/열 바꿈 붙여넣기",
+        "enabled": false
+      },
+      {
+        "command": "format:char-shape",
+        "label": "글자 모양",
+        "enabled": true
+      },
+      {
+        "command": "format:para-shape",
+        "label": "문단 모양",
+        "enabled": true
+      },
+      {
+        "command": "format:para-num-shape",
+        "label": "문단 번호 모양(N)...",
+        "enabled": true
+      },
+      {
+        "command": "insert:comment",
+        "label": "메모 넣기",
+        "enabled": true
+      }
+    ],
+    "cell": [
+      {
+        "command": "edit:cut",
+        "label": "오려 두기",
+        "enabled": false
+      },
+      {
+        "command": "edit:copy",
+        "label": "복사하기",
+        "enabled": false
+      },
+      {
+        "command": "edit:paste",
+        "label": "붙이기",
+        "enabled": true
+      },
+      {
+        "command": "edit:format-copy",
+        "label": "모양 복사",
+        "enabled": true
+      },
+      {
+        "command": "edit:format-paste",
+        "label": "모양 붙여넣기",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-props",
+        "label": "셀 속성...",
+        "enabled": false
+      },
+      {
+        "command": "table:insert-row-col",
+        "label": "줄/칸 추가하기(I)...",
+        "enabled": false
+      },
+      {
+        "command": "table:delete-row-col",
+        "label": "줄/칸 지우기(E)...",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-height-equal",
+        "label": "셀 높이를 같게",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-width-equal",
+        "label": "셀 너비를 같게",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-merge",
+        "label": "셀 합치기",
+        "enabled": false
+      },
+      {
+        "command": "table:cell-split",
+        "label": "셀 나누기",
+        "enabled": false
+      },
+      {
+        "command": "table:transpose-copy",
+        "label": "행/열 바꿈 복사",
+        "enabled": false
+      },
+      {
+        "command": "table:transpose-paste",
+        "label": "행/열 바꿈 붙여넣기",
+        "enabled": false
+      },
+      {
+        "command": "table:border-each",
+        "label": "셀 테두리/배경 - 각 셀마다 적용(E)...",
+        "enabled": false
+      },
+      {
+        "command": "table:border-one",
+        "label": "셀 테두리/배경 - 하나의 셀처럼 적용(Z)...",
+        "enabled": false
+      },
+      {
+        "command": "table:caption-toggle",
+        "label": "캡션 넣기(A)",
+        "enabled": false
+      },
+      {
+        "command": "table:formula",
+        "label": "계산식(F)...",
+        "enabled": false
+      },
+      {
+        "command": "table:split",
+        "label": "표 나누기",
+        "enabled": false
+      },
+      {
+        "command": "table:attach",
+        "label": "표 붙이기",
+        "enabled": false
+      },
+      {
+        "command": "table:delete",
+        "label": "표 지우기",
+        "enabled": false
+      },
+      {
+        "command": "insert:comment",
+        "label": "메모 넣기",
+        "enabled": true
+      }
+    ]
+  }
+}
