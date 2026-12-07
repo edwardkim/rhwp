@@ -51,21 +51,18 @@ test('print pipeline은 명시적인 print profile SVG만 사용한다', () => {
   assert.doesNotMatch(commandSource, /wasm\.renderPageSvg\(i\)/);
 });
 
-test('파일 메뉴는 별도 PDF 진입점과 브라우저의 남은 단계를 노출한다', () => {
-  assert.match(indexHtml, /data-cmd="file:print-to-pdf"/);
-  assert.match(indexHtml, />PDF로 저장…</);
-  assert.match(indexHtml, /대상 → PDF로 저장/);
-  const saveAsIndex = indexHtml.indexOf('data-cmd="file:save-as"');
-  const pdfIndex = indexHtml.indexOf('data-cmd="file:print-to-pdf"');
-  const hwpIndex = indexHtml.indexOf('data-cmd="file:save-as-hwp"');
-  assert.ok(
-    saveAsIndex >= 0 && saveAsIndex < pdfIndex,
-    'PDF 저장은 다른 이름으로 저장 다음에 배치한다',
-  );
-  assert.ok(pdfIndex < hwpIndex, 'PDF 저장은 명시적 HWP/HWPX 형식 저장보다 앞에 배치한다');
+test('PDF 저장은 통합 다른 이름으로 저장의 파일 형식으로 진입한다', () => {
+  // HWP/HWPX/PDF 형식별 개별 메뉴는 '다른 이름으로 저장'의 파일 형식 목록으로 합쳤다.
+  assert.match(indexHtml, /data-cmd="file:save-as"/);
+  assert.doesNotMatch(indexHtml, /data-cmd="file:print-to-pdf"/);
+  assert.doesNotMatch(indexHtml, /data-cmd="file:save-as-hwpx?"/);
+  // 형식 목록에 PDF가 있고, PDF 선택은 기존 인쇄 경유 PDF 경로를 탄다.
+  assert.match(commandSource, /choices\.push\('pdf'\)/);
+  // PDF 는 문서 암호를 담지 못하므로 보호 문서는 평문 PDF 를 만들기 전에 확인하고,
+  // 입력한 파일 이름을 PDF 기본 파일명으로 넘긴다.
   assert.match(
-    indexHtml,
-    /data-cmd="file:print-to-pdf"[^>]*>.*class="md-icon icon-pdf"/,
+    commandSource,
+    /if \(format === 'pdf'\) \{[\s\S]*?requiresPasswordForSave[\s\S]*?showConfirm\([\s\S]*?exportUnprotected[\s\S]*?if \(!confirmed\) return;\s*\}\s*await runPdfPrint\(services, selection\.fileName\);/,
   );
   assert.match(
     toolbarCss,
@@ -84,7 +81,7 @@ test('PDF 경로는 안내·진행 모달을 닫은 뒤 native 인쇄창을 호�
   assertShowsText(optionsDialogSource, 'PDF로 저장할 때 저장 방법 안내 표시');
   assert.match(commandSource, /dialog\.closeBeforePrint\(\)/);
   assert.match(commandSource, /await waitForHostPaint\(\)/);
-  assert.match(commandSource, /document\.title = pdfPrintTitle\(wasm\.fileName\)/);
+  assert.match(commandSource, /document\.title = pdfPrintTitle\(fileName \|\| wasm\.fileName\)/);
   assert.match(commandSource, /document\.title = originalDocumentTitle/);
   assert.doesNotMatch(commandSource, /data\.toastKind|PDF_FEEDBACK_MIN_VISIBLE_MS/);
 });

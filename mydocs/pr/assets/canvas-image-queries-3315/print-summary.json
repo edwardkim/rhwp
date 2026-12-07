@@ -1,0 +1,21 @@
+{
+  "git_commit": "bae09cf64a2db153b26766c47881ac3c56aaaa3e",
+  "comparison_profile": "print",
+  "page_dpi": 96,
+  "compatibility_year": 2024,
+  "results": {
+    "native": {
+      "minimum_percent": 98.4,
+      "below_98_percent": {},
+      "pages": 66
+    },
+    "wasm": {
+      "minimum_percent": 95.16,
+      "below_98_percent": {
+        "1": 96.5,
+        "26": 95.16
+      },
+      "pages": 66
+    }
+  }
+}

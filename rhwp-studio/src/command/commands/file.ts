@@ -7,7 +7,7 @@ import {
 } from '@/command/export-html';
 import { PageSetupDialog } from '@/ui/page-setup-dialog';
 import { AboutDialog } from '@/ui/about-dialog';
-import { showSaveAs } from '@/ui/save-as-dialog';
+import { showSaveAs, type SaveAsDialogResult } from '@/ui/save-as-dialog';
 import { showConfirm } from '@/ui/confirm-dialog';
 import { showHwpSavePasswordDialog } from '@/ui/hwp-password-dialog';
 import { showUnsavedChangesDialog } from '@/ui/unsaved-changes-dialog';
@@ -21,7 +21,11 @@ import {
   resolveSaveTarget,
   type SaveFormat,
 } from '@/command/save-target';
-import { SAVE_FORMAT_DETAILS } from '@/command/save-format';
+import {
+  SAVE_FORMAT_DETAILS,
+  isSaveFormat,
+  type SaveAsChoice,
+} from '@/command/save-format';
 import {
   exportDocumentWithReportForFormat,
   exportPasswordProtectedDocumentWithReportForFormat,
@@ -57,6 +61,7 @@ import {
 import {
   readFileFromHandle,
   saveDocumentToFileSystem,
+  isPickerGestureError,
   type FileSystemFileHandleLike,
   type SaveDocumentResult,
   type FileSystemWindowLike,
@@ -116,6 +121,27 @@ async function ensureReadPermission(handle: FileSystemFileHandleLike): Promise<b
 function isUserCancelError(e: unknown): boolean {
   return e instanceof DOMException
       && (e.name === 'AbortError' || e.name === 'NotAllowedError');
+}
+
+/**
+ * 변환이 오래 걸려 브라우저가 저장 위치 창을 막았을 때, 사용자에게 한 번 더 눌러 달라고
+ * 해서 그 클릭으로 저장 위치 창을 다시 연다. 거절하면 null(다운로드로 저장).
+ */
+async function retryPickerWithFreshClick<T>(
+  run: () => Promise<T>,
+): Promise<T | 'cancelled' | null> {
+  const confirmed = await showConfirm(
+    t('command.file.pickLocation.title'),
+    t('command.file.pickLocation.message'),
+  );
+  if (!confirmed) return null;
+  try {
+    return await run();
+  } catch (error) {
+    if (isUserCancelError(error)) return 'cancelled';
+    console.warn('[file:save] 저장 위치 창 재시도 실패, 다운로드로 저장:', error);
+    return null;
+  }
 }
 
 function saveBaseNameFor(fileName: string, format: SaveFormat): string {
@@ -206,17 +232,22 @@ async function tryFileSystemSave(
   forceSaveAs: boolean,
   currentHandle: FileSystemFileHandleLike | null,
 ): Promise<SaveDocumentResult | 'cancelled'> {
+  const save = () => saveDocumentToFileSystem({
+    blob,
+    suggestedName,
+    currentHandle,
+    windowLike: window as FileSystemWindowLike,
+    forceSaveAs,
+    saveFormat: format,
+  });
   try {
-    return await saveDocumentToFileSystem({
-      blob,
-      suggestedName,
-      currentHandle,
-      windowLike: window as FileSystemWindowLike,
-      forceSaveAs,
-      saveFormat: format,
-    });
+    return await save();
   } catch (error) {
     if (isUserCancelError(error)) return 'cancelled';
+    if (isPickerGestureError(error)) {
+      const retried = await retryPickerWithFreshClick(save);
+      if (retried !== null) return retried;
+    }
     console.warn('[file:save] File System Access API 실패, 폴백:', error);
     return { method: 'fallback', handle: null, fileName: suggestedName };
   }
@@ -283,6 +314,7 @@ async function promptFallbackName(
 ): Promise<string | null> {
   const result = await showSaveAs(saveBaseNameFor(suggestedName, format), format, {
     allowPassword: false,
+    downloadFallback: true,
   });
   return result?.fileName ?? null;
 }
@@ -295,10 +327,11 @@ interface SaveAsOptions {
 async function promptSaveAsOptions(
   services: CommandServices,
   format: SaveFormat,
+  preset: SaveAsDialogResult | null = null,
 ): Promise<SaveAsOptions | null> {
   const protectedDoc = services.wasm.requiresPasswordForSave;
   const passwordFormat = format !== 'hml';
-  const selection = await showSaveAs(
+  const selection = preset ?? await showSaveAs(
     saveBaseNameFor(services.wasm.fileName, format),
     format,
     {
@@ -326,13 +359,17 @@ async function promptSaveAsOptions(
   return { fileName: selection.fileName, password };
 }
 
-async function saveAsFormat(services: CommandServices, format: SaveFormat): Promise<void> {
+async function saveAsFormat(
+  services: CommandServices,
+  format: SaveFormat,
+  preset: SaveAsDialogResult | null = null,
+): Promise<void> {
   let password: string | null = null;
   let recoveryCipher: RecoveryCipher | null = null;
   const generation = services.wasm.documentGeneration;
   try {
     const sourceFormat = services.wasm.getSourceFormat();
-    const options = await promptSaveAsOptions(services, format);
+    const options = await promptSaveAsOptions(services, format, preset);
     if (options === null) return;
     password = options.password;
     if (services.desktopFiles && password === null && isDesktopFormat(format)
@@ -406,6 +443,51 @@ function reportSaveError(scope: string, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   console.error(`[${scope}] 저장 실패:`, message);
   alert(t('command.file.reportSaveError.message', { p1: message }));
+}
+
+/**
+ * 통합 '다른 이름으로 저장': 파일 이름과 함께 형식(HWP·HWPX·HML·PDF)을 고른다.
+ * HWP/HWPX/HML 은 편집 문서의 새 저장 위치가 되고, PDF 는 인쇄 창으로 만드는 출력이라
+ * 현재 문서의 파일 이름·저장 상태를 바꾸지 않는다.
+ */
+async function saveAsWithFormatChoice(services: CommandServices): Promise<void> {
+  const sourceFormat = services.wasm.getSourceFormat();
+  const choices: SaveAsChoice[] = ['hwp', 'hwpx'];
+  let initial: SaveAsChoice = sourceFormat === 'hwpx' || sourceFormat === 'pdf' ? 'hwpx' : 'hwp';
+  if (sourceFormat === 'hml') {
+    if (getHmlSaveContext(services).exporterAvailable) {
+      choices.push('hml');
+      initial = 'hml';
+    } else {
+      initial = 'hwpx';
+    }
+  }
+  choices.push('pdf');
+
+  const selection = await showSaveAs(
+    saveBaseNameFor(services.wasm.fileName, isSaveFormat(initial) ? initial : 'hwp'),
+    initial,
+    {
+      allowPassword: true,
+      inheritPassword: services.wasm.requiresPasswordForSave,
+      formatChoices: choices,
+    },
+  );
+  if (selection === null) return;
+  const format = selection.format;
+  if (format === 'pdf') {
+    // PDF 는 문서 암호를 담지 못한다. 보호 문서는 평문으로 내보내기 전에 확인한다.
+    if (services.wasm.requiresPasswordForSave) {
+      const confirmed = await showConfirm(
+        t('command.file.exportUnprotected.title'),
+        t('command.file.exportUnprotected.message', { p1: format.toUpperCase() }),
+      );
+      if (!confirmed) return;
+    }
+    await runPdfPrint(services, selection.fileName);
+    return;
+  }
+  await saveAsFormat(services, format, selection);
 }
 
 export type SaveCurrentDocumentResult = 'saved' | 'cancelled' | 'failed' | 'unsupported';
@@ -684,7 +766,8 @@ function beginPrintJob(): boolean {
   return true;
 }
 
-async function runPdfPrint(services: CommandServices): Promise<void> {
+/** `fileName` 은 다른 이름으로 저장 창에서 고른 이름 — PDF 기본 파일명으로 쓴다. */
+async function runPdfPrint(services: CommandServices, fileName?: string): Promise<void> {
   if (!beginPrintJob()) return;
 
   const wasm = services.wasm;
@@ -741,7 +824,7 @@ async function runPdfPrint(services: CommandServices): Promise<void> {
     // Chromium/Edge는 iframe을 인쇄해도 최상위 문서 제목을 PDF 기본 파일명으로
     // 사용한다. native print()가 열린 동안에만 원본 파일의 basename을 노출한다.
     originalDocumentTitle = document.title;
-    document.title = pdfPrintTitle(wasm.fileName);
+    document.title = pdfPrintTitle(fileName || wasm.fileName);
     surface.window.print();
   } catch (err) {
     restoreStatus = false;
@@ -893,8 +976,7 @@ export const fileCommands: CommandDef[] = [
     shortcutLabel: 'Ctrl+Shift+S',
     canExecute: (ctx) => ctx.hasDocument,
     async execute(services) {
-      const format = await chooseSaveAsFormat(services);
-      if (format !== null) await saveAsFormat(services, format);
+      await saveAsWithFormatChoice(services);
     },
   },
   {

@@ -1,0 +1,53 @@
+[
+  {
+    "pr": 9964,
+    "key": "hatch-hwp",
+    "dpi": 300,
+    "hwp": {
+      "path": "samples/issue8978/fill-patterns-0-6.hwp",
+      "sha256": "26062124ea6184245e967b0dbba5a2ee129a076188a0a1d8e6ff65ece5321b2b"
+    },
+    "pdf": {
+      "path": "pdf/issue8978/hancom-print/fill-patterns-0-6-2024.pdf",
+      "sha256": "cfc4ea14a30644d41ca70041598d852e5d6a1d94f5391d64cc901a0879d32cc6"
+    },
+    "Creator": "Hwp 2024 13.0.0.4225",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "Pages": "1",
+    "Page size": "595 x 841 pts (A4)"
+  },
+  {
+    "pr": 9964,
+    "key": "hatch-hwpx",
+    "dpi": 300,
+    "hwp": {
+      "path": "samples/issue8978/fill-patterns-0-6.hancom2024.hwpx",
+      "sha256": "4733e537608f22f6c9b6a144f97830baae998705bd610d0338807cf668075429"
+    },
+    "pdf": {
+      "path": "pdf/issue8978/hancom-print/fill-patterns-0-6.hancom2024-2024.pdf",
+      "sha256": "c559cee88d443d8b90307652a10206a8238bce99c55768e8abbf0ea309bbe18c"
+    },
+    "Creator": "Hwp 2024 13.0.0.4225",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "Pages": "1",
+    "Page size": "595 x 841 pts (A4)"
+  },
+  {
+    "pr": 9966,
+    "key": "tac-img-02",
+    "dpi": 96,
+    "hwp": {
+      "path": "samples/tac-img-02.hwpx",
+      "sha256": "aefaf3913470056723e8e58e0fb8f8ae4054cb57b31bc764a6dba5d6c8df2975"
+    },
+    "pdf": {
+      "path": "pdf/tac-img-02-hwpx-2024.pdf",
+      "sha256": "ac09959a062b0d71f41ddd51f30c190e55995f5c4af2edc13e8f55ea0904604c"
+    },
+    "Creator": "Hwp 2024 0.0.0.0",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "Pages": "66",
+    "Page size": "595 x 841 pts (A4)"
+  }
+]

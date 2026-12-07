@@ -863,6 +863,23 @@ public sealed partial class MainWindow
             preferredX);
         preferredX = result.PreferredX;
         await RefreshEditedPageAsync(current, result.Edit);
+        EditOutcome outcome = result.Edit.Outcome;
+        if (key == NativeEditKey.DeleteForward && !outcome.DocumentChanged && !outcome.HistoryChanged &&
+            result.Edit.Target == current.Target &&
+            SamePosition(selection.Anchor, outcome.Selection.Anchor) && SamePosition(selection.Focus, outcome.Selection.Focus) &&
+            directEditing && !HasActiveComposition && directCaretUpdatesPending == 0 && directInputFont is not null &&
+            page is { } active && active.Target == current.Target && active.FontGeneration == current.FontGeneration &&
+            directGeometry is { Caret: { Height: > 0 } caret } geometry &&
+            geometry.Target == active.Target && geometry.FontGeneration == active.FontGeneration &&
+            lastInputCaret is { } position && position.Target == active.Target && position.Caret == caret &&
+            continuousPages is { } layout && layout.Matches(active) &&
+            layout.Measured(active, caret.Page) is not null && layout.TryGet(caret.Page, out PagePlacement placement))
+        {
+            // Keep following the caret after an unchanged Delete without reading it from the worker again.
+            ShowDocumentPoint(placement, caret.X, caret.Y, caret.Height);
+            DrawDirectGeometry();
+            return;
+        }
         await UpdateDirectGeometryAsync(followCaret: true);
     }
 

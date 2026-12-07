@@ -1,0 +1,192 @@
+{
+  "code_sha": "a30f253552a672f3636ba2175fa358de1ae96658",
+  "branch_base": "dba57115b5b7254568ffc24204db9a90e586e28d",
+  "renderer_base": "530bd909b27a5b50b1d3bd8b58697ae9d9d3d18c",
+  "rust_gates": {
+    "prepare-rust-suites": 0,
+    "rustfmt": 0,
+    "suite-manifest": 0,
+    "minimum-font-list": 0,
+    "minimum-font-preflight": 0,
+    "focused-nextest": 0,
+    "clippy-native": 0,
+    "clippy-wasm32": 0,
+    "workspace-build": 0,
+    "clippy-workspace": 0,
+    "full-nextest": 0,
+    "native-skia-lib": 0,
+    "skia-cli_exit_codes_native": 0,
+    "skia-issue_1144_native": 0,
+    "skia-issue_2225_missing_picture_placeholder": 0,
+    "skia-render_p37_direct_pdf_export": 0,
+    "skia-issue_7950_pdf_paint": 0,
+    "skia-issue_2083_hide_fill_page_background": 0,
+    "skia-issue_2292_chart_png_clip": 0,
+    "skia-issue_2293_chart_png_text": 0,
+    "skia-issue_7820_sixel_contract": 0,
+    "skia-issue_8150_kitty_contract": 0,
+    "skia-issue_4961_font_decision_trace": 0,
+    "skia-issue_7902_original_frame_and_content": 0,
+    "skia-issue_8160_hwp2022_paragraph_relations": 0,
+    "skia-native_fractional_glyph_origin": 0,
+    "skia-skia_native_glyph_replay": 0,
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": 0,
+    "skia-issue_8153_print_glyph_geometry": 0,
+    "skia-issue_8153_symbol_fallback": 0,
+    "skia-issue_536_native_region_cache": 0,
+    "skia-skia_region_plan": 0,
+    "skia-skia_host_surface": 0
+  },
+  "nextest": {
+    "focused": {
+      "seconds": 3.764,
+      "tests": 48,
+      "passed": 48,
+      "failed": 0,
+      "skipped": 14650
+    },
+    "full": {
+      "seconds": 410.762,
+      "tests": 14653,
+      "passed": 14653,
+      "failed": 0,
+      "skipped": 45
+    }
+  },
+  "native_skia": {
+    "library": {
+      "passed": 57,
+      "failed": 0,
+      "ignored": 0
+    },
+    "modules": {
+      "cli_exit_codes_native": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_1144_native": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_2225_missing_picture_placeholder": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "render_p37_direct_pdf_export": {
+        "passed": 49,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_7950_pdf_paint": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_2083_hide_fill_page_background": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_2292_chart_png_clip": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_2293_chart_png_text": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_7820_sixel_contract": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_8150_kitty_contract": {
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_4961_font_decision_trace": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_7902_original_frame_and_content": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_8160_hwp2022_paragraph_relations": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      "native_fractional_glyph_origin": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      },
+      "skia_native_glyph_replay": {
+        "passed": 26,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_8153_opaque_mixed_axis_image_sampling": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_8153_print_glyph_geometry": {
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_8153_symbol_fallback": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      "issue_536_native_region_cache": {
+        "passed": 40,
+        "failed": 0,
+        "ignored": 0
+      },
+      "skia_region_plan": {
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0
+      },
+      "skia_host_surface": {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "integration_passed": 209
+  },
+  "studio": {
+    "tests": 2856,
+    "pass": 2854,
+    "fail": 0,
+    "skipped": 2
+  },
+  "candidate_wasm_build": {
+    "success": true,
+    "source_sha": "a30f253552a672f3636ba2175fa358de1ae96658",
+    "profile": "release-macos-no-opt",
+    "artifacts": {
+      "rhwp.js": {
+        "sha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0",
+        "bytes": 645027
+      },
+      "rhwp_bg.wasm": {
+        "sha256": "6b52f33da6a628fece41a5b768ab4d8bca1613ba088d92aaa2c2bbe3b346ce57",
+        "bytes": 33761720
+      }
+    }
+  }
+}

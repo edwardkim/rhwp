@@ -35,7 +35,36 @@ internal sealed record DocumentSaveStatus(ulong Revision, ulong? SavedRevision, 
 
 internal sealed partial class NativeWorkerDispatcher
 {
+    private enum HistoryAction { Edit, Undo, Redo }
+    private sealed record SaveCheckpoint(ulong Token, ulong Revision, ulong? Position);
+
     private (DocumentTarget Target, byte[]? Bytes)? newDocumentBaseline;
+    private ulong historyPosition;
+    private ulong? savedPosition = 0;
+    private SaveCheckpoint? preparedCheckpoint;
+    private bool IsDirty => savedPosition != historyPosition;
+
+    private void ResetSaveHistory(bool initiallyDirty)
+    {
+        historyPosition = 0;
+        savedPosition = initiallyDirty ? null : 0;
+        preparedCheckpoint = null;
+        newDocumentBaseline = null;
+    }
+
+    private void AdvanceSaveHistory(HistoryAction action)
+    {
+        if (action == HistoryAction.Edit)
+        {
+            // An edit after undo discards redo states, even if an older
+            // prepared token for one of those states can still be acknowledged.
+            if (savedPosition > historyPosition)
+                savedPosition = null;
+            if (preparedCheckpoint is { } prepared && prepared.Position > historyPosition)
+                preparedCheckpoint = prepared with { Position = null };
+        }
+        historyPosition = action == HistoryAction.Undo ? historyPosition - 1 : historyPosition + 1;
+    }
 
     public Task<bool> IsBlankNewDocumentAsync(DocumentTarget expected, CancellationToken cancellation) =>
         Dispatch(token =>
@@ -46,6 +75,11 @@ internal sealed partial class NativeWorkerDispatcher
 
             if (baseline.Target == expected)
                 return true;
+
+            // Native retains only its latest prepare token. A blank probe
+            // must not replace a pending save that is being written to disk.
+            if (preparedCheckpoint is not null)
+                return false;
 
             return baseline.Bytes is { } original && TryReadLosslessHwpx(expected, token) is { } current &&
                 original.AsSpan().SequenceEqual(current);
@@ -105,10 +139,13 @@ internal sealed partial class NativeWorkerDispatcher
         JsonElement result = Poll(handle, submitted.RootElement.GetProperty("requestId").GetUInt64(), cancellation);
         if (result.TryGetProperty("saveCleanup", out JsonElement cleanup))
         {
+            // This prepare reached Native and replaced any earlier token.
+            preparedCheckpoint = null;
             RequireSuccess(cleanup);
             GetCompleted(Poll(handle, cleanup.GetProperty("requestId").GetUInt64(), CancellationToken.None));
         }
         GetCompleted(result);
+        preparedCheckpoint = null;
 
         ulong buffer = result.GetProperty("buffer").GetUInt64();
         ulong token = result.GetProperty("token").GetUInt64();
@@ -129,6 +166,7 @@ internal sealed partial class NativeWorkerDispatcher
 
                 byte[] bytes = CopyExactBuffer(buffer, length);
                 cancellation.ThrowIfCancellationRequested();
+                preparedCheckpoint = new SaveCheckpoint(token, expected.Revision, historyPosition);
                 return new PreparedDocumentSave(expected, token, bytes, report);
             }
             finally
@@ -163,10 +201,13 @@ internal sealed partial class NativeWorkerDispatcher
 
         DocumentSaveStatus status = Read<DocumentSaveStatus>(result.GetProperty("status"));
         target = new DocumentTarget(documentId, status.Revision);
-        if (command == "acknowledgeSave" && status.SavedRevision is ulong saved &&
-            saved >= committedRevision)
-            dirty = false;
+        if (preparedCheckpoint is { } prepared && prepared.Token == token)
+        {
+            preparedCheckpoint = null;
+            if (command == "acknowledgeSave")
+                savedPosition = status.SavedRevision == prepared.Revision ? prepared.Position : null;
+        }
 
-        return status with { Dirty = dirty };
+        return status with { Dirty = IsDirty };
     }
 }

@@ -1,0 +1,10 @@
+{
+  "pages": 4046,
+  "complete": true,
+  "missing": [],
+  "declines": [],
+  "increases": [],
+  "byte_identical_pngs": 4046,
+  "comparison_sha256": "5ec0da6e55bb940f107772d53bdc3b7b36b0a71943c207bf12f86213c7b52b05",
+  "canonical_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e"
+}

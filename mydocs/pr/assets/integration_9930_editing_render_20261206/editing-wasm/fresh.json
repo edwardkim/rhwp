@@ -1,0 +1,33 @@
+{
+  "source_sha": "a30f253552a672f3636ba2175fa358de1ae96658",
+  "wasm_sha256": "6b52f33da6a628fece41a5b768ab4d8bca1613ba088d92aaa2c2bbe3b346ce57",
+  "section_start": {
+    "hwp": {
+      "pages": 1,
+      "sections": 1,
+      "text": [
+        "새 첫 문단",
+        "원래 구역의 첫 문단"
+      ]
+    },
+    "hwpx": {
+      "pages": 1,
+      "sections": 1,
+      "text": [
+        "새 첫 문단",
+        "원래 구역의 첫 문단"
+      ]
+    }
+  },
+  "table_merge": {
+    "after-text": {
+      "ok": false,
+      "input_preserved": true,
+      "error": "렌더링 오류: 표 사이에 다른 내용이 있어 붙일 수 없습니다"
+    },
+    "before-only": {
+      "ok": true,
+      "combined_rows": 4
+    }
+  }
+}

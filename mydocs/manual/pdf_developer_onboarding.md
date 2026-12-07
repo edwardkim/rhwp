@@ -156,20 +156,21 @@ try {
 Studio에서 PDF를 열면 가져오기 대화창에서 프로필·고급 설정·필요한 열기 암호를 지정한다.
 변환 중 원본 현재/전체 쪽과 완료율을 표시하며 취소 후 재시도할 수 있다. 완료 후 HWP/HWPX로 저장한다.
 
-`@rhwp/editor`는 iframe wrapper이므로 0.9.2 Studio를 함께 배포하고 `viewerUrl`로 지정한다.
-패키지 번호만 바꾸고 오래된 호스팅 Studio를 그대로 사용하지 않는다.
+`@rhwp/editor`는 호스팅된 Studio에 연결하는 SDK다. PDF 가져오기를 지원하는 호환 Studio를 배포하고
+`createEditor()`의 `studioUrl`로 지정한다. 아래 예제는 호스트와 같은 사이트의 `/studio/`에 배포한 경우다.
 
 ```js
 import { createEditor } from '@rhwp/editor';
 const editor = await createEditor(document.getElementById('editor'), {
-  viewerUrl: '/studio/index.html', requestTimeoutMs: 300_000,
+  studioUrl: '/studio/', requestTimeoutMs: 300_000,
 });
 await editor.loadFile(pdfBytes, 'input.pdf', { suppressDialogs: false });
 const hwpx = await editor.exportHwpx();
 ```
 
-PDF 설정·암호 선택은 사용자 응답을 기다린다. `suppressDialogs`는 PDF 선택창을 없애거나 암호를
-전달하는 옵션이 아니다. wrapper의 요청 시간과 PDF Worker의 제한 시간은 별개다.
+PDF 설정·암호 입력과 해당하는 경우 로컬 글꼴 선택까지 사용자가 완료하면 `loadFile()`이 반환된다.
+`suppressDialogs`는 PDF 선택창을 없애거나 암호를 전달하는 옵션이 아니다. wrapper의 요청 시간과
+PDF Worker의 제한 시간은 별개다.
 무인 변환에는 CLI/Worker API를 사용한다. VS Code의 기본 파일 연결은 `.hwp`·`.hwpx`이며
 PDF 변환 결과를 열 수 있다. 모든 확장에 PDF 직접 파일 연결이 있다고 가정하지 않는다.
 

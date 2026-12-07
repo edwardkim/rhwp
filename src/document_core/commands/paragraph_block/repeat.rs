@@ -230,9 +230,18 @@ impl DocumentCore {
         inherited: Vec<TableTextReflowKey>,
     ) {
         let section = &mut self.document.sections[section_index];
+        let displaced = insert_before + staged.len();
         section
             .paragraphs
             .splice(insert_before..insert_before, staged);
+        // 구역 맨 앞에 넣으면 구역 시작(나누기 표식, 구역·단 정의)은 새 첫 문단으로 간다(#9930).
+        if insert_before == 0 && displaced > 0 {
+            if let Some((first, rest)) = section.paragraphs.split_first_mut() {
+                if let Some(displaced) = rest.get_mut(displaced - 1) {
+                    first.take_section_start_from(displaced);
+                }
+            }
+        }
         section.raw_stream = None;
         self.render_normalization
             .text_reflowed_tables
