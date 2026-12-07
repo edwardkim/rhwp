@@ -1714,14 +1714,18 @@ impl SvgRenderer {
                     .skip(1)
                 {
                     let (sin, cos) = (std::f64::consts::PI * stops[0]).sin_cos();
-                    let px = cx + radius * cos;
-                    let y1 = cy + radius * sin;
-                    let y2 = cy - radius * sin;
+                    let (dx, dy) = (radius * cos, radius * sin);
+                    let (x1, y1, x2, y2) = if grad.angle == 90 {
+                        // Rotate the two sector rays about the physical center.
+                        (cx + dy, cy - dx, cx - dy, cy - dx)
+                    } else {
+                        (cx + dx, cy + dy, cx + dx, cy - dy)
+                    };
                     let large = u8::from(stops[0] < 0.5);
                     let color = color_to_svg(colors[0]);
                     let _ = write!(
                         pattern,
-                        r#"<path d="M{cx} {cy}L{px} {y1}A{radius} {radius} 0 {large} 1 {px} {y2}Z" fill="{color}"/>"#
+                        r#"<path d="M{cx} {cy}L{x1} {y1}A{radius} {radius} 0 {large} 1 {x2} {y2}Z" fill="{color}"/>"#
                     );
                 }
                 pattern.push_str("</pattern>");
