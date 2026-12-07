@@ -280,9 +280,18 @@ impl TypesetEngine {
         let future_content =
             layout.row_block_cut_remaining_height(table, first, end, &scan.split_end_cut, styles);
         let remaining = frame.rows.iter().sum::<f64>() - frame.accepted;
-        let height = room
-            .min((remaining - future_content).max(occupied))
-            .max(occupied);
+        // 원본 선언 합이 두 조각의 내용을 모두 담으면 다음 조각의 내용을 남기고 이 조각이
+        // 나머지를 받는다. 내용이 선언 합을 넘어 두 조각 합을 선언으로 지킬 수 없으면, 이
+        // 조각은 남은 선언 상자를 쪽 끝 닫는 선까지 받는다. mode4 최종보고서 2024 Print
+        // 404쪽 부표1 행 2–3: 선언 114.69px, 이 쪽 내용 64.56px, 다음 쪽 내용 51px.
+        // 한/글은 첫 조각을 쪽 끝 72.4px 까지 긋고 405쪽 조각을 내용 51px 로 둔다.
+        // 1342000 교육과정 연결 맵 2020 Print 92쪽도 첫 조각이 쪽 끝(712px)에서 닫힌다.
+        let share = if remaining - future_content < occupied {
+            remaining
+        } else {
+            remaining - future_content
+        };
+        let height = room.min(share.max(occupied)).max(occupied);
         let mut rows = input.source.measured_table.row_heights.clone();
         let mut rest = height;
         // 이번 컷의 가시 행에만 수용한 높이를 넣는다. 나머지 원본 행은
