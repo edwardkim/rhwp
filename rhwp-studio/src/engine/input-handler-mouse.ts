@@ -128,32 +128,32 @@ function selectOleObjectFromHit(this: any, oleHit: any): void {
   this.textarea.focus();
 }
 
-/**
- * 연결선은 표 셀·글상자 위에 그려질 수 있다. 본문 hit-test를 먼저 처리하면 그
- * 컨테이너가 선택을 소비하므로, 선 자체의 적중을 먼저 객체 선택으로 확정한다.
- */
-function selectLineObjectFromHit(this: any, lineHit: any): void {
-  this.cursor.clearSelection();
-  this.exitPictureObjectSelectionIfNeeded();
-  this.cursor.enterPictureObjectSelectionDirect(
-    lineHit.sec,
-    lineHit.ppi,
-    lineHit.ci,
-    'line',
-    lineHit.cellIdx,
-    lineHit.cellParaIdx,
-    lineHit.headerFooter,
-    lineHit.outerTableControlIdx,
-    lineHit.cellPath,
-    lineHit.noteRef,
-    lineHit.missing,
-    lineHit.pageIndex,
-  );
+function selectPointerObjectFromHit(this: any, objectHit: any, toggle = false): void {
+  if (toggle && this.cursor.isInPictureObjectSelection()) {
+    this.cursor.togglePictureObjectSelection(objectHit);
+  } else {
+    this.cursor.clearSelection();
+    this.exitPictureObjectSelectionIfNeeded();
+    this.cursor.enterPictureObjectSelectionDirect(
+      objectHit.sec,
+      objectHit.ppi,
+      objectHit.ci,
+      objectHit.type,
+      objectHit.cellIdx,
+      objectHit.cellParaIdx,
+      objectHit.headerFooter,
+      objectHit.outerTableControlIdx,
+      objectHit.cellPath,
+      objectHit.noteRef,
+      objectHit.missing,
+      objectHit.pageIndex,
+    );
+  }
   this.active = true;
   this.caret.hide();
   this.selectionRenderer.clear();
   this.renderPictureObjectSelection();
-  this.eventBus.emit('picture-object-selection-changed', true);
+  this.eventBus.emit('picture-object-selection-changed', this.cursor.isInPictureObjectSelection());
   this.textarea.focus();
 }
 
@@ -1064,7 +1064,8 @@ export function onClick(this: any, e: MouseEvent): void {
     return;
   }
   if (earlyObjectHit?.type === 'line') {
-    selectLineObjectFromHit.call(this, earlyObjectHit);
+    // 연결선은 셀·글상자 위에도 그려지므로 컨테이너의 텍스트 판정보다 먼저 선택한다.
+    selectPointerObjectFromHit.call(this, earlyObjectHit);
     return;
   }
 
@@ -1133,6 +1134,16 @@ export function onClick(this: any, e: MouseEvent): void {
         const cellRC = this.hitTestCellRowCol(e);
         if (cellRC) startCellSelectionDrag.call(this, e, cellRC);
       }
+      return;
+    }
+
+    // 중첩 셀의 도형 테두리는 글상자 캐럿보다 먼저 선택한다. 그 도형의 전체 주소로
+    // 경계를 다시 확인하므로 번호가 같은 형제·본문 개체에는 선택이 가지 않는다.
+    // 경계가 아닌 글상자 내부는 아래의 기존 텍스트 편집 분기를 그대로 사용한다.
+    if (e.button === 0 && earlyObjectHit?.type === 'shape'
+        && earlyObjectHit.cellPath?.length > 1
+        && this.isShapeBorderClick(pageX, pageY, earlyObjectHit)) {
+      selectPointerObjectFromHit.call(this, earlyObjectHit, e.shiftKey);
       return;
     }
 
@@ -1214,23 +1225,7 @@ export function onClick(this: any, e: MouseEvent): void {
     if (hit.isTextBox) {
       const tbPic = this.findPictureAtClick(pageIdx, pageX, pageY);
       if (tbPic && (tbPic.type === 'image' || tbPic.type === 'equation') && (tbPic as any).cellPath) {
-        this.cursor.clearSelection();
-        this.exitPictureObjectSelectionIfNeeded();
-        this.cursor.enterPictureObjectSelectionDirect(
-          tbPic.sec, tbPic.ppi, tbPic.ci, tbPic.type,
-          tbPic.cellIdx, tbPic.cellParaIdx, (tbPic as any).headerFooter,
-          (tbPic as any).outerTableControlIdx,
-          (tbPic as any).cellPath,
-          (tbPic as any).noteRef,
-          (tbPic as any).missing,
-          (tbPic as any).pageIndex,
-        );
-        this.active = true;
-        this.caret.hide();
-        this.selectionRenderer.clear();
-        this.renderPictureObjectSelection();
-        this.eventBus.emit('picture-object-selection-changed', true);
-        this.textarea.focus();
+        selectPointerObjectFromHit.call(this, tbPic);
         return;
       }
     }
@@ -1273,7 +1268,7 @@ export function onClick(this: any, e: MouseEvent): void {
         }
 
         if (picHit.type === 'line') {
-          selectLineObjectFromHit.call(this, picHit);
+          selectPointerObjectFromHit.call(this, picHit);
           return;
         }
         if (picHit.type === 'shape') {
