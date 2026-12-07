@@ -146,15 +146,21 @@ SESSION_META = {
     "hwp_doc_tables": {
         "family": "query",
         "required": ["docId"],
-        "optional": [],
-        "envelope": ["tableCount", "tables"],
+        "optional": ["window"],
+        "envelope": ["tableCount", "totalTables", "tables", "nextOffset", "nextCharOffset"],
         "writes_ir": False,
         "writes_disk": False,
         "idempotent": True,
         "destructive": False,
-        "when": "hwp_doc_set_cell 전에 표 번호·병합 범위를 확인할 때.",
+        "when": "표 번호·병합 범위를 확인하거나 큰 문서의 표를 window로 나누어 읽을 때.",
         "when_not": "표만 한 번 뽑아 CSV 로 넘기면 hwp_export_tables 또는 hwp_table_to_csv.",
         "next_after_error": "nextCall 로 hwp_open.",
+        "notes": [
+            "window를 생략하면 기존 전체 격자(tableCount, tables)를 반환한다.",
+            "window: {offset: 0, limit: 20}은 문서 전체의 표 목록과 짧은 셀 미리보기를 반환한다. totalTables는 중첩 표를 포함한다.",
+            "window.table에 목록의 0 기준 index를 넣으면 그 표의 앵커 셀을 읽는다. 이 순번을 기존 hwp_doc_set_cell의 표 번호로 쓰지 않는다.",
+            "nextOffset을 다음 창의 offset으로 보낸다. nextCharOffset도 있으면 같은 셀에서 charOffset으로 이어 읽는다. 문자 위치는 유니코드 스칼라 단위다.",
+        ],
     },
     "hwp_doc_search": {
         "family": "query",
@@ -348,7 +354,11 @@ def build_allowlist(session: list[str], stateless: list[str], read: list[str]) -
                     "session": session_name,
                     "stateless": twin,
                     "same_envelope": True,
-                    "note": "세션 판의 봉투 어휘는 무상태 대응 도구와 동형이다.",
+                    "note": (
+                        "window를 생략한 전체 격자만 무상태 대응 도구와 동형이다."
+                        if session_name == "hwp_doc_tables"
+                        else "세션 판의 봉투 어휘는 무상태 대응 도구와 동형이다."
+                    ),
                 }
             )
     mutate = [n for n in session if SESSION_META.get(n, {}).get("writes_ir")]
@@ -393,6 +403,7 @@ def build_tool_card(name: str, session: list[str], stateless: list[str]) -> dict
         "when": meta["when"],
         "when_not": meta["when_not"],
         "recovery": meta["next_after_error"],
+        **({"notes": meta["notes"]} if "notes" in meta else {}),
         "sample_call": {
             "method": "tools/call",
             "params": {
@@ -1003,7 +1014,8 @@ def write_markdown_files(session: list[str], stateless: list[str], read: list[st
     pairing_rows = []
     for s, t in PAIRING_CANDIDATES.items():
         if s in session and t in stateless:
-            pairing_rows.append(f"| `{s}` | `{t}` | 봉투 동형 |")
+            note = "window 생략 시 봉투 동형" if s == "hwp_doc_tables" else "봉투 동형"
+            pairing_rows.append(f"| `{s}` | `{t}` | {note} |")
 
     session_rows = []
     for name in session:
@@ -1455,6 +1467,7 @@ def _tool_md(name: str) -> str:
         f"- 복구: {m['next_after_error']}\n"
         f"- IR 기록: {m['writes_ir']} / 디스크: {m['writes_disk']} / "
         f"idempotent: {m['idempotent']} / destructive: {m['destructive']}\n"
+        + "".join(f"- {note}\n" for note in m.get("notes", []))
     )
 
 

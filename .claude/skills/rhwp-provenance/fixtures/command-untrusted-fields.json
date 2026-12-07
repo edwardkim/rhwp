@@ -251,11 +251,13 @@
     "export-tables": {
       "untrusted": [
         "tables[].caption",
+        "tables[].preview[]",
         "tables[].cells[].text",
         "tables[].cells[].nested[]"
       ],
       "origins": {
         "tables[].caption": "표 캡션 텍스트",
+        "tables[].preview[]": "셀 문단의 미리보기 텍스트",
         "tables[].cells[].text": "셀 문단 텍스트 결합값",
         "tables[].cells[].nested[]": "중첩 표 — caption/cells 가 같은 규칙으로 재귀한다"
       },

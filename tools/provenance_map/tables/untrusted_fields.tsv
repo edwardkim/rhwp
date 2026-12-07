@@ -35,6 +35,7 @@ explain	query	high	fields[]	collect_field_records — 누름틀 이름 목록
 explain	query	high	summary	explain_summary — 표 개수·누름틀 이름 등을 엮은 사람용 문장. 위 fields[] 와 같은 이름 문자열이 그대로 섞여 들어간다
 explore	query	low		어포던스 메뉴 봉투는 형식 레이블·개수(pageCount·affordanceCount)·확신도·고정 명령 템플릿(<file> 자리표시자)·고정 고지문(note)뿐이다. 증거 menu[].why 는 문서 원문이 아니라 엔진이 센 개수를 엮은 사람 문장이라 문서 파생 문자열이 나갈 자리가 없다 — source 는 호출자 경로 에코다.
 export-tables	table	critical	tables[].caption	표 캡션 텍스트
+export-tables	table	critical	tables[].preview[]	셀 문단의 미리보기 텍스트
 export-tables	table	critical	tables[].cells[].text	셀 문단 텍스트 결합값
 export-tables	table	critical	tables[].cells[].nested[]	중첩 표 — caption/cells 가 같은 규칙으로 재귀한다
 table-to-csv	table	critical	tables[].csv	queries::table_csv::grid_to_csv — 문서 표 셀의 텍스트를 RFC 4180 CSV로 직렬화

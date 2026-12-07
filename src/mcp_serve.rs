@@ -19,6 +19,9 @@
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
 
+use rhwp::document_core::queries::table_extract::{
+    extract_table_window, extract_tables, TableWindowQuery, MAX_TABLE_WINDOW,
+};
 use rhwp::schema_registry::ENVELOPE_SCHEMA_VERSION;
 use rhwp::wasm_api::HwpDocument;
 
@@ -1235,8 +1238,24 @@ fn served_tools(
     }));
     session.push(serde_json::json!({
         "name": "hwp_doc_tables",
-        "description": "[#3609] 핸들의 표를 병합 정보와 중첩 구조를 보존한 격자 JSON 으로 재파싱 없이 추출한다. 언제 — hwp_doc_set_cell 로 셀을 고치기 전 표 번호·행/열 좌표·병합 범위를 확인하거나, 표를 데이터로 읽을 때. 봉투는 무상태 hwp_export_tables 와 동형: {tableCount, tables[]}(각 셀에 rowSpan/colSpan·중첩표 보존). 오류 — 핸들이 없거나 만료면 isError:true 와 nextCall(hwp_open).",
-        "inputSchema": { "type": "object", "properties": { "docId": { "type": "string" } }, "required": ["docId"] }
+        "description": "[#3609] 열린 핸들에서 병합 앵커와 중첩 표를 조회한다. window를 생략하면 hwp_export_tables와 동형인 전체 격자 {tableCount, tables[]}를 반환한다. 큰 문서에는 window를 사용한다. table을 생략하면 표 목록·미리보기, 지정하면 해당 표의 셀 창을 반환한다. window의 표 순번과 셀 오프셋은 0부터 시작한다. 다음 호출에는 nextOffset과 필요한 경우 nextCharOffset을 사용한다. 핸들이 만료되면 isError:true와 nextCall(hwp_open)을 반환한다.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "docId": { "type": "string" },
+                "window": {
+                    "type": "object",
+                    "properties": {
+                        "table": { "type": "integer", "minimum": 0, "description": "목록에서 받은 평탄화된 표 index. 생략하면 목록을 조회한다." },
+                        "offset": { "type": "integer", "minimum": 0, "description": "표 또는 앵커 셀 시작 순번. 기본 0." },
+                        "limit": { "type": "integer", "minimum": 1, "maximum": MAX_TABLE_WINDOW, "description": "창 안의 최대 표 또는 앵커 셀 수. 생략하면 최대값." },
+                        "charOffset": { "type": "integer", "minimum": 0, "description": "table을 지정한 경우에만 사용. 첫 셀의 유니코드 스칼라 시작 위치. 기본 0, 한 번에 최대 256자." }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "required": ["docId"]
+        }
     }));
     session.push(serde_json::json!({
         "name": "hwp_doc_render_page",
@@ -1779,8 +1798,49 @@ fn session_tables(args: &serde_json::Value, sessions: &mut Sessions) -> serde_js
         Ok(v) => v,
         Err(e) => return e,
     };
-    let tables = rhwp::document_core::queries::table_extract::extract_tables(sd.doc.document());
+    if let Some(window) = args.get("window").filter(|window| !window.is_null()) {
+        let query = match table_window_query(window) {
+            Ok(query) => query,
+            Err(error) => return tool_error(error),
+        };
+        let result = extract_table_window(sd.doc.document(), query);
+        let mut payload = serde_json::json!(result);
+        payload["schemaVersion"] = serde_json::json!(ENVELOPE_SCHEMA_VERSION);
+        payload["source"] = serde_json::json!(id);
+        return tool_ok_text(crate::provenance::marked(payload, "export-tables").to_string());
+    }
+    let tables = extract_tables(sd.doc.document());
     tool_ok_text(crate::tables_json_value(&id, &tables).to_string())
+}
+
+fn table_window_query(window: &serde_json::Value) -> Result<TableWindowQuery, String> {
+    let properties = window.as_object().ok_or("window는 객체여야 합니다")?;
+    if properties
+        .keys()
+        .any(|key| !matches!(key.as_str(), "table" | "offset" | "limit" | "charOffset"))
+    {
+        return Err("window는 table, offset, limit, charOffset만 지원합니다".into());
+    }
+    let table = opt_u64(window, "table")?
+        .map(|index| usize::try_from(index).map_err(|_| format!("table 범위 초과: {index}")))
+        .transpose()?;
+    let limit = opt_limit(window, "limit")?.unwrap_or(MAX_TABLE_WINDOW);
+    if limit > MAX_TABLE_WINDOW {
+        return Err(format!("limit는 {MAX_TABLE_WINDOW} 이하여야 합니다"));
+    }
+    if table.is_none()
+        && properties
+            .get("charOffset")
+            .is_some_and(|value| !value.is_null())
+    {
+        return Err("charOffset을 쓰려면 table을 지정해야 합니다".into());
+    }
+    Ok(TableWindowQuery {
+        table,
+        offset: opt_offset(window, "offset")?,
+        limit,
+        char_offset: opt_offset(window, "charOffset")?,
+    })
 }
 
 fn session_render_page(args: &serde_json::Value, sessions: &mut Sessions) -> serde_json::Value {

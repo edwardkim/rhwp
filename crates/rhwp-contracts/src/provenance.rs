@@ -272,6 +272,7 @@ pub const MAP: &[CommandProvenance] = &[
         command: "export-tables",
         untrusted: &[
             f("tables[].caption", "표 캡션 텍스트"),
+            f("tables[].preview[]", "셀 문단의 미리보기 텍스트"),
             f("tables[].cells[].text", "셀 문단 텍스트 결합값"),
             f(
                 "tables[].cells[].nested[]",
