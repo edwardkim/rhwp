@@ -16,6 +16,8 @@ pub const CONTENT_LOSS_SCHEMA_VERSION: u32 = 1;
 pub enum SerializedFormat {
     Hwp,
     Hwpx,
+    /// Word 문서 내보내기. 원본 형식 저장이 아닌 변환 출력이다.
+    Docx,
 }
 
 impl fmt::Display for SerializedFormat {
@@ -23,6 +25,7 @@ impl fmt::Display for SerializedFormat {
         match self {
             Self::Hwp => f.write_str("HWP"),
             Self::Hwpx => f.write_str("HWPX"),
+            Self::Docx => f.write_str("DOCX"),
         }
     }
 }
@@ -94,6 +97,21 @@ pub struct ContentLoss {
 }
 
 impl ContentLoss {
+    /// 출력 형식에 옮기지 못한 개체 한 건. `path`는 사용자에게 보이는 위치·설명이다.
+    pub fn control_omitted(
+        path: impl Into<String>,
+        reason: ContentLossReason,
+        resource_id: Option<u16>,
+    ) -> Self {
+        Self {
+            code: ContentLossCode::ControlOmitted,
+            subject: ContentLossSubject::Control,
+            path: path.into(),
+            reason,
+            resource_id,
+        }
+    }
+
     pub fn binary_content_emptied(
         resource_id: u16,
         path: impl Into<String>,

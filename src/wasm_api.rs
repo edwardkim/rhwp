@@ -8796,6 +8796,21 @@ impl HwpDocument {
             .map_err(JsValue::from)
     }
 
+    /// 현재 문서를 DOCX(Office Open XML)로 내보낸다. 원본 형식 저장이 아닌 변환 출력이다.
+    #[wasm_bindgen(js_name = exportDocx)]
+    pub fn export_docx(&self) -> Result<Vec<u8>, JsValue> {
+        self.export_docx_native().map_err(|e| e.into())
+    }
+
+    /// DOCX 로 내보내고, 옮기지 못한 내용(변환할 수 없는 그림·수식 등)의 content-loss
+    /// 보고서를 함께 돌려준다. 보고서 형식은 HWP/HWPX 저장과 같다(`outputFormat: "docx"`).
+    #[wasm_bindgen(js_name = exportDocxWithReport)]
+    pub fn export_docx_with_report(&self) -> Result<DocumentExport, JsValue> {
+        self.export_docx_with_report_native()
+            .map(DocumentExport::from)
+            .map_err(|e| e.into())
+    }
+
     /// Document IR을 HWPX(ZIP+XML)로 직렬화하여 반환한다.
     #[wasm_bindgen(js_name = exportHwpx)]
     pub fn export_hwpx(&self) -> Result<Vec<u8>, JsValue> {

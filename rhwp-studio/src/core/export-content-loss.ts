@@ -1,6 +1,6 @@
 export const CONTENT_LOSS_SCHEMA_VERSION = 1 as const;
 
-export type SerializedOutputFormat = 'hwp' | 'hwpx';
+export type SerializedOutputFormat = 'hwp' | 'hwpx' | 'docx';
 export type ContentLossCode =
   | 'binaryContentEmptied'
   | 'controlOmitted'
@@ -84,7 +84,7 @@ function parseLoss(value: unknown): ContentLossRecord | null {
 export function parseContentLossReport(value: unknown): ContentLossReport {
   if (!isRecord(value)
     || value.schemaVersion !== CONTENT_LOSS_SCHEMA_VERSION
-    || (value.outputFormat !== 'hwp' && value.outputFormat !== 'hwpx')
+    || (value.outputFormat !== 'hwp' && value.outputFormat !== 'hwpx' && value.outputFormat !== 'docx')
     || typeof value.count !== 'number'
     || !Number.isSafeInteger(value.count)
     || value.count < 0
@@ -139,6 +139,7 @@ function subjectLabel(loss: ContentLossRecord): string {
 /** 저장 완료 뒤 사용자에게 보여줄 영속 알림 문구. */
 export function buildContentLossNotice(report: ContentLossReport): string | null {
   if (report.losses.length === 0) return null;
+  if (report.outputFormat === 'docx') return buildConversionLossNotice(report);
   const format = report.outputFormat.toUpperCase();
   const shown = report.losses.slice(0, 3).map((loss) => {
     const resource = loss.resourceId === undefined ? '' : ` #${loss.resourceId}`;
@@ -148,6 +149,26 @@ export function buildContentLossNotice(report: ContentLossReport): string | null
   if (remaining > 0) shown.push(`• 그 밖의 손실 ${remaining}건`);
   return [
     `${format} 파일은 저장되었지만 일부 내용을 보존하지 못했습니다.`,
+    ...shown,
+  ].join('\n');
+}
+
+/**
+ * 변환 출력(DOCX)의 빠진 내용 안내. 같은 종류가 여러 번 빠지면(예: WMF 그림 5개)
+ * 개별 항목 대신 종류별 건수로 묶어, 어떤 종류가 빠졌는지 한눈에 보이게 한다.
+ */
+function buildConversionLossNotice(report: ContentLossReport): string {
+  const counts = new Map<string, number>();
+  for (const loss of report.losses) counts.set(loss.path, (counts.get(loss.path) ?? 0) + 1);
+  const kinds = [...counts.entries()];
+  const shown = kinds.slice(0, 5).map(([path, count]) => `• ${path}${count > 1 ? ` ${count}건` : ''}`);
+  const remainingKinds = kinds.length - Math.min(kinds.length, 5);
+  if (remainingKinds > 0) {
+    const remaining = kinds.slice(5).reduce((n, [, count]) => n + count, 0);
+    shown.push(`• 그 밖의 ${remainingKinds}종류 ${remaining}건`);
+  }
+  return [
+    `${report.outputFormat.toUpperCase()} 파일은 저장되었지만 변환하지 못한 내용이 빠졌습니다.`,
     ...shown,
   ].join('\n');
 }

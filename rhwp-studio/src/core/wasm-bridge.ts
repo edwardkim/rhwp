@@ -57,6 +57,7 @@ interface ReportedWasmDocument {
   exportHwpWithPasswordAndReport(password: string): WasmDocumentExport;
   exportHwpxWithReport(): WasmDocumentExport;
   exportHwpxWithPasswordAndReport(password: string): WasmDocumentExport;
+  exportDocxWithReport(): WasmDocumentExport;
 }
 
 interface FontDecisionTraceWasmDocument {
@@ -825,6 +826,19 @@ export class WasmBridge {
     }
     return runReportedExport(
       () => exportFn.call(this.doc, password) as WasmDocumentExport,
+    );
+  }
+
+  /** DOCX 변환 결과와, 변환에서 빠진 내용의 content-loss 보고서. */
+  exportDocxWithReport(): DocumentExportArtifact {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    this.onBeforeExport?.();
+    const exportFn = (this.doc as unknown as Partial<ReportedWasmDocument>).exportDocxWithReport;
+    if (typeof exportFn !== 'function') {
+      throw new Error('현재 WASM 빌드는 DOCX 내보내기를 지원하지 않습니다');
+    }
+    return runReportedExport(
+      () => exportFn.call(this.doc) as WasmDocumentExport,
     );
   }
 

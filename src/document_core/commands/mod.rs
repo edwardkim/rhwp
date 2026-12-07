@@ -17,6 +17,8 @@ pub use control_codes::ControlCode;
 // 필드로 쓰이므로 pub(crate).
 pub(crate) mod delete_fragment;
 mod document;
+// DOCX(OOXML) 저장 — docx-rs 위의 HWP→DOCX 변환 계층.
+mod docx_export;
 pub(crate) use document::HwpExportSnapshot;
 mod source_line_ladder;
 // [jb] 외부 문서(다른 서식표)를 커서에 끼워 넣기 — 한글 클립보드 문서모델 붙여넣기용
