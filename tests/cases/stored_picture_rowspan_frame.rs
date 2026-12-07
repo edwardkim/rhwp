@@ -1,4 +1,4 @@
-//! 독립 한컴 2020 Print의 병합 그림 표 괘선 위치를 보호한다.
+//! 독립 한컴 2020 Print의 병합 그림 표 괘선과 그림 위치를 보호한다.
 
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 use rhwp::DocumentCore;
@@ -56,5 +56,40 @@ fn inline_picture_table_keeps_the_printed_rowspan_boundaries() {
     assert!(
         (table.bbox.y + table.bbox.height - 1044.3).abs() <= 2.0,
         "표 높이와 아랫변을 유지"
+    );
+
+    let tractor_cell = table
+        .children
+        .iter()
+        .find(|node| {
+            matches!(&node.node_type, RenderNodeType::TableCell(cell)
+                if cell.row == 13 && cell.col == 3)
+        })
+        .expect("숫자 8과 트랙터 그림이 있는 칸");
+    let tractor_top = tractor_cell
+        .children
+        .iter()
+        .find(|node| matches!(&node.node_type, RenderNodeType::Image(_)))
+        .expect("트랙터 그림")
+        .bbox
+        .y;
+    let digit_baseline = tractor_cell
+        .children
+        .iter()
+        .flat_map(|line| &line.children)
+        .find_map(|node| match &node.node_type {
+            RenderNodeType::TextRun(run) if run.text == "8" => Some(node.bbox.y + run.baseline),
+            _ => None,
+        })
+        .expect("숫자 8의 기준선");
+    // 원본 음수 오프셋과 0 오프셋을 독립 Print하면 그림 상단과 글자 기준선이 같다.
+    assert!(
+        (tractor_top - 652.247).abs() <= 2.0,
+        "트랙터의 독립 Print 상단: {tractor_top:.2}px"
+    );
+    let gap = tractor_top - digit_baseline;
+    assert!(
+        (gap - 4.887).abs() <= 2.0,
+        "숫자 8 기준선에서 트랙터 상단까지: {gap:.2}px"
     );
 }

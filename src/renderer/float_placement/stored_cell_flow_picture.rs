@@ -4,7 +4,7 @@ use crate::model::{
     control::Control,
     image::Picture,
     paragraph::{ColumnBreakType, LineSeg, Paragraph},
-    shape::{CaptionDirection, TextWrap, VertAlign, VertRelTo},
+    shape::{CaptionDirection, SizeCriterion, TextWrap, VertAlign, VertRelTo},
 };
 
 pub(crate) struct StoredCellFlowPictureFrame {
@@ -111,14 +111,16 @@ pub(crate) fn stored_cell_flow_picture_frame(
             leading_top_caption: true,
         });
     }
+    let host = &para.line_segs[0];
+    let top_without_overlap = !common.allow_overlap
+        && common.vert_align == VertAlign::Top
+        && common.margin.top == 0
+        && common.margin.bottom == 0;
     let first_closed_frame = index == 0
         && para.text.trim().is_empty()
         && para.controls.len() == 1
-        && para.line_segs[0].vertical_pos == 0
-        && !common.allow_overlap
-        && common.vert_align == crate::model::shape::VertAlign::Top
-        && common.margin.top == 0
-        && common.margin.bottom == 0
+        && host.vertical_pos == 0
+        && top_without_overlap
         && paragraphs.get(1).is_some_and(|next| {
             !next.text.trim().is_empty()
                 && next.controls.is_empty()
@@ -129,10 +131,7 @@ pub(crate) fn stored_cell_flow_picture_frame(
     // 뒤 문단이 닫는다. 호스트에 글이 있든 뒤 문단이 글자처럼 취급 그림 줄이든 같은 흐름이다.
     let signed_offset = super::signed_hwpunit(common.vertical_offset);
     let closed_by_next_line = signed_offset >= 0
-        && !common.allow_overlap
-        && common.vert_align == crate::model::shape::VertAlign::Top
-        && common.margin.top == 0
-        && common.margin.bottom == 0
+        && top_without_overlap
         && para
             .controls
             .iter()
@@ -140,8 +139,7 @@ pub(crate) fn stored_cell_flow_picture_frame(
             .count()
             == 1
         && paragraphs.get(index + 1).is_some_and(|next| {
-            para.line_segs[0]
-                .vertical_pos
+            host.vertical_pos
                 .checked_add(signed_offset)
                 .and_then(|top| top.checked_add(height_hu))
                 == Some(next.line_segs[0].vertical_pos)
@@ -157,12 +155,45 @@ pub(crate) fn stored_cell_flow_picture_frame(
     {
         return None;
     }
-    let offset = if first_closed_frame {
+    // 앞 글줄의 전진이 칸의 마지막 빈 그림 호스트를 열면, 음수 위치는
+    // 앞 글줄이 차지한 흐름을 되감지 않는다. 농촌진흥청 2025 업무계획 21쪽.
+    let opens_after_text = signed_offset < 0
+        && top_without_overlap
+        && !common.affect_line_spacing
+        && common.width_criterion == SizeCriterion::Absolute
+        && common.height_criterion == SizeCriterion::Absolute
+        && index + 1 == paragraphs.len()
+        && para.column_type == ColumnBreakType::None
+        && para.text.trim().is_empty()
+        && matches!(para.controls.as_slice(), [Control::Picture(_)])
+        && host.text_start == 0
+        && host.line_height > 0
+        && host.segment_width == 0
+        && !host.is_first_line_of_page()
+        && !host.is_first_line_of_column()
+        && paragraphs[..index].last().is_some_and(|previous| {
+            let [line] = previous.line_segs.as_slice() else {
+                return false;
+            };
+            previous.column_type == ColumnBreakType::None
+                && !previous.text.trim().is_empty()
+                && previous.controls.is_empty()
+                && line.text_start == 0
+                && line.segment_width > 0
+                && line.line_height > 0
+                && line.line_spacing >= 0
+                && line
+                    .vertical_pos
+                    .checked_add(line.line_height)
+                    .and_then(|end| end.checked_add(line.line_spacing))
+                    == Some(host.vertical_pos)
+        });
+    let offset = if first_closed_frame || opens_after_text {
         super::topbottom_flow_vertical_offset_hu(common)
     } else {
-        super::signed_hwpunit(common.vertical_offset)
+        signed_offset
     };
-    let top_hu = para.line_segs[0].vertical_pos.checked_add(offset)?;
+    let top_hu = host.vertical_pos.checked_add(offset)?;
     let bottom_hu = top_hu.checked_add(height_hu)?;
     if top_hu < 0 || bottom_hu <= top_hu {
         return None;
