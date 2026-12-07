@@ -308,12 +308,13 @@ pr9349-cell-floats/photo-short-page.hwp	1
 # 한/글 2020 Print 3쪽에서도 그림 잉크가 y 94~1068px 로 본문 바닥 1046.9px 를 넘는다(rhwp 1069.6px). 수정 전(devel 274ae9d4c8)에도 2쪽에 끌어올린 그림이 같은 22.7px 를 넘어 1건이다.
 issue9528/oversized_para_picture.hwp	1
 
-# #8651 쪽보다 큰 쪽나눔 없음 자리차지 표(선언 946.7px > 본문 933.6px)만 2쪽으로 이월한다. 한/글 2024 13.0.0.4225 Print 도
-# 2쪽 표 괘선 149~1003px·잉크 끝 1042px 로 본문 바닥(1028.0px) 아래까지 그린다. rhwp 표 상자 96.3~1043.1px, over_bottom 15.0px.
-issue8651/policy_research_review_application.hwp	1
 # #9987 쪽 높이보다 큰 글자처럼 취급한 그림(935.7px > 본문 933.6px)을 4쪽 첫머리에 둔다. 한/글 2024 13.0.0.4225 Print 도
 # 같은 그림을 4쪽 첫머리에 그리며 잉크 끝은 PDF·rhwp 모두 1028px. 그림 줄 상자만 over_bottom 2.15px. 수정 전은 3쪽 본문 아래 1029px 에서 시작.
 issue9987_linked_info_guide_press.hwp	1
+
+# #8651 쪽보다 큰 쪽나눔 없음 자리차지 표(선언 946.7px > 본문 933.6px)만 2쪽으로 이월한다. 한/글 2024 13.0.0.4225 Print 도
+# 2쪽 표 괘선 149~1003px·잉크 끝 1042px 로 본문 바닥(1028.0px) 아래까지 그린다. rhwp 표 상자 96.3~1043.1px, over_bottom 15.0px.
+issue8651/policy_research_review_application.hwp	1
 # #9909 표 조각 본문 아래 넘침. 수정 전(devel 02979c5c51) 두 문서 모두 2건, 수정 후 0건. 독립 Print 는 행을 나누거나 표를 다음 쪽으로 넘긴다.
 issue9909_origin_label_decree_amendment.hwp	0
 issue9909_serious_accident_cases_2026_06.hwp	0
