@@ -7,7 +7,14 @@
 //! 기준: 그 저장본의 한/글 2020 Print `pdf/issue10050/numbering_caret-2020.pdf` — 2쪽, `^` 0개,
 //! 1쪽 □ 3개, 2쪽 □ 2개(공간적 범위·내용적 범위), ○ 16개.
 //!
-//! 측정: MEASUREMENT
+//! 측정: 2026-12-08, `scripts/visual_sweep.py --silhouette-only --dpi 96`(색상 경계 보정 전 2px 이웃 raw
+//! 실루엣), 글꼴 `RHWP_FONT_PATH` = `~/Library/Fonts`(macOS 설치 한/글 글꼴). 전체 2쪽(한/글 2020 Print 2쪽과 같음).
+//! - Native(수정 코드 `a6734f0961`): 1·2쪽 100.00% — 전쪽 최저 100.00%
+//! - fresh WASM(같은 코드): 1·2쪽 100.00% — 전쪽 최저 100.00%
+//! - 수정 전 Native: devel `13aec302fc` 2쪽 97.07%, #10045 만 적용 `9d6f0d9ff0` 2쪽 97.18%(□·○ 앞 `^`)
+//!
+//! 증거: `mydocs/pr/assets/issue_10050/{native,wasm}/numbering_caret_silhouette.tsv` 와 같은 폴더의 1·2쪽
+//! review·overlay PNG, `mydocs/pr/assets/issue_10050/base-native/` 의 #10045 만 적용한 review PNG.
 //!
 //! 형식 문자열 규칙(`^^` → `^`, `^0` → `0`, 끝의 `^` 생략)은 같은 저장본을 HWPX 로 바꿔 4수준 형식만 고쳐
 //! 한/글 2020 으로 인쇄해 확인했고, `src/renderer/layout/tests.rs` 의 단위 검사가 보호한다.
