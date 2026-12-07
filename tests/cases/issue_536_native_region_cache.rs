@@ -54,6 +54,50 @@ fn culling_shape(bounds: BoundingBox, stroke_width: f64) -> LayerNode {
 }
 
 #[test]
+fn static_picture_cache_accounts_for_decoded_arena_images() {
+    let bounds = BoundingBox::new(0.0, 0.0, 32.0, 32.0);
+    let mut tree = PageLayerTree::new(
+        bounds.width,
+        bounds.height,
+        LayerNode::group(
+            bounds,
+            None,
+            vec![culling_shape(bounds, 0.25)],
+            CacheHint::StaticSubtree,
+            GroupKind::Generic,
+        ),
+    );
+    let options = RasterRenderOptions::default();
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(1, 128 * 1024);
+    let reference = renderer.render_pixels_with_options(&tree, options).unwrap();
+    let plain_cost = renderer.cache_stats().pictures.approximate_bytes;
+    assert!(plain_cost > 0);
+
+    let mut surface = skia_safe::surfaces::raster_n32_premul((64, 64)).unwrap();
+    surface.canvas().clear(skia_safe::Color::WHITE);
+    let image = skia_safe::png_encoder::encode_image(
+        None::<&mut skia_safe::gpu::DirectContext>,
+        &surface.image_snapshot(),
+        &Default::default(),
+    )
+    .unwrap();
+    tree.resources.intern_image_bytes(image.as_bytes());
+
+    let with_image = renderer.render_pixels_with_options(&tree, options).unwrap();
+    assert_eq!(with_image.bytes, reference.bytes);
+    assert_eq!(
+        renderer.cache_stats().pictures.approximate_bytes,
+        plain_cost + image.size() + 64 * 64 * 4,
+    );
+
+    let limited = SkiaLayerRenderer::new().with_cache_limits(1, plain_cost + image.size());
+    let uncached = limited.render_pixels_with_options(&tree, options).unwrap();
+    assert_eq!(uncached.bytes, reference.bytes);
+    assert_eq!(limited.cache_stats().pictures.entries, 0);
+    assert_eq!(limited.cache_stats().pictures.skipped_oversized, 1);
+}
+
+#[test]
 fn proven_off_clip_subtree_is_skipped_without_changing_pixels() {
     let page = BoundingBox::new(0.0, 0.0, 128.0, 96.0);
     let outside = LayerNode::group(
@@ -2125,4 +2169,34 @@ mod runtime_contracts {
             assert!(matches!(completion.result.unwrap(), Output::Frame { .. }));
         }
     }
+}
+
+#[test]
+fn static_picture_tiles_keep_separate_transforms_and_share_equivalent_tree_entries() {
+    let tree = tile_boundary_page();
+    let viewport = RasterRegion {
+        x: 0.0,
+        y: 0.0,
+        width: tree.page_width,
+        height: tree.page_height,
+    };
+    let options = RasterRenderOptions::default();
+    let cached = SkiaLayerRenderer::new();
+    let cold = cached
+        .render_tiled_region_pixels_with_options(&tree, viewport, options)
+        .unwrap();
+    assert_eq!(cached.cache_stats().pictures.misses, 4);
+    assert_eq!(cached.cache_stats().pictures.entries, 4);
+
+    let warm = cached
+        .render_tiled_region_pixels_with_options(&tree.clone(), viewport, options)
+        .unwrap();
+    assert_eq!(cached.cache_stats().pictures.hits, 4);
+
+    let uncached = SkiaLayerRenderer::new()
+        .with_cache_limits(0, 0)
+        .render_tiled_region_pixels_with_options(&tree, viewport, options)
+        .unwrap();
+    assert_eq!(cold, warm);
+    assert_eq!(cold, uncached);
 }

@@ -97,8 +97,9 @@ stable v* tag push → Release Binary 시작
 
 Pages와 package publish는 `measure_render_diff_wasm.py --profile release --build-mode standard`로
 최적화 WASM을 한 번 만든다. 개발용 cdylib opt-in은 배포에서 자동 선택하지 않는다.
-`verify-release-wasm` action이 그 패키지로 기존 대표 Canvas/direct PDF 검사를 실행하고,
-source SHA·실제 브라우저 응답·패키지 JS/WASM 해시를 확인한 후에만 업로드한다.
+`verify-release-wasm` action이 `pkg/`의 출처를 확인한 뒤 동일 빌드의 JS·WASM·타입 선언을 Studio
+`public/`에 동기화한다. 같은 패키지로 기존 대표 Canvas/direct PDF 검사를 실행해 source SHA·실제
+브라우저 응답·패키지 JS/WASM 해시를 확인한 후에만 업로드한다.
 검사 실패·입력 누락·환경 준비 실패 시 업로드와 후속 배포는 진행하지 않는다.
 
 npm/VSIX는 검사를 통과한 `wasm-pkg`를 기존 download-artifact 경로로 재사용한다.
@@ -427,7 +428,7 @@ version = "0.9.2"
 
 ### 3단계: README 점검
 
-모든 배포 대상의 README에 다음 항목이 포함되어야 한다:
+모든 배포 대상의 README에 다음 항목을 포함한다.
 
 | 항목 | rhwp-vscode | npm/core | npm/editor |
 |------|:---------:|:-------:|:---------:|
@@ -436,6 +437,16 @@ version = "0.9.2"
 | Third-Party Licenses | O | O | O |
 | Trademark 면책 조항 | O | O | O |
 | Notice (한컴 공개 문서) | O | O | O |
+
+Core의 게시용 README는 `npm/README.md`에서 `scripts/prepare-npm.sh`를 통해 `pkg/README.md`로
+복사한다. Editor는 `npm/editor/README.md`를 그대로 포장한다. 설치에 필요한 내용은 빠른 시작에 두고,
+버전별 변경과 기여자는 GitHub Release 안내에 연결한다.
+
+승격 전에 배포용 WASM으로 Core 패키지를 준비한 뒤 `pkg/`와 `npm/editor/`에서 각각 `npm pack`으로
+검사용 tarball을 만든다. tarball의 `package/README.md`가 원본과 같은지 확인하고, 배포 준비 중이라는
+표현이나 이전 버전에 묶인 링크가 남았는지 확인한다. 각 tarball을 새 Vite 프로젝트에 설치해 README의
+빠른 시작을 실행한다. Core는 WASM 로딩과 HWP·HWPX 표시를, Editor는 호환 Studio로의 iframe 연결과
+파일 열기를 확인한다.
 
 ### 4단계: 변경 PR과 `devel` → `main` 통합
 

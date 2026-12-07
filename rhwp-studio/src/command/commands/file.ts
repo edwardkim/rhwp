@@ -22,6 +22,7 @@ import {
   type SaveFormat,
 } from '@/command/save-target';
 import { SAVE_FORMAT_DETAILS } from '@/command/save-format';
+import { runDocxExport } from '@/command/export-docx';
 import {
   exportDocumentWithReportForFormat,
   exportPasswordProtectedDocumentWithReportForFormat,
@@ -262,6 +263,45 @@ function exportHtmlBasedFile(services: CommandServices, format: HtmlExportFormat
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     alert(t('command.file.exportHtmlBasedFile.message', { p1: label, p2: message }));
+  }
+}
+
+/**
+ * DOCX(Word) 로 내보낸다. 변환 출력이므로 편집 문서의 이름·저장 위치·미저장 상태는
+ * 그대로 둔다. 변환에서 빠진 내용은 완료 안내 뒤 손실 알림으로 알린다.
+ */
+async function exportDocxFile(services: CommandServices): Promise<void> {
+  if (services.wasm.requiresPasswordForSave) {
+    const confirmed = await showConfirm(
+      t('command.file.exportDocx.unprotectedTitle'),
+      t('command.file.exportDocx.unprotectedMessage'),
+    );
+    if (!confirmed) return;
+  }
+  const outcome = await runDocxExport({
+    sourceFileName: services.wasm.fileName,
+    convert: () => {
+      flushDeferredPaginationBeforeExplicitOutput(services, 'export-docx');
+      return services.wasm.exportDocxWithReport();
+    },
+    windowLike: window as FileSystemWindowLike,
+    download: downloadBlob,
+    isUserCancel: isUserCancelError,
+    warn: (message, error) => console.warn(message, error),
+  });
+  if (outcome.status === 'cancelled') return;
+  if (outcome.status === 'failed') {
+    const message = outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
+    alert(t('command.file.exportHtmlBasedFile.message', { p1: 'DOCX', p2: message }));
+    return;
+  }
+  if (outcome.contentLoss.losses.length > 0) {
+    showExportContentLoss(outcome.contentLoss);
+  } else {
+    showToast({
+      message: t('command.file.exportDocx.done', { p1: outcome.fileName }),
+      durationMs: 2500,
+    });
   }
 }
 
@@ -951,6 +991,15 @@ export const fileCommands: CommandDef[] = [
     canExecute: (ctx) => ctx.hasDocument,
     execute(services) {
       exportHtmlBasedFile(services, 'doc');
+    },
+  },
+  {
+    // OOXML Word 문서(.docx)로 변환해 내보낸다. 빠진 내용은 완료 안내에서 알린다.
+    id: 'file:export-docx',
+    label: t('command.file.exportDocx.label'),
+    canExecute: (ctx) => ctx.hasDocument,
+    async execute(services) {
+      await exportDocxFile(services);
     },
   },
   {

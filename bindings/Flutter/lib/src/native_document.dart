@@ -587,6 +587,29 @@ class NativeDocument {
     NativeDocumentInfo? expected,
   ]) => _request(operation, fields, expected);
 
+  /// Runs a dialog command only at the captured, settled editor selection.
+  Future<Map<String, Object?>> executeCommandAtSelection(
+    Map<String, Object?> command,
+    NativeDocumentInfo expected,
+  ) {
+    final selection = expected.selection;
+    if (selection == null || expected.compositionId != null) {
+      throw const NativeCallException(
+        'staleSelection',
+        'A settled editor selection is required.',
+      );
+    }
+    final captured = jsonEncode(selection);
+    return _request(
+      'executeCommand',
+      {'command': command},
+      expected,
+      stillCurrent: () =>
+          _info?.compositionId == null &&
+          jsonEncode(_info?.selection) == captured,
+    );
+  }
+
   /// Check the displayed selection and gesture at FIFO dispatch, including
   /// selection-only changes which retain the document revision.
   Future<Map<String, Object?>> setSelectionIfCurrent(

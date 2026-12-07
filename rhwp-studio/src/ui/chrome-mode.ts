@@ -37,6 +37,7 @@ export const EMBED_HIDDEN_FILE_COMMAND_IDS: readonly string[] = [
   'file:save-as-hwpx',
   'file:export-html',
   'file:export-doc',
+  'file:export-docx',
   'file:print-to-pdf',
   'file:print',
 ];

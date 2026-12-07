@@ -15,8 +15,8 @@
     "test:e2e": "node e2e/run.mjs"
   },
   "devDependencies": {
-    "puppeteer": "^25.19.0",
+    "puppeteer": "^26.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.1"
   }
 }

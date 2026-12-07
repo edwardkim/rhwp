@@ -1,0 +1,133 @@
+{
+  "candidate": "a30f253552a672f3636ba2175fa358de1ae96658",
+  "edits": {
+    "hwp": {
+      "base": {
+        "before": {
+          "format": "hwp5",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 1
+        },
+        "once": {
+          "format": "hwp5",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 2
+        },
+        "twice": {
+          "format": "hwp5",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 2
+        },
+        "changed_text": [
+          {
+            "page": 0,
+            "text": "새 첫 문단\n원래 구역의 첫 문단"
+          }
+        ],
+        "cross_format_verify": {
+          "diffCount": 0,
+          "identical": true
+        }
+      },
+      "candidate": {
+        "before": {
+          "format": "hwp5",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 1
+        },
+        "once": {
+          "format": "hwp5",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 2
+        },
+        "twice": {
+          "format": "hwp5",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 2
+        },
+        "changed_text": [
+          {
+            "page": 0,
+            "text": "새 첫 문단\n원래 구역의 첫 문단"
+          }
+        ],
+        "cross_format_verify": {
+          "diffCount": 0,
+          "identical": true
+        }
+      }
+    },
+    "hwpx": {
+      "base": {
+        "before": {
+          "format": "hwpx",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 1
+        },
+        "once": {
+          "format": "hwpx",
+          "pageCount": 2,
+          "sections": 1,
+          "paraCount": 2
+        },
+        "twice": {
+          "format": "hwpx",
+          "pageCount": 2,
+          "sections": 1,
+          "paraCount": 2
+        },
+        "changed_text": [
+          {
+            "page": 0,
+            "text": "새 첫 문단"
+          },
+          {
+            "page": 1,
+            "text": "원래 구역의 첫 문단"
+          }
+        ],
+        "cross_format_verify": {
+          "diffCount": 2,
+          "identical": false
+        }
+      },
+      "candidate": {
+        "before": {
+          "format": "hwpx",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 1
+        },
+        "once": {
+          "format": "hwpx",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 2
+        },
+        "twice": {
+          "format": "hwpx",
+          "pageCount": 1,
+          "sections": 1,
+          "paraCount": 2
+        },
+        "changed_text": [
+          {
+            "page": 0,
+            "text": "새 첫 문단\n원래 구역의 첫 문단"
+          }
+        ],
+        "cross_format_verify": {
+          "diffCount": 0,
+          "identical": true
+        }
+      }
+    }
+  }
+}
