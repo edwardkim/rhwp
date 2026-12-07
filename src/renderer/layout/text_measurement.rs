@@ -2632,13 +2632,24 @@ fn measure_scalar_advance<'a>(
                         && is_fullwidth_symbol(c)
                         && kopub_cjk_symbol_units(family, c).is_none()
                 }));
+        // 농업직업교육 보고서의 한컴 2020 Print는 한양중고딕에 없는
+        // 아래 따옴표만 돋움으로 찍고, 해당 프로그램의 299/1024em을 쓴다.
+        // 명시한 공급 체인을 사용하되 실제 주 프로그램이 가진 글리프는 보존한다.
+        let junggothic_low_quote_uses_dotum = c == '\u{201A}'
+            && source_hft
+            && original_glyph_face.is_some_and(|face| face == "한양중고딕")
+            && style.glyph_fallback_advance_explicit
+            && !style
+                .native_otf_metrics
+                .as_ref()
+                .is_some_and(|font| font.primary_has_glyph(c) == Some(true));
         // DB가 수집하지 않은 구간은 glyph 부재의 증거가 아니다. 확인한 프로그램의
         // cmap이 실제 결측을 입증한 경우만 다음 face로 측정한다. 나머지는 기존
         // backend 보충 측정에 남긴다. 선택기가 같은 regular 프로그램으로 faux bold를
         // 해소한 경우만 그 cmap을 소비하며, 다른 weight/style 프로그램의 부재는 추정하지 않는다.
         // 합성 좁은 기호 overlay의 폭 hit는 실제 glyph 공급의 증거가 아니다.
         // cmap 결측이 확인되면 paint와 같은 선언 공급자의 자연 전진을 우선한다.
-        if verified_primary_missing
+        let verified_fallback_can_advance = verified_primary_missing
             && !c.is_whitespace()
             && !style.hft_hangul_face
             && !style.hft_fullwidth_dot
@@ -2650,13 +2661,18 @@ fn measure_scalar_advance<'a>(
                 || verified_named_primary_missing
                 || style.glyph_fallback_advance_explicit
                 || latin.is_some()
-                || latin.map_or(style.font_metric_trusted, |l| l.font_metric_trusted))
-        {
+                || latin.map_or(style.font_metric_trusted, |l| l.font_metric_trusted));
+        if verified_fallback_can_advance || junggothic_low_quote_uses_dotum {
             let paint_family = crate::renderer::render_font_family_chain_for_weight(
                 display_family,
                 style.is_visually_bold(),
             );
             for family in paint_family.split(',').skip(1).map(str::trim) {
+                if junggothic_low_quote_uses_dotum
+                    && !matches!(css_primary_face(family), "Dotum" | "돋움")
+                {
+                    continue;
+                }
                 let fallback = measure_char_width_embedded_decision_for_font(
                     family,
                     style.bold,

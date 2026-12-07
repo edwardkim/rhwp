@@ -128,6 +128,12 @@ fn mbatang_print_missing_glyph(ch: char) -> bool {
 }
 
 pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
+    // gulim.ttc 4b9ac63e…226 제2 face의 cmap에 quotesinglbase가 있다.
+    if (metric.name, metric.em_size, metric.bold, metric.italic, ch)
+        == ("Dotum", 1024, false, false, '\u{201A}')
+    {
+        return Some(true);
+    }
     if mbatang_print_missing_glyph(ch) && !metric.bold && !metric.italic {
         match (metric.name, metric.em_size) {
             ("MBatang", 1000) => return Some(false),

@@ -710,6 +710,45 @@ fn report_mdotum_heading_uses_the_declared_latin_parentheses() {
     assert_ne!(source('농'), source('5'));
 }
 
+/// 고정형: 한컴 2020 Print 438쪽에서 돋움 아래 따옴표와 다음 공백 뒤의 첫 음절 원점.
+#[test]
+fn report_dotum_low_quote_preserves_the_following_text_origin() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+
+    fn following_text(node: &RenderNode) -> Option<f64> {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.para_index == Some(3496) && run.text.starts_with("수업료") {
+                return Some(node.bbox.x);
+            }
+        }
+        node.children.iter().find_map(following_text)
+    }
+
+    let env = serde_json::json!({
+        "id": "report-dotum-low-quote",
+        "substitutions": {"돋움": "Dotum", "한양중고딕": "HY Junggothic"},
+        "selectedPrograms": {"돋움": {
+            "family": "Dotum", "query": "돋움", "programId": "c3".repeat(32),
+            "collectionFace": true, "trueType": true, "openTypeCff": false
+        }},
+        "documentGlyphFallbacks": [
+            {"languageSlot": 1, "fontId": 14, "source": "한양중고딕", "faces": ["Dotum"]}
+        ],
+        "trueTypeFaces": ["Dotum"],
+        "preserveSourceMetrics": true
+    });
+    let mut core = open(REPORT);
+    core.set_hangul2024_compat(false);
+    core.set_font_environment(Some(FontEnvironment::from_json(&env.to_string()).unwrap()))
+        .unwrap();
+    let tree = core.build_page_render_tree(437).unwrap();
+    let origin = following_text(&tree.root).expect("438쪽 등록금 범위의 수업료");
+    assert!(
+        (origin - 279.36).abs() < TOLERANCE_PX,
+        "수업료 x={origin}px"
+    );
+}
+
 /// 관계형: 248쪽 제목의 바탕체 결측 기호는 한컴바탕의 좁은 전진을 사용한다.
 #[test]
 fn report_title_one_dot_leader_uses_supplier_advance() {
