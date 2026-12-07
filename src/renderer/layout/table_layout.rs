@@ -6101,9 +6101,7 @@ impl LayoutEngine {
                 .table_text_reflowed(table)
         {
             if let Some(rows) = crate::renderer::float_placement::stored_complete_row_frame_heights(
-                table,
-                styles,
-                true,
+                table, styles, true,
             )
             .or_else(|| {
                 crate::renderer::float_placement::stored_plain_object_row_frame_heights(table)
