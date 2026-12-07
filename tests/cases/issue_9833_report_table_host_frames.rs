@@ -313,6 +313,62 @@ fn report_latin_print_fallback_keeps_the_heading_origins() {
     }
 }
 
+/// 관계형: 독립 한컴 2020 Print에서 확인한 기호는 같은 굴림 영문 슬롯을 쓴다.
+#[test]
+fn report_print_punctuation_uses_its_declared_gulim_latin_slot() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+
+    fn collect_families<'a>(node: &'a RenderNode, ch: char, families: &mut Vec<&'a str>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            families.extend(run.text.matches(ch).map(|_| run.style.font_family.as_str()));
+        }
+        for child in &node.children {
+            collect_families(child, ch, families);
+        }
+    }
+
+    let mut core = open(REPORT);
+    core.set_hangul2024_compat(false);
+    let environment = serde_json::json!({
+        "id": "agri-report-print-symbols",
+        "substitutions": {},
+        "preserveSourceMetrics": true,
+        "trueTypeFaces": ["Gulim"],
+        "documentSubstitutions": [{
+            "languageSlot": 1,
+            "fontId": 13,
+            "source": "한양신명조",
+            "target": "Gulim",
+            "query": "Gulim",
+            "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        }]
+    });
+    core.set_font_environment(Some(
+        FontEnvironment::from_json(&environment.to_string()).unwrap(),
+    ))
+    .unwrap();
+
+    for (page, ch, count) in [(81, '～', 2), (234, '◦', 3), (607, '–', 1)] {
+        let tree = core.build_page_render_tree(page - 1).unwrap();
+        let mut families = Vec::new();
+        collect_families(&tree.root, ch, &mut families);
+        assert_eq!(families.len(), count, "{page}쪽 {ch} 개수");
+        assert!(
+            families
+                .iter()
+                .all(|family| family.split(',').next() == Some("Gulim")),
+            "{page}쪽 {ch}는 굴림 영문 프로그램을 사용해야 함 {families:?}"
+        );
+    }
+
+    // 영문 슬롯이 Times New Roman인 대조에서 한양신명조 기호 슬롯은 유지한다.
+    let tree = core.build_page_render_tree(423).unwrap();
+    let mut families = Vec::new();
+    collect_families(&tree.root, '～', &mut families);
+    assert!(!families.is_empty());
+    assert!(families.iter().all(|family| !family.starts_with("Gulim")));
+}
+
 #[test]
 fn report_browser_cff_does_not_add_print_tracking_to_its_ascii_glyphs() {
     use rhwp::renderer::{
