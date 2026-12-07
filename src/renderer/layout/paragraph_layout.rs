@@ -4576,6 +4576,30 @@ impl LayoutEngine {
         } else {
             line_height * 0.8
         };
+        // 저장 머리말의 한 줄에 표만 있고 표가 줄 높이에 영향을 주지 않으면
+        // 저장 기준선에 표 높이의 85% 지점을 맞춘다. 한/글 2020에서 같은
+        // 1행 표의 호스트 줄을 1000→1400 HU로 바꾸면 괘선과 글자가 함께 내려간다.
+        let header_table_baseline = match (para.controls.as_slice(), para.line_segs.as_slice()) {
+            ([Control::Table(table)], [line])
+                if matches!(col_node.node_type, RenderNodeType::Header)
+                    && self.profile.get().hwp5_stored_pagination_layout()
+                    && para.text.is_empty()
+                    && !para.stored_text_partition_is_dirty()
+                    && table.common.treat_as_char
+                    && !table.common.affect_line_spacing
+                    && table.row_count == 1
+                    && table.caption.is_none()
+                    && table.outer_margin_top == 0
+                    && table.outer_margin_bottom == 0
+                    && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                        == 0
+                    && line.baseline_distance > 0
+                    && line.baseline_distance <= line.line_height =>
+            {
+                Some(hwpunit_to_px(line.baseline_distance, self.dpi))
+            }
+            _ => None,
+        };
         // 텍스트 줄(표 아래) 전용 메트릭: 표 줄이 아닌 seg 가 있으면 사용
         let text_line_baseline = if let Some(ls) = text_seg {
             ensure_min_baseline(
@@ -5114,7 +5138,9 @@ impl LayoutEngine {
                 let line_owner = (!table_wrapped)
                     .then(|| self.tac_line_owner_frame(para, &inline_tables, *ctrl_idx))
                     .flatten();
-                let tbl_y = stored_outer_top
+                let tbl_y = header_table_baseline
+                    .map(|baseline| current_y + (baseline - tbl_h * 0.85).max(0.0))
+                    .or(stored_outer_top)
                     .or_else(|| {
                         line_owner.map(|(owner_h, owner_om_top)| {
                             super::stored_tac_frame::companion_table_top(

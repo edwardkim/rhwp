@@ -169,6 +169,28 @@ fn report_page_count_matches_hancom_print() {
 }
 
 #[test]
+fn report_header_table_uses_the_saved_line_baseline() {
+    let core = open(REPORT);
+    let tree = core.build_page_render_tree(254).expect("255쪽");
+    let header = tree
+        .root
+        .children
+        .iter()
+        .find(|node| matches!(node.node_type, RenderNodeType::Header))
+        .expect("머리말");
+    let table = header
+        .children
+        .iter()
+        .find(|node| matches!(node.node_type, RenderNodeType::Table(_)))
+        .expect("머리말의 한 줄 표");
+
+    // 한/글 2020 Print에서는 표와 셀 글자가 함께 내려간다. 호스트 935 HU와
+    // 표 850 HU의 기준선 차이를 머리말 원점에서 한 번 반영한다.
+    let offset = table.bbox.y - header.bbox.y;
+    assert!((offset - px(935 - 850)).abs() < 0.16, "표 원점 {offset}px");
+}
+
+#[test]
 fn report_group_textbox_footnote_stays_on_the_title_page() {
     fn collect_text(node: &RenderNode, text: &mut String) {
         if let RenderNodeType::TextRun(run) = &node.node_type {
