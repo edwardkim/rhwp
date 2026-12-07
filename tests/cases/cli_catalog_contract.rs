@@ -8,6 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::{Command, Output};
 
+// 파생 suite에서 cli_json_contract와 함께 수집되어도 독립 경로의 catalog 계약을 확인한다.
+#[allow(clippy::duplicate_mod)]
 #[path = "../../src/cli/catalog.rs"]
 mod catalog;
 

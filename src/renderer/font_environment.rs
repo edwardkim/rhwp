@@ -63,10 +63,15 @@ pub struct FontEnvironment {
 pub struct FontProgramIdentity {
     digest: [u8; 32],
     standalone_resource: bool,
+    browser_local: bool,
 }
 crate::storage::clone_copy!(FontProgramIdentity);
 
 impl FontProgramIdentity {
+    pub(crate) fn is_browser_local(self) -> bool {
+        self.browser_local
+    }
+
     pub(crate) fn matches(
         &self,
         source_digest: &[u8; 32],
@@ -1118,9 +1123,9 @@ impl FontEnvironment {
                     .get(source)
                     .map(|program| program.program_id.as_str())
             })?;
-        let (id, standalone_resource) = id
-            .strip_prefix("sweep-")
-            .map_or((id, false), |digest| (digest, true));
+        let browser_local = id.strip_prefix("browser-local-");
+        let standalone = browser_local.or_else(|| id.strip_prefix("sweep-"));
+        let id = standalone.unwrap_or(id);
         if id.len() != 64 {
             return None;
         }
@@ -1130,7 +1135,8 @@ impl FontEnvironment {
         }
         Some(FontProgramIdentity {
             digest,
-            standalone_resource,
+            standalone_resource: standalone.is_some(),
+            browser_local: browser_local.is_some(),
         })
     }
 

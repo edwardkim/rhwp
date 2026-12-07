@@ -1,0 +1,146 @@
+{
+  "pr": 9986,
+  "source": "7ff86eff42617307bb53b4cef46d6fea0be4ad6e",
+  "document_pages": 15,
+  "settings": {
+    "dpi": 96,
+    "layout_generation": "2024",
+    "profile": "print",
+    "backend": "native-skia",
+    "input_sha256": "78a31bff3d3232000f91f2934f39233b0912a63a39da87fc683a68b289bd8e4c",
+    "pdf_sha256": "4747b6df3c9fac630cc3ea28e62a795958d60f8bee3043f28205605f0c2d4369",
+    "threshold": 32,
+    "visual_sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+    "png_exporter_sha256": "57f6a3ef8b3563edbb7865a295cfb7c693e3831facaf2e212c1d17a48056e4b3",
+    "pdf_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+    "pdf_rasterizer_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0",
+    "pdf_raster_script_sha256": "07c52ba9c3bf83d0d8554ea73e22ee441dc79b4009fcd1a130bad00d25f56030",
+    "font_environment_sha256": null,
+    "font_supply_mode": "direct-font-programs",
+    "font_program_sha256": [
+      "cad552553cf2a75afca01955751aaa115e2a64fd6c6eea42e1fbd236630b7e0a",
+      "6c4a4b643461def5411e0217b74a625dcf2fb681252ef5da1db0af4eae80aa7e",
+      "161b859efd20c69ddebb23012a49f4f2030d56a0c1b9bcfd4df753217ce3e358",
+      "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599",
+      "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab",
+      "820d3212f688b546a327ea43a7202e3379cdbbd767ebac9753997e3f3d285171",
+      "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5",
+      "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831",
+      "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002",
+      "49dd1ef0caa6989a7dd95b484fdd052cbc846f6514c0c08421ed03a6cb1669cc",
+      "c5d544769d832477d48b7318222b9c3c2eced25455f7ba9acb23060dcecac104",
+      "0d355f9766ffd1c7ec7648260611ddea9e12ea3c610423e552d52b921fc0f29f",
+      "1d0437906d52e96af36943008f144ad74d6e994493df3a4210a9761e077ea898",
+      "5b0b9fa5f3ba2f7b2e3576c6c2e2f2a7a92f68c98f8270e10791ceb363ce1e51",
+      "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05",
+      "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0",
+      "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226",
+      "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+      "a541834fb9cdde9bd6d2c3ff1565cb0bb5ccf7a15e4e9daf2cb58d9b1cf282aa",
+      "a7217a2e590c86141bddadc74a2bcdff2efe210db48469a77a749e0446d91ea9",
+      "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d",
+      "8e14668bbae03f78ed668dbe3261218881960dcd9fb80ad6c1d1dfb4226a57c3",
+      "d0e722b91ffd5391cc2e7d6e976f274d5aee9fe0b8d0fedfffe093763e695cde",
+      "99f0af2d1941707fecda23da38bafbed5144a73a3720d773c05b9d4c445920ed",
+      "a3f57b4cb4292977479c1511b52997daadaf04c37f180ff05ab152c4d12ccaf5",
+      "c6fc079008e92419dc46f86a3a77b5e131cd717da9cd132d6f628453f7d33ce8",
+      "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f",
+      "5277e990b1d956cebe9ab722af163be67e3c1386359de78096800285a308e6f0",
+      "c31bfab2e19969cc91a0b6f84e5848d10f1948ee374809049ec0e2a439897042",
+      "b6e5c595d3b8986aa31830c228cdf30abefcb182bcfe1c016f464fd8395679b0",
+      "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+      "36188d18bd11b51746401d4f72aad912a97ad11f7ebeed3c7a7e9ff28b8c4899",
+      "229f3fe5a5bac5edaf47960cdb58ad74d2ed6f27da2883e2f333d7eb52206bf5",
+      "2011bfdfb46fa6e00489b96ff32e6eb4e8ac73208f8ee02607327dfc4fa2bf32",
+      "5afa75ee9c67f4d53e8181fa484332aebfc2af0273e1fe1bd4db8dd4dd72327f",
+      "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9",
+      "54bd19dfa7ff3c37d7184394263ab683c32953dd2e24cdc8c2bb0d6c714e9ae3",
+      "bb971d01e852991e2971677c54072d34583f5e8025fdfa09bc47d48393aade90",
+      "c41deae5ce6fbfa00dede0973d8536d627b39e03ffbea837512f5d0c7cb85d5a",
+      "7013e593050609fb9d3b83edb5459a32ca16ea8b476c16b8fe27e0229ab09633",
+      "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+    ],
+    "wasm_font_registration_sha256": null
+  },
+  "comparison": {
+    "expected_pages": 15,
+    "measured_pages": 15,
+    "missing": [],
+    "unexpected": [],
+    "minimum": "98.65",
+    "minimum_pages": [
+      1
+    ],
+    "exact_100": 11,
+    "below_98": [],
+    "declines": [],
+    "improvements": []
+  },
+  "submitted": {
+    "expected_pages": 15,
+    "measured_pages": 15,
+    "missing": [],
+    "unexpected": [],
+    "minimum": "98.65",
+    "minimum_pages": [
+      1
+    ],
+    "exact_100": 11,
+    "below_98": [],
+    "declines": [
+      [
+        1,
+        "98.69",
+        "98.65"
+      ]
+    ],
+    "improvements": []
+  },
+  "reference_kind": "matched_reproduction",
+  "panels": {
+    "8": {
+      "raw_percent": 100.0,
+      "pixel_match_percent": 98.93172,
+      "flags": [],
+      "image_provenance": "identical_to_whole_document_pngs",
+      "raw": {
+        "file": "raw-008.png",
+        "sha256": "d6b642c5b2ff0fdc3cbac3d218eb8f7363614cd43004c76a5f6b748b2fbc5a5a"
+      },
+      "pdf": {
+        "file": "pdf-008.png",
+        "sha256": "2d868f9edf8459c92c3697169b7898e26c089f7ac24012737f46dcbd9e781d99"
+      },
+      "review": {
+        "file": "review-008.png",
+        "sha256": "26347a8e566be86cf631df3797d6b55404cda85a1b0df12f1df76232e8ca4359"
+      },
+      "overlay": {
+        "file": "overlay-008.png",
+        "sha256": "d88401e387986f7c154b2801380d8f29840026cea47f9680a548c80f074dbc9b"
+      }
+    },
+    "9": {
+      "raw_percent": 100.0,
+      "pixel_match_percent": 99.31539,
+      "flags": [],
+      "image_provenance": "identical_to_whole_document_pngs",
+      "raw": {
+        "file": "raw-009.png",
+        "sha256": "5a9d1a2b37ed86f30269eb11bed5b3570107563431b292f1bbd66f988763eaaf"
+      },
+      "pdf": {
+        "file": "pdf-009.png",
+        "sha256": "3a5663e29acfffa117de24fefb4348c95590c8d1d8ae8de4879e0df478e5e771"
+      },
+      "review": {
+        "file": "review-009.png",
+        "sha256": "c87318276154cfcbee3eea263a0110fe8c0aee447de44b73b47586b4f82a4d40"
+      },
+      "overlay": {
+        "file": "overlay-009.png",
+        "sha256": "3a968aa0a809083cdc2dee728c37ab73d7b5cae0905ceaa07941d9c97ff2d4ef"
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+[
+  {
+    "pr": 9946,
+    "key": "agri-vocational",
+    "input": {
+      "path": "samples/issue9833/agri_vocational_education_report.hwp",
+      "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887"
+    },
+    "pdf": {
+      "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+      "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "609"
+    }
+  },
+  {
+    "pr": 9946,
+    "key": "employment-status",
+    "input": {
+      "path": "samples/issue9833/employment_status_0254.hwp",
+      "sha256": "34b8ecb5a131bfbebe6d75b2ce9db6c596b18844b1db40d13ed0160afbcdb737"
+    },
+    "pdf": {
+      "path": "pdf/issue9833/employment_status_0254-2020.pdf",
+      "sha256": "f2893e4c106b4400ac7b0226010b41542f985cb37a7cd2e5d1c3c82ab4558990",
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "32"
+    }
+  },
+  {
+    "pr": 9986,
+    "key": "origin-label",
+    "input": {
+      "path": "samples/issue9909_origin_label_decree_amendment.hwp",
+      "sha256": "847d9913a417d6716531d5521b09b27edf7cd0049fe2ad5b566ab5b94b636485"
+    },
+    "pdf": {
+      "path": "pdf/issue9909/origin_label_decree_amendment-2024.pdf",
+      "sha256": "251e33e6ac8ed811b32fcb790780a48a39b0ce2f46148813489c58ab5285dea3",
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "16"
+    }
+  },
+  {
+    "pr": 9986,
+    "key": "serious-accident",
+    "input": {
+      "path": "samples/issue9909_serious_accident_cases_2026_06.hwp",
+      "sha256": "78a31bff3d3232000f91f2934f39233b0912a63a39da87fc683a68b289bd8e4c"
+    },
+    "pdf": {
+      "path": "pdf/issue9909/serious_accident_cases_2026_06-2024.pdf",
+      "sha256": "4747b6df3c9fac630cc3ea28e62a795958d60f8bee3043f28205605f0c2d4369",
+      "Creator": "Hwp 2024 13.0.0.564",
+      "Producer": "Hancom PDF 1.3.0.404",
+      "Pages": "15"
+    }
+  },
+  {
+    "pr": 9994,
+    "key": "education-cost",
+    "input": {
+      "path": "samples/issue9960/education_cost_support_plan.hwpx",
+      "sha256": "a505d486c6fc6485a695b10c9a79c2b0c1c09516caced78ce904d33b1aac0969"
+    },
+    "pdf": {
+      "path": "pdf/issue9960/education_cost_support_plan-2020.pdf",
+      "sha256": "8a7c4554e1151da797a31ec13aad3b15c30d5e884b3059666d7622f79510a60d",
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "12"
+    }
+  },
+  {
+    "pr": 9994,
+    "key": "kps-ai",
+    "input": {
+      "path": "samples/kps-ai.hwp",
+      "sha256": "9b0fceb3d96956f27c893e15a72a1ad94f7ee005bd581381a1aadfcb1f57a7b9"
+    },
+    "pdf": {
+      "path": "pdf/issue9960/kps-ai-2020.pdf",
+      "sha256": "1724c40c3a53805cfea534175286a559538b7a58f77f2e27e39343dfc3c0af60",
+      "Creator": "Hwp 2020 11.0.0.9172",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "77"
+    }
+  },
+  {
+    "pr": 10015,
+    "key": "linked-info-press",
+    "input": {
+      "path": "samples/issue9987_linked_info_guide_press.hwp",
+      "sha256": "7d07a585156033178276af3696b6d648bd72ea65bf22fcaf148d2fc60a91afd3"
+    },
+    "pdf": {
+      "path": "pdf/issue9987/linked_info_guide_press-2024.pdf",
+      "sha256": "999d87bc246247936c2f1fe12aac26fbe64c3a9c904160a26195865f0fe695d8",
+      "Creator": "Hwp 2024 13.0.0.4225",
+      "Producer": "Hancom PDF 1.3.0.550",
+      "Pages": "4"
+    }
+  }
+]

@@ -16,6 +16,7 @@ use crate::model::footnote::{Endnote, Footnote, FootnoteShape};
 use crate::model::header_footer::HeaderFooterApply;
 use crate::model::page::{ColumnDef, PageDef};
 use crate::model::paragraph::Paragraph;
+use crate::model::shape::ShapeObject;
 
 /// 쪽 시작의 숨김 표식은 본문 점유가 아니다. 빈 컨트롤 호스트는 제외한다.
 pub(crate) fn page_starts_with_hidden_empty_lines(
@@ -921,6 +922,7 @@ pub enum FootnoteSource {
     ShapeTextBox {
         para_index: usize,
         shape_control_index: usize,
+        textbox_index: usize,
         tb_para_index: usize,
         tb_control_index: usize,
     },
@@ -963,16 +965,53 @@ impl crate::storage::CloneWithStorage for FootnoteSource {
             Self::ShapeTextBox {
                 para_index,
                 shape_control_index,
+                textbox_index,
                 tb_para_index,
                 tb_control_index,
             } => Ok(Self::ShapeTextBox {
                 para_index: crate::storage::try_clone(para_index, storage)?,
                 shape_control_index: crate::storage::try_clone(shape_control_index, storage)?,
+                textbox_index: *textbox_index,
                 tb_para_index: crate::storage::try_clone(tb_para_index, storage)?,
                 tb_control_index: crate::storage::try_clone(tb_control_index, storage)?,
             }),
         }
     }
+}
+
+/// 편집 주소와 같은 깊이 우선 글상자 번호로 도형 안 각주를 방문한다.
+pub(crate) fn visit_shape_textbox_footnotes<E>(
+    shape: &ShapeObject,
+    mut visit: impl FnMut(usize, usize, usize, &Footnote) -> Result<(), E>,
+) -> Result<(), E> {
+    fn visit_shape<E>(
+        shape: &ShapeObject,
+        next_textbox: &mut usize,
+        visit: &mut impl FnMut(usize, usize, usize, &Footnote) -> Result<(), E>,
+    ) -> Result<(), E> {
+        if let ShapeObject::Group(group) = shape {
+            for child in &group.children {
+                visit_shape(child, next_textbox, visit)?;
+            }
+        } else if let Some(text_box) = shape
+            .drawing()
+            .and_then(|drawing| drawing.text_box.as_ref())
+        {
+            let textbox_index = *next_textbox;
+            *next_textbox += 1;
+            for (para_index, para) in text_box.paragraphs.iter().enumerate() {
+                for (control_index, control) in para.controls.iter().enumerate() {
+                    if let Control::Footnote(note) = control {
+                        visit(textbox_index, para_index, control_index, note)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    let mut next_textbox = 0;
+    visit_shape(shape, &mut next_textbox, &mut visit)
 }
 
 impl FootnoteSource {
@@ -2066,11 +2105,13 @@ impl PaginationResult {
                             FootnoteSource::ShapeTextBox {
                                 para_index,
                                 shape_control_index,
+                                textbox_index,
                                 tb_para_index,
                                 tb_control_index,
                             } => FootnoteSource::ShapeTextBox {
                                 para_index: (*para_index as i64 + offset as i64).max(0) as usize,
                                 shape_control_index: *shape_control_index,
+                                textbox_index: *textbox_index,
                                 tb_para_index: *tb_para_index,
                                 tb_control_index: *tb_control_index,
                             },

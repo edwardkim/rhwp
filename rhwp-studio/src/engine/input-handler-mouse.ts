@@ -1620,8 +1620,8 @@ export function onContextMenu(this: any, e: MouseEvent): void {
     this.updateCaret();
     this.selectionRenderer.clear();
     items = [...items, { type: 'separator' },
-      { type: 'command', commandId: 'hyperlink:edit', label: '하이퍼링크 고치기...' },
-      { type: 'command', commandId: 'hyperlink:remove', label: '하이퍼링크 지우기' }];
+      { type: 'command', commandId: 'hyperlink:edit', label: t('menu.context.hyperlinkEdit') },
+      { type: 'command', commandId: 'hyperlink:remove' }];
     this.contextMenu.show(e.clientX, e.clientY, items);
     return;
   }
@@ -1633,8 +1633,8 @@ export function onContextMenu(this: any, e: MouseEvent): void {
       items = [
         ...items,
         { type: 'separator' },
-        { type: 'command', commandId: 'field:edit', label: '누름틀 고치기(E)...' },
-        { type: 'command', commandId: 'field:remove', label: '누름틀 지우기(J)' },
+        { type: 'command', commandId: 'field:edit' },
+        { type: 'command', commandId: 'field:remove' },
       ];
     }
   } catch { /* 무시 */ }

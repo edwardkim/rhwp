@@ -65,9 +65,37 @@ pub(crate) fn stored_owned_tac_line(
     let Control::Table(table) = para.controls.get(control_index)? else {
         return None;
     };
-    if !table.common.treat_as_char || table.caption.is_some() {
+    if !table.common.treat_as_char {
         return None;
     }
+    // 위·아래 캡션도 저장 줄이 캡션까지 포함한 개체 상자를 소유하면 같은 줄 계약이다
+    // (07362 193쪽: 위 캡션 표 줄 lh 54260 = 표 50878 + 캡션 3100 + 바깥 여백 282).
+    let caption_extent = match &table.caption {
+        None => 0,
+        Some(caption) => {
+            if !matches!(
+                caption.direction,
+                crate::model::shape::CaptionDirection::Top
+                    | crate::model::shape::CaptionDirection::Bottom
+            ) || caption.paragraphs.is_empty()
+                || caption.paragraphs.iter().any(|paragraph| {
+                    paragraph.stored_text_partition_is_dirty()
+                        || paragraph.cell_format_vpos_dirty
+                        || paragraph.line_segs.is_empty()
+                        || paragraph.line_segs.iter().any(|line| {
+                            line.line_height <= 0
+                                || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                        })
+                })
+            {
+                return None;
+            }
+            i64::from(crate::renderer::px_to_hwpunit(
+                caption_height_px(&table.caption, crate::renderer::DEFAULT_DPI),
+                crate::renderer::DEFAULT_DPI,
+            )) + i64::from(caption.spacing)
+        }
+    };
     let owner = control_line_seg_index(para, control_index)?;
     let line = para.line_segs.get(owner)?;
     let shares_line = para.controls.iter().enumerate().any(|(index, control)| {
@@ -84,7 +112,8 @@ pub(crate) fn stored_owned_tac_line(
         && i64::from(line.line_height)
             == i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
-                + i64::from(table.outer_margin_bottom))
+                + i64::from(table.outer_margin_bottom)
+                + caption_extent)
     .then_some((owner, line))
 }
 

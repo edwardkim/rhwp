@@ -32,7 +32,14 @@ pub(crate) fn restarted_tac_opening_before(
         || next.column_type != crate::model::paragraph::ColumnBreakType::None
         || !(next.controls.is_empty()
             || (matches!(next.controls.as_slice(), [Control::Table(_)])
-                && crate::renderer::composer::stored_first_tac_line(next).is_some()))
+                && crate::renderer::composer::stored_first_tac_line(next).is_some())
+            // [#9909] 글자처럼 취급하지 않는 표의 host 문단도 첫 저장 줄은 그 문단 자신의
+            // 위치다. 아래 정수 등식이 그 줄을 정확히 닫을 때만 같은 증거로 쓴다
+            // (issue-docs #1109 8쪽: 제목 TAC 표 vpos 74859 는 앞 쪽 값, 다음 자리차지 표의
+            // host 줄 3957 = 앞 간격 200 + 2957 + 600 + 다음 앞 간격 200. 한컴 2024 Print 는
+            // 같은 구조로 저장된 6쪽과 같은 위치에 둔다).
+            || matches!(next.controls.as_slice(), [Control::Table(table)]
+                if !table.common.treat_as_char))
         || !matches!(para.controls.as_slice(), [Control::Table(_)])
     {
         return None;

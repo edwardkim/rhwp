@@ -830,7 +830,51 @@ pub(super) fn try_place_stored_tac_paragraph(
         return false;
     }
     let source_frame = st.stored_tac_line_frame(para, paragraphs.get(para_idx + 1), styles);
-    if let Some(placement) = stored_tac::prepare_computed(
+    // A closed preceding object frame already owns its successor's leading
+    // spacing. The stored TAC plan must use that same origin for fit and paint.
+    let shared_spacing_before =
+        crate::renderer::float_placement::stored_frame_successor_shared_spacing_px(
+            &st.paragraph_float_placements,
+            para_idx,
+            fmt.spacing_before,
+            st.current_height,
+        );
+    let stored_plan = |st: &TypesetState| {
+        stored_tac::prepare(
+            para_idx,
+            para,
+            fmt,
+            measured_tables,
+            styles,
+            st.stored_tac_page(paragraphs),
+            shared_spacing_before,
+            para_idx
+                .checked_sub(1)
+                .and_then(|index| paragraphs.get(index)),
+            para_idx
+                .checked_sub(1)
+                .and_then(|index| paragraphs.get(index))
+                .and_then(|previous| styles.para_styles.get(previous.para_shape_id as usize))
+                .map_or(0.0, |shape| shape.spacing_after),
+            paragraphs.get(para_idx + 1),
+            paragraphs
+                .get(para_idx + 1)
+                .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                .map_or(0.0, |shape| shape.spacing_before),
+            styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .is_some_and(|style| style.page_break_before),
+            || st.available_height(),
+            source_frame,
+            dpi,
+        )
+    };
+    // HWP5 쪽·단 맨 위 저장 간격 경로는 일반 저장 TAC 계획이 같은 저장 원점에 표를 두지
+    // 못할 때만 쓴다. 같은 원점이면 일반 계획이 단 저장 축을 세운다(07966 250쪽: 뒤 글줄이
+    // 한/글 위치). 일반 계획이 위 간격을 버려 표를 끌어올리면 저장 간격 경로가 맞다(0254
+    // 5쪽: 위 간격 1500 + 표 70735 가 본문에 들고 뒤 줄 간격만 넘친다).
+    let computed = stored_tac::prepare_computed(
         para_idx,
         para,
         paragraphs.get(para_idx + 1),
@@ -845,10 +889,18 @@ pub(super) fn try_place_stored_tac_paragraph(
         || st.available_height(),
         source_frame,
         dpi,
-    ) {
+    )
+    .filter(|placement| {
+        placement.stored_page_origin.is_none()
+            || stored_plan(st)
+                .and_then(|plan| plan.control_origin(placement.control_index, dpi))
+                .is_none_or(|origin| (origin - placement.inline.y).abs() > 0.5)
+    });
+    if let Some(placement) = computed {
         // 합성 표 줄의 간격은 확정 끝에 이미 포함된다. 같은 끝점에서 좌표축을
         // 연결해 다음 문단의 lazy 역산이 그 간격을 다시 더하지 않게 한다.
         let rebase_line_origin = placement.rebase_line_origin;
+        let stored_page_origin = placement.stored_page_origin;
         let lazy_origin = para.line_segs.first().map(|seg| {
             seg.vertical_pos
                 .saturating_add(seg.line_height)
@@ -915,47 +967,17 @@ pub(super) fn try_place_stored_tac_paragraph(
             st.commit_deferred_table_anchor(para_idx, paragraphs, styles);
             st.record_vpos_lazy_origin(lazy_origin);
             st.mark_vpos_ladder_dirty();
+        } else if let Some(frame) = stored_page_origin {
+            // 저장 줄이 세운 단 축은 일반 저장 TAC 계획과 같은 방식으로 기록한다.
+            st.commit_deferred_table_anchor(para_idx, paragraphs, styles);
+            st.record_vpos_page_origin(Some(frame.source_origin_hu));
+            st.record_vpos_column_anchor(frame.column_anchor_y);
+            st.record_vpos_origin_provenance(true);
+            st.record_vpos_lazy_origin(None);
         }
         return true;
     }
-    // A closed preceding object frame already owns its successor's leading
-    // spacing. The stored TAC plan must use that same origin for fit and paint.
-    let shared_spacing_before =
-        crate::renderer::float_placement::stored_frame_successor_shared_spacing_px(
-            &st.paragraph_float_placements,
-            para_idx,
-            fmt.spacing_before,
-            st.current_height,
-        );
-    let Some(plan) = stored_tac::prepare(
-        para_idx,
-        para,
-        fmt,
-        measured_tables,
-        styles,
-        st.stored_tac_page(paragraphs),
-        shared_spacing_before,
-        para_idx
-            .checked_sub(1)
-            .and_then(|index| paragraphs.get(index)),
-        para_idx
-            .checked_sub(1)
-            .and_then(|index| paragraphs.get(index))
-            .and_then(|previous| styles.para_styles.get(previous.para_shape_id as usize))
-            .map_or(0.0, |shape| shape.spacing_after),
-        paragraphs.get(para_idx + 1),
-        paragraphs
-            .get(para_idx + 1)
-            .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
-            .map_or(0.0, |shape| shape.spacing_before),
-        styles
-            .para_styles
-            .get(para.para_shape_id as usize)
-            .is_some_and(|style| style.page_break_before),
-        || st.available_height(),
-        source_frame,
-        dpi,
-    ) else {
+    let Some(plan) = stored_plan(st) else {
         return false;
     };
     for line in &plan.lines {

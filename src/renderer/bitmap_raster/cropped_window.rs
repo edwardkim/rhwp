@@ -18,6 +18,7 @@ pub(super) struct CacheKey {
     pub(super) print: bool,
     pub(super) device_rect: [u64; 4],
     pub(super) source_window: Option<[u64; 4]>,
+    pub(super) linear_reduction: bool,
 }
 
 #[derive(Default)]
@@ -36,6 +37,7 @@ pub(super) fn prepare(
     height: u32,
     device_rect: [f64; 4],
     source_window: [f64; 4],
+    linear_reduction: bool,
 ) -> Option<Arc<Vec<u8>>> {
     let [sx, sy, sw, sh] = source_window;
     if width == 0
@@ -73,6 +75,7 @@ pub(super) fn prepare(
         print: true,
         device_rect: device_rect.map(f64::to_bits),
         source_window: Some(source_window.map(f64::to_bits)),
+        linear_reduction,
     };
     let cached = CACHE.with(|cache| cache.borrow().entries.get(&key).cloned());
     let png = match cached {
@@ -88,7 +91,12 @@ pub(super) fn prepare(
             if source.color().has_alpha() && source.to_rgba8().pixels().any(|p| p[3] != 255) {
                 return None;
             }
-            let result = opaque_window_downsample(&source.to_rgb8(), width, height, source_window);
+            let rgb = source.to_rgb8();
+            let result = if linear_reduction {
+                linear_window_downsample(&rgb, width, height, device_rect, source_window)?
+            } else {
+                opaque_window_downsample(&rgb, width, height, source_window)
+            };
             let mut output = Cursor::new(Vec::new());
             image::DynamicImage::ImageRgb8(result)
                 .write_to(&mut output, image::ImageFormat::Png)
@@ -110,6 +118,55 @@ pub(super) fn prepare(
         }
     };
     Some(png)
+}
+
+/// 축소율로 넓힌 선형 커널을 실제 장치 픽셀 중심에서 평가한다.
+fn linear_window_downsample(
+    source: &image::RgbImage,
+    width: u32,
+    height: u32,
+    device: [f64; 4],
+    window: [f64; 4],
+) -> Option<image::RgbImage> {
+    let weights = |origin: f64, extent: f64, start: f64, size: f64, count: u32| {
+        let radius = size / extent;
+        let first = start.floor() as u32;
+        let end = (start + size).ceil() as u32;
+        (0..count)
+            .map(|i| {
+                let center = start + (f64::from(i) + 0.5 - origin) * radius - 0.5;
+                let lo = ((center - radius).ceil() as u32).max(first);
+                let hi = ((center + radius).floor() as u32 + 1).min(end);
+                let mut span: Vec<_> = (lo..hi)
+                    .map(|px| (px, 1.0 - (f64::from(px) - center).abs() / radius))
+                    .collect();
+                let sum = span.iter().map(|(_, weight)| weight).sum::<f64>();
+                if sum <= 0.0 {
+                    return None;
+                }
+                for (_, weight) in &mut span {
+                    *weight /= sum;
+                }
+                Some(span)
+            })
+            .collect::<Option<Vec<_>>>()
+    };
+    let [dx, dy, dw, dh] = device;
+    let [sx, sy, sw, sh] = window;
+    let xs = weights(dx, dw, sx, sw, width)?;
+    let ys = weights(dy, dh, sy, sh, height)?;
+    Some(image::RgbImage::from_fn(width, height, |x, y| {
+        let mut sum = [0.0; 3];
+        for &(iy, wy) in &ys[y as usize] {
+            for &(ix, wx) in &xs[x as usize] {
+                let pixel = source.get_pixel(ix, iy);
+                for channel in 0..3 {
+                    sum[channel] += f64::from(pixel[channel]) * wx * wy;
+                }
+            }
+        }
+        image::Rgb(sum.map(|value| value.round() as u8))
+    }))
 }
 
 /// 원본 창의 소수 경계를 두 축에 그대로 투영한다. 창 밖 픽셀은 평균에 넣지 않는다.

@@ -2183,9 +2183,15 @@ fn measure_scalar_advance<'a>(
         .flatten();
     let ratio = latin.map_or(ratio, |l| if l.ratio > 0.0 { l.ratio } else { 1.0 });
     let letter_spacing = latin.map_or(style.letter_spacing, |l| l.letter_spacing);
-    if cluster_len[i] == 0 {
+    // 결합 원의 획은 원점 주위에 그대로 그리고 전진은 소비하지 않는다.
+    // 한/글 2020 Print의 단독 표 표시도 셀 가운데에 폭 0으로 배치한다.
+    if cluster_len[i] == 0 || c == '\u{20DD}' {
         return CharWidthDecision {
-            width_source: "clusterContinuation",
+            width_source: if cluster_len[i] == 0 {
+                "clusterContinuation"
+            } else {
+                "combiningEnclosingCircle"
+            },
             measurement_character: None,
             base_width_px: 0.0,
             final_width_px: 0.0,
@@ -2626,13 +2632,24 @@ fn measure_scalar_advance<'a>(
                         && is_fullwidth_symbol(c)
                         && kopub_cjk_symbol_units(family, c).is_none()
                 }));
+        // 농업직업교육 보고서의 한컴 2020 Print는 한양중고딕에 없는
+        // 아래 따옴표만 돋움으로 찍고, 해당 프로그램의 299/1024em을 쓴다.
+        // 명시한 공급 체인을 사용하되 실제 주 프로그램이 가진 글리프는 보존한다.
+        let junggothic_low_quote_uses_dotum = c == '\u{201A}'
+            && source_hft
+            && original_glyph_face.is_some_and(|face| face == "한양중고딕")
+            && style.glyph_fallback_advance_explicit
+            && !style
+                .native_otf_metrics
+                .as_ref()
+                .is_some_and(|font| font.primary_has_glyph(c) == Some(true));
         // DB가 수집하지 않은 구간은 glyph 부재의 증거가 아니다. 확인한 프로그램의
         // cmap이 실제 결측을 입증한 경우만 다음 face로 측정한다. 나머지는 기존
         // backend 보충 측정에 남긴다. 선택기가 같은 regular 프로그램으로 faux bold를
         // 해소한 경우만 그 cmap을 소비하며, 다른 weight/style 프로그램의 부재는 추정하지 않는다.
         // 합성 좁은 기호 overlay의 폭 hit는 실제 glyph 공급의 증거가 아니다.
         // cmap 결측이 확인되면 paint와 같은 선언 공급자의 자연 전진을 우선한다.
-        if verified_primary_missing
+        let verified_fallback_can_advance = verified_primary_missing
             && !c.is_whitespace()
             && !style.hft_hangul_face
             && !style.hft_fullwidth_dot
@@ -2644,13 +2661,18 @@ fn measure_scalar_advance<'a>(
                 || verified_named_primary_missing
                 || style.glyph_fallback_advance_explicit
                 || latin.is_some()
-                || latin.map_or(style.font_metric_trusted, |l| l.font_metric_trusted))
-        {
+                || latin.map_or(style.font_metric_trusted, |l| l.font_metric_trusted));
+        if verified_fallback_can_advance || junggothic_low_quote_uses_dotum {
             let paint_family = crate::renderer::render_font_family_chain_for_weight(
                 display_family,
                 style.is_visually_bold(),
             );
             for family in paint_family.split(',').skip(1).map(str::trim) {
+                if junggothic_low_quote_uses_dotum
+                    && !matches!(css_primary_face(family), "Dotum" | "돋움")
+                {
+                    continue;
+                }
                 let fallback = measure_char_width_embedded_decision_for_font(
                     family,
                     style.bold,
@@ -2881,19 +2903,30 @@ fn measure_scalar_advance<'a>(
     } else {
         None
     };
-    // 등록된 원본 TrueType의 자연 전진은 폭 표가 없는 추정 글리프에만 쓴다.
-    // 확인된 원본 폭, HFT 계약, 공백·대시 규칙은 바꾸지 않는다.
+    // 명시한 TrueType 프로그램의 한글 음절은 실제 글꼴의 전진 계약을 쓴다.
+    // 고정폭 글꼴은 전각 격자를, 비례폭 글꼴은 음절별 hmtx를 사용한다.
+    let selected_hangul_advance = style.natural_program_metrics
+        && !verified_source_advance
+        && ('\u{AC00}'..='\u{D7A3}').contains(&c);
+    // 일반 설정에서는 내장 폭 표를 보존하고, 추정 폭만 확인된 프로그램으로 대체한다.
     let ttf_advance = if (source_ttf
         || otf_metrics.is_some_and(|font| font.uses_original_truetype()))
         && cluster_len[i] <= 1
         && !dash_leader
         && !c.is_whitespace()
         && !c.is_control()
-        && matches!(
-            width_source,
-            "heuristicHalfwidth" | "heuristicNarrow" | "heuristicFullwidth"
-        ) {
-        otf_metrics.and_then(|font| font.source_ttf_advance_em(c))
+        && (selected_hangul_advance
+            || matches!(
+                width_source,
+                "heuristicHalfwidth" | "heuristicNarrow" | "heuristicFullwidth"
+            )) {
+        otf_metrics.and_then(|font| {
+            if selected_hangul_advance {
+                font.selected_ttf_hangul_advance_em(c)
+            } else {
+                font.source_ttf_advance_em(c)
+            }
+        })
     } else {
         None
     };
@@ -2938,8 +2971,33 @@ fn measure_scalar_advance<'a>(
     // 독립 Print의 반각 이중선처럼 같은 run 안에서도 공급 프로그램이 다르면
     // 본문용 굵기 자간을 빌리지 않는다. 준비된 원 PUA 프로그램·본문 글리프와
     // 리터럴 Unicode 문자는 기존의 자기 프로그램 계약을 유지한다.
+    // 원래 슬롯의 전진폭을 유지하는 한양신명조→굴림 대체 Print에서는 굵게를
+    // 윤곽에만 반영한다. 같은 sample16 원본을 두 환경에서 인쇄하면 굴림 CID
+    // 숫자와 원본 Type3 숫자로 갈리므로, 선택된 프로그램을 기준으로 구분한다.
+    let hanyang_ascii_ink = c.is_ascii_graphic()
+        && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+            slot.metric_font_family.as_deref()
+        }) == Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE);
+    let hanyang_gulim_ascii_ink = hanyang_ascii_ink
+        && css_primary_face(latin.map_or(&style.font_family, |slot| &slot.font_family)) == "Gulim";
+    // 브라우저가 선언한 원 family의 실제 CFF가 한양신명조 영문 글리프의
+    // 전진을 공급하면 보통체의 hmtx에 인쇄용 HFT 굵기 전진을 다시 더하지 않는다.
+    // 선택한 글꼴과 실제 글리프 공급자의 해시가 일치해야 한다.
+    let browser_hanyang_cff_ascii_ink = hanyang_ascii_ink
+        && !style.source_hwp3_hft_bold
+        && otf_advance.is_some()
+        && latin
+            .map_or(style.selected_primary_font_program, |slot| {
+                slot.selected_primary_font_program
+            })
+            .filter(|identity| identity.is_browser_local())
+            .is_some_and(|identity| {
+                otf_metrics.is_some_and(|font| font.glyph_program_matches(c, &identity))
+            });
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
+        && !hanyang_gulim_ascii_ink
+        && !browser_hanyang_cff_ascii_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
             style, latin, c,
         );

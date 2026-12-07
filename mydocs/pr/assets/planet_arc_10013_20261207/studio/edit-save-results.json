@@ -1,0 +1,470 @@
+[
+  {
+    "key": "10017-hwp",
+    "ext": "hwp",
+    "cycle": 1,
+    "result": {
+      "innerSize": 3,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 2,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10017-hwp",
+    "ext": "hwp",
+    "cycle": 2,
+    "result": {
+      "innerSize": 3,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 2,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10017-hwp",
+    "ext": "hwpx",
+    "cycle": 1,
+    "result": {
+      "innerSize": 3,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 2,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10017-hwp",
+    "ext": "hwpx",
+    "cycle": 2,
+    "result": {
+      "innerSize": 3,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 2,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10017-hwpx",
+    "ext": "hwp",
+    "cycle": 1,
+    "result": {
+      "innerSize": 3,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 2,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10017-hwpx",
+    "ext": "hwp",
+    "cycle": 2,
+    "result": {
+      "innerSize": 3,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 2,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10017-hwpx",
+    "ext": "hwpx",
+    "cycle": 1,
+    "result": {
+      "innerSize": 3,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 2,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10017-hwpx",
+    "ext": "hwpx",
+    "cycle": 2,
+    "result": {
+      "innerSize": 3,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 2,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10018-ruby",
+    "ext": "hwp",
+    "cycle": 1,
+    "result": {
+      "below": false,
+      "kind": "ruby",
+      "mainText": "漢",
+      "rubyText": "한",
+      "styleId": null
+    }
+  },
+  {
+    "key": "10018-ruby",
+    "ext": "hwp",
+    "cycle": 2,
+    "result": {
+      "below": false,
+      "kind": "ruby",
+      "mainText": "漢",
+      "rubyText": "한",
+      "styleId": null
+    }
+  },
+  {
+    "key": "10018-ruby",
+    "ext": "hwpx",
+    "cycle": 1,
+    "result": {
+      "below": false,
+      "kind": "ruby",
+      "mainText": "漢",
+      "rubyText": "한",
+      "styleId": null
+    }
+  },
+  {
+    "key": "10018-ruby",
+    "ext": "hwpx",
+    "cycle": 2,
+    "result": {
+      "below": false,
+      "kind": "ruby",
+      "mainText": "漢",
+      "rubyText": "한",
+      "styleId": null
+    }
+  },
+  {
+    "key": "10018-overlap",
+    "ext": "hwp",
+    "cycle": 1,
+    "result": {
+      "innerSize": 0,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 1,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10018-overlap",
+    "ext": "hwp",
+    "cycle": 2,
+    "result": {
+      "innerSize": 0,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 1,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10018-overlap",
+    "ext": "hwpx",
+    "cycle": 1,
+    "result": {
+      "innerSize": 0,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 1,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10018-overlap",
+    "ext": "hwpx",
+    "cycle": 2,
+    "result": {
+      "innerSize": 0,
+      "kind": "overlap",
+      "overlap": false,
+      "shape": 1,
+      "text": "12"
+    }
+  },
+  {
+    "key": "10016",
+    "ext": "hwp",
+    "cycle": 1,
+    "result": {
+      "numbering": [
+        2,
+        3
+      ],
+      "bullet": 1,
+      "numbering_list": [
+        {
+          "id": 1,
+          "levelFormats": [
+            "^1.",
+            "^2.",
+            "^3)",
+            "^4)",
+            "(^5)",
+            "(^6)",
+            "^7",
+            "^8",
+            "",
+            ""
+          ],
+          "startNumber": 0
+        },
+        {
+          "id": 2,
+          "levelFormats": [
+            "^1.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "startNumber": 1
+        },
+        {
+          "id": 3,
+          "levelFormats": [
+            "^1.",
+            "^2.",
+            "^3.",
+            "^4.",
+            "^5.",
+            "^6.",
+            "^7.",
+            "^8.",
+            "^9.",
+            "^10."
+          ],
+          "startNumber": 1
+        }
+      ],
+      "bullet_list": [
+        {
+          "id": 1,
+          "char": "●",
+          "rawCode": 9679
+        }
+      ]
+    }
+  },
+  {
+    "key": "10016",
+    "ext": "hwp",
+    "cycle": 2,
+    "result": {
+      "numbering": [
+        2,
+        3
+      ],
+      "bullet": 1,
+      "numbering_list": [
+        {
+          "id": 1,
+          "levelFormats": [
+            "^1.",
+            "^2.",
+            "^3)",
+            "^4)",
+            "(^5)",
+            "(^6)",
+            "^7",
+            "^8",
+            "",
+            ""
+          ],
+          "startNumber": 0
+        },
+        {
+          "id": 2,
+          "levelFormats": [
+            "^1.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "startNumber": 1
+        },
+        {
+          "id": 3,
+          "levelFormats": [
+            "^1.",
+            "^2.",
+            "^3.",
+            "^4.",
+            "^5.",
+            "^6.",
+            "^7.",
+            "^8.",
+            "^9.",
+            "^10."
+          ],
+          "startNumber": 1
+        }
+      ],
+      "bullet_list": [
+        {
+          "id": 1,
+          "char": "●",
+          "rawCode": 9679
+        }
+      ]
+    }
+  },
+  {
+    "key": "10016",
+    "ext": "hwpx",
+    "cycle": 1,
+    "result": {
+      "numbering": [
+        2,
+        3
+      ],
+      "bullet": 1,
+      "numbering_list": [
+        {
+          "id": 1,
+          "levelFormats": [
+            "^1.",
+            "^2.",
+            "^3)",
+            "^4)",
+            "(^5)",
+            "(^6)",
+            "^7",
+            "^8",
+            "",
+            ""
+          ],
+          "startNumber": 0
+        },
+        {
+          "id": 2,
+          "levelFormats": [
+            "^1.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "startNumber": 1
+        },
+        {
+          "id": 3,
+          "levelFormats": [
+            "^1.",
+            "^2.",
+            "^3.",
+            "^4.",
+            "^5.",
+            "^6.",
+            "^7.",
+            "^8.",
+            "^9.",
+            "^10."
+          ],
+          "startNumber": 1
+        }
+      ],
+      "bullet_list": [
+        {
+          "id": 1,
+          "char": "●",
+          "rawCode": 9679
+        }
+      ]
+    }
+  },
+  {
+    "key": "10016",
+    "ext": "hwpx",
+    "cycle": 2,
+    "result": {
+      "numbering": [
+        2,
+        3
+      ],
+      "bullet": 1,
+      "numbering_list": [
+        {
+          "id": 1,
+          "levelFormats": [
+            "^1.",
+            "^2.",
+            "^3)",
+            "^4)",
+            "(^5)",
+            "(^6)",
+            "^7",
+            "^8",
+            "",
+            ""
+          ],
+          "startNumber": 0
+        },
+        {
+          "id": 2,
+          "levelFormats": [
+            "^1.",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "startNumber": 1
+        },
+        {
+          "id": 3,
+          "levelFormats": [
+            "^1.",
+            "^2.",
+            "^3.",
+            "^4.",
+            "^5.",
+            "^6.",
+            "^7.",
+            "^8.",
+            "^9.",
+            "^10."
+          ],
+          "startNumber": 1
+        }
+      ],
+      "bullet_list": [
+        {
+          "id": 1,
+          "char": "●",
+          "rawCode": 9679
+        }
+      ]
+    }
+  }
+]

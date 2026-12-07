@@ -1,0 +1,90 @@
+{
+  "accepted_at": "2026-12-08T03:25:31+09:00",
+  "code_commit": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+  "evidence_commit": "6b242929fd6329b58d0f9e435235c85246b9f7e1",
+  "previous_table_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e",
+  "table_sha256": "1d73dd452beb398f38f1625c4327a3d2a3be499210c1e80de8da221b0c00d556",
+  "previous_rows": 4046,
+  "added_rows": 1218,
+  "unchanged_previous_rows": 4046,
+  "datasets": [
+    {
+      "document_id": "1ee41a26e439ec23",
+      "logical_key": "agri-vocational",
+      "backend": "native",
+      "input": {
+        "path": "samples/issue9833/agri_vocational_education_report.hwp",
+        "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "bytes": 14737920
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+        "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "bytes": 11361638
+      },
+      "identity": {
+        "input_sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "reference_pdf_sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "compat": "2022",
+        "dpi": 96,
+        "profile": "print",
+        "metric": "silhouette_raw_match_percent",
+        "radius_px": 2
+      },
+      "page_count": 609,
+      "accepted_at": "2026-12-08T03:25:31+09:00",
+      "source": {
+        "pr": 9946,
+        "evidence_commit": "6b242929fd6329b58d0f9e435235c85246b9f7e1",
+        "code_commit": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+        "path": "mydocs/pr/assets/planet_arc_10013_20261207/claims/agri-vocational/native/silhouette.tsv",
+        "sha256": "34d53a852bac4f193fae0120e62f4b2f03869123cd1e68eed28e2257715efaee",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "동일 입력·독립 한컴 2020 Print·명시 글꼴 공급의 전쪽 TSV 두 자리 표시값",
+        "condition_evidence": "mydocs/pr/assets/planet_arc_10013_20261207/agri-protected-conditions.json",
+        "condition_evidence_sha256": "2d0fb1e1e87e5cb3055284457d69407c1221231f8f1d6da6a960ca0984900890"
+      },
+      "minimum_display": "99.28"
+    },
+    {
+      "document_id": "1ee41a26e439ec23",
+      "logical_key": "agri-vocational",
+      "backend": "wasm",
+      "input": {
+        "path": "samples/issue9833/agri_vocational_education_report.hwp",
+        "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "bytes": 14737920
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+        "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "bytes": 11361638
+      },
+      "identity": {
+        "input_sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "reference_pdf_sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "compat": "2022",
+        "dpi": 96,
+        "profile": "print",
+        "metric": "silhouette_raw_match_percent",
+        "radius_px": 2
+      },
+      "page_count": 609,
+      "accepted_at": "2026-12-08T03:25:31+09:00",
+      "source": {
+        "pr": 9946,
+        "evidence_commit": "6b242929fd6329b58d0f9e435235c85246b9f7e1",
+        "code_commit": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+        "path": "mydocs/pr/assets/planet_arc_10013_20261207/claims/agri-vocational/wasm/silhouette.tsv",
+        "sha256": "0ff0f5708eab3df308a22bea89f79a8ecaf1c6c5a741bc5e96dbfedca54382da",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "동일 입력·독립 한컴 2020 Print·명시 글꼴 공급의 전쪽 TSV 두 자리 표시값",
+        "condition_evidence": "mydocs/pr/assets/planet_arc_10013_20261207/agri-protected-conditions.json",
+        "condition_evidence_sha256": "2d0fb1e1e87e5cb3055284457d69407c1221231f8f1d6da6a960ca0984900890"
+      },
+      "minimum_display": "99.29"
+    }
+  ]
+}

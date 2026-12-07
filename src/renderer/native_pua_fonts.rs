@@ -99,12 +99,18 @@ pub struct NativePuaMetrics {
 /// 실제 paint 후보 순서에 따른 CFF 전진과 앞선 TTF의 선택 경계다.
 type NativeOtfAdvance = (f64, bool, bool, usize);
 
+#[derive(Debug, Clone, Copy)]
+struct NativeTrueTypeAdvance {
+    em: f64,
+    fixed_fullwidth: bool,
+}
+
 #[derive(Debug)]
 pub struct NativeOtfMetrics {
     programs: Vec<NativeOtfProgram>,
     original_truetype: bool,
     advances: std::sync::Mutex<BTreeMap<char, Option<NativeOtfAdvance>>>,
-    ttf_advances: std::sync::Mutex<BTreeMap<char, Option<f64>>>,
+    ttf_advances: std::sync::Mutex<BTreeMap<char, Option<NativeTrueTypeAdvance>>>,
     coverage: std::sync::Mutex<BTreeMap<char, bool>>,
 }
 
@@ -119,6 +125,7 @@ struct NativeOtfProgram {
     faux_bold: bool,
     cff: bool,
     static_truetype: bool,
+    fixed_fullwidth: bool,
     visible_notdef_advance: Option<f64>,
     verified_legacy_font_bold_tracking: bool,
     visible_old_hangul_advances: Arc<BTreeMap<char, f64>>,
@@ -255,9 +262,24 @@ impl NativeOtfMetrics {
                     .is_ok_and(|face| face.glyph_index(character).is_none_or(|glyph| glyph.0 == 0))
         })
     }
-    /// 첫 글리프 공급자가 TrueType일 때 그 프로그램의 자연 전진을 읽는다.
-    /// 원본 폭이 확인되지 않은 명시적 TrueType 슬롯에서만 호출한다.
+    /// 첫 글리프 공급자가 TrueType일 때 그 프로그램의 hmtx 전진을 읽는다.
     pub fn source_ttf_advance_em(&self, character: char) -> Option<f64> {
+        self.source_ttf_advance(character).map(|advance| advance.em)
+    }
+
+    /// 고정폭·전각 최대 전진을 선언하는 글꼴의 한글 음절은 전각 격자에 놓인다.
+    /// 한컴 2020 Print의 문체부 돋음체에서 hmtx가 0.8em인 음절도 전각으로 전진했다.
+    pub(crate) fn selected_ttf_hangul_advance_em(&self, character: char) -> Option<f64> {
+        self.source_ttf_advance(character).map(|advance| {
+            if advance.fixed_fullwidth {
+                1.0
+            } else {
+                advance.em
+            }
+        })
+    }
+
+    fn source_ttf_advance(&self, character: char) -> Option<NativeTrueTypeAdvance> {
         let mut cache = self.ttf_advances.lock().ok()?;
         if let Some(advance) = cache.get(&character) {
             return *advance;
@@ -273,7 +295,10 @@ impl NativeOtfMetrics {
             if !program.cff {
                 value = face
                     .glyph_hor_advance(glyph)
-                    .map(|width| f64::from(width) / f64::from(face.units_per_em()));
+                    .map(|width| NativeTrueTypeAdvance {
+                        em: f64::from(width) / f64::from(face.units_per_em()),
+                        fixed_fullwidth: program.fixed_fullwidth,
+                    });
             }
             break;
         }
@@ -453,6 +478,15 @@ impl NativePuaFonts {
             && !face.is_variable()
             && face.tables().colr.is_none()
             && face.tables().svg.is_none();
+        // hhea의 advanceWidthMax는 10번째 바이트에서 시작한다.
+        // compact SFNT가 post 표를 제거하기 전에 고정폭 선언을 확인한다.
+        let fixed_fullwidth = static_truetype
+            && face.is_monospaced()
+            && face
+                .raw_face()
+                .table(ttf_parser::Tag::from_bytes(b"hhea"))
+                .and_then(|table| table.get(10..12))
+                == Some(face.units_per_em().to_be_bytes().as_slice());
         // The compact measurement face below has no outlines. An empty glyph
         // zero can still have an hmtx entry, so store its advance only if visible.
         let notdef = ttf_parser::GlyphId(0);
@@ -539,6 +573,7 @@ impl NativePuaFonts {
             faux_bold,
             cff,
             static_truetype,
+            fixed_fullwidth,
             visible_notdef_advance,
             verified_legacy_font_bold_tracking,
             visible_old_hangul_advances: Arc::new(visible_old_hangul_advances),

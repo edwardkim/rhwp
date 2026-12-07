@@ -97,11 +97,22 @@ pub(in crate::renderer::typeset) fn classify(
         .first()
         .is_some_and(|seg| seg.is_in_wrap_zone(body_w));
     let cs_only_match = band.any_seg && para_cs == band.cs && para_sw > 0 && para_in_wrap_zone;
+    // 표 왼쪽 띠는 끝(표 왼쪽 바깥 경계)이 같고 줄 시작은 문단 들여쓰기마다 다르다.
+    // 띠가 그 경계에서 끝나고 이 문단의 저장 줄도 모두 거기서 끝날 때만 같은 띠다.
+    let left_lane_match = paragraphs
+        .get(band.anchor_para)
+        .and_then(crate::renderer::square_table_left_lane_end)
+        .is_some_and(|lane_end| {
+            band.cs.checked_add(band.sw) == Some(lane_end)
+                && para.controls.is_empty()
+                && crate::renderer::stored_rows_end_at_square_left_lane(para, lane_end)
+        });
     let matched = (para_cs == band.cs && para_sw == band.sw)
         || (any_seg_matches && (is_empty_para || band.any_seg))
         || sw0_match
         || anchor_image_match
-        || cs_only_match;
+        || cs_only_match
+        || left_lane_match;
     WrapMatch {
         matched,
         is_empty_para,

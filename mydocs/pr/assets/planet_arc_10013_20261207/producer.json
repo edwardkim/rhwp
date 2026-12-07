@@ -1,0 +1,12 @@
+{
+  "build": {
+    "source_sha": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "native_profile": "release-test",
+    "native_features": "native-skia"
+  },
+  "files": {
+    "rhwp": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+    "pkg/rhwp_bg.wasm": "eff0a5650cf1b4bb60c3023eb616cf20057e11ce16826d0107cea49577f97b3f"
+  }
+}

@@ -79,6 +79,23 @@ fn slot(
     let Some(style) = style else {
         return inherited;
     };
+    // 한양신명조 원본의 영문 슬롯을 굴림으로 공급한 독립 한컴 2020 Print는
+    // 전각 물결표·작은 빈 원·대시에도 같은 굴림을 쓴다. 원본 슬롯 속성이
+    // 같은 경우에만 영문 측정과 표시가 해당 기호를 함께 소유한다.
+    let hanyang_metric = Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE);
+    if matches!(ch, '\u{FF5E}' | '\u{25E6}' | '\u{2013}')
+        && inherited == 5
+        && style.ascii_punct_latin_slot
+        && style.font_family_for_lang(1).split(',').next() == Some("Gulim")
+        && style.metric_face_for_lang(1) == hanyang_metric
+        && style.metric_face_for_lang(5) == hanyang_metric
+        && style.font_size_for_lang(1) == style.font_size_for_lang(5)
+        && style.ratio_for_lang(1) == style.ratio_for_lang(5)
+        && style.letter_spacing_for_lang(1) == style.letter_spacing_for_lang(5)
+        && style.font_position_for_lang(1) == style.font_position_for_lang(5)
+    {
+        return 1;
+    }
     // 같은 face여도 중립 문자의 표시·자간에 쓰는 영문 속성은 한글과 다를 수 있다.
     // 공백 전진의 원래 em은 space_origin에서 보존한다.
     let explicit_metrics_differ = style.font_size_for_lang(inherited)

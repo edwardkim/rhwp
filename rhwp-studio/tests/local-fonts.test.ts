@@ -1307,3 +1307,41 @@ test('분할 원본의 공통 한글 이름에 presence probe를 덧붙여 실�
     await clearStoredLocalFonts(); resetLocalFontsForTests(); restoreGlobals(originals);
   }
 });
+
+test('다른 family의 동명 별칭이 있어도 정확한 family의 복수 프로그램을 공급한다', async () => {
+  const g = globalThis as TestGlobals;
+  const originals = { browser: g.browser, chrome: g.chrome, document: g.document,
+    localStorage: g.localStorage, queryLocalFonts: g.queryLocalFonts };
+  const source = '문서 명조';
+  const sharedAlias = '공통 명조';
+  const font = (family: string, postscriptName: string) => ({
+    family, fullName: source, postscriptName, style: 'Regular',
+    blob: async () => new Blob([createSfntWithNameRecords([
+      { nameId: 1, value: family }, { nameId: 1, value: sharedAlias },
+      { nameId: 2, value: 'Regular' }, { nameId: 4, value: source },
+      { nameId: 6, value: postscriptName },
+    ])]),
+  });
+  resetLocalFontsForTests();
+  g.browser = undefined;
+  g.chrome = undefined;
+  g.document = undefined;
+  g.localStorage = createStorage();
+  g.queryLocalFonts = async () => [
+    font('Other Myeongjo', 'OtherMyeongjo-Regular'),
+    font(source, 'DocumentMyeongjo-TrueType'),
+    font(source, 'DocumentMyeongjo-OpenType'),
+  ];
+  try {
+    await detectLocalFonts({ force: true, candidateFamilies: [source, sharedAlias] });
+    assert.equal(getLocalFontRecords({ includeRegistered: true }).length, 3);
+    assert.deepEqual(resolveLocalFontProgramCandidates(source).map(record => record.postscriptName).sort(),
+      ['DocumentMyeongjo-OpenType', 'DocumentMyeongjo-TrueType']);
+    assert.deepEqual(resolveLocalFontProgramCandidates(sharedAlias), [],
+      '정확한 family가 없는 공통 별칭은 양쪽 프로그램을 섞지 않는다');
+    assert.equal(resolveLocalFontProgramCandidates('OtherMyeongjo-Regular')[0]?.family, 'Other Myeongjo',
+      'PostScript 이름으로 명시한 원본은 그대로 찾는다');
+  } finally {
+    await clearStoredLocalFonts(); resetLocalFontsForTests(); restoreGlobals(originals);
+  }
+});

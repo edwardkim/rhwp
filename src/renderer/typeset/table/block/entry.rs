@@ -2495,6 +2495,35 @@ impl TypesetEngine {
             super::computed_host_frame::resolve(input, placement_para_start_height, self.dpi)
                 .or(source_table_before_line)
                 .or(unconstrained_host_placement);
+        // 줄 나눔 뒤 줄에 앵커된 글자 없는 host 의 표는 앵커 줄 자리(앞 줄들의 끝)에서
+        // 시작한다. 앞 줄은 글자가 없어도 자기 줄 높이와 줄간격을 점유한다.
+        let unconstrained_host_placement = unconstrained_host_placement.or_else(|| {
+            if !st.profile.hwp5_stored_pagination_layout()
+                || st.profile.session_edited()
+                || self.render_normalization.table_text_reflowed(table)
+            {
+                return None;
+            }
+            let lead = crate::renderer::stored_float_anchor::stored_line_break_lead_offset_hu(
+                para, table, ctrl_idx,
+            )?;
+            let table_top = st.current_height
+                + host_spacing_before
+                + hwpunit_to_px(lead, self.dpi)
+                + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+            Some(crate::renderer::float_placement::ParagraphFloatPlacement {
+                flow: crate::renderer::float_placement::ParagraphFloatFlow::EmptyHost,
+                anchor_y: st.current_height,
+                stored_host_origin: None,
+                stored_successor_line_origin: None,
+                table_left: None,
+                table_top,
+                occupied_bottom: table_top
+                    + ft.effective_height
+                    + hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi)
+                    + fmt.spacing_after,
+            })
+        });
         let unconstrained_host_placement = unconstrained_host_placement
             .or_else(|| {
                 // 공백 호스트 줄도 표 뒤에서 자기 줄 상자를 점유할 수 있다.
@@ -3224,9 +3253,29 @@ impl TypesetEngine {
             let next_cannot_restore_flow_tail = paragraphs_all
                 .get(para_idx + 1)
                 .is_some_and(crate::renderer::para_has_no_stored_line_segs);
+            // host 줄이 표 바깥 상자 아래로 밀려 저장됐으면(앞 문단 끝 + 아래 간격 + 바깥 상자 =
+            // host 줄) 그 줄의 저장 위치가 아래 여백을 이미 복원한다(06879 199쪽: 37940 + 500 +
+            // 283 + 13717 + 283 = host 52723).
+            let stored_pushed_host_restores_tail = st.profile.hwp5_stored_pagination_layout()
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+                && crate::renderer::stored_float_anchor::stored_pushed_host_float_top_hu(
+                    para_idx.checked_sub(1).and_then(|prev| paragraphs_all.get(prev)),
+                    para_idx
+                        .checked_sub(1)
+                        .and_then(|prev| paragraphs_all.get(prev))
+                        .and_then(|prev| styles.para_styles.get(prev.para_shape_id as usize))
+                        .map_or(0, |style| {
+                            crate::renderer::px_to_hwpunit(style.spacing_after, self.dpi)
+                        }),
+                    para,
+                    table,
+                )
+                .is_some();
             let unreserved_flow_tail = if resolved_host_placement.is_none()
                 && !coanchored_visible_float
                 && saved_table_source_frame.is_none()
+                && !stored_pushed_host_restores_tail
                 && (next_cannot_restore_flow_tail
                     || matches!(
                         table.layout_page_break(),

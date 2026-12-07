@@ -846,6 +846,10 @@ pub(crate) fn assign_numbering_markers(
         state: &mut super::NumberingState,
     ) {
         para.numbering_marker = match styles.para_styles.get(para.para_shape_id as usize) {
+            Some(style) if style.head_type == HeadType::Bullet => bullet_marker_text(style, styles)
+                .map_or(NumberingMarker::Absent, |(text, head)| {
+                    NumberingMarker::Text(text, head)
+                }),
             Some(style)
                 if matches!(style.head_type, HeadType::Number | HeadType::Outline)
                     && !super::para_is_empty_topbottom_table_anchor(para) =>
@@ -2204,7 +2208,11 @@ struct VisibleTextLineMeasure {
 }
 
 impl VisibleTextLineMeasure {
-    fn new(line: &ComposedLine, styles: &ResolvedStyleSet) -> Option<Self> {
+    fn new(
+        line: &ComposedLine,
+        styles: &ResolvedStyleSet,
+        trim_ideographic_tail: bool,
+    ) -> Option<Self> {
         // 개체·탭·겹침·각주 마커는 각자의 위치/축소 계약으로 측정한다.
         if line.runs.iter().any(|run| {
             run.char_overlap.is_some()
@@ -2270,7 +2278,14 @@ impl VisibleTextLineMeasure {
                 coherent_tail_style = false;
                 break;
             }
-            let end = text.trim_end_matches(' ').len();
+            // 표 셀의 가운데 정렬 끝 줄에서는 전각 공백도 가시 글줄의 폭에
+            // 포함하지 않는다. 밑줄이나 취소선이 그려지는 전각 공백은 남긴다.
+            let trim_ideographic_space = trim_ideographic_tail
+                && style.underline == crate::renderer::UnderlineType::None
+                && !style.strikethrough;
+            let end = text
+                .trim_end_matches(|ch| ch == ' ' || (trim_ideographic_space && ch == '\u{3000}'))
+                .len();
             if end != text.len() && !continuing_style {
                 coherent_tail_style = false;
             }
@@ -2289,7 +2304,7 @@ impl VisibleTextLineMeasure {
             .any(|run| {
                 effective_text_for_metrics(run)
                     .chars()
-                    .any(|character| character != ' ')
+                    .any(|ch| ch != ' ' && (!trim_ideographic_tail || ch != '\u{3000}'))
             })
             .then_some(Self {
                 runs,
@@ -2298,13 +2313,19 @@ impl VisibleTextLineMeasure {
             })
     }
 
+    fn advance_width(&self, extra_char_spacing: f64) -> f64 {
+        self.runs
+            .iter()
+            .map(|(text, style)| {
+                let mut measured_style = style.clone();
+                measured_style.extra_char_spacing = extra_char_spacing;
+                estimate_text_width_exact(text, &measured_style)
+            })
+            .sum()
+    }
+
     fn width(&self, extra_char_spacing: f64) -> f64 {
-        let mut width = 0.0;
-        for (text, style) in &self.runs {
-            let mut measured_style = style.clone();
-            measured_style.extra_char_spacing = extra_char_spacing;
-            width += estimate_text_width_exact(text, &measured_style);
-        }
+        let mut width = self.advance_width(extra_char_spacing);
         // 마지막 가시 글자 뒤에는 자간을 소비할 다음 글자가 없다.
         // 음수 자간은 glyph 끝을 복원하고 양수 자간은 정렬 점유에서 제외한다.
         if let Some((text, style)) = self.runs.iter().rev().find(|(text, _)| !text.is_empty()) {
@@ -2324,6 +2345,55 @@ impl VisibleTextLineMeasure {
         }
         width
     }
+}
+
+/// 구형 묶음의 가운데 정렬 제목은 저장 줄의 높이를 유지하며 공백을 줄여
+/// 다음 낱말을 받아들인다. 이때 마지막 음절의 음수 자간도 전진폭에 포함된다.
+pub(super) fn refold_legacy_centered_textbox_title(
+    paragraph: &Paragraph,
+    inner_width: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<Paragraph> {
+    let style = styles.para_styles.get(paragraph.para_shape_id as usize)?;
+    let available =
+        super::super::composer::ParagraphBox::content_for_style(inner_width, Some(style), dpi)
+            .width_px(dpi)
+            - style.indent.max(0.0);
+    let start = paragraph
+        .char_offsets
+        .binary_search(&paragraph.line_seg_text_start(1))
+        .ok()?;
+    if start == 0 || paragraph.text.chars().nth(start - 1)? != ' ' {
+        return None;
+    }
+    let mut suffix = paragraph.text.chars().skip(start).peekable();
+    let word_length = suffix.by_ref().take_while(|ch| !ch.is_whitespace()).count();
+    if word_length == 0 || suffix.peek()?.is_whitespace() {
+        return None;
+    }
+    let next = *paragraph.char_offsets.get(start + word_length + 1)?;
+    let mut projected = paragraph.clone();
+    projected.line_segs[1].text_start = next;
+    let composed = super::super::composer::compose_paragraph_in_context(&projected, styles);
+    let [first, _] = composed.lines.as_slice() else {
+        return None;
+    };
+    let visible = VisibleTextLineMeasure::new(first, styles, false)?;
+    let advance = visible.advance_width(0.0);
+    if advance >= visible.width(0.0) {
+        return None;
+    }
+    let plan = LeadingSpacePlan::new(first, None);
+    condense_spacing::CondensePlan::prepare(
+        &plan,
+        styles,
+        style.condense_min_space,
+        advance,
+        available,
+        dpi,
+    )?;
+    Some(projected)
 }
 
 /// 한 줄 셀의 자연 글자 원점을 안쪽 폭에 비례 배치한다. 글리프의 폭은 보존하고
@@ -4517,6 +4587,30 @@ impl LayoutEngine {
         } else {
             line_height * 0.8
         };
+        // 저장 머리말의 한 줄에 표만 있고 표가 줄 높이에 영향을 주지 않으면
+        // 저장 기준선에 표 높이의 85% 지점을 맞춘다. 한/글 2020에서 같은
+        // 1행 표의 호스트 줄을 1000→1400 HU로 바꾸면 괘선과 글자가 함께 내려간다.
+        let header_table_baseline = match (para.controls.as_slice(), para.line_segs.as_slice()) {
+            ([Control::Table(table)], [line])
+                if matches!(col_node.node_type, RenderNodeType::Header)
+                    && self.profile.get().hwp5_stored_pagination_layout()
+                    && para.text.is_empty()
+                    && !para.stored_text_partition_is_dirty()
+                    && table.common.treat_as_char
+                    && !table.common.affect_line_spacing
+                    && table.row_count == 1
+                    && table.caption.is_none()
+                    && table.outer_margin_top == 0
+                    && table.outer_margin_bottom == 0
+                    && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                        == 0
+                    && line.baseline_distance > 0
+                    && line.baseline_distance <= line.line_height =>
+            {
+                Some(hwpunit_to_px(line.baseline_distance, self.dpi))
+            }
+            _ => None,
+        };
         // 텍스트 줄(표 아래) 전용 메트릭: 표 줄이 아닌 seg 가 있으면 사용
         let text_line_baseline = if let Some(ls) = text_seg {
             ensure_min_baseline(
@@ -4540,7 +4634,9 @@ impl LayoutEngine {
         // 7. 가로 배치: 텍스트 세그먼트와 표를 순차 배치
         let right_margin = col_area.x + col_area.width - margin_right;
         let line_start_x = col_area.x + margin_left;
-        let continuation_indent = marker_geometry.map_or(0.0, |geometry| {
+        // 둘째 줄부터의 줄머리는 목록 머리표가 없어도 문단 내어쓰기를 따른다(07362 343쪽
+        // pi=2902: 내어쓰기 -4420, 강제 줄 나눔 뒤 줄의 공백·TAC 표가 줄머리 2210 에서 시작).
+        let continuation_indent =
             crate::renderer::equation_tac_flow::paragraph_line_indent_for_source(
                 para_style.map_or(0.0, |style| style.indent),
                 1,
@@ -4549,8 +4645,7 @@ impl LayoutEngine {
                 !self.profile.get().legacy_hwp3_stored_geometry(),
                 available_width,
                 self.dpi,
-            ) + geometry.rest_line_px
-        });
+            ) + marker_geometry.map_or(0.0, |geometry| geometry.rest_line_px);
         let continuation_line_start_x = line_start_x + continuation_indent;
         text_advance.justify_stored_lines(
             &text_chars,
@@ -5054,7 +5149,9 @@ impl LayoutEngine {
                 let line_owner = (!table_wrapped)
                     .then(|| self.tac_line_owner_frame(para, &inline_tables, *ctrl_idx))
                     .flatten();
-                let tbl_y = stored_outer_top
+                let tbl_y = header_table_baseline
+                    .map(|baseline| current_y + (baseline - tbl_h * 0.85).max(0.0))
+                    .or(stored_outer_top)
                     .or_else(|| {
                         line_owner.map(|(owner_h, owner_om_top)| {
                             super::stored_tac_frame::companion_table_top(
@@ -5085,15 +5182,35 @@ impl LayoutEngine {
                 // 저장 표가 앞 텍스트와 다른 글줄의 첫 요소라면 그 글줄의
                 // 들여쓰기와 정렬을 독립적으로 소비한다. 문단 전체의 공백 폭과
                 // 표 폭을 합산하면 가운데 정렬 표가 왼쪽으로 붕괴한다.
-                let table_pen_x = if table_seg_index > 0
-                    && current_y > y + 0.5
-                    && (inline_x - continuation_line_start_x).abs() < 0.5
+                // 저장 줄 나눔이 표 위치에서 시작하면(강제 줄바꿈 뒤 표 등) 표는 그 저장 줄의
+                // 첫 요소다. 앞 줄 글자 뒤 펜을 잇지 않는다(07362 352쪽: 「사업단 규모」 뒤
+                // 줄바꿈 다음 표 — 한/글은 둘째 줄 내어쓰기 위치에 둔다).
+                // 글자 축의 위치만으로는 「표가 앞 줄 끝」과 구별되지 않으므로 바로 앞 글자가
+                // 강제 줄바꿈인 경우만 인정한다.
+                // 그 저장 줄 번호는 줄 나눔이 직접 말한다(07362 356쪽: 앞 줄 lh 도 표 높이라
+                // 높이로 찾은 표 줄은 0 이 된다).
+                let table_break_line = control_positions
+                    .get(*ctrl_idx)
+                    .filter(|&&position| {
+                        position > 0 && text_chars.get(position - 1) == Some(&'\n')
+                    })
+                    .and_then(|&position| {
+                        stored_line_breaks
+                            .iter()
+                            .find(|&&(char_idx, _)| char_idx == position)
+                            .map(|&(_, line_index)| line_index)
+                    });
+                let table_line_index = table_break_line.unwrap_or(table_seg_index);
+                let table_pen_x = if table_line_index > 0
+                    && (table_break_line.is_some()
+                        || (current_y > y + 0.5
+                            && (inline_x - continuation_line_start_x).abs() < 0.5))
                 {
                     let indent = para_style.map_or(0.0, |style| style.indent);
                     let line_indent =
                         crate::renderer::equation_tac_flow::paragraph_line_indent_for_source(
                             indent,
-                            table_seg_index,
+                            table_line_index,
                             Some(para),
                             para.line_segs.len(),
                             !self.profile.get().legacy_hwp3_stored_geometry(),
@@ -5101,7 +5218,7 @@ impl LayoutEngine {
                             self.dpi,
                         );
                     let marker =
-                        marker_geometry.map_or(0.0, |geometry| geometry.line_px(table_seg_index));
+                        marker_geometry.map_or(0.0, |geometry| geometry.line_px(table_line_index));
                     let left = line_start_x + line_indent + marker;
                     let width = (available_width - line_indent - marker).max(0.0);
                     let footprint = table_declared_widths[table_idx] + om_left + om_right;
@@ -8364,7 +8481,10 @@ impl LayoutEngine {
                 && line_tac_offsets_for_width.is_empty()
                 && note_line.positions.is_empty()
             {
-                VisibleTextLineMeasure::new(comp_line, styles)
+                let trim_ideographic_tail = alignment == Alignment::Center
+                    && is_last_line_of_para
+                    && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox);
+                VisibleTextLineMeasure::new(comp_line, styles, trim_ideographic_tail)
             } else {
                 None
             };
@@ -8421,10 +8541,22 @@ impl LayoutEngine {
                 .para_styles
                 .get(composed.para_style_id as usize)
                 .map_or(0, |style| style.condense_min_space);
-            // 가운데 정렬은 가시 줄 끝을 쓰는 기존 글리프 fit을 유지한다.
-            // 공백 최소값의 줄 수용 예산을 공백 전용 paint 축소로 재배정하지 않는다.
+            // 오래된 글상자 제목은 한컴 2020에서 공백을 줄여 다음 낱말을
+            // 받아들인다. 글상자 밖 가운데 정렬은 기존 글리프 fit을 유지한다.
+            let centered_legacy_textbox = alignment == Alignment::Center
+                && cell_ctx.as_ref().is_some_and(|context| context.in_textbox)
+                && !self.profile.get().session_edited()
+                && self.profile.get().hwp5_stored_pagination_layout()
+                && self
+                    .profile
+                    .get()
+                    .stored_geometry_policy()
+                    .stored_rows_before_hancom_2020
+                && para.is_some_and(|para| para.line_segs.len() == 2)
+                && !is_last_line_of_para;
             let compression = if condense > 0
-                && matches!(alignment, Alignment::Left | Alignment::Right)
+                && (matches!(alignment, Alignment::Left | Alignment::Right)
+                    || centered_legacy_textbox)
                 && !needs_justify
                 && !needs_distribute
                 && !has_tabs
@@ -8432,13 +8564,21 @@ impl LayoutEngine {
                 let candidate = LeadingSpacePlan::new(comp_line, first_owned_inline)
                     .with_inline_objects(&line_tac_offsets_for_width)
                     .with_body_fields(para.map_or(&[], |p| p.layout_field_values.as_slice()));
-                let fit = line_fit_width(
-                    total_text_width,
-                    soft_wrap_separator_width,
-                    visible_line_measure.as_ref(),
-                    &candidate,
-                    styles,
-                );
+                let fit = if centered_legacy_textbox {
+                    visible_line_measure
+                        .as_ref()
+                        .map_or(total_text_width - soft_wrap_separator_width, |measure| {
+                            measure.advance_width(0.0)
+                        })
+                } else {
+                    line_fit_width(
+                        total_text_width,
+                        soft_wrap_separator_width,
+                        visible_line_measure.as_ref(),
+                        &candidate,
+                        styles,
+                    )
+                };
                 let prepared = condense_spacing::CondensePlan::prepare(
                     &candidate,
                     styles,
@@ -14015,6 +14155,8 @@ pub fn map_pua_bullet_char(ch: char) -> char {
         0xFC => '\u{2714}', // ✔ Heavy check mark
         0xFD => '\u{2612}', // ☒ Ballot box with X (근사값)
         0xFE => '\u{2611}', // ☑ Ballot box with check (근사값)
+        // 독립 한컴 2020 Print의 Wingdings barb4left 대응 문자다.
+        0xE7 => '\u{1F878}', // 굵고 넓은 촉의 왼쪽 화살표
         // 화살표 (0xEF~0xF8)
         // [Task #509] 0xE8 → ➔ U+2794 (Heavy wide-headed rightwards arrow) —
         // 한컴 PDF 정답지 시각 정합. ➤ U+27A4 (Black rightwards) 와 글리프 형태

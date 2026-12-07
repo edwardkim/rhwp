@@ -7166,11 +7166,12 @@ impl DocumentCore {
             }
             FootnoteSource::ShapeTextBox {
                 shape_control_index,
+                textbox_index,
                 tb_para_index,
                 tb_control_index,
                 ..
             } => (
-                vec![step(*shape_control_index, 0, *tb_para_index)],
+                vec![step(*shape_control_index, *textbox_index, *tb_para_index)],
                 *tb_control_index,
             ),
         };

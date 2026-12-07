@@ -24,6 +24,8 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // 독립 한컴 2020 Print issue8680: Wingdings-Regular CID9 /W385.
         // 표시용 U+1F8AD를 공급하는 Noto 글꼴의 356/1000 폭으로 바꾸지 않는다.
         '\u{F0FA}' => Some(385.0 / 1000.0),
+        // 농업직업교육 보고서 77·211쪽: Wingdings-Regular CID9 /W1067.
+        '\u{F0E7}' => Some(1067.0 / 1000.0),
         // 독립 한컴2020 Print의 원본 책괄호는 Haansoft Batang
         // A854/A855 프로그램을 사용한다. /W512, UPEM1024이며 표시용
         // 전각 흰 겹낫표의 폭으로 원본 반각 전진을 덮어쓰지 않는다.
@@ -298,11 +300,23 @@ pub(crate) fn declared_original_glyph_advance_em(
     if face == "한양중고딕" && !bold && !italic && character == '\u{2219}' {
         return Some(1.0);
     }
+    // 농업직업교육 보고서 71쪽의 독립 한컴 2020 Print는 굴림으로 찍은
+    // 작은따옴표도 원본 한양신명조의 전진을 유지한다. 11pt에서 다음 한글
+    // 원점까지 약 3.2px이며 원본 HFT의 폭은 230/1000em이다.
+    if face == "한양신명조" && !bold && !italic && matches!(character, '\u{2018}' | '\u{2019}')
+    {
+        return Some(0.23);
+    }
     // 원본 HFT U+2027은 기존 독립 Print의 Type3 /Widths=500/1000em이다.
     // 표시용 OTF의 cmap 결측에서 일반 구두점 폭으로 내려가면 뒤 글자가 당겨진다.
     // glyph 표의 같은 반각 계약을 측정·paint가 함께 소비한다. 명시 TTF/OTF는 비대상이다.
     if face == "한양신명조" && !bold && !italic && character == '\u{2027}' {
         return Some(f64::from(HANYANGSINMYEONGJO_HYPHENATION_POINT[0]) / 1024.0);
+    }
+    // 농업직업교육 보고서 274쪽의 기호 슬롯 U+2023은 한컴바탕으로 그린다.
+    // 원본에 공백이 없고 Print의 첫 한글 원점까지는 기호 자간을 적용한 1em이다.
+    if face == "한양신명조" && !bold && !italic && character == '\u{2023}' {
+        return Some(1.0);
     }
     // 독립 Type3로 확인한 원본 HFT 한양신명조의 두 원형 기호는 1em이다.
     // 표시용 HY Sinmyeongjo OTF의 반각 hmtx와 원본 전진을 구분한다.

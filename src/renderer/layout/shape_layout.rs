@@ -3869,7 +3869,41 @@ impl LayoutEngine {
             && matches!(text_box.paragraphs.as_slice(), [para]
                 if matrix_textbox_lines_need_reflow(para) && !para.stored_text_partition_is_dirty()
                     && !para.cell_format_vpos_dirty);
-        let reflowed_textbox_paragraphs = if reflows_matrix_lines || reflows_hidden_guide_rows {
+        // 오래된 묶음 제목의 두 저장 줄은 한컴 2020이 공백 최소값으로
+        // 다시 나눈다. 원본 줄 수와 세로 기준선은 유지한다.
+        let refolds_legacy_centered_title = text_direction == 0
+            && matrix_positioned
+            && !self.profile.get().session_edited()
+            && self.profile.get().hwp5_stored_pagination_layout()
+            && self
+                .profile
+                .get()
+                .stored_geometry_policy()
+                .stored_rows_before_hancom_2020
+            && text_box.paint_clip.is_none()
+            && matches!(text_box.paragraphs.as_slice(), [para]
+            if para.line_segs.len() == 2
+                && matrix_textbox_lines_need_reflow(para)
+                && !para.text.contains(['\r', '\t'])
+                && !para.stored_text_partition_is_dirty()
+                && !para.cell_format_vpos_dirty
+                && styles.para_styles.get(para.para_shape_id as usize).is_some_and(|style| {
+                    style.alignment == crate::model::style::Alignment::Center
+                        && style.condense_min_space > 0
+                }));
+        let refolded_legacy_title = refolds_legacy_centered_title
+            .then(|| {
+                super::paragraph_layout::refold_legacy_centered_textbox_title(
+                    &text_box.paragraphs[0],
+                    inner_area.width,
+                    styles,
+                    self.dpi,
+                )
+            })
+            .flatten();
+        let reflowed_textbox_paragraphs = if let Some(title) = refolded_legacy_title {
+            Some(vec![title])
+        } else if reflows_matrix_lines || reflows_hidden_guide_rows {
             let mut paragraphs = text_box.paragraphs.clone();
             for index in 0..paragraphs.len() {
                 let matrix_lines =

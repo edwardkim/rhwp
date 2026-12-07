@@ -12186,6 +12186,9 @@ impl LayoutEngine {
     /// 한/글 정본(engine 2020)은 같은 선을 `1028.2` 에 그린다.
     fn translate_node_payload_y(node: &mut RenderNode, dy: f64) {
         node.translate_paint_clip_y(dy);
+        if let Some(clip) = &mut node.print_clip_bbox {
+            clip.y += dy;
+        }
         match &mut node.node_type {
             RenderNodeType::Line(line) => {
                 line.y1 += dy;
@@ -14229,19 +14232,49 @@ impl LayoutEngine {
                         .map(|hu| hwpunit_to_px(hu, self.dpi))
                         .unwrap_or(0.0)
                     });
-                    let stored_top = (!is_current_empty_square_sibling_float)
-                        .then(|| {
-                            native_empty_single_topbottom_table_saved_top(
-                                self.profile.get().hwp5_stored_pagination_layout(),
-                                para,
-                                paragraphs.get(para_index + 1),
-                                t,
-                                mt.map(|measured| measured.total_height),
-                                col_area,
-                                self.dpi,
-                            )
-                        })
-                        .flatten();
+                    // 앞 문단 끝 + 표 바깥 상자 = host 저장 줄이면 표는 앞 문단 끝에 있고 host 줄은
+                    // 그 아래다(조판 `empty_float` 과 같은 판정). 오프셋이 0 이하인 형상은 #8688
+                    // `pushed_host_line_proves_outer_box` 가 바깥 위 여백을 그리기 보정으로 더하므로
+                    // 원점은 바깥 상자 위끝(본체 윗변 − 위 여백)으로 준다. 본체 윗변을 주면 위 여백이
+                    // 두 번 든다(심결제도 보고서 102쪽 pi=943, 07362 5쪽 pi=24).
+                    let pushed_host_top = (!is_current_empty_square_sibling_float
+                        && self.profile.get().hwp5_stored_pagination_layout()
+                        && !self.profile.get().session_edited()
+                        && !self.render_normalization.borrow().table_text_reflowed(t))
+                    .then(|| {
+                        let prev = para_index.checked_sub(1).and_then(|i| paragraphs.get(i));
+                        let prev_spacing_after_hu = prev
+                            .and_then(|prev| styles.para_styles.get(prev.para_shape_id as usize))
+                            .map_or(0, |style| {
+                                super::px_to_hwpunit(style.spacing_after, self.dpi)
+                            });
+                        crate::renderer::stored_float_anchor::stored_pushed_host_float_top_hu(
+                            prev,
+                            prev_spacing_after_hu,
+                            para,
+                            t,
+                        )
+                    })
+                    .flatten()
+                    .map(|top| {
+                        col_area.y + hwpunit_to_px(top as i32, self.dpi)
+                            - physical_outer_box_paint_inset_y
+                    });
+                    let stored_top = pushed_host_top.or_else(|| {
+                        (!is_current_empty_square_sibling_float)
+                            .then(|| {
+                                native_empty_single_topbottom_table_saved_top(
+                                    self.profile.get().hwp5_stored_pagination_layout(),
+                                    para,
+                                    paragraphs.get(para_index + 1),
+                                    t,
+                                    mt.map(|measured| measured.total_height),
+                                    col_area,
+                                    self.dpi,
+                                )
+                            })
+                            .flatten()
+                    });
                     // 완전한 세로 저장 상자가 닫힌 작은 HWPX 표도 같은
                     // 바깥 위 여백을 그린다. 배치 계획이 없는 whole float는
                     // native-only 폴백 대신 원본 앞·뒤 줄의 공통 Query를 소비한다.
@@ -15640,6 +15673,13 @@ impl LayoutEngine {
                     paragraphs.get(para_index + 1),
                     px_to_hwpunit(col_area.width, self.dpi),
                 )
+                // 조판(`post_flow`)과 같은 순서로 글자 있는 host 의 표 왼쪽 띠를 쓴다.
+                .or_else(|| {
+                    crate::renderer::text_anchor_square_table_left_strip(
+                        para,
+                        paragraphs.get(para_index + 1),
+                    )
+                })
                 .or_else(|| crate::renderer::text_anchor_square_table_strip(para))
                 .or_else(|| {
                     crate::renderer::empty_host_square_table_left_strip(
@@ -18381,6 +18421,10 @@ impl LayoutEngine {
                             paragraphs.get(para_index + 1),
                             host_pre_emitted,
                             is_continuation,
+                            styles
+                                .para_styles
+                                .get(para_style_id)
+                                .map_or(0, |style| px_to_hwpunit(style.spacing_after, self.dpi)),
                         ) {
                             y_offset += hwpunit_to_px(advance, self.dpi);
                         }
@@ -18422,13 +18466,19 @@ impl LayoutEngine {
                     let wrap_text_width = hwpunit_to_px(wrap_sw, self.dpi);
                     // [Task #1745] 텍스트 혼합 anchor: 후속 어울림 문단 띠는 표 geometry 로,
                     // 호스트 텍스트는 이미 "분할 표 첫 부분" 경로에서 렌더됨 → 이중 렌더 방지.
-                    let strip =
-                        crate::renderer::text_anchor_square_table_strip(para).or_else(|| {
-                            crate::renderer::empty_host_square_table_left_strip(
-                                para,
-                                px_to_hwpunit(col_area.width, self.dpi),
-                            )
-                        });
+                    // 조판(`post_flow`)과 같이 글자 있는 host 의 표 왼쪽 띠도 띠로 본다. 띠가
+                    // 있으면 host 글은 분할 표 첫 부분 경로가 이미 그렸다(07362 62쪽 문단 204).
+                    let strip = crate::renderer::text_anchor_square_table_left_strip(
+                        para,
+                        paragraphs.get(para_index + 1),
+                    )
+                    .or_else(|| crate::renderer::text_anchor_square_table_strip(para))
+                    .or_else(|| {
+                        crate::renderer::empty_host_square_table_left_strip(
+                            para,
+                            px_to_hwpunit(col_area.width, self.dpi),
+                        )
+                    });
                     let (strip_x, strip_width) = strip
                         .map(|(cs, sw)| {
                             (

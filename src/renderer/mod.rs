@@ -557,7 +557,7 @@ pub struct TextStyle {
     /// [#7092] 이 run 의 메트릭 표를 그 글꼴 자신의 폭으로 믿을 수 있는지
     /// (TTF 선언 · 대체 없음). 모르면 거짓 — 종전의 보수적 측정을 따른다.
     ///
-    /// 측정 결정에만 쓴다 — 레이어 트리 직렬화 바이트를 보존하려고 직렬화에서 뺀다.
+    /// 영문 구두점의 측정과 인쇄용 기호 윤곽 선택에 쓴다. 레이어 트리 직렬화에는 포함하지 않는다.
     #[serde(skip_serializing)]
     pub font_metric_trusted: bool,
     /// 명시된 glyphFallbacks의 자연 전진폭 선택. 기본 paint 공급은 해당하지 않는다.
@@ -2710,6 +2710,30 @@ pub(crate) fn cell_vpos_ladder_is_intact(
     })
 }
 
+/// [#9960] 칸의 저장 vpos 가 단조 증가할 때 흐름의 끝(마지막 줄 끝, HU).
+///
+/// 같은 vpos 에 놓인 가로 조각들은 한 줄로 보고 그 중 가장 큰 끝을 쓴다. vpos 가
+/// 한 번이라도 되감기면(쪽·단·조각 경계) 마지막 줄이 흐름 끝이 아니므로 `None`.
+/// 음수 줄간격이 없으면 결과는 `max(vpos + lh)` 와 같다.
+pub(crate) fn stored_cell_monotonic_flow_end_hu(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+) -> Option<i32> {
+    let mut last: Option<(i32, i32)> = None; // (vpos, 그 vpos 줄들의 최대 끝)
+    for seg in paragraphs.iter().flat_map(|para| para.line_segs.iter()) {
+        if seg.vertical_pos < 0 || seg.line_height <= 0 {
+            continue;
+        }
+        let end = seg.vertical_pos.saturating_add(seg.line_height);
+        last = match last {
+            None => Some((seg.vertical_pos, end)),
+            Some((vpos, _)) if seg.vertical_pos > vpos => Some((seg.vertical_pos, end)),
+            Some((vpos, prev_end)) if seg.vertical_pos == vpos => Some((vpos, prev_end.max(end))),
+            Some(_) => return None,
+        };
+    }
+    last.map(|(_, end)| end)
+}
+
 /// [#6923] 이 칸의 저장 사다리가 **줄 상자를 계통적으로 겹쳐** 적었는가.
 ///
 /// 줄 전진(`다음 vpos − 이 vpos`)이 줄 높이보다 작은 걸음이 셋 이상이면 그 사다리의
@@ -3456,6 +3480,79 @@ pub(crate) fn text_anchor_square_table_strip(
         + cm.margin.right as i32;
     let strip_sw = full_sw - strip_cs;
     (strip_cs > 0 && strip_sw > 0).then_some((strip_cs, strip_sw))
+}
+
+/// 문단 기준 어울림 표의 왼쪽 바깥 경계(단 좌표 HU). 표 왼쪽 띠의 저장 줄은 여기서 끝난다.
+///
+/// 문단 기준 가로 오프셋은 host 첫 줄의 시작(`column_start`)에서 잰다. 한/글은 표 왼쪽에
+/// 남은 띠에 뒤 문단을 놓을 때 각 줄의 `column_start + segment_width`를 이 경계에 맞춰
+/// 저장한다(07362 46쪽: host cs 1000 + 오프셋 1606 = 2606, 뒤 문단 cs 1000/sw 1606과
+/// cs 0/sw 2606). 문단마다 들여쓰기가 달라 줄 시작은 다르지만 띠의 끝은 같다.
+pub(crate) fn square_table_left_lane_end(host: &crate::model::paragraph::Paragraph) -> Option<i32> {
+    use crate::model::{
+        control::Control,
+        paragraph::LineSeg,
+        shape::{HorzAlign, HorzRelTo, TextWrap},
+    };
+    let mut tables = host.controls.iter().filter_map(|control| match control {
+        Control::Table(table)
+            if !table.common.treat_as_char && table.common.text_wrap == TextWrap::Square =>
+        {
+            Some(table.as_ref())
+        }
+        _ => None,
+    });
+    let table = tables.next()?;
+    let first = host.line_segs.first()?;
+    if tables.next().is_some()
+        || table.common.horz_rel_to != HorzRelTo::Para
+        || table.common.horz_align != HorzAlign::Left
+        || host.stored_text_partition_is_dirty()
+        || host.cell_format_vpos_dirty
+        || first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+    {
+        return None;
+    }
+    let end = first
+        .column_start
+        .checked_add(crate::renderer::float_placement::signed_hwpunit(
+            table.common.horizontal_offset,
+        ))?
+        .checked_sub(i32::from(table.outer_margin_left))?;
+    (end > 0).then_some(end)
+}
+
+/// 뒤 문단의 저장 줄이 모두 표 왼쪽 띠 안에서 그 띠의 끝에 맞춰 끝나는가.
+pub(crate) fn stored_rows_end_at_square_left_lane(
+    para: &crate::model::paragraph::Paragraph,
+    lane_end: i32,
+) -> bool {
+    !para.line_segs.is_empty()
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && para.line_segs.iter().all(|seg| {
+            seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                && seg.segment_width > 0
+                && seg.column_start >= 0
+                && seg.column_start.checked_add(seg.segment_width) == Some(lane_end)
+        })
+}
+
+/// 글자 있는 host 의 어울림 표 왼쪽 띠를 뒤 문단의 저장 줄로 복원한다.
+///
+/// host 저장 줄은 표 위 전폭 글줄이라 띠를 인코딩하지 않는다. 뒤 문단의 첫 저장 줄이 표
+/// 왼쪽 바깥 경계에서 끝날 때만 그 줄의 (cs, sw)를 띠로 쓴다.
+pub(crate) fn text_anchor_square_table_left_strip(
+    host: &crate::model::paragraph::Paragraph,
+    next: Option<&crate::model::paragraph::Paragraph>,
+) -> Option<(i32, i32)> {
+    let lane_end = square_table_left_lane_end(host)?;
+    let next = next?;
+    if !next.controls.is_empty() || !stored_rows_end_at_square_left_lane(next, lane_end) {
+        return None;
+    }
+    let first = next.line_segs.first()?;
+    Some((first.column_start, first.segment_width))
 }
 
 /// 빈 호스트 문단의 우측 Square 표가 남긴 좌측 본문 띠를 복원한다.

@@ -69,13 +69,19 @@ fn ruby_from(input: RubyInput, base: Option<&Ruby>) -> Result<Ruby, HwpError> {
     Ok(ruby)
 }
 
-fn overlap_from(input: OverlapInput, host: u32) -> Result<CharOverlap, HwpError> {
+/// `stored`는 고치는 겹침에 저장된 내부 글자 크기다. 그 값을 그대로 다시 주면 범위 밖이라도 받는다.
+fn overlap_from(
+    input: OverlapInput,
+    host: u32,
+    stored: Option<i8>,
+) -> Result<CharOverlap, HwpError> {
     // 한컴 도움말: 공백은 겹쳐 쓸 수 없고, 아홉 글자까지 쓴다.
     let chars: Vec<char> = input.text.chars().filter(|c| !c.is_whitespace()).collect();
     if chars.is_empty() || chars.len() > MAX_OVERLAP_CHARS {
         return Err(invalid("겹쳐 쓸 글자는 한 글자에서 아홉 글자까지입니다."));
     }
-    if input.shape > 13 || !(-8..=2).contains(&input.inner_size) {
+    let size_ok = (-8..=2).contains(&input.inner_size) || stored == Some(input.inner_size);
+    if input.shape > 13 || !size_ok {
         return Err(invalid("글자 겹치기 모양이나 크기가 범위를 벗어났습니다."));
     }
     Ok(CharOverlap {
@@ -177,9 +183,15 @@ impl DocumentCore {
     ) -> Result<String, HwpError> {
         let paragraph = self.compose_paragraph_mut(host)?;
         let positions = crate::document_core::helpers::find_control_text_positions(paragraph);
+        // 자동 번호는 자기 자리표 글자 앞에 놓인다. 그 글자 자리에 넣는 컨트롤은 번호 앞에 둔다.
+        // 구역·단 정의처럼 글자를 갖지 않는 컨트롤은 그 자리에 있어도 앞에 남긴다.
         let insert_idx = positions
             .iter()
-            .position(|&pos| pos > char_offset)
+            .zip(&paragraph.controls)
+            .position(|(&pos, control)| {
+                pos > char_offset
+                    || (pos == char_offset && matches!(control, Control::AutoNumber(_)))
+            })
             .unwrap_or(paragraph.controls.len());
         paragraph.align_ctrl_data_records();
         paragraph.controls.insert(insert_idx, control);
@@ -267,7 +279,7 @@ impl DocumentCore {
             .unwrap_or(0);
         let input: OverlapInput =
             serde_json::from_str(json).map_err(|e| invalid(&format!("글자 겹치기 값: {e}")))?;
-        let overlap = overlap_from(input, host_shape)?;
+        let overlap = overlap_from(input, host_shape, None)?;
         self.insert_compose_control(host, char_offset, Control::CharOverlap(overlap))
     }
 
@@ -325,7 +337,11 @@ impl DocumentCore {
                         .char_shape_id_at(positions.get(ctrl_idx).copied().unwrap_or(0))
                         .unwrap_or(0)
                 });
-                Control::CharOverlap(overlap_from(input, host_shape)?)
+                Control::CharOverlap(overlap_from(
+                    input,
+                    host_shape,
+                    Some(overlap.inner_char_size),
+                )?)
             }
             _ => return Err(invalid("덧말이나 글자 겹치기가 아닙니다.")),
         };

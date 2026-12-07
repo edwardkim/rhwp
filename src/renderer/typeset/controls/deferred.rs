@@ -78,7 +78,15 @@ impl<'a> CoanchoredTableQuery<'a> {
         let fmt = self.fmt;
         use crate::model::shape::{TextWrap, VertRelTo};
 
+        // host 글줄이 글자처럼 취급 표를 소유하면 그 줄은 자리차지 표들 뒤에 놓이고 다음 문단은
+        // 그 줄 뒤에서 이어진다. 뒤 표를 다음 문단 뒤로 미루면 순서가 바뀌고 글줄 표가 사라진다
+        // (07362 259~263쪽: 표 3개 문단, 한/글 2020 Print 순서 = 앞 표 → 뒤 표 → 글줄 표 → 다음 문단).
+        let host_line_owns_tac_table = para.controls.iter().any(|control| {
+            matches!(control, crate::model::control::Control::Table(other)
+                if other.common.treat_as_char)
+        });
         !para_has_visible_text(para)
+            && !host_line_owns_tac_table
             && !self.flow.is_effective_tac_table(para, table, fmt)
             && !table.common.treat_as_char
             && matches!(table.common.text_wrap, TextWrap::TopAndBottom)

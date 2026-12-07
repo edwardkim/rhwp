@@ -784,11 +784,18 @@ pub(in crate::renderer::typeset) fn spacing_trim_restorable(
             // 빈 호스트의 자리차지 표는 하나여도 현재 흐름에서 lane을 예약한다.
             // 저장 vpos의 높이 증거만으로 현재 쪽 원점 복원을 가정하면 안 된다.
             // 앞 문단의 줄간격을 보존해 예약과 실제 출력에 같은 원점을 전달한다.
-            let flow_lane_tables = !super::super::para_has_visible_text(para)
-                && para.controls.iter().any(|control| {
-                    matches!(control, crate::model::control::Control::Table(table)
-                        if crate::renderer::float_placement::is_para_topbottom_float(&table.common))
-                });
+            // 본문 여러 줄을 소유한 호스트의 문단 기준 오프셋 표도 앞 줄간격을 보존한다
+            // (07362 인쇄 151쪽: 「2) 지정 현황」 뒤 호스트 5줄). 한 줄 호스트에 같은
+            // 간격을 적용하면 이어지는 표의 첫 조각 공간까지 줄어든다(#8891 PDF 124~126쪽).
+            let flow_lane_tables = para.controls.iter().any(|control| {
+                matches!(control, crate::model::control::Control::Table(table)
+                    if crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+                        && (!super::super::para_has_visible_text(para)
+                            || (para.line_segs.len() > 1
+                                && table.common.vert_rel_to
+                                == crate::model::shape::VertRelTo::Para
+                                && table.common.vertical_offset != 0)))
+            });
             return !flow_lane_tables;
         }
         match para.line_segs.first() {

@@ -2906,12 +2906,17 @@ fn get_footnote_paragraphs<'a>(
         FootnoteSource::ShapeTextBox {
             para_index,
             shape_control_index,
+            textbox_index,
             tb_para_index,
             tb_control_index,
         } => {
             if let Some(para) = paragraphs.get(*para_index) {
                 if let Some(Control::Shape(shape_obj)) = para.controls.get(*shape_control_index) {
-                    if let Some(text_box) = shape_obj.drawing().and_then(|d| d.text_box.as_ref()) {
+                    if let Some(text_box) = shape_obj
+                        .textbox_shape_at(*textbox_index)
+                        .and_then(|shape| shape.drawing())
+                        .and_then(|drawing| drawing.text_box.as_ref())
+                    {
                         if let Some(tp) = text_box.paragraphs.get(*tb_para_index) {
                             if let Some(Control::Footnote(footnote)) =
                                 tp.controls.get(*tb_control_index)

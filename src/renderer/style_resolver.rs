@@ -306,6 +306,47 @@ pub(crate) fn resolve_styles_with_environment(
                         .unwrap_or_else(|| primary_font_name(&style.font_families[lang]))
                         .to_owned();
                     style.font_families[lang] = decision.css_family_chain.join(",");
+                    // 독립 2020·2024 Print에서 한양신명조의 영문 슬롯을 굴림으로
+                    // 공급한 경우 숫자와 ASCII 구두점은 같은 경로로 그린다.
+                    // 원본 프로그램으로 인쇄한 sample16의 Type3 숫자와 구분한다.
+                    if lang == 1
+                        && source_metric_face
+                            == super::legacy_font_advances::HANYANG_HFT_METRIC_FACE
+                        && environment.is_some_and(|env| {
+                            let source = "한양신명조";
+                            let font_id = shape.font_ids[lang];
+                            env.preserves_source_metrics_for(source)
+                                && env.selects_true_type("Gulim")
+                                && env.replacement_for(source, lang, font_id) == Some("Gulim")
+                                && env
+                                    .selected_program_identity_for(source, lang, font_id)
+                                    .is_some()
+                        })
+                    {
+                        style.ascii_punct_latin_slot = true;
+                    }
+                    // 한컴 2020 Print는 문체부 돋음체의 한글에 MDotum을,
+                    // 괄호·숫자에 한컴바탕을 쓴다. 두 프로그램을 선언한 경우
+                    // ASCII 구두점도 영문 슬롯과 같은 전진과 윤곽을 사용한다.
+                    if lang == 1
+                        && decision.requested_face.as_deref() == Some("문체부 돋음체")
+                        && environment.is_some_and(|env| {
+                            let source = "문체부 돋음체";
+                            let hangul_id = shape.font_ids[0];
+                            let latin_id = shape.font_ids[1];
+                            env.replacement_for(source, 0, hangul_id) == Some("MDotum")
+                                && env
+                                    .selected_program_identity_for(source, 0, hangul_id)
+                                    .is_some()
+                                && env.replacement_for(source, 1, latin_id)
+                                    == Some("Haansoft Batang")
+                                && env
+                                    .selected_program_identity_for(source, 1, latin_id)
+                                    .is_some()
+                        })
+                    {
+                        style.ascii_punct_latin_slot = true;
+                    }
                     style.font_families_glyph_fallback_advance_explicit[lang] = decision.embedded
                         != Some(true)
                         && environment.is_some_and(|env| {
@@ -513,6 +554,17 @@ pub(crate) fn resolve_styles_with_environment(
                                 .as_deref()
                                 .is_some_and(|source| env.selects_natural_program_for(source))
                         });
+                    if lang == 0 {
+                        style.selected_natural_hangul_truetype = explicit_true_type
+                            && style.font_families_natural_program_metrics[0]
+                            && original.embedded != Some(true)
+                            && source_face.is_some_and(|source| {
+                                environment.is_some_and(|env| {
+                                    env.selected_program_identity_for(source, 0, shape.font_ids[0])
+                                        .is_some()
+                                })
+                            });
+                    }
                     // 프로그램·메트릭을 직접 선택한 자연 잉크에 이전 슬롯의
                     // HFT 종이 프레임을 상속하지 않는다. 원본 메트릭을 유지하는
                     // 자동 표시용 공급은 기존 인쇄 프레임을 그대로 소비한다.
@@ -1159,6 +1211,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_source_dc_frame: [false; LANG_COUNT],
         font_families_preserve_glyph_ink: vec![false; LANG_COUNT],
         font_families_natural_program_metrics: vec![false; LANG_COUNT],
+        selected_natural_hangul_truetype: false,
         latin_decimal_halfwidth: false,
         font_families_hft_fullwidth_dot,
         ascii_punct_latin_slot,
@@ -1255,8 +1308,9 @@ fn is_symbol_slot_char(cp: u32) -> bool {
         cp,
         // 그리스·키릴
         0x0391..=0x03A1 | 0x03A3..=0x03A9 | 0x03B1..=0x03C9 | 0x0401 | 0x0410..=0x044F | 0x0451 |
-        // General Punctuation: – — ‗ † ‡ • ‥ … ‰ ′ ″ ‹ › ※ ‼ ‽ ‾ ⁄ ⁇ ⁎ ⁏ ⁓–⁞
-        0x2013..=0x2014 | 0x2017 | 0x2020..=0x2022 | 0x2025..=0x2026 | 0x2030 | 0x2032..=0x2033 |
+        // General Punctuation: – — ‗ † ‡ • ‣ ‥ … ‰ ′ ″ ‹ › ※ ‼ ‽ ‾ ⁄ ⁇ ⁎ ⁏ ⁓–⁞
+        // U+2023의 기호 슬롯은 한글·영문 사이에 둔 별도 한컴 2020 Print로 확인했다.
+        0x2013..=0x2014 | 0x2017 | 0x2020..=0x2023 | 0x2025..=0x2026 | 0x2030 | 0x2032..=0x2033 |
         0x2039..=0x203C | 0x203E | 0x2044 | 0x2047 | 0x204E..=0x204F | 0x2053..=0x205E |
         // 위·아래 첨자 ⁴ ⁿ ₁–₄ ₐ–ₔ
         0x2074 | 0x207F | 0x2081..=0x2084 | 0x2090..=0x2094 |

@@ -467,6 +467,11 @@ pub(crate) fn emitted_source_image_bytes(
             return ("image/svg+xml", std::borrow::Cow::Owned(bytes));
         }
     }
+    if variant == crate::paint::SourceImageVariant::CroppedRgbBitmap {
+        if let Some(bytes) = cropped_rgb_bitmap_png(data) {
+            return ("image/png", std::borrow::Cow::Owned(bytes));
+        }
+    }
     if variant == crate::paint::SourceImageVariant::Hancom2024Bitmap {
         if let Some(bytes) = print_tone::bitmap_bytes_to_png(data, false) {
             return ("image/png", std::borrow::Cow::Owned(bytes));
@@ -503,6 +508,12 @@ pub(crate) fn source_image_variant(image: &ImageNode) -> crate::paint::SourceIma
             contrast,
             effect,
         }
+    } else if image
+        .data
+        .as_deref()
+        .is_some_and(|data| cropped_rgb_bitmap(image, data))
+    {
+        SourceImageVariant::CroppedRgbBitmap
     } else {
         SourceImageVariant::Source
     }
@@ -513,7 +524,11 @@ pub(crate) fn emitted_image_node_bytes<'a>(
     data: &'a [u8],
 ) -> (&'static str, std::borrow::Cow<'a, [u8]>) {
     let variant = source_image_variant(image);
-    if variant == crate::paint::SourceImageVariant::Hancom2024Bitmap {
+    if matches!(
+        variant,
+        crate::paint::SourceImageVariant::Hancom2024Bitmap
+            | crate::paint::SourceImageVariant::CroppedRgbBitmap
+    ) {
         emitted_source_image_bytes(data, variant)
     } else {
         emitted_image_bytes(data, is_watermark_image(image))
@@ -549,6 +564,33 @@ pub(crate) fn resolve_image_payload_for_print(
     resolved
 }
 
+fn supports_rgb_bitmap_marker(data: &[u8]) -> bool {
+    data.starts_with(b"BM")
+        && png_sampling::plain_rgb_bitmap(data)
+        && canvaskit_encoded_image_header(data)
+            .is_some_and(|header| header.is_within_decode_limits())
+}
+
+fn cropped_rgb_bitmap(image: &ImageNode, data: &[u8]) -> bool {
+    // 한컴 2020 Print는 원본 크기 좌표가 명시된 창의 표본을 다시 만든다.
+    // 크기 좌표가 없으면 원본 표본을 유지한 채 출력에서만 자른다.
+    image.crop.is_some()
+        && image.original_size_hu.is_some()
+        && image.effect == ImageEffect::RealPic
+        && image.brightness == 0
+        && image.contrast == 0
+        && supports_rgb_bitmap_marker(data)
+}
+
+fn cropped_rgb_bitmap_png(data: &[u8]) -> Option<Vec<u8>> {
+    if !supports_rgb_bitmap_marker(data) {
+        return None;
+    }
+    let mut png = bmp_bytes_to_png_bytes(data)?;
+    png_sampling::mark_plain_rgb_bitmap(&mut png);
+    Some(png)
+}
+
 fn resolve_unadjusted_image_payload(
     image: &ImageNode,
     in_shape_group: bool,
@@ -570,12 +612,19 @@ fn resolve_unadjusted_image_payload(
         }
     }
     match mime {
-        "image/bmp" => bmp_bytes_to_png_bytes(data).map(|data| ResolvedImagePayload {
-            data,
-            mime: "image/png",
-            kind: ResolvedImageKind::FormatConverted,
-            suppress_effects: false,
-        }),
+        "image/bmp" => {
+            let png = if cropped_rgb_bitmap(image, data) {
+                cropped_rgb_bitmap_png(data)
+            } else {
+                bmp_bytes_to_png_bytes(data)
+            };
+            png.map(|data| ResolvedImagePayload {
+                data,
+                mime: "image/png",
+                kind: ResolvedImageKind::FormatConverted,
+                suppress_effects: false,
+            })
+        }
         "image/x-pcx" => pcx_bytes_to_png_bytes(data).map(|data| ResolvedImagePayload {
             data,
             mime: "image/png",

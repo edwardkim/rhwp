@@ -1,0 +1,659 @@
+{
+  "filename": "MG.TTF",
+  "sha256": "7a91c5c5bca026d7a8c4889622e9693ab95faa85794875b3b6c9d4d4a8377ffd",
+  "pdf_embedded_font": "MDotum",
+  "pdf_font_xref": 930,
+  "audited_chars": 106,
+  "contour_matches": 106,
+  "advance_matches": 106,
+  "rows": [
+    {
+      "page": 72,
+      "character": "가",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "사",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "업",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "관",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "리",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "위",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "원",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "회",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "에",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "서",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "사",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "업",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "에",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "관",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "한",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "평",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "가",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "시",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "행",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "나",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "우",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "수",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "교",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "육",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "모",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "델",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "확",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 72,
+      "character": "산",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "나",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "신",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "규",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "장",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "학",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "사",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "업",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "개",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "발",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "가",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "기",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "존",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "장",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "학",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "사",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "업",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "개",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 89,
+      "character": "선",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "가",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "영",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "농",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "창",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "업",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "특",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "성",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "화",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "사",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "업",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "단",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "구",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "성",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "의",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "적",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "절",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "성",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "점",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "나",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "특",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "성",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "화",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "방",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "향",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "에",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "부",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "응",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "하",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "는",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "교",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "육",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "과",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "정",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "구",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "성",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "운",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "영",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "계",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "획",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "인",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "증",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "제",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "포",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "함",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "점",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "다",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "사",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "업",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "단",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "재",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "정",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "집",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "행",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "계",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "획",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "의",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "적",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "절",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "성",
+      "contour_matches": true,
+      "advance_matches": true
+    },
+    {
+      "page": 318,
+      "character": "점",
+      "contour_matches": true,
+      "advance_matches": true
+    }
+  ],
+  "same_font_wasm_focus": {
+    "original_9946": {
+      "72": "99.99",
+      "89": "100.00",
+      "318": "99.77"
+    },
+    "candidate_2236": {
+      "72": "99.99",
+      "89": "100.00",
+      "318": "99.77"
+    }
+  }
+}

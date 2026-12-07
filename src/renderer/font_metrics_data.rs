@@ -276,9 +276,10 @@ pub(crate) fn verified_missing_glyph_supplier(
         ("MBatang", 1000, false, false, ch) if mbatang_print_missing_glyph(ch) => {
             Some("Haansoft Batang")
         }
-        // batang.TTC(0ea38ac5…c2c8)의 BatangChe face에는 U+2027이 없다.
-        // 독립 한컴 2024 Print labor-survey-2022h1 15쪽의 공급자도 한컴바탕이다.
-        ("BatangChe", 1024, false, false, '\u{2027}') => Some("Haansoft Batang"),
+        // batang.TTC(84b0ba79…1d89)의 BatangChe face에는 두 점이 없다.
+        // 농업직업교육 보고서 248쪽의 U+2024와 labor-survey-2022h1 15쪽의
+        // U+2027은 독립 한컴 Print에서 모두 한컴바탕의 자연 전진을 사용한다.
+        ("BatangChe", 1024, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Batang"),
         // 나눔고딕 Regular에는 U+2027이 없다. 심결제도 연구보고서 107쪽
         // 한/글 2024 Print의 세 점은 HBATANG의 178/1024em으로 전진한다.
         ("NanumGothic", 1000, false, false, '\u{2027}') => Some("Haansoft Batang"),

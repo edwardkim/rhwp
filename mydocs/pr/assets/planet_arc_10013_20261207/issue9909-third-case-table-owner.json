@@ -1,0 +1,36 @@
+{
+  "issue": 9909,
+  "case": "issue-docs #681",
+  "filename": "1480000-201200168_D0150004-7-001_★운문산_5장.hwp",
+  "input_sha256": "82144430430e859d9142ac541e9faec04b02e88de17bac8e3d8328f774f5f721",
+  "layout_compatibility": "2022",
+  "render_profile": "Print",
+  "dpi": 96,
+  "tested_pages": [
+    15,
+    16
+  ],
+  "criterion": "문단 36의 표가 본문 높이를 넘으면 다음 쪽으로 이월되고 본문 안에 배치될 것",
+  "base": {
+    "source_sha": "13aec302fce22bc112653673261fb83279268e7d",
+    "native_sha256": "3ebf4f4d8d110e2f8520676a11aa4b767bbc184784bbb7d716cbf8252cf2fad3",
+    "document_page_count": 21,
+    "page": 15,
+    "owner_para_index": 36,
+    "owner_control_index": 0,
+    "top_px": 975.1,
+    "table_bottom_px": 1182.1,
+    "page_body_bottom_px": 1050.71
+  },
+  "candidate": {
+    "source_sha": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+    "native_sha256": "59cfa2188e70dfe641536bde004955b109872f40319fc1d4c411106ae4dce443",
+    "document_page_count": 21,
+    "page": 16,
+    "owner_para_index": 36,
+    "owner_control_index": 0,
+    "top_px": 389.6,
+    "table_bottom_px": 596.6,
+    "page_body_bottom_px": 1050.71
+  }
+}

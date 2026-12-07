@@ -586,8 +586,17 @@ impl TypesetEngine {
             }
             if r > cursor_row
                 && terminal_response_before_empty_spacer
+                // 선언 행 높이는 최소 높이다. 저장 줄이 그보다 길면 행의 저장 프레임이
+                // 그 줄 끝까지이므로, 글꼴 메트릭 차이만 허용하는 이 예외도 같은 프레임으로
+                // 판정한다(issue-docs #350 14쪽: 선언 2416HU 행의 저장 줄이 10080HU 를 넘음).
                 && mt.row_heights.get(r).is_some_and(|stored_height| {
-                    consumed + cs_before + *stored_height <= avail_for_rows + 0.5
+                    table::scan::source_frame::row_stored_frame_height(
+                        table,
+                        r,
+                        *stored_height,
+                        self.dpi,
+                    )
+                    .is_some_and(|frame| consumed + cs_before + frame <= avail_for_rows + 0.5)
                 })
             {
                 consumed += cs_before + row_total;
