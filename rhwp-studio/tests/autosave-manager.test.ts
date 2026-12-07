@@ -409,3 +409,55 @@ test('AutosaveManager는 보호 해제 후 다시 draft를 저장한다', async 
   assert.equal(saved.length, 1);
   assert.equal(saved[0]?.id, 'draft-unprotected');
 });
+
+test('AutosaveManager.preserveCurrentDraft는 문서 전환 시 보존한 복구본을 지우지 않는다', async () => {
+  const { store, saved, deleted } = createStore();
+  const eventBus = new EventBus();
+  const ids = ['draft-old', 'draft-new'];
+  const manager = new AutosaveManager({
+    exportBytes: () => new Uint8Array([7]),
+    debounceMs: 60_000,
+    minSaveIntervalMs: 0,
+    idFactory: () => ids.shift() ?? 'draft-extra',
+    store,
+    logger: { debug() {}, warn() {} },
+  });
+
+  manager.connect(eventBus);
+  await manager.beginDocument({ fileName: 'old.hwp', sourceFormat: 'hwp' });
+  eventBus.emit('document-mutated', 'typing');
+  assert.equal(await manager.preserveCurrentDraft(), true);
+  assert.deepEqual(saved.map((d) => d.id), ['draft-old']);
+
+  await manager.beginDocument({ fileName: 'new.hwp', sourceFormat: 'hwp' }, { discardPreviousDraft: true });
+  assert.deepEqual(deleted, [], '보존한 복구본은 새 문서 시작으로 지워지지 않는다');
+});
+
+test('AutosaveManager.preserveCurrentDraft 뒤 문서 열기가 실패하면 현재 문서의 자동저장이 이어진다', async () => {
+  const { store, saved } = createStore();
+  const eventBus = new EventBus();
+  let payload = 1;
+  const manager = new AutosaveManager({
+    exportBytes: () => new Uint8Array([payload]),
+    debounceMs: 0,
+    minSaveIntervalMs: 0,
+    idFactory: () => 'draft-keep',
+    store,
+    logger: { debug() {}, warn() {} },
+  });
+
+  manager.connect(eventBus);
+  await manager.beginDocument({ fileName: 'keep.hwp', sourceFormat: 'hwp' });
+  eventBus.emit('document-mutated', 'typing');
+  await tick();
+  assert.equal(await manager.preserveCurrentDraft(), true);
+  const before = saved.length;
+
+  // 열기 실패: beginDocument 가 불리지 않은 채 사용자가 계속 편집한다.
+  payload = 2;
+  eventBus.emit('document-mutated', 'typing-after-failed-open');
+  await tick();
+  assert.equal(saved.length, before + 1, '이후 편집도 복구본에 계속 기록된다');
+  assert.equal(saved.at(-1)?.id, 'draft-keep');
+  assert.deepEqual([...(saved.at(-1)?.data ?? [])], [2]);
+});

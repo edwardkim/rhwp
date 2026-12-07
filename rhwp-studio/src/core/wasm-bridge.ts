@@ -832,6 +832,13 @@ export class WasmBridge {
     );
   }
 
+  /** 현재 문서를 DOCX(Word)로 변환한 바이트. 원본 형식 저장이 아닌 내보내기다. */
+  exportDocx(): Uint8Array {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    this.onBeforeExport?.();
+    return this.doc.exportDocx();
+  }
+
   exportHwpx(): Uint8Array {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     this.onBeforeExport?.();

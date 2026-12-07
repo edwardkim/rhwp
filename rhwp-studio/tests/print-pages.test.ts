@@ -121,6 +121,8 @@ test('PDF 기본 파일명은 원본 문서 이름을 보존하고 HWP 계열 �
   assert.equal(pdfPrintTitle('복학원서.hwp'), '복학원서');
   assert.equal(pdfPrintTitle('회의록.HWPX'), '회의록');
   assert.equal(pdfPrintTitle('양식.hml'), '양식');
+  // 다른 이름으로 저장에서 PDF 를 고르면 '이름.pdf' 가 넘어온다 — '.pdf.pdf' 가 되지 않게 뗀다.
+  assert.equal(pdfPrintTitle('보고서.pdf'), '보고서');
   assert.equal(pdfPrintTitle('확장자 없는 문서'), '확장자 없는 문서');
   assert.equal(pdfPrintTitle(' .hwp '), '문서');
 });

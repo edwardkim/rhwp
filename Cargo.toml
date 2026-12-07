@@ -327,6 +327,10 @@ ml-kem = "0.3"
 rand_core = "0.10"
 zip = { version = "9.0", default-features = false, features = ["deflate"] }
 quick-xml = "0.42"
+# DOCX(OOXML) 저장 — bokuweb/docx-rs(MIT) 커뮤니티 writer 위에 HWP→DOCX 변환 계층을
+# `document_core::commands::docx_export`에 얹는다. image 기능은 끄고 원본 이미지 바이트를
+# 그대로 싣는다(크기는 HWP 개체 크기에서 계산). 순수 Rust 라 wasm 도 그대로 컴파일된다.
+docx-rs = { version = "0.4.22", default-features = false }
 roxmltree = "0.21"
 svgtypes = "0.16"
 codepage = "0.1.2"
