@@ -128,6 +128,36 @@ function selectOleObjectFromHit(this: any, oleHit: any): void {
   this.textarea.focus();
 }
 
+/**
+ * 연결선은 표 셀·글상자 위에 그려질 수 있다. 본문 hit-test를 먼저 처리하면 그
+ * 컨테이너가 선택을 소비하므로, 선 자체의 적중을 먼저 객체 선택으로 확정한다.
+ */
+function selectLineObjectFromHit(this: any, lineHit: any): void {
+  this.cursor.clearSelection();
+  this.exitPictureObjectSelectionIfNeeded();
+  this.cursor.enterPictureObjectSelectionDirect(
+    lineHit.sec,
+    lineHit.ppi,
+    lineHit.ci,
+    'line',
+    lineHit.cellIdx,
+    lineHit.cellParaIdx,
+    lineHit.headerFooter,
+    lineHit.outerTableControlIdx,
+    lineHit.cellPath,
+    lineHit.noteRef,
+    lineHit.missing,
+    lineHit.pageIndex,
+  );
+  this.active = true;
+  this.caret.hide();
+  this.selectionRenderer.clear();
+  this.renderPictureObjectSelection();
+  this.eventBus.emit('picture-object-selection-changed', true);
+  this.textarea.focus();
+}
+
+
 function selectPointerObjectFromHit(this: any, objectHit: any, toggle = false): void {
   if (toggle && this.cursor.isInPictureObjectSelection()) {
     this.cursor.togglePictureObjectSelection(objectHit);
@@ -1064,8 +1094,7 @@ export function onClick(this: any, e: MouseEvent): void {
     return;
   }
   if (earlyObjectHit?.type === 'line') {
-    // 연결선은 셀·글상자 위에도 그려지므로 컨테이너의 텍스트 판정보다 먼저 선택한다.
-    selectPointerObjectFromHit.call(this, earlyObjectHit);
+    selectLineObjectFromHit.call(this, earlyObjectHit);
     return;
   }
 
@@ -1268,7 +1297,7 @@ export function onClick(this: any, e: MouseEvent): void {
         }
 
         if (picHit.type === 'line') {
-          selectPointerObjectFromHit.call(this, picHit);
+          selectLineObjectFromHit.call(this, picHit);
           return;
         }
         if (picHit.type === 'shape') {
