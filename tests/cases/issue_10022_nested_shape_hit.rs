@@ -243,17 +243,22 @@ fn textboxes_in_separate_nested_cells_keep_all_ancestors_in_hit_addresses() {
 fn direct_body_and_single_table_cell_shape_addresses_remain_compatible() {
     let core = document(table(8_000, 5_000, vec![primitive(0)]));
     let layout = controls(&core);
-    let mut shapes = layout.iter().filter(|hit| hit["type"] == "shape");
-    let body = shapes.next().expect("본문 직접 소유 도형");
-    assert_eq!(body["paraIdx"], 0);
+    let shapes: Vec<_> = layout.iter().filter(|hit| hit["type"] == "shape").collect();
+    assert_eq!(shapes.len(), 2);
+
+    let body = shapes
+        .iter()
+        .find(|hit| hit["paraIdx"] == 0)
+        .expect("본문 직접 소유 도형");
     assert!(body.get("cellPath").is_none());
 
-    let cell = shapes.next().expect("1단계 셀 도형");
-    assert_eq!(cell["paraIdx"], 1);
+    let cell = shapes
+        .iter()
+        .find(|hit| hit["paraIdx"] == 1)
+        .expect("1단계 셀 도형");
     assert_eq!(cell["cellIdx"], 0);
     assert_eq!(cell["cellParaIdx"], 0);
     assert_eq!(cell["outerTableControlIdx"], 0);
     assert_eq!(cell["cellPath"], json!([cell_step(0)]));
     assert_eq!(props(&core, cell)["width"], 2_000);
-    assert!(shapes.next().is_none());
 }
