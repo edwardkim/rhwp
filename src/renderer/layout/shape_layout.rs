@@ -1471,6 +1471,7 @@ impl LayoutEngine {
             &[],
             None, // [Task #1138] 본문 도형 — 셀 정보 없음
             false,
+            None,
         );
 
         if matches!(shape, ShapeObject::Ole(_)) && !common.treat_as_char && para.text.is_empty() {
@@ -1814,6 +1815,7 @@ impl LayoutEngine {
                     None, // [Task #1138] TODO: layout_group_child_affine 에 cell ctx propagate (별도 후속)
                     true,
                     Some((group_origin_x, group_origin_y)),
+                    None,
                 );
             }
         }
@@ -1844,6 +1846,7 @@ impl LayoutEngine {
         // 그룹 자식은 renderingInfo 행렬로 이미 위치/대칭이 반영되어 있으므로
         // ShapeComponentAttr의 flip/rotation을 다시 SVG transform으로 적용하지 않는다.
         matrix_positioned: bool,
+        edit_source: Option<(usize, usize, &CellContext)>,
     ) {
         self.layout_shape_object_with_group_origin(
             tree,
@@ -1863,6 +1866,7 @@ impl LayoutEngine {
             table_cell_ref,
             matrix_positioned,
             None,
+            edit_source,
         );
     }
 
@@ -1986,6 +1990,7 @@ impl LayoutEngine {
         // ShapeComponentAttr의 flip/rotation을 다시 SVG transform으로 적용하지 않는다.
         matrix_positioned: bool,
         inherited_group_origin: Option<(f64, f64)>,
+        edit_source: Option<(usize, usize, &CellContext)>,
     ) {
         use crate::model::shape::ShapeObject;
 
@@ -2143,6 +2148,7 @@ impl LayoutEngine {
                     shape.common().treat_as_char,
                     matrix_positioned,
                     textbox_vpos_origin_hu(shape.common(), matrix_positioned),
+                    edit_source,
                 );
                 node.set_rectangle_control_kind(rect.control_kind());
                 parent.children.push(node);
@@ -2503,6 +2509,7 @@ impl LayoutEngine {
                     shape.common().treat_as_char,
                     matrix_positioned,
                     textbox_vpos_origin_hu(shape.common(), matrix_positioned),
+                    edit_source,
                 );
                 parent.children.push(node);
             }
@@ -2733,6 +2740,7 @@ impl LayoutEngine {
                     shape.common().treat_as_char,
                     matrix_positioned,
                     textbox_vpos_origin_hu(shape.common(), matrix_positioned),
+                    edit_source,
                 );
                 parent.children.push(node);
             }
@@ -2801,6 +2809,7 @@ impl LayoutEngine {
                     shape.common().treat_as_char,
                     matrix_positioned,
                     textbox_vpos_origin_hu(shape.common(), matrix_positioned),
+                    edit_source,
                 );
                 parent.children.push(node);
             }
@@ -2879,6 +2888,7 @@ impl LayoutEngine {
                             table_cell_ref, // [Task #1138] 그룹 자식 — 부모와 같은 셀 컨텍스트
                             true,
                             Some(group_origin),
+                            None,
                         );
                     }
                     if textbox_offset > 0 {
@@ -3715,6 +3725,7 @@ impl LayoutEngine {
         parent_treat_as_char: bool,
         matrix_positioned: bool,
         textbox_vpos_origin_hu: Option<i32>,
+        edit_source: Option<(usize, usize, &CellContext)>,
     ) {
         let text_box = match &drawing.text_box {
             Some(tb) => tb,
@@ -4477,6 +4488,25 @@ impl LayoutEngine {
 
         let mut inline_y = inner_area.y + vert_offset; // 텍스트 영역 시작 위치
         for (pi, para) in textbox_paragraphs[..para_count].iter().enumerate() {
+            // 중첩 도형·표의 선택 주소는 글상자를 소유한 실제 셀 경로에서 이어 간다.
+            // 기존 그리기용 경로와 좌표는 그대로 보존한다.
+            let edit_context = edit_source
+                .filter(|_| {
+                    para.controls
+                        .iter()
+                        .any(|control| matches!(control, Control::Shape(_) | Control::Table(_)))
+                })
+                .map(|(section, control, ctx)| {
+                    let mut ctx = ctx.clone();
+                    ctx.in_textbox = true;
+                    ctx.path.push(CellPathEntry {
+                        control_index: control,
+                        cell_index: 0,
+                        cell_para_index: pi,
+                        text_direction: 0,
+                    });
+                    (section, ctx)
+                });
             // 글과 개체가 같은 실제 문단 배치 결과를 소비한다. 떠 있는 개체의
             // paint 끝을 다음 문단 원점으로 사용하면 글 흐름과 소유가 갈라진다.
             let para_start_y = paragraph_origins[pi];
@@ -4945,6 +4975,9 @@ impl LayoutEngine {
                             &nested_parent_path,
                             None, // [Task #1138] TODO: layout_textbox_content 에 cell ctx propagate (별도 후속)
                             false,
+                            edit_context
+                                .as_ref()
+                                .map(|(sec, ctx)| (*sec, ctrl_idx_in_para, ctx)),
                         );
                         if paper_anchored {
                             paper_children.extend(textbox_node.children.drain(first_new_child..));
@@ -5307,6 +5340,7 @@ impl LayoutEngine {
                             bin_data_content,
                             host_align,
                             table_inline_x,
+                            edit_context.as_ref().map(|(sec, ctx)| (*sec, ctx)),
                         );
                         if table.common.treat_as_char
                             || !matches!(

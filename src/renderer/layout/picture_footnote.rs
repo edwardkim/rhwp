@@ -1367,6 +1367,7 @@ impl LayoutEngine {
                 bin_data_content,
                 host_align,
                 None,
+                None,
             );
         }
     }

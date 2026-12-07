@@ -3112,6 +3112,14 @@ impl LayoutEngine {
                         if let Control::Shape(shape) = control {
                             if paper_owned_by_first_fragment(shape.common()) {
                                 let first_new_child = table_node.children.len();
+                                let edit_context = enclosing_cell_ctx.cloned().map(|mut ctx| {
+                                    if let Some(last) = ctx.path.last_mut() {
+                                        last.cell_index = cell_idx;
+                                        last.cell_para_index = cp_idx;
+                                        last.text_direction = cell.text_direction;
+                                    }
+                                    ctx
+                                });
                                 self.layout_cell_shape(
                                     tree,
                                     table_node,
@@ -3131,6 +3139,9 @@ impl LayoutEngine {
                                         cp_idx,
                                         ctrl_idx,
                                     )),
+                                    edit_context
+                                        .as_ref()
+                                        .map(|ctx| (section_index, ctrl_idx, ctx)),
                                 );
                                 for child in &table_node.children[first_new_child..] {
                                     tree.mark_cell_overlay_node(child.id, shape.common().text_wrap);
@@ -4928,6 +4939,7 @@ impl LayoutEngine {
                                         bin_data_content,
                                         clamp_header_negative_para_offset,
                                         table_cell_ctx,
+                                        Some((section_index, ctrl_idx, &cell_context)),
                                     );
                                     inline_x = shape_x - margin_left + occupied_width;
                                 } else {
@@ -4992,6 +5004,7 @@ impl LayoutEngine {
                                         bin_data_content,
                                         clamp_header_negative_para_offset,
                                         table_cell_ctx,
+                                        Some((section_index, ctrl_idx, &cell_context)),
                                     );
                                     if detached {
                                         for child in &shape_parent.children[first_new_child..] {

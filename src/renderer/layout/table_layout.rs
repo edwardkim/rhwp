@@ -10437,6 +10437,9 @@ impl LayoutEngine {
                                 bin_data_content,
                                 clamp_header_negative_para_offset,
                                 table_cell_ctx,
+                                cell_context
+                                    .as_ref()
+                                    .map(|ctx| (section_index, ctrl_idx, ctx)),
                             );
                             inline_x += occupied_width;
                         } else {
@@ -10500,6 +10503,9 @@ impl LayoutEngine {
                                 bin_data_content,
                                 clamp_header_negative_para_offset,
                                 table_cell_ctx,
+                                cell_context
+                                    .as_ref()
+                                    .map(|ctx| (section_index, ctrl_idx, ctx)),
                             );
                             if detached {
                                 for child in &shape_parent.children[first_new_child..] {

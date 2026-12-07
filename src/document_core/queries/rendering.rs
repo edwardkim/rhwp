@@ -4275,16 +4275,7 @@ impl DocumentCore {
         out
     }
 
-    /// [#7005] 칸 안 도형(사각형·직선·타원·path)의 칸 좌표 JSON.
-    ///
-    /// `control_layout_context_json` 과 같은 계약이다 — **`cellPath` 가 정본**이고 단일 레벨
-    /// 스칼라는 studio 하위호환이다. 도형 노드는 `CellContext` 대신 #1138 의 평평한 3필드를
-    /// 들고 있으므로 그것으로 1단계 경로를 만든다. 셋은 같은 `table_cell_ref` 에서 함께
-    /// 오므로 전부 있거나 전부 없다.
-    ///
-    /// 종전에는 스칼라만 방출해 studio 의 `hasCellPath` 가 거짓이 됐고, `getObjectProperties`
-    /// 가 본문 API 로 떨어져 던지면서 칸 안 도형의 마우스 조작이 전부 막혔다. 선택 토글도
-    /// `cellPath` 로 개체를 구분하므로 같은 문단의 두 도형을 같은 것으로 봤다.
+    /// [#7005] 단일 레벨 셀 도형의 기존 좌표 JSON. 중첩 셀은 전체 편집 경로를 쓴다.
     fn shape_cell_context_json(
         cell_index: Option<usize>,
         cell_para_index: Option<usize>,
@@ -4363,6 +4354,23 @@ impl DocumentCore {
                     usize::MAX - pi
                 } else {
                     pi
+                }
+            };
+            let shape_source = |(si, pi, ci), (cell, cell_para, table_ci)| {
+                if let Some(source) = node.cell_shape_edit_source.as_deref() {
+                    (
+                        public_section(Some(source.section_index)).unwrap_or(si),
+                        public_para(source.context.parent_para_index),
+                        source.control_index,
+                        DocumentCore::control_layout_context_json(Some(&source.context)),
+                    )
+                } else {
+                    (
+                        si,
+                        public_para(pi),
+                        ci,
+                        DocumentCore::shape_cell_context_json(cell, cell_para, table_ci),
+                    )
                 }
             };
             let hf_extra = match &node.header_footer_source {
@@ -4736,16 +4744,18 @@ impl DocumentCore {
                         rect_node.para_index,
                         rect_node.control_index,
                     ) {
-                        // [Task #1138] 표 셀 안 사각형: cellIdx/cellParaIdx/outerTableControlIdx
-                        let cell_str = DocumentCore::shape_cell_context_json(
-                            rect_node.cell_index,
-                            rect_node.cell_para_index,
-                            rect_node.outer_table_control_index,
+                        let (si, pi, ci, cell_str) = shape_source(
+                            (si, pi, ci),
+                            (
+                                rect_node.cell_index,
+                                rect_node.cell_para_index,
+                                rect_node.outer_table_control_index,
+                            ),
                         );
                         controls.push(format!(
                             "{{\"type\":\"shape\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"secIdx\":{},\"paraIdx\":{},\"controlIdx\":{}{}{}}}",
                             node.bbox.x, node.bbox.y, node.bbox.width, node.bbox.height,
-                            si, public_para(pi), ci, cell_str, layer_str
+                            si, pi, ci, cell_str, layer_str
                         ));
                         // [Task #1171] return 하지 않고 자식으로 재귀 — 사각형 글상자(text_box)
                         // 안 중첩 picture/도형이 cellPath(cell_index=0 sentinel)로 수집되도록 한다.
@@ -4759,17 +4769,19 @@ impl DocumentCore {
                         line_node.para_index,
                         line_node.control_index,
                     ) {
-                        // [Task #1138] 표 셀 안 직선
-                        let cell_str = DocumentCore::shape_cell_context_json(
-                            line_node.cell_index,
-                            line_node.cell_para_index,
-                            line_node.outer_table_control_index,
+                        let (si, pi, ci, cell_str) = shape_source(
+                            (si, pi, ci),
+                            (
+                                line_node.cell_index,
+                                line_node.cell_para_index,
+                                line_node.outer_table_control_index,
+                            ),
                         );
                         controls.push(format!(
                             "{{\"type\":\"line\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"x1\":{:.1},\"y1\":{:.1},\"x2\":{:.1},\"y2\":{:.1},\"secIdx\":{},\"paraIdx\":{},\"controlIdx\":{}{}{}}}",
                             node.bbox.x, node.bbox.y, node.bbox.width, node.bbox.height,
                             line_node.x1, line_node.y1, line_node.x2, line_node.y2,
-                            si, public_para(pi), ci, cell_str, layer_str
+                            si, pi, ci, cell_str, layer_str
                         ));
                         return;
                     }
@@ -4780,16 +4792,18 @@ impl DocumentCore {
                         ell_node.para_index,
                         ell_node.control_index,
                     ) {
-                        // [Task #1138] 표 셀 안 타원
-                        let cell_str = DocumentCore::shape_cell_context_json(
-                            ell_node.cell_index,
-                            ell_node.cell_para_index,
-                            ell_node.outer_table_control_index,
+                        let (si, pi, ci, cell_str) = shape_source(
+                            (si, pi, ci),
+                            (
+                                ell_node.cell_index,
+                                ell_node.cell_para_index,
+                                ell_node.outer_table_control_index,
+                            ),
                         );
                         controls.push(format!(
                             "{{\"type\":\"shape\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"secIdx\":{},\"paraIdx\":{},\"controlIdx\":{}{}{}}}",
                             node.bbox.x, node.bbox.y, node.bbox.width, node.bbox.height,
-                            si, public_para(pi), ci, cell_str, layer_str
+                            si, pi, ci, cell_str, layer_str
                         ));
                         return;
                     }
@@ -4800,11 +4814,13 @@ impl DocumentCore {
                         path_node.para_index,
                         path_node.control_index,
                     ) {
-                        // [Task #1138] 표 셀 안 path (다각형/곡선/연결선)
-                        let cell_str = DocumentCore::shape_cell_context_json(
-                            path_node.cell_index,
-                            path_node.cell_para_index,
-                            path_node.outer_table_control_index,
+                        let (si, pi, ci, cell_str) = shape_source(
+                            (si, pi, ci),
+                            (
+                                path_node.cell_index,
+                                path_node.cell_para_index,
+                                path_node.outer_table_control_index,
+                            ),
                         );
                         if let Some((x1, y1, x2, y2)) = path_node.connector_endpoints {
                             // 연결선: 선 선택 방식 (시작/끝 좌표 포함)
@@ -4812,13 +4828,13 @@ impl DocumentCore {
                                 "{{\"type\":\"line\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"x1\":{:.1},\"y1\":{:.1},\"x2\":{:.1},\"y2\":{:.1},\"secIdx\":{},\"paraIdx\":{},\"controlIdx\":{}{}{}}}",
                                 node.bbox.x, node.bbox.y, node.bbox.width, node.bbox.height,
                                 x1, y1, x2, y2,
-                                si, public_para(pi), ci, cell_str, layer_str
+                                si, pi, ci, cell_str, layer_str
                             ));
                         } else {
                             controls.push(format!(
                                 "{{\"type\":\"shape\",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"secIdx\":{},\"paraIdx\":{},\"controlIdx\":{}{}{}}}",
                                 node.bbox.x, node.bbox.y, node.bbox.width, node.bbox.height,
-                                si, public_para(pi), ci, cell_str, layer_str
+                                si, pi, ci, cell_str, layer_str
                             ));
                         }
                         return;
