@@ -4671,11 +4671,18 @@ impl LayoutEngine {
             .and_then(|measured| measured.row_frame_heights.as_ref())
             .filter(|rows| nested_split.is_none() && rows.len() == row_count)
             .map(|_| row_heights.iter().sum::<f64>() + cell_spacing * (row_count + 1) as f64);
-        let row_heights = measured_table
+        let mut row_heights = measured_table
             .and_then(|measured| measured.row_frame_heights.as_ref())
             .filter(|rows| nested_split.is_none() && rows.len() == row_count)
             .cloned()
             .unwrap_or(row_heights);
+        if let Some(prefix) = nested_split
+            .is_none()
+            .then(|| self.stored_merged_caption_rows(table, &row_heights))
+            .flatten()
+        {
+            row_heights[..2].copy_from_slice(&prefix);
+        }
         if std::env::var("RHWP_DIAG_TAC").is_ok() {
             let decl: Vec<f64> = table
                 .cells
@@ -6043,6 +6050,65 @@ impl LayoutEngine {
             }
         }
         rh[..row_count].copy_from_slice(&decl);
+    }
+
+    /// 저장된 수식 설명 상자에서 양쪽 빈 칸의 가로선은 병합 제목의 가운데에 온다.
+    fn stored_merged_caption_rows(
+        &self,
+        table: &crate::model::table::Table,
+        measured: &[f64],
+    ) -> Option<[f64; 2]> {
+        let [measured_top, measured_lower, _] = measured else {
+            return None;
+        };
+        let profile = self.profile.get();
+        if !profile.hwp5_stored_pagination_layout()
+            || profile.session_edited()
+            || !table.common.treat_as_char
+            || (table.row_count, table.col_count, table.cell_spacing) != (3, 3, 0)
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+        {
+            return None;
+        }
+        let header = table.cell_at(0, 1)?;
+        let body = table.cell_at(2, 0)?;
+        let shoulder = table.cell_at(1, 0)?.height;
+        if (header.row, header.col, header.row_span, header.col_span) != (0, 1, 2, 1)
+            || (body.row, body.col, body.row_span, body.col_span) != (2, 0, 1, 3)
+            || shoulder == 0
+            || shoulder.checked_mul(2) != Some(header.height)
+            || header.height.checked_add(body.height) != Some(table.common.height)
+        {
+            return None;
+        }
+        for (row, col) in [(0, 0), (0, 2), (1, 0), (1, 2)] {
+            let cell = table.cell_at(row, col)?;
+            let stored_height_matches = if row == 0 {
+                cell.height < shoulder
+            } else {
+                cell.height == shoulder
+            };
+            if (cell.row, cell.col, cell.row_span, cell.col_span) != (row, col, 1, 1)
+                || !stored_height_matches
+                || cell
+                    .paragraphs
+                    .iter()
+                    .any(|p| !p.text.is_empty() || !p.controls.is_empty())
+            {
+                return None;
+            }
+        }
+        let measured_header = measured_top + measured_lower;
+        // 빈 칸의 줄이나 안 여백이 두 행의 내부 경계만 밀어낸 경우에 적용한다.
+        // 내용이 늘어난 병합 제목과 뒤에 오는 본문 행은 기존 측정 결과를 사용한다.
+        if crate::renderer::px_to_hwpunit(measured_header, self.dpi) != header.height as i32 {
+            return None;
+        }
+        let lower = hwpunit_to_px(shoulder as i32, self.dpi);
+        Some([measured_header - lower, lower])
     }
 
     // `col_count` 는 본문에서 쓰이지 않고 재귀 호출로만 넘어가지만, 두 래퍼와
@@ -7491,6 +7557,14 @@ impl LayoutEngine {
                     // 소비하고, 표 자체의 저장 폭과 세로 절대 배치는 보존한다.
                     let om_l =
                         crate::renderer::float_placement::overlay_table_outer_margin_left_hu(table)
+                            // 용지에 직접 고정한 왼쪽 정렬 자리차지 표도
+                            // 저장 오프셋 안쪽에 바깥여백을 한 번 둔다.
+                            .or_else(|| {
+                                (table.common.vert_rel_to == VertRelTo::Paper
+                                    && table.common.text_wrap == TextWrap::TopAndBottom
+                                    && horz_align == HorzAlign::Left)
+                                    .then_some(i32::from(table.outer_margin_left))
+                            })
                             .filter(|_| !topbottom_outer_margin_already_applied)
                             .map(|hu| hwpunit_to_px(hu, self.dpi))
                             .unwrap_or(0.0);

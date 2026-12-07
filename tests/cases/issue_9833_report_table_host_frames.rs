@@ -144,6 +144,75 @@ fn bottom(b: &BoundingBox) -> f64 {
     b.y + b.height
 }
 
+#[test]
+fn formula_table_side_rules_cross_the_middle_of_the_stored_caption() {
+    fn formula_table(node: &RenderNode, paragraph: usize) -> Option<&RenderNode> {
+        if matches!(&node.node_type, RenderNodeType::Table(table)
+            if table.para_index == Some(paragraph) && table.row_count == 3 && table.col_count == 3)
+        {
+            return Some(node);
+        }
+        node.children
+            .iter()
+            .find_map(|child| formula_table(child, paragraph))
+    }
+
+    let mut core = open(REPORT);
+    core.set_hangul2024_compat(false);
+    for (page, paragraph) in [(197, 50), (198, 59)] {
+        let tree = core
+            .build_page_render_tree(page)
+            .expect("수식 표가 있는 쪽");
+        let table = formula_table(&tree.root, paragraph).expect("수식 표의 렌더 상자");
+        let cell = |row, col| {
+            table
+                .children
+                .iter()
+                .find(|node| {
+                    matches!(&node.node_type, RenderNodeType::TableCell(cell)
+                    if cell.row == row && cell.col == col)
+                })
+                .expect("수식 표의 칸")
+                .bbox
+        };
+        let title = cell(0, 1);
+        let body = cell(2, 0);
+        let middle = title.y + title.height / 2.0;
+        for col in [0, 2] {
+            assert!((cell(1, col).y - middle).abs() < TOLERANCE_PX);
+        }
+        assert!((body.y - bottom(&title)).abs() < TOLERANCE_PX);
+        assert!((bottom(&body) - bottom(&table.bbox)).abs() < TOLERANCE_PX);
+    }
+}
+
+#[test]
+fn standalone_enclosing_circles_keep_their_cell_center_without_advancing() {
+    fn check_marks(node: &RenderNode, cell_center: Option<f64>) -> usize {
+        let cell_center = match &node.node_type {
+            RenderNodeType::TableCell(_) => Some(node.bbox.x + node.bbox.width / 2.0),
+            _ => cell_center,
+        };
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.text == "\u{20DD}" {
+                let center = cell_center.expect("표 표시의 소유 칸");
+                assert!(node.bbox.width.abs() < f64::EPSILON);
+                assert!((node.bbox.x - center).abs() < TOLERANCE_PX);
+                return 1;
+            }
+        }
+        node.children
+            .iter()
+            .map(|child| check_marks(child, cell_center))
+            .sum()
+    }
+
+    let mut core = open(REPORT);
+    core.set_hangul2024_compat(false);
+    let page = core.build_page_render_tree(276).expect("개설 학과 표");
+    assert_eq!(check_marks(&page.root, None), 124);
+}
+
 fn table_of(boxes: &PageBoxes, para: usize, depth: usize) -> (Owner, BoundingBox) {
     boxes
         .tables
@@ -376,7 +445,14 @@ fn report_page_band_host_line_occupies_its_own_line() {
     let core = open(REPORT);
     let boxes = page_boxes(&core, 0);
     let body = boxes.body.expect("본문");
-    let (_, band) = table_of(&boxes, 0, 0);
+    let (band_owner, band) = table_of(&boxes, 0, 0);
+    let band_source = outer_table(&core, band_owner);
+    let band_left =
+        band_source.common.horizontal_offset as i32 + i32::from(band_source.outer_margin_left);
+    assert!(
+        (band.x - px(band_left)).abs() <= TOLERANCE_PX,
+        "용지 왼쪽 오프셋에서 표의 바깥여백을 한 번 소비한다"
+    );
     let next = boxes
         .lines
         .iter()

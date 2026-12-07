@@ -2183,9 +2183,15 @@ fn measure_scalar_advance<'a>(
         .flatten();
     let ratio = latin.map_or(ratio, |l| if l.ratio > 0.0 { l.ratio } else { 1.0 });
     let letter_spacing = latin.map_or(style.letter_spacing, |l| l.letter_spacing);
-    if cluster_len[i] == 0 {
+    // 결합 원의 획은 원점 주위에 그대로 그리고 전진은 소비하지 않는다.
+    // 한/글 2020 Print의 단독 표 표시도 셀 가운데에 폭 0으로 배치한다.
+    if cluster_len[i] == 0 || c == '\u{20DD}' {
         return CharWidthDecision {
-            width_source: "clusterContinuation",
+            width_source: if cluster_len[i] == 0 {
+                "clusterContinuation"
+            } else {
+                "combiningEnclosingCircle"
+            },
             measurement_character: None,
             base_width_px: 0.0,
             final_width_px: 0.0,
