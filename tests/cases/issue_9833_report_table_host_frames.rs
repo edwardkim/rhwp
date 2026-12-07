@@ -651,6 +651,65 @@ fn report_centered_cell_excludes_the_trailing_ideographic_space() {
     );
 }
 
+/// 관계형: 한컴 2020 Print 321쪽의 괄호는 바로 앞 한글과 다른 영문 한컴바탕을 쓴다.
+#[test]
+fn report_mdotum_heading_uses_the_declared_latin_parentheses() {
+    use rhwp::renderer::{font_environment::FontEnvironment, render_tree::TextRunNode};
+
+    fn heading(node: &RenderNode) -> Option<Vec<&TextRunNode>> {
+        if matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            let runs: Vec<_> = node
+                .children
+                .iter()
+                .filter_map(|child| match &child.node_type {
+                    RenderNodeType::TextRun(run) => Some(run),
+                    _ => None,
+                })
+                .collect();
+            if runs.iter().any(|run| {
+                run.text
+                    .contains("농업경영체와 협력 활동 추진 실적 및 계획")
+            }) {
+                return Some(runs);
+            }
+        }
+        node.children.iter().find_map(heading)
+    }
+
+    let env = serde_json::json!({
+        "id": "report-mdotum-batang-latin",
+        "substitutions": {},
+        "documentSubstitutions": [
+            {"languageSlot": 0, "fontId": 24, "source": "문체부 돋음체", "target": "MDotum",
+             "query": "MDotum", "programId": "a1".repeat(32)},
+            {"languageSlot": 1, "fontId": 28, "source": "문체부 돋음체", "target": "Haansoft Batang",
+             "query": "한컴바탕", "programId": "b2".repeat(32)}
+        ],
+        "trueTypeFaces": ["MDotum", "Haansoft Batang"],
+        "preserveSourceMetrics": true
+    });
+    let mut core = open(REPORT);
+    core.set_hangul2024_compat(false);
+    core.set_font_environment(Some(FontEnvironment::from_json(&env.to_string()).unwrap()))
+        .unwrap();
+    let tree = core.build_page_render_tree(320).unwrap();
+    let runs = heading(&tree.root).expect("321쪽 농업경영체 평가 제목");
+    let source = |ch| {
+        runs.iter()
+            .find(|run| run.text.contains(ch))
+            .unwrap()
+            .style
+            .font_family
+            .split(',')
+            .next()
+            .unwrap()
+    };
+    assert_eq!(source('농'), "MDotum");
+    assert_eq!(source('('), source('5'));
+    assert_eq!(source(')'), source('5'));
+    assert_ne!(source('농'), source('5'));
+}
+
 /// 관계형: 248쪽 제목의 바탕체 결측 기호는 한컴바탕의 좁은 전진을 사용한다.
 #[test]
 fn report_title_one_dot_leader_uses_supplier_advance() {

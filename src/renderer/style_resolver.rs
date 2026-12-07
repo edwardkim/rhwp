@@ -325,6 +325,28 @@ pub(crate) fn resolve_styles_with_environment(
                     {
                         style.ascii_punct_latin_slot = true;
                     }
+                    // 한컴 2020 Print는 문체부 돋음체의 한글에 MDotum을,
+                    // 괄호·숫자에 한컴바탕을 쓴다. 두 프로그램을 선언한 경우
+                    // ASCII 구두점도 영문 슬롯과 같은 전진과 윤곽을 사용한다.
+                    if lang == 1
+                        && decision.requested_face.as_deref() == Some("문체부 돋음체")
+                        && environment.is_some_and(|env| {
+                            let source = "문체부 돋음체";
+                            let hangul_id = shape.font_ids[0];
+                            let latin_id = shape.font_ids[1];
+                            env.replacement_for(source, 0, hangul_id) == Some("MDotum")
+                                && env
+                                    .selected_program_identity_for(source, 0, hangul_id)
+                                    .is_some()
+                                && env.replacement_for(source, 1, latin_id)
+                                    == Some("Haansoft Batang")
+                                && env
+                                    .selected_program_identity_for(source, 1, latin_id)
+                                    .is_some()
+                        })
+                    {
+                        style.ascii_punct_latin_slot = true;
+                    }
                     style.font_families_glyph_fallback_advance_explicit[lang] = decision.embedded
                         != Some(true)
                         && environment.is_some_and(|env| {
