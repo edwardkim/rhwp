@@ -1074,19 +1074,24 @@ export function resolveLocalFont(fontName: string): LocalFontRecord | null {
 
 /** 같은 family·스타일의 실제 face만 프로그램 형식 비교 대상으로 반환한다. */
 export function resolveLocalFontProgramCandidates(fontName: string): LocalFontRecord[] {
-  const matches = (cachedFontLookup.aliases.get(normalizeFontAlias(fontName)) ?? [])
+  const target = normalizeFontAlias(fontName);
+  const matches = (cachedFontLookup.aliases.get(target) ?? [])
     .filter(record => record.detectionSource === 'local-font-access' && record.postscriptName);
   const exact = resolveLocalFont(fontName);
-  const exactProgram = exact && matches.includes(exact) ? exact : undefined;
-  // 서로 다른 family의 이름 충돌을 임의로 해소하지 않는다.
-  if (!exactProgram && new Set(matches.map(record => normalizeFontAlias(record.family))).size > 1) return [];
-  const reference = exactProgram ?? matches.find(record =>
+  const exactFamily = matches.filter(record => normalizeFontAlias(record.family) === target);
+  // 명시한 PostScript 이름을 먼저 존중하고, family 조회에서는 동명 별칭보다 실제 family를 우선한다.
+  const candidates = exactFamily.length && normalizeFontAlias(exact?.postscriptName) !== target
+    ? exactFamily : matches;
+  const exactProgram = exact && candidates.includes(exact) ? exact : undefined;
+  // 정확한 이름이 없고 여러 family가 별칭을 공유하면 선택을 보류한다.
+  if (!exactProgram && new Set(candidates.map(record => normalizeFontAlias(record.family))).size > 1) return [];
+  const reference = exactProgram ?? candidates.find(record =>
     (!record.weightClass || record.weightClass === 400) && !record.italic
     && /^(regular|normal|book|roman|보통|일반)$/i.test(record.style.trim()));
   if (!reference) return [];
   const family = normalizeFontAlias(reference.family);
   const style = normalizeFontAlias(reference.style);
-  return matches.filter(record => normalizeFontAlias(record.family) === family
+  return candidates.filter(record => normalizeFontAlias(record.family) === family
     && normalizeFontAlias(record.style) === style
     && record.weightClass === reference.weightClass && record.italic === reference.italic);
 }
