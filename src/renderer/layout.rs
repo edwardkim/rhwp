@@ -14379,10 +14379,28 @@ impl LayoutEngine {
                                     outer_top_px - v_offset_px.max(0.0)
                                 };
                         }
+                        // 문단 위로 올라가는 음수 세로 오프셋은 문단 윗변에서 멈춘다. 그
+                        // 자리는 오프셋 0 과 같은 바깥 여백 상자의 윗변이라 테두리는
+                        // `outMargin.top` 아래에 선다. 조판은 이 여백을 표 점유에 이미
+                        // 예약하므로(`host_sp`) 출력도 같은 원점을 쓴다. 오프셋 0·양수
+                        // 표는 조판 배치(`paragraph_float_placements`)가 이 여백을 소비하고,
+                        // 음수 오프셋만 그 배치에서 빠져 이 폴백에 온다.
+                        // mode4 최종보고서 2024 Print 425쪽 `pi=588`(vOff −4092HU): 정본 테두리
+                        // 220px = 문단 218.99 + 141HU. 112쪽 `pi=705`(−3267HU)도 640 = 639.47 + 141HU
+                        // 의 같은 차이다.
+                        let clamped_offset_outer_top_px = if v_offset_px < 0.0
+                            && fragment_outer_top_px == 0.0
+                            && column_top_outer_box_inset_y == 0.0
+                            && is_para_topbottom_float(&t.common)
+                        {
+                            hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
+                        } else {
+                            0.0
+                        };
                         empty_host_float_raw_top(
                             para_y_for_table,
                             v_offset_px,
-                            fragment_outer_top_px,
+                            fragment_outer_top_px + clamped_offset_outer_top_px,
                         )
                     };
                     let lane_top = para_float_lanes
