@@ -157,6 +157,11 @@ pub(crate) fn max_memo_number(doc: &Document) -> u32 {
                             walk(&cell.paragraphs, max);
                         }
                     }
+                    Control::Equation(eq) => {
+                        if let Some(cap) = &eq.caption {
+                            walk(&cap.paragraphs, max);
+                        }
+                    }
                     Control::Shape(shape) => {
                         for (_, list) in shape_lists(shape) {
                             walk(list, max);
@@ -290,6 +295,11 @@ pub(crate) fn renumber_memos(paragraphs: &mut [Paragraph], mut next: u32) -> u32
                         }
                     }
                     Control::Shape(shape) => walk_shape(shape, next, numbers),
+                    Control::Equation(eq) => {
+                        if let Some(cap) = &mut eq.caption {
+                            walk(&mut cap.paragraphs, next, numbers);
+                        }
+                    }
                     Control::Header(header) => walk(&mut header.paragraphs, next, numbers),
                     Control::Footer(footer) => walk(&mut footer.paragraphs, next, numbers),
                     Control::Footnote(note) => walk(&mut note.paragraphs, next, numbers),
@@ -343,6 +353,11 @@ pub(crate) fn renumber_memos(paragraphs: &mut [Paragraph], mut next: u32) -> u32
                         }
                     }
                     Control::Shape(shape) => update_shape(shape, numbers),
+                    Control::Equation(eq) => {
+                        if let Some(cap) = &mut eq.caption {
+                            update_ends(&mut cap.paragraphs, numbers);
+                        }
+                    }
                     Control::Header(header) => update_ends(&mut header.paragraphs, numbers),
                     Control::Footer(footer) => update_ends(&mut footer.paragraphs, numbers),
                     Control::Footnote(note) => update_ends(&mut note.paragraphs, numbers),
@@ -407,6 +422,11 @@ pub(crate) fn prune_incomplete_memos(paragraphs: &mut [Paragraph]) -> Result<(),
                         }
                     }
                     Control::Shape(shape) => scan_shape(shape, memo_ids, closed),
+                    Control::Equation(eq) => {
+                        if let Some(cap) = &eq.caption {
+                            scan(&cap.paragraphs, memo_ids, closed);
+                        }
+                    }
                     Control::Header(header) => scan(&header.paragraphs, memo_ids, closed),
                     Control::Footer(footer) => scan(&footer.paragraphs, memo_ids, closed),
                     Control::Footnote(note) => scan(&note.paragraphs, memo_ids, closed),
@@ -473,6 +493,11 @@ pub(crate) fn prune_incomplete_memos(paragraphs: &mut [Paragraph]) -> Result<(),
                         }
                     }
                     Control::Shape(shape) => drop_shape_fields(shape, closed)?,
+                    Control::Equation(eq) => {
+                        if let Some(cap) = &mut eq.caption {
+                            drop_fields(&mut cap.paragraphs, closed)?;
+                        }
+                    }
                     Control::Header(header) => drop_fields(&mut header.paragraphs, closed)?,
                     Control::Footer(footer) => drop_fields(&mut footer.paragraphs, closed)?,
                     Control::Footnote(note) => drop_fields(&mut note.paragraphs, closed)?,
@@ -531,6 +556,11 @@ pub(crate) fn prune_incomplete_memos(paragraphs: &mut [Paragraph]) -> Result<(),
                         }
                     }
                     Control::Shape(shape) => drop_shape_ends(shape, memo_ids)?,
+                    Control::Equation(eq) => {
+                        if let Some(cap) = &mut eq.caption {
+                            drop_ends(&mut cap.paragraphs, memo_ids)?;
+                        }
+                    }
                     Control::Header(header) => drop_ends(&mut header.paragraphs, memo_ids)?,
                     Control::Footer(footer) => drop_ends(&mut footer.paragraphs, memo_ids)?,
                     Control::Footnote(note) => drop_ends(&mut note.paragraphs, memo_ids)?,
@@ -702,6 +732,11 @@ pub(crate) fn drop_memo_fields(paragraphs: &mut [Paragraph]) {
                         }
                     }
                     Control::Shape(shape) => walk_shape(shape),
+                    Control::Equation(eq) => {
+                        if let Some(cap) = &mut eq.caption {
+                            walk(&mut cap.paragraphs);
+                        }
+                    }
                     Control::Header(header) => walk(&mut header.paragraphs),
                     Control::Footer(footer) => walk(&mut footer.paragraphs),
                     Control::Footnote(note) => walk(&mut note.paragraphs),
@@ -931,6 +966,11 @@ fn hits_in_supported(
                         }
                     }
                 }
+                Control::Equation(eq) => {
+                    if let Some(cap) = &eq.caption {
+                        hits_in_any(&cap.paragraphs, base.section_index, "unknown", out);
+                    }
+                }
                 Control::Shape(shape) => {
                     for (node, list) in shape_lists(shape) {
                         if node == 0 {
@@ -973,6 +1013,11 @@ fn hits_in_any(
                 Control::Table(table) => {
                     for cell in &table.cells {
                         hits_in_any(&cell.paragraphs, section_index, place, out);
+                    }
+                }
+                Control::Equation(eq) => {
+                    if let Some(cap) = &eq.caption {
+                        hits_in_any(&cap.paragraphs, section_index, place, out);
                     }
                 }
                 Control::Shape(shape) => {

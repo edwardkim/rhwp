@@ -554,6 +554,11 @@ fn count_objects(paragraphs: &[Paragraph], n: &mut ObjectCount) {
                     }
                 }
                 Control::Picture(_) => n.pictures += 1,
+                Control::Equation(eq) => {
+                    if let Some(caption) = &eq.caption {
+                        count_objects(&caption.paragraphs, n);
+                    }
+                }
                 Control::Shape(shape) => {
                     if matches!(shape.as_ref(), ShapeObject::Picture(_)) {
                         n.pictures += 1;

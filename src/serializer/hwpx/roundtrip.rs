@@ -812,6 +812,14 @@ fn normalize_paragraph_like_hwpx_export(
                         .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols));
                 }
             }
+            Control::Equation(eq) => {
+                if let Some(caption) = &mut eq.caption {
+                    caption
+                        .paragraphs
+                        .iter_mut()
+                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols));
+                }
+            }
             Control::Shape(shape) => normalize_shape_like_hwpx_export(shape, legacy_symbols),
             Control::Field(field) => field
                 .memo_paragraphs
@@ -1431,6 +1439,15 @@ fn diff_paragraph_linesegs_with_axis(
                     }
                 }
             }
+            (Control::Equation(ea), Control::Equation(eb)) => {
+                if let (Some(ca), Some(cb)) = (&ea.caption, &eb.caption) {
+                    for (k, (qa, qb)) in ca.paragraphs.iter().zip(cb.paragraphs.iter()).enumerate()
+                    {
+                        let p = format!("{path}/ctrl[{ci}]eq.caption.p[{k}]");
+                        diff_paragraph_linesegs(out, section, paragraph, &p, qa, qb);
+                    }
+                }
+            }
             (Control::Shape(sa), Control::Shape(sb)) => {
                 let p = format!("{path}/ctrl[{ci}]shape");
                 diff_shape_linesegs(out, section, paragraph, &p, sa, sb);
@@ -1659,6 +1676,21 @@ fn diff_paragraph_char_shapes(
             // 수식 설명 비교 (#1392) — equation 은 본문 텍스트 비교 대상이 아니므로
             // description 만 동승.
             (Control::Equation(ea), Control::Equation(eb)) => {
+                if let Some(detail) = diff_table_caption(&ea.caption, &eb.caption) {
+                    diff.push(IrDifference::ObjectCaption {
+                        section,
+                        paragraph,
+                        path: format!("{path}/ctrl[{ci}]eq.caption"),
+                        detail,
+                    });
+                }
+                if let (Some(ca), Some(cb)) = (&ea.caption, &eb.caption) {
+                    for (k, (qa, qb)) in ca.paragraphs.iter().zip(cb.paragraphs.iter()).enumerate()
+                    {
+                        let p = format!("{path}/ctrl[{ci}]eq.caption.p[{k}]");
+                        diff_paragraph_char_shapes(diff, section, paragraph, &p, qa, qb);
+                    }
+                }
                 if let Some(detail) =
                     diff_object_comment(&ea.common.description, &eb.common.description)
                 {

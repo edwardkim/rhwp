@@ -374,6 +374,11 @@ fn for_each_ole_mut(doc: &mut Document, f: &mut dyn FnMut(&mut OleShape)) {
                         walk_caption(caption, f);
                     }
                 }
+                Control::Equation(eq) => {
+                    if let Some(caption) = &mut eq.caption {
+                        walk_caption(caption, f);
+                    }
+                }
                 Control::Shape(shape) => walk_shape(shape, f),
                 Control::Table(table) => {
                     for cell in &mut table.cells {
@@ -737,6 +742,17 @@ fn collect_bin_order_from_control<S: crate::storage::Storage>(
                 )?;
             }
         }
+        Control::Equation(eq) => {
+            if let Some(caption) = &eq.caption {
+                collect_bin_order_from_paragraphs(
+                    &caption.paragraphs,
+                    bin_count,
+                    order,
+                    seen,
+                    storage,
+                )?;
+            }
+        }
         Control::Shape(shape) => {
             collect_bin_order_from_shape(shape, bin_count, order, seen, storage)?
         }
@@ -880,6 +896,11 @@ fn remap_bin_refs_in_control(ctrl: &mut Control, remap: &[u16]) {
             // 표 캡션에 대한 동형 결함이 이미 table_caption_picture_bin_ref_is_remapped
             // 로 회귀 고정돼 있고, 그림 캡션이 그 미수정 형제였다.
             if let Some(caption) = &mut pic.caption {
+                remap_bin_refs_in_paragraphs(&mut caption.paragraphs, remap);
+            }
+        }
+        Control::Equation(eq) => {
+            if let Some(caption) = &mut eq.caption {
                 remap_bin_refs_in_paragraphs(&mut caption.paragraphs, remap);
             }
         }
@@ -1296,7 +1317,12 @@ fn normalize_picture_geometry_for_hwp<S: crate::storage::Storage>(
                 }
                 Control::Shape(shape) => walk_shape(shape, source_is_hwpx, storage)?,
                 // [#4367] 수식 EQEDIT 계약 정규화 — 위 normalize_equation_for_hwp 참조.
-                Control::Equation(eq) => normalize_equation_for_hwp(eq, storage)?,
+                Control::Equation(eq) => {
+                    normalize_equation_for_hwp(eq, storage)?;
+                    if let Some(caption) = &mut eq.caption {
+                        walk_caption(caption, source_is_hwpx, storage)?;
+                    }
+                }
                 Control::Table(table) => {
                     for cell in &mut table.cells {
                         walk_paragraphs(&mut cell.paragraphs, source_is_hwpx, storage)?;
@@ -1657,6 +1683,13 @@ fn collect_object_border_fill_refs_from_paragraph<S: crate::storage::Storage>(
                     }
                 }
             }
+            Control::Equation(eq) => {
+                if let Some(caption) = &eq.caption {
+                    for p in &caption.paragraphs {
+                        collect_object_border_fill_refs_from_paragraph(p, refs, storage)?;
+                    }
+                }
+            }
             // 각주/미주/숨은설명 문단 안의 개체도 border_fill 을 참조할 수 있다.
             // 이 참조가 수집되지 않으면 normalize_paragraph_char_border_fills 의
             // 가드가 실패해, 문단 char-border 와 공유된 border_fill 이 no-fill 로
@@ -1849,7 +1882,17 @@ fn adapt_paragraph_with_context<S: crate::storage::Storage>(
                 materialize_picture_caption_common_attr(pic, report);
             }
             Control::Shape(shape) => adapt_shape_with_context(shape, report, context, storage)?,
-            Control::Equation(eq) => adapt_equation(eq, report),
+            Control::Equation(eq) => {
+                adapt_equation(eq, report);
+                if let Some(caption) = &mut eq.caption {
+                    adapt_paragraphs_with_context(
+                        &mut caption.paragraphs,
+                        report,
+                        context,
+                        storage,
+                    )?;
+                }
+            }
             // 각주/미주/숨은설명 문단도 body 문단과 동일하게 보강해야 한다.
             // bin 참조 수집·리맵 워크(collect_bin_order/remap_bin_refs)는 이미 이들을
             // 재귀하므로 adapt 워크만 빠져 있으면, 이 안의 그림 href·표 ctrl_data 등이
@@ -2149,7 +2192,12 @@ fn materialize_object_attr_bit28(doc: &mut Document, report: &mut AdapterReport)
                 }
             }
             Control::Shape(shape) => walk_shape(shape, all, page_frame, report),
-            Control::Equation(eq) => stamp(&mut eq.common, on, report),
+            Control::Equation(eq) => {
+                stamp(&mut eq.common, on, report);
+                if let Some(caption) = &mut eq.caption {
+                    walk_paragraphs(&mut caption.paragraphs, all, page_frame, report);
+                }
+            }
             Control::Header(header) => walk_paragraphs(&mut header.paragraphs, all, true, report),
             Control::Footer(footer) => walk_paragraphs(&mut footer.paragraphs, all, true, report),
             Control::Footnote(note) => {
