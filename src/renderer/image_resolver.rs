@@ -572,7 +572,10 @@ fn supports_rgb_bitmap_marker(data: &[u8]) -> bool {
 }
 
 fn cropped_rgb_bitmap(image: &ImageNode, data: &[u8]) -> bool {
+    // 한컴 2020 Print는 원본 크기 좌표가 명시된 창의 표본을 다시 만든다.
+    // 크기 좌표가 없으면 원본 표본을 유지한 채 출력에서만 자른다.
     image.crop.is_some()
+        && image.original_size_hu.is_some()
         && image.effect == ImageEffect::RealPic
         && image.brightness == 0
         && image.contrast == 0

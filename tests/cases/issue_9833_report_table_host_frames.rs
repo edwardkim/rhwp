@@ -361,6 +361,24 @@ fn report_print_punctuation_uses_its_declared_gulim_latin_slot() {
         );
     }
 
+    // 71쪽 독립 Print에서는 작은따옴표 다음 한글이 원본 230/1000em
+    // 폭으로 전진한다. 굴림 윤곽으로 그려도 굴림의 더 넓은 폭을 쓰지 않는다.
+    fn first_quote(node: &RenderNode) -> Option<(f64, f64)> {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.para_index == Some(262) && run.text == "‘" {
+                return Some((node.bbox.width, run.style.font_size));
+            }
+        }
+        node.children.iter().find_map(first_quote)
+    }
+
+    let tree = core.build_page_render_tree(70).unwrap();
+    let (advance, em) = first_quote(&tree.root).expect("71쪽 본문의 여는 작은따옴표");
+    assert!(
+        (0.20..0.25).contains(&(advance / em)),
+        "원본 작은따옴표의 전진 {advance}px, 글꼴 크기 {em}px"
+    );
+
     // 영문 슬롯이 Times New Roman인 대조에서 한양신명조 기호 슬롯은 유지한다.
     let tree = core.build_page_render_tree(423).unwrap();
     let mut families = Vec::new();
@@ -613,6 +631,29 @@ fn report_title_one_dot_leader_uses_supplier_advance() {
         "한점 리더가 한 글자 폭을 점유하면 안 된다: {:?}",
         leader.bbox
     );
+}
+
+/// 관계형: 원본 크기 좌표를 가진 BMP 창만 인쇄 재표본화를 선언한다.
+#[test]
+fn report_bitmap_key_separates_explicit_crop_coordinates() {
+    use rhwp::paint::{parse_source_image_key, SourceImageVariant};
+
+    let core = open(REPORT);
+    let variants = |page| {
+        let keys = core.get_page_source_image_keys_native(page).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&keys).unwrap();
+        value["keys"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|field| parse_source_image_key(field.as_str().unwrap()).unwrap().2)
+            .collect::<Vec<_>>()
+    };
+
+    // 독립 Print 357쪽은 원본 비트맵 크기를 보존하고 576쪽은 원본 크기
+    // 좌표가 명시된 두 자르기 창을 재표본화한다.
+    assert_eq!(variants(356), vec![SourceImageVariant::Source]);
+    assert_eq!(variants(575), vec![SourceImageVariant::CroppedRgbBitmap; 2]);
 }
 
 #[test]

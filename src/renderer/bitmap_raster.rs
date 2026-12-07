@@ -399,11 +399,12 @@ pub(crate) fn prepare_cropped_bitmap(
     let [x, y, w, h] = paper_grid.map_or(rectangle, |grid| grid.project(rectangle));
     // 자른 24비트 BMP의 작은 축소에서는 선형 재구성 필터의 발자국도
     // 축소율에 맞게 넓혀 가는 선을 장치 격자에 보존한다.
-    let modest_bitmap_reduction = super::image_resolver::png_sampling::plain_rgb_bitmap(bytes)
-        && sw > w
-        && sh > h
-        && sw <= w * 2.0
-        && sh <= h * 2.0;
+    let modest_bitmap_reduction =
+        super::image_resolver::png_sampling::plain_rgb_bitmap_crop_sampling(bytes)
+            && sw > w
+            && sh > h
+            && sw <= w * 2.0
+            && sh <= h * 2.0;
     let (left, top, right, bottom) = if modest_bitmap_reduction {
         (x.round(), y.round(), (x + w).round(), (y + h).round())
     } else {

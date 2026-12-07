@@ -300,6 +300,13 @@ pub(crate) fn declared_original_glyph_advance_em(
     if face == "한양중고딕" && !bold && !italic && character == '\u{2219}' {
         return Some(1.0);
     }
+    // 농업직업교육 보고서 71쪽의 독립 한컴 2020 Print는 굴림으로 찍은
+    // 작은따옴표도 원본 한양신명조의 전진을 유지한다. 11pt에서 다음 한글
+    // 원점까지 약 3.2px이며 원본 HFT의 폭은 230/1000em이다.
+    if face == "한양신명조" && !bold && !italic && matches!(character, '\u{2018}' | '\u{2019}')
+    {
+        return Some(0.23);
+    }
     // 원본 HFT U+2027은 기존 독립 Print의 Type3 /Widths=500/1000em이다.
     // 표시용 OTF의 cmap 결측에서 일반 구두점 폭으로 내려가면 뒤 글자가 당겨진다.
     // glyph 표의 같은 반각 계약을 측정·paint가 함께 소비한다. 명시 TTF/OTF는 비대상이다.

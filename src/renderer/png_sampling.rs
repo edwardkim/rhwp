@@ -93,8 +93,11 @@ pub(crate) fn print_alpha_device_bands(data: &[u8]) -> bool {
 }
 
 pub(crate) fn plain_rgb_bitmap(data: &[u8]) -> bool {
-    (data.starts_with(b"BM") && data.get(28..34) == Some(&[24, 0, 0, 0, 0, 0]))
-        || declaration(data) == Some((8, 1))
+    data.starts_with(b"BM") && data.get(28..34) == Some(&[24, 0, 0, 0, 0, 0])
+}
+
+pub(crate) fn plain_rgb_bitmap_crop_sampling(data: &[u8]) -> bool {
+    declaration(data) == Some((8, 1))
 }
 
 /// 브라우저 호환 PNG로 옮긴 뒤에도 잘린 원본의 24비트 BMP 표본 형식을 보존한다.
