@@ -464,8 +464,8 @@ impl DocumentCore {
     /// 현재 표에 다음 표를 이어 붙인다 (한컴 [표-표 붙이기], table(attach).htm).
     ///
     /// 표 사이에 빈 문단만 있어야 하며, 내용(텍스트·컨트롤)이 있으면 거부한다.
-    /// 칸 수가 달라도 붙는다 — 뒤 표 행들은 자기 칸 배치를 유지한다. 폭은 두 표 중
-    /// 큰 쪽을 따른다. 뒤 표의 host 문단과 사이 빈 문단들은 제거된다.
+    /// 뒤 표 행의 칸 배치를 유지하며, 표 외곽 폭은 결합된 열 격자로 계산한다.
+    /// 뒤 표의 host 문단과 사이 빈 문단들은 제거된다.
     pub fn merge_table_with_next_native(
         &mut self,
         section_idx: usize,
@@ -591,7 +591,6 @@ impl DocumentCore {
             // row_sizes 가 어긋나 있던 문서에서도 결과가 자기 일관된다.
             table.rebuild_row_sizes();
             table.col_count = table.col_count.max(back_table.col_count);
-            // 폭은 아래 update_ctrl_dimensions() 가 병합된 칸 폭에서 재계산한다.
             // zone 서식 보존: 뒤 표 zone 은 행 오프셋을 더해 이어 붙인다.
             let mut back_zones = back_table.zones;
             for z in &mut back_zones {
