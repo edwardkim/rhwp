@@ -15,3 +15,12 @@ HWP·HWPX 저장 후 두 번의 재열기를 검사했다. 오른쪽 아래에�
 
 커밋에 보존한 입력과 기준 PDF는 실행 파일의 SHA-256과 대조했다.
 전체 로컬 검사 결과와 정본 대비 기존 차이는 [공통 검증 기록](../assets/arcsolver-20261207/README.md#전체-회귀와-보호-문서-대조)에 연결한다.
+
+## 통합 결과
+
+`abd218ced2`의 [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/47740176922)와
+[최종 정책 감사](https://github.com/edwardkim/rhwp/actions/runs/47746486687)가 성공했다.
+원 기여 커밋을 포함한 [통합 PR #10009](https://github.com/edwardkim/rhwp/pull/10009)를
+[병합 커밋 `f007be7e9300`](https://github.com/edwardkim/rhwp/commit/f007be7e930037af1b94c81f1914f12099292424)으로 `devel`에 반영했다.
+원 PR은 [종료 리뷰](https://github.com/edwardkim/rhwp/pull/9988#pullrequestreview-6215489688)를 게시한 뒤 닫았다.
+연결 이슈 #9979는 [완료 설명](https://github.com/edwardkim/rhwp/issues/9979#issuecomment-7471417384)을 남기고 종료했다.
