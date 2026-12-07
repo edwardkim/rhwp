@@ -1478,15 +1478,30 @@ impl Table {
 
     /// 행마다 그 행을 덮는 칸(세로 병합 칸 포함)의 폭을 더한 값 중 가장 큰 것.
     fn widest_row_width(&self) -> HwpUnit {
-        (0..self.row_count)
-            .map(|row| {
-                self.cells
-                    .iter()
-                    .filter(|c| c.row <= row && row < c.row.saturating_add(c.row_span.max(1)))
-                    .fold(0u32, |sum, c| sum.saturating_add(c.width))
-            })
-            .max()
-            .unwrap_or(0)
+        let row_count = usize::from(self.row_count);
+        let mut width_deltas = vec![0i64; row_count];
+        for cell in &self.cells {
+            let start = usize::from(cell.row);
+            if start >= row_count {
+                continue;
+            }
+            let end = (start + usize::from(cell.row_span.max(1))).min(row_count);
+            let width = i64::from(cell.width);
+            width_deltas[start] += width;
+            if end < row_count {
+                width_deltas[end] -= width;
+            }
+        }
+
+        // 각 셀은 시작 행부터 끝 행 직전까지 폭에 기여한다.
+        // 합계를 넓은 형식으로 유지해 넘친 폭의 셀이 끝날 때도 다음 행을 정확히 계산한다.
+        let mut row_width = 0i64;
+        let mut widest = 0i64;
+        for delta in width_deltas {
+            row_width += delta;
+            widest = widest.max(row_width);
+        }
+        widest.min(i64::from(HwpUnit::MAX)) as HwpUnit
     }
 
     fn sync_ctrl_dimensions(&mut self, total_width: HwpUnit, total_height: HwpUnit) {
