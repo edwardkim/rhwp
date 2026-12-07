@@ -43,3 +43,26 @@ PDF의 SHA-256, 실행한 소스, 실행 파일의 SHA-256, 출력별 TSV의 SHA
 | [picture-caption](../../../../samples/issue9981/picture-caption-128.hwpx) | [한컴 Print](../../../../pdf/issue9981/picture-caption-128-2024.pdf) | 원래 해상도 128px 그림을 삽입하고 캡션 기본값을 적용해 저장했다. |
 | [same-total-hwpx](../../../../samples/issue9983/base-same-total.hwpx) | [한컴 Print](../../../../pdf/issue9983/same-total-18000-2024.pdf) | 두 행의 선언 폭 합을 같게 만든 결합 전 대조군이다. |
 | [shape-caption](../../../../samples/issue9981/shape-caption.hwpx) | [한컴 Print](../../../../pdf/issue9981/shape-caption-2024.pdf) | 빈 문서에서 캡션 기본값이 적용된 사각형을 저장했다. |
+
+## 전체 회귀와 보호 문서 대조
+
+코드와 회귀 assertion의 검증 소스는 `9746ca678206fb9844dff573ab2f8b6990b11088`이다. 제출용 추가 커밋은
+검토 기록, 재현 입력, 기준 PDF와 테스트 첫머리의 측정 설명을 보존한다.
+실행한 검증 코드는 해당 소스와 같다.
+
+- Rust 전체 회귀 14,685건, Native Skia 라이브러리와 CI 통합 21개 모듈 총
+  4,248건, 집중 회귀 9건이 통과했다. 최소 글꼴 환경에는 검증용 글꼴 다섯 파일만
+  노출했다.
+- Native·WASM32·workspace all-targets Clippy, workspace 빌드, 포맷, Rust
+  suite·unit 정책 검사를 통과했다.
+- [Native 원본 TSV](raw-target-tsv/native)와 [fresh WASM 원본 TSV](raw-target-tsv/wasm)를
+  입력별로 보존했다. 입력·PDF·TSV 해시의 관계는 [검증 출처](target-provenance.tsv)에 기록했다.
+- 보호 문서 23종의 양쪽 2,023쪽씩을 최신 devel과 대조했다. 점수와 PNG가
+  모든 쪽에서 같고 새 하락·누락은 0쪽이다. 기존 공식 하한 미달은 Native
+  220쪽·WASM 19쪽으로 총 239쪽이다.
+  [Native 비교](protected-native-comparison.tsv) · [WASM 비교](protected-wasm-comparison.tsv)
+- sample10의 WASM 표지 측정에서 연결 그림 파일 세 개를 공급해 양쪽 모두
+  공식값 99.96%와 동일 PNG를 재현했다. 두 빌드의 763쪽 렌더 트리를 각각
+  조사해 이 참조가 1쪽에만 존재하고 재측정 뒤 같은 레이아웃을 갖는지
+  확인했다. 나머지 762쪽은 동일 입력의 측정 결과를 보존했다.
+  [그림 공급과 트리 감사](sample10-linked-audit.json)

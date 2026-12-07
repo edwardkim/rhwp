@@ -27,3 +27,6 @@ devel 및 보완본의 내보내기를 비교해 기존 차이를 확인했다. 
 회귀 검사 `04568dbb80`은 결합 표 21,000과 행 삭제 후 원래 폭의 보존을 검사한다.
 
 [한컴 Print·Native·브라우저 대조와 입력 해시](../assets/arcsolver-20261207/README.md) · [원 PR](https://github.com/edwardkim/rhwp/pull/9991) · [연결 이슈](https://github.com/edwardkim/rhwp/issues/9983)
+
+커밋에 보존한 입력과 기준 PDF는 실행 파일의 SHA-256과 대조했다.
+전체 로컬 검사 결과와 정본 대비 기존 차이는 [공통 검증 기록](../assets/arcsolver-20261207/README.md#전체-회귀와-보호-문서-대조)에 연결한다.

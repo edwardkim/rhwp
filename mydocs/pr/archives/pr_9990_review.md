@@ -12,3 +12,6 @@
 원 커밋의 Build & Test와 정책 검사가 통과했다.
 
 [한컴 Print·Native·브라우저 대조와 입력 해시](../assets/arcsolver-20261207/README.md) · [원 PR](https://github.com/edwardkim/rhwp/pull/9990) · [연결 이슈](https://github.com/edwardkim/rhwp/issues/9982)
+
+커밋에 보존한 입력과 기준 PDF는 실행 파일의 SHA-256과 대조했다.
+전체 로컬 검사 결과와 정본 대비 기존 차이는 [공통 검증 기록](../assets/arcsolver-20261207/README.md#전체-회귀와-보호-문서-대조)에 연결한다.
