@@ -11,7 +11,7 @@
 | 원 PR | [#10017](https://github.com/edwardkim/rhwp/pull/10017) · `ArcSolver` · devel |
 | 원 head | `531eda3c6d5cf0ba968665fa61c01cb4c3ff25bc` |
 | 기준 devel | `13aec302fce22bc112653673261fb83279268e7d` |
-| 통합 코드 후보 | `f799fe906a1030ab9f3129514aeae0cc92e4d707` |
+| 통합 코드 후보 | `b5285f2331bdfc0b98c9486a89994f4cdebd71b2` |
 | 관련 이슈 | [#10011](https://github.com/edwardkim/rhwp/issues/10011) |
 
 ## 변경과 검토 범위
@@ -32,8 +32,6 @@
 원본 HWP·HWPX 모두 내부 크기 3을 그대로 둔 편집이 거절됐다.
 
 ## 검증 입력과 결과
-
-최종 증적과 검증 결과를 이 절에 갱신한다.
 
 
 ## 현재 코드 실측

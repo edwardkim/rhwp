@@ -11,7 +11,7 @@
 | 원 PR | [#9994](https://github.com/edwardkim/rhwp/pull/9994) · `planet6897` · devel |
 | 원 head | `2267e045d08d2c5a1dfb6954e28acde0af9d34be` |
 | 기준 devel | `13aec302fce22bc112653673261fb83279268e7d` |
-| 통합 코드 후보 | `f799fe906a1030ab9f3129514aeae0cc92e4d707` |
+| 통합 코드 후보 | `b5285f2331bdfc0b98c9486a89994f4cdebd71b2` |
 | 관련 이슈 | [#9960](https://github.com/edwardkim/rhwp/issues/9960) |
 
 ## 변경과 검토 범위
@@ -42,8 +42,6 @@
 - 독립 기준 `pdf/issue9960/kps-ai-2020.pdf` · SHA-256 `1724c40c3a53805cfea534175286a559538b7a58f77f2e27e39343dfc3c0af60`
 - 데스크톱 Hwp 2020 11.0.0.9172 · Hancom PDF 1.3.0.550 Print · 77쪽
 - 주장 확인 쪽 60 · Native/fresh WASM Print 96 DPI
-
-최종 증적과 검증 결과를 이 절에 갱신한다.
 
 
 ## 현재 코드 실측

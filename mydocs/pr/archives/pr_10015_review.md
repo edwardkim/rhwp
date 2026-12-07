@@ -11,7 +11,7 @@
 | 원 PR | [#10015](https://github.com/edwardkim/rhwp/pull/10015) · `planet6897` · devel |
 | 원 head | `f8463535eb83687b615639953099c274dc2698ce` |
 | 기준 devel | `13aec302fce22bc112653673261fb83279268e7d` |
-| 통합 코드 후보 | `f799fe906a1030ab9f3129514aeae0cc92e4d707` |
+| 통합 코드 후보 | `b5285f2331bdfc0b98c9486a89994f4cdebd71b2` |
 | 관련 이슈 | [#9987](https://github.com/edwardkim/rhwp/issues/9987) |
 
 ## 변경과 검토 범위
@@ -41,8 +41,6 @@
 - 독립 기준 `pdf/issue9987/linked_info_guide_press-2024.pdf` · SHA-256 `999d87bc246247936c2f1fe12aac26fbe64c3a9c904160a26195865f0fe695d8`
 - 데스크톱 Hwp 2024 13.0.0.4225 · Hancom PDF 1.3.0.550 Print · 4쪽
 - 주장 확인 쪽 3,4 · Native/fresh WASM Print 96 DPI
-
-최종 증적과 검증 결과를 이 절에 갱신한다.
 
 
 ## 현재 코드 실측

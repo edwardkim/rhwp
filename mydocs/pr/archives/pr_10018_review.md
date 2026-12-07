@@ -11,7 +11,7 @@
 | 원 PR | [#10018](https://github.com/edwardkim/rhwp/pull/10018) · `ArcSolver` · devel |
 | 원 head | `ac1629a53a7d606a36f7c1acb4a7b98072ac1fbf` |
 | 기준 devel | `13aec302fce22bc112653673261fb83279268e7d` |
-| 통합 코드 후보 | `f799fe906a1030ab9f3129514aeae0cc92e4d707` |
+| 통합 코드 후보 | `b5285f2331bdfc0b98c9486a89994f4cdebd71b2` |
 | 관련 이슈 | [#10012](https://github.com/edwardkim/rhwp/issues/10012) |
 
 ## 변경과 검토 범위
@@ -34,8 +34,6 @@
 WASM에서 덧말과 겹치기 모두 자동 번호 뒤 인덱스 1에 들어갔다.
 
 ## 검증 입력과 결과
-
-최종 증적과 검증 결과를 이 절에 갱신한다.
 
 
 ## 현재 코드 실측

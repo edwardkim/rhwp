@@ -11,7 +11,7 @@
 | 원 PR | [#9986](https://github.com/edwardkim/rhwp/pull/9986) · `planet6897` · devel |
 | 원 head | `7ff86eff42617307bb53b4cef46d6fea0be4ad6e` |
 | 기준 devel | `13aec302fce22bc112653673261fb83279268e7d` |
-| 통합 코드 후보 | `f799fe906a1030ab9f3129514aeae0cc92e4d707` |
+| 통합 코드 후보 | `b5285f2331bdfc0b98c9486a89994f4cdebd71b2` |
 | 관련 이슈 | [#9909](https://github.com/edwardkim/rhwp/issues/9909) |
 
 ## 변경과 검토 범위
@@ -48,8 +48,6 @@
 - 독립 기준 `pdf/issue9909/serious_accident_cases_2026_06-2024.pdf` · SHA-256 `4747b6df3c9fac630cc3ea28e62a795958d60f8bee3043f28205605f0c2d4369`
 - 데스크톱 Hwp 2024 13.0.0.564 · Hancom PDF 1.3.0.404 Print · 15쪽
 - 주장 확인 쪽 8,9 · Native/fresh WASM Print 96 DPI
-
-최종 증적과 검증 결과를 이 절에 갱신한다.
 
 
 ## 현재 코드 실측

@@ -11,7 +11,7 @@
 | 원 PR | [#10016](https://github.com/edwardkim/rhwp/pull/10016) · `ArcSolver` · devel |
 | 원 head | `6e62424e1c28c9fe8fb2b905908bc1ea2e2c23ec` |
 | 기준 devel | `13aec302fce22bc112653673261fb83279268e7d` |
-| 통합 코드 후보 | `f799fe906a1030ab9f3129514aeae0cc92e4d707` |
+| 통합 코드 후보 | `b5285f2331bdfc0b98c9486a89994f4cdebd71b2` |
 | 관련 이슈 | [#10010](https://github.com/edwardkim/rhwp/issues/10010) |
 
 ## 변경과 검토 범위
@@ -32,8 +32,6 @@
 세 경로가 굵게는 적용하지만 지정 글꼴과 네 변의 선을 버린다. 실제 저장 후 원래 함초롬바탕과 테두리 없음이 확인됐다.
 
 ## 검증 입력과 결과
-
-최종 증적과 검증 결과를 이 절에 갱신한다.
 
 
 ## 현재 코드 실측
