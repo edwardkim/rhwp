@@ -12,8 +12,8 @@
 
 - [final.tsv](final.tsv): 입력·기준 PDF·backend·페이지별 공식 두 자리 raw 보호값.
 - [manifest.json](manifest.json): 입력/PDF SHA-256·크기·측정 조건·전쪽 수·출처 commit/TSV/열/해시와 중복 제거 내역.
-- TSV SHA-256: `34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf`.
-- 입력 23개, Native/fresh WASM 각 23개 데이터셋·2,023쪽, 총 46개 데이터셋·4,046행.
+- TSV SHA-256: `1d73dd452beb398f38f1625c4327a3d2a3be499210c1e80de8da221b0c00d556`.
+- 입력 24개, Native/fresh WASM 각 24개 데이터셋·2,632쪽, 총 48개 데이터셋·5,264행.
 - 최초 통합 당시 수용 자료 56개 데이터셋 중 중복 20개를 정리했다. 이전 자료보다 공식 표시값이 낮아진 페이지는 0쪽이다.
 
 ## 문서별 범위
@@ -23,6 +23,7 @@ HWP와 HWPX는 같은 제목이어도 별도 입력이다. 아래 최저값은 �
 
 | 입력 | 쪽수 | Native 최저 | fresh WASM 최저 |
 | --- | ---: | ---: | ---: |
+| [agri_vocational_education_report.hwp](<../../../../samples/issue9833/agri_vocational_education_report.hwp>) | 609 | 99.28% | 99.29% |
 | [angle-2400.hwpx](<../issue_8371/angle-narrow/angle-2400.hwpx>) | 1 | 100.00% | 100.00% |
 | [jongbu_law.hwpx](<../legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx>) | 6 | 98.86% | 98.86% |
 | [2025 행정업무운영 편람(최종).hwp](<../../../../samples/2025 행정업무운영 편람(최종).hwp>) | 383 | 99.97% | 99.96% |
@@ -93,8 +94,8 @@ HWP와 HWPX는 같은 제목이어도 별도 입력이다. 아래 최저값은 �
 
 ## 자료 무결성 확인
 
-현재 선택한 전 4,046행을 수용 commit의 원본 TSV와 대조한다. 중복 키·쪽 누락·범위 밖 값이 없어야 하며,
-입력 23개와 대응 PDF의 SHA·전체 쪽수, 양 backend의 페이지 범위를 확인한다. 선택 전의 중복 표에도 같은 검사를
+현재 선택한 전 5,264행을 수용 commit의 원본 TSV와 대조한다. 중복 키·쪽 누락·범위 밖 값이 없어야 하며,
+입력 24개와 대응 PDF의 SHA·전체 쪽수, 양 backend의 페이지 범위를 확인한다. 선택 전의 중복 표에도 같은 검사를
 적용하여 원래 보호값이 낮아지지 않았는지 확인한다. 실행 로그·임시 생성/검사 스크립트는 ignored output에만 보관한다.
 이 무결성 확인은 제품의 최신 head 재출력·회귀 검사·시각 판독을 대체하지 않는다.
 
@@ -282,3 +283,10 @@ PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에
 기존 PDF와 하한의 출처는 갱신 영수증에 남긴다.
 
 [한컴 Print](../../../../pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf) · [글꼴·전쪽 검증](../issue7905/mcp-print-20261205/validation.json) · [갱신 영수증](updates/issue7905-mcp-print-20261205.json)
+
+## 2026-12-08 농업직업교육 보고서 등록
+
+동일 원본과 데스크톱 한컴 2020의 Hancom PDF Print에 대한 Native와 fresh WASM 609쪽씩을
+등록했다. 기존 4,046행은 그대로 보존했다. 등록된 페이지별 두 자리 표시값을 하한으로 적용한다.
+[등록 영수증](updates/agri-vocational-20261208.json) ·
+[입력·실제 글꼴 공급 조건](../planet_arc_10013_20261207/agri-protected-conditions.json)

@@ -71,6 +71,9 @@ WASM의 글꼴 등록 한도 때문에 기존 소형본 16종을 같은 v4 ZIP�
   별도 TTF로 꺼내 공급한 해시도 허용한다. 74쪽의 실제 Palatino 선택은 Regular였다.
   이들 14개 글꼴 공급 조건의 1,441쪽은 devel과 후보에서 PNG 해시가 같았고 정본 하한을 모두 충족했다.
   글꼴 파일은 로컬 검증에 사용했다.
+- 농업직업교육 보고서(`agri-vocational`)는 한컴 2020 Print 기준으로 문체부 돋음체 `MG.TTF`(PostScript `MDotum`)를 공급한다.
+  문서의 한글 슬롯에서 이 프로그램의 전진을 사용하고 영문 괄호는 한컴바탕을 사용한다.
+  파일 해시와 공급 순서는 백엔드별 `font_set`과 [환경 JSON](environments/agri-vocational.json)에 기록했다.
 - `font_environment`가 있으면 해당 JSON을 `--font-environment`로 지정한다.
 - 선택 우선순위는 manifest의 `selection_order`를 따른다.
 - `accepted_font_set`, `accepted_font_environment`와 `records/`는 수용 당시의 비교 근거다.

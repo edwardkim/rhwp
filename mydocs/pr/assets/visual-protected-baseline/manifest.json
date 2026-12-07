@@ -3,11 +3,11 @@
   "created_at": "2026-11-08T22:37:56.286882+09:00",
   "baseline_kind": "수용된 전쪽 검증과 개별 승인 조정을 반영한 보호 하한. CI·병합 상태는 별도 기록한다.",
   "table": "final.tsv",
-  "table_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e",
-  "row_count": 4046,
-  "document_count": 23,
-  "dataset_count": 46,
-  "source_dataset_count": 56,
+  "table_sha256": "1d73dd452beb398f38f1625c4327a3d2a3be499210c1e80de8da221b0c00d556",
+  "row_count": 5264,
+  "document_count": 24,
+  "dataset_count": 48,
+  "source_dataset_count": 58,
   "removed_duplicate_datasets": 20,
   "older_source_declines": [],
   "selection_policy": "최신 수용 검증을 우선한다. 같은 수용 시점에서는 명시된 최종 전쪽 재출력을 선택한다. 동일 대조 표는 하나만 남긴다. 페이지별 최댓값 조합이나 현재 미달 후보의 값으로 기준을 변경하지 않는다.",
@@ -7716,6 +7716,84 @@
           "backend": "wasm"
         }
       }
+    },
+    {
+      "document_id": "1ee41a26e439ec23",
+      "logical_key": "agri-vocational",
+      "backend": "native",
+      "input": {
+        "path": "samples/issue9833/agri_vocational_education_report.hwp",
+        "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "bytes": 14737920
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+        "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "bytes": 11361638
+      },
+      "identity": {
+        "input_sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "reference_pdf_sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "compat": "2022",
+        "dpi": 96,
+        "profile": "print",
+        "metric": "silhouette_raw_match_percent",
+        "radius_px": 2
+      },
+      "page_count": 609,
+      "accepted_at": "2026-12-08T03:25:31+09:00",
+      "source": {
+        "pr": 9946,
+        "evidence_commit": "6b242929fd6329b58d0f9e435235c85246b9f7e1",
+        "code_commit": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+        "path": "mydocs/pr/assets/planet_arc_10013_20261207/claims/agri-vocational/native/silhouette.tsv",
+        "sha256": "34d53a852bac4f193fae0120e62f4b2f03869123cd1e68eed28e2257715efaee",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "동일 입력·독립 한컴 2020 Print·명시 글꼴 공급의 전쪽 TSV 두 자리 표시값",
+        "condition_evidence": "mydocs/pr/assets/planet_arc_10013_20261207/agri-protected-conditions.json",
+        "condition_evidence_sha256": "2d0fb1e1e87e5cb3055284457d69407c1221231f8f1d6da6a960ca0984900890"
+      },
+      "minimum_display": "99.28"
+    },
+    {
+      "document_id": "1ee41a26e439ec23",
+      "logical_key": "agri-vocational",
+      "backend": "wasm",
+      "input": {
+        "path": "samples/issue9833/agri_vocational_education_report.hwp",
+        "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "bytes": 14737920
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+        "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "bytes": 11361638
+      },
+      "identity": {
+        "input_sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "reference_pdf_sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "compat": "2022",
+        "dpi": 96,
+        "profile": "print",
+        "metric": "silhouette_raw_match_percent",
+        "radius_px": 2
+      },
+      "page_count": 609,
+      "accepted_at": "2026-12-08T03:25:31+09:00",
+      "source": {
+        "pr": 9946,
+        "evidence_commit": "6b242929fd6329b58d0f9e435235c85246b9f7e1",
+        "code_commit": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+        "path": "mydocs/pr/assets/planet_arc_10013_20261207/claims/agri-vocational/wasm/silhouette.tsv",
+        "sha256": "0ff0f5708eab3df308a22bea89f79a8ecaf1c6c5a741bc5e96dbfedca54382da",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "동일 입력·독립 한컴 2020 Print·명시 글꼴 공급의 전쪽 TSV 두 자리 표시값",
+        "condition_evidence": "mydocs/pr/assets/planet_arc_10013_20261207/agri-protected-conditions.json",
+        "condition_evidence_sha256": "2d0fb1e1e87e5cb3055284457d69407c1221231f8f1d6da6a960ca0984900890"
+      },
+      "minimum_display": "99.29"
     }
   ],
   "deduplicated_sources": [
@@ -8631,9 +8709,21 @@
       "evaluated_row_count": 34,
       "increased_row_count": 4,
       "decreased_row_count": 7
+    },
+    {
+      "pr": 9946,
+      "accepted_at": "2026-12-08T03:25:31+09:00",
+      "code_commit": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+      "evidence_commit": "6b242929fd6329b58d0f9e435235c85246b9f7e1",
+      "registration_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/agri-vocational-20261208.json",
+      "condition_evidence": "mydocs/pr/assets/planet_arc_10013_20261207/agri-protected-conditions.json",
+      "condition_evidence_sha256": "2d0fb1e1e87e5cb3055284457d69407c1221231f8f1d6da6a960ca0984900890",
+      "acceptance_basis": "전쪽 Native와 fresh WASM 검증 결과를 사용자 지정으로 신규 정본 등록",
+      "evaluated_row_count": 1218,
+      "added_row_count": 1218
     }
   ],
-  "updated_at": "2026-12-06T00:05:58+09:00",
-  "previous_table_sha256": "c724070c5055322f0d0adbb9d2698360ac49e063292458d7c32715bddea8ee94",
+  "updated_at": "2026-12-08T03:25:31+09:00",
+  "previous_table_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e",
   "deduplication_scope": "source_dataset_count·removed_duplicate_datasets·deduplicated_sources는 최초 통합의 이력이다. 현행 46개 데이터셋은 기존 18문서·36개 데이터셋의 수용 출처와 후속 상승 기록을 보존하고, 2026-11-18의 동일 최종 전쪽 실행에서 다섯 원본·10개 데이터셋을 추가한 결과다. 각 데이터셋의 source와 source_history를 따른다."
 }
