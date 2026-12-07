@@ -2080,35 +2080,32 @@ impl Paginator {
                             storage.push(&mut st.current_items, item)?;
                         }
                     }
-                    // 글상자 내 각주 수집
-                    if let Some(text_box) = shape_obj.drawing().and_then(|d| d.text_box.as_ref()) {
-                        for (tp_idx, tp) in text_box.paragraphs.iter().enumerate() {
-                            for (tc_idx, tc) in tp.controls.iter().enumerate() {
-                                if let Control::Footnote(fn_ctrl) = tc {
-                                    if let Some(page) = st.pages.last_mut() {
-                                        storage.push(
-                                            &mut page.footnotes,
-                                            FootnoteRef {
-                                                column_index: st.current_column,
-                                                number: fn_ctrl.number,
-                                                source: FootnoteSource::ShapeTextBox {
-                                                    para_index: para_idx,
-                                                    shape_control_index: ctrl_idx,
-                                                    tb_para_index: tp_idx,
-                                                    tb_control_index: tc_idx,
-                                                },
-                                                fragment: None,
-                                            },
-                                        )?;
-                                        let fn_height = super::estimate_footnote_note_height(
-                                            &fn_ctrl, self.dpi,
-                                        );
-                                        st.add_footnote_height(fn_height);
-                                    }
-                                }
+                    super::visit_shape_textbox_footnotes(
+                        shape_obj,
+                        |textbox_index, tb_para_index, tb_control_index, note| {
+                            if let Some(page) = st.pages.last_mut() {
+                                storage.push(
+                                    &mut page.footnotes,
+                                    FootnoteRef {
+                                        column_index: st.current_column,
+                                        number: note.number,
+                                        source: FootnoteSource::ShapeTextBox {
+                                            para_index: para_idx,
+                                            shape_control_index: ctrl_idx,
+                                            textbox_index,
+                                            tb_para_index,
+                                            tb_control_index,
+                                        },
+                                        fragment: None,
+                                    },
+                                )?;
+                                st.add_footnote_height(super::estimate_footnote_note_height(
+                                    note, self.dpi,
+                                ));
                             }
-                        }
-                    }
+                            Ok(())
+                        },
+                    )?;
                 }
                 Control::Picture(pic) => {
                     storage.push(

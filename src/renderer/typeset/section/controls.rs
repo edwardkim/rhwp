@@ -740,40 +740,34 @@ impl TypesetEngine {
                                     continue;
                                 }
                             }
-                        // footnote-tbox-01.hwpx 의 글상자 안 각주 본문이 페이지 하단 영역
-                        // 에 누락되는 결함 정정. engine.rs (legacy) 는 이미 처리하나
-                        // typeset.rs (main, default) 만 누락 — feedback_image_renderer_paths_separate.
+                        // 독립 글상자와 묶음 안 글상자 모두 같은 쪽의 각주 영역에 등록한다.
                         if let Control::Shape(shape_obj) = ctrl {
-                            if let Some(text_box) =
-                                shape_obj.drawing().and_then(|d| d.text_box.as_ref())
-                            {
-                                for (tp_idx, tp) in text_box.paragraphs.iter().enumerate() {
-                                    for (tc_idx, tc) in tp.controls.iter().enumerate() {
-                                        if let Control::Footnote(fn_ctrl) = tc {
-                                            if !st.pages.is_empty() {
-                                                st.record_current_footnote_with_storage(
-                                                    FootnoteRef {
-                                                        column_index: 0,
-                                                        number: fn_ctrl.number,
-                                                        source: FootnoteSource::ShapeTextBox {
-                                                            para_index: para_idx,
-                                                            shape_control_index: ctrl_idx,
-                                                            tb_para_index: tp_idx,
-                                                            tb_control_index: tc_idx,
-                                                        },
-                                                        fragment: None,
-                                                    },
-                                                    storage,
-                                                )?;
-                                                let fn_height = estimate_footnote_note_height(
-                                                    fn_ctrl, self.dpi,
-                                                );
-                                                st.add_footnote_height(fn_height);
-                                            }
-                                        }
+                            crate::renderer::pagination::visit_shape_textbox_footnotes(
+                                shape_obj,
+                                |textbox_index, tb_para_index, tb_control_index, note| {
+                                    if !st.pages.is_empty() {
+                                        st.record_current_footnote_with_storage(
+                                            FootnoteRef {
+                                                column_index: 0,
+                                                number: note.number,
+                                                source: FootnoteSource::ShapeTextBox {
+                                                    para_index: para_idx,
+                                                    shape_control_index: ctrl_idx,
+                                                    textbox_index,
+                                                    tb_para_index,
+                                                    tb_control_index,
+                                                },
+                                                fragment: None,
+                                            },
+                                            storage,
+                                        )?;
+                                        st.add_footnote_height(estimate_footnote_note_height(
+                                            note, self.dpi,
+                                        ));
                                     }
-                                }
-                            }
+                                    Ok(())
+                                },
+                            )?;
                         }
                         // Task #409 v2: 비-TAC TopAndBottom + vert=Para Picture/Shape 는
                         // layout 에서 picture_footnote.rs:356 의 `y_offset + total_height`

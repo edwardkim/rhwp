@@ -168,6 +168,54 @@ fn report_page_count_matches_hancom_print() {
 }
 
 #[test]
+fn report_group_textbox_footnote_stays_on_the_title_page() {
+    fn collect_text(node: &RenderNode, text: &mut String) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            text.push_str(&run.text);
+        }
+        for child in &node.children {
+            collect_text(child, text);
+        }
+    }
+
+    // 한컴 2020 Print 343쪽에서 묶음 글상자의 제목과 각주가 같은 쪽에 있다.
+    let core = open(REPORT);
+    let page = 342;
+    let tree = core.build_page_render_tree(page).unwrap();
+    let mut footnotes = String::new();
+    for area in &tree.root.children {
+        if matches!(area.node_type, RenderNodeType::FootnoteArea) {
+            collect_text(area, &mut footnotes);
+        }
+    }
+    let reference = "대학특성화사업총괄협의회";
+    assert_eq!(footnotes.matches(reference).count(), 1, "{footnotes:?}");
+
+    let source: serde_json::Value =
+        serde_json::from_str(&core.get_page_footnote_info_native(page, 0).unwrap()).unwrap();
+    assert_eq!(source["sourceType"], "shape");
+    let index = |value: &serde_json::Value| value.as_u64().unwrap() as usize;
+    let section = index(&source["sectionIdx"]);
+    let anchor = index(&source["paraIdx"]);
+    let control = index(&source["controlIdx"]);
+    assert!(matches!(
+        &core.document().sections[section].paragraphs[anchor].controls[control],
+        Control::Shape(shape) if matches!(shape.as_ref(), rhwp::model::shape::ShapeObject::Group(_))
+    ));
+    let step = &source["notePath"][0];
+    assert_eq!(index(&step["controlIndex"]), control);
+    let path = [(
+        control,
+        index(&step["cellIndex"]),
+        index(&step["cellParaIndex"]),
+    )];
+    let source_note = core
+        .get_footnote_info_by_path_native(section, anchor, &path, index(&source["noteControlIdx"]))
+        .unwrap();
+    assert!(source_note.contains(reference), "{source_note}");
+}
+
+#[test]
 fn disclosure_page_count_matches_hancom_print() {
     assert_eq!(open(DISCLOSURE).page_count(), 32, "한/글 2020 Print 32쪽");
 }
