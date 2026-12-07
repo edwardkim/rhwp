@@ -62,6 +62,29 @@ fn open(path: &str) -> DocumentCore {
     DocumentCore::from_bytes(&bytes).expect("문서 열기")
 }
 
+fn supply_report_gulim_latin(core: &mut DocumentCore) {
+    use rhwp::renderer::font_environment::FontEnvironment;
+
+    let environment = serde_json::json!({
+        "id": "agri-report-print-latin",
+        "substitutions": {},
+        "preserveSourceMetrics": true,
+        "trueTypeFaces": ["Gulim"],
+        "documentSubstitutions": [{
+            "languageSlot": 1,
+            "fontId": 13,
+            "source": "한양신명조",
+            "target": "Gulim",
+            "query": "Gulim",
+            "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        }]
+    });
+    core.set_font_environment(Some(
+        FontEnvironment::from_json(&environment.to_string()).expect("영문 슬롯 출력 환경"),
+    ))
+    .expect("영문 슬롯 출력 환경 적용");
+}
+
 fn px(hu: i32) -> f64 {
     f64::from(hu) * PX_PER_HU
 }
@@ -264,8 +287,6 @@ fn report_header_table_uses_the_saved_line_baseline() {
 
 #[test]
 fn report_latin_print_fallback_keeps_the_heading_origins() {
-    use rhwp::renderer::font_environment::FontEnvironment;
-
     fn heading_origins(node: &RenderNode, origins: &mut Vec<f64>) {
         if let RenderNodeType::TextRun(run) = &node.node_type {
             if matches!(run.para_index, Some(1943 | 1951 | 1958))
@@ -281,24 +302,7 @@ fn report_latin_print_fallback_keeps_the_heading_origins() {
     }
 
     let mut core = open(REPORT);
-    let environment = serde_json::json!({
-        "id": "agri-report-print-latin",
-        "substitutions": {},
-        "preserveSourceMetrics": true,
-        "trueTypeFaces": ["Gulim"],
-        "documentSubstitutions": [{
-            "languageSlot": 1,
-            "fontId": 13,
-            "source": "한양신명조",
-            "target": "Gulim",
-            "query": "Gulim",
-            "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
-        }]
-    });
-    core.set_font_environment(Some(
-        FontEnvironment::from_json(&environment.to_string()).expect("영문 슬롯 출력 환경"),
-    ))
-    .expect("영문 슬롯 출력 환경 적용");
+    supply_report_gulim_latin(&mut core);
 
     let tree = core.build_page_render_tree(254).expect("255쪽");
     let mut origins = Vec::new();
@@ -316,8 +320,6 @@ fn report_latin_print_fallback_keeps_the_heading_origins() {
 /// 관계형: 독립 한컴 2020 Print에서 확인한 기호는 같은 굴림 영문 슬롯을 쓴다.
 #[test]
 fn report_print_punctuation_uses_its_declared_gulim_latin_slot() {
-    use rhwp::renderer::font_environment::FontEnvironment;
-
     fn collect_families<'a>(node: &'a RenderNode, ch: char, families: &mut Vec<&'a str>) {
         if let RenderNodeType::TextRun(run) = &node.node_type {
             families.extend(run.text.matches(ch).map(|_| run.style.font_family.as_str()));
@@ -329,24 +331,7 @@ fn report_print_punctuation_uses_its_declared_gulim_latin_slot() {
 
     let mut core = open(REPORT);
     core.set_hangul2024_compat(false);
-    let environment = serde_json::json!({
-        "id": "agri-report-print-symbols",
-        "substitutions": {},
-        "preserveSourceMetrics": true,
-        "trueTypeFaces": ["Gulim"],
-        "documentSubstitutions": [{
-            "languageSlot": 1,
-            "fontId": 13,
-            "source": "한양신명조",
-            "target": "Gulim",
-            "query": "Gulim",
-            "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
-        }]
-    });
-    core.set_font_environment(Some(
-        FontEnvironment::from_json(&environment.to_string()).unwrap(),
-    ))
-    .unwrap();
+    supply_report_gulim_latin(&mut core);
 
     for (page, ch, count) in [(81, '～', 2), (234, '◦', 3), (607, '–', 1)] {
         let tree = core.build_page_render_tree(page - 1).unwrap();
@@ -566,17 +551,21 @@ fn report_footer_page_number_stays_inside_shifted_print_clip() {
 fn report_print_one_dot_uses_batang_ink_with_source_advance() {
     use rhwp::renderer::render_tree::TextRunNode;
 
-    fn find_run<'a>(node: &'a LayerNode, text: &str) -> Option<(&'a TextRunNode, BoundingBox)> {
+    fn find_run<'a>(
+        node: &'a LayerNode,
+        paragraph: usize,
+        text: &str,
+    ) -> Option<(&'a TextRunNode, BoundingBox)> {
         match &node.kind {
-            LayerNodeKind::Group { children, .. } => {
-                children.iter().find_map(|child| find_run(child, text))
-            }
+            LayerNodeKind::Group { children, .. } => children
+                .iter()
+                .find_map(|child| find_run(child, paragraph, text)),
             LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
-                find_run(child, text)
+                find_run(child, paragraph, text)
             }
             LayerNodeKind::Leaf { ops } => ops.iter().find_map(|op| match op {
                 PaintOp::TextRun { run, bbox, .. }
-                    if run.para_index == Some(1639) && run.text == text =>
+                    if run.para_index == Some(paragraph) && run.text == text =>
                 {
                     Some((run.as_ref(), *bbox))
                 }
@@ -587,14 +576,15 @@ fn report_print_one_dot_uses_batang_ink_with_source_advance() {
 
     let mut core = open(REPORT);
     core.set_hangul2024_compat(false);
+    supply_report_gulim_latin(&mut core);
     let screen = core
         .build_page_layer_tree_with_profile(236, RenderProfile::Screen)
         .unwrap();
     let print = core
         .build_page_layer_tree_with_profile(236, RenderProfile::Print)
         .unwrap();
-    let (screen_dot, screen_box) = find_run(&screen.root, "․").expect("237쪽 화면 한점 리더");
-    let (print_dot, print_box) = find_run(&print.root, "․").expect("237쪽 인쇄 한점 리더");
+    let (screen_dot, screen_box) = find_run(&screen.root, 1639, "․").expect("237쪽 화면 한점 리더");
+    let (print_dot, print_box) = find_run(&print.root, 1639, "․").expect("237쪽 인쇄 한점 리더");
     assert!(!screen_dot.style.font_family.starts_with("Haansoft Batang,"));
     assert!(print_dot.style.font_family.starts_with("Haansoft Batang,"));
     assert_eq!(print_box.width, screen_box.width);
@@ -603,9 +593,30 @@ fn report_print_one_dot_uses_batang_ink_with_source_advance() {
         print_dot.layout_positions.as_deref().map(<[_]>::len),
         Some(2)
     );
-    let (_, screen_next) = find_run(&screen.root, "지원").expect("화면에서 이어지는 글자");
-    let (_, print_next) = find_run(&print.root, "지원").expect("인쇄에서 이어지는 글자");
+    let (_, screen_next) = find_run(&screen.root, 1639, "지원").expect("화면에서 이어지는 글자");
+    let (_, print_next) = find_run(&print.root, 1639, "지원").expect("인쇄에서 이어지는 글자");
     assert_eq!(print_next.x - print_box.x, screen_next.x - screen_box.x);
+
+    // 78쪽은 별도 영문 슬롯이 Times New Roman인 한컴바탕 윤곽 대조군이다.
+    let print = core
+        .build_page_layer_tree_with_profile(77, RenderProfile::Print)
+        .unwrap();
+    let (dot, _) = find_run(&print.root, 0, "․").expect("78쪽 인쇄 한점 리더");
+    assert!(dot.style.font_family.starts_with("Haansoft Batang,"));
+
+    // 개요 번호 1쪽 한컴 2020 Print는 같은 기호에 원문의 Type3 글꼴을 쓴다.
+    let mut outline = open("samples/task3307/issue3307_outline_number.hwpx");
+    outline.set_hangul2024_compat(false);
+    let screen = outline
+        .build_page_layer_tree_with_profile(0, RenderProfile::Screen)
+        .unwrap();
+    let print = outline
+        .build_page_layer_tree_with_profile(0, RenderProfile::Print)
+        .unwrap();
+    let (screen_dot, _) = find_run(&screen.root, 1, "․").expect("개요 번호 화면 한점 리더");
+    let (print_dot, _) = find_run(&print.root, 1, "․").expect("개요 번호 인쇄 한점 리더");
+    assert_eq!(print_dot.style.font_family, screen_dot.style.font_family);
+    assert!(print_dot.style.source_font_is_hft);
 }
 
 /// 관계형: 248쪽 제목의 바탕체 결측 기호는 한컴바탕의 좁은 전진을 사용한다.

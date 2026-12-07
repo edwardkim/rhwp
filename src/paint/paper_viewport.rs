@@ -169,11 +169,13 @@ impl PagePaintContext {
                         continue;
                     }
                     let style = &run.style;
-                    // 한컴 2020 Print는 한양신명조의 한점 리더를 한컴바탕으로
-                    // 그린다. 원문에 저장된 전각 전진은 인쇄용 윤곽과 별도로 보존한다.
+                    // 한컴 2020 Print의 한양신명조 한점 리더는 구두점에 별도
+                    // 영문 슬롯을 쓰는 글자 모양에서 한컴바탕 윤곽을 사용한다.
+                    // 같은 슬롯을 공유하는 개요 번호는 원본 기호를 유지한다.
                     let batang_one_dot = run.display_or_text() == "․"
                         && style.source_font_is_hft
                         && !style.source_hwp3_hft_bold
+                        && style.ascii_punct_latin.is_some()
                         && style.metric_font_family.as_deref()
                             == Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE);
                     if run.is_vertical
