@@ -221,6 +221,17 @@ fn stored_plain_cell_ink_height_with_empty_lines(
     first_origin: i32,
     allow_compact_empty_lines: bool,
 ) -> Option<i32> {
+    stored_cell_ink_height(cell, first_origin, allow_compact_empty_lines, |para| {
+        para.controls.is_empty().then_some(0)
+    })
+}
+
+fn stored_cell_ink_height(
+    cell: &crate::model::table::Cell,
+    first_origin: i32,
+    allow_compact_empty_lines: bool,
+    control_end: impl Fn(&Paragraph) -> Option<i32>,
+) -> Option<i32> {
     use crate::model::paragraph::LineSeg;
     if cell.dirty_flag || cell.text_direction != 0 || cell.height >= 0x8000_0000 {
         return None;
@@ -230,14 +241,14 @@ fn stored_plain_cell_ink_height_with_empty_lines(
     let mut exact_successor = false;
     let mut first = true;
     for para in &cell.paragraphs {
-        if !para.controls.is_empty()
-            || para.column_type != crate::model::paragraph::ColumnBreakType::None
+        if para.column_type != crate::model::paragraph::ColumnBreakType::None
             || para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
             || para.line_segs.is_empty()
         {
             return None;
         }
+        ink_end = ink_end.max(control_end(para)?);
         for line in &para.line_segs {
             let compact_empty_line = allow_compact_empty_lines
                 && line.line_spacing < 0
@@ -546,14 +557,22 @@ pub(crate) fn stored_inline_picture_successor_advance(
 /// own the row boxes; auxiliary cell heights must not move the surplus into
 /// the last row. A reset, edited line, merged row or unclosed grid cannot use
 /// this certificate. Callers additionally exclude reflowed/edit-session tables.
-pub(crate) fn stored_complete_row_frame_heights(table: &Table) -> Option<Vec<i32>> {
+pub(crate) fn stored_complete_row_frame_heights(
+    table: &Table,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    stored_picture_layout: bool,
+) -> Option<Vec<i32>> {
     use crate::model::paragraph::{ColumnBreakType, LineSeg};
 
     if let Some(rows) = stored_captioned_picture_row_heights(table) {
         return Some(rows.into());
     }
     if table.cells.iter().any(|cell| cell.row_span > 1) {
-        return stored_rowspan_frame::closed_row_heights(table);
+        return stored_rowspan_frame::closed_row_heights(table).or_else(|| {
+            stored_picture_layout
+                .then(|| stored_rowspan_frame::closed_picture_row_heights(table, styles))
+                .flatten()
+        });
     }
     let row_count = usize::from(table.row_count);
     if row_count < 2 || table.common.height > i32::MAX as u32 {
