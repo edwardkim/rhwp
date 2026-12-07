@@ -44,6 +44,7 @@
 
 use rhwp::document_core::DocumentCore;
 use rhwp::model::control::Control;
+use rhwp::paint::{ClipKind, LayerNode, LayerNodeKind, PaintOp, RenderProfile};
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 use std::path::Path;
 
@@ -218,6 +219,79 @@ fn report_group_textbox_footnote_stays_on_the_title_page() {
 #[test]
 fn disclosure_page_count_matches_hancom_print() {
     assert_eq!(open(DISCLOSURE).page_count(), 32, "한/글 2020 Print 32쪽");
+}
+
+/// 관계형: 248쪽 인쇄에서 타원 속 쪽번호의 줄과 글상자 클립이 함께 이동한다.
+#[test]
+fn report_footer_page_number_stays_inside_shifted_print_clip() {
+    fn number_and_clip(
+        node: &LayerNode,
+        textbox_clip: Option<BoundingBox>,
+    ) -> Option<(BoundingBox, BoundingBox)> {
+        match &node.kind {
+            LayerNodeKind::Group { children, .. } => children
+                .iter()
+                .find_map(|child| number_and_clip(child, textbox_clip)),
+            LayerNodeKind::ClipRect {
+                clip,
+                child,
+                clip_kind,
+            } => {
+                let clip = match clip_kind {
+                    ClipKind::TextBox => Some(*clip),
+                    _ => textbox_clip,
+                };
+                number_and_clip(child, clip)
+            }
+            LayerNodeKind::ClipPath { child, .. } => number_and_clip(child, textbox_clip),
+            LayerNodeKind::Leaf { ops } => {
+                let clip = textbox_clip?;
+                ops.iter().find_map(|op| match op {
+                    PaintOp::TextRun { bbox, run, .. }
+                        if run.display_text.as_deref() == Some("232") =>
+                    {
+                        Some((*bbox, clip))
+                    }
+                    _ => None,
+                })
+            }
+        }
+    }
+
+    let core = open(REPORT);
+    let print = core
+        .build_page_layer_tree_with_profile(247, RenderProfile::Print)
+        .expect("248쪽 인쇄 레이어");
+    let (number, clip) = number_and_clip(&print.root, None).expect("타원 안에 인쇄할 쪽번호 232");
+    assert!(
+        number.y >= clip.y && bottom(&number) <= bottom(&clip),
+        "쪽번호 줄 {number:?}이 자기 글상자 클립 {clip:?}에 포함되어야 한다"
+    );
+}
+
+/// 관계형: 248쪽 제목의 바탕체 결측 기호는 한컴바탕의 좁은 전진을 사용한다.
+#[test]
+fn report_title_one_dot_leader_uses_supplier_advance() {
+    fn title_leader(node: &RenderNode) -> Option<&RenderNode> {
+        if let RenderNodeType::TextLine(_) = &node.node_type {
+            if node.children.iter().any(|child| {
+                matches!(&child.node_type, RenderNodeType::TextRun(run) if run.text == "예산편성")
+            }) {
+                return node.children.iter().find(|child| {
+                    matches!(&child.node_type, RenderNodeType::TextRun(run) if run.text == "․")
+                });
+            }
+        }
+        node.children.iter().find_map(title_leader)
+    }
+
+    let tree = open(REPORT).build_page_render_tree(247).unwrap();
+    let leader = title_leader(&tree.root).expect("6. 예산편성․운영 제목의 한점 리더");
+    assert!(
+        leader.bbox.width > 0.0 && leader.bbox.width < leader.bbox.height / 4.0,
+        "한점 리더가 한 글자 폭을 점유하면 안 된다: {:?}",
+        leader.bbox
+    );
 }
 
 /// 1쪽: 종이 기준 표 띠 아래끝의 빈 host 줄은 자기 줄을 점유하고, 다음 문단은 저장 vpos 에 놓인다.

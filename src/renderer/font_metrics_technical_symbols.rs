@@ -174,9 +174,9 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
             // Batang regular cmap에 U+2024·U+2027이 모두 없다. 후자의 공급자도
             // 화학 원본 27쪽의 독립 Print xref28·glyph7(178/1024em)로 확인했다.
             ("Batang", 1024, false, false) => return Some(false),
-            // 9213 한컴 2024 Print 15쪽의 BatangChe U+2027만 동일한
-            // Haansoft Batang glyph로 공급한다. 다른 문자와 스타일은 유지한다.
-            ("BatangChe", 1024, false, false) if ch == '\u{2027}' => return Some(false),
+            // batang.TTC의 BatangChe에는 U+2024와 U+2027이 모두 없으며
+            // 독립 한컴 Print의 실제 공급자는 Haansoft Batang이다.
+            ("BatangChe", 1024, false, false) => return Some(false),
             // H2GTRE.TTF ca822120…5c234의 실제 cmap 결측이다.
             // 독립 Print에서 HBATANG 공급을 확인한 U+2027만 해소한다.
             ("HYGothic-Extra", 1024, false, false) if ch == '\u{2027}' => return Some(false),
