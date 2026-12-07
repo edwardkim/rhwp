@@ -7574,6 +7574,19 @@ fn parse_switch_chart_or_ole(reader: &mut Reader<&[u8]>) -> Result<Option<Contro
     }
 }
 
+fn parse_ole_drop_cap_style(
+    attr: &quick_xml::events::attributes::Attribute,
+) -> crate::model::shape::DropCapStyle {
+    use crate::model::shape::DropCapStyle;
+
+    match attr_str(attr).as_str() {
+        "DoubleLine" => DropCapStyle::DoubleLine,
+        "TripleLine" => DropCapStyle::TripleLine,
+        "Margin" => DropCapStyle::Margin,
+        _ => DropCapStyle::None,
+    }
+}
+
 /// `<hp:chart chartIDRef="Chart/chartN.xml" zOrder="..." textWrap="..." ...>` 내부를 OLE 모델로 변환
 fn parse_hp_chart_element(
     e: &quick_xml::events::BytesStart,
@@ -7636,6 +7649,7 @@ fn parse_hp_chart_element(
             // [#2931] 개체 잠금(lock) — 종전 미파싱으로 직렬화 시 항상 "0"으로
             // 되돌아가 차트 개체의 잠금 상태가 유실됐다.
             b"lock" => common.locked = attr_str(&attr) == "1",
+            b"dropcapstyle" => common.drop_cap_style = parse_ole_drop_cap_style(&attr),
             _ => {}
         }
     }
@@ -7766,6 +7780,7 @@ fn parse_hp_ole_element(
             // [#2931] 개체 잠금(lock) — 종전 미파싱으로 직렬화 시 항상 "0"으로
             // 되돌아가 OLE 개체의 잠금 상태가 유실됐다.
             b"lock" => common.locked = attr_str(&attr) == "1",
+            b"dropcapstyle" => common.drop_cap_style = parse_ole_drop_cap_style(&attr),
             // [#5716] groupLevel — 종전 미파싱으로 그룹 멤버 OLE 의 중첩 레벨이
             // 왕복 시 0 으로 유실됐다(직렬화기 하드코딩도 같은 이슈에서 제거).
             b"groupLevel" => group_level = attr_str(&attr).parse().unwrap_or(0),
