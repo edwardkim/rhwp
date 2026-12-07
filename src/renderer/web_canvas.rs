@@ -1623,13 +1623,20 @@ impl WebCanvasRenderer {
         if (scale_y - 1.0).abs() > 0.01 {
             let _ = self.ctx.scale(1.0, scale_y);
         }
-        super::equation::canvas_render::render_equation_canvas(
+        // 등록된 실제 프로그램의 cmap으로만 원 수식 face의 글리프를 고른다. 등록이 없으면
+        // 그 face를 쓸 수 없는 표면으로 보고 공개 수식 글꼴로 그린다.
+        let coverage = self
+            .legacy_font_outlines
+            .as_ref()
+            .map(|fonts| &fonts.pua_coverage);
+        super::equation::canvas_render::render_equation_canvas_with_fallback(
             &self.ctx,
             &eq.layout_box,
             0.0,
             0.0,
             &eq.color_str,
             eq.font_size,
+            &|family, glyph| coverage.is_some_and(|fonts| fonts.covers(family, glyph)),
         );
         self.ctx.restore();
     }
