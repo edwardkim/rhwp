@@ -1464,44 +1464,12 @@ impl Table {
     ///   [12..16] width, [16..20] height, [20..24] z_order,
     ///   [24..32] outer_margin (i16×4), [32..36] instance_id
     pub fn update_ctrl_dimensions(&mut self) {
-        // 한/글은 표 폭을 가장 넓은 행의 칸 폭 합으로 저장한다. 행마다 열 경계가 다른 표에서
-        // 열별 최댓값을 더하면 어느 행과도 다른 폭이 된다. 칸 폭이 없는 표만 열 폭 합을 쓴다.
-        let widest_row = self.widest_row_width();
-        let total_width: HwpUnit = if widest_row > 0 {
-            widest_row
-        } else {
-            self.base_grid_column_widths().iter().sum()
-        };
-        let total_height: HwpUnit = self.get_row_heights().iter().sum();
+        let total_width = self
+            .base_grid_column_widths()
+            .into_iter()
+            .fold(0, HwpUnit::saturating_add);
+        let total_height = self.get_row_heights().iter().sum();
         self.sync_ctrl_dimensions(total_width, total_height);
-    }
-
-    /// 행마다 그 행을 덮는 칸(세로 병합 칸 포함)의 폭을 더한 값 중 가장 큰 것.
-    fn widest_row_width(&self) -> HwpUnit {
-        let row_count = usize::from(self.row_count);
-        let mut width_deltas = vec![0i64; row_count];
-        for cell in &self.cells {
-            let start = usize::from(cell.row);
-            if start >= row_count {
-                continue;
-            }
-            let end = (start + usize::from(cell.row_span.max(1))).min(row_count);
-            let width = i64::from(cell.width);
-            width_deltas[start] += width;
-            if end < row_count {
-                width_deltas[end] -= width;
-            }
-        }
-
-        // 각 셀은 시작 행부터 끝 행 직전까지 폭에 기여한다.
-        // 합계를 넓은 형식으로 유지해 넘친 폭의 셀이 끝날 때도 다음 행을 정확히 계산한다.
-        let mut row_width = 0i64;
-        let mut widest = 0i64;
-        for delta in width_deltas {
-            row_width += delta;
-            widest = widest.max(row_width);
-        }
-        widest.min(i64::from(HwpUnit::MAX)) as HwpUnit
     }
 
     fn sync_ctrl_dimensions(&mut self, total_width: HwpUnit, total_height: HwpUnit) {
@@ -2269,18 +2237,18 @@ impl Table {
         // 행 우선 순서 정렬
         self.cells.sort_by_key(|c| (c.row, c.col));
 
-        // CommonObjAttr 크기 갱신
-        self.update_ctrl_dimensions();
-        if let Some(deleted_row_height) = stretched_deleted_row_height {
-            // 일반 표의 표시 높이는 셀 저장 height 합보다 크므로 삭제 행의 표시
-            // 높이만큼 외곽 height를 줄여 한컴식 비례를 유지한다.
-            let raw_sum: HwpUnit = self.get_row_heights().iter().sum();
-            self.sync_ctrl_height(
-                original_height
-                    .saturating_sub(deleted_row_height)
-                    .max(raw_sum),
-            );
+        let row_height_sum = self.get_row_heights().iter().sum();
+        let total_height = stretched_deleted_row_height.map_or(row_height_sum, |deleted_height| {
+            // 일반 표는 저장 행 높이보다 큰 외곽 높이를 가질 수 있다.
+            original_height
+                .saturating_sub(deleted_height)
+                .max(row_height_sum)
+        });
+        if self.common.width == 0 {
+            self.update_ctrl_dimensions();
         }
+        // 행을 지워도 남은 칸의 가로 경계는 같다. 표 외곽 폭은 저장한 값을 유지한다.
+        self.sync_ctrl_height(total_height);
 
         // 그리드 인덱스 재구축
         self.rebuild_grid();
