@@ -506,3 +506,58 @@ fn disclosure_negative_spacing_tac_table_follows_stored_line() {
         expected
     );
 }
+
+/// 관계형: 셀 단위로 나뉜 표의 마지막 조각 뒤에는 출처 줄과 본문이 원래 쪽 원점을 쓴다.
+#[test]
+fn report_terminal_cell_break_keeps_successor_rows_on_saved_origins() {
+    let core = open(REPORT);
+    let boxes = page_boxes(&core, 152);
+    let body = boxes.body.expect("153쪽 본문");
+    let source = &core.document().sections[7].paragraphs;
+    for index in [844, 846, 847] {
+        let line = boxes
+            .lines
+            .iter()
+            .find(|(owner, _, depth)| *owner == Some(index) && *depth == 0)
+            .expect("표 끝 뒤 원본 문단의 첫 글줄");
+        let stored_y = body.y + px(source[index].line_segs[0].vertical_pos);
+        assert!(
+            (line.1.y - stored_y).abs() <= TOLERANCE_PX,
+            "문단 {index}의 글줄 윗변 {} ≠ 저장 위치 {stored_y}",
+            line.1.y
+        );
+    }
+}
+
+/// 관계형: 구형 글상자의 가운데 정렬 제목은 공백 압축으로 수용되는 낱말을 앞줄에 남긴다.
+#[test]
+fn report_centered_legacy_heading_uses_condensed_word_break() {
+    fn collect_textbox_lines(node: &RenderNode, in_box: bool, lines: &mut Vec<String>) {
+        let in_box = in_box || matches!(node.node_type, RenderNodeType::TextBox);
+        if in_box && matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            let text: String = node
+                .children
+                .iter()
+                .filter_map(|child| match &child.node_type {
+                    RenderNodeType::TextRun(run) => Some(run.display_or_text()),
+                    _ => None,
+                })
+                .collect();
+            lines.push(text);
+        }
+        for child in &node.children {
+            collect_textbox_lines(child, in_box, lines);
+        }
+    }
+
+    let core = open(REPORT);
+    let tree = core.build_page_render_tree(537).expect("538쪽 render tree");
+    let mut lines = Vec::new();
+    collect_textbox_lines(&tree.root, false, &mut lines);
+    let title = lines
+        .windows(2)
+        .find(|rows| rows[0].contains("장학사업 운영기관의 개인정보"))
+        .expect("개인정보 수집 제목과 후속 줄");
+    assert!(title[0].trim_end().ends_with("수집 및 활용에"), "{title:?}");
+    assert!(title[1].starts_with("대한 권한"), "{title:?}");
+}

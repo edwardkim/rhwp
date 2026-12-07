@@ -2298,13 +2298,19 @@ impl VisibleTextLineMeasure {
             })
     }
 
+    fn advance_width(&self, extra_char_spacing: f64) -> f64 {
+        self.runs
+            .iter()
+            .map(|(text, style)| {
+                let mut measured_style = style.clone();
+                measured_style.extra_char_spacing = extra_char_spacing;
+                estimate_text_width_exact(text, &measured_style)
+            })
+            .sum()
+    }
+
     fn width(&self, extra_char_spacing: f64) -> f64 {
-        let mut width = 0.0;
-        for (text, style) in &self.runs {
-            let mut measured_style = style.clone();
-            measured_style.extra_char_spacing = extra_char_spacing;
-            width += estimate_text_width_exact(text, &measured_style);
-        }
+        let mut width = self.advance_width(extra_char_spacing);
         // 마지막 가시 글자 뒤에는 자간을 소비할 다음 글자가 없다.
         // 음수 자간은 glyph 끝을 복원하고 양수 자간은 정렬 점유에서 제외한다.
         if let Some((text, style)) = self.runs.iter().rev().find(|(text, _)| !text.is_empty()) {
@@ -2324,6 +2330,55 @@ impl VisibleTextLineMeasure {
         }
         width
     }
+}
+
+/// 구형 묶음의 가운데 정렬 제목은 저장 줄의 높이를 유지하며 공백을 줄여
+/// 다음 낱말을 받아들인다. 이때 마지막 음절의 음수 자간도 전진폭에 포함된다.
+pub(super) fn refold_legacy_centered_textbox_title(
+    paragraph: &Paragraph,
+    inner_width: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<Paragraph> {
+    let style = styles.para_styles.get(paragraph.para_shape_id as usize)?;
+    let available =
+        super::super::composer::ParagraphBox::content_for_style(inner_width, Some(style), dpi)
+            .width_px(dpi)
+            - style.indent.max(0.0);
+    let start = paragraph
+        .char_offsets
+        .binary_search(&paragraph.line_seg_text_start(1))
+        .ok()?;
+    if start == 0 || paragraph.text.chars().nth(start - 1)? != ' ' {
+        return None;
+    }
+    let mut suffix = paragraph.text.chars().skip(start).peekable();
+    let word_length = suffix.by_ref().take_while(|ch| !ch.is_whitespace()).count();
+    if word_length == 0 || suffix.peek()?.is_whitespace() {
+        return None;
+    }
+    let next = *paragraph.char_offsets.get(start + word_length + 1)?;
+    let mut projected = paragraph.clone();
+    projected.line_segs[1].text_start = next;
+    let composed = super::super::composer::compose_paragraph_in_context(&projected, styles);
+    let [first, _] = composed.lines.as_slice() else {
+        return None;
+    };
+    let visible = VisibleTextLineMeasure::new(first, styles)?;
+    let advance = visible.advance_width(0.0);
+    if advance >= visible.width(0.0) {
+        return None;
+    }
+    let plan = LeadingSpacePlan::new(first, None);
+    condense_spacing::CondensePlan::prepare(
+        &plan,
+        styles,
+        style.condense_min_space,
+        advance,
+        available,
+        dpi,
+    )?;
+    Some(projected)
 }
 
 /// 한 줄 셀의 자연 글자 원점을 안쪽 폭에 비례 배치한다. 글리프의 폭은 보존하고
@@ -8447,11 +8502,14 @@ impl LayoutEngine {
             let centered_legacy_textbox = alignment == Alignment::Center
                 && cell_ctx.as_ref().is_some_and(|context| context.in_textbox)
                 && !self.profile.get().session_edited()
+                && self.profile.get().hwp5_stored_pagination_layout()
                 && self
                     .profile
                     .get()
                     .stored_geometry_policy()
-                    .stored_rows_before_hancom_2020;
+                    .stored_rows_before_hancom_2020
+                && para.is_some_and(|para| para.line_segs.len() == 2)
+                && !is_last_line_of_para;
             let compression = if condense > 0
                 && (matches!(alignment, Alignment::Left | Alignment::Right)
                     || centered_legacy_textbox)
@@ -8462,13 +8520,21 @@ impl LayoutEngine {
                 let candidate = LeadingSpacePlan::new(comp_line, first_owned_inline)
                     .with_inline_objects(&line_tac_offsets_for_width)
                     .with_body_fields(para.map_or(&[], |p| p.layout_field_values.as_slice()));
-                let fit = line_fit_width(
-                    total_text_width,
-                    soft_wrap_separator_width,
-                    visible_line_measure.as_ref(),
-                    &candidate,
-                    styles,
-                );
+                let fit = if centered_legacy_textbox {
+                    visible_line_measure
+                        .as_ref()
+                        .map_or(total_text_width - soft_wrap_separator_width, |measure| {
+                            measure.advance_width(0.0)
+                        })
+                } else {
+                    line_fit_width(
+                        total_text_width,
+                        soft_wrap_separator_width,
+                        visible_line_measure.as_ref(),
+                        &candidate,
+                        styles,
+                    )
+                };
                 let prepared = condense_spacing::CondensePlan::prepare(
                     &candidate,
                     styles,

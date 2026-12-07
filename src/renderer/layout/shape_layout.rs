@@ -3874,6 +3874,7 @@ impl LayoutEngine {
         let refolds_legacy_centered_title = text_direction == 0
             && matrix_positioned
             && !self.profile.get().session_edited()
+            && self.profile.get().hwp5_stored_pagination_layout()
             && self
                 .profile
                 .get()
@@ -3883,13 +3884,26 @@ impl LayoutEngine {
             && matches!(text_box.paragraphs.as_slice(), [para]
             if para.line_segs.len() == 2
                 && matrix_textbox_lines_need_reflow(para)
+                && !para.text.contains(['\r', '\t'])
                 && !para.stored_text_partition_is_dirty()
                 && !para.cell_format_vpos_dirty
                 && styles.para_styles.get(para.para_shape_id as usize).is_some_and(|style| {
                     style.alignment == crate::model::style::Alignment::Center
                         && style.condense_min_space > 0
                 }));
-        let reflowed_textbox_paragraphs = if reflows_matrix_lines || reflows_hidden_guide_rows {
+        let refolded_legacy_title = refolds_legacy_centered_title
+            .then(|| {
+                super::paragraph_layout::refold_legacy_centered_textbox_title(
+                    &text_box.paragraphs[0],
+                    inner_area.width,
+                    styles,
+                    self.dpi,
+                )
+            })
+            .flatten();
+        let reflowed_textbox_paragraphs = if let Some(title) = refolded_legacy_title {
+            Some(vec![title])
+        } else if reflows_matrix_lines || reflows_hidden_guide_rows {
             let mut paragraphs = text_box.paragraphs.clone();
             for index in 0..paragraphs.len() {
                 let matrix_lines =
@@ -3932,7 +3946,7 @@ impl LayoutEngine {
                 }
             }
             Some(paragraphs)
-        } else if refolds_resized_inline || refolds_legacy_centered_title {
+        } else if refolds_resized_inline {
             let mut paragraphs = text_box.paragraphs.clone();
             textbox_reflow::refold_preserving_row_geometry(
                 &mut paragraphs[0],
