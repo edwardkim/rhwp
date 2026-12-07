@@ -908,3 +908,60 @@ export async function runTest(title, testFn, { skipLoadApp = false } = {}) {
     await closeBrowser(browser);
   }
 }
+
+/**
+ * 통합 '다른 이름으로 저장' 대화상자를 열고 파일 형식을 고른다.
+ * HWP/HWPX/PDF 개별 메뉴가 이 대화상자의 '파일 형식' 목록으로 합쳐졌다.
+ * `confirm` 이 true 면 확인 버튼까지 누른다(이름 입력 단계를 건너뛰는 흐름).
+ * 반환값의 `label` 은 고른 형식 항목의 표시 문구다.
+ */
+/**
+ * '로컬 글꼴 감지' 안내가 뜨면 '대체 글꼴로 보기'를 눌러 닫는 감시를 페이지에 건다.
+ *
+ * 글꼴이 설치되지 않은 headless 환경에서는 문서를 열 때마다 이 안내가 떠서 로딩이
+ * 멈춘다(다른 E2E 가 개별로 누르는 것과 같은 선택). 페이지를 새로 불러오면 다시 건다.
+ */
+export async function autoDismissLocalFontPrompt(page) {
+  await page.evaluate(() => {
+    if (window.__localFontPromptWatcher) return;
+    const dismiss = () => {
+      const dialog = [...document.querySelectorAll('.dialog-wrap')].find((el) =>
+        el.querySelector('.dialog-title')?.textContent.includes('로컬 글꼴 감지'));
+      [...(dialog?.querySelectorAll('button') ?? [])]
+        .find((el) => el.textContent.trim() === '대체 글꼴로 보기')
+        ?.click();
+    };
+    const observer = new MutationObserver(dismiss);
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.__localFontPromptWatcher = observer;
+    dismiss();
+  });
+}
+
+export async function chooseSaveAsFormat(page, format, { confirm = false } = {}) {
+  await page.evaluate(() => {
+    const title = document.querySelector('#menu-bar .menu-item[data-menu="file"] .menu-title');
+    if (!title) throw new Error('파일 메뉴 없음');
+    title.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    const item = document.querySelector('.md-item[data-cmd="file:save-as"]');
+    if (!item) throw new Error('다른 이름으로 저장 메뉴 없음');
+    if (item.classList.contains('disabled')) throw new Error('다른 이름으로 저장 메뉴 비활성');
+    item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+  await page.waitForSelector('#save-as-format-select', { timeout: 10_000 });
+  const label = await page.evaluate((value) => {
+    const select = document.querySelector('#save-as-format-select');
+    const option = [...select.options].find((o) => o.value === value);
+    if (!option) throw new Error(`저장 형식 없음: ${value}`);
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return option.textContent || '';
+  }, format);
+  if (confirm) {
+    await page.evaluate(() => {
+      const select = document.querySelector('#save-as-format-select');
+      select.closest('.dialog-wrap')?.querySelector('.dialog-btn-primary')?.click();
+    });
+  }
+  return { ok: true, label };
+}
