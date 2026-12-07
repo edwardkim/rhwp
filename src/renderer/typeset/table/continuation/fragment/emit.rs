@@ -55,6 +55,12 @@ impl TypesetEngine {
                 input.source.paragraphs_all.get(para_idx + 1),
                 st.pre_emitted_host_paras.contains(&para_idx),
                 is_continuation,
+                styles
+                    .para_styles
+                    .get(input.source.paragraph.para_shape_id as usize)
+                    .map_or(0, |style| {
+                        crate::renderer::px_to_hwpunit(style.spacing_after, self.dpi)
+                    }),
             )
             .map_or(0.0, |advance| hwpunit_to_px(advance, self.dpi));
         let start_cut_is_block = input.start.start_cut_is_block;

@@ -304,6 +304,11 @@ pub(crate) fn declared_original_glyph_advance_em(
     if face == "한양신명조" && !bold && !italic && character == '\u{2027}' {
         return Some(f64::from(HANYANGSINMYEONGJO_HYPHENATION_POINT[0]) / 1024.0);
     }
+    // 농업직업교육 보고서 274쪽의 기호 슬롯 U+2023은 한컴바탕으로 그린다.
+    // 원본에 공백이 없고 Print의 첫 한글 원점까지는 기호 자간을 적용한 1em이다.
+    if face == "한양신명조" && !bold && !italic && character == '\u{2023}' {
+        return Some(1.0);
+    }
     // 독립 Type3로 확인한 원본 HFT 한양신명조의 두 원형 기호는 1em이다.
     // 표시용 HY Sinmyeongjo OTF의 반각 hmtx와 원본 전진을 구분한다.
     // 평가결과서 Print도 U+2219 뒤 한글 원점까지 1em이며 원문에 공백은 없다.
