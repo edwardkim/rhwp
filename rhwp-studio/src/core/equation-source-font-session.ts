@@ -25,7 +25,13 @@ const localFonts: Dependencies = {
   loadBytes: loadLocalFontBytes,
 };
 
-interface State { generation: string; families: Set<string> }
+interface State {
+  generation: string;
+  /** 이 세션의 등록으로 엔진 상태가 바뀐 family. 해제는 이것만 한다. */
+  families: Set<string>;
+  /** 이 세대에 이미 조회한 family. 읽지 못했거나 엔진이 바꾸지 않은 것도 편집마다 다시 읽지 않는다. */
+  attempted: Set<string>;
+}
 
 /**
  * 승인된 로컬 글꼴(Local Font Access)의 원 수식 face를 엔진의 글리프 포함 판정에 등록한다.
@@ -58,14 +64,17 @@ export class EquationSourceFontSession {
       this.clear(owner);
     }
     if (!this.deps.enabled()) return changed;
-    const state = this.registered.get(owner) ?? { generation, families: new Set<string>() };
+    const state = this.registered.get(owner)
+      ?? { generation, families: new Set<string>(), attempted: new Set<string>() };
     this.registered.set(owner, state);
     for (const family of families) {
-      if (state.families.has(family)) continue;
+      if (state.attempted.has(family)) continue;
       const bytes = await this.deps.loadBytes(family);
       // 읽는 사이 문서·글꼴 세대가 바뀌면 낡은 프로그램을 등록하지 않는다.
       if (!current() || this.registered.get(owner) !== state) return changed;
-      if (!bytes || !owner.registerTextFontGlyphCoverage(family, new Uint8Array(bytes), 0)) continue;
+      state.attempted.add(family);
+      // 엔진은 빈 프로그램을 예외로 거부한다. 등록 결과는 「바뀜」이며, 바꾸지 않은 등록은 소유하지 않는다.
+      if (!bytes?.byteLength || !owner.registerTextFontGlyphCoverage(family, new Uint8Array(bytes), 0)) continue;
       state.families.add(family);
       changed = true;
     }

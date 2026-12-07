@@ -1,5 +1,5 @@
 // 관계형·고정형: 기본 렌더러(Canvas2D)가 수식의 원 face 글리프를 실제로 어떤 문자·글꼴로 그리는지.
-// 주석 갱신: 2026-12-07T23:10:00+09:00, 새 파일.
+// 주석 갱신: 2026-12-07T23:18:00+09:00, 승인 해제 뒤 낡은 등록 조건 추가.
 // 입력은 한컴 저장본 samples/hml/exambank_math_equations_min.hwpx(HYhwpEQ, 수식 x²+1 둘과 3 둘),
 // 독립 Print는 pdf/issue7642-equation-print/hml-saved-hwpx-exambank_math_equations_min-2020.pdf다.
 // 화소를 비교하지 않는다. 한컴 Print와의 시각 대조와 원 글꼴을 설치한 실제 화면은
@@ -31,9 +31,11 @@ async function equationGlyphs(page) {
     try {
       window.__wasm.renderPageToCanvas(0, document.createElement('canvas'), 1);
     } finally { proto.fillText = fillText; }
-    // 원 face 글리프 런은 글자마다 transform으로 원점을 옮기고 (0, 0)에 그린다.
+    // 원 face 글리프 런은 글자마다 transform으로 원점을 옮기고 (0, 0)에 그린다. 원 face 코드는 Studio가
+    // 글꼴 목록에서 원 face를 뺀 경우에도 놓치지 않게 글꼴과 무관하게 모은다.
     return calls.filter(call => [...call.text].length === 1 && call.x === 0 && call.y === 0
-      && (/px HyhwpEQ\b/.test(call.font) || call.font.includes('Latin Modern Math')));
+      && (/px HyhwpEQ\b/.test(call.font) || call.font.includes('Latin Modern Math')
+        || /[\ue000-\uf8ff]/.test(call.text)));
   });
 }
 
@@ -62,19 +64,38 @@ await runTest('#9455 수식 원 face가 없으면 의미 문자로, 승인된 �
   assert.ok(missing.every(glyph => glyph.font.includes('Latin Modern Math')
     && glyph.font.startsWith('italic ') === (glyph.text === 'x')), JSON.stringify(missing));
 
-  // 조건 B: 로컬 글꼴 감지를 승인했고 원 face가 있다.
-  const detection = await page.evaluate(async () => {
-    const fonts = await import('/src/core/local-fonts.ts');
-    await fonts.detectLocalFonts({ force: true });
-    return { stored: fonts.getLocalFontState().stored, face: fonts.resolveLocalFont('HyhwpEQ')?.family ?? null };
-  });
-  assert.deepEqual(detection, { stored: true, face: 'HyhwpEQ' });
   try {
+    // 조건 B: 로컬 글꼴 감지를 승인했고 원 face가 있다.
+    const detection = await page.evaluate(async () => {
+      const fonts = await import('/src/core/local-fonts.ts');
+      await fonts.detectLocalFonts({ force: true });
+      return { stored: fonts.getLocalFontState().stored, face: fonts.resolveLocalFont('HyhwpEQ')?.family ?? null };
+    });
+    assert.deepEqual(detection, { stored: true, face: 'HyhwpEQ' });
     await page.evaluate(() => window.__wasm.invalidateCanvasMetricFonts());
     await loadHwpFile(page, SAMPLE);
     const supplied = await equationGlyphs(page);
     assert.equal(visible(supplied.map(glyph => glyph.text).join('')), visible(SOURCE), '원 face 있음: 원 글리프 코드');
     assert.ok(supplied.every(glyph => /px HyhwpEQ\b/.test(glyph.font)), JSON.stringify(supplied));
+
+    // 조건 C: 문서를 다시 열지 않고 승인을 해제한다(옵션 대화상자 「초기화」와 같은 순서). 이때 Studio는
+    // 글꼴 목록에서 원 face를 빼므로, 낡은 등록이 남으면 원 face 코드가 다른 글꼴의 빈 상자로 그려진다.
+    await page.evaluate(async () => {
+      const fonts = await import('/src/core/local-fonts.ts');
+      const before = fonts.getLocalFontRecords({ includeRegistered: true });
+      await fonts.clearStoredLocalFonts();
+      window.__eventBus.emit('local-fonts-changed',
+        { fonts: [], changedNames: fonts.changedLocalFontNames(before, []), source: 'options-dialog-clear' });
+    });
+    let released = [];
+    // 화면 갱신은 비동기다. 등록 해제가 끝날 때까지 기다린다.
+    for (let attempt = 0; attempt < 50; attempt++) {
+      released = await equationGlyphs(page);
+      if (!released.some(glyph => /[\ue000-\uf8ff]/.test(glyph.text))) break;
+      await new Promise(accept => setTimeout(accept, 100));
+    }
+    assert.equal(visible(released.map(glyph => glyph.text).join('')), 'x2+1x2+133', '승인 해제: 낡은 등록이 남지 않는다');
+    assert.ok(released.every(glyph => glyph.font.includes('Latin Modern Math')), JSON.stringify(released));
   } finally {
     await page.evaluate(async () => {
       const { clearStoredLocalFonts } = await import('/src/core/local-fonts.ts');

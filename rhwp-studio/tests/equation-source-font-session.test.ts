@@ -1,5 +1,5 @@
 // 관계형: 승인된 로컬 글꼴의 수식 원 face 프로그램을 엔진의 글리프 포함 판정에 등록하는 소유·수명.
-// 주석 갱신: 2026-12-07T22:40:00+09:00, 새 파일. mock bytes는 실제 cmap이나 시각 증거가 아니다.
+// 주석 갱신: 2026-12-07T23:18:00+09:00, 같은 세대 재조회·빈 프로그램 조건 추가. mock bytes는 실제 cmap이나 시각 증거가 아니다.
 // 엔진이 등록된 cmap으로 원 face 글리프를 고르는 계약은 scripts/tests/equation-canvas-source-fallback.browser.mjs가,
 // 실제 화면은 e2e/equation-source-font-issue9455.test.mjs가 검사한다.
 import test from 'node:test';
@@ -76,4 +76,32 @@ test('clear는 이 세션이 등록한 family만 지운다', async () => {
   await session.prepare(doc, ['HyhwpEQ', 'HancomEQN'], 'g1', () => true);
   session.clear(doc);
   assert.deepEqual(doc.calls, ['register HyhwpEQ 12 0', 'clear HyhwpEQ']);
+});
+
+test('읽지 못했거나 엔진이 바꾸지 않은 face는 같은 세대에서 다시 읽지 않는다', async () => {
+  const doc = owner();
+  doc.registerTextFontGlyphCoverage = (family: string, bytes: Uint8Array, faceIndex: number) => {
+    doc.calls.push(`register ${family} ${bytes.byteLength} ${faceIndex}`);
+    return false; // 엔진의 등록 결과는 「바뀜」이다. 같은 프로그램이 이미 있거나 읽을 수 없는 프로그램이면 false다.
+  };
+  const reads: string[] = [];
+  const session = new EquationSourceFontSession({
+    enabled: () => true,
+    loadBytes: async family => { reads.push(family); return programs({ HancomEQN: 7 })(family); },
+  });
+  assert.equal(await session.prepare(doc, ['HyhwpEQ', 'HancomEQN'], 'g1', () => true), false);
+  assert.equal(await session.prepare(doc, ['HyhwpEQ', 'HancomEQN'], 'g1', () => true), false);
+  assert.deepEqual(reads, ['HyhwpEQ', 'HancomEQN'], '편집마다 로컬 글꼴을 다시 조회하지 않는다');
+  assert.deepEqual(doc.calls, ['register HancomEQN 7 0']);
+  session.clear(doc);
+  assert.deepEqual(doc.calls, ['register HancomEQN 7 0'], '이 세션이 바꾸지 않은 등록은 지우지 않는다');
+  assert.equal(await session.prepare(doc, ['HyhwpEQ', 'HancomEQN'], 'g2', () => true), false);
+  assert.deepEqual(reads, ['HyhwpEQ', 'HancomEQN', 'HyhwpEQ', 'HancomEQN'], '글꼴 세대가 바뀌면 다시 읽는다');
+});
+
+test('빈 프로그램은 엔진에 넘기지 않는다', async () => {
+  const doc = owner();
+  const session = new EquationSourceFontSession({ enabled: () => true, loadBytes: programs({ HyhwpEQ: 0 }) });
+  assert.equal(await session.prepare(doc, ['HyhwpEQ'], 'g1', () => true), false);
+  assert.deepEqual(doc.calls, [], '엔진은 빈 프로그램을 예외로 거부한다');
 });
