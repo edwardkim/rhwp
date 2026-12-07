@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/government-plans/mogef-2025-work-plan.hwpx",
+      "input_sha256": "9bb260d269fbab8c54a53bd95fcca4d0a34ad260301f98ac336033eb8affdb0d",
+      "pdf": "pdf/hwpx/government-plans/mogef-2025-work-plan-hwpx-2020.pdf",
+      "pdf_sha256": "acc638f02194949a4380fd14d55219f5cc690e893f1c108e72d0aa81c371a8e1",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "5c94c2be-2d65-4cb2-85e2-ed69d11e8b0a",
+        "print_result": {
+          "job_id": "5c94c2be-2d65-4cb2-85e2-ed69d11e8b0a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 18,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 1604226
+        },
+        "download_result": {
+          "job_id": "5c94c2be-2d65-4cb2-85e2-ed69d11e8b0a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 18,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 1604226,
+          "sha256": "acc638f02194949a4380fd14d55219f5cc690e893f1c108e72d0aa81c371a8e1"
+        },
+        "request_options": {
+          "timeout_seconds": 480
+        }
+      }
+    }
+  ]
+}
