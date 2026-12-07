@@ -2600,7 +2600,25 @@ impl TypesetEngine {
         // 저장 재시작·예산 컷으로 나뉜 끝 행이 스캔에서 수용한 상자 그대로 남으면 그 상자가
         // 흐름과 외곽선을 함께 소유한다. 배치가 끝 줄간격으로 다시 접으면 예약과 괘선이 갈라진다
         // (mode4 394쪽 행 20: 수용 55.15px, 한컴 2024 Print 괘선도 55px).
+        // 끝 행 칸에 내부 표가 있으면 컷은 그 표 조각 안에서 일어나고 바깥 행은 내부 표
+        // 조각의 상자로 닫힌다. 쪽 끝까지의 예약은 글줄로 나뉜 행만 소유한다(86712 26쪽
+        // 문단 161·172, 70833 6쪽 문단 15: 한/글 Print 바깥 괘선 1041.26px, 예약은 1043.69px).
+        let end_row_cells_hold_nested_tables = row_geometry_table
+            .cells
+            .iter()
+            .filter(|cell| {
+                let row = usize::from(cell.row);
+                row < end_row && end_row <= row + usize::from(cell.row_span.max(1))
+            })
+            .any(|cell| {
+                cell.paragraphs.iter().any(|para| {
+                    para.controls
+                        .iter()
+                        .any(|control| matches!(control, crate::model::control::Control::Table(_)))
+                })
+            });
         let reserved_other_end_band = other_content_cut
+            && !end_row_cells_hold_nested_tables
             && split_block_start.is_none()
             && split_end_reserved > 0.0
             && end_row_height_override.is_some_and(|height| {
