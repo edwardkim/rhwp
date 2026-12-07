@@ -4510,11 +4510,13 @@ impl LayoutEngine {
                                                 crate::renderer::float_placement::topbottom_flow_vertical_offset_hu(&pic.common),
                                                 self.dpi,
                                             )
-                                    } else if !cell_was_split
-                                        && !is_rowbreak_straddle
-                                        && self.stored_picture_only_cell_starts_at_padding(table, cell, styles)
+                                    } else if let Some(offset) = (!cell_was_split && !is_rowbreak_straddle)
+                                        .then(|| self.stored_picture_only_cell_alignment_offset(
+                                            table, cell, styles, inner_height, effective_align,
+                                        ))
+                                        .flatten()
                                     {
-                                        cell_y + pad_top
+                                        cell_y + pad_top + offset
                                     } else if let Some(frame) = (!cell_was_split
                                         && !is_rowbreak_straddle)
                                         .then(|| {
