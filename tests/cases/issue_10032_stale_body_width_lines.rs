@@ -1,6 +1,6 @@
 //! 관계형·고정형 — [#10032] 여백을 바꾸기 전 본문 폭으로 저장된 문단 줄은 현재 문단 상자 폭으로
-//! 다시 나누고 옛 쪽 경계를 따르지 않는다. 문단의 쪽 소속·줄 수 관계와 독립 Print 쪽수(고정형)를 검사한다.
-//! 주석 갱신: MEASURED_AT (새 파일)
+//! 다시 나누고 옛 쪽 경계를 따르지 않는다. 문단의 쪽 소속·첫 줄 나눔 관계와 독립 Print 쪽수(고정형)를 검사한다.
+//! 주석 갱신: 2026-12-07 22:30 KST(+0900) (새 파일)
 //!
 //! 입력: `samples/issue10032/stale_body_width_lines.hwp` — 공개 문서 「진도보고서 2」(지식재산처,
 //! HWP 5.0.0.6, 마지막 저장 프로그램 5.7.6.3030) 원본 그대로. 용지 210mm·좌우 여백 20mm 라 본문 폭은
@@ -13,7 +13,14 @@
 //! (문단 51)부터 「바. 국제특허분쟁 전문 변리사 확보」(문단 56)와 「(1) 의의」(문단 57)까지 담고,
 //! 문단 53 첫 줄은 「… 자체적으로 분쟁에」까지다(저장 둘째 줄은 38번째 글자 「자체적으」 뒤에서 시작).
 //!
-//! 측정: MEASUREMENT
+//! 측정: 2026-12-07, `scripts/visual_sweep.py --silhouette-only --dpi 96`(색상 경계 보정 전 2px 이웃 raw
+//! 실루엣), 글꼴 `~/Library/Fonts`. 전체 14쪽(한/글 2020 Print 14쪽과 같음).
+//! - Native(head `75394bc79c`): 전쪽 최저 99.08%(11쪽), 6쪽 100.00%
+//! - fresh WASM(같은 head): 전쪽 최저 99.17%(11쪽), 6쪽 100.00%
+//! - 수정 전 Native(base `19e2784cb0`): 15쪽 — 전체 쪽수 불일치, 6쪽 47.29%
+//!
+//! 증거: `mydocs/pr/assets/issue_10032/{native,wasm}/stale_body_width_lines_silhouette.tsv` 와 같은
+//! 폴더의 6쪽 review·overlay PNG, `mydocs/pr/assets/issue_10032/base-native/` 의 수정 전 6쪽 review PNG.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
