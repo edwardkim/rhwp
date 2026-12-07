@@ -46,8 +46,16 @@ impl TypesetState {
                     self.data
                         .paragraph_float_placements
                         .insert((para_index, control), plan.picture);
-                    self.data.current_height =
-                        self.data.current_height.max(plan.picture.occupied_bottom);
+                    if let Some((top, bottom)) = plan.picture_exclusion {
+                        self.add_visible_float_exclusion(super::super::VisibleFloatExclusion {
+                            para_index,
+                            top,
+                            bottom,
+                        });
+                    } else {
+                        self.data.current_height =
+                            self.data.current_height.max(plan.picture.occupied_bottom);
+                    }
                 }
                 if control == plan.table_control && plan.table_page == page {
                     self.data

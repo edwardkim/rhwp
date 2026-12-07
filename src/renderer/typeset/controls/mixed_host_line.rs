@@ -25,6 +25,8 @@ pub(in crate::renderer::typeset) struct MixedHostLine {
     pub table_page: usize,
     pub table: InlineBoxPlacement,
     pub table_end: f64,
+    /// 그림이 표 줄 끝 아래에 따로 놓여 뒤 문단의 배제 띠로만 남는가.
+    pub picture_exclusion: Option<(f64, f64)>,
 }
 
 /// 한 줄의 온전한 표와 캡션 없는 그림만 소유한다. 분할 표·여러 밴드·다른
@@ -188,7 +190,12 @@ pub(in crate::renderer::typeset) fn prepare(
     let table_end = table_top + table_height + table_gap + style.spacing_after;
     // 표를 그림 위에 그리더라도, 같은 쪽의 마지막 항목은 그림의 물리
     // 하단을 되감지 않는다. 표의 줄 끝과 문단의 흐름 끝은 별개다.
-    let table_flow_end = if picture_first && picture_page == table_page {
+    // [#10019] 자리차지 그림은 자기와 겹치는 글줄만 밀어낸다. 그림 전체가 표 줄 끝
+    // 아래에 있으면 문단은 표 줄에서 닫히고, 그림 상자는 뒤 문단이 피할 배제 띠로 남는다
+    // (issue-docs #243 pi=67: 뒤 문단 pi=68·69 저장 줄이 그림 위끝 위, pi=70 이 그림 아래끝).
+    let picture_below_line =
+        picture_first && picture_page == table_page && picture_top + dpi / 7200.0 >= table_end;
+    let table_flow_end = if picture_first && picture_page == table_page && !picture_below_line {
         table_end.max(picture_bottom)
     } else {
         table_end
@@ -198,7 +205,11 @@ pub(in crate::renderer::typeset) fn prepare(
         picture_page,
         picture: ParagraphFloatPlacement {
             flow: ParagraphFloatFlow::InlineHostPicture {
-                next_flow_y: picture_bottom,
+                next_flow_y: if picture_below_line {
+                    table_flow_end
+                } else {
+                    picture_bottom
+                },
             },
             anchor_y: picture_top - offset,
             stored_host_origin: None,
@@ -219,5 +230,6 @@ pub(in crate::renderer::typeset) fn prepare(
             stored_column_frame: None,
         },
         table_end,
+        picture_exclusion: picture_below_line.then_some((picture_top, picture_bottom)),
     })
 }

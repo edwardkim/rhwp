@@ -1962,6 +1962,38 @@ pub(crate) fn paragraph_source_line_metrics_need_reflow(
 /// 다시 뽑고, (2) `vertical_pos` 앵커 스냅을 끈다. 원본 IR 은 건드리지 않는다.
 pub(crate) use stored_line_ladder::stored_line_ladder_is_uniform_filler;
 
+/// [#10019] 저장 줄의 전진이 같은 문단 다음 저장 줄의 vpos 로 입증되는가.
+///
+/// 글자 크기보다 작은 `line_height` 는 LINE_SEG 가 없는 합성 줄의 서명이라 스타일로
+/// 다시 뽑는다. 그러나 한/글이 저장한 줄이고 다음 줄이 정확히 `vpos + lh + ls` 에
+/// 놓였다면 그 줄 상자는 한/글 자신의 배치 기록이다(issue-docs #243 pi=250: 첫 줄
+/// lh 780·ls 548, 다음 줄 vpos 차 1328 — 한컴 2024 Print 의 줄 간격도 같다).
+pub(crate) fn stored_line_advance_attested(
+    para: &crate::model::paragraph::Paragraph,
+    line_idx: usize,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    if para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty {
+        return false;
+    }
+    let (Some(line), Some(next)) = (
+        para.line_segs.get(line_idx),
+        para.line_segs.get(line_idx + 1),
+    ) else {
+        return false;
+    };
+    let stored = |seg: &LineSeg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0;
+    stored(line)
+        && stored(next)
+        && line.line_height > 0
+        && line.line_spacing >= 0
+        && next.text_start > line.text_start
+        && i64::from(next.vertical_pos)
+            == i64::from(line.vertical_pos)
+                + i64::from(line.line_height)
+                + i64::from(line.line_spacing)
+}
+
 /// 저장된 순수 텍스트 줄은 `vertsize`에 내부 여백이 포함되어도 한컴의 줄 진행이
 /// `textheight + spacing`에 맞춰지는 사례가 있다. IR 값은 보존하고 렌더/조판용
 /// line height만 낮춘다.

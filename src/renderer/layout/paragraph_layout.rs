@@ -7156,6 +7156,18 @@ impl LayoutEngine {
                             0.0, 0.0, max_fs, ls_type, ls_val,
                         );
                     }
+                    // [#10019] 조판(format)과 같은 규칙: 다음 저장 줄이 전진을 입증한
+                    // 한/글 저장 줄은 글자보다 작아도 저장 상자를 그대로 쓴다.
+                    if !text_before_picture_line
+                        && max_fs > 0.0
+                        && raw_lh < max_fs
+                        && !self.profile.get().session_edited()
+                        && para.is_some_and(|p| {
+                            crate::renderer::stored_line_advance_attested(p, line_idx)
+                        })
+                    {
+                        return (raw_lh, hwpunit_to_px(comp_line.line_spacing, self.dpi));
+                    }
                     crate::renderer::corrected_line_metrics_for_source(
                         raw_lh,
                         raw_text_height,

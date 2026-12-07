@@ -631,9 +631,14 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
                 matches!(control, Control::Table(table)
                     if crate::renderer::float_placement::computed_empty_table_host(para, table))
             });
+            // [#10019] 다음 저장 줄이 전진을 입증한 한/글 저장 줄은 글자보다 작아도 합성 줄이 아니다.
+            let attested_short_line =
+                raw_lh < max_fs && crate::renderer::stored_line_advance_attested(para, line_idx);
             let recompute_lh = text_before_picture_line
                 || (max_fs > 0.0
-                    && (raw_lh < max_fs || ctx.uniform_filler_ladder() || computed_empty_host));
+                    && ((raw_lh < max_fs && !attested_short_line)
+                        || ctx.uniform_filler_ladder()
+                        || computed_empty_host));
             let (lh, line_spacing_px) = if recompute_lh {
                 // [Task #1042 Stage 6c] HWP3/HWP5 line_segs 의 (line_height=base,
                 // line_spacing=extra) 의미와 정합되게 분해 — 종전 처럼 ls_val/100 전체를
@@ -659,6 +664,8 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
                         LineSpacingType::Minimum => (ls_val.max(max_fs), 0.0),
                     }
                 }
+            } else if attested_short_line {
+                (raw_lh, hwpunit_to_px(line.line_spacing, ctx.dpi()))
             } else {
                 crate::renderer::corrected_line_metrics_for_source(
                     raw_lh,
