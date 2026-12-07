@@ -105,17 +105,21 @@ fn diff_table(
     // 글상자는 #1807 이 같은 구멍(#1795 "소거망 구멍")을 이미 막았는데 표는 열려 있었다.
     // ir-diff 는 `convert --verify` 게이트의 근거이고 한국 문서는 표가 본체라,
     // 이 구멍은 변환이 표 안의 모든 텍스트를 손상시켜도 통과시킨다.
-    diff_table_cells(diffs, ci, a, b);
+    diff_table_cells(diffs, &format!("ctrl[{}] tbl", ci), a, b);
 }
 
 /// [#3469] 표 셀 안의 문단을 재귀 비교한다.
 ///
-/// 셀 목록 길이가 다르면 그 사실만 보고하고, 공통 구간의 셀은 문단 단위로
-/// `diff_textbox_paragraph_lists`(글상자와 같은 비교기)로 내려간다. 셀 문단 안의
-/// 중첩 표는 그 안에서 다시 이 경로를 타므로 임의 깊이가 자연히 커버된다.
+/// 셀 목록 길이가 다르면 그 사실만 보고하고, 공통 구간의 셀은 셀 속성과 문단을
+/// 비교한다. 문단은 `diff_textbox_paragraph_lists`(글상자와 같은 비교기)로 내려간다.
+/// 셀 문단 안의 중첩 표는 그 안에서 다시 이 경로를 타므로 임의 깊이가 자연히 커버된다.
+///
+/// [#10037] `table_prefix` 는 이 표까지의 경로다. 중첩 표는 바깥 셀·문단·컨트롤
+/// 위치를 이어 붙여(`… cell[17:3,2] tb_p[0].ctrl[1] tbl`), 안쪽 셀 좌표가 바깥 표의
+/// 셀로 읽히지 않게 한다.
 fn diff_table_cells(
     diffs: &mut Vec<String>,
-    ci: usize,
+    table_prefix: &str,
     a: &rhwp::model::table::Table,
     b: &rhwp::model::table::Table,
 ) {
@@ -123,24 +127,107 @@ fn diff_table_cells(
 
     if a.cells.len() != b.cells.len() {
         diffs.push(format!(
-            "ctrl[{}] tbl 셀 수: A={} vs B={}",
-            ci,
+            "{} 셀 수: A={} vs B={}",
+            table_prefix,
             a.cells.len(),
             b.cells.len()
         ));
     }
     for (k, (ca, cb)) in a.cells.iter().zip(b.cells.iter()).enumerate() {
-        let prefix = format!("ctrl[{}] tbl cell[{}:{},{}]", ci, k, ca.row, ca.col);
+        let prefix = format!("{} cell[{}:{},{}]", table_prefix, k, ca.row, ca.col);
+        diff_cell_props(diffs, &prefix, ca, cb);
         diff_textbox_paragraph_lists(diffs, &prefix, &ca.paragraphs, &cb.paragraphs);
         // 셀 문단이 품은 중첩 표도 같은 규칙으로 내려간다.
         for (pi, (pa, pb)) in ca.paragraphs.iter().zip(cb.paragraphs.iter()).enumerate() {
             for (cj, (na, nb)) in pa.controls.iter().zip(pb.controls.iter()).enumerate() {
                 if let (Control::Table(ta), Control::Table(tb)) = (na, nb) {
-                    diff_table_cells(diffs, ci, ta, tb);
-                    let _ = (pi, cj);
+                    let nested = format!("{} tb_p[{}].ctrl[{}] tbl", prefix, pi, cj);
+                    diff_table_cells(diffs, &nested, ta, tb);
                 }
             }
         }
+    }
+}
+
+/// [#10037] 셀 속성 비교 — `edit set-cell-props` 가 바꾸는 값이 보이게 한다.
+///
+/// 라운드트립 보존용 필드(`raw_list_extra`·`list_header_width_ref`·`dirty_flag`)는
+/// 문서의 의미가 아니므로 비교하지 않는다.
+fn diff_cell_props(
+    diffs: &mut Vec<String>,
+    prefix: &str,
+    a: &rhwp::model::table::Cell,
+    b: &rhwp::model::table::Cell,
+) {
+    if (a.row, a.col) != (b.row, b.col) {
+        diffs.push(format!(
+            "{} addr: A=({},{}) vs B=({},{})",
+            prefix, a.row, a.col, b.row, b.col
+        ));
+    }
+    if (a.row_span, a.col_span) != (b.row_span, b.col_span) {
+        diffs.push(format!(
+            "{} span: A=({},{}) vs B=({},{})",
+            prefix, a.row_span, a.col_span, b.row_span, b.col_span
+        ));
+    }
+    if (a.width, a.height) != (b.width, b.height) {
+        diffs.push(format!(
+            "{} size: A={}x{} vs B={}x{}",
+            prefix, a.width, a.height, b.width, b.height
+        ));
+    }
+    if a.padding != b.padding || a.apply_inner_margin != b.apply_inner_margin {
+        diffs.push(format!(
+            "{} padding: A=({},{},{},{},aim={}) vs B=({},{},{},{},aim={})",
+            prefix,
+            a.padding.left,
+            a.padding.right,
+            a.padding.top,
+            a.padding.bottom,
+            a.apply_inner_margin,
+            b.padding.left,
+            b.padding.right,
+            b.padding.top,
+            b.padding.bottom,
+            b.apply_inner_margin
+        ));
+    }
+    if a.border_fill_id != b.border_fill_id {
+        diffs.push(format!(
+            "{} border_fill_id: A={} vs B={}",
+            prefix, a.border_fill_id, b.border_fill_id
+        ));
+    }
+    if a.vertical_align != b.vertical_align {
+        diffs.push(format!(
+            "{} valign: A={:?} vs B={:?}",
+            prefix, a.vertical_align, b.vertical_align
+        ));
+    }
+    if a.text_direction != b.text_direction {
+        diffs.push(format!(
+            "{} text_direction: A={} vs B={}",
+            prefix, a.text_direction, b.text_direction
+        ));
+    }
+    if a.line_wrap != b.line_wrap {
+        diffs.push(format!(
+            "{} line_wrap: A={} vs B={}",
+            prefix, a.line_wrap, b.line_wrap
+        ));
+    }
+    if a.is_header != b.is_header {
+        diffs.push(format!(
+            "{} header: A={} vs B={}",
+            prefix, a.is_header, b.is_header
+        ));
+    }
+    if a.field_name != b.field_name {
+        diffs.push(format!(
+            "{} field_name: A={:?} vs B={:?}",
+            prefix, a.field_name, b.field_name
+        ));
     }
 }
 
