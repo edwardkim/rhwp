@@ -318,3 +318,8 @@ issue8651/policy_research_review_application.hwp	1
 # #9909 표 조각 본문 아래 넘침. 수정 전(devel 02979c5c51) 두 문서 모두 2건, 수정 후 0건. 독립 Print 는 행을 나누거나 표를 다음 쪽으로 넘긴다.
 issue9909_origin_label_decree_amendment.hwp	0
 issue9909_serious_accident_cases_2026_06.hwp	0
+
+# #8481 mode4 최종보고서 — **의도된 넘침**이다. 148쪽 글자처럼 취급한 표 1.1171(23행, 저장 줄 높이 67477HU)이
+# 본문(876.9px)보다 길다. 한/글 2024 Print 정본 pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf 148쪽도
+# 표 괘선을 134.0~1029.0px 로 본문 바닥(1009.1px) 아래까지 그린다. rhwp 134.1~1030.1px, 쪽 raw 99.62%.
+issue8481/1051000-201000050_mode4_final_report.hwp	1
