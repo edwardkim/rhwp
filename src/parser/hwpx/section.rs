@@ -446,8 +446,12 @@ fn parse_section_def_start(e: &quick_xml::events::BytesStart, sec_def: &mut Sect
             //   - spaceColumns → column_spacing (HWPUNIT16, default 1134 for 다단)
             //   - outlineShapeIDRef → outline_numbering_id (UINT16, 1=기본 번호 문단 모양)
             b"spaceColumns" => {
-                let v = parse_u32(&attr);
-                sec_def.column_spacing = v as i16;
+                // OWPML xs:integer를 HWPUNIT16으로 읽고, 기존 u32 표기의 하위 16비트도 보존한다.
+                let value = attr_str(&attr);
+                sec_def.column_spacing = value
+                    .parse::<i16>()
+                    .or_else(|_| value.parse::<u32>().map(|v| v as i16))
+                    .unwrap_or(0);
             }
             b"outlineShapeIDRef" => {
                 sec_def.outline_numbering_id = parse_u16(&attr);
