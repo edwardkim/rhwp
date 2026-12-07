@@ -1,5 +1,5 @@
-//! 관계형. [#9960] HWPX TAC 표의 세로 가운데 정렬 칸은 저장 흐름의 마지막 줄 끝으로 정렬한다.
-//! 주석 갱신: MEASURED_AT
+//! 관계형·고정형. [#9960] HWPX TAC 표의 세로 가운데 정렬 칸은 저장 흐름의 마지막 줄 끝으로 정렬한다.
+//! 주석 갱신: 2026-12-07 09:23 KST (Asia/Seoul)
 //!
 //! 입력: `samples/issue9960/education_cost_support_plan.hwpx` — 공개 교육청 첨부
 //! 「2026학년도 초중고 학생 교육비 지원 계획」(HWPX, 12쪽). 기준 PDF:
@@ -14,7 +14,15 @@
 //!   vpos 가 되감긴 사다리는 마지막 줄이 흐름 끝이 아니라 종전 최댓값을 쓴다.
 //! - 전체 쪽수: 한/글 12쪽, rhwp 12쪽(수정 전후 같음).
 //!
-//! MEASUREMENT_BLOCK
+//! 측정(2026-12-07, source b6779ba79f): `scripts/visual_sweep.py --silhouette-only --dpi 96
+//! --compat 2022`, `silhouette_raw_match_percent`(색상 경계 보정 전 2px 내용 실루엣 일치율).
+//! 고정형은 쪽수(12)뿐이며, 정렬 검사는 칸 상자·저장 줄 메트릭으로 계산한 관계다.
+//! - 교육비 지원 계획(12쪽, 한/글 2020 Print 12쪽): 대상 9쪽 Native 99.83 / fresh WASM 99.81
+//!   (수정 전 65.81). 전쪽 최저 Native 99.46(4쪽) / WASM 99.38(4쪽), 98% 미만 0쪽.
+//!   증거: `mydocs/pr/assets/issue_9960/{native,wasm}/education_cost_support_plan_silhouette.tsv`.
+//! - 반례 kps-ai(`samples/kps-ai.hwp`, 77쪽, 기준 `pdf/issue9960/kps-ai-2020.pdf` 한/글 2020
+//!   11.0.0.9172 Print 77쪽): 60쪽 Native 100.00 / fresh WASM 100.00(수정 전후 같음).
+//!   증거: `mydocs/pr/assets/issue_9960/{native,wasm}/kps-ai_p60_silhouette.tsv`.
 
 use rhwp::document_core::DocumentCore;
 use rhwp::model::control::Control;
