@@ -570,11 +570,23 @@ fn resolve_unadjusted_image_payload(
         }
     }
     match mime {
-        "image/bmp" => bmp_bytes_to_png_bytes(data).map(|data| ResolvedImagePayload {
-            data,
-            mime: "image/png",
-            kind: ResolvedImageKind::FormatConverted,
-            suppress_effects: false,
+        "image/bmp" => bmp_bytes_to_png_bytes(data).map(|mut png| {
+            if image.crop.is_some()
+                && image.effect == ImageEffect::RealPic
+                && image.brightness == 0
+                && image.contrast == 0
+                && png_sampling::plain_rgb_bitmap(data)
+                && canvaskit_encoded_image_header(data)
+                    .is_some_and(|header| header.is_within_decode_limits())
+            {
+                png_sampling::mark_plain_rgb_bitmap(&mut png);
+            }
+            ResolvedImagePayload {
+                data: png,
+                mime: "image/png",
+                kind: ResolvedImageKind::FormatConverted,
+                suppress_effects: false,
+            }
         }),
         "image/x-pcx" => pcx_bytes_to_png_bytes(data).map(|data| ResolvedImagePayload {
             data,

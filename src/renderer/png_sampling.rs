@@ -18,7 +18,7 @@ fn declaration(data: &[u8]) -> Option<(u8, u8)> {
         || &data[..8] != b"\x89PNG\r\n\x1a\n"
         || data[8..16] != [0, 0, 0, 13, b'I', b'H', b'D', b'R']
         || data[33..41] != [0, 0, 0, 2, b'r', b'h', b'W', b'P']
-        || !matches!(data[41], 1 | 2 | 4 | 5 | 6 | 7)
+        || !matches!(data[41], 1 | 2 | 4 | 5 | 6 | 7 | 8)
         || data[42] > if data[41] == 6 { 2 } else { 1 }
     {
         return None;
@@ -92,15 +92,25 @@ pub(crate) fn print_alpha_device_bands(data: &[u8]) -> bool {
     declaration(data) == Some((7, 1))
 }
 
+pub(crate) fn plain_rgb_bitmap(data: &[u8]) -> bool {
+    (data.starts_with(b"BM") && data.get(28..34) == Some(&[24, 0, 0, 0, 0, 0]))
+        || declaration(data) == Some((8, 1))
+}
+
+/// 브라우저 호환 PNG로 옮긴 뒤에도 잘린 원본의 24비트 BMP 표본 형식을 보존한다.
+pub(super) fn mark_plain_rgb_bitmap(data: &mut Vec<u8>) {
+    mark_png_flag(data, 8);
+}
+
 pub(crate) fn mark_print_alpha_device_bands(data: &mut Vec<u8>) {
-    mark_alpha(data, 7);
+    mark_png_flag(data, 7);
 }
 
 pub(crate) fn mark_print_separate_alpha(data: &mut Vec<u8>) {
-    mark_alpha(data, 5);
+    mark_png_flag(data, 5);
 }
 
-fn mark_alpha(data: &mut Vec<u8>, kind: u8) {
+fn mark_png_flag(data: &mut Vec<u8>, kind: u8) {
     if data.len() < 33 || &data[..8] != b"\x89PNG\r\n\x1a\n" {
         return;
     }

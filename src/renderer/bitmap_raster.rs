@@ -159,6 +159,7 @@ pub(crate) fn prepare_bitmap(
         print,
         device_rect: device_rect.map(f64::to_bits),
         source_window: None,
+        linear_reduction: false,
     };
     let png = CACHE.with(|cache| cache.borrow().entries.get(&key).cloned());
     let png = match png {
@@ -356,7 +357,7 @@ fn transparent_area_downsample(
 }
 
 /// 잘린 원본 창도 최종 Print 장치 격자에서 한 번만 축소한다.
-/// 큰 축소의 불투명 bitmap만 받으며 crop 밖 표본·명시적 최근접·벡터는 재해석하지 않는다.
+/// 큰 축소의 불투명 비트맵과 작은 축소의 24비트 BMP에 적용한다.
 pub(crate) fn prepare_cropped_bitmap(
     bytes: &[u8],
     bbox: BoundingBox,
@@ -396,18 +397,33 @@ pub(crate) fn prepare_cropped_bitmap(
         d * bbox.height,
     ];
     let [x, y, w, h] = paper_grid.map_or(rectangle, |grid| grid.project(rectangle));
-    let left = x.floor();
-    let top = y.floor();
-    let width = (x + w).floor() + 1.0 - left;
-    let height = (y + h).floor() + 1.0 - top;
-    // 선형 필터가 충분한 작은 축소와 확대는 기존 backend 경로가 소유한다.
+    // 자른 24비트 BMP의 작은 축소에서는 선형 재구성 필터의 발자국도
+    // 축소율에 맞게 넓혀 가는 선을 장치 격자에 보존한다.
+    let modest_bitmap_reduction = super::image_resolver::png_sampling::plain_rgb_bitmap(bytes)
+        && sw > w
+        && sh > h
+        && sw <= w * 2.0
+        && sh <= h * 2.0;
+    let (left, top, right, bottom) = if modest_bitmap_reduction {
+        (x.round(), y.round(), (x + w).round(), (y + h).round())
+    } else {
+        (
+            x.floor(),
+            y.floor(),
+            (x + w).floor() + 1.0,
+            (y + h).floor() + 1.0,
+        )
+    };
+    let width = right - left;
+    let height = bottom - top;
+    // 나머지 작은 축소와 확대는 기존 backend 경로가 소유한다.
     if ![left, top, width, height].into_iter().all(f64::is_finite)
         || width < 1.0
         || height < 1.0
         || width * height > MAX_PIXELS as f64
         || width >= sw
         || height >= sh
-        || (sw <= w * 2.0 && sh <= h * 2.0)
+        || (!modest_bitmap_reduction && sw <= w * 2.0 && sh <= h * 2.0)
     {
         return None;
     }
@@ -418,6 +434,7 @@ pub(crate) fn prepare_cropped_bitmap(
         height,
         [x - left, y - top, w, h],
         source_window,
+        modest_bitmap_reduction,
     )?;
     Some(PreparedBitmap {
         bytes: png,
