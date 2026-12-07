@@ -1959,13 +1959,13 @@ export class InputHandler {
       { type: 'command', commandId: 'edit:copy' },
       { type: 'command', commandId: 'edit:paste' },
       { type: 'separator' },
-      { type: 'command', commandId: 'table:caption-toggle', label: '캡션 넣기(A)' },
+      { type: 'command', commandId: 'table:caption-toggle', label: t('menu.context.caption') },
       { type: 'separator' },
-      { type: 'command', commandId: 'table:cell-props', label: '표 속성...' },
+      { type: 'command', commandId: 'table:cell-props', label: t('menu.context.tableProperties') },
       { type: 'separator' },
       // 표 나누기는 커서 행이 분할 기준이라 셀 내부 메뉴에만 둔다 —
       // 객체 선택 상태에는 기준 행이 없다.
-      { type: 'command', commandId: 'table:attach', label: '표 붙이기' },
+      { type: 'command', commandId: 'table:attach' },
       { type: 'separator' },
       { type: 'command', commandId: 'table:delete' },
     ];
@@ -1988,9 +1988,9 @@ export class InputHandler {
     // 다중 선택: 개체 묶기 메뉴
     if (this.cursor.isMultiPictureSelection()) {
       return [
-        { type: 'command', commandId: 'insert:group-shapes', label: '개체 묶기(G)' },
+        { type: 'command', commandId: 'insert:group-shapes', label: t('menu.context.groupObjects') },
         { type: 'separator' },
-        { type: 'command', commandId: 'insert:picture-delete', label: '지우기(D)' },
+        { type: 'command', commandId: 'insert:picture-delete', label: t('menu.context.objectDelete') },
       ];
     }
 
@@ -2007,7 +2007,7 @@ export class InputHandler {
         {
           type: 'command',
           commandId: 'insert:equation-edit',
-          label: ref.type === 'ole' ? '수식으로 변환하여 편집...' : '수식 편집...',
+          label: ref.type === 'ole' ? t('menu.context.equationConvertEdit') : t('menu.context.equationEdit'),
         },
         { type: 'separator' },
       );
@@ -2015,34 +2015,34 @@ export class InputHandler {
     // [#4694] 차트(ole) 객체: 열거·대조가 성공하는 선택에만 데이터 편집 항목을 노출한다.
     if (ref?.type === 'ole' && this.isChartDataEditable(ref)) {
       items.push(
-        { type: 'command', commandId: 'insert:chart-data-edit', label: '차트 데이터 편집...' },
+        { type: 'command', commandId: 'insert:chart-data-edit', label: t('menu.context.chartDataEdit') },
         { type: 'separator' },
       );
     }
     items.push(
-      { type: 'command', commandId: 'insert:arrange-front', label: '맨 앞으로' },
-      { type: 'command', commandId: 'insert:arrange-forward', label: '앞으로' },
-      { type: 'command', commandId: 'insert:arrange-backward', label: '뒤로' },
-      { type: 'command', commandId: 'insert:arrange-back', label: '맨 뒤로' },
+      { type: 'command', commandId: 'insert:arrange-front' },
+      { type: 'command', commandId: 'insert:arrange-forward' },
+      { type: 'command', commandId: 'insert:arrange-backward' },
+      { type: 'command', commandId: 'insert:arrange-back' },
       { type: 'separator' },
     );
     // 그룹 개체: 개체 풀기
     if (ref?.type === 'group') {
       items.push(
-        { type: 'command', commandId: 'insert:ungroup-shapes', label: '개체 풀기(U)' },
+        { type: 'command', commandId: 'insert:ungroup-shapes', label: t('menu.context.ungroupObjects') },
         { type: 'separator' },
       );
     }
     // 그림/도형 객체: 캡션 넣기
     if (ref?.type === 'image' || ref?.type === 'shape') {
       items.push(
-        { type: 'command', commandId: 'insert:caption-toggle', label: '캡션 넣기(A)' },
+        { type: 'command', commandId: 'insert:caption-toggle', label: t('menu.context.caption') },
       );
     }
     items.push(
-      { type: 'command', commandId: 'insert:picture-props', label: '개체 속성(P)...' },
+      { type: 'command', commandId: 'insert:picture-props', label: t('menu.context.objectProperties') },
       { type: 'separator' },
-      { type: 'command', commandId: 'insert:picture-delete', label: '지우기(D)' },
+      { type: 'command', commandId: 'insert:picture-delete', label: t('menu.context.objectDelete') },
     );
     return items;
   }
@@ -2056,7 +2056,7 @@ export class InputHandler {
       { type: 'command', commandId: 'edit:format-copy' },
       { type: 'command', commandId: 'edit:format-paste' },
       { type: 'separator' },
-      { type: 'command', commandId: 'table:cell-props', label: '셀 속성...' },
+      { type: 'command', commandId: 'table:cell-props', label: t('menu.context.cellProperties') },
       { type: 'separator' },
       { type: 'command', commandId: 'table:insert-row-col' },
       { type: 'separator' },
@@ -2070,15 +2070,15 @@ export class InputHandler {
       { type: 'command', commandId: 'table:transpose-copy' },
       { type: 'command', commandId: 'table:transpose-paste' },
       { type: 'separator' },
-      { type: 'command', commandId: 'table:border-each', label: '셀 테두리/배경 - 각 셀마다 적용(E)...' },
-      { type: 'command', commandId: 'table:border-one', label: '셀 테두리/배경 - 하나의 셀처럼 적용(Z)...' },
+      { type: 'command', commandId: 'table:border-each', label: t('menu.context.borderEach') },
+      { type: 'command', commandId: 'table:border-one', label: t('menu.context.borderOne') },
       { type: 'separator' },
-      { type: 'command', commandId: 'table:caption-toggle', label: '캡션 넣기(A)' },
+      { type: 'command', commandId: 'table:caption-toggle', label: t('menu.context.caption') },
       { type: 'separator' },
-      { type: 'command', commandId: 'table:formula', label: '계산식(F)...' },
+      { type: 'command', commandId: 'table:formula' },
       { type: 'separator' },
-      { type: 'command', commandId: 'table:split', label: '표 나누기' },
-      { type: 'command', commandId: 'table:attach', label: '표 붙이기' },
+      { type: 'command', commandId: 'table:split' },
+      { type: 'command', commandId: 'table:attach' },
       { type: 'command', commandId: 'table:delete' },
     ];
   }
@@ -2093,10 +2093,10 @@ export class InputHandler {
       { type: 'command', commandId: 'edit:format-paste' },
       { type: 'command', commandId: 'table:transpose-paste' },
       { type: 'separator' },
-      { type: 'command', commandId: 'format:char-shape', label: '글자 모양' },
-      { type: 'command', commandId: 'format:para-shape', label: '문단 모양' },
+      { type: 'command', commandId: 'format:char-shape' },
+      { type: 'command', commandId: 'format:para-shape' },
       { type: 'separator' },
-      { type: 'command', commandId: 'format:para-num-shape', label: '문단 번호 모양(N)...' },
+      { type: 'command', commandId: 'format:para-num-shape', label: t('menu.context.paraNumShape') },
     ];
   }
 
