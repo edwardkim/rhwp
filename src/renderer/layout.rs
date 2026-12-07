@@ -14387,10 +14387,14 @@ impl LayoutEngine {
                         // 음수 오프셋만 그 배치에서 빠져 이 폴백에 온다.
                         // mode4 최종보고서 2024 Print 425쪽 `pi=588`(vOff −4092HU): 정본 테두리
                         // 220px = 문단 218.99 + 141HU. 112쪽 `pi=705`(−3267HU)도 640 = 639.47 + 141HU
-                        // 의 같은 차이다.
+                        // 의 같은 차이다. 저장 줄이 바깥 상자를 증명해 출력 inset
+                        // (`physical_outer_box_paint_inset`)이 이미 위 여백을 더하는 표는
+                        // 한 번만 더한다(심결제도 연구보고서 77쪽 `pi=704`: 한/글 2024 Print
+                        // 괘선 254.75px = 앵커 + 141HU 한 번).
                         let clamped_offset_outer_top_px = if v_offset_px < 0.0
                             && fragment_outer_top_px == 0.0
                             && column_top_outer_box_inset_y == 0.0
+                            && !physical_outer_box_paint_inset
                             && is_para_topbottom_float(&t.common)
                         {
                             hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
