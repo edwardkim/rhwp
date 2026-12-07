@@ -2208,7 +2208,11 @@ struct VisibleTextLineMeasure {
 }
 
 impl VisibleTextLineMeasure {
-    fn new(line: &ComposedLine, styles: &ResolvedStyleSet) -> Option<Self> {
+    fn new(
+        line: &ComposedLine,
+        styles: &ResolvedStyleSet,
+        trim_ideographic_tail: bool,
+    ) -> Option<Self> {
         // 개체·탭·겹침·각주 마커는 각자의 위치/축소 계약으로 측정한다.
         if line.runs.iter().any(|run| {
             run.char_overlap.is_some()
@@ -2274,7 +2278,14 @@ impl VisibleTextLineMeasure {
                 coherent_tail_style = false;
                 break;
             }
-            let end = text.trim_end_matches(' ').len();
+            // 표 셀의 가운데 정렬 끝 줄에서는 전각 공백도 가시 글줄의 폭에
+            // 포함하지 않는다. 밑줄이나 취소선이 그려지는 전각 공백은 남긴다.
+            let trim_ideographic_space = trim_ideographic_tail
+                && style.underline == crate::renderer::UnderlineType::None
+                && !style.strikethrough;
+            let end = text
+                .trim_end_matches(|ch| ch == ' ' || (trim_ideographic_space && ch == '\u{3000}'))
+                .len();
             if end != text.len() && !continuing_style {
                 coherent_tail_style = false;
             }
@@ -2293,7 +2304,7 @@ impl VisibleTextLineMeasure {
             .any(|run| {
                 effective_text_for_metrics(run)
                     .chars()
-                    .any(|character| character != ' ')
+                    .any(|ch| ch != ' ' && (!trim_ideographic_tail || ch != '\u{3000}'))
             })
             .then_some(Self {
                 runs,
@@ -2368,7 +2379,7 @@ pub(super) fn refold_legacy_centered_textbox_title(
     let [first, _] = composed.lines.as_slice() else {
         return None;
     };
-    let visible = VisibleTextLineMeasure::new(first, styles)?;
+    let visible = VisibleTextLineMeasure::new(first, styles, false)?;
     let advance = visible.advance_width(0.0);
     if advance >= visible.width(0.0) {
         return None;
@@ -8470,7 +8481,10 @@ impl LayoutEngine {
                 && line_tac_offsets_for_width.is_empty()
                 && note_line.positions.is_empty()
             {
-                VisibleTextLineMeasure::new(comp_line, styles)
+                let trim_ideographic_tail = alignment == Alignment::Center
+                    && is_last_line_of_para
+                    && cell_ctx.as_ref().is_some_and(|context| !context.in_textbox);
+                VisibleTextLineMeasure::new(comp_line, styles, trim_ideographic_tail)
             } else {
                 None
             };

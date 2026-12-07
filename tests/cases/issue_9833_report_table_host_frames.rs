@@ -619,6 +619,38 @@ fn report_print_one_dot_uses_batang_ink_with_source_advance() {
     assert!(print_dot.style.source_font_is_hft);
 }
 
+/// 관계형: 한컴 2020 Print 270쪽은 말미 전각 공백을 뺀 셀 텍스트를 가운데 놓는다.
+#[test]
+fn report_centered_cell_excludes_the_trailing_ideographic_space() {
+    fn matching_line(node: &RenderNode) -> Option<(&RenderNode, BoundingBox, BoundingBox)> {
+        if matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            for runs in node.children.windows(4) {
+                let target = ["의류", "ㆍ", "의상", "\u{3000}"];
+                if runs.iter().zip(target).all(|(child, text)| {
+                    matches!(&child.node_type, RenderNodeType::TextRun(run) if run.text == text)
+                }) {
+                    return Some((node, runs[0].bbox, runs[2].bbox));
+                }
+            }
+        }
+        node.children.iter().find_map(matching_line)
+    }
+
+    let mut core = open(REPORT);
+    core.set_hangul2024_compat(false);
+    supply_report_gulim_latin(&mut core);
+    let tree = core
+        .build_page_render_tree(269)
+        .expect("농업직업교육 보고서 270쪽");
+    let (line, first, last) = matching_line(&tree.root).expect("오른쪽 칸의 의류ㆍ의상");
+    let visible_center = (first.x + last.x + last.width) * 0.5;
+    let line_center = line.bbox.x + line.bbox.width * 0.5;
+    assert!(
+        (visible_center - line_center).abs() < TOLERANCE_PX,
+        "가시 글자 중심 {visible_center}px, 칸 가운데 {line_center}px"
+    );
+}
+
 /// 관계형: 248쪽 제목의 바탕체 결측 기호는 한컴바탕의 좁은 전진을 사용한다.
 #[test]
 fn report_title_one_dot_leader_uses_supplier_advance() {
