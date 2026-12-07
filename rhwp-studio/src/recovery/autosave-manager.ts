@@ -79,6 +79,12 @@ export class AutosaveManager {
   private saving = false;
   /** 마지막 flushNow 가 복구본을 실제로 기록했는가 (preserveCurrentDraft 판정용). */
   private lastFlushOk = false;
+  /**
+   * 다른 문서로 바꾸기 직전에 보존한 복구본 id. 문서 전환이 실제로 일어나
+   * (`beginDocument`) 새 문서로 넘어갈 때까지는 현재 문서의 자동저장을 계속하고,
+   * 전환이 일어나면 이 복구본은 지우지 않고 남긴다.
+   */
+  private preservedDraftId: string | null = null;
   private pendingReason: string | null = null;
   /** discard 세대 — 진행 중이던 saveDraft가 discard 이후 완료되며 draft를 부활시키는 경합 감지용 */
   private discardGeneration = 0;
@@ -141,7 +147,9 @@ export class AutosaveManager {
       sourceFormat: meta.sourceFormat,
     };
 
-    if (options.discardPreviousDraft && previousDraftId && previousDraftId !== this.current.draftId) {
+    const preserved = previousDraftId !== null && previousDraftId === this.preservedDraftId;
+    this.preservedDraftId = null;
+    if (options.discardPreviousDraft && previousDraftId && previousDraftId !== this.current.draftId && !preserved) {
       await this.deleteDraft(previousDraftId, 'document-replaced');
     }
     return this.current.draftId;
@@ -246,10 +254,11 @@ export class AutosaveManager {
   }
 
   /**
-   * 현재 문서의 변경분을 복구본으로 남기고 관리 대상에서 떼어 낸다.
+   * 현재 문서의 변경분을 복구본으로 남긴다.
    *
-   * 저장 확인 창 없이 다른 문서로 바꿀 때 쓴다. 떼어 낸 복구본은 다음
+   * 저장 확인 창 없이 다른 문서로 바꿀 때 쓴다. 남긴 복구본은 다음
    * `beginDocument({ discardPreviousDraft: true })`에서도 지워지지 않으며,
+   * 문서 열기가 실패해 전환이 일어나지 않으면 현재 문서의 자동저장은 그대로 이어진다.
    * [파일 → 복구본 열기]로 다시 열 수 있다. 보호 문서처럼 평문 복구본을 만들 수
    * 없거나 기록에 실패하면 false를 돌려주며, 호출자는 사용자에게 확인을 받아야 한다.
    */
@@ -262,10 +271,8 @@ export class AutosaveManager {
     if (this.saving) return false;
     this.lastFlushOk = false;
     await this.flushNow(reason);
-    if (!this.lastFlushOk) return false;
-    this.cancelTimers();
-    this.pendingReason = null;
-    this.current = null;
+    if (!this.lastFlushOk || !this.current) return false;
+    this.preservedDraftId = this.current.draftId;
     return true;
   }
 
@@ -276,6 +283,7 @@ export class AutosaveManager {
     this.lastSavedAt = 0;
     const draftId = this.current?.draftId;
     if (!draftId) return;
+    if (draftId === this.preservedDraftId) this.preservedDraftId = null;
     await this.deleteDraft(draftId, reason);
   }
 

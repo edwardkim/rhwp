@@ -19,6 +19,28 @@ async function hasUnsavedModal(page) {
   });
 }
 
+/** 자동저장 복구본 저장소를 열어 콜백을 실행한다(이전 실행의 복구본과 섞이지 않게 하는 용도). */
+async function withDraftStore(page, mode) {
+  return await page.evaluate(async (txMode) => await new Promise((resolve, reject) => {
+    const open = indexedDB.open('rhwpStudioAutosave');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const names = [...db.objectStoreNames];
+      if (names.length === 0) { db.close(); resolve([]); return; }
+      const tx = db.transaction(names[0], txMode === 'clear' ? 'readwrite' : 'readonly');
+      const store = tx.objectStore(names[0]);
+      const req = txMode === 'clear' ? store.clear() : store.getAll();
+      req.onsuccess = () => {
+        const rows = txMode === 'clear' ? [] : req.result.map((d) => ({ id: d.id, savedAt: d.savedAt }));
+        db.close();
+        resolve(rows);
+      };
+      req.onerror = () => reject(req.error);
+    };
+  }), mode);
+}
+
 async function currentText(page) {
   return await page.evaluate(() => {
     try {
@@ -32,6 +54,7 @@ async function currentText(page) {
 runTest('저장되지 않은 변경사항 — 확인 창 없이 복구본으로 보존', async ({ page }) => {
   setTestCase('TC-1: dirty 상태에서 새 문서 시도 시 확인 창 없이 전환');
   await createNewDocument(page);
+  await withDraftStore(page, 'clear');
   await typeText(page, MARKER);
   assert(await page.evaluate(() => window.__documentState.isDirty()), '입력 뒤 dirty 상태');
 
@@ -47,33 +70,25 @@ runTest('저장되지 않은 변경사항 — 확인 창 없이 복구본으로 
 
   setTestCase('TC-2: 이전 변경분은 복구본으로 남는다');
   await page.waitForSelector('.toast', { timeout: 3000 }).catch(() => null);
-  const stored = await page.evaluate(async () => {
-    const drafts = await new Promise((resolve, reject) => {
-      const open = indexedDB.open('rhwpStudioAutosave');
-      open.onerror = () => reject(open.error);
-      open.onsuccess = () => {
-        const db = open.result;
-        const names = [...db.objectStoreNames];
-        const tx = db.transaction(names[0], 'readonly');
-        const all = tx.objectStore(names[0]).getAll();
-        all.onsuccess = () => resolve(all.result);
-        all.onerror = () => reject(all.error);
-      };
-    });
-    return { count: drafts.length };
-  }).catch((error) => ({ count: -1, error: String(error) }));
-  assert(stored.count >= 1, `복구본이 1개 이상 남아 있음 (count=${stored.count} ${stored.error || ''})`);
+  const drafts = await withDraftStore(page, 'read')
+    .catch((error) => { throw new Error(`복구본 저장소 조회 실패: ${error}`); });
+  assert(drafts.length >= 1, `복구본이 1개 이상 남아 있음 (count=${drafts.length})`);
+  // 시작 시 저장소를 비웠으므로 가장 최근 복구본이 방금 보존한 문서다.
+  const preservedId = drafts.reduce((a, b) => (b.savedAt > a.savedAt ? b : a)).id;
 
   setTestCase('TC-3: [파일 → 복구본 열기]로 되살린다');
   await page.evaluate(() => window.__eventBus?.emit('open-autosave-recovery'));
   await page.waitForSelector('.recovery-dialog-body', { timeout: 5000 });
   await screenshot(page, 'unsaved-guard-recovery-dialog');
-  await page.evaluate(() => {
-    document.querySelector('.recovery-dialog-body')
-      ?.closest('.dialog-wrap')
-      ?.querySelector('.dialog-btn-primary')
-      ?.click();
-  });
+  const picked = await page.evaluate((id) => {
+    const body = document.querySelector('.recovery-dialog-body');
+    const radio = body?.querySelector(`input[name="autosave-recovery-draft"][value="${CSS.escape(id)}"]`);
+    if (!radio) return false;
+    radio.click();
+    body.closest('.dialog-wrap')?.querySelector('.dialog-btn-primary')?.click();
+    return true;
+  }, preservedId);
+  assert(picked, '보존한 복구본이 복구 목록에 표시됨');
   await page.waitForFunction(
     (marker) => (window.__wasm?.getTextRange(0, 0, 0, 200) ?? '').includes(marker),
     { timeout: 10000 },

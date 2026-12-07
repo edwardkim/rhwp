@@ -42,7 +42,7 @@ enum Block {
 /// 문단 안에서 텍스트 사이에 끼는 개체의 처리 방식.
 enum Inline<'a> {
     /// 글자처럼 이어지는 개체(그림·각주) — 같은 문단의 run 으로 넣는다.
-    Run(dx::Run),
+    Run(Box<dx::Run>),
     /// 블록 개체(표·글상자) — 문단을 끊고 그 자리에 넣는다.
     Blocks(Vec<Block>),
     /// 내보내지 않는 제어(구역 정의·책갈피 등).
@@ -52,6 +52,11 @@ enum Inline<'a> {
 struct DocxWriter<'a> {
     core: &'a DocumentCore,
     dpi: f64,
+    /// 각주 참조를 넣을 수 있는 자리인가. OOXML 은 머리말·꼬리말·각주 본문 안의
+    /// 각주 참조를 허용하지 않으므로(Word 가 파일을 손상으로 판정) 그 안에서는 끈다.
+    notes_allowed: std::cell::Cell<bool>,
+    /// 지금 내보내는 구역 번호 — 오른쪽 끝 자동 탭의 본문 폭을 구역마다 계산한다.
+    section_idx: std::cell::Cell<usize>,
 }
 
 impl DocumentCore {
@@ -60,6 +65,8 @@ impl DocumentCore {
         DocxWriter {
             core: self,
             dpi: if self.dpi > 0.0 { self.dpi } else { 96.0 },
+            notes_allowed: std::cell::Cell::new(true),
+            section_idx: std::cell::Cell::new(0),
         }
         .write()
     }
@@ -79,35 +86,6 @@ impl<'a> DocxWriter<'a> {
             }
         }
 
-        if let Some(section) = document.sections.first() {
-            let pd = &section.section_def.page_def;
-            let (w, h) = (pd.width as i64, pd.height as i64);
-            if w > 0 && h > 0 {
-                // HWP 의 landscape 는 width/height 를 바꾸지 않고 플래그로만 표시한다.
-                let (w, h) = if pd.landscape && w < h {
-                    (h, w)
-                } else {
-                    (w, h)
-                };
-                docx = docx.page_size(hwpunit_to_twip(w) as u32, hwpunit_to_twip(h) as u32);
-                if pd.landscape {
-                    docx = docx.page_orient(dx::PageOrientationType::Landscape);
-                }
-            }
-            docx = docx.page_margin(
-                dx::PageMargin::new()
-                    .top(hwpunit_to_twip(pd.margin_top as i64 + pd.margin_header as i64) as i32)
-                    .bottom(
-                        hwpunit_to_twip(pd.margin_bottom as i64 + pd.margin_footer as i64) as i32,
-                    )
-                    .left(hwpunit_to_twip(pd.margin_left as i64) as i32)
-                    .right(hwpunit_to_twip(pd.margin_right as i64) as i32)
-                    .header(hwpunit_to_twip(pd.margin_top as i64) as i32)
-                    .footer(hwpunit_to_twip(pd.margin_bottom as i64) as i32)
-                    .gutter(hwpunit_to_twip(pd.margin_gutter as i64) as i32),
-            );
-        }
-
         let (header, footer) = self.header_footer();
         if let Some(h) = header {
             docx = docx.header(h);
@@ -116,16 +94,44 @@ impl<'a> DocxWriter<'a> {
             docx = docx.footer(f);
         }
 
+        // HWP 구역마다 DOCX 구역을 만든다: 앞 구역들은 마지막 문단의 sectPr 로 닫고, 마지막
+        // 구역은 문서 sectPr 에 싣는다. 머리말·꼬리말은 하나를 모든 구역이 함께 참조한다.
+        let header_ref = docx.document.section_property.header_reference.clone();
+        let footer_ref = docx.document.section_property.footer_reference.clone();
+        let last_section = document.sections.len().saturating_sub(1);
         for (section_idx, section) in document.sections.iter().enumerate() {
+            self.section_idx.set(section_idx);
+            let mut blocks = Vec::new();
             for (para_idx, para) in section.paragraphs.iter().enumerate() {
-                // HWP 구역 나누기는 항상 새 쪽에서 시작한다.
                 let section_start = section_idx > 0 && para_idx == 0;
-                for block in self.paragraph_blocks_with(para, 0, section_start) {
-                    docx = match block {
-                        Block::Paragraph(p) => docx.add_paragraph(*p),
-                        Block::Table(t) => docx.add_table(*t),
-                    };
+                blocks.extend(self.paragraph_blocks_with(para, 0, section_start));
+            }
+            if section_idx < last_section {
+                let mut sp = self.section_property(section);
+                sp.header_reference = header_ref.clone();
+                sp.footer_reference = footer_ref.clone();
+                // sectPr 은 문단에만 붙는다. 구역이 표로 끝나면 높이 없는 문단을 덧붙인다.
+                match blocks.pop() {
+                    Some(Block::Paragraph(p)) => {
+                        blocks.push(Block::Paragraph(Box::new(p.section_property(sp))))
+                    }
+                    other => {
+                        blocks.extend(other);
+                        blocks.push(Block::Paragraph(Box::new(
+                            section_end_marker().section_property(sp),
+                        )));
+                    }
                 }
+            } else {
+                let sp = self.section_property(section);
+                docx.document.section_property.page_size = sp.page_size;
+                docx.document.section_property.page_margin = sp.page_margin;
+            }
+            for block in blocks {
+                docx = match block {
+                    Block::Paragraph(p) => docx.add_paragraph(*p),
+                    Block::Table(t) => docx.add_table(*t),
+                };
             }
         }
 
@@ -134,6 +140,37 @@ impl<'a> DocxWriter<'a> {
             .pack(&mut cursor)
             .map_err(|e| HwpError::RenderError(format!("DOCX 패키징 실패: {e}")))?;
         Ok(cursor.into_inner())
+    }
+
+    /// 구역의 용지 크기·방향·여백을 DOCX 구역 속성으로 옮긴다.
+    fn section_property(&self, section: &crate::model::document::Section) -> dx::SectionProperty {
+        let pd = &section.section_def.page_def;
+        let mut sp = dx::SectionProperty::new();
+        let (w, h) = (pd.width as i64, pd.height as i64);
+        if w > 0 && h > 0 {
+            // HWP 의 landscape 는 width/height 를 바꾸지 않고 플래그로만 표시한다.
+            let (w, h) = if pd.landscape && w < h {
+                (h, w)
+            } else {
+                (w, h)
+            };
+            sp = sp.page_size(
+                dx::PageSize::new().size(hwpunit_to_twip(w) as u32, hwpunit_to_twip(h) as u32),
+            );
+            if pd.landscape {
+                sp = sp.page_orient(dx::PageOrientationType::Landscape);
+            }
+        }
+        sp.page_margin(
+            dx::PageMargin::new()
+                .top(hwpunit_to_twip(pd.margin_top as i64 + pd.margin_header as i64) as i32)
+                .bottom(hwpunit_to_twip(pd.margin_bottom as i64 + pd.margin_footer as i64) as i32)
+                .left(hwpunit_to_twip(pd.margin_left as i64) as i32)
+                .right(hwpunit_to_twip(pd.margin_right as i64) as i32)
+                .header(hwpunit_to_twip(pd.margin_top as i64) as i32)
+                .footer(hwpunit_to_twip(pd.margin_bottom as i64) as i32)
+                .gutter(hwpunit_to_twip(pd.margin_gutter as i64) as i32),
+        )
     }
 
     // ── 머리말/꼬리말 ───────────────────────────────────────────────
@@ -184,6 +221,14 @@ impl<'a> DocxWriter<'a> {
 
     /// 머리말·각주처럼 문단만 받는 자리용: 표 블록은 셀 텍스트 문단으로 펼친다.
     fn flat_paragraphs(&self, paras: &[Paragraph]) -> Vec<dx::Paragraph> {
+        // 이 자리(머리말·꼬리말·각주 본문)에는 각주 참조를 넣지 않는다.
+        let saved = self.notes_allowed.replace(false);
+        let out = self.flat_paragraphs_inner(paras);
+        self.notes_allowed.set(saved);
+        out
+    }
+
+    fn flat_paragraphs_inner(&self, paras: &[Paragraph]) -> Vec<dx::Paragraph> {
         let mut out = Vec::new();
         for para in paras {
             for block in self.paragraph_blocks(para, MAX_TABLE_DEPTH) {
@@ -209,7 +254,7 @@ impl<'a> DocxWriter<'a> {
         &self,
         para: &Paragraph,
         depth: usize,
-        force_page_break: bool,
+        suppress_page_break: bool,
     ) -> Vec<Block> {
         let chars: Vec<char> = para.text.chars().collect();
         let style_ranges = self.core.get_char_style_ranges(para, 0, chars.len());
@@ -218,11 +263,11 @@ impl<'a> DocxWriter<'a> {
         let mut blocks: Vec<Block> = Vec::new();
         // 쪽 나눔 속성은 실제로 내보내는 첫 문단 조각이 이어받는다: 조각을 내보낼 때만
         // 다음 조각을 쪽 나눔 없는 껍데기로 바꾼다.
-        let mut current = self.paragraph_shell(para, true, force_page_break);
+        let mut current = self.paragraph_shell(para, true, suppress_page_break);
         let mut has_content = false;
         // 아직 내보내지 않은 쪽 나눔. 표가 먼저 나오면 표는 쪽 나눔 속성을 가질 수 없으므로
         // 높이가 거의 없는 쪽 나눔 문단을 앞에 둔다.
-        let mut pending_break = self.page_break_requested(para, force_page_break);
+        let mut pending_break = self.page_break_requested(para, suppress_page_break);
 
         let flush = |blocks: &mut Vec<Block>,
                      current: &mut dx::Paragraph,
@@ -256,7 +301,7 @@ impl<'a> DocxWriter<'a> {
                         }
                         match self.inline_control(ctrl, depth) {
                             Inline::Run(run) => {
-                                current = current.add_run(run);
+                                current = current.add_run(*run);
                                 has_content = true;
                             }
                             Inline::Blocks(inner) => {
@@ -304,7 +349,7 @@ impl<'a> DocxWriter<'a> {
         for ctrl in ctrl_iter {
             match self.inline_control(ctrl, depth) {
                 Inline::Run(run) => {
-                    current = current.add_run(run);
+                    current = current.add_run(*run);
                     has_content = true;
                 }
                 Inline::Blocks(inner) => {
@@ -333,17 +378,25 @@ impl<'a> DocxWriter<'a> {
     }
 
     /// 문단 속성만 채운 빈 DOCX 문단. `first` 일 때만 쪽 나눔을 싣는다.
-    fn page_break_requested(&self, para: &Paragraph, force_break: bool) -> bool {
-        force_break
-            || (matches!(
+    /// 이 문단 앞에서 쪽을 나눠야 하는가. 구역 첫 문단은 DOCX 구역 나누기(다음 쪽)가
+    /// 이미 새 쪽을 시작하므로 `suppress` 로 중복 쪽 나눔(빈 쪽)을 막는다.
+    fn page_break_requested(&self, para: &Paragraph, suppress: bool) -> bool {
+        !suppress
+            && matches!(
                 para.column_type,
                 ColumnBreakType::Page | ColumnBreakType::Section
-            ) && !para.page_break_synthesized)
+            )
+            && !para.page_break_synthesized
     }
 
-    fn paragraph_shell(&self, para: &Paragraph, first: bool, force_break: bool) -> dx::Paragraph {
+    fn paragraph_shell(
+        &self,
+        para: &Paragraph,
+        first: bool,
+        suppress_break: bool,
+    ) -> dx::Paragraph {
         let mut p = dx::Paragraph::new();
-        if first && self.page_break_requested(para, force_break) {
+        if first && self.page_break_requested(para, suppress_break) {
             p = p.page_break_before(true);
         }
         let Some(ps) = self
@@ -384,11 +437,18 @@ impl<'a> DocxWriter<'a> {
             // HWP 비율 줄 간격은 "줄의 가장 큰 글자 크기 × 비율"이 줄 높이다(Word 의 auto 배수는
             // 글꼴 고유 줄 높이의 배수라 의미가 다르다). 문단 최대 글자 크기로 줄 높이를 구해
             // atLeast 로 싣는다 — 더 큰 개체·글자가 있으면 Word 가 그만큼 늘린다.
+            // 100% 미만(줄을 좁히는 간격)은 atLeast 로는 줄일 수 없으므로 exact 로 싣는다.
+            // 다만 그림·표 같은 개체가 있는 문단은 exact 가 개체를 잘라 내므로 atLeast 를 유지한다.
             LineSpacingType::Percent => {
                 let max_px = self.max_font_px(para);
                 if max_px > 0.0 {
+                    let rule = if ps.line_spacing < 100.0 && !has_inline_object(para) {
+                        dx::LineSpacingType::Exact
+                    } else {
+                        dx::LineSpacingType::AtLeast
+                    };
                     spacing
-                        .line_rule(dx::LineSpacingType::AtLeast)
+                        .line_rule(rule)
                         .line(self.px_to_twip(max_px * ps.line_spacing / 100.0).max(1))
                 } else {
                     spacing
@@ -459,12 +519,12 @@ impl<'a> DocxWriter<'a> {
             .fold(0.0, f64::max)
     }
 
-    /// 첫 구역의 본문 폭(twip).
+    /// 지금 내보내는 구역의 본문 폭(twip).
     fn body_width_twip(&self) -> i32 {
         self.core
             .document
             .sections
-            .first()
+            .get(self.section_idx.get())
             .map(|s| {
                 let pd = &s.section_def.page_def;
                 let w = if pd.landscape {
@@ -591,7 +651,7 @@ impl<'a> DocxWriter<'a> {
                 Inline::Blocks(blocks)
             }
             Control::Picture(pic) => match self.picture_run(pic) {
-                Some(run) => Inline::Run(run),
+                Some(run) => Inline::Run(Box::new(run)),
                 None => Inline::Skip(std::marker::PhantomData),
             },
             Control::Shape(shape) => {
@@ -603,8 +663,12 @@ impl<'a> DocxWriter<'a> {
                     Inline::Blocks(blocks)
                 }
             }
-            Control::Footnote(note) => Inline::Run(self.footnote_run(&note.paragraphs)),
-            Control::Endnote(note) => Inline::Run(self.footnote_run(&note.paragraphs)),
+            Control::Footnote(note) if self.notes_allowed.get() => {
+                Inline::Run(Box::new(self.footnote_run(&note.paragraphs)))
+            }
+            Control::Endnote(note) if self.notes_allowed.get() => {
+                Inline::Run(Box::new(self.footnote_run(&note.paragraphs)))
+            }
             _ => Inline::Skip(std::marker::PhantomData),
         }
     }
@@ -775,8 +839,12 @@ impl<'a> DocxWriter<'a> {
                 }
             }
             let mut row = dx::TableRow::new(cells);
-            if let Some(h) = table.row_sizes.get(r).copied().filter(|h| *h > 0) {
-                row = row.row_height(hwpunit_to_twip(h as i64) as f32);
+            // `row_sizes` 는 행별 셀 개수다. 행 높이는 그 행에서 시작하는 한 칸짜리 셀의
+            // 높이(HWPUNIT)로 정하고, 글이 넘치면 Word 가 늘리도록 atLeast 로 싣는다.
+            if let Some(h) = row_height_hwpunit(table, r) {
+                row = row
+                    .row_height(hwpunit_to_twip(h) as f32)
+                    .height_rule(dx::HeightRule::AtLeast);
             }
             out_rows.push(row);
         }
@@ -848,6 +916,30 @@ fn hwpunit_to_twip(v: i64) -> i64 {
 }
 
 /// HWP ColorRef(0x00BBGGRR) → OOXML `RRGGBB`
+/// 문단에 줄 높이를 차지할 수 있는 개체(그림·표·도형·수식·양식)가 있는가.
+fn has_inline_object(para: &Paragraph) -> bool {
+    para.controls.iter().any(|c| {
+        matches!(
+            c,
+            Control::Table(_)
+                | Control::Shape(_)
+                | Control::Picture(_)
+                | Control::Equation(_)
+                | Control::Form(_)
+        )
+    })
+}
+
+/// 행 `r` 의 높이(HWPUNIT): 그 행에서 시작하는 한 칸짜리(행 병합 없는) 셀 높이의 최댓값.
+fn row_height_hwpunit(table: &Table, r: usize) -> Option<i64> {
+    table
+        .cells
+        .iter()
+        .filter(|c| c.row as usize == r && c.row_span <= 1 && c.height > 0)
+        .map(|c| c.height as i64)
+        .max()
+}
+
 fn hex_color(color: u32) -> String {
     let r = color & 0xFF;
     let g = (color >> 8) & 0xFF;
@@ -856,6 +948,17 @@ fn hex_color(color: u32) -> String {
 }
 
 /// 표 앞에 두는 쪽 나눔 전용 문단 — 줄 높이 1pt 로 거의 자리를 차지하지 않는다.
+/// 표로 끝나는 구역을 닫을 sectPr 운반용 문단(높이를 최소로 줄인 빈 문단).
+fn section_end_marker() -> dx::Paragraph {
+    dx::Paragraph::new().size(2).line_spacing(
+        dx::LineSpacing::new()
+            .before(0)
+            .after(0)
+            .line_rule(dx::LineSpacingType::Exact)
+            .line(20),
+    )
+}
+
 fn page_break_marker() -> dx::Paragraph {
     dx::Paragraph::new()
         .page_break_before(true)
@@ -1009,6 +1112,249 @@ mod sample_tests {
             assert!(text.contains(phrase), "본문 문구 누락: {phrase}");
         }
         assert!(tables > 0, "원본의 표가 DOCX 표로 옮겨져야 한다");
+    }
+
+    fn docx_part(docx: &[u8], name: &str) -> String {
+        let mut zip =
+            zip::ZipArchive::new(std::io::Cursor::new(docx)).expect("DOCX 는 ZIP 이어야 한다");
+        let mut part = zip.by_name(name).expect("DOCX 파트가 있어야 한다");
+        let mut xml = String::new();
+        std::io::Read::read_to_string(&mut part, &mut xml).expect("UTF-8 XML");
+        xml
+    }
+
+    fn load(name: &str) -> DocumentCore {
+        let root = env!("CARGO_MANIFEST_DIR");
+        let bytes = std::fs::read(format!("{root}/samples/{name}")).expect("샘플이 있어야 한다");
+        DocumentCore::from_bytes(&bytes).expect("샘플 파싱")
+    }
+
+    /// 독립 기준: 원본의 구역 정의(PageDef). 2026_oss_rst.hwp 는 1구역 세로, 2구역 가로다.
+    /// 수정 전에는 첫 구역 용지만 문서 sectPr 하나로 실려 가로 구역이 사라졌다.
+    #[test]
+    fn every_section_keeps_its_own_page_setup() {
+        let core = load("2026_oss_rst.hwp");
+        let sections = &core.document.sections;
+        assert_eq!(sections.len(), 2);
+        assert!(!sections[0].section_def.page_def.landscape);
+        assert!(sections[1].section_def.page_def.landscape);
+
+        let xml = docx_part(
+            &core.export_docx_native().expect("DOCX"),
+            "word/document.xml",
+        );
+        let sect_prs: Vec<&str> = xml.split("<w:sectPr").skip(1).collect();
+        assert_eq!(
+            sect_prs.len(),
+            sections.len(),
+            "HWP 구역마다 DOCX 구역이 하나씩"
+        );
+        let landscape = |sp: &str| {
+            sp.split("</w:sectPr>")
+                .next()
+                .unwrap()
+                .contains("w:orient=\"landscape\"")
+        };
+        assert!(!landscape(sect_prs[0]), "1구역은 세로");
+        assert!(landscape(sect_prs[1]), "2구역은 가로");
+        // 구역 나누기가 새 쪽을 시작하므로 쪽 나눔을 겹쳐 빈 쪽을 만들지 않는다.
+        let second = sect_prs[0].split("</w:sectPr>").nth(1).unwrap_or("");
+        let first_para = second.split("</w:p>").next().unwrap_or("");
+        assert!(
+            !first_para.contains("w:pageBreakBefore"),
+            "2구역 첫 문단에 중복 쪽 나눔 없음"
+        );
+    }
+
+    /// `row_sizes` 는 행별 셀 개수라 행 높이로 쓰면 0~수 twip 이 된다. 행 높이는 셀 높이에서 온다.
+    #[test]
+    fn table_rows_use_cell_heights() {
+        let core = load("2022년 국립국어원 업무계획.hwp");
+        let xml = docx_part(
+            &core.export_docx_native().expect("DOCX"),
+            "word/document.xml",
+        );
+        let heights: Vec<u32> = xml
+            .split("<w:trHeight w:val=\"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next()?.parse().ok())
+            .collect();
+        assert!(!heights.is_empty(), "행 높이가 실려야 한다");
+        // 원본 셀 높이의 최솟값보다 작은 행이 없어야 한다(셀 개수를 높이로 쓰면 깨진다).
+        let min_cell = super::hwpunit_to_twip(
+            core.document
+                .sections
+                .iter()
+                .flat_map(|s| &s.paragraphs)
+                .flat_map(|p| &p.controls)
+                .filter_map(|c| match c {
+                    crate::model::control::Control::Table(t) => Some(t),
+                    _ => None,
+                })
+                .flat_map(|t| &t.cells)
+                .filter(|c| c.row_span <= 1 && c.height > 0)
+                .map(|c| c.height as i64)
+                .min()
+                .expect("셀 높이"),
+        ) as u32;
+        assert!(
+            heights.iter().all(|h| *h >= min_cell),
+            "행 높이 {heights:?} < 셀 최소 {min_cell}"
+        );
+    }
+
+    #[test]
+    fn row_height_comes_from_single_row_cells() {
+        use crate::model::table::{Cell, Table};
+        let table = Table {
+            row_count: 2,
+            col_count: 2,
+            row_sizes: vec![2, 1],
+            cells: vec![
+                Cell {
+                    row: 0,
+                    col: 0,
+                    row_span: 2,
+                    col_span: 1,
+                    height: 9000,
+                    ..Default::default()
+                },
+                Cell {
+                    row: 0,
+                    col: 1,
+                    row_span: 1,
+                    col_span: 1,
+                    height: 1500,
+                    ..Default::default()
+                },
+                Cell {
+                    row: 1,
+                    col: 1,
+                    row_span: 1,
+                    col_span: 1,
+                    height: 2500,
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        assert_eq!(
+            super::row_height_hwpunit(&table, 0),
+            Some(1500),
+            "행 병합 셀 높이는 제외"
+        );
+        assert_eq!(super::row_height_hwpunit(&table, 1), Some(2500));
+        assert_eq!(super::row_height_hwpunit(&table, 2), None);
+    }
+
+    fn paragraph_with_footnote() -> crate::model::paragraph::Paragraph {
+        let mut note = crate::model::footnote::Footnote::default();
+        note.paragraphs.push(crate::model::paragraph::Paragraph {
+            text: "각주 본문".into(),
+            ..Default::default()
+        });
+        crate::model::paragraph::Paragraph {
+            text: "본문".into(),
+            controls: vec![crate::model::control::Control::Footnote(Box::new(note))],
+            ..Default::default()
+        }
+    }
+
+    fn paragraph_xml(p: &docx_rs::Paragraph) -> String {
+        use docx_rs::BuildXML;
+        String::from_utf8(p.build()).unwrap()
+    }
+
+    /// OOXML 은 머리말·꼬리말·각주 본문 안의 각주 참조를 허용하지 않는다.
+    #[test]
+    fn footnote_references_only_in_body() {
+        let core = load("2022년 국립국어원 업무계획.hwp");
+        let writer = super::DocxWriter {
+            core: &core,
+            dpi: 96.0,
+            notes_allowed: std::cell::Cell::new(true),
+            section_idx: std::cell::Cell::new(0),
+        };
+        let para = paragraph_with_footnote();
+
+        let body: String = writer
+            .paragraph_blocks(&para, 0)
+            .iter()
+            .filter_map(|b| match b {
+                super::Block::Paragraph(p) => Some(paragraph_xml(p)),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            body.contains("footnoteReference"),
+            "본문에서는 각주 참조를 유지한다"
+        );
+
+        let header: String = writer
+            .flat_paragraphs(&[para])
+            .iter()
+            .map(paragraph_xml)
+            .collect();
+        assert!(header.contains("본문"), "머리말 글자는 유지");
+        assert!(
+            !header.contains("footnoteReference"),
+            "머리말 안에는 각주 참조가 없어야 한다"
+        );
+        assert!(
+            writer.notes_allowed.get(),
+            "머리말을 다 만든 뒤에는 본문 상태로 돌아간다"
+        );
+    }
+
+    /// HWP 비율 줄 간격 100% 미만은 줄을 좁힌다. atLeast 로는 줄지 않으므로 exact 로 싣는다.
+    #[test]
+    fn percent_spacing_below_100_is_exact() {
+        let mut core = load("2022년 국립국어원 업무계획.hwp");
+        let id = core.document.sections[0]
+            .paragraphs
+            .iter()
+            .find(|p| p.controls.is_empty())
+            .map(|p| p.para_shape_id)
+            .expect("개체 없는 문단");
+        let para = core.document.sections[0]
+            .paragraphs
+            .iter()
+            .find(|p| p.controls.is_empty())
+            .cloned()
+            .unwrap();
+        let rule = |core: &DocumentCore, para: &crate::model::paragraph::Paragraph| {
+            let writer = super::DocxWriter {
+                core,
+                dpi: 96.0,
+                notes_allowed: std::cell::Cell::new(true),
+                section_idx: std::cell::Cell::new(0),
+            };
+            paragraph_xml(&writer.paragraph_shell(para, true, false))
+        };
+        {
+            let ps = &mut core.styles.para_styles[id as usize];
+            ps.line_spacing_type = crate::model::style::LineSpacingType::Percent;
+            ps.line_spacing = 80.0;
+        }
+        assert!(
+            rule(&core, &para).contains("w:lineRule=\"exact\""),
+            "80% 는 exact"
+        );
+        core.styles.para_styles[id as usize].line_spacing = 160.0;
+        assert!(
+            rule(&core, &para).contains("w:lineRule=\"atLeast\""),
+            "160% 는 atLeast"
+        );
+        // 개체가 있는 문단은 exact 가 개체를 잘라 내므로 100% 미만이어도 atLeast 를 유지한다.
+        core.styles.para_styles[id as usize].line_spacing = 80.0;
+        let mut with_pic = para.clone();
+        with_pic
+            .controls
+            .push(crate::model::control::Control::Picture(Box::default()));
+        assert!(
+            rule(&core, &with_pic).contains("w:lineRule=\"atLeast\""),
+            "개체 문단은 atLeast"
+        );
     }
 
     fn collect_table_text(table: &docx_rs::Table, out: &mut String) {

@@ -56,7 +56,13 @@ test('PDF 저장은 통합 다른 이름으로 저장의 파일 형식으로 진
   assert.doesNotMatch(indexHtml, /data-cmd="file:save-as-hwpx?"/);
   // 형식 목록에 PDF·DOCX가 있고, PDF 선택은 기존 인쇄 경유 PDF 경로를 탄다.
   assert.match(commandSource, /choices\.push\('docx', 'pdf'\)/);
-  assert.match(commandSource, /if \(format === 'pdf'\) \{\s*await runPdfPrint\(services\);/);
+  // PDF 는 입력한 파일 이름을 PDF 기본 파일명으로 넘긴다.
+  assert.match(commandSource, /if \(format === 'pdf'\) await runPdfPrint\(services, selection\.fileName\);/);
+  // DOCX·PDF 는 문서 암호를 담지 못하므로 보호 문서는 평문 내보내기 전에 확인한다.
+  assert.match(
+    commandSource,
+    /if \(format === 'pdf' \|\| format === 'docx'\) \{[\s\S]*?requiresPasswordForSave[\s\S]*?showConfirm\([\s\S]*?exportUnprotected[\s\S]*?if \(!confirmed\) return;/,
+  );
   assert.match(
     toolbarCss,
     /\.icon-pdf\s*\{\s*background-position:\s*calc\(-40px \* 3\) calc\(-40px \* 0\);\s*\}/,
@@ -74,7 +80,7 @@ test('PDF 경로는 안내·진행 모달을 닫은 뒤 native 인쇄창을 호�
   assertShowsText(optionsDialogSource, 'PDF로 저장할 때 저장 방법 안내 표시');
   assert.match(commandSource, /dialog\.closeBeforePrint\(\)/);
   assert.match(commandSource, /await waitForHostPaint\(\)/);
-  assert.match(commandSource, /document\.title = pdfPrintTitle\(wasm\.fileName\)/);
+  assert.match(commandSource, /document\.title = pdfPrintTitle\(fileName \|\| wasm\.fileName\)/);
   assert.match(commandSource, /document\.title = originalDocumentTitle/);
   assert.doesNotMatch(commandSource, /data\.toastKind|PDF_FEEDBACK_MIN_VISIBLE_MS/);
 });

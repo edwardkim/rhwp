@@ -1,3 +1,4 @@
+import { decideUnsavedReplacement, type UnsavedDraftPreserver } from '../unsaved-replacement';
 import { RecoveryCipher } from '../../recovery/recovery-crypto';
 import type { CommandDef, CommandServices } from '../types';
 import {
@@ -438,12 +439,17 @@ async function saveAsWithFormatChoice(services: CommandServices): Promise<void> 
   );
   if (selection === null) return;
   const format = selection.format;
-  if (format === 'pdf') {
-    await runPdfPrint(services);
-    return;
-  }
-  if (format === 'docx') {
-    await exportDocxFile(services, selection.fileName);
+  if (format === 'pdf' || format === 'docx') {
+    // DOCX·PDF 는 문서 암호를 담지 못한다. 보호 문서는 평문으로 내보내기 전에 확인한다.
+    if (services.wasm.requiresPasswordForSave) {
+      const confirmed = await showConfirm(
+        t('command.file.exportUnprotected.title'),
+        t('command.file.exportUnprotected.message', { p1: format.toUpperCase() }),
+      );
+      if (!confirmed) return;
+    }
+    if (format === 'pdf') await runPdfPrint(services, selection.fileName);
+    else await exportDocxFile(services, selection.fileName);
     return;
   }
   await saveAsFormat(services, format, selection);
@@ -576,7 +582,6 @@ async function fallbackNameForCurrentSave(
  * 연결한다. true 를 돌려주면 확인 없이 문서를 바꿔도 변경분을 [파일 → 복구본 열기]로
  * 되살릴 수 있다. 보호 문서처럼 복구본을 만들 수 없으면 false 이고, 그때만 확인 창을 띄운다.
  */
-type UnsavedDraftPreserver = () => Promise<boolean>;
 let unsavedDraftPreserver: UnsavedDraftPreserver | null = null;
 
 export function setUnsavedDraftPreserver(preserver: UnsavedDraftPreserver | null): void {
@@ -600,18 +605,17 @@ export async function confirmSaveBeforeReplacingDocument(
   const allowLocalSave = options.allowLocalSave !== false;
   // 파일을 열 때마다 뜨던 저장 확인 창을 없앤다: 변경분은 복구본으로 조용히 남긴다.
   // embed 는 저장 책임이 호스트에 있으므로 기존 확인 흐름을 유지한다.
-  if (allowLocalSave && unsavedDraftPreserver) {
-    try {
-      if (await unsavedDraftPreserver()) {
-        showToast({
-          message: t('command.file.unsavedPreserved.message', { p1: services.wasm.fileName }),
-          durationMs: 3500,
-        });
-        return true;
-      }
-    } catch (error) {
-      console.warn('[unsaved] 복구본 보존 실패, 확인 창으로 대체:', error);
-    }
+  const decision = await decideUnsavedReplacement({
+    allowLocalSave,
+    preserver: unsavedDraftPreserver,
+    onPreserveError: (error) => console.warn('[unsaved] 복구본 보존 실패, 확인 창으로 대체:', error),
+  });
+  if (decision === 'preserved') {
+    showToast({
+      message: t('command.file.unsavedPreserved.message', { p1: services.wasm.fileName }),
+      durationMs: 3500,
+    });
+    return true;
   }
   const choice = await showUnsavedChangesDialog({
     fileName: services.wasm.fileName,
@@ -743,7 +747,8 @@ function beginPrintJob(): boolean {
   return true;
 }
 
-async function runPdfPrint(services: CommandServices): Promise<void> {
+/** `fileName` 은 다른 이름으로 저장 창에서 고른 이름 — PDF 기본 파일명으로 쓴다. */
+async function runPdfPrint(services: CommandServices, fileName?: string): Promise<void> {
   if (!beginPrintJob()) return;
 
   const wasm = services.wasm;
@@ -799,7 +804,7 @@ async function runPdfPrint(services: CommandServices): Promise<void> {
     // Chromium/Edge는 iframe을 인쇄해도 최상위 문서 제목을 PDF 기본 파일명으로
     // 사용한다. native print()가 열린 동안에만 원본 파일의 basename을 노출한다.
     originalDocumentTitle = document.title;
-    document.title = pdfPrintTitle(wasm.fileName);
+    document.title = pdfPrintTitle(fileName || wasm.fileName);
     surface.window.print();
   } catch (err) {
     restoreStatus = false;
