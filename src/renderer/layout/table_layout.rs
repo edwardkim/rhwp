@@ -7217,18 +7217,20 @@ impl LayoutEngine {
         crate::renderer::float_placement::stored_empty_picture_cell_frame(cell, table)
     }
 
-    /// 폭 없는 첫 줄에 기록된 문단 앞 간격은 빈 줄의 좌표다. 한컴 Print
-    /// 에서는 그림만 있는 칸의 자리차지 그림 띠가 칸 안 여백에서 시작한다.
-    pub(super) fn stored_picture_only_cell_starts_at_padding(
+    /// 폭 없는 첫 줄에 기록된 문단 앞 간격은 빈 줄의 좌표다. 그림만 있는
+    /// 칸은 그 간격을 빼고 그림 높이로 칸의 세로 정렬을 적용한다.
+    pub(super) fn stored_picture_only_cell_alignment_offset(
         &self,
         table: &crate::model::table::Table,
         cell: &crate::model::table::Cell,
         styles: &ResolvedStyleSet,
-    ) -> bool {
+        inner_height: f64,
+        alignment: VerticalAlign,
+    ) -> Option<f64> {
         let profile = self.profile.get();
         let normalization = self.render_normalization.borrow();
         if profile.session_edited() || normalization.cell_frame_reflowed(table, cell) {
-            return false;
+            return None;
         }
         if cell.row == 1
             && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
@@ -7236,24 +7238,28 @@ impl LayoutEngine {
             && crate::renderer::float_placement::stored_captioned_picture_row_heights(table)
                 .is_some()
         {
-            return true;
+            return Some(0.0);
         }
         let [para] = cell.paragraphs.as_slice() else {
-            return false;
+            return None;
         };
         let [line] = para.line_segs.as_slice() else {
-            return false;
+            return None;
         };
-        profile.hwpx_stored_layout()
-            && line.vertical_pos > 0
-            && crate::renderer::float_placement::stored_picture_only_cell_height_hu(cell).is_some()
-            && styles
-                .para_styles
-                .get(para.para_shape_id as usize)
-                .is_some_and(|style| {
-                    crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi)
-                        == line.vertical_pos
-                })
+        let style = styles.para_styles.get(para.para_shape_id as usize)?;
+        if !profile.hwpx_stored_layout()
+            || line.vertical_pos <= 0
+            || crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi) != line.vertical_pos
+        {
+            return None;
+        }
+        let height = crate::renderer::float_placement::stored_picture_only_cell_height_hu(cell)?;
+        let slack = (inner_height - hwpunit_to_px(height, self.dpi)).max(0.0);
+        Some(match alignment {
+            VerticalAlign::Top => 0.0,
+            VerticalAlign::Center => slack / 2.0,
+            VerticalAlign::Bottom => slack,
+        })
     }
 
     /// 실제 셀 재조판 뒤 온전한 행의 예약도 배치와 같은 측정 결과를 소비한다.
@@ -9816,11 +9822,13 @@ impl LayoutEngine {
                             {
                                 // 정렬이 쓴 같은 겹침 없는 자리에서 그림 위끝을 정한다.
                                 text_y_start + hwpunit_to_px(top, self.dpi)
-                            } else if row_filter.is_none()
-                                && !single_row_fragment
-                                && self.stored_picture_only_cell_starts_at_padding(table, cell, styles)
+                            } else if let Some(offset) = (row_filter.is_none() && !single_row_fragment)
+                                .then(|| self.stored_picture_only_cell_alignment_offset(
+                                    table, cell, styles, inner_height, effective_valign,
+                                ))
+                                .flatten()
                             {
-                                content_cell_y + pad_top
+                                content_cell_y + pad_top + offset
                             } else if let Some(frame) = trust_stored_cell_flow.then(|| {
                                 crate::renderer::float_placement::stored_cell_flow_picture_frame(
                                     &cell.paragraphs, cp_idx, pic,
