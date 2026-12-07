@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   HWP_DOCUMENT_ACCEPT,
   canUseOpenFilePicker,
+  isPickerGestureError,
   isSupportedDocumentFileName,
   pickOpenFileHandle,
   readFileFromHandle,
@@ -352,4 +353,15 @@ test('HML로 저장을 선택하면 HML 저장 picker 형식(.hml)을 사용한�
 
   assert.equal(result.handle, pickerHandle);
   assert.equal(pickerHandle.writable.writes.length, 1);
+});
+
+test('isPickerGestureError는 사용자 동작 만료로 막힌 저장 위치 창만 구분한다', () => {
+  // Chrome 이 변환 뒤 늦게 연 저장 창을 막을 때의 오류 — 새 클릭으로 다시 열 수 있다.
+  assert.equal(isPickerGestureError(new DOMException(
+    'Must be handling a user gesture to show a file picker.', 'SecurityError')), true);
+  // 교차 출처 iframe 은 다시 눌러도 열 수 없으므로 재시도 대상이 아니다.
+  assert.equal(isPickerGestureError(new DOMException(
+    "Cross origin sub frames aren't allowed to show a file picker.", 'SecurityError')), false);
+  assert.equal(isPickerGestureError(new DOMException('cancelled', 'AbortError')), false);
+  assert.equal(isPickerGestureError(new Error('Must be handling a user gesture')), false);
 });

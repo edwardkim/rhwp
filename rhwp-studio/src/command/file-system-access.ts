@@ -90,6 +90,17 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
+/**
+ * 브라우저가 사용자 동작(클릭) 시간이 지났다며 저장 위치 창을 막은 오류인가.
+ * Chrome: `SecurityError: Must be handling a user gesture to show a file picker.`
+ * 새 클릭 직후 다시 열면 열린다. 교차 출처 iframe 같은 다른 SecurityError 는 제외한다.
+ */
+export function isPickerGestureError(error: unknown): boolean {
+  return error instanceof DOMException
+    && error.name === 'SecurityError'
+    && /gesture|activation/i.test(error.message);
+}
+
 export function isSupportedDocumentFileName(fileName: string, pdfImportEnabled = false): boolean {
   return /\.(hwp|hwpx|hml)$/i.test(fileName.trim())
     || (pdfImportEnabled && /\.pdf$/i.test(fileName.trim()));

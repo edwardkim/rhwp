@@ -876,6 +876,29 @@ export async function runTest(title, testFn, { skipLoadApp = false } = {}) {
  * `confirm` 이 true 면 확인 버튼까지 누른다(이름 입력 단계를 건너뛰는 흐름).
  * 반환값의 `label` 은 고른 형식 항목의 표시 문구다.
  */
+/**
+ * '로컬 글꼴 감지' 안내가 뜨면 '대체 글꼴로 보기'를 눌러 닫는 감시를 페이지에 건다.
+ *
+ * 글꼴이 설치되지 않은 headless 환경에서는 문서를 열 때마다 이 안내가 떠서 로딩이
+ * 멈춘다(다른 E2E 가 개별로 누르는 것과 같은 선택). 페이지를 새로 불러오면 다시 건다.
+ */
+export async function autoDismissLocalFontPrompt(page) {
+  await page.evaluate(() => {
+    if (window.__localFontPromptWatcher) return;
+    const dismiss = () => {
+      const dialog = [...document.querySelectorAll('.dialog-wrap')].find((el) =>
+        el.querySelector('.dialog-title')?.textContent.includes('로컬 글꼴 감지'));
+      [...(dialog?.querySelectorAll('button') ?? [])]
+        .find((el) => el.textContent.trim() === '대체 글꼴로 보기')
+        ?.click();
+    };
+    const observer = new MutationObserver(dismiss);
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.__localFontPromptWatcher = observer;
+    dismiss();
+  });
+}
+
 export async function chooseSaveAsFormat(page, format, { confirm = false } = {}) {
   await page.evaluate(() => {
     const title = document.querySelector('#menu-bar .menu-item[data-menu="file"] .menu-title');

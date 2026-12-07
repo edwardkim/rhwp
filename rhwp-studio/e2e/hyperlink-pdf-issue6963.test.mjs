@@ -11,7 +11,7 @@ import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { strict as assert } from 'node:assert';
-import { runTest, createNewDocument, loadHwpFile, chooseSaveAsFormat } from './helpers.mjs';
+import { runTest, createNewDocument, loadHwpFile, chooseSaveAsFormat, autoDismissLocalFontPrompt } from './helpers.mjs';
 
 const output = resolve('../output/pdf/issue6963-stage5');
 const uri = 'https://example.com/한글?q=1&lang=ko#부분';
@@ -35,7 +35,13 @@ async function capturePdf(page, browser, name) {
   });
   await chooseSaveAsFormat(page, 'pdf', { confirm: true });
   await page.waitForSelector('[data-testid="pdf-print-dialog"]');
-  await page.click('.dialog-btn-primary');
+  // 같은 화면에 다른 대화상자의 기본 버튼이 남아 있을 수 있으므로 PDF 안내창의 버튼을 누른다.
+  await page.evaluate(() => {
+    document.querySelector('[data-testid="pdf-print-dialog"]')
+      ?.closest('.dialog-wrap')
+      ?.querySelector('.dialog-btn-primary')
+      ?.click();
+  });
   await page.waitForFunction(() => window.__hyperlinkPrint !== null, { timeout: 60000 });
   const html = await page.evaluate(() => {
     window.__hyperlinkPrintObserver.disconnect();
@@ -99,6 +105,8 @@ async function clickInChromePdfViewer(browser) {
 await runTest('#6963 Studio hyperlink save/reopen and browser PDF', async ({ page, browser }) => {
   mkdirSync(output, { recursive: true });
   await createNewDocument(page);
+  // 재열기·예제 문서마다 뜨는 '로컬 글꼴 감지' 안내가 로딩을 멈추지 않게 한다.
+  await autoDismissLocalFontPrompt(page);
   await page.click('button[data-cmd="insert:hyperlink"]');
   await page.waitForSelector('#hyperlink-text');
   await page.type('#hyperlink-text', '수정하기 전 링크 문자열');

@@ -65,6 +65,7 @@ import {
   readFileFromHandle,
   saveDocumentToFileSystem,
   saveExportToFileSystem,
+  isPickerGestureError,
   type FileSystemFileHandleLike,
   type SaveDocumentResult,
   type FileSystemWindowLike,
@@ -118,6 +119,27 @@ async function ensureReadPermission(handle: FileSystemFileHandleLike): Promise<b
 function isUserCancelError(e: unknown): boolean {
   return e instanceof DOMException
       && (e.name === 'AbortError' || e.name === 'NotAllowedError');
+}
+
+/**
+ * 변환이 오래 걸려 브라우저가 저장 위치 창을 막았을 때, 사용자에게 한 번 더 눌러 달라고
+ * 해서 그 클릭으로 저장 위치 창을 다시 연다. 거절하면 null(다운로드로 저장).
+ */
+async function retryPickerWithFreshClick<T>(
+  run: () => Promise<T>,
+): Promise<T | 'cancelled' | null> {
+  const confirmed = await showConfirm(
+    t('command.file.pickLocation.title'),
+    t('command.file.pickLocation.message'),
+  );
+  if (!confirmed) return null;
+  try {
+    return await run();
+  } catch (error) {
+    if (isUserCancelError(error)) return 'cancelled';
+    console.warn('[file:save] 저장 위치 창 재시도 실패, 다운로드로 저장:', error);
+    return null;
+  }
 }
 
 function saveBaseNameFor(fileName: string, format: SaveFormat): string {
@@ -208,17 +230,22 @@ async function tryFileSystemSave(
   forceSaveAs: boolean,
   currentHandle: FileSystemFileHandleLike | null,
 ): Promise<SaveDocumentResult | 'cancelled'> {
+  const save = () => saveDocumentToFileSystem({
+    blob,
+    suggestedName,
+    currentHandle,
+    windowLike: window as FileSystemWindowLike,
+    forceSaveAs,
+    saveFormat: format,
+  });
   try {
-    return await saveDocumentToFileSystem({
-      blob,
-      suggestedName,
-      currentHandle,
-      windowLike: window as FileSystemWindowLike,
-      forceSaveAs,
-      saveFormat: format,
-    });
+    return await save();
   } catch (error) {
     if (isUserCancelError(error)) return 'cancelled';
+    if (isPickerGestureError(error)) {
+      const retried = await retryPickerWithFreshClick(save);
+      if (retried !== null) return retried;
+    }
     console.warn('[file:save] File System Access API 실패, 폴백:', error);
     return { method: 'fallback', handle: null, fileName: suggestedName };
   }
@@ -468,12 +495,18 @@ async function exportDocxFile(services: CommandServices, fileName: string): Prom
     return;
   }
   let savedName = fileName;
+  const save = () => saveExportToFileSystem({
+    blob,
+    suggestedName: fileName,
+    windowLike: window as FileSystemWindowLike,
+    pickerType: details.pickerType,
+  });
   try {
-    const result = await saveExportToFileSystem({
-      blob,
-      suggestedName: fileName,
-      windowLike: window as FileSystemWindowLike,
-      pickerType: details.pickerType,
+    const result = await save().catch(async (error) => {
+      if (!isPickerGestureError(error)) throw error;
+      const retried = await retryPickerWithFreshClick(save);
+      if (retried === 'cancelled') throw new DOMException('cancelled', 'AbortError');
+      return retried ?? { method: 'fallback' as const, handle: null, fileName };
     });
     if (result.method === 'fallback') downloadBlob(blob, fileName);
     savedName = result.fileName;

@@ -45,6 +45,7 @@ class SaveAsDialog extends ModalDialog {
   private resolve!: (value: SaveAsDialogResult | null) => void;
   private format: SaveAsChoice;
   private passwordSection: HTMLElement | null = null;
+  private locationHint: HTMLElement | null = null;
 
   constructor(
     defaultName: string,
@@ -118,10 +119,22 @@ class SaveAsDialog extends ModalDialog {
         if (this.passwordSection) {
           this.passwordSection.style.display = this.passwordActive ? '' : 'none';
         }
+        this.updateLocationHint();
       });
       formatLabel.htmlFor = select.id = 'save-as-format-select';
       body.appendChild(select);
     }
+
+    // 저장 위치는 이 창 다음에 여는 운영체제 저장 창에서 고른다. 사용자가 알 수 있게 안내한다.
+    const locationHint = document.createElement('p');
+    locationHint.className = 'save-as-location-hint';
+    locationHint.style.margin = '10px 0 0';
+    locationHint.style.fontSize = '12px';
+    locationHint.style.lineHeight = '1.5';
+    locationHint.style.color = 'var(--color-text-secondary, #555)';
+    this.locationHint = locationHint;
+    body.appendChild(locationHint);
+    this.updateLocationHint();
 
     const passwordSection = document.createElement('div');
     this.passwordSection = passwordSection;
@@ -169,6 +182,17 @@ class SaveAsDialog extends ModalDialog {
     }
 
     return body;
+  }
+
+  private updateLocationHint(): void {
+    if (!this.locationHint) return;
+    const canPick = typeof window !== 'undefined'
+      && typeof (window as { showSaveFilePicker?: unknown }).showSaveFilePicker === 'function';
+    this.locationHint.textContent = this.format === 'pdf'
+      ? t('dialog.saveAs.location.pdf')
+      : canPick
+        ? t('dialog.saveAs.location.picker')
+        : t('dialog.saveAs.location.download');
   }
 
   private confirmValue(): string | null {

@@ -79,3 +79,37 @@ await runTest('HWPX 문서 → HWP 형식으로 저장 (다른 이름으로 저�
     `CFB(OLE) 매직 D0CF11E0 (head: ${r.head})`);
   assert((r.reopenPages ?? 0) >= 1, `재오픈 페이지 1 이상 (current: ${r.reopenPages})`);
 });
+
+await runTest('저장 위치 창이 막히면 다시 눌러 저장 위치를 고른다', async ({ page }) => {
+  await loadHwpFile(page, 'biz_plan.hwp');
+  await installSaveHooks(page);
+  // 변환이 길어 브라우저가 첫 저장 위치 창을 막은 상황(사용자 동작 만료)을 재현한다.
+  await page.evaluate(() => {
+    const realPicker = window.showSaveFilePicker;
+    window.__pickerCalls = 0;
+    window.showSaveFilePicker = async (options) => {
+      window.__pickerCalls += 1;
+      if (window.__pickerCalls === 1) {
+        throw new DOMException('Must be handling a user gesture to show a file picker.', 'SecurityError');
+      }
+      return realPicker(options);
+    };
+  });
+
+  const t = await chooseSaveAsFormat(page, 'hwpx', { confirm: true });
+  assert(t.ok, '다른 이름으로 저장에서 HWPX 형식 선택');
+
+  await page.waitForFunction(() => [...document.querySelectorAll('.dialog-wrap')]
+    .some((el) => el.textContent?.includes('저장 위치 선택')), { timeout: 8000 });
+  assert(await page.evaluate(() => window.__savedBlob === null), '막힌 뒤 다운로드로 몰래 저장하지 않음');
+  await page.evaluate(() => {
+    const dialog = [...document.querySelectorAll('.dialog-wrap')]
+      .find((el) => el.textContent?.includes('저장 위치 선택'));
+    dialog?.querySelector('.dialog-btn-primary')?.click();
+  });
+  await page.waitForFunction(() => window.__savedBlob !== null, { timeout: 8000 });
+  const calls = await page.evaluate(() => window.__pickerCalls);
+  assert(calls === 2, `확인을 누르면 저장 위치 창을 다시 연다 (calls: ${calls})`);
+  const r = await capturedBlobInfo(page);
+  assert(r.head[0] === 0x50 && r.head[1] === 0x4B, `고른 위치에 HWPX 저장 (head: ${r.head})`);
+});
