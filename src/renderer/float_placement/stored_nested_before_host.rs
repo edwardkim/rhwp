@@ -439,6 +439,68 @@ fn stored_table_between_host_frames(
     })
 }
 
+/// [#9833] 본문이 여러 줄인 host 앞에 저장된 문단 기준 자리차지 표의 띠 높이.
+/// 앞 문단의 저장 줄 끝 + (바깥 위 + 표 + 바깥 아래) = host 첫 줄 vpos 가 ±2HU 로 닫히면
+/// 배치는 그 저장 줄에 글줄을 놓으므로 측정도 같은 띠만 예약한다. 등식은 앞 줄과 host 첫 줄
+/// 사이의 지역 관계라 칸 앞쪽의 저장 쪽 되감김과 무관하다. 07362 486쪽 칸 문단 26:
+/// 앞 줄 끝 2564 + 283 + 5078 + 283 = host 줄 8208, 한/글 2020 Print 의 행 끝도 이 띠로 닫힌다.
+pub(crate) fn stored_closed_table_band_before_visible_host(
+    cell: &Cell,
+    para_index: usize,
+    table: &Table,
+    table_height: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    let para = cell.paragraphs.get(para_index)?;
+    let previous = cell.paragraphs.get(para_index.checked_sub(1)?)?;
+    let host = para.line_segs.first()?;
+    let previous_line = previous.line_segs.last()?;
+    if cell.dirty_flag
+        || !dpi.is_finite()
+        || dpi <= 0.0
+        || !table_height.is_finite()
+        || table.common.height > i32::MAX as u32
+        || table.common.treat_as_char
+        || table.caption.is_some()
+        || !is_para_topbottom_float(&table.common)
+        || !table.common.flow_with_text
+        || table.common.vert_align != VertAlign::Top
+        || table.common.vertical_offset != 0
+        || table.outer_margin_top < 0
+        || table.outer_margin_bottom < 0
+        || !matches!(para.controls.as_slice(), [Control::Table(_)])
+        || para.control_text_positions().first().copied() != Some(0)
+        || !para
+            .text
+            .chars()
+            .any(|ch| !ch.is_whitespace() && !ch.is_control())
+        || !previous.controls.is_empty()
+        || !original_lines(para)
+        || !original_lines_with_signed_spacing(previous)
+    {
+        return None;
+    }
+    let style = styles.para_styles.get(para.para_shape_id as usize)?;
+    let previous_style = styles.para_styles.get(previous.para_shape_id as usize)?;
+    let epsilon = hwpunit_to_px(2, dpi);
+    let declared = hwpunit_to_px(table.common.height as i32, dpi);
+    let outer = hwpunit_to_px(i32::from(table.outer_margin_top), dpi)
+        + table_height
+        + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
+    let previous_end = hwpunit_to_px(
+        previous_line
+            .vertical_pos
+            .checked_add(previous_line.line_height)?
+            .checked_add(previous_line.line_spacing)?,
+        dpi,
+    ) + previous_style.spacing_after
+        + style.spacing_before;
+    ((table_height - declared).abs() <= epsilon
+        && (previous_end + outer - hwpunit_to_px(host.vertical_pos, dpi)).abs() <= epsilon)
+        .then_some(outer)
+}
+
 /// 단을 여는 표의 끝과 첫 호스트 줄·다음 줄이 원본 단 축을 닫는다.
 /// 첫 줄의 절대 vpos만으로 축을 만들지 않고 측정한 표 상자도 대조한다.
 #[allow(clippy::too_many_arguments)]

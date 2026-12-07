@@ -19809,6 +19809,30 @@ impl LayoutEngine {
                         ),
                         _ => None,
                     };
+                    // [#9833] 앞 줄 끝과 host 첫 줄이 표 바깥 상자를 정확히 닫으면 배치가 쓰는
+                    // 저장 띠가 곧 예약이다. 추정 간격(+4px)·위 안여백 차감을 다시 적용하지 않는다.
+                    let stored_closed_band = ((self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                        && !self.profile.get().session_edited()
+                        && !has_internal_line_reset
+                        && stored_before_visible_host.is_none()
+                        && stored_float_frame.is_none()
+                        && stored_square_offset.is_none()
+                        && overlay_frame.is_none())
+                    .then(|| match p.controls.as_slice() {
+                        [Control::Table(child)] => {
+                            crate::renderer::float_placement::stored_closed_table_band_before_visible_host(
+                                cell,
+                                pi,
+                                child,
+                                self.nested_table_body_height(child, styles),
+                                styles,
+                                self.dpi,
+                            )
+                        }
+                        _ => None,
+                    })
+                    .flatten();
                     let target_h = if stored_before_visible_host.is_some() {
                         0.0
                     } else if let Some(frame) = stored_float_frame {
@@ -19824,6 +19848,8 @@ impl LayoutEngine {
                         // [#8715] 글 앞·뒤 중첩 표는 그리기와 같은 문단 원점 + 세로 오프셋에
                         // 놓이고, 칸은 그 상자 끝까지 내용을 담는다. 이미 계상한 호스트 줄을 뺀다.
                         (frame.end - (unit_cum - before_host_units)).max(0.0)
+                    } else if let Some(band) = stored_closed_band {
+                        band
                     } else if has_internal_line_reset {
                         (nested_h + 4.0 - line_core_height).max(0.0)
                     } else {
@@ -20020,6 +20046,7 @@ impl LayoutEngine {
                             let hwpx_rowbreak_top_pad = if is_block_rowbreak
                                 && !has_internal_line_reset
                                 && stored_float_frame.is_none()
+                                && stored_closed_band.is_none()
                             {
                                 source_controls
                                     .iter()
