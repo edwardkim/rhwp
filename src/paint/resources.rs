@@ -303,9 +303,9 @@ pub fn image_resource_key(byte_len: usize, digest: &str) -> String {
 /// - `epoch`: 문서를 통째로 갈아끼우는 연산(스냅샷 복원, 새 문서, `set_document`)만이 이
 ///   안정성을 깨므로, 그때만 올라간다. 그림을 **추가**하는 것은 기존 id 의 바이트를 바꾸지
 ///   않으므로 올리지 않는다 — 올리면 무관한 그림의 캐시까지 함께 버려진다.
-/// - variant: JPEG 워터마크 bake는 같은 원본에서도 base64 payload를 바꾸므로 구분한다.
-///   BMP/PCX/TIFF/회색 JPEG 변환 여부는 원본 바이트만으로 결정되므로 별도 variant가
-///   필요 없다. 이렇게 해야 작은 키 조회가 변환 메모의 전체 바이트 해시를 되풀이하지 않는다.
+/// - variant: 같은 원본의 워터마크, 색조, 자른 BMP 표본 표식은 별도 키로 구분한다.
+///   원본 바이트로 결정되는 단순 포맷 변환은 같은 키를 쓴다. 작은 키 조회는
+///   변환 결과 전체를 다시 해시하지 않는다.
 ///
 /// 접두어를 `img:` 가 아니라 `bin:` 으로 둔 것은 위 내용 키(`img:blake3:…`)와 한눈에
 /// 구분되게 하기 위해서다. 두 키는 서로 다른 이름공간이다.
@@ -369,6 +369,8 @@ pub(crate) fn source_image_key_for_payload(
 pub enum SourceImageVariant {
     /// 원본 바이트. 브라우저가 못 읽는 포맷(BMP/PCX/TIFF/회색 JPEG)이면 PNG 변환까지.
     Source,
+    /// 자른 24비트 BMP의 인쇄 표본 형식을 표시한 PNG.
+    CroppedRgbBitmap,
     /// JPEG 워터마크를 한컴 규칙으로 bake 한 PNG.
     BakedWatermarkPng,
     /// 원본 해상도에서 흑백을 확정한 PNG.
@@ -393,6 +395,7 @@ impl SourceImageVariant {
     pub fn as_str(self) -> &'static str {
         match self {
             SourceImageVariant::Source => "src",
+            SourceImageVariant::CroppedRgbBitmap => "rgb24crop",
             SourceImageVariant::BakedWatermarkPng => "wmpng",
             SourceImageVariant::BakedBlackWhitePng => "bwpng",
             SourceImageVariant::PictureTone { .. } => "pictone",
@@ -420,6 +423,7 @@ pub fn parse_source_image_key(key: &str) -> Option<(u32, u16, SourceImageVariant
     let bin_data_id = parts.next()?.parse::<u16>().ok()?;
     let variant = match parts.next()? {
         "src" => SourceImageVariant::Source,
+        "rgb24crop" => SourceImageVariant::CroppedRgbBitmap,
         "wmpng" => SourceImageVariant::BakedWatermarkPng,
         "bwpng" => SourceImageVariant::BakedBlackWhitePng,
         tag if tag.starts_with("pictone_") => {
