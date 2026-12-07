@@ -554,6 +554,17 @@ pub(crate) fn resolve_styles_with_environment(
                                 .as_deref()
                                 .is_some_and(|source| env.selects_natural_program_for(source))
                         });
+                    if lang == 0 {
+                        style.selected_natural_hangul_truetype = explicit_true_type
+                            && style.font_families_natural_program_metrics[0]
+                            && original.embedded != Some(true)
+                            && source_face.is_some_and(|source| {
+                                environment.is_some_and(|env| {
+                                    env.selected_program_identity_for(source, 0, shape.font_ids[0])
+                                        .is_some()
+                                })
+                            });
+                    }
                     // 프로그램·메트릭을 직접 선택한 자연 잉크에 이전 슬롯의
                     // HFT 종이 프레임을 상속하지 않는다. 원본 메트릭을 유지하는
                     // 자동 표시용 공급은 기존 인쇄 프레임을 그대로 소비한다.
@@ -1200,6 +1211,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_source_dc_frame: [false; LANG_COUNT],
         font_families_preserve_glyph_ink: vec![false; LANG_COUNT],
         font_families_natural_program_metrics: vec![false; LANG_COUNT],
+        selected_natural_hangul_truetype: false,
         latin_decimal_halfwidth: false,
         font_families_hft_fullwidth_dot,
         ascii_punct_latin_slot,

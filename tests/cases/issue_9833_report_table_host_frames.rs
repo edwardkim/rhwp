@@ -676,7 +676,7 @@ fn report_mdotum_heading_uses_the_declared_latin_parentheses() {
         node.children.iter().find_map(heading)
     }
 
-    let env = serde_json::json!({
+    let mut env = serde_json::json!({
         "id": "report-mdotum-batang-latin",
         "substitutions": {},
         "documentSubstitutions": [
@@ -708,6 +708,13 @@ fn report_mdotum_heading_uses_the_declared_latin_parentheses() {
     assert_eq!(source('('), source('5'));
     assert_eq!(source(')'), source('5'));
     assert_ne!(source('농'), source('5'));
+
+    env["replaceSourceMetricsFor"] = serde_json::json!(["문체부 돋음체"]);
+    core.set_font_environment(Some(FontEnvironment::from_json(&env.to_string()).unwrap()))
+        .unwrap();
+    assert!(core.native_otf_font_requests().iter().any(|request| {
+        request.source_ttf && request.family.split(',').next() == Some("MDotum")
+    }));
 }
 
 /// 고정형: 한컴 2020 Print 438쪽에서 돋움 아래 따옴표와 다음 공백 뒤의 첫 음절 원점.

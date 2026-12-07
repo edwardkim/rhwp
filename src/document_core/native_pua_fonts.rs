@@ -27,18 +27,21 @@ impl DocumentCore {
         let mut requests = BTreeMap::new();
         for (style_id, style) in self.styles.char_styles.iter().enumerate() {
             for lang in 0..crate::renderer::style_resolver::LANG_COUNT {
-                let source_ttf = self
-                    .styles
-                    .requests_original_truetype(style_id as u32, lang);
+                let natural_hangul = lang == 0 && style.selected_natural_hangul_truetype;
+                let source_ttf = natural_hangul
+                    || self
+                        .styles
+                        .requests_original_truetype(style_id as u32, lang);
                 let family = style.font_family_for_lang(lang);
                 let primary = family.split(',').next().unwrap_or(family).trim();
                 let needs_ttf = source_ttf
-                    && crate::renderer::font_metrics_data::find_metric(
-                        primary,
-                        false,
-                        style.italic,
-                    )
-                    .is_none();
+                    && (natural_hangul
+                        || crate::renderer::font_metrics_data::find_metric(
+                            primary,
+                            false,
+                            style.italic,
+                        )
+                        .is_none());
                 let original_request = self.styles.allows_native_otf_metrics(style_id as u32, lang)
                     && (style.source_hft_for_lang(lang) || needs_ttf);
                 // 검증용 TrueType 공급은 기존 HFT 및 자연 폭 요청과 별도다.

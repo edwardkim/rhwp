@@ -809,6 +809,48 @@ fn unassigned_hwp5_font_bits_allow_source_probe_without_truetype_declaration() {
 }
 
 #[test]
+fn selected_truetype_hangul_advance_uses_the_supplied_program() {
+    use rhwp::renderer::{
+        layout::{EmbeddedTextMeasurer, TextMeasurer},
+        TextStyle,
+    };
+
+    // 관계형: 명시적으로 실제 프로그램을 선택한 한글 전진을 같은 파일의 hmtx와 비교한다.
+    let font = include_bytes!("../../ttfs/opensource/NotoSansKR-Regular.ttf");
+    let mut programs = NativePuaFonts::default();
+    programs
+        .register_otf_for_source("MDotum", false, false, true, font, 0)
+        .unwrap();
+    let style = TextStyle {
+        font_family: "MDotum".into(),
+        font_size: 24.0,
+        source_font_is_ttf: true,
+        native_otf_metrics: programs.get_otf_for_source("MDotum", false, false, true),
+        ..Default::default()
+    };
+    let face = ttf_parser::Face::parse(font, 0).unwrap();
+    let character = '나';
+    let glyph = face.glyph_index(character).unwrap();
+    let expected = f64::from(face.glyph_hor_advance(glyph).unwrap())
+        / f64::from(face.units_per_em())
+        * style.font_size;
+    let ordinary = EmbeddedTextMeasurer.compute_char_positions("나", &style)[1];
+    let natural = TextStyle {
+        natural_program_metrics: true,
+        ..style
+    };
+    let supplied = EmbeddedTextMeasurer.compute_char_positions("나", &natural)[1];
+    assert!(
+        (supplied - expected).abs() < 0.1,
+        "{supplied} != {expected}"
+    );
+    assert!(
+        (ordinary - expected).abs() > 0.1,
+        "폭이 다른 실제 글꼴을 고르는 대조군"
+    );
+}
+
+#[test]
 fn supplied_truetype_advance_is_distinct_from_legacy_and_cff() {
     use rhwp::renderer::{
         layout::{EmbeddedTextMeasurer, TextMeasurer},

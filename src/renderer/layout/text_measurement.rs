@@ -2903,18 +2903,24 @@ fn measure_scalar_advance<'a>(
     } else {
         None
     };
-    // 등록된 원본 TrueType의 자연 전진은 폭 표가 없는 추정 글리프에만 쓴다.
-    // 확인된 원본 폭, HFT 계약, 공백·대시 규칙은 바꾸지 않는다.
+    // 실제 TrueType 전진을 명시적으로 선택한 한글 음절은 준비된 hmtx를 쓴다.
+    // 농업직업교육 보고서에서는 MG.TTF의 '나·농·경'이 모두 1em이지만
+    // 이전 MDotum 내장 표의 변동 폭 때문에 제목 말미가 3.5px 밀렸다.
+    let selected_hangul_advance = style.natural_program_metrics
+        && !verified_source_advance
+        && ('\u{AC00}'..='\u{D7A3}').contains(&c);
+    // 일반 설정에서는 내장 폭 표를 보존하고, 추정 폭만 확인된 프로그램으로 대체한다.
     let ttf_advance = if (source_ttf
         || otf_metrics.is_some_and(|font| font.uses_original_truetype()))
         && cluster_len[i] <= 1
         && !dash_leader
         && !c.is_whitespace()
         && !c.is_control()
-        && matches!(
-            width_source,
-            "heuristicHalfwidth" | "heuristicNarrow" | "heuristicFullwidth"
-        ) {
+        && (selected_hangul_advance
+            || matches!(
+                width_source,
+                "heuristicHalfwidth" | "heuristicNarrow" | "heuristicFullwidth"
+            )) {
         otf_metrics.and_then(|font| font.source_ttf_advance_em(c))
     } else {
         None
