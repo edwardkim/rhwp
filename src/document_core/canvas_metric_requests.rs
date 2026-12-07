@@ -142,6 +142,11 @@ impl Collector<'_> {
                             self.paragraphs(&c.paragraphs, depth + 1)?;
                         }
                     }
+                    Control::Equation(eq) => {
+                        if let Some(c) = &eq.caption {
+                            self.paragraphs(&c.paragraphs, depth + 1)?;
+                        }
+                    }
                     Control::Header(h) => self.paragraphs(&h.paragraphs, depth + 1)?,
                     Control::Footer(h) => self.paragraphs(&h.paragraphs, depth + 1)?,
                     Control::Footnote(n) => self.paragraphs(&n.paragraphs, depth + 1)?,

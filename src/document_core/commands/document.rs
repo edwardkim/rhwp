@@ -2324,6 +2324,11 @@ impl DocumentCore {
                     Self::clear_missing_lineseg_placeholders_in_caption(caption);
                 }
             }
+            Control::Equation(eq) => {
+                if let Some(caption) = &mut eq.caption {
+                    Self::clear_missing_lineseg_placeholders_in_caption(caption);
+                }
+            }
             Control::Header(header) => {
                 for para in &mut header.paragraphs {
                     Self::clear_missing_lineseg_placeholder_in_paragraph(para);
@@ -3970,6 +3975,11 @@ impl DocumentCore {
             }
             Control::Picture(picture) => {
                 if let Some(caption) = &mut picture.caption {
+                    Self::materialize_missing_lineseg_paragraphs_in_caption(caption);
+                }
+            }
+            Control::Equation(eq) => {
+                if let Some(caption) = &mut eq.caption {
                     Self::materialize_missing_lineseg_paragraphs_in_caption(caption);
                 }
             }

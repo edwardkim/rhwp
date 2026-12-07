@@ -265,6 +265,18 @@ fn walk_nested<'a>(
                 );
             }
         }
+        Control::Equation(eq) => {
+            if let Some(caption) = &eq.caption {
+                walk_paragraphs(
+                    &caption.paragraphs,
+                    section,
+                    "caption",
+                    None,
+                    depth + 1,
+                    visit,
+                );
+            }
+        }
         Control::Shape(shape) => walk_shape(shape, section, depth, visit),
         _ => {}
     }

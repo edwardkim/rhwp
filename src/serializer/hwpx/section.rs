@@ -3463,7 +3463,7 @@ where
         }
         Control::Equation(eq) => {
             storage
-                .push_str(out, &render_equation_with_storage(eq, storage)?)
+                .push_str(out, &render_equation_with_storage(eq, ctx, storage)?)
                 .map_err(xml_error)?;
         }
         Control::Table(tbl) => match checked_xml_result(
@@ -5159,11 +5159,17 @@ where
 }
 
 fn render_equation(eq: &Equation) -> String {
-    render_equation_with_storage(eq, &crate::storage::Unbounded).expect("unbounded object XML")
+    render_equation_with_storage(
+        eq,
+        &mut SerializeContext::default(),
+        &crate::storage::Unbounded,
+    )
+    .expect("unbounded object XML")
 }
 
 fn render_equation_with_storage<S: crate::storage::Storage>(
     eq: &Equation,
+    ctx: &mut SerializeContext,
     storage: &S,
 ) -> Result<String, SerializeError>
 where
@@ -5196,7 +5202,15 @@ where
     let margin_top = xml_value(storage, c.margin.top)?;
     let margin_bottom = xml_value(storage, c.margin.bottom)?;
 
-    // 설명 (#1392) — outMargin 직후, 빈 description 은 미방출
+    let caption = if let Some(caption) = &eq.caption {
+        writer_to_string_with_storage(
+            |w| table::write_caption_with_storage(w, caption, ctx, storage),
+            storage,
+        )?
+    } else {
+        String::new()
+    };
+    // 설명 (#1392) — 캡션 다음, 빈 description 은 미방출
     let shape_comment = if c.description.is_empty() {
         String::new()
     } else {
@@ -5242,7 +5256,7 @@ where
     xml_value(
         storage,
         format_args!(
-            r#"<hp:equation id="{id}" zOrder="{z_order}" numberingType="EQUATION" textWrap="{}" textFlow="{}" lock="{lock}" dropcapstyle="{drop_cap}" version="{version}" baseLine="{baseline}" textColor="{text_color}" baseUnit="{base_unit}" lineMode="{line_mode}" font="{font}"><hp:script>{script}</hp:script><hp:sz width="{width}" widthRelTo="{width_rel_to}" height="{height}" heightRelTo="{height_rel_to}"{size_protect}/><hp:pos treatAsChar="{treat}" affectLSpacing="{affect_line_spacing}" flowWithText="{flow_with_text}" allowOverlap="{allow_overlap}" holdAnchorAndSO="{hold}" vertRelTo="{}" horzRelTo="{}" vertAlign="{}" horzAlign="{}" vertOffset="{vert_offset}" horzOffset="{horz_offset}"/><hp:outMargin left="{margin_left}" right="{margin_right}" top="{margin_top}" bottom="{margin_bottom}"/>{shape_comment}</hp:equation>"#,
+            r#"<hp:equation id="{id}" zOrder="{z_order}" numberingType="EQUATION" textWrap="{}" textFlow="{}" lock="{lock}" dropcapstyle="{drop_cap}" version="{version}" baseLine="{baseline}" textColor="{text_color}" baseUnit="{base_unit}" lineMode="{line_mode}" font="{font}"><hp:script>{script}</hp:script><hp:sz width="{width}" widthRelTo="{width_rel_to}" height="{height}" heightRelTo="{height_rel_to}"{size_protect}/><hp:pos treatAsChar="{treat}" affectLSpacing="{affect_line_spacing}" flowWithText="{flow_with_text}" allowOverlap="{allow_overlap}" holdAnchorAndSO="{hold}" vertRelTo="{}" horzRelTo="{}" vertAlign="{}" horzAlign="{}" vertOffset="{vert_offset}" horzOffset="{horz_offset}"/><hp:outMargin left="{margin_left}" right="{margin_right}" top="{margin_top}" bottom="{margin_bottom}"/>{caption}{shape_comment}</hp:equation>"#,
             text_wrap_to_hwpx(c.text_wrap),
             text_flow_to_hwpx(c.text_flow),
             vert_rel_to_hwpx(c.vert_rel_to),

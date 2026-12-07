@@ -2424,6 +2424,13 @@ pub(crate) fn collect_max_field_id(para: &Paragraph, max_id: &mut u32) {
                     }
                 }
             }
+            Control::Equation(eq) => {
+                if let Some(caption) = &eq.caption {
+                    for cap_para in &caption.paragraphs {
+                        collect_max_field_id(cap_para, max_id);
+                    }
+                }
+            }
             _ => {}
         }
     }

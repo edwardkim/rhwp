@@ -834,6 +834,11 @@ fn register_border_fills_in_control(
                 register_border_fills_in_paragraphs(ctx, &caption.paragraphs, depth + 1)?;
             }
         }
+        Control::Equation(eq) => {
+            if let Some(caption) = &eq.caption {
+                register_border_fills_in_paragraphs(ctx, &caption.paragraphs, depth + 1)?;
+            }
+        }
         Control::Header(h) => {
             register_border_fills_in_paragraphs(ctx, &h.paragraphs, depth + 1)?;
         }

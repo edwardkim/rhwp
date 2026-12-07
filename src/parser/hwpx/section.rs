@@ -137,6 +137,11 @@ fn link_orphan_field_ends_in_control(control: &mut Control) {
                 link_orphan_field_ends_recursive(&mut caption.paragraphs);
             }
         }
+        Control::Equation(eq) => {
+            if let Some(caption) = eq.caption.as_mut() {
+                link_orphan_field_ends_recursive(&mut caption.paragraphs);
+            }
+        }
         Control::Footnote(fnote) => link_orphan_field_ends_recursive(&mut fnote.paragraphs),
         Control::Endnote(en) => link_orphan_field_ends_recursive(&mut en.paragraphs),
         Control::Header(h) => link_orphan_field_ends_recursive(&mut h.paragraphs),
@@ -7020,6 +7025,7 @@ fn parse_equation(
     }
 
     let mut script = String::new();
+    let mut caption = None;
     let mut in_script = false;
 
     let mut buf = Vec::new();
@@ -7043,6 +7049,7 @@ fn parse_equation(
                     b"script" => {
                         in_script = !self_closing;
                     }
+                    b"caption" if !self_closing => caption = Some(parse_caption(ce, reader)?),
                     // 수식 설명 (#1392) — 미적재 시 roundtrip 에서 소실
                     b"shapeComment" if !self_closing => {
                         common.description = read_dutmal_text(reader, b"shapeComment")?;
@@ -7102,6 +7109,7 @@ fn parse_equation(
     let mut equation = Equation {
         align_equation_rows_independently: false,
         common,
+        caption,
         // [#2727] HWPX lineMode → EQEDIT attribute bit0
         attr: eq_attr,
         script,

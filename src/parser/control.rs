@@ -960,11 +960,18 @@ fn parse_equation_control(ctrl_data: &[u8], child_records: &[Record]) -> Control
     };
 
     // HWPTAG_EQEDIT 자식 레코드 탐색
-    if let Some(eq_rec) = child_records
+    let child_level = child_records.first().map(|r| r.level);
+    if let Some(index) = child_records
         .iter()
-        .find(|r| r.tag_id == tags::HWPTAG_EQEDIT)
+        .position(|r| Some(r.level) == child_level && r.tag_id == tags::HWPTAG_EQEDIT)
     {
-        let data = &eq_rec.data;
+        if let Some(start) = child_records[..index]
+            .iter()
+            .position(|r| Some(r.level) == child_level && r.tag_id == tags::HWPTAG_LIST_HEADER)
+        {
+            equation.caption = Some(parse_caption(&child_records[start..index]));
+        }
+        let data = &child_records[index].data;
         let mut r = ByteReader::new(data);
 
         // attr: u32 (4바이트) — bit0: lineMode (0=글자단위/CHAR, 1=줄단위/LINE)

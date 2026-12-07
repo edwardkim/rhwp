@@ -241,7 +241,10 @@ impl<'a> Scan<'a, '_> {
             }
             Control::Shape(s) => self.at(Step::Shape, |scan| scan.shape(s)),
             Control::Picture(p) => self.picture(p),
-            Control::Equation(e) => self.common(&e.common, &e.raw_ctrl_data),
+            Control::Equation(e) => {
+                self.common(&e.common, &e.raw_ctrl_data)?;
+                self.caption(e.caption.as_ref())
+            }
             Control::Field(f) => {
                 // Hyperlink commands are inert document data here. Identity and
                 // range closure use the same Field path as ClickHere below.

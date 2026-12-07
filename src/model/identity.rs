@@ -112,6 +112,7 @@ fn collect_ids(
                     push_caption(&mut pending, picture.caption.as_ref());
                 }
                 Control::Equation(equation) => {
+                    push_caption(&mut pending, equation.caption.as_ref());
                     used.insert(equation.common.instance_id);
                     reserve_raw(
                         &mut used,

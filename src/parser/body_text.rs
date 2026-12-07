@@ -516,6 +516,10 @@ pub fn parse_paragraph(records: &[Record]) -> Result<Paragraph, BodyTextError> {
                 let ctrl_data = match &mut control {
                     Control::Shape(shape) => drawing_ctrl_data(ctrl_records, shape.common_mut()),
                     Control::Picture(pic) => drawing_ctrl_data(ctrl_records, &mut pic.common),
+                    Control::Equation(_) => ctrl_records[1..]
+                        .iter()
+                        .find(|r| r.level == record.level + 1 && r.tag_id == tags::HWPTAG_CTRL_DATA)
+                        .map(|r| r.data.clone()),
                     Control::SectionDef(_) => {
                         section_def_ctrl_data_index(&ctrl_records[1..], record.level)
                             .map(|index| ctrl_records[index + 1].data.clone())
