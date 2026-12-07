@@ -8442,10 +8442,19 @@ impl LayoutEngine {
                 .para_styles
                 .get(composed.para_style_id as usize)
                 .map_or(0, |style| style.condense_min_space);
-            // 가운데 정렬은 가시 줄 끝을 쓰는 기존 글리프 fit을 유지한다.
-            // 공백 최소값의 줄 수용 예산을 공백 전용 paint 축소로 재배정하지 않는다.
+            // 오래된 글상자 제목은 한컴 2020에서 공백을 줄여 다음 낱말을
+            // 받아들인다. 글상자 밖 가운데 정렬은 기존 글리프 fit을 유지한다.
+            let centered_legacy_textbox = alignment == Alignment::Center
+                && cell_ctx.as_ref().is_some_and(|context| context.in_textbox)
+                && !self.profile.get().session_edited()
+                && self
+                    .profile
+                    .get()
+                    .stored_geometry_policy()
+                    .stored_rows_before_hancom_2020;
             let compression = if condense > 0
-                && matches!(alignment, Alignment::Left | Alignment::Right)
+                && (matches!(alignment, Alignment::Left | Alignment::Right)
+                    || centered_legacy_textbox)
                 && !needs_justify
                 && !needs_distribute
                 && !has_tabs

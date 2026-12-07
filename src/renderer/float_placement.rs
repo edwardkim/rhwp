@@ -11067,6 +11067,9 @@ fn rowbreak_empty_host_line_advance_hu(
     leading_offset_contract: bool,
     host_spacing_after_hu: i32,
 ) -> Option<i32> {
+    let cell_break_tail = !leading_offset_contract
+        && host_spacing_after_hu > 0
+        && table.layout_page_break() == TablePageBreak::CellBreak;
     let has_non_whitespace_text = |paragraph: &Paragraph| {
         paragraph
             .text
@@ -11078,7 +11081,7 @@ fn rowbreak_empty_host_line_advance_hu(
         || !is_para_topbottom_float(&table.common)
         || has_non_whitespace_text(para)
         || !matches!(table.common.vert_rel_to, VertRelTo::Para)
-        || !matches!(table.layout_page_break(), TablePageBreak::RowBreak)
+        || (!cell_break_tail && table.layout_page_break() != TablePageBreak::RowBreak)
         || (leading_offset_contract && signed_hwpunit(table.common.vertical_offset) <= 0)
         || para
             .controls
@@ -11130,9 +11133,9 @@ fn rowbreak_empty_host_line_advance_hu(
     // 이어받은 표 뒤의 공백 host 줄은 원래 문단 뒤 간격까지 저장할 수 있다
     // (농업직업교육 보고서 153쪽: 620 = 줄 300 + 줄간격 120 + 문단 뒤 200HU).
     // 문단 뒤 간격은 호출부가 이미 소비하므로 여기서는 줄의 전진만 반환한다.
-    if residual.abs() > 1
-        && (host_spacing_after_hu <= 0 || (residual - i64::from(host_spacing_after_hu)).abs() > 1)
-    {
+    let has_saved_after =
+        cell_break_tail && (residual - i64::from(host_spacing_after_hu)).abs() <= 1;
+    if !has_saved_after && (cell_break_tail || residual.abs() > 1) {
         return None;
     }
     Some(advance)
