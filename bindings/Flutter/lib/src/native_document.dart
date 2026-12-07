@@ -623,14 +623,21 @@ class NativeDocument {
     Map<String, Object?> command,
     NativeDocumentInfo expected,
   ) {
-    final selection = jsonEncode(expected.selection);
+    final selection = expected.selection;
+    if (selection == null || expected.compositionId != null) {
+      throw const NativeCallException(
+        'staleSelection',
+        'A settled editor selection is required.',
+      );
+    }
+    final captured = jsonEncode(selection);
     return _request(
       'executeCommand',
       {'command': command},
       expected,
       stillCurrent: () =>
           _info?.compositionId == null &&
-          jsonEncode(_info?.selection) == selection,
+          jsonEncode(_info?.selection) == captured,
     );
   }
 
