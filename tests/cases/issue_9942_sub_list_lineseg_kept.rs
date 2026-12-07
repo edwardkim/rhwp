@@ -1,3 +1,13 @@
+//! 관계형·고정형 — 본문 줄의 소속·순서와 독립 한컴 인쇄의 전체 쪽수를 확인한다.
+//! 주석 갱신: 2026-12-07T15:26:55+09:00 (직전 변경: 2026-12-07T10:46:26+09:00 `1f6b62c811c682c9024e293d0ffd648f6653bcd7`).
+//!
+//! 2026-12-07에 `samples/hwpx/footnote-01.hwpx`의 두 번째 본문 문단에서 줄 배열만 제거해
+//! 한컴 2020 Print (`pdf/issue9942/footnote-body-gap-2020.pdf`) 6쪽과 비교했다.
+//! `Visual Sweep --silhouette-only`, 96 DPI, 조판 2022, 2px raw 실루엣 기준이다.
+//! Native와 최적화 fresh WASM은 각각 2·3·4쪽 100.00%, 전체 6쪽 최저 100.00%였다.
+//! 원본 인쇄와 확대 대조해 문단 23이 2·3쪽에 걸치고 문단 36이 4쪽을 여는 것을 확인했다.
+//! 증거: `mydocs/pr/assets/pr9995/final/footnote-native.tsv`, `footnote-wasm-before-save.tsv`.
+//!
 //! [Issue #9942] 본문에 저장 줄 없는 문단이 섞인 HWPX 를 그대로 HWPX 로 저장하면
 //! 머리말·꼬리말·각주 문단의 `<hp:linesegarray>` 가 빠진다.
 //!
@@ -196,5 +206,45 @@ fn stripped_copy_keeps_its_sub_lists() {
             after.matches("<hp:linesegarray").count() + 1,
             "{path}"
         );
+    }
+}
+
+/// 한컴 2020 인쇄는 본문의 이어지는 줄과 다음 제목을 각각 3쪽과 4쪽에 둔다.
+#[test]
+fn missing_first_page_cache_keeps_the_following_pages() {
+    let original = sample("samples/hwpx/footnote-01.hwpx");
+    let mut bytes = strip_body_paragraph_cache(&original, 1);
+
+    for save_count in 0..=2 {
+        let core = DocumentCore::from_bytes(&bytes).expect("HWPX 로드");
+        assert_eq!(core.page_count(), 6, "{save_count}회 저장 뒤 전체 쪽수");
+        let pages = core.dump_page_items_json(None);
+        let mut continued_lines = Vec::new();
+        let mut heading_pages = Vec::new();
+        for page in pages.as_array().expect("조판 결과 쪽 목록") {
+            let page_number = page["pageNumber"].as_u64().expect("쪽 번호");
+            for column in page["columns"].as_array().expect("단 목록") {
+                for item in column["items"].as_array().expect("본문 항목") {
+                    match item["paraIndex"].as_u64() {
+                        Some(23) => continued_lines.push((
+                            page_number,
+                            item["startLine"].as_u64(),
+                            item["endLine"].as_u64(),
+                        )),
+                        Some(36) => heading_pages.push(page_number),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        assert_eq!(
+            continued_lines,
+            [(2, Some(0), Some(1)), (3, Some(1), Some(2))],
+            "{save_count}회 저장 뒤 두 글줄의 소속과 순서"
+        );
+        assert_eq!(heading_pages, [4], "{save_count}회 저장 뒤 제목의 소속");
+        if save_count < 2 {
+            bytes = core.export_hwpx_native().expect("HWPX 저장");
+        }
     }
 }
