@@ -61,11 +61,8 @@ fn ruby_at_the_note_number_stays_where_it_was_put() {
         RUBY,
     )
     .unwrap();
-    let mut want = vec![("번호", number_at), ("덧말", offset)];
-    want.sort_by_key(|&(k, at)| (at, k != "덧말"));
-    let want = (text.clone(), want);
-    let mut got = content(note(&core, fp, fc));
-    got.1.sort_by_key(|&(k, at)| (at, k != "덧말"));
+    let want = (text, vec![("덧말", offset), ("번호", number_at)]);
+    let got = content(note(&core, fp, fc));
     if got != want {
         broken.push(format!(
             "offset {offset} 편집 직후: {got:?} (기대 {want:?})"
@@ -76,8 +73,7 @@ fn ruby_at_the_note_number_stays_where_it_was_put() {
         ("export_hwpx_native", core.export_hwpx_native().unwrap()),
     ] {
         let saved = DocumentCore::from_bytes(&bytes).unwrap();
-        let mut got = content(note(&saved, fp, fc));
-        got.1.sort_by_key(|&(k, at)| (at, k != "덧말"));
+        let got = content(note(&saved, fp, fc));
         if got != want {
             broken.push(format!("offset {offset} {label}: {got:?}"));
         }
