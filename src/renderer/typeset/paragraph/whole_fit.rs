@@ -320,6 +320,15 @@ pub(super) fn inspect(
             page.current_height + need <= available + page.hangul2024_reclaimed
         };
     let stored_vpos_rewind_break = stored_vpos_rewind_break && !hangul2024_rewind_override;
+    // [#9987] 저장 줄 신뢰(`saved_single_line_bottom_fits`)는 이 줄이 **현재 쪽의 꼬리**에
+    // 저장됐다는 전제다. 그런데 겹침 판정(`top <= 흐름 + 줄높이`)은 줄 높이가 본문에 가까우면
+    // 쪽 위에서 시작한 줄도 쪽 바닥의 흐름과 «겹친다»고 읽는다. 저장 사다리가 앞 줄의
+    // 아래끝 뒤에서 이 문단을 되감고(`stored_vpos_rewind_overflow_break`, #8805) 문단이
+    // 흐름으로도 들어가지 않으면 한/글은 거기서 쪽을 끊었다 — 같은 저장 줄을 이 쪽 꼬리의
+    // 근거로 쓰지 않는다(156725701 pi=46: 앞 그림 줄 4545..69489 뒤 vpos 0, 935.7px 그림을
+    // 흐름 934.5px 의 3쪽 바닥에 두어 쪽수 −1).
+    let saved_single_line_bottom_fits =
+        saved_single_line_bottom_fits && !stored_vpos_rewind_overflow_break;
     WholeFitEvidence {
         stored_first_line_bottom_outside_body,
         saved_single_line_bottom_fits,
