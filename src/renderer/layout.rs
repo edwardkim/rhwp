@@ -13806,6 +13806,38 @@ impl LayoutEngine {
             };
             let mt = fitted_visible_mt.as_ref().or(raw_mt);
             let declared_height = hwpunit_to_px(signed_hwpunit(t.common.height), self.dpi);
+            // [#9833] 밀린 host 줄 사다리가 증명한 저장 원점은 앞 문단 끝 + 바깥 위 여백이다.
+            // 같은 사다리로 여백을 한 번 더 그리지 않는다(07362 3·5쪽 표: 앞 끝 5616 + 283).
+            let pushed_host_origin_owns_outer_top = self
+                .profile
+                .get()
+                .hwp5_stored_pagination_layout()
+                && !para_has_visible_text(para)
+                && is_para_topbottom_float(&t.common)
+                && para
+                    .controls
+                    .iter()
+                    .filter(|control| matches!(control, Control::Table(_)))
+                    .count()
+                    == 1
+                && crate::renderer::stored_float_anchor::stored_single_topbottom_pushed_host_top_px(
+                    para,
+                    para_index
+                        .checked_sub(1)
+                        .and_then(|prev| paragraphs.get(prev)),
+                    (!self.profile.get().session_edited())
+                        .then(|| para_index.checked_sub(1))
+                        .flatten()
+                        .and_then(|prev| paragraphs.get(prev))
+                        .and_then(|prev| styles.para_styles.get(prev.para_shape_id as usize))
+                        .map(|style| {
+                            crate::renderer::px_to_hwpunit(style.spacing_after, self.dpi) as i64
+                        }),
+                    t,
+                    col_area.height,
+                    self.dpi,
+                )
+                .is_some();
             // 확정 표 원점은 위여백을 이미 소비했다. 같은 계획이 없는 저장 표만
             // 기존 출력 보정을 적용하며, 아래 흐름 끝에서도 그 보정만 되돌린다.
             let physical_outer_box_paint_inset = !ctx
@@ -13827,25 +13859,26 @@ impl LayoutEngine {
                     para,
                     t,
                     paragraphs.get(para_index + 1),
-                ) || anchor_box_flow::pushed_host_line_proves_outer_box(
-                    self.profile.get().hwp5_stored_pagination_layout(),
-                    para_index
-                        .checked_sub(1)
-                        .and_then(|index| paragraphs.get(index))
-                        .map(|previous| {
-                            let after_px = styles
-                                .para_styles
-                                .get(previous.para_shape_id as usize)
-                                .map(|style| style.spacing_after)
-                                .unwrap_or(0.0);
-                            (
-                                previous,
-                                after_px * crate::renderer::HWPUNIT_PER_INCH / self.dpi,
-                            )
-                        }),
-                    para,
-                    t,
-                ));
+                ) || !pushed_host_origin_owns_outer_top
+                    && anchor_box_flow::pushed_host_line_proves_outer_box(
+                        self.profile.get().hwp5_stored_pagination_layout(),
+                        para_index
+                            .checked_sub(1)
+                            .and_then(|index| paragraphs.get(index))
+                            .map(|previous| {
+                                let after_px = styles
+                                    .para_styles
+                                    .get(previous.para_shape_id as usize)
+                                    .map(|style| style.spacing_after)
+                                    .unwrap_or(0.0);
+                                (
+                                    previous,
+                                    after_px * crate::renderer::HWPUNIT_PER_INCH / self.dpi,
+                                )
+                            }),
+                        para,
+                        t,
+                    ));
             let physical_outer_box_paint_inset_y = if physical_outer_box_paint_inset {
                 hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
             } else {
