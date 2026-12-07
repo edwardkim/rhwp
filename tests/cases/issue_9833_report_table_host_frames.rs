@@ -543,6 +543,53 @@ fn report_footer_page_number_stays_inside_shifted_print_clip() {
     );
 }
 
+/// 관계형: Print의 글꼴 공급을 바꾸어도 저장 전각 폭과 뒤 글자 위치는 유지한다.
+#[test]
+fn report_print_one_dot_uses_batang_ink_with_source_advance() {
+    use rhwp::renderer::render_tree::TextRunNode;
+
+    fn find_run<'a>(node: &'a LayerNode, text: &str) -> Option<(&'a TextRunNode, BoundingBox)> {
+        match &node.kind {
+            LayerNodeKind::Group { children, .. } => {
+                children.iter().find_map(|child| find_run(child, text))
+            }
+            LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+                find_run(child, text)
+            }
+            LayerNodeKind::Leaf { ops } => ops.iter().find_map(|op| match op {
+                PaintOp::TextRun { run, bbox, .. }
+                    if run.para_index == Some(1639) && run.text == text =>
+                {
+                    Some((run.as_ref(), *bbox))
+                }
+                _ => None,
+            }),
+        }
+    }
+
+    let mut core = open(REPORT);
+    core.set_hangul2024_compat(false);
+    let screen = core
+        .build_page_layer_tree_with_profile(236, RenderProfile::Screen)
+        .unwrap();
+    let print = core
+        .build_page_layer_tree_with_profile(236, RenderProfile::Print)
+        .unwrap();
+    let (screen_dot, screen_box) = find_run(&screen.root, "․").expect("237쪽 화면 한점 리더");
+    let (print_dot, print_box) = find_run(&print.root, "․").expect("237쪽 인쇄 한점 리더");
+    assert!(!screen_dot.style.font_family.starts_with("Haansoft Batang,"));
+    assert!(print_dot.style.font_family.starts_with("Haansoft Batang,"));
+    assert_eq!(print_box.width, screen_box.width);
+    assert!(print_box.width > print_dot.style.font_size * 0.8);
+    assert_eq!(
+        print_dot.layout_positions.as_deref().map(<[_]>::len),
+        Some(2)
+    );
+    let (_, screen_next) = find_run(&screen.root, "지원").expect("화면에서 이어지는 글자");
+    let (_, print_next) = find_run(&print.root, "지원").expect("인쇄에서 이어지는 글자");
+    assert_eq!(print_next.x - print_box.x, screen_next.x - screen_box.x);
+}
+
 /// 관계형: 248쪽 제목의 바탕체 결측 기호는 한컴바탕의 좁은 전진을 사용한다.
 #[test]
 fn report_title_one_dot_leader_uses_supplier_advance() {

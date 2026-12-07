@@ -169,16 +169,24 @@ impl PagePaintContext {
                         continue;
                     }
                     let style = &run.style;
+                    // 한컴 2020 Print는 한양신명조의 한점 리더를 한컴바탕으로
+                    // 그린다. 원문에 저장된 전각 전진은 인쇄용 윤곽과 별도로 보존한다.
+                    let batang_one_dot = run.display_or_text() == "․"
+                        && style.source_font_is_hft
+                        && !style.source_hwp3_hft_bold
+                        && style.metric_font_family.as_deref()
+                            == Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE);
                     if run.is_vertical
                         || style.superscript
                         || style.subscript
                         || style.font_position.is_some_and(|position| position != 0)
                         || style.preserve_glyph_ink
                         || style.text_paint.is_some()
-                        || !style
-                            .native_otf_metrics
-                            .as_ref()
-                            .is_some_and(|font| font.has_static_truetype_paint_programs())
+                        || (!batang_one_dot
+                            && !style
+                                .native_otf_metrics
+                                .as_ref()
+                                .is_some_and(|font| font.has_static_truetype_paint_programs()))
                     {
                         continue;
                     }
@@ -193,6 +201,13 @@ impl PagePaintContext {
                     let positions = run.replay_positions_for(run.display_or_text()).into_owned();
                     run.layout_positions = Some(positions);
                     run.style.print_ink_font_size = Some(ink_size);
+                    if batang_one_dot {
+                        run.style.font_family =
+                            format!("Haansoft Batang,{}", run.style.font_family);
+                        run.style.selected_primary_font_program = None;
+                        run.style.native_otf_metrics = None;
+                        run.style.source_font_is_hft = false;
+                    }
                 }
             }
         }
