@@ -77,6 +77,18 @@ export class AutosaveManager {
   private recoveryTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSavedAt = 0;
   private saving = false;
+  /** 마지막 flushNow 가 복구본을 실제로 기록했는가 (preserveCurrentDraft 판정용). */
+  private lastFlushOk = false;
+  /**
+   * 다른 문서로 바꾸기 직전에 보존한 복구본 id. 문서 전환이 실제로 일어나
+   * (`beginDocument`) 새 문서로 넘어갈 때까지는 현재 문서의 자동저장을 계속하고,
+   * 전환이 일어나면 이 복구본은 지우지 않고 남긴다.
+   */
+  private preservedDraftId: string | null = null;
+  /** 현재 문서의 편집 세대. 변경 이벤트마다 1씩 늘어난다. */
+  private revision = 0;
+  /** 마지막으로 복구본 기록에 성공한 편집 세대. 복구본이 없으면 -1. */
+  private savedRevision = -1;
   private pendingReason: string | null = null;
   /** discard 세대 — 진행 중이던 saveDraft가 discard 이후 완료되며 draft를 부활시키는 경합 감지용 */
   private discardGeneration = 0;
@@ -107,16 +119,16 @@ export class AutosaveManager {
     const offDirty = eventBus.on('document-dirty-changed', (payload) => {
       const change = payload as Partial<DirtyStateChange> | undefined;
       if (change?.dirty) {
-        this.schedule(reasonText(change.reason, 'document-dirty'));
+        this.noteChange(reasonText(change.reason, 'document-dirty'));
       } else {
         void this.discardCurrentDraft(reasonText(change?.reason, 'document-clean'));
       }
     });
     const offMutated = eventBus.on('document-mutated', (reason) => {
-      this.schedule(reasonText(reason, 'document-mutated'));
+      this.noteChange(reasonText(reason, 'document-mutated'));
     });
     const offChanged = eventBus.on('document-changed', (reason) => {
-      this.schedule(reasonText(reason, 'document-changed'));
+      this.noteChange(reasonText(reason, 'document-changed'));
     });
 
     return () => {
@@ -133,13 +145,17 @@ export class AutosaveManager {
     this.cancelTimers();
     this.pendingReason = null;
     this.lastSavedAt = 0;
+    this.revision = 0;
+    this.savedRevision = -1;
     this.current = {
       draftId: meta.draftId ?? this.idFactory(),
       fileName: meta.fileName,
       sourceFormat: meta.sourceFormat,
     };
 
-    if (options.discardPreviousDraft && previousDraftId && previousDraftId !== this.current.draftId) {
+    const preserved = previousDraftId !== null && previousDraftId === this.preservedDraftId;
+    this.preservedDraftId = null;
+    if (options.discardPreviousDraft && previousDraftId && previousDraftId !== this.current.draftId && !preserved) {
       await this.deleteDraft(previousDraftId, 'document-replaced');
     }
     return this.current.draftId;
@@ -160,6 +176,20 @@ export class AutosaveManager {
     if (hadScheduledSave && (this.scheduleSettings.recoveryEnabled || this.scheduleSettings.idleEnabled)) {
       this.schedule('autosave-settings-changed');
     }
+  }
+
+  /**
+   * 문서 변경을 기록하고 복구본 저장을 예약한다. 다른 문서로 바꾸려고 복구본을
+   * 보존한 뒤에도 편집이 들어오면, 전환 전에 반영되도록 곧바로 다시 기록한다.
+   */
+  private noteChange(reason: string): void {
+    if (!this.current) return;
+    this.revision += 1;
+    if (this.isPreservedCurrent()) {
+      void this.flushNow(reason);
+      return;
+    }
+    this.schedule(reason);
   }
 
   schedule(reason = 'document-mutated'): void {
@@ -206,6 +236,7 @@ export class AutosaveManager {
     this.cancelTimers();
     this.onStatus?.({ state: 'saving', reason });
     try {
+      const revisionAtExport = this.revision;
       const bytes = this.exportBytes();
       const savedAt = this.now();
       const generationAtStart = this.discardGeneration;
@@ -227,6 +258,8 @@ export class AutosaveManager {
         return;
       }
       this.lastSavedAt = savedAt;
+      this.lastFlushOk = true;
+      if (this.current === current) this.savedRevision = Math.max(this.savedRevision, revisionAtExport);
       this.logger.debug?.(`[autosave] draft saved: ${current.fileName} (${bytes.byteLength} bytes)`);
       this.onStatus?.({ state: 'saved', reason, byteLength: draft.data.byteLength, encrypted: Boolean(draft.protection) });
     } catch (error) {
@@ -237,9 +270,57 @@ export class AutosaveManager {
       const pending = this.pendingReason;
       this.pendingReason = null;
       if (pending && this.current) {
-        this.schedule(pending);
+        // 보존한 복구본은 전환 전에 마지막 편집을 담아야 하므로 기다리지 않고 다시 기록한다.
+        if (this.isPreservedCurrent()) void this.flushNow(pending);
+        else this.schedule(pending);
       }
     }
+  }
+
+  /**
+   * 현재 문서의 변경분을 복구본으로 남긴다.
+   *
+   * 저장 확인 창 없이 다른 문서로 바꿀 때 쓴다. 남긴 복구본은 다음
+   * `beginDocument({ discardPreviousDraft: true })`에서도 지워지지 않으며,
+   * 문서 열기가 실패해 전환이 일어나지 않으면 현재 문서의 자동저장은 그대로 이어진다.
+   * [파일 → 복구본 열기]로 다시 열 수 있다.
+   *
+   * 복구본 기록이 끝났을 때 그 기록이 **마지막 편집까지** 담았는지 편집 세대로 확인한다.
+   * 기록하는 동안 편집이 더 들어오면 다시 기록하고, 정해진 횟수 안에 따라잡지 못하거나
+   * 보호 문서처럼 평문 복구본을 만들 수 없거나 기록에 실패하면 false를 돌려준다.
+   * false이면 호출자는 사용자에게 저장 확인을 받아야 한다.
+   */
+  async preserveCurrentDraft(reason = 'document-replaced-unsaved'): Promise<boolean> {
+    const current = this.current;
+    if (!current) return true;
+    if (this.isRecoveryBlocked()) return false;
+
+    const maxAttempts = 5;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      if (!await this.waitForIdleSave()) return false;
+      if (this.current !== current) return false;
+      const target = this.revision;
+      if (attempt > 0 && this.savedRevision >= target) break;
+      this.lastFlushOk = false;
+      await this.flushNow(reason);
+      if (!this.lastFlushOk || this.current !== current) return false;
+      if (this.savedRevision >= this.revision) break;
+    }
+    if (this.savedRevision < this.revision) return false;
+    this.preservedDraftId = current.draftId;
+    return true;
+  }
+
+  private isPreservedCurrent(): boolean {
+    return this.current !== null && this.preservedDraftId === this.current.draftId;
+  }
+
+  /** 진행 중인 복구본 기록이 끝나기를 기다린다. 너무 오래 걸리면 false. */
+  private async waitForIdleSave(): Promise<boolean> {
+    for (let i = 0; this.saving && i < 100; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    return !this.saving;
   }
 
   async discardCurrentDraft(reason = 'discard'): Promise<void> {
@@ -247,8 +328,10 @@ export class AutosaveManager {
     this.cancelTimers();
     this.pendingReason = null;
     this.lastSavedAt = 0;
+    this.savedRevision = -1;
     const draftId = this.current?.draftId;
     if (!draftId) return;
+    if (draftId === this.preservedDraftId) this.preservedDraftId = null;
     await this.deleteDraft(draftId, reason);
   }
 

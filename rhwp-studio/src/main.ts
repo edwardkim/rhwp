@@ -38,7 +38,7 @@ import { CommandDispatcher } from '@/command/dispatcher';
 import type { EditorContext, CommandServices, EditorEditMode } from '@/command/types';
 import { defaultShortcuts, matchShortcut } from '@/command/shortcut-map';
 import { handleDocumentSelectAllShortcut, isTextEditingTarget } from '@/command/document-shortcut-guard';
-import { confirmSaveBeforeReplacingDocument, fileCommands, flushDeferredPaginationBeforeExplicitOutput } from '@/command/commands/file';
+import { confirmSaveBeforeReplacingDocument, fileCommands, flushDeferredPaginationBeforeExplicitOutput, setUnsavedDraftPreserver } from '@/command/commands/file';
 import { exportDocumentWithReportForFormat } from '@/command/save-document-format';
 import { editCommands } from '@/command/commands/edit';
 import { syncClipMenu, syncTextMarkMenu, syncToolboxMenu, viewCommands } from '@/command/commands/view';
@@ -87,7 +87,7 @@ import {
 } from '@/core/local-fonts';
 import { userSettings } from '@/core/user-settings';
 import { AutosaveManager, type AutosaveScheduleSettings, type AutosaveStatus } from '@/recovery/autosave-manager';
-import { clearAutosaveDrafts, deleteAutosaveDraft, getAutosaveDraft, listAutosaveDrafts, type AutosaveDraft } from '@/recovery/autosave-store';
+import { deleteAutosaveDraft, getAutosaveDraft, listAutosaveDrafts, type AutosaveDraft } from '@/recovery/autosave-store';
 import { recoveryFileName } from '@/recovery/recovery-format';
 import { showAutosaveRecoveryDialog } from '@/recovery/recovery-ui';
 import { CellSelectionRenderer } from '@/engine/cell-selection-renderer';
@@ -260,6 +260,11 @@ async function startDevelopmentRenderRuntime(): Promise<void> {
 // 파라미터가 없거나 미지원 값이면 full — 기존 표면 그대로다.
 const chromeModeRequest = resolveChromeModeRequest(window.location.search);
 const chromeMode = chromeModeRequest.mode;
+
+// 파일을 열거나 새 문서로 바꿀 때 저장 확인 창 대신 변경분을 복구본으로 남긴다.
+if (chromeMode !== 'embed') {
+  setUnsavedDraftPreserver(() => autosaveManager.preserveCurrentDraft());
+}
 if (chromeModeRequest.unsupportedReason) {
   console.warn(
     `[main] 지원하지 않는 chrome 값입니다: ${chromeModeRequest.requested}; full 프로파일을 사용합니다.`,
@@ -937,9 +942,8 @@ async function initialize(): Promise<void> {
     // 먼저 갖고, 아무도 열지 않았을 때만 빈 문서를 연다.
     startupDocumentFlow = (async () => {
       await loadFromUrlParam();
-      // embed 프로파일: 자동저장 복구 다이얼로그의 드래프트 복원도 호스트가 감지할 수
-      // 없는 문서 교체 경로이므로 띄우지 않는다 (드래프트 기록 자체는 유지).
-      if (chromeMode !== 'embed') await offerAutosaveRecoveryIfIdle();
+      // 시작할 때마다 뜨던 '문서 복구' 창은 띄우지 않는다. 복구본은 그대로 보관되며
+      // [파일 → 복구본 열기]에서 언제든 고를 수 있다.
       await openBlankDocumentIfIdle();
     })();
     // embed 프로파일: PWA launch queue로 문서를 넘겨받는 진입도 문서 교체 경로이므로
@@ -2023,32 +2027,30 @@ async function renderRecentSubmenu(): Promise<void> {
   panel.closest('.md-sub')?.classList.toggle('disabled', recents.length === 0);
 }
 
-function shouldSkipInitialAutosaveRecovery(): boolean {
-  const params = new URLSearchParams(window.location.search);
-  return params.has('url');
-}
-
-async function offerAutosaveRecoveryIfIdle(): Promise<void> {
-  if (shouldSkipInitialAutosaveRecovery()) return;
+/** [파일 → 복구본 열기]: 보관된 자동저장 복구본을 골라 연다. */
+async function openAutosaveRecoveryDrafts(): Promise<void> {
   if (documentOpenSession.pending) return;
-
   try {
-    const drafts = (await listAutosaveDrafts()).filter((draft) => draft.data.byteLength > 0);
-    if (drafts.length === 0) return;
-    if (documentOpenSession.pending) return;
-    if (wasm.pageCount > 0 || documentState.isDirty()) return;
+    const drafts = (await listAutosaveDrafts())
+      .filter((draft) => draft.data.byteLength > 0)
+      // 지금 편집 중인 문서 자신의 복구본은 후보에서 뺀다.
+      .filter((draft) => draft.id !== autosaveManager.getCurrentDraftId());
+    if (drafts.length === 0) {
+      showToast({ message: t('command.file.recoverDrafts.empty'), durationMs: 2200 });
+      return;
+    }
 
     const choice = await showAutosaveRecoveryDialog(drafts);
     if (choice.action === 'later') return;
-    if (documentOpenSession.pending || wasm.pageCount > 0 || documentState.isDirty()) return;
     if (choice.action === 'delete-all') {
-      await clearAutosaveDrafts();
+      await Promise.all(drafts.map((draft) => deleteAutosaveDraft(draft.id)));
       showToast({ message: '복구 후보를 삭제했습니다.', durationMs: 2200 });
       return;
     }
 
     const draft = drafts.find((item) => item.id === choice.draftId);
     if (!draft) return;
+    if (!await canReplaceCurrentDocument()) return;
     try {
       await restoreAutosaveDraft(draft);
     } catch (error) {
@@ -2145,6 +2147,12 @@ async function canReplaceCurrentDocument(skipUnsavedGuard?: boolean): Promise<bo
     allowLocalSave: chromeMode !== 'embed',
   });
 }
+
+// 커맨드에서 복구본 열기 호출
+eventBus.on('open-autosave-recovery', () => {
+  if (chromeMode === 'embed') return;
+  void openAutosaveRecoveryDrafts();
+});
 
 // 커맨드에서 새 문서 생성 호출
 eventBus.on('create-new-document', (payload) => {
