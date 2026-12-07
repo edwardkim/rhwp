@@ -84,9 +84,11 @@ Progress supplies `sourcePage` (one-based), `sourcePageCount`, `completedPages` 
 The percentage uses selected pages; 100% page processing may precede Core construction and saving.
 Cancellation terminates the candidate Worker; a subsequent import creates a new candidate.
 
-For an editor UI, `@rhwp/editor` embeds Studio via `viewerUrl`. Host matching 0.9.2 Studio assets and
-use `editor.loadFile(pdfBytes, 'input.pdf', { suppressDialogs: false })`. PDF settings/password dialogs
-still require user input. The iframe request timeout and PDF Worker timeout are separate.
+For an editor UI, host a compatible Studio build that supports PDF import. Set `studioUrl` in
+`createEditor()` to the hosted Studio URL, such as `/studio/` for a same-origin deployment.
+Use `editor.loadFile(pdfBytes, 'input.pdf', { suppressDialogs: false })` to open the PDF.
+`loadFile()` waits for the user to handle the PDF settings, password prompt, and any local font
+dialog. The iframe request timeout and PDF Worker timeout are separate.
 VS Code retains `.hwp`/`.hwpx` file associations; open the converted document there.
 
 ## Limits and migration

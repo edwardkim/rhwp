@@ -2019,7 +2019,7 @@ impl DocumentCore {
         let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
             &self.document.sections[sec].paragraphs[para_idx],
         );
-        {
+        let control_index = {
             let section = self
                 .document
                 .sections
@@ -2040,6 +2040,8 @@ impl DocumentCore {
             // 함께 갱신해 준다. 여기서 지우거나 직접 만지면 `control_text_positions` 가 이 컨트롤을
             // 문단 맨 앞으로 오해해 캐럿 클램프까지 어긋난다(실제로 한 번 그랬다).
             para.insert_text_at(char_idx, " ");
+            // 컨트롤과 나란한 `ctrl_data_records` 에도 같은 자리를 끼운다(#9945).
+            para.align_ctrl_data_records();
             para.controls.insert(
                 control_index,
                 Control::AutoNumber(AutoNumber {
@@ -2047,10 +2049,31 @@ impl DocumentCore {
                     ..Default::default()
                 }),
             );
+            para.ctrl_data_records.insert(control_index, None);
             // 글자 한 칸은 `insert_text_at` 이 이미 셌다 — 컨트롤 몫 일곱만 더한다(합 8칸).
             para.char_count += (EXTENDED_CTRL_UNITS - 1) as u32;
+            // 파일에서 읽은 번호처럼 자리표 다음 글자를 자리표에서 8유닛 뒤에 둔다. 이 일곱
+            // 유닛을 밀지 않으면 번호가 문단 끝에서 읽히고, 다시 열면 공백이 하나 늘며 뒤
+            // 누름틀 범위가 깨진다. 문단 끝 자리표는 다음 글자가 없어 그대로다(#9945).
+            let after = char_idx + 1;
+            if let Some(&next) = para.char_offsets.get(after) {
+                let rest = (EXTENDED_CTRL_UNITS - 1) as u32;
+                for offset in &mut para.char_offsets[after..] {
+                    *offset += rest;
+                }
+                para.shift_position_metadata_for_stream_insertion(next, rest);
+            }
+            // 뒤 누름틀 범위의 컨트롤 번호도 하나 민다. 밀지 않으면 뒤 하이퍼링크가 새 번호
+            // 컨트롤을 가리켜 사라진다(#9945).
+            for range in &mut para.field_ranges {
+                if range.control_idx >= control_index {
+                    range.control_idx += 1;
+                }
+            }
             section.raw_stream = None;
-        }
+            control_index
+        };
+        self.shift_active_field_for_control_insert(sec, para_idx, control_index);
 
         self.reflow_paragraph(sec, para_idx);
         let hwp3_layout = self.document.layout_profile().hwp3_layout();

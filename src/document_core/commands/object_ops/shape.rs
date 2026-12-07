@@ -164,8 +164,11 @@ impl DocumentCore {
         {
             let caption_slot = Self::shape_caption_mut(shape);
             if caption_slot.is_none() {
+                // 크기·간격을 주지 않으면 표 캡션처럼 30mm·3mm로 만든다.
                 let mut caption = Caption {
                     max_width: default_max_width,
+                    width: 8504,
+                    spacing: 850,
                     ..Default::default()
                 };
                 // 한컴 12.30에서 그리기 개체 캡션은 그림 캡션처럼 번호 뒤에 마침표가 없다("그림 N").
@@ -1500,11 +1503,9 @@ impl DocumentCore {
                     drawing,
                     start: crate::model::Point { x: sx, y: sy },
                     end: crate::model::Point { x: ex, y: ey },
-                    started_right_or_bottom: if is_connector {
-                        false
-                    } else {
-                        line_flip_x || line_flip_y
-                    },
+                    // 끌기 방향은 위 끝점 좌표에 이미 담겼다. 방향 반전 플래그까지 켜면
+                    // 시작과 끝을 한 번 더 바꿔 그린다(`line_direction`, #8153).
+                    started_right_or_bottom: false,
                     connector,
                 })
             }

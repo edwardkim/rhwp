@@ -1,0 +1,1 @@
+{"hardware":true,"baseline_ms":[128.6565,122.0646,109.2303,106.7295,104.5934],"candidate_ms":[23.12,22.697,23.2358,21.9917,21.7567],"baseline_median_ms":109.2303,"candidate_median_ms":22.697,"speedup":4.812543507952593,"width":1535,"height":997,"frames_per_trial":80}

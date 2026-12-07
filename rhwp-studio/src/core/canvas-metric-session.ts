@@ -6,6 +6,8 @@ export interface CanvasMetricDocument {
   registerCanvasMetricReplies(document: number, fonts: number, revision: number, json: string): boolean;
   selectCanvasMetrics(enabled: boolean): boolean;
   canvasMetricsActive(): boolean;
+  getCanvasPageFlowImageOps?(page: number): string;
+  getCanvasPageOverlayImages?(page: number): string;
   getCanvasPageLayerTree(page: number, profile: string, omitFontBytes: boolean): string;
 }
 

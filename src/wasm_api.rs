@@ -353,10 +353,28 @@ fn get_page_overlay_images_impl(document: &HwpDocument, page_num: u32) -> Result
         .map_err(|error| error.into())
 }
 
+fn get_canvas_page_overlay_images_impl(
+    document: &HwpDocument,
+    page_num: u32,
+) -> Result<String, JsValue> {
+    document
+        .get_canvas_page_overlay_images_native(page_num)
+        .map_err(|error| error.into())
+}
+
 /// 본문 그림 배치 본체. 경계 뒤에서 그린 캔버스 위에 DOM `<img>` 로 합성되는 값이다.
 fn get_page_flow_image_ops_impl(document: &HwpDocument, page_num: u32) -> Result<String, JsValue> {
     document
         .get_page_flow_image_ops_native(page_num)
+        .map_err(|error| error.into())
+}
+
+fn get_canvas_page_flow_image_ops_impl(
+    document: &HwpDocument,
+    page_num: u32,
+) -> Result<String, JsValue> {
+    document
+        .get_canvas_page_flow_image_ops_native(page_num)
         .map_err(|error| error.into())
 }
 
@@ -1842,6 +1860,11 @@ impl HwpDocument {
         render_patch_boundary::get_page_overlay_images(self, page_num)
     }
 
+    #[wasm_bindgen(js_name = getCanvasPageOverlayImages)]
+    pub fn get_canvas_page_overlay_images(&self, page_num: u32) -> Result<String, JsValue> {
+        render_patch_boundary::get_canvas_page_overlay_images(self, page_num)
+    }
+
     /// 페이지가 그리는 그림들의 신원 키만 작은 JSON 으로 반환한다 (Task #3315).
     #[wasm_bindgen(js_name = getPageSourceImageKeys)]
     pub fn get_page_source_image_keys(&self, page_num: u32) -> Result<String, JsValue> {
@@ -1856,6 +1879,11 @@ impl HwpDocument {
     #[wasm_bindgen(js_name = getPageFlowImageOps)]
     pub fn get_page_flow_image_ops(&self, page_num: u32) -> Result<String, JsValue> {
         render_patch_boundary::get_page_flow_image_ops(self, page_num)
+    }
+
+    #[wasm_bindgen(js_name = getCanvasPageFlowImageOps)]
+    pub fn get_canvas_page_flow_image_ops(&self, page_num: u32) -> Result<String, JsValue> {
+        render_patch_boundary::get_canvas_page_flow_image_ops(self, page_num)
     }
 
     /// 그림 신원 키로 바이트를 Uint8Array 로 반환한다 (Task #3315).

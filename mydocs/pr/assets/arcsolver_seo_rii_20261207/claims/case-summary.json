@@ -1,0 +1,284 @@
+{
+  "source": "a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1",
+  "base": "2132bb25ff9336b481d871bef63be54b1f0be797",
+  "issues": {
+    "9964": {
+      "hwp": {
+        "actual_canvaskit_print": "98.99",
+        "published_origin_canvas_png_sha256": "036c2442d3872e1617f108ae9a6e2acd277f6100119ccad453af41f09f9d50e7",
+        "current_canvas_png_sha256": "036c2442d3872e1617f108ae9a6e2acd277f6100119ccad453af41f09f9d50e7",
+        "same_png": true,
+        "ink": {
+          "file": "fill-patterns-0-6.hwp",
+          "print": {
+            "0": 0.09362745098039216,
+            "1": 0.12282660051972594,
+            "2": 0.17624634567682496,
+            "3": 0.17639307228915657,
+            "4": 0.22017696454266267,
+            "5": 0.3194613010866998
+          },
+          "screen": {
+            "0": 0.09362745098039216,
+            "1": 0.12282660051972594,
+            "2": 0.12423628336876924,
+            "3": 0.12435495659107021,
+            "4": 0.22017696454266267,
+            "5": 0.21484799492085993
+          }
+        },
+        "native_skia_print": "99.11",
+        "headless_canvas2d_print_comparability_control": "95.91",
+        "sameEnvironmentActualBrowser": {
+          "base": {
+            "raw": 98.9163,
+            "png": "8ed3a080a5632e35932e7390845a16b3f88a5361039063751cb05a01b20bef76",
+            "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb",
+            "ink": {
+              "file": "fill-patterns-0-6.hwp",
+              "print": {
+                "0": 0.09362745098039216,
+                "1": 0.12282660051972594,
+                "2": 0.12423628336876924,
+                "3": 0.12435495659107021,
+                "4": 0.22017696454266267,
+                "5": 0.21484799492085993
+              },
+              "screen": {
+                "0": 0.09362745098039216,
+                "1": 0.12282660051972594,
+                "2": 0.12423628336876924,
+                "3": 0.12435495659107021,
+                "4": 0.22017696454266267,
+                "5": 0.21484799492085993
+              }
+            }
+          },
+          "candidate": {
+            "raw": 98.98703,
+            "png": "036c2442d3872e1617f108ae9a6e2acd277f6100119ccad453af41f09f9d50e7",
+            "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb",
+            "ink": {
+              "file": "fill-patterns-0-6.hwp",
+              "print": {
+                "0": 0.09362745098039216,
+                "1": 0.12282660051972594,
+                "2": 0.17624634567682496,
+                "3": 0.17639307228915657,
+                "4": 0.22017696454266267,
+                "5": 0.3194613010866998
+              },
+              "screen": {
+                "0": 0.09362745098039216,
+                "1": 0.12282660051972594,
+                "2": 0.12423628336876924,
+                "3": 0.12435495659107021,
+                "4": 0.22017696454266267,
+                "5": 0.21484799492085993
+              }
+            }
+          }
+        }
+      },
+      "hwpx": {
+        "actual_canvaskit_print": "98.99",
+        "published_origin_canvas_png_sha256": "036c2442d3872e1617f108ae9a6e2acd277f6100119ccad453af41f09f9d50e7",
+        "current_canvas_png_sha256": "036c2442d3872e1617f108ae9a6e2acd277f6100119ccad453af41f09f9d50e7",
+        "same_png": true,
+        "ink": {
+          "file": "fill-patterns-0-6.hancom2024.hwpx",
+          "print": {
+            "0": 0.09362745098039216,
+            "1": 0.12282660051972594,
+            "2": 0.17624634567682496,
+            "3": 0.17639307228915657,
+            "4": 0.22017696454266267,
+            "5": 0.3194613010866998
+          },
+          "screen": {
+            "0": 0.09362745098039216,
+            "1": 0.12282660051972594,
+            "2": 0.12423628336876924,
+            "3": 0.12435495659107021,
+            "4": 0.22017696454266267,
+            "5": 0.21484799492085993
+          }
+        },
+        "native_skia_print": "99.11",
+        "headless_canvas2d_print_comparability_control": "95.91",
+        "sameEnvironmentActualBrowser": {
+          "base": {
+            "raw": 98.9163,
+            "png": "8ed3a080a5632e35932e7390845a16b3f88a5361039063751cb05a01b20bef76",
+            "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb",
+            "ink": {
+              "file": "fill-patterns-0-6.hancom2024.hwpx",
+              "print": {
+                "0": 0.09362745098039216,
+                "1": 0.12282660051972594,
+                "2": 0.12423628336876924,
+                "3": 0.12435495659107021,
+                "4": 0.22017696454266267,
+                "5": 0.21484799492085993
+              },
+              "screen": {
+                "0": 0.09362745098039216,
+                "1": 0.12282660051972594,
+                "2": 0.12423628336876924,
+                "3": 0.12435495659107021,
+                "4": 0.22017696454266267,
+                "5": 0.21484799492085993
+              }
+            }
+          },
+          "candidate": {
+            "raw": 98.98703,
+            "png": "036c2442d3872e1617f108ae9a6e2acd277f6100119ccad453af41f09f9d50e7",
+            "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb",
+            "ink": {
+              "file": "fill-patterns-0-6.hancom2024.hwpx",
+              "print": {
+                "0": 0.09362745098039216,
+                "1": 0.12282660051972594,
+                "2": 0.17624634567682496,
+                "3": 0.17639307228915657,
+                "4": 0.22017696454266267,
+                "5": 0.3194613010866998
+              },
+              "screen": {
+                "0": 0.09362745098039216,
+                "1": 0.12282660051972594,
+                "2": 0.12423628336876924,
+                "3": 0.12435495659107021,
+                "4": 0.22017696454266267,
+                "5": 0.21484799492085993
+              }
+            }
+          }
+        }
+      }
+    },
+    "9966": {
+      "print": {
+        "native": {
+          "pages": 66,
+          "minimum": "99.36",
+          "pages_below_98": [],
+          "published_source_declines": [
+            {
+              "page": 2,
+              "published": "99.94",
+              "candidate": "99.90"
+            },
+            {
+              "page": 3,
+              "published": "99.45",
+              "candidate": "99.36"
+            }
+          ],
+          "candidate_tsv_sha256": "72c55733479d7f42b504cadaa95833859423e34c4af00140fe952b0f714b6807"
+        },
+        "wasm": {
+          "pages": 66,
+          "minimum": "99.35",
+          "pages_below_98": [],
+          "published_source_declines": [
+            {
+              "page": 3,
+              "published": "99.41",
+              "candidate": "99.35"
+            },
+            {
+              "page": 55,
+              "published": "99.99",
+              "candidate": "99.97"
+            }
+          ],
+          "candidate_tsv_sha256": "f9ced97588c7f62aa5b817191d3eb1601abccdf1e233c31537955758d45affb4"
+        }
+      },
+      "canvas2d": {
+        "pages": 66,
+        "matched_images": 33,
+        "mismatches": 0,
+        "wasm": [
+          "1f3e972a21bddd63b891c6fab3452847da157955ba217ad8c7991a29e188f6a6"
+        ],
+        "narrow_bytes": 15353,
+        "full_tree_bytes": 36218750
+      }
+    }
+  },
+  "alignedSameEnvironment": {
+    "native": {
+      "pages": 66,
+      "min": "99.36",
+      "declines_from_origin_same_environment": [],
+      "declines_from_devel_gt_2_points": [],
+      "candidate_equal_origin_png": 66,
+      "candidate_equal_base_png": 66
+    },
+    "wasm": {
+      "pages": 66,
+      "min": "99.35",
+      "declines_from_origin_same_environment": [],
+      "declines_from_devel_gt_2_points": [],
+      "candidate_equal_origin_png": 66,
+      "candidate_equal_base_png": 66
+    }
+  },
+  "hatchDirectBackendControls": {
+    "hwp-native": {
+      "base": {
+        "raw": 99.11293,
+        "png": "68e248bd33fc51bedc2b55a39f2f78c5312173572279cbb6dc18b2637865005f",
+        "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb"
+      },
+      "candidate": {
+        "raw": 99.11293,
+        "png": "68e248bd33fc51bedc2b55a39f2f78c5312173572279cbb6dc18b2637865005f",
+        "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb"
+      },
+      "samePng": true
+    },
+    "hwp-wasm": {
+      "base": {
+        "raw": 95.90562,
+        "png": "59800483ce81c6f269cf576253f1fb0295333fd7120e7d05fcc4c699a1da723a",
+        "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb"
+      },
+      "candidate": {
+        "raw": 95.90562,
+        "png": "59800483ce81c6f269cf576253f1fb0295333fd7120e7d05fcc4c699a1da723a",
+        "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb"
+      },
+      "samePng": true
+    },
+    "hwpx-native": {
+      "base": {
+        "raw": 99.11293,
+        "png": "68e248bd33fc51bedc2b55a39f2f78c5312173572279cbb6dc18b2637865005f",
+        "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb"
+      },
+      "candidate": {
+        "raw": 99.11293,
+        "png": "68e248bd33fc51bedc2b55a39f2f78c5312173572279cbb6dc18b2637865005f",
+        "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb"
+      },
+      "samePng": true
+    },
+    "hwpx-wasm": {
+      "base": {
+        "raw": 95.91243,
+        "png": "e5cd74b5812156c1b19d764114781b0cca8ab6555ddc620b7f0711e089a0e9c4",
+        "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb"
+      },
+      "candidate": {
+        "raw": 95.91243,
+        "png": "e5cd74b5812156c1b19d764114781b0cca8ab6555ddc620b7f0711e089a0e9c4",
+        "pdf": "560645740bafe7b3e95dcdbc21372965e12f84be0e5162288c546d0413c9c2bb"
+      },
+      "samePng": true
+    }
+  }
+}

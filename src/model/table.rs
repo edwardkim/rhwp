@@ -1432,7 +1432,11 @@ impl Table {
         self.col_count = target_cols;
         self.row_sizes = vec![target_cols as i16; target_rows as usize];
         self.cells = cells;
-        self.zones.clear();
+        // 칸 영역도 행과 열을 바꿔 남긴다. 다른 격자 연산처럼 영역 서식을 지킨다(#9954).
+        for zone in &mut self.zones {
+            std::mem::swap(&mut zone.start_row, &mut zone.start_col);
+            std::mem::swap(&mut zone.end_row, &mut zone.end_col);
+        }
         self.update_ctrl_dimensions();
         self.rebuild_grid();
 
@@ -1460,8 +1464,11 @@ impl Table {
     ///   [12..16] width, [16..20] height, [20..24] z_order,
     ///   [24..32] outer_margin (i16×4), [32..36] instance_id
     pub fn update_ctrl_dimensions(&mut self) {
-        let total_width: HwpUnit = self.base_grid_column_widths().iter().sum();
-        let total_height: HwpUnit = self.get_row_heights().iter().sum();
+        let total_width = self
+            .base_grid_column_widths()
+            .into_iter()
+            .fold(0, HwpUnit::saturating_add);
+        let total_height = self.get_row_heights().iter().sum();
         self.sync_ctrl_dimensions(total_width, total_height);
     }
 
@@ -2230,18 +2237,18 @@ impl Table {
         // 행 우선 순서 정렬
         self.cells.sort_by_key(|c| (c.row, c.col));
 
-        // CommonObjAttr 크기 갱신
-        self.update_ctrl_dimensions();
-        if let Some(deleted_row_height) = stretched_deleted_row_height {
-            // 일반 표의 표시 높이는 셀 저장 height 합보다 크므로 삭제 행의 표시
-            // 높이만큼 외곽 height를 줄여 한컴식 비례를 유지한다.
-            let raw_sum: HwpUnit = self.get_row_heights().iter().sum();
-            self.sync_ctrl_height(
-                original_height
-                    .saturating_sub(deleted_row_height)
-                    .max(raw_sum),
-            );
+        let row_height_sum = self.get_row_heights().iter().sum();
+        let total_height = stretched_deleted_row_height.map_or(row_height_sum, |deleted_height| {
+            // 일반 표는 저장 행 높이보다 큰 외곽 높이를 가질 수 있다.
+            original_height
+                .saturating_sub(deleted_height)
+                .max(row_height_sum)
+        });
+        if self.common.width == 0 {
+            self.update_ctrl_dimensions();
         }
+        // 행을 지워도 남은 칸의 가로 경계는 같다. 표 외곽 폭은 저장한 값을 유지한다.
+        self.sync_ctrl_height(total_height);
 
         // 그리드 인덱스 재구축
         self.rebuild_grid();

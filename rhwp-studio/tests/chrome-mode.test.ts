@@ -76,12 +76,13 @@ test('main은 embed에서 수명주기 커맨드 등록만 거르고 메뉴는 �
   assert.match(mainSource, /fileCommands\.filter\(/);
   assert.match(mainSource, /EMBED_HIDDEN_FILE_COMMAND_IDS/);
   assert.match(mainSource, /pruneEmbedChrome\(\)/);
-  // 자동저장 복구 다이얼로그의 드래프트 복원도 호스트가 감지할 수 없는 문서 교체
-  // 경로이므로 embed에서는 띄우지 않는다.
+  // 자동저장 복구본 열기도 호스트가 감지할 수 없는 문서 교체 경로이므로 embed에서는
+  // 무시한다(메뉴 커맨드도 embed 숨김 목록에 있다).
   assert.match(
-    mainSource,
-    /if \(chromeMode !== 'embed'\) await offerAutosaveRecoveryIfIdle\(\);/,
+    codeOnly(mainSource),
+    /eventBus\.on\('open-autosave-recovery', \(\) => \{\s*if \(chromeMode === 'embed'\) return;/,
   );
+  assert.equal(EMBED_HIDDEN_FILE_COMMAND_IDS.includes('file:recover-drafts'), true);
   // 시작 시 빈 문서도 호스트가 감지할 수 없는 문서 교체이므로 embed에서는 열지 않는다.
   assert.match(codeOnly(mainSource), /async function openBlankDocumentIfIdle[\s\S]*?if \(chromeMode === 'embed'\) return;/);
   // index.html은 수정하지 않는다 — 기본 full 프로파일의 정적 마크업 검사가 그대로 유효하다.

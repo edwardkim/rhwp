@@ -1450,6 +1450,58 @@ impl Paragraph {
         self.char_count = self.char_count.saturating_sub(released);
     }
 
+    /// 구역 첫 자리에 들어서는 문단(`self`)이 밀려난 옛 첫 문단에서 구역 시작을 넘겨받는다.
+    ///
+    /// 구역 시작은 나누기 표식(`column_type`·`raw_break_type`)과 글 앞의 구역·단 정의
+    /// 컨트롤이다. 둘 다 문단 내용이 아니라 구역 첫 자리에 딸린다. 정의가 밀려난 문단에
+    /// 남으면 HWP 저장기가 정의 없는 첫 문단에 구역 정의를 새로 만들어 넣어 저장 파일에
+    /// 구역 정의가 둘이 된다. 컨트롤 자료(`ctrl_data_records`)도 정의와 함께 옮긴다.
+    pub(crate) fn take_section_start_from(&mut self, displaced: &mut Paragraph) {
+        self.column_type = std::mem::take(&mut displaced.column_type);
+        self.raw_break_type = std::mem::take(&mut displaced.raw_break_type);
+
+        let count = displaced
+            .controls
+            .iter()
+            .take_while(|c| matches!(c, Control::SectionDef(_) | Control::ColumnDef(_)))
+            .count();
+        if count == 0 {
+            return;
+        }
+        displaced.align_ctrl_data_records();
+        let definitions: Vec<Control> = displaced.controls.drain(..count).collect();
+        let records: Vec<Option<Vec<u8>>> = displaced.ctrl_data_records.drain(..count).collect();
+        for range in &mut displaced.field_ranges {
+            range.control_idx -= count;
+        }
+        // 파일에서 읽은 HWPX 첫 문단의 줄 시작은 정의 자리 일부를 세지 않는 축이다(#5961).
+        // 정의를 떼면 그 차이가 없어지므로 HWP5 축으로 올린 뒤 정의 자리를 거둔다.
+        let axis_shift = std::mem::take(&mut displaced.hwpx_axis_shift);
+        for seg in &mut displaced.line_segs {
+            seg.text_start += axis_shift;
+        }
+        displaced.release_leading_extended_control_slots(count);
+        displaced.control_mask = Self::compute_control_mask_for(
+            &displaced.text,
+            &displaced.controls,
+            &displaced.field_ranges,
+        );
+        displaced.forget_para_text_if_emptied();
+
+        for (index, (definition, record)) in definitions.into_iter().zip(records).enumerate() {
+            match self.insert_leading_definition(index, definition, &crate::storage::Unbounded) {
+                Ok(()) => {}
+                Err(never) => match never {},
+            }
+            self.ctrl_data_records[index] = record;
+        }
+        // 정의 컨트롤은 글자를 남기지 않고 `char_count` 로만 8칸씩 센다.
+        self.char_count += 8 * count as u32;
+        self.has_para_text = true;
+        self.control_mask =
+            Self::compute_control_mask_for(&self.text, &self.controls, &self.field_ranges);
+    }
+
     /// 문단을 나눠 만든 새 문단(`self`)의 첫 글자 앞에 나눈 자리 갭에서 넘어온 자리를 비운다.
     ///
     /// 나눈 자리 갭은 원래 문단에서 나눈 글자 바로 앞의 제어문자 자리다. 새 문단으로 넘어오는
@@ -3949,7 +4001,8 @@ impl Paragraph {
             // 남기며 8 코드 유닛을 점유하지만(HWP5 `0x09`, HWPX `'\t'` 폭 8) `controls[]` 에는
             // 들어가지 않으므로, stride 만 보면 탭이 컨트롤 자리를 가로채 반대 방향으로 어순이
             // 깨진다.
-            //   (1) 이 글자의 stride 가 정확히 8 — 일반 글자는 자기 폭 + 8k 라 8 이 될 수 없다
+            //   (1) 이 글자의 stride 가 8 의 배수 — 일반 글자는 자기 폭 + 8k 라 8 의 배수가 될 수
+            //       없다. 8 을 넘는 몫은 번호 바로 뒤에 붙은 컨트롤의 자리다
             //   (2) 그 글자가 자동번호 placeholder 인 공백
             //   (3) 지금 자리를 기다리는 컨트롤이 번호 컨트롤
             // (3) 덕분에 HWPX `newNum`(placeholder 없이 순수 8 갭)은 종전 경로를 그대로 탄다.
@@ -3960,9 +4013,18 @@ impl Paragraph {
             if pending_is_number_control
                 && char_width == 1
                 && chars.get(i) == Some(&' ')
-                && next_off == current_off + 8
+                && next_off >= current_off + 8
+                && (next_off - current_off).is_multiple_of(8)
             {
                 positions.push(i);
+                let n_ctrls = ((next_off - current_off - 8) / 8)
+                    .saturating_sub(auxiliary_slots.get(&(i + 1)).copied().unwrap_or(0));
+                for _ in 0..n_ctrls {
+                    if positions.len() >= total_controls {
+                        break;
+                    }
+                    positions.push(i + 1);
+                }
                 continue;
             }
             if next_off > current_off + char_width {

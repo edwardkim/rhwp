@@ -1,0 +1,46 @@
+{
+  "original": {
+    "rows": 1,
+    "cols": 2,
+    "zone": {
+      "startRowAddr": "0",
+      "startColAddr": "0",
+      "endRowAddr": "0",
+      "endColAddr": "1",
+      "borderFillIDRef": "4"
+    }
+  },
+  "transposed": {
+    "rows": 2,
+    "cols": 1,
+    "zone": {
+      "startRowAddr": "0",
+      "startColAddr": "0",
+      "endRowAddr": "1",
+      "endColAddr": "0",
+      "borderFillIDRef": "4"
+    }
+  },
+  "restored": {
+    "rows": 1,
+    "cols": 2,
+    "zone": {
+      "startRowAddr": "0",
+      "startColAddr": "0",
+      "endRowAddr": "0",
+      "endColAddr": "1",
+      "borderFillIDRef": "4"
+    }
+  },
+  "resaved": {
+    "rows": 2,
+    "cols": 1,
+    "zone": {
+      "startRowAddr": "0",
+      "startColAddr": "0",
+      "endRowAddr": "1",
+      "endColAddr": "0",
+      "borderFillIDRef": "4"
+    }
+  }
+}

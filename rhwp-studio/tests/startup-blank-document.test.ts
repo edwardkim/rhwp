@@ -21,17 +21,18 @@ function section(text: string, startMarker: string, endMarker: string): string {
   return text.slice(start, end);
 }
 
-test('시작 진입점은 ?url= 로드와 자동저장 복구 뒤에 빈 문서를 연다', () => {
+test('시작 진입점은 ?url= 로드 뒤에 빈 문서를 열고 복구 창은 띄우지 않는다', () => {
   const main = source('src/main.ts');
   const startup = section(main, '    setupGlobalShortcuts();', '\n    // E2E 테스트용 전역 노출');
 
   const urlIndex = startup.indexOf('await loadFromUrlParam();');
-  const recoveryIndex = startup.indexOf('await offerAutosaveRecoveryIfIdle();');
   const blankIndex = startup.indexOf('await openBlankDocumentIfIdle();');
 
   assert.ok(urlIndex >= 0, '?url= 진입점이 먼저 문서를 열 기회를 가져야 한다');
-  assert.ok(recoveryIndex > urlIndex, '자동저장 복구가 그다음 기회를 가져야 한다');
-  assert.ok(blankIndex > recoveryIndex, '빈 문서는 마지막에만 연다');
+  assert.ok(blankIndex > urlIndex, '빈 문서는 마지막에만 연다');
+  // 실행할 때마다 뜨던 '문서 복구' 창은 없앴다. 복구본은 [파일 → 복구본 열기]로 연다.
+  assert.doesNotMatch(startup, /AutosaveRecovery/);
+  assert.match(main, /eventBus\.on\('open-autosave-recovery'/);
 });
 
 test('빈 문서 자동 생성은 이미 열린 문서와 embed 프로파일을 건드리지 않는다', () => {

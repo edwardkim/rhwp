@@ -9,6 +9,7 @@ pub(super) fn shape_fill(
     style: &ShapeStyle,
     gradient: Option<&GradientFillInfo>,
     antialias: bool,
+    direct_pdf: bool,
 ) -> Option<Paint> {
     // Keep P47's admission/stop bound while consuming upstream's center/stop
     // expansion and physical axis for backgrounds and every shape alike.
@@ -24,7 +25,9 @@ pub(super) fn shape_fill(
                 && raster_bounds.is_finite()
                 && !raster_bounds.is_empty()
         })
-        .and_then(|gradient| super::fill::gradient_paint(gradient, bounds, style.opacity))
+        .and_then(|gradient| {
+            super::fill::gradient_paint(gradient, bounds, style.opacity, direct_pdf)
+        })
     {
         paint.set_anti_alias(antialias);
         return Some(paint);

@@ -1,0 +1,66 @@
+{
+  "source": "a7e4efed824a0649f6bac0c2d3b7d5390bb2d2d1",
+  "test": "issue_7950_pdf_paint",
+  "cause": "Parallel libtest calls shared PID and clock value, reused paint.pdf and paint.hwpx, and removed the same scratch directory.",
+  "observedImports": 36,
+  "samePathCollisions": [
+    {
+      "scratchName": "rhwp-pdf-paint-17986-1796579383170533000",
+      "calls": [
+        {
+          "capturedInputSha256": "ce44aa22487fdbf255a7a1f73fbadd0da6512c73ae7444c658236da171b56747",
+          "outputBytes": 6839
+        },
+        {
+          "capturedInputSha256": "ce44aa22487fdbf255a7a1f73fbadd0da6512c73ae7444c658236da171b56747",
+          "outputBytes": 6839
+        }
+      ]
+    },
+    {
+      "scratchName": "rhwp-pdf-paint-18417-1796579387670201000",
+      "calls": [
+        {
+          "capturedInputSha256": "f2dfb7c237e00bf549b281d17c3805fc72ba9181889714d93b14635182d35d68",
+          "outputBytes": 9956
+        },
+        {
+          "capturedInputSha256": "f2dfb7c237e00bf549b281d17c3805fc72ba9181889714d93b14635182d35d68",
+          "outputBytes": 9956
+        }
+      ]
+    }
+  ],
+  "parallelRoundsBeforeFix": [
+    {
+      "round": 1,
+      "passed": 3,
+      "failed": 1
+    },
+    {
+      "round": 2,
+      "passed": 2,
+      "failed": 2
+    },
+    {
+      "round": 3,
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "round": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "round": 5,
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "round": 6,
+      "passed": 4,
+      "failed": 0
+    }
+  ]
+}

@@ -1,0 +1,536 @@
+{
+  "source_commit": "bae09cf64a2db153b26766c47881ac3c56aaaa3e",
+  "source_base": "530bd909b27a5b50b1d3bd8b58697ae9d9d3d18c",
+  "profile": "release-test",
+  "feature": "native-skia",
+  "verified_archive_link_inputs": [
+    "bindings.rs: OK",
+    "libskia-bindings.a: OK",
+    "libskia.a: OK",
+    "libskparagraph.a: OK",
+    "libskshaper.a: OK",
+    "libskunicode_core.a: OK",
+    "libskunicode_icu.a: OK"
+  ],
+  "shared_binary_sha256": {
+    "rhwp-c121c68629ce78b1": "66bb7663fd5820eee46681a53c96d8d52b2b0baae783fa81a1468e1eff820b48",
+    "rhwp": "fa023f0b2e0582da1a64cd93633dfb80d0b4e97cbc1dc091782a8bfe9ad6a809"
+  },
+  "library": {
+    "pass": 4036,
+    "fail": 0,
+    "ignored": 12,
+    "measured": 0,
+    "filtered": 0,
+    "host_exit": 0,
+    "per_harness": {
+      "rhwp-c121c68629ce78b1": {
+        "pass": 3854,
+        "fail": 0,
+        "ignored": 12,
+        "measured": 0,
+        "filtered": 0
+      },
+      "rhwp_contracts-e7f57825e35c047c": {
+        "pass": 15,
+        "fail": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "rhwp_ooxml_chart-ba2b5f7b99460b76": {
+        "pass": 165,
+        "fail": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "rhwp_password_crypto-d49d54f133e3abc3": {
+        "pass": 2,
+        "fail": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    }
+  },
+  "library_skia_filtered_already_in_full": {
+    "pass": 58,
+    "fail": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 3990,
+    "host_exit": 0,
+    "per_harness": {
+      "rhwp-c121c68629ce78b1": {
+        "pass": 58,
+        "fail": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 3808
+      },
+      "rhwp_contracts-e7f57825e35c047c": {
+        "pass": 0,
+        "fail": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 15
+      },
+      "rhwp_ooxml_chart-ba2b5f7b99460b76": {
+        "pass": 0,
+        "fail": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 165
+      },
+      "rhwp_password_crypto-d49d54f133e3abc3": {
+        "pass": 0,
+        "fail": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 2
+      }
+    }
+  },
+  "integration_modules": 21,
+  "integration_tests": {
+    "pass": 210,
+    "fail": 0,
+    "ignored": 0
+  },
+  "per_stage": {
+    "skia-lib": {
+      "pass": 58,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 3990,
+      "host_exit": 0,
+      "per_harness": {
+        "rhwp-c121c68629ce78b1": {
+          "pass": 58,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 3808
+        },
+        "rhwp_contracts-e7f57825e35c047c": {
+          "pass": 0,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 15
+        },
+        "rhwp_ooxml_chart-ba2b5f7b99460b76": {
+          "pass": 0,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 165
+        },
+        "rhwp_password_crypto-d49d54f133e3abc3": {
+          "pass": 0,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 2
+        }
+      }
+    },
+    "skia-lib-full": {
+      "pass": 4036,
+      "fail": 0,
+      "ignored": 12,
+      "measured": 0,
+      "filtered": 0,
+      "host_exit": 0,
+      "per_harness": {
+        "rhwp-c121c68629ce78b1": {
+          "pass": 3854,
+          "fail": 0,
+          "ignored": 12,
+          "measured": 0,
+          "filtered": 0
+        },
+        "rhwp_contracts-e7f57825e35c047c": {
+          "pass": 15,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        },
+        "rhwp_ooxml_chart-ba2b5f7b99460b76": {
+          "pass": 165,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        },
+        "rhwp_password_crypto-d49d54f133e3abc3": {
+          "pass": 2,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        }
+      }
+    },
+    "skia-cli_exit_codes_native": {
+      "pass": 3,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "host_exit": 0,
+      "per_harness": {
+        "cli_exit_codes_native-7c7aafa107983359": {
+          "pass": 3,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        }
+      }
+    },
+    "skia-issue_1144_native": {
+      "pass": 1,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "host_exit": 0,
+      "per_harness": {
+        "issue_1144_native-c86d3c68da10c6f7": {
+          "pass": 1,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        }
+      }
+    },
+    "skia-issue_2225_missing_picture_placeholder": {
+      "pass": 2,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 377,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_024-78b1f0f48c3d5652": {
+          "pass": 2,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 377
+        }
+      }
+    },
+    "skia-render_p37_direct_pdf_export": {
+      "pass": 49,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 330,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_003-69d705f24eeba149": {
+          "pass": 49,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 330
+        }
+      }
+    },
+    "skia-issue_7950_pdf_paint": {
+      "pass": 4,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 399,
+      "host_exit": 101,
+      "per_harness": {
+        "regression_suite_028-53b5463abf19b9af": {
+          "pass": 0,
+          "fail": 4,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 399
+        }
+      }
+    },
+    "skia-issue_2083_hide_fill_page_background": {
+      "pass": 1,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 396,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_016-020f76a63fe7f691": {
+          "pass": 1,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 396
+        }
+      }
+    },
+    "skia-issue_2292_chart_png_clip": {
+      "pass": 1,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 397,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_015-0d9d873f8405ff08": {
+          "pass": 1,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 397
+        }
+      }
+    },
+    "skia-issue_2293_chart_png_text": {
+      "pass": 2,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 377,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_024-78b1f0f48c3d5652": {
+          "pass": 2,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 377
+        }
+      }
+    },
+    "skia-issue_7820_sixel_contract": {
+      "pass": 7,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 383,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_007-558da9b4483f0389": {
+          "pass": 7,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 383
+        }
+      }
+    },
+    "skia-issue_8150_kitty_contract": {
+      "pass": 8,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 371,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_003-69d705f24eeba149": {
+          "pass": 8,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 371
+        }
+      }
+    },
+    "skia-issue_4961_font_decision_trace": {
+      "pass": 12,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 383,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_013-417044fa329fa996": {
+          "pass": 12,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 383
+        }
+      }
+    },
+    "skia-issue_7902_original_frame_and_content": {
+      "pass": 7,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 373,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_022-c87ddc9437e75e74": {
+          "pass": 7,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 373
+        }
+      }
+    },
+    "skia-issue_8160_hwp2022_paragraph_relations": {
+      "pass": 3,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 387,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_019-8221bcd08651c39d": {
+          "pass": 3,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 387
+        }
+      }
+    },
+    "skia-native_fractional_glyph_origin": {
+      "pass": 7,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 372,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_004-ce37e043e47dfcd3": {
+          "pass": 7,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 372
+        }
+      }
+    },
+    "skia-skia_native_glyph_replay": {
+      "pass": 27,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 358,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_012-7bc5461a5a6747cd": {
+          "pass": 27,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 358
+        }
+      }
+    },
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": {
+      "pass": 2,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 370,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_020-984bb60aa54666b1": {
+          "pass": 2,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 370
+        }
+      }
+    },
+    "skia-issue_8153_print_glyph_geometry": {
+      "pass": 9,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 364,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_026-4e93e48f826de2f5": {
+          "pass": 9,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 364
+        }
+      }
+    },
+    "skia-issue_8153_symbol_fallback": {
+      "pass": 2,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 377,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_024-78b1f0f48c3d5652": {
+          "pass": 2,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 377
+        }
+      }
+    },
+    "skia-issue_536_native_region_cache": {
+      "pass": 40,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 339,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_004-ce37e043e47dfcd3": {
+          "pass": 40,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 339
+        }
+      }
+    },
+    "skia-skia_region_plan": {
+      "pass": 10,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 369,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_004-ce37e043e47dfcd3": {
+          "pass": 10,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 369
+        }
+      }
+    },
+    "skia-skia_host_surface": {
+      "pass": 13,
+      "fail": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 360,
+      "host_exit": 0,
+      "per_harness": {
+        "regression_suite_026-4e93e48f826de2f5": {
+          "pass": 13,
+          "fail": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 360
+        }
+      }
+    }
+  }
+}

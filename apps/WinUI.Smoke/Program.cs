@@ -1,6 +1,12 @@
 using System.Security.Cryptography;
 using Rhwp.WinUI;
 
+if (args is ["--save-history-contract-only"])
+{
+    await EditorSmoke.CheckSavedHistoryAsync();
+    return;
+}
+
 if (args is ["--local-agent-contract-only"])
 {
     await LocalAgentSmoke.RunAsync();
@@ -25,9 +31,17 @@ if (args is ["--table-object-contract-only"])
     return;
 }
 
+if (args is ["--pixel-format-contract-only"])
+{
+    PixelFormatSmoke.Run();
+    return;
+}
+
 bool testLivePdf = args.Length == 3 && args[2] == "--live-pdf";
 if (args.Length != 2 && !testLivePdf)
     throw new ArgumentException("Pass a multipage HWP and a second HWPX path, optionally followed by --live-pdf.");
+
+PixelFormatSmoke.Run();
 
 var dispatcher = new NativeWorkerDispatcher();
 try

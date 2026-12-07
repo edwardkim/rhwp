@@ -38,6 +38,7 @@
     "e2e:continuous-highlighter": "node e2e/run-with-vite.mjs -- node e2e/continuous-highlighter.test.mjs --mode=headless",
     "e2e:form-edit-escape": "node e2e/form-edit-escape-cancel.test.mjs --mode=headless",
     "e2e:unsaved-guard": "node e2e/unsaved-changes-guard.test.mjs",
+    "e2e:unsaved-draft-delay": "node e2e/run-with-vite.mjs -- node e2e/unsaved-draft-write-delay.test.mjs --mode=headless",
     "e2e:undo": "node e2e/undo-contracts.test.mjs",
     "e2e:memo-delete-undo": "node e2e/run-with-vite.mjs -- node e2e/memo-delete-undo.test.mjs --mode=headless",
     "e2e:memo-ui": "node e2e/run-with-vite.mjs -- node e2e/memo-ui-issue9011.test.mjs --mode=headless",
@@ -110,10 +111,10 @@
     "e2e:glyph-outline-portable-geometry": "node e2e/run-with-vite.mjs -- node e2e/glyph-outline-portable-geometry.test.mjs"
   },
   "devDependencies": {
-    "@types/chrome": "^0.3.8",
-    "puppeteer-core": "^25.19.0",
+    "@types/chrome": "^0.3.9",
+    "puppeteer-core": "^26.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "workbox-window": "^7.4.1",
     "ajv": "file:../vendor/npm/ajv"
@@ -127,7 +128,7 @@
     "brace-expansion": "5.0.12"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.14.0",
+    "@anthropic-ai/sdk": "1.17.0",
     "@noble/hashes": "^2.4.0",
     "canvaskit-wasm": "^0.42.0",
     "pixelmatch": "^8.0.0",

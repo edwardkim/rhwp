@@ -31,6 +31,7 @@ export const EMBED_HIDDEN_FILE_COMMAND_IDS: readonly string[] = [
   'file:open',
   'file:open-recent',
   'file:clear-recent',
+  'file:recover-drafts',
   'file:save',
   'file:save-as',
   'file:save-as-hwp',

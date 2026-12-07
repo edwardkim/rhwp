@@ -1,49 +1,15 @@
 # @rhwp/core
 
-> **0.9.2 배포 준비:** 최신 변경·기여자·지원 범위는 [릴리즈 노트](https://github.com/edwardkim/rhwp/blob/main/mydocs/release/release_notes_v0.9.2.md)를 참고하세요. 실제 설치 가능 버전은 해당 배포 채널에서 확인합니다.
-
-**알(R), 모두의 한글** — 브라우저에서 HWP/HWPX 파일을 열어보세요
-
 [![npm](https://img.shields.io/npm/v/@rhwp/core)](https://www.npmjs.com/package/@rhwp/core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Rust + WebAssembly 기반 HWP/HWPX 파서 & 렌더러입니다.
-HWP/HWPX 파일을 파싱하고 SVG로 렌더링하는 저수준 API를 제공합니다.
+브라우저에서 HWP·HWPX를 열고 SVG로 렌더링하거나 문서를 편집·저장하는 Rust 기반 WASM API입니다.
+메뉴와 도구 모음이 있는 편집 화면을 넣으려면 [@rhwp/editor](https://www.npmjs.com/package/@rhwp/editor)를 사용하세요.
+버전별 변경 사항과 기여자는 [릴리즈 노트](https://github.com/edwardkim/rhwp/releases)에서 확인할 수 있습니다.
 
-> 편집 기능(메뉴, 툴바, 서식)이 필요하면 **[@rhwp/editor](https://www.npmjs.com/package/@rhwp/editor)** 를 사용하세요.
-> 3줄이면 완전한 HWP 에디터를 임베드할 수 있습니다.
+## 빠른 시작
 
-| 패키지 | 용도 |
-|--------|------|
-| **@rhwp/core** (이 패키지) | WASM 파서/렌더러 — 직접 API 호출 |
-| **@rhwp/editor** | 완전한 에디터 UI — iframe 임베드 |
-
-## v0.9.2 (배포 준비)
-
-PDF 가져오기·JBIG2·JPEG 2000·ICC 색 변환이 기본 포함됩니다. 암호 PDF 인증,
-선택 쪽·편집 배치·자원 프로필과 쪽별 Worker 진행률을 제공합니다.
-[PDF 개발자 시작 안내](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/pdf_developer_onboarding.md) ·
-[English quick start](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/pdf_developer_onboarding_EN.md).
-
-## v0.8.7
-
-- 연속 TAC 표와 중첩 표의 저장 줄·페이지 분할·셀 패딩 및 문단 배치를 보정했습니다.
-- 호스트 글꼴 공급자, 명시적 폰트 환경과 guarded native glyph replay를 보강했습니다.
-- SVG CSS/XML 직렬화, XML 누적 예산, HWP3 문단 깊이, 연결 그림과 WMF 입력 경계를 보강했습니다.
-- HWP/HWPX 저장 보존과 웹 하이퍼링크, 영어 UI·편집 경계를 개선했습니다.
-
-## v0.8.6
-
-- exact font instance, guarded kerning, common shaping과 세로쓰기 조판 경로를 보강했습니다.
-- HWPX OLE shape component·curve·BinData와 HWP3·OWPML·HWPML 본문의 열기·저장 보존 범위를
-  넓혔습니다.
-- HWPX container·parser 재귀 깊이, 압축 해제와 입력 경계 검증을 강화했습니다.
-- exact font instance는 명시적 opt-in이며 기존 기본 조판 경로를 바꾸지 않습니다.
-
-세부 변경·호환성·기여자 기록은
-**[CHANGELOG.md](https://github.com/edwardkim/rhwp/blob/main/CHANGELOG.md)**를 참조하세요.
-
-## 빠른 시작 — 처음부터 따라하기
+Node.js 24와 Vite로 HWP·HWPX의 첫 쪽을 표시하는 브라우저 앱을 만듭니다.
 
 ### 1. 프로젝트 생성
 
@@ -52,12 +18,13 @@ mkdir my-hwp-viewer
 cd my-hwp-viewer
 npm init -y
 npm install @rhwp/core
-npm install vite --save-dev
+npm install --save-dev vite
 ```
 
 ### 2. WASM 파일 복사
 
-`@rhwp/core`에 포함된 WASM 바이너리를 웹 서버가 제공할 수 있는 위치에 복사합니다.
+Vite의 `public/`에 설치한 패키지의 WASM을 복사합니다. 패키지를 업데이트할 때 다시 복사해
+JavaScript와 WASM의 버전을 맞춥니다.
 
 ```bash
 mkdir public
@@ -106,14 +73,20 @@ document.getElementById('file-input').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
-  const buffer = new Uint8Array(await file.arrayBuffer());
-  const doc = new HwpDocument(buffer);
-
-  // SVG로 첫 페이지 렌더링
-  const svg = doc.renderPageSvg(0);
-  document.getElementById('viewer').innerHTML = svg;
-  document.getElementById('status').textContent =
-    `${file.name} — ${doc.pageCount()}페이지`;
+  const viewer = document.getElementById('viewer');
+  const status = document.getElementById('status');
+  viewer.replaceChildren();
+  let doc;
+  try {
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    doc = new HwpDocument(buffer);
+    viewer.innerHTML = doc.renderPageSvg(0);
+    status.textContent = `${file.name} — ${doc.pageCount()}페이지`;
+  } catch (error) {
+    status.textContent = `문서를 열 수 없습니다. ${String(error)}`;
+  } finally {
+    doc?.free();
+  }
 });
 ```
 
@@ -123,7 +96,7 @@ document.getElementById('file-input').addEventListener('change', async (e) => {
 npx vite --port 3000
 ```
 
-브라우저에서 `http://localhost:3000` 을 열고 HWP 파일을 선택하면 렌더링됩니다.
+브라우저에서 `http://localhost:3000`을 열고 HWP 또는 HWPX 파일을 선택하세요.
 
 ## API
 
@@ -145,21 +118,25 @@ const resp = await fetch('/sample.hwp');
 const doc = new HwpDocument(new Uint8Array(await resp.arrayBuffer()));
 ```
 
-### PDF 가져오기 (0.9.0부터 기본 포함)
+### PDF 가져오기
 
-일반 빌드는 PDF·JBIG2·JPEG 2000·ICC와 예산 있는 xref 복구를 포함합니다.
-초기화 뒤 `JSON.parse(HwpDocument.getPdfImportSupport())`로 실제 지원을 확인합니다.
-0.9.2 게시 전에는 같은 checkout의 `pkg/`를 사용합니다. JS와 WASM의 버전을 맞춥니다.
+npm 표준 배포본은 PDF 가져오기, JBIG2·JPEG 2000 디코딩, ICC 색 변환과 자원 한도 내의 xref 복구를 지원합니다.
+초기화 후 `JSON.parse(HwpDocument.getPdfImportSupport())`로 현재 WASM의 지원 범위를 확인합니다.
+`pdfBytes`는 파일에서 읽은 `Uint8Array`입니다. 다음 예제는 첫 쪽을 가져와 HWPX로 내보냅니다.
 
 ```javascript
-const doc = HwpDocument.importPdf(pdfBytes, {
-  sourcePages: [0], layout: 'fidelity', resourceProfile: 'standard',
-});
-try {
-  const diagnostics = JSON.parse(doc.getPdfImportDiagnostics());
-  const hwpx = doc.exportHwpx();
-} finally {
-  doc.free();
+function convertFirstPdfPage(pdfBytes) {
+  const doc = HwpDocument.importPdf(pdfBytes, {
+    sourcePages: [0], layout: 'fidelity', resourceProfile: 'standard',
+  });
+  try {
+    return {
+      diagnostics: JSON.parse(doc.getPdfImportDiagnostics()),
+      hwpx: doc.exportHwpx(),
+    };
+  } finally {
+    doc.free();
+  }
 }
 ```
 
@@ -171,10 +148,11 @@ try {
 오입력은 `PDF_PASSWORD_INVALID`, 암호 누락은 `PDF_PASSWORD_REQUIRED`, 자원 초과는
 `PDF_RESOURCE_LIMIT`입니다. 미지원 표현은 `PDF_*_UNSUPPORTED`로 구분합니다.
 
-이 API는 동기 호출입니다. 대형 입력은 Worker에서 처리하고 호스트가 종료·재생성해야 취소할 수
-있습니다. 저장소 `rhwp-shared/pdf/`의 공용 Worker는 **이 npm 패키지에 포함되지 않습니다**.
-[Worker·Studio 통합 예제](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/pdf_developer_onboarding.md)
-에서 배치 경로와 진행률을 확인하세요. 전체 parser 할당 상한은 미입증입니다
+`importPdf()`는 동기 호출입니다. 대형 PDF를 처리할 때는 별도 Worker에서 실행하고, 호스트가 Worker를
+종료하고 다시 만들어 취소합니다. 쪽별 진행률과 취소가 필요하면 저장소의 `rhwp-shared/pdf/`를
+별도로 배치하는 [PDF 개발자 시작 안내](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/pdf_developer_onboarding.md)와
+[영문 안내](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/pdf_developer_onboarding_EN.md)를 참고하세요.
+전체 parser 할당 상한은 미입증입니다
 (`parserAllocationBoundsProven=false`). 스캔 문자는 OCR하지 않으며 글꼴·정밀 paint·표 추론은
 [지원 경계](https://github.com/edwardkim/rhwp/blob/main/mydocs/manual/security_feature_limits.md)를 따릅니다.
 
@@ -273,7 +251,8 @@ HWP 문서에서 사용된 폰트(한컴바탕, HY명조 등)가 사용자 환�
 
 ### 권장: 오픈소스 폴백 폰트 로드
 
-rhwp는 한컴 전용 폰트를 오픈소스 폰트로 자동 폴백합니다. 아래 폰트를 웹페이지에 로드하면 대부분의 HWP 문서를 원본에 가깝게 렌더링할 수 있습니다.
+웹 글꼴은 호스트 페이지에서 공급합니다. 아래 예시의 Noto·나눔 글꼴을 브라우저의 대체 글꼴로
+사용할 수 있습니다.
 
 ```html
 <!-- Google Fonts CDN -->
@@ -295,25 +274,9 @@ rhwp는 한컴 전용 폰트를 오픈소스 폰트로 자동 폴백합니다. �
 }
 ```
 
-### 폰트 폴백 매핑
-
-rhwp가 SVG에 적용하는 자동 폴백 체인:
-
-| HWP 원본 폰트 | 폴백 1 | 폴백 2 | 폴백 3 |
-|--------------|--------|--------|--------|
-| 한컴바탕, HY명조 | Noto Serif KR | 나눔명조 | serif |
-| 한컴돋움, HY고딕 | Noto Sans KR | 나눔고딕 | sans-serif |
-| 함초롬바탕 | Noto Serif KR | 나눔명조 | serif |
-| 함초롬돋움 | Pretendard | Noto Sans KR | sans-serif |
-| 맑은 고딕 | Pretendard | Noto Sans KR | sans-serif |
-| Arial, Calibri | Pretendard | sans-serif | — |
-| Times New Roman | Noto Serif KR | serif | — |
-| 바탕, 궁서 | Noto Serif KR | serif | — |
-| 돋움, 굴림 | Noto Sans KR | sans-serif | — |
-
-### 폰트 없이도 동작합니다
-
-폴백 폰트를 로드하지 않아도 SVG는 정상적으로 렌더링됩니다. 브라우저의 기본 serif/sans-serif 폰트가 사용되며, 글자 간격이 원본과 다소 다를 수 있습니다.
+직접 공급하는 웹 글꼴은 첫 문서 로드 전에 `document.fonts.load()`로 필요한 글꼴이 준비될 때까지
+기다립니다. 사용 가능한 글꼴과 글리프에 따라 브라우저에서 선택하는 대체 글꼴이 달라집니다.
+[글꼴 대체 정책](https://github.com/edwardkim/rhwp/blob/main/mydocs/tech/font_fallback_strategy.md)을 참고하세요.
 
 ## 지원 기능
 

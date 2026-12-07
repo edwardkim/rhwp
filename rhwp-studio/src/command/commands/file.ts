@@ -1,3 +1,4 @@
+import { decideUnsavedReplacement, type UnsavedDraftPreserver } from '../unsaved-replacement';
 import { RecoveryCipher } from '../../recovery/recovery-crypto';
 import type { CommandDef, CommandServices } from '../types';
 import {
@@ -504,6 +505,17 @@ async function fallbackNameForCurrentSave(
   return downloadName;
 }
 
+/**
+ * 저장 확인 창 대신 현재 변경분을 복구본으로 남기는 훅. main 이 자동저장 관리자와
+ * 연결한다. true 를 돌려주면 확인 없이 문서를 바꿔도 변경분을 [파일 → 복구본 열기]로
+ * 되살릴 수 있다. 보호 문서처럼 복구본을 만들 수 없으면 false 이고, 그때만 확인 창을 띄운다.
+ */
+let unsavedDraftPreserver: UnsavedDraftPreserver | null = null;
+
+export function setUnsavedDraftPreserver(preserver: UnsavedDraftPreserver | null): void {
+  unsavedDraftPreserver = preserver;
+}
+
 export async function confirmSaveBeforeReplacingDocument(
   services: CommandServices,
   options: {
@@ -519,6 +531,20 @@ export async function confirmSaveBeforeReplacingDocument(
   if (!ctx.hasDocument || !ctx.isDirty) return true;
 
   const allowLocalSave = options.allowLocalSave !== false;
+  // 파일을 열 때마다 뜨던 저장 확인 창을 없앤다: 변경분은 복구본으로 조용히 남긴다.
+  // embed 는 저장 책임이 호스트에 있으므로 기존 확인 흐름을 유지한다.
+  const decision = await decideUnsavedReplacement({
+    allowLocalSave,
+    preserver: unsavedDraftPreserver,
+    onPreserveError: (error) => console.warn('[unsaved] 복구본 보존 실패, 확인 창으로 대체:', error),
+  });
+  if (decision === 'preserved') {
+    showToast({
+      message: t('command.file.unsavedPreserved.message', { p1: services.wasm.fileName }),
+      durationMs: 3500,
+    });
+    return true;
+  }
   const choice = await showUnsavedChangesDialog({
     fileName: services.wasm.fileName,
     canSave: allowLocalSave, // full: HWPX 직접 저장 활성화로 모든 출처 저장 가능
@@ -873,6 +899,15 @@ export const fileCommands: CommandDef[] = [
       if (!confirm(t('command.file.execute.message.xb74439'))) return;
       await clearRecentDocs();
       showToast({ message: t('command.file.execute.message.x93673a'), durationMs: 2200 });
+    },
+  },
+  {
+    // 시작할 때 자동으로 띄우던 '문서 복구' 창 대신, 필요할 때 직접 연다.
+    id: 'file:recover-drafts',
+    label: t('command.file.recoverDrafts.label'),
+    canExecute: () => true,
+    execute(services) {
+      services.eventBus.emit('open-autosave-recovery');
     },
   },
   {

@@ -1055,6 +1055,27 @@ pub(crate) fn render_paragraph_parts(
         .expect("unbounded run XML")
 }
 
+/// 본문 밖 문단 목록(머리말·꼬리말, 각주·미주, 메모, 숨은 설명, 바탕쪽)의 문단을 쓴다.
+///
+/// [#9942] 본문 원본 좌표 규칙(`body_uses_source_frames`)은 본문 문단에만 잡히는 원본 쪽·단
+/// 좌표 스냅샷(#5847)을 기준으로 한다. 이 목록들은 본문 좌표를 쓰지 않아 스냅샷이 없으므로,
+/// 규칙을 받으면 고치지 않은 문단의 캐시까지 빠진다. 저장 자기검증(`project_paragraphs`)과
+/// 같은 계약으로 규칙 없이 쓴다. 표 칸·글상자는 `sub_list_depth` 로 이미 규칙을 받지 않는다.
+pub(super) fn render_detached_paragraph_parts_with_storage<S: crate::storage::Storage>(
+    para: &Paragraph,
+    vert_start: u32,
+    ctx: &mut SerializeContext,
+    storage: &S,
+) -> Result<(String, String, u32), SerializeError>
+where
+    S::Error: std::fmt::Display,
+{
+    let body_uses_source_frames = std::mem::replace(&mut ctx.body_uses_source_frames, false);
+    let result = render_paragraph_parts_with_storage(para, vert_start, ctx, storage);
+    ctx.body_uses_source_frames = body_uses_source_frames;
+    result
+}
+
 pub(super) fn render_paragraph_parts_with_storage<S: crate::storage::Storage>(
     para: &Paragraph,
     vert_start: u32,
@@ -3531,7 +3552,12 @@ where
                         let sid = ctx.effective_style_id(para.style_id);
                         ctx.style_ids.reference(sid as u16);
                         let (runs, linesegs, advance) =
-                            render_paragraph_parts_with_storage(para, vert_cursor, ctx, storage)?;
+                            render_detached_paragraph_parts_with_storage(
+                                para,
+                                vert_cursor,
+                                ctx,
+                                storage,
+                            )?;
                         vert_cursor = advance;
                         let pid = ctx.next_para_id();
                         storage
@@ -4088,7 +4114,7 @@ where
     let mut vert_cursor: u32 = 0;
     for p in h.paragraphs.iter() {
         let (runs, linesegs, advance) =
-            render_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
+            render_detached_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
         vert_cursor = advance;
         let pid = ctx.next_para_id();
         let sid = ctx.effective_style_id(p.style_id);
@@ -4998,7 +5024,7 @@ where
     let mut vert_cursor: u32 = 0;
     for p in paragraphs.iter() {
         let (runs, linesegs, advance) =
-            render_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
+            render_detached_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
         vert_cursor = advance;
         let pid = ctx.next_para_id();
         let sid = ctx.effective_style_id(p.style_id);
@@ -5052,7 +5078,7 @@ where
         let sid = ctx.effective_style_id(p.style_id);
         ctx.style_ids.reference(sid as u16);
         let (runs, linesegs, advance) =
-            render_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
+            render_detached_paragraph_parts_with_storage(p, vert_cursor, ctx, storage)?;
         vert_cursor = advance;
         let pid = ctx.next_para_id();
         storage

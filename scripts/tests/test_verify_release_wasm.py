@@ -3,6 +3,8 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -101,6 +103,44 @@ class ReleaseWasmIdentityTests(unittest.TestCase):
                     self.check()
 
 
+class StudioPublicSyncTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.package = self.root / "pkg"
+        self.public = self.root / "rhwp-studio/public"
+        self.package.mkdir()
+        self.public.mkdir(parents=True)
+        names = ("rhwp.js", "rhwp_bg.wasm", "rhwp.d.ts", "rhwp_bg.wasm.d.ts")
+        self.original = {name: f"old {name}".encode() for name in names}
+        self.generated = {name: f"generated {name}".encode() for name in names}
+        for name, contents in self.original.items():
+            (self.public / name).write_bytes(contents)
+        for name, contents in self.generated.items():
+            (self.package / name).write_bytes(contents)
+
+    def sync(self):
+        return subprocess.run(
+            [sys.executable, str(ROOT / "scripts/sync_studio_wasm.py")],
+            cwd=self.root, capture_output=True, text=True,
+        )
+
+    def test_sync_copies_the_complete_package(self):
+        result = self.sync()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual({file.name: file.read_bytes() for file in self.public.iterdir()},
+                         self.generated)
+
+    def test_sync_rejects_an_incomplete_package_before_changing_public(self):
+        (self.package / "rhwp_bg.wasm.d.ts").unlink()
+        result = self.sync()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("rhwp_bg.wasm.d.ts", result.stderr)
+        self.assertEqual({file.name: file.read_bytes() for file in self.public.iterdir()},
+                         self.original)
+
+
 class ReleaseWasmWorkflowTests(unittest.TestCase):
     def test_release_consumers_verify_before_upload_without_rebuilding(self):
         for name, upload in (("deploy-pages", "Upload Pages artifact"),
@@ -127,6 +167,10 @@ class ReleaseWasmWorkflowTests(unittest.TestCase):
         self.assertNotIn("wasm-pack", action)
         self.assertNotIn("measure_render_diff_wasm.py", action)
         self.assertNotIn("continue-on-error", action)
+        sync = "python3 scripts/sync_studio_wasm.py"
+        self.assertEqual(action.count(sync), 1)
+        self.assertLess(action.index("--package-dir pkg"), action.index(sync))
+        self.assertLess(action.index(sync), action.index("npm run e2e:render-diff:ci"))
         self.assertIn("RHWP_RENDER_DIFF_DIRECT_PDF_GATE: '1'", action)
         self.assertIn("RHWP_WASM_BUILD_MANIFEST:", action)
         self.assertIn("--require-consumption", action)

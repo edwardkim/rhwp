@@ -16,6 +16,7 @@ pub(super) fn gradient_paint(
     gradient: &GradientFillInfo,
     bounds: &BoundingBox,
     opacity: f64,
+    direct_pdf: bool,
 ) -> Option<Paint> {
     let replay_bounds = Rect::from_xywh(
         bounds.x as f32,
@@ -48,7 +49,25 @@ pub(super) fn gradient_paint(
     };
     let colors: Vec<_> = source_colors
         .iter()
-        .map(|&color| Color4f::from(super::renderer::colorref_to_skia(color, opacity as f32)))
+        .map(|&color| {
+            let color = super::renderer::colorref_to_skia(color, opacity as f32);
+            if direct_pdf && conical.is_some() {
+                // Skia PDF serializes the Type 4 sweep color constants to four
+                // fractional digits. A rounded-down constant can enter the
+                // preceding 8-bit color interval in PDF readers that truncate.
+                // Encode the first representable value inside the source bin.
+                let component =
+                    |value: u8| (u32::from(value) * 10_000).div_ceil(255) as f32 / 10_000.0;
+                Color4f::new(
+                    component(color.r()),
+                    component(color.g()),
+                    component(color.b()),
+                    f32::from(color.a()) / 255.0,
+                )
+            } else {
+                Color4f::from(color)
+            }
+        })
         .collect();
     let stops: Vec<_> = positions.iter().map(|&p| p as f32).collect();
     if stops

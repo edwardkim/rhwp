@@ -2577,7 +2577,7 @@ fn pdf_outlines_do_not_adopt_headings_from_an_omitted_section() {
 }
 
 #[test]
-fn six_conical_print_cells_use_physical_angles_and_remain_closed_for_direct_pdf() {
+fn six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader() {
     use rhwp::paint::RenderProfile;
     use rhwp::renderer::skia::SkiaLayerRenderer;
 
@@ -2636,28 +2636,78 @@ fn six_conical_print_cells_use_physical_angles_and_remain_closed_for_direct_pdf(
                 }
             }
         }
-        let err = doc.render_page_pdf_direct_native(page as u32).unwrap_err();
-        assert!(err.to_string().contains("non-linear gradient fill"));
     }
+    let pdf = doc.render_document_pdf_direct_native().unwrap();
+    assert_complete_pdf(&pdf);
+    let dictionaries = String::from_utf8_lossy(&pdf);
+    assert!(dictionaries.contains("/ShadingType 1"));
+    assert!(dictionaries.contains("/FunctionType 4"));
+
+    // On the third page Hancom Print's band crossing 104–108 degrees is
+    // RGB 232, 234, 252. A Type 4 constant rounded below the source interval
+    // makes a truncating PDF reader replay the band one level darker.
+    let output = pdf_oxide::PdfDocument::from_bytes_with_limits(pdf, Default::default()).unwrap();
+    let page = output.get_page(2).unwrap();
+    let resources = output
+        .resolve_object(&page.as_dict().unwrap()["Resources"])
+        .unwrap();
+    let patterns = output
+        .resolve_object(&resources.as_dict().unwrap()["Pattern"])
+        .unwrap();
+    let has_band = patterns.as_dict().unwrap().values().any(|pattern| {
+        let pattern = output.resolve_object(pattern).unwrap();
+        let Some(shading) = pattern.as_dict().unwrap().get("Shading") else {
+            return false;
+        };
+        let shading = output.resolve_object(shading).unwrap();
+        let shading = shading.as_dict().unwrap();
+        if shading["ShadingType"].as_integer() != Some(1) {
+            return false;
+        }
+        let function = output.resolve_object(&shading["Function"]).unwrap();
+        let program = String::from_utf8(function.decode_stream_data().unwrap()).unwrap();
+        let tokens: Vec<_> = program.split_ascii_whitespace().collect();
+        tokens.windows(3).any(|triple| {
+            triple.iter().zip([232, 234, 252]).all(|(token, expected)| {
+                token
+                    .parse::<f64>()
+                    .is_ok_and(|value| (value * 255.0) as u8 == expected)
+            })
+        })
+    });
+    assert!(
+        has_band,
+        "the PDF sweep program must preserve the Print band's RGB values"
+    );
 }
 
 #[test]
-fn conical_print_admission_preserves_unmeasured_ramps_and_rotations() {
+fn conical_print_admission_rejects_unmeasured_ramps_and_rotations() {
     use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+    use rhwp::renderer::pdf::{
+        layer_trees_to_pdf, preflight_direct_pdf, DirectPdfPreflightLimits,
+        DirectPdfPreflightReason as Reason,
+    };
     use rhwp::renderer::render_tree::{BoundingBox, RectangleNode};
     use rhwp::renderer::{expand_gradient_steps, GradientFillInfo, ShapeStyle};
 
-    let bounds = BoundingBox::new(0.0, 0.0, 120.0, 60.0);
-    for (kind, angle, steps, center, colors, admitted) in [
-        (3, 0, 50, 50, vec![0x00ff00, 0xff0000], true),
-        (3, 90, 50, 50, vec![0x00ff00, 0xff0000], false),
-        (3, 0, 8, 50, vec![0x00ff00, 0xff0000], false),
-        (3, 0, 50, 20, vec![0x00ff00, 0xff0000], false),
-        (3, 0, 50, 50, vec![0x00ff00, 0xffffff, 0xff0000], false),
-        (2, 0, 50, 50, vec![0x00ff00, 0xff0000], false),
-        (4, 0, 50, 50, vec![0x00ff00, 0xff0000], false),
+    let ramp: &[u32] = &[0x00ff00, 0xff0000];
+    let three_colors: &[u32] = &[0x00ff00, 0xffffff, 0xff0000];
+    let unsupported = Some(Reason::UnsupportedGradientType);
+    let collapsed = Some(Reason::InvalidConicalGradientCenter);
+    let large_x = f64::from(1u32 << 27);
+    for (kind, angle, steps, midpoint, colors, x, recognized, rejected) in [
+        (3, 0, 50, 50, ramp, 0.0, true, None),
+        (3, 90, 50, 50, ramp, 0.0, false, unsupported),
+        (3, 0, 8, 50, ramp, 0.0, false, unsupported),
+        (3, 0, 50, 20, ramp, 0.0, false, unsupported),
+        (3, 0, 50, 50, three_colors, 0.0, false, unsupported),
+        (2, 0, 50, 50, ramp, 0.0, false, None),
+        (4, 0, 50, 50, ramp, 0.0, false, unsupported),
+        (3, 0, 50, 50, ramp, large_x, true, collapsed),
     ] {
-        let (colors, positions) = expand_gradient_steps(&colors, &[], steps, center);
+        let bounds = BoundingBox::new(x, 0.0, 120.0, 60.0);
+        let (colors, positions) = expand_gradient_steps(colors, &[], steps, midpoint);
         let gradient = GradientFillInfo {
             gradient_type: kind,
             angle,
@@ -2676,6 +2726,36 @@ fn conical_print_admission_preserves_unmeasured_ramps_and_rotations() {
             LayerNode::leaf(bounds, None, vec![op]),
             RenderProfile::Print,
         );
-        assert_eq!(tree.to_json().contains("\"conicalCenter\""), admitted);
+        assert_eq!(tree.to_json().contains("\"conicalCenter\""), recognized);
+        let pages = std::slice::from_ref(&tree);
+        let report = preflight_direct_pdf(
+            pages,
+            &DirectPdfExportOptions::default(),
+            DirectPdfPreflightLimits::default(),
+        );
+        let should_export_conical = recognized && rejected.is_none();
+        assert_eq!(
+            report
+                .issues
+                .iter()
+                .map(|issue| issue.reason)
+                .collect::<Vec<_>>(),
+            rejected.into_iter().collect::<Vec<_>>(),
+            "kind={kind}, angle={angle}, steps={steps}, midpoint={midpoint}, x={x}"
+        );
+        if should_export_conical {
+            assert!(report.is_admitted());
+            // Only this shape can contribute shading or images to the PDF.
+            let pdf = layer_trees_to_pdf(pages).expect("conical-only vector PDF");
+            assert_complete_pdf(&pdf);
+            let dictionaries = String::from_utf8_lossy(&pdf);
+            assert!(dictionaries.contains("/ShadingType 1"));
+            assert!(dictionaries.contains("/FunctionType 4"));
+            assert!(
+                !dictionaries.contains("/ShadingType 3"),
+                "radial substitute"
+            );
+            assert!(!dictionaries.contains("/Subtype /Image"), "raster fallback");
+        }
     }
 }

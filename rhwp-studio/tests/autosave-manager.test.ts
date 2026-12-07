@@ -409,3 +409,187 @@ test('AutosaveManager는 보호 해제 후 다시 draft를 저장한다', async 
   assert.equal(saved.length, 1);
   assert.equal(saved[0]?.id, 'draft-unprotected');
 });
+
+test('AutosaveManager.preserveCurrentDraft는 문서 전환 시 보존한 복구본을 지우지 않는다', async () => {
+  const { store, saved, deleted } = createStore();
+  const eventBus = new EventBus();
+  const ids = ['draft-old', 'draft-new'];
+  const manager = new AutosaveManager({
+    exportBytes: () => new Uint8Array([7]),
+    debounceMs: 60_000,
+    minSaveIntervalMs: 0,
+    idFactory: () => ids.shift() ?? 'draft-extra',
+    store,
+    logger: { debug() {}, warn() {} },
+  });
+
+  manager.connect(eventBus);
+  await manager.beginDocument({ fileName: 'old.hwp', sourceFormat: 'hwp' });
+  eventBus.emit('document-mutated', 'typing');
+  assert.equal(await manager.preserveCurrentDraft(), true);
+  assert.deepEqual(saved.map((d) => d.id), ['draft-old']);
+
+  await manager.beginDocument({ fileName: 'new.hwp', sourceFormat: 'hwp' }, { discardPreviousDraft: true });
+  assert.deepEqual(deleted, [], '보존한 복구본은 새 문서 시작으로 지워지지 않는다');
+});
+
+test('AutosaveManager.preserveCurrentDraft 뒤 문서 열기가 실패하면 현재 문서의 자동저장이 이어진다', async () => {
+  const { store, saved } = createStore();
+  const eventBus = new EventBus();
+  let payload = 1;
+  const manager = new AutosaveManager({
+    exportBytes: () => new Uint8Array([payload]),
+    debounceMs: 0,
+    minSaveIntervalMs: 0,
+    idFactory: () => 'draft-keep',
+    store,
+    logger: { debug() {}, warn() {} },
+  });
+
+  manager.connect(eventBus);
+  await manager.beginDocument({ fileName: 'keep.hwp', sourceFormat: 'hwp' });
+  eventBus.emit('document-mutated', 'typing');
+  await tick();
+  assert.equal(await manager.preserveCurrentDraft(), true);
+  const before = saved.length;
+
+  // 열기 실패: beginDocument 가 불리지 않은 채 사용자가 계속 편집한다.
+  payload = 2;
+  eventBus.emit('document-mutated', 'typing-after-failed-open');
+  await tick();
+  assert.equal(saved.length, before + 1, '이후 편집도 복구본에 계속 기록된다');
+  assert.equal(saved.at(-1)?.id, 'draft-keep');
+  assert.deepEqual([...(saved.at(-1)?.data ?? [])], [2]);
+});
+
+/** saveDraft 완료를 테스트가 직접 풀어 주는 저장소. 느린 IndexedDB 기록을 흉내 낸다. */
+function createGatedStore() {
+  const saved: AutosaveDraft[] = [];
+  const gates: Array<() => void> = [];
+  let gated = false;
+  const store: AutosaveStoreLike = {
+    async saveDraft(draft) {
+      const copy = { ...draft, data: new Uint8Array(draft.data) };
+      if (gated) await new Promise<void>((resolve) => gates.push(resolve));
+      saved.push(copy);
+    },
+    async deleteDraft() {},
+  };
+  return {
+    store,
+    saved,
+    hold() { gated = true; },
+    releaseAll() { gated = false; for (const g of gates.splice(0)) g(); },
+    pending: () => gates.length,
+  };
+}
+
+test('AutosaveManager.preserveCurrentDraft는 기록 중 들어온 편집까지 복구본에 담는다', async () => {
+  const gate = createGatedStore();
+  const eventBus = new EventBus();
+  let payload = 1;
+  const manager = new AutosaveManager({
+    exportBytes: () => new Uint8Array([payload]),
+    debounceMs: 60_000,
+    minSaveIntervalMs: 60_000,
+    idFactory: () => 'draft-race',
+    store: gate.store,
+    logger: { debug() {}, warn() {} },
+  });
+
+  manager.connect(eventBus);
+  await manager.beginDocument({ fileName: 'race.hwp', sourceFormat: 'hwp' });
+  eventBus.emit('document-mutated', 'first-edit');
+
+  gate.hold();
+  const preserved = manager.preserveCurrentDraft();
+  await tick();
+  assert.equal(gate.pending(), 1, '첫 편집의 복구본 기록이 지연 중이다');
+
+  // 기록이 끝나기 전에 글을 더 입력한다.
+  payload = 2;
+  eventBus.emit('document-mutated', 'second-edit');
+  gate.releaseAll();
+
+  assert.equal(await preserved, true);
+  assert.deepEqual([...(gate.saved.at(-1)?.data ?? [])], [2], '마지막 입력까지 복구본에 남는다');
+});
+
+test('AutosaveManager.preserveCurrentDraft는 앞선 기록이 진행 중일 때도 마지막 편집을 담는다', async () => {
+  const gate = createGatedStore();
+  const eventBus = new EventBus();
+  let payload = 1;
+  const manager = new AutosaveManager({
+    exportBytes: () => new Uint8Array([payload]),
+    debounceMs: 0,
+    minSaveIntervalMs: 60_000,
+    idFactory: () => 'draft-race-idle',
+    store: gate.store,
+    logger: { debug() {}, warn() {} },
+  });
+
+  manager.connect(eventBus);
+  await manager.beginDocument({ fileName: 'race.hwp', sourceFormat: 'hwp' });
+  gate.hold();
+  eventBus.emit('document-mutated', 'first-edit');
+  await tick();
+  assert.equal(gate.pending(), 1, '첫 편집의 자동 기록이 지연 중이다');
+
+  payload = 2;
+  eventBus.emit('document-mutated', 'second-edit');
+  const preserved = manager.preserveCurrentDraft();
+  await sleep(30);
+  gate.releaseAll();
+
+  assert.equal(await preserved, true);
+  assert.deepEqual([...(gate.saved.at(-1)?.data ?? [])], [2]);
+});
+
+test('AutosaveManager.preserveCurrentDraft는 기록이 끝나지 않으면 보존 실패를 돌려준다', async () => {
+  const gate = createGatedStore();
+  const eventBus = new EventBus();
+  const manager = new AutosaveManager({
+    exportBytes: () => new Uint8Array([1]),
+    debounceMs: 60_000,
+    minSaveIntervalMs: 60_000,
+    idFactory: () => 'draft-stuck',
+    store: gate.store,
+    logger: { debug() {}, warn() {} },
+  });
+
+  manager.connect(eventBus);
+  await manager.beginDocument({ fileName: 'stuck.hwp', sourceFormat: 'hwp' });
+  eventBus.emit('document-mutated', 'edit');
+  gate.hold();
+  void manager.flushNow('slow-write');
+  await tick();
+
+  // 앞선 기록이 대기 한도(약 2초)를 넘겨도 끝나지 않으면 저장 확인으로 돌아가야 한다.
+  assert.equal(await manager.preserveCurrentDraft(), false);
+  gate.releaseAll();
+});
+
+test('AutosaveManager는 보존 뒤 들어온 편집을 기다리지 않고 복구본에 다시 기록한다', async () => {
+  const gate = createGatedStore();
+  const eventBus = new EventBus();
+  let payload = 1;
+  const manager = new AutosaveManager({
+    exportBytes: () => new Uint8Array([payload]),
+    debounceMs: 60_000,
+    minSaveIntervalMs: 60_000,
+    idFactory: () => 'draft-after',
+    store: gate.store,
+    logger: { debug() {}, warn() {} },
+  });
+
+  manager.connect(eventBus);
+  await manager.beginDocument({ fileName: 'after.hwp', sourceFormat: 'hwp' });
+  eventBus.emit('document-mutated', 'edit');
+  assert.equal(await manager.preserveCurrentDraft(), true);
+
+  // 문서 전환을 기다리는 사이의 입력은 10분 주기를 기다리지 않고 곧바로 기록된다.
+  payload = 3;
+  eventBus.emit('document-mutated', 'late-edit');
+  await tick();
+  assert.deepEqual([...(gate.saved.at(-1)?.data ?? [])], [3]);
+});

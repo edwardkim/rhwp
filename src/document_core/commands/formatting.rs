@@ -2765,17 +2765,8 @@ impl DocumentCore {
         if all_false {
             // 모두 false → 기존 PageHide 제거
             if let Some(idx) = existing_idx {
-                para.controls.remove(idx);
-                if idx < para.ctrl_data_records.len() {
-                    para.ctrl_data_records.remove(idx);
-                }
-                // 뒤 누름틀의 컨트롤 번호도 하나 당긴다.
-                for range in &mut para.field_ranges {
-                    if range.control_idx > idx {
-                        range.control_idx -= 1;
-                    }
-                }
-                para.forget_para_text_if_emptied();
+                // 표식의 8유닛 자리와 뒤 누름틀의 컨트롤 번호를 함께 거둔다(#9944).
+                para.remove_control(idx);
                 Self::remap_active_field_root_control(
                     &mut self.active_field,
                     section_idx,
@@ -2800,14 +2791,21 @@ impl DocumentCore {
                 // 기존 컨트롤 갱신
                 para.controls[idx] = Control::PageHide(ph);
             } else {
-                // 새 컨트롤 삽입 (문단 맨 앞)
-                para.controls.insert(0, Control::PageHide(ph));
-                para.ctrl_data_records.insert(0, None);
-                // 문단 맨 앞에 끼우므로 누름틀의 컨트롤 번호가 모두 하나 밀린다.
-                for range in &mut para.field_ranges {
-                    range.control_idx += 1;
-                }
-                self.shift_active_field_for_control_insert(section_idx, para_idx, 0);
+                // 새 표식은 문단 맨 앞(글자 위치 0)에 둔다. 컨트롤 번호는 글자 위치 0의 컨트롤
+                // (구역·단 정의 따위) 뒤이고, 8유닛 자리를 첫 글 앞에 잡는다. 쪽 단위 감추기
+                // 경로(`set_page_hide_on_page_native`)와 같은 방식이다(#9944).
+                let insert_idx = crate::document_core::helpers::find_control_text_positions(para)
+                    .iter()
+                    .position(|&pos| pos > 0)
+                    .unwrap_or(para.controls.len());
+                para.align_ctrl_data_records();
+                para.controls.insert(insert_idx, Control::PageHide(ph));
+                para.ctrl_data_records.insert(insert_idx, None);
+                para.shift_for_inline_control_insert(insert_idx, 0);
+                para.char_count += 8;
+                para.control_mask |= 1u32 << 0x0015;
+                para.has_para_text = true;
+                self.shift_active_field_for_control_insert(section_idx, para_idx, insert_idx);
             }
         }
 

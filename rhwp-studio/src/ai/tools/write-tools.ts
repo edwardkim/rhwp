@@ -799,7 +799,7 @@ export const WRITE_TOOL_DEFS: readonly AiToolDef[] = [
   {
     name: 'create_document',
     description: 'Replace the open document with a new blank document, when the user asks for a new document. '
-      + 'The user approves first and is asked to save unsaved changes. Then write content with insert_paragraphs '
+      + 'The user approves first; unsaved changes are kept as a recovery draft (protected documents ask to save first). Then write content with insert_paragraphs '
       + '(position "end").',
     inputSchema: WRITE_SCHEMAS.create_document as unknown as Record<string, unknown>,
   },
