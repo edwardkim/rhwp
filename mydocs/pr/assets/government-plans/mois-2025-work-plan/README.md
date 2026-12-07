@@ -8,8 +8,8 @@
 
 96 DPI와 2022 호환 인쇄 프로필로 전체 페이지를 비교했다. 수정 전 2쪽의 2px 내용 실루엣 일치율은 Native와 WASM 모두 42.47%였다. [수정 전 Native TSV](before-native.tsv), [수정 전 WASM TSV](before-wasm.tsv)
 
-수정 소스 `0102d3b16c332062a28099eccc986b3256c336c7`의 Native Skia 출력에서 그림 시작 위치가 121.1px로 이동했다. 2쪽 일치율은 99.97%, 16쪽 최저값은 99.06%이며 나머지 15쪽의 Native PNG가 바이트 단위로 일치했다. [수정 후 Native TSV](after-native.tsv), [2쪽 확대 비교](mois-p002-native-review.png)
+수정 소스 `0102d3b16c332062a28099eccc986b3256c336c7`의 release-test Native Skia 출력에서 그림 시작 위치가 121.1px로 이동했다. 2쪽 일치율은 99.97%, 16쪽 최저값은 99.06%이며 나머지 15쪽의 Native PNG가 바이트 단위로 일치했다. [수정 후 Native TSV](after-native.tsv), [2쪽 확대 비교](mois-p002-native-review.png), [겹침 비교](mois-p002-native-overlay.png)
 
-같은 소스에서 새로 빌드한 WASM의 2쪽 일치율은 99.98%이고 16쪽 최저값은 98.92%였다. 2쪽에서만 픽셀이 바뀌었다. [수정 후 WASM TSV](after-wasm.tsv), [2쪽 확대 비교](mois-p002-wasm-review.png)
+같은 소스에서 새로 빌드한 WASM의 2쪽 일치율은 99.98%이고 16쪽 최저값은 98.92%였다. 2쪽에서만 픽셀이 바뀌었다. [수정 후 WASM TSV](after-wasm.tsv), [2쪽 확대 비교](mois-p002-wasm-review.png), [겹침 비교](mois-p002-wasm-overlay.png)
 
 같은 소스의 release-test Native Skia로 행정업무운영 편람 383쪽을 정본과 대조했다. 최저 일치율은 99.97%이고 보호 기준보다 하락한 쪽은 0쪽이다. [편람 전쪽 Native TSV](handbook-native.tsv)
