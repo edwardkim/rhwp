@@ -1,10 +1,11 @@
 // 관계형·고정형: Canvas2D 수식의 원 face 글리프 선택. 등록된 실제 프로그램의 cmap에 없는 PUA만
 // 공개 수식 글꼴의 의미 문자로 그리고, 조건과 무관하게 같은 원점·기준선·크기를 쓴다.
-// 주석 갱신: 2026-12-07T22:09:16+09:00, 새 파일.
+// 주석 갱신: 2026-12-07T23:18:00+09:00, HancomEQN 공급·낱 글리프 상자(%) 조건 추가.
 // 입력은 한컴 저장본 samples/hml/exambank_math_equations_min.hwpx(HYhwpEQ, 수식 x²+1 둘과 3 둘)와
-// samples/issue8927/a4-inserted-HancomEQN.hwp(HancomEQN)다. 독립 Print는
+// samples/issue8927/a4-inserted-HancomEQN.hwp(HancomEQN), 그리고 현대 수식의 %를 원 face의 낱 글리프 상자로
+// 그리는 mydocs/pr/assets/legacy_literal_operator_plane_20261025/inputs/equation-cc9-modern-percent.hwpx다. 독립 Print는
 // pdf/issue7642-equation-print/hml-saved-hwpx-exambank_math_equations_min-2020.pdf,
-// pdf/issue-8927/a4-inserted-HancomEQN-2020.pdf다. 이 검사는 실제 WASM·Canvas paint 호출의 문자와 글꼴을
+// pdf/issue-8927/a4-inserted-HancomEQN-2020.pdf, pdf/legacy-literal-operator-plane/equation-cc9-modern-percent-2020.pdf다. 이 검사는 실제 WASM·Canvas paint 호출의 문자와 글꼴을
 // 대조하며 화소를 비교하지 않는다. 한컴 Print와의 시각 대조는 mydocs/pr/assets/issue_9455_canvas2d_equation_fallback/
 // 의 Native/fresh WASM TSV와 대표 PNG에 있다.
 // 원 face는 독점 글꼴이라 싣지 않는다. 공개 fixture의 cmap으로 공급 조건을 만든다:
@@ -32,6 +33,7 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
     ['/rhwp_bg.wasm', ['application/wasm', readFileSync(join(pkg, 'rhwp_bg.wasm'))]],
     ['/hy.hwpx', asset('samples/hml/exambank_math_equations_min.hwpx')],
     ['/eqn.hwp', asset('samples/issue8927/a4-inserted-HancomEQN.hwp')],
+    ['/pct.hwpx', asset('mydocs/pr/assets/legacy_literal_operator_plane_20261025/inputs/equation-cc9-modern-percent.hwpx')],
     ['/full.ttf', asset('tests/fixtures/fonts/last-resort/LastResortHE-Regular.ttf')],
     ['/partial.ttf', asset('ttfs/redistributable/happiness-sans/HappinessSansVF.ttf')],
   ]);
@@ -52,7 +54,8 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
   const result = await page.evaluate(async () => {
     const wasm = await import('/rhwp.js'); await wasm.default();
     const bytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
-    const [hy, eqn, full, partial] = await Promise.all(['/hy.hwpx', '/eqn.hwp', '/full.ttf', '/partial.ttf'].map(bytes));
+    const [hy, eqn, pct, full, partial] = await Promise.all(
+      ['/hy.hwpx', '/eqn.hwp', '/pct.hwpx', '/full.ttf', '/partial.ttf'].map(bytes));
 
     // 실제 paint 호출을 기록한다. 원 face 글리프 런은 글자마다 transform으로 원점을 옮기고 (0, 0)에 그린다.
     const proto = CanvasRenderingContext2D.prototype;
@@ -69,13 +72,13 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
     const glyphRun = call => [...call.text].length === 1 && call.x === 0 && call.y === 0
       && (/px (HyhwpEQ|HancomEQN)$/.test(call.font) || call.font.includes('Latin Modern Math'));
 
-    const render = (source, profile, supply) => {
+    const render = (source, profile, supply, family = 'HyhwpEQ') => {
       const doc = new wasm.HwpDocument(source);
       try {
-        const registered = supply ? doc.registerTextFontGlyphCoverage('HyhwpEQ', supply, 0) : null;
+        const registered = supply ? doc.registerTextFontGlyphCoverage(family, supply, 0) : null;
         requests = []; calls = [];
         doc.renderPageToCanvasFilteredWithProfile(0, document.createElement('canvas'), 1, 'all', profile);
-        return {registered, requests, glyphs: calls.filter(glyphRun), others: calls.filter(call => !glyphRun(call))};
+        return {registered, requests, all: calls, glyphs: calls.filter(glyphRun), others: calls.filter(call => !glyphRun(call))};
       } finally { doc.free(); }
     };
     const rows = {};
@@ -85,6 +88,9 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
         full: render(hy, profile, full),
         partial: render(hy, profile, partial),
         eqnMissing: render(eqn, profile, null),
+        eqnFull: render(eqn, profile, full, 'HancomEQN'),
+        pctMissing: render(pct, profile, null),
+        pctFull: render(pct, profile, full),
       };
     }
     return rows;
@@ -96,8 +102,12 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
   const text = row => visible(row.glyphs.map(glyph => glyph.text).join(''));
   const size = glyph => /([\d.]+)px/.exec(glyph.font)[1];
   const geometry = row => row.glyphs.map(glyph => [glyph.matrix, size(glyph)]);
+  // 글리프 런 판별을 거치지 않은 모든 paint 호출 가운데 사설 영역 문자가 남은 것.
+  const sourceCodes = row => row.all.filter(call => /[\ue000-\uf8ff]/.test(call.text))
+    .map(call => `${visible(call.text)} ${call.font}`);
+  const place = call => JSON.stringify([call.x, call.y, call.matrix, size(call)]);
   for (const profile of ['screen', 'print']) {
-    const {missing, full, partial, eqnMissing} = result[profile];
+    const {missing, full, partial, eqnMissing, eqnFull, pctMissing, pctFull} = result[profile];
     // 공급 없음: 한컴 Print와 같은 문자를 공개 수식 글꼴로 그린다. 변수 x만 기울인다.
     assert.equal(text(missing), 'x2+1x2+133', `${profile}: 원 face 없음`);
     assert.ok(missing.glyphs.every(glyph => glyph.font.includes('Latin Modern Math')
@@ -128,5 +138,33 @@ test('Canvas2D 수식은 원 face에 없는 PUA만 공개 수식 글꼴의 의�
     assert.deepEqual(eqnMissing.glyphs.filter(glyph => /[\ue000-\uf8ff]/.test(glyph.text)), [], profile);
     assert.equal(text(eqnMissing).slice(0, 8), 'a2+b2=c2', profile);
     assert.ok(eqnMissing.requests.some(request => /px HancomEQN$/.test(request)), `${profile}: HancomEQN 요청`);
+    // HancomEQN을 공급하면 그리스 문자를 포함한 원 face 코드를 그대로, 같은 자리에 그린다.
+    assert.equal(eqnFull.registered, true);
+    assert.equal(eqnFull.glyphs.length, eqnMissing.glyphs.length, `${profile}: HancomEQN 공급`);
+    assert.ok(eqnFull.glyphs.every(glyph => /px HancomEQN$/.test(glyph.font)),
+      visible(JSON.stringify(eqnFull.glyphs.filter(glyph => !/px HancomEQN$/.test(glyph.font)).slice(0, 4))));
+    // 공급이 없을 때 대체한 자리마다, 공급 조건은 원 face 코드를 그린다.
+    const eqnReplaced = eqnMissing.glyphs.flatMap((glyph, index) =>
+      glyph.font.includes('Latin Modern Math') ? [eqnFull.glyphs[index].text] : []);
+    assert.ok(eqnReplaced.length > 20, `${profile}: HancomEQN 대체 ${eqnReplaced.length}`);
+    assert.deepEqual(eqnReplaced.filter(text => !/^[\ue000-\uf8ff]$/.test(text)), [], `${profile}: HancomEQN 원 face 코드`);
+    assert.deepEqual(geometry(eqnFull), geometry(eqnMissing), `${profile}: HancomEQN 원점`);
+    assert.deepEqual(eqnFull.others, eqnMissing.others, profile);
+
+    // 현대 수식의 %는 글리프 런이 아니라 원 face의 PUA 한 글자(U+E042)를 낱 상자로 그린다. 같은 판정을 따른다.
+    const sourcePercent = pctFull.all.filter(call => call.text === '\ue042');
+    assert.ok(sourcePercent.length > 0, `${profile}: 공급한 원 face의 %`);
+    assert.ok(sourcePercent.every(call => /^[\d.]+px HYhwpEQ, /.test(call.font)), JSON.stringify(sourcePercent));
+    const places = new Set(sourcePercent.map(place));
+    const replaced = pctMissing.all.filter(call => places.has(place(call)));
+    assert.deepEqual(replaced.map(call => visible(call.text)), sourcePercent.map(() => '%'), `${profile}: 원 face 없는 %`);
+    assert.ok(replaced.every(call => !/hyhwpeq/i.test(call.font) && call.font.includes('Latin Modern Math')),
+      JSON.stringify(replaced));
+    assert.ok(pctMissing.requests.some(request => /px HYhwpEQ, /.test(request)), `${profile}: % 원 face 요청`);
+
+    // 원 face가 없는 세 입력 어디에도 원 face 코드가 남지 않는다(글리프 런 밖의 낱 상자 포함).
+    for (const [name, row] of Object.entries({missing, eqnMissing, pctMissing})) {
+      assert.deepEqual(sourceCodes(row), [], `${profile}: ${name}`);
+    }
   }
 });
