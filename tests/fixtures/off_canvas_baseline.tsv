@@ -100,3 +100,7 @@ pr9349-cell-floats/photo-short-page.hwp	1
 # 그룹 상자가 원래 크기(656px 폭)로 잡혀 오른쪽 용지 밖으로 넘는다. 보이는 도장은 용지 안이다.
 # 수정 전(devel fc1121218c)과 수정 후의 값이 같다(묶음 상자 계산의 기존 동작, 이 PR 범위 밖).
 issue9698/tac_table_after_decoration.hwp	1
+
+# #10019 issue-docs #243 프랜차이즈 조사(한컴 2024 Print 20쪽, Native/fresh WASM 전쪽 최저 97.93): 3쪽 pi=31 TAC 목차 표가
+# 저장 크기 47907×209930HU(740.6mm, 줄 lh 210212)로 용지 아래를 넘는다. 한컴 PDF 도 같은 쪽 한 장에 보이는 부분만 인쇄(3쪽 raw 99.93). 수정 전(devel eada9623a7)과 같은 1건.
+issue10019_franchise_survey.hwp	1

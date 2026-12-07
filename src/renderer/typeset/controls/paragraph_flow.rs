@@ -619,13 +619,27 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                 }
             }
             Control::Shape(_) | Control::Picture(_) | Control::Equation(_) => {
+                // [#10019] 표 뒤 저장 줄이 vpos 0 으로 되감기면 한/글이 그 줄을 새 쪽 첫머리에서
+                // 시작했다는 명시 신호다(TAC 표의 #1152 가드와 같은 규칙). 그 줄이 소유한 개체는
+                // 앞 줄의 표가 놓인 쪽이 아니라 새 쪽에 두고, 원점도 새 쪽의 그 줄에서 잡는다.
+                let shape_line_start = if stored_reset_line_after_placed_table(
+                    para,
+                    para_idx,
+                    ctrl_idx,
+                    &st.current_items,
+                ) {
+                    st.advance_column_or_new_page();
+                    st.current_height
+                } else {
+                    para_start_height
+                };
                 controls::place_table_host_shape_with_storage(
                     st,
                     para_idx,
                     ctrl_idx,
                     ctrl,
                     para,
-                    para_start_height,
+                    shape_line_start,
                     styles,
                     engine.dpi,
                     storage,
@@ -746,4 +760,72 @@ fn stored_ladder_routes_around_block_table(
         }
     }
     false
+}
+
+/// [#10019] 개체의 소유 저장 줄이 같은 문단 앞 줄 뒤에서 vpos 0 으로 되감기고, 그 앞 줄의
+/// 표가 현재 쪽에 놓였는가. 한/글은 되감긴 줄을 새 쪽 첫머리에 두었으므로 그 줄의 개체도
+/// 새 쪽에 속한다(issue-docs #243 pi=31: 쪽 높이 TAC 목차 표 줄 뒤 vpos 0 줄의 용지 기준
+/// 전면 그림). 문단 기준 개체는 제외한다.
+fn stored_reset_line_after_placed_table(
+    para: &Paragraph,
+    para_idx: usize,
+    ctrl_idx: usize,
+    current_items: &[crate::renderer::pagination::PageItem],
+) -> bool {
+    use crate::model::shape::VertRelTo;
+    use crate::renderer::pagination::PageItem;
+    // 문단 기준 세로 위치는 문단이 시작한 쪽에서 잰다. 한/글은 되감긴 줄의 문단 기준 개체를
+    // 떠나는 쪽 표 아래에 남긴다(issue #8446 로고). 용지·쪽 기준 개체만 그 줄이 놓인 새 쪽을 따른다.
+    let common = match para.controls.get(ctrl_idx) {
+        Some(Control::Shape(shape)) => shape.common(),
+        Some(Control::Picture(picture)) => &picture.common,
+        Some(Control::Equation(equation)) => &equation.common,
+        _ => return false,
+    };
+    if common.treat_as_char || common.vert_rel_to == VertRelTo::Para {
+        return false;
+    }
+    let stored = |seg: &crate::model::paragraph::LineSeg| {
+        seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    };
+    let Some(line) = crate::renderer::layout::control_line_seg_index(para, ctrl_idx) else {
+        return false;
+    };
+    let (Some(previous), Some(owner)) = (
+        line.checked_sub(1)
+            .and_then(|index| para.line_segs.get(index)),
+        para.line_segs.get(line),
+    ) else {
+        return false;
+    };
+    if !stored(previous) || !stored(owner) || owner.vertical_pos != 0 {
+        return false;
+    }
+    // 되감김 줄에 글자처럼 취급한 표가 있으면 그 표의 #1152 가드가 새 쪽을 연다.
+    // 앞 개체만 먼저 넘기면 표 경로가 쪽을 한 번 더 열어 개체만 남은 쪽이 생긴다.
+    let reset_line_has_tac_table = para.controls.iter().enumerate().any(|(index, control)| {
+        matches!(control, Control::Table(table) if table.common.treat_as_char)
+            && crate::renderer::layout::control_line_seg_index(para, index) == Some(line)
+    });
+    if reset_line_has_tac_table {
+        return false;
+    }
+    let previous_end = i64::from(previous.vertical_pos) + i64::from(previous.line_height);
+    previous_end > 0
+        && current_items.iter().any(|item| match item {
+            PageItem::Table {
+                para_index,
+                control_index,
+            }
+            | PageItem::PartialTable {
+                para_index,
+                control_index,
+                ..
+            } => {
+                *para_index == para_idx
+                    && crate::renderer::layout::control_line_seg_index(para, *control_index)
+                        .is_some_and(|table_line| table_line < line)
+            }
+            _ => false,
+        })
 }
