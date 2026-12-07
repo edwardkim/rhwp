@@ -2947,14 +2947,30 @@ fn measure_scalar_advance<'a>(
     // 원래 슬롯의 전진폭을 유지하는 한양신명조→굴림 대체 Print에서는 굵게를
     // 윤곽에만 반영한다. 같은 sample16 원본을 두 환경에서 인쇄하면 굴림 CID
     // 숫자와 원본 Type3 숫자로 갈리므로, 선택된 프로그램을 기준으로 구분한다.
-    let hanyang_gulim_ascii_ink = c.is_ascii_graphic()
-        && css_primary_face(latin.map_or(&style.font_family, |slot| &slot.font_family)) == "Gulim"
+    let hanyang_ascii_ink = c.is_ascii_graphic()
         && latin.map_or(style.metric_font_family.as_deref(), |slot| {
             slot.metric_font_family.as_deref()
         }) == Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE);
+    let hanyang_gulim_ascii_ink = hanyang_ascii_ink
+        && css_primary_face(latin.map_or(&style.font_family, |slot| &slot.font_family)) == "Gulim";
+    // 브라우저가 선언한 원 family의 실제 CFF가 한양신명조 영문 글리프의
+    // 전진을 공급하면 보통체의 hmtx에 인쇄용 HFT 굵기 전진을 다시 더하지 않는다.
+    // 선택한 글꼴과 실제 글리프 공급자의 해시가 일치해야 한다.
+    let browser_hanyang_cff_ascii_ink = hanyang_ascii_ink
+        && !style.source_hwp3_hft_bold
+        && otf_advance.is_some()
+        && latin
+            .map_or(style.selected_primary_font_program, |slot| {
+                slot.selected_primary_font_program
+            })
+            .filter(|identity| identity.is_browser_local())
+            .is_some_and(|identity| {
+                otf_metrics.is_some_and(|font| font.glyph_program_matches(c, &identity))
+            });
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
         && !hanyang_gulim_ascii_ink
+        && !browser_hanyang_cff_ascii_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
             style, latin, c,
         );

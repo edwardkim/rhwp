@@ -314,6 +314,79 @@ fn report_latin_print_fallback_keeps_the_heading_origins() {
 }
 
 #[test]
+fn report_browser_cff_does_not_add_print_tracking_to_its_ascii_glyphs() {
+    use rhwp::renderer::{
+        font_environment::FontEnvironment,
+        layout::{EmbeddedTextMeasurer, TextMeasurer},
+        render_tree::TextRunNode,
+    };
+    use sha2::{Digest, Sha256};
+
+    fn heading_digit(node: &RenderNode) -> Option<&TextRunNode> {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.para_index == Some(1943) && run.text.contains('4') {
+                return Some(run);
+            }
+        }
+        node.children.iter().find_map(heading_digit)
+    }
+
+    // 공개 CFF로 Chrome이 공급하는 글꼴과 선언한 프로그램의 해시를 흉내 낸다.
+    // 255쪽 원본의 실제 서체나 화면 좌표에 의존하지 않는다.
+    const FONT: &[u8] =
+        include_bytes!("../fixtures/fonts/source-sans-3/SourceSans3-3.028-Regular.otf");
+    let digest: String = Sha256::digest(FONT)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    let mismatched_digest = "00".repeat(32);
+    let mut core = open(REPORT);
+    for program_hash in [&digest, &mismatched_digest] {
+        let environment = serde_json::json!({
+            "id": "browser-cff-heading",
+            "substitutions": {"한양신명조": "한양신명조"},
+            "preserveSourceMetrics": true,
+            "selectedPrograms": {"한양신명조": {
+                "family": "한양신명조",
+                "query": "한양신명조",
+                "programId": format!("browser-local-{program_hash}"),
+                "trueType": false,
+                "openTypeCff": true
+            }}
+        });
+        core.set_font_environment(Some(
+            FontEnvironment::from_json(&environment.to_string()).unwrap(),
+        ))
+        .unwrap();
+        core.prepare_native_otf_fonts_with(|request| {
+            (request.family == "한양신명조").then(|| (FONT.to_vec(), 0))
+        })
+        .unwrap();
+        let tree = core.build_page_render_tree(254).unwrap();
+        let run = heading_digit(&tree.root).expect("255쪽 소제목 숫자");
+        assert!(run.style.bold);
+        assert!(run.style.selected_primary_font_program.is_some());
+        assert!(run
+            .style
+            .native_otf_metrics
+            .as_ref()
+            .is_some_and(|font| font.advance_em('4').is_some()));
+        let measure = |style| EmbeddedTextMeasurer.compute_char_positions("4", style)[1];
+        let mut regular = run.style.clone();
+        regular.bold = false;
+        let difference = measure(&run.style) - measure(&regular);
+        if program_hash == &digest {
+            assert!(
+                difference.abs() < 1e-7,
+                "실제 브라우저 공급의 굵기 전진 {difference}"
+            );
+        } else {
+            assert!(difference > 0.0, "다른 프로그램은 인쇄 전진을 유지한다");
+        }
+    }
+}
+
+#[test]
 fn report_group_textbox_footnote_stays_on_the_title_page() {
     fn collect_text(node: &RenderNode, text: &mut String) {
         if let RenderNodeType::TextRun(run) = &node.node_type {
