@@ -11191,6 +11191,50 @@ impl LayoutEngine {
                     }
                 }
             }
+            // [#9833] 조판이 어울림 표 첫 조각 쪽에 남긴 표 옆 차선 문단은 흐름을 밀지 않는
+            // 조각 옆의 저장 줄에 놓인다. 조각 아래에서 잇지 않고, 같은 단에 그린 host 글줄의
+            // 저장 vpos 를 기준으로 이 문단 첫 저장 줄의 원점을 잡는다.
+            if let PageItem::FullParagraph { para_index } = item {
+                if (self.profile.get().hwp5_stored_pagination_layout()
+                    || self.profile.get().hwpx_stored_layout())
+                    && !self.profile.get().session_edited()
+                {
+                    let lane_origin = super::float_placement::square_opening_fragment_lane_host(
+                        &col_content.items[..item_ordinal],
+                        paragraphs,
+                        *para_index,
+                        i64::from(super::px_to_hwpunit(col_area.width, self.dpi)),
+                        self.dpi,
+                    )
+                    .and_then(|host_index| {
+                        let host = paragraphs.get(host_index)?;
+                        let first = paragraphs.get(*para_index)?.line_segs.first()?;
+                        col_node.children.iter().find_map(|node| {
+                            let RenderNodeType::TextLine(line) = &node.node_type else {
+                                return None;
+                            };
+                            if line.para_index != Some(host_index) {
+                                return None;
+                            }
+                            let stored = host.line_segs.get(line.line_index? as usize)?;
+                            Some(
+                                node.bbox.y
+                                    + hwpunit_to_px(
+                                        first.vertical_pos - stored.vertical_pos,
+                                        self.dpi,
+                                    ),
+                            )
+                        })
+                    });
+                    if let Some(origin) = lane_origin {
+                        let spacing_before = styles
+                            .para_styles
+                            .get(paragraphs[*para_index].para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_before);
+                        y_offset = origin - spacing_before;
+                    }
+                }
+            }
             let item_start_y_for_band = y_offset;
             if std::env::var_os("RHWP_DIAG_FLOW_ORIGIN").is_some() {
                 eprintln!(

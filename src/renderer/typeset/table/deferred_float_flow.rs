@@ -483,20 +483,17 @@ impl TypesetEngine {
         let end = paragraphs_all.len().min(para_idx + 1 + MAX_PREFILL);
         for next_idx in (para_idx + 1)..end {
             let next = &paragraphs_all[next_idx];
-            let lane_lines = !next.line_segs.is_empty()
-                && next.controls.is_empty()
-                && next.column_type == ColumnBreakType::None
-                && !next.stored_text_partition_is_dirty()
-                && !next.cell_format_vpos_dirty
+            // 차선 판정은 배치와 공유한다. 합성 줄이 없고 현재 쪽 본문 안에서 끝나야 한다.
+            let lane_lines = !next.line_segs.iter().any(is_synthetic_line_seg)
+                && crate::renderer::float_placement::square_fragment_lane_successor(
+                    table,
+                    next,
+                    &mut previous,
+                    column_hu,
+                    self.dpi,
+                )
                 && next.line_segs.iter().all(|line| {
-                    let ok = !is_synthetic_line_seg(line)
-                        && line.vertical_pos > previous
-                        && crate::renderer::float_placement::square_offset_table_lane_line(
-                            table, line, column_hu, self.dpi,
-                        )
-                        && i64::from(line.vertical_pos) + i64::from(line.line_height) <= body_end;
-                    previous = line.vertical_pos;
-                    ok
+                    i64::from(line.vertical_pos) + i64::from(line.line_height) <= body_end
                 });
             if !lane_lines {
                 break;

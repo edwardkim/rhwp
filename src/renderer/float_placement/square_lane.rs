@@ -370,6 +370,73 @@ pub(crate) fn square_offset_table_lane_line(
         && i64::from(line.segment_width) <= column_width_hu - i64::from(table.common.width)
 }
 
+/// [#9833] 어울림 표 host 뒤 문단의 모든 저장 줄이, 앞 저장 줄에서 되감김 없이 이어지는 표 옆
+/// 차선 줄인가. 조판(첫 조각 쪽에 남길 문단)과 배치(그 문단의 저장 줄 원점)가 함께 쓴다.
+/// `previous_vpos` 는 앞 저장 줄의 vpos 이며 판정한 줄만큼 전진한다.
+pub(crate) fn square_fragment_lane_successor(
+    table: &Table,
+    next: &Paragraph,
+    previous_vpos: &mut i32,
+    column_width_hu: i64,
+    dpi: f64,
+) -> bool {
+    !next.line_segs.is_empty()
+        && next.controls.is_empty()
+        && next.column_type == crate::model::paragraph::ColumnBreakType::None
+        && !next.stored_text_partition_is_dirty()
+        && !next.cell_format_vpos_dirty
+        && next.line_segs.iter().all(|line| {
+            let ok = line.vertical_pos > *previous_vpos
+                && square_offset_table_lane_line(table, line, column_width_hu, dpi);
+            *previous_vpos = line.vertical_pos;
+            ok
+        })
+}
+
+/// [#9833] 조판이 어울림 표의 첫 조각 쪽에 남긴 표 옆 차선 문단이면, 그 조각의 host 문단과
+/// host 마지막 저장 줄에서 이 문단 첫 저장 줄까지의 차선 사다리가 끊기지 않았음을 돌려준다.
+/// `items_before` 는 같은 단에서 이 문단 앞에 놓인 항목이다. 첫 조각과 이 문단 사이에는
+/// 같은 차선의 앞 문단만 올 수 있다.
+pub(crate) fn square_opening_fragment_lane_host(
+    items_before: &[crate::renderer::pagination::PageItem],
+    paragraphs: &[Paragraph],
+    para_index: usize,
+    column_width_hu: i64,
+    dpi: f64,
+) -> Option<usize> {
+    use crate::model::control::Control;
+    use crate::renderer::pagination::PageItem;
+    let lane_count = items_before
+        .iter()
+        .rev()
+        .take_while(|item| matches!(item, PageItem::FullParagraph { .. }))
+        .count();
+    let PageItem::PartialTable {
+        para_index: host_index,
+        control_index,
+        is_continuation: false,
+        ..
+    } = items_before.get(items_before.len().checked_sub(lane_count + 1)?)?
+    else {
+        return None;
+    };
+    if para_index != *host_index + lane_count + 1 {
+        return None;
+    }
+    let host = paragraphs.get(*host_index)?;
+    let Control::Table(table) = host.controls.get(*control_index)? else {
+        return None;
+    };
+    let mut previous = host.line_segs.last()?.vertical_pos;
+    ((*host_index + 1)..=para_index)
+        .all(|index| {
+            paragraphs.get(index).is_some_and(|next| {
+                square_fragment_lane_successor(table, next, &mut previous, column_width_hu, dpi)
+            })
+        })
+        .then_some(*host_index)
+}
+
 /// [#9833] 이어진 어울림 표 조각만 놓인 단에서 다음 문단이 저장 새 쪽 원점(vpos 0)의
 /// 표 옆 차선으로 시작하는가. 참이면 조각은 흐름을 밀지 않는 띠이고, 그 문단은 단 위끝의
 /// 저장 원점에 놓인다(농업 직업교육 07362 63쪽 문단 207, sw 2606 / 표 폭 35402 / 단 39232).

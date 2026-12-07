@@ -214,3 +214,5 @@ issue9379/kaf_appendix.hwp	10
 issue9419/kaf_appendix_2020.hwpx	10
 # #9833 새 표본(32쪽): 18쪽 표 칸의 줄 사이 10.67px 가 글자 상자 높이 13.33px 보다 좁아 생긴 2.67px 겹침 5건. base 66fe7df61f 와 후보가 같고 18쪽 Native 99.47%로 한/글 2020 Print 와 일치한다.
 issue9833/employment_status_0254.hwp	5
+# #9833 새 표본(609쪽): 167쪽 표(구역 7 문단 976) 칸의 두 줄 사이 10.16px 가 글자 상자 높이 12.67px 보다 좁아 생긴 2.51px 겹침 3건(「한국식품마이스터고/(충남발효식품고)」). 한/글 2020 Print 도 같은 자리에서 두 줄이 맞닿아 찍히며 167쪽 raw Native 99.98%·fresh WASM 99.98%다. base eada9623a7 도 같은 칸의 3건이다.
+issue9833/agri_vocational_07362.hwp	3

@@ -151,6 +151,111 @@ fn pushed_host_tables_start_where_the_stored_ladder_places_their_outer_box() {
 }
 
 #[test]
+fn empty_host_line_below_a_paper_anchored_table_band_occupies_its_stored_line() {
+    // 1쪽 구역 0 문단 0 은 글자 없이 종이 기준 표만 담고, 빈 host 줄은 표 띠 아래에 저장돼 있다.
+    // 다음 문단 첫 줄 vpos = host vpos + 줄 높이 + 줄간격이므로 host 줄은 자기 줄을 점유한다.
+    // 이 걸음을 빠뜨리면 표지의 뒤 문단과 문단 5 의 TAC 표가 모두 위로 올라간다.
+    let core = load();
+    let paragraphs = &core.document().sections[0].paragraphs;
+    let host = &paragraphs[0].line_segs[0];
+    let host_end = host.vertical_pos + host.line_height + host.line_spacing;
+    assert!(
+        paragraphs[0].text.trim().is_empty() && !sole_table(&paragraphs[0]).common.treat_as_char
+    );
+    assert_eq!(
+        paragraphs[1].line_segs[0].vertical_pos, host_end,
+        "저장 사다리: 문단 1 첫 줄 = host 줄 끝"
+    );
+
+    let page = page(&core, 1);
+    let at = |para: usize, table: bool| {
+        page.nodes
+            .iter()
+            .find(|node| match &node.node_type {
+                RenderNodeType::TextLine(line) if !table => {
+                    line.section_index == Some(0)
+                        && line.para_index == Some(para)
+                        && line.line_index == Some(0)
+                }
+                RenderNodeType::Table(t) if table => {
+                    t.section_index == Some(0) && t.para_index == Some(para)
+                }
+                _ => false,
+            })
+            .unwrap_or_else(|| panic!("구역 0 문단 {para} 는 1쪽에 있어야 한다"))
+    };
+    let band = at(0, true);
+    let next = at(1, false);
+    assert!(
+        next.bbox.y >= band.bbox.y + band.bbox.height - 0.5,
+        "문단 1 첫 줄 {:.2} 은 표 띠 아래끝 {:.2} 아래에 있다",
+        next.bbox.y,
+        band.bbox.y + band.bbox.height
+    );
+    let expected = page.body_top + hwpunit_to_px(host_end, DPI);
+    assert!(
+        (next.bbox.y - expected).abs() <= 0.5,
+        "문단 1 첫 줄 위끝 {:.2} 은 본문 위끝 + host 줄 끝 {host_end}HU = {expected:.2} 이어야 한다",
+        next.bbox.y
+    );
+    // 같은 사다리가 문단 5 의 TAC 표까지 이어진다: 저장 vpos 차 + 표 바깥 위 여백.
+    let tac = sole_table(&paragraphs[5]);
+    assert!(tac.common.treat_as_char);
+    let ladder =
+        paragraphs[5].line_segs[0].vertical_pos - host_end + i32::from(tac.outer_margin_top);
+    let expected = next.bbox.y + hwpunit_to_px(ladder, DPI);
+    let tac_node = at(5, true);
+    assert!(
+        (tac_node.bbox.y - expected).abs() <= 0.5,
+        "문단 5 TAC 표 위끝 {:.2} 은 문단 1 첫 줄 + 저장 사다리 {ladder}HU = {expected:.2} 이어야 한다",
+        tac_node.bbox.y
+    );
+}
+
+#[test]
+fn lane_paragraphs_beside_an_opening_square_table_fragment_keep_their_stored_lines() {
+    // 문단 204 의 문단 기준 어울림(Square) 표는 62쪽 끝에서 나뉜다. 뒤 문단 205·206 의 저장 줄은
+    // 「단 폭 − 표 폭」 안쪽 차선(sw 1606·2606)에서 host 줄 뒤로 이어지고, 문단 207 은 vpos 0 으로
+    // 63쪽을 연다. 어울림 표는 흐름을 밀지 않으므로 205·206 은 첫 조각 옆 저장 줄에 놓인다.
+    // 조각 아래에서 이으면 두 줄이 본문 아래끝 밖으로 나간다.
+    let core = load();
+    let paragraphs = &core.document().sections[SECTION].paragraphs;
+    let table = sole_table(&paragraphs[204]);
+    assert!(!table.common.treat_as_char && paragraphs[207].line_segs[0].vertical_pos == 0);
+    // host 의 전폭 저장 줄(cs + sw)이 단 폭이다.
+    let host_line = &paragraphs[204].line_segs[0];
+    let lane = host_line.column_start + host_line.segment_width as i32 - table.common.width as i32;
+    for para in [205usize, 206] {
+        let line = &paragraphs[para].line_segs[0];
+        assert!(
+            line.segment_width as i32 <= lane
+                && line.vertical_pos > paragraphs[para - 1].line_segs.last().unwrap().vertical_pos,
+            "문단 {para}: 저장 줄은 host 줄 뒤로 이어지는 표 옆 차선이다"
+        );
+    }
+
+    let opening = page(&core, 62);
+    let fragment = opening
+        .table(204)
+        .expect("문단 204 표의 첫 조각은 62쪽에 있다");
+    let fragment_bottom = fragment.bbox.y + fragment.bbox.height;
+    for para in [205usize, 206] {
+        opening.assert_first_line_at_stored_vpos(&core, para);
+        let line = opening.first_line(para).unwrap();
+        assert!(
+            line.bbox.y < fragment_bottom,
+            "문단 {para} 첫 줄 {:.2} 은 첫 조각 아래끝 {fragment_bottom:.2} 위(조각 옆)에 있다",
+            line.bbox.y
+        );
+    }
+    assert!(
+        opening.first_line(207).is_none(),
+        "문단 207 은 63쪽 위끝에서 시작한다"
+    );
+    page(&core, 63).assert_first_line_at_stored_vpos(&core, 207);
+}
+
+#[test]
 fn captioned_tac_table_line_leaves_the_page_opening_paragraph_on_the_next_page() {
     // 문단 1309 의 캡션 붙은 TAC 표 줄(lh 54260 = 표 + 여백 + 캡션)은 209쪽을 혼자 소유하고,
     // vpos 0 으로 새 쪽을 여는 문단 1310 은 210쪽 본문 위끝에서 시작한다.
