@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -12,6 +13,7 @@ import 'mobile_document_chrome.dart';
 import 'mobile_documents.dart';
 import 'mobile_header_footer.dart';
 import 'mobile_markup.dart';
+import 'mobile_object_inspector.dart';
 import 'mobile_object_properties.dart';
 import 'mobile_recents.dart';
 import 'mobile_references.dart';
@@ -91,6 +93,8 @@ enum _ViewAction { fitWidth, fitPage, actualSize, readPage }
 
 enum _Activity { documentOperation, choosingPage, objectProperties }
 
+typedef _ObjectCell = ({int page, Map<String, Object?> position});
+
 enum _EditAction {
   undo,
   redo,
@@ -138,6 +142,10 @@ class _MobileEditor extends StatefulWidget {
 class _MobileEditorState extends State<_MobileEditor>
     with WidgetsBindingObserver {
   final _pages = NativePagedViewportController();
+  final _objectInspector = MobileObjectInspectorController();
+  NativeDocumentInfo? _objectInspectorSource;
+  ({NativeDocumentInfo source, MobilePicturePoint? point, _ObjectCell? cell})?
+  _queuedObjectInspector;
   NativeDocumentLifecycle? _lifecycle;
   NativeEditorController? _editor;
   StreamSubscription<NativeDocumentInfo>? _changes;
@@ -194,9 +202,16 @@ class _MobileEditorState extends State<_MobileEditor>
       }
     } finally {
       if (mounted) {
+        _objectInspectorSource = null;
+        _objectInspector.end();
         setState(() => _activity = null);
         _scheduleRecovery();
-        if (_activationPending) scheduleMicrotask(_fileAvailable);
+        if (_activationPending) {
+          _queuedObjectInspector = null;
+          scheduleMicrotask(_fileAvailable);
+        } else {
+          _openQueuedObjectInspector();
+        }
       }
     }
   }
@@ -217,6 +232,13 @@ class _MobileEditorState extends State<_MobileEditor>
       (int, int, bool)? controls;
       _changes = document.changes.listen((info) {
         if (!mounted) return;
+        final inspectorSource = _objectInspectorSource;
+        if (inspectorSource != null &&
+            (!_sameObjectSource(inspectorSource, info) ||
+                jsonEncode(inspectorSource.selection) !=
+                    jsonEncode(info.selection))) {
+          _objectInspector.invalidate();
+        }
         final next = (info.documentId, info.pageCount, info.isDirty);
         if (next != controls) {
           controls = next;
@@ -866,7 +888,12 @@ class _MobileEditorState extends State<_MobileEditor>
         if (document == null) return;
         await _settleInput();
         if (!mounted || !identical(_document, document)) return;
-        await exportMobileMarkup(context, document, widget.documents, _title ?? '문서');
+        await exportMobileMarkup(
+          context,
+          document,
+          widget.documents,
+          _title ?? '문서',
+        );
       case _FileAction.close:
         await _close();
         await _listRecoveries();
@@ -875,7 +902,7 @@ class _MobileEditorState extends State<_MobileEditor>
 
   Future<void> _editAction(
     _EditAction action, {
-    ({int page, Map<String, Object?> position})? cell,
+    _ObjectCell? cell,
     bool showHint = true,
   }) => _run(
     () async {
@@ -940,7 +967,9 @@ class _MobileEditorState extends State<_MobileEditor>
             case _EditAction.bookmark:
             case _EditAction.footnote:
               await insertMobileReference(
-                context, document, MobileReference.values.byName(action.name),
+                context,
+                document,
+                MobileReference.values.byName(action.name),
               );
             case _EditAction.header:
             case _EditAction.footer:
@@ -953,14 +982,23 @@ class _MobileEditorState extends State<_MobileEditor>
             case _EditAction.insertPicture:
               await insertMobilePicture(context, document, widget.documents);
             case _EditAction.resizeTable:
-              await editMobileTable(context, document, page: _currentPage);
+              await editMobileTable(
+                context,
+                document,
+                page: _currentPage,
+                inspector: _inspectorFor(beforeDialog),
+              );
             case _EditAction.resizePicture:
               final point = _currentObjectPoint(document.info);
               if (point == null) {
                 throw const FormatException('크기를 바꿀 그림을 먼저 눌러 주세요.');
               }
               await editMobilePicture(
-                context, document, point, documents: widget.documents,
+                context,
+                document,
+                point,
+                documents: widget.documents,
+                inspector: _inspectorFor(beforeDialog),
               );
             default:
               await insertMobileObject(
@@ -970,15 +1008,22 @@ class _MobileEditorState extends State<_MobileEditor>
                 connectPreview: widget.connect,
               );
           }
-          final inspected = action == _EditAction.resizePicture || action == _EditAction.resizeTable;
-          if (!inspected || beforeDialog == null || !_sameObjectSource(beforeDialog, document.info)) {
+          final inspected =
+              action == _EditAction.resizePicture ||
+              action == _EditAction.resizeTable;
+          if (!inspected ||
+              beforeDialog == null ||
+              !_sameObjectSource(beforeDialog, document.info)) {
             await _editor?.refresh();
           }
       }
     },
-    activity: action == _EditAction.objectProperties
-        ? _Activity.objectProperties
-        : _Activity.documentOperation,
+    activity: switch (action) {
+      _EditAction.objectProperties ||
+      _EditAction.resizePicture ||
+      _EditAction.resizeTable => _Activity.objectProperties,
+      _ => _Activity.documentOperation,
+    },
   );
 
   Future<void> _search() => _run(() async {
@@ -1175,6 +1220,8 @@ class _MobileEditorState extends State<_MobileEditor>
   }
 
   void _rememberPagePoint(int page, double x, double y) {
+    _queuedObjectInspector = null;
+    _objectInspector.invalidate();
     final info = _document?.info;
     if (info != null) {
       _lastPagePoint = (source: info, point: MobilePicturePoint(page, x, y));
@@ -1197,10 +1244,48 @@ class _MobileEditorState extends State<_MobileEditor>
         : null;
   }
 
-  Future<void> _inspectObject({
-    ({int page, Map<String, Object?> position})? cell,
-    bool showHint = true,
-  }) async {
+  MobileObjectInspectorController? _inspectorFor(NativeDocumentInfo? source) {
+    if (source == null || !MobileObjectInspectorViewport.prefersDock(context)) {
+      return null;
+    }
+    _objectInspectorSource = source;
+    _objectInspector.begin();
+    return _objectInspector;
+  }
+
+  void _openViewportObjectInspector({_ObjectCell? cell}) {
+    final source = _document?.info;
+    if (source != null && _busy && _objectInspectorSource != null) {
+      final point = cell == null ? _currentObjectPoint(source) : null;
+      if (point != null || cell != null) {
+        _queuedObjectInspector = (source: source, point: point, cell: cell);
+        _objectInspector.invalidate();
+      }
+      return;
+    }
+    unawaited(
+      _editAction(
+        _EditAction.objectProperties,
+        cell: cell,
+        showHint: cell != null,
+      ),
+    );
+  }
+
+  void _openQueuedObjectInspector() {
+    final queued = _queuedObjectInspector;
+    _queuedObjectInspector = null;
+    final info = _document?.info;
+    if (queued == null ||
+        !_sameObjectSource(queued.source, info) ||
+        (queued.point != null &&
+            !identical(queued.point, _currentObjectPoint(info)))) {
+      return;
+    }
+    _openViewportObjectInspector(cell: queued.cell);
+  }
+
+  Future<void> _inspectObject({_ObjectCell? cell, bool showHint = true}) async {
     final document = _document;
     final checkpoint = document?.info;
     if (document == null || checkpoint == null) return;
@@ -1210,6 +1295,7 @@ class _MobileEditorState extends State<_MobileEditor>
     var found = false;
     var focusedText = false;
     if (_sameObjectSource(checkpoint, document.info)) {
+      final inspector = _inspectorFor(checkpoint);
       if (cell != null) {
         await editMobileTableSelection(
           context,
@@ -1217,6 +1303,7 @@ class _MobileEditorState extends State<_MobileEditor>
           checkpoint,
           cell.page,
           cell.position,
+          inspector: inspector,
         );
         found = true;
       } else if (point != null) {
@@ -1226,9 +1313,12 @@ class _MobileEditorState extends State<_MobileEditor>
           point,
           checkpoint: checkpoint,
           documents: widget.documents,
+          inspector: inspector,
           onEditText: () async {
             final editor = _editor;
-            if (!mounted || !identical(_document, document) || editor == null) return;
+            if (!mounted || !identical(_document, document) || editor == null) {
+              return;
+            }
             await editor.focusTextInput();
             focusedText = true;
           },
@@ -1238,9 +1328,7 @@ class _MobileEditorState extends State<_MobileEditor>
     if (!found && mounted && showHint) {
       ScaffoldMessenger.of(context)
         ..removeCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('속성을 볼 개체나 표 셀을 눌러 주세요.')),
-        );
+        ..showSnackBar(const SnackBar(content: Text('속성을 볼 개체나 표 셀을 눌러 주세요.')));
     }
     if (!focusedText && !_sameObjectSource(checkpoint, document.info)) {
       await _editor?.refresh();
@@ -1275,10 +1363,14 @@ class _MobileEditorState extends State<_MobileEditor>
     }
   }
 
-  Widget _viewport(NativeDocument document, double maxHeight) {
+  Widget _viewport(
+    NativeDocument document,
+    double maxHeight, {
+    required bool inspectorPresenting,
+  }) {
     final documentId = document.info!.documentId;
     return IgnorePointer(
-      ignoring: _busy,
+      ignoring: _busy && !inspectorPresenting,
       child: Listener(
         onPointerDown: (_) {
           _keepChromeShown = false;
@@ -1305,18 +1397,13 @@ class _MobileEditorState extends State<_MobileEditor>
               supportsMobileObjectProperties(document.transport.capabilities)
               ? (page, x, y, _) {
                   _rememberPagePoint(page, x, y);
-                  unawaited(
-                    _editAction(_EditAction.objectProperties, showHint: false),
-                  );
+                  _openViewportObjectInspector();
                 }
               : null,
           onTableSelectionProperties:
               document.transport.capabilities['tableObjectProperties'] == true
-              ? (page, position) => unawaited(
-                  _editAction(
-                    _EditAction.objectProperties,
-                    cell: (page: page, position: position),
-                  ),
+              ? (page, position) => _openViewportObjectInspector(
+                  cell: (page: page, position: position),
                 )
               : null,
           readClipboard: widget.documents.readClipboard,
@@ -1563,7 +1650,13 @@ class _MobileEditorState extends State<_MobileEditor>
     return PopScope(
       canPop: info == null && !_busy,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && editing) unawaited(_fileAction(_FileAction.close));
+        if (popped) return;
+        if (_objectInspector.isPresenting) {
+          _queuedObjectInspector = null;
+          _objectInspector.invalidate();
+        } else if (editing) {
+          unawaited(_fileAction(_FileAction.close));
+        }
       },
       child: Scaffold(
         appBar: info == null ? appBar : null,
@@ -1666,7 +1759,14 @@ class _MobileEditorState extends State<_MobileEditor>
                       active: hidden,
                     ),
                     onShow: _showChrome,
-                    viewport: (height) => _viewport(document!, height),
+                    viewport: (height) => MobileObjectInspectorViewport(
+                      inspector: _objectInspector,
+                      viewport: (inspectorPresenting) => _viewport(
+                        document!,
+                        height,
+                        inspectorPresenting: inspectorPresenting,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -1681,6 +1781,7 @@ class _MobileEditorState extends State<_MobileEditor>
     WidgetsBinding.instance.removeObserver(this);
     widget.documents.watchOpenRequests(null);
     _recoveryTimer?.cancel();
+    _objectInspector.dispose();
     unawaited(_changes?.cancel());
     final lifecycle = _lifecycle;
     if (lifecycle != null) {

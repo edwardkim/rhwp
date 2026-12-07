@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'mobile_object_inspector.dart';
+
 const _choices = <String, Map<String, String>>{
   'horzRelTo': {'Paper': '종이', 'Page': '쪽', 'Column': '단', 'Para': '문단'},
   'vertRelTo': {'Paper': '종이', 'Page': '쪽', 'Para': '문단'},
@@ -56,19 +58,23 @@ Future<Map<String, Object?>?> editMobileObjectLayout(
   String? caption,
   required int offsetLimit,
   bool preserveImportedOffsets = false,
+  MobileObjectInspectorController? inspector,
 }) {
   final original = placement == null
       ? null
       : readMobileObjectPlacement(placement);
   if (original == null && caption == null) return Future.value(null);
-  return showDialog<Map<String, Object?>>(
-    context: context,
-    builder: (_) => _ObjectLayout(
+  return presentMobileObjectForm<Map<String, Object?>>(
+    context,
+    inspector: inspector,
+    builder: (context, close, side) => _ObjectLayout(
       title: title,
       original: original,
       caption: caption,
       offsetLimit: offsetLimit,
       preserveImportedOffsets: preserveImportedOffsets,
+      close: close,
+      side: side,
     ),
   );
 }
@@ -80,12 +86,16 @@ class _ObjectLayout extends StatefulWidget {
     required this.caption,
     required this.offsetLimit,
     required this.preserveImportedOffsets,
+    required this.close,
+    required this.side,
   });
   final String title;
   final Map<String, Object?>? original;
   final String? caption;
   final int offsetLimit;
   final bool preserveImportedOffsets;
+  final MobileObjectFormClose<Map<String, Object?>> close;
+  final bool side;
 
   @override
   State<_ObjectLayout> createState() => _ObjectLayoutState();
@@ -112,7 +122,8 @@ class _ObjectLayoutState extends State<_ObjectLayout> {
 
   String? _validateOffset(String key, String? text) {
     final value = double.tryParse(text?.trim().replaceAll(',', '.') ?? '');
-    if (widget.preserveImportedOffsets && value == double.parse(_display(key))) {
+    if (widget.preserveImportedOffsets &&
+        value == double.parse(_display(key))) {
       return null;
     }
     if (value == null ||
@@ -146,7 +157,7 @@ class _ObjectLayoutState extends State<_ObjectLayout> {
     if (widget.caption != null && _caption.text != widget.caption) {
       result['captionText'] = _caption.text;
     }
-    Navigator.pop(context, result.isEmpty ? null : result);
+    widget.close(result.isEmpty ? null : result);
   }
 
   Widget _choice(String key, String label) => DropdownButtonFormField<String>(
@@ -175,9 +186,9 @@ class _ObjectLayoutState extends State<_ObjectLayout> {
   );
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => MobileObjectForm(
+    side: widget.side,
     title: Text(widget.title),
-    scrollable: true,
     content: SizedBox(
       width: 400,
       child: Form(
@@ -226,11 +237,9 @@ class _ObjectLayoutState extends State<_ObjectLayout> {
         ),
       ),
     ),
+    onClose: widget.close,
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('취소'),
-      ),
+      TextButton(onPressed: widget.close, child: const Text('취소')),
       FilledButton(onPressed: _apply, child: const Text('적용')),
     ],
   );

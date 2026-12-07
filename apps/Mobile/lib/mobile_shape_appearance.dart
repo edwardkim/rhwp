@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'mobile_object_inspector.dart';
+
 const _lineNames = [
   '없음',
   '실선',
@@ -104,13 +106,17 @@ Future<Map<String, Object?>?> editMobileShapeAppearance(
   required bool allowFillRemoval,
   bool allowAdvancedFill = false,
   bool allowGradientCreation = false,
-}) => showDialog<Map<String, Object?>>(
-  context: context,
-  builder: (_) => _ShapeAppearance(
+  MobileObjectInspectorController? inspector,
+}) => presentMobileObjectForm<Map<String, Object?>>(
+  context,
+  inspector: inspector,
+  builder: (context, close, side) => _ShapeAppearance(
     properties,
     allowFillRemoval,
     allowAdvancedFill,
     allowGradientCreation,
+    close: close,
+    side: side,
   ),
 );
 
@@ -129,12 +135,16 @@ class _ShapeAppearance extends StatefulWidget {
     this.properties,
     this.allowFillRemoval,
     this.allowAdvancedFill,
-    this.allowGradientCreation,
-  );
+    this.allowGradientCreation, {
+    required this.close,
+    required this.side,
+  });
   final Map properties;
   final bool allowFillRemoval;
   final bool allowAdvancedFill;
   final bool allowGradientCreation;
+  final MobileObjectFormClose<Map<String, Object?>> close;
+  final bool side;
 
   @override
   State<_ShapeAppearance> createState() => _ShapeAppearanceState();
@@ -230,7 +240,7 @@ class _ShapeAppearanceState extends State<_ShapeAppearance> {
         if (_mode != _originalFill || value != fallback) patch[key] = value;
       }
     }
-    Navigator.pop(context, patch.isEmpty ? null : patch);
+    widget.close(patch.isEmpty ? null : patch);
   }
 
   Object _initialFillValue(String key) {
@@ -306,9 +316,9 @@ class _ShapeAppearanceState extends State<_ShapeAppearance> {
       );
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => MobileObjectForm(
+    side: widget.side,
     title: const Text('도형 선과 채우기'),
-    scrollable: true,
     content: SizedBox(
       width: 400,
       child: Form(
@@ -393,11 +403,9 @@ class _ShapeAppearanceState extends State<_ShapeAppearance> {
         ),
       ),
     ),
+    onClose: widget.close,
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('취소'),
-      ),
+      TextButton(onPressed: widget.close, child: const Text('취소')),
       FilledButton(onPressed: _apply, child: const Text('적용')),
     ],
   );

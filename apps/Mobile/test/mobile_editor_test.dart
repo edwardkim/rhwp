@@ -161,6 +161,9 @@ Finder get _phoneEditMenu => find
     )
     .hitTestable();
 
+Finder get _objectInspector =>
+    find.byKey(const ValueKey<String>('mobileObjectInspector'));
+
 Future<void> _openPhoneObjectProperties(WidgetTester tester) async {
   await _pumpUntil(tester, () => _phoneEditMenu.evaluate().isNotEmpty);
   await tester.tap(_phoneEditMenu);
@@ -308,6 +311,8 @@ void main() {
             tester,
             () => find.text('그림 속성').evaluate().isNotEmpty,
           );
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(_objectInspector, findsNothing);
           expect(
             find.textContaining(
               props['treatAsChar'] == true ? '글자처럼 취급' : '떠 있는 그림',
@@ -383,18 +388,42 @@ void main() {
     skip: _requiresNative,
   );
 
-  testWidgets(
-    'tablet object properties open the tapped table cell from the editing toolbar',
-    (tester) async {
-      await _withObjectApp(
-        tester,
-        picture: false,
-        exercise: (doc, position) async {
+  testWidgets('tablet table properties and resize stay beside the document', (
+    tester,
+  ) async {
+    await _withObjectApp(
+      tester,
+      picture: false,
+      exercise: (doc, position) async {
+        final editor = find.byType(NativeEditorView);
+        final toolbar = find.byType(MobileTabletToolbar);
+        Finder inInspector(Finder matching) =>
+            find.descendant(of: _objectInspector, matching: matching);
+
+        void expectInlineInspector() {
+          expect(_objectInspector, findsOneWidget);
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(find.byType(SimpleDialog), findsNothing);
+          expect(editor, findsOneWidget);
+          expect(tester.widget<NativeEditorView>(editor).document, same(doc));
+          final canvas = tester.getRect(editor);
+          final inspector = tester.getRect(_objectInspector);
+          expect(canvas.width, greaterThan(0));
+          expect(inspector.width, greaterThan(0));
+          expect(canvas.right, lessThanOrEqualTo(inspector.left + 1));
+        }
+
+        Future<void> openTableProperties() async {
           final caret = await _documentResult(
             tester,
             doc.request('caretRect', {'position': position}),
           );
-          final editor = find.byType(NativeEditorView);
+          await _pumpUntil(
+            tester,
+            () =>
+                tester.widget<NativeEditorView>(editor).pageViewports?[0] !=
+                null,
+          );
           final page = tester
               .widget<NativeEditorView>(editor)
               .pageViewports![0]!;
@@ -402,7 +431,6 @@ void main() {
             tester.getTopLeft(editor) +
                 page.caret(caret['caret'] as Map).center,
           );
-          final toolbar = find.byType(MobileTabletToolbar);
           await tester.tap(
             find.descendant(of: toolbar, matching: find.text('편집')),
           );
@@ -412,35 +440,82 @@ void main() {
           await tester.tap(command);
           await _pumpUntil(
             tester,
-            () => find.text('표 속성').evaluate().isNotEmpty,
+            () => inInspector(find.text('표 속성')).evaluate().isNotEmpty,
           );
-          expect(find.textContaining('2행 × 2열'), findsOneWidget);
-          await tester.tap(find.text('셀 간격, 여백 및 쪽 나눔'));
-          await _pumpObjectMenu(tester);
-          await tester.enterText(
-            find.widgetWithText(TextFormField, '셀 간격 (mm)'),
-            '1.25',
-          );
-          final before = doc.info!.revision;
-          await tester.tap(find.text('적용'));
-          await _pumpUntil(tester, () => doc.info!.revision > before);
-          final spacing = await _documentResult(tester, () async {
-            final saved = await doc.prepareSave('hwpx');
-            await doc.cancelSave(saved);
-            await doc.openBytes(saved.bytes);
-            final reply = await doc.request('tableObject', {
-              'page': 0,
-              'position': position,
-            });
-            return ((reply['table'] as Map)['properties']
-                as Map)['cellSpacing'];
-          }());
-          expect(spacing, (1.25 * 7200 / 25.4).round());
-        },
-      );
-    },
-    skip: _requiresNative,
-  );
+          expectInlineInspector();
+        }
+
+        await openTableProperties();
+        expect(inInspector(find.textContaining('2행 × 2열')), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await _pumpUntil(tester, () => _objectInspector.evaluate().isEmpty);
+        expect(tester.widget<NativeEditorView>(editor).document, same(doc));
+
+        await openTableProperties();
+        final resize = inInspector(find.text('표 크기 조절'));
+        await tester.ensureVisible(resize);
+        await tester.tap(resize);
+        final width = inInspector(
+          find.widgetWithText(TextFormField, '너비 (mm)'),
+        );
+        await _pumpUntil(tester, () => width.evaluate().isNotEmpty);
+        expectInlineInspector();
+        expect(
+          inInspector(find.widgetWithText(TextFormField, '높이 (mm)')),
+          findsOneWidget,
+        );
+        final beforeClose = doc.info!.revision;
+        await tester.enterText(width, '25');
+        await tester.tap(inInspector(find.byTooltip('속성 패널 닫기')));
+        await _pumpUntil(tester, () => _objectInspector.evaluate().isEmpty);
+        expect(editor, findsOneWidget);
+        expect(doc.info!.revision, beforeClose);
+
+        await openTableProperties();
+        final textCaret = await _documentResult(tester, () async {
+          final page = await doc.request('pageSetup', {'page': 0});
+          final start = (page['pageSetup'] as Map)['startPosition'];
+          return (await doc.request('caretRect', {'position': start}))['caret']
+              as Map;
+        }());
+        final dockedPage = tester
+            .widget<NativeEditorView>(editor)
+            .pageViewports![0]!;
+        await tester.tapAt(
+          tester.getTopLeft(editor) + dockedPage.caret(textCaret).center,
+        );
+        await _pumpUntil(tester, () => _objectInspector.evaluate().isEmpty);
+        expect(doc.info!.revision, beforeClose);
+
+        await openTableProperties();
+        final spacingOption = inInspector(find.text('셀 간격, 여백 및 쪽 나눔'));
+        await tester.ensureVisible(spacingOption);
+        await tester.tap(spacingOption);
+        final spacingField = inInspector(
+          find.widgetWithText(TextFormField, '셀 간격 (mm)'),
+        );
+        await _pumpUntil(tester, () => spacingField.evaluate().isNotEmpty);
+        expectInlineInspector();
+        await tester.enterText(spacingField, '1.25');
+        final before = doc.info!.revision;
+        final apply = inInspector(find.text('적용'));
+        await tester.ensureVisible(apply);
+        await tester.tap(apply);
+        await _pumpUntil(tester, () => doc.info!.revision > before);
+        final spacing = await _documentResult(tester, () async {
+          final saved = await doc.prepareSave('hwpx');
+          await doc.cancelSave(saved);
+          await doc.openBytes(saved.bytes);
+          final reply = await doc.request('tableObject', {
+            'page': 0,
+            'position': position,
+          });
+          return ((reply['table'] as Map)['properties'] as Map)['cellSpacing'];
+        }());
+        expect(spacing, (1.25 * 7200 / 25.4).round());
+      },
+    );
+  }, skip: _requiresNative);
   testWidgets('home title and document actions stay centered after resize', (
     tester,
   ) async {

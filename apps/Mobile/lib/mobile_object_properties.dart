@@ -7,6 +7,7 @@ import 'package:rhwp_native_reference/rhwp_native.dart';
 import 'mobile_cell_formatting.dart';
 import 'mobile_documents.dart';
 import 'mobile_equation_dialog.dart';
+import 'mobile_object_inspector.dart';
 import 'mobile_object_layout.dart';
 import 'mobile_shape_appearance.dart';
 
@@ -62,6 +63,7 @@ Future<void> editMobileTable(
   BuildContext context,
   NativeDocument document, {
   required int page,
+  MobileObjectInspectorController? inspector,
 }) async {
   final checkpoint = await document.refreshInfo();
   final focus = checkpoint.selection?['focus'];
@@ -69,7 +71,14 @@ Future<void> editMobileTable(
     throw const FormatException('속성을 볼 표의 셀에 커서를 놓아 주세요.');
   }
   if (!context.mounted) return;
-  await _tableAtPosition(context, document, checkpoint, page, focus as Map);
+  await _tableAtPosition(
+    context,
+    document,
+    checkpoint,
+    page,
+    focus as Map,
+    inspector: inspector,
+  );
 }
 
 bool _topLevelCell(Object? position) =>
@@ -84,6 +93,7 @@ Future<bool> _tableAtPosition(
   int page,
   Map position, {
   MobilePicturePoint? point,
+  MobileObjectInspectorController? inspector,
 }) async {
   final reply = await document.request('tableObject', {
     'page': page,
@@ -114,6 +124,7 @@ Future<bool> _tableAtPosition(
   final edit = await _tableProperties(
     context,
     properties,
+    inspector: inspector,
     dimensions: '${table['rowCount']}행 × ${table['columnCount']}열',
     onCells: document.supportsCellRangeFormatting
         ? () => editMobileCellBlock(
@@ -152,10 +163,7 @@ Future<bool> _tableAtPosition(
   await document.request('executeCommand', {
     'command': {
       'command': edit.command,
-      if (deleting)
-        'position': position
-      else
-        'table': table['address'],
+      if (deleting) 'position': position else 'table': table['address'],
       ...edit.fields,
     },
   }, checkpoint);
@@ -167,10 +175,18 @@ Future<void> editMobileTableSelection(
   NativeDocument document,
   NativeDocumentInfo checkpoint,
   int page,
-  Map<String, Object?> position,
-) async {
+  Map<String, Object?> position, {
+  MobileObjectInspectorController? inspector,
+}) async {
   if (_topLevelCell(position)) {
-    await _tableAtPosition(context, document, checkpoint, page, position);
+    await _tableAtPosition(
+      context,
+      document,
+      checkpoint,
+      page,
+      position,
+      inspector: inspector,
+    );
   }
 }
 
@@ -180,6 +196,7 @@ Future<bool> editMobileObjectAt(
   MobilePicturePoint point, {
   required NativeDocumentInfo checkpoint,
   MobileDocuments documents = const MobileDocuments(),
+  MobileObjectInspectorController? inspector,
   Future<void> Function()? onEditText,
 }) async {
   final capabilities = document.transport.capabilities;
@@ -198,7 +215,14 @@ Future<bool> editMobileObjectAt(
           object['properties'] is! Map) {
         throw const FormatException('개체 속성을 읽을 수 없습니다.');
       }
-      await _editDrawingObject(context, document, checkpoint, object, onEditText);
+      await _editDrawingObject(
+        context,
+        document,
+        checkpoint,
+        object,
+        onEditText,
+        inspector: inspector,
+      );
       return true;
     }
   }
@@ -212,6 +236,7 @@ Future<bool> editMobileObjectAt(
         documents,
         checkpoint,
         picture,
+        inspector: inspector,
       );
       return true;
     }
@@ -238,6 +263,7 @@ Future<bool> editMobileObjectAt(
     point.page,
     position as Map,
     point: point,
+    inspector: inspector,
   );
 }
 
@@ -246,13 +272,21 @@ Future<void> editMobilePicture(
   NativeDocument document,
   MobilePicturePoint point, {
   MobileDocuments documents = const MobileDocuments(),
+  MobileObjectInspectorController? inspector,
 }) async {
   final checkpoint = await document.refreshInfo();
   final drawn = await _drawingAt(document, checkpoint, point);
   final picture = await _pictureAt(document, checkpoint, point, drawn);
   if (picture == null) throw const FormatException('속성을 볼 그림을 눌러 주세요.');
   if (!context.mounted) return;
-  await _pictureProperties(context, document, documents, checkpoint, picture);
+  await _pictureProperties(
+    context,
+    document,
+    documents,
+    checkpoint,
+    picture,
+    inspector: inspector,
+  );
 }
 
 Future<Map<String, Object?>?> _drawingAt(
@@ -365,8 +399,9 @@ Future<void> _pictureProperties(
   NativeDocument document,
   MobileDocuments documents,
   NativeDocumentInfo checkpoint,
-  Map picture,
-) async {
+  Map picture, {
+  MobileObjectInspectorController? inspector,
+}) async {
   final properties = picture['properties'] as Map;
   final originalWidth = _value(properties, 'originalWidth');
   final originalHeight = _value(properties, 'originalHeight');
@@ -400,6 +435,7 @@ Future<void> _pictureProperties(
   if (!context.mounted) return;
   final size = await _objectSize(
     context,
+    inspector: inspector,
     title: '그림 속성',
     detail: [
       '원본 ${_mm(originalWidth)} × ${_mm(originalHeight)} mm',
@@ -414,12 +450,12 @@ Future<void> _pictureProperties(
     maximum: maxDimension is int ? maxDimension : 0,
     editable: canEdit && canResize,
     allowAspectLock: width > 0 && height > 0,
-    extraControls: (dialog) => [
+    extraControls: (close) => [
       if (canEdit && canUpdateLayout)
         TextButton(
           onPressed: () {
             action = _PictureAction.layout;
-            Navigator.pop(dialog);
+            close();
           },
           child: const Text('배치와 캡션'),
         ),
@@ -427,7 +463,7 @@ Future<void> _pictureProperties(
         TextButton(
           onPressed: () {
             action = _PictureAction.transform;
-            Navigator.pop(dialog);
+            close();
           },
           child: const Text('회전·반전·자르기'),
         ),
@@ -437,7 +473,7 @@ Future<void> _pictureProperties(
           label: const Text('원본 그림 내보내기'),
           onPressed: () {
             action = _PictureAction.export;
-            Navigator.pop(dialog);
+            close();
           },
         ),
       if (canEdit && canDelete)
@@ -446,13 +482,14 @@ Future<void> _pictureProperties(
           label: const Text('그림 삭제'),
           onPressed: () {
             action = _PictureAction.delete;
-            Navigator.pop(dialog);
+            close();
           },
         ),
     ],
   );
-  if (!context.mounted) return;
+  if (!context.mounted || inspector?.isValid == false) return;
   if (action == _PictureAction.export) {
+    inspector?.end();
     final original = await document.exportPictureOriginal(address, checkpoint);
     if (!context.mounted) return;
     final number = (address['control'] as int) + 1;
@@ -465,6 +502,7 @@ Future<void> _pictureProperties(
     if (action == _PictureAction.layout) {
       change = await editMobileObjectLayout(
         context,
+        inspector: inspector,
         title: '그림 배치와 캡션',
         placement: layout is Map ? Map<String, Object?>.from(layout) : null,
         caption: caption is Map && caption['text'] is String
@@ -478,6 +516,7 @@ Future<void> _pictureProperties(
       final updated = await _editPictureTransform(
         context,
         transform,
+        inspector: inspector,
         canRotate: picture['canResize'] == true,
       );
       change = updated == null ? null : {'transform': updated};
@@ -552,6 +591,7 @@ Future<Map<String, Object?>?> _editPictureTransform(
   BuildContext context,
   _PictureTransform picture, {
   required bool canRotate,
+  MobileObjectInspectorController? inspector,
 }) {
   final form = GlobalKey<FormState>();
   final values = picture.values;
@@ -559,9 +599,10 @@ Future<Map<String, Object?>?> _editPictureTransform(
   final rotation = values['rotationAngle'] as int;
   final canCrop = picture.width > 0 && picture.height > 0;
   String? cropError;
-  return showDialog(
-    context: context,
-    builder: (context) => StatefulBuilder(
+  return presentMobileObjectForm<Map<String, Object?>>(
+    context,
+    inspector: inspector,
+    builder: (context, close, side) => StatefulBuilder(
       builder: (context, setDialogState) {
         TextFormField crop(String key, String label) {
           final horizontal = key == 'cropLeft' || key == 'cropRight';
@@ -579,9 +620,11 @@ Future<Map<String, Object?>?> _editPictureTransform(
           );
         }
 
-        return AlertDialog(
+        return MobileObjectForm(
+          side: side,
           title: const Text('그림 회전·반전·자르기'),
-          scrollable: true,
+          dialogScrollsTitle: true,
+          onClose: close,
           content: Form(
             key: form,
             child: Column(
@@ -623,10 +666,7 @@ Future<Map<String, Object?>?> _editPictureTransform(
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('취소'),
-            ),
+            TextButton(onPressed: close, child: const Text('취소')),
             FilledButton(
               onPressed: () {
                 if (!form.currentState!.validate()) return;
@@ -643,7 +683,7 @@ Future<Map<String, Object?>?> _editPictureTransform(
                   setDialogState(() => cropError = '자른 뒤에도 그림이 남도록 값을 줄여 주세요.');
                   return;
                 }
-                Navigator.pop(context, mapEquals(draft, values) ? null : draft);
+                close(mapEquals(draft, values) ? null : draft);
               },
               child: const Text('적용'),
             ),
@@ -690,8 +730,9 @@ Future<void> _editDrawingObject(
   NativeDocument document,
   NativeDocumentInfo checkpoint,
   Map object,
-  Future<void> Function()? onEditText,
-) async {
+  Future<void> Function()? onEditText, {
+  MobileObjectInspectorController? inspector,
+}) async {
   final kind = object['kind'];
   final props = object['properties'] as Map;
   final editable = object['editable'] == true;
@@ -749,9 +790,13 @@ Future<void> _editDrawingObject(
     final placement = editable && caps['shapeObjectProperties'] == true
         ? readMobileObjectPlacement(props)
         : null;
-    final canEditText = editable && caps['shapeTextEditing'] == true && object['canEditText'] == true;
+    final canEditText =
+        editable &&
+        caps['shapeTextEditing'] == true &&
+        object['canEditText'] == true;
     final size = await _objectSize(
       context,
+      inspector: inspector,
       title: '도형 속성',
       detail: editable ? label : '$label · 읽기 전용',
       width: width,
@@ -760,12 +805,12 @@ Future<void> _editDrawingObject(
       maximum: caps['maxShapeSize'] as int? ?? 0,
       editable: editable && props['sizeProtect'] != true,
       allowAspectLock: width > 0 && height > 0,
-      extraControls: (dialog) => [
+      extraControls: (close) => [
         if (editable && mobileShapeAppearanceAvailable(props))
           TextButton(
             onPressed: () {
               editAppearance = true;
-              Navigator.pop(dialog);
+              close();
             },
             child: const Text('선과 채우기'),
           ),
@@ -773,7 +818,7 @@ Future<void> _editDrawingObject(
           TextButton(
             onPressed: () {
               editPlacement = true;
-              Navigator.pop(dialog);
+              close();
             },
             child: const Text('도형 배치'),
           ),
@@ -781,14 +826,15 @@ Future<void> _editDrawingObject(
           TextButton(
             onPressed: () {
               editText = true;
-              Navigator.pop(dialog);
+              close();
             },
             child: const Text('글상자 편집'),
           ),
       ],
     );
-    if (!context.mounted) return;
+    if (!context.mounted || inspector?.isValid == false) return;
     if (editText) {
+      inspector?.end();
       final address = object['address'] as Map;
       await _beginObjectEdit(document, checkpoint, address);
       await document.request('executeCommand', {
@@ -800,6 +846,7 @@ Future<void> _editDrawingObject(
     if (editPlacement) {
       final next = await editMobileObjectLayout(
         context,
+        inspector: inspector,
         title: '도형 배치',
         placement: placement,
         offsetLimit: 200000,
@@ -808,14 +855,15 @@ Future<void> _editDrawingObject(
       changes = (next?['placement'] as Map?)?.cast<String, Object?>();
     } else {
       changes = editAppearance
-        ? await editMobileShapeAppearance(
-            context,
-            props,
-            allowFillRemoval: caps['shapeFillRemoval'] == true,
-            allowAdvancedFill: caps['shapeObjectProperties'] == true,
-            allowGradientCreation: caps['shapeGradientFillCreation'] == true,
-          )
-        : size;
+          ? await editMobileShapeAppearance(
+              context,
+              props,
+              inspector: inspector,
+              allowFillRemoval: caps['shapeFillRemoval'] == true,
+              allowAdvancedFill: caps['shapeObjectProperties'] == true,
+              allowGradientCreation: caps['shapeGradientFillCreation'] == true,
+            )
+          : size;
     }
   } else {
     throw const FormatException('지원되는 도형이나 수식을 선택해 주세요.');
@@ -890,6 +938,7 @@ enum _TableAction { properties, cells, grid, resize, delete }
 Future<_TableEdit?> _tableProperties(
   BuildContext context,
   Map<String, Object?> current, {
+  MobileObjectInspectorController? inspector,
   required String dimensions,
   required Future<void> Function()? onCells,
   required Future<void> Function()? onGrid,
@@ -899,48 +948,61 @@ Future<_TableEdit?> _tableProperties(
 }) async {
   final width = _value(current, 'tableWidth');
   final height = _value(current, 'tableHeight');
-  final choice = await showDialog<_TableAction>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: const Text('표 속성'),
-      children: [
+  final choice = await presentMobileObjectForm<_TableAction>(
+    context,
+    inspector: inspector,
+    builder: (context, close, side) {
+      const title = Text('표 속성');
+      final options = [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Text('$dimensions · ${_mm(width)} × ${_mm(height)} mm'),
         ),
         SimpleDialogOption(
-          onPressed: () => Navigator.pop(context, _TableAction.properties),
+          onPressed: () => close(_TableAction.properties),
           child: const Text('셀 간격, 여백 및 쪽 나눔'),
         ),
         if (onCells != null)
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, _TableAction.cells),
+            onPressed: () => close(_TableAction.cells),
             child: const Text('셀 테두리와 배경'),
           ),
         if (onGrid != null)
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, _TableAction.grid),
+            onPressed: () => close(_TableAction.grid),
             child: const Text('표 구조 편집'),
           ),
         if (canResize)
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, _TableAction.resize),
+            onPressed: () => close(_TableAction.resize),
             child: const Text('표 크기 조절'),
           ),
         if (canDelete)
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, _TableAction.delete),
+            onPressed: () => close(_TableAction.delete),
             child: const Text('표 삭제'),
           ),
-      ],
-    ),
+      ];
+      if (!side) return SimpleDialog(title: title, children: options);
+      return MobileObjectForm(
+        side: side,
+        title: title,
+        onClose: close,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: options,
+        ),
+      );
+    },
   );
   if (choice == null || !context.mounted) return null;
   if (choice == _TableAction.cells) {
+    inspector?.end();
     await onCells!();
     return null;
   }
   if (choice == _TableAction.grid) {
+    inspector?.end();
     await onGrid!();
     return null;
   }
@@ -950,6 +1012,7 @@ Future<_TableEdit?> _tableProperties(
   if (choice == _TableAction.resize) {
     final size = await _objectSize(
       context,
+      inspector: inspector,
       title: '표 크기 조절',
       detail: dimensions,
       width: width,
@@ -978,82 +1041,78 @@ Future<_TableEdit?> _tableProperties(
   var pageBreak = originalPageBreak;
   var repeatHeader = current['repeatHeader'] == true;
   const splits = ['나누지 않음', '셀 단위로 나눔', '글줄 단위로 나눔'];
-  final result = await showDialog<Map<String, Object?>>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setDialogState) => AlertDialog(
+  final result = await presentMobileObjectForm<Map<String, Object?>>(
+    context,
+    inspector: inspector,
+    builder: (context, close, side) => StatefulBuilder(
+      builder: (context, setDialogState) => MobileObjectForm(
+        side: side,
         title: const Text('셀 간격, 여백 및 쪽 나눔'),
-        content: SingleChildScrollView(
-          child: Form(
-            key: form,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<int>(
-                  initialValue: pageBreak >= 0 && pageBreak < splits.length
-                      ? pageBreak
-                      : null,
-                  decoration: const InputDecoration(labelText: '쪽 경계에서'),
-                  items: [
-                    for (final (index, label) in splits.indexed)
-                      DropdownMenuItem(value: index, child: Text(label)),
-                  ],
-                  onChanged: !editable
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setDialogState(() => pageBreak = value);
-                          }
-                        },
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('제목 줄 반복'),
-                  value: repeatHeader,
-                  onChanged: !editable
-                      ? null
-                      : (value) => setDialogState(() => repeatHeader = value),
-                ),
-                for (final entry in fields.entries)
-                  TextFormField(
-                    initialValue: _mm(margins[entry.key]!),
-                    readOnly: !editable,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: '${entry.value} (mm)',
-                    ),
-                    validator: (text) =>
-                        _units(
-                              text,
-                              margins[entry.key]!,
-                              0,
-                              _maximumTableMargin,
-                            ) ==
-                            null
-                        ? '0 이상 ${_mm(_maximumTableMargin)} 이하로 입력하세요.'
-                        : null,
-                    onSaved: (text) {
-                      final original = margins[entry.key]!;
-                      final units = _units(
-                        text,
-                        original,
-                        0,
-                        _maximumTableMargin,
-                      )!;
-                      if (units != original) changes[entry.key] = units;
-                    },
+        onClose: close,
+        content: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<int>(
+                initialValue: pageBreak >= 0 && pageBreak < splits.length
+                    ? pageBreak
+                    : null,
+                decoration: const InputDecoration(labelText: '쪽 경계에서'),
+                items: [
+                  for (final (index, label) in splits.indexed)
+                    DropdownMenuItem(value: index, child: Text(label)),
+                ],
+                onChanged: !editable
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setDialogState(() => pageBreak = value);
+                        }
+                      },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('제목 줄 반복'),
+                value: repeatHeader,
+                onChanged: !editable
+                    ? null
+                    : (value) => setDialogState(() => repeatHeader = value),
+              ),
+              for (final entry in fields.entries)
+                TextFormField(
+                  initialValue: _mm(margins[entry.key]!),
+                  readOnly: !editable,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-              ],
-            ),
+                  decoration: InputDecoration(labelText: '${entry.value} (mm)'),
+                  validator: (text) =>
+                      _units(
+                            text,
+                            margins[entry.key]!,
+                            0,
+                            _maximumTableMargin,
+                          ) ==
+                          null
+                      ? '0 이상 ${_mm(_maximumTableMargin)} 이하로 입력하세요.'
+                      : null,
+                  onSaved: (text) {
+                    final original = margins[entry.key]!;
+                    final units = _units(
+                      text,
+                      original,
+                      0,
+                      _maximumTableMargin,
+                    )!;
+                    if (units != original) changes[entry.key] = units;
+                  },
+                ),
+            ],
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(editable ? '취소' : '닫기'),
-          ),
+          TextButton(onPressed: close, child: Text(editable ? '취소' : '닫기')),
           if (editable)
             FilledButton(
               onPressed: () {
@@ -1065,7 +1124,7 @@ Future<_TableEdit?> _tableProperties(
                 if (repeatHeader != current['repeatHeader']) {
                   changes['repeatHeader'] = repeatHeader;
                 }
-                Navigator.pop(context, changes);
+                close(changes);
               },
               child: const Text('적용'),
             ),
@@ -1079,6 +1138,7 @@ Future<_TableEdit?> _tableProperties(
 
 Future<Map<String, Object?>?> _objectSize(
   BuildContext context, {
+  MobileObjectInspectorController? inspector,
   required String title,
   required String detail,
   required int width,
@@ -1087,7 +1147,8 @@ Future<Map<String, Object?>?> _objectSize(
   int minimum = 1,
   required bool editable,
   bool allowAspectLock = false,
-  List<Widget> Function(BuildContext)? extraControls,
+  List<Widget> Function(MobileObjectFormClose<Map<String, Object?>>)?
+  extraControls,
   ({int width, int height})? originalSize,
 }) async {
   final widthField = TextEditingController(text: _mm(width));
@@ -1103,56 +1164,59 @@ Future<Map<String, Object?>?> _objectSize(
       originalSize.width <= maximum &&
       originalSize.height > 0 &&
       originalSize.height <= maximum;
-  final route = DialogRoute<Map<String, Object?>>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setDialogState) {
-        TextFormField dimension({
-          required String label,
-          required TextEditingController input,
-          required TextEditingController paired,
-          required int original,
-          required bool horizontal,
-        }) => TextFormField(
-          controller: input,
-          readOnly: !editable,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: '$label (mm)'),
-          validator: (text) {
-            final units =
-                (horizontal ? exactWidth : exactHeight) ??
-                _units(text, original, minimum, maximum);
-            // A horizontal or vertical imported line can retain a zero axis.
-            return units == original ||
-                    units != null && units >= minimum && units <= maximum
-                ? null
-                : '${_mm(minimum)} 이상 ${_mm(maximum)} 이하로 입력하세요.';
-          },
-          onChanged: (text) {
-            if (horizontal) {
-              exactWidth = null;
-            } else {
-              exactHeight = null;
-            }
-            if (!keepAspect) return;
-            final changed = _units(text, original, minimum, maximum);
-            if (changed != null) {
-              final pairedValue = horizontal
-                  ? (changed * ratioHeight / ratioWidth).round()
-                  : (changed * ratioWidth / ratioHeight).round();
+  try {
+    return await presentMobileObjectForm<Map<String, Object?>>(
+      context,
+      inspector: inspector,
+      builder: (context, close, side) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          TextFormField dimension({
+            required String label,
+            required TextEditingController input,
+            required TextEditingController paired,
+            required int original,
+            required bool horizontal,
+          }) => TextFormField(
+            controller: input,
+            readOnly: !editable,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: '$label (mm)'),
+            validator: (text) {
+              final units =
+                  (horizontal ? exactWidth : exactHeight) ??
+                  _units(text, original, minimum, maximum);
+              // A horizontal or vertical imported line can retain a zero axis.
+              return units == original ||
+                      units != null && units >= minimum && units <= maximum
+                  ? null
+                  : '${_mm(minimum)} 이상 ${_mm(maximum)} 이하로 입력하세요.';
+            },
+            onChanged: (text) {
               if (horizontal) {
-                exactHeight = pairedValue;
+                exactWidth = null;
               } else {
-                exactWidth = pairedValue;
+                exactHeight = null;
               }
-              paired.text = _mm(pairedValue);
-            }
-          },
-        );
-        return AlertDialog(
-          title: Text(title),
-          content: SingleChildScrollView(
-            child: Form(
+              if (!keepAspect) return;
+              final changed = _units(text, original, minimum, maximum);
+              if (changed != null) {
+                final pairedValue = horizontal
+                    ? (changed * ratioHeight / ratioWidth).round()
+                    : (changed * ratioWidth / ratioHeight).round();
+                if (horizontal) {
+                  exactHeight = pairedValue;
+                } else {
+                  exactWidth = pairedValue;
+                }
+                paired.text = _mm(pairedValue);
+              }
+            },
+          );
+          return MobileObjectForm(
+            side: side,
+            title: Text(title),
+            onClose: close,
+            content: Form(
               key: form,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1193,47 +1257,39 @@ Future<Map<String, Object?>?> _objectSize(
                       onChanged: (value) =>
                           setDialogState(() => keepAspect = value == true),
                     ),
-                  ...?extraControls?.call(context),
+                  ...?extraControls?.call(close),
                 ],
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(editable ? '취소' : '닫기'),
-            ),
-            if (editable)
-              FilledButton(
-                onPressed: () {
-                  if (!form.currentState!.validate()) return;
-                  final newWidth =
-                      exactWidth ??
-                      _units(widthField.text, width, minimum, maximum)!;
-                  final newHeight =
-                      exactHeight ??
-                      _units(heightField.text, height, minimum, maximum)!;
-                  Navigator.pop(
-                    context,
-                    newWidth == width && newHeight == height
-                        ? null
-                        : {
-                            if (newWidth != width) 'width': newWidth,
-                            if (newHeight != height) 'height': newHeight,
-                          },
-                  );
-                },
-                child: const Text('적용'),
-              ),
-          ],
-        );
-      },
-    ),
-  );
-  try {
-    return await Navigator.of(context, rootNavigator: true).push(route);
+            actions: [
+              TextButton(onPressed: close, child: Text(editable ? '취소' : '닫기')),
+              if (editable)
+                FilledButton(
+                  onPressed: () {
+                    if (!form.currentState!.validate()) return;
+                    final newWidth =
+                        exactWidth ??
+                        _units(widthField.text, width, minimum, maximum)!;
+                    final newHeight =
+                        exactHeight ??
+                        _units(heightField.text, height, minimum, maximum)!;
+                    close(
+                      newWidth == width && newHeight == height
+                          ? null
+                          : {
+                              if (newWidth != width) 'width': newWidth,
+                              if (newHeight != height) 'height': newHeight,
+                            },
+                    );
+                  },
+                  child: const Text('적용'),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   } finally {
-    await route.completed;
     widthField.dispose();
     heightField.dispose();
   }
