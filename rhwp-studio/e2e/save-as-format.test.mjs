@@ -1,5 +1,5 @@
 /**
- * 저장 출력 포맷 선택 (file:save-as-hwp / file:save-as-hwpx) E2E — #1613
+ * 저장 출력 포맷 선택 (통합 '다른 이름으로 저장'의 파일 형식) E2E — #1613
  *
  * 검증:
  *   1. HWP 문서 → "HWPX 형식으로 저장" → application/hwp+zip blob(PK 매직) 생성.
@@ -8,7 +8,7 @@
  *
  * 실행: node e2e/save-as-format.test.mjs --mode=headless
  */
-import { runTest, assert, loadHwpFile } from './helpers.mjs';
+import { runTest, assert, loadHwpFile, chooseSaveAsFormat } from './helpers.mjs';
 
 // blob 캡처 훅 — showSaveFilePicker 를 모킹해 FS Access 경로로 blob 을 잡는다(폴백 다이얼로그 우회).
 async function installSaveHooks(page) {
@@ -32,22 +32,6 @@ async function installSaveHooks(page) {
   });
 }
 
-// 파일 메뉴 열고 지정 명령 항목 클릭.
-async function clickFileMenuItem(page, cmd) {
-  return page.evaluate((cmdId) => {
-    const fileItem = [...document.querySelectorAll('#menu-bar .menu-item')]
-      .find((el) => (el.textContent || '').includes('파일'));
-    const title = fileItem?.querySelector('.menu-title');
-    if (!title) return { ok: false, reason: '파일 메뉴 없음' };
-    title.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-    const item = document.querySelector(`.md-item[data-cmd="${cmdId}"]`);
-    if (!item) return { ok: false, reason: `${cmdId} 항목 없음` };
-    const disabled = item.classList.contains('disabled');
-    item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    return { ok: true, disabled };
-  }, cmd);
-}
-
 async function capturedBlobInfo(page) {
   return page.evaluate(async () => {
     const blob = window.__savedBlob;
@@ -59,15 +43,14 @@ async function capturedBlobInfo(page) {
   });
 }
 
-await runTest('HWP 문서 → HWPX 형식으로 저장 (file:save-as-hwpx)', async ({ page }) => {
+await runTest('HWP 문서 → HWPX 형식으로 저장 (다른 이름으로 저장 → HWPX)', async ({ page }) => {
   await loadHwpFile(page, 'biz_plan.hwp');
   const fmt = await page.evaluate(() => window.__wasm?.getSourceFormat?.());
   assert(fmt === 'hwp', `HWP 출처여야 함 (current: ${fmt})`);
 
   await installSaveHooks(page);
-  const t = await clickFileMenuItem(page, 'file:save-as-hwpx');
-  assert(t.ok, `메뉴 항목 클릭 (${t.reason || ''})`);
-  assert(!t.disabled, 'HWPX 형식으로 저장 항목이 활성이어야 함');
+  const t = await chooseSaveAsFormat(page, 'hwpx', { confirm: true });
+  assert(t.ok, '다른 이름으로 저장에서 HWPX 형식 선택');
 
   await page.waitForFunction(() => window.__savedBlob !== null, { timeout: 8000 });
   const r = await capturedBlobInfo(page);
@@ -78,15 +61,14 @@ await runTest('HWP 문서 → HWPX 형식으로 저장 (file:save-as-hwpx)', asy
   assert((r.reopenPages ?? 0) >= 1, `재오픈 페이지 1 이상 (current: ${r.reopenPages})`);
 });
 
-await runTest('HWPX 문서 → HWP 형식으로 저장 (file:save-as-hwp)', async ({ page }) => {
+await runTest('HWPX 문서 → HWP 형식으로 저장 (다른 이름으로 저장 → HWP)', async ({ page }) => {
   await loadHwpFile(page, 'hwpx/footnote-01.hwpx');
   const fmt = await page.evaluate(() => window.__wasm?.getSourceFormat?.());
   assert(fmt === 'hwpx', `HWPX 출처여야 함 (current: ${fmt})`);
 
   await installSaveHooks(page);
-  const t = await clickFileMenuItem(page, 'file:save-as-hwp');
-  assert(t.ok, `메뉴 항목 클릭 (${t.reason || ''})`);
-  assert(!t.disabled, 'HWP 형식으로 저장 항목이 활성이어야 함');
+  const t = await chooseSaveAsFormat(page, 'hwp', { confirm: true });
+  assert(t.ok, '다른 이름으로 저장에서 HWP 형식 선택');
 
   await page.waitForFunction(() => window.__savedBlob !== null, { timeout: 8000 });
   const r = await capturedBlobInfo(page);

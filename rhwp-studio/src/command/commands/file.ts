@@ -7,7 +7,7 @@ import {
 } from '@/command/export-html';
 import { PageSetupDialog } from '@/ui/page-setup-dialog';
 import { AboutDialog } from '@/ui/about-dialog';
-import { showSaveAs } from '@/ui/save-as-dialog';
+import { showSaveAs, type SaveAsDialogResult } from '@/ui/save-as-dialog';
 import { showConfirm } from '@/ui/confirm-dialog';
 import { showHwpSavePasswordDialog } from '@/ui/hwp-password-dialog';
 import { showUnsavedChangesDialog } from '@/ui/unsaved-changes-dialog';
@@ -21,7 +21,12 @@ import {
   resolveSaveTarget,
   type SaveFormat,
 } from '@/command/save-target';
-import { SAVE_FORMAT_DETAILS } from '@/command/save-format';
+import {
+  EXPORT_FORMAT_DETAILS,
+  SAVE_FORMAT_DETAILS,
+  isSaveFormat,
+  type SaveAsChoice,
+} from '@/command/save-format';
 import {
   exportDocumentWithReportForFormat,
   exportPasswordProtectedDocumentWithReportForFormat,
@@ -58,6 +63,7 @@ import {
 import {
   readFileFromHandle,
   saveDocumentToFileSystem,
+  saveExportToFileSystem,
   type FileSystemFileHandleLike,
   type SaveDocumentResult,
   type FileSystemWindowLike,
@@ -290,10 +296,11 @@ interface SaveAsOptions {
 async function promptSaveAsOptions(
   services: CommandServices,
   format: SaveFormat,
+  preset: SaveAsDialogResult | null = null,
 ): Promise<SaveAsOptions | null> {
   const protectedDoc = services.wasm.requiresPasswordForSave;
   const passwordFormat = format !== 'hml';
-  const selection = await showSaveAs(
+  const selection = preset ?? await showSaveAs(
     saveBaseNameFor(services.wasm.fileName, format),
     format,
     {
@@ -321,13 +328,17 @@ async function promptSaveAsOptions(
   return { fileName: selection.fileName, password };
 }
 
-async function saveAsFormat(services: CommandServices, format: SaveFormat): Promise<void> {
+async function saveAsFormat(
+  services: CommandServices,
+  format: SaveFormat,
+  preset: SaveAsDialogResult | null = null,
+): Promise<void> {
   let password: string | null = null;
   let recoveryCipher: RecoveryCipher | null = null;
   const generation = services.wasm.documentGeneration;
   try {
     const sourceFormat = services.wasm.getSourceFormat();
-    const options = await promptSaveAsOptions(services, format);
+    const options = await promptSaveAsOptions(services, format, preset);
     if (options === null) return;
     password = options.password;
 
@@ -395,6 +406,77 @@ function reportSaveError(scope: string, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   console.error(`[${scope}] 저장 실패:`, message);
   alert(t('command.file.reportSaveError.message', { p1: message }));
+}
+
+/**
+ * 통합 '다른 이름으로 저장': 파일 이름과 함께 형식(HWP·HWPX·HML·DOCX·PDF)을 고른다.
+ * HWP/HWPX/HML 은 편집 문서의 새 저장 위치가 되고, DOCX·PDF 는 변환 출력이라
+ * 현재 문서의 파일 이름·저장 상태를 바꾸지 않는다.
+ */
+async function saveAsWithFormatChoice(services: CommandServices): Promise<void> {
+  const sourceFormat = services.wasm.getSourceFormat();
+  const choices: SaveAsChoice[] = ['hwp', 'hwpx'];
+  let initial: SaveAsChoice = sourceFormat === 'hwpx' || sourceFormat === 'pdf' ? 'hwpx' : 'hwp';
+  if (sourceFormat === 'hml') {
+    if (getHmlSaveContext(services).exporterAvailable) {
+      choices.push('hml');
+      initial = 'hml';
+    } else {
+      initial = 'hwpx';
+    }
+  }
+  choices.push('docx', 'pdf');
+
+  const selection = await showSaveAs(
+    saveBaseNameFor(services.wasm.fileName, isSaveFormat(initial) ? initial : 'hwp'),
+    initial,
+    {
+      allowPassword: true,
+      inheritPassword: services.wasm.requiresPasswordForSave,
+      formatChoices: choices,
+    },
+  );
+  if (selection === null) return;
+  const format = selection.format;
+  if (format === 'pdf') {
+    await runPdfPrint(services);
+    return;
+  }
+  if (format === 'docx') {
+    await exportDocxFile(services, selection.fileName);
+    return;
+  }
+  await saveAsFormat(services, format, selection);
+}
+
+/** DOCX 로 변환해 저장한다. 편집 중인 문서의 저장 위치·상태는 그대로 둔다. */
+async function exportDocxFile(services: CommandServices, fileName: string): Promise<void> {
+  const details = EXPORT_FORMAT_DETAILS.docx;
+  let blob: Blob;
+  try {
+    flushDeferredPaginationBeforeExplicitOutput(services, 'export-docx');
+    const bytes = services.wasm.exportDocx();
+    blob = new Blob([bytes as unknown as BlobPart], { type: details.mimeType });
+  } catch (error) {
+    reportSaveError('file:export-docx', error);
+    return;
+  }
+  let savedName = fileName;
+  try {
+    const result = await saveExportToFileSystem({
+      blob,
+      suggestedName: fileName,
+      windowLike: window as FileSystemWindowLike,
+      pickerType: details.pickerType,
+    });
+    if (result.method === 'fallback') downloadBlob(blob, fileName);
+    savedName = result.fileName;
+  } catch (error) {
+    if (isUserCancelError(error)) return;
+    console.warn('[file:export-docx] File System Access API 실패, 다운로드로 대체:', error);
+    downloadBlob(blob, fileName);
+  }
+  showToast({ message: t('command.file.exportDocx.done', { p1: savedName }), durationMs: 2500 });
 }
 
 export type SaveCurrentDocumentResult = 'saved' | 'cancelled' | 'failed' | 'unsupported';
@@ -489,6 +571,18 @@ async function fallbackNameForCurrentSave(
   return downloadName;
 }
 
+/**
+ * 저장 확인 창 대신 현재 변경분을 복구본으로 남기는 훅. main 이 자동저장 관리자와
+ * 연결한다. true 를 돌려주면 확인 없이 문서를 바꿔도 변경분을 [파일 → 복구본 열기]로
+ * 되살릴 수 있다. 보호 문서처럼 복구본을 만들 수 없으면 false 이고, 그때만 확인 창을 띄운다.
+ */
+type UnsavedDraftPreserver = () => Promise<boolean>;
+let unsavedDraftPreserver: UnsavedDraftPreserver | null = null;
+
+export function setUnsavedDraftPreserver(preserver: UnsavedDraftPreserver | null): void {
+  unsavedDraftPreserver = preserver;
+}
+
 export async function confirmSaveBeforeReplacingDocument(
   services: CommandServices,
   options: {
@@ -504,6 +598,21 @@ export async function confirmSaveBeforeReplacingDocument(
   if (!ctx.hasDocument || !ctx.isDirty) return true;
 
   const allowLocalSave = options.allowLocalSave !== false;
+  // 파일을 열 때마다 뜨던 저장 확인 창을 없앤다: 변경분은 복구본으로 조용히 남긴다.
+  // embed 는 저장 책임이 호스트에 있으므로 기존 확인 흐름을 유지한다.
+  if (allowLocalSave && unsavedDraftPreserver) {
+    try {
+      if (await unsavedDraftPreserver()) {
+        showToast({
+          message: t('command.file.unsavedPreserved.message', { p1: services.wasm.fileName }),
+          durationMs: 3500,
+        });
+        return true;
+      }
+    } catch (error) {
+      console.warn('[unsaved] 복구본 보존 실패, 확인 창으로 대체:', error);
+    }
+  }
   const choice = await showUnsavedChangesDialog({
     fileName: services.wasm.fileName,
     canSave: allowLocalSave, // full: HWPX 직접 저장 활성화로 모든 출처 저장 가능
@@ -823,6 +932,15 @@ export const fileCommands: CommandDef[] = [
     },
   },
   {
+    // 시작할 때 자동으로 띄우던 '문서 복구' 창 대신, 필요할 때 직접 연다.
+    id: 'file:recover-drafts',
+    label: t('command.file.recoverDrafts.label'),
+    canExecute: () => true,
+    execute(services) {
+      services.eventBus.emit('open-autosave-recovery');
+    },
+  },
+  {
     id: 'file:save',
     label: t('command.file.save.label'),
     icon: 'icon-save',
@@ -840,8 +958,7 @@ export const fileCommands: CommandDef[] = [
     shortcutLabel: 'Ctrl+Shift+S',
     canExecute: (ctx) => ctx.hasDocument,
     async execute(services) {
-      const format = await chooseSaveAsFormat(services);
-      if (format !== null) await saveAsFormat(services, format);
+      await saveAsWithFormatChoice(services);
     },
   },
   {

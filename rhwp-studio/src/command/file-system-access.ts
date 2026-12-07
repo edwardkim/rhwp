@@ -153,6 +153,29 @@ export async function readFileFromHandle(handle: FileSystemFileHandleLike): Prom
   };
 }
 
+/**
+ * 편집 문서와 연결하지 않는 변환 산출물(DOCX 등)을 저장한다. 저장 picker가 없으면
+ * `fallback`을 돌려주며 호출자가 다운로드로 처리한다. 취소는 AbortError로 전파된다.
+ */
+export async function saveExportToFileSystem(options: {
+  blob: Blob;
+  suggestedName: string;
+  windowLike: FileSystemWindowLike;
+  pickerType: FilePickerType;
+}): Promise<SaveDocumentResult> {
+  const { blob, suggestedName, windowLike, pickerType } = options;
+  if (!windowLike.showSaveFilePicker) {
+    return { method: 'fallback', handle: null, fileName: suggestedName };
+  }
+  const handle = await windowLike.showSaveFilePicker({
+    excludeAcceptAllOption: true,
+    suggestedName,
+    types: [pickerType],
+  });
+  await writeBlobToHandle(handle, blob);
+  return { method: 'save-picker', handle, fileName: handle.name };
+}
+
 export async function saveDocumentToFileSystem(options: SaveDocumentOptions): Promise<SaveDocumentResult> {
   const { blob, suggestedName, currentHandle, windowLike, forceSaveAs, saveFormat } = options;
 

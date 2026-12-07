@@ -7855,6 +7855,12 @@ impl HwpDocument {
             .map_err(JsValue::from)
     }
 
+    /// 현재 문서를 DOCX(Office Open XML)로 내보낸다. 원본 형식 저장이 아닌 변환 출력이다.
+    #[wasm_bindgen(js_name = exportDocx)]
+    pub fn export_docx(&self) -> Result<Vec<u8>, JsValue> {
+        self.export_docx_native().map_err(|e| e.into())
+    }
+
     /// Document IR을 HWPX(ZIP+XML)로 직렬화하여 반환한다.
     #[wasm_bindgen(js_name = exportHwpx)]
     pub fn export_hwpx(&self) -> Result<Vec<u8>, JsValue> {

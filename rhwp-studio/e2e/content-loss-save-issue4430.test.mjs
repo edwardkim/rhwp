@@ -15,8 +15,7 @@ import {
   loadApp,
   runTest,
   setTestCase,
-  waitForCanvas,
-} from './helpers.mjs';
+  waitForCanvas, chooseSaveAsFormat } from './helpers.mjs';
 
 const SAMPLE_URL = '/samples/test-image.hwpx';
 const SAMPLE_NAME = 'test-image.hwpx';
@@ -42,7 +41,8 @@ const LEGACY_BYTE_ONLY_METHODS = [
 
 const EXPECTED = {
   hwpx: {
-    command: 'file:save-as-hwpx',
+    command: 'file:save-as',
+    saveAsFormat: 'hwpx',
     extension: 'hwpx',
     mimeType: 'application/hwp+zip',
     magic: [0x50, 0x4b, 0x03, 0x04],
@@ -61,7 +61,8 @@ const EXPECTED = {
     },
   },
   hwp: {
-    command: 'file:save-as-hwp',
+    command: 'file:save-as',
+    saveAsFormat: 'hwp',
     extension: 'hwp',
     mimeType: 'application/x-hwp',
     magic: [0xd0, 0xcf, 0x11, 0xe0],
@@ -430,6 +431,11 @@ async function clickFileCommand(page, command) {
   await item.dispose();
 }
 
+/** 통합 '다른 이름으로 저장'을 열고 형식만 고른다. 이름 입력·확인은 기존 단계가 이어 처리한다. */
+async function clickSaveAsFormat(page, format) {
+  await chooseSaveAsFormat(page, format);
+}
+
 async function waitForDialog(page, title, hidden = false) {
   await page.waitForFunction(({ expectedTitle, shouldBeHidden }) => {
     const exists = [...document.querySelectorAll('.modal-overlay .dialog-wrap')]
@@ -793,7 +799,7 @@ await runTest('Issue #4430 content-loss artifact reaches explicit Studio saves',
   await loadMemoryPatchedSample(page);
   await installPersistenceHarness(page, { picker: 'error', anchor: 'success' });
   await markDocumentDirty(page);
-  await clickFileCommand(page, EXPECTED.hwp.command);
+  await clickSaveAsFormat(page, EXPECTED.hwp.saveAsFormat);
   await enterSaveAsName(page, 'issue4430-fallback', 'confirm');
   await waitForHarnessEvent(page, 'picker:error');
   await waitForDialog(page, '다른 이름으로 저장');
@@ -834,7 +840,7 @@ await runTest('Issue #4430 content-loss artifact reaches explicit Studio saves',
       handleName: `issue4430-protected.${EXPECTED[format].extension}`,
     });
     await markDocumentDirty(page);
-    await clickFileCommand(page, EXPECTED[format].command);
+    await clickSaveAsFormat(page, EXPECTED[format].saveAsFormat);
     await enterSaveAsName(page, `issue4430-protected-${format}`, 'password');
     const password = String.fromCharCode(116, 101, 115, 116, 45, 52, 52, 51, 48);
     await enterPasswordAndConfirm(page, password);
@@ -888,7 +894,7 @@ await runTest('Issue #4430 content-loss artifact reaches explicit Studio saves',
   await loadMemoryPatchedSample(page);
   await installPersistenceHarness(page, { picker: 'success', handleName: 'unused.hwp' });
   await markDocumentDirty(page);
-  await clickFileCommand(page, EXPECTED.hwp.command);
+  await clickSaveAsFormat(page, EXPECTED.hwp.saveAsFormat);
   await clickDialogButton(page, '다른 이름으로 저장', '취소');
   await waitForDialog(page, '다른 이름으로 저장', true);
   await settleUi(page);
@@ -902,7 +908,7 @@ await runTest('Issue #4430 content-loss artifact reaches explicit Studio saves',
 
   await resetHarnessObservations(page);
   await markDocumentDirty(page);
-  await clickFileCommand(page, EXPECTED.hwpx.command);
+  await clickSaveAsFormat(page, EXPECTED.hwpx.saveAsFormat);
   await enterSaveAsName(page, 'issue4430-password-cancel', 'password');
   const firstMismatch = String.fromCharCode(97, 108, 112, 104, 97, 49);
   const secondMismatch = String.fromCharCode(97, 108, 112, 104, 97, 50);
@@ -931,7 +937,7 @@ await runTest('Issue #4430 content-loss artifact reaches explicit Studio saves',
   await loadMemoryPatchedSample(page);
   await installPersistenceHarness(page, { picker: 'error', anchor: 'success' });
   await markDocumentDirty(page);
-  await clickFileCommand(page, EXPECTED.hwp.command);
+  await clickSaveAsFormat(page, EXPECTED.hwp.saveAsFormat);
   await enterSaveAsName(page, 'issue4430-fallback-cancel', 'confirm');
   await waitForHarnessEvent(page, 'picker:error');
   await waitForDialog(page, '다른 이름으로 저장');
@@ -957,7 +963,7 @@ await runTest('Issue #4430 content-loss artifact reaches explicit Studio saves',
   await installPersistenceHarness(page, { picker: 'error', anchor: 'error' });
   await page.evaluate(() => { window.__wasm.requiresPasswordForSave = true; });
   await markDocumentDirty(page);
-  await clickFileCommand(page, EXPECTED.hwp.command);
+  await clickSaveAsFormat(page, EXPECTED.hwp.saveAsFormat);
   await enterSaveAsName(page, 'issue4430-protection-preserve', 'plaintext');
   await waitForHarnessEvent(page, 'picker:error');
   await enterSaveAsName(page, 'issue4430-protection-preserve', 'confirm');

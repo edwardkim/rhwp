@@ -1,5 +1,5 @@
 /** #6566: 실제 문서 열기/실패/새 문서/저장과 보조 bridge의 창 제목 소유권. */
-import { runTest, assert } from './helpers.mjs';
+import { runTest, assert, chooseSaveAsFormat } from './helpers.mjs';
 
 async function expectTitle(page, expected) {
   try {
@@ -84,7 +84,7 @@ runTest('문서 파일명과 창 제목 (#6566)', async ({ page }) => {
       }),
     });
   });
-  await fileCommand(page, 'file:save-as-hwpx');
+  await chooseSaveAsFormat(page, 'hwpx');
   await page.waitForSelector('.dialog-body input[type="text"]');
   await page.click('.dialog-footer .dialog-btn-primary');
   await expectTitle(page, '다른 이름.hwpx - rhwp-studio');

@@ -11,24 +11,11 @@ import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { strict as assert } from 'node:assert';
-import { runTest, createNewDocument, loadHwpFile } from './helpers.mjs';
+import { runTest, createNewDocument, loadHwpFile, chooseSaveAsFormat } from './helpers.mjs';
 
 const output = resolve('../output/pdf/issue6963-stage5');
 const uri = 'https://example.com/한글?q=1&lang=ko#부분';
 const text = '한컴 링크 😀';
-
-async function fileMenu(page, command) {
-  await page.evaluate((cmd) => {
-    const title = [...document.querySelectorAll('#menu-bar .menu-title')]
-      .find((node) => node.textContent.includes('파일'));
-    assertElement(title).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    assertElement(document.querySelector(`.md-item[data-cmd="${cmd}"]`)).click();
-    function assertElement(node) {
-      if (!node) throw new Error(`메뉴 없음: ${cmd}`);
-      return node;
-    }
-  }, command);
-}
 
 async function capturePdf(page, browser, name) {
   await page.evaluate(() => {
@@ -46,7 +33,7 @@ async function capturePdf(page, browser, name) {
     observer.observe(document.body, { childList: true });
     window.__hyperlinkPrintObserver = observer;
   });
-  await fileMenu(page, 'file:print-to-pdf');
+  await chooseSaveAsFormat(page, 'pdf', { confirm: true });
   await page.waitForSelector('[data-testid="pdf-print-dialog"]');
   await page.click('.dialog-btn-primary');
   await page.waitForFunction(() => window.__hyperlinkPrint !== null, { timeout: 60000 });
@@ -143,7 +130,7 @@ await runTest('#6963 Studio hyperlink save/reopen and browser PDF', async ({ pag
         }; },
       });
     });
-    await fileMenu(page, `file:save-as-${format}`);
+    await chooseSaveAsFormat(page, format);
     await page.waitForSelector('.dialog-btn-primary');
     await page.click('.dialog-btn-primary');
     await page.waitForFunction(() => window.__hyperlinkSaved !== null);

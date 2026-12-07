@@ -869,3 +869,37 @@ export async function runTest(title, testFn, { skipLoadApp = false } = {}) {
     await closeBrowser(browser);
   }
 }
+
+/**
+ * 통합 '다른 이름으로 저장' 대화상자를 열고 파일 형식을 고른다.
+ * HWP/HWPX/PDF 개별 메뉴가 이 대화상자의 '파일 형식' 목록으로 합쳐졌다.
+ * `confirm` 이 true 면 확인 버튼까지 누른다(이름 입력 단계를 건너뛰는 흐름).
+ * 반환값의 `label` 은 고른 형식 항목의 표시 문구다.
+ */
+export async function chooseSaveAsFormat(page, format, { confirm = false } = {}) {
+  await page.evaluate(() => {
+    const title = document.querySelector('#menu-bar .menu-item[data-menu="file"] .menu-title');
+    if (!title) throw new Error('파일 메뉴 없음');
+    title.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    const item = document.querySelector('.md-item[data-cmd="file:save-as"]');
+    if (!item) throw new Error('다른 이름으로 저장 메뉴 없음');
+    if (item.classList.contains('disabled')) throw new Error('다른 이름으로 저장 메뉴 비활성');
+    item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+  await page.waitForSelector('#save-as-format-select', { timeout: 10_000 });
+  const label = await page.evaluate((value) => {
+    const select = document.querySelector('#save-as-format-select');
+    const option = [...select.options].find((o) => o.value === value);
+    if (!option) throw new Error(`저장 형식 없음: ${value}`);
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return option.textContent || '';
+  }, format);
+  if (confirm) {
+    await page.evaluate(() => {
+      const select = document.querySelector('#save-as-format-select');
+      select.closest('.dialog-wrap')?.querySelector('.dialog-btn-primary')?.click();
+    });
+  }
+  return { ok: true, label };
+}

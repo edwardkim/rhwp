@@ -12,7 +12,7 @@
  */
 import { execFileSync } from 'child_process';
 import { mkdirSync } from 'fs';
-import { runTest, loadApp, loadHwpFile, assert } from './helpers.mjs';
+import { runTest, loadApp, loadHwpFile, assert, chooseSaveAsFormat } from './helpers.mjs';
 
 const OUTPUT_DIR = '../output/e2e/issue-3126';
 
@@ -144,21 +144,9 @@ async function installPrintCapture(page) {
   });
 }
 
+/** PDF 저장은 통합 '다른 이름으로 저장'의 파일 형식 'PDF'로 시작한다. */
 async function clickPdfMenuItem(page) {
-  return page.evaluate(() => {
-    const fileMenu = [...document.querySelectorAll('#menu-bar .menu-item')]
-      .find((element) => (element.textContent || '').includes('파일'));
-    const title = fileMenu?.querySelector('.menu-title');
-    if (!title) return { ok: false, reason: '파일 메뉴 없음' };
-    title.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-
-    const item = document.querySelector('.md-item[data-cmd="file:print-to-pdf"]');
-    if (!item) return { ok: false, reason: 'PDF로 저장 메뉴 없음' };
-    const tooltip = item.getAttribute('title') || '';
-    const label = item.textContent || '';
-    item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    return { ok: true, tooltip, label };
-  });
+  return chooseSaveAsFormat(page, 'pdf', { confirm: true });
 }
 
 async function confirmPdfDialog(page, { hideFutureGuidance = false } = {}) {
@@ -253,12 +241,8 @@ function inspectPdf(outputPath) {
 
 function assertSharedPdfContract(menu, dialog, result) {
   const { before, capture, after } = result;
-  assert(menu.ok, `PDF로 저장 메뉴 클릭 (${menu.reason || ''})`);
-  assert(menu.label.includes('PDF로 저장'), '별도 PDF로 저장 메뉴 label');
-  assert(
-    menu.tooltip.includes('대상') && menu.tooltip.includes('PDF로 저장'),
-    '남은 브라우저 단계 tooltip 안내',
-  );
+  assert(menu.ok, `다른 이름으로 저장에서 PDF 형식 선택 (${menu.reason || ''})`);
+  assert(menu.label.includes('PDF') && menu.label.includes('인쇄 창'), 'PDF 형식 항목이 인쇄 창 경유를 안내');
   assert(dialog.ok, `PDF 안내 모달 확인 (${dialog.reason || ''})`);
   assert(
     dialog.text.includes('대상') && dialog.text.includes('PDF로 저장'),
