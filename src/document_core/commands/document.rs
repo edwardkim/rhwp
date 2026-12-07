@@ -1284,6 +1284,21 @@ impl DocumentCore {
                     .collect();
                 let mut skipped_frame = false;
                 for (pi, para) in section.paragraphs.iter_mut().enumerate() {
+                    let was_reflowed = reflowed_paras.contains(&pi);
+                    // [#5847] 구역에 원본 쪽 좌표와 합성 줄이 섞이면 저장기는 원본
+                    // 좌표의 출처를 확인한다. 이번에 재계산하지 않는 독립 쪽에도
+                    // 출처를 기록해 유효한 캐시가 저장에서 빠지지 않도록 한다.
+                    if !was_reflowed
+                        && para.source_line_seg_vertical_pos.is_none()
+                        && !para.line_segs.is_empty()
+                        && para.line_segs.iter().all(|s| {
+                            s.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                == 0
+                        })
+                    {
+                        para.source_line_seg_vertical_pos =
+                            Some(para.line_segs.iter().map(|s| s.vertical_pos).collect());
+                    }
                     if !changed_body_lines[pi] {
                         skipped_frame = true;
                         continue;
@@ -1295,7 +1310,6 @@ impl DocumentCore {
                         previous_spacing_after_hu = None;
                         pending_float_band = None;
                     }
-                    let was_reflowed = reflowed_paras.contains(&pi);
                     let text_only_controls = has_only_text_controls(para)
                         || stored_body_frames::inline_graphics_fit_saved_text_line(
                             para,
@@ -1547,22 +1561,6 @@ impl DocumentCore {
                     } else {
                         para.line_segs.last().map(|s| s.vertical_pos)
                     };
-                    // [#5847] 원본 캐시 보유 문단의 저장 vertpos 를 덮어쓰기 전에
-                    // 스냅샷한다 — 아래 재계산 좌표(쪽 리셋 없는 구역 누적)는 렌더
-                    // 전용이고, HWPX 직렬화기는 이 스냅샷으로 원본 좌표를 낸다.
-                    // 한 번만 캡처(재-reflow 는 이미 덮어쓴 값이라 신뢰 불가),
-                    // 합성 lineseg 가 섞인 문단은 제외.
-                    if !was_reflowed
-                        && para.source_line_seg_vertical_pos.is_none()
-                        && !para.line_segs.is_empty()
-                        && para.line_segs.iter().all(|s| {
-                            s.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                                == 0
-                        })
-                    {
-                        para.source_line_seg_vertical_pos =
-                            Some(para.line_segs.iter().map(|s| s.vertical_pos).collect());
-                    }
                     let source_positions: Vec<_> = para
                         .line_segs
                         .iter()
