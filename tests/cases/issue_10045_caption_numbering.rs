@@ -1,6 +1,6 @@
 //! 관계형·고정형 — [#10045] 표 캡션의 번호 문단도 본문 번호 문단과 한 계수기로 센다. 캡션·본문
 //! 번호 문단의 그린 번호 순서(관계형)와 독립 Print 의 번호 값·쪽 소속·쪽수(고정형)를 검사한다.
-//! 주석 갱신: MEASURED_AT (새 파일)
+//! 주석 갱신: 2026-12-08 02:45 KST(+0900) (새 파일)
 //!
 //! 입력: `samples/issue10045/caption_numbering.hwp` — 공개 문서 「(다자기구) 감염병 중간보고서」
 //! (질병관리청, HWP 5.1.0.1) 18~23쪽 발췌본. `rhwp extract-pages --from 18 --to 23` 뒤 두 캡션
@@ -13,7 +13,15 @@
 //! 1쪽에 〈표 2-1〉·〈표 2-2〉(캡션), 2쪽에 〈표 2-3〉(본문 문단)을 그린다. 원본 전체에서도 한/글
 //! 2020 Print 는 캡션과 본문 번호 문단을 〈표 2-1〉~〈표 2-8〉로 이어 센다.
 //!
-//! 측정: MEASUREMENT
+//! 측정: 2026-12-08, `scripts/visual_sweep.py --silhouette-only --dpi 96`(색상 경계 보정 전 2px 이웃 raw
+//! 실루엣), 글꼴 `RHWP_FONT_PATH` = KoPub 공개 TTF 6종(rhwp `native_webfonts` 의 고정 출처·SHA-256 과 같음)
+//! + `~/Library/Fonts`. 전체 3쪽(한/글 2020 Print 3쪽과 같음).
+//! - Native(head `1b5c1d5454`): 1·2·3쪽 100.00% — 전쪽 최저 100.00%
+//! - fresh WASM(같은 head): 1·2·3쪽 100.00% — 전쪽 최저 100.00%
+//! - 수정 전 Native(base `13aec302fc`): 2쪽 99.91%(〈표 2-1〉을 그림, 한/글은 〈표 2-3〉)
+//!
+//! 증거: `mydocs/pr/assets/issue_10045/{native,wasm}/caption_numbering_silhouette.tsv` 와 같은 폴더의
+//! 1·2쪽 review·overlay PNG, `mydocs/pr/assets/issue_10045/base-native/` 의 수정 전 2쪽 review PNG.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
