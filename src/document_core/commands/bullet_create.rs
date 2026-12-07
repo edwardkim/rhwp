@@ -4,7 +4,7 @@
 //! 둔다. 한/글 사용자 정의 모양은 문자와 함께 글자 모양·너비 조정·정렬·본문과의 간격·자동 내어쓰기를,
 //! 그림 글머리표는 그림 파일을 고른다. 여기서는 그 값을 담은 정의를 새로 만든다.
 
-use crate::document_core::helpers::{json_i32, parse_char_shape_mods};
+use crate::document_core::helpers::{json_has_border_keys, json_i32, parse_char_shape_mods};
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::style::Bullet;
@@ -100,7 +100,10 @@ impl DocumentCore {
         if self.document.doc_info.bullets.len() >= usize::from(u16::MAX) {
             return Err(error("글머리표 정의를 더 만들 수 없음"));
         }
-        let char_shape_id = char_shape.map_or(u32::MAX, |json| self.head_char_shape_id(&json));
+        let char_shape_id = match char_shape {
+            Some(json) => self.head_char_shape_id(&json)?,
+            None => u32::MAX,
+        };
         let image_bullet = image.map_or(0, |(bytes, extension)| {
             self.register_embedded_bin_data(bytes, &extension.to_ascii_lowercase())
         });
@@ -126,28 +129,34 @@ impl DocumentCore {
     }
 
     /// 문단 머리(번호 수준·글머리표)가 가리킬 글자 모양 ID. `json`은 applyCharFormat의 글자 속성과
-    /// 바탕 글자 모양 `baseCharShapeId`(없으면 0)다. 이 API의 기존 양수 ID 반환을
+    /// 바탕 글자 모양 `baseCharShapeId`(없으면 0)다. 본문 글자 서식처럼 글꼴 이름(`fontName`)을
+    /// 글꼴 ID로 풀고 테두리/배경 키가 있으면 테두리/배경을 만든다. 이 API의 기존 양수 ID 반환을
     /// 보존하므로 0번과 같은 모양도 양수 ID로 둔다. 저장 문서의 0번 참조는 유효하다.
-    pub(super) fn head_char_shape_id(&mut self, json: &str) -> u32 {
+    pub(super) fn head_char_shape_id(&mut self, json: &str) -> Result<u32, HwpError> {
         let base = json_i32(json, "baseCharShapeId")
             .and_then(|id| u32::try_from(id).ok())
             .filter(|id| (*id as usize) < self.document.doc_info.char_shapes.len())
             .unwrap_or(0);
-        let id = self
-            .document
-            .find_or_create_char_shape(base, &parse_char_shape_mods(json));
+        let mut mods = parse_char_shape_mods(json);
+        self.resolve_font_name_mods(&mut mods)?;
+        if json_has_border_keys(json) {
+            mods.border_fill_id = Some(self.create_border_fill_from_json(json));
+        }
+        let id = self.document.find_or_create_char_shape(base, &mods);
         if id != 0 {
-            return id;
+            return Ok(id);
         }
         let shapes = &mut self.document.doc_info.char_shapes;
-        match shapes[1..].iter().position(|shape| *shape == shapes[0]) {
-            Some(index) => index as u32 + 1,
-            None => {
-                let mut shape = shapes[0].clone();
-                shape.raw_data = None;
-                shapes.push(shape);
-                (shapes.len() - 1) as u32
-            }
-        }
+        Ok(
+            match shapes[1..].iter().position(|shape| *shape == shapes[0]) {
+                Some(index) => index as u32 + 1,
+                None => {
+                    let mut shape = shapes[0].clone();
+                    shape.raw_data = None;
+                    shapes.push(shape);
+                    (shapes.len() - 1) as u32
+                }
+            },
+        )
     }
 }

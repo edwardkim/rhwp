@@ -111,11 +111,32 @@ impl DocumentCore {
             id if usize::from(id) <= count => usize::from(id) - 1,
             id => return Err(error(format!("번호 정의 {id}가 없음"))),
         };
+        // 수준 글자 모양은 글꼴·테두리/배경·글자 모양을 덧붙인다. 뒤 수준에서 거절하면 앞 수준이
+        // 덧붙인 것을 잘라 내어 거절한 호출이 문서를 바꾸지 않게 한다.
+        let info = &self.document.doc_info;
+        let (shapes, borders, dirty) = (
+            info.char_shapes.len(),
+            info.border_fills.len(),
+            info.raw_stream_dirty,
+        );
+        let faces: Vec<usize> = info.font_faces.iter().map(Vec::len).collect();
         let mut numbering = Numbering::default();
         for (i, (head, format, start, char_shape)) in levels.into_iter().enumerate() {
             numbering.heads[i] = head;
             if let Some(shape) = char_shape {
-                numbering.heads[i].char_shape_id = self.head_char_shape_id(&shape);
+                match self.head_char_shape_id(&shape) {
+                    Ok(id) => numbering.heads[i].char_shape_id = id,
+                    Err(e) => {
+                        let info = &mut self.document.doc_info;
+                        info.char_shapes.truncate(shapes);
+                        info.border_fills.truncate(borders);
+                        for (slot, len) in info.font_faces.iter_mut().zip(faces) {
+                            slot.truncate(len);
+                        }
+                        info.raw_stream_dirty = dirty;
+                        return Err(e);
+                    }
+                }
             }
             numbering.level_formats[i] = format;
             numbering.level_start_numbers[i] = start;

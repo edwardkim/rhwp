@@ -1,6 +1,5 @@
 //! 문단 번호 정의의 수준별 번호 글자 모양(한/글 '문단 번호 사용자 정의 모양'의 글자 모양 지정).
 
-use crate::document_core::helpers::{json_i32, parse_char_shape_mods};
 use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 
@@ -29,31 +28,7 @@ impl DocumentCore {
         }
         let id = match json {
             None => u32::MAX,
-            Some(json) => {
-                let base = json_i32(json, "baseCharShapeId")
-                    .and_then(|id| u32::try_from(id).ok())
-                    .filter(|id| (*id as usize) < info.char_shapes.len())
-                    .unwrap_or(0);
-                let id = self
-                    .document
-                    .find_or_create_char_shape(base, &parse_char_shape_mods(json));
-                if id == 0 {
-                    // 이 API의 기존 양수 ID 반환을 보존한다. 문서에서 읽은 0번은
-                    // 유효한 모양 참조이며, 참조 없음은 위의 u32::MAX로 구분한다.
-                    let shapes = &mut self.document.doc_info.char_shapes;
-                    match shapes[1..].iter().position(|shape| *shape == shapes[0]) {
-                        Some(index) => index as u32 + 1,
-                        None => {
-                            let mut shape = shapes[0].clone();
-                            shape.raw_data = None;
-                            shapes.push(shape);
-                            (shapes.len() - 1) as u32
-                        }
-                    }
-                } else {
-                    id
-                }
-            }
+            Some(json) => self.head_char_shape_id(json)?,
         };
         let numbering = &mut self.document.doc_info.numberings[index];
         numbering.heads[level].char_shape_id = id;
