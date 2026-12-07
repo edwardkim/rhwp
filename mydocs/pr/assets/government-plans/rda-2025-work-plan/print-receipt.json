@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "mydocs/pr/assets/government-plans/rda-2025-work-plan/rda-2025-work-plan.hwpx",
+      "input_sha256": "d112fa972268f2356fdce1f34b9c07198e569c7d45b8093dc48e1ba7bbbf6554",
+      "pdf": "mydocs/pr/assets/government-plans/rda-2025-work-plan/rda-2025-work-plan-hwpx-2020.pdf",
+      "pdf_sha256": "ad920184a290d84d9f5c62bcac40d72985733da08ca5aefe20a9e2fd7fa46e7b",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "3ffc79c7-04bc-44eb-b29c-58d71ec4695a",
+        "print_result": {
+          "job_id": "3ffc79c7-04bc-44eb-b29c-58d71ec4695a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 21,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 553041
+        },
+        "download_result": {
+          "job_id": "3ffc79c7-04bc-44eb-b29c-58d71ec4695a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 21,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 553041,
+          "sha256": "ad920184a290d84d9f5c62bcac40d72985733da08ca5aefe20a9e2fd7fa46e7b"
+        },
+        "request_options": {
+          "timeout_seconds": 480
+        }
+      }
+    }
+  ]
+}
