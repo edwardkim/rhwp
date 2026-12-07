@@ -110,7 +110,7 @@
     "e2e:glyph-outline-portable-geometry": "node e2e/run-with-vite.mjs -- node e2e/glyph-outline-portable-geometry.test.mjs"
   },
   "devDependencies": {
-    "@types/chrome": "^0.3.8",
+    "@types/chrome": "^0.3.9",
     "puppeteer-core": "^25.19.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
