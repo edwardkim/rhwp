@@ -13,7 +13,7 @@ use crate::error::HwpError;
 use crate::model::control::{Control, FieldType};
 use crate::model::document::Document;
 use crate::model::event::DocumentEvent;
-use crate::model::page::ColumnDef;
+use crate::model::page::{ColumnDef, PageAreas};
 use crate::model::paragraph::{normalize_text_newlines, LineSeg, ParaMeta, Paragraph};
 use crate::model::shape::{ShapeObject, TextWrap, VertRelTo};
 use crate::model::style::Alignment;
@@ -25,7 +25,7 @@ use crate::renderer::pagination::PageItem;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 
 mod stored_vertical_frame;
-use stored_vertical_frame::StoredVerticalFrame;
+use stored_vertical_frame::{StoredFloatPageBreak, StoredVerticalFrame};
 
 /// 복사와 같은 경계로 지울 개체를 먼저 검증하여 실패 시 원문을 지킨다.
 fn boundary_controls_to_delete(
@@ -1747,91 +1747,8 @@ impl DocumentCore {
         let apply_insert = |para: &mut Paragraph| {
             replace_paragraph_text(para, char_offset, 0, text, active, after_inline_control);
         };
-        let picture_band_applied =
-            self.apply_body_edit_through_picture_band(section_idx, para_idx, &apply_insert)?;
-
-        if !picture_band_applied {
-            // 편집 시 raw 스트림 무효화 (재직렬화 유도)
-            self.document.sections[section_idx].raw_stream = None;
-            let para = &mut self.document.sections[section_idx].paragraphs[para_idx];
-            apply_insert(para);
-
-            // line_segs 재계산 (리플로우) → vpos 재계산 → 재구성 → 재페이지네이션
-            // 다단 문서에서 편집 후 문단이 다른 단으로 재배치될 수 있으므로
-            // para_column_map 변경 감지 + 재reflow 수렴 루프 (최대 3회)
-            let old_col = self
-                .para_column_map
-                .get(section_idx)
-                .and_then(|m| m.get(para_idx))
-                .copied()
-                .unwrap_or(0);
-            // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처.
-            let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
-                &self.document.sections[section_idx].paragraphs[para_idx],
-            );
-            self.reflow_paragraph(section_idx, para_idx);
-            let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
-                &mut self.document.sections[section_idx].paragraphs,
-                para_idx,
-                None,
-                stored_end_for_reset,
-                &self.styles,
-                self.dpi,
-                doc_hwp3_layout,
-            );
-            self.recompose_paragraph(section_idx, para_idx);
-            self.paginate_if_needed();
-
-            for _ in 0..2 {
-                let new_col = self
-                    .para_column_map
-                    .get(section_idx)
-                    .and_then(|m| m.get(para_idx))
-                    .copied()
-                    .unwrap_or(0);
-                if new_col == old_col {
-                    break;
-                }
-                // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처.
-                let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
-                    &self.document.sections[section_idx].paragraphs[para_idx],
-                );
-                self.reflow_paragraph(section_idx, para_idx);
-                let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-                crate::renderer::composer::recalculate_section_vpos(
-                    &mut self.document.sections[section_idx].paragraphs,
-                    para_idx,
-                    None,
-                    stored_end_for_reset,
-                    &self.styles,
-                    self.dpi,
-                    doc_hwp3_layout,
-                );
-                self.recompose_paragraph(section_idx, para_idx);
-                self.paginate_if_needed();
-            }
-        }
-
         let new_offset = char_offset + new_chars_count;
-
-        // 캐럿 위치 갱신 (DocProperties)
-        // caret_char_pos는 UTF-16 코드 유닛 기준
-        let para = &self.document.sections[section_idx].paragraphs[para_idx];
-        let caret_utf16_pos = if new_offset < para.char_offsets.len() {
-            para.char_offsets[new_offset]
-        } else if !para.char_offsets.is_empty() {
-            let last = para.char_offsets.len() - 1;
-            let last_char = para.text.chars().nth(last);
-            para.char_offsets[last]
-                + last_char
-                    .map(|c| if (c as u32) > 0xFFFF { 2 } else { 1 })
-                    .unwrap_or(1)
-        } else {
-            // 텍스트 없이 컨트롤만 있는 경우
-            (para.controls.len() as u32) * 8
-        };
-        self.stamp_caret(section_idx as u32, para_idx as u32, caret_utf16_pos);
+        self.apply_body_text_edit(section_idx, para_idx, new_offset, &apply_insert)?;
 
         self.event_log.push(DocumentEvent::TextInserted {
             section: section_idx,
@@ -1992,6 +1909,45 @@ impl DocumentCore {
         Ok(())
     }
 
+    /// 바로 앞 표의 마지막 조각이 수용한 동일 단의 본문 시작을 읽는다.
+    fn terminal_float_edit_origin(&self, section_idx: usize, para_idx: usize) -> Option<i32> {
+        if self.dirty_sections.get(section_idx).copied() != Some(false) {
+            return None;
+        }
+        stored_vertical_frame::terminal_float_successor_origin(
+            &self.document.sections.get(section_idx)?.paragraphs,
+            para_idx,
+            &self.pagination.get(section_idx)?.pages,
+            &self.styles,
+            self.dpi,
+        )
+    }
+
+    fn reflow_body_edit_vpos(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        stored_end: Option<i32>,
+        retained_origin: Option<i32>,
+    ) {
+        use crate::renderer::composer::{recalculate_section_vpos_with_start, SectionReflowStart};
+
+        self.reflow_paragraph(section_idx, para_idx);
+        let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
+        recalculate_section_vpos_with_start(
+            &mut self.document.sections[section_idx].paragraphs,
+            para_idx,
+            None,
+            SectionReflowStart {
+                stored_end,
+                retained_origin,
+            },
+            &self.styles,
+            self.dpi,
+            doc_hwp3_layout,
+        );
+    }
+
     /// 본문 문단 글자 편집의 공통 꼬리. 그림 밴드를 거치는 편집이 아니면 raw 스트림을
     /// 무효화하고 문단에 `apply` 를 적용한 뒤 재조판 → vpos 재계산 → 재구성 → 재페이지네이션을
     /// 다단 재배치가 수렴할 때까지(최대 3회) 반복한다. 끝으로 `caret_char_offset` 에 캐럿을 둔다.
@@ -2002,6 +1958,7 @@ impl DocumentCore {
         caret_char_offset: usize,
         apply: &dyn Fn(&mut Paragraph),
     ) -> Result<(), HwpError> {
+        let retained_origin = self.terminal_float_edit_origin(section_idx, para_idx);
         let picture_band_applied =
             self.apply_body_edit_through_picture_band(section_idx, para_idx, apply)?;
 
@@ -2022,16 +1979,11 @@ impl DocumentCore {
             let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
                 &self.document.sections[section_idx].paragraphs[para_idx],
             );
-            self.reflow_paragraph(section_idx, para_idx);
-            let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
-                &mut self.document.sections[section_idx].paragraphs,
+            self.reflow_body_edit_vpos(
+                section_idx,
                 para_idx,
-                None,
                 stored_end_for_reset,
-                &self.styles,
-                self.dpi,
-                doc_hwp3_layout,
+                retained_origin,
             );
             self.recompose_paragraph(section_idx, para_idx);
             self.paginate_if_needed();
@@ -2050,16 +2002,12 @@ impl DocumentCore {
                 let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
                     &self.document.sections[section_idx].paragraphs[para_idx],
                 );
-                self.reflow_paragraph(section_idx, para_idx);
-                let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-                crate::renderer::composer::recalculate_section_vpos(
-                    &mut self.document.sections[section_idx].paragraphs,
+                let retained_origin = self.terminal_float_edit_origin(section_idx, para_idx);
+                self.reflow_body_edit_vpos(
+                    section_idx,
                     para_idx,
-                    None,
                     stored_end_for_reset,
-                    &self.styles,
-                    self.dpi,
-                    doc_hwp3_layout,
+                    retained_origin,
                 );
                 self.recompose_paragraph(section_idx, para_idx);
                 self.paginate_if_needed();
@@ -4167,6 +4115,8 @@ impl DocumentCore {
             )))
         } else {
             // 셀 경로 검증 실패는 원시 저장 스트림에도 영향을 주지 않는다.
+            let retained_origin = self.terminal_float_edit_origin(section_idx, start_para);
+            let mut reflowed_split_float = None;
             self.document.sections[section_idx].raw_stream = None;
             // ─── 본문 deleteRange ───
             if start_para == end_para {
@@ -4189,21 +4139,81 @@ impl DocumentCore {
                     let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
                         &self.document.sections[section_idx].paragraphs[start_para],
                     );
-                    self.reflow_paragraph(section_idx, start_para);
-                    let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-                    crate::renderer::composer::recalculate_section_vpos(
-                        &mut self.document.sections[section_idx].paragraphs,
+                    self.reflow_body_edit_vpos(
+                        section_idx,
                         start_para,
-                        None,
                         stored_end_for_reset,
-                        &self.styles,
-                        self.dpi,
-                        doc_hwp3_layout,
+                        retained_origin,
                     );
                 }
                 // 변경 문단만 재구성
                 self.recompose_paragraph(section_idx, start_para);
             } else {
+                // [#9593] 뒤 문단의 저장 첫 줄은 끝 문단의 끝 기준이다. 아래 병합(`merge_from`)은 끝 문단의 줄을
+                // 가져오지 않으므로, 끝 문단을 고치기 전에 그 저장 흐름 end 를 잰다. 시작 문단 end 로 재면
+                // 지운 문단들의 높이가 다음 위아래 배치 개체 문단의 #8440 점유로 더해진다.
+                // 시작~끝 문단 사이에 쪽·단 리셋(저장 첫 줄이 앞 문단 end 보다 위)이 있으면 끝 문단 end 는 새 쪽
+                // 좌표라, 앞 쪽에 남는 합친 문단 뒤의 리셋 판별에 쓸 수 없다 — 그때는 지금처럼 시작 문단 end.
+                let (end_stored_end, deleted_page_prefix) = {
+                    let paras = &self.document.sections[section_idx].paragraphs;
+                    let one_flow = (start_para + 1..=end_para).all(|k| {
+                        match (
+                            paras[k].line_segs.first().map(|ls| ls.vertical_pos),
+                            crate::renderer::composer::paragraph_flow_end(&paras[k - 1]),
+                        ) {
+                            (Some(first), Some(prev_end)) => first >= prev_end,
+                            _ => false,
+                        }
+                    });
+                    if one_flow {
+                        (
+                            crate::renderer::composer::paragraph_flow_end(&paras[end_para]),
+                            None,
+                        )
+                    } else {
+                        let prefix = paras.get(end_para + 1).and_then(|next| {
+                            let explicit_page_break = [&paras[end_para], next].iter().any(|para| {
+                                self.styles
+                                    .para_styles
+                                    .get(para.para_shape_id as usize)
+                                    .is_some_and(|style| style.page_break_before)
+                            });
+                            if explicit_page_break {
+                                return None;
+                            }
+                            stored_vertical_frame::deleted_page_prefix(
+                                &paras[end_para - 1],
+                                &paras[end_para],
+                                next,
+                            )
+                        });
+                        (None, prefix)
+                    }
+                };
+                let float_page_break = end_stored_end.and_then(|_| {
+                    if self.dirty_sections.get(section_idx).copied() != Some(false) {
+                        return None;
+                    }
+                    StoredFloatPageBreak::capture(
+                        &self.document.sections[section_idx].paragraphs,
+                        end_para + 1,
+                        &self.pagination.get(section_idx)?.pages,
+                        &self.styles,
+                        self.dpi,
+                    )
+                });
+                let following_split_float = end_stored_end.and_then(|_| {
+                    if self.dirty_sections.get(section_idx).copied() != Some(false) {
+                        return None;
+                    }
+                    stored_vertical_frame::following_split_float_origin(
+                        &self.document.sections[section_idx].paragraphs,
+                        end_para,
+                        &self.pagination.get(section_idx)?.pages,
+                        &self.styles,
+                        self.dpi,
+                    )
+                });
                 // 1) 마지막 문단 앞부분 삭제
                 self.delete_body_paragraph_range(
                     section_idx,
@@ -4258,27 +4268,92 @@ impl DocumentCore {
                         &source_table_controls,
                     )?;
                 }
-                // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처.
-                let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
-                    &self.document.sections[section_idx].paragraphs[start_para],
-                );
-                self.reflow_paragraph(section_idx, start_para);
-                let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-                crate::renderer::composer::recalculate_section_vpos(
-                    &mut self.document.sections[section_idx].paragraphs,
+                // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처([#9593] 끝 문단 기준, 줄이 없으면 시작 문단).
+                let stored_end_for_reset = end_stored_end.or_else(|| {
+                    crate::renderer::composer::paragraph_flow_end(
+                        &self.document.sections[section_idx].paragraphs[start_para],
+                    )
+                });
+                self.reflow_body_edit_vpos(
+                    section_idx,
                     start_para,
-                    None,
                     stored_end_for_reset,
-                    &self.styles,
-                    self.dpi,
-                    doc_hwp3_layout,
+                    retained_origin,
                 );
+                // 표가 같은 쪽에서 위로 이동하면 예전 셀의 재시작 좌표는
+                // 새 높이 예산의 컷을 결정할 수 없다. 저장에도 실제 컷을 전달한다.
+                if let Some(source) = following_split_float {
+                    let host = &self.document.sections[section_idx].paragraphs[start_para + 1];
+                    if host
+                        .line_segs
+                        .first()
+                        .is_some_and(|line| line.vertical_pos < source.source_origin)
+                    {
+                        if let Some(Control::Table(table)) = host.controls.get(source.control_index)
+                        {
+                            let key = super::super::TableTextReflowKey::from_table(table);
+                            self.render_normalization
+                                .text_reflowed_tables
+                                .insert_body_shift(key);
+                            reflowed_split_float = Some(source);
+                        }
+                    }
+                }
+                // [#9593] 앞 쪽에 합쳐진 줄의 높이를 새 쪽에 다시 남기지 않는다.
+                // 표 호스트부터의 저장 리셋은 유지하고 새 쪽의 남은 줄 원점만 옮긴다.
+                if let Some(prefix) = deleted_page_prefix {
+                    let section = &mut self.document.sections[section_idx];
+                    let body_height = PageAreas::from_page_def(&section.section_def.page_def)
+                        .body_area
+                        .height();
+                    let paragraphs = &mut section.paragraphs;
+                    let column = Self::find_column_def_for_paragraph(paragraphs, start_para);
+                    if column.column_count <= 1
+                        && crate::renderer::composer::paragraph_flow_end(&paragraphs[start_para])
+                            .is_some_and(|end| end <= body_height)
+                        && paragraphs[start_para + 1]
+                            .line_segs
+                            .first()
+                            .is_some_and(|line| line.vertical_pos == prefix)
+                    {
+                        stored_vertical_frame::remove_stored_page_prefix(
+                            &mut paragraphs[start_para + 1..],
+                            prefix,
+                        );
+                    }
+                }
+                if let Some(page_break) = float_page_break {
+                    let _ = page_break.reflow(
+                        &mut self.document.sections[section_idx].paragraphs[start_para + 1..],
+                    );
+                }
                 // 병합된 문단 재구성
                 self.recompose_paragraph(section_idx, start_para);
             }
 
             // 재페이지네이션
             self.paginate_if_needed();
+            if let Some(source) = reflowed_split_float {
+                let host = start_para + 1;
+                let shift = self.pagination.get(section_idx).and_then(|pagination| {
+                    stored_vertical_frame::recut_float_tail_shift(
+                        &self.document.sections[section_idx].paragraphs,
+                        host,
+                        source,
+                        &pagination.pages,
+                        &self.styles,
+                        self.dpi,
+                    )
+                });
+                if let Some(shift) = shift {
+                    stored_vertical_frame::remove_stored_page_prefix(
+                        &mut self.document.sections[section_idx].paragraphs[host + 1..],
+                        shift,
+                    );
+                    self.recompose_section(section_idx);
+                    self.paginate_if_needed();
+                }
+            }
 
             // 캐럿 위치 갱신
             self.document.doc_properties.caret_list_id = section_idx as u32;
@@ -5271,17 +5346,17 @@ impl DocumentCore {
             .map_or_else(Paragraph::new_empty, Paragraph::new_empty_like);
         paragraphs.insert(para_idx, new_para);
 
-        // 구역의 첫 문단은 "여기서 구역이 시작한다"는 나누기 표식을 지닌다. 이 표식은 문단
-        // 내용이 아니라 **자리**에 딸린 속성이므로, 그 앞에 문단을 끼우면 새 첫 문단으로
-        // 옮겨야 한다. 그대로 두면 밀려난 문단이 1번에서 계속 구역 시작을 주장해 거기서
-        // 쪽이 끊기고, 새 문단만 홀로 남은 빈 쪽이 생긴다.
+        // 구역의 첫 문단은 "여기서 구역이 시작한다"는 나누기 표식과 구역·단 정의를 지닌다.
+        // 이들은 문단 내용이 아니라 **자리**에 딸리므로, 그 앞에 문단을 끼우면 새 첫 문단으로
+        // 옮겨야 한다. 표식이 남으면 밀려난 문단이 1번에서 계속 구역 시작을 주장해 거기서
+        // 쪽이 끊기고, 정의가 남으면 저장 파일에 구역 정의가 둘이 된다(#9930).
         //
         // 0번이 아닌 자리는 옮기지 않는다 — 그쪽 표식은 사용자가 그 문단에 직접 넣은
         // 쪽/단 나누기이므로 문단을 따라가는 게 맞다.
-        if para_idx == 0 {
+        let displaced_first = para_idx == 0 && paragraphs.len() > 1;
+        if displaced_first {
             if let [new_first, displaced, ..] = &mut paragraphs[..] {
-                new_first.column_type = std::mem::take(&mut displaced.column_type);
-                new_first.raw_break_type = std::mem::take(&mut displaced.raw_break_type);
+                new_first.take_section_start_from(displaced);
             }
         }
 
@@ -5304,6 +5379,10 @@ impl DocumentCore {
             doc_hwp3_layout,
         );
         self.insert_composed_paragraph(section_idx, para_idx);
+        if displaced_first {
+            // 정의 자리를 거둔 만큼 글자 위치가 당겨졌다.
+            self.recompose_paragraph(section_idx, 1);
+        }
         self.paginate_if_needed();
 
         for _ in 0..2 {

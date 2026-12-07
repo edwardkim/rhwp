@@ -124,7 +124,9 @@ class AdapterDiffWorkflowTests(unittest.TestCase):
         self.assertNotIn("adapter_diff", RUN_ARCHIVE.read_text(encoding="utf-8"))
         self.assertNotIn('partition: "hash:1/2"', self.ci)
         self.assertNotIn('partition: "hash:2/2"', self.ci)
-        self.assertEqual(5, self.ci.count('partition: "hash:1/1"'))
+        self.assertEqual(4, self.ci.count('partition: "hash:1/1"'))
+        builder = RUN_ARCHIVE.with_name("build-nextest-archives.yml").read_text()
+        self.assertIn("--filterset 'all()' --partition 'hash:1/1'", builder)
         for count_label in ("a-1", "b-1", "c-1", "d-1", "e-1"):
             with self.subTest(count_label=count_label):
                 self.assertIn(f"shard-count-{count_label}", self.ci)

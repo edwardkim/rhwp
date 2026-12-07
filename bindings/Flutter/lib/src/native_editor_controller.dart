@@ -44,9 +44,8 @@ class NativeEditorController extends ChangeNotifier {
     this.document, {
     this.readClipboard,
     this.writeClipboard,
-    VoidCallback? requestKeyboard,
-  }) : _requestKeyboard = requestKeyboard,
-       documentId = document.info?.documentId,
+    this._requestKeyboard,
+  }) : documentId = document.info?.documentId,
        editorGeneration = document.beginEditor() {
     if (documentId == null) {
       throw StateError('Open a document before attaching an editor.');

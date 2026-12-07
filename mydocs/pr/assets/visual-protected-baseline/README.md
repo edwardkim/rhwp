@@ -12,7 +12,7 @@
 
 - [final.tsv](final.tsv): 입력·기준 PDF·backend·페이지별 공식 두 자리 raw 보호값.
 - [manifest.json](manifest.json): 입력/PDF SHA-256·크기·측정 조건·전쪽 수·출처 commit/TSV/열/해시와 중복 제거 내역.
-- TSV SHA-256: `8141acb297ce2f39148f9014e463986431d266120629e8f368665e5917138f9d`.
+- TSV SHA-256: `34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf`.
 - 입력 23개, Native/fresh WASM 각 23개 데이터셋·2,023쪽, 총 46개 데이터셋·4,046행.
 - 최초 통합 당시 수용 자료 56개 데이터셋 중 중복 20개를 정리했다. 이전 자료보다 공식 표시값이 낮아진 페이지는 0쪽이다.
 
@@ -27,24 +27,24 @@ HWP와 HWPX는 같은 제목이어도 별도 입력이다. 아래 최저값은 �
 | [jongbu_law.hwpx](<../legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx>) | 6 | 98.86% | 98.86% |
 | [2025 행정업무운영 편람(최종).hwp](<../../../../samples/2025 행정업무운영 편람(최종).hwp>) | 383 | 99.97% | 99.96% |
 | [2025 행정업무운영 편람(최종).hwpx](<../../../../samples/2025 행정업무운영 편람(최종).hwpx>) | 383 | 99.97% | 99.96% |
-| [issue2007_nested_cell_pagination_42065.hwp](<../../../../samples/basic/issue2007_nested_cell_pagination_42065.hwp>) | 17 | 99.64% | 100.00% |
-| [hwp3-sample10.hwp](<../../../../samples/hwp3-sample10.hwp>) | 763 | 99.56% | 99.57% |
+| [issue2007_nested_cell_pagination_42065.hwp](<../../../../samples/basic/issue2007_nested_cell_pagination_42065.hwp>) | 17 | 98.35% | 98.35% |
+| [hwp3-sample10.hwp](<../../../../samples/hwp3-sample10.hwp>) | 763 | 97.56% | 97.56% |
 | [hwp3-sample16-hwp5-2022.hwp](<../../../../samples/hwp3-sample16-hwp5-2022.hwp>) | 64 | 99.44% | 99.97% |
 | [hwp3-sample16-hwp5-2024.hwp](<../../../../samples/hwp3-sample16-hwp5-2024.hwp>) | 64 | 99.43% | 99.97% |
 | [hwp3-sample16-hwp5.hwpx](<../../../../samples/hwp3-sample16-hwp5.hwpx>) | 64 | 99.43% | 99.97% |
-| [20099369_yeongwol_forms.hwp](<../../../../samples/issue5699/20099369_yeongwol_forms.hwp>) | 4 | 99.98% | 99.95% |
+| [20099369_yeongwol_forms.hwp](<../../../../samples/issue5699/20099369_yeongwol_forms.hwp>) | 4 | 100.00% | 100.00% |
 | [pic-crop-01.hwp](<../../../../samples/pic-crop-01.hwp>) | 1 | 100.00% | 100.00% |
-| [exam-social-insert-delete.hwp](<../../../../samples/pr8040/exam-social-insert-delete.hwp>) | 4 | 99.77% | 99.99% |
-| [exam-social-insert.hwp](<../../../../samples/pr8040/exam-social-insert.hwp>) | 4 | 99.77% | 99.99% |
+| [exam-social-insert-delete.hwp](<../../../../samples/pr8040/exam-social-insert-delete.hwp>) | 4 | 99.99% | 99.79% |
+| [exam-social-insert.hwp](<../../../../samples/pr8040/exam-social-insert.hwp>) | 4 | 99.99% | 99.79% |
 | [re-03-latin-only-hancom.hwp](<../../../../samples/re-03-latin-only-hancom.hwp>) | 1 | 100.00% | 100.00% |
 | [shape-group-02.hwp](<../../../../samples/shape-group-02.hwp>) | 1 | 100.00% | 100.00% |
 | [issue3307_outline_number.hwpx](<../../../../samples/task3307/issue3307_outline_number.hwpx>) | 9 | 100.00% | 100.00% |
 | [body-list-typed-hwp.hwp](<../../../../tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp>) | 1 | 100.00% | 100.00% |
 | [control-styles-hwp.hwp](<../../../../tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp>) | 1 | 100.00% | 100.00% |
-| [1480000-201900042-chemical-labeling-standards.hwp](<../../../../samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp>) | 103 | 99.06% | 99.65% |
-| [한글문서파일형식_5.0_revision1.3.hwp](<../../../../samples/한글문서파일형식_5.0_revision1.3.hwp>) | 71 | 99.92% | 99.91% |
+| [1480000-201900042-chemical-labeling-standards.hwp](<../../../../samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp>) | 103 | 99.65% | 99.65% |
+| [한글문서파일형식_5.0_revision1.3.hwp](<../../../../samples/한글문서파일형식_5.0_revision1.3.hwp>) | 71 | 99.92% | 99.92% |
 | [outline_navigation_panel_demo.hwpx](<../../../../samples/pr4093/outline_navigation_panel_demo.hwpx>) | 3 | 100.00% | 100.00% |
-| [78494-virtual-convergence-industry-decree.hwpx](<../../../../samples/issue6776/78494-virtual-convergence-industry-decree.hwpx>) | 74 | 97.20% | 99.41% |
+| [78494-virtual-convergence-industry-decree.hwpx](<../../../../samples/issue6776/78494-virtual-convergence-industry-decree.hwpx>) | 74 | 99.98% | 99.98% |
 | [outline_navigation_table_cell_number.hwpx](<../../../../samples/pr4093/outline_navigation_table_cell_number.hwpx>) | 1 | 100.00% | 100.00% |
 
 `exam-social-insert.hwp`와 `exam-social-insert-delete.hwp`는 캡처 전에
@@ -76,14 +76,15 @@ HWP와 HWPX는 같은 제목이어도 별도 입력이다. 아래 최저값은 �
    sample10·기존 회귀 입력·각도 대조군·나머지 SEO 입력은 각각 최종 수용 자료를 보존했다.
 3. 원본 TSV에 공식 두 자리 값이 있으면 그대로 사용한다. 정밀 최종 재검증 표만 있는 경우 한 번 두 자리로 표시하며,
    기존 TSV 작성기의 `.2f`와 동일함을 확인했다. 원본 TSV SHA·페이지/값 열·문서 필터를 manifest에 남겼다.
-4. 각 문서·backend·페이지의 후보 공식 표시값은 정본 이상이어야 한다. 0.01%p 하락도 허용하지 않는다.
+4. 각 문서·backend·페이지의 후보 표시값을 공식 정본값과 비교한다. 고정한 devel에서도 같은 글꼴 차이로 정본값을 밑도는 쪽은
+   [글꼴 환경에 따른 리뷰 하한](../../../manual/verification/visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)에 따라 판정한다. 적용되는 하한보다 0.01%p라도 낮으면 미달이다.
    일반 90%·98% 기준과 devel 대비 하락 판정에는 기존 정밀값을 사용한다. 다른 쪽의 개선·평균·CI 성공으로 면제하지 않는다.
 5. 이 표는 글꼴 프로그램을 제공하지 않는다. 출처 commit의 condition_evidence와 그 SHA를 통해 수용 당시 조건·생산 기록을 확인한다.
    현재 설치 글꼴이나 임의 대체 글꼴이 원래 조건과 같다고 가정하지 않는다. 통합 담당자가 원본 공급 조건을 확인하고 맞춘다.
    새 수용 기록에는 문서·backend별 실제 공급 파일, SHA-256·face index·선택 프로그램 및
    설정을 재현할 수 있는 경로를 남긴다. [글꼴 공급·선택 확인 절차](../../../manual/verification/visual_sweep_guide.md#동명-글꼴과-실제-사용-글리프-확인)
 6. 검증을 완료해 수용한 최종 전쪽 결과에 상승한 공식 표시값이 있으면 **보호 하한도 반드시 상향한다.**
-   새 결과와 입력/PDF·생산·글꼴 증거를 확보하고, 갱신 전 정본 대비 하락 0쪽·누락 0쪽을 확인한다.
+   새 결과와 입력/PDF·생산·글꼴 증거를 확보하고, 환경별 리뷰 하한과 별도로 갱신 전 공식 정본 대비 하락 0쪽·누락 0쪽을 확인한다.
    같은 최종 검증본의 전쪽 결과에서 상승한 행은 상향하고 동등한 행은 유지한다.
    TSV·manifest·갱신 영수증·위 문서별 요약을 함께 검토·커밋한다. 영수증에는 이전/새 TSV 해시·
    출처 및 생산 SHA·상승한 문서/backend/페이지별 이전값·새 값과 상승 행 수를 기록한다.
@@ -225,3 +226,59 @@ PNG 해시가 모두 일치했다.
 ## 2026-11-27 교차 OS 보호값
 
 macOS, Windows, Linux 대표 환경에서 같은 입력과 독립 한컴 Print PDF의 Native 및 fresh WASM 전체 페이지를 비교했다. 각 환경의 4,046행을 합쳐 12,138개 실측을 확인했다. 사용자 승인에 따라 기존 하한보다 낮게 측정된 193행에 세 환경의 두 자리 실측 최저값을 적용했다. 96 DPI와 2px raw 측정 조건을 유지했다. 편람 HWP·HWPX의 WASM에는 함초롬바탕 TTF 두 파일을 같은 해시로 추가 공급했다. [페이지별 실측](updates/cross-os-20261127/page-floors.tsv) · [실행 조건과 소스 신원](updates/cross-os-20261127/conditions.json)
+
+## 2026-11-30 편집·도형 API 통합의 최종 전쪽 검증
+
+생산 커밋 `06657984e1533076787c7e08cc0c08196f7a3d8b`의 Native와 fresh WASM 4,046행에서 하락·누락이 각각 0행이었다. 같은 최종 실행에서 Native 28행과 fresh WASM 102행을 상향했다. [실행 조건과 전쪽 증거](../issue_9593/maintainer/protection/validation.json) · [갱신 영수증](updates/integration-9593-20261130.json)
+
+## 2026-12-02 Mac의 단일 글꼴 공급으로 전쪽 보호값 갱신
+
+`rhwp-hft-v3`를 우선하고 같은 파일명에는 Native·fresh WASM에서 같은 SHA-256을 공급했다.
+보호 문서 23개를 두 경로에서 각각 2,023쪽씩 비교했다. 사용자 승인에 따라 같은 실행의 전쪽
+표시값을 새 보호 기준으로 채택했다. 상승 72쪽·하락 43쪽·동일 3,931쪽이며 누락은 0쪽이다.
+후속 검증에서는 새 기준의 각 행을 하한으로 적용한다.
+
+[전쪽 실측](updates/mac-font-priority-20261202/observed-pages.tsv) ·
+[상승·하락 115쪽](updates/mac-font-priority-20261202/changed-pages.tsv) ·
+[하락 43쪽 이미지 목록](updates/mac-font-priority-20261202/declined-images.tsv) ·
+[측정 조건](updates/mac-font-priority-20261202/conditions.json) ·
+[갱신 영수증](updates/mac-font-priority-20261202/update.json)
+
+## 2026-12-02 macOS rhwp-hft-v4 보호값 갱신
+
+개선 OTF `rhwp-hft-v4`와 보완 글꼴 `hancom-windows-font`를 사용해 보호문서 23개를
+Native와 fresh WASM에서 각 2,023쪽 비교했다. 사용자 요청에 따라 이 실행의 상승·하락을
+정본에 반영했다. 상승 7쪽, 하락 32쪽, 동일 4,007쪽이며
+누락은 0쪽이다.
+
+[전쪽 실측](updates/mac-hft-v4-20261202/observed-pages.tsv) ·
+[상승·하락 39쪽](updates/mac-hft-v4-20261202/changed-pages.tsv) ·
+[하락 쪽 이미지 목록](updates/mac-hft-v4-20261202/declined-images.tsv) ·
+[측정 조건](updates/mac-hft-v4-20261202/conditions.json) ·
+[하락 원인 분석](updates/mac-hft-v4-20261202/decline-analysis.json) ·
+[이전 글꼴·실행 파일 대조](updates/mac-hft-v4-20261202/decline-controls.tsv) ·
+[갱신 기록](updates/mac-hft-v4-20261202/update.json)
+
+## Windows와 바탕·맑은 고딕 공급을 일치시킨 보호값
+
+두 Windows 호스트에서 해시가 일치한 바탕 TTC 5.02와 맑은 고딕 3종 6.68을 macOS와
+Linux 사용자 글꼴에 적용했다. 새 공급으로 보호문서 23개를 Native와 fresh WASM에서
+각 2,023쪽 재실행하고 사용자 요청에 따라 새로운 실측값을 정본에 반영했다. 상승 0쪽, 하락 0쪽, 동일 4,046쪽이며
+누락은 0쪽이다.
+
+[전쪽 실측](updates/mac-windows-font-alignment-20261202/observed-pages.tsv) ·
+[상승·하락 0쪽](updates/mac-windows-font-alignment-20261202/changed-pages.tsv) ·
+[하락 쪽 이미지 목록](updates/mac-windows-font-alignment-20261202/declined-images.tsv) ·
+[측정 조건](updates/mac-windows-font-alignment-20261202/conditions.json) ·
+[갱신 기록](updates/mac-windows-font-alignment-20261202/update.json)
+
+## 2026-12-05 종합부동산세법의 한컴 2020 Print
+
+원본 HWPX를 한컴 2020 `11.0.0.9172`의 Hancom PDF로 한 쪽씩 인쇄했다. 기존 한컴 2018
+PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에서 원본이 요청한
+한양신명조 CID TrueType으로 기록된다. 6쪽의 쪽 크기와 추출 텍스트가 일치한다.
+새 기준에 대한 고정 devel과 통합 후보의 Native·fresh WASM PNG는 양쪽 모두 6쪽이 동일하다.
+새 PDF 기준 최저는 2쪽 Native 98.81%, fresh WASM 98.82%다.
+기존 PDF와 하한의 출처는 갱신 영수증에 남긴다.
+
+[한컴 Print](../../../../pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf) · [글꼴·전쪽 검증](../issue7905/mcp-print-20261205/validation.json) · [갱신 영수증](updates/issue7905-mcp-print-20261205.json)

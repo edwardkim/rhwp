@@ -54,8 +54,8 @@ test('clampedCellAfterDelete는 범위 clamp + bbox 역조회 + 소멸 가드를
   assert.match(helper, /Math\.min\(origCol,\s*colCount - 1\)/, 'col clamp 필요');
   assert.match(helper, /getTableCellBboxes\(/, 'cellIdx 역조회에 bbox 사용 필요');
   // 병합 셀 매칭 (rowSpan/colSpan 범위 포함).
-  assert.match(helper, /b\.rowSpan/, '병합 셀 rowSpan 매칭 필요');
-  assert.match(helper, /b\.colSpan/, '병합 셀 colSpan 매칭 필요');
+  assert.match(helper, /\.rowSpan\b/, '병합 셀 rowSpan 매칭 필요');
+  assert.match(helper, /\.colSpan\b/, '병합 셀 colSpan 매칭 필요');
 });
 
 test('삭제 뒤 flat 셀·문단과 경로를 함께 보정하고 history 경로는 보존한다', () => {

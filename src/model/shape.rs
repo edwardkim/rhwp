@@ -6,6 +6,14 @@ use super::style::{Fill, ShapeBorderLine};
 use super::*;
 
 pub mod shadow;
+pub(crate) mod shadow_margin_provenance;
+
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct StoredHwpShapeMargin {
+    pub(crate) physical: Padding,
+    pub(crate) logical: Padding,
+    pub(crate) shadow_extent: [i16; 4],
+}
 
 /// `raw_ctrl_data` (CTRL_HEADER) 바이트 오프셋 상수.
 ///
@@ -58,6 +66,9 @@ pub struct CommonObjAttr {
     pub z_order: i32,
     /// 바깥 여백 (좌, 우, 상, 하)
     pub margin: Padding,
+    /// HWP에서 읽은 물리 여백과 그 값이 유효한 조건. 조판과 편집은 일반 여백 `margin`을 사용한다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hwp_shadow_margin: Option<StoredHwpShapeMargin>,
     /// 인스턴스 ID
     pub instance_id: u32,
     /// 쪽나눔 방지 (0=off, 1=on)
@@ -121,6 +132,14 @@ pub struct CommonObjAttr {
     /// 파서가 이 속성을 읽지 않아 직렬화 시 항상 `lock="0"`으로 하드코딩되던 문제
     /// 해소 — 수식·공용 도형·표·차트/OLE 경로에 배선한다.
     pub locked: bool,
+}
+
+impl CommonObjAttr {
+    pub(crate) fn set_locked(&mut self, locked: bool) {
+        self.locked = locked;
+        let lock_bit = 1 << 30;
+        self.attr = (self.attr & !lock_bit) | (u32::from(locked) << 30);
+    }
 }
 
 /// HWPX 개체 `numberingType` (캡션 번호 범주)
@@ -278,6 +297,16 @@ pub enum TextWrap {
     TopAndBottom,
     BehindText,
     InFrontOfText,
+}
+
+impl TextWrap {
+    pub(crate) fn paint_plane(self) -> u8 {
+        match self {
+            Self::BehindText => 1,
+            Self::InFrontOfText => 3,
+            _ => 2,
+        }
+    }
 }
 
 /// 텍스트가 흐르는 방향 (attr bit 24-25)

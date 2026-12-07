@@ -1,5 +1,5 @@
 {
-  "contentBundleSha256": "a5a2f0438d542af8af87fe7234503919c80321549f072eda8f5d30ae78362f60",
+  "contentBundleSha256": "89fcbd84e0e43ac790b1330ec5d371cb56e5b17e5ca9c84fcccfc9a457b4f72f",
   "generatedBy": {
     "path": "scripts/font_rule_projection_gen.mjs",
     "sha256": "2070ed0d1823b54e94d89f64555fe88debeb8a16cad7342f3ab1ffba5d0d54fd"
@@ -48,23 +48,23 @@
       "ruleCount": 159
     },
     {
-      "contentSha256": "53f5cbbcc18eb4f342ebc103540db48ed0e00b6d32dd6fea9d45e3a53ceea93b",
-      "inputSha256": "f33a6ca90d8a01631cacaf4608e17986defafc11223f0d42e6421ac7bb22c27e",
+      "contentSha256": "4e75309e44400b6fdb376362caeddbd88f1b80c771083a9a1684e974768635d6",
+      "inputSha256": "80134b426b2c95c57eb3c639f4dab7c584c3382e9267bf34ec8271290c3e58b9",
       "language": "typescript",
       "ownership": "generated-whole-file",
       "path": "rhwp-studio/src/core/generated/font-rule-projections/canvaskit-sfnt.ts",
       "projectionId": "canvaskit-sfnt",
-      "projectionSha256": "4fafd58b3790c95660cf4100816854aa19d6260d9c35eb8d7a9c583290d9a15e",
+      "projectionSha256": "15f0d7b4f54fe317539e90fde10695049bb77a4bf6cf2fe6a10b6099f18ab636",
       "ruleCount": 164
     }
   ],
-  "projectionBundleSha256": "da753a3eab1249685432031b06dcf789c2198462882219ec7a4d47d533a6264c",
+  "projectionBundleSha256": "fbd214c3f6fa9f79be138274e882b8c577c244ae42175f76febd3f84470d1e88",
   "registry": {
     "activeRuleCount": 856,
     "path": "assets/font-rules/font_rule_registry_v2.json",
-    "retiredRuleCount": 8,
-    "rulesSha256": "a4de4dbc6553859b4d00cec8d380b115d3989e3bccb098bc2f3e4dc39c260502",
-    "sha256": "35f3e1ac64348a6497b50cc98c7235a8adcb4c99bfa78fec6302bde6f525a299"
+    "retiredRuleCount": 11,
+    "rulesSha256": "97fd020e6a18309465aeea84272a70754e9129544dc0743242aca121b306f269",
+    "sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9"
   },
   "schema": {
     "path": "assets/font-rules/font_rule_projection_manifest.schema.json",
@@ -82,6 +82,6 @@
       "rust-layout-name": 179
     },
     "outputCount": 5,
-    "retiredRuleCount": 8
+    "retiredRuleCount": 11
   }
 }

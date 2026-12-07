@@ -219,6 +219,17 @@ pub(crate) struct RenderNormalizationState {
     pub(crate) overlay: Arc<RenderNormalizationOverlay>,
 }
 
+type BinDataRetention =
+    Arc<std::collections::BTreeSet<commands::bin_data_prune::BinDataRetentionKey>>;
+
+#[derive(Clone)]
+struct DocumentSnapshot {
+    id: u32,
+    document: Document,
+    text_reflowed_tables: table_reflow_owners::TableReflowSnapshot,
+    loaded_unreferenced_bin_data: BinDataRetention,
+}
+
 /// HWP 문서 핵심 도메인 모델
 ///
 /// 문서 데이터, 레이아웃 상태, 설정, 캐시를 포함한다.
@@ -232,6 +243,8 @@ pub struct DocumentCore {
     pub(crate) styles: ResolvedStyleSet,
     native_pua_fonts: std::sync::Arc<crate::renderer::native_pua_fonts::NativePuaFonts>,
     pub(crate) canvas_metrics: Option<canvas_metrics::CanvasMetricSession>,
+    // Preserve request identity across document and font-session replacement.
+    last_canvas_metric_ticket: u64,
     pub(crate) legacy_font_outlines: crate::renderer::legacy_font_outline::HftOutlineFonts,
     pub(crate) metafile_fonts: crate::paint::metafile_fonts::MetafileFonts,
     pub(crate) font_environment: Option<crate::renderer::font_environment::FontEnvironment>,
@@ -330,10 +343,10 @@ pub struct DocumentCore {
     /// 복원은 문서를 통째로 갈아끼워 같은 id 가 다른 바이트를 가리키게 만들 수 있다.
     /// 그래서 그림을 새로 등록할 때와 스냅샷을 되돌릴 때 세대를 올린다.
     pub(crate) bin_data_epoch: u32,
-    /// [#8941] 불러온 원본이 처음부터 참조 없이 지니고 있던 `BinData` 의 storage id.
+    /// [#8941] 불러온 원본이 처음부터 참조 없이 지니고 있던 `BinData` 의 보존 키.
     ///
     /// HWPX 저장은 편집으로 참조가 끊긴 그림만 버리고, 이 항목들은 원본 그대로 옮긴다.
-    pub(crate) loaded_unreferenced_bin_data: std::collections::BTreeSet<u16>,
+    pub(crate) loaded_unreferenced_bin_data: BinDataRetention,
     /// Batch 모드 플래그 — true이면 paginate() 스킵
     pub(crate) batch_mode: bool,
     /// 셀 문단 서식으로 무효화된 vpos. RowBreak 조각별 첫 변경부터 한 번만 갱신한다.
@@ -344,7 +357,7 @@ pub struct DocumentCore {
     pub(crate) overflow_links_cache:
         RefCell<HashMap<usize, Vec<queries::doc_tree_nav::OverflowLink>>>,
     /// Undo/Redo용 Document 스냅샷 저장소 (ID → Document 클론)
-    pub(crate) snapshot_store: Vec<(u32, Document, std::collections::HashSet<RenderPath>)>,
+    snapshot_store: Vec<DocumentSnapshot>,
     /// 다음 스냅샷 ID
     pub(crate) next_snapshot_id: u32,
     /// [#5769] Undo/Redo용 삭제 조각 저장소 (ID → DeleteFragment).
@@ -657,6 +670,7 @@ impl DocumentCore {
             styles: ResolvedStyleSet::default(),
             native_pua_fonts: Default::default(),
             canvas_metrics: None,
+            last_canvas_metric_ticket: 0,
             legacy_font_outlines: Default::default(),
             metafile_fonts: Default::default(),
             font_environment: None,
@@ -698,7 +712,7 @@ impl DocumentCore {
             page_layer_tree_cache: RefCell::new(Vec::new()),
             print_alpha_prefix: RefCell::new(Vec::new()),
             bin_data_epoch: 0,
-            loaded_unreferenced_bin_data: std::collections::BTreeSet::new(),
+            loaded_unreferenced_bin_data: Default::default(),
             batch_mode: false,
             pending_cell_format_vpos: false,
             event_log: Vec::new(),

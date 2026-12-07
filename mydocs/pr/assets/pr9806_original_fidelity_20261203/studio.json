@@ -1,0 +1,361 @@
+{
+  "build": {
+    "success": true,
+    "profile": "release-optimized-host",
+    "source_sha": "525656ca71e6460fe7453f737978b6511237c4c3",
+    "artifacts": {
+      "rhwp.js": {
+        "sha256": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "bytes": 626068
+      },
+      "rhwp_bg.wasm": {
+        "sha256": "729fb00c81c77fb8ded080206a800e677d72850b0639073ad53a095bdf4a441a",
+        "bytes": 28933210
+      }
+    }
+  },
+  "browser": "Chrome/158.0.8127.108",
+  "actual_initialization_matches": 18,
+  "devel_controls": [
+    {
+      "profile": "screen",
+      "backend": "canvas2d",
+      "actual_backend": "canvas2d",
+      "same_png": true,
+      "same_runtime_error": null
+    },
+    {
+      "profile": "screen",
+      "backend": "canvaskit-compat",
+      "actual_backend": "canvaskit-compat",
+      "same_png": true,
+      "same_runtime_error": "CanvasKit font family가 준비되지 않았습니다: 한양신명조"
+    },
+    {
+      "profile": "screen",
+      "backend": "canvaskit-default",
+      "actual_backend": "canvaskit-default",
+      "same_png": true,
+      "same_runtime_error": "CanvasKit font family가 준비되지 않았습니다: 한양신명조"
+    },
+    {
+      "profile": "print",
+      "backend": "canvas2d",
+      "actual_backend": "canvas2d",
+      "same_png": true,
+      "same_runtime_error": null
+    },
+    {
+      "profile": "print",
+      "backend": "canvaskit-compat",
+      "actual_backend": "canvaskit-compat",
+      "same_png": true,
+      "same_runtime_error": "CanvasKit font family가 준비되지 않았습니다: 한양신명조"
+    },
+    {
+      "profile": "print",
+      "backend": "canvaskit-default",
+      "actual_backend": "canvaskit-default",
+      "same_png": true,
+      "same_runtime_error": "CanvasKit font family가 준비되지 않았습니다: 한양신명조"
+    }
+  ],
+  "font_programs": [
+    {
+      "file": "ENGGT.otf",
+      "family": "한양견고딕",
+      "postscriptName": "HYGyeongothic-ENGGT",
+      "sha256": "c099ad117b17b45a368c9ba6410e96c37db224f3933e0a16e420e9c589824dbc"
+    },
+    {
+      "file": "HGSMJ.otf",
+      "family": "한양신명조",
+      "postscriptName": "HYSinMyeongjo-HGSMJ",
+      "sha256": "15c7548e28a7f572397045167197a81d4a31724b4e19761f86683e0d64d717db"
+    },
+    {
+      "file": "SPJGT.otf",
+      "family": "한양중고딕",
+      "postscriptName": "HYJunggothic-SPJGT",
+      "sha256": "d3ca0cd148c7191669cb599cb4bb5602261810750114d5d1dd7b5a44b2745f2c"
+    },
+    {
+      "file": "HMKMM_MAC.TTF",
+      "family": "휴먼명조",
+      "postscriptName": "Hft2ttf-HMKMM-Mac-d033df71",
+      "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+    }
+  ],
+  "runs": [
+    {
+      "sampleId": "application-heading",
+      "page": 0,
+      "documentDigest": "sha256:254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+      "backend": "canvas2d",
+      "actualBackend": "canvas2d",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "018a5e101710b8e2e2d2d49cf7961bfca66c2ef4c4855d2a35b0b480ba6f2e88",
+        "sizeBytes": 123350,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "application-heading",
+      "page": 0,
+      "documentDigest": "sha256:254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+      "backend": "canvaskit-compat",
+      "actualBackend": "canvaskit-compat",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "351f8a7958f525d09b633ea30eeef8c4e107f59be2632739e5c9c6388aea96e9",
+        "sizeBytes": 108892,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "application-heading",
+      "page": 0,
+      "documentDigest": "sha256:254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+      "backend": "canvaskit-default",
+      "actualBackend": "canvaskit-default",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "351f8a7958f525d09b633ea30eeef8c4e107f59be2632739e5c9c6388aea96e9",
+        "sizeBytes": 108892,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "application-heading",
+      "page": 0,
+      "documentDigest": "sha256:254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+      "backend": "canvas2d",
+      "actualBackend": "canvas2d",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "f7a788ec532d5e9adae1ca4ba38ca017266d353218a14cc4eb8bc2de6f500f19",
+        "sizeBytes": 121943,
+        "width": 794,
+        "height": 1122
+      }
+    },
+    {
+      "sampleId": "application-heading",
+      "page": 0,
+      "documentDigest": "sha256:254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+      "backend": "canvaskit-compat",
+      "actualBackend": "canvaskit-compat",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "82ba043325ea375272e8fded528c8e1043e348bfb3f67c94072a754dc652b41e",
+        "sizeBytes": 108185,
+        "width": 794,
+        "height": 1122
+      }
+    },
+    {
+      "sampleId": "application-heading",
+      "page": 0,
+      "documentDigest": "sha256:254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+      "backend": "canvaskit-default",
+      "actualBackend": "canvaskit-default",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "82ba043325ea375272e8fded528c8e1043e348bfb3f67c94072a754dc652b41e",
+        "sizeBytes": 108185,
+        "width": 794,
+        "height": 1122
+      }
+    },
+    {
+      "sampleId": "rowbreak-title",
+      "page": 0,
+      "documentDigest": "sha256:c44060c784b1bc1d570c0543408d3d82e8ba2f4f09b4651cb0ecb25330300055",
+      "backend": "canvas2d",
+      "actualBackend": "canvas2d",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "63374b99cdf47ed85e92710970d3480846bfef5c19b2ea94367532717993f5a2",
+        "sizeBytes": 149123,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "rowbreak-title",
+      "page": 0,
+      "documentDigest": "sha256:c44060c784b1bc1d570c0543408d3d82e8ba2f4f09b4651cb0ecb25330300055",
+      "backend": "canvaskit-compat",
+      "actualBackend": "canvaskit-compat",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "5cfe73e943a78b8ffb41f49672033607c5bf66688b585c17537b5121946a4ef3",
+        "sizeBytes": 117710,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "rowbreak-title",
+      "page": 0,
+      "documentDigest": "sha256:c44060c784b1bc1d570c0543408d3d82e8ba2f4f09b4651cb0ecb25330300055",
+      "backend": "canvaskit-default",
+      "actualBackend": "canvaskit-default",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "5cfe73e943a78b8ffb41f49672033607c5bf66688b585c17537b5121946a4ef3",
+        "sizeBytes": 117710,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "rowbreak-title",
+      "page": 0,
+      "documentDigest": "sha256:c44060c784b1bc1d570c0543408d3d82e8ba2f4f09b4651cb0ecb25330300055",
+      "backend": "canvas2d",
+      "actualBackend": "canvas2d",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "9fb7f18d0e031c4559190203fff1e79e060210700d7c32af82e1652092d281fa",
+        "sizeBytes": 148823,
+        "width": 794,
+        "height": 1122
+      }
+    },
+    {
+      "sampleId": "rowbreak-title",
+      "page": 0,
+      "documentDigest": "sha256:c44060c784b1bc1d570c0543408d3d82e8ba2f4f09b4651cb0ecb25330300055",
+      "backend": "canvaskit-compat",
+      "actualBackend": "canvaskit-compat",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "6a9e1165df8fdfdbafee5549b0f512cee0b3790c25df72709cc4daaa7d62ebb2",
+        "sizeBytes": 117592,
+        "width": 794,
+        "height": 1122
+      }
+    },
+    {
+      "sampleId": "rowbreak-title",
+      "page": 0,
+      "documentDigest": "sha256:c44060c784b1bc1d570c0543408d3d82e8ba2f4f09b4651cb0ecb25330300055",
+      "backend": "canvaskit-default",
+      "actualBackend": "canvaskit-default",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "6a9e1165df8fdfdbafee5549b0f512cee0b3790c25df72709cc4daaa7d62ebb2",
+        "sizeBytes": 117592,
+        "width": 794,
+        "height": 1122
+      }
+    },
+    {
+      "sampleId": "outside-page-control",
+      "page": 0,
+      "documentDigest": "sha256:2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc",
+      "backend": "canvas2d",
+      "actualBackend": "canvas2d",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "d77d191549e7e329a9129b30fd337ca5f82c934385ad0347732f91d9ad5646d9",
+        "sizeBytes": 206556,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "outside-page-control",
+      "page": 0,
+      "documentDigest": "sha256:2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc",
+      "backend": "canvaskit-compat",
+      "actualBackend": "canvaskit-compat",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "30ed46a7edadbcd4c76ee4cf0c8212367f9f270dd4227febb6c023d5ede9f213",
+        "sizeBytes": 4887,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "outside-page-control",
+      "page": 0,
+      "documentDigest": "sha256:2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc",
+      "backend": "canvaskit-default",
+      "actualBackend": "canvaskit-default",
+      "profile": "screen",
+      "actualProfile": "screen",
+      "artifact": {
+        "sha256": "30ed46a7edadbcd4c76ee4cf0c8212367f9f270dd4227febb6c023d5ede9f213",
+        "sizeBytes": 4887,
+        "width": 794,
+        "height": 1123
+      }
+    },
+    {
+      "sampleId": "outside-page-control",
+      "page": 0,
+      "documentDigest": "sha256:2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc",
+      "backend": "canvas2d",
+      "actualBackend": "canvas2d",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "6ecfab73cf2ee956eb47aa454317df5f40eeb0199a6183e3b7aff6cfb6ed5879",
+        "sizeBytes": 207402,
+        "width": 794,
+        "height": 1122
+      }
+    },
+    {
+      "sampleId": "outside-page-control",
+      "page": 0,
+      "documentDigest": "sha256:2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc",
+      "backend": "canvaskit-compat",
+      "actualBackend": "canvaskit-compat",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "0a2783828a444947d5da0af1c06dee45a1ec273ec80f84b1b1aeae2bda0fcb60",
+        "sizeBytes": 4883,
+        "width": 794,
+        "height": 1122
+      }
+    },
+    {
+      "sampleId": "outside-page-control",
+      "page": 0,
+      "documentDigest": "sha256:2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc",
+      "backend": "canvaskit-default",
+      "actualBackend": "canvaskit-default",
+      "profile": "print",
+      "actualProfile": "print",
+      "artifact": {
+        "sha256": "0a2783828a444947d5da0af1c06dee45a1ec273ec80f84b1b1aeae2bda0fcb60",
+        "sizeBytes": 4883,
+        "width": 794,
+        "height": 1122
+      }
+    }
+  ]
+}

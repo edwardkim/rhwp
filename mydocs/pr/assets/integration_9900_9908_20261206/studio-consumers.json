@@ -1,0 +1,400 @@
+{
+  "environment": "Mac Chrome, 해시를 확인한 파일을 Local Font Access 검증용 목록으로 공급",
+  "fallback": "산돌고딕B 대신 Noto Sans KR Regular/Bold 공급",
+  "runs": [
+    {
+      "phase": "base",
+      "chrome": "Chrome/158.0.8127.108",
+      "loaded_wasm_sha256": "a7dc550533f3d755eee206bbbee949abf6a35daf5ebc6f31ee77756209c8125f",
+      "source": "14b9250ea9a03b805cba67c16637f710bbbb851a",
+      "captures": [
+        {
+          "sample": "employment-0254-p005",
+          "page": 5,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "8cb7181f830dc01a6dbbf4f6cd5e1de2341564f8002364faf9ce2ad232c0a843",
+          "path": "studio/base/employment-0254-p005/canvas2d-screen.png"
+        },
+        {
+          "sample": "employment-0254-p005",
+          "page": 5,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "d3ca32439b948f8a4106bd6631bdb57f4ad80d47525515a3dfecc1cc5395969f",
+          "path": "studio/base/employment-0254-p005/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p005",
+          "page": 5,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "d3ca32439b948f8a4106bd6631bdb57f4ad80d47525515a3dfecc1cc5395969f",
+          "path": "studio/base/employment-0254-p005/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p012",
+          "page": 12,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "ffacef2ea28f3f28761bfb21d4368370099c6436e406c436b015682cb29e17b7",
+          "path": "studio/base/employment-0254-p012/canvas2d-screen.png"
+        },
+        {
+          "sample": "employment-0254-p012",
+          "page": 12,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "6cfdacf009d59fac85d95ca82882eb81cd87f10301a6a1c37e95a940bceeff06",
+          "path": "studio/base/employment-0254-p012/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p012",
+          "page": 12,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "6cfdacf009d59fac85d95ca82882eb81cd87f10301a6a1c37e95a940bceeff06",
+          "path": "studio/base/employment-0254-p012/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p013",
+          "page": 13,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "e0611d3363b39f82b2b87fd0acd136ea1a913acb628207bc2bf5034e0e84055e",
+          "path": "studio/base/employment-0254-p013/canvas2d-screen.png"
+        },
+        {
+          "sample": "employment-0254-p013",
+          "page": 13,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "404bae4a3e27782a8ade18802831e51182a61fa4b90e2eb5149b5005559b84f3",
+          "path": "studio/base/employment-0254-p013/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p013",
+          "page": 13,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "3993f15113cb1fd9ba554aea562fcd7c570a242502624136d966383dc88ae728",
+          "path": "studio/base/employment-0254-p013/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p019",
+          "page": 19,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "913d5d66bd9066c949d019f0954990a1db75305a5363f605a31b7bf311d38fdb",
+          "path": "studio/base/tac-img-02-p019/canvas2d-screen.png"
+        },
+        {
+          "sample": "tac-img-02-p019",
+          "page": 19,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "8f282638394d782c11b7c59c5be2cd19b4a7e91e3014b41985843a74451c869e",
+          "path": "studio/base/tac-img-02-p019/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p019",
+          "page": 19,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "d014d91051bb7ed56e45930f284d78e07383a12b6fd876640f705a52c2494cee",
+          "path": "studio/base/tac-img-02-p019/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p024",
+          "page": 24,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "bb635901c92fae01406fbb4700147fc6da2e3a58cc2c1fc1a3be42a7f33c6608",
+          "path": "studio/base/tac-img-02-p024/canvas2d-screen.png"
+        },
+        {
+          "sample": "tac-img-02-p024",
+          "page": 24,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "c60024e46b0c69602d68ea525f9bd0ef045714a746f46a14d9554e4f67e8fbca",
+          "path": "studio/base/tac-img-02-p024/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p024",
+          "page": 24,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "c60024e46b0c69602d68ea525f9bd0ef045714a746f46a14d9554e4f67e8fbca",
+          "path": "studio/base/tac-img-02-p024/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p046",
+          "page": 46,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "6887b2a21351e16847e2d6813b97962c223e84258020981f51d426b7a010623b",
+          "path": "studio/base/tac-img-02-p046/canvas2d-screen.png"
+        },
+        {
+          "sample": "tac-img-02-p046",
+          "page": 46,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "b988bcbda4ecc513a9fb3f28c342bcbd0b3fa24efbac93732a9b94c877d12cf2",
+          "path": "studio/base/tac-img-02-p046/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p046",
+          "page": 46,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "b988bcbda4ecc513a9fb3f28c342bcbd0b3fa24efbac93732a9b94c877d12cf2",
+          "path": "studio/base/tac-img-02-p046/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p053",
+          "page": 53,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "833ca332a8ba68714848f6788839cc1cdc3ec5e5dd2804e3224331e9514f13d4",
+          "path": "studio/base/tac-img-02-p053/canvas2d-screen.png"
+        },
+        {
+          "sample": "tac-img-02-p053",
+          "page": 53,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "d18f8b0cdbe9d49400bdbfdb48628e01a95d026a1389e14cc4b513c7c64d0226",
+          "path": "studio/base/tac-img-02-p053/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p053",
+          "page": 53,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "d18f8b0cdbe9d49400bdbfdb48628e01a95d026a1389e14cc4b513c7c64d0226",
+          "path": "studio/base/tac-img-02-p053/canvaskit-default-screen-software.png"
+        }
+      ]
+    },
+    {
+      "phase": "delivery",
+      "chrome": "Chrome/158.0.8127.108",
+      "loaded_wasm_sha256": "be9a8abe8f46874ddbcd8ef2711bdd3f08e54bfde22c97c8fcb97fa092066c54",
+      "source": "51b25a0403a6124e1ed4277e52f8ad668738ac4d",
+      "captures": [
+        {
+          "sample": "employment-0254-p005",
+          "page": 5,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "56ce1c9706585ebc06bfa8e795bcba3e74d2226e6dad34ed437f59b109017333",
+          "path": "studio/delivery/employment-0254-p005/canvas2d-screen.png"
+        },
+        {
+          "sample": "employment-0254-p005",
+          "page": 5,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "7090f071d3430295a615dd08a5920ee15dbf2f255da793da09531b509336ea84",
+          "path": "studio/delivery/employment-0254-p005/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p005",
+          "page": 5,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "7090f071d3430295a615dd08a5920ee15dbf2f255da793da09531b509336ea84",
+          "path": "studio/delivery/employment-0254-p005/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p012",
+          "page": 12,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "844929d88b86f045544157628518a06dd4fc30b5f6a8cc998a55e84c4a3bd935",
+          "path": "studio/delivery/employment-0254-p012/canvas2d-screen.png"
+        },
+        {
+          "sample": "employment-0254-p012",
+          "page": 12,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "17f0d9a6a07323f5261f08451973f0e321c16a4d1a860c37549f9f688d40bbb9",
+          "path": "studio/delivery/employment-0254-p012/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p012",
+          "page": 12,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "a853c49b2caa769410e99f42de9f354503f0381c17f03234463c126157328e98",
+          "path": "studio/delivery/employment-0254-p012/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p013",
+          "page": 13,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "bd430202cee8799487ec56bfa381c8bf3c8bf53da83b8d68fb0a62398b82dd1c",
+          "path": "studio/delivery/employment-0254-p013/canvas2d-screen.png"
+        },
+        {
+          "sample": "employment-0254-p013",
+          "page": 13,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "015a494e369685fd773ff3896078f3ba05c811443724bc35cb330e8171fe53d8",
+          "path": "studio/delivery/employment-0254-p013/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "employment-0254-p013",
+          "page": 13,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "936daa4dc76ba3fc436938cc613c35f29b4527dd3598c0cd6a4584902758bd21",
+          "path": "studio/delivery/employment-0254-p013/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p019",
+          "page": 19,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "d7ccc162db00c1b790b69e5a6ffc2a2ad838d3cb62d9a96c906931549be08dca",
+          "path": "studio/delivery/tac-img-02-p019/canvas2d-screen.png"
+        },
+        {
+          "sample": "tac-img-02-p019",
+          "page": 19,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "fe6865d12b174974fe47bcd0a0f630ec5c14897f43f5c731b4a6d7552f14b128",
+          "path": "studio/delivery/tac-img-02-p019/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p019",
+          "page": 19,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "32423267ed7b4f645065295525688483c03314d975139f4efbec7416aa09e36f",
+          "path": "studio/delivery/tac-img-02-p019/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p024",
+          "page": 24,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "6f6a875e1c549845923564e119865db86789fd48c6175ed2574adcf797c98617",
+          "path": "studio/delivery/tac-img-02-p024/canvas2d-screen.png"
+        },
+        {
+          "sample": "tac-img-02-p024",
+          "page": 24,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "764f453a225fcba5b3c5cd3650ebd52fe5ab18059a2bbb639880952e48deae36",
+          "path": "studio/delivery/tac-img-02-p024/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p024",
+          "page": 24,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "764f453a225fcba5b3c5cd3650ebd52fe5ab18059a2bbb639880952e48deae36",
+          "path": "studio/delivery/tac-img-02-p024/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p046",
+          "page": 46,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "6887b2a21351e16847e2d6813b97962c223e84258020981f51d426b7a010623b",
+          "path": "studio/delivery/tac-img-02-p046/canvas2d-screen.png"
+        },
+        {
+          "sample": "tac-img-02-p046",
+          "page": 46,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "b988bcbda4ecc513a9fb3f28c342bcbd0b3fa24efbac93732a9b94c877d12cf2",
+          "path": "studio/delivery/tac-img-02-p046/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p046",
+          "page": 46,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "b988bcbda4ecc513a9fb3f28c342bcbd0b3fa24efbac93732a9b94c877d12cf2",
+          "path": "studio/delivery/tac-img-02-p046/canvaskit-default-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p053",
+          "page": 53,
+          "backend": "canvas2d",
+          "profile": "screen",
+          "surface": null,
+          "sha256": "833ca332a8ba68714848f6788839cc1cdc3ec5e5dd2804e3224331e9514f13d4",
+          "path": "studio/delivery/tac-img-02-p053/canvas2d-screen.png"
+        },
+        {
+          "sample": "tac-img-02-p053",
+          "page": 53,
+          "backend": "canvaskit-compat",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "d18f8b0cdbe9d49400bdbfdb48628e01a95d026a1389e14cc4b513c7c64d0226",
+          "path": "studio/delivery/tac-img-02-p053/canvaskit-compat-screen-software.png"
+        },
+        {
+          "sample": "tac-img-02-p053",
+          "page": 53,
+          "backend": "canvaskit-default",
+          "profile": "screen",
+          "surface": "software",
+          "sha256": "d18f8b0cdbe9d49400bdbfdb48628e01a95d026a1389e14cc4b513c7c64d0226",
+          "path": "studio/delivery/tac-img-02-p053/canvaskit-default-screen-software.png"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+177b93de7c79462bef7850e15b018dbc8138fbe713b9c7e045b6125cc7527d35  samples/hml/formatting_table.hml
+464e863dd2c1650fc6997b03a5d96c9413e61bbabaf7337c783db27203cc2761  samples/oracle.gif
+a660a0d41898c8316479392c9687d81a15555431a581bdda988bf3598f6f0d51  mydocs/pr/assets/issue7774/sql-sample10-regressions-20261015/hwp3-sample10-hwp5.hwp
+1ee1e9045be4334fb9f940d7226cfda2884df9fecac6fa7fca76fb81c08a4a81  samples/hwpx/143E433F503322BD33.hwpx

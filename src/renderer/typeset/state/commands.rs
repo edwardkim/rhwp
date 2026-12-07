@@ -352,9 +352,25 @@ impl TypesetState {
     pub(in crate::renderer::typeset) fn mark_pre_emitted_host(&mut self, index: usize) {
         self.data.pre_emitted_host_paras.insert(index);
     }
+    /// 저장 되감김 앞 줄만 이월 전 쪽에 낸 호스트의 남은 줄 범위를 기록한다(#9698).
+    pub(in crate::renderer::typeset) fn record_pre_emitted_host_tail(
+        &mut self,
+        index: usize,
+        lines: (usize, usize),
+    ) {
+        self.data.pre_emitted_host_tails.insert(index, lines);
+    }
+    /// 이월한 표를 놓은 뒤 낼 호스트의 남은 줄 범위를 꺼낸다(#9698).
+    pub(in crate::renderer::typeset) fn take_pre_emitted_host_tail(
+        &mut self,
+        index: usize,
+    ) -> Option<(usize, usize)> {
+        self.data.pre_emitted_host_tails.remove(&index)
+    }
     /// 같은 호출이 이 쪽에 낸 호스트 글줄을 거둘 때 그 기록을 함께 지운다(#8652).
     pub(in crate::renderer::typeset) fn retract_pre_emitted_host(&mut self, index: usize) {
         self.data.pre_emitted_host_paras.remove(&index);
+        self.data.pre_emitted_host_tails.remove(&index);
         self.data.pre_emitted_host_heights.remove(&index);
         self.data.pre_emitted_host_content_heights.remove(&index);
     }

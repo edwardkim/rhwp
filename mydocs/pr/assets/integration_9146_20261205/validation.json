@@ -1,0 +1,113 @@
+{
+  "base": "60db1898c7edc668ffb3e906aa0657ce1714709e",
+  "producer_source": "ab77244498d15a70736c2fd4c7a876ea043e1a9c",
+  "test_head": "ad0c0fe691d55892904cc8e341a6f2f981917e16",
+  "candidate_native_sha256": "cafe221e2d85f6521aa1a7526856f44cc9f99ba1d2d4a4cf53c25cdd8e9ec53d",
+  "candidate_fresh_wasm_sha256": "dd2632c253576cc62143e1d53e9f33616a85d00e104b54ade6800f2c9bc9eff4",
+  "original_9856_source": "7112cd2a3b4ca1d465d4b0a519896d44e2ce75c4",
+  "original_9856_native_sha256": "8a86308e7c0af23e4059420944058b9a416f21aacd0c0b8484e33bfa626ec9ba",
+  "original_9856_fresh_wasm_sha256": "d7ad2d0defa6c9daf0bea660da8b15e5c2816192abde39dea5c5e2ff144367e9",
+  "environment": "macOS arm64, Rust minimal-font sandbox; installed and fixed font supply for visual checks",
+  "release_test": {
+    "passed": 14560,
+    "failed": 0,
+    "skipped": 45
+  },
+  "focus": {
+    "passed": 81,
+    "failed": 0,
+    "additional_guard_passed": 5
+  },
+  "studio": {
+    "passed": 2845,
+    "failed": 0,
+    "skipped": 2
+  },
+  "contributor_protected": {
+    "passed": 8
+  },
+  "gate_logs": {
+    "skia-lib": {
+      "passed": 4035
+    },
+    "skia-cli_exit_codes_native": {
+      "passed": 3
+    },
+    "skia-issue_1144_native": {
+      "passed": 1
+    },
+    "skia-issue_2225_missing_picture_placeholder": {
+      "passed": 2
+    },
+    "skia-render_p37_direct_pdf_export": {
+      "passed": 49
+    },
+    "skia-issue_7950_pdf_paint": {
+      "passed": 4
+    },
+    "skia-issue_2083_hide_fill_page_background": {
+      "passed": 1
+    },
+    "skia-issue_2292_chart_png_clip": {
+      "passed": 1
+    },
+    "skia-issue_2293_chart_png_text": {
+      "passed": 2
+    },
+    "skia-issue_7820_sixel_contract": {
+      "passed": 7
+    },
+    "skia-issue_8150_kitty_contract": {
+      "passed": 8
+    },
+    "skia-issue_4961_font_decision_trace": {
+      "passed": 12
+    },
+    "skia-issue_7902_original_frame_and_content": {
+      "passed": 7
+    },
+    "skia-issue_8160_hwp2022_paragraph_relations": {
+      "passed": 3
+    },
+    "skia-native_fractional_glyph_origin": {
+      "passed": 7
+    },
+    "skia-skia_native_glyph_replay": {
+      "passed": 26
+    },
+    "skia-issue_8153_opaque_mixed_axis_image_sampling": {
+      "passed": 2
+    },
+    "skia-issue_8153_print_glyph_geometry": {
+      "passed": 9
+    },
+    "skia-issue_8153_symbol_fallback": {
+      "passed": 2
+    },
+    "skia-issue_536_native_region_cache": {
+      "passed": 40
+    },
+    "skia-skia_region_plan": {
+      "passed": 10
+    },
+    "skia-skia_host_surface": {
+      "passed": 13
+    }
+  },
+  "skia": {
+    "integration_modules": 21,
+    "passed": 4244,
+    "failed": 0
+  },
+  "rust_verification": {
+    "fmt": true,
+    "manifest": true,
+    "release_build": true,
+    "release_lib": true,
+    "doc_test": true,
+    "native_clippy": true,
+    "wasm_clippy": true,
+    "workspace_all_target_clippy": true,
+    "workspace_build": true
+  }
+}

@@ -4031,6 +4031,10 @@ pub struct LayoutEngine {
     /// 현재 페이지 본문 영역 (표 HorzRelTo::Page / VertRelTo::Page 위치 계산용)
     /// (x, y, width, height). 미설정 시 (0, 0, 0, 0) — 호출부에서 col_area로 폴백.
     current_body_area: std::cell::Cell<(f64, f64, f64, f64)>,
+    /// [#8688] 현재 쪽 각주 영역의 (왼쪽 x, 오른쪽 x, 위 y). 쪽 나누기가 각주를 뺀 높이로
+    /// 조각을 자르므로, 조각 상자를 쪽 아래로 고정하는 그리기도 같은 아래 끝을 쓴다.
+    /// 전체 쪽 빌드의 본문 단 배치 동안에만 채우며 그 밖(프로브·조판)에서는 비어 있다.
+    current_footnote_area_tops: std::cell::RefCell<Vec<(f64, f64, f64)>>,
     /// 셀 제한을 해제한 NO_LS 자식이 참조하는 외부 호스트 문단 원점.
     reflow_block_host_anchor: std::cell::Cell<Option<(f64, f64)>>,
     /// 현재 페이지의 물리 높이 (px).
@@ -4203,6 +4207,8 @@ pub(crate) use utils::extract_picture_transform;
 // [#4149] 셀 커서 fast path 프로브 (document_core::queries::cursor_rect 전용)
 pub(crate) use table_partial::{PartialTableCellProbe, ProbeCutPlan};
 pub(crate) use terminal_tracking::glyph_letter_spacing_advance;
+#[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+pub(crate) use text_measurement::borrowed_clusters;
 pub(crate) use text_measurement::{
     char_width_decision, compute_char_positions, compute_glyph_fit_positions, estimate_text_width,
     estimate_text_width_exact, estimate_text_width_unrounded,
@@ -4296,6 +4302,7 @@ impl LayoutEngine {
             current_paper_width: std::cell::Cell::new(0.0),
             current_paper_origin_x: std::cell::Cell::new(0.0),
             current_body_area: std::cell::Cell::new((0.0, 0.0, 0.0, 0.0)),
+            current_footnote_area_tops: std::cell::RefCell::new(Vec::new()),
             reflow_block_host_anchor: std::cell::Cell::new(None),
             current_page_height: std::cell::Cell::new(0.0),
             overflow_cell_lines: std::cell::Cell::new(0),
@@ -4793,12 +4800,8 @@ impl LayoutEngine {
         }
     }
 
-    fn render_layer_plane(layer: Option<RenderLayerInfo>) -> u8 {
-        match layer.and_then(|layer| layer.text_wrap) {
-            Some(TextWrap::BehindText) => 1,
-            Some(TextWrap::InFrontOfText) => 3,
-            _ => 2,
-        }
+    pub(crate) fn render_layer_plane(text_wrap: Option<TextWrap>) -> u8 {
+        text_wrap.map_or(2, TextWrap::paint_plane)
     }
 
     /// 종이 기준 렌더 노드의 정렬키 `(plane, z_order, doc_path)`.
@@ -4820,9 +4823,14 @@ impl LayoutEngine {
     pub(crate) fn paper_node_sort_key(node: &RenderNode) -> (u8, i32, DocPath) {
         let layer = node.layer;
         let z_order = layer.map(|layer| layer.z_order).unwrap_or(0);
-        let doc_path = crate::renderer::render_tree::doc_path_for_node(node).unwrap_or_default();
+        let doc_path =
+            crate::renderer::paint_order::document_path_for_paint(node).unwrap_or_default();
 
-        (Self::render_layer_plane(layer), z_order, doc_path)
+        (
+            Self::render_layer_plane(layer.and_then(|layer| layer.text_wrap)),
+            z_order,
+            doc_path,
+        )
     }
 
     fn sort_paper_render_nodes(paper_images: &mut [RenderNode]) {
@@ -5249,6 +5257,9 @@ impl LayoutEngine {
 
         // 단별 콘텐츠 레이아웃
         let mut paper_images: Vec<RenderNode> = Vec::new();
+        // [#8688] 본문 단을 그리는 동안에만 이 쪽 각주 영역을 노출한다.
+        *self.current_footnote_area_tops.borrow_mut() =
+            self.footnote_area_tops(page_content, paragraphs, footnote_shape, styles, layout);
         let body_flow_bottoms = self.build_columns(
             tree.frame_mut(),
             &mut body_node,
@@ -5263,6 +5274,7 @@ impl LayoutEngine {
             outline_numbering_id,
             wrap_around_paras,
         );
+        self.current_footnote_area_tops.borrow_mut().clear();
 
         // 단 구분선은 build_columns 내부의 emit_zone_column_separators 가 zone(또는
         // page layout 폴백)별 콘텐츠 높이로 그린다. 과거 page-level build_column_separators
@@ -6442,6 +6454,13 @@ impl LayoutEngine {
                         let mut comp =
                             crate::renderer::composer::compose_paragraph_in_context(para, styles);
                         self.substitute_hf_field_markers(&mut comp, page_number);
+                        // 저장본은 바탕쪽 번호를 마커 대신 자동 번호 컨트롤로 읽는다.
+                        self.substitute_auto_numbers_in_composed(
+                            para,
+                            &mut comp,
+                            page_number,
+                            self.total_pages.get(),
+                        );
                         // 바탕쪽 탭은 레이아웃 위치 지정용이므로 탭 리더를 그리지 않음
                         comp.tab_extended.clear();
                         // LINE_SEG vpos로 문단 시작 y 결정 (빈 문단 건너뜀 보상)
@@ -8277,6 +8296,36 @@ impl LayoutEngine {
         let ba = &layout.body_area;
         self.current_body_area
             .set((ba.x, ba.y, ba.width, ba.height));
+    }
+
+    /// [#8688] 단 영역에서 이 쪽 각주 영역을 뺀 흐름의 아래 끝.
+    pub(crate) fn column_flow_bottom(&self, col_area: &LayoutRect) -> f64 {
+        let bottom = col_area.y + col_area.height;
+        let (left, right) = (col_area.x, col_area.x + col_area.width);
+        self.current_footnote_area_tops
+            .borrow()
+            .iter()
+            .filter(|&&(x0, x1, _)| x0 < right - 0.5 && left + 0.5 < x1)
+            .fold(bottom, |acc, &(_, _, top)| acc.min(top))
+    }
+
+    /// 현재 쪽의 본문 영역과 용지 영역. 칸 안 개체도 `쪽`·`종이` 기준은 칸이 아니라
+    /// 이 영역에서 잰다(칸은 개체의 소유 경로일 뿐 기준 영역이 아니다).
+    pub(crate) fn page_reference_rects(&self) -> (LayoutRect, LayoutRect) {
+        let (x, y, width, height) = self.current_body_area.get();
+        let body = LayoutRect {
+            x,
+            y,
+            width,
+            height,
+        };
+        let paper = LayoutRect {
+            x: self.current_paper_origin_x.get(),
+            y: 0.0,
+            width: self.current_paper_width.get(),
+            height: self.current_page_height.get(),
+        };
+        (body, paper)
     }
 
     /// 단(column) 콘텐츠 레이아웃 전에 페이지 좌표계 상태를 채운다.
@@ -10825,8 +10874,9 @@ impl LayoutEngine {
                     let Control::Picture(picture) = host.controls.get(*control_index)? else {
                         return None;
                     };
+                    let square_wrap = picture.common.text_wrap == TextWrap::Square;
                     if picture.common.treat_as_char
-                        || picture.common.text_wrap != TextWrap::TopAndBottom
+                        || !(square_wrap || picture.common.text_wrap == TextWrap::TopAndBottom)
                         || picture.caption.is_some()
                         || !para.text.trim().is_empty()
                         || !para.controls.is_empty()
@@ -10854,22 +10904,33 @@ impl LayoutEngine {
                     {
                         return None;
                     }
-                    let image_bottom = col_node.children.iter().rev().find_map(|node| {
+                    let image = col_node.children.iter().rev().find_map(|node| {
                         let RenderNodeType::Image(image) = &node.node_type else {
                             return None;
                         };
                         (image.para_index == Some(*host_index)
                             && image.control_index == Some(*control_index))
-                        .then_some(node.bbox.y + node.bbox.height)
+                        .then_some(&node.bbox)
                     })?;
+                    let image_bottom = image.y + image.height;
                     let saved_y = col_area.y
                         + hwpunit_to_px(
                             saved_line.vertical_pos - vpos_page_base_init.unwrap_or(0),
                             self.dpi,
                         );
                     let flow_end = image_bottom + hwpunit_to_px(saved_advance, self.dpi);
+                    // 전체 단 폭을 덮는 어울림 그림에는 옆에 빈 줄을 놓을
+                    // 자리가 없다. 원본이 그림 아래를 명시하면 그 줄의 진행을
+                    // 이미지에 흡수하지 않는다 (tac-img-02.hwpx 21쪽).
+                    let adjusts_flow = if square_wrap {
+                        image.x <= col_area.x + 0.5
+                            && image.x + image.width >= col_area.x + col_area.width - 0.5
+                            && y_offset + 0.5 < image_bottom
+                    } else {
+                        y_offset > image_bottom + 0.5
+                    };
                     ((saved_y - image_bottom).abs() <= 1.0
-                        && y_offset > image_bottom + 0.5
+                        && adjusts_flow
                         && image_bottom >= col_area.y
                         && flow_end <= col_area.y + col_area.height + 0.5)
                         .then_some((image_bottom, flow_end))
@@ -12462,7 +12523,26 @@ impl LayoutEngine {
                                     let seg = stored_single_visual_line(cur)?;
                                     let delta =
                                         next.line_segs.first()?.vertical_pos - seg.vertical_pos;
-                                    (delta > 0).then(|| hwpunit_to_px(delta, self.dpi))
+                                    // [#8481] 저장 델타는 이 줄 위끝 → 다음 문단 첫 줄 위끝이라
+                                    // 다음 문단의 앞 간격을 품고 이 문단의 앞 간격은 품지 않는다.
+                                    // 흐름 커서는 문단 상단(앞 간격 전)이고 다음 문단은 제 앞
+                                    // 간격을 스스로 더하므로, 두 간격이 다르면 그 차를 보정한다
+                                    // (1490000-201900079 43쪽 pi=403: 앞 간격 200, 뒤 「제1절」
+                                    // 문단 앞 간격 0 — 저장 7904 → 9630 = 1150 + 576).
+                                    let spacing_before = |paragraph: &Paragraph| {
+                                        styles
+                                            .para_styles
+                                            .get(paragraph.para_shape_id as usize)
+                                            .map_or(0.0, |style| style.spacing_before.max(0.0))
+                                    };
+                                    let own_before = if y_offset > col_area.y + 0.5 {
+                                        spacing_before(cur)
+                                    } else {
+                                        0.0
+                                    };
+                                    let px = hwpunit_to_px(delta, self.dpi) + own_before
+                                        - spacing_before(next);
+                                    (delta > 0 && px > 0.0).then_some(px)
                                 })
                                 .flatten();
                             let advance = ladder_delta_px.unwrap_or_else(|| {
@@ -12548,7 +12628,8 @@ impl LayoutEngine {
                         px_to_hwpunit(col_area.width, self.dpi),
                     );
                     let has_block_table = para.controls.iter()
-                        .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char
+                        .any(|c| matches!(c, Control::Table(t) if (!t.common.treat_as_char
+                                && !crate::renderer::height_measurer::decoration_table_beside_inline_row(t, seg_width, para))
                             || (t.common.treat_as_char
                                 && !crate::renderer::height_measurer::is_tac_table_inline_in_para(t, seg_width, para))));
                     if has_block_table {
@@ -13024,12 +13105,24 @@ impl LayoutEngine {
                             para,
                             px_to_hwpunit(col_area.width, self.dpi),
                         );
-                        let has_tac_block = para.controls.iter().any(|c| {
+                        let is_tac_block = |c: &Control| {
                             matches!(c, Control::Table(t) if t.common.treat_as_char
                                 && !crate::renderer::height_measurer::is_tac_table_inline_in_para(
                                     t, seg_width, para))
-                        });
-                        if has_tac_block {
+                        };
+                        let has_tac_block = para.controls.iter().any(is_tac_block);
+                        // [#9517] 이 조각의 줄이 모두 이 문단의 첫 블록 표 줄보다 앞이면 표 앞
+                        // prefix 줄이다(쪽 나눔이 `owned_tac_prefix_rows` 로 높이를 예약해 내보냄).
+                        // 직전 항목이 다른 문단의 TAC 였다는 이유로 그 줄의 전진을 버리지 않는다.
+                        let pre_table_prefix = para
+                            .controls
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, c)| is_tac_block(c))
+                            .filter_map(|(ci, _)| control_line_seg_index(para, ci))
+                            .min()
+                            .is_some_and(|first_table_line| *end_line <= first_table_line);
+                        if has_tac_block && !pre_table_prefix {
                             let pp_text_only_ws = if let Some(comp) = source_comp {
                                 // 쪽 나눔이 정한 줄 범위가 현재 조합 줄 수보다 길 수 있다. 남은 줄만 본다.
                                 let end = (*end_line).min(comp.lines.len());
@@ -13182,6 +13275,57 @@ impl LayoutEngine {
                                 })
                         })
                         .flatten();
+                    // [#9698] 저장 되감김으로 넘긴 통째 표 아래의 호스트 꼬리 줄도 같은 계약이다.
+                    // typeset 이 표 바깥 아래 여백을 확정 앞 간격으로 넘긴다. 문단 중간 줄이라
+                    // 문단 앞 간격 자리가 없으므로 그 줄의 시작 위치에 더한다.
+                    let tail_push = (*start_line > 0
+                        && page_content.column_contents.iter().any(|cc| {
+                            cc.items.iter().any(|it| {
+                                matches!(it, PageItem::Table { para_index: pi, .. }
+                                    | PageItem::PartialTable {
+                                        para_index: pi,
+                                        is_continuation: true,
+                                        ..
+                                    }
+                                    if *pi == *para_index)
+                            })
+                        }))
+                    .then(|| ctx.float_pushed_line_spacings.get(para_index))
+                    .flatten()
+                    .map_or(0.0, |line| line.spacing_before.max(0.0));
+                    let pp_y_in = pp_y_in + tail_push;
+                    // 표 아래로 밀린 호스트 글줄(typeset 이 넘긴 표의 확정 원점을 남긴 경우)은 그
+                    // 표 바깥 상자 아래에서 시작한다. 표 항목이 흐름을 전진시키지 않아도 글줄이
+                    // 표 위에 겹치지 않게 같은 확정 결과를 하한으로 쓴다(07612 59쪽 문단 318).
+                    let pp_y_in = page_content
+                        .column_contents
+                        .iter()
+                        .flat_map(|cc| cc.items.iter())
+                        .find_map(|it| match it {
+                            PageItem::Table {
+                                para_index: pi,
+                                control_index,
+                            } if *pi == *para_index => ctx
+                                .paragraph_float_placements
+                                .get(&(*para_index, *control_index))
+                                .filter(|placement| {
+                                    placement.flow
+                                        == super::float_placement::ParagraphFloatFlow::NextLine
+                                })
+                                .zip(ctx.float_pushed_line_spacings.get(para_index))
+                                .map(|(placement, pushed)| {
+                                    col_area.y + placement.occupied_bottom
+                                        - pushed.spacing_before.max(0.0)
+                                        + if *start_line > 0 {
+                                            pushed.spacing_before.max(0.0)
+                                        } else {
+                                            0.0
+                                        }
+                                }),
+                            _ => None,
+                        })
+                        .map_or(pp_y_in, |floor| pp_y_in.max(floor));
+                    let fragment_start = col_node.children.len();
                     let pp_y_out = self.layout_partial_paragraph_with_spacing_before(
                         tree,
                         col_node,
@@ -13203,6 +13347,13 @@ impl LayoutEngine {
                         float_pushed_spacing_before,
                         ctx.computed_paragraphs.get(para_index),
                         accepted_composition.is_some(),
+                    );
+                    finish_partial_paragraph_pictures(
+                        col_node,
+                        fragment_start,
+                        para,
+                        page_content.section_index,
+                        *para_index,
                     );
                     // The last text fragment need not end the paragraph: another
                     // object can follow it, or the table can extend below its text.
@@ -13537,6 +13688,24 @@ impl LayoutEngine {
                     para,
                     t,
                     paragraphs.get(para_index + 1),
+                ) || anchor_box_flow::pushed_host_line_proves_outer_box(
+                    self.profile.get().hwp5_stored_pagination_layout(),
+                    para_index
+                        .checked_sub(1)
+                        .and_then(|index| paragraphs.get(index))
+                        .map(|previous| {
+                            let after_px = styles
+                                .para_styles
+                                .get(previous.para_shape_id as usize)
+                                .map(|style| style.spacing_after)
+                                .unwrap_or(0.0);
+                            (
+                                previous,
+                                after_px * crate::renderer::HWPUNIT_PER_INCH / self.dpi,
+                            )
+                        }),
+                    para,
+                    t,
                 ));
             let physical_outer_box_paint_inset_y = if physical_outer_box_paint_inset {
                 hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
@@ -14504,7 +14673,8 @@ impl LayoutEngine {
                     let table_y_start = if is_tac
                         && inline_pos.is_none()
                         && flow_placement.is_none()
-                        && self.profile.get().hwp5_stored_pagination_layout()
+                        && (self.profile.get().hwp5_stored_pagination_layout()
+                            || self.profile.get().hwpx_stored_layout())
                         && (para_y_for_table - col_area.y).abs() < 1.0
                     {
                         let spacing_before = para_style.map(|st| st.spacing_before).unwrap_or(0.0);
@@ -15737,6 +15907,20 @@ impl LayoutEngine {
             {
                 return None;
             }
+            // 저장 줄 차이는 문단 원점에서 표 줄까지의 거리다. 같은 문단의 앞 글줄을 이 쪽에서
+            // 이미 그렸으면 흐름이 그 줄만큼 전진해 표 줄 위에 있으므로 다시 더하지 않는다
+            // (05037 1쪽 문단 7: 「…귀하」 줄 뒤 표 줄 — 한/글 2020 Print 표 위끝 = 저장 줄
+            // 18367 + 바깥 위 283, 거리를 두 번 더하면 18.3px 아래).
+            let owned_line = control_line_seg_index(para, control_index)?;
+            let host_text_drawn = page_content.column_contents.iter().any(|cc| {
+                cc.items.iter().any(|item| {
+                    matches!(item, PageItem::PartialParagraph { para_index: pi, start_line: 0, end_line }
+                        if *pi == para_index && *end_line == owned_line)
+                })
+            });
+            if host_text_drawn {
+                return None;
+            }
             let first = para.line_segs.first()?;
             let owned = para
                 .line_segs
@@ -16377,6 +16561,15 @@ impl LayoutEngine {
                                     })
                                     .map(|i| i + 1)
                                     .unwrap_or(comp.lines.len());
+                                // [#8715] 표를 품은 문단의 글 줄도 문단 머리(번호·글머리표)를 단다. 한/글 2020 Print:
+                                // 상주시 별표 1쪽 「1. 요양시설·공생 …」. 마커는 첫 줄 조각에서만 그린다.
+                                let numbered = self.apply_paragraph_numbering(
+                                    Some(comp),
+                                    para,
+                                    styles,
+                                    *outline_numbering_id,
+                                );
+                                let comp = numbered.as_ref().unwrap_or(comp);
                                 para_start_y.insert(para_index, y_offset);
                                 let _text_y_end = self.layout_partial_paragraph(
                                     tree,
@@ -16483,7 +16676,9 @@ impl LayoutEngine {
                         para,
                         paragraphs.get(para_index + 1),
                         t,
+                        layout.body_area.y,
                         layout.body_area.height,
+                        layout.page_height,
                         self.dpi,
                     )
                     .is_none()
@@ -16534,8 +16729,22 @@ impl LayoutEngine {
                 let para_style_id = comp
                     .map(|c| c.para_style_id as usize)
                     .unwrap_or(para.para_shape_id as usize);
+                // [#9673] 저장 사다리가 다음 빈 앵커 첫 줄을 이 표의 바깥 상자 아래끝에 두었으면
+                // host 뒤 간격·줄간격은 띠 안에 묻힌다(조판 `host_spacing` 과 같은 판정).
+                let stack_closes_at_outer_box = !is_tac
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                    && !self.profile.get().session_edited()
+                    && matches!(
+                        (para.controls.get(control_index), paragraphs.get(para_index + 1)),
+                        (Some(Control::Table(table)), Some(next))
+                            if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
+                                para, next, table,
+                            )
+                    );
                 if let Some(para_style) = styles.para_styles.get(para_style_id) {
                     if para_style.spacing_after > 0.0
+                        && !stack_closes_at_outer_box
                         && (is_tac || !host_after_consumed)
                         && ctx.tac_text_tail_spacing_after(para_index).is_none()
                         && ctx
@@ -16671,13 +16880,31 @@ impl LayoutEngine {
                                     // 줄은 사다리 자리 그대로라 이 규칙의 대상이 아니다.
                                     let stored_top = col_area.y
                                         + hwpunit_to_px(seg.vertical_pos, self.dpi);
-                                    stored_top + 0.5 < band_bottom
+                                    // [#8481] 저장 줄이 띠 아래끝에 놓였어도 다음 문단의 저장 첫 줄이
+                                    // 「띠 아래끝 + 줄높이 + 줄간격」이면 같은 독립 줄이다(조판과 같은 판정).
+                                    // 흐름이 이미 띠 아래끝을 지나 host 줄높이를 전진했으면(표지 host,
+                                    // 1790387 1쪽) 남은 것은 줄간격뿐이라 흐름이 아직 띠 아래끝에
+                                    // 있을 때만 적용한다.
+                                    (stored_top + 0.5 < band_bottom
+                                        || ((y_offset - band_bottom).abs() <= 0.5
+                                            && crate::renderer::float_placement::page_band_pushed_empty_host_line(
+                                                para,
+                                                paragraphs.get(para_index + 1),
+                                                table,
+                                                layout.body_area.y,
+                                                layout.body_area.height,
+                                                self.current_page_height.get(),
+                                                self.dpi,
+                                            )
+                                            .is_some()))
                                         && tac_table_y_before + 0.5 >= band_bottom
                                 })
                             }
                             _ => false,
                         };
-                    let gap = if square_reserved_above {
+                    let gap = if stack_closes_at_outer_box {
+                        0
+                    } else if square_reserved_above {
                         // [#4533 ⑥] 위-예약 Square: 앵커·후속 문단 vpos 가 동일
                         // (붕괴 사다리) — 후행 간격도 사다리가 0 으로 증언한다.
                         0
@@ -16745,6 +16972,16 @@ impl LayoutEngine {
                         y_offset += advance;
                     } else if gap > 0 && !ladder_already_at_flow {
                         y_offset += hwpunit_to_px(gap, self.dpi);
+                    }
+                    // [#9673] 밀린 것은 뒤 문단의 줄이다. 흐름(문단 윗변)은 띠 아래끝에서 뒤 문단
+                    // 앞 간격만큼 위에서 닫는다(조판 `host_spacing` 과 같은 값).
+                    if stack_closes_at_outer_box {
+                        if let Some(next_style) = paragraphs
+                            .get(para_index + 1)
+                            .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                        {
+                            y_offset -= next_style.spacing_before;
+                        }
                     }
                 } else if let Some(advance) = reflow_host_tail {
                     y_offset += advance;
@@ -17196,8 +17433,52 @@ impl LayoutEngine {
                                             - 10
                                     && t.outer_margin_top as i64 + t.outer_margin_bottom as i64 > 0
                         );
+                        // 저장 줄 전진은 줄 윗변부터 잰다. 단 위끝 문단이라도 저장 첫 줄 vpos 가
+                        // 자기 앞 간격과 같으면(쪽 원점 0 + 앞 간격) 표는 그 앞 간격 아래에 놓였다 —
+                        // 조판 상한(`tac_reconcile`)과 같은 증거로 그 몫을 원점에 넣는다.
+                        // [#9479] 02634 첫 문단 4×5 표: vpos 500 = 앞 간격, lh 16866 ls −1300.
+                        let stored_column_top_spacing_before = if stored_lh_covers_om
+                            && (para_y_for_table - col_area.y).abs() < 1.0
+                            && (self.profile.get().hwpx_stored_layout()
+                                || self.profile.get().hwp5_stored_pagination_layout())
+                            && !self.profile.get().session_edited()
+                            && crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
+                                para,
+                                paragraphs.get(para_index + 1),
+                                styles,
+                                self.dpi,
+                            ) {
+                            styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_before.max(0.0))
+                        } else {
+                            0.0
+                        };
                         y_offset = if stored_lh_covers_om {
-                            para_y_for_table + advance
+                            // [#8481] 표를 그린 줄 위끝이 문단 상단 + 앞 간격이면 저장 줄 전진도
+                            // 그 줄 위끝에서 잰다. 조판(`place_table_with_text`)은 앞 간격을 더한
+                            // 줄 위끝에서 lh+ls 를 전진한다(저장 사다리: 1490000-201900079 구역 3
+                            // pi=1 vpos 3252 → pi=2 vpos 5352 = 2264 − 564 + 뒤 400, 앞 간격 3000).
+                            let spacing_before = styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map_or(0.0, |shape| shape.spacing_before);
+                            let drawn_line_top = match para.controls.get(control_index) {
+                                Some(Control::Table(t)) => {
+                                    tac_table_y_before
+                                        - hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
+                                }
+                                _ => para_y_for_table,
+                            };
+                            let line_top = if spacing_before > 0.0
+                                && (drawn_line_top - para_y_for_table - spacing_before).abs() <= 0.5
+                            {
+                                drawn_line_top
+                            } else {
+                                para_y_for_table + stored_column_top_spacing_before
+                            };
+                            line_top + advance
                         } else {
                             tac_table_y_before + advance
                         };
@@ -17564,6 +17845,15 @@ impl LayoutEngine {
                                     ),
                                     _ => 0.0,
                                 };
+                                // [#8715] 표를 품은 문단의 글 줄도 문단 머리(번호·글머리표)를 단다. 한/글 2020 Print:
+                                // 상주시 별표 1쪽 「1. 요양시설·공생 …」. 마커는 첫 줄 조각에서만 그린다.
+                                let numbered = self.apply_paragraph_numbering(
+                                    Some(comp),
+                                    para,
+                                    styles,
+                                    *outline_numbering_id,
+                                );
+                                let comp = numbered.as_ref().unwrap_or(comp);
                                 para_start_y.insert(para_index, y_offset + anchor_offset);
                                 let _text_y_end = self.layout_partial_paragraph(
                                     tree,
@@ -17776,6 +18066,15 @@ impl LayoutEngine {
                                 })
                                 .map(|i| i + 1)
                                 .unwrap_or(comp.lines.len());
+                            // [#8715] 표를 품은 문단의 글 줄도 문단 머리(번호·글머리표)를 단다. 한/글 2020 Print:
+                            // 상주시 별표 1쪽 「1. 요양시설·공생 …」. 마커는 첫 줄 조각에서만 그린다.
+                            let numbered = self.apply_paragraph_numbering(
+                                Some(comp),
+                                para,
+                                styles,
+                                *outline_numbering_id,
+                            );
+                            let comp = numbered.as_ref().unwrap_or(comp);
                             para_start_y.insert(para_index, y_offset);
                             y_offset = self.layout_partial_paragraph(
                                 tree,
@@ -17828,6 +18127,26 @@ impl LayoutEngine {
                         && end_cut.is_empty()
                         && end_row >= table.row_count as usize
                         && (!para_has_visible_text(para)
+                            // [#9479] host 글이 모두 표 위에서 끝나 앞 쪽에 있고 조판이 저장
+                            // 종료식으로 꼬리 조각 상자를 예약했으면, 흐름 끝은 그 상자 끝이다.
+                            // 조판(`fragment/emit.rs`)과 같이 실제 재개 컷이 저장 쪽 프레임을
+                            // 여는 경우에만 종료식이 꼬리 조각을 소유한다. 한 줄 앞에서 나뉜
+                            // 조각(07281 122쪽: 저장 되감김 유닛 5, 실제 컷 4)은 조판이 예약하지
+                            // 않았으므로 배치도 아래 여백을 더하지 않는다.
+                            || (crate::renderer::float_placement::host_text_precedes_table(
+                                para, table,
+                            ) && matches!(start_cut, [unit] if *unit > 0
+                                && table.cells.first().is_some_and(|cell| {
+                                    self.cell_unit_opens_stored_page_frame(
+                                        cell, table, styles, *unit,
+                                    )
+                                }))
+                                && paragraphs.get(para_index + 1).is_some_and(|next| {
+                                crate::renderer::float_placement::stored_single_cell_closing_frame_bottom(
+                                    para, next, table, self.dpi,
+                                )
+                                .is_some()
+                            }))
                             || ctx
                                 .paragraph_float_placements
                                 .get(&(para_index, control_index))
@@ -17891,16 +18210,39 @@ impl LayoutEngine {
                                         .spacing_before;
                                     Some(col_area.y + line - before - y_offset - outer_bottom)
                                 });
-                            accepted.or_else(|| {
-                                self.native_text_frame_terminal_successor_gap(
-                                    para,
-                                    next,
-                                    table,
-                                    col_area,
-                                    y_offset + outer_bottom,
-                                    styles,
-                                )
-                            })
+                            accepted
+                                .or_else(|| {
+                                    self.native_text_frame_terminal_successor_gap(
+                                        para,
+                                        next,
+                                        table,
+                                        col_area,
+                                        y_offset + outer_bottom,
+                                        styles,
+                                    )
+                                })
+                                .or_else(|| {
+                                    // [#8688] 조판(#9060)과 같이, 아직 조각 하단에 들지 않은
+                                    // 바깥 아래 여백 아래에서 뒤 문단의 저장 줄이 시작하면 그
+                                    // 여백을 조각 하단으로 보고 전진량에 함께 넣는다. 심결제도
+                                    // 보고서 106쪽 pi=955 vpos 41894 = 이어받은 조각 + 바깥 위·아래
+                                    // 141HU. 호스트 문단 뒤 간격은 앵커 쪽 글줄의 몫이다.
+                                    let flow_outer =
+                                        hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
+                                    (outer_bottom == 0.0 && flow_outer > 0.0)
+                                        .then(|| {
+                                            self.native_text_frame_terminal_successor_gap(
+                                                para,
+                                                next,
+                                                table,
+                                                col_area,
+                                                y_offset + flow_outer,
+                                                styles,
+                                            )
+                                        })
+                                        .flatten()
+                                        .map(|gap| gap + flow_outer)
+                                })
                         }
                         _ => None,
                     })
@@ -18010,7 +18352,12 @@ impl LayoutEngine {
                             });
                         if margin > 0.0
                             && stored_successor.is_some_and(|target| {
-                                (target - y_offset - margin).abs() <= hwpunit_to_px(1, self.dpi)
+                                let expected = y_offset + margin;
+                                // 단 원점과 물리 여백을 각각 픽셀로 변환하면서 생긴
+                                // 오차로 정확히 1 HWPUNIT인 경계를 탈락시키지 않는다.
+                                let roundoff =
+                                    f64::EPSILON * target.abs().max(expected.abs()).max(1.0) * 8.0;
+                                (target - expected).abs() <= hwpunit_to_px(1, self.dpi) + roundoff
                             })
                         {
                             y_offset += margin;
@@ -18028,6 +18375,9 @@ impl LayoutEngine {
                             self.profile.get().hwp5_stored_pagination_layout(),
                             para,
                             table,
+                            para_index
+                                .checked_sub(1)
+                                .and_then(|prev| paragraphs.get(prev)),
                             paragraphs.get(para_index + 1),
                             host_pre_emitted,
                             is_continuation,
@@ -18346,6 +18696,7 @@ impl LayoutEngine {
                         Control::Shape(shape) => shape.z_order(),
                         Control::Table(table) => table.common.z_order,
                         Control::Form(form) => form.common.z_order,
+                        Control::Equation(eq) if !eq.common.treat_as_char => eq.common.z_order,
                         _ => 0,
                     })
                     .unwrap_or(0);
@@ -18382,6 +18733,18 @@ impl LayoutEngine {
                         .unwrap_or(false)
                 })
                 .unwrap_or(false);
+            // Explicit foreground and background planes are page-wide. Anchors still
+            // determine coordinates, but cannot split objects into different paint passes.
+            let explicit_text_plane = ctrl
+                .filter(|ctrl| matches!(ctrl, Control::Shape(_) | Control::Equation(_)))
+                .and_then(Self::control_common_attr)
+                .is_some_and(|common| {
+                    !common.treat_as_char
+                        && matches!(
+                            common.text_wrap,
+                            TextWrap::BehindText | TextWrap::InFrontOfText
+                        )
+                });
             let is_table_control = ctrl
                 .map(|c| matches!(c, Control::Table(_)))
                 .unwrap_or(false);
@@ -18479,7 +18842,8 @@ impl LayoutEngine {
                             source_cut.map(|cut| super::layout::table_layout::NestedTableSplit {
                                 start_row: 0,
                                 end_row: cut.end_row,
-                                visible_height: 0.0,
+                                // 이 쪽에 통째로 남긴 넘친 행은 본문 아래끝에서 자른다.
+                                visible_height: cut.body_clip.unwrap_or(0.0),
                                 flow_height: 0.0,
                                 offset_within_start: 0.0,
                                 content_offset: 0.0,
@@ -18590,7 +18954,7 @@ impl LayoutEngine {
                     para_index,
                     temp_parent.children.drain(..).collect(),
                 );
-            } else if is_paper_based {
+            } else if is_paper_based || explicit_text_plane {
                 let mut temp_parent = RenderNode::new(
                     tree.next_id(),
                     RenderNodeType::Column(0),
@@ -18612,7 +18976,11 @@ impl LayoutEngine {
                     bin_data_content,
                     &overflow_map,
                     false,
-                    stored_frame_origin,
+                    if is_paper_based {
+                        stored_frame_origin
+                    } else {
+                        None
+                    },
                 );
                 if let (Some(exclusions), Some(Control::Shape(shape))) =
                     (fixed_exclusions.as_deref_mut(), ctrl)
@@ -18649,6 +19017,7 @@ impl LayoutEngine {
                     paper_images.append(&mut temp_parent.children);
                 }
             } else {
+                let first_child = col_node.children.len();
                 self.layout_shape(
                     tree,
                     col_node,
@@ -18667,6 +19036,18 @@ impl LayoutEngine {
                     false,
                     stored_frame_origin,
                 );
+                // Keep the column's geometry and clipping. Its paint order uses
+                // the same layer metadata for floating shapes and equations.
+                if let Some(Control::Shape(shape)) = ctrl {
+                    let common = shape.common();
+                    if !common.treat_as_char && common.text_wrap == TextWrap::Square {
+                        let layer =
+                            Self::render_layer_from_common(common, para_index, control_index);
+                        for child in &mut col_node.children[first_child..] {
+                            child.set_layer(layer);
+                        }
+                    }
+                }
             }
             // [Task #525] 비-TAC Picture/Shape Square wrap 의 어울림 문단 렌더링은
             // layout_shape_item:3106 (PageItem::Shape 처리 시) 에서 수행. 본 패스에서

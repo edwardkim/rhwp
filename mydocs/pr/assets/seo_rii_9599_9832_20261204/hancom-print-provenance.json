@@ -1,0 +1,134 @@
+[
+  {
+    "pr": 9795,
+    "input": {
+      "path": "samples/issue9795/2024work.hwpx",
+      "sha256": "c7154a071277b61fa09f79bd06f6575c40629ba7a996c0a68a35d43b9eb40ad8"
+    },
+    "print": {
+      "path": "pdf/issue9795/2024work-2024.pdf",
+      "sha256": "ff1d121b849629fae281538c037e843ad2bb08fa7c6c236efee8612cad2a3905",
+      "bytes": 761640,
+      "creator": "Hwp 2024 13.0.0.4225",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 26
+    },
+    "receipt": {
+      "hancom_version": "13.0.0.4225",
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 26,
+      "job_id": "7cc8c60b-be75-4f51-ac19-3e92a579707e"
+    }
+  },
+  {
+    "pr": 9795,
+    "input": {
+      "path": "mydocs/pr/assets/2024work-page8/inputs/nested-shape-placement.hwpx",
+      "sha256": "558654b63915e342a556a1430d7a7cb9de4d46e27490c74eade1798a8e060e39"
+    },
+    "print": {
+      "path": "pdf/issue9795/nested-shape-placement-2020.pdf",
+      "sha256": "be28e25a095946d1d111b182836a19efe241056540af09f17eb684711b451e18",
+      "bytes": 12252,
+      "creator": "Hwp 2020 11.0.0.9172",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 1
+    },
+    "receipt": {
+      "hancom_version": "11.0.0.9172",
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 1,
+      "job_id": "f5ae1dbd-7558-41c8-86b5-2d69aac211d5"
+    }
+  },
+  {
+    "pr": 9812,
+    "input": {
+      "path": "samples/lseg-05-tab.hwp",
+      "sha256": "0066108df04204324c0802414087563e7673e30f3d142dd014af14e318153d2c"
+    },
+    "print": {
+      "path": "pdf/issue7688/hancom-print/lseg-05-tab-2024.pdf",
+      "sha256": "3fd5405db1b55a4f331a2da8d9dab017d1dbf56316fe3ba33cd2a144d1cf64b9",
+      "bytes": 39526,
+      "creator": "Hwp 2024 13.0.0.4225",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 1
+    },
+    "receipt": {
+      "hancom_version": "13.0.0.4225",
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 1,
+      "job_id": "b2cafeac-f0cf-4ef4-aa1a-9f31c58c7659"
+    }
+  },
+  {
+    "pr": 9812,
+    "input": {
+      "path": "samples/eq-01.hwp",
+      "sha256": "d4b5e4730da12395c953d16c026c979adfdf3235eee4be605cef0ab758a7e5ec"
+    },
+    "print": {
+      "path": "pdf/issue7688/hancom-print/eq-01-2024.pdf",
+      "sha256": "739a574296183c4af9f305622605f6538e24f9f35142101125f4d54114a70dc1",
+      "bytes": 46608,
+      "creator": "Hwp 2024 13.0.0.4225",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 1
+    },
+    "receipt": {
+      "hancom_version": "13.0.0.4225",
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 1,
+      "job_id": "de00a711-b251-4607-ac4c-6c10e494f86f"
+    }
+  },
+  {
+    "pr": 9813,
+    "input": {
+      "path": "samples/issue8978/fill-patterns-0-6.hwp",
+      "sha256": "26062124ea6184245e967b0dbba5a2ee129a076188a0a1d8e6ff65ece5321b2b"
+    },
+    "print": {
+      "path": "pdf/issue8978/hancom-print/fill-patterns-0-6-2024.pdf",
+      "sha256": "cfc4ea14a30644d41ca70041598d852e5d6a1d94f5391d64cc901a0879d32cc6",
+      "bytes": 16233,
+      "creator": "Hwp 2024 13.0.0.4225",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 1
+    },
+    "receipt": {
+      "hancom_version": "13.0.0.4225",
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 1,
+      "job_id": "9b7ecc89-7d64-4cdb-98fc-237eb915d36e"
+    }
+  },
+  {
+    "pr": 9813,
+    "input": {
+      "path": "samples/issue8978/fill-patterns-0-6.hancom2024.hwpx",
+      "sha256": "4733e537608f22f6c9b6a144f97830baae998705bd610d0338807cf668075429"
+    },
+    "print": {
+      "path": "pdf/issue8978/hancom-print/fill-patterns-0-6.hancom2024-2024.pdf",
+      "sha256": "c559cee88d443d8b90307652a10206a8238bce99c55768e8abbf0ea309bbe18c",
+      "bytes": 16233,
+      "creator": "Hwp 2024 13.0.0.4225",
+      "producer": "Hancom PDF 1.3.0.550",
+      "pages": 1
+    },
+    "receipt": {
+      "hancom_version": "13.0.0.4225",
+      "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "pdf_page_count": 1,
+      "job_id": "42af7cd7-d9f1-49af-ae33-74353e6d9121"
+    }
+  }
+]

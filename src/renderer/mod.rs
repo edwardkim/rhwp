@@ -87,6 +87,8 @@ pub(crate) mod partial_replay;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf;
 #[cfg(not(target_arch = "wasm32"))]
+mod pdf_outline;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod pdf_raster_fidelity;
 mod physical_units;
 pub(crate) mod print_picture_pen;
@@ -1403,30 +1405,45 @@ pub enum PathCommand {
 pub fn svg_arc_to_beziers(
     x1: f64,
     y1: f64,
-    mut rx: f64,
-    mut ry: f64,
+    rx: f64,
+    ry: f64,
     phi_deg: f64,
     large_arc: bool,
     sweep: bool,
     x2: f64,
     y2: f64,
 ) -> Vec<PathCommand> {
-    use std::f64::consts::PI;
-
-    let mut result = Vec::new();
-
-    // 퇴화 케이스: 시작점 == 끝점
     if (x1 - x2).abs() < 1e-6 && (y1 - y2).abs() < 1e-6 {
-        return result;
+        return Vec::new();
     }
-    // 퇴화 케이스: 반지름 0
-    rx = rx.abs();
-    ry = ry.abs();
-    if rx < 1e-6 || ry < 1e-6 {
-        result.push(PathCommand::LineTo(x2, y2));
-        return result;
+    if rx.abs() < 1e-6 || ry.abs() < 1e-6 {
+        return vec![PathCommand::LineTo(x2, y2)];
     }
+    svg_arc_curves(
+        (x1, y1),
+        (x2, y2),
+        (rx.abs(), ry.abs()),
+        phi_deg,
+        large_arc,
+        sweep,
+        1e-10,
+    )
+}
 
+// The endpoints must be distinct and the radii positive. Page-space callers
+// retain their existing denominator cutoff. Glyph coordinates can be magnified
+// by the run transform, so those callers can request the full f64 geometry.
+fn svg_arc_curves(
+    (x1, y1): (f64, f64),
+    (x2, y2): (f64, f64),
+    (mut rx, mut ry): (f64, f64),
+    phi_deg: f64,
+    large_arc: bool,
+    sweep: bool,
+    min_denominator: f64,
+) -> Vec<PathCommand> {
+    use std::f64::consts::PI;
+    let mut result = Vec::new();
     let phi = phi_deg.to_radians();
     let cos_phi = phi.cos();
     let sin_phi = phi.sin();
@@ -1452,7 +1469,11 @@ pub fn svg_arc_to_beziers(
     // Step 3: 중심점' (cx', cy') 계산
     let num = (rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2).max(0.0);
     let den = rx2 * y1p2 + ry2 * x1p2;
-    let sq = if den > 1e-10 { (num / den).sqrt() } else { 0.0 };
+    let sq = if den > min_denominator {
+        (num / den).sqrt()
+    } else {
+        0.0
+    };
     let sign = if large_arc == sweep { -1.0 } else { 1.0 };
     let cxp = sign * sq * rx * y1p / ry;
     let cyp = sign * sq * (-ry * x1p) / rx;
@@ -2324,7 +2345,8 @@ pub(crate) fn unstored_host_text_follows_topbottom_table(
 /// 없어 표 **아래**로 내려가므로, 표 바닥 뒤 흐름은 `바깥여백 아래 + host 줄(lh+ls)`
 /// 만큼 더 전진한다.
 ///
-/// 줄이 오프셋 위 틈에 들어가는 경우(오프셋 ≥ 줄 높이)와 옆 띠가 있는 경우는 None 으로
+/// 오프셋이 줄 높이 이상인 경우(구역·단 정의와 표만 가진 구역 첫 문단은 제외)와 옆 띠가
+/// 있는 경우는 None 으로
 /// 일반 어울림 표 경로에 남긴다. typeset(흐름 전진)과 layout(표 위치·뒤 흐름)이
 /// 같은 값을 쓴다.
 pub(crate) fn unstored_empty_square_table_host_geometry_px(
@@ -2341,6 +2363,9 @@ pub(crate) fn unstored_empty_square_table_host_geometry_px(
     };
     // 글자 하나가 들어갈 최소 띠 — `no_lineseg_square_table_host_band` 와 같은 값.
     const MIN_BAND_HU: i32 = 2000;
+    // 구역·단 정의를 함께 가진 host 의 띠가 이 값 이상이면 `inline_flow` 의 표 옆 줄
+    // 경로(한/글 최소 줄 폭 1440HU, #8573)에 남긴다. 그 host 는 종전에 늘 그 경로였다.
+    const MARKER_HOST_MIN_BAND_HU: i32 = 1440;
 
     let is_square_float =
         |c: &CommonObjAttr| !c.treat_as_char && matches!(c.text_wrap, TextWrap::Square);
@@ -2360,11 +2385,19 @@ pub(crate) fn unstored_empty_square_table_host_geometry_px(
     }
     let mut square_floats = 0usize;
     let mut has_overlay = false;
+    let mut has_marker = false;
     for control in &p.controls {
         let common = match control {
             Control::Table(table) => &table.common,
             Control::Picture(pic) => &pic.common,
             Control::Shape(shape) => shape.common(),
+            // 구역 첫 문단의 구역·단 정의처럼 앵커 줄을 차지하지 않는 제어는 이 문단을
+            // "표만 가진 빈 host" 에서 빼지 않는다. 빼면 일반 어울림 경로로 떨어져
+            // 세로 오프셋이 사라지고 표가 문단 상단에 붙는다.
+            other if float_placement::control_leaves_table_anchor_empty(other) => {
+                has_marker = true;
+                continue;
+            }
             _ => return None,
         };
         if is_square_float(common) {
@@ -2383,7 +2416,12 @@ pub(crate) fn unstored_empty_square_table_host_geometry_px(
     let offset = t.common.horizontal_offset as i32;
     let obj_left = offset - t.outer_margin_left as i32;
     let obj_right = offset + t.common.width as i32 + t.outer_margin_right as i32;
-    if obj_left.max(0) >= MIN_BAND_HU || column_width_hu - obj_right >= MIN_BAND_HU {
+    let min_band = if has_marker {
+        MARKER_HOST_MIN_BAND_HU
+    } else {
+        MIN_BAND_HU
+    };
+    if obj_left.max(0) >= min_band || column_width_hu - obj_right >= min_band {
         return None;
     }
 
@@ -2405,11 +2443,16 @@ pub(crate) fn unstored_empty_square_table_host_geometry_px(
     );
     let line_advance = line_height + line_spacing;
     let v_off = hwpunit_to_px(t.common.vertical_offset as i32, dpi);
-    if v_off >= line_advance {
-        return None;
-    }
     let table_top = v_off + hwpunit_to_px(t.outer_margin_top as i32, dpi);
     let outer_bottom = hwpunit_to_px(t.outer_margin_bottom as i32, dpi);
+    // 오프셋이 host 줄보다 깊으면 일반 어울림 경로에 남긴다. 예외는 구역·단 정의와 표만
+    // 가진 구역 첫 문단이다. 이 host 는 자기 빈 줄이 없어 오프셋 위 틈에 들어갈 줄도 없고,
+    // 표 상단은 오프셋이 깊어도 같은 규칙(오프셋 + 바깥여백 위)이다. 표시 컨트롤 없는 빈
+    // host 의 깊은 오프셋(쪽 높이의 절반 이상 등)은 앵커 문단의 흐름 위치와 다른 기준을
+    // 가리키는 문서가 있어 열지 않는다.
+    if v_off >= line_advance && !(has_marker && !has_overlay) {
+        return None;
+    }
     if !has_overlay {
         return Some((table_top, outer_bottom));
     }
@@ -2728,7 +2771,10 @@ pub(crate) fn stored_overlap_spacer_advance(
         return None;
     }
     let forward = i64::from(next.vertical_pos) - i64::from(seg.vertical_pos);
-    if forward <= 0 || forward > i64::from(seg.line_height) {
+    // [docs#1101] 전진 0 은 되감김이 아니라 줄 전진(`lh + ls`)이 0 인 겹침 빈 줄이다.
+    // 그 줄도 자기 앞 간격은 점유한다 — 50627 p[18](앞 간격 500HU, lh 1200 ls −1200)의
+    // 저장 vpos 는 앞 문단 끝 + 500 이고 다음 문단과 같다. 접으면 앞 간격째 사라진다.
+    if forward < 0 || forward > i64::from(seg.line_height) {
         return None;
     }
     let spacing_before = |p: &crate::model::paragraph::Paragraph| {
@@ -3817,6 +3863,10 @@ fn installed_font_program_aliases(name: &str) -> &'static [&'static str] {
 
 pub(crate) fn installed_render_font_aliases(font_family: &str) -> &'static [&'static str] {
     match font_family {
+        // Native supply identifies the exact program by PostScript name. CSS
+        // family lookup (including svg2pdf) uses name ID 1 of the same face.
+        "NotoSerifKRExtraLight-Regular" => &["Noto Serif KR ExtraLight"],
+        "NotoSerifCJKkr-Regular" => &["Noto Serif CJK KR"],
         // 같은 gulim.TTC의 face 2도 한국어/영문 family 이름이 공존한다.
         // 이 별칭이 빠지면 Native는 설치된 돋움 대신 맑은 고딕을 선택한다.
         "돋움" => &["Dotum"],

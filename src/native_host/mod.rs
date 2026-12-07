@@ -70,8 +70,13 @@ pub enum NativeHostError {
     LimitExceeded(String),
     Unsupported(String),
     FeatureDisabled,
-    StaleRevision { expected: u64, actual: u64 },
+    StaleRevision {
+        expected: u64,
+        actual: u64,
+    },
     Core(HwpError),
+    #[cfg(feature = "native-skia")]
+    DirectPdf(crate::renderer::pdf::DirectPdfFailure),
 }
 
 impl From<crate::document_core::native_interaction::NativeInteractionError> for NativeHostError {
@@ -109,6 +114,8 @@ impl std::fmt::Display for NativeHostError {
                 write!(f, "expected revision {expected}, current revision {actual}")
             }
             Self::Core(error) => error.fmt(f),
+            #[cfg(feature = "native-skia")]
+            Self::DirectPdf(error) => error.fmt(f),
         }
     }
 }
@@ -124,6 +131,8 @@ impl NativeHostError {
             Self::FeatureDisabled => "featureDisabled",
             Self::StaleRevision { .. } => "staleRevision",
             Self::Core(_) => "documentError",
+            #[cfg(feature = "native-skia")]
+            Self::DirectPdf(_) => "documentError",
         }
     }
 }

@@ -1,7 +1,7 @@
 //! Binary-effect observations are distinct from ordinary image/SVG/filter cache hits.
 
 use std::cell::{Cell, RefCell};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use skia_safe::{ColorFilter, Data, Image};
 
@@ -14,6 +14,10 @@ pub(super) enum CachedImageResource {
         encoded: Data,
         binary_requested: bool,
         binary_preprocessed: bool,
+    },
+    Prepared {
+        image: Image,
+        source: Weak<Vec<u8>>,
     },
     SvgPng(Arc<Vec<u8>>),
     Effect(Option<ColorFilter>),
@@ -43,6 +47,7 @@ pub(super) struct ImageReplayCounters {
 pub(super) struct ImageResourceCache {
     cache: RefCell<BoundedCache<CachedImageResource>>,
     observations: Cell<ImageReplayCounters>,
+    binary_usage_dirty: Cell<bool>,
 }
 
 impl ImageResourceCache {
@@ -50,11 +55,13 @@ impl ImageResourceCache {
         Self {
             cache: RefCell::new(BoundedCache::new(max_entries, max_bytes)),
             observations: Cell::new(ImageReplayCounters::default()),
+            binary_usage_dirty: Cell::new(false),
         }
     }
 
     pub fn clear(&self) {
         self.cache.borrow_mut().clear();
+        self.binary_usage_dirty.set(false);
         self.observations.set(ImageReplayCounters::default());
     }
 
@@ -63,7 +70,17 @@ impl ImageResourceCache {
     }
 
     pub fn observations(&self) -> ImageReplayCounters {
-        self.observations.get()
+        let mut counters = self.observations.get();
+        if self.binary_usage_dirty.replace(false) {
+            let (entries, bytes) = self
+                .cache
+                .borrow()
+                .matching_usage(CachedImageResource::is_binary_effect);
+            counters.binary_cache.entries = entries;
+            counters.binary_cache.approximate_bytes = bytes;
+            self.observations.set(counters);
+        }
+        counters
     }
 
     pub fn get(&self, key: Option<CacheKey>, binary: bool) -> Option<CachedImageResource> {
@@ -97,10 +114,40 @@ impl ImageResourceCache {
             counters.binary_cache.skipped_oversized =
                 counters.binary_cache.skipped_oversized.saturating_add(1);
         }
-        let (entries, bytes) = cache.matching_usage(CachedImageResource::is_binary_effect);
-        counters.binary_cache.entries = entries;
-        counters.binary_cache.approximate_bytes = bytes;
+        if inserted {
+            self.binary_usage_dirty.set(true);
+        }
         self.observations.set(counters);
+    }
+
+    pub fn prepared_image(&self, png: &Arc<Vec<u8>>) -> Option<Image> {
+        // The bitmap raster cache shares each immutable PNG allocation across draws.
+        // Keeping a Weak in the native entry prevents address reuse after that cache evicts it.
+        let identity = Arc::as_ptr(png);
+        let key = *blake3::Hasher::new()
+            .update(b"prepared-png")
+            .update(&identity.addr().to_ne_bytes())
+            .finalize()
+            .as_bytes();
+        if let Some(CachedImageResource::Prepared { image, source }) = self.get(Some(key), false) {
+            if source.as_ptr() == identity {
+                return Some(image);
+            }
+        }
+        let image = Image::from_encoded(Data::new_copy(png.as_slice()))?;
+        let bytes = (image.width() as usize)
+            .saturating_mul(image.height() as usize)
+            .saturating_mul(4)
+            .saturating_add(png.len());
+        self.insert(
+            key,
+            CachedImageResource::Prepared {
+                image: image.clone(),
+                source: Arc::downgrade(png),
+            },
+            bytes,
+        );
+        Some(image)
     }
 
     pub fn record_preprocessing(&self, bytes: Option<usize>) {

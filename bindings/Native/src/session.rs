@@ -572,7 +572,18 @@ pub unsafe extern "C" fn rhwp_native_host_request(
                     Ok(Some(completion)) => {
                         let mut output=match completion.result {
                             Ok(output) => worker_output(&mut host,worker,output),
-                            Err(error) => json!({"ok":false,"code":error.code,"error":error.message}),
+                            Err(error) => {
+                                let response = json!({"ok":false,"code":error.code,"error":error.message});
+                                #[cfg(feature = "native-skia")]
+                                let response = if let Some(diagnostic) = error.pdf_diagnostic {
+                                    let mut response = response;
+                                    response["pdfDiagnostic"] = json!(diagnostic);
+                                    response
+                                } else {
+                                    response
+                                };
+                                response
+                            },
                         };
                         output["requestId"]=json!(completion.request_id);
                         Ok(json!({"ok":true,"completion":output}))

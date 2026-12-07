@@ -6,6 +6,14 @@ use std::sync::{
     Arc,
 };
 const PDF: &[u8] = include_bytes!("../../pdf/issue8174/fonts/cff-cid.pdf");
+/// 1x1 PNG (지연 자원으로 바꿀 그림 자리)
+const PNG: &[u8] = &[
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+    0x00, 0x03, 0x01, 0x01, 0x00, 0xc9, 0xfe, 0x92, 0xef, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+    0x44, 0xae, 0x42, 0x60, 0x82,
+];
 
 #[derive(Debug)]
 struct Resolver {
@@ -30,21 +38,30 @@ fn attach(
     core: &mut rhwp::DocumentCore,
     hint: Option<usize>,
 ) -> (Arc<AtomicUsize>, Arc<AtomicUsize>) {
-    use rhwp::model::bin_data::{BinDataBytes, BinDataContent};
+    use rhwp::model::bin_data::BinDataBytes;
+    use rhwp::model::control::Control;
     let calls = Arc::new(AtomicUsize::new(0));
     let queries = Arc::new(AtomicUsize::new(0));
-    core.document_mut().bin_data_content.push(BinDataContent {
-        id: 77,
-        extension: "bin".into(),
-        data: BinDataBytes::Lazy {
-            resolver: Arc::new(Resolver {
-                calls: calls.clone(),
-                queries: queries.clone(),
-                hint,
-            }),
-            key: "fixture".into(),
-        },
-    });
+    // [#9878] 저장은 본문이 참조하지 않는 BinData 를 뺀다. 그림을 넣어 참조를 만든 뒤
+    // 그 그림의 바이트를 지연 자원으로 바꾼다.
+    core.insert_picture_native(0, 0, 0, &[], PNG, 7500, 7500, 1, 1, "png", "", None, None)
+        .unwrap();
+    let bin_data_id = core.document().sections[0].paragraphs[0]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            Control::Picture(picture) => Some(picture.image_attr.bin_data_id),
+            _ => None,
+        })
+        .unwrap();
+    core.document_mut().bin_data_content[bin_data_id as usize - 1].data = BinDataBytes::Lazy {
+        resolver: Arc::new(Resolver {
+            calls: calls.clone(),
+            queries: queries.clone(),
+            hint,
+        }),
+        key: "fixture".into(),
+    };
     (calls, queries)
 }
 

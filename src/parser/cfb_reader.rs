@@ -55,6 +55,25 @@ impl CfbReader {
         Ok(CfbReader { compound })
     }
 
+    /// The rhwp CFB writer has assigned both root timestamps this constant since v0.5.0.
+    pub(super) fn has_rhwp_writer_timestamp(data: &[u8]) -> bool {
+        // CFB header: sector shift at 30, first directory sector at 48.
+        // The root directory entry occupies the first 128-byte slot.
+        let root = (|| {
+            let sector_shift = u16::from_le_bytes(data.get(30..32)?.try_into().ok()?);
+            let sector_size = 1usize.checked_shl(u32::from(sector_shift))?;
+            let directory_sector = u32::from_le_bytes(data.get(48..52)?.try_into().ok()?);
+            let offset = (directory_sector as usize)
+                .checked_add(1)?
+                .checked_mul(sector_size)?;
+            data.get(offset..)?.get(..128)
+        })();
+        let timestamp = crate::serializer::mini_cfb::RHWP_STORAGE_FILETIME.to_le_bytes();
+        root.is_some_and(|root| {
+            root[66] == 5 && root[100..108] == timestamp && root[108..116] == timestamp
+        })
+    }
+
     /// 스트림 존재 여부 확인
     pub fn has_stream(&self, path: &str) -> bool {
         self.compound.is_stream(path)

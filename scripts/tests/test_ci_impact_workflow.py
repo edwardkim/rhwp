@@ -1152,8 +1152,9 @@ mod support;
         self.assertTrue({"skia_region_plan", "skia_host_surface"}.issubset(release_test))
 
     def test_rust_workers_wait_only_for_their_archive_partition(self) -> None:
+        self.assertIn("needs: [preflight, build-test-archive-a]", self._job("test-archive-a-shard-1"))
         for archive_label, index, partition in (
-            ("a", 1, "hash:1/1"),
+            ("e", 1, "hash:1/1"),
             ("b", 1, "hash:1/1"),
             ("c", 1, "hash:1/1"),
             ("d", 1, "hash:1/1"),

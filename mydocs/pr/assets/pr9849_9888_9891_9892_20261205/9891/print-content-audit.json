@@ -1,0 +1,129 @@
+{
+  "prior_pdf_sha256": "94a6dafd8f962c8d56c276384dc3097d036d51a784602a27b71b718afb7910fb",
+  "reprint_sha256": "1dbe5914a9eb5fff882fc589aeb12d899077cce40812b64d5e45154b05588cec",
+  "pages": 132,
+  "same_page_boxes": true,
+  "pages_with_changed_extracted_text": [
+    3,
+    13,
+    15,
+    25,
+    27,
+    38,
+    42,
+    43,
+    45,
+    53,
+    56,
+    72,
+    77,
+    102,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    114,
+    117
+  ],
+  "selected": {
+    "36": {
+      "previous_fonts": [
+        "INPILL+HCRBatang",
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+Haansoft Batang"
+      ],
+      "reprint_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+Haansoft Batang",
+        "INPILL+HCRBatang"
+      ],
+      "same_normalized_text": true
+    },
+    "102": {
+      "previous_fonts": [
+        "INPILL+HCRBatang",
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+H2hdrM",
+        "INPILL+Haansoft Batang"
+      ],
+      "reprint_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+HCRBatang",
+        "INPILL+H2hdrM",
+        "INPILL+NanumGothicBold",
+        "INPILL+NanumGothic"
+      ],
+      "same_normalized_text": false
+    },
+    "105": {
+      "previous_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+Haansoft Batang"
+      ],
+      "reprint_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+NanumGothicBold",
+        "INPILL+NanumGothic"
+      ],
+      "same_normalized_text": false
+    },
+    "107": {
+      "previous_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+Haansoft Batang"
+      ],
+      "reprint_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+NanumGothicBold",
+        "INPILL+NanumGothic",
+        "INPILL+Haansoft Batang"
+      ],
+      "same_normalized_text": false
+    },
+    "108": {
+      "previous_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+Haansoft Batang"
+      ],
+      "reprint_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+Haansoft Batang",
+        "INPILL+NanumGothicBold",
+        "INPILL+NanumGothic"
+      ],
+      "same_normalized_text": false
+    },
+    "109": {
+      "previous_fonts": [
+        "INPILL+HCRBatang",
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+Haansoft Batang"
+      ],
+      "reprint_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+HCRBatang",
+        "INPILL+NanumGothic"
+      ],
+      "same_normalized_text": false
+    },
+    "114": {
+      "previous_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+Haansoft Batang"
+      ],
+      "reprint_fonts": [
+        "INPILL+ÈÞ¸Õ¸íÁ¶",
+        "INPILL+NanumGothic",
+        "INPILL+NanumGothicBold"
+      ],
+      "same_normalized_text": false
+    }
+  },
+  "poppler_changed_extracted_text": [
+    110
+  ]
+}

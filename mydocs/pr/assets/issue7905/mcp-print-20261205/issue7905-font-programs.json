@@ -1,0 +1,72 @@
+{
+  "old": [
+    {
+      "xref": 12,
+      "object_font": "T1",
+      "type": "Type3",
+      "bytes": 0
+    },
+    {
+      "xref": 29,
+      "object_font": "T2",
+      "type": "Type3",
+      "bytes": 0
+    },
+    {
+      "xref": 265,
+      "object_font": "INPILL+Batang",
+      "type": "Type0",
+      "bytes": 2160
+    },
+    {
+      "xref": 417,
+      "object_font": "T4",
+      "type": "Type3",
+      "bytes": 0
+    },
+    {
+      "xref": 440,
+      "object_font": "INPILL+Dotum",
+      "type": "Type0",
+      "bytes": 1724
+    }
+  ],
+  "new": [
+    {
+      "xref": 12,
+      "object_font": "T1",
+      "type": "Type3",
+      "bytes": 0
+    },
+    {
+      "xref": 28,
+      "object_font": "ÇÑ¾ç½Å¸íÁ¶",
+      "type": "Type0",
+      "bytes": 6628
+    },
+    {
+      "xref": 45,
+      "object_font": "T3",
+      "type": "Type3",
+      "bytes": 0
+    },
+    {
+      "xref": 162,
+      "object_font": "ÇÑ¾ç½Å¸íÁ¶",
+      "type": "Type0",
+      "bytes": 5892
+    },
+    {
+      "xref": 231,
+      "object_font": "INPILL+Batang",
+      "type": "Type0",
+      "bytes": 2160
+    },
+    {
+      "xref": 400,
+      "object_font": "INPILL+Dotum",
+      "type": "Type0",
+      "bytes": 1724
+    }
+  ]
+}

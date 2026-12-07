@@ -1,0 +1,182 @@
+[
+  {
+    "document": "color-probe",
+    "stage": "base",
+    "backend": "native",
+    "path": "tables/color-probe/base/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe-cross",
+    "stage": "base",
+    "backend": "native",
+    "path": "tables/color-probe-cross/base/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe-boundary",
+    "stage": "base",
+    "backend": "native",
+    "path": "tables/color-probe-boundary/base/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "blackwhite-zero",
+    "stage": "base",
+    "backend": "native",
+    "path": "tables/blackwhite-zero/base/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "blackwhite-axis-probe",
+    "stage": "base",
+    "backend": "native",
+    "path": "tables/blackwhite-axis-probe/base/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe",
+    "stage": "base",
+    "backend": "wasm",
+    "path": "tables/color-probe/base/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe-cross",
+    "stage": "base",
+    "backend": "wasm",
+    "path": "tables/color-probe-cross/base/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe-boundary",
+    "stage": "base",
+    "backend": "wasm",
+    "path": "tables/color-probe-boundary/base/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "blackwhite-zero",
+    "stage": "base",
+    "backend": "wasm",
+    "path": "tables/blackwhite-zero/base/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "blackwhite-axis-probe",
+    "stage": "base",
+    "backend": "wasm",
+    "path": "tables/blackwhite-axis-probe/base/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe",
+    "stage": "candidate",
+    "backend": "native",
+    "path": "tables/color-probe/candidate/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe-cross",
+    "stage": "candidate",
+    "backend": "native",
+    "path": "tables/color-probe-cross/candidate/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe-boundary",
+    "stage": "candidate",
+    "backend": "native",
+    "path": "tables/color-probe-boundary/candidate/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "blackwhite-zero",
+    "stage": "candidate",
+    "backend": "native",
+    "path": "tables/blackwhite-zero/candidate/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "blackwhite-axis-probe",
+    "stage": "candidate",
+    "backend": "native",
+    "path": "tables/blackwhite-axis-probe/candidate/native.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe",
+    "stage": "candidate",
+    "backend": "wasm",
+    "path": "tables/color-probe/candidate/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe-cross",
+    "stage": "candidate",
+    "backend": "wasm",
+    "path": "tables/color-probe-cross/candidate/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "color-probe-boundary",
+    "stage": "candidate",
+    "backend": "wasm",
+    "path": "tables/color-probe-boundary/candidate/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "blackwhite-zero",
+    "stage": "candidate",
+    "backend": "wasm",
+    "path": "tables/blackwhite-zero/candidate/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  },
+  {
+    "document": "blackwhite-axis-probe",
+    "stage": "candidate",
+    "backend": "wasm",
+    "path": "tables/blackwhite-axis-probe/candidate/wasm.tsv",
+    "pages": 1,
+    "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+    "raw_percent": 100.0
+  }
+]

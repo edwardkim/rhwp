@@ -1,0 +1,51 @@
+{
+  "engine": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36",
+  "checks": {
+    "9679": {
+      "pass": true,
+      "result": {
+        "original": "hml",
+        "blank": "hwp",
+        "metadata": null,
+        "text": "새 문서"
+      }
+    },
+    "9683": {
+      "pass": true,
+      "result": {
+        "invalid": 17,
+        "readOnly": 12,
+        "afterSave": [
+          "12",
+          "7",
+          "5"
+        ],
+        "roundTrips": 4
+      }
+    },
+    "9686": {
+      "pass": true,
+      "result": {
+        "originalEdits": 12,
+        "reopened": 24
+      }
+    },
+    "9688": {
+      "pass": true,
+      "result": {
+        "originalPages": 763,
+        "picturePage": 1,
+        "remainingPaths": 2,
+        "gifBytes": 1813,
+        "reopenChecks": 4
+      }
+    }
+  },
+  "captures": [
+    "hyperlink-before",
+    "hyperlink-after",
+    "external-gif-live",
+    "external-gif-hwp",
+    "external-gif-hwpx"
+  ]
+}

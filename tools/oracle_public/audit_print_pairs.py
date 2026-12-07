@@ -35,9 +35,19 @@ def file_status(root, name, expected):
             "recordedSha256": expected, "actualSha256": actual, "actualBytes": path.stat().st_size}
 
 
+DRIVER_2020 = "hancom2020_pdf_driver_one_up"
 DRIVER_2024 = "hancom2024_pdf_driver_one_up"
 DRIVER_FIELDS = ("job_id", "engine", "hancom_version", "pdf_output_mode", "pdf_print_method",
                  "input_preprocess", "pdf_page_count", "comment")
+
+
+def needs_driver_evidence(result, has_driver_record):
+    # The 2020 service kept the same mode name across the response format change.
+    mode = result.get("pdf_output_mode")
+    if has_driver_record or mode == DRIVER_2024:
+        return True
+    current_result = "input_preprocess" in result and ("job_id" in result or "bytes" in result)
+    return mode == DRIVER_2020 and ("preprocess" not in result or current_result)
 
 
 def driver_evidence_matches(origin, result, pdf_sha256, pdf_size):
@@ -49,7 +59,13 @@ def driver_evidence_matches(origin, result, pdf_sha256, pdf_size):
         return False
     if any(options.get(key, False) is not False for key in ("clear_distribution", "table_patch_last_row_count")):
         return False
-    if not (result.get("engine") == "2024" and result.get("job_id") == origin["job_id"]
+    engine = result.get("engine")
+    modes = {"2020": DRIVER_2020, "2024": DRIVER_2024}
+    if engine not in modes or result.get("pdf_output_mode") != modes[engine]:
+        return False
+    if engine == "2020" and not re.fullmatch(r"11(?:\.[0-9]+){3}", str(result.get("hancom_version"))):
+        return False
+    if not (result.get("job_id") == origin["job_id"]
             and result.get("input_preprocess") == "none" and "preprocess" not in result
             and type(result.get("bytes")) is int and result["bytes"] > 0
             and type(result.get("pdf_page_count")) is int and result["pdf_page_count"] > 0):
@@ -79,11 +95,11 @@ def print_details(origin, pdf_sha256=None, pdf_size=None):
                 or result["pdf_print_method"] != 0 or not result.get("hancom_version")):
             return None
         mode = result.get("pdf_output_mode")
-        if mode == DRIVER_2024:
+        if needs_driver_evidence(result, "request_options" in origin or "download_result" in origin):
             if not driver_evidence_matches(origin, result, pdf_sha256, pdf_size):
                 return None
         else:
-            modes = {"2020": "hancom2020_pdf_driver_one_up", "2024": "frame_print_to_pdf_ex_one_up"}
+            modes = {"2020": DRIVER_2020, "2024": "frame_print_to_pdf_ex_one_up"}
             if (engine not in modes or mode != modes[engine] or "preprocess" not in result
                     or result["preprocess"] is not None or result.get("input_preprocess", "none") != "none"):
                 return None

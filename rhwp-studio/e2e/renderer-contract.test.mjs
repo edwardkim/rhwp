@@ -780,6 +780,37 @@ try {
   await vite.close();
 }
 
+// Group traversal queries the device matrix only when it can record a picture.
+{
+  let matrixReads = 0;
+  let inversions = 0;
+  let leaves = 0;
+  const matrix = [1, 0, 0, 0, 0, 0, 0, 0, 1];
+  const renderer = new CanvasKitLayerRendererRuntime({
+    Matrix: { invert() { inversions++; return null; } },
+  }, 'default', {}, null);
+  renderer.currentTreeFingerprint = 'tree';
+  renderer.currentPictureContext = 'page';
+  renderer.currentPageExtent = { x: 0, y: 0, width: 20, height: 20 };
+  renderer.renderLeaf = () => { leaves++; };
+  const canvas = { getTotalMatrix() { matrixReads++; return matrix; } };
+  const leaf = { kind: 'leaf', ops: [] };
+  const draw = (cacheHint) => renderer.renderNode(canvas, {
+    kind: 'group', cacheHint, children: [leaf],
+  }, 'print', 'flow');
+  for (const hint of ['none', 'preferRaster', undefined]) draw(hint);
+  assert.deepEqual([matrixReads, inversions, leaves], [0, 0, 3]);
+  // A singular print transform falls back to ordinary child replay.
+  for (const hint of ['staticSubtree', 'preferVectorRecording']) draw(hint);
+  assert.deepEqual([matrixReads, inversions, leaves], [2, 2, 5]);
+  renderer.recordingStaticPicture = true;
+  draw('staticSubtree');
+  renderer.recordingStaticPicture = false;
+  renderer.currentPictureContext = null;
+  draw('preferVectorRecording');
+  assert.deepEqual([matrixReads, inversions, leaves], [2, 2, 7]);
+}
+
 // Source-text clipping remains mandatory even when diagnostic body/cell clips are disabled.
 for (const clipEnabled of [true, false]) {
   const events = [];
@@ -859,6 +890,9 @@ function runExecutableTextReplay(op, {
       this.typeface = typeface;
       events.push({ type: 'font.create', face: typeface?.face ?? 'default', size });
     }
+
+    setSubpixel(value) { events.push({ type: 'font.subpixel', value }); }
+    setHinting(value) { events.push({ type: 'font.hinting', value }); }
 
     getGlyphIDs(text, count) {
       events.push({ type: 'font.getGlyphIDs', text, count });
@@ -1010,6 +1044,7 @@ function runExecutableTextReplay(op, {
   const manager = shapedTextAvailable ? { countFamilies: () => 1, getFamilyName: () => 'Physical test face' } : null;
   const renderer = new CanvasKitLayerRendererRuntime({
     Font: FakeFont,
+    FontHinting: { Slight: 'slight' },
     FontWeight: { Normal: 400, Bold: 700 },
     FontSlant: { Upright: 0, Italic: 1 },
     StrokeCap: { Round: 'round' },
@@ -1045,6 +1080,11 @@ function runExecutableTextReplay(op, {
       fontFamily,
     });
   }
+  const ordinaryTextTypefaces = renderer.ordinaryTextTypefaces.bind(renderer);
+  renderer.ordinaryTextTypefaces = (...args) => {
+    events.push({ type: 'fallback.enumerate' });
+    return ordinaryTextTypefaces(...args);
+  };
   const recordTextRunCoverageGaps = renderer.recordTextRunCoverageGaps.bind(renderer);
   renderer.recordTextRunCoverageGaps = (...args) => {
     events.push({ type: 'coverage.record' });
@@ -1071,6 +1111,11 @@ function runExecutableTextReplay(op, {
   }
   return { error, events, unsupportedOps, diagnostics: renderer.diagnostics(), renderer };
 }
+
+const coveredLatin = { type: 'textRun', text: 'A', positions: [0, 10],
+  bbox: { x: 0, y: 0, width: 10, height: 20 }, style: { fontSize: 16 } };
+assert.ok(!runExecutableTextReplay(coveredLatin).events.some(e => e.type === 'fallback.enumerate'));
+assert.ok(runExecutableTextReplay(coveredLatin, { glyphIds: [0] }).events.some(e => e.type === 'fallback.enumerate'));
 
 function runExecutableStrokeDashReplay() {
   const events = [];
@@ -1943,11 +1988,13 @@ function runExecutableFontNativeGlyphReplay() {
     svgFragments: [svgFragment],
     svgKeys: [svgResourceKey],
   };
-  renderer.selectTextVariants({
-    kind: 'leaf',
-    bounds: bitmap.bbox,
-    ops: [textFallback, bitmap],
-  }, canvas);
+  const background = { kind: 'leaf', bounds: bitmap.bbox, ops: [{ type: 'pageBackground' }] };
+  const variants = { kind: 'leaf', bounds: bitmap.bbox, ops: [textFallback, bitmap] };
+  assert.equal(renderer.selectTextVariants({ kind: 'leaf', bounds: bitmap.bbox, ops: [] }, canvas), false);
+  assert.equal(renderer.selectTextVariants({ kind: 'group', children: [
+    { kind: 'clipRect', child: { kind: 'clipPath', child: background } }, variants,
+  ] }, canvas), true);
+  // A background in the first branch must not skip variants in later siblings.
   assert.equal(renderer.selectedTextVariantOps.has(bitmap), true);
   assert.equal(renderer.selectedTextVariantOps.has(textFallback), false);
   renderer.renderGlyphOutline(canvas, bitmap);
@@ -2386,7 +2433,7 @@ for (const [label, body, baselinePattern] of [
 }
 requireSnippet(
   renderTextRunBody,
-  /MAX_TEXT_RUN_CODE_POINTS[\s\S]*?this\.recordTextRunCoverageGaps\(op, replayCodePoints, positionedSyloti\)[\s\S]*?const primaryGlyphIds = font\.getGlyphIDs[\s\S]*?const drawPass[\s\S]*?const runGlyphIds = new Uint16Array[\s\S]*?this\.drawCachedGlyphs\(/,
+  /MAX_TEXT_RUN_CODE_POINTS[\s\S]*?this\.recordTextRunCoverageGaps\(op, replayCodePoints, positionedScript\)[\s\S]*?const primaryGlyphIds = font\.getGlyphIDs[\s\S]*?const drawPass[\s\S]*?const runGlyphIds = new Uint16Array[\s\S]*?this\.drawCachedGlyphs\(/,
   'textRun replay should validate coverage once and reuse positioned glyphs across paint passes',
 );
 requireSnippet(
@@ -2617,6 +2664,23 @@ for (const options of [{ shapedTextAvailable: false }, { shapedLine, shapedClust
   assert.ok(missingShaping.unsupportedOps.has('textRun:scriptTextRequiresShaping'));
   assert.ok(!missingShaping.events.some(e => e.type.startsWith('canvas.draw')));
 }
+for (const text of ['ཀྲི', 'က္ကေ']) {
+  const points = Array.from(text);
+  const result = runExecutableTextReplay({
+    ...positionedSyloti, text, displayText: text, displayPositions: [...points.map((_, i) => i * 20 + 4), 80],
+  }, { shapedLine: { baseline: 16, runs: [{ glyphs: Uint16Array.of(30, 31),
+    offsets: Uint32Array.of(3, 0), positions: Float32Array.of(0, 16, 11, 12) }] } });
+  const ink = result.events.find(e => e.type === 'canvas.drawGlyphs');
+  assert.deepEqual(ink?.glyphIds, [30, 31]);
+  assert.deepEqual(ink?.positions, [4, 0, 20.5, -4]);
+}
+for (const text of ['ကက', 'က္ကa', 'ྲ', 'ေ']) {
+  const points = Array.from(text);
+  const result = runExecutableTextReplay({ ...positionedSyloti, text, displayText: text,
+    displayPositions: [...points.map((_, i) => i * 10), points.length * 10] }, { shapedLine, shapedClusters });
+  assert.ok(result.unsupportedOps.has('textRun:scriptTextRequiresShaping'));
+  assert.ok(!result.events.some(e => e.type === 'canvas.drawGlyphs'));
+}
 const missingSign = { type: 'textRun', text: '\uA832',
   bbox: { x: 2, y: 12, width: 14, height: 20 }, positions: [0, 14], style: { fontSize: 16 } };
 for (const [bounds, visible] of [[[1, -8, 9, 0], true], [[0, 0, 0, 0], false]]) {
@@ -2695,6 +2759,8 @@ const positionedCjkEffectReplay = runExecutableTextReplay({
   style: { fontSize: 20, superscript: true, shadowType: 1 },
 });
 assert.equal(positionedCjkEffectReplay.unsupportedOps.size, 0);
+assert.ok(positionedCjkEffectReplay.events.some(e => e.type === 'font.subpixel' && e.value === true));
+assert.ok(positionedCjkEffectReplay.events.some(e => e.type === 'font.hinting' && e.value === 'slight'));
 assert.equal(
   positionedCjkEffectReplay.events.filter((event) => event.type === 'canvas.drawGlyphs').length,
   2,
@@ -3537,6 +3603,27 @@ const missingInkDiff = await comparePngBuffers(
 );
 assert.equal(missingInkDiff.passed, false, 'new unmatched ink should fail the ink-mask gate');
 assert.equal(missingInkDiff.inkMaskDiffPixels, 1);
+assert.deepEqual(missingInkDiff.unmatchedInkBands, [
+  { top: 0, bottom: 0, left: 2, right: 2, expectedOnly: 0, actualOnly: 1 },
+]);
+assert.deepEqual(augmentingInkDiff.unmatchedInkBands, []);
+
+const bandExpected = new PNG({ width: 5, height: 21 });
+const bandActual = new PNG({ width: 5, height: 21 });
+bandExpected.data.fill(255);
+bandActual.data.fill(255);
+for (let y = 0; y < 21; y += 2) bandExpected.data.set([0, 0, 0, 255], y * 5 * 4);
+bandActual.data.set([0, 0, 0, 255], (19 * 5 + 4) * 4);
+const bandDiff = await comparePngBuffers(PNG.sync.write(bandExpected), PNG.sync.write(bandActual), {
+  inkMaskNeighborhoodRadius: 0, inkMaskMaxDiffPixels: 0,
+});
+assert.equal(bandDiff.inkMaskDiffPixels, 12);
+assert.equal(bandDiff.unmatchedInkBands.length, 8);
+assert.deepEqual(bandDiff.unmatchedInkBands[0], {
+  top: 18, bottom: 20, left: 0, right: 4, expectedOnly: 2, actualOnly: 1,
+});
+assert.deepEqual(bandDiff.unmatchedInkBands.slice(1).map(band => band.top), [0, 2, 4, 6, 8, 10, 12]);
+
 const noBudgetDiff = await comparePngBuffers(
   PNG.sync.write(missingInkExpected),
   PNG.sync.write(missingInkExpected),

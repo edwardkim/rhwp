@@ -1,0 +1,3210 @@
+{
+  "producer_head": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+  "base": "6b53da2bb3cf25bc63fd35e80d4ec51304721f23",
+  "rebased_head": "f8ade2c5345f44a34dbc46bf0ac9817e3c42c9dd",
+  "render_source_tree": "f2b196b71c84f90092dc41b005a0d81c4e652e65",
+  "cases": [
+    {
+      "case": "9687",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9673/156365417_moj_foreign_entertainer_rights.hwp",
+        "sha256": "2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc",
+        "bytes": 357888
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9673/156365417_moj_foreign_entertainer_rights-2020.pdf",
+        "sha256": "981d3876254a22b5c361b6b0a5d22d15b15b9c70d3a8121e105da0b864698425",
+        "bytes": 440579,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "8"
+      },
+      "pages": 8,
+      "minimum": "99.62",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/silhouette.tsv",
+        "sha256": "c255bf5e089cd8412458c8218721acd1c58f67ab38f82a615261126d7f6ab280",
+        "bytes": 264
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "99.92",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/raw_001.png",
+              "sha256": "97bacb6f3df4a62131de8b27115d5f2188b2f15a46041afa8ef82ecdb4380ce4",
+              "bytes": 232956
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/pdf_001.png",
+              "sha256": "61a7bce81c6ebd5df5f137d02db99d9daa10be3323ee1a49e1620c91dfb326fc",
+              "bytes": 263288
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/overlay_001.png",
+              "sha256": "dc27f27c5482ca05e3e8956907701d9f3a154a66abb0f5fff4fda9393bab87c6",
+              "bytes": 252531
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/review_001.png",
+              "sha256": "88fc7d2438c9cd03697b7197b903e57f6a2bdb5c7661afadc2784baecf857b37",
+              "bytes": 735893
+            }
+          }
+        },
+        {
+          "page": 4,
+          "raw_match_percent": "99.62",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/raw_004.png",
+              "sha256": "7d00fed4c365da3b187c60baf9ff9e41cfbc6ac1d3f26f8df47944912d678956",
+              "bytes": 170282
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/pdf_004.png",
+              "sha256": "4b7e4a015c44b2f8e72f5a840562bd18fb433ab6e232c49bd766e5eb966b05f5",
+              "bytes": 200379
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/overlay_004.png",
+              "sha256": "22be2323680600fb0d65ef5d70f7e640e54e7386fc772ec38d208ae5ad5e4c75",
+              "bytes": 191020
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/native/review_004.png",
+              "sha256": "9caab033c46e91698a287b1d7ea0f0e5aa05e45f2baaf5b1165e4ddc541e97d6",
+              "bytes": 573849
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2"
+    },
+    {
+      "case": "9751",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue8651/policy_research_review_application.hwp",
+        "sha256": "e5d4a63e8294878c517da87df0a2bbff9f7380e615d86d76b24dde2e80c98128",
+        "bytes": 14336
+      },
+      "reference_pdf": {
+        "path": "pdf/issue8651/policy_research_review_application-hwp2024.pdf",
+        "sha256": "1e7b3767e72683cd60c42edbc70bf867d361130008664395098c58dcfcaca147",
+        "bytes": 64439,
+        "creator": "Hwp 2024 13.0.0.4225",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "2"
+      },
+      "pages": 2,
+      "minimum": "99.65",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/silhouette.tsv",
+        "sha256": "8180ec4dbb1368c4b46ceb5512b40f4b10ea431859747c81ff322b78b3c8e3f9",
+        "bytes": 150
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/raw_001.png",
+              "sha256": "429a8b50525ebd04275059a648155f15ed9f79e0c70ad688a72436a9261a32a3",
+              "bytes": 20578
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/pdf_001.png",
+              "sha256": "9c0e127f433bdd8465138801690ac11fe8baab1f8fc9e71aa1ea85aec0a63299",
+              "bytes": 6312
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/overlay_001.png",
+              "sha256": "fcbac60efd8189b93c697b5f6329cb413e43b363cb849c1e6cec045192d53228",
+              "bytes": 21811
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/review_001.png",
+              "sha256": "2c31a388f316de4b175d024fc06873e88ff0ca567ce3b049924c643486cebf22",
+              "bytes": 31278
+            }
+          }
+        },
+        {
+          "page": 2,
+          "raw_match_percent": "99.65",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/raw_002.png",
+              "sha256": "8302f8739074c1f0cb1fb6f1f62f5bae8120852d3a6a334eecfa4aa75d813789",
+              "bytes": 143887
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/pdf_002.png",
+              "sha256": "122754d02ba95c1d8e9d9d7ceaf43a6fdc3af4eca4824881fad5f48ae3112943",
+              "bytes": 162232
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/overlay_002.png",
+              "sha256": "67dd7245f871cc8f48a3e71daa905564105c60bf25fc41f958c96f5158dbb81c",
+              "bytes": 160552
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/native/review_002.png",
+              "sha256": "ae2bfe01adfe60eac7f61ccac7709cef1066ab6afb5c415c5450b022e886da53",
+              "bytes": 463160
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/9751/native/silhouette.tsv",
+        "sha256": "66085af591e0daeb11e0246a740b0e1375509d7fc2d57f0f0c4e305e6f3e77fa",
+        "bytes": 144,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "9730",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9709/rowbreak_cell_negative_step.hwp",
+        "sha256": "c44060c784b1bc1d570c0543408d3d82e8ba2f4f09b4651cb0ecb25330300055",
+        "bytes": 72704
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9709/rowbreak_cell_negative_step-2020.pdf",
+        "sha256": "f0fdb0c76ccd772419682f56d94ae7891416a34506fc0428dceac13517850874",
+        "bytes": 61277,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "98.11",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/silhouette.tsv",
+        "sha256": "6d2bad39f2f86dc5d787a97878d6664aa2978d43b030f2d35bd2e7a8ede7c328",
+        "bytes": 168
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "98.11",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/raw_001.png",
+              "sha256": "ea72ab84a831f1b72b3ccf7665109dd601e85afeb89df5ee0573a393ce804497",
+              "bytes": 173930
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/pdf_001.png",
+              "sha256": "61a7f61d815602051589e7b627641b40a2ed5adbd66ccc41f1dac148c1a51738",
+              "bytes": 191215
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/overlay_001.png",
+              "sha256": "1f52398175e58c9caab6de2c5751f69b0da5c84885c539499aa2d86134a4c483",
+              "bytes": 191685
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/review_001.png",
+              "sha256": "dfc4712393b3391049bbc93cdc11918b43bcd949415d8f3384b40596855d1ed1",
+              "bytes": 565926
+            }
+          }
+        },
+        {
+          "page": 2,
+          "raw_match_percent": "98.65",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/raw_002.png",
+              "sha256": "ea90a3454a82b704913af84fdcc818d2b110db02273a6c78195875fab15e162e",
+              "bytes": 143966
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/pdf_002.png",
+              "sha256": "0c39d131de086175db861d91bc8142bb9a883701c598951abded44c427d46563",
+              "bytes": 150126
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/overlay_002.png",
+              "sha256": "2ac5b2464b3aa325c858cf8af28c1c2489325676749634596bab04b1518f3f97",
+              "bytes": 155781
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/native/review_002.png",
+              "sha256": "08a917d4d8ec1a464bac3fdafc6e8b20f6ec0d5dd76435e4028a46b850e2943a",
+              "bytes": 456198
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2"
+    },
+    {
+      "case": "0465",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "mydocs/pr/assets/planet6897_20261203/inputs/0465.hwp",
+        "sha256": "674bcf8657bfefadb62c92018db7ee39196a00e8ee64fc0ffa55d45244159411",
+        "bytes": 205312
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9709/0465-2020.pdf",
+        "sha256": "7e4fda4706e2102d6e12c923fc0a3d78c685e4052a392a8e5df0d4242c9ac9d4",
+        "bytes": 432716,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "60"
+      },
+      "pages": 60,
+      "minimum": "98.38",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/silhouette.tsv",
+        "sha256": "4cbf1694d5d4e89cb7a6fdf84e3dbd2efc24e41b7068680c4f50d6c000c191b7",
+        "bytes": 1329
+      },
+      "evidence": [
+        {
+          "page": 22,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/raw_022.png",
+              "sha256": "ced7d29bc481b768a7f83f87a2b58ef79640ce9dde2fa987d6d5187a0eef31c3",
+              "bytes": 177176
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/pdf_022.png",
+              "sha256": "dc246dad7c0c147b94fa3145136f250260edaf0e9c1eb70cd34d337567c148af",
+              "bytes": 194958
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/overlay_022.png",
+              "sha256": "e552b92b461cec4a2de825d9cda7d91ea5657be866e647a0e637116c8fbb7400",
+              "bytes": 191138
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/review_022.png",
+              "sha256": "5e85f562fdf3b6f6c6959f11b174e25190b0fe9cb1adfd154377e9e952e08182",
+              "bytes": 577561
+            }
+          }
+        },
+        {
+          "page": 23,
+          "raw_match_percent": "99.65",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/raw_023.png",
+              "sha256": "2c9d6b8ea61749f41f46e107dc4f40114006b4e07414577ac746b0ee8955981b",
+              "bytes": 144213
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/pdf_023.png",
+              "sha256": "d16933475f3cba66fef254ddc84b16ae1ebbdd47f9fedbb17e379304810b6663",
+              "bytes": 149679
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/overlay_023.png",
+              "sha256": "8179de9998032612ccf90f4c474248e69d3f98b2a4579dd65b5003f0dad6c238",
+              "bytes": 161447
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/review_023.png",
+              "sha256": "35f216392d52d455d8e9f0bcef0b080f945efc5117eff5df0ada098fddaafa3c",
+              "bytes": 460974
+            }
+          }
+        },
+        {
+          "page": 31,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/raw_031.png",
+              "sha256": "72909a55ddb88926e4efe17a37452650705aaa3daa28e80c015168aef7198cd7",
+              "bytes": 97516
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/pdf_031.png",
+              "sha256": "bf64febb096d11d7ac846b7bed550c236a082bd61767d98e549547abff55bdf4",
+              "bytes": 96653
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/overlay_031.png",
+              "sha256": "4f2256038a679eb9a800f4cb09c2842c0f6e4af909e5aa6d0fec6e50965a9edf",
+              "bytes": 109069
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/review_031.png",
+              "sha256": "008c20cb2894bdd281d1cd4e5f9d7710f8e4c58929dd1559de893aa4524161c9",
+              "bytes": 292013
+            }
+          }
+        },
+        {
+          "page": 46,
+          "raw_match_percent": "99.70",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/raw_046.png",
+              "sha256": "bc1bc5440c674f910785541cb33f2d70f3fa9b0044c2bab7af38667830e0e696",
+              "bytes": 120775
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/pdf_046.png",
+              "sha256": "cbec22142ebb3458c9a23e8581d1ab715615d7ef8dd376a523a9fea5f33f5b9c",
+              "bytes": 128710
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/overlay_046.png",
+              "sha256": "27c12720259bb4ace3739515b5d3bf82a5e10d64255d77693c8ff266b5b4188d",
+              "bytes": 129612
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/review_046.png",
+              "sha256": "2fd8806b4a11648ea6799ba3a026183bd98388bb1b443e91f4c9beb2c100ab43",
+              "bytes": 377833
+            }
+          }
+        },
+        {
+          "page": 60,
+          "raw_match_percent": "99.50",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/raw_060.png",
+              "sha256": "fc500517aeb914e041f5a06d949b36a4eeb2ac59557d25a7e8e6cb7687e9ba77",
+              "bytes": 112200
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/pdf_060.png",
+              "sha256": "d520c086a16cab18ac75021610ecdada2a6004e74a17a62b349573be9ec8e425",
+              "bytes": 117276
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/overlay_060.png",
+              "sha256": "515a3044debbddb660bba0ed8da7f3ca1f66bb23ee898b2a2436c9fc05843e52",
+              "bytes": 122075
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/native/review_060.png",
+              "sha256": "146d590a0b6619f2e30255cdc0a4a26081a5158ce054edba596aafafe713648c",
+              "bytes": 347802
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2"
+    },
+    {
+      "case": "00255",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/moved_table_tail_line.hwp",
+        "sha256": "8978f218196403a01888bf62dcd559eb459f1d81d3d1ace5c44dd6937f8a1dad",
+        "bytes": 23040
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/00255-2024.pdf",
+        "sha256": "24a380546c18e9b9c1ed70da4d49e75c62526564c2bed4efd51c228f8b42bd81",
+        "bytes": 142284,
+        "creator": "Hwp 2024 13.0.0.4225",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "4"
+      },
+      "pages": 4,
+      "minimum": "98.12",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/silhouette.tsv",
+        "sha256": "77536c9d4fc29d2f95ff4255ee8b4598336e3416d4ddd346b862c5d68c3e08b0",
+        "bytes": 184
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "99.96",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/raw_001.png",
+              "sha256": "17fbc84001925f1a883978890513cc933ed72e3728d0abe9ea41ae08dcdb627a",
+              "bytes": 26237
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/pdf_001.png",
+              "sha256": "e203dd064adef6fec6012f309a5a6411a6dfea113a7b03b269607b1380539012",
+              "bytes": 11471
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/overlay_001.png",
+              "sha256": "67a9af22e9b3f0b75f1e651dbf19044f746df9c9b0a4df3a40139172a675e6bb",
+              "bytes": 26885
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/review_001.png",
+              "sha256": "d6ca07f6a1638e0d9c36f353634e3b1183204c2a5814def9a8f46f0d8bd1008b",
+              "bytes": 47964
+            }
+          }
+        },
+        {
+          "page": 4,
+          "raw_match_percent": "99.90",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/raw_004.png",
+              "sha256": "c767df7f2182e54c1c0d5402148c2681de8b73edb009d07baf78a3767e96161c",
+              "bytes": 94489
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/pdf_004.png",
+              "sha256": "3b186c35810da111d706296c929c5798769b305464625c00515d0889296a19a9",
+              "bytes": 91292
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/overlay_004.png",
+              "sha256": "938182bc31891199b0b5ae49ba82ab3ef050eee77cc704fc6df25752934fa941",
+              "bytes": 102048
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/native/review_004.png",
+              "sha256": "9499cf4ca08563cf31fd69eeb5c2479f584cf2a8e2e02bb754e995eab24053a3",
+              "bytes": 275934
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/00255/native/silhouette.tsv",
+        "sha256": "8508dba70b4c2432009fd419fdda9ddcba4ced9e87a295ad0ba2ac91ca7d0b88",
+        "bytes": 184,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "05037",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/tac_table_after_decoration.hwp",
+        "sha256": "254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+        "bytes": 67584
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/05037-2024.pdf",
+        "sha256": "eb83eb65d88a16cbdb578882ae847d59fd13169b863409d963533b0b6193f12b",
+        "bytes": 210465,
+        "creator": "Hwp 2024 13.0.0.4225",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "4"
+      },
+      "pages": 4,
+      "minimum": "98.39",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/native/silhouette.tsv",
+        "sha256": "146ed3a13f78eb03ef867a0e190c91211ba1a56777e6ba6f159ecb9124d9c397",
+        "bytes": 184
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "98.39",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/native/raw_001.png",
+              "sha256": "e11939ab4400dacfb1a4e3a563bd4b38b114318e251e0be2714f303a5fe74172",
+              "bytes": 142094
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/native/pdf_001.png",
+              "sha256": "c4b6e40bc0601f3df8bd1c69aef8b2581dce090e220ed9223809c1c927fdf44a",
+              "bytes": 154370
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/native/overlay_001.png",
+              "sha256": "60abfe202c7ff8eb586701f11ba143eff61606e4b63c5e88efb073844033ac21",
+              "bytes": 154882
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/native/review_001.png",
+              "sha256": "635b691ef108a53be4910c33e0e22413f52705b417a9116c45df285aba842742",
+              "bytes": 454360
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/05037/native/silhouette.tsv",
+        "sha256": "1c739c64522e3e7a05bc8e2f2272bf1f0e1a441b24cf6f704b28ace7a5833247",
+        "bytes": 184,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "07612",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "mydocs/pr/assets/planet6897_20261203/inputs/07612.hwp",
+        "sha256": "2e97a22156cb69f2425dadb88e7f0b3128c9273716a14f7b4dbce1b18d825523",
+        "bytes": 10101248
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/07612-2024.pdf",
+        "sha256": "8a651ad5e39d6fa49985a7f01cb79a32a74de8fe50d692525154ef7b7ac4d6f5",
+        "bytes": 4414110,
+        "creator": "Hwp 2024 13.0.0.4225",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "206"
+      },
+      "pages": 206,
+      "minimum": "98.71",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/silhouette.tsv",
+        "sha256": "2f1d1dc589bbf8af6780781b918d931466314897d759b67d2052a16294c7a6ef",
+        "bytes": 4495
+      },
+      "evidence": [
+        {
+          "page": 52,
+          "raw_match_percent": "99.96",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_052.png",
+              "sha256": "db399ec523147ff067a040d73aeec6cb555ed0fe35c942208bd50af01d3ab6f8",
+              "bytes": 241467
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_052.png",
+              "sha256": "5658965727efdf3f438c740ec2ce66ebbec46ef9a1cb7f3a10d5e04c901cdee0",
+              "bytes": 223078
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_052.png",
+              "sha256": "3d66ac8b33f48f82e02cc86015be72a8f18792fca0b51656cc39d611decce52c",
+              "bytes": 194215
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_052.png",
+              "sha256": "aa302492e5a3e10396ca051bec6e45f900797bb33ed551505c219db7f02761a9",
+              "bytes": 591967
+            }
+          }
+        },
+        {
+          "page": 59,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_059.png",
+              "sha256": "ef71071f9240e8363076bf15e73beb3973e638ea5a17eee2f3aeac1a0d22e581",
+              "bytes": 150818
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_059.png",
+              "sha256": "52c283b1a4d372e83100155a414f01a4c768639cd313a5fda211607ba9cef823",
+              "bytes": 173946
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_059.png",
+              "sha256": "71b4a6ee1a708fb436eb7be0a5c6127c058991da04b04ace2776bddca3bf15a8",
+              "bytes": 176440
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_059.png",
+              "sha256": "3fa87a163fef5c291a2d93b247cd79c0c7f5378e6081a360837a8bfe44a4ccf4",
+              "bytes": 501128
+            }
+          }
+        },
+        {
+          "page": 66,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_066.png",
+              "sha256": "7f3d01e30535a5034c407d22dffbd1c46d9f48be4812105b0b45aa27aed4bc24",
+              "bytes": 149675
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_066.png",
+              "sha256": "92799d83fe88ea1a3319e2dc85a82212a4527be86e590ca3489300f8447029b0",
+              "bytes": 164915
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_066.png",
+              "sha256": "92af3b455e3619b7a84919e31c580f1ade6ce4eba875d70c664c250c22aa8366",
+              "bytes": 182517
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_066.png",
+              "sha256": "4bc5d96b7b453d57f23a80e2f7841a4bd249e86eec1385f41a57f4732acbd36a",
+              "bytes": 496643
+            }
+          }
+        },
+        {
+          "page": 105,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_105.png",
+              "sha256": "6303ff35d5cd6980971859cc304d53ce11810e7cda48ad1c4506d519553bab7e",
+              "bytes": 157454
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_105.png",
+              "sha256": "40bef6f249d8a02a4ebb272a46bea23ceda84accaafc24bab2b7a65d3e97cd3b",
+              "bytes": 182605
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_105.png",
+              "sha256": "eac5a68ebd6ebd37998f6a5152edf04f5ebb638d3d83829197e9bd9b2b0aa640",
+              "bytes": 174980
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_105.png",
+              "sha256": "31a8b60dbe611eb21ee28b97833e8c8e4a0505d0f95aabe2f8217b844337b2a5",
+              "bytes": 513914
+            }
+          }
+        },
+        {
+          "page": 118,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_118.png",
+              "sha256": "5f11e70518d0973905dc1fb659b26e9163c646f4c0fe7bd42f6d228e96f1addf",
+              "bytes": 208265
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_118.png",
+              "sha256": "8220c91218c37bd4dfb5a73447763ff709b87ed35ba36a52d8bd0c1080913723",
+              "bytes": 203942
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_118.png",
+              "sha256": "c0e03592b95013a53aaa5af765e1223ed3b3d68d09bdb242da99d7da8c42d367",
+              "bytes": 185045
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_118.png",
+              "sha256": "9e8bb0db158f64c76d6376bc77c2379005d3ec69de71fa264a9a0a3d5146425c",
+              "bytes": 462303
+            }
+          }
+        },
+        {
+          "page": 128,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_128.png",
+              "sha256": "9a51eacf4c74625ff9afa4536dd1fc90fbd950b1f0b2b3ddc21d51e270a3d974",
+              "bytes": 176367
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_128.png",
+              "sha256": "ef85d1983fb569a75cff09e1bf995d53b0b6319a1141cf2b65f236399532cd9e",
+              "bytes": 197391
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_128.png",
+              "sha256": "0e0fc62c8433ea58b89420ea68fefd16b540e36117bab0e67866bdc3a1296585",
+              "bytes": 212069
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_128.png",
+              "sha256": "0e45961a746e8bd9987fba32ba4318a04ea9c8a2785d0292eec8f06d2fb530a1",
+              "bytes": 590011
+            }
+          }
+        },
+        {
+          "page": 146,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_146.png",
+              "sha256": "a2ba2606dab8e3dff89c790e862ace958c1d9c76dd4b27c7f30357fce39f80c8",
+              "bytes": 278034
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_146.png",
+              "sha256": "d3c9c24e8386b2d511f120371f6d0426e86027673aa9ff991c72c79afe114d83",
+              "bytes": 228650
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_146.png",
+              "sha256": "ebf08ca68b07a780baf16c0da33e57655525973fb102435d6a0e8095041617fb",
+              "bytes": 195518
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_146.png",
+              "sha256": "4250860501dc35c8e6b792f1fd2b21fe67f83edc6ce00300a57a15d972ea5c3c",
+              "bytes": 439815
+            }
+          }
+        },
+        {
+          "page": 148,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_148.png",
+              "sha256": "d0c2e37e4c06213af04fc5d964eb7a3c59219e53d1383e378c339fbbf012728d",
+              "bytes": 286698
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_148.png",
+              "sha256": "9631c8cd22181035b432e47f3bc94243ec437b8105006516294b981bbdc6d0ad",
+              "bytes": 274405
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_148.png",
+              "sha256": "3100379992b04ccac5dc93e49e420dafb7c4ced3a9fb42815bd1fd7a2b0c0dfe",
+              "bytes": 240853
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_148.png",
+              "sha256": "7e6e68fb1ae03b969adc65d90e1eabf48334d3d7731234121b3599cffa1c93b7",
+              "bytes": 647522
+            }
+          }
+        },
+        {
+          "page": 149,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_149.png",
+              "sha256": "6c08f83ba135f20549c6cd1be727086fcca09fa4a71777bab1b51f1770618f2b",
+              "bytes": 258143
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_149.png",
+              "sha256": "b70b9322f97cc25e22730ddf581d0ad5d23583508694bb4ef2f0c7ea90835bcf",
+              "bytes": 227603
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_149.png",
+              "sha256": "f400042c71373641e26c7cda25f1439113ea7dff56d2ce03774f28ea6da03fa0",
+              "bytes": 205332
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_149.png",
+              "sha256": "e12f77b765760a900e4993b51fa6464bd11688daf83763a4168df1b04406fec8",
+              "bytes": 521895
+            }
+          }
+        },
+        {
+          "page": 152,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_152.png",
+              "sha256": "bf890f930df8b21a3934529095941ea2d3bd799079d9d010a034c6fd35859455",
+              "bytes": 237400
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_152.png",
+              "sha256": "943c3e79bc9e9ef7ba2707bdf611364ea302d5b553ad5a826ce3063c4d898f88",
+              "bytes": 190442
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_152.png",
+              "sha256": "ac79e3857672eb87dd45829c5456c5680ba8e8592d173dd373e75cb266a4f4dc",
+              "bytes": 168981
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_152.png",
+              "sha256": "83041c2183e57e34af5b13c92068ba3919c826d9fb70dac85b91c770f8b3f333",
+              "bytes": 366531
+            }
+          }
+        },
+        {
+          "page": 153,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_153.png",
+              "sha256": "a26c5943b2abd112108ca9e9d7afd8340617edd0e8a06ce8a224931b440ab780",
+              "bytes": 164620
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_153.png",
+              "sha256": "9a520b85567d4549da7675fde5d2d4741c2a24201a0b75a8fda9db053d63a4c1",
+              "bytes": 130581
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_153.png",
+              "sha256": "a0bdddc34e14d6ecc9b489eea543621e0bda3f5af35b8c86e825fe25d6748dcd",
+              "bytes": 122530
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_153.png",
+              "sha256": "494277bdd100c3740e6d851f67049a3c49fdab747d55c26f6c031b85e51b1d41",
+              "bytes": 256983
+            }
+          }
+        },
+        {
+          "page": 154,
+          "raw_match_percent": "98.81",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_154.png",
+              "sha256": "0db62fcef2c6b4a5a0bc6fde470a9bd6460d83d29ebf93074c0090d81a49076c",
+              "bytes": 284519
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_154.png",
+              "sha256": "22b91130c5195fecf23b8b3e72a0949a86abc63e8c09a6b6723d46977a3903de",
+              "bytes": 257390
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_154.png",
+              "sha256": "8f5516281a41aa26ba92339accee5383d290c52b92a4adf3e223e0081aafa3a0",
+              "bytes": 236867
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_154.png",
+              "sha256": "d34c35f0013040fd33c2189f5115a3d18c7c3bb2b3bbe0752105d5a6b735d121",
+              "bytes": 618719
+            }
+          }
+        },
+        {
+          "page": 155,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_155.png",
+              "sha256": "3b97353c397bf88dfe34fd79118471fada8a47082167006ffa02fa6f28790fa4",
+              "bytes": 405339
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_155.png",
+              "sha256": "58a723fce440f2d464decd99baefc914eb977b9bcef837e97d383cf89e00bbbd",
+              "bytes": 380457
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_155.png",
+              "sha256": "2a35b0e053bc90cca96e841bd89139eb31c15c5a0d12b8e91e9a3c5e7a9f9e6a",
+              "bytes": 302603
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_155.png",
+              "sha256": "6ecd8868692faf1f87c38f5b28377f7757f15d6df0e88662ffcb834b3aab479f",
+              "bytes": 843638
+            }
+          }
+        },
+        {
+          "page": 161,
+          "raw_match_percent": "98.78",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/raw_161.png",
+              "sha256": "1c7328f79068050908c5f507231154a48aae0d7e0debf84f57046515ccc7ac9c",
+              "bytes": 172272
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/pdf_161.png",
+              "sha256": "53f91a4c1579ef48857673c20b0b9b9b7c7ead842a0cf907b8ed942884f581ce",
+              "bytes": 196575
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/overlay_161.png",
+              "sha256": "f01a1f6f6d486da66f36be24243106f9774189d605c85f170ba9f8ff57362c40",
+              "bytes": 190237
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/native/review_161.png",
+              "sha256": "4b3484b3b61d09e3255eaca74c92b27773b6c5481c7ead3e516f3d573b7c44eb",
+              "bytes": 567301
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/07612/native/silhouette.tsv",
+        "sha256": "5d31ba2206e304e5fe62db5b0884729f2f4c43c3b9a5c1eaaecd214df7883370",
+        "bytes": 4453,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "208156",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "mydocs/pr/assets/planet6897_20261203/inputs/208156.hwp",
+        "sha256": "ed47c7b72bf5677a5a3cf0c149a12b7546306b1e954b135a932457705eb4052d",
+        "bytes": 7028736
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/208156-2024.pdf",
+        "sha256": "7fc6cc27cabb3755e8828dc861bfb541fb10e1da7574e9ebfe0cb0cca25a5991",
+        "bytes": 2114725,
+        "creator": "Hwp 2024 13.0.0.564",
+        "producer": "Hancom PDF 1.3.0.404",
+        "pages": "18"
+      },
+      "pages": 18,
+      "minimum": "98.06",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/silhouette.tsv",
+        "sha256": "d4a7eca722fc3e123edd6e9c3f29990ee68b52b856a79e044c5caa520a18aa6a",
+        "bytes": 473
+      },
+      "evidence": [
+        {
+          "page": 10,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/raw_010.png",
+              "sha256": "48b26aa80baaea69e54ea79d148082e2a39906dbf579e577080f37107228bfe7",
+              "bytes": 471967
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/pdf_010.png",
+              "sha256": "32f92db2ff05e9958affbbd191b777bce8f68209acdf227a852a6fc162e503b1",
+              "bytes": 429654
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/overlay_010.png",
+              "sha256": "e7af04601b1bd85404c3fc7c22e1cea384f2a4bce534c730147b31f598217a68",
+              "bytes": 338608
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/review_010.png",
+              "sha256": "a342b216a31c26ca6588131dbbaed352640b8ba8d912b43421f988a9eae79128",
+              "bytes": 873324
+            }
+          }
+        },
+        {
+          "page": 13,
+          "raw_match_percent": "99.23",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/raw_013.png",
+              "sha256": "3e0b876d7cf11907ca39ef14dfc80501aa8eb11ff074c631cc41944b87ad63c3",
+              "bytes": 253250
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/pdf_013.png",
+              "sha256": "2e4e22a835949fe4223584fa9a6e0f8d80995ae458cf377586e1aac3691287c0",
+              "bytes": 280944
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/overlay_013.png",
+              "sha256": "df4687c3e6d35bad7112b789b9ee77ccf73dfaeaad66c4cdbdb1887a7bc5c872",
+              "bytes": 264186
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/review_013.png",
+              "sha256": "6304ebd7dd06547efff63933f697ccdad4645a29dd2f19e4b8ee9db4e2752c4e",
+              "bytes": 839199
+            }
+          }
+        },
+        {
+          "page": 14,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/raw_014.png",
+              "sha256": "530fcccfc67d0c3a34f7ace5d401d032907c672023afd6e4fe835a3247b67b5e",
+              "bytes": 383402
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/pdf_014.png",
+              "sha256": "5f7540697f817977b4aae2bee375b1274020b1b60f39d070f126c3be9a21f686",
+              "bytes": 374524
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/overlay_014.png",
+              "sha256": "1ebb0b47c476f50c7dc12cd67c2ff7112baf11beedb7912addb16f83907eac13",
+              "bytes": 305761
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/review_014.png",
+              "sha256": "80f00804a3b81d3017c0493c858d76e472cafabc8821de16103228baa455150d",
+              "bytes": 869680
+            }
+          }
+        },
+        {
+          "page": 17,
+          "raw_match_percent": "98.77",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/raw_017.png",
+              "sha256": "7caab4d692ac2a4ec19fb56488e2715c4f1da4e89c8c9529441f058fdbd1490f",
+              "bytes": 245137
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/pdf_017.png",
+              "sha256": "a86ed858e06529688fd451767e2d2c6d5d5fb2379cea6399d7ce956f816c9cec",
+              "bytes": 271096
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/overlay_017.png",
+              "sha256": "053296feebb24d8ae8d8950c30dc9a9c8b6d0ff7f276ab8c1b2ffce5ba945093",
+              "bytes": 263320
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/review_017.png",
+              "sha256": "966acf534f5987a58711c2d62cbc8a8531a35f8f2c3d6a56f1f867c9e680bf96",
+              "bytes": 807832
+            }
+          }
+        },
+        {
+          "page": 18,
+          "raw_match_percent": "98.06",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/raw_018.png",
+              "sha256": "834902fd2589e9c44ae4283e15c0c8ef90b4b5739090bc67d6e7d37bef51d627",
+              "bytes": 210204
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/pdf_018.png",
+              "sha256": "6a1319b39b4b65c0f5ad06b20638a49be9ed9c32bbf1064ac2543f12aea1f5ab",
+              "bytes": 231586
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/overlay_018.png",
+              "sha256": "9d292fa08ed81880c5c7f32e16f3006b1af451f1b0337b7a442f8fb4bb965a0a",
+              "bytes": 216349
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/native/review_018.png",
+              "sha256": "b845c6832952e3c16afc0a97ff2a5c7790b29efa12051ab2c3b77214f84ce7c3",
+              "bytes": 682623
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/208156/native/silhouette.tsv",
+        "sha256": "c5a3c8cb69acc178855c5ed06b9bcd884a850ae4874ff8174d21659ac0741bb7",
+        "bytes": 458,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "moved_table_tail_line",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/moved_table_tail_line.hwp",
+        "sha256": "8978f218196403a01888bf62dcd559eb459f1d81d3d1ace5c44dd6937f8a1dad",
+        "bytes": 23040
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/moved_table_tail_line-2020.pdf",
+        "sha256": "a9c9469d232fef1b812b296d4129559c3b411fd466e515403cfec94ca3138441",
+        "bytes": 137027,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "4"
+      },
+      "pages": 4,
+      "minimum": "98.12",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/moved_table_tail_line/native/silhouette.tsv",
+        "sha256": "77536c9d4fc29d2f95ff4255ee8b4598336e3416d4ddd346b862c5d68c3e08b0",
+        "bytes": 184
+      },
+      "evidence": [],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/moved_table_tail_line/native/silhouette.tsv",
+        "sha256": "4afb0350b7f389a654e23bde668156ea5d99a4438510034a9b5396e07d00f8d5",
+        "bytes": 184,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "own_table_pushes_line",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/own_table_pushes_line.hwp",
+        "sha256": "c0361cbc542c1658666285728b6c7a75547bc88ca8a11926d1f95abb34334f4f",
+        "bytes": 269824
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/own_table_pushes_line-2020.pdf",
+        "sha256": "b4ca5d7d914f6ebcc2b462424c0b3f775ca3c3ba2768421d99d84fcfd1f2c19e",
+        "bytes": 131485,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "98.77",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/native/silhouette.tsv",
+        "sha256": "1778691fd9bdeeeda7640ec434a9879756d0b909376e930b9616354b1f06cb10",
+        "bytes": 171
+      },
+      "evidence": [
+        {
+          "page": 3,
+          "raw_match_percent": "98.77",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/native/raw_003.png",
+              "sha256": "21a80a835a93aab89acbf1bd388d6db3c2496744d7c59aaa08fa659c8a5d7196",
+              "bytes": 171981
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/native/pdf_003.png",
+              "sha256": "e21eb532e298459edfa69d6cdf1f178037ecd68febe256231b3dfec4936baa03",
+              "bytes": 196262
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/native/overlay_003.png",
+              "sha256": "f9db3e666e7c429455dbaf22a6ceeaca9018692b0049078d9b4df09cc7834ec6",
+              "bytes": 191521
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/native/review_003.png",
+              "sha256": "3d7dfbd41ea0a3445bb74e47baa4f0d5ca328f935cbe2c01f64a273012a38ea1",
+              "bytes": 567750
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/own_table_pushes_line/native/silhouette.tsv",
+        "sha256": "d701dd2fa35c29599834e63166f55b27b9a1a216fe49502e4d864427cf9265d0",
+        "bytes": 171,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "page_opening_host_below_table",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/page_opening_host_below_table.hwp",
+        "sha256": "de8fc0fad4f68821a093dd26c269a87ff634ec33b56264c92d95f141af7ac82b",
+        "bytes": 28672
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/page_opening_host_below_table-2020.pdf",
+        "sha256": "a9279c101042d021af7febfdfca6341daa65e01a69d9273c292e65b3a28fbd01",
+        "bytes": 154459,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "100.00",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/silhouette.tsv",
+        "sha256": "895b304153273d6eb6e51cb1ffa0472344916d3a8668015afd588e2d5d1b4e7c",
+        "bytes": 172
+      },
+      "evidence": [
+        {
+          "page": 2,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/raw_002.png",
+              "sha256": "4789b7c1a84da02b90b3350d202fd3d56ea8313e05f1240cfafe1283dc487475",
+              "bytes": 153896
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/pdf_002.png",
+              "sha256": "5d1762b91675b7fda15925920bcd19de7a58ea258cd9ebcb9461691bbc879229",
+              "bytes": 167548
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/overlay_002.png",
+              "sha256": "4c1d9969632903547a72bf48dba6dfe801bd25b2a3e50db5df1cfcf7d1fc587b",
+              "bytes": 187385
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/review_002.png",
+              "sha256": "a7035fd6a31170d84d5c80f81c0a114a88d0ad61e3ac478e20572cad1b10d5b4",
+              "bytes": 506634
+            }
+          }
+        },
+        {
+          "page": 3,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/raw_003.png",
+              "sha256": "abbe34b8d0c33b2b4ab1d68ea99a99f733b50d04dfc58953b581081d2e73b5e0",
+              "bytes": 150528
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/pdf_003.png",
+              "sha256": "2427ff7a212e2d8605ad4ab2c0c8562505aea757540717308b3d741a438d86ea",
+              "bytes": 173667
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/overlay_003.png",
+              "sha256": "849a7699ecc57581439548a995318583811d1bab901eaf78068823313600f169",
+              "bytes": 177692
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/native/review_003.png",
+              "sha256": "43e8fd6be5c7eedaf22c6785d2d48552b1e29230e7aa319f4800e3f95fdebe01",
+              "bytes": 501802
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/page_opening_host_below_table/native/silhouette.tsv",
+        "sha256": "5d367ef065691b57fe8bf5d4b5c10eb9fefe9b34fc5d42a6ad2e1b6ad836facf",
+        "bytes": 172,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "paragraph_top_offset_origin",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/paragraph_top_offset_origin.hwp",
+        "sha256": "23ea356be1472d90801a9402e9327d8e3e7d1ff00e67f534ff33df111443f55a",
+        "bytes": 61440
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/paragraph_top_offset_origin-2020.pdf",
+        "sha256": "864c0513398840466e827b86adeb106a3abc3522b167a0c8cde36400e37f6699",
+        "bytes": 166617,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "99.64",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/native/silhouette.tsv",
+        "sha256": "953dd61abe64437ecd2ca4ed47954bebd9d385faf6a1e32a0751a8e7cc04e1bb",
+        "bytes": 172
+      },
+      "evidence": [
+        {
+          "page": 3,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/native/raw_003.png",
+              "sha256": "afe44a86310407f51e387401d0a8909b52d0bf8c1d4cb7f379a22d740b899f04",
+              "bytes": 149542
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/native/pdf_003.png",
+              "sha256": "c7b66c2cac9862311fb8c1e19bd52d609b2402d02f8de5bdd04c15b1e6979fd3",
+              "bytes": 164685
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/native/overlay_003.png",
+              "sha256": "a33a571e96fc8d0cc969e6b919f4e3722086bc528751f368b251450590c57908",
+              "bytes": 183783
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/native/review_003.png",
+              "sha256": "d2e5b041427d01457e3f0d0d861c26d236b22e7aa5f1a7c2232b7985da21d6ba",
+              "bytes": 497578
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/paragraph_top_offset_origin/native/silhouette.tsv",
+        "sha256": "3e383c2079b739e3c00823b323339235dd7b7c4cf2ad0a9259f7249ea6b8ab1a",
+        "bytes": 172,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "table_host_paper_band",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/table_host_paper_band.hwpx",
+        "sha256": "5207c5df248d84f1bb9b411b016f1c327fb157f220d66e5134a4e625500acc84",
+        "bytes": 1180083
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/table_host_paper_band-2020.pdf",
+        "sha256": "35c44ccd0f1ffa78a192823b30951ad17152045b19342a583c57941776ca56f7",
+        "bytes": 343030,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "100.00",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/silhouette.tsv",
+        "sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+        "bytes": 172
+      },
+      "evidence": [
+        {
+          "page": 2,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/raw_002.png",
+              "sha256": "b148c82d31cd4c86833d351a18a71e5a39569ec1fb54125c5b85ebb86bab3c98",
+              "bytes": 469092
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/pdf_002.png",
+              "sha256": "80b7537be5460e29c1760bb41f810f2ad615875adffcf52a14d09f76ddaf8388",
+              "bytes": 428992
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/overlay_002.png",
+              "sha256": "8248934a7f1c2633bc207747785a9b190dc084486e3f938e5cb87c2f170b4b61",
+              "bytes": 349397
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/review_002.png",
+              "sha256": "98939b90bb1e93596343047022ca5694e3e13434c0fb705ae42b704d0620a20b",
+              "bytes": 875555
+            }
+          }
+        },
+        {
+          "page": 3,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/raw_003.png",
+              "sha256": "e6bcf83ced6e16a9e229346049907744e1374ac539fc8f76ca73b3164b85c50e",
+              "bytes": 414485
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/pdf_003.png",
+              "sha256": "cd66eff645e95228ffb0e82322ac6ce2ecad237be24e3c258e57bac94243b1cb",
+              "bytes": 394699
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/overlay_003.png",
+              "sha256": "3ece367c7d8040a396cd48a13c5c6360077779aa2cfb7b21bb43809b1a9dd1cf",
+              "bytes": 341207
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/native/review_003.png",
+              "sha256": "cc7b7304d7c61e738be70077b9e2c4959699904a00799b34bdc6809af74aa5bd",
+              "bytes": 792791
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/table_host_paper_band/native/silhouette.tsv",
+        "sha256": "5f14278702463bbeb6d33255ac1f49eea4e8df61969fb32c7835badbbdfa8193",
+        "bytes": 172,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "tac_table_after_decoration",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/tac_table_after_decoration.hwp",
+        "sha256": "254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+        "bytes": 67584
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/tac_table_after_decoration-2020.pdf",
+        "sha256": "781aa03ce66a448e65c9ade359942873fa3592b15e02b8481e9896bb39e86e6a",
+        "bytes": 208508,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "4"
+      },
+      "pages": 4,
+      "minimum": "98.39",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/tac_table_after_decoration/native/silhouette.tsv",
+        "sha256": "146ed3a13f78eb03ef867a0e190c91211ba1a56777e6ba6f159ecb9124d9c397",
+        "bytes": 184
+      },
+      "evidence": [],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/tac_table_after_decoration/native/silhouette.tsv",
+        "sha256": "1c739c64522e3e7a05bc8e2f2272bf1f0e1a441b24cf6f704b28ace7a5833247",
+        "bytes": 184,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "top_caption_picture_next_page",
+      "backend": "native",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/top_caption_picture_next_page.hwp",
+        "sha256": "a4ea616002f094bc7b136dbe9994206a2df9fc53fb32147e855916afadfb764b",
+        "bytes": 362496
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/top_caption_picture_next_page-2020.pdf",
+        "sha256": "9e00229c5f85f4d4e5b28b67622abeb86f5705f7e2ca3b6fcf5644c4495ce179",
+        "bytes": 159237,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "6"
+      },
+      "pages": 6,
+      "minimum": "99.90",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/silhouette.tsv",
+        "sha256": "2b30da277e10477ccc4ddefdb35aaff2f46014f652b437706e1773838d8170ef",
+        "bytes": 229
+      },
+      "evidence": [
+        {
+          "page": 3,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/raw_003.png",
+              "sha256": "b1c58412dcf8a028bab5e7bc931b36ae3a34e1672c7c6404138c3965043f8b31",
+              "bytes": 165734
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/pdf_003.png",
+              "sha256": "852a8b7272a25e8a5d5d6a0952d7631351353c5b5ba780f460b5426aa5ac3ddd",
+              "bytes": 196423
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/overlay_003.png",
+              "sha256": "f1038aa9f2853be1b88eaa91a4712366fcc63029f882b945e072a5d7c4e7fadd",
+              "bytes": 186783
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/review_003.png",
+              "sha256": "794f3aeec4cb5c6586ecb42c1f8a2c953376f2ef67a5e8b24955023b58e55011",
+              "bytes": 555924
+            }
+          }
+        },
+        {
+          "page": 4,
+          "raw_match_percent": "99.90",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/raw_004.png",
+              "sha256": "b9d46f5a459a4ab96414193de5acec297e9ce82084c1c6979be5cc3493bc4f61",
+              "bytes": 313857
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/pdf_004.png",
+              "sha256": "6e45a94eab7938b995c7e8cc824bee06a218cf702a912d77a5f4ebacd7cdbaa5",
+              "bytes": 270026
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/overlay_004.png",
+              "sha256": "6d134e732385fb4d444310f3fb14f84271d6328d7addf3700ef4efe7c32ac763",
+              "bytes": 267817
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/native/review_004.png",
+              "sha256": "5a10bc42445e854f26d07c84e3a8bf3bb5352f15bbd33a7317fcf6b84e09b5e2",
+              "bytes": 827183
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "prior_devel_tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/prior-devel/top_caption_picture_next_page/native/silhouette.tsv",
+        "sha256": "838935e8984ac3644825cf4c2cac8f30d8d58d21a0d3f0963858d6030600a498",
+        "bytes": 209,
+        "producer_head": "ceacbcce3d9a7408a685bc61056f18a61174a9c7",
+        "native_binary_sha256": "20df887251fd0ecadbc5f1f25765d29c9008e6f9a04354a42f7215e483a16c1c"
+      }
+    },
+    {
+      "case": "9687",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9673/156365417_moj_foreign_entertainer_rights.hwp",
+        "sha256": "2a29576a924cb16db34757bcaabeccf61eb4e6666153942732d8e11245d3d4bc",
+        "bytes": 357888
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9673/156365417_moj_foreign_entertainer_rights-2020.pdf",
+        "sha256": "981d3876254a22b5c361b6b0a5d22d15b15b9c70d3a8121e105da0b864698425",
+        "bytes": 440579,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "8"
+      },
+      "pages": 8,
+      "minimum": "99.64",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/silhouette.tsv",
+        "sha256": "2b6c939d01eeb4d5773a614c52674289d07392fa8d54d70971e8903dd579c9f1",
+        "bytes": 264
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "99.92",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/raw_001.png",
+              "sha256": "e9c74f46a97b7b74af593518d4f5c33bd64f3abebd445f1ba97cbfef0718e57b",
+              "bytes": 238883
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/pdf_001.png",
+              "sha256": "61a7bce81c6ebd5df5f137d02db99d9daa10be3323ee1a49e1620c91dfb326fc",
+              "bytes": 263288
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/overlay_001.png",
+              "sha256": "f4de30b9b1fab5f8a79d1e296127d52c7a365f98d774dc50fe494d7b5cb0b319",
+              "bytes": 253601
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/review_001.png",
+              "sha256": "3e2488b6845fa214330b92bb18ff4eb6016bd23c80a3a688d8796037a32e7ef8",
+              "bytes": 718348
+            }
+          }
+        },
+        {
+          "page": 4,
+          "raw_match_percent": "99.64",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/raw_004.png",
+              "sha256": "8a6c648929d9f3b42a48a423cab37e4d1ee7f4285ae2a920cfd045eda8d5e041",
+              "bytes": 185544
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/pdf_004.png",
+              "sha256": "4b7e4a015c44b2f8e72f5a840562bd18fb433ab6e232c49bd766e5eb966b05f5",
+              "bytes": 200379
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/overlay_004.png",
+              "sha256": "9975759e027956460f8da4ada06ead9c833252221171c35aa22658901db8d662",
+              "bytes": 199117
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9687/wasm/review_004.png",
+              "sha256": "64404bfb6bb0d9223976d04ae9b1c348a298cfc778afcfddf3badf65c0f20764",
+              "bytes": 583801
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "9751",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue8651/policy_research_review_application.hwp",
+        "sha256": "e5d4a63e8294878c517da87df0a2bbff9f7380e615d86d76b24dde2e80c98128",
+        "bytes": 14336
+      },
+      "reference_pdf": {
+        "path": "pdf/issue8651/policy_research_review_application-hwp2024.pdf",
+        "sha256": "1e7b3767e72683cd60c42edbc70bf867d361130008664395098c58dcfcaca147",
+        "bytes": 64439,
+        "creator": "Hwp 2024 13.0.0.4225",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "2"
+      },
+      "pages": 2,
+      "minimum": "99.65",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/silhouette.tsv",
+        "sha256": "8180ec4dbb1368c4b46ceb5512b40f4b10ea431859747c81ff322b78b3c8e3f9",
+        "bytes": 150
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/raw_001.png",
+              "sha256": "2d74c2235014a7c0e0382bbf56ca69502913bb5b132f61c60eb91b0d1ca17029",
+              "bytes": 23395
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/pdf_001.png",
+              "sha256": "9c0e127f433bdd8465138801690ac11fe8baab1f8fc9e71aa1ea85aec0a63299",
+              "bytes": 6312
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/overlay_001.png",
+              "sha256": "15f51da706a9dc00fafe40a31bcd9dcd90fc16095497ebe3c0a7010f3731014d",
+              "bytes": 23445
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/review_001.png",
+              "sha256": "a22dd8cdbbfd3ed2b37739d356b1017f89a05eb54c8cc62cf35141f194d6f0e4",
+              "bytes": 33029
+            }
+          }
+        },
+        {
+          "page": 2,
+          "raw_match_percent": "99.65",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/raw_002.png",
+              "sha256": "f479526b48c388b0c1087173248b709065538ef1e1cb51b74bca049aed01eed6",
+              "bytes": 158232
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/pdf_002.png",
+              "sha256": "122754d02ba95c1d8e9d9d7ceaf43a6fdc3af4eca4824881fad5f48ae3112943",
+              "bytes": 162232
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/overlay_002.png",
+              "sha256": "7fe884a9714e421ce3f2b21d6234278eb7fa5b46ee5c52c4a826fa52d2d7d0e3",
+              "bytes": 162232
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9751/wasm/review_002.png",
+              "sha256": "2a41da0b6150a8a6cffb2aefb8be843278b4e4c83a1ba2c1d1e079b7961bf42a",
+              "bytes": 465308
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "9730",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9709/rowbreak_cell_negative_step.hwp",
+        "sha256": "c44060c784b1bc1d570c0543408d3d82e8ba2f4f09b4651cb0ecb25330300055",
+        "bytes": 72704
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9709/rowbreak_cell_negative_step-2020.pdf",
+        "sha256": "f0fdb0c76ccd772419682f56d94ae7891416a34506fc0428dceac13517850874",
+        "bytes": 61277,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "98.11",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/silhouette.tsv",
+        "sha256": "18b68b9b088806c522053eb479f508f6266bc0b9228fe6faff59b6762ca75a3c",
+        "bytes": 168
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "98.11",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/raw_001.png",
+              "sha256": "48ce9ae6d9447912aba89ed19ba5ef5933ae9f4504c7f627de1ec610e0e5ff10",
+              "bytes": 189650
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/pdf_001.png",
+              "sha256": "61a7f61d815602051589e7b627641b40a2ed5adbd66ccc41f1dac148c1a51738",
+              "bytes": 191215
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/overlay_001.png",
+              "sha256": "8d9d6c2c622ada4103d1af28ca5a5d70ef789260695408f4e9b10781f5e0a746",
+              "bytes": 192436
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/review_001.png",
+              "sha256": "1e7096f7c2c5031522602767fd0b7512d89ed697a11bdb84ca9f1acbd36caa2b",
+              "bytes": 566521
+            }
+          }
+        },
+        {
+          "page": 2,
+          "raw_match_percent": "98.64",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/raw_002.png",
+              "sha256": "b5b1d3080fd6e7dc356390cacffcf7284c38f248b8a56cd87ebbc4ff553eaf32",
+              "bytes": 157393
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/pdf_002.png",
+              "sha256": "0c39d131de086175db861d91bc8142bb9a883701c598951abded44c427d46563",
+              "bytes": 150126
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/overlay_002.png",
+              "sha256": "959f77a0316b39df82b1d64dc1d264ec40b50222afe16adfadb8576b0b57c87c",
+              "bytes": 157591
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/9730/wasm/review_002.png",
+              "sha256": "bd67779e2281c78476ffb3e134f613949d2e0effe426662c7959562d0152224f",
+              "bytes": 458061
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "0465",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "mydocs/pr/assets/planet6897_20261203/inputs/0465.hwp",
+        "sha256": "674bcf8657bfefadb62c92018db7ee39196a00e8ee64fc0ffa55d45244159411",
+        "bytes": 205312
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9709/0465-2020.pdf",
+        "sha256": "7e4fda4706e2102d6e12c923fc0a3d78c685e4052a392a8e5df0d4242c9ac9d4",
+        "bytes": 432716,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "60"
+      },
+      "pages": 60,
+      "minimum": "98.37",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/silhouette.tsv",
+        "sha256": "d8eddea6fad8ba7f9b72a7b7d528b005d48689084ba5059a5e0548cec61d2771",
+        "bytes": 1325
+      },
+      "evidence": [
+        {
+          "page": 22,
+          "raw_match_percent": "99.99",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/raw_022.png",
+              "sha256": "eacc294089d170b88f66845f608f4b8795c5877d6111f611bc9395234f9ee755",
+              "bytes": 190898
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/pdf_022.png",
+              "sha256": "dc246dad7c0c147b94fa3145136f250260edaf0e9c1eb70cd34d337567c148af",
+              "bytes": 194958
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/overlay_022.png",
+              "sha256": "80ff59def2ad812dd20c28646f0063e05fb9e4efc99cbe870fdbb83496f19b1e",
+              "bytes": 195897
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/review_022.png",
+              "sha256": "22469feb4b6d504ed4ebf7ead312132e8f18864de03cc16726de74bff2952bc7",
+              "bytes": 581367
+            }
+          }
+        },
+        {
+          "page": 23,
+          "raw_match_percent": "99.66",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/raw_023.png",
+              "sha256": "4a7fd028e2d482d81eee2263656083ec35e0b2fc500d73106954464934394a4b",
+              "bytes": 153656
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/pdf_023.png",
+              "sha256": "d16933475f3cba66fef254ddc84b16ae1ebbdd47f9fedbb17e379304810b6663",
+              "bytes": 149679
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/overlay_023.png",
+              "sha256": "c4663a34f0d6242f9189d5d6b193770516bfe968904f11cd011a48e44f5dfeaa",
+              "bytes": 169488
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/review_023.png",
+              "sha256": "efeb6bbb6dc1785172130d3b0bc5c0c41f1057398305145835a3d4203dfcb481",
+              "bytes": 463184
+            }
+          }
+        },
+        {
+          "page": 31,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/raw_031.png",
+              "sha256": "54b0b078f93d77f9478e6ddb24f91bc0f5a422854b02a0a2d4d0b57b9138b184",
+              "bytes": 103451
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/pdf_031.png",
+              "sha256": "bf64febb096d11d7ac846b7bed550c236a082bd61767d98e549547abff55bdf4",
+              "bytes": 96653
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/overlay_031.png",
+              "sha256": "d1d3d65d911aac48c88c07f448f550cb32f62cf79d8c13c3907450ea89cc2e9d",
+              "bytes": 108066
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/review_031.png",
+              "sha256": "96b35f8dcb2ce3e21a39a3aab4a765bd980762d5d113e9bf395cdcdce7ae5208",
+              "bytes": 289655
+            }
+          }
+        },
+        {
+          "page": 46,
+          "raw_match_percent": "99.71",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/raw_046.png",
+              "sha256": "8a8ac44f64a6171639eb7f51cc23fec5c190ac1627355fe7ccce34330f9eac3c",
+              "bytes": 134704
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/pdf_046.png",
+              "sha256": "cbec22142ebb3458c9a23e8581d1ab715615d7ef8dd376a523a9fea5f33f5b9c",
+              "bytes": 128710
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/overlay_046.png",
+              "sha256": "171156843345d1b9e3fa28dbbd50f693ca45ecf9923b83643eae5d1e723e608c",
+              "bytes": 132600
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/review_046.png",
+              "sha256": "2b6d32edbde051376e9e0aa7c2a22b278a0ccdb12e258574d3ab19417bf187c4",
+              "bytes": 381230
+            }
+          }
+        },
+        {
+          "page": 60,
+          "raw_match_percent": "99.48",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/raw_060.png",
+              "sha256": "19360881708fa81d28d33550f69aac231db678d79ef905942023f9e08b3a8b0b",
+              "bytes": 122037
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/pdf_060.png",
+              "sha256": "d520c086a16cab18ac75021610ecdada2a6004e74a17a62b349573be9ec8e425",
+              "bytes": 117276
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/overlay_060.png",
+              "sha256": "8a3c6a6cb9b4cb9f0ebdb461e77685ce474691d511447befb4b2d309b17a798f",
+              "bytes": 126157
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/0465/wasm/review_060.png",
+              "sha256": "a108413dd7efb7deef9c632e9cc4a491dd2380869b47a68e1efc68ea349ed82d",
+              "bytes": 351155
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "00255",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/moved_table_tail_line.hwp",
+        "sha256": "8978f218196403a01888bf62dcd559eb459f1d81d3d1ace5c44dd6937f8a1dad",
+        "bytes": 23040
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/00255-2024.pdf",
+        "sha256": "24a380546c18e9b9c1ed70da4d49e75c62526564c2bed4efd51c228f8b42bd81",
+        "bytes": 142284,
+        "creator": "Hwp 2024 13.0.0.4225",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "4"
+      },
+      "pages": 4,
+      "minimum": "98.12",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/silhouette.tsv",
+        "sha256": "77536c9d4fc29d2f95ff4255ee8b4598336e3416d4ddd346b862c5d68c3e08b0",
+        "bytes": 184
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "99.96",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/raw_001.png",
+              "sha256": "8f7c039a850d5e35559f86d8927b5c0595047a1e78da97ae264b0a564e2d5e40",
+              "bytes": 29059
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/pdf_001.png",
+              "sha256": "e203dd064adef6fec6012f309a5a6411a6dfea113a7b03b269607b1380539012",
+              "bytes": 11471
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/overlay_001.png",
+              "sha256": "eab8d2092886846324b19701bcd13c90899357086745812a06c8d65967e1961b",
+              "bytes": 28737
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/review_001.png",
+              "sha256": "81b3a5366f66a6ceb9d9ba19f47681921185b2aac72c2edffea59a3a34a8b5a5",
+              "bytes": 49790
+            }
+          }
+        },
+        {
+          "page": 4,
+          "raw_match_percent": "99.90",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/raw_004.png",
+              "sha256": "a76acbf46db45169df4b5c7eacb63fab681e60443d5be4afb6ee6e67363856ad",
+              "bytes": 102853
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/pdf_004.png",
+              "sha256": "3b186c35810da111d706296c929c5798769b305464625c00515d0889296a19a9",
+              "bytes": 91292
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/overlay_004.png",
+              "sha256": "ed53ff7e246e98e8ea2ff39aaa361d719f5ebb70eee54a5704d4ca6a5e11669c",
+              "bytes": 103910
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/00255/wasm/review_004.png",
+              "sha256": "abbb56a83fa6ebf3198d8a8feedbc72b0cfcc6b25a197d3c9d6232ef38d927e7",
+              "bytes": 277236
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "05037",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/tac_table_after_decoration.hwp",
+        "sha256": "254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+        "bytes": 67584
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/05037-2024.pdf",
+        "sha256": "eb83eb65d88a16cbdb578882ae847d59fd13169b863409d963533b0b6193f12b",
+        "bytes": 210465,
+        "creator": "Hwp 2024 13.0.0.4225",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "4"
+      },
+      "pages": 4,
+      "minimum": "98.39",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/wasm/silhouette.tsv",
+        "sha256": "e14aca9c62fc36ec419306f951d9d7a1e81c9813c77be3fba7a59ffa39ac63de",
+        "bytes": 184
+      },
+      "evidence": [
+        {
+          "page": 1,
+          "raw_match_percent": "98.39",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/wasm/raw_001.png",
+              "sha256": "3975ce976d8e75ad4f7971dda79cca68329180a7fc84e6f4c8e20c71e23a3a94",
+              "bytes": 156112
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/wasm/pdf_001.png",
+              "sha256": "c4b6e40bc0601f3df8bd1c69aef8b2581dce090e220ed9223809c1c927fdf44a",
+              "bytes": 154370
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/wasm/overlay_001.png",
+              "sha256": "01223a33adca8af52561768ae47a661035c17ad4ef5f8729de6eee55f658c906",
+              "bytes": 160407
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/05037/wasm/review_001.png",
+              "sha256": "e425a3478088b79db5a68a560172757831a99d8378ff2fd05c116b2140de9706",
+              "bytes": 459708
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "07612",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "mydocs/pr/assets/planet6897_20261203/inputs/07612.hwp",
+        "sha256": "2e97a22156cb69f2425dadb88e7f0b3128c9273716a14f7b4dbce1b18d825523",
+        "bytes": 10101248
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/07612-2024.pdf",
+        "sha256": "8a651ad5e39d6fa49985a7f01cb79a32a74de8fe50d692525154ef7b7ac4d6f5",
+        "bytes": 4414110,
+        "creator": "Hwp 2024 13.0.0.4225",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "206"
+      },
+      "pages": 206,
+      "minimum": "98.71",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/silhouette.tsv",
+        "sha256": "db314af804c5ed8c3aeb9b98ba22d612b15f2c65594dfba8dc1ad1f2c916946d",
+        "bytes": 4497
+      },
+      "evidence": [
+        {
+          "page": 52,
+          "raw_match_percent": "99.98",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_052.png",
+              "sha256": "5f198e2d84c1fe55a544dfc255d1a53fce6afd9c00bf4415e7dab8aaa6d9ada7",
+              "bytes": 228991
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_052.png",
+              "sha256": "5658965727efdf3f438c740ec2ce66ebbec46ef9a1cb7f3a10d5e04c901cdee0",
+              "bytes": 223078
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_052.png",
+              "sha256": "1bdbf63842b6068548152864fce3cf8b3a019dbff92153360e21403c449fbe06",
+              "bytes": 189581
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_052.png",
+              "sha256": "194d432e3d9ce5fd0b408d2a729f4283c3e75784294ce4306ef56259b02fe49e",
+              "bytes": 537030
+            }
+          }
+        },
+        {
+          "page": 59,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_059.png",
+              "sha256": "77f3b5577267f9fe2856d77852d5addc85744409189f8b4c79d993340c8902bf",
+              "bytes": 170151
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_059.png",
+              "sha256": "52c283b1a4d372e83100155a414f01a4c768639cd313a5fda211607ba9cef823",
+              "bytes": 173946
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_059.png",
+              "sha256": "79534f5d29877dc9e857133d78a417dfeae46411913a891f3ba3eeb88105cb00",
+              "bytes": 182805
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_059.png",
+              "sha256": "ba20079aa69aefe3e1fca94fa478e06b5bd71175894df4283df08fd6abef5d34",
+              "bytes": 513059
+            }
+          }
+        },
+        {
+          "page": 66,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_066.png",
+              "sha256": "be26c9cb8c1222fe473268fbadb4fe322afdf90474f0fbe84183c74c136b1e2c",
+              "bytes": 161946
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_066.png",
+              "sha256": "92799d83fe88ea1a3319e2dc85a82212a4527be86e590ca3489300f8447029b0",
+              "bytes": 164915
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_066.png",
+              "sha256": "0bfc216969e89ae918374cc42f9cb87312cd21deacb229ef28602c3fca7f93c4",
+              "bytes": 179125
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_066.png",
+              "sha256": "c9a6dc856f08237c742528631eee64c8cb064d2f1e1632f094ae767a43ed7e8a",
+              "bytes": 494350
+            }
+          }
+        },
+        {
+          "page": 105,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_105.png",
+              "sha256": "27a222c7ac12dfde70c473afcbae5c673090e4b37380a499f6a30328aaca90f7",
+              "bytes": 122566
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_105.png",
+              "sha256": "40bef6f249d8a02a4ebb272a46bea23ceda84accaafc24bab2b7a65d3e97cd3b",
+              "bytes": 182605
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_105.png",
+              "sha256": "b9a83e73574eed24179e1925ab279e080ad2a65504282dc7bceec80c2c8c17d5",
+              "bytes": 179799
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_105.png",
+              "sha256": "defaf57039681169ca101bca9c6a448163396039f6e5ded18772668b5afb76eb",
+              "bytes": 456707
+            }
+          }
+        },
+        {
+          "page": 118,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_118.png",
+              "sha256": "d94636c63bfe9ef27f52a5fc9144ee4551bef8ac13ca8c0916eb04a60728eea7",
+              "bytes": 199587
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_118.png",
+              "sha256": "8220c91218c37bd4dfb5a73447763ff709b87ed35ba36a52d8bd0c1080913723",
+              "bytes": 203942
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_118.png",
+              "sha256": "7d4a8a4a7754732821d7f1ba094efefdb254b6b2c5ee60b361bb5e6113348357",
+              "bytes": 183693
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_118.png",
+              "sha256": "3646fe69958bdfd7784f5771f72d60dd3d1929c9c0964de999bde576ee55b6b2",
+              "bytes": 417083
+            }
+          }
+        },
+        {
+          "page": 128,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_128.png",
+              "sha256": "4b7d925fd96464e0fb7f194c7b5c0d8f9be3bfd5ce176283f82d9ca1b94d7e7d",
+              "bytes": 193752
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_128.png",
+              "sha256": "ef85d1983fb569a75cff09e1bf995d53b0b6319a1141cf2b65f236399532cd9e",
+              "bytes": 197391
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_128.png",
+              "sha256": "37761141576d6ac7300c2eb323b05e808589be6a2a769b2cca5778525d938fb3",
+              "bytes": 213774
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_128.png",
+              "sha256": "7fe1ee537bd84334e1780088833dbb0e4460d5f7e86c5217988b4812f3fd8589",
+              "bytes": 592968
+            }
+          }
+        },
+        {
+          "page": 146,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_146.png",
+              "sha256": "5ee1acc53a9a3e90c6c35e978c7e765ce30aa819057fae53fad4cca87376b8ce",
+              "bytes": 305252
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_146.png",
+              "sha256": "d3c9c24e8386b2d511f120371f6d0426e86027673aa9ff991c72c79afe114d83",
+              "bytes": 228650
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_146.png",
+              "sha256": "0c35de2d56517396661e79b2d43b8f1c79e89fde401d76ef819a78b75a2d7b71",
+              "bytes": 195803
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_146.png",
+              "sha256": "9086cc4fa1f41587dd508118906e23595046137fd2df3facd0f94cec77c4a436",
+              "bytes": 434136
+            }
+          }
+        },
+        {
+          "page": 148,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_148.png",
+              "sha256": "62c7c37379ba803b4b1b0df23fbd5e836cdc80bc8e0e1ab5cedfbb8ffa6ccc1d",
+              "bytes": 292964
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_148.png",
+              "sha256": "9631c8cd22181035b432e47f3bc94243ec437b8105006516294b981bbdc6d0ad",
+              "bytes": 274405
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_148.png",
+              "sha256": "da6d385ede51fb8681e9f12e19602122a7d56ace910367c3ee1aa4635aab5dad",
+              "bytes": 246052
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_148.png",
+              "sha256": "4100a2157dc3b5979105621c8ecced8b381638674e9351c9613e53174385071c",
+              "bytes": 627663
+            }
+          }
+        },
+        {
+          "page": 149,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_149.png",
+              "sha256": "79170ae255ec80ef4eed4a9a273eb0f8bc62bff8f57efbc4c02c4ead151793a5",
+              "bytes": 254886
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_149.png",
+              "sha256": "b70b9322f97cc25e22730ddf581d0ad5d23583508694bb4ef2f0c7ea90835bcf",
+              "bytes": 227603
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_149.png",
+              "sha256": "48b6490c11c89b5d384e7e9fb97f71448ae3b3649fde1a7781e5ca16ee8336ec",
+              "bytes": 205257
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_149.png",
+              "sha256": "132061ed0d3b2015da8e152c46afb24d0738e8e9b357c76a3ded198b9dd281fd",
+              "bytes": 493286
+            }
+          }
+        },
+        {
+          "page": 152,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_152.png",
+              "sha256": "653c4cdc926cf02d8bbd4b6bde40307570172bedb04f6decdb6eaa6015896365",
+              "bytes": 261011
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_152.png",
+              "sha256": "943c3e79bc9e9ef7ba2707bdf611364ea302d5b553ad5a826ce3063c4d898f88",
+              "bytes": 190442
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_152.png",
+              "sha256": "84c72511f6db7c37179b25fc828a74acd330887629c3a5b69e1bac54725dccf6",
+              "bytes": 170421
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_152.png",
+              "sha256": "8da1b6fd34ac7e7244f3f989a88f768bebe21839ac3f0f822290c7a07ac51e69",
+              "bytes": 367528
+            }
+          }
+        },
+        {
+          "page": 153,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_153.png",
+              "sha256": "d3ea75864b62ccc0d8920c71303ec0f293d60690e22f90485635427ee186fe7c",
+              "bytes": 184797
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_153.png",
+              "sha256": "9a520b85567d4549da7675fde5d2d4741c2a24201a0b75a8fda9db053d63a4c1",
+              "bytes": 130581
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_153.png",
+              "sha256": "4966460fcdd0c75f959d930996b07e39cafd5f99a41ca03ad94fbaf9f37d79fb",
+              "bytes": 123959
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_153.png",
+              "sha256": "813d53e30e2812f4f21a0d4514f97316d4be8306a3b4f5085881478844f0b77c",
+              "bytes": 258660
+            }
+          }
+        },
+        {
+          "page": 154,
+          "raw_match_percent": "98.83",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_154.png",
+              "sha256": "92d1d6aa5f9f511129099f77d7fc24ad467350c657125259cf0734917fde4e80",
+              "bytes": 284557
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_154.png",
+              "sha256": "22b91130c5195fecf23b8b3e72a0949a86abc63e8c09a6b6723d46977a3903de",
+              "bytes": 257390
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_154.png",
+              "sha256": "472fb92369c6bc18ad84a3b1cc017ed3c50c5ac99a44716fa2f7f72d307ffa3e",
+              "bytes": 230296
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_154.png",
+              "sha256": "5310ceeb91ff46da57b4f4aeaa464c8e3a187289ccf0c817e9d1e66b8ab895f1",
+              "bytes": 569069
+            }
+          }
+        },
+        {
+          "page": 155,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_155.png",
+              "sha256": "25d0595e3226f38f9d8c43774ac1a7dd5a5b38ad3625b2dd19df41022c7b8c04",
+              "bytes": 443291
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_155.png",
+              "sha256": "58a723fce440f2d464decd99baefc914eb977b9bcef837e97d383cf89e00bbbd",
+              "bytes": 380457
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_155.png",
+              "sha256": "a7b0e0cebd574546ba850e91d46ebc5c99ddfe664cefdcf20bbbf3e95fc32bb0",
+              "bytes": 310331
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_155.png",
+              "sha256": "a007f7351ce930546a4800d75545ebc26b5cfb4311427e474c9a7bb371fae280",
+              "bytes": 845851
+            }
+          }
+        },
+        {
+          "page": 161,
+          "raw_match_percent": "98.74",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/raw_161.png",
+              "sha256": "5f8f56ae49c7508241ac1c22e9897d5ea311ac957bc9b551d39edb838859e02f",
+              "bytes": 195690
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/pdf_161.png",
+              "sha256": "53f91a4c1579ef48857673c20b0b9b9b7c7ead842a0cf907b8ed942884f581ce",
+              "bytes": 196575
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/overlay_161.png",
+              "sha256": "ccb29eced540ca9841d628a021649a041301b1fac696d547a50c3e2f0653d7b3",
+              "bytes": 208284
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/07612/wasm/review_161.png",
+              "sha256": "e47b0488314ab83369e25eacc5ad78fddb0d936fbe8420689e97117bb786bf81",
+              "bytes": 593550
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "208156",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "mydocs/pr/assets/planet6897_20261203/inputs/208156.hwp",
+        "sha256": "ed47c7b72bf5677a5a3cf0c149a12b7546306b1e954b135a932457705eb4052d",
+        "bytes": 7028736
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/208156-2024.pdf",
+        "sha256": "7fc6cc27cabb3755e8828dc861bfb541fb10e1da7574e9ebfe0cb0cca25a5991",
+        "bytes": 2114725,
+        "creator": "Hwp 2024 13.0.0.564",
+        "producer": "Hancom PDF 1.3.0.404",
+        "pages": "18"
+      },
+      "pages": 18,
+      "minimum": "98.06",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/silhouette.tsv",
+        "sha256": "1298f9a9cbda321ecc7e80abe9dd4633cb6b7ce88ca453c21afdd24f50d21fc4",
+        "bytes": 471
+      },
+      "evidence": [
+        {
+          "page": 10,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/raw_010.png",
+              "sha256": "91ef9843f19bdb419c52c22fee419a053b555eef56eba88b00a99695416cf9b9",
+              "bytes": 536197
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/pdf_010.png",
+              "sha256": "32f92db2ff05e9958affbbd191b777bce8f68209acdf227a852a6fc162e503b1",
+              "bytes": 429654
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/overlay_010.png",
+              "sha256": "09c485600a696073bf0bffaf16870436de7b071dc082c41f047ca2f64b0a0633",
+              "bytes": 340396
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/review_010.png",
+              "sha256": "07e28af99fb85468a763a957f35fb189d91d539cf03ea7677dd5465d018a3642",
+              "bytes": 870343
+            }
+          }
+        },
+        {
+          "page": 13,
+          "raw_match_percent": "99.24",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/raw_013.png",
+              "sha256": "d0f813b6ad766c60d0c6a7c1d301647ed9b592a9b807140bcaf980051e0c4430",
+              "bytes": 278305
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/pdf_013.png",
+              "sha256": "2e4e22a835949fe4223584fa9a6e0f8d80995ae458cf377586e1aac3691287c0",
+              "bytes": 280944
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/overlay_013.png",
+              "sha256": "b5687cf29a89bc7ad1e1dd12d15c6b4b92f0d3856efd4e670b45e2d9d1239d3a",
+              "bytes": 265318
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/review_013.png",
+              "sha256": "018e2100a6a6337e629f442e621feca10f6a6e01541a0a9339b7c3785b3a86a3",
+              "bytes": 845244
+            }
+          }
+        },
+        {
+          "page": 14,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/raw_014.png",
+              "sha256": "cdd3dc960559d78e25780cbe31c4aeb84e6ecaf5c32d9e9d900d7aa6613d7bc3",
+              "bytes": 382241
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/pdf_014.png",
+              "sha256": "5f7540697f817977b4aae2bee375b1274020b1b60f39d070f126c3be9a21f686",
+              "bytes": 374524
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/overlay_014.png",
+              "sha256": "118b8cae1b96c1cb5c3cde02dde93599dcba02cb9e236d1d8b5f0b9dcfb602f6",
+              "bytes": 297062
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/review_014.png",
+              "sha256": "af227c058347281f621d9dab5d3258ba71abe5cf033833fbbc9080c6cdf5223c",
+              "bytes": 788066
+            }
+          }
+        },
+        {
+          "page": 17,
+          "raw_match_percent": "98.76",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/raw_017.png",
+              "sha256": "b1d3cf48bace3ae4e0ade32142668fcb2b718854ba743af0ed9c8cdf0a8979e5",
+              "bytes": 264777
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/pdf_017.png",
+              "sha256": "a86ed858e06529688fd451767e2d2c6d5d5fb2379cea6399d7ce956f816c9cec",
+              "bytes": 271096
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/overlay_017.png",
+              "sha256": "e1ef8d2955e3d323ee99541fdb282648ae8537e0acbd69f7c48fa7165df4a528",
+              "bytes": 264934
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/review_017.png",
+              "sha256": "c43a9662931b40d73fb665c810509abb6ff5edfb864c4969e9487ab875728afd",
+              "bytes": 803737
+            }
+          }
+        },
+        {
+          "page": 18,
+          "raw_match_percent": "98.06",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/raw_018.png",
+              "sha256": "85a864f39fe2d3540b07c3684d4975485fb294046c046e67ff58d418ce569eb5",
+              "bytes": 229170
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/pdf_018.png",
+              "sha256": "6a1319b39b4b65c0f5ad06b20638a49be9ed9c32bbf1064ac2543f12aea1f5ab",
+              "bytes": 231586
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/overlay_018.png",
+              "sha256": "d8b978461f609f0ae808d3d3182597403c3d0a96dd5343506f45012f8096e317",
+              "bytes": 218718
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/208156/wasm/review_018.png",
+              "sha256": "67899b856b1e0ac2850f7629534840ecb6c206d0dd5d672de4854f6d9fc39c21",
+              "bytes": 683509
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "moved_table_tail_line",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/moved_table_tail_line.hwp",
+        "sha256": "8978f218196403a01888bf62dcd559eb459f1d81d3d1ace5c44dd6937f8a1dad",
+        "bytes": 23040
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/moved_table_tail_line-2020.pdf",
+        "sha256": "a9c9469d232fef1b812b296d4129559c3b411fd466e515403cfec94ca3138441",
+        "bytes": 137027,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "4"
+      },
+      "pages": 4,
+      "minimum": "98.12",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/moved_table_tail_line/wasm/silhouette.tsv",
+        "sha256": "77536c9d4fc29d2f95ff4255ee8b4598336e3416d4ddd346b862c5d68c3e08b0",
+        "bytes": 184
+      },
+      "evidence": [],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "own_table_pushes_line",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/own_table_pushes_line.hwp",
+        "sha256": "c0361cbc542c1658666285728b6c7a75547bc88ca8a11926d1f95abb34334f4f",
+        "bytes": 269824
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/own_table_pushes_line-2020.pdf",
+        "sha256": "b4ca5d7d914f6ebcc2b462424c0b3f775ca3c3ba2768421d99d84fcfd1f2c19e",
+        "bytes": 131485,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "98.74",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/wasm/silhouette.tsv",
+        "sha256": "8364b298a0f4609de251d4b5929f3fa6a50be8015a3c4ad9016164cefd8ff0e8",
+        "bytes": 171
+      },
+      "evidence": [
+        {
+          "page": 3,
+          "raw_match_percent": "98.74",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/wasm/raw_003.png",
+              "sha256": "68f61fe5575367e9af9e015ba3eea976f65e73bc7708988c8a9b41ca13df1ca7",
+              "bytes": 194642
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/wasm/pdf_003.png",
+              "sha256": "e21eb532e298459edfa69d6cdf1f178037ecd68febe256231b3dfec4936baa03",
+              "bytes": 196262
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/wasm/overlay_003.png",
+              "sha256": "9013a3a9264153fe8d4cd01bf160de3fb7d00b7eb3f8f41d7c714ae9a6b5c756",
+              "bytes": 207163
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/own_table_pushes_line/wasm/review_003.png",
+              "sha256": "a0dc832a66a07b967edd6cde2af71d845bd6a3e01ab720a2b27f852228bf35df",
+              "bytes": 591040
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "page_opening_host_below_table",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/page_opening_host_below_table.hwp",
+        "sha256": "de8fc0fad4f68821a093dd26c269a87ff634ec33b56264c92d95f141af7ac82b",
+        "bytes": 28672
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/page_opening_host_below_table-2020.pdf",
+        "sha256": "a9279c101042d021af7febfdfca6341daa65e01a69d9273c292e65b3a28fbd01",
+        "bytes": 154459,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "98.99",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/silhouette.tsv",
+        "sha256": "edc924a744bf52f141970560b1f0b8aadeaaf20d5b4a72bc03d9ed46f93f5333",
+        "bytes": 168
+      },
+      "evidence": [
+        {
+          "page": 2,
+          "raw_match_percent": "98.99",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/raw_002.png",
+              "sha256": "3d4ffa51dd15112f86dea07515e2fb25891b6c281be145cfcf9c6a124a990710",
+              "bytes": 159958
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/pdf_002.png",
+              "sha256": "5d1762b91675b7fda15925920bcd19de7a58ea258cd9ebcb9461691bbc879229",
+              "bytes": 167548
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/overlay_002.png",
+              "sha256": "ec8398e0f3580ce2291dba78aa1a1db57f1169e1c8186b8d39b330f8f78bec37",
+              "bytes": 171023
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/review_002.png",
+              "sha256": "ad4368c5353ddc32c6a471c1280bda96f56112c8362628e0f545de4dadbc3fbf",
+              "bytes": 493365
+            }
+          }
+        },
+        {
+          "page": 3,
+          "raw_match_percent": "99.94",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/raw_003.png",
+              "sha256": "1b6800dad78357ccc752afd5b3a845a9a83e4d91de68eaa129bf37dda209db0a",
+              "bytes": 170031
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/pdf_003.png",
+              "sha256": "2427ff7a212e2d8605ad4ab2c0c8562505aea757540717308b3d741a438d86ea",
+              "bytes": 173667
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/overlay_003.png",
+              "sha256": "58f37b6e9e23f8e857a6859d2629899e76c4a94d7bcb0ec97335600e1bc1d9bb",
+              "bytes": 181478
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/page_opening_host_below_table/wasm/review_003.png",
+              "sha256": "21d63683413f97c96cae96a8d9486fb80240e702d39e21b751c5b56a7c82dd5a",
+              "bytes": 515299
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "paragraph_top_offset_origin",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/paragraph_top_offset_origin.hwp",
+        "sha256": "23ea356be1472d90801a9402e9327d8e3e7d1ff00e67f534ff33df111443f55a",
+        "bytes": 61440
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/paragraph_top_offset_origin-2020.pdf",
+        "sha256": "864c0513398840466e827b86adeb106a3abc3522b167a0c8cde36400e37f6699",
+        "bytes": 166617,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "99.05",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/wasm/silhouette.tsv",
+        "sha256": "1d8b35e00b579053fdaa89139c8d381428ae7fb4eb62b4ba1ad009dfd445af50",
+        "bytes": 170
+      },
+      "evidence": [
+        {
+          "page": 3,
+          "raw_match_percent": "99.05",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/wasm/raw_003.png",
+              "sha256": "20bfdc9b0542c30904d9a8eae1906ce6c823c3e6b0e648d9b7ee847048444d40",
+              "bytes": 157129
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/wasm/pdf_003.png",
+              "sha256": "c7b66c2cac9862311fb8c1e19bd52d609b2402d02f8de5bdd04c15b1e6979fd3",
+              "bytes": 164685
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/wasm/overlay_003.png",
+              "sha256": "516d7aa79ca95535019bc70637a8f0321a7b8538804e32d370602d56ad25ed3d",
+              "bytes": 165873
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/paragraph_top_offset_origin/wasm/review_003.png",
+              "sha256": "25e12aca37d83e8593bd15a0d045b03ac32cdab2dd690fb900f4c9c6f8b53f7d",
+              "bytes": 484133
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "table_host_paper_band",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/table_host_paper_band.hwpx",
+        "sha256": "5207c5df248d84f1bb9b411b016f1c327fb157f220d66e5134a4e625500acc84",
+        "bytes": 1180083
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/table_host_paper_band-2020.pdf",
+        "sha256": "35c44ccd0f1ffa78a192823b30951ad17152045b19342a583c57941776ca56f7",
+        "bytes": 343030,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "3"
+      },
+      "pages": 3,
+      "minimum": "100.00",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/silhouette.tsv",
+        "sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+        "bytes": 172
+      },
+      "evidence": [
+        {
+          "page": 2,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/raw_002.png",
+              "sha256": "92f190c5ff84aa3e5cbec9ba464e008f9fd2b7aaf006cbdeaff37244a295b4a5",
+              "bytes": 536101
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/pdf_002.png",
+              "sha256": "80b7537be5460e29c1760bb41f810f2ad615875adffcf52a14d09f76ddaf8388",
+              "bytes": 428992
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/overlay_002.png",
+              "sha256": "8589cd7403cb3b53f6b87e310fdb83812c2da259654291a2ec44e0b02801e919",
+              "bytes": 350613
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/review_002.png",
+              "sha256": "564df49ba71d8010b60dbb801d8c2ae11d5ea71de094e89dbcf0ef6f4ab757b6",
+              "bytes": 876548
+            }
+          }
+        },
+        {
+          "page": 3,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/raw_003.png",
+              "sha256": "a2c442f64ac7e8b9c56183ddfae4e3c59c27872af42929260187c0545ffb836b",
+              "bytes": 471939
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/pdf_003.png",
+              "sha256": "cd66eff645e95228ffb0e82322ac6ce2ecad237be24e3c258e57bac94243b1cb",
+              "bytes": 394699
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/overlay_003.png",
+              "sha256": "7f54f30527ee1f9160a868675fe1e74afe9193ad577d781700bc543e1f3edd75",
+              "bytes": 343628
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/table_host_paper_band/wasm/review_003.png",
+              "sha256": "fec93a831b12d23d754312141cd1f114f98620a03ccbd4ea9bb6fdf2159e8e59",
+              "bytes": 795335
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "tac_table_after_decoration",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/tac_table_after_decoration.hwp",
+        "sha256": "254f5d00755e57eeaf823feb7ca03e9bace806264b31ac3e636168c50cfc228b",
+        "bytes": 67584
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/tac_table_after_decoration-2020.pdf",
+        "sha256": "781aa03ce66a448e65c9ade359942873fa3592b15e02b8481e9896bb39e86e6a",
+        "bytes": 208508,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "4"
+      },
+      "pages": 4,
+      "minimum": "98.39",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/tac_table_after_decoration/wasm/silhouette.tsv",
+        "sha256": "e14aca9c62fc36ec419306f951d9d7a1e81c9813c77be3fba7a59ffa39ac63de",
+        "bytes": 184
+      },
+      "evidence": [],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    },
+    {
+      "case": "top_caption_picture_next_page",
+      "backend": "wasm",
+      "source": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+      "input": {
+        "path": "samples/issue9698/top_caption_picture_next_page.hwp",
+        "sha256": "a4ea616002f094bc7b136dbe9994206a2df9fc53fb32147e855916afadfb764b",
+        "bytes": 362496
+      },
+      "reference_pdf": {
+        "path": "pdf/issue9698/top_caption_picture_next_page-2020.pdf",
+        "sha256": "9e00229c5f85f4d4e5b28b67622abeb86f5705f7e2ca3b6fcf5644c4495ce179",
+        "bytes": 159237,
+        "creator": "Hwp 2020 11.0.0.9172",
+        "producer": "Hancom PDF 1.3.0.550",
+        "pages": "6"
+      },
+      "pages": 6,
+      "minimum": "99.90",
+      "tsv": {
+        "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/silhouette.tsv",
+        "sha256": "2b30da277e10477ccc4ddefdb35aaff2f46014f652b437706e1773838d8170ef",
+        "bytes": 229
+      },
+      "evidence": [
+        {
+          "page": 3,
+          "raw_match_percent": "100.00",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/raw_003.png",
+              "sha256": "c938230284b3206ac98ec52b8a382ab62baff49b4259297e7d4341a1a99181dc",
+              "bytes": 188693
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/pdf_003.png",
+              "sha256": "852a8b7272a25e8a5d5d6a0952d7631351353c5b5ba780f460b5426aa5ac3ddd",
+              "bytes": 196423
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/overlay_003.png",
+              "sha256": "92e62a6e60016b49f86ec48ea52134d12a6e03d167ac394d79f29e9f05bfb466",
+              "bytes": 201581
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/review_003.png",
+              "sha256": "56f4a2f743f31d2a79a2a7ed9b07385d7c41b7004bcb8544d2792c9093496a21",
+              "bytes": 578135
+            }
+          }
+        },
+        {
+          "page": 4,
+          "raw_match_percent": "99.90",
+          "images": {
+            "raw": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/raw_004.png",
+              "sha256": "c01ea6a909a4f4c23e2f1425d5a5062830646843f2bc87cf925c50ebefc016ea",
+              "bytes": 305207
+            },
+            "pdf": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/pdf_004.png",
+              "sha256": "6e45a94eab7938b995c7e8cc824bee06a218cf702a912d77a5f4ebacd7cdbaa5",
+              "bytes": 270026
+            },
+            "overlay": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/overlay_004.png",
+              "sha256": "48d1a834e7a9daa9f0f403a0adbdea9f8eac4167b90aa4a9fa816ea51505ce22",
+              "bytes": 265164
+            },
+            "review": {
+              "path": "mydocs/pr/assets/planet6897_20261203/final/claims/top_caption_picture_next_page/wasm/review_004.png",
+              "sha256": "ee08926bab75ae2298991e7ee1e8b336b763d36e8e9028a7315de367f494244e",
+              "bytes": 775499
+            }
+          }
+        }
+      ],
+      "native_binary_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "profile": "print",
+      "compat": "2022",
+      "reference_rasterizer": "pdfium_smooth_rgb_exact_dpi_v2",
+      "wasm": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      }
+    }
+  ]
+}

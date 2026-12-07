@@ -288,6 +288,7 @@ impl TypesetEngine {
                         && matches!(
                             table.layout_page_break(),
                             crate::model::table::TablePageBreak::RowBreak
+                                | crate::model::table::TablePageBreak::CellBreak
                         )
                         && start_cut.iter().all(|&unit| unit == 0)
                         && empty_square_outer_top.is_none()
@@ -471,6 +472,9 @@ impl TypesetEngine {
                 // 어긋나지 않는다 — 안 빼면 3067979 87쪽 첫 조각이 본문을 10.3px 넘는다.
                 // 호스트가 한 줄이거나 제어 문자가 첫 줄이면 0 이라 종전과 같다.
                 let raw = hwpunit_to_px(v_off_i32, self.dpi)
+                    + crate::renderer::float_placement::para_square_first_fragment_outer_top_px(
+                        para, table, self.dpi,
+                    )
                     + crate::renderer::layout::stored_float_anchor_offset_px(
                         para, table, ctrl_idx, self.dpi,
                     );
@@ -773,8 +777,25 @@ impl TypesetEngine {
                 // 여백 미소비로 오인하면 위 여백만큼 첫 조각을 다시 내린다.
                 // 앵커 자체가 오프셋을 소유한 기존 형태도 그대로 인정한다.
                 let host_origin = p.anchor_y + host_before_overhead;
+                // [#9479] host 글을 먼저 배치했으면 `vert_offset_overhead` 는 그 높이만큼
+                // 줄어 있다(#2015). 계획의 앵커는 host 글 앞이므로 계획이 소비한 거리는 줄기
+                // 전 오프셋이다. 줄어든 값과만 견주면 이미 연 위 여백을 한 번 더 연다 —
+                // 교육부 선발 계획 발췌본 1쪽: 계획 위끝 = 앵커 + 오프셋 3115HU + 바깥 위
+                // 140HU 인데 280HU 로 내려가 한/글 Print 보다 2.2px 아래였다.
+                let pre_emitted_host_height = st
+                    .pre_emitted_host_heights
+                    .get(&para_idx)
+                    .copied()
+                    .unwrap_or(0.0);
                 let opened_by_flow = ((p.table_top - host_origin).abs() <= 0.01
-                    || (p.table_top - host_origin - vert_offset_overhead).abs() <= 0.01)
+                    || (p.table_top - host_origin - vert_offset_overhead).abs() <= 0.01
+                    || (pre_emitted_host_height > 0.0
+                        && (p.table_top
+                            - host_origin
+                            - vert_offset_overhead
+                            - pre_emitted_host_height)
+                            .abs()
+                            <= 0.01))
                     && host_before_overhead + 0.01 >= margin;
                 if !opened_by_flow {
                     p.table_top += margin;

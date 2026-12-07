@@ -826,12 +826,20 @@ fn write_column_def<W: std::io::Write>(
 ) -> std::io::Result<()> {
     // [#7523] 파서는 bit 12 가 꺼져 있으면 단 수만큼 너비·간격 쌍을 읽는다. 단별 너비가
     // 모자라면(너비 동일을 끈 채 단 수만 정한 편집) 렌더러처럼 같은 너비로 기록한다.
+    // [#8406] bit 12 는 아래 바이트 배치와 같아야 한다. 한/글은 1단이어도 bit 12 가 꺼져 있으면
+    // 너비·간격 쌍으로 읽으므로, 쌍 없이 bit 12 만 끈 1단(PDF 편집 가져오기)은 단 너비 0 으로
+    // 읽혀 글자마다 줄을 바꿨다(한/글 2024 Print 1쪽 → 5쪽). 너비가 있으면 1단도 쌍으로 쓴다.
     let count = cd.column_count as usize;
-    let same_width = cd.same_width || (count > 1 && cd.widths.len() < count);
+    let same_width = cd.same_width || cd.widths.len() < count;
 
     // 표 141: 속성 bit 0-15 (원본이 있으면 그대로, 없으면 재구성)
     let attr: u16 = if cd.raw_attr != 0 {
-        cd.raw_attr
+        // bit 12 는 아래 바이트 배치와 같아야 한다.
+        if same_width {
+            cd.raw_attr | (1 << 12)
+        } else {
+            cd.raw_attr & !(1 << 12)
+        }
     } else {
         let mut a: u16 = match cd.column_type {
             ColumnType::Normal => 0,
@@ -856,7 +864,7 @@ fn write_column_def<W: std::io::Write>(
     w.write_u16(attr)?;
 
     // hwplib 기준: same_width 여부에 따라 바이트 순서가 다름
-    if !same_width && count > 1 {
+    if !same_width && count > 0 {
         // same_width=false: [attr2(2)] [col0_width(2) col0_gap(2)] ...
         w.write_u16(0)?; // attr2
         for i in 0..count {
@@ -865,7 +873,7 @@ fn write_column_def<W: std::io::Write>(
             w.write_i16(gap)?;
         }
     } else {
-        // same_width=true: [gap(2)] [attr2(2)]
+        // 너비 동일 또는 기본 단 정의(0단): [gap(2)] [attr2(2)]
         w.write_i16(cd.spacing)?;
         w.write_u16(0)?; // attr2
     }
@@ -2048,9 +2056,24 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
         ctrl_data_record,
         drop_cap.as_ref().map(|p| p.as_slice()),
     );
+    let logical_margin = common.margin;
+    let physical_margin = crate::model::shape::shadow::hwp_margin(shape);
+    let shadowed;
+    let common = if physical_margin != common.margin {
+        shadowed = crate::model::shape::CommonObjAttr {
+            margin: physical_margin,
+            ..common.clone()
+        };
+        &shadowed
+    } else {
+        common
+    };
     let mut header = storage.binary(&ControlPayload::Common(common))?;
     set_caption_attr_bit(&mut header, caption.is_some());
     let record = try_make_ctrl_record(tags::CTRL_GEN_SHAPE, level, &header, storage)?;
+    if physical_margin != logical_margin {
+        super::shadow_margin_metadata::record(&record, logical_margin, storage)?;
+    }
     storage.push(records, record)?;
     try_ctrl_data_record(header_data, level + 1, records, storage)?;
     if let Some(caption) = caption {
@@ -2531,14 +2554,23 @@ fn serialize_ole_data(ole: &OleShape) -> Vec<u8> {
         return ole.raw_tag_data.clone();
     }
 
+    // [#9893] 파서(`parse_ole_shape`)가 읽는 26바이트 배치로 쓴다: 속성, extent,
+    // BinData ID(UINT16), 테두리 색·두께·속성. 종전엔 BinData ID 를 UINT32 로 써
+    // 테두리 자리가 0 이 됐다. 속성 값은 읽은 레코드의 것을 이어 쓴다.
+    let property = ole
+        .raw_tag_data
+        .first_chunk::<4>()
+        .map_or(1, |bytes| u32::from_le_bytes(*bytes));
+    let border = &ole.drawing.border_line;
     let mut w = ByteWriter::new();
-    w.write_u32(1).unwrap(); // property/type
+    w.write_u32(property).unwrap();
     w.write_i32(ole.extent_x).unwrap();
     w.write_i32(ole.extent_y).unwrap();
-    w.write_u32(ole.bin_data_id).unwrap();
-    w.write_u32(0).unwrap();
-    w.write_u32(0).unwrap();
-    w.write_u16(0).unwrap();
+    // HWP BinData ID 는 UINT16 이다(DocInfo BinData 목록 번호).
+    w.write_u16(ole.bin_data_id as u16).unwrap();
+    w.write_u32(border.color).unwrap();
+    w.write_i32(border.width).unwrap();
+    w.write_u32(border.attr).unwrap();
     w.into_bytes()
 }
 

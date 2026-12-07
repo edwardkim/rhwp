@@ -57,6 +57,62 @@ pub(crate) fn stored_anchor_successor_rewinds(para: &Paragraph, next: &Paragraph
         && next.line_segs[0].vertical_pos < para.line_segs[0].vertical_pos
 }
 
+/// [#9673] 빈 앵커 자리차지 표 뒤에 다시 빈 앵커 자리차지 표가 올 때, 저장 사다리가 뒤 문단 첫
+/// 줄을 앞 표의 바깥 상자 아래끝(문단 윗변 + 세로 오프셋 + 위 여백 + 높이 + 아래 여백)에 두었는가.
+///
+/// 한/글은 자리차지 개체가 차지한 띠 아래로 **줄**을 밀어낸다. 띠가 host 줄·줄간격·문단 뒤
+/// 간격·다음 문단 앞 간격을 합한 자연 흐름보다 깊으면, 뒤 줄은 띠 아래끝에서 시작하고 그 간격들은
+/// 띠 안에 묻힌다. 보도자료 156365417 문단 0 → 1: vpos 0 → 23717 = 40 + 141 + 23395 + 141
+/// (host 뒤 간격 852·줄간격 1052 는 전진하지 않음, 한/글 2020 Print 뒤 표 위 괘선 447.65px).
+///
+/// 저장 증거가 1 HWPUNIT 까지 같을 때만 참이다. 사다리가 표-표 간격을 따로 증언하는 문서(#1133·
+/// #1863)는 등식이 깨져 종전 계약에 남는다.
+pub(crate) fn stored_empty_anchor_stack_closes_at_outer_box(
+    para: &Paragraph,
+    next: &Paragraph,
+    table: &Table,
+) -> bool {
+    use crate::model::control::Control;
+    use crate::renderer::float_placement::{
+        is_para_topbottom_float, para_relative_float_table_host,
+    };
+    if !is_para_topbottom_float(&table.common)
+        || !para_relative_float_table_host(para)
+        || !para_relative_float_table_host(next)
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || next.stored_text_partition_is_dirty()
+        || next.cell_format_vpos_dirty
+    {
+        return false;
+    }
+    // host 의 띠는 이 표 하나가 정한다. 여러 개체가 쌓인 host 는 띠 아래끝을 따로 재야 한다.
+    let floats = para
+        .controls
+        .iter()
+        .filter(|control| match control {
+            Control::Table(t) => !t.common.treat_as_char,
+            Control::Picture(p) => !p.common.treat_as_char,
+            Control::Shape(s) => !s.common().treat_as_char,
+            _ => false,
+        })
+        .count();
+    let offset = table.common.vertical_offset as i32;
+    if floats != 1 || offset < 0 {
+        return false;
+    }
+    let box_bottom = i64::from(offset)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    match (stored_vpos(para), stored_vpos(next)) {
+        (Some(current), Some(following)) => {
+            following > current && (following - current - box_bottom).abs() <= 1
+        }
+        _ => false,
+    }
+}
+
 /// 저장 host 기준의 표 윗변 offset 과 흐름 점유 끝(HWPUNIT).
 ///
 /// 저장 사다리가 무엇을 쟀는지에 따라 `vpos` 의 뜻이 갈린다.

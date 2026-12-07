@@ -901,6 +901,9 @@ impl fmt::Debug for NativeRuntimeOutput {
 pub struct NativeRuntimeFailure {
     pub code: &'static str,
     pub message: String,
+    #[cfg(feature = "native-skia")]
+    #[serde(skip_serializing_if = "Option::is_none", rename = "pdfDiagnostic")]
+    pub pdf_diagnostic: Option<crate::renderer::pdf::DirectPdfFailure>,
 }
 
 impl From<NativeHostError> for NativeRuntimeFailure {
@@ -911,9 +914,24 @@ impl From<NativeHostError> for NativeRuntimeFailure {
             end -= 1;
         }
         message.truncate(end);
+        let code = error.code();
+        #[cfg(feature = "native-skia")]
+        let pdf_diagnostic = match error {
+            NativeHostError::DirectPdf(mut failure) => {
+                let mut end = failure.message.len().min(4096);
+                while !failure.message.is_char_boundary(end) {
+                    end -= 1;
+                }
+                failure.message.truncate(end);
+                Some(failure)
+            }
+            _ => None,
+        };
         Self {
-            code: error.code(),
+            code,
             message,
+            #[cfg(feature = "native-skia")]
+            pdf_diagnostic,
         }
     }
 }

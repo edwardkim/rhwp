@@ -31,6 +31,19 @@ impl DoubleEndedIterator for Children<'_> {
     }
 }
 
+pub(crate) fn document_path_for_paint(node: &RenderNode) -> Option<DocPath> {
+    match &node.node_type {
+        RenderNodeType::TextLine(line) => line.caption_owner.map(|owner| {
+            vec![
+                owner.sec_idx as u32,
+                owner.para_idx as u32,
+                owner.control_idx as u32,
+            ]
+        }),
+        _ => doc_path_for_node(node),
+    }
+}
+
 fn key(node: &RenderNode) -> (u8, i32, DocPath) {
     let wrap = node.layer.and_then(|layer| layer.text_wrap);
     let plane = match wrap {
@@ -55,7 +68,7 @@ fn key(node: &RenderNode) -> (u8, i32, DocPath) {
         plane,
         node.layer.map_or(0, |layer| layer.z_order),
         if node.layer.is_some() {
-            doc_path_for_node(node).unwrap_or_default()
+            document_path_for_paint(node).unwrap_or_default()
         } else {
             Vec::new()
         },

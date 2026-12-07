@@ -93,6 +93,7 @@ pub(super) fn parse_section_with_previous(
     previous: &mut [Section],
 ) -> Result<Section, BodyTextError> {
     let records = Record::read_all(data).map_err(|e| BodyTextError::RecordError(e.to_string()))?;
+    super::shadow_margin_scope::bind_records(&records);
     drawing_text_structure::validate(&records)?;
 
     // 본문 뒤 level 1 LIST_HEADER/MEMO_LIST는 독립된 저장 범위다.
@@ -668,7 +669,7 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
     // text 문자열 내 문자 수 (바이트가 아닌 char 카운트)
     let mut char_count: usize = 0;
     // 현재 열린 필드 범위 스택 (중첩 필드 지원)
-    let mut field_stack: Vec<(usize, usize)> = Vec::new(); // (start_char_idx, control_idx)
+    let mut field_stack: Vec<(usize, usize, u32)> = Vec::new(); // (start_char_idx, control_idx, 종류)
 
     while pos + 1 < data.len() {
         let code_unit_pos = (pos / 2) as u32; // UTF-16 코드 유닛 인덱스
@@ -748,11 +749,13 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
             // 확장/인라인 컨트롤 문자: 8 code unit = 16바이트
             if ch == 0x0003 {
                 // FIELD_BEGIN: 확장 컨트롤 → controls[]에 대응
-                field_stack.push((char_count, ctrl_idx));
+                field_stack.push((char_count, ctrl_idx, field_marker_kind(data, pos)));
                 ctrl_idx += 1;
             } else if ch == 0x0004 {
                 // FIELD_END: 인라인 컨트롤 → controls[]에 대응하지 않음
-                if let Some((start_idx, field_ctrl_idx)) = field_stack.pop() {
+                let kind = field_marker_kind(data, pos);
+                let open = open_field_for_end(&field_stack, |&(_, _, begin)| begin == kind);
+                if let Some((start_idx, field_ctrl_idx, _)) = open.map(|i| field_stack.remove(i)) {
                     // HWP5 는 인라인 개체도 char_count 를 전진시키므로(8유닛 슬롯)
                     // 텍스트 축 0길이가 곧 "안쪽이 비었다"를 뜻한다 — 별도 보정 불필요.
                     field_ranges.push(FieldRange {
@@ -920,6 +923,30 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
 ///   inline: 4-9, 19-20
 fn is_extended_only_ctrl_char(ch: u16) -> bool {
     matches!(ch, 1..=3 | 11..=12 | 14..=18 | 21..=23)
+}
+
+/// 필드 시작·끝 표식이 싣는 필드 종류(ctrl id의 낮은 3바이트).
+///
+/// 끝 표식의 넷째 바이트는 시작 표식과 다를 수 있어(한컴 메모 끝 `65 6d 25 00`)
+/// 낮은 3바이트로 견준다.
+fn field_marker_kind(data: &[u8], pos: usize) -> u32 {
+    match data.get(pos + 2..pos + 5) {
+        Some(&[a, b, c]) => u32::from_le_bytes([a, b, c, 0]),
+        _ => 0,
+    }
+}
+
+/// 필드 끝이 닫는 열린 필드의 스택 자리.
+///
+/// 맨 위 필드가 끝과 맞지 않고 그 아래에 맞는 필드가 있을 때만 그 필드를 닫는다.
+/// 엇갈린 두 필드(하이퍼링크 1..3, 메모 2..4)의 끝을 서로 바꿔 갖지 않게 한다.
+/// 맞는 필드가 없으면 지금처럼 맨 위 필드를 닫는다.
+pub(crate) fn open_field_for_end<T>(stack: &[T], closes: impl Fn(&T) -> bool) -> Option<usize> {
+    let top = stack.len().checked_sub(1)?;
+    if closes(&stack[top]) {
+        return Some(top);
+    }
+    Some(stack.iter().rposition(closes).unwrap_or(top))
 }
 
 /// 16바이트 컨트롤 문자 여부 (8 code unit 차지)
@@ -1379,7 +1406,13 @@ fn parse_column_def_ctrl(ctrl_data: &[u8]) -> ColumnDef {
     cd.same_width = attr & (1 << 12) != 0;
 
     // hwplib 기준: same_width 여부에 따라 바이트 순서가 다름
-    if !cd.same_width && cd.column_count > 1 {
+    // [#8406] 1단이어도 bit 12 가 꺼져 있으면 너비·간격 쌍 배치다. 한/글 2010 저장본의 1단
+    // 단 정의(samples/issue5057/21484591-gimcheon-sewage-ordinance.hwp 3구역, 14바이트,
+    // w=32768 g=0)가 그렇고, 한/글은 bit 12 를 끈 1단 레코드를 쌍으로 읽는다(쌍 없이 저장하면
+    // 단 너비 0 으로 글자마다 줄을 바꾼다).
+    // 이전 rhwp는 1단에서 bit 12가 꺼져 있어도 간격과 구분선을 12바이트 배치로 저장했다.
+    let legacy_single_column = cd.column_count == 1 && ctrl_data.len() == 12;
+    if !cd.same_width && cd.column_count > 0 && !legacy_single_column {
         // same_width=false: [attr2(2)] [col0_width(2) col0_gap(2)] [col1_width(2) col1_gap(2)] ...
         // 너비/간격 값은 비례값 (합계=32768), 절대 HWPUNIT이 아님
         let _attr2 = r.read_u16().unwrap_or(0);

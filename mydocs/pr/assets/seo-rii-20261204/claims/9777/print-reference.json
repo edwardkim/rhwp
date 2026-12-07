@@ -1,0 +1,10 @@
+{
+  "input": "tests/fixtures/gradient/conical-center-contract.hwpx",
+  "input_sha256": "0268b7dd751592d6ce6b089b4148dd4f038183f284410e652a5f1834402bcc48",
+  "reference": "pdf/issue536/conical-center-contract-2020.pdf",
+  "reference_sha256": "9c2894462a93cb1c88960dfcd9b1e84e90022757540a9e34cab7537c76be9c0f",
+  "reference_page_count": 6,
+  "creator": "Hwp 2020 11.0.0.9172",
+  "producer": "Hancom PDF 1.3.0.550",
+  "export": "Hancom PDF Print (HWP conversion MCP engine 2020)"
+}

@@ -1,0 +1,150 @@
+{
+  "source": "b62a153b735b2878210b9895aba8ba3483341a87",
+  "base_source": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+  "native_raw_cfb_records": {
+    "7406_OLE__CHART.hwp": {
+      "byte_length": 30,
+      "flags": 1,
+      "extent": [
+        7200,
+        7200
+      ],
+      "bin_data_id": 1,
+      "border": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "94471eff1a06ee5e537d02f6cc9b9a7f46a7bcd52d87377ffa378d75dc9e5ec2"
+    },
+    "edit-1.hwp": {
+      "byte_length": 26,
+      "flags": 1,
+      "extent": [
+        7200,
+        7200
+      ],
+      "bin_data_id": 1,
+      "border": [
+        204,
+        62,
+        66
+      ],
+      "sha256": "4306989ce2722acf2922f0eb48417ff2f2db479b8c87f9e9df0fdff5f0d55d02"
+    },
+    "edit-2.hwp": {
+      "byte_length": 26,
+      "flags": 1,
+      "extent": [
+        7200,
+        7200
+      ],
+      "bin_data_id": 1,
+      "border": [
+        204,
+        62,
+        66
+      ],
+      "sha256": "4306989ce2722acf2922f0eb48417ff2f2db479b8c87f9e9df0fdff5f0d55d02"
+    },
+    "from-hwpx-1.hwp": {
+      "byte_length": 26,
+      "flags": 1,
+      "extent": [
+        7200,
+        7200
+      ],
+      "bin_data_id": 1,
+      "border": [
+        204,
+        62,
+        66
+      ],
+      "sha256": "4306989ce2722acf2922f0eb48417ff2f2db479b8c87f9e9df0fdff5f0d55d02"
+    },
+    "from-hwpx-2.hwp": {
+      "byte_length": 26,
+      "flags": 1,
+      "extent": [
+        7200,
+        7200
+      ],
+      "bin_data_id": 1,
+      "border": [
+        204,
+        62,
+        66
+      ],
+      "sha256": "4306989ce2722acf2922f0eb48417ff2f2db479b8c87f9e9df0fdff5f0d55d02"
+    },
+    "untouched.hwp": {
+      "byte_length": 30,
+      "flags": 1,
+      "extent": [
+        7200,
+        7200
+      ],
+      "bin_data_id": 1,
+      "border": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "94471eff1a06ee5e537d02f6cc9b9a7f46a7bcd52d87377ffa378d75dc9e5ec2"
+    }
+  },
+  "wasm_roundtrip": {
+    "input": "samples/issue7406/7406_OLE__CHART.hwp",
+    "coordinates": [
+      0,
+      0,
+      2
+    ],
+    "before": [
+      0,
+      0,
+      0
+    ],
+    "after": [
+      204,
+      62,
+      66
+    ],
+    "untouched": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "hwpToHwp": [
+      [
+        204,
+        62,
+        66
+      ],
+      [
+        204,
+        62,
+        66
+      ]
+    ],
+    "hwpxToHwp": [
+      [
+        204,
+        62,
+        66
+      ],
+      [
+        204,
+        62,
+        66
+      ]
+    ]
+  }
+}

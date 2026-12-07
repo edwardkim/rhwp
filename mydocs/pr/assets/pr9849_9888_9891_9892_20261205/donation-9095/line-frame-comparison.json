@@ -1,0 +1,106 @@
+{
+  "2025년 기부·답례품 실적 지자체 보고서_양식.hwpx": {
+    "table": "22528",
+    "rowCount": "16",
+    "line": {
+      "textpos": "0",
+      "vertpos": "39839",
+      "vertsize": "23098",
+      "textheight": "23098",
+      "baseline": "19633",
+      "spacing": "660",
+      "horzpos": "0",
+      "horzsize": "47833",
+      "flags": "393216"
+    },
+    "rows_2_first_cells": [
+      {
+        "rowSpan": "3",
+        "height": "4236"
+      },
+      {
+        "rowSpan": "1",
+        "height": "1412"
+      }
+    ],
+    "following": "63597"
+  },
+  "base-edited.hwpx": {
+    "table": "8408",
+    "rowCount": "4",
+    "line": {
+      "textpos": "0",
+      "vertpos": "39839",
+      "vertsize": "23098",
+      "textheight": "23098",
+      "baseline": "19633",
+      "spacing": "660",
+      "horzpos": "0",
+      "horzsize": "47833",
+      "flags": "393216"
+    },
+    "rows_2_first_cells": [
+      {
+        "rowSpan": "1",
+        "height": "4236"
+      },
+      {
+        "rowSpan": "1",
+        "height": "1412"
+      }
+    ],
+    "following": "63597"
+  },
+  "native-cli-edited.hwpx": {
+    "table": "5584",
+    "rowCount": "4",
+    "line": {
+      "textpos": "0",
+      "vertpos": "39839",
+      "vertsize": "23098",
+      "textheight": "23098",
+      "baseline": "19633",
+      "spacing": "660",
+      "horzpos": "0",
+      "horzsize": "47833",
+      "flags": "393216"
+    },
+    "rows_2_first_cells": [
+      {
+        "rowSpan": "1",
+        "height": "1412"
+      },
+      {
+        "rowSpan": "1",
+        "height": "1412"
+      }
+    ],
+    "following": "63597"
+  },
+  "final-native-cli-edited.hwpx": {
+    "table": "5584",
+    "rowCount": "4",
+    "line": {
+      "textpos": "0",
+      "vertpos": "39839",
+      "vertsize": "6154",
+      "textheight": "6154",
+      "baseline": "5232",
+      "spacing": "660",
+      "horzpos": "0",
+      "horzsize": "47833",
+      "flags": "393216"
+    },
+    "rows_2_first_cells": [
+      {
+        "rowSpan": "1",
+        "height": "1412"
+      },
+      {
+        "rowSpan": "1",
+        "height": "1412"
+      }
+    ],
+    "following": "46653"
+  }
+}

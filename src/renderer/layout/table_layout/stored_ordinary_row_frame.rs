@@ -541,9 +541,16 @@ impl LayoutEngine {
             // 경우에만 선언 최소의 잔여를 유지한다. 그 근거가 없는 후속
             // 원본 행의 마지막 프레임을 전체 전진 합의 잔여로 늘리지 않는다.
             let content = self.row_cut_content_height(table, row, &[], &end, styles);
-            let source_minimum = cells
-                .iter()
-                .any(|cell| self.first_source_frame_owner(table, cell, styles).is_some());
+            let repeated_header_restart = self.profile.get().hwp5_stored_pagination_layout()
+                && crate::renderer::float_placement::native_square_repeated_header_rowbreak(table)
+                && self
+                    .row_plain_restart_capacity_cut(table, row, styles)
+                    .as_deref()
+                    == Some(cut);
+            let source_minimum = repeated_header_restart
+                || cells
+                    .iter()
+                    .any(|cell| self.first_source_frame_owner(table, cell, styles).is_some());
             let minimum = if declared > content && source_minimum {
                 (carried.unwrap_or(declared) - accepted).max(0.0)
             } else {

@@ -11,6 +11,60 @@ use crate::model::event::DocumentEvent;
 use crate::model::paragraph::Paragraph;
 use crate::model::shape::{Caption, CaptionDirection, CaptionVertAlign, ShapeObject};
 
+#[derive(Clone, Copy, Default, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum ZOrderControlKind {
+    #[default]
+    Shape,
+    Equation,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum ZOrderPair {
+    // Untagged struct variants accept maps, not positional arrays.
+    Object {
+        ppi: u32,
+        ci: u32,
+        z: i32,
+        #[serde(default)]
+        kind: ZOrderControlKind,
+    },
+}
+
+impl ZOrderControlKind {
+    fn matches(self, control: &Control) -> bool {
+        match (self, control) {
+            (Self::Shape, Control::Shape(_)) => true,
+            (Self::Equation, Control::Equation(equation)) => !equation.common.treat_as_char,
+            _ => false,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct OrderedControl {
+    rank: i32,
+    para: usize,
+    index: usize,
+    kind: ZOrderControlKind,
+}
+
+impl OrderedControl {
+    fn address(self) -> (usize, usize) {
+        (self.para, self.index)
+    }
+}
+
+fn z_order_plane(wrap: crate::model::shape::TextWrap) -> u8 {
+    use crate::model::shape::TextWrap;
+    match wrap {
+        TextWrap::BehindText => 1,
+        TextWrap::InFrontOfText => 3,
+        _ => 2,
+    }
+}
+
 impl DocumentCore {
     pub(crate) fn shape_caption_ref(shape: &ShapeObject) -> Option<&Caption> {
         match shape {
@@ -110,8 +164,11 @@ impl DocumentCore {
         {
             let caption_slot = Self::shape_caption_mut(shape);
             if caption_slot.is_none() {
+                // 크기·간격을 주지 않으면 표 캡션처럼 30mm·3mm로 만든다.
                 let mut caption = Caption {
                     max_width: default_max_width,
+                    width: 8504,
+                    spacing: 850,
                     ..Default::default()
                 };
                 // 한컴 12.30에서 그리기 개체 캡션은 그림 캡션처럼 번호 뒤에 마침표가 없다("그림 N").
@@ -351,8 +408,15 @@ impl DocumentCore {
         };
 
         // 연결선 종류·가운데 점 좌표와 그 점을 옮기는 축
+        // 직선은 돌리기 전 틀 크기(current)도 준다. 한/글 12.30 배치 탭은 돌린 직선의 크기 칸에 이 원래 크기를 보인다.
         let connector_json = if let crate::model::shape::ShapeObject::Line(ref line) = shape {
-            super::connector::connector_props_json(line)
+            let sa = &line.drawing.shape_attr;
+            format!(
+                ",\"frameWidth\":{},\"frameHeight\":{}{}",
+                sa.current_width,
+                sa.current_height,
+                super::connector::connector_props_json(line)
+            )
         } else {
             String::new()
         };
@@ -796,8 +860,15 @@ impl DocumentCore {
         };
 
         // 연결선 종류·가운데 점 좌표와 그 점을 옮기는 축
+        // 직선은 돌리기 전 틀 크기(current)도 준다. 한/글 12.30 배치 탭은 돌린 직선의 크기 칸에 이 원래 크기를 보인다.
         let connector_json = if let crate::model::shape::ShapeObject::Line(ref line) = shape {
-            super::connector::connector_props_json(line)
+            let sa = &line.drawing.shape_attr;
+            format!(
+                ",\"frameWidth\":{},\"frameHeight\":{}{}",
+                sa.current_width,
+                sa.current_height,
+                super::connector::connector_props_json(line)
+            )
         } else {
             String::new()
         };
@@ -1432,11 +1503,9 @@ impl DocumentCore {
                     drawing,
                     start: crate::model::Point { x: sx, y: sy },
                     end: crate::model::Point { x: ex, y: ey },
-                    started_right_or_bottom: if is_connector {
-                        false
-                    } else {
-                        line_flip_x || line_flip_y
-                    },
+                    // 끌기 방향은 위 끝점 좌표에 이미 담겼다. 방향 반전 플래그까지 켜면
+                    // 시작과 끝을 한 번 더 바꿔 그린다(`line_direction`, #8153).
+                    started_right_or_bottom: false,
                     connector,
                 })
             }
@@ -1568,6 +1637,179 @@ impl DocumentCore {
             insert_para_idx, insert_ctrl_idx
         )))
     }
+    /// 실제 편집 쪽에서 같은 표시 층의 부동 수식과 도형을 찾는다.
+    fn floating_equation_order_group(
+        &self,
+        section_idx: usize,
+        target: (usize, usize),
+    ) -> Result<Option<Vec<OrderedControl>>, HwpError> {
+        let section = &self.document.sections[section_idx];
+        let Some(Control::Shape(shape)) = section
+            .paragraphs
+            .get(target.0)
+            .and_then(|para| para.controls.get(target.1))
+        else {
+            return Ok(None);
+        };
+        if shape.common().treat_as_char {
+            return Ok(None);
+        }
+        let plane = z_order_plane(shape.common().text_wrap);
+        let same_plane = |common: &crate::model::shape::CommonObjAttr| {
+            !common.treat_as_char && z_order_plane(common.text_wrap) == plane
+        };
+        if !section
+            .paragraphs
+            .iter()
+            .flat_map(|p| &p.controls)
+            .any(|c| matches!(c, Control::Equation(eq) if same_plane(&eq.common)))
+        {
+            return Ok(None);
+        }
+
+        let page_count = self
+            .pagination
+            .get(section_idx)
+            .map_or(0, |r| r.pages.len());
+        let start = self.pagination[..section_idx.min(self.pagination.len())]
+            .iter()
+            .map(|result| result.pages.len() as u32)
+            .sum::<u32>();
+        let hints = self
+            .find_pages_for_paragraph(section_idx, target.0)
+            .unwrap_or_default();
+        let fallback_pages =
+            (start..start + page_count as u32).filter(|page| hints.binary_search(page).is_err());
+        for page in hints.iter().copied().chain(fallback_pages) {
+            let layout: serde_json::Value =
+                serde_json::from_str(&self.get_page_control_layout_native(page)?).map_err(
+                    |err| HwpError::RenderError(format!("쪽 개체 배치를 읽지 못했습니다: {err}")),
+                )?;
+            let mut controls = Vec::new();
+            for row in layout["controls"].as_array().into_iter().flatten() {
+                if row["secIdx"].as_u64() != Some(section_idx as u64)
+                    || ["cellIdx", "cellPath", "headerFooter", "noteRef"]
+                        .iter()
+                        .any(|key| row.get(key).is_some())
+                {
+                    continue;
+                }
+                let (Some(para), Some(index)) =
+                    (row["paraIdx"].as_u64(), row["controlIdx"].as_u64())
+                else {
+                    continue;
+                };
+                let (para, index) = (para as usize, index as usize);
+                let Some(control) = section
+                    .paragraphs
+                    .get(para)
+                    .and_then(|p| p.controls.get(index))
+                else {
+                    continue;
+                };
+                let (kind, common) = match control {
+                    Control::Shape(shape) => (ZOrderControlKind::Shape, shape.common()),
+                    Control::Equation(eq) => (ZOrderControlKind::Equation, &eq.common),
+                    _ => continue,
+                };
+                if same_plane(common) {
+                    controls.push(OrderedControl {
+                        rank: common.z_order,
+                        para,
+                        index,
+                        kind,
+                    });
+                }
+            }
+            if controls.iter().any(|entry| entry.address() == target) {
+                if !controls
+                    .iter()
+                    .any(|entry| matches!(entry.kind, ZOrderControlKind::Equation))
+                {
+                    return Ok(None);
+                }
+                controls.sort_unstable_by_key(|entry| (entry.rank, entry.address()));
+                controls.dedup_by_key(|entry| entry.address());
+                return Ok(Some(controls));
+            }
+        }
+        Ok(None)
+    }
+
+    fn change_floating_equation_group_order(
+        &mut self,
+        section_idx: usize,
+        target: (usize, usize),
+        operation: &str,
+        mut controls: Vec<OrderedControl>,
+    ) -> Result<String, HwpError> {
+        let current = controls
+            .iter()
+            .position(|entry| entry.address() == target)
+            .expect("쪽의 이동 대상 확인됨");
+        let last = controls.len() - 1;
+        let next = match operation {
+            "front" => last,
+            "back" => 0,
+            "forward" => (current + 1).min(last),
+            "backward" => current.saturating_sub(1),
+            _ => {
+                return Err(HwpError::RenderError(format!(
+                    "알 수 없는 operation: {operation}"
+                )))
+            }
+        };
+        if next == current {
+            return Ok(
+                serde_json::json!({"ok":true, "zOrder":controls[current].rank, "moves":[]})
+                    .to_string(),
+            );
+        }
+
+        // 기존 순위에 틈이 있으면 그대로 재사용한다. 동률은 문서 순서로
+        // 다시 돌아가지 않도록 같은 쪽·같은 층 안에서만 해소한다.
+        let mut ranks: Vec<i32> = controls.iter().map(|entry| entry.rank).collect();
+        let moved = controls.remove(current);
+        controls.insert(next, moved);
+        let step = |i: usize| i32::from(controls[i].address() > controls[i + 1].address());
+        let mut upper = i32::MAX;
+        for i in (0..last).rev() {
+            upper -= step(i);
+            ranks[i] = ranks[i].min(upper);
+        }
+        for i in 1..=last {
+            ranks[i] = ranks[i].max(ranks[i - 1] + step(i - 1));
+        }
+        let mut pairs = Vec::new();
+        let mut moves = Vec::new();
+        for (entry, rank) in controls.into_iter().zip(ranks.iter().copied()) {
+            if rank == entry.rank {
+                continue;
+            }
+            let (Ok(ppi), Ok(ci)) = (u32::try_from(entry.para), u32::try_from(entry.index)) else {
+                return Err(HwpError::RenderError(format!(
+                    "순위 변경 개체 주소 범위 초과 (ppi={}, ci={})",
+                    entry.para, entry.index
+                )));
+            };
+            let mut movement = serde_json::json!({
+                "ppi":ppi, "ci":ci, "before":entry.rank, "after":rank,
+            });
+            if matches!(entry.kind, ZOrderControlKind::Equation) {
+                movement["kind"] = "equation".into();
+            }
+            moves.push(movement);
+            pairs.push(ZOrderPair::Object {
+                ppi,
+                ci,
+                z: rank,
+                kind: entry.kind,
+            });
+        }
+        self.write_shape_z_order_pairs(section_idx, &pairs)?;
+        Ok(serde_json::json!({"ok":true, "zOrder":ranks[next], "moves":moves}).to_string())
+    }
+
     /// 글상자(Shape) z-order 변경 (네이티브).
     /// operation: "front" | "back" | "forward" | "backward"
     pub fn change_shape_z_order_native(
@@ -1580,6 +1822,16 @@ impl DocumentCore {
         let section = self.document.sections.get(section_idx).ok_or_else(|| {
             HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", section_idx))
         })?;
+
+        let target = (para_idx, control_idx);
+        if let Some(controls) = self.floating_equation_order_group(section_idx, target)? {
+            return self.change_floating_equation_group_order(
+                section_idx,
+                target,
+                operation,
+                controls,
+            );
+        }
 
         // 구역 내 모든 Shape의 (z_order, para_idx, ctrl_idx) 수집
         let mut shape_infos: Vec<(i32, usize, usize)> = Vec::new();
@@ -1608,7 +1860,15 @@ impl DocumentCore {
                     None // 이미 맨 앞
                 } else {
                     let max_z = shape_infos[last_pos].0;
-                    Some((max_z + 1, None))
+                    let Some(rank) = max_z.checked_add(1) else {
+                        return self.reorder_shapes_at_rank_limit(
+                            section_idx,
+                            shape_infos,
+                            target_pos,
+                            last_pos,
+                        );
+                    };
+                    Some((rank, None))
                 }
             }
             "back" => {
@@ -1616,7 +1876,15 @@ impl DocumentCore {
                     None // 이미 맨 뒤
                 } else {
                     let min_z = shape_infos[0].0;
-                    Some((min_z - 1, None))
+                    let Some(rank) = min_z.checked_sub(1) else {
+                        return self.reorder_shapes_at_rank_limit(
+                            section_idx,
+                            shape_infos,
+                            target_pos,
+                            0,
+                        );
+                    };
+                    Some((rank, None))
                 }
             }
             "forward" => {
@@ -1626,7 +1894,15 @@ impl DocumentCore {
                     let neighbor = shape_infos[target_pos + 1];
                     if current_z == neighbor.0 {
                         // 같은 z_order — 대상만 +1하여 이웃 위로 이동
-                        Some((current_z + 1, None))
+                        let Some(rank) = current_z.checked_add(1) else {
+                            return self.reorder_shapes_at_rank_limit(
+                                section_idx,
+                                shape_infos,
+                                target_pos,
+                                target_pos + 1,
+                            );
+                        };
+                        Some((rank, None))
                     } else {
                         // 다른 z_order — 이웃과 z_order 교환
                         Some((neighbor.0, Some((neighbor.1, neighbor.2, current_z))))
@@ -1640,7 +1916,15 @@ impl DocumentCore {
                     let neighbor = shape_infos[target_pos - 1];
                     if current_z == neighbor.0 {
                         // 같은 z_order — 대상만 -1하여 이웃 아래로 이동
-                        Some((current_z - 1, None))
+                        let Some(rank) = current_z.checked_sub(1) else {
+                            return self.reorder_shapes_at_rank_limit(
+                                section_idx,
+                                shape_infos,
+                                target_pos,
+                                target_pos - 1,
+                            );
+                        };
+                        Some((rank, None))
                     } else {
                         // 다른 z_order — 이웃과 z_order 교환
                         Some((neighbor.0, Some((neighbor.1, neighbor.2, current_z))))
@@ -1702,9 +1986,43 @@ impl DocumentCore {
         )))
     }
 
+    fn reorder_shapes_at_rank_limit(
+        &mut self,
+        section_idx: usize,
+        shapes: Vec<ShapeRank>,
+        target: usize,
+        destination: usize,
+    ) -> Result<String, HwpError> {
+        let (previous_rank, paragraph, control) = shapes[target];
+        let changes = plan_shape_ranks_at_limit(shapes, target, destination).ok_or_else(|| {
+            HwpError::RenderError("도형의 상대 순위를 32비트 범위에 배정할 수 없습니다".to_owned())
+        })?;
+        let moves: Vec<_> = changes.iter().map(|entry| serde_json::json!({
+            "ppi": entry.paragraph, "ci": entry.control, "before": entry.before, "after": entry.after,
+        })).collect();
+        let pairs: Vec<_> = changes
+            .iter()
+            .map(|entry| {
+                serde_json::json!({
+                    "ppi": entry.paragraph, "ci": entry.control, "z": entry.after,
+                })
+            })
+            .collect();
+        let rank = changes
+            .iter()
+            .find(|entry| entry.paragraph == paragraph && entry.control == control)
+            .map_or(previous_rank, |entry| entry.after);
+        self.apply_shape_z_order_pairs_native(
+            section_idx,
+            &serde_json::to_string(&pairs).unwrap(),
+        )?;
+        Ok(serde_json::json!({"ok": true, "zOrder": rank, "moves": moves}).to_string())
+    }
+
     /// [#5769 후속] z 순서 절대 대입 — `SetZOrderCommand` 의 undo/redo 가 쓴다.
     ///
-    /// pairs_json: `[{"ppi":N,"ci":N,"z":N},...]`. 상대 연산(front/forward/…)과 달리 값
+    /// pairs_json: `[{"ppi":N,"ci":N,"z":N},...]`. 부동 수식에는 `"kind":"equation"`을 명시한다.
+    /// 상대 연산(front/forward/…)과 달리 값
     /// 자체를 복원하므로 [`Self::change_shape_z_order_native`] 이 남긴 `moves` 를 뒤집어
     /// 넣으면 정확한 역연산이다 — Shape z 대입에는 대입 외 부작용이 없다(#5769 선결 규약).
     /// 적용 후 passthrough 무효화·파생 상태 재구성 후처리는 상대 연산과 동일하다. 하나라도
@@ -1714,63 +2032,52 @@ impl DocumentCore {
         section_idx: usize,
         pairs_json: &str,
     ) -> Result<String, HwpError> {
-        let pairs: Vec<serde_json::Value> = serde_json::from_str(pairs_json)
+        let pairs: Vec<ZOrderPair> = serde_json::from_str(pairs_json)
             .map_err(|e| HwpError::RenderError(format!("pairs JSON 파싱 실패: {}", e)))?;
         if pairs.is_empty() {
             return Ok(crate::document_core::helpers::json_ok_with("\"applied\":0"));
         }
 
-        // 1차 — 전수 검증. 지목이 Shape 가 아니면 기록 이후 문서가 바뀐 것이므로 실패다.
-        {
-            let section = self.document.sections.get(section_idx).ok_or_else(|| {
-                HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", section_idx))
-            })?;
-            for pair in &pairs {
-                let err = |what: &str| HwpError::RenderError(format!("pairs 항목 {} 누락", what));
-                let pi = pair["ppi"].as_u64().ok_or_else(|| err("ppi"))? as usize;
-                let ci = pair["ci"].as_u64().ok_or_else(|| err("ci"))? as usize;
-                if pair["z"].as_i64().is_none() {
-                    return Err(err("z"));
-                }
-                let para = section.paragraphs.get(pi).ok_or_else(|| {
-                    HwpError::RenderError(format!("문단 인덱스 {} 범위 초과", pi))
-                })?;
-                match para.controls.get(ci) {
-                    Some(Control::Shape(_)) => {}
-                    _ => {
-                        return Err(HwpError::RenderError(format!(
-                            "지목 (ppi={}, ci={}) 은 Shape 가 아니다 — 기록 이후 문서가 바뀌었다",
-                            pi, ci
-                        )))
-                    }
-                }
+        self.write_shape_z_order_pairs(section_idx, &pairs)?;
+        Ok(serde_json::json!({"ok":true, "applied":pairs.len()}).to_string())
+    }
+
+    fn write_shape_z_order_pairs(
+        &mut self,
+        section_idx: usize,
+        pairs: &[ZOrderPair],
+    ) -> Result<(), HwpError> {
+        let section = self.document.sections.get_mut(section_idx).ok_or_else(|| {
+            HwpError::RenderError(format!("구역 인덱스 {} 범위 초과", section_idx))
+        })?;
+        for &ZOrderPair::Object { ppi, ci, kind, .. } in pairs {
+            let control = section
+                .paragraphs
+                .get(ppi as usize)
+                .and_then(|para| para.controls.get(ci as usize));
+            if !control.is_some_and(|control| kind.matches(control)) {
+                return Err(HwpError::RenderError(format!(
+                    "지목 (ppi={}, ci={})의 Shape 또는 부동 수식 종류가 기록과 다릅니다",
+                    ppi, ci
+                )));
             }
         }
 
-        // 2차 — 적용.
-        let applied = {
-            let section = &mut self.document.sections[section_idx];
-            let mut applied = 0usize;
-            for pair in &pairs {
-                let pi = pair["ppi"].as_u64().expect("1차에서 검증됨") as usize;
-                let ci = pair["ci"].as_u64().expect("1차에서 검증됨") as usize;
-                let z = pair["z"].as_i64().expect("1차에서 검증됨") as i32;
-                if let Some(Control::Shape(shape)) = section.paragraphs[pi].controls.get_mut(ci) {
-                    shape.common_mut().z_order = z;
-                    applied += 1;
-                }
-            }
-            applied
-        };
+        for &ZOrderPair::Object { ppi, ci, z, .. } in pairs {
+            let control = &mut section.paragraphs[ppi as usize].controls[ci as usize];
+            let common = match control {
+                Control::Shape(shape) => shape.common_mut(),
+                Control::Equation(equation) => &mut equation.common,
+                _ => unreachable!("개체 주소와 종류를 먼저 검증함"),
+            };
+            common.z_order = z;
+        }
 
         self.document.sections[section_idx].raw_stream = None;
         self.recompose_section(section_idx);
         self.paginate_if_needed();
 
-        Ok(crate::document_core::helpers::json_ok_with(&format!(
-            "\"applied\":{}",
-            applied
-        )))
+        Ok(())
     }
     /// 그룹 자식 개체들을 비례 스케일 (크기/위치/도형좌표 포함)
     fn scale_group_children(children: &mut [crate::model::shape::ShapeObject], sx: f64, sy: f64) {
@@ -1900,7 +2207,7 @@ impl DocumentCore {
             .unwrap_or(-1)
     }
 
-    /// 개체가 실제로 그려진 상자(개체 틀)의 왼쪽 위 꼭짓점 (쪽 절대 좌표, HWPUNIT).
+    /// 개체가 실제로 그려진 쪽 번호와 개체 틀의 왼쪽 위 꼭짓점 (쪽 절대 좌표, HWPUNIT).
     /// 회전·대칭된 도형은 현재 크기 상자를 틀 중심에 그리므로 노드 중심에서 틀 크기의 반을 뺀다.
     fn rendered_object_origin_hu(
         &self,
@@ -1908,34 +2215,75 @@ impl DocumentCore {
         para_idx: usize,
         control_idx: usize,
         common: &crate::model::shape::CommonObjAttr,
-    ) -> Option<(i32, i32)> {
-        use crate::renderer::render_tree::{RenderNode, RenderNodeType};
-        fn find(node: &RenderNode, key: (usize, usize, usize)) -> Option<&RenderNode> {
-            let meta = match &node.node_type {
-                RenderNodeType::Rectangle(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Ellipse(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Path(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Line(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Image(n) => (n.section_index, n.para_index, n.control_index),
-                RenderNodeType::Group(n) => (n.section_index, n.para_index, n.control_index),
-                _ => (None, None, None),
+    ) -> Option<(u32, (i32, i32))> {
+        use crate::renderer::render_tree::{doc_path_for_node, RenderNode, RenderNodeType};
+
+        fn find(node: &RenderNode, key: [usize; 3]) -> Option<&RenderNode> {
+            if node.node_type.is_page_area()
+                || node.header_footer_source.is_some()
+                || node.cell_frame_paint
+            {
+                return None;
+            }
+            let referenced_in_body = |source: &crate::renderer::render_tree::ObjectControlRef| {
+                [
+                    source.section_index,
+                    source.para_index,
+                    source.control_index,
+                ] == key
             };
-            if meta == (Some(key.0), Some(key.1), Some(key.2)) {
+            let owns_target = match &node.node_type {
+                RenderNodeType::Placeholder(placeholder) => {
+                    placeholder.cell_context.is_none()
+                        && placeholder.control_ref.as_ref().is_some_and(|source| {
+                            source.kind == "picture" && referenced_in_body(source)
+                        })
+                }
+                RenderNodeType::Rectangle(_)
+                | RenderNodeType::Ellipse(_)
+                | RenderNodeType::Path(_)
+                | RenderNodeType::Line(_)
+                | RenderNodeType::Image(_)
+                | RenderNodeType::Group(_) => doc_path_for_node(node)
+                    .is_some_and(|path| path.as_slice() == key.map(|i| i as u32)),
+                _ => false,
+            };
+            if owns_target {
                 return Some(node);
+            }
+            // 본문 주소는 표 셀·글상자·묶음 자식의 로컬 주소와 겹칠 수 있다.
+            if matches!(
+                node.node_type,
+                RenderNodeType::Table(_)
+                    | RenderNodeType::Group(_)
+                    | RenderNodeType::TextBox
+                    | RenderNodeType::FootnoteArea
+            ) {
+                return None;
             }
             node.children.iter().find_map(|child| find(child, key))
         }
+
         let pages = self.find_pages_for_paragraph(section_idx, para_idx).ok()?;
-        pages.into_iter().find_map(|page| {
+        let mut placement = None;
+        for page in pages {
             let tree = self.build_page_tree_cached(page).ok()?;
-            let node = find(&tree.root, (section_idx, para_idx, control_idx))?;
+            let Some(node) = find(&tree.root, [section_idx, para_idx, control_idx]) else {
+                continue;
+            };
+            // 명령에는 쪽 번호가 없으므로 여러 쪽에 배치된 주소를 특정할 수 없다.
+            if placement.is_some() {
+                return None;
+            }
             let cx = node.bbox.x + node.bbox.width / 2.0;
             let cy = node.bbox.y + node.bbox.height / 2.0;
-            Some((
+            let origin = (
                 crate::renderer::px_to_hwpunit(cx, self.dpi) - common.width as i32 / 2,
                 crate::renderer::px_to_hwpunit(cy, self.dpi) - common.height as i32 / 2,
-            ))
-        })
+            );
+            placement = Some((page, origin));
+        }
+        placement
     }
 
     /// 렌더링 행렬을 그룹 깊이에 맞는 원본 바이트(이동 + 그룹 단계별 (크기, 회전) 쌍)와
@@ -2011,7 +2359,7 @@ impl DocumentCore {
 
     // ─── 개체 묶기/풀기 API ──────────────────────────────
     /// 선택된 개체들을 GroupShape로 묶는다.
-    /// targets: [(para_idx, control_idx), ...] — 같은 구역 내 Shape 또는 Picture
+    /// targets: [(para_idx, control_idx), ...] — 같은 구역과 쪽의 Shape 또는 Picture
     /// 반환: JSON `{"ok":true, "paraIdx":N, "controlIdx":N}`
     pub fn group_shapes_native(
         &mut self,
@@ -2031,6 +2379,15 @@ impl DocumentCore {
                 "구역 인덱스 {} 범위 초과",
                 section_idx
             )));
+        }
+
+        // 같은 인덱스를 두 번 지우면 첫 삭제 뒤에 밀린 이웃 개체까지 지운다.
+        let mut sorted_targets = targets.to_vec();
+        sorted_targets.sort_unstable_by(|a, b| b.cmp(a));
+        if sorted_targets.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(HwpError::RenderError(
+                "묶기 대상에 중복 개체가 있습니다".to_string(),
+            ));
         }
 
         // 1) 대상 개체들을 ShapeObject로 수집 (인덱스 유효성 검사 포함)
@@ -2074,22 +2431,26 @@ impl DocumentCore {
             .unwrap();
         let fc = items[anchor].2.common().clone();
 
-        // 개체마다 기준(종이/쪽/단/문단)과 정렬이 달라 오프셋을 그대로 더하면 자리가 바뀐다.
-        // 실제로 그려진 상자 자리를 공통 좌표(쪽 절대 좌표)로 쓴다. 조판 결과가 없으면
-        // 종전처럼 오프셋을 쓴다.
-        let origins: Vec<(i32, i32)> = items
-            .iter()
-            .map(|(pi, ci, s)| self.rendered_object_origin_hu(section_idx, *pi, *ci, s.common()))
-            .collect::<Option<_>>()
-            .unwrap_or_else(|| {
-                items
-                    .iter()
-                    .map(|(_, _, s)| {
-                        let c = s.common();
-                        (c.horizontal_offset as i32, c.vertical_offset as i32)
-                    })
-                    .collect()
-            });
+        // 쪽 절대 좌표는 모든 대상이 같은 쪽에 있을 때만 함께 사용할 수 있다.
+        // 배치를 확인할 수 없는 대상도 문서를 수정하기 전에 거절한다.
+        let mut on_page = None;
+        let mut origins = Vec::with_capacity(items.len());
+        for (pi, ci, shape) in &items {
+            let (page, origin) = self
+                .rendered_object_origin_hu(section_idx, *pi, *ci, shape.common())
+                .ok_or_else(|| {
+                    HwpError::RenderError(format!(
+                        "개체 ({pi},{ci})가 배치된 쪽을 확인할 수 없습니다"
+                    ))
+                })?;
+            if on_page.is_some_and(|first| first != page) {
+                return Err(HwpError::RenderError(
+                    "같은 쪽에 놓인 개체만 묶을 수 있습니다".to_string(),
+                ));
+            }
+            on_page = Some(page);
+            origins.push(origin);
+        }
         let mut group_min_x = i32::MAX;
         let mut group_min_y = i32::MAX;
         let mut group_max_x = i32::MIN;
@@ -2183,14 +2544,13 @@ impl DocumentCore {
 
         let group_obj = ShapeObject::Group(group);
 
-        // 4) 원래 개체들을 문단에서 제거 (큰 인덱스부터 제거해야 인덱스 밀림 방지)
-        let mut sorted_targets: Vec<(usize, usize)> = targets.to_vec();
-        sorted_targets.sort_by(|a, b| b.cmp(a)); // 역순 정렬
-
+        // 첫 대상의 8유닛 슬롯은 그룹이 그대로 사용한다. 다른 대상만 뒤에서
+        // 제거하면 앵커 좌표와 남은 컨트롤 인덱스가 그 자리를 유지한다.
         for &(pi, ci) in &sorted_targets {
-            let para = &mut self.document.sections[section_idx].paragraphs[pi];
-
-            para.remove_control(ci);
+            if (pi, ci) == insert_target {
+                continue;
+            }
+            self.document.sections[section_idx].paragraphs[pi].remove_control(ci);
             Self::remap_active_field_root_control(
                 &mut self.active_field,
                 section_idx,
@@ -2203,57 +2563,19 @@ impl DocumentCore {
             );
         }
 
-        // 5) 삽입 위치 인덱스 재계산 (제거 후 인덱스가 변했을 수 있음)
-        //    insert_target의 para에서 그보다 앞에서 제거된 개체 수만큼 보정
-        let (insert_pi, insert_ci_orig) = insert_target;
-        let removed_before = sorted_targets
-            .iter()
-            .filter(|&&(pi, ci)| pi == insert_pi && ci < insert_ci_orig)
-            .count();
-        let insert_ci = insert_ci_orig - removed_before;
-
-        // 6) GroupShape를 문단에 삽입
-        {
-            let para = &mut self.document.sections[section_idx].paragraphs[insert_pi];
-
-            // controls/ctrl_data_records 삽입 (범위 보정)
-            let ctrl_insert = insert_ci.min(para.controls.len());
-
-            // char_offsets 시프트 지점(텍스트축 char-index)을 컨트롤 삽입 *이전* 상태에서
-            // 계산한다. create_shape_control_native(#1904 shape.rs:1519-1556)와 동일한
-            // 규약: 삽입 지점 이전 char_offsets 는 그대로 두고, 그 지점 이후만 +8 시프트
-            // 해야 한다. 버그: 기존 코드는 이 계산 없이 para.char_offsets 전체를 +8 했기
-            // 때문에, 그룹 대상보다 앞서 문단에 남아있는 다른 컨트롤(그룹에 포함되지 않은
-            // Shape/Picture 등)의 char_offsets 항목까지 밀려 텍스트-컨트롤 오프셋 매핑이
-            // 깨졌다(커서 이동/컨트롤 조회 시 위치 오탐).
-            let text_positions = crate::document_core::helpers::find_control_text_positions(para);
-            let text_len = para.text.chars().count();
-            let safe_offset = text_positions.get(ctrl_insert).copied().unwrap_or(text_len);
-
-            para.controls
-                .insert(ctrl_insert, Control::Shape(Box::new(group_obj)));
-            for range in &mut para.field_ranges {
-                if range.control_idx >= ctrl_insert {
-                    range.control_idx += 1;
-                }
-            }
-            let cdr_insert = ctrl_insert.min(para.ctrl_data_records.len());
-            para.ctrl_data_records.insert(cdr_insert, None);
-
-            // char_offsets: 텍스트 문자 매핑이므로 컨트롤 인덱스와 무관 — 삽입 지점(safe_offset)
-            // 이후 char_offsets 만 +8 시프트한다.
-            if !para.char_offsets.is_empty() {
-                let shift_from = safe_offset.min(para.char_offsets.len());
-                for co in para.char_offsets[shift_from..].iter_mut() {
-                    *co += 8;
-                }
-            }
-            para.char_count += 8;
-            para.control_mask |= 0x00000800;
-            para.has_para_text = true;
+        let (insert_pi, insert_ci) = insert_target;
+        let para = &mut self.document.sections[section_idx].paragraphs[insert_pi];
+        para.controls[insert_ci] = Control::Shape(Box::new(group_obj));
+        if let Some(record) = para.ctrl_data_records.get_mut(insert_ci) {
+            *record = None;
         }
-
-        self.shift_active_field_for_control_insert(section_idx, insert_pi, insert_ci);
+        para.invalidate_layout_inputs();
+        Self::remap_active_field_root_control(
+            &mut self.active_field,
+            section_idx,
+            insert_pi,
+            |index| (index != insert_ci).then_some(index),
+        );
 
         // 7) 리플로우 + 페이지네이션
         self.document.sections[section_idx].raw_stream = None;
@@ -3021,6 +3343,62 @@ pub(crate) fn reflow_shape_caption_if_width_changed(
             is_hwp3_variant,
         );
     }
+}
+
+type ShapeRank = (i32, usize, usize);
+
+#[derive(Debug, PartialEq, Eq)]
+struct ShapeRankChange {
+    paragraph: usize,
+    control: usize,
+    before: i32,
+    after: i32,
+}
+
+/// Reuse existing rank values where possible. Equal ranks keep document order,
+/// so reserve a gap only where the desired order reverses the two addresses.
+fn plan_shape_ranks_at_limit(
+    mut order: Vec<ShapeRank>,
+    target: usize,
+    destination: usize,
+) -> Option<Vec<ShapeRankChange>> {
+    let boundary_rank = order[destination].0;
+    let moved = order.remove(target);
+    order.insert(destination, moved);
+
+    let strict_increase =
+        |left: ShapeRank, right: ShapeRank| i64::from((left.1, left.2) > (right.1, right.2));
+    let mut upper = vec![i64::from(i32::MAX); order.len()];
+    for index in (0..order.len() - 1).rev() {
+        upper[index] = upper[index + 1] - strict_increase(order[index], order[index + 1]);
+    }
+
+    let mut changes = Vec::new();
+    let mut lower = i64::from(i32::MIN);
+    for (index, &(before, paragraph, control)) in order.iter().enumerate() {
+        if lower > upper[index] {
+            return None;
+        }
+        let preferred = if index == destination {
+            boundary_rank
+        } else {
+            before
+        };
+        let rank = i64::from(preferred).clamp(lower, upper[index]);
+        let after = i32::try_from(rank).ok()?;
+        if before != after {
+            changes.push(ShapeRankChange {
+                paragraph,
+                control,
+                before,
+                after,
+            });
+        }
+        if let Some(next) = order.get(index + 1) {
+            lower = rank + strict_increase(order[index], *next);
+        }
+    }
+    Some(changes)
 }
 
 #[cfg(test)]

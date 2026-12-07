@@ -26,7 +26,7 @@ def load_catalog(root):
     """정본과 동일한 입력·PDF를 사용하며 누락된 문서로 범위를 줄이지 않는다."""
     catalog = json.loads((root / CATALOG).read_text(encoding='utf-8'))
     if (catalog['schema_version'] != 1
-            or catalog['baseline'] != str(handbook.BASELINE)
+            or Path(catalog['baseline']) != Path(handbook.BASELINE)
             or catalog['baseline_sha256'] != handbook.BASELINE_SHA
             or handbook.sha(root / handbook.BASELINE) != handbook.BASELINE_SHA):
         raise ValueError('공통 검사와 정본 보호 TSV의 신원이 다릅니다')
@@ -191,7 +191,7 @@ def main():
     parser.add_argument('--font-path', type=Path, action='append', default=[])
     args = parser.parse_args()
     out = (ROOT / args.out).resolve()
-    if not out.is_relative_to(ROOT / 'output') or args.page_workers < 1:
+    if not out.is_relative_to((ROOT / 'output').resolve()) or args.page_workers < 1:
         parser.error('--out은 output 하위여야 하며 page-workers는 1 이상이어야 합니다')
     report = run(ROOT, out, args.rhwp_bin, (ROOT / args.wasm_pkg).resolve(),
                  args.page_workers, args.font_path)

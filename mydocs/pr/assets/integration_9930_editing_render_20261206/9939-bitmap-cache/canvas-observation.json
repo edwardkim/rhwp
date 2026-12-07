@@ -1,0 +1,28 @@
+{
+  "candidate": "a30f253552a672f3636ba2175fa358de1ae96658",
+  "draws": 10,
+  "base_decode_calls": 11,
+  "candidate_decode_calls": 2,
+  "candidate_cache_hits": 9,
+  "identical_rgba_cases": 7,
+  "rendered_png_rgba_sha256": "ace0cd9a21a28311869f9949dc59448b779ff3bedf08ae7f14a16b52eb0acebe",
+  "source_wasm_sha256": "29bc7178c6985ad024e856805b878737bb2fd71a33bd27c4a8a311ad2745ea6c",
+  "fresh_candidate_wasm_sha256": "6b52f33da6a628fece41a5b768ab4d8bca1613ba088d92aaa2c2bbe3b346ce57",
+  "fresh_candidate_case_sha256": [
+    "ace0cd9a21a28311869f9949dc59448b779ff3bedf08ae7f14a16b52eb0acebe",
+    "ace0cd9a21a28311869f9949dc59448b779ff3bedf08ae7f14a16b52eb0acebe",
+    "ace0cd9a21a28311869f9949dc59448b779ff3bedf08ae7f14a16b52eb0acebe",
+    "6850585b7099bad9980ae1a5eba4f2bf7cf4db10cfd2eb671c8daedf4432b5c1",
+    "5626368434e7f9dd9329b7fc6780f741e6aca9eae3af50539ee254a8a38a10d8",
+    "ef866560b24481e17a0332eb7dfc61a2c0bbb6a86e38c918867ee39c5918e4e0",
+    "3015edb4aa7b2f146d425f6835123d79ea7090ef2e62a49ea2ffdd42c111fa2f"
+  ],
+  "fresh_tsc_exit_code": 0,
+  "fresh_unit_tests": {
+    "tests": 2856,
+    "pass": 2854,
+    "fail": 0,
+    "skipped": 2
+  },
+  "fresh_e2e_result": "PASS prepared bitmap cache: 10 draws, 2 decodes, 9 hits, pixel parity and eviction"
+}

@@ -1,0 +1,129 @@
+{
+  "source": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+  "source_sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+  "old_embedded_names": [
+    {
+      "base": "",
+      "family": "",
+      "embedded": true,
+      "characters": 8364
+    },
+    {
+      "base": "INPILL+Batang",
+      "family": "",
+      "embedded": true,
+      "characters": 12
+    },
+    {
+      "base": "INPILL+Dotum",
+      "family": "",
+      "embedded": true,
+      "characters": 1
+    }
+  ],
+  "new_embedded_names": [
+    {
+      "base": "",
+      "family": "",
+      "embedded": true,
+      "characters": 5872
+    },
+    {
+      "base": "한양신명조",
+      "family": "",
+      "embedded": true,
+      "characters": 2492
+    },
+    {
+      "base": "INPILL+Batang",
+      "family": "",
+      "embedded": true,
+      "characters": 12
+    },
+    {
+      "base": "INPILL+Dotum",
+      "family": "",
+      "embedded": true,
+      "characters": 1
+    }
+  ],
+  "request_name_changes": [
+    {
+      "source": "한양신명조",
+      "native_alias_candidates": [
+        "한양신명조",
+        "HY Sinmyeongjo"
+      ],
+      "exact_before": false,
+      "exact_after": true,
+      "alias_before": [],
+      "alias_after": []
+    },
+    {
+      "source": "한양신명조",
+      "native_alias_candidates": [
+        "한양신명조",
+        "HY Sinmyeongjo"
+      ],
+      "exact_before": false,
+      "exact_after": true,
+      "alias_before": [],
+      "alias_after": []
+    },
+    {
+      "source": "한양신명조",
+      "native_alias_candidates": [
+        "한양신명조",
+        "HY Sinmyeongjo"
+      ],
+      "exact_before": false,
+      "exact_after": true,
+      "alias_before": [],
+      "alias_after": []
+    },
+    {
+      "source": "한양신명조",
+      "native_alias_candidates": [
+        "한양신명조",
+        "HY Sinmyeongjo"
+      ],
+      "exact_before": false,
+      "exact_after": true,
+      "alias_before": [],
+      "alias_after": []
+    },
+    {
+      "source": "한양신명조",
+      "native_alias_candidates": [
+        "한양신명조",
+        "HY Sinmyeongjo"
+      ],
+      "exact_before": false,
+      "exact_after": true,
+      "alias_before": [],
+      "alias_after": []
+    },
+    {
+      "source": "한양신명조",
+      "native_alias_candidates": [
+        "한양신명조",
+        "HY Sinmyeongjo"
+      ],
+      "exact_before": false,
+      "exact_after": true,
+      "alias_before": [],
+      "alias_after": []
+    },
+    {
+      "source": "한양신명조",
+      "native_alias_candidates": [
+        "한양신명조",
+        "HY Sinmyeongjo"
+      ],
+      "exact_before": false,
+      "exact_after": true,
+      "alias_before": [],
+      "alias_after": []
+    }
+  ]
+}

@@ -1,0 +1,261 @@
+{
+  "page": 16,
+  "reference_font": {
+    "name": "HCI Poppy",
+    "format": "TrueType",
+    "units_per_em": 1024
+  },
+  "installed_font": {
+    "filename": "HMEPO.otf",
+    "format": "CFF",
+    "units_per_em": 1000
+  },
+  "changed_widths": [
+    {
+      "unicode": "U+0020",
+      "print_advance_per_em": 0.3330078125,
+      "installed_cff_advance_per_em": 0.25,
+      "delta": -0.0830078
+    },
+    {
+      "unicode": "U+002E",
+      "print_advance_per_em": 0.333984375,
+      "installed_cff_advance_per_em": 0.248,
+      "delta": -0.0859844
+    },
+    {
+      "unicode": "U+0030",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+0032",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+0034",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+0049",
+      "print_advance_per_em": 0.26953125,
+      "installed_cff_advance_per_em": 0.336,
+      "delta": 0.0664688
+    },
+    {
+      "unicode": "U+00B7",
+      "print_advance_per_em": 0.375,
+      "installed_cff_advance_per_em": 0.248,
+      "delta": -0.127
+    },
+    {
+      "unicode": "U+002A",
+      "print_advance_per_em": 0.5,
+      "installed_cff_advance_per_em": 0.389,
+      "delta": -0.111
+    },
+    {
+      "unicode": "U+004B",
+      "print_advance_per_em": 0.634765625,
+      "installed_cff_advance_per_em": 0.727,
+      "delta": 0.0922344
+    },
+    {
+      "unicode": "U+004F",
+      "print_advance_per_em": 0.76953125,
+      "installed_cff_advance_per_em": 0.785,
+      "delta": 0.0154688
+    },
+    {
+      "unicode": "U+0053",
+      "print_advance_per_em": 0.6328125,
+      "installed_cff_advance_per_em": 0.525,
+      "delta": -0.1078125
+    },
+    {
+      "unicode": "U+002C",
+      "print_advance_per_em": 0.333984375,
+      "installed_cff_advance_per_em": 0.248,
+      "delta": -0.0859844
+    },
+    {
+      "unicode": "U+0047",
+      "print_advance_per_em": 0.76953125,
+      "installed_cff_advance_per_em": 0.762,
+      "delta": -0.0075312
+    },
+    {
+      "unicode": "U+0039",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+0035",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+007E",
+      "print_advance_per_em": 0.7919921875,
+      "installed_cff_advance_per_em": 0.605,
+      "delta": -0.1869922
+    },
+    {
+      "unicode": "U+0031",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+004D",
+      "print_advance_per_em": 0.8125,
+      "installed_cff_advance_per_em": 0.945,
+      "delta": 0.1325
+    },
+    {
+      "unicode": "U+0055",
+      "print_advance_per_em": 0.7109375,
+      "installed_cff_advance_per_em": 0.777,
+      "delta": 0.0660625
+    },
+    {
+      "unicode": "U+0036",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+0042",
+      "print_advance_per_em": 0.6767578125,
+      "installed_cff_advance_per_em": 0.609,
+      "delta": -0.0677578
+    },
+    {
+      "unicode": "U+0054",
+      "print_advance_per_em": 0.58203125,
+      "installed_cff_advance_per_em": 0.613,
+      "delta": 0.0309687
+    },
+    {
+      "unicode": "U+0069",
+      "print_advance_per_em": 0.2412109375,
+      "installed_cff_advance_per_em": 0.291,
+      "delta": 0.0497891
+    },
+    {
+      "unicode": "U+006F",
+      "print_advance_per_em": 0.60546875,
+      "installed_cff_advance_per_em": 0.547,
+      "delta": -0.0584687
+    },
+    {
+      "unicode": "U+0063",
+      "print_advance_per_em": 0.572265625,
+      "installed_cff_advance_per_em": 0.443,
+      "delta": -0.1292656
+    },
+    {
+      "unicode": "U+0065",
+      "print_advance_per_em": 0.5673828125,
+      "installed_cff_advance_per_em": 0.479,
+      "delta": -0.0883828
+    },
+    {
+      "unicode": "U+006C",
+      "print_advance_per_em": 0.2314453125,
+      "installed_cff_advance_per_em": 0.291,
+      "delta": 0.0595547
+    },
+    {
+      "unicode": "U+006E",
+      "print_advance_per_em": 0.580078125,
+      "installed_cff_advance_per_em": 0.582,
+      "delta": 0.0019219
+    },
+    {
+      "unicode": "U+0079",
+      "print_advance_per_em": 0.5,
+      "installed_cff_advance_per_em": 0.555,
+      "delta": 0.055
+    },
+    {
+      "unicode": "U+0044",
+      "print_advance_per_em": 0.7216796875,
+      "installed_cff_advance_per_em": 0.773,
+      "delta": 0.0513203
+    },
+    {
+      "unicode": "U+0050",
+      "print_advance_per_em": 0.63671875,
+      "installed_cff_advance_per_em": 0.604,
+      "delta": -0.0327188
+    },
+    {
+      "unicode": "U+0052",
+      "print_advance_per_em": 0.666015625,
+      "installed_cff_advance_per_em": 0.668,
+      "delta": 0.0019844
+    },
+    {
+      "unicode": "U+0033",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+002D",
+      "print_advance_per_em": 0.625,
+      "installed_cff_advance_per_em": 0.332,
+      "delta": -0.293
+    },
+    {
+      "unicode": "U+0038",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+002F",
+      "print_advance_per_em": 0.4169921875,
+      "installed_cff_advance_per_em": 0.605,
+      "delta": 0.1880078
+    },
+    {
+      "unicode": "U+0043",
+      "print_advance_per_em": 0.7177734375,
+      "installed_cff_advance_per_em": 0.707,
+      "delta": -0.0107734
+    },
+    {
+      "unicode": "U+0041",
+      "print_advance_per_em": 0.6455078125,
+      "installed_cff_advance_per_em": 0.777,
+      "delta": 0.1314922
+    },
+    {
+      "unicode": "U+0037",
+      "print_advance_per_em": 0.57421875,
+      "installed_cff_advance_per_em": 0.498,
+      "delta": -0.0762188
+    },
+    {
+      "unicode": "U+003A",
+      "print_advance_per_em": 0.333984375,
+      "installed_cff_advance_per_em": 0.248,
+      "delta": -0.0859844
+    },
+    {
+      "unicode": "U+0025",
+      "print_advance_per_em": 0.875,
+      "installed_cff_advance_per_em": 0.84,
+      "delta": -0.035
+    }
+  ]
+}

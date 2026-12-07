@@ -244,6 +244,63 @@ fn stale_pair_is_rejected_without_partial_application() {
 }
 
 #[test]
+fn positional_z_order_pair_is_rejected_without_partial_application() {
+    let mut doc = doc_with_shapes(1);
+    let (ppi, ci) = first_shape_at(&doc);
+    let before = doc.export_hwp().unwrap();
+    let original = z_orders(&doc);
+    let pairs = serde_json::json!([
+        {"ppi": ppi, "ci": ci, "z": 23},
+        [ppi, ci, 24],
+    ]);
+    assert!(doc
+        .apply_shape_z_order_pairs_native(0, &pairs.to_string())
+        .is_err());
+    assert_eq!(z_orders(&doc), original);
+    assert_eq!(doc.export_hwp().unwrap(), before);
+}
+
+// #9765: a malformed second item must never apply a valid first item.
+#[test]
+fn out_of_range_z_order_pairs_preserve_document_and_signed_limits() {
+    let mut doc = doc_with_shapes(1);
+    let (ppi, ci) = first_shape_at(&doc);
+    let before = doc.export_hwp().unwrap();
+    let initial_order = z_orders(&doc);
+    let valid = serde_json::json!({"ppi": ppi, "ci": ci, "z": 23});
+    for (field, invalid) in [
+        (
+            "ppi",
+            serde_json::json!(u64::from(u32::MAX) + 1 + ppi as u64),
+        ),
+        ("ci", serde_json::json!(u64::from(u32::MAX) + 1 + ci as u64)),
+        ("z", serde_json::json!(i64::from(i32::MAX) + 1)),
+        ("z", serde_json::json!(i64::from(i32::MIN) - 1)),
+    ] {
+        let mut bad_pair = valid.clone();
+        bad_pair[field] = invalid.clone();
+        let pairs = serde_json::json!([valid, bad_pair]);
+        assert!(
+            doc.apply_shape_z_order_pairs_native(0, &pairs.to_string())
+                .is_err(),
+            "{field}={invalid}"
+        );
+        assert_eq!(z_orders(&doc), initial_order);
+        assert_eq!(doc.export_hwp().unwrap(), before);
+    }
+
+    for z in [i32::MIN, i32::MAX] {
+        let pairs = serde_json::json!([{"ppi": ppi, "ci": ci, "z": z}]);
+        let result = doc
+            .apply_shape_z_order_pairs_native(0, &pairs.to_string())
+            .unwrap();
+        let result: Value = serde_json::from_str(&result).unwrap();
+        assert_eq!(result["applied"], 1);
+        assert_eq!(z_orders(&doc), [z]);
+    }
+}
+
+#[test]
 fn empty_pairs_are_a_clean_noop() {
     let mut doc = doc_with_shapes(2);
     let before = doc.export_hwp().expect("baseline");
@@ -291,4 +348,171 @@ fn loaded_file_passthrough_some_stream_converges() {
         diff.is_none(),
         "passthrough Some 복원 후 원본 바이트 완전 수렴 — 첫 불일치 @{diff:?}"
     );
+}
+
+#[test]
+fn floating_equation_and_shape_order_pairs_round_trip_and_reject_stale_targets() {
+    use rhwp::document_core::DocumentCore;
+    use serde_json::json;
+
+    let mut seed = HwpDocument::create_empty();
+    seed.create_blank_document_native().unwrap();
+    seed.insert_text_native(0, 0, 0, "Equation and rectangle")
+        .unwrap();
+    let add_rectangle = |doc: &mut HwpDocument, para, wrap| {
+        let result: Value = serde_json::from_str(
+            &doc.create_shape_control_native(
+                0,
+                para,
+                0,
+                4000,
+                4000,
+                0,
+                0,
+                false,
+                wrap,
+                "rectangle",
+                false,
+                false,
+                &[],
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        result["controlIdx"].as_u64().unwrap()
+    };
+    add_rectangle(&mut seed, 0, "InFrontOfText");
+    let equation: Value = serde_json::from_str(
+        &seed
+            .insert_equation_native(0, 0, 0, "x+y", 1000, 0)
+            .unwrap(),
+    )
+    .unwrap();
+    let equation_idx = equation["controlIdx"].as_u64().unwrap() as usize;
+    seed.set_equation_properties_native(
+        0,
+        0,
+        equation_idx,
+        None,
+        None,
+        r#"{"treatAsChar":false,"textWrap":"InFrontOfText"}"#,
+    )
+    .unwrap();
+
+    seed.insert_paragraph_native(0, 1).unwrap();
+    seed.insert_text_native(0, 1, 0, "Other paint plane")
+        .unwrap();
+    let other = add_rectangle(&mut seed, 1, "BehindText");
+    let second_page: Value = serde_json::from_str(
+        &seed
+            .insert_page_break_native(0, 1, "Other paint plane".len())
+            .unwrap(),
+    )
+    .unwrap();
+    let second_para = second_page["paraIdx"].as_u64().unwrap() as usize;
+    seed.insert_text_native(0, second_para, 0, "Other page")
+        .unwrap();
+    let other_page = add_rectangle(&mut seed, second_para, "InFrontOfText");
+    let (para, shape) = first_shape_at(&seed);
+    seed.apply_shape_z_order_pairs_native(
+        0,
+        &json!([
+            {"ppi":para,"ci":shape,"z":10},
+            {"ppi":1,"ci":other,"z":50},
+            {"ppi":second_para,"ci":other_page,"z":5},
+        ])
+        .to_string(),
+    )
+    .unwrap();
+
+    fn equation_rank(doc: &HwpDocument) -> i32 {
+        doc.document().sections[0].paragraphs[0]
+            .controls
+            .iter()
+            .find_map(|control| match control {
+                Control::Equation(equation) => Some(equation.common.z_order),
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    for export in [
+        DocumentCore::export_hwp_native as fn(&DocumentCore) -> _,
+        DocumentCore::export_hwpx_native,
+    ] {
+        let mut doc = HwpDocument::from_bytes(&export(&seed).unwrap()).unwrap();
+        let (para, shape) = first_shape_at(&doc);
+        let equation = doc.document().sections[0].paragraphs[para]
+            .controls
+            .iter()
+            .position(|control| matches!(control, Control::Equation(_)))
+            .unwrap();
+        assert_eq!(doc.page_count(), 2);
+        let placed_at = |page, paragraph| {
+            let layout: Value =
+                serde_json::from_str(&doc.get_page_control_layout_native(page).unwrap()).unwrap();
+            layout["controls"].as_array().unwrap().iter().any(|entry| {
+                entry["type"] == "shape" && entry["secIdx"] == 0 && entry["paraIdx"] == paragraph
+            })
+        };
+        assert!(placed_at(0, para) && !placed_at(0, second_para) && placed_at(1, second_para));
+        assert_eq!(z_orders(&doc), [10, 50, 5]);
+        let rank = 10;
+        assert_eq!(equation_rank(&doc), 0);
+        let baseline_hwp = doc.export_hwp_native().unwrap();
+
+        for rejected in [
+            json!([para, shape, rank]),
+            json!([para, equation, rank, "equation"]),
+            json!({"ppi":para,"ci":equation,"z":rank}),
+            json!({"ppi":para,"ci":shape,"z":rank,"kind":"equation"}),
+            json!({"ppi":para,"ci":equation,"z":i64::from(i32::MAX)+1,"kind":"equation"}),
+        ] {
+            let pairs = json!([{"ppi":para,"ci":shape,"z":0}, rejected]);
+            assert!(doc
+                .apply_shape_z_order_pairs_native(0, &pairs.to_string())
+                .is_err());
+            assert_eq!(doc.export_hwp_native().unwrap(), baseline_hwp);
+        }
+
+        let capture = doc.capture_section_raw_native(0).unwrap();
+        let result: Value = serde_json::from_str(
+            &doc.change_shape_z_order_native(0, para, shape, "backward")
+                .unwrap(),
+        )
+        .unwrap();
+        let moves = result["moves"].as_array().unwrap();
+        assert_eq!(moves.len(), 2);
+        assert_eq!(result["zOrder"], 0);
+        assert!(moves.iter().any(|entry| entry["kind"] == "equation"));
+        let pairs = |direction: &str| {
+            Value::Array(moves.iter().map(|movement| {
+            let mut pair = json!({"ppi":movement["ppi"], "ci":movement["ci"], "z":movement[direction]});
+            if let Some(kind) = movement.get("kind") {
+                pair["kind"] = kind.clone();
+            }
+            pair
+        }).collect()).to_string()
+        };
+        let noop: Value = serde_json::from_str(
+            &doc.change_shape_z_order_native(0, para, shape, "backward")
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(noop["moves"], json!([]));
+        let saved = HwpDocument::from_bytes(&export(&doc).unwrap()).unwrap();
+        assert_eq!(z_orders(&saved), [0, 50, 5]);
+        assert_eq!(equation_rank(&saved), rank);
+
+        doc.apply_shape_z_order_pairs_native(0, &pairs("before"))
+            .unwrap();
+        doc.restore_section_raw_native(capture).unwrap();
+        assert_eq!(doc.export_hwp_native().unwrap(), baseline_hwp);
+
+        doc.apply_shape_z_order_pairs_native(0, &pairs("after"))
+            .unwrap();
+        let saved = HwpDocument::from_bytes(&export(&doc).unwrap()).unwrap();
+        assert_eq!(z_orders(&saved), [0, 50, 5]);
+        assert_eq!(equation_rank(&saved), rank);
+    }
 }

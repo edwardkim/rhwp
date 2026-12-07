@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "issue": 8174,
-  "status": "maintainer-directed-0.9.1-local-preparation",
-  "product_release": "0.9.1",
+  "status": "maintainer-directed-0.9.2-local-preparation",
+  "product_release": "0.9.2",
   "packages": [
     {
       "source": "crates/rhwp-contracts",
@@ -24,7 +24,7 @@
     {
       "source": "crates/rhwp-ooxml-chart",
       "published_name": "rhwp-ooxml-chart",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "include": [
         "Cargo.toml",
         "src/**",
@@ -37,7 +37,7 @@
     {
       "source": "crates/rhwp-password-crypto",
       "published_name": "rhwp-password-crypto",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "include": [
         "Cargo.toml",
         "src/**",
@@ -45,11 +45,7 @@
         "README.md"
       ],
       "extra_repository_files": {},
-      "local_dependencies": [],
-      "published_origin": {
-        "source_sha": "4a765822988575099104c30081516b2bb7c4ddb5",
-        "archive_sha256": "c83ab2ebe4fb177da61ebd73ce1c36ff226e244417ed80b3e78341fe3c63c676"
-      }
+      "local_dependencies": []
     },
     {
       "source": "vendor/rhwp-jpeg-encoder",
@@ -140,7 +136,11 @@
         "README.md"
       ],
       "extra_repository_files": {},
-      "local_dependencies": []
+      "local_dependencies": [],
+      "published_origin": {
+        "source_sha": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
+        "archive_sha256": "09f4a718154c71510452308755202eeb9a0a61c12f0c28db7f76cea58e165712"
+      }
     },
     {
       "source": "vendor/rhwp-hayro-ccitt",
@@ -159,7 +159,11 @@
       "extra_repository_files": {},
       "local_dependencies": [
         "rhwp-codec-resource"
-      ]
+      ],
+      "published_origin": {
+        "source_sha": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
+        "archive_sha256": "9035ef7476f22e8f5178e311874c27c3b20b12bb1c85bc71209e986f9b60f00a"
+      }
     },
     {
       "source": "vendor/rhwp-hayro-jbig2",
@@ -179,7 +183,11 @@
       "local_dependencies": [
         "rhwp-hayro-ccitt",
         "rhwp-codec-resource"
-      ]
+      ],
+      "published_origin": {
+        "source_sha": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
+        "archive_sha256": "73e43fff7574ee533fe232f22a72773210879fbe05b17c13b0f9e66d75e1a7be"
+      }
     },
     {
       "source": "vendor/rhwp-hayro-jpeg2000",
@@ -199,7 +207,11 @@
       "extra_repository_files": {},
       "local_dependencies": [
         "rhwp-codec-resource"
-      ]
+      ],
+      "published_origin": {
+        "source_sha": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
+        "archive_sha256": "eb0bbddc988261baf4fa9fafce195121bcb945d580cb496ea0475480de3c618c"
+      }
     },
     {
       "source": "vendor/rhwp-qcms",
@@ -218,7 +230,11 @@
       "extra_repository_files": {},
       "local_dependencies": [
         "rhwp-codec-resource"
-      ]
+      ],
+      "published_origin": {
+        "source_sha": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
+        "archive_sha256": "581bb268ee625c3deae6304bba617aab3257991094133db0bb9f9a060342e17d"
+      }
     },
     {
       "source": "vendor/rhwp-pdf-import-backend",
@@ -245,12 +261,16 @@
         "rhwp-hayro-jbig2",
         "rhwp-hayro-jpeg2000",
         "rhwp-qcms"
-      ]
+      ],
+      "published_origin": {
+        "source_sha": "981ce66b4183b13c1a3b5907e04a8969c8c42034",
+        "archive_sha256": "5b8831f27b9005d8ddf2fd4d6e7a9511c1caa0126deb56566b0e6094a32906d4"
+      }
     },
     {
       "source": ".",
       "published_name": "rhwp",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "include": [
         "Cargo.toml",
         "Cargo.lock",
@@ -265,7 +285,13 @@
         "assets/fonts/enclosed-pua-metrics.json",
         "assets/fonts/LatinModernMath-VariableOutline-subset.otf",
         "assets/fonts/MANIFEST-RHWP-LMM-VariableOutline.txt",
-        "assets/fonts/licenses/**",
+        "assets/fonts/NotoSansMath-Regular.woff2",
+        "assets/native-skia/RHWPParagraphMark-Regular.ttf",
+        "scripts/generate-paragraph-mark-font.py",
+        "assets/fonts/licenses/*.txt",
+        "assets/fonts/licenses/*.md",
+        "assets/fonts/licenses/font-notices.json",
+        "assets/fonts/licenses/HappinessSans-LICENSE.pdf",
         "assets/font-rules/font_rule_registry_v2.json",
         "data/font-metrics/nimbus-roman/**",
         "mydocs/manual/agent_knowledge_map.md",

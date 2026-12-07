@@ -40,3 +40,8 @@ test('strong replay fingerprint detects mutable byte/geometry changes and refuse
   const cyclic: any = {}; cyclic.self = cyclic; assert.equal(replayFingerprint(cyclic), null);
   assert.equal(replayFingerprint(new Array(100_001).fill(0)), null);
 });
+
+test('replay fingerprint preserves the existing byte stream across text batches and binary views', () => {
+  const value = ['가'.repeat(4100), '\ud800', new Uint8Array([0, 1, 255]), { '💡': '\udc00' }, new Uint8Array(), false];
+  assert.equal(replayFingerprint(value), '78489369327549b349efd1da8fad1feb6f3d71a886184153b22e8010d3d8b9ce');
+});

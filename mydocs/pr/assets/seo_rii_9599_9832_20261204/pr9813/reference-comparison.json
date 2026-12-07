@@ -1,0 +1,12 @@
+{
+  "cases": {
+    "hatches-hwp": {
+      "official_hancom_2024_print_tsv": "1\t98.14\t0\t98.14\t0",
+      "original_pr_microsoft_print_reference_tsv": "1\t98.26\t0\t98.26\t0"
+    },
+    "hatches-hwpx": {
+      "official_hancom_2024_print_tsv": "1\t98.14\t0\t98.14\t0",
+      "original_pr_microsoft_print_reference_tsv": "1\t98.26\t0\t98.26\t0"
+    }
+  }
+}

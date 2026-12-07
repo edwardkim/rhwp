@@ -2348,11 +2348,15 @@ fn measure_scalar_advance<'a>(
         let measured_family =
             crate::renderer::legacy_font_advances::measurement_face(metric_family);
         source_hft_metric = font_metrics_data::is_legacy_hft_metric_face(measured_family);
+        // 한컴 2020 Print는 HCI Poppy를 굴림으로 그릴 때 일반 Poppy 전진을
+        // 유지하고 윤곽에 굵게를 적용한다. 확인된 표시 대체에서만 폭을 구분한다.
         let measured_bold = crate::renderer::legacy_font_advances::measurement_bold(
             metric_family,
             style.bold,
             style.regenerated_font_metrics,
-        );
+        ) && !(metric_family == "HCI Poppy"
+            && css_primary_face(display_family) == "Gulim"
+            && !style.italic);
         // 표시할 옛한글 한 음절에 원 프로그램의 가시 호환 글리프가 있으면
         // 다음 글자도 그 글리프의 hmtx 뒤에서 시작한다. 자모 주소는 유지한다.
         let cluster_glyph = (cluster_len[i] > 1)
@@ -2793,6 +2797,12 @@ fn measure_scalar_advance<'a>(
             // 전각으로 전진한다. 실제 글리프 메트릭이 있으면 위의 hit 또는
             // 아래의 준비된 OTF 전진이 우선한다.
             || (style.source_font_is_hft && matches!(c, '\u{223C}' | '\u{203B}'))
+            // HFT 기호 슬롯의 ⦁(U+2981)도 전각으로 전진한다. 한/글 2020 Print는 한양중고딕
+            // 글자모양의 ⦁를 한컴바탕 글리프로 찍고 1em 뒤에서 다음 글자를 시작한다
+            // (`samples/issue7198/156403546_negative_spacing_host_after_table`: 13pt·자간 −5%
+            // 에서 원점 간격 16.47px = 17.33 × 0.95, 14pt에서 17.75px = 18.67 × 0.95).
+            // 한컴바탕이 없던 인쇄 기기의 PDF도 굴림 glyph 0을 같은 전진으로 찍었다.
+            || (style.source_font_is_hft && c == '\u{2981}')
             || (latin.is_none() && embedded.metric.is_some() && c == '\u{2024}')
         {
             (
@@ -2928,8 +2938,11 @@ fn measure_scalar_advance<'a>(
     // 독립 Print의 반각 이중선처럼 같은 run 안에서도 공급 프로그램이 다르면
     // 본문용 굵기 자간을 빌리지 않는다. 준비된 원 PUA 프로그램·본문 글리프와
     // 리터럴 Unicode 문자는 기존의 자기 프로그램 계약을 유지한다.
-    let include_hft_bold_tracking =
-        purpose != AdvancePurpose::GlyphFit && width_source != "implicitSymbolProgram";
+    let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
+        && width_source != "implicitSymbolProgram"
+        && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
+            style, latin, c,
+        );
     // 원본 HFT의 굵기는 intrinsic 글리프 폭을 바꾸지 않고 약0.05em의
     // 추가 전진을 준다. 독립 Print 22행의 굵기·크기·자간 대조를 따른다.
     // 표시용 TTF의 bold 메트릭이나 배분 자간과 구분하고 원본 자간을 함께 소비한다.
@@ -3513,6 +3526,10 @@ fn is_fullwidth_symbol(c: char) -> bool {
         '\u{00A3}' |                   // £ POUND SIGN
         '\u{00A5}'                     // ¥ YEN SIGN
         | '\u{F00E1}'                 // 한컴 사각 인(印): Print CID 전진폭 1000
+        // 심결제도 연구보고서 42·43쪽 Print에서 원본 화살표와 동일한
+        // Haansoft Batang 글리프는 1024/1024em이다. 메트릭 결측으로
+        // 반각을 쓰면 85% 장평의 가운데 정렬에서 약 3.4px 오른쪽으로 밀린다.
+        | '\u{F0034}' | '\u{F0036}'
     )
     || ('\u{2190}'..='\u{21FF}').contains(&c) // Arrows (→, ⇨, ⇒ 등)
     || ('\u{2460}'..='\u{24FF}').contains(&c) // Enclosed Alphanumerics (①②③ 등)
@@ -3529,33 +3546,25 @@ fn is_fullwidth_symbol(c: char) -> bool {
 /// 옛한글(아래아 등)이 올바르게 합성될 수 있도록 한다.
 /// 반환값: Vec<(시작_문자_인덱스, 클러스터_문자열)>
 pub fn split_into_clusters(text: &str) -> Vec<(usize, String)> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut clusters: Vec<(usize, String)> = Vec::new();
-    let mut i = 0;
-    while i < chars.len() {
-        // 초성으로 시작하는 자모 조합 시퀀스 감지
-        if is_hangul_choseong(chars[i]) {
-            let start = i;
-            let mut cluster = String::new();
-            cluster.push(chars[i]);
-            i += 1;
-            // 중성 (필수)
-            if i < chars.len() && is_hangul_jungseong(chars[i]) {
-                cluster.push(chars[i]);
-                i += 1;
-                // 종성 (선택)
-                if i < chars.len() && is_hangul_jongseong(chars[i]) {
-                    cluster.push(chars[i]);
-                    i += 1;
-                }
-            }
-            clusters.push((start, cluster));
-        } else {
-            clusters.push((i, chars[i].to_string()));
-            i += 1;
+    borrowed_clusters(text)
+        .map(|(index, cluster)| (index, cluster.to_owned()))
+        .collect()
+}
+
+pub(crate) fn borrowed_clusters(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    let mut chars = text.char_indices().enumerate().peekable();
+    std::iter::from_fn(move || {
+        let (index, (start, first)) = chars.next()?;
+        if is_hangul_choseong(first)
+            && chars
+                .next_if(|(_, (_, ch))| is_hangul_jungseong(*ch))
+                .is_some()
+        {
+            chars.next_if(|(_, (_, ch))| is_hangul_jongseong(*ch));
         }
-    }
-    clusters
+        let end = chars.peek().map_or(text.len(), |(_, (byte, _))| *byte);
+        Some((index, &text[start..end]))
+    })
 }
 
 /// 세로쓰기에서 CW 90° 회전해야 하는 문자 판별

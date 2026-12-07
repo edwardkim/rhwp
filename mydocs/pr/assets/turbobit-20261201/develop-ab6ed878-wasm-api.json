@@ -1,0 +1,18 @@
+{
+  "9679": {
+    "pass": false,
+    "message": "Error: cleared HML metadata {\"expected\":null,\"actual\":{\"encoding\":\"utf-8\",\"format\":\"hml\",\"hmlSavable\":false,\"hwpmlVersion\":\"2.91\",\"resourceCount\":0,\"saveBlockers\":[{\"code\":\"HML_SOURCE_REQUIRED\",\"message\":\"HML 원본 문서만 HML로 저장할 수 있습니다\",\"preserved\":false,\"xmlPath\":\"/HWPML\"}],\"warnings\":[{\"code\":\"UnsupportedElement\",\"message\":\"지원하지 않는 HML 요소를 건너뛰었습니다: COMPATIBLEDOCUMENT\",\"preserved\":true,\"xmlPath\":\"/HWPML/HEAD/COMPATIBLEDOCUMENT\"},{\"code\":\"UnsupportedElement\",\"message\":\"지원하지 않는 HML 요소를 건너뛰었습니다: SCRIPTCODE\",\"preserved\":true,\"xmlPath\":\"/HWPML/TAIL/SCRIPTCODE\"}]}}"
+  },
+  "9683": {
+    "pass": false,
+    "message": "Error: targetCol, {\"expected\":true,\"actual\":false}"
+  },
+  "9686": {
+    "pass": false,
+    "message": "필드 오류: 개체·다단락 필드·HWP3 문단의 링크 편집은 아직 지원하지 않습니다"
+  },
+  "9688": {
+    "pass": false,
+    "message": "렌더링 오류: 바이너리 데이터 4 범위 초과"
+  }
+}

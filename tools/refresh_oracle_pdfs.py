@@ -33,7 +33,9 @@ TOOLS_DIR = pathlib.Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from oracle_public.audit_print_pairs import DRIVER_2024, DRIVER_FIELDS, digest, print_details
+from oracle_public.audit_print_pairs import (DRIVER_2020, DRIVER_FIELDS, digest,
+                                            needs_driver_evidence, print_details)
+from oracle_public.print_job_state import PrintJob
 from oracle_pdf_selection import (
     canonical_filename,
     canonical_pdf_path,
@@ -119,6 +121,8 @@ def source_metadata(rhwp, source):
         data = json.loads(result.stdout)
     except json.JSONDecodeError as exc:
         raise RuntimeError('%s: rhwp info JSON 해석 실패: %s' % (source, exc)) from exc
+    if not isinstance(data, dict) or not isinstance(data.get('lastSavedWith') or {}, dict):
+        raise RuntimeError('%s: 저장 제품 정보를 판독할 수 없다' % source)
     product = (data.get('lastSavedWith') or {}).get('product')
     return product, engine_for_product(product)
 
@@ -204,8 +208,10 @@ def make_print_receipt(source, snapshot, destination, produced, job_id, engine, 
             or type(download.get('size')) is not int
             or download['size'] != produced.stat().st_size or download.get('sha256') != pdf_sha):
         raise RuntimeError('다운로드 기록과 실제 PDF가 일치하지 않는다')
-    if result.get('pdf_output_mode') == DRIVER_2024:
-        server = download.get('server')
+    server = download.get('server')
+    current_download = (result.get('pdf_output_mode') == DRIVER_2020 and isinstance(server, dict)
+                        and 'input_preprocess' in server and 'preprocess' not in server)
+    if needs_driver_evidence(result, current_download):
         if not isinstance(server, dict):
             raise RuntimeError('다운로드 응답에 서버의 Print 기록이 없다')
         fields = (*DRIVER_FIELDS, 'bytes', 'preprocess')
@@ -240,25 +246,49 @@ def convert_one(args, source, engine, destination, logger, env_file, lane):
         started = time.monotonic()
         # The bundled client sends only this option to start_conversion.
         request_options = {'timeout_seconds': args.timeout_seconds}
-        start_response = run_mcp(
-            mcp_command(args, env_file, 'start', [
-                '--input', str(submitted),
-                '--target', 'pdf',
-                '--engine', engine,
-                '--output-filename', output_name,
-                '--timeout-seconds', str(request_options['timeout_seconds']),
-            ]),
-            'MCP start lane=%s' % lane,
-            logger,
-        )
-        job_id = nested_value(start_response, 'job_id')
-        if not isinstance(job_id, str) or not job_id:
-            raise RuntimeError('%s: MCP start 응답에 job_id가 없다' % source)
-        logger.emit('INFO', 'MCP job 생성: job_id=%s' % job_id)
+        job = None
+        job_id = None
+        if getattr(args, 'job_state_dir', None) is not None:
+            source_sha = digest(submitted)
+            if source_sha != args.approved_source_sha256:
+                raise RuntimeError('승인된 원본 SHA-256과 전송할 바이트가 다릅니다.')
+            _, snapshot_engine = source_metadata(args.rhwp, str(submitted))
+            if engine != args.print_engine or snapshot_engine != args.print_engine:
+                raise RuntimeError('저장 제품에 맞는 엔진과 승인된 인쇄 프로필이 다릅니다.')
+            root = pathlib.Path.cwd()
+            job = PrintJob(args.job_state_dir, pathlib.Path(source).resolve().relative_to(root).as_posix(),
+                           source_sha, engine, destination.resolve().relative_to(root).as_posix(),
+                           args.server_url[0], args.timeout_seconds)
+            job_id, receipt_sha, pdf_sha = job.reserve()
+            request_options['timeout_seconds'] = job.timeout
+            if receipt_sha:
+                receipt_path = args.receipt_dir / (receipt_sha + '.json')
+                if (receipt_path.is_file() and digest(receipt_path) == receipt_sha and destination.is_file()
+                        and digest(destination) == pdf_sha):
+                    logger.emit('INFO', '검증된 기존 인쇄 작업 유지: job_id=%s' % job_id)
+                    return
+        if job_id is None:
+            start_response = run_mcp(
+                mcp_command(args, env_file, 'start', [
+                    '--input', str(submitted),
+                    '--target', 'pdf',
+                    '--engine', engine,
+                    '--output-filename', output_name,
+                    '--timeout-seconds', str(request_options['timeout_seconds']),
+                ]),
+                'MCP start lane=%s' % lane,
+                logger,
+            )
+            job_id = nested_value(start_response, 'job_id')
+            if not isinstance(job_id, str) or not job_id:
+                raise RuntimeError('%s: MCP start 응답에 job_id가 없다' % source)
+            if job is not None:
+                job.submitted(job_id)
+            logger.emit('INFO', 'MCP job 생성: job_id=%s' % job_id)
 
         deadline = started + args.timeout_seconds + args.status_interval_seconds
         terminal_success = {'success', 'succeeded'}
-        terminal_failure = {'failed', 'failure', 'cancelled', 'canceled', 'terminated'}
+        terminal_failure = {'failed', 'failure', 'expired', 'cancelled', 'canceled', 'terminated'}
         while True:
             for attempt in range(1, args.status_retry_count + 1):
                 try:
@@ -275,6 +305,8 @@ def convert_one(args, source, engine, destination, logger, env_file, lane):
                     logger.emit('WARN', 'MCP status 재시도: lane=%s job_id=%s attempt=%d/%d delay=%ss reason=%s' %
                                 (lane, job_id, attempt, args.status_retry_count, delay, exc))
                     time.sleep(delay)
+            if job is not None and status_response.get('job_id') != job_id:
+                raise RuntimeError('상태 응답과 저장된 작업 ID가 일치하지 않습니다.')
             status = nested_value(status_response, 'status')
             terminal = nested_value(status_response, 'terminal')
             elapsed = time.monotonic() - started
@@ -285,8 +317,12 @@ def convert_one(args, source, engine, destination, logger, env_file, lane):
             remote_error = nested_value(status_response, 'error')
             if (isinstance(remote_error, str)
                     and remote_error.startswith('input preflight rejected the document:')):
+                if job is not None:
+                    job.failed('input_preflight_rejected')
                 raise DocumentPreflightRejected('%s: %s' % (source, remote_error))
             if status in terminal_failure or terminal is True:
+                if job is not None:
+                    job.failed(str(status) if status in terminal_failure else 'unsuccessful_terminal')
                 raise RuntimeError('%s: MCP job %s 비성공 종료 (status=%s, terminal=%s, %.1fs)' %
                                    (source, job_id, status, terminal, elapsed))
             if time.monotonic() >= deadline:
@@ -321,6 +357,8 @@ def convert_one(args, source, engine, destination, logger, env_file, lane):
             os.replace(staged_pdf, destination)
             if args.receipt_dir is not None:
                 os.replace(staged_receipt, receipt_path)
+                if job is not None:
+                    job.completed(receipt_path.stem, digest(produced))
                 logger.emit('INFO', 'Print 영수증: %s' % receipt_path)
         logger.emit('INFO', 'MCP 성공: source=%s output=%s bytes=%d elapsed=%.1fs job_id=%s' %
                     (source, destination, destination.stat().st_size,
@@ -454,9 +492,18 @@ def main():
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--receipt-dir', type=pathlib.Path,
                         help='실제 Print 조건·입출력 바이트를 확인한 성공 job별 감사 JSON을 저장할 디렉터리')
+    parser.add_argument('--job-state-dir', type=pathlib.Path, help='같은 승인 원본 작업을 재개할 비공개 영구 디렉터리')
+    parser.add_argument('--print-engine', choices=['2020', '2024'], help='해당 원본에 승인된 인쇄 프로필')
+    parser.add_argument('--approved-source-sha256', help='이 작업에 전송이 승인된 단일 원본의 정확한 SHA-256')
     parser.add_argument('--log-file', help='시각·상세 MCP 로그 파일(환경 파일의 내용은 기록하지 않음)')
     args = parser.parse_args()
 
+    if args.job_state_dir is not None or args.approved_source_sha256 or args.print_engine:
+        if (args.job_state_dir is None or not re.fullmatch(r'[0-9a-f]{64}', args.approved_source_sha256 or '')
+                or len(args.source) != 1 or len(args.server_url) != 1 or args.endpoint_env_file
+                or not args.print_engine or args.receipt_dir is None or args.migrate_success_log):
+            parser.error('재개에는 --job-state-dir, --approved-source-sha256, --source 하나, '
+                         '--server-url 하나, --print-engine 및 --receipt-dir이 필요합니다.')
     logger = RunLogger(args.log_file)
     try:
         if args.migrate_success_log:
@@ -474,10 +521,13 @@ def main():
         inspection_failures = []
         skipped_existing = 0
         for source in selected:
+            if args.job_state_dir is not None and (not pathlib.Path(source).is_file() or pathlib.Path(source).is_symlink()):
+                inspection_failures.append('%s: 승인 경로에 일반 파일이 없다' % source)
+                continue
             if not pathlib.Path(source).is_file():
                 logger.emit('WARN', '제외(원본 없음): %s' % source)
                 continue
-            if not args.refresh_existing:
+            if not args.refresh_existing and args.job_state_dir is None:
                 existing = existing_canonical_pdfs(source)
                 if len(existing) == 1:
                     engine, destination = existing[0]
@@ -495,7 +545,7 @@ def main():
                 logger.emit('ERROR', '제외(rhwp info 실패): %s' % exc)
                 continue
             destination = pathlib.Path(canonical_pdf_path(source, engine))
-            if destination.exists() and not args.refresh_existing:
+            if destination.exists() and not args.refresh_existing and args.job_state_dir is None:
                 skipped_existing += 1
                 logger.emit('INFO', '유지(기존 PDF): source=%s output=%s product=%s engine=%s' %
                             (source, destination, product or 'null', engine))
@@ -530,6 +580,8 @@ def main():
                         try:
                             convert_one(args, source, engine, destination, logger, env_file, lane)
                         except DocumentPreflightRejected as exc:
+                            if args.job_state_dir is not None:
+                                lane_failures.append(str(exc))
                             logger.emit('WARN', '제외(MCP input preflight): lane=%s %s' % (lane, exc))
                             continue
                         except Exception as exc:

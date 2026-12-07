@@ -39,11 +39,17 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
             path = f"scripts/tests/{name}.test.mjs"
             self.assertIn(path, self.adapter)
             self.assertTrue((ROOT / path).is_file())
-        for name in ("test_postmerge_duration_workflow", "test_trusted_postmerge_ci_reuse_workflow"):
+        for name in (
+            "test_postmerge_duration_workflow", "test_trusted_postmerge_ci_reuse_workflow",
+            "test_cancel_stale_pr_runs_workflow",
+        ):
             self.assertIn(f"scripts.tests.{name}", self.adapter)
 
     def test_each_metadata_workflow_requires_exact_adapter_evidence(self):
-        for name in ("issue-form-labels", "refresh-nextest-duration", "trusted-postmerge-ci-reuse", "release-operations-contracts"):
+        for name in (
+            "issue-form-labels", "refresh-nextest-duration", "trusted-postmerge-ci-reuse",
+            "release-operations-contracts", "cancel-stale-pr-runs",
+        ):
             entry = self.policy[f".github/workflows/{name}.yml"]
             self.assertEqual(entry["evidencePath"], CALLER)
             self.assertEqual(entry["executionMode"], "contracts-only")
@@ -52,6 +58,30 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
             self.assertEqual(entry["allowedActors"], ["edwardkim"])
             self.assertIn("permissions", entry["sensitiveSurfaces"])
         self.assertEqual(self.policy[ADAPTER]["executionMode"], "contracts-only")
+
+    def test_print_receipt_evidence_requires_real_devel_only_job(self):
+        path = ".github/workflows/print-receipt-index.yml"
+        workflow = (ROOT / path).read_text()
+        self.assertIn("on:\n  workflow_call:\n  pull_request:\n    branches: [devel]\n", workflow)
+        job_name = "Check registered Print receipts"
+        self.assertIn(f"name: {job_name}", workflow)
+        self.assertIn("python3 -m unittest tools/oracle_public/tests/test_print_receipt_index.py", workflow)
+
+        ci = (ROOT / CALLER).read_text()
+        block = re.search(r"(?ms)^  print-receipt-index:\n.*?(?=^  [\w-]+:\n|\Z)", ci)
+        self.assertIsNotNone(block)
+        caller = block.group()
+        self.assertIn(f"uses: ./{path}", caller)
+        self.assertIn("github.event_name == 'workflow_dispatch'\n      && github.ref == 'refs/heads/devel'", caller)
+        self.assertIn("needs.preflight.result == 'success'", caller)
+        self.assertIn("contents: read", caller)
+        self.assertNotRegex(caller, r"(?m)^\s+[a-z-]+: write$")
+
+        entry = self.policy[path]
+        self.assertEqual(entry["evidencePath"], CALLER)
+        self.assertEqual(entry["executionMode"], "direct")
+        self.assertEqual(entry["allowedEvents"], ["workflow_dispatch"])
+        self.assertEqual(entry["requiredJobs"], ["CI preflight", "Build & Test", f"print-receipt-index / {job_name}"])
 
     def test_registered_ci_dispatch_calls_same_commit_adapter_without_secrets(self):
         ci = (ROOT / CALLER).read_text()
@@ -70,7 +100,10 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
         candidate = "b" * 40
         entries = []
         runs = []
-        for name in ("issue-form-labels", "refresh-nextest-duration", "trusted-postmerge-ci-reuse", "release-operations-contracts"):
+        for name in (
+            "issue-form-labels", "refresh-nextest-duration", "trusted-postmerge-ci-reuse",
+            "release-operations-contracts", "cancel-stale-pr-runs",
+        ):
             path = f".github/workflows/{name}.yml"
             digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
             entries.append({"path": path, "classification": "executable", "after": {"sha256": digest}, **self.policy[path]})
@@ -112,5 +145,13 @@ class ReleaseOperationsPromotionTests(unittest.TestCase):
                 job = expected[2 + "abcde".index(a)].split(" / ")[0]
                 block = re.search(rf"(?ms)^  {job}:\n.*?(?=^  [\w-]+:\n|\Z)", ci)
                 self.assertIsNotNone(block)
-                self.assertIn(f"uses: ./.github/workflows/{name}.yml", block.group())
-                self.assertIn(f"archive_label: {a}", block.group())
+                job_definition = block.group()
+                if name == "run-nextest-archives" and a == "a":
+                    self.assertIn("needs: [preflight, build-test-archive-a]", job_definition)
+                    self.assertIn("needs.build-test-archive-a.outputs.lib_expected", job_definition)
+                    self.assertIn("needs.build-test-archive-a.outputs.lib_executed", job_definition)
+                    self.assertIn('"$EXPECTED" == "$EXECUTED"', job_definition)
+                    self.assertIn("name: shard-count-a-1", job_definition)
+                    continue
+                self.assertIn(f"uses: ./.github/workflows/{name}.yml", job_definition)
+                self.assertIn(f"archive_label: {a}", job_definition)

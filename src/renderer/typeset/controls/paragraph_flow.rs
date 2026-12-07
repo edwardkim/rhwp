@@ -132,7 +132,9 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             para,
             next_para,
             table,
+            st.body_top(),
             st.base_available_height(),
+            st.page_height(),
             engine.dpi,
         )
         .map(|(band_bottom, advance)| (para_idx, ci, band_bottom, advance))
@@ -405,6 +407,46 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             st.available_height() - height_before,
             engine.dpi,
         );
+    let rowbreak_stacks = controls::order::rowbreak_float_stacks_in_storage_order(
+        para,
+        controls::order::RowbreakStackInput {
+            para_index: para_idx,
+            measured: measured_tables,
+            column_height: st.base_available_height(),
+            remaining: st.available_height() - height_before,
+            dpi: engine.dpi,
+        },
+        |table, measured, budget| {
+            let (_, block_end, _) = measured.row_block_for(0);
+            if block_end != 1
+                || !measured.is_row_splittable(0)
+                || (measured.repeat_header && measured.has_header_cells)
+            {
+                return false;
+            }
+            let layout_engine = crate::renderer::layout::LayoutEngine::new(engine.dpi);
+            engine.prime_section_cell_context(&layout_engine);
+            layout_engine.set_layout_profile(st.profile);
+            layout_engine.prime_column_layout_env(&st.layout);
+            layout_engine.set_render_normalization_overlay(std::sync::Arc::clone(
+                &engine.render_normalization,
+            ));
+            let (cut, _) =
+                layout_engine.advance_row_cut_for_physical_band(table, 0, &[], budget, styles);
+            cut.end_cut.iter().any(|&units| units > 0)
+                && layout_engine.row_content_fits_page_rest(
+                    cut.consumed_height + measured.max_padding_for_row(0),
+                    budget,
+                )
+                && (cut.fully_consumed
+                    || super::super::row_split_meets_min_top_keep(
+                        cut.consumed_height,
+                        cut.consumed_height,
+                        false,
+                    ))
+        },
+        storage,
+    )?;
     let controls::order::ControlPlacementOrder {
         ctrl_order,
         first_placed_table,
@@ -415,6 +457,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         engine.tac_flow_query(),
         st.base_available_height(),
         preserve_split_pair_order,
+        &rowbreak_stacks,
         storage,
     )?;
 
@@ -474,6 +517,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                                 measured_tables,
                                 styles,
                                 composed,
+                                para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
                                 next_para,
                                 is_column_top,
                                 storage,

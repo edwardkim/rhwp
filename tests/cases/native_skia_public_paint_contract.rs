@@ -1,4 +1,6 @@
 //! 관계형·고정형: 공개 Native raster 경로의 기존 단위 검사를 integration 경로로 이관한다.
+//! 주석 갱신: 2026-12-03 01:03 +0900. 직전 파일 변경 dc5f347ae87f (2026-11-19T03:00:33+09:00).
+//! 한컴 바탕 HWP의 일반 한글·영문에 대해 글꼴 관측 설정 양쪽의 전체 쪽 RGBA를 대조한다.
 //! 주석 갱신: 2026-11-07 13:59 +0900. 직전 파일 변경 1ab72b32062a5d694d1ad4e981434eaed365e731
 //! (2026-11-05T13:04:12+09:00). 원 기호의 합성 paint 반례를 같은 공개 raster 경로에 추가한다.
 //! 주석 갱신: 2026-11-05 11:40 (+0900). 직전 파일 변경 6097253468 (2026-10-24 15:11:35 +0900).
@@ -28,6 +30,83 @@ fn assert_channel(pixel: image::Rgba<u8>, channel: usize, min: u8, max: u8) {
 }
 fn count_ink(image: &image::RgbaImage) -> usize {
     image.pixels().filter(|p| p[3] > 0).count()
+}
+
+#[test]
+fn hwpx_flat_path_arc_draws_alongside_a_regular_arc() {
+    // This one-page fixture uses saved/blank_hwpx.hwpx with two hp:arc objects.
+    // At 96 dpi the flat red arc runs from (96, 96) to (192, 96).
+    let document = rhwp::document_core::DocumentCore::from_bytes(include_bytes!(
+        "../fixtures/native_skia_paths/collapsed-arc.hwpx"
+    ))
+    .unwrap();
+    let image = decode_rgba(&document.render_page_png_native(0).unwrap());
+    let red = image.get_pixel(144, 96).0;
+    assert!(red[0] > 220 && red[1] < 30 && red[2] < 30, "{red:?}");
+    assert!(image
+        .pixels()
+        .any(|pixel| pixel[2] > 220 && pixel[0] < 30 && pixel[1] < 30));
+}
+
+fn stroked_path_pixels(commands: Vec<PathCommand>) -> Vec<u8> {
+    let bounds = BoundingBox::new(0.0, 0.0, 64.0, 64.0);
+    let path = PathNode::new(
+        commands,
+        ShapeStyle {
+            stroke_color: Some(0),
+            stroke_width: 2.0,
+            ..Default::default()
+        },
+        None,
+    );
+    let tree = PageLayerTree::new(
+        bounds.width,
+        bounds.height,
+        LayerNode::leaf(bounds, None, vec![PaintOp::path(bounds, path)]),
+    );
+    SkiaLayerRenderer::new()
+        .render_pixels_with_options(&tree, RasterRenderOptions::default())
+        .unwrap()
+        .bytes
+}
+
+#[test]
+fn degenerate_path_arc_preserves_the_line_and_following_arc_origin() {
+    use PathCommand::{ArcTo, LineTo, MoveTo};
+
+    let start = MoveTo(8.0, 12.0);
+    let tail = ArcTo(12.0, 12.0, 0.0, false, true, 44.0, 24.0);
+    let expected = stroked_path_pixels(vec![start, LineTo(32.0, 12.0), tail]);
+    assert!(expected.chunks_exact(4).any(|pixel| pixel[3] > 0));
+    for (rx, ry) in [(0.0, 8.0), (8.0, 0.0), (1e-8, 8.0)] {
+        let actual = stroked_path_pixels(vec![
+            start,
+            ArcTo(rx, ry, 0.0, false, true, 32.0, 12.0),
+            tail,
+        ]);
+        assert!(actual == expected, "arc radii ({rx}, {ry})");
+    }
+}
+
+#[test]
+fn path_arc_after_close_starts_at_the_latest_move() {
+    use PathCommand::{ArcTo, ClosePath, LineTo, MoveTo};
+
+    // A second contour ensures that ClosePath returns to its own start.
+    let outline = vec![
+        MoveTo(4.0, 4.0),
+        LineTo(8.0, 4.0),
+        MoveTo(16.0, 32.0),
+        LineTo(16.0, 44.0),
+        LineTo(24.0, 44.0),
+        ClosePath,
+    ];
+    let arc = ArcTo(12.0, 12.0, 0.0, false, true, 40.0, 32.0);
+    let mut explicit = outline.clone();
+    explicit.extend([MoveTo(16.0, 32.0), arc]);
+    let mut implicit = outline;
+    implicit.push(arc);
+    assert!(stroked_path_pixels(implicit) == stroked_path_pixels(explicit));
 }
 
 #[test]
@@ -328,6 +407,70 @@ fn text_glyph_fit_uses_layout_advance_without_distribution_spacing() {
 }
 
 #[test]
+fn lao_vowel_and_tone_stay_attached_to_the_tall_base_in_hwpx() {
+    let document = rhwp::DocumentCore::from_bytes(include_bytes!(
+        "../fixtures/native_lao_marks/stacked-marks.hwpx"
+    ))
+    .unwrap();
+    assert_eq!(document.page_count(), 1);
+    let face =
+        include_bytes!("../../vendor/rhwp-pdf-import-backend/src/fonts/assets/DejaVuSans.ttf");
+    let renderer = SkiaLayerRenderer::new()
+        .try_with_font_data(&[face.to_vec()])
+        .unwrap();
+    let page = document.build_page_layer_tree(0).unwrap();
+    let output = renderer
+        .render_raster_with_options(&page, Default::default())
+        .unwrap();
+    let image = decode_rgba(&output.bytes);
+
+    // 관계형 검사. 같은 DejaVu Sans로 그린 자음·모음·성조를 비교한다.
+    // 기준은 이 fixture의 잉크이며 한컴 Print 일치율이나 페이지 절대 좌표를 고정하지 않는다.
+    let ink_pixels = |channel: usize| {
+        image.enumerate_pixels().filter(move |&(_, _, pixel)| {
+            let rgb = &pixel.0[..3];
+            pixel[3] > 128
+                && (0..3).all(|i| i == channel || rgb[channel].saturating_sub(rgb[i]) > 65)
+        })
+    };
+    let ink_extent = |channel: usize| {
+        let (mut top, mut bottom, mut right) = (u32::MAX, 0, 0);
+        for (x, y, _) in ink_pixels(channel) {
+            top = top.min(y);
+            bottom = bottom.max(y);
+            right = right.max(x);
+        }
+        assert!(top < bottom, "missing fixture ink in channel {channel}");
+        (right, top, bottom)
+    };
+    let (_, base_top, base_bottom) = ink_extent(0);
+    let base_height = base_bottom - base_top;
+    let vowel = ink_extent(1);
+    let toned = ink_extent(2);
+    assert!(
+        toned.0 <= vowel.0 + 1,
+        "adding a tone moved the right edge from {} to {}",
+        vowel.0,
+        toned.0
+    );
+    for (channel, (right, top, bottom)) in [(1, vowel), (2, toned)] {
+        let height = bottom - top;
+        assert!(
+            height >= base_height + 14,
+            "base {base_height}, marked {height}"
+        );
+        // 음절 셰이핑은 자음 자체의 위치도 바꿀 수 있다. 해당 음절의 아래쪽
+        // 자음 몸통을 기준으로 결합 부호가 오른쪽으로 이탈하는지 검사한다.
+        let stem_right = ink_pixels(channel)
+            .filter(|&(_, y, _)| y >= bottom - base_height / 2)
+            .map(|(x, _, _)| x)
+            .max()
+            .expect("missing consonant ink");
+        assert!(right <= stem_right + 1, "stem {stem_right}, marked {right}");
+    }
+}
+
+#[test]
 fn renders_arc_path_segments_as_ink() {
     let path = PathNode::new(
         vec![
@@ -388,4 +531,127 @@ fn renders_raw_svg_fragment_as_colored_ink() {
         green_ink > 100,
         "raw SVG fragment should render as green ink"
     );
+}
+
+#[test]
+fn plain_hwp_pixels_match_the_observed_font_lookup_path() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let input = std::fs::read(root.join("samples/re-font-batang-hancom.hwp")).unwrap();
+    let document = rhwp::DocumentCore::from_bytes(&input).unwrap();
+    let font = std::fs::read(root.join("ttfs/opensource/NotoSansKR-Regular.ttf")).unwrap();
+    let renderer = |observe| {
+        SkiaLayerRenderer::new()
+            .try_with_font_data(std::slice::from_ref(&font))
+            .unwrap()
+            .with_font_fallback_reporting(observe)
+    };
+    let fast = renderer(false);
+    let observed = renderer(true);
+    assert!(document.page_count() > 0);
+    for page in 0..document.page_count() {
+        let tree = document.build_page_layer_tree(page).unwrap();
+        let render = |renderer: &SkiaLayerRenderer| {
+            renderer
+                .render_pixels_with_options(&tree, Default::default())
+                .unwrap()
+        };
+        let pixels = render(&fast);
+        let reference = render(&observed);
+        assert_eq!(
+            (pixels.width, pixels.height),
+            (reference.width, reference.height)
+        );
+        assert!(pixels
+            .bytes
+            .chunks_exact(4)
+            .any(|rgba| rgba[3] != 0 && rgba[0] < 128));
+        assert!(pixels.bytes == reference.bytes, "page {}", page + 1);
+    }
+}
+
+#[test]
+fn tibetan_and_myanmar_stacks_match_the_supplied_font_in_hwpx() {
+    // The green consonant stack and blue stack with vowel use the natural
+    // 64 px RAQM/FreeType ink extents of the original fonts. The red unmarked
+    // base retains its previous HWPX layout advance and nominal rendering.
+    for (script, file, font, expected) in [
+        (
+            "Tibetan",
+            include_bytes!("../fixtures/native_stacked_scripts/tibetan.hwpx").as_slice(),
+            include_bytes!("../fixtures/native_stacked_scripts/tibetan.ttf").as_slice(),
+            [(31, 74), (39, 54), (39, 78)],
+        ),
+        (
+            "Myanmar",
+            include_bytes!("../fixtures/native_stacked_scripts/myanmar.hwpx").as_slice(),
+            include_bytes!("../fixtures/native_stacked_scripts/myanmar.ttf").as_slice(),
+            [(31, 36), (64, 64), (105, 64)],
+        ),
+    ] {
+        let core = rhwp::DocumentCore::from_bytes(file).unwrap();
+        assert_eq!(core.page_count(), 1);
+        let page = core.build_page_layer_tree(0).unwrap();
+        let output = SkiaLayerRenderer::new()
+            .try_with_font_data(&[font.to_vec()])
+            .unwrap()
+            .render_raster_with_options(&page, Default::default())
+            .unwrap();
+        let image = decode_rgba(&output.bytes);
+        for (channel, (width, height)) in expected.into_iter().enumerate() {
+            let mut left = u32::MAX;
+            let mut top = u32::MAX;
+            let mut right = 0;
+            let mut bottom = 0;
+            for (x, y, pixel) in image.enumerate_pixels() {
+                if pixel[3] > 128
+                    && (0..3).all(|i| i == channel || pixel[channel].saturating_sub(pixel[i]) > 65)
+                {
+                    left = left.min(x);
+                    right = right.max(x);
+                    top = top.min(y);
+                    bottom = bottom.max(y);
+                }
+            }
+            assert!(left < right && top < bottom, "{script} ink {channel}");
+            let actual = (right - left + 1, bottom - top + 1);
+            assert!(
+                actual.0.abs_diff(width) <= 2 && actual.1.abs_diff(height) <= 2,
+                "{script} run {channel}: {actual:?} vs ({width}, {height})"
+            );
+        }
+    }
+}
+
+#[test]
+fn tibetan_section_opening_line_keeps_the_saved_baseline_inside_its_box() {
+    use rhwp::renderer::hwpunit_to_px;
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType, TextLineNode};
+
+    fn section_opening_line(node: &RenderNode) -> Option<&TextLineNode> {
+        match &node.node_type {
+            RenderNodeType::TextLine(line)
+                if line.section_index == Some(0)
+                    && line.para_index == Some(0)
+                    && line.line_index == Some(0) =>
+            {
+                Some(line)
+            }
+            _ => node.children.iter().find_map(section_opening_line),
+        }
+    }
+
+    // 관계형: 같은 저장 줄의 기준선과 출력 줄을 비교한다.
+    // 한컴 2024 Print 1쪽에서 Native·fresh WASM 모두 raw 100.00%를 확인했다.
+    let fixture = include_bytes!("../../samples/issue8701/tibetan-stacked-resaved-2024.hwpx");
+    let source = rhwp::parser::parse_document(fixture).unwrap();
+    let saved = &source.sections[0].paragraphs[0].line_segs[0];
+    assert!(saved.text_height < saved.baseline_distance);
+    assert!(saved.baseline_distance <= saved.line_height);
+
+    let mut core = rhwp::DocumentCore::from_bytes(fixture).unwrap();
+    core.set_hangul2024_compat(true);
+    let tree = core.build_page_render_tree(0).unwrap();
+    let line = section_opening_line(&tree.root).expect("구역의 첫 저장 줄");
+    let stored_baseline = hwpunit_to_px(saved.baseline_distance, 96.0);
+    assert!((line.baseline - stored_baseline).abs() <= f64::EPSILON);
 }

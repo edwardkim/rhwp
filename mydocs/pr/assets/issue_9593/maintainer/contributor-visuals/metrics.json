@@ -1,0 +1,142 @@
+{
+  "producer": "06657984e1533076787c7e08cc0c08196f7a3d8b",
+  "backend": "native-skia",
+  "pages": [
+    {
+      "key": "hwp-multi-001",
+      "page": 1,
+      "native_sha256": "1ef9bbf2d0239eb3c45760291c2c121a50e86322b876227d7acfd6a85d7eca9a",
+      "hancom_png_sha256": "7656c4e7a161c1b7a816d23461b40e5edf96f50cc36385a8dbceb780b475dd92",
+      "pixel_match_percent": 91.29759,
+      "visual_accuracy_proxy_percent": 51.08861,
+      "silhouette_raw_match_percent": 99.99874,
+      "review": {
+        "path": "hwp-multi-001-p01-review.png",
+        "sha256": "141fb31c8d56e7a6e9ed19a7d8cb4206ab66803c4111b05d33699ec4cc282d9f"
+      },
+      "overlay": {
+        "path": "hwp-multi-001-p01-overlay.png",
+        "sha256": "8fbee848c7bdc57f0cba7cbcf2358029ed02efe59e4569a86a36bf27cead287b"
+      }
+    },
+    {
+      "key": "issue157",
+      "page": 2,
+      "native_sha256": "dbb29eddf5fba39f92768cb95465495843b11ff9b2d5f3747937565515562e63",
+      "hancom_png_sha256": "7a032c53a50fdc0449ef67148f0bb3b26533570e059543e690a7e67122dc332c",
+      "pixel_match_percent": 95.4431,
+      "visual_accuracy_proxy_percent": 39.69249,
+      "silhouette_raw_match_percent": 99.94355,
+      "review": {
+        "path": "issue157-p02-review.png",
+        "sha256": "4b316d96097c90eddf633c2445f1ff067af4f3df78f9084608c0508e93bc55d7"
+      },
+      "overlay": {
+        "path": "issue157-p02-overlay.png",
+        "sha256": "778a2eb6d775a815836781aa5038182a8053acd7751072df55c977162acf149f"
+      }
+    },
+    {
+      "key": "issue5701",
+      "page": 1,
+      "native_sha256": "3ae8de6b550146cb2cbc03ab40b9ed3fdf9e7e1000d0f0b9475725ec085a5c0f",
+      "hancom_png_sha256": "3ae03cf3e195bb56690421cd67ec531a9f78bb5e3452cfabb1e7df93e3fc3afd",
+      "pixel_match_percent": 94.82505,
+      "visual_accuracy_proxy_percent": 33.70816,
+      "silhouette_raw_match_percent": 97.75538,
+      "review": {
+        "path": "issue5701-p01-review.png",
+        "sha256": "1c72ec2d8368b4bc4e378c0164eaf0deb78f8310c4ac4e8b6bd217e71dce59f9"
+      },
+      "overlay": {
+        "path": "issue5701-p01-overlay.png",
+        "sha256": "19b9e4422cd46c37256613ceb52a29cd1a9524a0b37dfec75e4d4a71ca0bb0aa"
+      }
+    },
+    {
+      "key": "issue5701",
+      "page": 2,
+      "native_sha256": "95a3803179bd1bc60ec73aa1513d190af632f518ac5e504b724dae0108ca8e6a",
+      "hancom_png_sha256": "8da9d0c7ce167b17a5fcde54aea59811a7b8a87da0494cb471997a1e1012c9da",
+      "pixel_match_percent": 97.32654,
+      "visual_accuracy_proxy_percent": 39.16941,
+      "silhouette_raw_match_percent": 99.94892,
+      "review": {
+        "path": "issue5701-p02-review.png",
+        "sha256": "1835a957a1aa006fb156ac23f6cfd75ff56eb076e5dad19e824851b565d8d1bd"
+      },
+      "overlay": {
+        "path": "issue5701-p02-overlay.png",
+        "sha256": "5d35f61e1e71f5f3a0f70c5f7feee3d2e9dbdaf0d2b259b3ac3065c78bf4118d"
+      }
+    },
+    {
+      "key": "issue6101",
+      "page": 5,
+      "native_sha256": "cee872d1f5bc108170cca0f0d56ed36b1af4d97c2f2191ff4f96bbf33cb8234d",
+      "hancom_png_sha256": "30517d5d73dc2ba8e2c3ee1cedd61f1300d6f10709413bc25eaaebf00ebb74db",
+      "pixel_match_percent": 95.55793,
+      "visual_accuracy_proxy_percent": 60.74808,
+      "silhouette_raw_match_percent": 100.0,
+      "review": {
+        "path": "issue6101-p05-review.png",
+        "sha256": "3cf291fd55545bff9f7b2397e197f0623a07ee3c05a340fecca4ef4b35e57347"
+      },
+      "overlay": {
+        "path": "issue6101-p05-overlay.png",
+        "sha256": "f5ec7b1f660886af145ea6fb00154ff3015e88e5eab307437ca058719a91fdf9"
+      }
+    },
+    {
+      "key": "issue9038",
+      "page": 4,
+      "native_sha256": "cc733cc9873ebac677551661eb5a5ad4e6df4f40721054aea485842f16787882",
+      "hancom_png_sha256": "2b837c96e59be1937c37a47c37d243a15686a7c3b96d298996f33bbc26bf0fdb",
+      "pixel_match_percent": 92.05056,
+      "visual_accuracy_proxy_percent": 42.57577,
+      "silhouette_raw_match_percent": 100.0,
+      "review": {
+        "path": "issue9038-p04-review.png",
+        "sha256": "e8b4a4816891c7ac410c497e5d334b81102f48b9f53baaf8ef93a5bc57a22654"
+      },
+      "overlay": {
+        "path": "issue9038-p04-overlay.png",
+        "sha256": "4160ee809e7b76431ef7a780df791375c352834ec39182dcbd8275ecf7bed0ce"
+      }
+    },
+    {
+      "key": "issue9038",
+      "page": 5,
+      "native_sha256": "b09fc481f2809557dae1b9b862d49565c0d1ec60c941647787fb4e5efb846970",
+      "hancom_png_sha256": "a3a719ab41dcf09409ffdfc7e68ddf71cc1c8446b262a9bcf7e8a1a331fd3e67",
+      "pixel_match_percent": 94.16996,
+      "visual_accuracy_proxy_percent": 46.52954,
+      "silhouette_raw_match_percent": 100.0,
+      "review": {
+        "path": "issue9038-p05-review.png",
+        "sha256": "c882a8e5b1ade3be3bb18840886dabb82b4baf1ee17720557b7e57e7bb224cfc"
+      },
+      "overlay": {
+        "path": "issue9038-p05-overlay.png",
+        "sha256": "5443beef757785db69a7ecdbbf864720347a6b9956f2c6267c7493569c009ea3"
+      }
+    },
+    {
+      "key": "pic-in-head-02",
+      "page": 4,
+      "native_sha256": "8fb2be7f2b7556d06ae4348fbf078aaa775a8411fe49b2c2b034bc6dc79c3d97",
+      "hancom_png_sha256": "8322ae9956a92778f621ca74a71edc639ebde46f0c69c208b639f8d8787e436b",
+      "pixel_match_percent": 93.29676,
+      "visual_accuracy_proxy_percent": 46.44648,
+      "silhouette_raw_match_percent": 99.9731,
+      "review": {
+        "path": "pic-in-head-02-p04-review.png",
+        "sha256": "0eb9f419544795c8ad0252695883e9f732e9f347ed920a8db1e5388b1505db76"
+      },
+      "overlay": {
+        "path": "pic-in-head-02-p04-overlay.png",
+        "sha256": "56fab9287ff3df00f97c34ebcd75d786eddb1efdbcc577a35bb83249032ad957"
+      }
+    }
+  ]
+}

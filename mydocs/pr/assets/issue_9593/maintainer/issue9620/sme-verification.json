@@ -1,0 +1,100 @@
+{
+  "production_head": "3d2fab59eb699821240b6989523c3b1af8a02598",
+  "dpi": 96,
+  "compat": "2022",
+  "cases": [
+    {
+      "case": "sme-insert",
+      "operation": "글자 삽입",
+      "source": "samples/issue9038/sme_announcement_split_table_successor.hwpx",
+      "source_sha256": "e0cb2372922ec5c89cc028e583b78a1e1d264385569f23cd0f2daf29a91f410b",
+      "printed_input_sha256": "de1269701cfd4e78277b3cb6d9f9c0f936f6e040b80a915af7ff7be399d2f48c",
+      "pdf": "pdf/issue-9620/sme-insert-2020.pdf",
+      "pdf_sha256": "a899262fdd94c680d08b18156a9fd817f27fd17462ba587d0e479b0b4b3cd78c",
+      "pages": 46,
+      "job_id": "ef480005-9372-4145-a0ff-d67d91bb4e7e",
+      "print": {
+        "hancom_version": "11.0.0.9172",
+        "engine": "2020",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0
+      },
+      "metrics": {
+        "native": {
+          "file": "tsv/sme-insert-native.tsv",
+          "minimum": "98.37",
+          "target_page": "100.00",
+          "below_98": {}
+        },
+        "wasm": {
+          "file": "tsv/sme-insert-wasm.tsv",
+          "minimum": "98.37",
+          "target_page": "100.00",
+          "below_98": {}
+        }
+      }
+    },
+    {
+      "case": "sme-single",
+      "operation": "한 문단 지우기",
+      "source": "samples/issue9038/sme_announcement_split_table_successor.hwpx",
+      "source_sha256": "e0cb2372922ec5c89cc028e583b78a1e1d264385569f23cd0f2daf29a91f410b",
+      "printed_input_sha256": "75e6faffd02d12cf66d0cf0219a19ecb048bb15f571a80cc62aeacd79b1c354f",
+      "pdf": "pdf/issue-9620/sme-single-2020.pdf",
+      "pdf_sha256": "4ddce90ec063979f371d404b1a7a5196c3bfb5c0cf61ce215e7e9af38b92e40c",
+      "pages": 46,
+      "job_id": "fb1733d1-7450-40cd-b835-0594e248addc",
+      "print": {
+        "hancom_version": "11.0.0.9172",
+        "engine": "2020",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0
+      },
+      "metrics": {
+        "native": {
+          "file": "tsv/sme-single-native.tsv",
+          "minimum": "98.37",
+          "target_page": "100.00",
+          "below_98": {}
+        },
+        "wasm": {
+          "file": "tsv/sme-single-wasm.tsv",
+          "minimum": "98.37",
+          "target_page": "100.00",
+          "below_98": {}
+        }
+      }
+    },
+    {
+      "case": "sme-multi",
+      "operation": "여러 문단 지우기",
+      "source": "samples/issue9038/sme_announcement_split_table_successor.hwpx",
+      "source_sha256": "e0cb2372922ec5c89cc028e583b78a1e1d264385569f23cd0f2daf29a91f410b",
+      "printed_input_sha256": "f8ab489591ca0848c9d3828111d45db8fb102d7962db71a47086e044cb5da693",
+      "pdf": "pdf/issue-9620/sme-multi-2020.pdf",
+      "pdf_sha256": "c263266e3427d5f3262590f1bd465927814ccacbd8f01ab612ac9dd7f3b5be17",
+      "pages": 46,
+      "job_id": "37677859-d6a9-40db-b7aa-acd6cb7b3600",
+      "print": {
+        "hancom_version": "11.0.0.9172",
+        "engine": "2020",
+        "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+        "pdf_print_method": 0
+      },
+      "metrics": {
+        "native": {
+          "file": "tsv/sme-multi-native.tsv",
+          "minimum": "98.37",
+          "target_page": "100.00",
+          "below_98": {}
+        },
+        "wasm": {
+          "file": "tsv/sme-multi-wasm.tsv",
+          "minimum": "98.37",
+          "target_page": "100.00",
+          "below_98": {}
+        }
+      }
+    }
+  ]
+}

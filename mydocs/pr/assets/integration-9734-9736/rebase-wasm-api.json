@@ -1,0 +1,60 @@
+{
+  "devel": {
+    "requests": 2,
+    "staleRejected": true,
+    "currentAccepted": true,
+    "locks": [
+      true,
+      true
+    ],
+    "visible": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ]
+  },
+  "candidate": {
+    "requests": 2,
+    "staleRejected": true,
+    "currentAccepted": true,
+    "locks": [
+      true,
+      true
+    ],
+    "visible": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ]
+  }
+}

@@ -1195,8 +1195,11 @@ pub struct OverlayCut {
     pub end_row_height: Option<f64>,
     /// 내용 컷 밖의 물리 띠까지 인증한 원본 프레임의 정렬 소유.
     pub owns_stored_frame: bool,
+    /// 글이 다 들어가 이 쪽에 통째로 남긴 넘친 행이 있으면, 표 위끝에서 본문 아래끝까지의 높이.
+    /// 행 컷 없이 표를 그리고 마지막 행 아래선을 이 높이로 자른다.
+    pub body_clip: Option<f64>,
 }
-crate::storage::clone_fields!(OverlayCut, {end_row, end_cut, end_row_height, owns_stored_frame});
+crate::storage::clone_fields!(OverlayCut, {end_row, end_cut, end_row_height, owns_stored_frame, body_clip});
 
 /// 한 행의 앞/뒤 조각은 동일한 셀 유닛 컷과 점유 높이를 소비한다.
 #[derive(Debug, Clone)]

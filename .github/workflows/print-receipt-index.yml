@@ -1,8 +1,9 @@
 name: Print receipt index
 
 on:
+  workflow_call:
   pull_request:
-    branches: [devel, main]
+    branches: [devel]
     paths:
       - '**/*.json'
       - 'tools/oracle_public/*.py'
@@ -14,6 +15,7 @@ permissions:
 
 jobs:
   verify:
+    name: Check registered Print receipts
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

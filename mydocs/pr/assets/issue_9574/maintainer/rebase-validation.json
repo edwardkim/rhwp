@@ -1,0 +1,139 @@
+{
+  "incoming_pr": 9626,
+  "heads": {
+    "old_base": "623fdeafe9986864a235f12deed7b4c52d908314",
+    "new_base": "ded4a8391fbf0cc1fdcb09df71e66f9bcc219c46",
+    "old_head": "9c8393b278eb03e348e40b1d54c8a542655c6eee",
+    "new_head": "a0151b049145e932e1465e1435a73c60dcb88c07"
+  },
+  "renderer_source_bytes_equal": true,
+  "added_oracle_references": [
+    {
+      "sample": "samples/issue4599/156714641_wrap_tail_min.hwpx",
+      "source_sha256": "5140fff9f15078ead1cde8b341dba07822542b0ed980254f6e09fc3c73d03df5",
+      "pdf": "pdf/issue4599/156714641_wrap_tail_min-2020.pdf",
+      "pdf_sha256": "d6fff0fcf4c1aa2d72b71f10f5996781e8fda077e3c608f4d4f52b3a647bd0b1",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_7543_review.md",
+      "rhwp_pages": {
+        "base": 1,
+        "maintainer": 1
+      }
+    },
+    {
+      "sample": "samples/issue5756/156732409_superscript_advance.hwp",
+      "source_sha256": "f354fdc246a0b334c34af1bd1916185a23eb7cc729c74e57407a7ea35f65b422",
+      "pdf": "pdf/issue7642-failed-regression-print-20261015/156732409_superscript_advance-2020.pdf",
+      "pdf_sha256": "4eeaa80029b57fbcd1cbea83236d84d8099a4c98c435096dbf0ddee0eb09f0ee",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "pdf/issue7642-failed-regression-print-20261015/superscript-print-provenance.json",
+      "rhwp_pages": {
+        "base": 3,
+        "maintainer": 3
+      }
+    }
+  ],
+  "replayed_commits": 30,
+  "protected_scope_identity": {
+    "document_count": 23,
+    "rendered_pages_per_backend": 2023,
+    "font_program_count": 331,
+    "baseline_sha256": "75fac927f700b2799fdb6d1f2c47715978771f97a08700ac9b80c58a0a05813a",
+    "builds": {
+      "native_sha256": "ecd5781068ae01277e2d9643f2da5e402ade6e3c6b1377e95162f53c713f9041",
+      "wasm_sha256": "96315996bca7707db1e0294917797d39f3bee3a1de82c00ef0ec1fd4b42f5777"
+    },
+    "verified_same_input_reference_renderer_scorer_and_font_bytes": true
+  },
+  "rerender": {
+    "native": {
+      "issue9574": {
+        "pages": 4,
+        "min_raw": "99.65",
+        "png_sha256_all_equal": true
+      },
+      "issue9618": {
+        "pages": 4,
+        "min_raw": "98.12",
+        "png_sha256_all_equal": true
+      },
+      "issue8715": {
+        "pages": 8,
+        "min_raw": "99.88",
+        "png_sha256_all_equal": true
+      },
+      "tac-decorations": {
+        "pages": 1,
+        "min_raw": "100.00",
+        "png_sha256_all_equal": true
+      },
+      "nested-affine-group": {
+        "pages": 1,
+        "min_raw": "100.00",
+        "png_sha256_all_equal": true
+      },
+      "myeonjeok": {
+        "pages": 10,
+        "min_raw": "99.93",
+        "png_sha256_all_equal": true
+      },
+      "restricted_original_comparison": {
+        "pages": 3,
+        "png_sha256_all_equal": true
+      }
+    },
+    "wasm": {
+      "issue9574": {
+        "pages": 4,
+        "min_raw": "99.70",
+        "png_sha256_all_equal": true
+      },
+      "issue9618": {
+        "pages": 4,
+        "min_raw": "98.36",
+        "png_sha256_all_equal": true
+      },
+      "issue8715": {
+        "pages": 8,
+        "min_raw": "99.87",
+        "png_sha256_all_equal": true
+      },
+      "tac-decorations": {
+        "pages": 1,
+        "min_raw": "100.00",
+        "png_sha256_all_equal": true
+      },
+      "nested-affine-group": {
+        "pages": 1,
+        "min_raw": "100.00",
+        "png_sha256_all_equal": true
+      },
+      "myeonjeok": {
+        "pages": 10,
+        "min_raw": "100.00",
+        "png_sha256_all_equal": true
+      },
+      "restricted_original_comparison": {
+        "pages": 3,
+        "png_sha256_all_equal": true
+      }
+    }
+  },
+  "print_audit": {
+    "indexed_files": 10,
+    "receipt_index_rows": 197,
+    "verified_pairs": 50,
+    "verified_pdf_pages": 128,
+    "registered_references": 111
+  },
+  "post_rebase_tests": {
+    "collected_integration_targets": 48,
+    "print_receipt_python": 138,
+    "oracle_pdf_selection_python": 18,
+    "oracle_rust": 17,
+    "oracle_rust_binary_sha256": "c2aeee87b460165fba5fe7ec8fcdeadf51640dc5e6a0173f3f24d57ec9308665",
+    "rustfmt": "passed"
+  }
+}

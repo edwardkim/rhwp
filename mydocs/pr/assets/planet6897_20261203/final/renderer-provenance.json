@@ -1,0 +1,37 @@
+{
+  "producer_head": "4f8a17b1542c8da076ff2c946801a2f13d58c704",
+  "base": "6b53da2bb3cf25bc63fd35e80d4ec51304721f23",
+  "rebased_head": "f8ade2c5345f44a34dbc46bf0ac9817e3c42c9dd",
+  "render_source_tree": "f2b196b71c84f90092dc41b005a0d81c4e652e65",
+  "dpi": 96,
+  "backends": {
+    "native": {
+      "backend": "native-skia",
+      "native_cli_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "comparison_profile": "print",
+      "reference_pdf_rasterizer": {
+        "program": "pypdfium2",
+        "version": "153.0.7999.0",
+        "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+        "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0"
+      }
+    },
+    "wasm": {
+      "backend": "wasm-canvas2d",
+      "native_cli_sha256": "02d058f3d79ac4632ffab7f1ce566974df5fe14b4a0f0bf5582eb356032551e3",
+      "comparison_profile": "print",
+      "reference_pdf_rasterizer": {
+        "program": "pypdfium2",
+        "version": "153.0.7999.0",
+        "policy": "pdfium_smooth_rgb_exact_dpi_v2",
+        "library_sha256": "33c98063af28c0b7cbf8227f4422bf5c15942df2455cf7f0a5dce3dc601d52b0"
+      },
+      "wasm_programs": {
+        "rhwp.js": "b66d49bbec48fb49e412065211fc4871f547849b68ea97633aded2b5c8bdffe8",
+        "rhwp_bg.wasm": "999a36a3183117afa9fd601ae9492c2759f5b8b512c48cfd0bdcd1c2604cb958"
+      },
+      "exporter_sha256": "522de650a06ac73bac1b23f08c8d67fc66d5cef8e33a96b5710d49c05784660e",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  }
+}

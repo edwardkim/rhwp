@@ -15,7 +15,6 @@ pub(crate) struct CanvasMetricSession {
     store: SupplementalMetricStore,
     enabled: bool,
     pub(super) pending: Option<super::canvas_metric_requests::PendingCanvasRequests>,
-    pub(super) next_request: u64,
 }
 
 impl CanvasMetricSession {
@@ -50,7 +49,6 @@ impl DocumentCore {
             store: SupplementalMetricStore::new(context),
             enabled: false,
             pending: None,
-            next_request: 0,
         }); // dropping the old owner invalidates retained TextStyles too
         self.styles.supplemental_metrics = None;
         if was_active {

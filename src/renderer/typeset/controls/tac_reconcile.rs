@@ -312,6 +312,41 @@ pub(super) fn measure(
             }
         }
     }
+    // 표 앞 앵커 줄의 회수(#5524)는 한/글 2024 규칙이다. 그 밖의 저장 조판에서는 표 소유 줄의
+    // 저장 vpos 가 앞 줄들의 전진(줄 높이 + 줄간격)만큼 뒤에 있으면, 저장 사다리가 그 앵커 줄을
+    // 흐름에 둔 것이다. 이때 앞 줄도 이 문단의 흐름으로 센다([#9698] 2016 본예산 교육자료 10쪽 문단 110: 앵커 줄
+    // 0 + 1100 + 660 = 표 줄 1760, 표 줄까지만 세면 뒤 문단이 23.5px 위에서 시작한다).
+    if tac_seg_total > 0.0
+        && !profile.hangul2024_layout()
+        && !profile.session_edited()
+        && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+        && !crate::renderer::para_has_composed_object_rows(para)
+        && fmt.computed_host_lines.is_none()
+        && fmt.line_heights.len() == para.line_segs.len()
+        && fmt.line_spacings.len() == fmt.line_heights.len()
+    {
+        if let Some(&first_owned) = tac_owned_lines.iter().min() {
+            let leading = &para.line_segs[..first_owned];
+            let stored = |line: &crate::model::paragraph::LineSeg| {
+                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            };
+            let stored_advance: i64 = leading
+                .iter()
+                .map(|line| i64::from(line.line_height) + i64::from(line.line_spacing))
+                .sum();
+            if !leading.is_empty()
+                && leading.iter().all(stored)
+                && stored(&para.line_segs[first_owned])
+                && i64::from(para.line_segs[first_owned].vertical_pos)
+                    - i64::from(leading[0].vertical_pos)
+                    == stored_advance
+            {
+                tac_seg_total += (0..first_owned)
+                    .map(|index| fmt.line_heights[index] + fmt.line_spacings[index])
+                    .sum::<f64>();
+            }
+        }
+    }
     let cap = if tac_seg_total > 0.0 {
         let is_col_top = height_before < 1.0;
         let effective_sb = if is_col_top { 0.0 } else { fmt.spacing_before };
@@ -390,6 +425,23 @@ pub(super) fn measure(
     } else {
         cap
     };
+    // 저장 줄 전진(`lh + ls`)은 문단 윗변부터 잰다. 단 위끝 문단이라도 저장 첫 줄
+    // vpos 가 자기 앞 간격과 같으면(쪽 원점 0 + 앞 간격) 배치는 그 앞 간격을 이미
+    // 소비했다 — 쪽 원점 판정(`stored_first_margin_is_page_relative`)과 같은 증거로
+    // 그 몫을 상한에 넣는다. 아니면 저장 전진이 앞 간격만큼 흐름을 되감는다.
+    // [#9479] 02634 보도자료 첫 문단 4×5 표: vpos 500 = 앞 간격, lh 16866 ls −1300,
+    // 다음 문단 vpos 16566 = 500 + 16866 − 1300 + 앞 간격 500.
+    let stored_column_top_spacing_before = if height_before >= 1.0 {
+        fmt.spacing_before
+    } else if (profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
+        && crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
+            para, next_para, styles, dpi,
+        )
+    {
+        fmt.spacing_before
+    } else {
+        0.0
+    };
     // A complete source slot includes its outer margins and full closing
     // advance. Reuse the same producer as table paint instead of independently
     // halving spacing or adding a margin already owned by the stored line.
@@ -445,14 +497,7 @@ pub(super) fn measure(
                     }).flatten()
                         })
                 })
-                .map(|advance| {
-                    advance
-                        + if height_before < 1.0 {
-                            0.0
-                        } else {
-                            fmt.spacing_before
-                        }
-                })
+                .map(|advance| advance + stored_column_top_spacing_before)
                 .unwrap_or(cap)
         } else {
             cap

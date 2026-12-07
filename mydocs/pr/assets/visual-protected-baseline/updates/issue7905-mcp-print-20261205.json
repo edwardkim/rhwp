@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "key": "issue7905",
+  "basis": "한컴 2020 Print에서 원본 한양신명조의 CID TrueType 내장을 확인한 독립 기준 PDF 교체",
+  "previous_document_id": "a8e95b4accc79fa8",
+  "document_id": "7b7e89b07699ce2e",
+  "previous_reference_pdf": {
+    "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law_hancom2018_print.pdf",
+    "sha256": "1ce35eb7e2d6f93e41834215d6cf7653e3a09ea2fc544856b3df3a89e6d24511",
+    "bytes": 287952
+  },
+  "reference_pdf": {
+    "path": "pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf",
+    "sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+    "bytes": 288764
+  },
+  "previous_table_sha256": "34b29647b98c2dc303a3a596903ab371c239d744b2393f9fb641738cef622ddf",
+  "table_sha256": "c724070c5055322f0d0adbb9d2698360ac49e063292458d7c32715bddea8ee94",
+  "condition_evidence": "mydocs/pr/assets/issue7905/mcp-print-20261205/validation.json",
+  "condition_evidence_sha256": "9a6e6c42418ff27e1d4bf7f4aadfd94f69c8378d3ece0da79b11b56856b6b6b4",
+  "source_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
+  "evidence_commit": "829ba5998a6304c1ed1ad6a9e9a373ee68e9ae56",
+  "comparison_rows": [
+    {
+      "backend": "native",
+      "page": 1,
+      "previous": "99.99",
+      "accepted": "99.99"
+    },
+    {
+      "backend": "native",
+      "page": 2,
+      "previous": "98.86",
+      "accepted": "98.81"
+    },
+    {
+      "backend": "native",
+      "page": 3,
+      "previous": "99.99",
+      "accepted": "99.99"
+    },
+    {
+      "backend": "native",
+      "page": 4,
+      "previous": "99.99",
+      "accepted": "99.99"
+    },
+    {
+      "backend": "native",
+      "page": 5,
+      "previous": "99.99",
+      "accepted": "99.99"
+    },
+    {
+      "backend": "native",
+      "page": 6,
+      "previous": "99.98",
+      "accepted": "99.97"
+    },
+    {
+      "backend": "wasm",
+      "page": 1,
+      "previous": "100.00",
+      "accepted": "99.99"
+    },
+    {
+      "backend": "wasm",
+      "page": 2,
+      "previous": "98.86",
+      "accepted": "98.82"
+    },
+    {
+      "backend": "wasm",
+      "page": 3,
+      "previous": "100.00",
+      "accepted": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 4,
+      "previous": "100.00",
+      "accepted": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 5,
+      "previous": "100.00",
+      "accepted": "100.00"
+    },
+    {
+      "backend": "wasm",
+      "page": 6,
+      "previous": "100.00",
+      "accepted": "99.99"
+    }
+  ]
+}

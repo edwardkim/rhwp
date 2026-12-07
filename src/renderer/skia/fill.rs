@@ -16,6 +16,7 @@ pub(super) fn gradient_paint(
     gradient: &GradientFillInfo,
     bounds: &BoundingBox,
     opacity: f64,
+    direct_pdf: bool,
 ) -> Option<Paint> {
     let replay_bounds = Rect::from_xywh(
         bounds.x as f32,
@@ -31,16 +32,42 @@ pub(super) fn gradient_paint(
     {
         return None;
     }
-    let (source_colors, positions) = crate::renderer::linear_gradient_color_stops(
+    let conical = crate::renderer::gradient_geometry::conical_center(
         gradient,
-        bounds.x,
-        bounds.y,
-        bounds.width,
-        bounds.height,
+        (bounds.x, bounds.y, bounds.width, bounds.height),
     );
+    let (source_colors, positions) = if conical.is_some() {
+        crate::renderer::gradient_geometry::mirrored_sweep_stops(gradient)
+    } else {
+        crate::renderer::linear_gradient_color_stops(
+            gradient,
+            bounds.x,
+            bounds.y,
+            bounds.width,
+            bounds.height,
+        )
+    };
     let colors: Vec<_> = source_colors
         .iter()
-        .map(|&color| Color4f::from(super::renderer::colorref_to_skia(color, opacity as f32)))
+        .map(|&color| {
+            let color = super::renderer::colorref_to_skia(color, opacity as f32);
+            if direct_pdf && conical.is_some() {
+                // Skia PDF serializes the Type 4 sweep color constants to four
+                // fractional digits. A rounded-down constant can enter the
+                // preceding 8-bit color interval in PDF readers that truncate.
+                // Encode the first representable value inside the source bin.
+                let component =
+                    |value: u8| (u32::from(value) * 10_000).div_ceil(255) as f32 / 10_000.0;
+                Color4f::new(
+                    component(color.r()),
+                    component(color.g()),
+                    component(color.b()),
+                    f32::from(color.a()) / 255.0,
+                )
+            } else {
+                Color4f::from(color)
+            }
+        })
         .collect();
     let stops: Vec<_> = positions.iter().map(|&p| p as f32).collect();
     if stops
@@ -54,8 +81,11 @@ pub(super) fn gradient_paint(
         Colors::new(&colors, Some(&stops), TileMode::Clamp, None),
         Interpolation::default(),
     );
-    let shader = match gradient.gradient_type {
-        2 => {
+    let shader = match (gradient.gradient_type, conical) {
+        (3, Some((cx, cy))) => {
+            shaders::sweep_gradient((cx as f32, cy as f32), (0.0, 360.0), &specification, None)
+        }
+        (2, _) => {
             // 원형은 SVG·Canvas와 같은 물리 원을 소비한다. 원뿔/사각의
             // 기존 원형 근사는 이번에 확인한 원형 계약으로 바꾸지 않는다.
             let (cx, cy, radius) = crate::renderer::gradient_geometry::radial_circle(
@@ -74,7 +104,7 @@ pub(super) fn gradient_paint(
                 None,
             )
         }
-        4 => {
+        (4, _) => {
             let (cx, cy, radius, cos, sin) = crate::renderer::square_gradient_geometry(
                 gradient,
                 bounds.x,
@@ -97,7 +127,7 @@ pub(super) fn gradient_paint(
                     .make_shader(Data::new_copy(&bytes), &[ramp.into()], None)
             })
         }
-        3 => shaders::radial_gradient(
+        (3, _) => shaders::radial_gradient(
             (
                 (
                     (bounds.x + bounds.width * f64::from(gradient.center_x) / 100.0) as f32,

@@ -1,0 +1,16 @@
+{
+  "input": {
+    "filename": "myeonjeok_wrap_10page.hwp",
+    "bytes": 65536,
+    "sha256": "3680b10c97c5ff26740b1842ff636d79c5e18290af55da5f92dccb1ac9cc8234"
+  },
+  "reference_print_pdf": {
+    "filename": "myeonjeok-2020.pdf",
+    "bytes": 126539,
+    "sha256": "db374069f56aa3bf1146ac55aa2b8fdc0eaa58afed74a1193a63ceed06797de9"
+  },
+  "engine": "2020",
+  "hancom_version": "11.0.0.9172",
+  "mode": "hancom2020_pdf_driver_one_up",
+  "pages": 10
+}

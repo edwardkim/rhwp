@@ -85,8 +85,11 @@ jobs:
       pull-requests: read
       statuses: read
     outputs:
-      fast_pass: ${{ needs.trusted_postmerge_reuse.outputs.reuse == 'true' && 'true' || steps.finalize.outputs.fast_pass || 'false' }}
-      reason: ${{ needs.trusted_postmerge_reuse.outputs.reuse == 'true' && needs.trusted_postmerge_reuse.outputs.reason || steps.finalize.outputs.reason || 'preflight-unavailable' }}
+      fast_pass: ${{ (needs.trusted_postmerge_reuse.outputs.reuse == 'true' || steps.release-regression-evidence.outputs.source_run_id != '') && 'true' || steps.finalize.outputs.fast_pass || 'false' }}
+      reason: ${{ steps.release-regression-evidence.outputs.source_run_id != '' && 'release-regression-evidence' || needs.trusted_postmerge_reuse.outputs.reuse == 'true' && needs.trusted_postmerge_reuse.outputs.reason || steps.finalize.outputs.reason || 'preflight-unavailable' }}
+      release_regression_run_id: ${{ steps.release-regression-evidence.outputs.source_run_id || '' }}
+      release_regression_attempt: ${{ steps.release-regression-evidence.outputs.source_attempt || '' }}
+      release_regression_tree: ${{ steps.release-regression-evidence.outputs.source_tree || '' }}
       candidate_sha: ${{ steps.finalize.outputs.candidate_sha || '' }}
       postmerge_reuse: ${{ needs.trusted_postmerge_reuse.outputs.reuse || 'false' }}
       postmerge_source_run_id: ${{ needs.trusted_postmerge_reuse.outputs.source_run_id || '' }}
@@ -865,9 +868,145 @@ jobs:
             printf '| security_sweep_samples_json | %s |\n' "\`${SECURITY_SWEEP_SAMPLES_JSON}\`"
           } >> "${GITHUB_STEP_SUMMARY}"
 
+      - name: Verify release regression evidence
+        id: release-regression-evidence
+        if: >-
+          ${{
+            (github.event_name == 'pull_request' && github.base_ref == 'main'
+            && github.head_ref == 'devel' && github.event.pull_request.head.repo.full_name == github.repository)
+            || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+          }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const scope = context.repo;
+            const repositoryId = Number(process.env.GITHUB_REPOSITORY_ID);
+            const isSha = (value) => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
+            const positiveId = (value) => Number.isSafeInteger(value) && value > 0;
+            const succeeded = (item) => item.status === 'completed' && item.conclusion === 'success';
+            const fallback = (reason) => core.notice(`Release regression evidence unavailable: ${reason}`);
+
+            const canonical = (pr) => pr?.base?.ref === 'main' && pr.base.repo?.id === repositoryId
+              && pr.head?.ref === 'devel' && pr.head.repo?.id === repositoryId
+              && isSha(pr.base.sha) && isSha(pr.head.sha) && pr.base.sha !== pr.head.sha;
+            const resolve = async (sha) => {
+              const { data } = await github.rest.git.getCommit({ ...scope, commit_sha: sha });
+              if (data.sha !== sha || !isSha(data.tree?.sha)) throw new Error('invalid Git commit');
+              return data;
+            };
+            async function successfulAttempt(event, sha, cutoff) {
+              const { data: { workflow_runs: runs } } = await github.rest.actions.listWorkflowRuns({
+                ...scope, workflow_id: 'ci.yml', event, branch: 'devel', head_sha: sha, per_page: 100,
+              });
+              const run = runs.find((item) => item.event === event
+                && item.path === '.github/workflows/ci.yml' && item.head_branch === 'devel'
+                && item.repository?.id === repositoryId && item.head_repository?.id === repositoryId
+                && item.head_sha === sha && Date.parse(item.created_at) <= cutoff);
+              if (!run || !positiveId(run.id) || !positiveId(run.run_attempt) || !succeeded(run)) {
+                throw new Error(`successful ${event} CI attempt is unavailable`);
+              }
+              if (event === 'workflow_dispatch' && (run.actor?.login !== 'edwardkim'
+                || run.triggering_actor?.login !== 'edwardkim')) {
+                throw new Error('manual regression attempt was not started by the maintainer');
+              }
+              const jobs = await github.paginate('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs', {
+                ...scope, run_id: run.id, attempt_number: run.run_attempt, per_page: 100,
+              });
+              const requireJob = (name) => {
+                const named = jobs.filter((job) => job.name === name);
+                const job = named[0];
+                if (named.length !== 1 || job.run_id !== run.id || job.head_sha !== sha
+                  || !succeeded(job) || !(Date.parse(job.completed_at) <= cutoff)) {
+                  throw new Error(`required ${event} job did not succeed: ${name}`);
+                }
+                return job;
+              };
+              return { run, requireJob };
+            }
+            function requireStep(job, name) {
+              const named = job.steps.filter((step) => step.name === name);
+              if (named.length !== 1 || !succeeded(named[0])) {
+                throw new Error(`required step did not succeed: ${name}`);
+              }
+            }
+            const runArtifacts = (id) => github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...scope, run_id: id, per_page: 100,
+            });
+
+            try {
+              if (!positiveId(repositoryId) || !isSha(context.sha)) return fallback('invalid repository or SHA');
+              const target = await resolve(context.sha);
+              let pr = context.payload.pull_request;
+              let cutoff = Date.now();
+              const isTag = context.eventName === 'push' && context.ref.startsWith('refs/tags/v');
+              if (isTag) {
+                const pulls = await github.paginate(github.rest.pulls.list, {
+                  ...scope, state: 'closed', base: 'main', head: `${scope.owner}:devel`, per_page: 100,
+                });
+                const matches = pulls.filter((item) => canonical(item) && item.state === 'closed'
+                  && item.merge_commit_sha === target.sha && Number.isFinite(Date.parse(item.merged_at)));
+                if (matches.length !== 1 || !positiveId(matches[0].number)) {
+                  return fallback('tag has no unique merged promotion PR');
+                }
+                [pr] = matches;
+                cutoff = Date.parse(pr.merged_at);
+              } else if (context.eventName !== 'pull_request' || pr?.draft !== false) {
+                return fallback('event is outside the release promotion path');
+              }
+              if (!canonical(pr) || target.parents.map(({ sha }) => sha).join(' ') !== `${pr.base.sha} ${pr.head.sha}`) {
+                return fallback('commit is outside canonical promotion topology');
+              }
+              const devel = await resolve(pr.head.sha);
+              if (target.tree.sha !== devel.tree.sha) return fallback('promotion tree differs from the devel tree');
+
+              if (isTag) {
+                const { run, requireJob } = await successfulAttempt('pull_request', devel.sha, cutoff);
+                requireStep(requireJob('Workflow promotion preflight'), 'Upload promotion tree evidence');
+                requireJob('Build & Test');
+                // The runs API can omit pull_requests for a same-repository PR.
+                // This receipt binds the actual PR merge ref to this attempt.
+                const prefix = `release-regression-promotion-v1-${pr.number}-${run.run_attempt}-`;
+                const receipts = (await runArtifacts(run.id)).filter((artifact) => artifact.expired === false
+                  && Date.parse(artifact.created_at) <= cutoff && artifact.name.startsWith(prefix)
+                  && isSha(artifact.name.slice(prefix.length)));
+                if (receipts.length !== 1) return fallback('exact promotion PR tree receipt is unavailable');
+                const tested = await resolve(receipts[0].name.slice(prefix.length));
+                if (tested.tree.sha !== target.tree.sha
+                  || tested.parents.map(({ sha }) => sha).join(' ') !== `${pr.base.sha} ${devel.sha}`) {
+                  return fallback('tested promotion tree differs from the tagged tree');
+                }
+              }
+
+              const { run, requireJob } = await successfulAttempt('workflow_dispatch', devel.sha, cutoff);
+              requireJob('CI preflight');
+              requireStep(requireJob('Build & Test'), 'Verify archive shard totals');
+              requireJob('Lint (fmt, clippy, WASM check)');
+              const native = requireJob('Native Skia tests');
+              requireStep(native, 'Native Skia tests');
+              requireStep(native, 'Upload devel regression evidence');
+              requireStep(requireJob('Frontend package gates'), 'Run frontend Canvas gates');
+              for (const letter of 'abcde') {
+                requireJob(`build-test-archive-${letter} / Build test archive (${letter})`);
+                requireJob(`test-archive-${letter}-shard-1 / Default-feature tests (Archive ${letter.toUpperCase()})`);
+              }
+              const name = `devel-regression-v1-${run.run_attempt}-${devel.sha}-${devel.tree.sha}`;
+              const receipts = (await runArtifacts(run.id)).filter((artifact) => artifact.name === name && artifact.expired === false
+                && Date.parse(artifact.created_at) <= Date.parse(native.completed_at));
+              if (receipts.length !== 1) return fallback('exact devel tree receipt is unavailable');
+
+              core.notice(`Reusing devel regression run ${run.id}, attempt ${run.run_attempt}, tree ${devel.tree.sha}`);
+              core.setOutput('source_attempt', String(run.run_attempt));
+              core.setOutput('source_tree', devel.tree.sha);
+              core.setOutput('source_run_id', String(run.id));
+            } catch (error) {
+              fallback(error.message);
+            }
+
       - name: Verify release tag Native Skia evidence
         id: native-skia-tag-evidence
-        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && steps.release-regression-evidence.outputs.source_run_id == '' }}
         continue-on-error: true
         timeout-minutes: 2
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -969,6 +1108,16 @@ jobs:
     permissions:
       contents: read
 
+  print-receipt-index:
+    uses: ./.github/workflows/print-receipt-index.yml
+    needs: [preflight]
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      && github.ref == 'refs/heads/devel'
+      && needs.preflight.result == 'success'
+    permissions:
+      contents: read
+
   # Bootstrap the new packaging workflow from this registered manual caller.
   native-host-package:
     uses: ./.github/workflows/native-host-package.yml
@@ -1041,6 +1190,7 @@ jobs:
       timeout_minutes: ${{ fromJSON(needs.preflight.outputs.test_archive_timeout_minutes || '60') }}
       archive_label: a
       target_group: lib
+      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
 
 
   build-test-archive-b:
@@ -1633,7 +1783,10 @@ jobs:
         run: |
           set -euo pipefail
           tested_sha="$(git rev-parse HEAD)"
-          [[ "${tested_sha}" == "${GITHUB_SHA}" ]]
+          if [[ "${tested_sha}" != "${GITHUB_SHA}" ]]; then
+            echo 'Cannot record Native Skia promotion evidence: checkout SHA does not match GITHUB_SHA.' >&2
+            exit 1
+          fi
           tree_sha="$(git rev-parse 'HEAD^{tree}')"
           printf '%s\n' "${tree_sha}" > "${RUNNER_TEMP}/native-skia-promotion-tree.txt"
           printf 'artifact_name=native-skia-promotion-v1-%s-%s-%s-%s\n' \
@@ -1646,6 +1799,31 @@ jobs:
         with:
           name: ${{ steps.native-skia-promotion-evidence.outputs.artifact_name }}
           path: ${{ runner.temp }}/native-skia-promotion-tree.txt
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Record devel regression evidence
+        id: devel-regression-evidence
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/devel' && needs.preflight.outputs.test_profile == 'release-test' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tested_sha="$(git rev-parse HEAD)"
+          if [[ "${tested_sha}" != "${GITHUB_SHA}" ]]; then
+            echo 'Cannot record devel regression evidence: checkout SHA does not match GITHUB_SHA.' >&2
+            exit 1
+          fi
+          tree_sha="$(git rev-parse 'HEAD^{tree}')"
+          printf '%s\n' "${tree_sha}" > "${RUNNER_TEMP}/devel-regression-tree.txt"
+          printf 'artifact_name=devel-regression-v1-%s-%s-%s\n' \
+            "${GITHUB_RUN_ATTEMPT}" "${tested_sha}" "${tree_sha}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload devel regression evidence
+        if: ${{ steps.devel-regression-evidence.outputs.artifact_name != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.devel-regression-evidence.outputs.artifact_name }}
+          path: ${{ runner.temp }}/devel-regression-tree.txt
           retention-days: 7
           if-no-files-found: error
 
@@ -1663,7 +1841,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -1694,7 +1872,19 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout frontend source
+        if: ${{ needs.preflight.outputs.frontend_canvas_required != 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # #9956: Canvas 검증 경로에서 읽지 않는 PR 검토 증적을 체크아웃에서 제외한다.
+      - name: Checkout frontend source for Canvas gates
+        if: ${{ needs.preflight.outputs.frontend_canvas_required == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/
 
       # WASM 링크 전에 archive/Native와 같은 공간 기준으로 미사용 도구만 정리한다.
       - name: Free disk space (remove unused pre-installed toolchains)
@@ -1754,7 +1944,7 @@ jobs:
         run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard --output output/frontend-canvas-build
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -1897,7 +2087,8 @@ jobs:
           key: ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-${{ hashFiles('**/Cargo.lock') }}
 
   test-archive-a-shard-1:
-    uses: ./.github/workflows/run-nextest-archives.yml
+    # Preserve the existing required check and shard-count artifact.
+    name: test-archive-a-shard-1 / Default-feature tests (Archive A)
     needs: [preflight, build-test-archive-a]
     if: >-
       ${{
@@ -1907,16 +2098,26 @@ jobs:
         && needs.preflight.outputs.rust_required == 'true'
         && needs['build-test-archive-a'].result == 'success'
       }}
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
-    with:
-      label: Archive A
-      count_label: a-1
-      archive_label: a
-      filterset: "all()"
-      partition: "hash:1/1"
-      security_sweep_samples_json: ${{ needs.preflight.outputs.security_sweep_samples_json || '[]' }}
-
+    steps:
+      - name: Check Archive A library test coverage
+        env:
+          EXPECTED: ${{ needs.build-test-archive-a.outputs.lib_expected }}
+          EXECUTED: ${{ needs.build-test-archive-a.outputs.lib_executed }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED" =~ ^[1-9][0-9]*$ && "$EXPECTED" == "$EXECUTED" ]]
+          echo "worker=a-1 filter=all() partition=hash:1/1 run=${EXECUTED}"
+          echo "$EXECUTED" > shard-count-a-1.txt
+      - name: Upload Archive A count
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: shard-count-a-1
+          path: shard-count-a-1.txt
+          retention-days: 1
+          if-no-files-found: error
 
   test-archive-b-shard-1:
     uses: ./.github/workflows/run-nextest-archives.yml
@@ -2139,6 +2340,15 @@ jobs:
             exit 1
           fi
 
+      - name: Upload promotion tree evidence
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-regression-promotion-v1-${{ github.event.pull_request.number }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/workflow-promotion/verdict.json
+          if-no-files-found: error
+          retention-days: 7
+
   build-and-test:
     # A skipped check can satisfy branch protection. Only Ready and non-PR runs use its name.
     name: ${{ github.event.pull_request.draft == true && 'Draft Build & Test' || 'Build & Test' }}
@@ -2312,6 +2522,9 @@ jobs:
           RUST_REQUIRED: ${{ needs.preflight.outputs.rust_required }}
           NATIVE_SKIA_REQUIRED: ${{ needs.preflight.outputs.native_skia_required }}
           NATIVE_SKIA_REUSE_RUN_ID: ${{ needs.preflight.outputs.native_skia_reuse_run_id }}
+          RELEASE_REGRESSION_RUN_ID: ${{ needs.preflight.outputs.release_regression_run_id }}
+          RELEASE_REGRESSION_ATTEMPT: ${{ needs.preflight.outputs.release_regression_attempt }}
+          RELEASE_REGRESSION_TREE: ${{ needs.preflight.outputs.release_regression_tree }}
           FRONTEND_MODE: ${{ needs.preflight.outputs.frontend_mode }}
           BUILD_ARCHIVE_A_RESULT: ${{ needs['build-test-archive-a'].result }}
           BUILD_ARCHIVE_B_RESULT: ${{ needs['build-test-archive-b'].result }}
@@ -2346,12 +2559,26 @@ jobs:
             echo "::error::CI preflight did not succeed: ${PREFLIGHT_RESULT}"
             exit 1
           fi
+          rust_results="${LINT_RESULT}/${BUILD_ARCHIVE_A_RESULT}/${BUILD_ARCHIVE_B_RESULT}/${BUILD_ARCHIVE_C_RESULT}/${BUILD_ARCHIVE_D_RESULT}/${BUILD_ARCHIVE_E_RESULT}/${TEST_ARCHIVE_A_1_RESULT}/${TEST_ARCHIVE_B_1_RESULT}/${TEST_ARCHIVE_C_1_RESULT}/${TEST_ARCHIVE_D_1_RESULT}/${TEST_ARCHIVE_E_1_RESULT}"
+          if [[ -n "${RELEASE_REGRESSION_RUN_ID:-}" ]]; then
+            if [[ ( "${CANONICAL_PROMOTION}" == "true" || ( "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF}" == refs/tags/v* ) ) \
+                && "${FAST_PASS}" == "true" \
+                && "${RELEASE_REGRESSION_RUN_ID}" =~ ^[1-9][0-9]*$ \
+                && "${RELEASE_REGRESSION_ATTEMPT}" =~ ^[1-9][0-9]*$ \
+                && "${RELEASE_REGRESSION_TREE}" =~ ^[0-9a-f]{40}$ \
+                && "${rust_results}" == "skipped/skipped/skipped/skipped/skipped/skipped/skipped/skipped/skipped/skipped/skipped" \
+                && "${NATIVE_SKIA_RESULT}/${FRONTEND_UNIT_RESULT}/${FRONTEND_PACKAGE_RESULT}" == "skipped/skipped/skipped" ]]; then
+              echo "Reused devel regression run ${RELEASE_REGRESSION_RUN_ID}, attempt ${RELEASE_REGRESSION_ATTEMPT}, tree ${RELEASE_REGRESSION_TREE}."
+              exit 0
+            fi
+            echo "::error::Invalid release regression reuse state."
+            exit 1
+          fi
           if [[ "${FAST_PASS}" == "true" ]]; then
             echo "CI preflight fast-pass accepted."
             exit 0
           fi
           failed=0
-          rust_results="${LINT_RESULT}/${BUILD_ARCHIVE_A_RESULT}/${BUILD_ARCHIVE_B_RESULT}/${BUILD_ARCHIVE_C_RESULT}/${BUILD_ARCHIVE_D_RESULT}/${BUILD_ARCHIVE_E_RESULT}/${TEST_ARCHIVE_A_1_RESULT}/${TEST_ARCHIVE_B_1_RESULT}/${TEST_ARCHIVE_C_1_RESULT}/${TEST_ARCHIVE_D_1_RESULT}/${TEST_ARCHIVE_E_1_RESULT}"
           case "${RUST_REQUIRED}" in
             true) [[ "$rust_results" == "success/success/success/success/success/success/success/success/success/success/success" ]] || { echo "::error::Rust lane expected success for lint/five builders/five workers, got: $rust_results"; failed=1; } ;;
             false) [[ "$rust_results" == "skipped/skipped/skipped/skipped/skipped/skipped/skipped/skipped/skipped/skipped/skipped" ]] || { echo "::error::Rust lane expected skipped, got: $rust_results"; failed=1; } ;;

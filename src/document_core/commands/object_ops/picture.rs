@@ -445,7 +445,7 @@ impl DocumentCore {
                 "\"vertOffset\":{},\"horzOffset\":{},",
                 "\"textWrap\":\"{}\",\"restrictInPage\":{},\"allowOverlap\":{},\"sizeProtect\":{},",
                 "\"brightness\":{},\"contrast\":{},\"effect\":\"{}\",\"transparency\":{},",
-                "\"description\":\"{}\",",
+                "\"description\":\"{}\",\"locked\":{},",
                 // 회전/대칭
                 "\"rotationAngle\":{},\"horzFlip\":{},\"vertFlip\":{},",
                 // 원본 크기
@@ -472,6 +472,7 @@ impl DocumentCore {
             effect,
             pic.image_attr.clamped_transparency(),
             desc_escaped,
+            pic.is_locked(),
             // 회전/대칭
             sa.rotation_angle, sa.horz_flip, sa.vert_flip,
             // 원본 크기
@@ -1262,6 +1263,9 @@ impl DocumentCore {
                     );
                     // 캡션 텍스트 최대 폭 = 개체 폭
                     cap.max_width = pic.common.width;
+                    // 크기·간격을 주지 않으면 표 캡션처럼 30mm·3mm로 만든다.
+                    cap.width = 8504;
+                    cap.spacing = 850;
                     pic.caption = Some(cap);
                     caption_created = true;
                     // attr bit 29: 캡션 존재 플래그 (한컴 호환성)
@@ -1605,12 +1609,7 @@ impl DocumentCore {
             };
             pic.image_attr.bin_data_id = position_id;
             pic.image_attr.external_path = None;
-            pic.crop = crate::model::image::CropInfo {
-                left: 0,
-                top: 0,
-                right: (natural_width_px * 75) as i32,
-                bottom: (natural_height_px * 75) as i32,
-            };
+            pic.set_replacement_size(natural_width_px * 75, natural_height_px * 75);
         }
 
         let section = &mut self.document.sections[section_idx];
@@ -1894,7 +1893,7 @@ impl DocumentCore {
                         .controls
                         .insert(new_ctrl_idx, Control::Picture(Box::new(pic)));
                     target_para.ctrl_data_records.insert(new_ctrl_idx, None);
-                    target_para.shift_for_inline_control_insert(new_ctrl_idx, char_offset);
+                    Self::leave_coordinate_trace(target_para, new_ctrl_idx, char_offset);
                     target_para.control_mask |= 0x00000800;
                     let logical_positions =
                         crate::document_core::helpers::find_logical_control_positions(target_para);
@@ -4315,6 +4314,13 @@ mod bindata_storage_id_collision_tests {
             storage_id: 2,
             extension: Some("png".to_string()),
         });
+        // [#9878] 주입한 이미지를 불러온 원본 자원으로 기록한다. 불러오기 때처럼 기록하지
+        // 않으면 참조 없는 항목이라 HWP 저장의 #8941 정리가 뺀다.
+        core.loaded_unreferenced_bin_data =
+            crate::document_core::commands::bin_data_prune::unreferenced_bin_data_retention_keys(
+                &mut core.document,
+            )
+            .into();
         core
     }
 

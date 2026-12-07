@@ -592,6 +592,33 @@ pub(crate) fn resolve_styles_with_environment(
                     style.italic,
                 );
             }
+            // 한컴 2020 Print는 KoPub바탕체 Bold의 문서 지정 한컴바탕 대체에서
+            // useFontSpace가 켜져 있어도 반각 전진을 사용한다. 원본 HWP의 15pt
+            // 제목과 11pt 소제목 모두 연속 음절의 절반만큼 공백이 전진한다.
+            // 한컴바탕을 직접 지정하거나 KoPub 원본이 공급된 경우는 이 경계가 아니다.
+            if shape.use_font_space
+                && !profile.hangul2024_layout()
+                && document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
+                && document
+                    .doc_info
+                    .font_faces
+                    .get(1)
+                    .and_then(|fonts| fonts.get(shape.font_ids[1] as usize))
+                    .is_some_and(|font| {
+                        font.name == "KoPub바탕체 Bold"
+                            && font.subst_font.as_ref().is_some_and(|fallback| {
+                                fallback.font_type == 1 && fallback.face == "한컴바탕"
+                            })
+                            && environment.is_some_and(|env| {
+                                matches!(
+                                    env.replacement_for(&font.name, 1, shape.font_ids[1]),
+                                    Some("한컴바탕" | "Haansoft Batang")
+                                )
+                            })
+                    })
+            {
+                style.font_space_em = None;
+            }
         }
         styles.display_only_otf_slots = std::sync::Arc::new(display_only_slots);
     }
@@ -1106,7 +1133,10 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
                     cs.bold,
                     cs.italic,
                 )
-                .is_some_and(|found| found.metric.hangul.is_none())));
+                .is_some_and(|found| found.metric.hangul.is_none())
+                // 한글·영문 슬롯이 서로 다른 TrueType 이면 영문 글꼴에 한글이 있어도 한/글은 ASCII
+                // 구두점을 영문 슬롯으로 찍는다(HY헤드라인M 한글 + HY견고딕 영문의 괄호, #8684).
+                || (font_families_source_ttf[0] && font_families_source_ttf[1])));
 
     // 한국어(0번) 값을 기본값으로 사용
     let font_family = storage.string(&font_families[0])?;

@@ -491,6 +491,7 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
             if cursor_line == 0 {
                 // 첫 줄을 새 쪽으로 넘겼으면 그 쪽의 자기 개체 밴드로 시작을 다시 짚는다.
                 st.register_own_page_anchored_topbottom_bands(para_idx, para);
+                st.register_stored_later_host_page_anchored_bands(para_idx, paragraphs);
                 st.apply_visible_float_exclusions_absorbing(
                     fit::exclusion_probe_height(fmt),
                     page_band_absorbed_spacing_before(st, para, fmt),
@@ -1204,6 +1205,7 @@ pub(super) fn place_after_failed_fit_with_storage<S: crate::storage::Storage>(
         // 떠나는 쪽 흐름 위치로 했으므로 새 쪽 시작에서 다시 짚는다(6500000-201700118 부록
         // 271쪽: 앵커 빈 문단 저장 vpos 57964 = 그림 밴드 아래끝).
         st.register_own_page_anchored_topbottom_bands(para_idx, para);
+        st.register_stored_later_host_page_anchored_bands(para_idx, paragraphs);
         st.apply_visible_float_exclusions_absorbing(
             fit::exclusion_probe_height(fmt),
             page_band_absorbed_spacing_before(st, para, fmt),
@@ -1384,6 +1386,7 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
     // 생성기별로 갈려 종전(미흡수)을 유지한다. 배치 `band_absorbed_spacing_before` 와 같은 조건.
     let absorbed_spacing_before = page_band_absorbed_spacing_before(st, para, fmt);
     st.register_own_page_anchored_topbottom_bands(para_idx, para);
+    st.register_stored_later_host_page_anchored_bands(para_idx, paragraphs);
     st.apply_visible_float_exclusions_absorbing(
         exclusion_probe_height,
         absorbed_spacing_before,

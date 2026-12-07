@@ -1,0 +1,48 @@
+{
+  "identityHashToHandle": {
+    "bf9c8db09cb9648b733f0174465a9ba507c18c9e0fdc87c5463a132c59702f94": "planet6897",
+    "f85a776f83a8d7d163ba5c8e31662d57d6477454f6a110cbff1727241657898c": "emptinessform",
+    "96d6ac7580da8fa751ef802b00c1ef5e4d838281a7711fbff591b2f9c0d03e1b": "seo-rii",
+    "fea9a0205e4eff7a6f5274e5d83def656b78ad182972d020d1f21bad08ce4d50": "planet6897",
+    "14a417ba469c46e608f9a28fe8a547f8578b51c0d846f4455df205410f658544": "seunghyeon1004",
+    "e800a15ab75cbf5f900d877ba2b30d72bc36f50ca31d5f53f1373853aaf56066": "greenoceanplanet"
+  },
+  "handleAliases": {
+    "dependabot": "dependabot[bot]",
+    "app/dependabot": "dependabot[bot]"
+  },
+  "identityDispositions": {
+    "882bfb45e29f2077f6b56531b00d578c3b3336729efa268f8cfec2a189d0a6a2": "ai-assistant-coauthor-not-human-release-credit",
+    "0eeb73f1f390737e328bb7859474b9dacf6720657cd106fadbf42e4d7d4cf22e": "temporary-validation-git-author; maintainer and original contribution credited through PR #9850"
+  },
+  "numberDispositions": {
+    "2724": "현재 공개 Issue/PR API는 HTTP 404. d7873c65bd5b5f3c55b842ee462afe8fcce51861 본문의 과거 무효화 가드 참조이며 이번 원 PR은 #8906이다. 실제 Git 저자·공동 저자·원 PR은 별도로 감사한다."
+  },
+  "resolutionEvidence": [
+    {
+      "reason": "같은 Git identity SHA-256에 기존 원장의 검증된 매핑을 재사용했다.",
+      "reference": "mydocs/tech/investigations/release-v0.9.1/contributor-overrides.json"
+    },
+    {
+      "reason": "원 PR #9849의 저자와 수용된 원 커밋 f43234286e → 43014b0fcd를 검토 기록에서 대조했다.",
+      "reference": "mydocs/pr/archives/pr_9849_review.md"
+    },
+    {
+      "reason": "공동 저자 표기와 GitHub PR #9183의 저자가 greenoceanplanet으로 일치한다.",
+      "reference": "https://github.com/edwardkim/rhwp/pull/9183"
+    },
+    {
+      "reason": "Isolated validation은 #9631·#9632의 메인테이너 보정에 사용된 임시 Git 저자이며 통합 PR의 메인테이너와 원 기여자를 이미 원장에 포함했다.",
+      "reference": "mydocs/pr/archives/pr_9850_review.md"
+    }
+  ],
+  "additionalContributors": [
+    {
+      "handle": "seunghyeon1004",
+      "prNumbers": [
+        9849
+      ],
+      "reason": "Original PR #9849 source f43234286e integrated as 43014b0fcd; archived review documents the attribution."
+    }
+  ]
+}

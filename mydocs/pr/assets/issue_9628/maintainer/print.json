@@ -1,0 +1,34 @@
+{
+  "tac-decorations": {
+    "input": {
+      "filename": "tac-decorations.hwpx",
+      "bytes": 6398,
+      "sha256": "ae6a2db0b4a73663a9adcaa2abb8903ab13113c4c13e699e30faad04b6ca5bda"
+    },
+    "reference_print_pdf": {
+      "filename": "tac-decorations-2020.pdf",
+      "bytes": 13513,
+      "sha256": "d3b368d6462474e6cd3fd2e798da16d8e5c9bf4f873feff6ea35338121aad8f2"
+    },
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "mode": "hancom2020_pdf_driver_one_up",
+    "pages": 1
+  },
+  "nested-affine-group": {
+    "input": {
+      "filename": "nested-affine-group.hwpx",
+      "bytes": 6716,
+      "sha256": "721104db8e06654c36ca8f0d8fa79a6455d272b370c7a16d1ca4ea4cc8416a5b"
+    },
+    "reference_print_pdf": {
+      "filename": "nested-affine-group-2020.pdf",
+      "bytes": 14197,
+      "sha256": "ec78b1aeb9d0878b5ab235b19a25a0027230c8cd1a2d6a1db46da15ed2eced3c"
+    },
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "mode": "hancom2020_pdf_driver_one_up",
+    "pages": 1
+  }
+}

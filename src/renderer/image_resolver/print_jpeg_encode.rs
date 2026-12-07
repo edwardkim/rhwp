@@ -178,7 +178,7 @@ pub(crate) fn print_jpeg_payload(
     })
 }
 
-/// 한컴 2020의 원본 RGB 전송은 큰 PNG를 각각 JPEG로 인코딩한다.
+/// 원본 RGB를 유지하는 한컴 Print는 큰 PNG와 24비트 BMP를 JPEG 띠로 전송한다.
 pub(crate) fn print_jpeg_bands(
     image: &ImageNode,
     bbox: BoundingBox,
@@ -186,11 +186,21 @@ pub(crate) fn print_jpeg_bands(
     print_png_rgb555: Option<bool>,
     frame: PrintRasterFrame,
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
+    let source = image.data.as_deref()?;
+    let format = match detect_image_mime_type(source) {
+        "image/png" => image::ImageFormat::Png,
+        "image/bmp"
+            if source.get(14..18) == Some(&40_u32.to_le_bytes())
+                && source.get(28..34) == Some(&[24, 0, 0, 0, 0, 0]) =>
+        {
+            image::ImageFormat::Bmp
+        }
+        _ => return None,
+    };
     if image.hancom2024_print_bitmap
         || image.transform.has_transform()
         || image.fill_mode.is_some()
         || image.source_rect.is_some()
-        || detect_image_mime_type(image.data.as_deref()?) != "image/png"
     {
         return None;
     }
@@ -207,6 +217,7 @@ pub(crate) fn print_jpeg_bands(
         return None;
     }
     // 독립 AIFT 9·19·25·37·40쪽에서 각각 316·270·493·595·432행씩 전송됐다.
+    // 연구용역보고서 118쪽의 1297×922 BMP도 한컴 2020·2024에서 461행 두 띠로 나뉜다.
     // 원본 너비를 유지하고 각 띠가 1 Mi 픽셀 이내가 될 때까지 높이를 반으로 줄인다.
     const MAX_BAND_PIXELS: u64 = 1 << 20;
     let mut band_rows = height;
@@ -216,7 +227,7 @@ pub(crate) fn print_jpeg_bands(
     if band_rows == height {
         return None;
     }
-    let decoded = decode_image_with_format_limited(data, image::ImageFormat::Png)?.into_rgba8();
+    let decoded = decode_image_with_format_limited(data, format)?.into_rgba8();
     let palette = opaque_palette(&decoded)?;
     if palette.len() < 32 {
         return None;

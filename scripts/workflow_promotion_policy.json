@@ -390,6 +390,46 @@
         "release-operations-contracts / Release operations contracts"
       ]
     },
+    ".github/workflows/cancel-stale-pr-runs.yml": {
+      "requiredSkippedJobs": [],
+      "requiredArtifacts": [],
+      "allowedEvents": [
+        "workflow_dispatch"
+      ],
+      "allowedActors": [
+        "edwardkim"
+      ],
+      "executionMode": "contracts-only",
+      "evidencePath": ".github/workflows/ci.yml",
+      "sensitiveSurfaces": [
+        "permissions"
+      ],
+      "requiredJobs": [
+        "CI preflight",
+        "Build & Test",
+        "release-operations-contracts / Release operations contracts"
+      ]
+    },
+    ".github/workflows/print-receipt-index.yml": {
+      "requiredSkippedJobs": [],
+      "requiredArtifacts": [],
+      "allowedEvents": [
+        "workflow_dispatch"
+      ],
+      "allowedActors": [
+        "edwardkim"
+      ],
+      "executionMode": "direct",
+      "evidencePath": ".github/workflows/ci.yml",
+      "sensitiveSurfaces": [
+        "permissions"
+      ],
+      "requiredJobs": [
+        "CI preflight",
+        "Build & Test",
+        "print-receipt-index / Check registered Print receipts"
+      ]
+    },
     ".github/workflows/full-renderer-sweep.yml": {
       "executionMode": "direct",
       "sensitiveSurfaces": [

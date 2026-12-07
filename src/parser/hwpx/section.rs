@@ -1057,7 +1057,18 @@ fn parse_paragraph_body(
                     .copied()
                     .unwrap_or((0, 0));
                 field_end_idx += 1;
-                if let Some((start_char_idx, begin_control_idx)) = field_stack.pop() {
+                let open =
+                    crate::parser::body_text::open_field_for_end(&field_stack, |&(_, idx)| {
+                        match para.controls.get(idx) {
+                            Some(Control::Field(f)) => {
+                                begin_id_ref != 0 && f.field_id == begin_id_ref
+                            }
+                            _ => false,
+                        }
+                    });
+                if let Some((start_char_idx, begin_control_idx)) =
+                    open.map(|i| field_stack.remove(i))
+                {
                     // 필드 안쪽 컨트롤 슬롯 수 — 표·그림을 감싼 누름틀이 텍스트 축에서
                     // 0길이가 되어도 직렬화기가 fieldEnd 위치를 잃지 않게 한다.
                     // (begin 자신의 컨트롤 1개는 제외)
@@ -3157,6 +3168,10 @@ fn parse_table_cell(
         cell.paragraphs.push(Paragraph::new_empty());
     }
 
+    if HWPX_HWP5_ORIGIN_SOURCE.with(|source| source.get()) {
+        super::super::shadow_margin_scope::invalidate_legacy_cell_shape_lines(&mut cell);
+    }
+
     Ok(cell)
 }
 
@@ -3576,7 +3591,7 @@ fn parse_picture(
     pic.caption = caption;
     pic.img_dim = img_dim;
     pic.reverse = reverse;
-    pic.lock = lock;
+    pic.set_locked(lock);
 
     Ok(Control::Picture(Box::new(pic)))
 }

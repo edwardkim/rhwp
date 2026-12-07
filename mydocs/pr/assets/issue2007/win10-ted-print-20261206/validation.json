@@ -1,0 +1,316 @@
+{
+  "key": "nested",
+  "pdf": {
+    "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+    "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+    "bytes": 990719
+  },
+  "old_pdf": {
+    "path": "pdf/review-integration-20261026/issue2007_nested_cell_pagination_42065-2020.pdf",
+    "sha256": "bb486ef1215e79c2ca0c891b2b194bdf988691b0e91b8a07ebdbffc6d749473b",
+    "bytes": 625577
+  },
+  "input": {
+    "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+    "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626"
+  },
+  "job": {
+    "host": "win10-ted",
+    "id": "d76894f3-7d63-42a5-b413-8ccaa11c0870",
+    "status": "succeeded",
+    "server": {
+      "job_id": "d76894f3-7d63-42a5-b413-8ccaa11c0870",
+      "engine": "2020",
+      "hancom_version": "11.0.0.9172",
+      "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+      "pdf_print_method": 0,
+      "input_preprocess": "scripts_disabled",
+      "pdf_page_count": 17,
+      "logical_page_count": 17,
+      "bytes": 990719,
+      "font_scope": {
+        "mode": "session0",
+        "status": "verified",
+        "profile_source": "protected_config",
+        "session_id": 0,
+        "mapped_font_count": 2,
+        "registered_font_count": 2,
+        "failed_font_count": 0,
+        "parent_visibility": "verified",
+        "child_visibility": "verified"
+      }
+    },
+    "bytes_verified": 990719
+  },
+  "base_code": "b120fedb4f5ef4e2251215f3182517e12be47b63",
+  "candidate_code": "b62a153b735b2878210b9895aba8ba3483341a87",
+  "dpi": 96,
+  "pages": 17,
+  "prior_environment": {
+    "source": "휴먼명조",
+    "substitution": "Gulim"
+  },
+  "original_font": {
+    "filename": "HMKMM.TTF",
+    "family": "휴먼명조",
+    "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+  },
+  "text_extraction_note": {
+    "pages": [
+      10,
+      12,
+      14,
+      15
+    ],
+    "pattern": "기존 PDF의 추출 텍스트에 있던 ‘제’ 여섯 글자가 새 Type 3 문자의 추출에서 빠지지만 해당 위치의 새 PDF 래스터에는 모두 존재한다.",
+    "visual": {
+      "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/type3-mapping-glyphs.png",
+      "sha256": "a7d632096660df07d7e3d87ebbca1e3c973a18b414558df038f83fc63cc34a0e",
+      "bytes": 43369
+    }
+  },
+  "backends": {
+    "native": {
+      "after_minimum": "98.27",
+      "lowest_pages": [
+        8
+      ],
+      "p17_before": "88.08",
+      "p17_after": "99.69",
+      "render_changed_base_vs_head": [],
+      "font_supply": {
+        "files": [
+          {
+            "filename": "HMKMG.otf",
+            "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+          },
+          {
+            "filename": "HMEPO.otf",
+            "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+          },
+          {
+            "filename": "ENJGT-small.otf",
+            "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+          },
+          {
+            "filename": "ENMJ-small.otf",
+            "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+          },
+          {
+            "filename": "ENSMJ-small.otf",
+            "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+          },
+          {
+            "filename": "H2GTRM.TTF",
+            "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+          },
+          {
+            "filename": "H2HDRM-variant-2.TTF",
+            "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+          },
+          {
+            "filename": "H2MJRE.TTF",
+            "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+          },
+          {
+            "filename": "HBATANG.TTF",
+            "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+          },
+          {
+            "filename": "HDOTUM.TTF",
+            "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+          },
+          {
+            "filename": "HMEHL.otf",
+            "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+          },
+          {
+            "filename": "HYGPRM_MAC.TTF",
+            "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+          },
+          {
+            "filename": "malgun.ttf",
+            "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+          },
+          {
+            "filename": "SPMJ-small.otf",
+            "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+          },
+          {
+            "filename": "SPSMJ-small.otf",
+            "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+          },
+          {
+            "filename": "TETGREN.otf",
+            "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+          },
+          {
+            "filename": "TETGTEN.otf",
+            "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+          },
+          {
+            "filename": "batang.TTC",
+            "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+          },
+          {
+            "filename": "gulim.ttc",
+            "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+          },
+          {
+            "filename": "pala.ttf",
+            "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+          },
+          {
+            "filename": "Gulim.ttf",
+            "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+          },
+          {
+            "filename": "HMKMM.TTF",
+            "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+          }
+        ]
+      },
+      "font_environment": {
+        "path": "mydocs/verification/protected-font-supply/environments/nested-table-2020-print-native.json",
+        "sha256": "fe6117c8b8b3d69a9b47f525ba0ce583e9323b04ac39801a91a4d37ceea78990",
+        "bytes": 5957
+      },
+      "previous-supply": {
+        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/native/previous-supply.tsv",
+        "sha256": "8a7e3602ed8c5d1d296bcf527e5aa6587cb36080eb82b78d4d881602bb8738d9",
+        "bytes": 428
+      },
+      "base": {
+        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/native/base.tsv",
+        "sha256": "0d87f047ad8d039e01802fae3318fa74c45ee488a9d113d8f106d7f1f86f76e7",
+        "bytes": 440
+      },
+      "candidate": {
+        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/native/candidate.tsv",
+        "sha256": "0d87f047ad8d039e01802fae3318fa74c45ee488a9d113d8f106d7f1f86f76e7",
+        "bytes": 440
+      }
+    },
+    "wasm": {
+      "after_minimum": "98.27",
+      "lowest_pages": [
+        8
+      ],
+      "p17_before": "88.26",
+      "p17_after": "100.00",
+      "render_changed_base_vs_head": [],
+      "font_supply": {
+        "files": [
+          {
+            "filename": "HMKMG.otf",
+            "sha256": "c6aa2c74e35f13867fc88a35f0812a7972cb2bd90c9bf1d7bdd917a145838455"
+          },
+          {
+            "filename": "HMEPO.otf",
+            "sha256": "404f15c157d9c499aa6896e850c28c220b92d042bff4bdb635f956407b5684d9"
+          },
+          {
+            "filename": "ENJGT-small.otf",
+            "sha256": "25dc3c5c9fd7e414ba9791a578845315916e13bf8e09ccf76e0101c6bab04659"
+          },
+          {
+            "filename": "ENMJ-small.otf",
+            "sha256": "ec4de33ea3ed69abb15ff19a27371e852f7829aa7b4265af90696b7eb0ddd65f"
+          },
+          {
+            "filename": "ENSMJ-small.otf",
+            "sha256": "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d"
+          },
+          {
+            "filename": "H2GTRM.TTF",
+            "sha256": "0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5"
+          },
+          {
+            "filename": "H2HDRM-variant-2.TTF",
+            "sha256": "e50c7200521c3ea59840e5dd42e79708905a74a607f2300ed862fe2491caf831"
+          },
+          {
+            "filename": "H2MJRE.TTF",
+            "sha256": "c7dda73691fb2669b586d12e615574ee6ff86dc5b08cd2bc255d95ab3b566002"
+          },
+          {
+            "filename": "HBATANG.TTF",
+            "sha256": "35f84328500fc2c3ee0b148aa75de0ed384bf9eee8dee9148c01b0a11a27fe05"
+          },
+          {
+            "filename": "HDOTUM.TTF",
+            "sha256": "63738010103c4b6b33c3b67ae07668f0ec215948804b5a130354c6076cc8e3d0"
+          },
+          {
+            "filename": "HMEHL.otf",
+            "sha256": "934139053f6630c2b71261e3be931a62f188dd440e3988611cf9be3f7a74d8c6"
+          },
+          {
+            "filename": "HYGPRM_MAC.TTF",
+            "sha256": "29ed78060ed63c47be29862b2fbb86ceb30321aa915d4b446261b4512f0221a4"
+          },
+          {
+            "filename": "malgun.ttf",
+            "sha256": "0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c"
+          },
+          {
+            "filename": "SPMJ-small.otf",
+            "sha256": "16dbe01c8c2f4c171c9f4bb9ebf3cef16f0a96a634774d44832ad47a05fcc834"
+          },
+          {
+            "filename": "SPSMJ-small.otf",
+            "sha256": "a637fd85a142991eb28c173af224bc49a4522b0a61cece72d6236c3fb57da497"
+          },
+          {
+            "filename": "TETGREN.otf",
+            "sha256": "a14db9e4419ff604dd48deed0a72414834424e71523f9f144071d2864903846c"
+          },
+          {
+            "filename": "TETGTEN.otf",
+            "sha256": "0ab5aa81522ffc98b8fac1b3b25da5cb9bef63877660e3ec463c5e129d723eed"
+          },
+          {
+            "filename": "batang.TTC",
+            "sha256": "84b0ba79a5d1c6012bbccf8d364ddc04a0c8b135d227a159196c558225cf1d89"
+          },
+          {
+            "filename": "gulim.ttc",
+            "sha256": "4b9ac63e8920ed1bae29c068025ed30493464c18ee18617887daa18e59189226"
+          },
+          {
+            "filename": "pala.ttf",
+            "sha256": "e47d594e2e2bc31b28f87b6f66483d32f925843ceb002f919c7a403aca48813d"
+          },
+          {
+            "filename": "Gulim.ttf",
+            "sha256": "6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+          },
+          {
+            "filename": "HMKMM.TTF",
+            "sha256": "c7e500aa94e50829339db9d37ca81dae66e663234abed7178d1ee941d0c82e2f"
+          }
+        ]
+      },
+      "font_environment": {
+        "path": "mydocs/verification/protected-font-supply/environments/nested-table-2020-print-wasm.json",
+        "sha256": "1cf9a2adc202e91b2665956096434a414ad9b146e3b4fadfd8fc06f9874dd489",
+        "bytes": 5731
+      },
+      "previous-supply": {
+        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/wasm/previous-supply.tsv",
+        "sha256": "412cae6d1541e0b41645d367e642fb3f3f93e6890802d5b845213d45ebd46e5a",
+        "bytes": 428
+      },
+      "base": {
+        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/wasm/base.tsv",
+        "sha256": "713bc312351fe75bfffb9f83b3d102bdfb2ce188552984eba0c9c504596946f2",
+        "bytes": 452
+      },
+      "candidate": {
+        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/wasm/candidate.tsv",
+        "sha256": "713bc312351fe75bfffb9f83b3d102bdfb2ce188552984eba0c9c504596946f2",
+        "bytes": 452
+      }
+    }
+  }
+}

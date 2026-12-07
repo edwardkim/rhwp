@@ -1,0 +1,19 @@
+{
+  "head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "platform": "Linux x86_64",
+  "profile": "release-test",
+  "feature": "native-skia",
+  "isolated_font_programs": 5,
+  "executable_sha256": "b0dcbdf564c7f20342277090f1116b2b9dc4b5a0c1c9cf7a0f852bc78e865ab9",
+  "test": "renderer::skia::font_lookup::tests::missing_family_is_filtered_before_system_lookup",
+  "passed": 1,
+  "failed": 0,
+  "assertions": [
+    "missing family",
+    "localized family recovery",
+    "bounded system lookup",
+    "program-order cache eviction",
+    "evicted TrueType rank recomputation",
+    "CFF rank"
+  ]
+}

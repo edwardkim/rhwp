@@ -1,0 +1,17 @@
+{
+  "head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "platform": "macOS arm64",
+  "profile": "release-test",
+  "feature": "native-skia",
+  "scope": "workspace libraries",
+  "passed": 4035,
+  "failed": 0,
+  "ignored": 12,
+  "tested_claims": {
+    "9778": "renderer::skia::renderer::tests::custom_font_paths_select_style_within_the_first_family_owner",
+    "9792": "renderer::skia::renderer::tests::renders_output_control_marks_as_ink",
+    "9793": "renderer::skia::renderer::tests::renders_tab_leader_and_paragraph_mark_for_empty_text_run",
+    "9797": "renderer::skia::font_lookup::tests::system_family_membership_matches_skia_family_lookup"
+  },
+  "source_log_sha256": "438bd8c22b512fb43175e3ec31b14ee495f3bb92721fcd184da52cc53ce6139e"
+}

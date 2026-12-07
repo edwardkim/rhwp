@@ -1,0 +1,18 @@
+[
+  {
+    "page": 1,
+    "raw_match_percent": "100.00",
+    "rhwp_png_sha256": "97616987b6ac307c36373e0042f10269b95c7a0f1ab9b277adc123b4189858cd",
+    "pdf_png_sha256": "5737bfa4b465a3d468d3f8b8f8e755d3d4a37b824a33cb112d856273b8a9c968",
+    "overlay_png_sha256": "914cd076e1fd2a3a16f2c42eb2755bc53917a2e20f98fa28f8660a43aafcaed5",
+    "review_png_sha256": "269b3a911e862d79eeac7246600c6dbe0d6d4b54a3003a3ddb66f6a345c00a04"
+  },
+  {
+    "page": 2,
+    "raw_match_percent": "100.00",
+    "rhwp_png_sha256": "b0abac1f83bf81b1db641f481906d16fb90f4c11396ba902885de86a40eacb36",
+    "pdf_png_sha256": "3fb83afbf5ce5e4e99ec4dd7fea04e525219c73d386f272b7d64680ff359f470",
+    "overlay_png_sha256": "3dcab80d6bd7e67d2e56bab8f3eec49b73c2bbc7d2256f540bc59c43efce2286",
+    "review_png_sha256": "54e019bcea0f3fa8086055feab05851917d0904f2ff50000d189a22c89f14642"
+  }
+]

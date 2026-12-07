@@ -1,0 +1,10 @@
+{
+  "source_file": "samples/issue5169_viewtext_changetracking.hwp",
+  "source_sha256": "c003cdb0dd9aac5fda9c82d4f3be20a327522cf2deb680dc25134c7c6c8c3462",
+  "pdf_file": "pdf/issue5169/issue5169_viewtext_changetracking-2020.pdf",
+  "pdf_sha256": "8bcdae44a0561bfea3e1439ed8c294e20e2bdb09baa2b4ba1e3978e5c0fd6506",
+  "font_program_sha256": "9eaf167219933d745df8bba9c567be693f8aa9c87afaf4ee76b098cb5ae95e99",
+  "glyph_count": 46,
+  "units_per_em": 1024,
+  "original_pr_head": "cd9b2c4629f693f0e12945b2d994c354c7a2722d"
+}

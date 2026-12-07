@@ -322,6 +322,15 @@
       "evidence": "mydocs/pr/assets/planet6897_9240_9282_20261121/wmf-9285/print-verification.json"
     },
     {
+      "sample": "samples/issue4599/156714641_wrap_tail_min.hwpx",
+      "source_sha256": "5140fff9f15078ead1cde8b341dba07822542b0ed980254f6e09fc3c73d03df5",
+      "pdf": "pdf/issue4599/156714641_wrap_tail_min-2020.pdf",
+      "pdf_sha256": "d6fff0fcf4c1aa2d72b71f10f5996781e8fda077e3c608f4d4f52b3a647bd0b1",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/archives/pr_7543_review.md"
+    },
+    {
       "sample": "samples/issue5140-version-boundary/legacy-symbols-v5.0.1.5.hwp",
       "source_sha256": "bd45ac8a92eefc77695a0800130215452cd83f9a2f312e41d4c09385e31857f2",
       "pdf": "pdf/issue5140-version-boundary/legacy-symbols-v5.0.1.5.pdf",
@@ -1022,6 +1031,105 @@
       "pages": 1,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/hyunmyungjanelee-20261125/maintainer/inputs.tsv"
+    },
+    {
+      "sample": "samples/issue5756/156732409_superscript_advance.hwp",
+      "source_sha256": "f354fdc246a0b334c34af1bd1916185a23eb7cc729c74e57407a7ea35f65b422",
+      "pdf": "pdf/issue7642-failed-regression-print-20261015/156732409_superscript_advance-2020.pdf",
+      "pdf_sha256": "4eeaa80029b57fbcd1cbea83236d84d8099a4c98c435096dbf0ddee0eb09f0ee",
+      "pages": 3,
+      "provenance": "desktop_hancom_print",
+      "evidence": "pdf/issue7642-failed-regression-print-20261015/superscript-print-provenance.json"
+    },
+    {
+      "sample": "samples/issue9763_square_offset/square-band-1450.hwp",
+      "source_sha256": "8e389e7bf673d73e869b5721eb0c489d300455daa4dc24af459050aa48d60a5f",
+      "pdf": "pdf/issue9763/square-band-1450-2020.pdf",
+      "pdf_sha256": "fe7b248d6fe1d0a17b5650ec6dfd541644f94e48c92f769cc125e0cf3f21a167",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9763/integration/control-print.json"
+    },
+    {
+      "sample": "samples/issue9699/cold-tac-flat-page-end.hwp",
+      "source_sha256": "ccccd1f5d628513167afaf763fc8b6a0167c2baf937c7ce03bb0dec7cd90b72c",
+      "pdf": "pdf/issue9699/cold-tac-flat-page-end-2020.pdf",
+      "pdf_sha256": "c13a897d488aa585f4f52e588cdfefdd7121a10cbb53360057fa75dbdf979fd7",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9699/integration/control-print.json"
+    },
+    {
+      "sample": "samples/issue9763_square_offset/square-offset-0.hwp",
+      "source_sha256": "477f25009314b7f45f44c9bba3b087984237feefa39834e7a9856a4f9e68544b",
+      "pdf": "pdf/issue9763/square-offset-0-2020.pdf",
+      "pdf_sha256": "423151fbef070e133045e954a864c64330de73ffd595cb9b7fa3ed9469e09fc6",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9763/integration/square-offset-0-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue9763_square_offset/square-offset-1799.hwp",
+      "source_sha256": "fa688ffaf5f1868872cd77549b82453d4791f10a20f65edd9f98f6f4d6835bbb",
+      "pdf": "pdf/issue9763/square-offset-1799-2020.pdf",
+      "pdf_sha256": "1917471b155749520cb21daf91cdcf54d3fc611f20bcf615bec7e3398a70b237",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9763/integration/square-offset-1799-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue9763_square_offset/square-offset-2174.hwp",
+      "source_sha256": "b86c49462a5df64748e739b94e0dc1300a0495c3d239cc3cf92c3e6ef73b5d38",
+      "pdf": "pdf/issue9763/square-offset-2174-2020.pdf",
+      "pdf_sha256": "95dbfcfe184a09949c35dd31d2e33c2250101186671048ddba40656a693c6584",
+      "pages": 1,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9763/integration/square-offset-2174-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue9699/cold-tac-nested-fit.hwp",
+      "source_sha256": "a932b8249f9ae2dc5b59b354520b2ee3db9ab97badc3ba8418f637e74b04ed60",
+      "pdf": "pdf/issue9699/cold-tac-nested-fit-2020.pdf",
+      "pdf_sha256": "868c4c4e7e46d87c4e6c7cea225305bc673a6680ed34cc540a9bd21c03e9ec35",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9699/integration/cold-tac-nested-fit-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue9699/cold-tac-nested-over.hwp",
+      "source_sha256": "7b4a4b7b6fb7626dd5515fb0662cbf6285c07975636789e46ba9126cf26dcf28",
+      "pdf": "pdf/issue9699/cold-tac-nested-over-2020.pdf",
+      "pdf_sha256": "eafa8d36376e7ae5e8851343ed6e1f6401d2bb2c3c5a1aff375753cf240dca83",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9699/integration/cold-tac-nested-over-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/issue9699/cold-tac-nested-page-end.hwp",
+      "source_sha256": "8036bb67ecf34f2271c4b0caca1bf15dd09dc4498d757b5af21d5d1329e23359",
+      "pdf": "pdf/issue9699/cold-tac-nested-page-end-2020.pdf",
+      "pdf_sha256": "505ff4a3cb7aa0d5cd488cd345ec752a3619cc98de1bbcc85aa10ccbd86845b1",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9699/integration/cold-tac-nested-page-end-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/topbottom_photo_rows/topbottom-photo-rows.hwp",
+      "source_sha256": "b9513352d6328c685537e4abc9d1389d868422e26bed06f036a155df10880040",
+      "pdf": "pdf/issue9702/topbottom-photo-rows-2024.pdf",
+      "pdf_sha256": "5e54faf8b757ef3d9c44aeaabe0a2aba691e34cceb041e3a901b44ae893b631d",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9702/integration/hwp-native-silhouette.tsv"
+    },
+    {
+      "sample": "samples/topbottom_photo_rows/topbottom-photo-rows.hwpx",
+      "source_sha256": "8922a2f1dcbf52c53ccd1d0b1e77dcfc5c8d0e2ded862ba5c41d9cb3e1046350",
+      "pdf": "pdf/issue9702/topbottom-photo-rows-2024.pdf",
+      "pdf_sha256": "5e54faf8b757ef3d9c44aeaabe0a2aba691e34cceb041e3a901b44ae893b631d",
+      "pages": 2,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issue_9702/integration/hwpx-native-silhouette.tsv"
     }
   ]
 }

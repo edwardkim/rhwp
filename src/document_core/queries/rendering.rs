@@ -1935,8 +1935,11 @@ impl DocumentCore {
         if !profile.shows_editor_visuals() {
             let links = self
                 .hyperlinks_in_layer_tree(&layer_tree)?
-                .iter()
-                .map(|l| l.pdf_link())
+                .into_iter()
+                .map(|link| crate::renderer::hyperlinks::PdfLink {
+                    uri: link.uri,
+                    rect: link.rect,
+                })
                 .collect::<Vec<_>>();
             crate::renderer::hyperlinks::append_svg_links(&mut svg, &links);
         }
@@ -1993,6 +1996,18 @@ impl DocumentCore {
         profile: RenderProfile,
         options: &crate::renderer::pdf::PdfExportOptions,
     ) -> Result<Vec<u8>, HwpError> {
+        self.render_pages_pdf_native_with_report(page_nums, profile, options)
+            .map(|export| export.bytes)
+    }
+
+    /// SVG compatibility PDF and the outcome of each requested page.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_pages_pdf_native_with_report(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::PdfExportOptions,
+    ) -> Result<crate::renderer::pdf::SvgPdfExport, HwpError> {
         if page_nums.is_empty() {
             return Err(HwpError::RenderError(
                 "PDF export requires at least one page".to_string(),
@@ -2006,20 +2021,57 @@ impl DocumentCore {
             let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
             svg_pages.push(self.render_layer_tree_svg(&tree)?);
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+            page_links.push(self.pdf_links_in_layer_tree(&tree)?);
         }
-        crate::renderer::pdf::svgs_to_pdf_with_annotations(
+        let outline = self.pdf_outline_for_pages(page_nums);
+        crate::renderer::pdf::svgs_to_pdf_with_document_navigation(
             &svg_pages,
             &page_links,
             &destinations,
+            &outline,
             options,
         )
         .map_err(HwpError::RenderError)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn pdf_outline_for_pages(
+        &self,
+        page_nums: &[u32],
+    ) -> Vec<crate::renderer::pdf::PdfOutlineEntry> {
+        let mut first_selection = std::collections::HashMap::new();
+        for (index, &page) in page_nums.iter().enumerate() {
+            first_selection.entry(page).or_insert(index);
+        }
+        self.outline_navigation()
+            .outline
+            .into_iter()
+            .map(|entry| {
+                let request_index = entry
+                    .page
+                    .checked_sub(1)
+                    .and_then(|page| first_selection.get(&page).copied());
+                let title = format!("{} {}", entry.number, entry.title)
+                    .trim()
+                    .to_owned();
+                crate::renderer::pdf::PdfOutlineEntry {
+                    title,
+                    level: entry.level,
+                    request_index,
+                    #[cfg(feature = "native-skia")]
+                    section: entry.section,
+                    #[cfg(feature = "native-skia")]
+                    paragraph: entry.paragraph,
+                    #[cfg(feature = "native-skia")]
+                    cell_path: entry.cell.map(|cell| {
+                        cell.cell_path
+                            .into_iter()
+                            .map(|step| (step.control_index, step.cell_index, step.cell_para_index))
+                            .collect()
+                    }),
+                }
+            })
+            .collect()
     }
 
     /// PDF export for the full document.
@@ -2080,33 +2132,69 @@ impl DocumentCore {
         profile: RenderProfile,
         options: &crate::renderer::pdf::DirectPdfExportOptions,
     ) -> Result<Vec<u8>, HwpError> {
-        if page_nums.is_empty() {
-            return Err(HwpError::RenderError(
-                "PDF export requires at least one page".to_string(),
-            ));
-        }
+        self.render_pages_pdf_direct_with_source_diagnostic(
+            page_nums,
+            profile,
+            options,
+            |_, _, error| error,
+            |failure| HwpError::RenderError(failure.to_string()),
+        )
+    }
 
+    /// Direct PDF export with structured source-page diagnostics.
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    pub fn render_pages_pdf_direct_native_with_diagnostics(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::DirectPdfExportOptions,
+    ) -> Result<Vec<u8>, crate::renderer::pdf::DirectPdfFailure> {
+        use crate::renderer::pdf::{DirectPdfFailure, DirectPdfFailureStage};
+        self.render_pages_pdf_direct_with_source_diagnostic(
+            page_nums,
+            profile,
+            options,
+            |index, page, error| {
+                DirectPdfFailure::new(DirectPdfFailureStage::LayerTree, error.to_string())
+                    .with_page(index, Some(page))
+            },
+            std::convert::identity,
+        )
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    fn render_pages_pdf_direct_with_source_diagnostic<E>(
+        &self,
+        page_nums: &[u32],
+        profile: RenderProfile,
+        options: &crate::renderer::pdf::DirectPdfExportOptions,
+        page_error: impl Fn(usize, u32, HwpError) -> E,
+        export_error: impl Fn(crate::renderer::pdf::DirectPdfFailure) -> E,
+    ) -> Result<Vec<u8>, E> {
         let mut layer_trees = Vec::with_capacity(page_nums.len());
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
-        for &page_num in page_nums {
-            let tree = self.build_page_layer_tree_with_profile(page_num, profile)?;
-            destinations.push(self.bookmarks_in_layer_tree(&tree)?);
-            page_links.push(
-                self.hyperlinks_in_layer_tree(&tree)?
-                    .iter()
-                    .map(|l| l.pdf_link())
-                    .collect(),
-            );
+        for (index, &page_num) in page_nums.iter().enumerate() {
+            let prepare_error = |error| page_error(index, page_num, error);
+            let tree = self
+                .build_page_layer_tree_shared_with_profile(page_num, profile)
+                .map_err(prepare_error)?;
+            destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
+            page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);
             layer_trees.push(tree);
         }
-        crate::renderer::pdf::layer_trees_to_pdf_with_annotations(
+        let outline = self.pdf_outline_for_pages(page_nums);
+        crate::renderer::pdf::layer_trees_to_pdf_with_document_navigation(
             &layer_trees,
             &page_links,
-            &destinations,
+            crate::renderer::pdf::DirectPdfNavigation {
+                destinations: &destinations,
+                outline: &outline,
+                source_pages: page_nums,
+            },
             options,
         )
-        .map_err(HwpError::RenderError)
+        .map_err(export_error)
     }
 
     /// Direct PageLayerTree PDF export for the full document.
@@ -2740,6 +2828,12 @@ impl DocumentCore {
     /// `cacheable:false` 다 — 소비자는 그 페이지에 한해 종전의 전체 트리 경로로 되돌아가야
     /// 한다. 키가 없으면 바이트를 받을 방법이 없기 때문이다.
     pub fn get_page_flow_image_ops_native(&self, page_num: u32) -> Result<String, HwpError> {
+        self.require_portable_metrics()?;
+        self.get_canvas_page_flow_image_ops_native(page_num)
+    }
+
+    /// Canvas2D screen query using the currently selected layout.
+    pub fn get_canvas_page_flow_image_ops_native(&self, page_num: u32) -> Result<String, HwpError> {
         use crate::paint::{
             paint_op_replay_plane_with_layer, LayerNode, LayerNodeKind, PaintOp, PaintReplayPlane,
         };
@@ -2967,7 +3061,8 @@ impl DocumentCore {
             }
         }
 
-        let tree = self.build_page_layer_tree(page_num)?;
+        let tree =
+            self.build_canvas_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         let mut collector = Collector {
             images: String::new(),
             epoch: self.bin_data_epoch,
@@ -2991,6 +3086,12 @@ impl DocumentCore {
     /// [#5763] `flowStaticOccluded` 는 flow 그림 밑에 불투명 채우기가 깔려 있어 flow-static
     /// 분리가 그림을 지우는 페이지 표시다 — 소비자는 이 값이 참이면 분리하지 않는다.
     pub fn get_page_overlay_images_native(&self, page_num: u32) -> Result<String, HwpError> {
+        self.require_portable_metrics()?;
+        self.get_canvas_page_overlay_images_native(page_num)
+    }
+
+    /// Canvas2D screen query using the currently selected layout.
+    pub fn get_canvas_page_overlay_images_native(&self, page_num: u32) -> Result<String, HwpError> {
         use crate::model::image::ImageEffect;
         use crate::model::shape::TextWrap;
         use crate::paint::{
@@ -3264,7 +3365,8 @@ impl DocumentCore {
             }
         }
 
-        let tree = self.build_page_layer_tree(page_num)?;
+        let tree =
+            self.build_canvas_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
         let mut behind = String::new();
         let mut front = String::new();
         let mut image_count = 0usize;
@@ -5020,25 +5122,26 @@ impl DocumentCore {
 
     pub(crate) fn text_reflowed_table_paths_for_snapshot(
         &self,
-    ) -> std::collections::HashSet<crate::renderer::render_normalization::RenderPath> {
-        let mut paths = std::collections::HashSet::new();
+    ) -> super::super::table_reflow_owners::TableReflowSnapshot {
+        let mut paths = super::super::table_reflow_owners::TableReflowSnapshot::new();
+        let owners = &self.render_normalization.text_reflowed_tables;
         for (section_index, section) in self.document.sections.iter().enumerate() {
             for (paragraph_index, paragraph) in section.paragraphs.iter().enumerate() {
                 for (control_index, control) in paragraph.controls.iter().enumerate() {
                     let Control::Table(table) = control else {
                         continue;
                     };
-                    if self
-                        .render_normalization
-                        .text_reflowed_tables
-                        .contains(&super::super::TableTextReflowKey::from_table(table))
-                    {
-                        paths.insert(crate::renderer::render_normalization::RenderPath {
-                            section_index,
-                            parent_paragraph_index: paragraph_index,
-                            entries: Vec::new(),
-                            target_control_index: Some(control_index),
-                        });
+                    let key = super::super::TableTextReflowKey::from_table(table);
+                    if owners.contains(&key) {
+                        paths.insert(
+                            crate::renderer::render_normalization::RenderPath {
+                                section_index,
+                                parent_paragraph_index: paragraph_index,
+                                entries: Vec::new(),
+                                target_control_index: Some(control_index),
+                            },
+                            owners.owns_body_shift(&key),
+                        );
                     }
                 }
             }
@@ -5048,10 +5151,10 @@ impl DocumentCore {
 
     pub(crate) fn restore_text_reflowed_tables_from_snapshot(
         &mut self,
-        paths: &std::collections::HashSet<crate::renderer::render_normalization::RenderPath>,
+        paths: &super::super::table_reflow_owners::TableReflowSnapshot,
     ) {
         self.render_normalization.text_reflowed_tables.clear();
-        for path in paths {
+        for (path, body_shift) in paths {
             let Some(control_index) = path.target_control_index else {
                 continue;
             };
@@ -5062,9 +5165,13 @@ impl DocumentCore {
                 .and_then(|section| section.paragraphs.get(path.parent_paragraph_index))
                 .and_then(|paragraph| paragraph.controls.get(control_index))
             {
-                self.render_normalization
-                    .text_reflowed_tables
-                    .insert(super::super::TableTextReflowKey::from_table(table));
+                let key = super::super::TableTextReflowKey::from_table(table);
+                let owners = &mut self.render_normalization.text_reflowed_tables;
+                if *body_shift {
+                    owners.insert_body_shift(key);
+                } else {
+                    owners.insert(key);
+                }
             }
         }
     }
@@ -8501,13 +8608,14 @@ impl DocumentCore {
             .pagination
             .get(section_idx)
             .ok_or_else(|| HwpError::RenderError(format!("구역 {} 범위 초과", section_idx)))?;
-        result
-            .pages
-            .first()
-            .map(|page| page.page_index)
-            .ok_or_else(|| {
-                HwpError::RenderError(format!("구역 {}에 편집할 페이지가 없습니다", section_idx))
-            })
+        if result.pages.is_empty() {
+            return Err(HwpError::RenderError(format!(
+                "구역 {}에 편집할 페이지가 없습니다",
+                section_idx
+            )));
+        }
+        // 공개 렌더 API의 쪽 번호는 문서 전체 기준이다.
+        Ok(self.global_page_base_for_section(section_idx))
     }
 
     fn header_footer_ref_for_edit_target(

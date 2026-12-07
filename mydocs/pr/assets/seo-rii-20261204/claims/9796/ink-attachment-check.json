@@ -1,0 +1,52 @@
+{
+  "asset": "tests/fixtures/native_lao_marks/stacked-marks.hwpx",
+  "font": "vendor/rhwp-pdf-import-backend/src/fonts/assets/DejaVuSans.ttf",
+  "source_head": "bcfd6ee2ecdb6d1c190712cf248a6c9a0c2ff323",
+  "base_head": "efa9c6fceb376de4a98d290fb27e308db02f24f7",
+  "base": {
+    "image_sha256": "1786b91e51ff0fbead39b7ad3bfea7e58d4b067a6f7a05bcac8aa8c461f81f6f",
+    "ink": [
+      {
+        "line": "consonant",
+        "height_px": 48,
+        "right_px": 142,
+        "stem_right_px": 142
+      },
+      {
+        "line": "vowel",
+        "height_px": 59,
+        "right_px": 142,
+        "stem_right_px": 142
+      },
+      {
+        "line": "tone",
+        "height_px": 59,
+        "right_px": 159,
+        "stem_right_px": 142
+      }
+    ]
+  },
+  "candidate": {
+    "image_sha256": "5fb7a5e90ed201fb4ba2c882a36ae1a44ea589a0788a055ee1cbc978759ec853",
+    "ink": [
+      {
+        "line": "consonant",
+        "height_px": 48,
+        "right_px": 142,
+        "stem_right_px": 142
+      },
+      {
+        "line": "vowel",
+        "height_px": 66,
+        "right_px": 148,
+        "stem_right_px": 148
+      },
+      {
+        "line": "tone",
+        "height_px": 67,
+        "right_px": 148,
+        "stem_right_px": 148
+      }
+    ]
+  }
+}

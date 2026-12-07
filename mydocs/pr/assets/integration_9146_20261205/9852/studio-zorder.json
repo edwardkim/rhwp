@@ -1,0 +1,30 @@
+{
+  "expectedSha": "dd2632c253576cc62143e1d53e9f33616a85d00e104b54ade6800f2c9bc9eff4",
+  "version": "Chrome/158.0.8127.108",
+  "result": [
+    {
+      "format": "hwp",
+      "after": [
+        0,
+        50
+      ],
+      "redo": [
+        0,
+        50
+      ],
+      "undoByteIdentity": true
+    },
+    {
+      "format": "hwpx",
+      "after": [
+        0,
+        50
+      ],
+      "redo": [
+        0,
+        50
+      ],
+      "undoByteIdentity": true
+    }
+  ]
+}

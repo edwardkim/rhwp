@@ -605,20 +605,7 @@ class NativeDocument {
     NativeDocumentInfo? expected,
   ]) => _request(operation, fields, expected);
 
-  /// Check the displayed selection and gesture at FIFO dispatch, including
-  /// selection-only changes which retain the document revision.
-  Future<Map<String, Object?>> setSelectionIfCurrent(
-    Map<String, Object?> selection,
-    NativeDocumentInfo expected, {
-    required bool Function() stillCurrent,
-  }) => _request(
-    'setSelection',
-    {'selection': selection},
-    expected,
-    stillCurrent: stillCurrent,
-  );
-
-  /// A command tied to the settled editor selection captured by a dialog.
+  /// Runs a dialog command only at the captured, settled editor selection.
   Future<Map<String, Object?>> executeCommandAtSelection(
     Map<String, Object?> command,
     NativeDocumentInfo expected,
@@ -640,6 +627,19 @@ class NativeDocument {
           jsonEncode(_info?.selection) == captured,
     );
   }
+
+  /// Check the displayed selection and gesture at FIFO dispatch, including
+  /// selection-only changes which retain the document revision.
+  Future<Map<String, Object?>> setSelectionIfCurrent(
+    Map<String, Object?> selection,
+    NativeDocumentInfo expected, {
+    required bool Function() stillCurrent,
+  }) => _request(
+    'setSelection',
+    {'selection': selection},
+    expected,
+    stillCurrent: stillCurrent,
+  );
 
   Future<Map<String, Object?>> _request(
     String operation,
