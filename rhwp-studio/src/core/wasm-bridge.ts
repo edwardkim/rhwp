@@ -5,6 +5,7 @@ import { RecoveryCipher } from '../recovery/recovery-crypto';
 import init, { HwpDocument, version } from '@wasm/rhwp.js';
 import { CanvasMetricSession, withPortableMetrics } from './canvas-metric-session';
 import { HostCanvasFontSession, scopedHostCanvasFont, withHostCanvasFonts } from './host-canvas-fonts';
+import { EQUATION_SOURCE_FAMILIES, EquationSourceFontSession, type EquationSourceFontDocument } from './equation-source-font-session';
 import { ordinaryTextFontFaceData, type OrdinaryTextFontSource } from './ordinary-text-font';
 import { NativePuaFontSession, type NativePuaFontDocument } from './native-pua-font-session';
 import { CanvasFontResolutionScope } from './canvas-font-resolution-scope';
@@ -279,6 +280,7 @@ export class WasmBridge {
   private canvasMetrics = new CanvasMetricSession();
   private readonly hostCanvasFonts = new HostCanvasFontSession(inspectFontSymbols);
   private readonly nativePuaFonts = new NativePuaFontSession();
+  private readonly equationSourceFonts = new EquationSourceFontSession();
   private readonly metafileFonts = new MetafileFontSession();
   private canvasFontGeneration = 0;
   private pageHostFontRequests?: {
@@ -329,6 +331,8 @@ export class WasmBridge {
     if (!await this.metafileFonts.prepare(doc as unknown as MetafileFontDocument | null,
       metafileFontGeneration, () => current() && this.canvasFontGeneration === metafileFontGeneration)) return false;
     if (backend === 'canvas2d' && hasHostFontProvider()) {
+      // 호스트 공급자는 아래 페이지별 요청으로 수식 원 face를 등록한다.
+      this.equationSourceFonts.clear(doc as unknown as EquationSourceFontDocument | null);
       const generation = getHostFontState().generation;
       await prepareHostFontCatalog();
       const catalog = getHostFontState();
@@ -345,6 +349,13 @@ export class WasmBridge {
       this.hostCanvasFonts.reset();
       this.nativePuaFonts.clear(doc as unknown as NativePuaFontDocument | null);
       if (backend === 'canvas2d') {
+        // 승인된 로컬 글꼴의 수식 원 face는 첫 paint 전에 등록한다. 등록이 없으면 엔진은 그 face의
+        // 글리프를 공개 수식 글꼴로 대체한다.
+        await this.equationSourceFonts.prepare(doc as unknown as EquationSourceFontDocument | null,
+          EQUATION_SOURCE_FAMILIES,
+          `${this._documentGeneration}:${this.canvasFontGeneration}:${getLocalFontState().detectedAt ?? ''}`,
+          current);
+        if (!current()) return false;
         const otfDoc = doc as unknown as NativePuaFontDocument | null;
         otfDoc?.prepareNativeOtfFonts?.(raw => {
           const request = JSON.parse(raw) as {family: string; source_ttf?: boolean};
