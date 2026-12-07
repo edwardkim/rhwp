@@ -8,8 +8,10 @@
 
 96 DPI와 2022 호환 인쇄 프로필로 전체 페이지를 비교했다. 수정 전 21쪽의 2px 내용 실루엣 일치율은 Native 78.28%, WASM 78.55%였다. [수정 전 Native TSV](before-native.tsv), [수정 전 WASM TSV](before-wasm.tsv)
 
-수정 소스 `0c664eee0115d52d15b99c43a6c42f48c4781de4`의 Native Skia에서 21쪽 일치율은 99.08%였다. 1~20쪽 PNG는 수정 전과 바이트 단위로 일치한다. 21쪽 트랙터 그림과 숫자 `8`의 겹침은 남아 있다. [수정 후 Native TSV](after-native.tsv), [21쪽 확대 비교](rda-p021-native-review.png)
+수정 소스 `b24d3fa672217233708a8ac1f60b5ab2c4bbe2c7`의 Native Skia에서 21쪽 일치율은 99.41%였다. 1~20쪽 PNG는 수정 전과 바이트 단위로 일치한다. 수정 전 그림과 겹치던 숫자 `8`이 수정 후 트랙터 이미지 위에 드러난다. [수정 후 Native TSV](after-native.tsv), [21쪽 확대 비교](rda-p021-native-review.png), [겹침 비교](rda-p021-native-overlay.png)
 
-같은 소스로 빌드한 WASM의 21쪽 일치율은 99.04%였고 나머지 20쪽의 TSV 행은 기준과 같다. Native와 WASM의 전체 최저값은 수정 전후 같은 15쪽에서 각각 95.51%, 95.57%다. 측정 이후 `9f950466b2ae`에서 호출 한 곳의 줄바꿈을 정리했다. [수정 후 WASM TSV](after-wasm.tsv), [21쪽 확대 비교](rda-p021-wasm-review.png)
+같은 소스로 빌드한 Chromium WASM의 21쪽 일치율은 99.38%였고 나머지 20쪽 TSV 행은 수정 전과 같다. Native와 WASM의 전체 최저값은 수정 전후 같은 15쪽에서 각각 95.51%, 95.57%다. [수정 후 WASM TSV](after-wasm.tsv), [21쪽 확대 비교](rda-p021-wasm-review.png), [겹침 비교](rda-p021-wasm-overlay.png)
+
+한컴 1-up 인쇄의 96 DPI 좌표에서 트랙터 그림 상단은 y=652.247px, 앞 숫자 베이스라인은 y=647.360px이다. 마지막 21행 표의 0부터 센 13행 3열 그림에만 저장 세로 오프셋을 바꿔 인쇄했다. −1128·−360·−120·0 HWPUNIT에서 21쪽 전체 픽셀은 각각 일치했다. +240에서는 그림이 1.598px 내려가고 숫자가 1.600px 올라갔다. 수정된 Native는 앞의 네 입력을 같은 그림 상단 y=652.853px, 숫자 베이스라인 y=647.253px에 두고 +240에서 각각 +1.6px와 −1.6px를 재현했다. [인쇄 좌표와 입력·출력 해시](picture-offset-print.tsv)
 
 같은 Native 빌드의 행정업무운영 편람 383쪽 대조가 통과했다. 최저 일치율은 99.97%이며 보호 기준선 대비 하락한 쪽은 0쪽이다. [편람 전쪽 TSV](handbook-native.tsv)
