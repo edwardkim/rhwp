@@ -306,6 +306,25 @@ pub(crate) fn resolve_styles_with_environment(
                         .unwrap_or_else(|| primary_font_name(&style.font_families[lang]))
                         .to_owned();
                     style.font_families[lang] = decision.css_family_chain.join(",");
+                    // 독립 2020·2024 Print에서 한양신명조의 영문 슬롯을 굴림으로
+                    // 공급한 경우 숫자와 ASCII 구두점은 같은 경로로 그린다.
+                    // 원본 프로그램으로 인쇄한 sample16의 Type3 숫자와 구분한다.
+                    if lang == 1
+                        && source_metric_face
+                            == super::legacy_font_advances::HANYANG_HFT_METRIC_FACE
+                        && environment.is_some_and(|env| {
+                            let source = "한양신명조";
+                            let font_id = shape.font_ids[lang];
+                            env.preserves_source_metrics_for(source)
+                                && env.selects_true_type("Gulim")
+                                && env.replacement_for(source, lang, font_id) == Some("Gulim")
+                                && env
+                                    .selected_program_identity_for(source, lang, font_id)
+                                    .is_some()
+                        })
+                    {
+                        style.ascii_punct_latin_slot = true;
+                    }
                     style.font_families_glyph_fallback_advance_explicit[lang] = decision.embedded
                         != Some(true)
                         && environment.is_some_and(|env| {

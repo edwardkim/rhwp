@@ -2938,8 +2938,17 @@ fn measure_scalar_advance<'a>(
     // 독립 Print의 반각 이중선처럼 같은 run 안에서도 공급 프로그램이 다르면
     // 본문용 굵기 자간을 빌리지 않는다. 준비된 원 PUA 프로그램·본문 글리프와
     // 리터럴 Unicode 문자는 기존의 자기 프로그램 계약을 유지한다.
+    // 원래 슬롯의 전진폭을 유지하는 한양신명조→굴림 대체 Print에서는 굵게를
+    // 윤곽에만 반영한다. 같은 sample16 원본을 두 환경에서 인쇄하면 굴림 CID
+    // 숫자와 원본 Type3 숫자로 갈리므로, 선택된 프로그램을 기준으로 구분한다.
+    let hanyang_gulim_ascii_ink = c.is_ascii_graphic()
+        && css_primary_face(latin.map_or(&style.font_family, |slot| &slot.font_family)) == "Gulim"
+        && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+            slot.metric_font_family.as_deref()
+        }) == Some(crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE);
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
+        && !hanyang_gulim_ascii_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
             style, latin, c,
         );

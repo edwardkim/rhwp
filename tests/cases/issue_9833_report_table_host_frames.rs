@@ -40,6 +40,9 @@
 //! - B 대상 쪽: 5쪽 Native 99.68 / fresh WASM 99.70, 12쪽 99.92 / 99.96, 32쪽 99.95 / 99.99.
 //! - B 전쪽 최저: Native 98.91 / fresh WASM 99.18.
 //! - 증거: `mydocs/pr/assets/issue_9833/{native,wasm}/` 의 TSV 와 대표 PNG.
+//! - 255쪽 추가 대조(2026-12-07): 같은 한/글 2020 Print에서, 영문 슬롯에 실제 굴림을
+//!   공급하고 원본 전진을 유지한 Native 비교는 raw 99.96%다. 회귀는 세 소제목의 첫 한글
+//!   원점을 한컴의 인쇄 좌표와 비교한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -188,6 +191,57 @@ fn report_header_table_uses_the_saved_line_baseline() {
     // 표 850 HU의 기준선 차이를 머리말 원점에서 한 번 반영한다.
     let offset = table.bbox.y - header.bbox.y;
     assert!((offset - px(935 - 850)).abs() < 0.16, "표 원점 {offset}px");
+}
+
+#[test]
+fn report_latin_print_fallback_keeps_the_heading_origins() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+
+    fn heading_origins(node: &RenderNode, origins: &mut Vec<f64>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if matches!(run.para_index, Some(1943 | 1951 | 1958))
+                && (run.text.starts_with("실습교육장")
+                    || run.text.starts_with("지역사회 자원 활용 계획"))
+            {
+                origins.push(node.bbox.x);
+            }
+        }
+        for child in &node.children {
+            heading_origins(child, origins);
+        }
+    }
+
+    let mut core = open(REPORT);
+    let environment = serde_json::json!({
+        "id": "agri-report-print-latin",
+        "substitutions": {},
+        "preserveSourceMetrics": true,
+        "trueTypeFaces": ["Gulim"],
+        "documentSubstitutions": [{
+            "languageSlot": 1,
+            "fontId": 13,
+            "source": "한양신명조",
+            "target": "Gulim",
+            "query": "Gulim",
+            "programId": "sweep-6ff0f49540efc2a6fd980d95e3d930635635b082dd1c10d31fe81b7971d7fdab"
+        }]
+    });
+    core.set_font_environment(Some(
+        FontEnvironment::from_json(&environment.to_string()).expect("영문 슬롯 출력 환경"),
+    ))
+    .expect("영문 슬롯 출력 환경 적용");
+
+    let tree = core.build_page_render_tree(254).expect("255쪽");
+    let mut origins = Vec::new();
+    heading_origins(&tree.root, &mut origins);
+    assert_eq!(origins.len(), 3, "소제목의 개수와 순서");
+    // 한컴 2020 Print의 세 소제목에서 첫 한글의 Tm 원점을 96 DPI로 환산했다.
+    for (actual, expected) in origins.into_iter().zip([184.80, 177.28, 184.80]) {
+        assert!(
+            (actual - expected).abs() <= 0.32,
+            "한글 원점 {actual}px, 한컴 {expected}px"
+        );
+    }
 }
 
 #[test]
