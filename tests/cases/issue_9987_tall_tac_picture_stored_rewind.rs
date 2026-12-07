@@ -107,5 +107,8 @@ fn rewound_tall_picture_starts_the_next_page() {
     assert_eq!(owners(46), vec![3]);
     let first = pages[3].images.first().unwrap();
     assert_eq!(first.0, 46);
-    assert!((first.1 - pages[3].body.0).abs() <= 0.5, "4쪽 첫머리에서 시작");
+    assert!(
+        (first.1 - pages[3].body.0).abs() <= 0.5,
+        "4쪽 첫머리에서 시작"
+    );
 }
