@@ -561,3 +561,38 @@ fn report_centered_legacy_heading_uses_condensed_word_break() {
     assert!(title[0].trim_end().ends_with("수집 및 활용에"), "{title:?}");
     assert!(title[1].starts_with("대한 권한"), "{title:?}");
 }
+
+/// 관계형: 자동 내어쓰기 글머리표는 두 쪽에서 첫 줄 본문의 단 원점을 보존한다.
+#[test]
+fn report_auto_hanging_bullets_keep_the_source_column() {
+    fn collect_markers(node: &RenderNode, column: f64, markers: &mut Vec<(f64, f64)>) {
+        let column = if matches!(node.node_type, RenderNodeType::Body { .. }) {
+            node.bbox.x
+        } else {
+            column
+        };
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.text == "❍" && run.char_start.is_none() {
+                markers.push((node.bbox.x, column));
+            }
+        }
+        for child in &node.children {
+            collect_markers(child, column, markers);
+        }
+    }
+
+    let core = open(REPORT);
+    for (page, count) in [(569, 3), (574, 2)] {
+        let tree = core.build_page_render_tree(page).expect("목록 원본 쪽");
+        let mut markers = Vec::new();
+        collect_markers(&tree.root, f64::NAN, &mut markers);
+        assert_eq!(markers.len(), count, "{}쪽 원본 글머리표 수", page + 1);
+        for (marker, column) in markers {
+            assert!(
+                (marker - column).abs() <= TOLERANCE_PX,
+                "{}쪽 글머리표 원점 {marker}와 단 원점 {column}",
+                page + 1
+            );
+        }
+    }
+}

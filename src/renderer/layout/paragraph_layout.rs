@@ -846,6 +846,10 @@ pub(crate) fn assign_numbering_markers(
         state: &mut super::NumberingState,
     ) {
         para.numbering_marker = match styles.para_styles.get(para.para_shape_id as usize) {
+            Some(style) if style.head_type == HeadType::Bullet => bullet_marker_text(style, styles)
+                .map_or(NumberingMarker::Absent, |(text, head)| {
+                    NumberingMarker::Text(text, head)
+                }),
             Some(style)
                 if matches!(style.head_type, HeadType::Number | HeadType::Outline)
                     && !super::para_is_empty_topbottom_table_anchor(para) =>
