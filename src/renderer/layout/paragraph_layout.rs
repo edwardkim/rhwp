@@ -8269,6 +8269,7 @@ impl LayoutEngine {
 
             let has_tabs = comp_line.runs.iter().any(|r| r.text.contains('\t'));
             // [#9756] 이 줄의 탭이 모두 왼쪽 탭인지. 저장 탭 확장 정보가 없으면 기본 탭(왼쪽)이다.
+            // 탭 확장 `ext[2]` 의 고바이트가 종류다(`inline_tab_type`).
             let left_tabs_only = has_tabs && {
                 let start = stored_tab_index_before_line(composed, comp_line);
                 let count = comp_line
@@ -8282,8 +8283,10 @@ impl LayoutEngine {
                         .tab_extended
                         .get(start..start + count)
                         .is_some_and(|tabs| {
-                            tabs.iter()
-                                .all(|ext| super::text_measurement::inline_tab_type(ext) == 0)
+                            // 고바이트는 «탭 종류 + 1»(1 = 왼쪽)이고 0 은 종류 없음(기본 왼쪽 탭)이다.
+                            tabs.iter().all(|ext| {
+                                matches!(super::text_measurement::inline_tab_type(ext), 0 | 1)
+                            })
                         })
             };
             let renders_synthetic_wrap_trailing_space = !physical_frame_rows
