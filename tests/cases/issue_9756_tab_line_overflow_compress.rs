@@ -1,7 +1,7 @@
 //! 관계형 — [#9756] 양쪽 정렬 문단의 넘치는 탭 줄도 공백·글자 압축으로 단 오른쪽 끝 안에
 //! 놓이고, 넘치지 않는 줄은 반각 공백을 그대로 쓴다. 줄 오른쪽 끝과 단 오른쪽 끝, 공백 전진과
 //! 글자 크기의 관계를 검사한다.
-//! 주석 갱신: MEASURED_AT (새 파일)
+//! 주석 갱신: 2026-12-07 16:28 KST(+0900) (새 파일)
 //!
 //! 입력: `samples/issue9756/tab_line_overflow_compress.hwp` — 공개 문서 「제21대 대통령선거
 //! 경선후보자 및 그 후원회의 정치자금 회계실무 [별지서식]」(HWP 5.1.0.1, 한/글 2018 저장)의
@@ -15,9 +15,10 @@
 //! 5.04pt(반각)다. 검사는 같은 글꼴 환경(KoPub·대체 선언 글꼴 → Haansoft Batang, 원본 폭 보존
 //! 안 함)을 세션에 지정한다.
 //!
-//! 측정: MEASURED_ON, `scripts/visual_sweep.py --silhouette-only --font-environment`(같은 환경, 색상 경계
+//! 측정: 2026-12-07, `scripts/visual_sweep.py --silhouette-only --font-environment`(같은 환경, 색상 경계
 //! 보정 전 2px 이웃 raw 실루엣, 96 DPI), 글꼴 `~/Library/Fonts`. 전체 1쪽(한/글 2020 Print 1쪽과 같음).
-//! VISUAL_RESULT
+//! - Native(head `30f3a81b85`): 100.00% / fresh WASM(같은 head): 100.00% — 전쪽 최저 두 경로 모두 100.00%
+//! - 수정 전 Native(base `eada9623a7`): 94.40%(넘친 「주」 탭 줄이 오른쪽 여백 밖)
 //!
 //! 증거: `mydocs/pr/assets/issue_9756/{native,wasm,base-native}/tab_line_overflow_compress_silhouette.tsv`
 //! 와 같은 폴더의 review·overlay PNG.
