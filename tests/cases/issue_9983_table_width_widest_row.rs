@@ -1,9 +1,10 @@
-//! 표를 고치면 표 폭은 가장 넓은 행의 칸 폭 합이 된다.
-//!
-//! 표 폭을 다시 셀 때 열마다 가장 넓은 칸을 더했다. 행마다 열 경계가 다른 표에서는 이 합이
-//! 어느 행보다도 넓거나 좁아, 표 붙이기나 행 하나 지우기만으로 표 상자 폭이 바뀌었다.
-//! 저장소 `samples/`의 한/글 문서에서 행마다 폭이 다른 표 243개 중 239개는 저장된 폭이
-//! 가장 넓은 행의 칸 폭 합과 같고, 열별 최댓값 합과만 같은 표는 없다.
+//! 고정형·관계형 회귀: 결합 표의 외곽 폭과 기존 표에서 행만 지웠을 때의 가로 구획을 검증한다.
+//! 주석 갱신: 2026-12-07 10:00 KST. 직전 변경: 2026-12-07 08:51:03 KST, 95974ad565.
+//! 2026-12-07 한컴 2024 Print 대조, 96 DPI의 2px raw 실루엣 일치율.
+//! 결합 표는 1쪽 Native·브라우저 WASM 모두 100.00%였다. 한컴 재저장 폭은 21000 HU다.
+//! 76076 행 삭제본은 1쪽 Native 97.81%·WASM 99.19%, 전 82쪽 최저 93.13%·93.19%였다.
+//! 편집 소스는 106a5cf192, 증거는 output/pr-review/arcsolver-20261207/pr-9991-width-rule.md에 있다.
+//! 결합 시 칸 폭과 행 순서를 보존한다. 행 삭제는 원본 외곽 폭과 남은 칸 폭을 보존한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -48,7 +49,7 @@ fn reopened(core: &DocumentCore) -> [(&'static str, DocumentCore); 3] {
 }
 
 #[test]
-fn merging_tables_with_different_column_bounds_keeps_the_wider_width() {
+fn merging_tables_with_different_column_bounds_uses_the_combined_grid_width() {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
     core.insert_text_native(0, 0, 0, "가").unwrap();
@@ -81,12 +82,12 @@ fn merging_tables_with_different_column_bounds_keeps_the_wider_width() {
 
     let t = table(&core, front.0, front.1);
     assert_eq!(row_widths(t), [18000, 16000]);
-    assert_eq!(t.common.width, 18000, "두 표 중 넓은 쪽");
+    assert_eq!(t.common.width, 21000, "한컴 재저장본의 공통 열 폭");
     for (path, doc) in reopened(&core) {
         let t = table(&doc, front.0, front.1);
         assert_eq!(
             (t.common.width, row_widths(t)),
-            (18000, vec![18000, 16000]),
+            (21000, vec![18000, 16000]),
             "{path}"
         );
     }
@@ -131,4 +132,9 @@ fn deleting_a_row_keeps_the_width_of_a_table_with_different_column_bounds() {
         "남은 행의 칸 폭은 그대로"
     );
     assert_eq!(t.common.width, width, "표 폭도 그대로");
+    for (path, doc) in reopened(&core) {
+        let t = table(&doc, para, ctrl);
+        assert_eq!(t.common.width, width, "{path}: 표 외곽 폭");
+        assert_eq!(row_widths(t), before[..last as usize], "{path}: 남은 칸 폭");
+    }
 }
