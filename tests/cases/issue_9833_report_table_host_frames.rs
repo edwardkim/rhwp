@@ -512,6 +512,27 @@ fn report_title_one_dot_leader_uses_supplier_advance() {
     );
 }
 
+#[test]
+fn report_flowchart_keeps_its_wide_left_arrows() {
+    fn check_arrows(node: &RenderNode) -> usize {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.text == "\u{F0E7}" {
+                assert_eq!(run.display_text.as_deref(), Some("\u{1F878}"));
+                assert!(run.style.font_family.starts_with("Noto Sans Symbols2,"));
+                assert!(node.bbox.width > 0.85 * run.style.font_size);
+                return 1;
+            }
+        }
+        node.children.iter().map(check_arrows).sum()
+    }
+
+    let core = open(REPORT);
+    for page in [77, 211] {
+        let tree = core.build_page_render_tree(page - 1).unwrap();
+        assert_eq!(check_arrows(&tree.root), 3, "{page}쪽 흐름도의 화살표");
+    }
+}
+
 /// 1쪽: 종이 기준 표 띠 아래끝의 빈 host 줄은 자기 줄을 점유하고, 다음 문단은 저장 vpos 에 놓인다.
 #[test]
 fn report_page_band_host_line_occupies_its_own_line() {
