@@ -2,7 +2,7 @@
 //! 그리면 한/글은 공백을 반각(0.5em)으로 두고, KoPub 이 아닌 결측 글꼴과 설치된 글꼴은 그
 //! 프로그램 자체의 공백(한컴바탕 341/1024em)을 쓴다. 제목 줄의 공백 전진과 글자 크기의 비율을
 //! 검사한다.
-//! 주석 갱신: MEASURED_AT (새 파일)
+//! 주석 갱신: 2026-12-07 16:28 KST(+0900) (새 파일)
 //!
 //! 입력은 공개 문서 「제21대 대통령선거 경선후보자 및 그 후원회의 정치자금 회계실무
 //! [별지서식]」(HWP 5.1.0.1, 한/글 2018 저장)에서 만들었다.
@@ -18,9 +18,16 @@
 //! 제목 첫 낱말과 둘째 낱말 사이 공백 전진: KoPub 10.55pt(0.50em), 페이퍼로지 7.08pt,
 //! 한컴바탕 7.08pt(0.337em).
 //!
-//! 측정: MEASURED_ON, `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 이웃 raw 실루엣,
+//! 측정: 2026-12-07, `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 이웃 raw 실루엣,
 //! 96 DPI), 글꼴 `~/Library/Fonts`. 각 전체 1쪽(한/글 2020 Print 1쪽과 같음).
-//! VISUAL_RESULT
+//! 시각 측정은 세 입력 모두 기준 PDF 출력 환경(문서의 KoPub 계열 → Haansoft Batang, 원본 폭 보존 안 함)
+//! 글꼴 환경을 `--font-environment` 로 지정했다.
+//! - `kopub_title_font_space`: Native(head `30f3a81b85`) 100.00% / fresh WASM 100.00%, 수정 전 Native(base `eada9623a7`) 99.99%
+//!   (머리 「【작성예시 1-4】」의 KoPub돋움 공백이 대체 글꼴 공백 0.332em → 반각 0.5em)
+//! - `missing_non_kopub_title_font_space`: Native 100.00% / fresh WASM 100.00%, 수정 전 99.99%
+//! - `installed_title_font_space`: Native 100.00% / fresh WASM 100.00%, 수정 전 99.99%
+//!
+//! 세 입력 모두 전쪽 최저값은 두 경로에서 100.00%다.
 //!
 //! 증거: `mydocs/pr/assets/issue_9752/{native,wasm,base-native}/*_silhouette.tsv` 와 같은 폴더의
 //! review·overlay PNG.
