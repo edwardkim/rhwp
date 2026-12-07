@@ -861,15 +861,37 @@ pub(crate) fn assign_numbering_markers(
             }
             _ => NumberingMarker::Absent,
         };
+        // [#10045] 개체 캡션 문단도 본문과 한 계수기로 센다. 한/글 2020 Print: 표 캡션의 번호 문단
+        // 〈표 2-1〉·〈표 2-2〉 뒤의 본문 번호 문단이 〈표 2-3〉 이다. 캡션 목록은 저장 순서상 개체
+        // 내용(표 칸)보다 앞이다.
+        fn visit_caption(
+            caption: Option<&mut crate::model::shape::Caption>,
+            styles: &ResolvedStyleSet,
+            outline_numbering_id: u16,
+            state: &mut super::NumberingState,
+        ) {
+            if let Some(caption) = caption {
+                for caption_para in &mut caption.paragraphs {
+                    visit(caption_para, styles, outline_numbering_id, state);
+                }
+            }
+        }
         for control in &mut para.controls {
             match control {
                 Control::Table(table) => {
+                    visit_caption(table.caption.as_mut(), styles, outline_numbering_id, state);
                     for cell in &mut table.cells {
                         for cell_para in &mut cell.paragraphs {
                             visit(cell_para, styles, outline_numbering_id, state);
                         }
                     }
                 }
+                Control::Picture(picture) => visit_caption(
+                    picture.caption.as_mut(),
+                    styles,
+                    outline_numbering_id,
+                    state,
+                ),
                 // 머리말·꼬리말 문단도 조판부호 자리에서 본문과 한 계수기로 센다. 한/글 12.30
                 // PDF: 첫 문단에 든 머리말의 번호·개요 문단이 1·2, 이어지는 본문이 3·4 다.
                 Control::Header(header) => {
@@ -882,7 +904,16 @@ pub(crate) fn assign_numbering_markers(
                         visit(hf_para, styles, outline_numbering_id, state);
                     }
                 }
-                Control::Shape(shape) => visit_shape(shape, styles, outline_numbering_id),
+                Control::Shape(shape) => {
+                    let caption = match shape.as_mut() {
+                        ShapeObject::Picture(picture) => picture.caption.as_mut(),
+                        other => other
+                            .drawing_mut()
+                            .and_then(|drawing| drawing.caption.as_mut()),
+                    };
+                    visit_caption(caption, styles, outline_numbering_id, state);
+                    visit_shape(shape, styles, outline_numbering_id);
+                }
                 _ => {}
             }
         }
