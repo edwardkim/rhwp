@@ -2492,6 +2492,28 @@ fn measure_scalar_advance<'a>(
                 })
             })
             .or_else(|| {
+                // 한컴 2024 Print의 굵은 HCI Poppy는 /Widths와 실제 TJ 전진이 다르다.
+                // 원본 프로그램을 선언한 ASCII 글리프에 6·10쪽의 원점 간격을 쓴다.
+                if style.hangul2024_layout
+                    && source_hft
+                    && !style.source_hwp3_hft_bold
+                    && style.bold
+                    && !style.italic
+                    && original_glyph_face.map(String::as_str) == Some("HCI Poppy")
+                {
+                    match c {
+                        '(' | 'I' => Some(0.336),
+                        ')' => Some(0.328),
+                        'K' => Some(0.720),
+                        'O' => Some(0.784),
+                        'S' => Some(0.528),
+                        _ => None,
+                    }
+                } else {
+                    None
+                }
+            })
+            .or_else(|| {
                 original_glyph_face.and_then(|face| {
                     // 표시용 Unicode로 바꾸기 전의 원본 프로그램 hit를 먼저 소비한다.
                     // source 결측일 때만 기존 표시 글리프의 확인된 폭으로 내려간다.
