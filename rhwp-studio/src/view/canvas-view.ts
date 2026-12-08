@@ -1,7 +1,7 @@
 import { WasmBridge } from '@/core/wasm-bridge';
 import { CanvasMetricRecovery } from '@/core/canvas-metric-recovery';
 import { EventBus } from '@/core/event-bus';
-import type { PageInfo } from '@/core/types';
+import type { PageInfo, PageLayerTree } from '@/core/types';
 import { VirtualScroll } from './virtual-scroll';
 import { CanvasPool } from './canvas-pool';
 import { PageRenderer, type PageRenderContext, type PageRenderResult } from './page-renderer';
@@ -10,6 +10,7 @@ import { CoordinateSystem } from './coordinate-system';
 import { scrollByPageStep, type PageScrollDirection } from './page-scroll';
 import type { CanvasKitRenderDiagnostics } from './canvaskit-renderer';
 import type { FontDecisionTraceRecordV1 } from '@/core/font-decision-trace';
+import { CanvasKitImageCapacityError } from './canvaskit/browser-image-decoder.ts';
 import { clampRenderScale, type RenderBackend } from './render-backend';
 import {
   RendererSession,
@@ -152,7 +153,7 @@ export class CanvasView {
   private canvasMetricRecovery = new CanvasMetricRecovery();
   private activeRendererDecisionKey: string | null = null;
   private readonly canvasKitResourcePreparations = new WeakMap<HTMLCanvasElement, {
-    decisionKey: string | null; pageIdx: number; ready: boolean;
+    decisionKey: string | null; pageIdx: number; completion: Promise<void>;
   }>();
   private autoRendererReselectionTimer: ReturnType<typeof setTimeout> | null = null;
   private documentLoadPrepared = false;
@@ -319,6 +320,12 @@ export class CanvasView {
     this.initialPaintRecoveries = recoveries;
     try {
       this.updateVisiblePages('initial');
+      // Mobile fit-zoom can already have acquired a visible Canvas and started its decode.
+      for (const page of this.currentVisiblePages) {
+        const canvas = this.canvasPool.getCanvas(page);
+        const job = canvas && this.canvasKitResourcePreparations.get(canvas);
+        if (job) await job.completion;
+      }
       for (const recovery of recoveries) await recovery;
     } finally {
       if (this.initialPaintRecoveries === recoveries) this.initialPaintRecoveries = null;
@@ -1690,6 +1697,7 @@ export class CanvasView {
     pageIdx: number,
     canvas: HTMLCanvasElement,
     renderContext: PageRenderContext = {},
+    preparedTree?: PageLayerTree,
   ): boolean {
     if (this.deferRenderUntilRendererReady()) return true;
     const zoom = this.viewportManager.getZoom();
@@ -1718,30 +1726,36 @@ export class CanvasView {
     const rendererDecisionKey = this.activeRendererDecisionKey;
     const rendererEpoch = this.rendererSelectionEpoch;
     try {
-      if (this.pageRenderer.getBackend() === 'canvaskit') {
-        let preparation = this.canvasKitResourcePreparations.get(canvas);
-        if (!preparation || preparation.ready
-          || preparation.decisionKey !== rendererDecisionKey || preparation.pageIdx !== pageIdx) {
-          const pending = this.pageRenderer.prepareCanvasKitPageResources(pageIdx);
-          preparation = { decisionKey: rendererDecisionKey, pageIdx, ready: pending === null };
-          this.canvasKitResourcePreparations.set(canvas, preparation);
-          if (pending) {
-            const expected = preparation;
-            const finish = () => {
-              if (this.disposed || rendererEpoch !== this.rendererSelectionEpoch
-                || this.canvasKitResourcePreparations.get(canvas) !== expected) return;
-              expected.ready = true;
-              if (this.activeRendererDecisionKey === rendererDecisionKey
-                && this.canvasPool.getCanvas(pageIdx) === canvas && canvas.parentElement) {
-                this.renderCanvas(pageIdx, canvas, renderContext);
-              }
-            };
-            void pending.then(finish, finish);
-          }
+      if (this.pageRenderer.getBackend() === 'canvaskit' && !preparedTree) {
+        const existing = this.canvasKitResourcePreparations.get(canvas);
+        if (existing && existing.decisionKey === rendererDecisionKey && existing.pageIdx === pageIdx) {
+          return true;
         }
-        if (!preparation.ready) return true;
+        const { tree, pending } = this.pageRenderer.prepareCanvasKitPageResources(pageIdx);
+        if (pending) {
+          const current = () => !this.disposed && rendererEpoch === this.rendererSelectionEpoch
+            && this.activeRendererDecisionKey === rendererDecisionKey
+            && this.canvasKitResourcePreparations.get(canvas) === job
+            && this.canvasPool.getCanvas(pageIdx) === canvas && !!canvas.parentElement;
+          const completion = pending.then(() => {
+            if (!current()) return;
+            if (!this.renderCanvas(pageIdx, canvas, renderContext, tree)) this.canvasPool.release(pageIdx);
+          }, error => {
+            if (!current()) return;
+            this.canvasPool.release(pageIdx);
+            if (rendererDecisionKey) this.scheduleCanvasKitFallback(error, rendererDecisionKey, 'resource');
+          }).finally(() => {
+            if (this.canvasKitResourcePreparations.get(canvas) === job) {
+              this.canvasKitResourcePreparations.delete(canvas);
+            }
+          });
+          const job = { decisionKey: rendererDecisionKey, pageIdx, completion };
+          this.canvasKitResourcePreparations.set(canvas, job);
+          return true;
+        }
+        preparedTree = tree;
       }
-      renderResult = this.pageRenderer.renderPage(pageIdx, canvas, renderScale, zoom, dpr, renderContext);
+      renderResult = this.pageRenderer.renderPage(pageIdx, canvas, renderScale, zoom, dpr, renderContext, preparedTree);
       if (renderResult.renderedCanvas && renderResult.renderedCanvas !== canvas) {
         renderedCanvas = renderResult.renderedCanvas;
         this.canvasPool.replace(pageIdx, canvas, renderedCanvas);
@@ -1779,7 +1793,8 @@ export class CanvasView {
       this.pageRenderer.removePageLayers(this.scrollContent, pageIdx);
       this.removeGridOverlay(pageIdx);
       if (this.pageRenderer.getBackend() === 'canvaskit' && rendererDecisionKey) {
-        this.scheduleCanvasKitFallback(e, rendererDecisionKey, 'resource');
+        this.scheduleCanvasKitFallback(e, rendererDecisionKey,
+          e instanceof CanvasKitImageCapacityError ? 'capacity' : 'resource');
       } else if (this.pageRenderer.getBackend() === 'canvas2d') {
         this.scheduleCanvasMetricRecovery(e);
       }
@@ -1845,10 +1860,15 @@ export class CanvasView {
   private scheduleCanvasKitFallback(
     error: unknown,
     expectedDecisionKey: string,
-    kind: 'resource' | 'runtime',
+    kind: 'resource' | 'runtime' | 'capacity',
   ): void {
     if (this.rendererFallbackScheduled) return;
-    const selection = kind === 'resource'
+    if (this.activeRendererDecisionKey !== expectedDecisionKey) return;
+    // Both auto and explicitly selected CanvasKit need a renderable page when
+    // the bounded browser-image working set cannot be replayed synchronously.
+    const selection = kind === 'capacity'
+      ? this.rendererSession.fallbackFromPreparationFailure(error)
+      : kind === 'resource'
       ? this.rendererSession.fallbackFromResourceFailure(error, expectedDecisionKey)
       : this.rendererSession.fallbackFromRuntimeFailure(error, expectedDecisionKey);
     if (!selection) return;
