@@ -3504,38 +3504,3 @@ fn source_fragment_tab_record_boundaries_preserve_dynamic_stop() {
         }),
     );
 }
-
-#[test]
-fn test_expand_numbering_format_non_code_caret_is_not_painted() {
-    // [#10050] 한/글 2020(11.0.0.9172) Print 로 확인한 형식 문자열 → 문단 머리.
-    // 성북구 자원순환집행계획 발췌본(4수준 `^□`)의 형식만 바꿔 각각 인쇄했다.
-    let numbering = Numbering {
-        raw_data: None,
-        heads: [NumberingHead {
-            number_format: 0,
-            ..Default::default()
-        }; 10],
-        level_formats: Default::default(),
-        start_number: 0,
-        level_start_numbers: [1; 10],
-        raw_para_heads: None,
-    };
-    let counters = [1, 1, 1, 1, 0, 0, 0, 0, 0, 0];
-    let expand = |format: &str| {
-        expand_numbering_format(
-            format,
-            &counters,
-            &numbering,
-            &numbering.level_start_numbers,
-            3,
-        )
-    };
-    assert_eq!(expand("^□"), "□");
-    assert_eq!(expand("^^□"), "^□");
-    assert_eq!(expand("^0□"), "0□");
-    assert_eq!(expand("□^□"), "□□");
-    assert_eq!(expand("□^"), "□");
-    // 수준 코드는 종전대로 번호가 된다.
-    assert_eq!(expand("^4)"), "1)");
-    assert_eq!(expand("^N"), "1.1.1.1.");
-}

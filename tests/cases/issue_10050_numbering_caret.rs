@@ -17,7 +17,8 @@
 //! review·overlay PNG, `mydocs/pr/assets/issue_10050/base-native/` 의 #10045 만 적용한 review PNG.
 //!
 //! 형식 문자열 규칙(`^^` → `^`, `^0` → `0`, 끝의 `^` 생략)은 같은 저장본을 HWPX 로 바꿔 4수준 형식만 고쳐
-//! 한/글 2020 으로 인쇄해 확인했고, `src/renderer/layout/tests.rs` 의 단위 검사가 보호한다.
+//! 한/글 2020 으로 인쇄해 확인했다(`^^□`→`^□`, `^0□`→`0□`, `□^□`→`□□`, `□^`→`□`). 이 파일의
+//! `caret_before_non_code_character_follows_hancom_print` 가 fixture 의 형식을 바꿔 HWP 로 저장·재열기해 보호한다.
 
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -94,4 +95,58 @@ fn outline_heads_paint_symbol_without_caret() {
     };
     assert_eq!(count('□'), vec![3, 2]);
     assert_eq!(count('○').iter().sum::<usize>(), 16);
+}
+
+/// 4수준 형식이 `^□` 인 번호 정의의 그 형식을 `format` 으로 바꿔 HWP 로 저장·재열기한다.
+fn with_level4_format(format: &str) -> DocumentCore {
+    let mut core = core();
+    let mut replaced = 0;
+    for numbering in &mut core.document_mut().doc_info.numberings {
+        if numbering.level_formats[3] == "^□" {
+            numbering.level_formats[3] = format.to_string();
+            replaced += 1;
+        }
+    }
+    assert_eq!(replaced, 1, "fixture 의 4수준 `^□` 번호 정의는 하나다");
+    let bytes = core.export_hwp_native().expect("HWP 저장");
+    let reopened = DocumentCore::from_bytes(&bytes).expect("저장본을 다시 연다");
+    assert!(
+        reopened
+            .document()
+            .doc_info
+            .numberings
+            .iter()
+            .any(|numbering| numbering.level_formats[3] == format),
+        "저장본에 형식 {format:?} 이 남는다"
+    );
+    reopened
+}
+
+#[test]
+fn caret_before_non_code_character_follows_hancom_print() {
+    // 한/글 2020(11.0.0.9172) Print: 같은 저장본을 HWPX 로 바꿔 4수준 형식만 고쳐 인쇄한 1쪽 「시간적 범위」 머리.
+    // `^` 는 뒤 한 글자와 묶인 표지이며, 수준 코드가 아니면 그 글자를 그대로 그린다.
+    for (format, head) in [("^^□", "^□"), ("^0□", "0□"), ("□^□", "□□"), ("□^", "□")]
+    {
+        let texts = page_texts(&with_level4_format(format));
+        assert!(
+            texts[0].contains(&format!("{head}시간적범위")),
+            "형식 {format:?}: 1쪽에 「{head}시간적 범위」 가 없다: {}",
+            texts[0]
+        );
+        // 관계: 머리 앞에 표지 `^` 가 더 남지 않는다(`^^□` 를 `^^□` 로 그리면 실패).
+        assert!(
+            !texts[0].contains(&format!("^{head}시간적범위")),
+            "형식 {format:?}: 머리 앞에 ^ 가 남았다: {}",
+            texts[0]
+        );
+        // 관계: 바꾼 머리를 앞에 단 4수준 제목 수는 원본과 같다(1쪽 3개).
+        assert_eq!(
+            texts[0].matches(&format!("{head}시")).count()
+                + texts[0].matches(&format!("{head}자원")).count()
+                + texts[0].matches(&format!("{head}과업")).count(),
+            3,
+            "형식 {format:?}"
+        );
+    }
 }
