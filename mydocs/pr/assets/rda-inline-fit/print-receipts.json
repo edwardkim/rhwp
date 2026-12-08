@@ -141,6 +141,41 @@
           "timeout_seconds": 600
         }
       }
+    },
+    {
+      "input": "tests/fixtures/rda-2026-cropped-bmp-print-window.hwpx",
+      "input_sha256": "91c3e0b3d60ac3382e7b58f81b6df087f57b9d78caf5bf138dbd27384c66403a",
+      "pdf": "mydocs/pr/assets/rda-inline-fit/measurement-inputs/cropped-bmp-print-window-hancom-2020.pdf",
+      "pdf_sha256": "053f68a73b51ef991fd0054f7dcd00dda4226c0c882a5a2edd8b1757c6d99e0c",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "fc9173ab-ee5f-4c08-ad3e-c7497bd4bbdb",
+        "print_result": {
+          "job_id": "fc9173ab-ee5f-4c08-ad3e-c7497bd4bbdb",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 12,
+          "bytes": 191907
+        },
+        "download_result": {
+          "job_id": "fc9173ab-ee5f-4c08-ad3e-c7497bd4bbdb",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 12,
+          "size": 191907,
+          "sha256": "053f68a73b51ef991fd0054f7dcd00dda4226c0c882a5a2edd8b1757c6d99e0c"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
     }
   ]
 }
