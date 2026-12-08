@@ -131,6 +131,25 @@ pub(crate) fn print_device_image_payload(
     if !header.is_within_decode_limits() {
         return None;
     }
+    // 원본 전체 JPEG를 그대로 쓰는 2024 장치는 2020과 같은 RGB를 압축한다.
+    // 재표본화·알파·채움은 앞에서 처리한다. 잘린 창과 도형 묶음은 다른 전달 계약이다.
+    if detect_image_mime_type(source) == "image/jpeg"
+        && !in_shape_group
+        && image.content_inset.is_none()
+        && !image.transform.has_transform()
+        && super::print_window::SourceWindow::for_image(image, header.width, header.height)
+            .is_some_and(|window| window.contained && !window.is_partial())
+    {
+        let quality = requested_quality(width_points, header.width);
+        if let Some(data) = super::print_fill_jpeg::recompress_original_rgb(source, quality) {
+            return Some(ResolvedImagePayload {
+                data,
+                mime: "image/jpeg",
+                kind: ResolvedImageKind::OutputDevice,
+                suppress_effects: false,
+            });
+        }
+    }
     // 색 변환과 압축이 같은 창을 소비하며, 색 전달을 다시 적용하지 않는다.
     let base = super::resolve_image_payload_for_print(image, in_shape_group).unwrap_or_else(|| {
         ResolvedImagePayload {
