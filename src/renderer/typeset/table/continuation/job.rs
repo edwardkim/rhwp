@@ -79,7 +79,10 @@ impl TypesetEngine {
             layout,
             1,
             section_index,
-            footnote_separator_overhead_px(footnote_shape, self.dpi),
+            crate::renderer::pagination::footnote_separator_fit_overhead_px(
+                footnote_shape,
+                self.dpi,
+            ),
             footnote_between_notes_margin_px(footnote_shape, self.dpi),
             column_def.column_type,
         );

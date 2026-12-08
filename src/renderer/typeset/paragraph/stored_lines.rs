@@ -796,7 +796,17 @@ pub(in crate::renderer::typeset) fn spacing_trim_restorable(
                                 == crate::model::shape::VertRelTo::Para
                                 && table.common.vertical_offset != 0)))
             });
-            return !flow_lane_tables;
+            // 글자처럼 취급한 표 하나가 유일한 저장 줄을 소유한 host 도 같다 — 표 문단 경로는
+            // 제목 쪽이 아니면 스냅하지 않아 앞 문단의 끝 줄간격이 흐름에서 사라지고, 그 뒤 lazy
+            // 원점이 그만큼 어긋나 뒤 자리차지 표 앵커가 위로 간다(성북구 자원순환집행계획
+            // 41쪽: 문단 386 끝 줄간격 16px 트림 → [표 2-15] 가 한/글 2020 Print 보다 10px 위).
+            let sole_tac_table_line = para.line_segs.len() == 1
+                && !super::super::para_has_visible_text(para)
+                && para.controls.iter().all(|control| {
+                    matches!(control, crate::model::control::Control::Table(table)
+                        if table.common.treat_as_char)
+                });
+            return !flow_lane_tables && !sole_tac_table_line;
         }
         match para.line_segs.first() {
             Some(seg) if seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 => {

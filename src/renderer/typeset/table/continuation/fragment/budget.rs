@@ -506,13 +506,28 @@ impl TypesetEngine {
                 // (`stored_float_anchor_offset_px`) 예산도 같이 내려야 컷과 배치가
                 // 어긋나지 않는다 — 안 빼면 3067979 87쪽 첫 조각이 본문을 10.3px 넘는다.
                 // 호스트가 한 줄이거나 제어 문자가 첫 줄이면 0 이라 종전과 같다.
+                // 앵커 줄이 첫 줄이 아니면 그 줄 위끝은 문단 앞 간격 아래다. 이 예산의 원점은
+                // 문단 위끝이라 앞 간격을 함께 더한다(성북구 자원순환집행계획 138쪽 문단 1304:
+                // 넷째 줄 앵커, 앞 간격 5.33px 를 빠뜨려 [표 6-8] 이 한/글 2020 Print 보다 5px 위).
+                let anchor_line_offset = crate::renderer::layout::stored_float_anchor_offset_px(
+                    para, table, ctrl_idx, self.dpi,
+                );
+                let anchor_line_spacing_before = if anchor_line_offset > 0.0 {
+                    input
+                        .source
+                        .styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .map_or(0.0, |style| style.spacing_before.max(0.0))
+                } else {
+                    0.0
+                };
                 let raw = hwpunit_to_px(v_off_i32, self.dpi)
                     + crate::renderer::float_placement::para_square_first_fragment_outer_top_px(
                         para, table, self.dpi,
                     )
-                    + crate::renderer::layout::stored_float_anchor_offset_px(
-                        para, table, ctrl_idx, self.dpi,
-                    );
+                    + anchor_line_offset
+                    + anchor_line_spacing_before;
                 // [#2015] host 텍스트가 pre-emit(pre_emit_visible_rowbreak_host_text)
                 // 되어 current_height 를 para_start → para_start+host_h 로 전진시킨 경우,
                 // vert_off(para_start 기준 표 오프셋)를 그대로 빼면 host_h 만큼 이중계상되어

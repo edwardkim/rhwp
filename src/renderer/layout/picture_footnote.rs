@@ -1204,9 +1204,27 @@ impl LayoutEngine {
             height: 0.0, // 높이는 동적
         };
 
+        // 캡션 높이는 저장 줄 사다리의 끝을 하한으로 잰다(`caption_height_px`). 배치도 같은
+        // 사다리를 따라, 뒤 캡션 문단을 저장 줄 위끝 앞으로 당기지 않는다. 캡션 문단에 걸린
+        // 자리차지 표가 뒤 문단을 그 아래로 민 결과가 저장 줄에 들어 있다(성북구
+        // 자원순환집행계획 64쪽: 첫 캡션 문단의 [표 2-38] 아래 둘째 문단 [표 2-39] 제목이
+        // 저장 vpos 7877 에 놓이고, 한/글 2020 Print 도 그 자리다).
+        let stored_ladder = caption
+            .paragraphs
+            .iter()
+            .all(|para| !para.line_segs.is_empty())
+            && caption.paragraphs[0].line_segs[0].vertical_pos == 0
+            && caption
+                .paragraphs
+                .windows(2)
+                .all(|pair| pair[0].line_segs[0].vertical_pos <= pair[1].line_segs[0].vertical_pos);
         let mut para_y = y_start;
         for (pi, para) in caption.paragraphs.iter().enumerate() {
             let first_caption_node = parent_node.children.len();
+            if stored_ladder && pi > 0 {
+                para_y =
+                    para_y.max(y_start + hwpunit_to_px(para.line_segs[0].vertical_pos, self.dpi));
+            }
             let para_y_before_layout = para_y;
             // 먼저 문단을 조합
             let mut composed = crate::renderer::composer::compose_caption_paragraph(para, styles);
@@ -1340,9 +1358,17 @@ impl LayoutEngine {
             let Control::Table(table) = ctrl else {
                 continue;
             };
-            // 자기 캡션을 가진 표는 캡션 띠만큼 격자가 내려가고 뒤 캡션 문단도 그 아래로
-            // 밀린다. 캡션 조판은 아직 그 흐름을 갖지 않으므로 여기서 그리지 않는다.
-            if table.common.treat_as_char || table.caption.is_some() {
+            // 자기 캡션을 가진 표는 캡션 띠만큼 격자가 내려간다. 뒤 캡션 문단은 저장 줄
+            // 사다리가 그 아래로 민다(`layout_caption`). 옆 캡션은 아직 이 경로가 그 폭과
+            // 세로 정렬을 갖지 않으므로 그리지 않는다.
+            if table.common.treat_as_char
+                || table.caption.as_ref().is_some_and(|caption| {
+                    !matches!(
+                        caption.direction,
+                        CaptionDirection::Top | CaptionDirection::Bottom
+                    )
+                })
+            {
                 continue;
             }
             let vertical_offset = if matches!(table.common.vert_rel_to, VertRelTo::Para) {
@@ -1353,19 +1379,87 @@ impl LayoutEngine {
             } else {
                 0.0
             };
-            let top = anchor_y
-                + vertical_offset
+            // 캡션 영역 위로는 올라가지 않는다. 음수 오프셋의 표도 캡션 위끝에서 바깥 여백을
+            // 두고 시작한다(성북구 자원순환집행계획 64쪽 [표 2-38]: 오프셋 −600 인데 한/글
+            // 2020 Print 의 캡션 글자는 바깥 위끝 + 위 여백 자리, 둘째 캡션 문단의 저장
+            // vpos 7877 도 오프셋 없이 닫힌다).
+            let top = (anchor_y + vertical_offset).max(caption_area.y)
                 + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
-            self.layout_embedded_table(
+            let Some(caption) = table.caption.as_ref() else {
+                self.layout_embedded_table(
+                    tree,
+                    parent_node,
+                    table,
+                    styles,
+                    caption_area,
+                    top,
+                    None,
+                    bin_data_content,
+                    host_align,
+                    None,
+                );
+                continue;
+            };
+            // 위·아래 캡션은 표 폭(여백까지 넓힘 포함)에 놓이고, 캡션-틀 간격을 사이에 둔다.
+            let caption_height = self.calculate_caption_height(&table.caption, styles);
+            let caption_spacing = hwpunit_to_px(i32::from(caption.spacing), self.dpi);
+            let table_width = hwpunit_to_px(table.common.width as i32, self.dpi);
+            let table_x = match host_align {
+                Alignment::Center | Alignment::Distribute => {
+                    caption_area.x + (caption_area.width - table_width).max(0.0) / 2.0
+                }
+                Alignment::Right => caption_area.x + (caption_area.width - table_width).max(0.0),
+                _ => caption_area.x,
+            };
+            let outer_margin = crate::model::Padding {
+                left: table.outer_margin_left,
+                right: table.outer_margin_right,
+                top: table.outer_margin_top,
+                bottom: table.outer_margin_bottom,
+            };
+            let ext_left = hwpunit_to_px(
+                caption.margin_extension_left(&outer_margin) as i32,
+                self.dpi,
+            );
+            let ext_width = hwpunit_to_px(
+                caption.text_width(table.common.width, &outer_margin) as i32
+                    - table.common.width as i32,
+                self.dpi,
+            )
+            .max(0.0);
+            let grid_top = if caption.direction == CaptionDirection::Top {
+                top + caption_height + caption_spacing
+            } else {
+                top
+            };
+            let grid_bottom = self.layout_embedded_table(
                 tree,
                 parent_node,
                 table,
                 styles,
                 caption_area,
-                top,
+                grid_top,
                 None,
                 bin_data_content,
                 host_align,
+                None,
+                None,
+            );
+            let caption_y = if caption.direction == CaptionDirection::Top {
+                top
+            } else {
+                grid_bottom + caption_spacing
+            };
+            self.layout_caption(
+                tree,
+                parent_node,
+                caption,
+                styles,
+                caption_area,
+                table_x - ext_left,
+                table_width + ext_width,
+                caption_y,
+                bin_data_content,
                 None,
                 None,
             );

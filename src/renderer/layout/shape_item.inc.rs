@@ -310,25 +310,14 @@ impl LayoutEngine {
                             // gap 은 이미 소비된 공간이라, 그림을 gap 안(base 위)으로
                             // 올리면 커진 표 하단에 겹친다(셀 Enter 재현: 그림이
                             // 표 하단 위에 그려짐).
-                            let vpos_accounts_for_height =
-                                !self.profile.get().session_edited() && para_index > 0 && {
-                                    const PUSHDOWN_GAP_TOL_PX: f64 = 8.0;
-                                    let obj_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
-                                    let v_cur = paragraphs[para_index]
-                                        .line_segs
-                                        .first()
-                                        .map(|s| s.vertical_pos);
-                                    let prev_end = crate::renderer::stored_previous_flow_end_hu(
-                                        paragraphs, para_index,
-                                    );
-                                    match (v_cur, prev_end) {
-                                        (Some(vc), Some(pe)) if vc > pe => {
-                                            hwpunit_to_px((vc - pe) as i32, self.dpi)
-                                                >= obj_h - PUSHDOWN_GAP_TOL_PX
-                                        }
-                                        _ => false,
-                                    }
-                                };
+                            let vpos_accounts_for_height = !self.profile.get().session_edited()
+                                && crate::renderer::stored_gap_holds_own_topbottom_object(
+                                    paragraphs,
+                                    para_index,
+                                    &pic.common,
+                                    hwpunit_to_px(pic.common.height as i32, self.dpi),
+                                    self.dpi,
+                                );
                             // [#5715] #1079 gap 휴리스틱은 그 gap 이 **현재 쪽에 물리적으로
                             // 실재**할 때만 유효하다. 쪽 리셋 뒤 유령 사다리(앞 lineage 의
                             // vpos 65410 이 리셋 0-기저 쪽에 섞임)가 만든 가짜 gap 이면
@@ -352,11 +341,12 @@ impl LayoutEngine {
                                         paragraphs, para_index,
                                     ))
                                     .is_some_and(|(line, prev_end)| {
-                                        let band = crate::renderer::float_placement::signed_hwpunit(
-                                            pic.common.vertical_offset,
-                                        )
-                                        .saturating_add(pic.common.height as i32)
-                                        .saturating_add(pic.common.margin.bottom as i32);
+                                        let band =
+                                            crate::renderer::float_placement::signed_hwpunit(
+                                                pic.common.vertical_offset,
+                                            )
+                                            .saturating_add(pic.common.height as i32)
+                                            .saturating_add(pic.common.margin.bottom as i32);
                                         hwpunit_to_px((line - prev_end - band).abs(), self.dpi)
                                             <= 0.5
                                     });
@@ -376,9 +366,8 @@ impl LayoutEngine {
                             // [#8735] 저장 gap 이 그림 상자를 담으면 상자 바닥은 host 의 저장 줄
                             // 윗변이다. 문단 시작은 그 줄에서 문단 위 간격을 뺀 자리이므로 위
                             // 간격을 되돌려 줄 윗변을 구한다(오프셋은 줄 위 띠 안에 이미 들어 있다).
-                            let stored_gap_line_y = vpos_accounts_for_height.then(|| {
-                                pic_y + para_style.map_or(0.0, |s| s.spacing_before)
-                            });
+                            let stored_gap_line_y = vpos_accounts_for_height
+                                .then(|| pic_y + para_style.map_or(0.0, |s| s.spacing_before));
                             // 조판이 확정한 저장 그림 프레임은 실제 배치에서도 같은 앵커를 쓴다.
                             // 뒤 호스트 줄의 원점이나 그림 높이로 이 앵커를 다시 추정하지 않는다.
                             let stored_picture = ctx.paragraph_float_placements
@@ -547,16 +536,17 @@ impl LayoutEngine {
                                             result_y
                                         },
                                     );
-                                    result_y = crate::renderer::hwp3_caption_host::stored_flow_end_px(
-                                        para,
-                                        pic,
-                                        self.profile.get(),
-                                        paragraphs.get(para_index + 1),
-                                        pic_y,
-                                        self.dpi,
-                                    )
-                                    .filter(|end| *end <= col_area.y + col_area.height)
-                                    .unwrap_or(result_y + host_line_advance);
+                                    result_y =
+                                        crate::renderer::hwp3_caption_host::stored_flow_end_px(
+                                            para,
+                                            pic,
+                                            self.profile.get(),
+                                            paragraphs.get(para_index + 1),
+                                            pic_y,
+                                            self.dpi,
+                                        )
+                                        .filter(|end| *end <= col_area.y + col_area.height)
+                                        .unwrap_or(result_y + host_line_advance);
                                 }
                             }
                             // [Task #683] 빈 paragraph (텍스트 없음) + Para-relative TopAndBottom

@@ -182,7 +182,28 @@ pub(super) fn measure(
                         .is_some_and(|style| {
                             style.line_spacing_type == crate::model::style::LineSpacingType::Percent
                         });
-                    let trailing = if seg.line_spacing > 0 || percent_spacing {
+                    // 배치(layout)·저장 줄 경로와 같이, 다음 저장 줄이 줄간격과 문단 간격을 전량
+                    // 닫으면 전량을 센다(성북구 자원순환집행계획 41쪽 문단 387 → 388: 끝 vpos
+                    // 34338 + 다음 앞 간격 400 = 34738, 반간격만 세면 뒤 lazy 원점이 6px 어긋나
+                    // [표 2-15] 앵커가 위로 간다).
+                    let next_spacing_before = next_para
+                        .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                        .map_or(0.0, |style| style.spacing_before);
+                    // 저장 사다리는 2022 계열 조판이다. 한글 2024 에뮬레이션은 앵커 줄을 회수하므로
+                    // 저장 닫힘을 근거로 쓰지 않는다(아래 경계 helper 의 `!hangul2024_layout` 과 같다).
+                    let full_spacing = !profile.hangul2024_layout()
+                        && crate::renderer::composer::tac_next_line_full_spacing(
+                            para,
+                            next_para,
+                            fmt.spacing_after,
+                            next_spacing_before,
+                            seg,
+                            profile,
+                            dpi,
+                        );
+                    let trailing = if full_spacing {
+                        hwpunit_to_px(seg.line_spacing, dpi)
+                    } else if seg.line_spacing > 0 || percent_spacing {
                         crate::renderer::composer::tac_host_trailing_spacing_at_boundary(
                             para,
                             next_para,

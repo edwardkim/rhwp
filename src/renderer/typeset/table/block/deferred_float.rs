@@ -95,6 +95,39 @@ pub(super) fn try_defer(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: 
     {
         return false;
     }
+    // 저장 사다리가 앞 쪽에 남는 빈 문단 뒤의 문단을 이 상자 아래끝에서 새 쪽으로 다시
+    // 시작하면, 그 문단이 이월 상자의 재시작 줄을 소유한다(`stored_table_next_page_placement`
+    // 와 같은 계약). 그 문단의 앞 간격은 상자 아래끝에 다시 붙지 않는다(#8997 식량안보
+    // 보고서 s2 문단 893 → 896: 빈 문단 894·895 는 89쪽, 896 의 저장 줄 22586HU = 상자 높이).
+    let restart_para = (saved_host
+        && !st.profile.session_edited()
+        && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout()))
+    .then(|| {
+        let frame_hu = (bottom * 7200.0 / dpi).round() as i64;
+        input
+            .paragraphs_all
+            .iter()
+            .enumerate()
+            .skip(para_idx + 1)
+            .take_while(|(_, next)| {
+                next.controls.is_empty()
+                    && !crate::renderer::layout::para_has_non_whitespace_text(next)
+            })
+            .find(|(index, next)| {
+                next.line_segs
+                    .first()
+                    .is_some_and(|line| i64::from(line.vertical_pos) == frame_hu)
+                    && crate::renderer::height_cursor::stored_frame_successor(
+                        para_idx,
+                        *index,
+                        input.paragraphs_all,
+                        bottom,
+                        dpi,
+                    )
+            })
+            .map(|(index, _)| index)
+    })
+    .flatten();
     if computed_visible_host {
         st.record_host_text_fragment(para_idx, 0..fmt.line_count(), para, fmt, dpi);
     }
@@ -106,20 +139,26 @@ pub(super) fn try_defer(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: 
     st.advance_flow_by(fmt.total_height);
     st.mark_pre_emitted_host(para_idx);
     st.defer_stored_frame(DeferredStoredFrameControl {
-        target_page: None,
+        // 재시작 문단은 표와 같은 다음 쪽에서 시작한다(`entry` 의 저장 이월 경로와 같다).
+        target_page: restart_para.map(|_| st.pages.len() + 1),
         kind: DeferredStoredFrameKind::Table,
         para_index: para_idx,
         control_index: ctrl_idx,
         placement: ParagraphFloatPlacement {
-            flow: ParagraphFloatFlow::EmptyHost,
+            // 재시작 줄을 소유한 이월 상자는 다음 줄 흐름이다(`entry` 저장 이월 경로와 같다).
+            flow: if restart_para.is_some() {
+                ParagraphFloatFlow::NextLine
+            } else {
+                ParagraphFloatFlow::EmptyHost
+            },
             anchor_y: 0.0,
             stored_host_origin: None,
-            stored_successor_line_origin: None,
+            stored_successor_line_origin: restart_para.map(|_| bottom),
             table_left: None,
             table_top,
             occupied_bottom: bottom,
         },
-        following_body_para_index: None,
+        following_body_para_index: restart_para,
     });
     true
 }

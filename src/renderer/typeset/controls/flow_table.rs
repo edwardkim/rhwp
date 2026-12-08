@@ -393,13 +393,24 @@ pub(in crate::renderer::typeset) fn place(
         );
         let deferred_query =
             super::deferred::CoanchoredTableQuery::new(para, fmt, engine.tac_flow_query());
+        // 보류는 이어진 조각 뒤 남은 자리를 뒤 흐름이 먼저 채우게 하는 것이다(#1686
+        // pr-1674 3쪽: 조각이 쪽 중간에서 끝나고 뒤 문단·표가 그 자리를 채운다). 이어진
+        // 조각이 단을 다 채워 host 저장 줄 하나 들어갈 자리도 없으면 채울 자리가 없다 —
+        // 다음 쪽은 남은 공동 앵커 표부터 배열 순서로 시작한다(성북구 자원순환집행계획
+        // pi261: 5×3 표가 21쪽을 채우고 1×1·5×2 표가 22쪽 맨 위, host 줄은 23쪽).
+        let host_line_px = para.line_segs.first().map_or(0.0, |seg| {
+            crate::renderer::hwpunit_to_px(seg.line_height, engine.dpi)
+        });
+        let continuation_page_has_room = st.remaining_flow_height() >= host_line_px;
         let (page_count, current_items) = st.coanchored_table_page();
-        if deferred_query.should_defer_remaining_coanchored_rowbreak_tables(
-            table,
-            page_count,
-            current_items,
-            pages_before_block_table,
-        ) {
+        if continuation_page_has_room
+            && deferred_query.should_defer_remaining_coanchored_rowbreak_tables(
+                table,
+                page_count,
+                current_items,
+                pages_before_block_table,
+            )
+        {
             let deferred = deferred_query.remaining_controls(
                 para_idx,
                 ctrl_order,

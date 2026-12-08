@@ -2165,6 +2165,59 @@ pub(crate) fn missing_lineseg_trailing_line_break(
     )
 }
 
+/// 글자 없는 host 의 자리차지 표 스택 뒤 빈 host 줄이 그 쪽에 남지 않으면 다음 쪽 첫 줄로
+/// 놓는다(호출부 주석 참고).
+pub(in crate::renderer::typeset) fn place_empty_stack_host_line_on_next_page(
+    st: &mut TypesetState,
+    para_idx: usize,
+    para: &Paragraph,
+    fmt: &FormattedParagraph,
+) {
+    let stacked_floats = para
+        .controls
+        .iter()
+        .filter(
+            |control| matches!(control, Control::Table(t) if is_para_topbottom_float(&t.common)),
+        )
+        .count();
+    let only_float_tables = para
+        .controls
+        .iter()
+        .all(|control| matches!(control, Control::Table(t) if is_para_topbottom_float(&t.common)));
+    let stack_ends_page = matches!(
+        st.current_items.last(),
+        Some(PageItem::Table { para_index, .. } | PageItem::PartialTable { para_index, .. })
+            if *para_index == para_idx
+    );
+    let host_line_emitted = st.current_items.iter().any(|item| {
+        matches!(item, PageItem::FullParagraph { para_index }
+            | PageItem::PartialParagraph { para_index, .. } if *para_index == para_idx)
+    });
+    if stacked_floats < 2
+        || !only_float_tables
+        || !para.text.is_empty()
+        || !stack_ends_page
+        || host_line_emitted
+        || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        || st.profile.session_edited()
+        || para.stored_text_partition_is_dirty()
+        || st.col_count != 1
+        || !matches!(para.line_segs.as_slice(), [seg]
+            if !is_synthetic_line_seg(seg) && seg.vertical_pos == 0)
+        || fmt.line_heights.len() != 1
+        || st.current_height + fmt.line_heights[0] <= st.available_height() + 0.5
+    {
+        return;
+    }
+    st.advance_column_or_new_page();
+    st.append_item(PageItem::PartialParagraph {
+        para_index: para_idx,
+        start_line: 0,
+        end_line: 1,
+    });
+    st.advance_flow_by(fmt.line_advance(0));
+}
+
 fn is_synthetic_line_seg(ls: &LineSeg) -> bool {
     ls.tag & 0x80000000 != 0
 }
@@ -7225,15 +7278,14 @@ impl TypesetEngine {
         // (156489124 pi=324: host vpos 71604 + lh 1200 = 72804 ≤ 본문 72847,
         // 다음 문단 vpos 6863 으로 리셋 — 한글 실측도 그 줄이 12쪽 1031.2).
         // 막아 두면 줄이 표와 함께 넘어가 다음 쪽 흐름표 위에 겹쳐 그려진다.
-        // 증거 없는 음수(줄이 본문을 넘거나 다음 문단이 이어지는 경우)는 종전대로.
+        // 뒤 문단이 리셋하지 않고 같은 쪽 저장 사다리를 이어도 같다 — 아래 후보 루프가 문단마다
+        // 같은 쪽 연속 인코딩을 확인한다(성북구 자원순환집행계획 pi1428: 오프셋 -1140HU 사진
+        // 표, 뒤 문단 1429~1433 은 vpos 46706~63286 으로 151쪽에 남고 한/글 2020 Print 도
+        // 151쪽 본문 뒤 152쪽부터 표). 줄이 본문을 넘는 음수는 종전대로.
         if signed_hwpunit(table.common.vertical_offset) < 0 {
             let line_ends_inside = host_vpos >= 0
                 && i64::from(host_vpos) + i64::from(host_seg.line_height) <= i64::from(body_h_hu);
-            let next_resets = paragraphs_all
-                .get(para_idx + 1)
-                .and_then(|next| next.line_segs.iter().find(|ls| !is_synthetic_line_seg(ls)))
-                .is_some_and(|seg| seg.vertical_pos < host_vpos);
-            if !(line_ends_inside && next_resets) {
+            if !line_ends_inside {
                 return;
             }
         }

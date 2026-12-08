@@ -4933,6 +4933,49 @@ pub(crate) fn stored_previous_flow_end_hu(
     Some(band_end.map_or(line_end, |end| end.max(line_end)))
 }
 
+/// [#1079] 이 문단 첫 저장 줄 앞 gap 이 이 문단의 문단 기준 자리차지 개체 상자를 이미
+/// 담고 있는가 — 조판(가산 생략)과 배치(상자를 gap 안에 그림)가 같은 답을 쓴다.
+///
+/// gap 이 개체 높이 이상이라는 것만으로는 부족하다. 개체 상자는 문단 원점에서 세로
+/// 오프셋만큼 내려간 자리에서 시작하므로(HWP 5.0 표 69 개체 공통 속성의 세로 오프셋),
+/// gap 이 그 상자를 담으려면 **오프셋 + 높이** 가 gap 안에 들어가야 한다. 오프셋이 gap 보다
+/// 큰 개체는 줄 아래에 놓이며, 그 gap 은 앞 문단의 개체·간격이 만든 것이다
+/// (성북구 자원순환집행계획 2쪽 pi22: gap 11677HU, 그림 오프셋 48829 + 높이 3008 — 한/글
+/// 2020 Print 는 그림을 쪽 아래쪽에 그린다).
+pub(crate) fn stored_gap_holds_own_topbottom_object(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para_index: usize,
+    common: &crate::model::shape::CommonObjAttr,
+    object_height_px: f64,
+    dpi: f64,
+) -> bool {
+    const PUSHDOWN_GAP_TOL_PX: f64 = 8.0;
+    if para_index == 0 {
+        return false;
+    }
+    let Some(line) = paragraphs
+        .get(para_index)
+        .and_then(|para| para.line_segs.first())
+        .map(|seg| seg.vertical_pos)
+    else {
+        return false;
+    };
+    let Some(prev_end) = stored_previous_flow_end_hu(paragraphs, para_index) else {
+        return false;
+    };
+    if line <= prev_end {
+        return false;
+    }
+    let gap = hwpunit_to_px(line - prev_end, dpi);
+    let band = hwpunit_to_px(
+        crate::renderer::float_placement::signed_hwpunit(common.vertical_offset)
+            .max(0)
+            .saturating_add(common.height as i32),
+        dpi,
+    );
+    gap >= object_height_px - PUSHDOWN_GAP_TOL_PX && band <= gap + PUSHDOWN_GAP_TOL_PX
+}
+
 /// [#6888] **자기 앵커보다 아래로 떨어진 자리차지(TopAndBottom) 개체**인가.
 ///
 /// `#409` 는 비-TAC · `vert=Para` · TopAndBottom 개체가 뒤따르는 콘텐츠를 개체 높이만큼

@@ -1127,6 +1127,27 @@ impl TypesetEngine {
         // 재설정한다. #1860 의 budget_para_start_height 는 별도 예산 계약이므로 불변이다.
         let mut placement_para_start_height = para_start_height;
         let mut sibling_anchor_stays_in_previous_column = false;
+        // 선언 상자가 앞 형제와 겹쳐 그 아래로 밀린 표는 세로 오프셋을 밀림에 이미 썼고,
+        // 윗변은 흐름 커서가 아니라 이 단에 놓인 앞 형제의 점유 끝이다. 통째 이월 판정은
+        // 그 끝에서 오프셋을 뺀 상자로 한다(성북구 자원순환집행계획 pi261 ci2: 1×1 표 아래
+        // 5×2 표가 한/글 2020 Print 22쪽에 함께 놓인다).
+        // 글 있는 host 는 host 글줄이 앵커 쪽에 남는 별도 경로(`prepare` 의 밀린 표 fit)가
+        // 판정한다(85쪽 문단 707 표 2: '2.3 성상별 전망' 줄은 84쪽, 표만 85쪽 위끝).
+        let (stack_top, pushed_below_sibling_total) = if !para_has_visible_text(para)
+            && crate::renderer::typeset::controls::order::declared_float_band_overlaps_preceding(
+                para, ctrl_idx,
+            ) {
+            (
+                st.pushed_stack_top(para_idx, ctrl_idx),
+                table_total
+                    - hwpunit_to_px(
+                        signed_hwpunit(table.common.vertical_offset).max(0),
+                        self.dpi,
+                    ),
+            )
+        } else {
+            (st.current_height, table_total)
+        };
         if is_para_topbottom_float(&table.common)
             && matches!(
                 table.layout_page_break(),
@@ -1134,7 +1155,7 @@ impl TypesetEngine {
             )
             && has_preceding_coanchored_float
             && !st.current_items.is_empty()
-            && st.current_height + table_total > available
+            && stack_top + pushed_below_sibling_total > available
             && table_total <= available
             && !saved_host_line_after_stack_fits
         {
@@ -2276,6 +2297,20 @@ impl TypesetEngine {
                 } else {
                     text_origin
                 };
+                let paragraph_top_proof = (fmt.computed_host_lines.is_none()
+                    && !has_preceding_coanchored_float
+                    && placement_para_start_height > 0.0)
+                    .then(|| {
+                        stored_successor_proves_paragraph_top_offset(
+                            para,
+                            paragraphs_all.get(para_idx + 1),
+                            table,
+                            fmt.spacing_before,
+                            styles,
+                            self.dpi,
+                        )
+                    })
+                    .flatten();
                 if let Some(lines) = &fmt.computed_host_lines {
                     crate::renderer::float_placement::ParagraphFloatPlacement::from_computed_host(
                         para,
@@ -2322,16 +2357,17 @@ impl TypesetEngine {
                         // + 오프셋 4076 + 바깥 285 + 표 21920 + 바깥 285 = 다음 문단 45282
                         // (한/글 2020 Print 표 위끝도 같은 자리). 증언이 없으면 종전처럼 글줄
                         // 위끝에서 잰다(03575 28쪽 문단 313 등).
-                        if !has_preceding_coanchored_float
-                            && placement_para_start_height > 0.0
-                            && stored_successor_proves_paragraph_top_offset(
-                                para,
-                                paragraphs_all.get(para_idx + 1),
-                                table,
-                                fmt.spacing_before,
-                                styles,
-                                self.dpi,
-                            )
+                        // 문단 기준 오프셋은 제어문자가 놓인 앵커 줄에서 잰다. 앵커 줄이 첫 줄이면
+                        // 그 줄 상자는 문단 앞 간격을 포함한 문단 위끝에서 시작한다(성북구
+                        // 자원순환집행계획 64·84·147쪽: 한 줄 host, 한/글 2020 Print 표가 앞 간격만큼
+                        // 위). 앞 줄이 있는 앵커 줄은 그 줄 위끝이다(issue6718 27469 4쪽 문단 23:
+                        // 셋째 줄 앵커, 문단 위끝으로 재면 한/글보다 위).
+                        if paragraph_top_proof.is_some()
+                            || (!has_preceding_coanchored_float
+                                && placement_para_start_height > 0.0
+                                && fmt.spacing_before > 0.0
+                                && crate::renderer::layout::control_line_seg_index(para, ctrl_idx)
+                                    == Some(0))
                         {
                             anchor_text_origin - fmt.spacing_before
                         } else {
@@ -2340,6 +2376,20 @@ impl TypesetEngine {
                         whole_placement_height,
                         self.dpi,
                     )
+                    .map(|mut placement| {
+                        // 다음 문단 첫 줄이 바깥 상자 아래끝에서 시작한다는 증언은 그 끝을
+                        // 후속 줄 원점으로 넘긴다. 호스트 뒤 간격과 다음 문단 앞 간격을 그
+                        // 끝 아래에 다시 더하지 않는다(성북구 자원순환집행계획 147쪽 문단
+                        // 1379 → 1380: 저장 40969 = 표 바깥 아래끝, 한/글 2020 Print 같은 자리).
+                        // 통째로 이 단에 들어갈 때만이다. 나뉘는 표의 바깥 아래끝은 이 단의
+                        // 좌표가 아니다(85쪽 문단 707: 84쪽에서 시작해 85쪽으로 이어진다).
+                        if paragraph_top_proof == Some(true)
+                            && placement.occupied_bottom <= st.available_height() + 0.5
+                        {
+                            placement.stored_successor_line_origin = Some(placement.occupied_bottom);
+                        }
+                        placement
+                    })
                     .or_else(|| {
                         crate::renderer::float_placement::ParagraphFloatPlacement::from_stored_head_host(
                             para,
@@ -2391,6 +2441,23 @@ impl TypesetEngine {
                 } else {
                     placement
                 };
+                let placement = stored_successor_at_float_bottom(
+                    placement,
+                    para,
+                    paragraphs_all.get(para_idx + 1..).unwrap_or(&[]),
+                    table,
+                    // 쪽 맨 위 호스트의 첫 저장 줄은 쪽 기준 좌표다(성북구 148쪽 문단 1388:
+                    // vpos 500HU, 한/글 2020 Print 제목 줄도 본문 위 + 6.7px).
+                    if placement_para_start_height > 0.0 {
+                        placement_para_start_height + fmt.spacing_before
+                    } else {
+                        para.line_segs
+                            .first()
+                            .map_or(0.0, |line| hwpunit_to_px(line.vertical_pos.max(0), self.dpi))
+                    },
+                    st.available_height(),
+                    self.dpi,
+                );
                 if placement.stored_host_origin.is_some() {
                     return placement;
                 }
@@ -3558,6 +3625,9 @@ fn stored_frame_inside_tac_host_line(
 /// 표만 가진 글 문단의 저장 사다리가 문단 기준 세로 오프셋의 원점을 문단 앞 간격 앞의
 /// 문단 위끝으로 증언하는가. 다음 문단의 저장 첫 줄(자기 앞 간격 제외)이 그 원점에서 잰
 /// 표 바깥 상자 아래끝과 같고, 글줄 위끝에서 잰 자리와는 다를 때만 참이다.
+/// 저장 다음 문단이 표 바깥 상자를 문단 위끝(앞 간격 앞)에서 잰 자리로 증언하는가.
+/// `Some(true)` 는 다음 문단이 자기 앞 간격을 표 아래 띠에 흡수해 바깥 상자 아래끝에서
+/// 첫 줄을 시작한다는 증언이다.
 fn stored_successor_proves_paragraph_top_offset(
     para: &crate::model::paragraph::Paragraph,
     next: Option<&crate::model::paragraph::Paragraph>,
@@ -3565,11 +3635,9 @@ fn stored_successor_proves_paragraph_top_offset(
     spacing_before_px: f64,
     styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     dpi: f64,
-) -> bool {
+) -> Option<bool> {
     use crate::model::paragraph::LineSeg;
-    let Some(next) = next else {
-        return false;
-    };
+    let next = next?;
     let valid = |p: &crate::model::paragraph::Paragraph| {
         !p.stored_text_partition_is_dirty()
             && !p.cell_format_vpos_dirty
@@ -3588,25 +3656,123 @@ fn stored_successor_proves_paragraph_top_offset(
         || !dpi.is_finite()
         || dpi <= 0.0
     {
-        return false;
+        return None;
     }
     let to_hu = |px: f64| (px * 7200.0 / dpi).round() as i64;
     let first = i64::from(para.line_segs[0].vertical_pos);
     let next_first = i64::from(next.line_segs[0].vertical_pos);
     if next_first <= first {
-        return false;
+        return None;
     }
     let next_spacing = styles
         .para_styles
         .get(next.para_shape_id as usize)
         .map_or(0.0, |style| style.spacing_before.max(0.0));
+    // 위·아래 캡션은 표 바깥 상자 안에서 캡션 띠와 캡션-틀 간격을 차지한다. 선언 높이는
+    // 격자만 담으므로 그 띠를 더해야 저장 다음 문단과 닫힌다(성북구 자원순환집행계획
+    // 64쪽 문단 563: 46518 − 400 + 2196 + 283 + 5529 + 283 + 캡션 9827 = 다음 문단 64236).
+    let caption_hu = table.caption.as_ref().map_or(0, |caption| {
+        use crate::model::shape::CaptionDirection;
+        if matches!(
+            caption.direction,
+            CaptionDirection::Top | CaptionDirection::Bottom
+        ) {
+            to_hu(crate::renderer::composer::caption_height_px_in_context(
+                &table.caption,
+                Some(styles),
+                dpi,
+            )) + i64::from(caption.spacing)
+        } else {
+            0
+        }
+    });
     let box_hu = i64::from(crate::renderer::float_placement::signed_hwpunit(
         table.common.vertical_offset,
     )) + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
+        + caption_hu
         + i64::from(table.outer_margin_bottom);
-    let successor = next_first - to_hu(next_spacing);
     let from_para_top = first - to_hu(spacing_before_px) + box_hu;
     let from_line_top = first + box_hu;
-    (successor - from_para_top).abs() <= 2 && (successor - from_line_top).abs() > 2
+    // 다음 문단은 표 바깥 상자 아래에서 자기 앞 간격을 더해 시작하거나, 그 간격을 표 아래
+    // 띠에 흡수해 바로 시작한다(위 64쪽 문단 564: 앞 간격 400 없이 64236). 어느 쪽이든
+    // 문단 위끝 증언이 글줄 위끝 증언과 갈릴 때만 문단 위끝을 쓴다.
+    let proves = |successor: i64| {
+        (successor - from_para_top).abs() <= 2 && (successor - from_line_top).abs() > 2
+    };
+    if proves(next_first - to_hu(next_spacing)) {
+        Some(false)
+    } else if proves(next_first) {
+        Some(true)
+    } else {
+        None
+    }
+}
+
+/// 글 있는 호스트의 자리차지 표가 글줄 아래에 놓이고, 다음 문단 첫 저장 줄이 호스트 첫 줄에서
+/// 잰 표 바깥 아래끝과 같으면 그 끝이 후속 줄 원점이다. 호스트 아래 간격과 다음 문단 앞 간격을
+/// 다시 더하지 않는다(성북구 자원순환집행계획 140쪽 문단 1310 → 1311: 호스트 첫 줄 3056,
+/// 다음 문단 29785, 차 356.4px = 표 바깥 아래끝 − 첫 줄 원점, 한/글 2020 Print 같은 자리).
+/// 글줄이 표 아래로 이어지거나 저장 줄이 합성·편집된 문단은 증언으로 쓰지 않는다.
+/// 저장 사다리가 호스트와 표 위끝 사이 틈에 둔 문단은 표보다 앞 흐름이라 건너뛰고,
+/// 그 뒤 첫 문단을 후속 문단으로 본다(168쪽 문단 1558: 틈의 빈 문단 1559 를 지나
+/// 문단 1560 저장 29229 = [표 7-1] 바깥 아래끝, 한/글 2020 Print 같은 자리).
+fn stored_successor_at_float_bottom(
+    mut placement: crate::renderer::float_placement::ParagraphFloatPlacement,
+    para: &crate::model::paragraph::Paragraph,
+    following: &[crate::model::paragraph::Paragraph],
+    table: &crate::model::table::Table,
+    host_text_top: f64,
+    available_height: f64,
+    dpi: f64,
+) -> crate::renderer::float_placement::ParagraphFloatPlacement {
+    use crate::model::paragraph::LineSeg;
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    let host_vpos = para.line_segs.first().map(|line| line.vertical_pos);
+    let Some(next) = following.iter().find(|next| {
+        !host_vpos.is_some_and(|host| {
+            super::super::deferred_float_flow::stored_paragraph_fits_float_gap(next, host, offset)
+        })
+    }) else {
+        return placement;
+    };
+    let valid = |p: &crate::model::paragraph::Paragraph| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && !p.line_segs.is_empty()
+            && p.line_segs
+                .iter()
+                .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+    };
+    if placement.stored_successor_line_origin.is_some()
+        || !para_has_visible_text(para)
+        || !valid(para)
+        || !valid(next)
+        || !next.controls.is_empty()
+        || table.common.treat_as_char
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || placement.occupied_bottom > available_height + 0.5
+    {
+        return placement;
+    }
+    let first = para.line_segs[0].vertical_pos;
+    let last = &para.line_segs[para.line_segs.len() - 1];
+    let next_first = next.line_segs[0].vertical_pos;
+    if next_first <= last.vertical_pos {
+        return placement;
+    }
+    let host_bottom = host_text_top
+        + hwpunit_to_px(
+            last.vertical_pos
+                .saturating_add(last.line_height.max(0))
+                .saturating_sub(first),
+            dpi,
+        );
+    let successor = host_text_top + hwpunit_to_px(next_first.saturating_sub(first), dpi);
+    if host_bottom <= placement.table_top + 0.5
+        && (successor - placement.occupied_bottom).abs() <= hwpunit_to_px(2, dpi)
+    {
+        placement.stored_successor_line_origin = Some(placement.occupied_bottom);
+    }
+    placement
 }
