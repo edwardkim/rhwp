@@ -55,6 +55,49 @@ fn sample() -> DocumentCore {
 }
 
 #[test]
+fn full_print_jpeg_keeps_the_original_rgb_encoding() {
+    let mut core = DocumentCore::from_bytes(include_bytes!(
+        "../../pdf/middle-text-insertion/2024work-middle-edited.hwpx"
+    ))
+    .unwrap();
+    let arrow = |core: &DocumentCore| {
+        let tree = core
+            .build_page_layer_tree_with_profile(7, RenderProfile::Print)
+            .unwrap();
+        let mut ops = Vec::new();
+        image_ops(&tree.root, &mut ops);
+        ops.into_iter()
+            .find_map(|op| {
+                let PaintOp::Image {
+                    resolved: Some(payload),
+                    ..
+                } = op
+                else {
+                    return None;
+                };
+                if payload.mime != "image/jpeg" {
+                    return None;
+                }
+                let pixels = image::load_from_memory(&payload.data).unwrap().to_rgb8();
+                (pixels.dimensions() == (1486, 177)).then_some(pixels)
+            })
+            .expect("8쪽의 원본 전체 화살표 JPEG")
+    };
+    // Hancom 2024 Print의 같은 자원은 2020 RGB 경로와 디코딩 픽셀이 일치한다.
+    // 전쪽 시각 검증과 두 JPEG의 비교 근거는 pr10094/cause.md에 있다.
+    core.set_hangul2024_compat(false);
+    let rgb = arrow(&core);
+    core.set_hangul2024_compat(true);
+    let actual = arrow(&core);
+    let changed_pixels = actual
+        .pixels()
+        .zip(rgb.pixels())
+        .filter(|(actual, expected)| actual != expected)
+        .count();
+    assert_eq!(changed_pixels, 0, "JPEG 압축 전 RGB 계조 보존");
+}
+
+#[test]
 fn rgb555_print_png_selection_changes_only_the_high_colour_picture() {
     let input =
         include_bytes!("../../samples/issue6776/78494-virtual-convergence-industry-decree.hwpx");
