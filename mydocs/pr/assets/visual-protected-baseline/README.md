@@ -12,7 +12,7 @@
 
 - [final.tsv](final.tsv): 입력·기준 PDF·backend·페이지별 공식 두 자리 raw 보호값.
 - [manifest.json](manifest.json): 입력/PDF SHA-256·크기·측정 조건·전쪽 수·출처 commit/TSV/열/해시와 중복 제거 내역.
-- TSV SHA-256: `c297da167ca5f77974753497fe5516107d4a7f39d0bd6b8b90fb435e0bc7a2ad`.
+- TSV SHA-256: `db73d2a0ef0535ee68cb169d99314687166c2edd04c715edd75646d30c377eca`.
 - 입력 24개, Native/fresh WASM 각 24개 데이터셋·2,632쪽, 총 48개 데이터셋·5,264행.
 - 최초 통합 당시 수용 자료 56개 데이터셋 중 중복 20개를 정리했다. 이전 자료보다 공식 표시값이 낮아진 페이지는 0쪽이다.
 
@@ -307,3 +307,8 @@ PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에
 99.57%로 올라갔다. 총 46행의 하한을 상향했다.
 [새 전쪽 표와 공급 조건](../integration_20261209_edit_sample10/protected/sample10-conditions.json) ·
 [변경 쪽과 값](updates/sample10-20261209.json)
+
+농업직업교육 보고서의 fresh WASM 609쪽도 같은 보호 조건으로 확인했다.
+211쪽 하한을 99.84%에서 99.85%로 상향했다.
+[전쪽 표와 공급 조건](../integration_20261209_edit_sample10/protected/agri-wasm-conditions.json) ·
+[갱신 영수증](updates/agri-wasm-20261209.json)
