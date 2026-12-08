@@ -29,6 +29,9 @@
   기존 기준 PDF가 없어 검증 자료로 커밋해야 하는 PDF는 `pdf/<issue-or-topic>/` 등 정식 경로에
   생성하며, untracked 목록에서 숨기려고 `output/`으로 옮기거나 ignore하지 않는다.
   [임시 산출물과 기준 PDF의 저장 위치](mydocs/manual/codex/docs_and_git_workflow.md#임시-산출물과-기준-pdf의-저장-위치)를 따른다.
+- PR 병합 뒤 미리 준비한 증적과 검토 결과를 관련 issue·원 PR에 게시하고 종료를 확인한 다음
+  branch를 정리한다. nextest duration 갱신은 병행해 추적한다.
+  [후속 처리 실행 순서](mydocs/manual/pr_review/post_merge.md#7-필수-실행-순서)를 따른다.
 - 검토·후속 처리 종료 시 저장소 루트의 `output/` 전체와 기본 작업공간의
   `target/pr-review/debug`를 정리한다. 유휴 셸의 cwd 참조만으로 정리를 보류하지 않는다.
   별도 정리 지시나 재승인 없이 자동 삭제하며 추가 백업·압축·이관을 하지 않는다. debug는 빌드·테스트 사용 종료 후
