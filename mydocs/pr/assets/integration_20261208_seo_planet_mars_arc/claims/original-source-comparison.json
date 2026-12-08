@@ -7,10 +7,10 @@
         "png"
       ],
       "origin_sha": "d86fe39f9efa9001482175f90cac37d7b78fc0e7",
-      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "candidate_sha": "0abebdb47de76f360cc2d37b58bc064121e0b919",
       "pages": 431,
       "source_min": "96.55",
-      "candidate_min": "96.55",
+      "candidate_min": "98.47",
       "input_sha256": "aa7a5eeec9398e262d4233c83fc3bcadc474936c6a125822b01722f2b9687abd",
       "print_sha256": "b9b9d88aa103f7333c4727d7c2c78eaffee7bd777dfa4fac7f9cee709da12a03",
       "font_supply_identical": true,
@@ -1241,11 +1241,6 @@
           "source": "99.93"
         },
         {
-          "page": 320,
-          "current": "96.55",
-          "source": "96.56"
-        },
-        {
           "page": 321,
           "current": "99.83",
           "source": "99.89"
@@ -1478,7 +1473,11 @@
         "rhwp": "4c2ef9dac399af55393f3a975cc085bd8dfefb520b95508e0d982ab9777d6dd1",
         "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
         "pkg/rhwp_bg.wasm": "257275701e37cb29357ef8b2f7b8d91881bc44b994c42392a49126f96fe1d762"
-      }
+      },
+      "previous_candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "previous_candidate_tsv": "claims/10046/1051000-201000050_mode4_final_report/native/png/candidate.tsv",
+      "actual_candidate_tsv": "mode4-threshold-repair/native/candidate.tsv",
+      "whole_page_comparison": "mode4-threshold-repair/comparison.json"
     },
     {
       "key": [
@@ -1487,10 +1486,10 @@
         "png"
       ],
       "origin_sha": "d86fe39f9efa9001482175f90cac37d7b78fc0e7",
-      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "candidate_sha": "0abebdb47de76f360cc2d37b58bc064121e0b919",
       "pages": 431,
       "source_min": "96.63",
-      "candidate_min": "96.63",
+      "candidate_min": "98.42",
       "input_sha256": "aa7a5eeec9398e262d4233c83fc3bcadc474936c6a125822b01722f2b9687abd",
       "print_sha256": "b9b9d88aa103f7333c4727d7c2c78eaffee7bd777dfa4fac7f9cee709da12a03",
       "font_supply_identical": true,
@@ -1771,11 +1770,6 @@
           "source": "99.94"
         },
         {
-          "page": 320,
-          "current": "96.63",
-          "source": "96.66"
-        },
-        {
           "page": 328,
           "current": "99.97",
           "source": "99.98"
@@ -1806,39 +1800,9 @@
           "source": "99.99"
         },
         {
-          "page": 347,
-          "current": "97.89",
-          "source": "98.43"
-        },
-        {
-          "page": 354,
-          "current": "99.08",
-          "source": "99.13"
-        },
-        {
-          "page": 358,
-          "current": "99.74",
-          "source": "99.77"
-        },
-        {
-          "page": 359,
-          "current": "98.55",
-          "source": "98.93"
-        },
-        {
           "page": 360,
           "current": "99.99",
           "source": "100.00"
-        },
-        {
-          "page": 363,
-          "current": "98.44",
-          "source": "98.80"
-        },
-        {
-          "page": 364,
-          "current": "99.82",
-          "source": "99.87"
         },
         {
           "page": 366,
@@ -1960,7 +1924,11 @@
         "rhwp": "4c2ef9dac399af55393f3a975cc085bd8dfefb520b95508e0d982ab9777d6dd1",
         "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
         "pkg/rhwp_bg.wasm": "257275701e37cb29357ef8b2f7b8d91881bc44b994c42392a49126f96fe1d762"
-      }
+      },
+      "previous_candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "previous_candidate_tsv": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/candidate.tsv",
+      "actual_candidate_tsv": "mode4-threshold-repair/wasm/candidate.tsv",
+      "whole_page_comparison": "mode4-threshold-repair/comparison.json"
     }
   ],
   "10025": [

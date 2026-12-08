@@ -18,32 +18,42 @@
 
 1차 최소 글꼴 전체 회귀에서 이 PR의 명시 회귀 16건이 통과했다.
 
-
 같은 Chrome·호환 세대·페이지별 실행 그룹으로 재측정한 결과, 원 head 대비
 Native·fresh WASM 하락은 모두 0쪽이다. WASM 워커 그룹 수가 4개와 3개로 달랐을
 때는 브라우저가 그룹의 글꼴 사용 요청을 합쳐 로드하면서 7쪽의 PNG가 달랐다.
 같은 그룹과 실제 등록한 face에서 해당 7쪽의 PNG SHA-256이 모두 일치했다.
-320쪽의 HCI Poppy 차이와 이 Mac의 WASM 347쪽 점수(97.89%)는 양쪽에서 확인했다.
 [워커·글꼴 조건과 PNG 해시](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/wasm-worker-font-isolation.json)
 
-## 최종 공통 검증
+## 98% 미달 보정
 
-비교 기준은 `65f4039b159d20d40ea30e9302c62b0fb2fc2d4e`, Native·fresh WASM 생산 소스는 `fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0`다. 최소 글꼴 환경에서 코드 검증 HEAD `bc9ed7d4471546b01753548d95acfe36259f8c8a`의 전체 회귀 14,806건과 Native Skia 검사를 통과했다. 두 SHA 사이 변경은 테스트 전용 초기값이다. [통합 검증 기록](../assets/integration_20261208_seo_planet_mars_arc/README.md)
+초기 후보에서 Native 320쪽 96.55%, fresh WASM 320쪽 96.63%와 347쪽 97.89%를
+확인해 병합을 보류했다. 앞선 원 PR의 글꼴 대조 외에 두 곳의 조판 차이를 직접 확인했다.
+원본 HWP와 독립 한컴 2024 Print PDF를 보존한 상태에서 제품 소스 `0abebdb47de76f360cc2d37b58bc064121e0b919`를 보정했다.
+
+- **320쪽 표 하단.** 마지막 저장 줄과 실효 상하 안 여백이 개체 높이 9,602HU를
+  정확히 닫는다. 저장 칸 높이 9,288HU를 쓰던 경로에서 표 아래선이 약 4px 위로 올라왔다.
+  자리차지 1칸 표의 닫힌 저장 프레임을 높이와 내용 정렬에 함께 적용했다.
+- **347쪽 제목.** 원본이 요청한 태 가는 헤드라인T의 굵은 제목이 WASM에서 좁게 모였다.
+  한컴 PDF의 53개 인접 한글 원점 간격 중앙값은 14pt·장평 93% 보정 후 1.05069em이었다.
+  같은 원 글꼴 프로그램의 기존 굵은 전진 계약에 해당 family를 포함했다.
+  [한컴 Print 글자 원점과 전진](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/p347-type3-advance.json)
 
 ## 최종 전쪽 Visual Sweep
 
-Windows 데스크톱 한컴 2020·2024의 Hancom PDF 인쇄본을 사용했다. 아래 표에는 페이지별 보정 전 raw 실루엣의 두 자리 표시값을 기록했다. [원본·기준 PDF·조건·모든 증적](../assets/integration_20261208_seo_planet_mars_arc/claims/index.json)
+| 출력 | 쪽수 | 초기 최저 | 보정 후 최저 | 98% 미달 | 동일 환경 원 PR 대비 하락 | 전쪽 TSV |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Native | 431 | 96.55% | 98.47% | 0 | 0 | [이전](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/previous.tsv) · [원 PR](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/original-head.tsv) · [후보](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/candidate.tsv) |
+| fresh WASM | 431 | 96.63% | 98.42% | 0 | 0 | [이전](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/previous.tsv) · [원 PR](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/original-head.tsv) · [후보](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/candidate.tsv) |
 
-| 입력 | 검증 경로 | 쪽수 | 최저 raw | 전쪽 TSV | 같은 쪽 review·overlay |
-| --- | --- | ---: | ---: | --- | --- |
-| `1051000-201000050_mode4_final_report` | Native | 431 | 96.55% | [devel](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/devel.tsv) · [후보](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/candidate.tsv) | 148쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p148/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p148/overlay.png) · 320쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p320/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p320/overlay.png) · 323쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p323/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p323/overlay.png) · 347쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p347/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p347/overlay.png) · 362쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p362/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/native/png/p362/overlay.png) |
-| `1051000-201000050_mode4_final_report` | fresh WASM | 431 | 96.63% | [devel](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/devel.tsv) · [후보](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/candidate.tsv) | 148쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p148/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p148/overlay.png) · 320쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p320/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p320/overlay.png) · 323쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p323/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p323/overlay.png) · 347쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p347/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p347/overlay.png) · 362쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p362/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10046/1051000-201000050_mode4_final_report/wasm/png/p362/overlay.png) |
+두 경로에서 같은 원본·기준 PDF·96 DPI·호환 2024 및 공급 글꼴로 비교했다.
+WASM은 같은 Chrome과 페이지 워커별 등록 글꼴을 확인했다. Native 1쪽과 WASM 10쪽이
+개선됐고, 기존 통합 후보와 원 PR을 같은 Mac에서 다시 측정한 값에 대한 하락은 0쪽이다.
+[페이지별 비교와 개선값](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/comparison.json)
 
-### 원 PR head 동일 조건 비교
+| 쪽 | Native | fresh WASM |
+| --- | --- | --- |
+| 320 | 96.55% → **99.91%** · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p320/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p320/overlay.png) | 96.63% → **99.93%** · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p320/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p320/overlay.png) |
+| 347 | 99.63% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p347/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p347/overlay.png) | 97.89% → **99.72%** · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p347/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p347/overlay.png) |
 
-| 입력·출력 | 쪽수 | 원 제출표 대비 후보 하락 | 같은 Mac의 원 head 대비 후보 하락 |
-| --- | ---: | ---: | ---: |
-| `1051000-201000050_mode4_final_report · native · png` | 431 | 291 | 0 |
-| `1051000-201000050_mode4_final_report · wasm · png` | 431 | 91 | 0 |
-
-[원 head·전쪽 비교·조건](../assets/integration_20261208_seo_planet_mars_arc/claims/original-source-comparison.json)
+최소 글꼴 환경의 Native Skia 집중 회귀 17건이 통과했다. 320쪽은 마지막 저장 줄과 실효 안 여백이
+그려진 표 높이를 닫는 관계를 회귀로 고정했다.

@@ -1,7 +1,7 @@
 # 2026-12-08 외부 PR 23건 통합 검증
 
 고정한 devel은 `65f4039b159d20d40ea30e9302c62b0fb2fc2d4e`다.
-최종 제품 코드 `fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0`에서 Mac Native Skia
+1차 제품 코드 `fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0`에서 Mac Native Skia
 CLI와 fresh WASM을 산출했다. 이후 `bc9ed7d4471546b01753548d95acfe36259f8c8a`의
 두 테스트 모듈 초기화에 호환 세대 값을 넣었다. 해당 HEAD를 Mac 최소 글꼴 환경에서
 전체 회귀와 Native Skia 검사에 사용했다.
@@ -29,6 +29,21 @@ CLI와 fresh WASM을 산출했다. 이후 `bc9ed7d4471546b01753548d95acfe36259f8
   모두 100.00%였다. [인쇄 영수증](table-cell-notes-lt-print-receipt.json) ·
   [해당 쪽 WASM review](claims/10067/table-cell-notes-lt-2020/wasm/png/p002/review.png) ·
   [overlay](claims/10067/table-cell-notes-lt-2020/wasm/png/p002/overlay.png)
+
+## #10046 전쪽 98% 보정
+
+초기 320쪽의 닫힌 자리차지 표 높이와 347쪽의 굵은 제목 글자 전진을 보정했다.
+제품 코드 `0abebdb47de76f360cc2d37b58bc064121e0b919`에서 다시 빌드한 뒤 같은
+HWP·한컴 2024 Print·96 DPI·글꼴 환경으로 양쪽 431쪽을 대조했다.
+
+| 출력 | 보정 전 최저 | 보정 후 최저 | 98% 미달 | 원 PR 대비 하락 |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 96.55% | 98.47% | 0쪽 | 0쪽 |
+| fresh WASM | 96.63% | 98.42% | 0쪽 | 0쪽 |
+
+[개별 리뷰와 직접 증적](../../archives/pr_10046_review.md) ·
+[전쪽 대조 결과](mode4-threshold-repair/comparison.json) ·
+[새 빌드의 SHA-256](mode4-threshold-repair/build-receipt.json)
 
 ## 보호문서 기준 조정
 

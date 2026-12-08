@@ -9787,13 +9787,11 @@
       "native",
       "png"
     ],
-    "candidate_source": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+    "candidate_source": "0abebdb47de76f360cc2d37b58bc064121e0b919",
     "base_source": "65f4039b159d20d40ea30e9302c62b0fb2fc2d4e",
     "pages": 431,
-    "minimum": "96.55",
-    "candidate_below_98": [
-      320
-    ],
+    "minimum": "98.47",
+    "candidate_below_98": [],
     "source_declines": [
       {
         "page": 1,
@@ -11021,11 +11019,6 @@
         "source": "99.93"
       },
       {
-        "page": 320,
-        "current": "96.55",
-        "source": "96.56"
-      },
-      {
         "page": 321,
         "current": "99.83",
         "source": "99.89"
@@ -11441,8 +11434,8 @@
       {
         "page": 320,
         "base": "95.20",
-        "candidate": "96.55",
-        "change_pp": "1.35"
+        "candidate": "99.91",
+        "change_pp": "4.71"
       },
       {
         "page": 321,
@@ -11628,16 +11621,16 @@
     "base_drop_gt_2": [],
     "input": "samples/issue8481/1051000-201000050_mode4_final_report.hwp",
     "reference_pdf": "pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf",
-    "candidate_tsv": "claims/10046/1051000-201000050_mode4_final_report/native/png/candidate.tsv",
-    "devel_tsv": "claims/10046/1051000-201000050_mode4_final_report/native/png/devel.tsv",
-    "candidate_tsv_sha256": "d0fc281403f699be6fb57309b6df07bb4bf2f12bfba25846504642a77a5e1d99",
+    "candidate_tsv": "mode4-threshold-repair/native/candidate.tsv",
+    "devel_tsv": "mode4-threshold-repair/native/devel.tsv",
+    "candidate_tsv_sha256": "a4ca5f82394bc638632d7637e85f808cfd7719d27227a674069f41fff637ddc6",
     "devel_tsv_sha256": "cc7abf21abdecfd7584fc68b5ebe0f2e5811da7e0c782dbd722ee6c83d53e20c",
     "witnesses": {
-      "148": "claims/10046/1051000-201000050_mode4_final_report/native/png/p148",
-      "320": "claims/10046/1051000-201000050_mode4_final_report/native/png/p320",
-      "323": "claims/10046/1051000-201000050_mode4_final_report/native/png/p323",
-      "347": "claims/10046/1051000-201000050_mode4_final_report/native/png/p347",
-      "362": "claims/10046/1051000-201000050_mode4_final_report/native/png/p362"
+      "148": "mode4-threshold-repair/native/p148",
+      "320": "mode4-threshold-repair/native/p320",
+      "323": "mode4-threshold-repair/native/p323",
+      "347": "mode4-threshold-repair/native/p347",
+      "362": "mode4-threshold-repair/native/p362"
     },
     "comparison_profile": "print",
     "layout_generation": "2024",
@@ -12735,6 +12728,15 @@
         "ffcf57e765a87800a3ed6dc3f9215e1f5ad86325de946732a06b150701233926",
         "fffc2d3951e60b7875fbf6bb4e2369b13ad0c9178bdfb70a1c8816e2c8617ead"
       ]
+    },
+    "previous_candidate_source": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+    "previous_candidate_tsv": "claims/10046/1051000-201000050_mode4_final_report/native/png/candidate.tsv",
+    "previous_witnesses": {
+      "148": "claims/10046/1051000-201000050_mode4_final_report/native/png/p148",
+      "320": "claims/10046/1051000-201000050_mode4_final_report/native/png/p320",
+      "323": "claims/10046/1051000-201000050_mode4_final_report/native/png/p323",
+      "347": "claims/10046/1051000-201000050_mode4_final_report/native/png/p347",
+      "362": "claims/10046/1051000-201000050_mode4_final_report/native/png/p362"
     }
   },
   {
@@ -31930,14 +31932,11 @@
       "wasm",
       "png"
     ],
-    "candidate_source": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+    "candidate_source": "0abebdb47de76f360cc2d37b58bc064121e0b919",
     "base_source": "65f4039b159d20d40ea30e9302c62b0fb2fc2d4e",
     "pages": 431,
-    "minimum": "96.63",
-    "candidate_below_98": [
-      320,
-      347
-    ],
+    "minimum": "98.42",
+    "candidate_below_98": [],
     "source_declines": [
       {
         "page": 1,
@@ -32215,11 +32214,6 @@
         "source": "99.94"
       },
       {
-        "page": 320,
-        "current": "96.63",
-        "source": "96.66"
-      },
-      {
         "page": 328,
         "current": "99.97",
         "source": "99.98"
@@ -32250,39 +32244,9 @@
         "source": "99.99"
       },
       {
-        "page": 347,
-        "current": "97.89",
-        "source": "98.43"
-      },
-      {
-        "page": 354,
-        "current": "99.08",
-        "source": "99.13"
-      },
-      {
-        "page": 358,
-        "current": "99.74",
-        "source": "99.77"
-      },
-      {
-        "page": 359,
-        "current": "98.55",
-        "source": "98.93"
-      },
-      {
         "page": 360,
         "current": "99.99",
         "source": "100.00"
-      },
-      {
-        "page": 363,
-        "current": "98.44",
-        "source": "98.80"
-      },
-      {
-        "page": 364,
-        "current": "99.82",
-        "source": "99.87"
       },
       {
         "page": 366,
@@ -32585,8 +32549,8 @@
       {
         "page": 320,
         "base": "95.31",
-        "candidate": "96.63",
-        "change_pp": "1.32"
+        "candidate": "99.93",
+        "change_pp": "4.62"
       },
       {
         "page": 321,
@@ -32669,14 +32633,32 @@
       {
         "page": 345,
         "base": "99.92",
-        "candidate": "99.91",
-        "change_pp": "-0.01"
+        "candidate": "99.98",
+        "change_pp": "0.06"
+      },
+      {
+        "page": 346,
+        "base": "99.95",
+        "candidate": "99.99",
+        "change_pp": "0.04"
+      },
+      {
+        "page": 347,
+        "base": "97.89",
+        "candidate": "99.72",
+        "change_pp": "1.83"
       },
       {
         "page": 350,
         "base": "99.99",
         "candidate": "99.98",
         "change_pp": "-0.01"
+      },
+      {
+        "page": 354,
+        "base": "99.08",
+        "candidate": "99.98",
+        "change_pp": "0.90"
       },
       {
         "page": 356,
@@ -32691,16 +32673,34 @@
         "change_pp": "36.39"
       },
       {
+        "page": 358,
+        "base": "99.74",
+        "candidate": "99.77",
+        "change_pp": "0.03"
+      },
+      {
+        "page": 359,
+        "base": "98.55",
+        "candidate": "99.87",
+        "change_pp": "1.32"
+      },
+      {
+        "page": 362,
+        "base": "99.98",
+        "candidate": "99.99",
+        "change_pp": "0.01"
+      },
+      {
         "page": 363,
         "base": "98.43",
-        "candidate": "98.44",
-        "change_pp": "0.01"
+        "candidate": "99.86",
+        "change_pp": "1.43"
       },
       {
         "page": 364,
         "base": "74.94",
-        "candidate": "99.82",
-        "change_pp": "24.88"
+        "candidate": "99.99",
+        "change_pp": "25.05"
       },
       {
         "page": 369,
@@ -32820,16 +32820,16 @@
     "base_drop_gt_2": [],
     "input": "samples/issue8481/1051000-201000050_mode4_final_report.hwp",
     "reference_pdf": "pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf",
-    "candidate_tsv": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/candidate.tsv",
-    "devel_tsv": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/devel.tsv",
-    "candidate_tsv_sha256": "b9b0e52363397ee9e061b79512dab958c8929760366e5ee14be488698855a45b",
+    "candidate_tsv": "mode4-threshold-repair/wasm/candidate.tsv",
+    "devel_tsv": "mode4-threshold-repair/wasm/devel.tsv",
+    "candidate_tsv_sha256": "1f8f51a1e966254fb6b12921cb57fc156b4dff51e4815146add49698bcea3de3",
     "devel_tsv_sha256": "c874c423272330e860c19d4598db8e1826de4a37c10d4c55ec00fad672775aeb",
     "witnesses": {
-      "148": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p148",
-      "320": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p320",
-      "323": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p323",
-      "347": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p347",
-      "362": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p362"
+      "148": "mode4-threshold-repair/wasm/p148",
+      "320": "mode4-threshold-repair/wasm/p320",
+      "323": "mode4-threshold-repair/wasm/p323",
+      "347": "mode4-threshold-repair/wasm/p347",
+      "362": "mode4-threshold-repair/wasm/p362"
     },
     "comparison_profile": "print",
     "layout_generation": "2024",
@@ -32913,6 +32913,15 @@
         "f09e4fd50d3027bccfce855c7ac279757402077d56ae0ef574e12d64e7d8aa2d",
         "faf73aa7ce40b77ad19c09507a2263fe3f3ce9fa5642e8a1cd54fb3c9f52d599"
       ]
+    },
+    "previous_candidate_source": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+    "previous_candidate_tsv": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/candidate.tsv",
+    "previous_witnesses": {
+      "148": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p148",
+      "320": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p320",
+      "323": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p323",
+      "347": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p347",
+      "362": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/p362"
     }
   },
   {
