@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/agri-research/mafra-local-agri-rd-rfp-2027.hwpx",
+      "input_sha256": "a31676d3a49e5aabd5932a1d317471730e05a00c199aa9a0766496e714f827b9",
+      "pdf": "pdf/hwpx/agri-research/mafra-local-agri-rd-rfp-2027-hwpx-2020.pdf",
+      "pdf_sha256": "d2a044505c7dfff15d9b77e802fc6ca114061e438087780b02b482200b8e4cf5",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "666db245-c93d-42ed-8050-598c80849a8d",
+        "print_result": {
+          "job_id": "666db245-c93d-42ed-8050-598c80849a8d",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 29,
+          "bytes": 325033
+        },
+        "download_result": {
+          "job_id": "666db245-c93d-42ed-8050-598c80849a8d",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 29,
+          "size": 325033,
+          "sha256": "d2a044505c7dfff15d9b77e802fc6ca114061e438087780b02b482200b8e4cf5"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}
