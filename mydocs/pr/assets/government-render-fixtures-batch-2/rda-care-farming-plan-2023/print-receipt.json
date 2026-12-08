@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/korean-government/rda-care-farming-plan-2023.hwpx",
+      "input_sha256": "c4d09f1a9d83a9d69676da94718036a483213db53aa6f772b5bbe3ddf2097d1a",
+      "pdf": "pdf/hwpx/korean-government/rda-care-farming-plan-2023-hwpx-2020.pdf",
+      "pdf_sha256": "c5e350e7ad83f8b60e80a1f1252384b5629cda7e822ea6d02b7d602dd5f2a71d",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "30b1e287-8288-42f5-8fe1-1254a8672a14",
+        "print_result": {
+          "job_id": "30b1e287-8288-42f5-8fe1-1254a8672a14",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 37,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 1377073
+        },
+        "download_result": {
+          "job_id": "30b1e287-8288-42f5-8fe1-1254a8672a14",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 37,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 1377073,
+          "sha256": "c5e350e7ad83f8b60e80a1f1252384b5629cda7e822ea6d02b7d602dd5f2a71d"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

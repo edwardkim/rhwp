@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/korean-government/gumi-youth-support-2026.hwpx",
+      "input_sha256": "9fcc729110b675558f802dff1a265ec7d6468552a756f04e4e33da2c706e2288",
+      "pdf": "pdf/hwpx/korean-government/gumi-youth-support-2026-hwpx-2020.pdf",
+      "pdf_sha256": "53b2dd9a7609cc433c09d875dfdaf49e1079c5f9308641fbd5e8b6a17604fc94",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "370c7577-5eaa-45ce-be8e-984cfdce7060",
+        "print_result": {
+          "job_id": "370c7577-5eaa-45ce-be8e-984cfdce7060",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 13,
+          "bytes": 362070
+        },
+        "download_result": {
+          "job_id": "370c7577-5eaa-45ce-be8e-984cfdce7060",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 13,
+          "size": 362070,
+          "sha256": "53b2dd9a7609cc433c09d875dfdaf49e1079c5f9308641fbd5e8b6a17604fc94"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

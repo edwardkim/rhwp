@@ -13,6 +13,8 @@ struct VerticalMetric {
     page_number_frame: bool,
     /// 글꼴에 어울리는 줄 높이의 세로 상자(`font_line_box_em`)까지 저장 줄로 확인했다.
     line_box: bool,
+    /// 저장 위쪽 정렬점을 글자 기준선으로 바꾸는 원본 어센트를 Print에서 확인했다.
+    top_aligned_text: bool,
 }
 
 // HANDotum.ttf (HCR Dotum Regular), UPEM1000, OS/2 Win1070/230,
@@ -29,6 +31,20 @@ struct VerticalMetric {
 // 아래쪽 여백 선에서 Win 하강 100/512em 위에 놓인다. 줄 높이 세로 상자는 확인하지 않았다.
 // 확인되지 않은 프로그램·정체에 수직 프레임을 추측해 적용하지 않는다.
 const VERTICAL_METRICS: &[VerticalMetric] = &[
+    // 치유농업 시행계획 34쪽 Hancom PDF Print의 MalgunGothicBold와 원본
+    // malgunbd.ttf의 hhea가 일치한다. 저장 TOP 정렬점 0에서 실제 글자
+    // 기준선까지의 어센트도 해당 글꼴과 일치한다.
+    VerticalMetric {
+        name: "Malgun Gothic",
+        bold: true,
+        italic: false,
+        units_per_em: 2048,
+        ascent: 2229,
+        win_descent: 495,
+        page_number_frame: false,
+        line_box: false,
+        top_aligned_text: true,
+    },
     VerticalMetric {
         name: "HCR Dotum",
         bold: false,
@@ -38,6 +54,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         win_descent: 230,
         page_number_frame: true,
         line_box: true,
+        top_aligned_text: false,
     },
     VerticalMetric {
         name: "HCR Batang",
@@ -48,6 +65,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         win_descent: 230,
         page_number_frame: false,
         line_box: true,
+        top_aligned_text: false,
     },
     VerticalMetric {
         name: "HCR Batang",
@@ -58,6 +76,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         win_descent: 230,
         page_number_frame: false,
         line_box: true,
+        top_aligned_text: false,
     },
     VerticalMetric {
         name: "HumanMyeongJo",
@@ -68,6 +87,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         win_descent: 100,
         page_number_frame: true,
         line_box: false,
+        top_aligned_text: false,
     },
 ];
 
@@ -95,4 +115,10 @@ pub(crate) fn font_line_box_em(name: &str, bold: bool, italic: bool) -> Option<(
 pub(crate) fn win_descent_em(name: &str, bold: bool, italic: bool) -> Option<f64> {
     let metric = exact_vertical_metric(name, bold, italic).filter(|m| m.page_number_frame)?;
     Some(f64::from(metric.win_descent) / f64::from(metric.units_per_em))
+}
+
+/// 저장 위쪽 정렬점에서 원본 글자 기준선까지의 거리(em).
+pub(crate) fn top_aligned_ascent_em(name: &str, bold: bool, italic: bool) -> Option<f64> {
+    let metric = exact_vertical_metric(name, bold, italic).filter(|m| m.top_aligned_text)?;
+    Some(f64::from(metric.ascent) / f64::from(metric.units_per_em))
 }

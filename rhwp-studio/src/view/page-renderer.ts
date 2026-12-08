@@ -1,6 +1,7 @@
 import { WasmBridge, type DeferredFocusedPagePatch } from '@/core/wasm-bridge';
-import type { LayerRenderProfile } from '@/core/types';
+import type { LayerRenderProfile, PageLayerTree } from '@/core/types';
 import type { FontDecisionTraceRecordV1 } from '@/core/font-decision-trace';
+import { CanvasKitImageCapacityError } from './canvaskit/browser-image-decoder.ts';
 import { layerPaintOpReplayPlane } from './canvaskit/replay-plane';
 import type {
   CanvasKitFontDecisionEvidence,
@@ -217,11 +218,12 @@ export class PageRenderer {
     displayScale: number,
     dpr: number,
     context: PageRenderContext = {},
+    preparedTree?: PageLayerTree,
   ): PageRenderResult {
     if (this.backend === 'canvaskit') {
       this.layerSummaryCache.delete(pageIdx);
       this.surfaceLayerCountCache.set(pageIdx, 1);
-      const renderedCanvas = this.renderPageCanvasKit(pageIdx, canvas, renderScale, displayScale);
+      const renderedCanvas = this.renderPageCanvasKit(pageIdx, canvas, renderScale, displayScale, preparedTree);
       return { needsTextEditStaticLayerVerification: false, renderedCanvas };
     }
 
@@ -417,13 +419,13 @@ export class PageRenderer {
     for (const element of elements) parent.appendChild(element);
   }
 
-  prepareCanvasKitPageResources(pageIdx: number): Promise<void> | null {
-    if (this.backend !== 'canvaskit' || !this.canvaskitRenderer) return null;
-    return this.canvaskitRenderer.preparePageResources(
-      this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile),
-      key => this.wasm.getSourceImageBytes(key),
-      this.wasm.documentGeneration,
+  prepareCanvasKitPageResources(pageIdx: number): { tree: PageLayerTree; pending: Promise<void> | null } {
+    if (!this.canvaskitRenderer) throw new Error('CanvasKit renderer가 초기화되지 않았습니다');
+    const tree = this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile);
+    const pending = this.canvaskitRenderer.preparePageResources(
+      tree, key => this.wasm.getSourceImageBytes(key), this.wasm.documentGeneration,
     );
+    return { tree, pending };
   }
 
   private renderPageCanvasKit(
@@ -431,6 +433,7 @@ export class PageRenderer {
     canvas: HTMLCanvasElement,
     renderScale: number,
     displayScale: number,
+    preparedTree?: PageLayerTree,
   ): HTMLCanvasElement {
     this.canvaskitDiagnosticsByPage.delete(pageIdx);
     if (!this.canvaskitRenderer) {
@@ -448,7 +451,7 @@ export class PageRenderer {
     let renderStarted = false;
     try {
       const pageInfo = this.wasm.getPageInfo(pageIdx);
-      const tree = this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile);
+      const tree = preparedTree ?? this.wasm.getPageLayerTreeObject(pageIdx, this.renderProfile);
       // 인쇄 종이는 원본 조판 상자와 다를 수 있다. Canvas2D와 같은 공통
       // paint 결과의 크기를 소비하고, 편집·여백 정보는 원본 pageInfo로 유지한다.
       const width = Math.max(1, Math.ceil(tree.pageWidth * renderScale));
@@ -465,6 +468,7 @@ export class PageRenderer {
         this.wasm.documentGeneration,
         key => this.wasm.getSourceImageBytes(key),
         { edges: this.pageMarginGuideEdges, displayScale },
+        preparedTree !== undefined,
       );
       this.canvaskitDiagnosticsByPage.set(pageIdx, this.canvaskitRenderer.diagnostics());
       this.cancelReRender(pageIdx);
@@ -476,7 +480,7 @@ export class PageRenderer {
       console.error(`[PageRenderer] CanvasKit 페이지 렌더링 실패 (page=${pageIdx}):`, error);
       this.cancelReRender(pageIdx);
       this.imageRetryCounts.delete(pageIdx);
-      if (!renderStarted) throw error;
+      if (!renderStarted || error instanceof CanvasKitImageCapacityError) throw error;
       const replacement = parent && canvasChildIndex >= 0
         ? parent.children.item(canvasChildIndex)
         : null;

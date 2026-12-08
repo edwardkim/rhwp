@@ -148,6 +148,16 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                     worker,
                 )
 
+    def test_only_library_checkout_excludes_review_pngs(self):
+        library = step_body(self.builder, "Check out library test inputs")
+        integration = step_body(self.builder, "Check out integration test inputs")
+        self.assertIn("if: inputs.target_group == 'lib'", library)
+        self.assertIn("sparse-checkout-cone-mode: false", library)
+        patterns = library.split("sparse-checkout: |", 1)[1].strip().splitlines()
+        self.assertEqual([line.strip() for line in patterns], ["/*", "!/mydocs/pr/assets/**/*.png"])
+        self.assertIn("if: inputs.target_group != 'lib'", integration)
+        self.assertNotIn("sparse-checkout", integration)
+
     def test_library_worker_uses_existing_checkout_and_validates_count(self):
         worker = job_body(self.ci, "test-archive-a-shard-1")
         self.assertNotIn("checkout@", worker)
@@ -689,11 +699,22 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                 self.assertIn(field, summary)
         self.assertIn("steps.rust-cache.outputs.cache-hit", summary)
         self.assertIn("if: ${{ always() }}", summary)
+        self.assertIn("CACHE_SAVE_ELIGIBLE: ${{ env.SEED_RUST_CACHE }}", summary)
+
+    def test_trusted_manual_regression_is_the_only_rust_cache_writer(self) -> None:
+        trusted = (
+            "github.event_name == 'workflow_dispatch' && "
+            "github.event.inputs.seed_rust_cache == 'true' && "
+            "github.event.inputs.release_grade != 'true' && "
+            "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main')"
+        )
+        self.assertIn("SEED_RUST_CACHE: ${{ " + trusted + " }}", self.ci)
         self.assertIn(
-            "save-if: ${{ github.event_name == 'push' && "
-            "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}",
+            "SEED_RUST_CACHE: ${{ " + trusted + " && inputs.target_group == 'integration-b' }}",
             self.builder,
         )
+        for worker in (job_body(self.ci, "lint"), job_body(self.ci, "native-skia-tests"), self.builder):
+            self.assertIn("save-if: ${{ env.SEED_RUST_CACHE }}", step_body(worker, "Rust build cache"))
 
     def test_internal_workspace_crates_have_a_required_execution_gate(self) -> None:
         step = step_body(self.ci, "Test internal Rust crates")

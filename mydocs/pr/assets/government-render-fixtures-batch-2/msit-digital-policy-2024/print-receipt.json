@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/korean-government/msit-digital-policy-2024.hwpx",
+      "input_sha256": "9daae7f5f9244f9cd42c5948d3f01b7b977092cfa8cbe087a090b07cf9cc51aa",
+      "pdf": "pdf/hwpx/korean-government/msit-digital-policy-2024-hwpx-2020.pdf",
+      "pdf_sha256": "01beb476964a8a41e04be3fd68f2964c5269fe4c29ff7f950dbae8a76e81c3cb",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "abd3d1fb-8749-442c-a98d-7afb01cd2a82",
+        "print_result": {
+          "job_id": "abd3d1fb-8749-442c-a98d-7afb01cd2a82",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 17,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 2022801
+        },
+        "download_result": {
+          "job_id": "abd3d1fb-8749-442c-a98d-7afb01cd2a82",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 17,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 2022801,
+          "sha256": "01beb476964a8a41e04be3fd68f2964c5269fe4c29ff7f950dbae8a76e81c3cb"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

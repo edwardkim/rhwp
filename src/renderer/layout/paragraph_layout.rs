@@ -460,6 +460,33 @@ pub(crate) fn ensure_min_baseline(raw_baseline: f64, max_font_size: f64) -> f64 
     raw_baseline.max(min_baseline)
 }
 
+/// 저장 TOP 정렬점에서 글자 기준선까지의 원본 어센트.
+/// 줄 안의 가시 런이 모두 확인된 원본을 쓸 때만 해석한다.
+fn stored_top_aligned_text_ascent(line: &ComposedLine, styles: &ResolvedStyleSet) -> Option<f64> {
+    let ascent = line
+        .runs
+        .iter()
+        .filter(|run| !run.text.trim().is_empty())
+        .try_fold(0.0f64, |ascent, run| {
+            let style = styles.char_styles.get(run.char_style_id as usize)?;
+            let slot = run.lang_index;
+            if !style.source_ttf_for_lang(slot) || style.superscript || style.subscript {
+                return None;
+            }
+            let face = style
+                .original_glyph_metric_face_for_lang(slot)
+                .unwrap_or_else(|| style.font_family_for_lang(slot));
+            let face = crate::renderer::style_resolver::primary_font_name(face);
+            let em = crate::renderer::font_metrics_data::top_aligned_ascent_em(
+                face,
+                style.bold,
+                style.italic,
+            )?;
+            Some(ascent.max(run.line_box_font_size(styles) * em))
+        })?;
+    (ascent > 0.0).then_some(ascent)
+}
+
 /// 인라인으로 이미 분류된 TAC 표의 줄바꿈 여부만 판단한다.
 ///
 /// 인라인 분류 자체는 상류 게이트 `height_measurer::is_tac_table_inline_in_para`
@@ -7564,6 +7591,32 @@ impl LayoutEngine {
                 center + max_fs * (0.85 - 0.5)
             } else if centered_inline_table_baseline {
                 baseline + max_fs * (0.85 - 0.5)
+            } else {
+                baseline
+            };
+            // 한 줄짜리 HWPX 표 셀의 TOP 기준점 0은 글자 기준선이 아니다.
+            // 장평과 저장 줄 상자는 보존하고 글자 기준선만 원본 어센트로 옮긴다.
+            let baseline = if self.profile.get().hwpx_stored_layout()
+                && !self.profile.get().session_edited()
+                && !composed.is_caption
+                && cell_ctx.as_ref().is_some_and(|cell| {
+                    !cell.in_textbox
+                        && cell
+                            .path
+                            .last()
+                            .is_some_and(|entry| entry.text_direction == 0)
+                })
+                && para_style.is_some_and(|style| style.vertical_alignment == 1)
+                && composed.lines.len() == 1
+                && comp_line.baseline_distance == 0
+                && para.is_some_and(|paragraph| {
+                    paragraph.controls.is_empty()
+                        && !crate::renderer::composer::line_metrics_regenerated(paragraph, line_idx)
+                        && matches!(paragraph.line_segs.as_slice(), [line]
+                            if line.baseline_distance == 0 && line.line_height > 0
+                                && line.line_height == line.text_height)
+                }) {
+                stored_top_aligned_text_ascent(comp_line, styles).unwrap_or(baseline)
             } else {
                 baseline
             };

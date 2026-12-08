@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/korean-government/msit-strategic-tech-2024.hwpx",
+      "input_sha256": "35f164620969d9340e2a3fa1283e4e451a4a4a9d7a0cd56251f731436c686ceb",
+      "pdf": "pdf/hwpx/korean-government/msit-strategic-tech-2024-hwpx-2020.pdf",
+      "pdf_sha256": "877ca0a3b2ab22cc3569fa34a1a1eb0da4f3ecfc2e7540ff1ddbd549696d2519",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "622ae46b-8e1a-432f-b13b-068cf8660e38",
+        "print_result": {
+          "job_id": "622ae46b-8e1a-432f-b13b-068cf8660e38",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 13,
+          "bytes": 1845542
+        },
+        "download_result": {
+          "job_id": "622ae46b-8e1a-432f-b13b-068cf8660e38",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 13,
+          "size": 1845542,
+          "sha256": "877ca0a3b2ab22cc3569fa34a1a1eb0da4f3ecfc2e7540ff1ddbd549696d2519"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

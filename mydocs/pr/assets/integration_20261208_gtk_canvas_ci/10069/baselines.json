@@ -1,0 +1,18 @@
+[
+  {
+    "row": 8,
+    "hancom_pdf_baseline_px": 851.52,
+    "before_svg_baseline_px": 847.987,
+    "after_svg_baseline_px": 851.832,
+    "before_error_px": -3.533,
+    "after_error_px": 0.312
+  },
+  {
+    "row": 9,
+    "hancom_pdf_baseline_px": 933.44,
+    "before_svg_baseline_px": 929.793,
+    "after_svg_baseline_px": 933.638,
+    "before_error_px": -3.647,
+    "after_error_px": 0.198
+  }
+]

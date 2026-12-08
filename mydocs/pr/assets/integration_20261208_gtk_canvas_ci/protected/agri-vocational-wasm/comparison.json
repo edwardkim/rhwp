@@ -1,0 +1,44 @@
+{
+  "page": 211,
+  "baseline": "99.84",
+  "whole_document": "99.85",
+  "raw_percent_before_display": 99.84559,
+  "single_page_both": "99.84",
+  "whole_document_page_count": 609,
+  "reproduction_range": "194-257",
+  "devel_and_candidate_batch_png_sha256": "0cba8bbc7df346f65fd7e841dce90afca692d2e68a3d561666ec403401ddbda4",
+  "devel_and_candidate_single_page_png_sha256": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27",
+  "pdf_raster_sha256": "7dbf3fc2778b111ea6c92e52cea4358f06ccbd3304b7a276a7cc28ac7a0cfdb0",
+  "font_catalog_sha256": "f2e52a47144684a8baf0bfd26c40f3272daa4925df26b8e33872548c25a5ab44",
+  "page_tree_sha256": "938a3de0099ba93387c482ce9dfd451f4a61b321338c26c66b8a171f39155598",
+  "changed_rgb_pixels": 8948,
+  "changed_bounds_xyxy": [
+    146,
+    632,
+    647,
+    785
+  ],
+  "paint_cache_max_bytes": 67108864,
+  "outline_font": {
+    "family": "휴먼명조",
+    "filename": "HMKMM_MAC.TTF",
+    "normalized_bytes": 1517028
+  },
+  "planned_outline_bytes_single": 65848072,
+  "planned_outline_bytes_group": 67928184,
+  "extra_headline_program_bytes": [
+    1169072,
+    911040
+  ],
+  "controlled_png_sha256": {
+    "same-worker-pages": "0cba8bbc7df346f65fd7e841dce90afca692d2e68a3d561666ec403401ddbda4",
+    "without-headline": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27",
+    "cache-no-human": "0cba8bbc7df346f65fd7e841dce90afca692d2e68a3d561666ec403401ddbda4",
+    "cache-headline-human-first": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27",
+    "trace-single": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27",
+    "trace-headline": "0cba8bbc7df346f65fd7e841dce90afca692d2e68a3d561666ec403401ddbda4",
+    "trace-headline-without-cache": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27"
+  },
+  "official_floor": "99.84",
+  "interpretation": "같은 코드의 work assignment에 따른 보조 Print 윤곽 공급 차이. 동일 캡처 조건의 품질 변화는 0쪽."
+}
