@@ -655,11 +655,11 @@ export function onInput(this: any, e?: InputEvent): void {
     if (text) this._lastCompositionText = text;
     // [#4162] 캐럿 대기 서식이 있으면 이번 조합 텍스트 전체(매 갱신마다 새로 깔린 range)에
     // 적용한다. Command 를 거치지 않는 raw 삽입이라 InsertTextCommand 의 서식 적용을 못 탄다.
-    this.applyPendingCharShapeToRange?.(anchor, charCount(text));
+    const characterFormatApplied = this.applyPendingCharShapeToRange?.(anchor, charCount(text));
 
     // cursor.moveTo() 내부의 exact lookup 전에 deferred mutation을 등록하고,
     // 실제 cell-flow 경계에서만 동기 flush한다.
-    const boundaryHandled = this.consumeRawTextMutationBeforeCursor();
+    const boundaryHandled = this.consumeRawTextMutationBeforeCursor(characterFormatApplied);
     const newOffset = (this.compositionAreaTextStart ?? anchor.charOffset) + charCount(text);
     if (this.cursor.isInHeaderFooter()) {
       this.cursor.setHfCursorPosition(this.cursor.hfParaIdx, newOffset);

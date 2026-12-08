@@ -7984,6 +7984,16 @@ pub(crate) fn recalculate_section_vpos_with_start(
         skipped_unlined = false;
         if !para_modified {
             in_start_run = false;
+            // The stored end and flow end now agree. Every following
+            // untouched paragraph will also carry a zero delta, including
+            // across unlined paragraphs and stored resets.
+            if tail_delta == 0
+                && ignore_reset_range
+                    .as_ref()
+                    .is_none_or(|range| pi + 1 >= range.end)
+            {
+                break;
+            }
         }
     }
 }

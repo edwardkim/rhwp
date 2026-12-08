@@ -24,7 +24,59 @@ fn stored_row_position(paragraph: &Paragraph, row: usize) -> Option<i32> {
         None => Some(line.vertical_pos),
     }
 }
+
+fn page_first_paragraph(items: &[PageItem]) -> Option<usize> {
+    items.iter().find_map(|item| match item {
+        PageItem::FullParagraph { para_index }
+        | PageItem::PartialParagraph { para_index, .. }
+        | PageItem::Table { para_index, .. }
+        | PageItem::PartialTable {
+            para_index,
+            is_continuation: false,
+            ..
+        }
+        | PageItem::Shape { para_index, .. } => Some(*para_index),
+        // A continued table host's coordinates belong to the preceding page.
+        PageItem::PartialTable {
+            is_continuation: true,
+            ..
+        }
+        | PageItem::EndnoteSeparator { .. } => None,
+    })
+}
+
 impl TypesetEngine {
+    pub(crate) fn plain_text_edit_keeps_heading_geometry(
+        paragraphs: &[Paragraph],
+        para_index: usize,
+        items: &[PageItem],
+        body_height: f64,
+        dpi: f64,
+    ) -> bool {
+        let para = &paragraphs[para_index];
+        let last = para.line_segs.len() - 1;
+        let Some(y) = stored_row_position(para, last) else {
+            return true;
+        };
+        let Some(first) = page_first_paragraph(items) else {
+            return false;
+        };
+        // Reflow replaces the saved provenance even when the row is unchanged.
+        // An authored first row can be the page-origin witness for later items.
+        if first == para_index {
+            return false;
+        }
+        let Some(top) = paragraphs
+            .get(first)
+            .and_then(|p| stored_row_position(p, 0))
+        else {
+            return true;
+        };
+        let height = crate::renderer::px_to_hwpunit(body_height, dpi);
+        y.saturating_add(para.line_segs[last].line_height)
+            <= top.saturating_add(height).saturating_add(283)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(super) fn keep_heading_with_following_block(
         &self,
@@ -71,19 +123,7 @@ impl TypesetEngine {
         // page_top_vpos 는 current_items 의 첫 item para_index 를 통해 즉시 계산
         // (TypesetState 필드 추적은 typeset_paragraph 내부 페이지 flush 와 동기 안 됨).
         let _: () = if !st.current_items.is_empty() && st.wrap_around_cs < 0 && st.col_count == 1 {
-            let page_first_para_idx = st.current_items.iter().find_map(|item| match item {
-                PageItem::FullParagraph { para_index } => Some(*para_index),
-                PageItem::PartialParagraph { para_index, .. } => Some(*para_index),
-                PageItem::Table { para_index, .. } => Some(*para_index),
-                // 이어지는 표 조각의 host vpos 는 앞 쪽의 좌표다 — 이 쪽 원점이 아니다.
-                PageItem::PartialTable {
-                    is_continuation: true,
-                    ..
-                } => None,
-                PageItem::PartialTable { para_index, .. } => Some(*para_index),
-                PageItem::Shape { para_index, .. } => Some(*para_index),
-                PageItem::EndnoteSeparator { .. } => None,
-            });
+            let page_first_para_idx = page_first_paragraph(&st.current_items);
             let page_top_vpos_opt = page_first_para_idx
                 .and_then(|pi| paragraphs.get(pi))
                 .and_then(|paragraph| stored_row_position(paragraph, 0));

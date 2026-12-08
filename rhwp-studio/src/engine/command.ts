@@ -10,6 +10,7 @@ import type { CharShapeRun } from '@/core/types';
 import { hyperlinkTarget } from '../core/hyperlink';
 import { touchesMemoAnchor } from '../core/memo';
 import { normalizeTextNewlines } from '../core/text-newlines';
+import { mergeFocusedPagePatches } from '../core/local-text-replace-result';
 import { MAX_PAGE_LOCAL_TEXT_EDIT_CHARS } from './input-edit-invalidation';
 import type { LineEndpoints as LineEndpointsLike } from './object-drag-record';
 import { setObjectProps, type ObjectPropsRef } from './object-props';
@@ -142,6 +143,7 @@ export interface TextMutationEffects {
   readonly documentPaginationPending: boolean;
   readonly flowChanged: boolean;
   readonly paginationCompleted: boolean;
+  readonly affectedPageIndex?: number;
   readonly focusedCursorGeometry?: FocusedCellCursorGeometry;
   readonly focusedPagePatch?: DeferredFocusedPagePatch;
 }
@@ -169,6 +171,11 @@ export class TextMutationEffectAccumulator {
     const incomingMutation = effects.documentPaginationPending
       || effects.flowChanged
       || effects.paginationCompleted;
+    const previousPage = this.effects.affectedPageIndex;
+    const incomingPage = effects.affectedPageIndex;
+    const affectedPageIndex = accumulatedMutation && incomingMutation && previousPage !== incomingPage
+      ? undefined
+      : incomingPage ?? previousPage;
     // 두 mutation을 한 번에 묶으면 중간 source rect를 보장할 수 없다. 단일 mutation이거나
     // 앞뒤가 NO effect인 경우에만 focused geometry를 전달한다.
     const focusedCursorGeometry = accumulatedMutation
@@ -186,6 +193,7 @@ export class TextMutationEffectAccumulator {
         this.effects.documentPaginationPending || effects.documentPaginationPending,
       flowChanged: this.effects.flowChanged || effects.flowChanged,
       paginationCompleted: this.effects.paginationCompleted || effects.paginationCompleted,
+      ...(affectedPageIndex !== undefined ? { affectedPageIndex } : {}),
       ...(focusedCursorGeometry ? { focusedCursorGeometry } : {}),
       ...(focusedPagePatch ? { focusedPagePatch } : {}),
     };
@@ -200,24 +208,6 @@ export class TextMutationEffectAccumulator {
   clear(): void {
     this.effects = NO_TEXT_MUTATION_EFFECTS;
   }
-}
-
-function mergeFocusedPagePatches(
-  first: DeferredFocusedPagePatch | undefined,
-  second: DeferredFocusedPagePatch | undefined,
-): DeferredFocusedPagePatch | undefined {
-  if (!first || !second || first.pageIndex !== second.pageIndex) return undefined;
-  const x = Math.min(first.x, second.x);
-  const y = Math.min(first.y, second.y);
-  const right = Math.max(first.x + first.width, second.x + second.width);
-  const bottom = Math.max(first.y + first.height, second.y + second.height);
-  return {
-    pageIndex: first.pageIndex,
-    x,
-    y,
-    width: right - x,
-    height: bottom - y,
-  };
 }
 
 // ─── 편집 작업 서술자 (라우팅 통합) ────────────────────
@@ -532,10 +522,12 @@ export function replaceBodyTextWithMutationEffects(
     text,
   );
   const focusedPagePatch = !result.flowChanged ? result.focusedPagePatch : undefined;
+  const { affectedPageIndex } = result;
   return {
     documentPaginationPending: result.documentPaginationPending,
     flowChanged: result.flowChanged,
     paginationCompleted: !result.documentPaginationPending,
+    ...(affectedPageIndex !== undefined ? { affectedPageIndex } : {}),
     ...(focusedPagePatch ? { focusedPagePatch } : {}),
   };
 }
@@ -757,8 +749,12 @@ export class InsertTextCommand implements EditCommand {
     }
     // 코어 오프셋은 Unicode scalar 다 — UTF-16 길이로 옮기면 😀 뒤 캐럿이 한 글자 더 간다.
     const after = { ...this.position, charOffset: this.position.charOffset + charCount(this.text) };
-    if (this.charFormat && !this.bodyLogical) {
+    if (this.charFormat && !this.bodyLogical && after.charOffset > this.position.charOffset) {
       applyCharShapeModsToRange(wasm, this.position, this.position.charOffset, after.charOffset, this.charFormat);
+      // The format change can reflow text beyond the page certified by the insertion.
+      if (this.lastMutationEffects.affectedPageIndex !== undefined) {
+        this.lastMutationEffects = IMMEDIATE_TEXT_MUTATION_EFFECTS;
+      }
     }
     return after;
   }

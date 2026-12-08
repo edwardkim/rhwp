@@ -265,11 +265,29 @@ impl NativeDocumentSession {
     }
 
     pub(super) fn did_mutate(&mut self) -> Result<u64, NativeHostError> {
-        self.revision = self
-            .revision
+        self.did_mutate_with_affected_page(None)
+    }
+
+    fn did_mutate_with_affected_page(
+        &mut self,
+        affected_page: Option<u32>,
+    ) -> Result<u64, NativeHostError> {
+        let previous_revision = self.revision;
+        self.revision = previous_revision
             .checked_add(1)
             .ok_or_else(|| NativeHostError::LimitExceeded("document revision exhausted".into()))?;
-        self.clear_caches();
+        if let Some(page) = affected_page {
+            #[cfg(feature = "native-skia")]
+            self.region_cache.borrow_mut().advance_past_page_edit(
+                previous_revision,
+                self.revision,
+                page,
+            );
+            #[cfg(not(feature = "native-skia"))]
+            let _ = page;
+        } else {
+            self.clear_caches();
+        }
         Ok(self.revision)
     }
 

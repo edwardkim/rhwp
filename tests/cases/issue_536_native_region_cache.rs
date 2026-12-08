@@ -1114,6 +1114,36 @@ fn session_with_pages(pages: usize) -> NativeDocumentSession {
     NativeDocumentSession::from_core(core)
 }
 
+fn raster_body_point(page: u32) -> NativeTextSelection {
+    let point = NativeTextPosition {
+        section: 0,
+        paragraph: page * 2 + 1,
+        scalar_offset: 1,
+        cell_path: Vec::new(),
+    };
+    NativeTextSelection {
+        anchor: point.clone(),
+        focus: point,
+    }
+}
+
+fn raster_body_editor() -> NativeEditor {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    for page in 0..3 {
+        let heading = page * 2;
+        if page > 0 {
+            core.insert_page_break_native(0, heading - 1, 3).unwrap();
+        }
+        core.insert_text_native(0, heading, 0, "Title").unwrap();
+        core.split_paragraph_native(0, heading, 5, None).unwrap();
+        core.insert_text_native(0, heading + 1, 0, "가나다")
+            .unwrap();
+    }
+    assert_eq!(core.page_count(), 3);
+    NativeEditor::new(NativeDocumentSession::from_core(core), raster_body_point(1)).unwrap()
+}
+
 fn page_bytes(session: &NativeDocumentSession, page: u32, scale: f64) -> usize {
     let size = session.page_size(page).unwrap();
     (size.width * scale).ceil() as usize * (size.height * scale).ceil() as usize * 4
@@ -1550,6 +1580,82 @@ fn edits_undo_and_redo_invalidate_region_snapshots_and_stamp_new_revision() {
     }
     assert_eq!(editor.session().region_cache_stats().replays, 8);
     assert_eq!(editor.session().region_cache_stats().tile_replays, 8);
+}
+
+#[test]
+fn middle_body_insert_replays_only_the_edited_page_and_tiles() {
+    let mut editor = raster_body_editor();
+    let session = editor.session();
+    let caret: serde_json::Value =
+        serde_json::from_str(&session.document().get_cursor_rect_native(0, 3, 0).unwrap()).unwrap();
+    assert_eq!(caret["pageIndex"], 1);
+    let region = RasterRegion {
+        x: caret["x"].as_f64().unwrap() - 4.0,
+        y: caret["y"].as_f64().unwrap() - 4.0,
+        width: 100.0,
+        height: 40.0,
+    };
+    let scale = 0.5;
+    let mut before = Vec::new();
+    for page in 0..3 {
+        before.push((
+            session.render_region(page, region, scale).unwrap(),
+            session.render_tiled_region(page, region, scale).unwrap(),
+        ));
+    }
+    let warmed = session.region_cache_stats();
+    assert_eq!(warmed.entries, 3);
+    assert_eq!(warmed.tile_entries, 3);
+
+    let edit = editor.replace_selection(0, "한").unwrap();
+    let session = editor.session();
+    assert_eq!(session.region_cache_stats().entries, 2);
+    assert_eq!(session.region_cache_stats().tile_entries, 2);
+    for (page, (old_page, old_tile)) in before.iter().enumerate() {
+        let page = page as u32;
+        let current = session.render_region(page, region, scale).unwrap();
+        let tile = session.render_tiled_region(page, region, scale).unwrap();
+        assert_eq!(current.revision, edit.revision);
+        assert_eq!(tile.revision, edit.revision);
+        assert!(!session.is_frame_current(old_page.revision, old_page.font_generation));
+        assert_eq!(current.pixels, tile.pixels);
+        if page == 1 {
+            assert_ne!(current.pixels, old_page.pixels);
+            assert_ne!(tile.pixels, old_tile.pixels);
+        } else {
+            assert_eq!(current.pixels, old_page.pixels);
+            assert_eq!(tile.pixels, old_tile.pixels);
+        }
+    }
+    let after = session.region_cache_stats();
+    assert_eq!(after.replays, warmed.replays + 1);
+    assert_eq!(after.tile_replays, warmed.tile_replays + 1);
+}
+
+#[test]
+fn region_snapshots_at_multiple_scales_survive_edits_on_other_pages() {
+    let mut editor = raster_body_editor();
+    let scales = [0.5, 0.625];
+    let warm = scales.map(|scale| editor.session().render_region(0, request(), scale).unwrap());
+    let first = editor.replace_selection(0, "한").unwrap();
+    let edited_page = editor.session().render_region(1, request(), 0.5).unwrap();
+    editor
+        .set_selection(first.revision, raster_body_point(2))
+        .unwrap();
+    let second = editor.replace_selection(first.revision, "글").unwrap();
+    let session = editor.session();
+    let before = session.region_cache_stats();
+    for (scale, old) in scales.into_iter().zip(warm) {
+        let frame = session.render_region(0, request(), scale).unwrap();
+        assert_eq!(frame.revision, second.revision);
+        assert_eq!(frame.pixels, old.pixels);
+    }
+    let frame = session.render_region(1, request(), 0.5).unwrap();
+    assert_eq!(frame.revision, second.revision);
+    assert_eq!(frame.pixels, edited_page.pixels);
+    let after = session.region_cache_stats();
+    assert_eq!(after.hits - before.hits, 3);
+    assert_eq!(after.replays, before.replays);
 }
 
 #[test]
