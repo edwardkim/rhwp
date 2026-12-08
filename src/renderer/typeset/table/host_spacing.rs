@@ -212,6 +212,18 @@ pub(super) fn resolve(
     // 글자처럼 취급한 표 앵커이면 표는 앞 간격 없이 놓이므로 조판도 그 원점에서 잰다.
     let next_is_empty_topbottom_table_anchor =
         next_is_empty_table_anchor && next_para.is_some_and(para_is_empty_topbottom_table_anchor);
+    // 저장 줄 없는 빈 HWPX 호스트의 자리차지 표 뒤에서 일반 빈 문단은
+    // 표의 바깥 아래끝부터 자기 한 줄을 소유한다. 이 호스트의 문단 뒤
+    // 간격은 표에 이어서 더하지 않는다. 실제 저장 줄과 표 스택은 별도 계약이다.
+    let sa = if sa > 0.0
+        && profile().hwpx_stored_layout()
+        && crate::renderer::float_placement::reflow_empty_table_host(para, table)
+        && next_para.is_some_and(|next| next.text.is_empty() && next.controls.is_empty())
+    {
+        0.0
+    } else {
+        sa
+    };
     let keeps_stack_spacing_before =
         is_topbottom_empty_anchor && next_is_empty_topbottom_table_anchor;
 

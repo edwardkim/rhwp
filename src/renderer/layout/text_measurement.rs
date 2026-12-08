@@ -2197,8 +2197,11 @@ fn measure_scalar_advance<'a>(
                 .map_or(style.original_glyph_metric_family.as_deref(), |slot| {
                     slot.original_glyph_metric_family.as_deref()
                 })
-                .map(String::as_str),
-            Some("휴먼명조" | "HumanMyeongJo" | "HCI Poppy")
+                .map(String::as_str)
+                .unwrap_or_else(|| css_primary_face(
+                    latin.map_or(&style.font_family, |slot| { &slot.font_family })
+                )),
+            "휴먼명조" | "HumanMyeongJo" | "HCI Poppy"
         ) {
         style.script_font_size(letter_spacing)
     } else {
