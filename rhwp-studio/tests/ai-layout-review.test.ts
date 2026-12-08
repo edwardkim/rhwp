@@ -58,6 +58,21 @@ test('일반 편집은 새로 생긴 글자 겹침, 좁은 자간과 용지 넘�
   assert.deepEqual(review.record(change, before, existing), []);
 });
 
+test('다른 쪽의 기존 경고가 반복 머리말의 새 넘침을 숨기지 않는다', () => {
+  const review = new EditLayoutReview();
+  const change = proposal({ tool: 'page_setup' });
+  const header = textRun('Repeated header', { x: 85, w: 30 });
+  const pages = [[header], [header]];
+  const before = captureLayout({
+    ...documentReading(pages),
+    getPageInfo: (page) => JSON.stringify({ width: page === 0 ? 100 : 120, height: 120 }),
+  }, change, null);
+  const after = captureLayout(documentReading(pages), change, null, before);
+
+  assert.deepEqual(review.record(change, before, after), [{ page: 2, kind: 'pageOverflow' }]);
+  assert.deepEqual(review.report().warnings, [{ page: 2, kind: 'pageOverflow' }]);
+});
+
 test('여러 쪽 샘플을 읽어도 실제 바뀐 쪽만 이미지 검토 후보가 된다', () => {
   const change = proposal({ tool: 'replace_all', format: { count: 1 } });
   const pages = Array.from({ length: 7 }, (_, page) => [textRun(`Original ${page}`)]);

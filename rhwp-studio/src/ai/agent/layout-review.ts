@@ -136,7 +136,7 @@ export function captureLayout(
       for (const run of runs) {
         if (!run.text.trim()) continue;
         const owner = JSON.stringify([run.secIdx, run.parentParaIdx ?? run.paraIdx, run.cellPath]);
-        const key = JSON.stringify([owner, run.charStart ?? [run.x, run.y]]);
+        const key = JSON.stringify([page, owner, run.charStart ?? [run.x, run.y]]);
         const epsilon = BOUNDS_TOLERANCE_PX;
         if (run.x < -epsilon || run.y < -epsilon || run.x + run.w > width + epsilon || run.y + run.h > height + epsilon) {
           warnings.set(`pageOverflow:${key}`, 'pageOverflow');
