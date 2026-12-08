@@ -2432,7 +2432,7 @@ impl LayoutEngine {
             let stored_empty_picture_frame = (!cell_was_split
                 && !is_rowbreak_straddle
                 && stored_picture_cut_frame.is_none())
-            .then(|| self.stored_empty_picture_cell_frame(cell, table))
+            .then(|| self.stored_empty_picture_cell_frame(cell, table, styles))
             .flatten()
             .filter(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5);
             // 닫는 저장 빈 줄과 자식은 수용한 조각의 같은 세로 상자에 속한다.

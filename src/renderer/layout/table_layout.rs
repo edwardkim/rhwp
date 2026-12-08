@@ -7202,6 +7202,7 @@ impl LayoutEngine {
         &self,
         cell: &crate::model::table::Cell,
         table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
     ) -> Option<crate::renderer::float_placement::StoredEmptyPictureCellFrame> {
         let profile = self.profile.get();
         if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
@@ -7214,7 +7215,12 @@ impl LayoutEngine {
         {
             return None;
         }
-        crate::renderer::float_placement::stored_empty_picture_cell_frame(cell, table)
+        crate::renderer::float_placement::stored_empty_picture_cell_frame(
+            cell,
+            table,
+            profile.hwpx_stored_layout().then_some(styles),
+            self.dpi,
+        )
     }
 
     /// 폭 없는 첫 줄에 기록된 문단 앞 간격은 빈 줄의 좌표다. 그림만 있는
@@ -8190,7 +8196,7 @@ impl LayoutEngine {
             split_terminal,
         } = v;
         let stored_empty_picture_frame = (row_filter.is_none() && !single_row_fragment)
-            .then(|| self.stored_empty_picture_cell_frame(cell, table))
+            .then(|| self.stored_empty_picture_cell_frame(cell, table, styles))
             .flatten()
             .filter(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5);
         let stored_inline_frame = (row_filter.is_none() && !single_row_fragment)
@@ -12689,7 +12695,7 @@ impl LayoutEngine {
                 total_content_height
             };
             let stored_empty_picture_frame = (row_filter.is_none() && !single_row_fragment)
-                .then(|| self.stored_empty_picture_cell_frame(cell, table))
+                .then(|| self.stored_empty_picture_cell_frame(cell, table, styles))
                 .flatten()
                 .filter(|frame| {
                     hwpunit_to_px(frame.content_height_hu, self.dpi) <= inner_height + 0.5
@@ -17121,7 +17127,7 @@ impl LayoutEngine {
                 }
             }
         }
-        if let Some(frame) = self.stored_empty_picture_cell_frame(cell, table) {
+        if let Some(frame) = self.stored_empty_picture_cell_frame(cell, table, styles) {
             // 같은 원본 프레임의 그림 띠와 마지막 빈 줄은 하나의 배치 소유다.
             // 작은 빈 줄만 먼저 소비하면 그림의 흐름 공간이 뒤 조각으로 갈라진다.
             return vec![CellUnit {
@@ -24263,8 +24269,8 @@ impl LayoutEngine {
             return None;
         }
         let first = table.cells.iter().find(|cell| cell.row == 0)?;
-        if let Some(frame) =
-            self.saved_parallel_picture_row_empty_opening_frame(host, successor, table, first)
+        if let Some(frame) = self
+            .saved_parallel_picture_row_empty_opening_frame(host, successor, table, first, styles)
         {
             return Some(frame);
         }

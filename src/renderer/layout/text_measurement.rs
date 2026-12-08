@@ -1949,7 +1949,7 @@ fn measure_char_width_embedded_decision_for_font<'a>(
     } else {
         // 원 프로그램에서 확인한 글리프는 예전 부분 폭 표의 결측으로 버리지 않는다.
         let verified_true_type_width = font_metric_trusted
-            .then(|| font_metrics_data::verified_program_punctuation_width(mm.metric, c))
+            .then(|| font_metrics_data::verified_program_glyph_width(mm.metric, c))
             .flatten();
         let Some(glyph_w) = verified_true_type_width.or_else(|| mm.metric.get_width(c)) else {
             return EmbeddedWidthDecision {
@@ -2517,20 +2517,33 @@ fn measure_scalar_advance<'a>(
                 original_glyph_face.and_then(|face| {
                     // 표시용 Unicode로 바꾸기 전의 원본 프로그램 hit를 먼저 소비한다.
                     // source 결측일 때만 기존 표시 글리프의 확인된 폭으로 내려간다.
-                    font_metrics_data::declared_original_glyph_advance_em(
-                        face,
-                        style.bold,
-                        style.italic,
-                        chars[i],
-                    )
-                    .or_else(|| {
-                        font_metrics_data::declared_original_glyph_advance_em(
-                            face,
-                            style.bold,
-                            style.italic,
-                            c,
-                        )
-                    })
+                    let original_character = chars[i];
+                    source_hft
+                        .then(|| {
+                            font_metrics_data::declared_hft_glyph_advance_em(
+                                face,
+                                style.bold,
+                                style.italic,
+                                original_character,
+                            )
+                        })
+                        .flatten()
+                        .or_else(|| {
+                            font_metrics_data::declared_original_glyph_advance_em(
+                                face,
+                                style.bold,
+                                style.italic,
+                                original_character,
+                            )
+                        })
+                        .or_else(|| {
+                            font_metrics_data::declared_original_glyph_advance_em(
+                                face,
+                                style.bold,
+                                style.italic,
+                                c,
+                            )
+                        })
                 })
             })
             .or(verified_non_hft_em);

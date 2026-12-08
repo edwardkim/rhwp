@@ -946,11 +946,12 @@ impl DocumentCore {
                         Control::SectionDef(_) | Control::ColumnDef(_) => true,
                         _ => false,
                     });
+                let current_single_column =
+                    single_column_widths[pi].is_some_and(|width| (width - col_width).abs() < 0.5);
                 let stored_for_other_width = !section_has_beside_text_object
                         && !profile.session_edited()
                         // 다시 나누는 상자(`col_width`)가 이 문단의 실제 한 단 폭일 때만 판정한다.
-                        && single_column_widths[pi]
-                            .is_some_and(|width| (width - col_width).abs() < 0.5)
+                        && current_single_column
                         && Self::stored_lines_use_other_body_width(
                             para,
                             styles.para_styles.get(para.para_shape_id as usize),
@@ -982,7 +983,22 @@ impl DocumentCore {
                                     |(rebuilt, stored)| rebuilt.text_start != stored.text_start,
                                 )
                         };
-                if unlined_grid_paragraph
+                let para_style = styles.para_styles.get(para.para_shape_id as usize);
+                let paragraph_box = ParagraphBox::body_for_style(col_width, para_style, dpi);
+                if source_table_frames
+                    && current_single_column
+                    && !stored_for_other_width
+                    && cell_grid.is_none()
+                    && crate::renderer::composer::reflow_overfull_terminal_inline_shape(
+                        para,
+                        &paragraph_box,
+                        styles,
+                        dpi,
+                    )
+                {
+                    changed_body_lines[pi] = true;
+                    reflowed_paras.insert(pi);
+                } else if unlined_grid_paragraph
                     || unlined_paper_shape_host
                     || stored_for_other_width
                     || Self::needs_line_seg_reflow_in_scope(para, include_empty, section_sized)
@@ -991,23 +1007,12 @@ impl DocumentCore {
                         // 줄 나눔·쪽 경계가 모두 옛 폭의 것이므로 저장 줄을 버린다.
                         para.replace_line_segs(Vec::new());
                     }
-                    let para_style = styles.para_styles.get(para.para_shape_id as usize);
                     // 본문: 열 상자를 그대로 넘긴다 — 렌더가 깎는 상자와 같아야 한다.
                     // 개체 여백은 공통으로 계상하고, 저장 구역의 간격 호환은 전용 진입점에 둔다.
                     if section_sized {
-                        reflow_line_segs_in_stored_section(
-                            para,
-                            ParagraphBox::body_for_style(col_width, para_style, dpi),
-                            styles,
-                            dpi,
-                        );
+                        reflow_line_segs_in_stored_section(para, paragraph_box, styles, dpi);
                     } else {
-                        reflow_line_segs(
-                            para,
-                            ParagraphBox::body_for_style(col_width, para_style, dpi),
-                            styles,
-                            dpi,
-                        );
+                        reflow_line_segs(para, paragraph_box, styles, dpi);
                     }
                     if let (Some(grid), Some(style)) = (cell_grid, para_style) {
                         if crate::renderer::cell_grid::paragraph_takes_grid(

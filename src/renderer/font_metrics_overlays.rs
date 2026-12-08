@@ -264,6 +264,19 @@ pub(crate) fn has_declared_original_glyph_metrics(face: &str) -> bool {
         )
 }
 
+/// 원본 HFT인 슬롯의 별도 실측 전진이다. 동명 TTF 선언이나 표시 대체 폭에는 쓰지 않는다.
+pub(crate) fn declared_hft_glyph_advance_em(
+    face: &str,
+    bold: bool,
+    italic: bool,
+    character: char,
+) -> Option<f64> {
+    // 농촌진흥청 원본 14쪽과 같은 charPr의 별도 한컴 2020 Print에서
+    // 15pt와 30pt의 다음 한글 원점은 점 한 개·여덟 개 모두 각각 0.384em 전진했다.
+    (face == "한양신명조" && !bold && !italic && character == '·')
+        .then_some(f64::from(HANYANGSINMYEONGJO_B7[0]) / 1024.0)
+}
+
 pub(crate) fn declared_original_glyph_advance_em(
     face: &str,
     bold: bool,

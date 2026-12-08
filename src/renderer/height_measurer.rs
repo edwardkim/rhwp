@@ -5359,9 +5359,14 @@ let body_height=match nested_body_heights
                     && !self.session_edited
                     && !self.render_normalization.cell_frame_reflowed(table, cell)
                 {
-                    crate::renderer::float_placement::stored_empty_picture_cell_frame(cell, table)
-                        .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
-                        .unwrap_or(text_height)
+                    crate::renderer::float_placement::stored_empty_picture_cell_frame(
+                        cell,
+                        table,
+                        self.hwpx_stored_layout.then_some(styles),
+                        self.dpi,
+                    )
+                    .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
+                    .unwrap_or(text_height)
                 } else {
                     text_height
                 };
