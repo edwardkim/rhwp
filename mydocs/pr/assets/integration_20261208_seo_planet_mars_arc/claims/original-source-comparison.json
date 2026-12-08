@@ -1,0 +1,2398 @@
+{
+  "10046": [
+    {
+      "key": [
+        "1051000-201000050_mode4_final_report",
+        "native",
+        "png"
+      ],
+      "origin_sha": "d86fe39f9efa9001482175f90cac37d7b78fc0e7",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 431,
+      "source_min": "96.55",
+      "candidate_min": "96.55",
+      "input_sha256": "aa7a5eeec9398e262d4233c83fc3bcadc474936c6a125822b01722f2b9687abd",
+      "print_sha256": "b9b9d88aa103f7333c4727d7c2c78eaffee7bd777dfa4fac7f9cee709da12a03",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 1,
+          "current": "99.70",
+          "source": "99.74"
+        },
+        {
+          "page": 2,
+          "current": "99.85",
+          "source": "99.90"
+        },
+        {
+          "page": 4,
+          "current": "99.82",
+          "source": "99.95"
+        },
+        {
+          "page": 5,
+          "current": "99.92",
+          "source": "99.97"
+        },
+        {
+          "page": 6,
+          "current": "99.88",
+          "source": "99.97"
+        },
+        {
+          "page": 7,
+          "current": "99.75",
+          "source": "99.87"
+        },
+        {
+          "page": 8,
+          "current": "99.83",
+          "source": "99.94"
+        },
+        {
+          "page": 9,
+          "current": "99.79",
+          "source": "99.93"
+        },
+        {
+          "page": 10,
+          "current": "99.79",
+          "source": "99.92"
+        },
+        {
+          "page": 11,
+          "current": "99.76",
+          "source": "99.94"
+        },
+        {
+          "page": 12,
+          "current": "99.84",
+          "source": "99.98"
+        },
+        {
+          "page": 13,
+          "current": "99.86",
+          "source": "99.97"
+        },
+        {
+          "page": 14,
+          "current": "99.79",
+          "source": "99.97"
+        },
+        {
+          "page": 15,
+          "current": "99.93",
+          "source": "99.98"
+        },
+        {
+          "page": 16,
+          "current": "99.79",
+          "source": "99.96"
+        },
+        {
+          "page": 17,
+          "current": "99.78",
+          "source": "99.91"
+        },
+        {
+          "page": 18,
+          "current": "99.78",
+          "source": "99.90"
+        },
+        {
+          "page": 19,
+          "current": "99.69",
+          "source": "99.80"
+        },
+        {
+          "page": 20,
+          "current": "99.76",
+          "source": "99.84"
+        },
+        {
+          "page": 21,
+          "current": "99.77",
+          "source": "99.86"
+        },
+        {
+          "page": 22,
+          "current": "99.71",
+          "source": "99.79"
+        },
+        {
+          "page": 23,
+          "current": "99.89",
+          "source": "99.90"
+        },
+        {
+          "page": 27,
+          "current": "99.85",
+          "source": "99.97"
+        },
+        {
+          "page": 28,
+          "current": "99.84",
+          "source": "99.96"
+        },
+        {
+          "page": 29,
+          "current": "99.84",
+          "source": "99.97"
+        },
+        {
+          "page": 30,
+          "current": "99.84",
+          "source": "99.95"
+        },
+        {
+          "page": 31,
+          "current": "99.85",
+          "source": "99.96"
+        },
+        {
+          "page": 32,
+          "current": "99.85",
+          "source": "99.95"
+        },
+        {
+          "page": 33,
+          "current": "99.88",
+          "source": "99.99"
+        },
+        {
+          "page": 34,
+          "current": "99.77",
+          "source": "99.94"
+        },
+        {
+          "page": 35,
+          "current": "99.86",
+          "source": "99.97"
+        },
+        {
+          "page": 36,
+          "current": "99.89",
+          "source": "99.97"
+        },
+        {
+          "page": 37,
+          "current": "99.79",
+          "source": "99.95"
+        },
+        {
+          "page": 38,
+          "current": "99.86",
+          "source": "99.96"
+        },
+        {
+          "page": 39,
+          "current": "99.91",
+          "source": "99.96"
+        },
+        {
+          "page": 40,
+          "current": "99.83",
+          "source": "99.96"
+        },
+        {
+          "page": 41,
+          "current": "99.89",
+          "source": "99.98"
+        },
+        {
+          "page": 42,
+          "current": "99.89",
+          "source": "99.96"
+        },
+        {
+          "page": 43,
+          "current": "99.83",
+          "source": "99.93"
+        },
+        {
+          "page": 44,
+          "current": "99.79",
+          "source": "99.94"
+        },
+        {
+          "page": 45,
+          "current": "99.85",
+          "source": "99.98"
+        },
+        {
+          "page": 46,
+          "current": "99.83",
+          "source": "99.93"
+        },
+        {
+          "page": 47,
+          "current": "99.81",
+          "source": "99.94"
+        },
+        {
+          "page": 48,
+          "current": "99.59",
+          "source": "99.60"
+        },
+        {
+          "page": 50,
+          "current": "99.86",
+          "source": "99.90"
+        },
+        {
+          "page": 51,
+          "current": "99.91",
+          "source": "99.96"
+        },
+        {
+          "page": 52,
+          "current": "99.89",
+          "source": "99.93"
+        },
+        {
+          "page": 53,
+          "current": "99.95",
+          "source": "99.97"
+        },
+        {
+          "page": 55,
+          "current": "99.96",
+          "source": "99.99"
+        },
+        {
+          "page": 56,
+          "current": "99.94",
+          "source": "99.99"
+        },
+        {
+          "page": 57,
+          "current": "99.86",
+          "source": "99.97"
+        },
+        {
+          "page": 58,
+          "current": "99.92",
+          "source": "99.97"
+        },
+        {
+          "page": 59,
+          "current": "99.85",
+          "source": "99.95"
+        },
+        {
+          "page": 60,
+          "current": "99.89",
+          "source": "99.99"
+        },
+        {
+          "page": 61,
+          "current": "99.91",
+          "source": "99.96"
+        },
+        {
+          "page": 62,
+          "current": "99.93",
+          "source": "99.96"
+        },
+        {
+          "page": 63,
+          "current": "99.96",
+          "source": "99.98"
+        },
+        {
+          "page": 64,
+          "current": "99.94",
+          "source": "99.99"
+        },
+        {
+          "page": 65,
+          "current": "99.97",
+          "source": "100.00"
+        },
+        {
+          "page": 67,
+          "current": "99.92",
+          "source": "99.98"
+        },
+        {
+          "page": 68,
+          "current": "99.94",
+          "source": "100.00"
+        },
+        {
+          "page": 69,
+          "current": "99.84",
+          "source": "99.93"
+        },
+        {
+          "page": 70,
+          "current": "99.80",
+          "source": "99.87"
+        },
+        {
+          "page": 71,
+          "current": "99.91",
+          "source": "99.94"
+        },
+        {
+          "page": 73,
+          "current": "99.91",
+          "source": "99.93"
+        },
+        {
+          "page": 74,
+          "current": "99.91",
+          "source": "99.94"
+        },
+        {
+          "page": 75,
+          "current": "99.82",
+          "source": "99.88"
+        },
+        {
+          "page": 76,
+          "current": "99.78",
+          "source": "99.94"
+        },
+        {
+          "page": 77,
+          "current": "99.86",
+          "source": "99.94"
+        },
+        {
+          "page": 78,
+          "current": "99.93",
+          "source": "100.00"
+        },
+        {
+          "page": 79,
+          "current": "99.92",
+          "source": "99.94"
+        },
+        {
+          "page": 80,
+          "current": "99.89",
+          "source": "99.96"
+        },
+        {
+          "page": 82,
+          "current": "99.85",
+          "source": "99.92"
+        },
+        {
+          "page": 83,
+          "current": "99.91",
+          "source": "99.94"
+        },
+        {
+          "page": 84,
+          "current": "99.83",
+          "source": "99.90"
+        },
+        {
+          "page": 85,
+          "current": "99.76",
+          "source": "99.85"
+        },
+        {
+          "page": 86,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 88,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 91,
+          "current": "99.78",
+          "source": "99.87"
+        },
+        {
+          "page": 92,
+          "current": "99.75",
+          "source": "99.86"
+        },
+        {
+          "page": 93,
+          "current": "99.86",
+          "source": "99.89"
+        },
+        {
+          "page": 94,
+          "current": "99.92",
+          "source": "99.94"
+        },
+        {
+          "page": 95,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 96,
+          "current": "99.80",
+          "source": "99.89"
+        },
+        {
+          "page": 97,
+          "current": "99.78",
+          "source": "99.87"
+        },
+        {
+          "page": 98,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 99,
+          "current": "99.82",
+          "source": "99.87"
+        },
+        {
+          "page": 100,
+          "current": "99.82",
+          "source": "99.86"
+        },
+        {
+          "page": 101,
+          "current": "99.75",
+          "source": "99.77"
+        },
+        {
+          "page": 103,
+          "current": "99.88",
+          "source": "99.92"
+        },
+        {
+          "page": 104,
+          "current": "99.88",
+          "source": "99.93"
+        },
+        {
+          "page": 105,
+          "current": "99.93",
+          "source": "100.00"
+        },
+        {
+          "page": 106,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 107,
+          "current": "99.58",
+          "source": "99.62"
+        },
+        {
+          "page": 108,
+          "current": "99.96",
+          "source": "99.98"
+        },
+        {
+          "page": 109,
+          "current": "99.97",
+          "source": "99.99"
+        },
+        {
+          "page": 110,
+          "current": "99.97",
+          "source": "100.00"
+        },
+        {
+          "page": 111,
+          "current": "99.95",
+          "source": "99.98"
+        },
+        {
+          "page": 112,
+          "current": "99.96",
+          "source": "99.98"
+        },
+        {
+          "page": 115,
+          "current": "99.91",
+          "source": "99.97"
+        },
+        {
+          "page": 117,
+          "current": "99.95",
+          "source": "100.00"
+        },
+        {
+          "page": 118,
+          "current": "99.95",
+          "source": "99.99"
+        },
+        {
+          "page": 119,
+          "current": "99.92",
+          "source": "99.95"
+        },
+        {
+          "page": 120,
+          "current": "99.95",
+          "source": "99.97"
+        },
+        {
+          "page": 121,
+          "current": "99.95",
+          "source": "99.98"
+        },
+        {
+          "page": 123,
+          "current": "99.97",
+          "source": "99.99"
+        },
+        {
+          "page": 124,
+          "current": "99.97",
+          "source": "100.00"
+        },
+        {
+          "page": 127,
+          "current": "99.96",
+          "source": "100.00"
+        },
+        {
+          "page": 132,
+          "current": "99.94",
+          "source": "99.98"
+        },
+        {
+          "page": 133,
+          "current": "99.90",
+          "source": "99.98"
+        },
+        {
+          "page": 134,
+          "current": "98.55",
+          "source": "98.68"
+        },
+        {
+          "page": 135,
+          "current": "99.92",
+          "source": "99.94"
+        },
+        {
+          "page": 136,
+          "current": "99.90",
+          "source": "99.94"
+        },
+        {
+          "page": 137,
+          "current": "99.94",
+          "source": "99.96"
+        },
+        {
+          "page": 138,
+          "current": "99.95",
+          "source": "99.99"
+        },
+        {
+          "page": 139,
+          "current": "99.92",
+          "source": "99.97"
+        },
+        {
+          "page": 140,
+          "current": "99.90",
+          "source": "99.94"
+        },
+        {
+          "page": 141,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 142,
+          "current": "99.87",
+          "source": "99.91"
+        },
+        {
+          "page": 143,
+          "current": "99.93",
+          "source": "99.96"
+        },
+        {
+          "page": 144,
+          "current": "99.94",
+          "source": "99.98"
+        },
+        {
+          "page": 145,
+          "current": "99.94",
+          "source": "99.98"
+        },
+        {
+          "page": 147,
+          "current": "99.75",
+          "source": "99.78"
+        },
+        {
+          "page": 148,
+          "current": "99.83",
+          "source": "99.86"
+        },
+        {
+          "page": 149,
+          "current": "99.72",
+          "source": "99.74"
+        },
+        {
+          "page": 150,
+          "current": "99.82",
+          "source": "99.88"
+        },
+        {
+          "page": 151,
+          "current": "99.95",
+          "source": "99.99"
+        },
+        {
+          "page": 152,
+          "current": "99.94",
+          "source": "99.97"
+        },
+        {
+          "page": 153,
+          "current": "99.97",
+          "source": "99.99"
+        },
+        {
+          "page": 154,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 155,
+          "current": "99.96",
+          "source": "99.99"
+        },
+        {
+          "page": 156,
+          "current": "99.92",
+          "source": "99.97"
+        },
+        {
+          "page": 157,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 159,
+          "current": "99.96",
+          "source": "99.99"
+        },
+        {
+          "page": 160,
+          "current": "99.97",
+          "source": "99.99"
+        },
+        {
+          "page": 161,
+          "current": "99.96",
+          "source": "99.99"
+        },
+        {
+          "page": 162,
+          "current": "99.87",
+          "source": "99.92"
+        },
+        {
+          "page": 163,
+          "current": "99.06",
+          "source": "99.09"
+        },
+        {
+          "page": 164,
+          "current": "98.59",
+          "source": "98.61"
+        },
+        {
+          "page": 165,
+          "current": "98.53",
+          "source": "98.63"
+        },
+        {
+          "page": 166,
+          "current": "98.47",
+          "source": "98.56"
+        },
+        {
+          "page": 167,
+          "current": "98.63",
+          "source": "98.73"
+        },
+        {
+          "page": 168,
+          "current": "98.71",
+          "source": "98.81"
+        },
+        {
+          "page": 169,
+          "current": "98.68",
+          "source": "98.76"
+        },
+        {
+          "page": 170,
+          "current": "98.61",
+          "source": "98.69"
+        },
+        {
+          "page": 171,
+          "current": "98.57",
+          "source": "98.67"
+        },
+        {
+          "page": 172,
+          "current": "98.87",
+          "source": "98.95"
+        },
+        {
+          "page": 173,
+          "current": "98.79",
+          "source": "98.87"
+        },
+        {
+          "page": 174,
+          "current": "98.93",
+          "source": "99.01"
+        },
+        {
+          "page": 175,
+          "current": "98.89",
+          "source": "98.96"
+        },
+        {
+          "page": 176,
+          "current": "99.73",
+          "source": "99.75"
+        },
+        {
+          "page": 177,
+          "current": "99.88",
+          "source": "99.91"
+        },
+        {
+          "page": 178,
+          "current": "99.89",
+          "source": "99.91"
+        },
+        {
+          "page": 180,
+          "current": "99.89",
+          "source": "99.97"
+        },
+        {
+          "page": 191,
+          "current": "99.96",
+          "source": "99.97"
+        },
+        {
+          "page": 192,
+          "current": "99.92",
+          "source": "99.94"
+        },
+        {
+          "page": 193,
+          "current": "99.84",
+          "source": "99.88"
+        },
+        {
+          "page": 194,
+          "current": "99.82",
+          "source": "99.87"
+        },
+        {
+          "page": 196,
+          "current": "99.84",
+          "source": "99.86"
+        },
+        {
+          "page": 197,
+          "current": "99.92",
+          "source": "99.94"
+        },
+        {
+          "page": 198,
+          "current": "99.79",
+          "source": "99.81"
+        },
+        {
+          "page": 199,
+          "current": "99.81",
+          "source": "99.82"
+        },
+        {
+          "page": 201,
+          "current": "99.73",
+          "source": "99.80"
+        },
+        {
+          "page": 203,
+          "current": "99.78",
+          "source": "99.79"
+        },
+        {
+          "page": 204,
+          "current": "99.84",
+          "source": "99.85"
+        },
+        {
+          "page": 205,
+          "current": "99.90",
+          "source": "99.91"
+        },
+        {
+          "page": 206,
+          "current": "99.96",
+          "source": "99.97"
+        },
+        {
+          "page": 208,
+          "current": "99.83",
+          "source": "99.85"
+        },
+        {
+          "page": 209,
+          "current": "99.88",
+          "source": "99.89"
+        },
+        {
+          "page": 210,
+          "current": "99.85",
+          "source": "99.86"
+        },
+        {
+          "page": 211,
+          "current": "99.81",
+          "source": "99.82"
+        },
+        {
+          "page": 212,
+          "current": "99.81",
+          "source": "99.82"
+        },
+        {
+          "page": 214,
+          "current": "99.84",
+          "source": "99.86"
+        },
+        {
+          "page": 215,
+          "current": "99.78",
+          "source": "99.81"
+        },
+        {
+          "page": 216,
+          "current": "99.81",
+          "source": "99.83"
+        },
+        {
+          "page": 217,
+          "current": "99.80",
+          "source": "99.82"
+        },
+        {
+          "page": 218,
+          "current": "99.91",
+          "source": "99.96"
+        },
+        {
+          "page": 219,
+          "current": "99.85",
+          "source": "99.86"
+        },
+        {
+          "page": 220,
+          "current": "99.80",
+          "source": "99.81"
+        },
+        {
+          "page": 221,
+          "current": "99.70",
+          "source": "99.71"
+        },
+        {
+          "page": 222,
+          "current": "99.89",
+          "source": "99.90"
+        },
+        {
+          "page": 223,
+          "current": "99.88",
+          "source": "99.91"
+        },
+        {
+          "page": 226,
+          "current": "99.90",
+          "source": "99.93"
+        },
+        {
+          "page": 227,
+          "current": "99.74",
+          "source": "99.79"
+        },
+        {
+          "page": 228,
+          "current": "99.86",
+          "source": "99.93"
+        },
+        {
+          "page": 231,
+          "current": "99.91",
+          "source": "99.93"
+        },
+        {
+          "page": 232,
+          "current": "99.89",
+          "source": "99.94"
+        },
+        {
+          "page": 233,
+          "current": "99.95",
+          "source": "99.98"
+        },
+        {
+          "page": 235,
+          "current": "99.94",
+          "source": "99.96"
+        },
+        {
+          "page": 236,
+          "current": "99.96",
+          "source": "100.00"
+        },
+        {
+          "page": 237,
+          "current": "99.91",
+          "source": "99.97"
+        },
+        {
+          "page": 238,
+          "current": "99.91",
+          "source": "99.95"
+        },
+        {
+          "page": 239,
+          "current": "99.93",
+          "source": "99.95"
+        },
+        {
+          "page": 240,
+          "current": "99.93",
+          "source": "99.96"
+        },
+        {
+          "page": 241,
+          "current": "99.94",
+          "source": "99.97"
+        },
+        {
+          "page": 242,
+          "current": "99.95",
+          "source": "99.97"
+        },
+        {
+          "page": 243,
+          "current": "99.94",
+          "source": "99.96"
+        },
+        {
+          "page": 244,
+          "current": "99.98",
+          "source": "100.00"
+        },
+        {
+          "page": 245,
+          "current": "99.87",
+          "source": "99.96"
+        },
+        {
+          "page": 248,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 249,
+          "current": "99.68",
+          "source": "99.79"
+        },
+        {
+          "page": 250,
+          "current": "99.92",
+          "source": "99.96"
+        },
+        {
+          "page": 251,
+          "current": "99.92",
+          "source": "99.93"
+        },
+        {
+          "page": 252,
+          "current": "99.88",
+          "source": "99.91"
+        },
+        {
+          "page": 253,
+          "current": "99.88",
+          "source": "99.90"
+        },
+        {
+          "page": 254,
+          "current": "99.88",
+          "source": "99.92"
+        },
+        {
+          "page": 255,
+          "current": "99.91",
+          "source": "99.94"
+        },
+        {
+          "page": 256,
+          "current": "99.78",
+          "source": "99.86"
+        },
+        {
+          "page": 257,
+          "current": "99.18",
+          "source": "99.19"
+        },
+        {
+          "page": 258,
+          "current": "99.84",
+          "source": "99.85"
+        },
+        {
+          "page": 259,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 263,
+          "current": "99.88",
+          "source": "99.89"
+        },
+        {
+          "page": 264,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 265,
+          "current": "99.73",
+          "source": "99.75"
+        },
+        {
+          "page": 267,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 270,
+          "current": "99.92",
+          "source": "99.97"
+        },
+        {
+          "page": 271,
+          "current": "99.96",
+          "source": "99.98"
+        },
+        {
+          "page": 272,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 273,
+          "current": "99.94",
+          "source": "99.96"
+        },
+        {
+          "page": 275,
+          "current": "99.94",
+          "source": "99.99"
+        },
+        {
+          "page": 276,
+          "current": "99.93",
+          "source": "99.95"
+        },
+        {
+          "page": 277,
+          "current": "99.94",
+          "source": "99.96"
+        },
+        {
+          "page": 279,
+          "current": "99.96",
+          "source": "99.98"
+        },
+        {
+          "page": 280,
+          "current": "99.95",
+          "source": "99.98"
+        },
+        {
+          "page": 281,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 282,
+          "current": "99.95",
+          "source": "99.99"
+        },
+        {
+          "page": 283,
+          "current": "99.92",
+          "source": "99.97"
+        },
+        {
+          "page": 284,
+          "current": "99.92",
+          "source": "99.94"
+        },
+        {
+          "page": 285,
+          "current": "99.95",
+          "source": "99.98"
+        },
+        {
+          "page": 286,
+          "current": "99.91",
+          "source": "99.96"
+        },
+        {
+          "page": 287,
+          "current": "99.95",
+          "source": "99.98"
+        },
+        {
+          "page": 288,
+          "current": "99.95",
+          "source": "99.97"
+        },
+        {
+          "page": 289,
+          "current": "99.94",
+          "source": "99.95"
+        },
+        {
+          "page": 290,
+          "current": "99.94",
+          "source": "99.96"
+        },
+        {
+          "page": 291,
+          "current": "99.92",
+          "source": "99.98"
+        },
+        {
+          "page": 292,
+          "current": "99.93",
+          "source": "99.95"
+        },
+        {
+          "page": 299,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 303,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 304,
+          "current": "99.96",
+          "source": "99.97"
+        },
+        {
+          "page": 305,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 306,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 313,
+          "current": "99.74",
+          "source": "99.75"
+        },
+        {
+          "page": 316,
+          "current": "99.86",
+          "source": "99.94"
+        },
+        {
+          "page": 317,
+          "current": "99.93",
+          "source": "99.96"
+        },
+        {
+          "page": 318,
+          "current": "99.64",
+          "source": "99.93"
+        },
+        {
+          "page": 320,
+          "current": "96.55",
+          "source": "96.56"
+        },
+        {
+          "page": 321,
+          "current": "99.83",
+          "source": "99.89"
+        },
+        {
+          "page": 322,
+          "current": "99.98",
+          "source": "100.00"
+        },
+        {
+          "page": 323,
+          "current": "98.61",
+          "source": "99.99"
+        },
+        {
+          "page": 324,
+          "current": "99.96",
+          "source": "99.97"
+        },
+        {
+          "page": 325,
+          "current": "98.81",
+          "source": "98.86"
+        },
+        {
+          "page": 326,
+          "current": "99.93",
+          "source": "99.99"
+        },
+        {
+          "page": 327,
+          "current": "99.97",
+          "source": "99.99"
+        },
+        {
+          "page": 328,
+          "current": "99.96",
+          "source": "99.99"
+        },
+        {
+          "page": 329,
+          "current": "98.80",
+          "source": "98.90"
+        },
+        {
+          "page": 333,
+          "current": "99.91",
+          "source": "99.97"
+        },
+        {
+          "page": 335,
+          "current": "99.98",
+          "source": "100.00"
+        },
+        {
+          "page": 336,
+          "current": "99.93",
+          "source": "99.98"
+        },
+        {
+          "page": 337,
+          "current": "99.59",
+          "source": "99.67"
+        },
+        {
+          "page": 338,
+          "current": "99.49",
+          "source": "99.64"
+        },
+        {
+          "page": 339,
+          "current": "99.33",
+          "source": "99.39"
+        },
+        {
+          "page": 340,
+          "current": "99.94",
+          "source": "99.96"
+        },
+        {
+          "page": 341,
+          "current": "99.94",
+          "source": "100.00"
+        },
+        {
+          "page": 342,
+          "current": "99.97",
+          "source": "100.00"
+        },
+        {
+          "page": 344,
+          "current": "99.84",
+          "source": "99.91"
+        },
+        {
+          "page": 360,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 383,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 386,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 387,
+          "current": "99.96",
+          "source": "99.99"
+        },
+        {
+          "page": 388,
+          "current": "99.95",
+          "source": "99.99"
+        },
+        {
+          "page": 389,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 391,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 392,
+          "current": "99.98",
+          "source": "100.00"
+        },
+        {
+          "page": 396,
+          "current": "99.63",
+          "source": "99.64"
+        },
+        {
+          "page": 397,
+          "current": "98.72",
+          "source": "98.77"
+        },
+        {
+          "page": 398,
+          "current": "99.13",
+          "source": "99.20"
+        },
+        {
+          "page": 399,
+          "current": "99.88",
+          "source": "99.89"
+        },
+        {
+          "page": 403,
+          "current": "98.53",
+          "source": "98.67"
+        },
+        {
+          "page": 407,
+          "current": "99.81",
+          "source": "99.83"
+        },
+        {
+          "page": 408,
+          "current": "99.87",
+          "source": "99.88"
+        },
+        {
+          "page": 410,
+          "current": "99.43",
+          "source": "99.48"
+        },
+        {
+          "page": 411,
+          "current": "99.61",
+          "source": "99.68"
+        },
+        {
+          "page": 419,
+          "current": "99.75",
+          "source": "99.86"
+        },
+        {
+          "page": 421,
+          "current": "99.95",
+          "source": "99.97"
+        },
+        {
+          "page": 422,
+          "current": "99.80",
+          "source": "99.92"
+        },
+        {
+          "page": 423,
+          "current": "99.84",
+          "source": "99.94"
+        },
+        {
+          "page": 425,
+          "current": "99.88",
+          "source": "99.90"
+        },
+        {
+          "page": 426,
+          "current": "99.65",
+          "source": "99.96"
+        },
+        {
+          "page": 427,
+          "current": "99.70",
+          "source": "99.88"
+        },
+        {
+          "page": 429,
+          "current": "99.87",
+          "source": "99.92"
+        },
+        {
+          "page": 430,
+          "current": "99.83",
+          "source": "99.91"
+        }
+      ],
+      "same_environment_lower": [],
+      "original_tsv": "claims/10046/1051000-201000050_mode4_final_report/native/png/original-head.tsv",
+      "original_tsv_sha256": "d0fc281403f699be6fb57309b6df07bb4bf2f12bfba25846504642a77a5e1d99",
+      "original_build_artifacts": {
+        "rhwp": "4c2ef9dac399af55393f3a975cc085bd8dfefb520b95508e0d982ab9777d6dd1",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "257275701e37cb29357ef8b2f7b8d91881bc44b994c42392a49126f96fe1d762"
+      }
+    },
+    {
+      "key": [
+        "1051000-201000050_mode4_final_report",
+        "wasm",
+        "png"
+      ],
+      "origin_sha": "d86fe39f9efa9001482175f90cac37d7b78fc0e7",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 431,
+      "source_min": "96.63",
+      "candidate_min": "96.63",
+      "input_sha256": "aa7a5eeec9398e262d4233c83fc3bcadc474936c6a125822b01722f2b9687abd",
+      "print_sha256": "b9b9d88aa103f7333c4727d7c2c78eaffee7bd777dfa4fac7f9cee709da12a03",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 1,
+          "current": "99.70",
+          "source": "99.72"
+        },
+        {
+          "page": 2,
+          "current": "99.85",
+          "source": "99.92"
+        },
+        {
+          "page": 3,
+          "current": "99.51",
+          "source": "99.70"
+        },
+        {
+          "page": 13,
+          "current": "99.91",
+          "source": "99.92"
+        },
+        {
+          "page": 29,
+          "current": "99.84",
+          "source": "99.88"
+        },
+        {
+          "page": 40,
+          "current": "99.84",
+          "source": "99.85"
+        },
+        {
+          "page": 48,
+          "current": "99.57",
+          "source": "99.59"
+        },
+        {
+          "page": 58,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 64,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 68,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 72,
+          "current": "99.96",
+          "source": "99.97"
+        },
+        {
+          "page": 76,
+          "current": "99.82",
+          "source": "99.88"
+        },
+        {
+          "page": 79,
+          "current": "99.92",
+          "source": "99.93"
+        },
+        {
+          "page": 88,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 98,
+          "current": "99.95",
+          "source": "99.97"
+        },
+        {
+          "page": 103,
+          "current": "99.91",
+          "source": "99.92"
+        },
+        {
+          "page": 105,
+          "current": "99.92",
+          "source": "99.97"
+        },
+        {
+          "page": 111,
+          "current": "99.96",
+          "source": "99.97"
+        },
+        {
+          "page": 127,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 147,
+          "current": "99.76",
+          "source": "99.79"
+        },
+        {
+          "page": 148,
+          "current": "99.84",
+          "source": "99.87"
+        },
+        {
+          "page": 154,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 163,
+          "current": "99.11",
+          "source": "99.13"
+        },
+        {
+          "page": 164,
+          "current": "98.59",
+          "source": "98.67"
+        },
+        {
+          "page": 165,
+          "current": "98.57",
+          "source": "98.67"
+        },
+        {
+          "page": 166,
+          "current": "98.53",
+          "source": "98.64"
+        },
+        {
+          "page": 167,
+          "current": "98.76",
+          "source": "98.83"
+        },
+        {
+          "page": 168,
+          "current": "98.79",
+          "source": "98.87"
+        },
+        {
+          "page": 169,
+          "current": "98.75",
+          "source": "98.86"
+        },
+        {
+          "page": 170,
+          "current": "98.68",
+          "source": "98.81"
+        },
+        {
+          "page": 171,
+          "current": "98.68",
+          "source": "98.77"
+        },
+        {
+          "page": 172,
+          "current": "98.94",
+          "source": "99.05"
+        },
+        {
+          "page": 173,
+          "current": "98.81",
+          "source": "98.99"
+        },
+        {
+          "page": 174,
+          "current": "98.99",
+          "source": "99.07"
+        },
+        {
+          "page": 175,
+          "current": "98.95",
+          "source": "99.02"
+        },
+        {
+          "page": 180,
+          "current": "99.92",
+          "source": "99.96"
+        },
+        {
+          "page": 200,
+          "current": "99.83",
+          "source": "99.84"
+        },
+        {
+          "page": 201,
+          "current": "99.75",
+          "source": "99.78"
+        },
+        {
+          "page": 210,
+          "current": "99.86",
+          "source": "99.87"
+        },
+        {
+          "page": 215,
+          "current": "99.79",
+          "source": "99.81"
+        },
+        {
+          "page": 236,
+          "current": "99.96",
+          "source": "99.99"
+        },
+        {
+          "page": 237,
+          "current": "99.92",
+          "source": "99.93"
+        },
+        {
+          "page": 244,
+          "current": "99.98",
+          "source": "100.00"
+        },
+        {
+          "page": 245,
+          "current": "99.87",
+          "source": "99.94"
+        },
+        {
+          "page": 248,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 251,
+          "current": "99.93",
+          "source": "99.95"
+        },
+        {
+          "page": 254,
+          "current": "99.91",
+          "source": "99.92"
+        },
+        {
+          "page": 256,
+          "current": "99.82",
+          "source": "99.85"
+        },
+        {
+          "page": 257,
+          "current": "99.18",
+          "source": "99.21"
+        },
+        {
+          "page": 258,
+          "current": "99.85",
+          "source": "99.87"
+        },
+        {
+          "page": 271,
+          "current": "99.96",
+          "source": "99.98"
+        },
+        {
+          "page": 299,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 304,
+          "current": "99.96",
+          "source": "99.98"
+        },
+        {
+          "page": 305,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 307,
+          "current": "99.92",
+          "source": "99.94"
+        },
+        {
+          "page": 320,
+          "current": "96.63",
+          "source": "96.66"
+        },
+        {
+          "page": 328,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 337,
+          "current": "99.60",
+          "source": "99.65"
+        },
+        {
+          "page": 338,
+          "current": "99.49",
+          "source": "99.64"
+        },
+        {
+          "page": 339,
+          "current": "99.36",
+          "source": "99.41"
+        },
+        {
+          "page": 341,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 342,
+          "current": "99.97",
+          "source": "99.99"
+        },
+        {
+          "page": 347,
+          "current": "97.89",
+          "source": "98.43"
+        },
+        {
+          "page": 354,
+          "current": "99.08",
+          "source": "99.13"
+        },
+        {
+          "page": 358,
+          "current": "99.74",
+          "source": "99.77"
+        },
+        {
+          "page": 359,
+          "current": "98.55",
+          "source": "98.93"
+        },
+        {
+          "page": 360,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 363,
+          "current": "98.44",
+          "source": "98.80"
+        },
+        {
+          "page": 364,
+          "current": "99.82",
+          "source": "99.87"
+        },
+        {
+          "page": 366,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 369,
+          "current": "99.31",
+          "source": "99.34"
+        },
+        {
+          "page": 370,
+          "current": "99.89",
+          "source": "99.91"
+        },
+        {
+          "page": 371,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 376,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 377,
+          "current": "99.29",
+          "source": "99.32"
+        },
+        {
+          "page": 386,
+          "current": "99.95",
+          "source": "99.96"
+        },
+        {
+          "page": 388,
+          "current": "99.96",
+          "source": "99.99"
+        },
+        {
+          "page": 399,
+          "current": "99.88",
+          "source": "99.89"
+        },
+        {
+          "page": 403,
+          "current": "98.60",
+          "source": "98.66"
+        },
+        {
+          "page": 407,
+          "current": "99.82",
+          "source": "99.83"
+        },
+        {
+          "page": 408,
+          "current": "99.88",
+          "source": "99.89"
+        },
+        {
+          "page": 410,
+          "current": "99.48",
+          "source": "99.49"
+        },
+        {
+          "page": 411,
+          "current": "99.64",
+          "source": "99.69"
+        },
+        {
+          "page": 419,
+          "current": "99.78",
+          "source": "99.87"
+        },
+        {
+          "page": 422,
+          "current": "99.78",
+          "source": "99.80"
+        },
+        {
+          "page": 423,
+          "current": "99.84",
+          "source": "99.86"
+        },
+        {
+          "page": 425,
+          "current": "99.88",
+          "source": "99.90"
+        },
+        {
+          "page": 426,
+          "current": "99.67",
+          "source": "99.72"
+        },
+        {
+          "page": 427,
+          "current": "99.71",
+          "source": "99.76"
+        },
+        {
+          "page": 429,
+          "current": "99.87",
+          "source": "99.90"
+        },
+        {
+          "page": 430,
+          "current": "99.83",
+          "source": "99.86"
+        }
+      ],
+      "same_environment_lower": [],
+      "wasm_same_browser_and_page_worker_plan": true,
+      "wasm_face_selection_difference_pages": [],
+      "original_tsv": "claims/10046/1051000-201000050_mode4_final_report/wasm/png/original-head.tsv",
+      "original_tsv_sha256": "b9b0e52363397ee9e061b79512dab958c8929760366e5ee14be488698855a45b",
+      "original_build_artifacts": {
+        "rhwp": "4c2ef9dac399af55393f3a975cc085bd8dfefb520b95508e0d982ab9777d6dd1",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "257275701e37cb29357ef8b2f7b8d91881bc44b994c42392a49126f96fe1d762"
+      }
+    }
+  ],
+  "10025": [
+    {
+      "key": [
+        "mogef-2025-work-plan",
+        "native",
+        "png"
+      ],
+      "origin_sha": "e1683d29854458dcb64b9448787805160337fb40",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 18,
+      "source_min": "95.73",
+      "candidate_min": "95.73",
+      "input_sha256": "9bb260d269fbab8c54a53bd95fcca4d0a34ad260301f98ac336033eb8affdb0d",
+      "print_sha256": "acc638f02194949a4380fd14d55219f5cc690e893f1c108e72d0aa81c371a8e1",
+      "font_supply_identical": true,
+      "submitted_lower": [],
+      "same_environment_lower": [],
+      "original_tsv": "claims/10025/mogef-2025-work-plan/native/png/original-head.tsv",
+      "original_tsv_sha256": "fa4b1f6b9081696238dd82060c501df31a91ed53d61cb49acaf0d72de897eb48",
+      "original_build_artifacts": {
+        "rhwp": "4163cf201c4fae7f2c144d5108ae0115dda99658f7cbbeace74080f3dbe9ff28",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "556c6cd2f473ffb4c321ade78bf108ceb55b15f68a86592f87a4edbafbfb8371"
+      }
+    },
+    {
+      "key": [
+        "mogef-2025-work-plan",
+        "wasm",
+        "png"
+      ],
+      "origin_sha": "e1683d29854458dcb64b9448787805160337fb40",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 18,
+      "source_min": "95.74",
+      "candidate_min": "95.74",
+      "input_sha256": "9bb260d269fbab8c54a53bd95fcca4d0a34ad260301f98ac336033eb8affdb0d",
+      "print_sha256": "acc638f02194949a4380fd14d55219f5cc690e893f1c108e72d0aa81c371a8e1",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 9,
+          "current": "99.33",
+          "source": "99.87"
+        },
+        {
+          "page": 10,
+          "current": "95.74",
+          "source": "96.32"
+        },
+        {
+          "page": 11,
+          "current": "99.22",
+          "source": "99.32"
+        },
+        {
+          "page": 15,
+          "current": "99.26",
+          "source": "99.40"
+        }
+      ],
+      "same_environment_lower": [],
+      "wasm_same_browser_and_page_worker_plan": true,
+      "wasm_face_selection_difference_pages": [],
+      "original_tsv": "claims/10025/mogef-2025-work-plan/wasm/png/original-head.tsv",
+      "original_tsv_sha256": "f5078121fcc1d249660d8e8412f31dfda3b162fa0a68075de679ced20fe217c4",
+      "original_build_artifacts": {
+        "rhwp": "4163cf201c4fae7f2c144d5108ae0115dda99658f7cbbeace74080f3dbe9ff28",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "556c6cd2f473ffb4c321ade78bf108ceb55b15f68a86592f87a4edbafbfb8371"
+      }
+    },
+    {
+      "key": [
+        "rda-2025-work-plan-brief",
+        "native",
+        "png"
+      ],
+      "origin_sha": "e1683d29854458dcb64b9448787805160337fb40",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 6,
+      "source_min": "98.85",
+      "candidate_min": "98.85",
+      "input_sha256": "009943031367c7c0a298119838c654d642ca00547ca83825e8741d3c18db633d",
+      "print_sha256": "2c37dc16e1b76da238a189305a7f3756a3c92c14c7820278923ea13302608996",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 4,
+          "current": "98.85",
+          "source": "98.91"
+        },
+        {
+          "page": 5,
+          "current": "98.95",
+          "source": "99.06"
+        }
+      ],
+      "same_environment_lower": [],
+      "original_tsv": "claims/10025/rda-2025-work-plan-brief/native/png/original-head.tsv",
+      "original_tsv_sha256": "0881707d59793eec8ce345e3ef04195fbcc7830dbb709d0fc0de9dab9d6c4999",
+      "original_build_artifacts": {
+        "rhwp": "4163cf201c4fae7f2c144d5108ae0115dda99658f7cbbeace74080f3dbe9ff28",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "556c6cd2f473ffb4c321ade78bf108ceb55b15f68a86592f87a4edbafbfb8371"
+      }
+    },
+    {
+      "key": [
+        "rda-2025-work-plan-brief",
+        "wasm",
+        "png"
+      ],
+      "origin_sha": "e1683d29854458dcb64b9448787805160337fb40",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 6,
+      "source_min": "98.87",
+      "candidate_min": "98.87",
+      "input_sha256": "009943031367c7c0a298119838c654d642ca00547ca83825e8741d3c18db633d",
+      "print_sha256": "2c37dc16e1b76da238a189305a7f3756a3c92c14c7820278923ea13302608996",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 4,
+          "current": "98.87",
+          "source": "98.90"
+        },
+        {
+          "page": 5,
+          "current": "98.97",
+          "source": "99.02"
+        }
+      ],
+      "same_environment_lower": [],
+      "wasm_same_browser_and_page_worker_plan": true,
+      "wasm_face_selection_difference_pages": [],
+      "original_tsv": "claims/10025/rda-2025-work-plan-brief/wasm/png/original-head.tsv",
+      "original_tsv_sha256": "838bb50b2125d8d02c76a299af14b03f62c990e6c003a6f79066a7cba64ee043",
+      "original_build_artifacts": {
+        "rhwp": "4163cf201c4fae7f2c144d5108ae0115dda99658f7cbbeace74080f3dbe9ff28",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "556c6cd2f473ffb4c321ade78bf108ceb55b15f68a86592f87a4edbafbfb8371"
+      }
+    }
+  ],
+  "10044": [
+    {
+      "key": [
+        "stale_body_width_lines",
+        "native",
+        "png"
+      ],
+      "origin_sha": "9647b9ce56503903053ce9b3882a260e8516b5ab",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 14,
+      "source_min": "99.10",
+      "candidate_min": "99.10",
+      "input_sha256": "df6e04b3758ff8f803c73be803e9df3ce822a87859c0cf4bff785f622f0d2a99",
+      "print_sha256": "8940efd6785591aa6acaeeb5a49f2d854bb0dbe0830b8388757369b48c620138",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 4,
+          "current": "99.99",
+          "source": "100.00"
+        },
+        {
+          "page": 5,
+          "current": "99.99",
+          "source": "100.00"
+        }
+      ],
+      "same_environment_lower": [],
+      "original_tsv": "claims/10044/stale_body_width_lines/native/png/original-head.tsv",
+      "original_tsv_sha256": "3353fd92c5c87bc46f551cc27c1663470049eecd5a646662b9a16f6c168914ff",
+      "original_build_artifacts": {
+        "rhwp": "6b9655341f6c8c3ea214f25901ddcdf877d9e846d5f05d5d9e4bc8875686659b",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "562b6d5b58fc02ef66ad84267dd4c56bade5655b9f4426701010aabffebca1f3"
+      }
+    },
+    {
+      "key": [
+        "stale_body_width_lines",
+        "wasm",
+        "png"
+      ],
+      "origin_sha": "9647b9ce56503903053ce9b3882a260e8516b5ab",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 14,
+      "source_min": "99.22",
+      "candidate_min": "99.22",
+      "input_sha256": "df6e04b3758ff8f803c73be803e9df3ce822a87859c0cf4bff785f622f0d2a99",
+      "print_sha256": "8940efd6785591aa6acaeeb5a49f2d854bb0dbe0830b8388757369b48c620138",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 8,
+          "current": "99.95",
+          "source": "99.97"
+        },
+        {
+          "page": 9,
+          "current": "99.97",
+          "source": "99.98"
+        }
+      ],
+      "same_environment_lower": [],
+      "wasm_same_browser_and_page_worker_plan": true,
+      "wasm_face_selection_difference_pages": [],
+      "original_tsv": "claims/10044/stale_body_width_lines/wasm/png/original-head.tsv",
+      "original_tsv_sha256": "4592caa912730584eb88cae2883c2ae13661e92a73c14191437044efe2f06c52",
+      "original_build_artifacts": {
+        "rhwp": "6b9655341f6c8c3ea214f25901ddcdf877d9e846d5f05d5d9e4bc8875686659b",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "562b6d5b58fc02ef66ad84267dd4c56bade5655b9f4426701010aabffebca1f3"
+      }
+    }
+  ],
+  "10048": [
+    {
+      "key": [
+        "mois-2025-work-plan",
+        "native",
+        "png"
+      ],
+      "origin_sha": "bdcbc77f55881f4bc66bb305ae2c8aa5cd1690da",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 16,
+      "source_min": "99.33",
+      "candidate_min": "99.33",
+      "input_sha256": "e51399f9cd9479370bd804d8a3b33c76b4a0e3ad3e9106358a713a167965d068",
+      "print_sha256": "c2bfa6c03ee285a2e1089d17f974d90ae028c38c9a2c60df4bd1da1ff63eaf24",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 2,
+          "current": "99.96",
+          "source": "99.97"
+        }
+      ],
+      "same_environment_lower": [],
+      "original_tsv": "claims/10048/mois-2025-work-plan/native/png/original-head.tsv",
+      "original_tsv_sha256": "db973920d39e2555a0c402568de6f86e7d74570b0665ab222a67be37e5173b6d",
+      "original_build_artifacts": {
+        "rhwp": "286de0de2c0884316c8805654e1684f9990671837459f37b285fd8cfb363f2e0",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "adabc7b2f5241f95f039a8617018388bfb9c0409249aca0ff3d484632795c8b3"
+      }
+    },
+    {
+      "key": [
+        "mois-2025-work-plan",
+        "wasm",
+        "png"
+      ],
+      "origin_sha": "bdcbc77f55881f4bc66bb305ae2c8aa5cd1690da",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 16,
+      "source_min": "99.36",
+      "candidate_min": "99.36",
+      "input_sha256": "e51399f9cd9479370bd804d8a3b33c76b4a0e3ad3e9106358a713a167965d068",
+      "print_sha256": "c2bfa6c03ee285a2e1089d17f974d90ae028c38c9a2c60df4bd1da1ff63eaf24",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 2,
+          "current": "99.96",
+          "source": "99.98"
+        }
+      ],
+      "same_environment_lower": [],
+      "wasm_same_browser_and_page_worker_plan": true,
+      "wasm_face_selection_difference_pages": [],
+      "original_tsv": "claims/10048/mois-2025-work-plan/wasm/png/original-head.tsv",
+      "original_tsv_sha256": "3cc6a72d188f9101fc3462c69a2ed68364d9be506542256788e84ac5eef0db2f",
+      "original_build_artifacts": {
+        "rhwp": "286de0de2c0884316c8805654e1684f9990671837459f37b285fd8cfb363f2e0",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "adabc7b2f5241f95f039a8617018388bfb9c0409249aca0ff3d484632795c8b3"
+      }
+    }
+  ],
+  "10065": [
+    {
+      "key": [
+        "franchise_survey",
+        "native",
+        "png"
+      ],
+      "origin_sha": "e56fe97f3384f14f90b5f0cf4dd6dae789be3a7d",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 20,
+      "source_min": "97.93",
+      "candidate_min": "97.93",
+      "input_sha256": "cff688ccd3142948d4a1cf5a76c86cbe1ad393785203fe4ae7005cbca28053ab",
+      "print_sha256": "6e6ef9ee5d1a9040928b5dc12451c09725644adee29f674c2885cac6d5208c9c",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 2,
+          "current": "99.76",
+          "source": "99.83"
+        },
+        {
+          "page": 3,
+          "current": "99.72",
+          "source": "99.93"
+        },
+        {
+          "page": 5,
+          "current": "99.86",
+          "source": "99.95"
+        },
+        {
+          "page": 10,
+          "current": "99.00",
+          "source": "99.02"
+        },
+        {
+          "page": 12,
+          "current": "99.42",
+          "source": "99.44"
+        },
+        {
+          "page": 14,
+          "current": "99.33",
+          "source": "99.35"
+        },
+        {
+          "page": 15,
+          "current": "99.25",
+          "source": "99.27"
+        },
+        {
+          "page": 17,
+          "current": "99.79",
+          "source": "99.89"
+        }
+      ],
+      "same_environment_lower": [],
+      "original_tsv": "claims/10065/franchise_survey/native/png/original-head.tsv",
+      "original_tsv_sha256": "d293327b1432d27ff549b722393b619c529e3fa7092689de725de654ef90195c",
+      "original_build_artifacts": {
+        "rhwp": "42bdfb4671bed737323fe1a624d8889d024c5e135bae2620c7c2e05bd28fabd0",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "6a3e28227d4b7b4deb6fcd4f6ca02395e8c4af2343f229d797d93167a91ff2d0"
+      }
+    },
+    {
+      "key": [
+        "franchise_survey",
+        "wasm",
+        "png"
+      ],
+      "origin_sha": "e56fe97f3384f14f90b5f0cf4dd6dae789be3a7d",
+      "candidate_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "pages": 20,
+      "source_min": "97.93",
+      "candidate_min": "97.93",
+      "input_sha256": "cff688ccd3142948d4a1cf5a76c86cbe1ad393785203fe4ae7005cbca28053ab",
+      "print_sha256": "6e6ef9ee5d1a9040928b5dc12451c09725644adee29f674c2885cac6d5208c9c",
+      "font_supply_identical": true,
+      "submitted_lower": [
+        {
+          "page": 2,
+          "current": "99.75",
+          "source": "99.87"
+        },
+        {
+          "page": 3,
+          "current": "99.92",
+          "source": "99.93"
+        },
+        {
+          "page": 5,
+          "current": "99.86",
+          "source": "99.98"
+        },
+        {
+          "page": 7,
+          "current": "99.83",
+          "source": "99.87"
+        },
+        {
+          "page": 8,
+          "current": "99.98",
+          "source": "99.99"
+        },
+        {
+          "page": 10,
+          "current": "99.02",
+          "source": "99.03"
+        },
+        {
+          "page": 11,
+          "current": "99.97",
+          "source": "99.98"
+        },
+        {
+          "page": 12,
+          "current": "99.44",
+          "source": "99.46"
+        },
+        {
+          "page": 15,
+          "current": "99.27",
+          "source": "99.28"
+        },
+        {
+          "page": 17,
+          "current": "99.75",
+          "source": "99.87"
+        },
+        {
+          "page": 20,
+          "current": "99.83",
+          "source": "99.95"
+        }
+      ],
+      "same_environment_lower": [],
+      "wasm_same_browser_and_page_worker_plan": true,
+      "wasm_face_selection_difference_pages": [],
+      "original_tsv": "claims/10065/franchise_survey/wasm/png/original-head.tsv",
+      "original_tsv_sha256": "b705849f95b93adb9a8bcd591413f3db52056cf1473a11bf2de087150010e102",
+      "original_build_artifacts": {
+        "rhwp": "42bdfb4671bed737323fe1a624d8889d024c5e135bae2620c7c2e05bd28fabd0",
+        "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "pkg/rhwp_bg.wasm": "6a3e28227d4b7b4deb6fcd4f6ca02395e8c4af2343f229d797d93167a91ff2d0"
+      }
+    }
+  ]
+}

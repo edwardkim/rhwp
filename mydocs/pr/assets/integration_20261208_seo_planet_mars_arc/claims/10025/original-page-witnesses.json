@@ -1,0 +1,34 @@
+[
+  {
+    "case": "mogef-2025-work-plan",
+    "backend": "native",
+    "page": 10,
+    "original_png_sha256": "500141281bcfca02fa008ae2fd10f8d9ce754578904775d323c1b12c6b1bf8eb",
+    "candidate_png_sha256": "500141281bcfca02fa008ae2fd10f8d9ce754578904775d323c1b12c6b1bf8eb",
+    "equal": true
+  },
+  {
+    "case": "rda-2025-work-plan-brief",
+    "backend": "native",
+    "page": 5,
+    "original_png_sha256": "ddcc895a186fd4a399babef8e6513b89a7f2f94c9a8651842e4ecae578743907",
+    "candidate_png_sha256": "ddcc895a186fd4a399babef8e6513b89a7f2f94c9a8651842e4ecae578743907",
+    "equal": true
+  },
+  {
+    "case": "mogef-2025-work-plan",
+    "backend": "wasm",
+    "page": 10,
+    "original_png_sha256": "ec2cb0cce9d5d6f3007b2d114d0fd0ba9cf0baeb28fcffe1642d3719b04fa95f",
+    "candidate_png_sha256": "ec2cb0cce9d5d6f3007b2d114d0fd0ba9cf0baeb28fcffe1642d3719b04fa95f",
+    "equal": true
+  },
+  {
+    "case": "rda-2025-work-plan-brief",
+    "backend": "wasm",
+    "page": 5,
+    "original_png_sha256": "bff498b38fd9533d95cf25dfe88798ce9e5e076682863600ab44e67720c48b00",
+    "candidate_png_sha256": "bff498b38fd9533d95cf25dfe88798ce9e5e076682863600ab44e67720c48b00",
+    "equal": true
+  }
+]

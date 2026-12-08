@@ -1,0 +1,12 @@
+{
+  "baseline_update_commit": "09b70a6b1ccc5336c524a4870d0128fba33627cc",
+  "baseline_sha256": "5453238404c2656773d89a081e57ce7464ca262cc6b4f52c83adb2ea24a4947c",
+  "production_source": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+  "rows": 5264,
+  "equal": 5264,
+  "lower": 0,
+  "higher": 0,
+  "missing": 0,
+  "duplicate": 0,
+  "verified_unchanged_conditions": "input_sha256,reference_pdf_sha256,backend,compat,dpi,page"
+}

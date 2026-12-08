@@ -1,0 +1,30 @@
+{
+  "originalPr": 10024,
+  "originalHead": "8888ae8e4240934a64bc5d695d43a793209c9ac1",
+  "base": {
+    "sha": "65f4039b159d20d40ea30e9302c62b0fb2fc2d4e",
+    "wasm": "eff0a5650cf1b4bb60c3023eb616cf20057e11ce16826d0107cea49577f97b3f",
+    "failed": [
+      "memo boundaries at an inline shape survive HWP and HWPX edits and reopens",
+      "replacing a memo anchor keeps the next link outside the replacement"
+    ]
+  },
+  "candidate": {
+    "sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+    "wasm": "3583be16193ac051cba64e45a5ec2fb68cef13846b88ed9da813020bc07c5db1",
+    "passed": [
+      "memo boundaries at an inline shape survive HWP and HWPX edits and reopens",
+      "replacing a memo anchor keeps the next link outside the replacement"
+    ],
+    "bindingTests": 5
+  },
+  "inputFormats": [
+    "HWP",
+    "HWPX"
+  ],
+  "outputFormats": [
+    "HWP",
+    "HWPX"
+  ],
+  "reopens": 2
+}

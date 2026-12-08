@@ -1,0 +1,93 @@
+{
+  "full_rust": {
+    "code_sha": "bc9ed7d4471546b01753548d95acfe36259f8c8a",
+    "os": "macOS arm64",
+    "font_environment": "verified-minimal",
+    "cargo_profile": "release-test",
+    "binary_targets": "integration tests",
+    "elapsed_seconds": 864.756,
+    "ran": 14806,
+    "pass": 14806,
+    "fail": 0,
+    "slow": 3,
+    "skipped": 45,
+    "log_sha256": "80b5f847bb26615983dbffb9869599802858955779235981b364fce65cf92965"
+  },
+  "native_skia_passed": 4251,
+  "native_skia_modules": [
+    "cli_exit_codes_native",
+    "issue_1144_native",
+    "issue_2225_missing_picture_placeholder",
+    "render_p37_direct_pdf_export",
+    "issue_7950_pdf_paint",
+    "issue_2083_hide_fill_page_background",
+    "issue_2292_chart_png_clip",
+    "issue_2293_chart_png_text",
+    "issue_7820_sixel_contract",
+    "issue_8150_kitty_contract",
+    "issue_4961_font_decision_trace",
+    "issue_7902_original_frame_and_content",
+    "issue_8160_hwp2022_paragraph_relations",
+    "native_fractional_glyph_origin",
+    "skia_native_glyph_replay",
+    "issue_8153_opaque_mixed_axis_image_sampling",
+    "issue_8153_print_glyph_geometry",
+    "issue_8153_symbol_fallback",
+    "issue_536_native_region_cache",
+    "skia_region_plan",
+    "skia_host_surface"
+  ],
+  "native_skia_log_sha256": "c21b4fac070f7dccfea0565ddd98bca79988e4204ed5cdb2cae9377dcd1827e8",
+  "render_tools": {
+    "source_sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+    "artifacts": {
+      "rhwp": "cdc700812713444b182f19899f1afa0e708173516fa8ebad66dcd46399cdc662",
+      "pkg/rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+      "pkg/rhwp_bg.wasm": "3583be16193ac051cba64e45a5ec2fb68cef13846b88ed9da813020bc07c5db1"
+    },
+    "native_profile": "release-test",
+    "features": [
+      "native-skia"
+    ],
+    "wasm_args": [
+      "--target",
+      "web",
+      "--no-opt"
+    ],
+    "wasm_pack": "wasm-pack 0.15.1"
+  },
+  "binding_and_source_pr_10024": {
+    "originalPr": 10024,
+    "originalHead": "8888ae8e4240934a64bc5d695d43a793209c9ac1",
+    "base": {
+      "sha": "65f4039b159d20d40ea30e9302c62b0fb2fc2d4e",
+      "wasm": "eff0a5650cf1b4bb60c3023eb616cf20057e11ce16826d0107cea49577f97b3f",
+      "failed": [
+        "memo boundaries at an inline shape survive HWP and HWPX edits and reopens",
+        "replacing a memo anchor keeps the next link outside the replacement"
+      ]
+    },
+    "candidate": {
+      "sha": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "wasm": "3583be16193ac051cba64e45a5ec2fb68cef13846b88ed9da813020bc07c5db1",
+      "passed": [
+        "memo boundaries at an inline shape survive HWP and HWPX edits and reopens",
+        "replacing a memo anchor keeps the next link outside the replacement"
+      ],
+      "bindingTests": 5
+    },
+    "inputFormats": [
+      "HWP",
+      "HWPX"
+    ],
+    "outputFormats": [
+      "HWP",
+      "HWPX"
+    ],
+    "reopens": 2
+  },
+  "baseline_contracts": {
+    "pass": 31,
+    "fail": 0
+  }
+}
