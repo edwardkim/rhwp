@@ -1,0 +1,22 @@
+{
+  "source_sha": "137f00237d9422b429ee14c77b44c895591bb790",
+  "hwp_sha256": "6285223704c8b49e2ea60aea16c63bc3522d4bfe8109ee63f03584a6298e8674",
+  "pdf_sha256": "3b8dcdd021905a473231399befa1ecee872bde530c6b5ffd451e7157905795ef",
+  "affected_pages": [
+    23
+  ],
+  "pdf_fonts": [
+    "24pt INPILL+H2hdrM (HY헤드라인M), Hancom PDF p23 참고자료 heading, font object 13, descriptor 626, font stream 628"
+  ],
+  "rhwp_fonts": [
+    "{\"glyph\": \"참\", \"requests\": [{\"cssFont\": \"bold 32px __rhwp_intrinsic__HY헤드라인M, __rhwp_ttf__HY헤드라인M, HY헤드라인M, HYHeadLine, \\\"HYHeadLine M\\\", HYHeadLine-Medium, \\\"HCR Dotum\\\", 함초롬돋움, \\\"Malgun Gothic\\\", \\\"맑은 고딕\\\", \\\"Apple SD Gothic Neo\\\", \\\"HCR Dotum\\\", 함초롬돋움, \\\"Noto Sans KR ExtraLight\\\", \\\"Noto Sans KR\\\", \\\"Noto Sans CJK KR\\\", Pretendard, \\\"HCR Batang\\\", 함초롬바탕, \\\"HCR Batang Ext\\\", \\\"함초롬바탕 확장\\\", \\\"HCR Batang ExtB\\\", \\\"함초롬바탕 확장B\\\", \\\"RHWP Old Hangul\\\", \\\"Segoe UI Emoji\\\", \\\"Noto Emoji\\\", \\\"Noto Color Emoji\\\", sans-serif\", \"faces\": [{\"familyName\": \"HCR Dotum\", \"postScriptName\": \"HCRDotum\", \"isCustomFont\": true}]}]}"
+  ],
+  "font_supply_attempts": [
+    "All 311 recorded font entries from system, webfont cache and repository font directories were inspected. HY헤드라인M, HYHeadLine-Medium and H2hdrM are absent. Embedded font 628 was examined with FontTools."
+  ],
+  "unresolvable_reason": "The Hancom PDF contains a glyph-indexed printing subset of HY헤드라인M without a Unicode cmap. The actual face requested by this HWPX is absent from the supplied programs.",
+  "geometry_review_evidence": "PDF and RenderTree bounds of the only title run at 96 DPI: [332.8, 379.1, 460.8, 411.07] / [332.9, 379.3, 460.9, 411.3]. Both render the same single line and original page number in a 38-page document. Footer extents from three PDF words / the - 17 - RenderTree run: [374.08, 1071.49, 419.5, 1084.75] / [374.4, 1069.5, 419.4, 1082.8]. Ink at 8 thresholds including light dashes is attached.",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}

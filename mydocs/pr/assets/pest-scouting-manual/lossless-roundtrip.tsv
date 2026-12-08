@@ -1,0 +1,3 @@
+document	revision	roundtrip
+rda-pest-scouting-manual-2025.hwpx	before	[          PASS] diff=  0 r2=  0   4298ms  rda-pest-scouting-manual-2025.hwpx
+rda-pest-scouting-manual-2025.hwpx	after	[          PASS] diff=  0 r2=  0   4648ms  rda-pest-scouting-manual-2025.hwpx

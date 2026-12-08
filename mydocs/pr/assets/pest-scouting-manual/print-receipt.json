@@ -1,9 +1,9 @@
 {
   "cases": [
     {
-      "input": "samples/hwpx/pest-scouting/rda-pest-scouting-manual-2025.hwpx",
+      "input": "samples/hwpx/crop-protection/rda-pest-scouting-manual-2025.hwpx",
       "input_sha256": "6285223704c8b49e2ea60aea16c63bc3522d4bfe8109ee63f03584a6298e8674",
-      "pdf": "pdf/hwpx/pest-scouting/rda-pest-scouting-manual-2025-hwpx-2020.pdf",
+      "pdf": "pdf/hwpx/crop-protection/rda-pest-scouting-manual-2025-hwpx-2020.pdf",
       "pdf_sha256": "3b8dcdd021905a473231399befa1ecee872bde530c6b5ffd451e7157905795ef",
       "origin": {
         "kind": "MCP Print",
