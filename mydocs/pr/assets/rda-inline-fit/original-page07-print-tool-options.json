@@ -1,0 +1,43 @@
+{
+  "source": "read-only Hancom MCP tools/list",
+  "protocolVersion": "2025-11-25",
+  "toolCount": 5,
+  "conversionOptions": [
+    {
+      "name": "convert_document",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "timeout_seconds": {
+            "type": "integer"
+          },
+          "clear_distribution": {
+            "type": "boolean"
+          },
+          "table_patch_last_row_count": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "start_conversion",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "timeout_seconds": {
+            "type": "integer"
+          },
+          "clear_distribution": {
+            "type": "boolean"
+          },
+          "table_patch_last_row_count": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  ]
+}

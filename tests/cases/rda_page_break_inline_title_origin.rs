@@ -1,4 +1,11 @@
-//! 관계형 회귀 — 농촌진흥청 문서에서 인라인 도형 제목과 후속 본문 사이의 저장 행 간격.
+//! 관계형·고정형 회귀 — 농촌진흥청 문서에서 인라인 도형 제목과 후속 본문 사이의 저장 행 간격.
+//! 2026-12-09 독립 한컴 2020 Print와 96 DPI 색상 경계 보정 전 2px raw 실루엣을 비교했다.
+//! Native와 최적화 fresh WASM 모두 63쪽이다.
+//! Native Skia 전쪽 최저 96.13490%.
+//! 14쪽 98.61126%, 17쪽 98.84860%, 21쪽 99.50573%, 39쪽 99.10913%, 42쪽 99.07333%, 53쪽 99.42670%, 54쪽 99.71552%.
+//! Fresh WASM Canvas 전쪽 최저 96.12252%.
+//! 14쪽 99.69691%, 17쪽 99.73283%, 21쪽 99.47496%, 39쪽 99.51703%, 42쪽 99.78359%, 53쪽 99.74313%, 54쪽 99.81455%.
+//! 정식 증거는 `mydocs/pr/assets/rda-inline-fit/README.md`와 원본·재현본 실루엣 TSV다.
 
 use rhwp::renderer::font_environment::FontEnvironment;
 use rhwp::renderer::hwpunit_to_px;
@@ -149,4 +156,32 @@ fn saved_paragraph_spacing_does_not_displace_centered_gallery_pictures() {
             "사진 칸 ({row},{col}) 위 {above:.2}px, 아래 {below:.2}px"
         );
     }
+}
+
+fn line_with_text<'a>(node: &'a RenderNode, text: &str) -> Option<&'a RenderNode> {
+    if matches!(node.node_type, RenderNodeType::TextLine(_))
+        && node.children.iter().any(
+            |child| matches!(&child.node_type, RenderNodeType::TextRun(run) if run.text.contains(text)),
+        )
+    {
+        return Some(node);
+    }
+    node.children
+        .iter()
+        .find_map(|child| line_with_text(child, text))
+}
+
+#[test]
+fn a_wrapped_title_shape_moves_its_continuation_to_the_following_page() {
+    let core = DocumentCore::from_bytes(&rda_document_bytes()).unwrap();
+    assert_eq!(core.page_count(), 63);
+    let title_page = core.build_page_render_tree(52).unwrap();
+    let next_page = core.build_page_render_tree(53).unwrap();
+    let title = line_with_text(&title_page.root, "전 주기 관리체계 운영").unwrap();
+    let shape = line_with_text(&title_page.root, "기관특성").unwrap();
+
+    assert!(shape.bbox.y >= title.bbox.y + title.bbox.height);
+    let continuation = "단기간 처리가 가능하면 즉시 처리";
+    assert!(line_with_text(&title_page.root, continuation).is_none());
+    assert!(line_with_text(&next_page.root, continuation).is_some());
 }

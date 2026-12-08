@@ -100,6 +100,11 @@
       "path": "mydocs/pr/assets/issue_9699/integration/control-print.json",
       "sha256": "644f7bb7836fa2086da33c28dc9545bc25df5471ac5b2b3b4aae752e65413c93",
       "format": "mcp-print-terminal-pairs-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/rda-inline-fit/print-receipts.json",
+      "sha256": "96b56f8d8a503789a9c19992386fc3e41cd42441accc5bcdef8420e7776476c8",
+      "format": "cases-v1"
     }
   ]
 }

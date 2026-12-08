@@ -559,6 +559,13 @@ hwpx	ref/ref_mixed.hwpx	sections[].paragraphs[].raw_header_extra[]	7
 hwpx	ref/ref_table.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	5
 hwpx	ref/ref_table.hwpx	sections[].paragraphs[].raw_header_extra[]	5
 hwpx	ref/ref_text.hwpx	sections[].paragraphs[].raw_header_extra[]	4
+hwpx	rural-administration/rda-administration-2026.hwpx	sections[].paragraphs[].controls[].caption.paragraphs[].raw_header_extra[]	6
+hwpx	rural-administration/rda-administration-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	211
+hwpx	rural-administration/rda-administration-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].children[].text_box.paragraphs[].raw_header_extra[]	72
+hwpx	rural-administration/rda-administration-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	3286
+hwpx	rural-administration/rda-administration-2026.hwpx	sections[].paragraphs[].controls[].paragraphs[].raw_header_extra[]	9
+hwpx	rural-administration/rda-administration-2026.hwpx	sections[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	84
+hwpx	rural-administration/rda-administration-2026.hwpx	sections[].paragraphs[].raw_header_extra[]	2078
 hwpx	ta-pic-001-r.hwpx	sections[].paragraphs[].controls[].caption.paragraphs[].raw_header_extra[]	1
 hwpx	ta-pic-001-r.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	8
 hwpx	ta-pic-001-r.hwpx	sections[].paragraphs[].raw_header_extra[]	1

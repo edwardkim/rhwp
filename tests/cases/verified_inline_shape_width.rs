@@ -1,4 +1,11 @@
-//! 두 한컴 엔진의 H2hdrM 프로그램과 본문 인라인 개체 줄 맞춤의 회귀 계약.
+//! 관계형·고정형 회귀 — 두 한컴 엔진의 H2hdrM 프로그램과 본문 인라인 개체 줄 맞춤의 회귀 계약.
+//! 2026-12-09 독립 한컴 2020 Print와 96 DPI 색상 경계 보정 전 2px raw 실루엣을 비교했다.
+//! Native와 최적화 fresh WASM 모두 2쪽이다.
+//! Native Skia 전쪽 최저 99.78975%.
+//! 1쪽 99.83941%, 2쪽 99.78975%.
+//! Fresh WASM Canvas 전쪽 최저 99.73667%.
+//! 1쪽 99.73667%, 2쪽 99.73910%.
+//! 정식 증거는 `mydocs/pr/assets/rda-inline-fit/README.md`와 원본·재현본 실루엣 TSV다.
 
 use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
