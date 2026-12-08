@@ -8,7 +8,7 @@ mod metafile_resources;
 use super::super::helpers::color_ref_to_css;
 use crate::document_core::{
     header_footer_apply_from_u8, DeferredPaginationJobState, DeferredPaginationStepResult,
-    DeferredPaginationTargetStatus, DocumentCore, PendingPaginationJob,
+    DeferredPaginationTargetStatus, DocumentCore, PendingPaginationJob, PrintSolidFillPrefix,
 };
 use crate::error::HwpError;
 use crate::model::control::Control;
@@ -1534,6 +1534,39 @@ impl DocumentCore {
         }
     }
 
+    fn print_solid_fill_before(&self, page: u32) -> Result<bool, HwpError> {
+        let next = match self.print_solid_fill_prefix.get() {
+            PrintSolidFillPrefix::FirstFillOn(first) => return Ok(first < page),
+            PrintSolidFillPrefix::NoFillBefore(next) => next,
+        };
+        for previous in next..page {
+            let filled = self.with_profile_page_tree(previous, RenderProfile::Print, |tree| {
+                Ok(LayerBuilder::node_has_print_solid_fill(
+                    &tree.root,
+                    self.hangul2024_compat,
+                ))
+            })?;
+            if filled {
+                self.print_solid_fill_prefix
+                    .set(PrintSolidFillPrefix::FirstFillOn(previous));
+                return Ok(true);
+            }
+            self.print_solid_fill_prefix
+                .set(PrintSolidFillPrefix::NoFillBefore(previous + 1));
+        }
+        Ok(false)
+    }
+
+    fn invalidate_print_solid_fill_from(&self, page: u32) {
+        let next = match self.print_solid_fill_prefix.get() {
+            PrintSolidFillPrefix::NoFillBefore(next) => next.min(page),
+            PrintSolidFillPrefix::FirstFillOn(first) if first >= page => page,
+            PrintSolidFillPrefix::FirstFillOn(_) => return,
+        };
+        self.print_solid_fill_prefix
+            .set(PrintSolidFillPrefix::NoFillBefore(next));
+    }
+
     pub(super) fn build_page_layer_tree_with_paint_fonts(
         &self,
         page_num: u32,
@@ -1570,23 +1603,10 @@ impl DocumentCore {
         let _overflows = self.layout_engine.take_overflows();
         let idx = page_num as usize;
         // Print의 fill 이후 device CTM 정밀도는 문서 paint 순서의 상태다.
-        // 임의 쪽부터 요청해도 같은 결과를 내도록 이미 존재하는 semantic page
-        // cache에서 앞쪽 source fill을 읽는다. 별도 상태 cache를 추측하지 않는다.
+        // 임의 쪽부터 요청해도 앞쪽 source fill의 유무가 같아야 한다.
         let hangul2024_print = self.hangul2024_compat;
-        let mut prior_print_solid_fill = false;
-        if profile == RenderProfile::Print {
-            for previous in 0..page_num {
-                if self.with_profile_page_tree(previous, profile, |tree| {
-                    Ok(LayerBuilder::page_has_print_solid_fill(
-                        tree,
-                        hangul2024_print,
-                    ))
-                })? {
-                    prior_print_solid_fill = true;
-                    break;
-                }
-            }
-        }
+        let prior_print_solid_fill =
+            profile == RenderProfile::Print && self.print_solid_fill_before(page_num)?;
         let fingerprint = self
             .layer_output_options_fingerprint(profile, crate::paint::LayerJsonOptions::default());
         // Native가 빌린 쪽별 공급은 문서에 등록한 글꼴 세대와 다르다.
@@ -8230,6 +8250,7 @@ impl DocumentCore {
         self.print_alpha_prefix
             .borrow_mut()
             .truncate(from.saturating_add(1));
+        self.invalidate_print_solid_fill_from(from_page);
         for i in from..cache.len() {
             cache[i] = None;
         }
@@ -8237,14 +8258,7 @@ impl DocumentCore {
         // 무효화의 원인이 HF 자체가 아니더라도 body/쪽번호/페이지 기하가 바뀔 수 있어
         // 단일 entry를 보수적으로 비운다 (#6452).
         self.header_footer_preview_tree_cache.borrow_mut().take();
-        let mut json_cache = self.layer_tree_json_cache.borrow_mut();
-        for i in from..json_cache.len() {
-            json_cache[i].clear();
-        }
-        let mut layer_cache = self.page_layer_tree_cache.borrow_mut();
-        for i in from..layer_cache.len() {
-            layer_cache[i].clear();
-        }
+        self.invalidate_layer_trees_from(from);
     }
 
     /// 한 페이지의 렌더 트리와 그 파생 표현을 함께 무효화한다.
@@ -8253,6 +8267,7 @@ impl DocumentCore {
         self.print_alpha_prefix
             .borrow_mut()
             .truncate(idx.saturating_add(1));
+        self.invalidate_print_solid_fill_from(page_num);
         if let Some(slot) = self.page_tree_cache.borrow_mut().get_mut(idx) {
             *slot = None;
         }
@@ -8260,10 +8275,24 @@ impl DocumentCore {
         self.header_footer_preview_tree_cache.borrow_mut().take();
         // 한 쪽의 source fill 변경은 뒤쪽 Print 좌표에도 영향을 줄 수 있다.
         // semantic layout은 해당 쪽만 비우고 파생 output cache는 뒤쪽도 비운다.
-        for variants in self.layer_tree_json_cache.borrow_mut().iter_mut().skip(idx) {
+        self.invalidate_layer_trees_from(idx);
+    }
+
+    fn invalidate_layer_trees_from(&self, page: usize) {
+        for variants in self
+            .layer_tree_json_cache
+            .borrow_mut()
+            .iter_mut()
+            .skip(page)
+        {
             variants.clear();
         }
-        for variants in self.page_layer_tree_cache.borrow_mut().iter_mut().skip(idx) {
+        for variants in self
+            .page_layer_tree_cache
+            .borrow_mut()
+            .iter_mut()
+            .skip(page)
+        {
             variants.clear();
         }
     }
@@ -8493,7 +8522,7 @@ impl DocumentCore {
             return None;
         }
 
-        {
+        let print_fill_changed = {
             let mut cache = self.page_tree_cache.borrow_mut();
             let tree = cache.get_mut(template.page_index)?.as_mut()?;
             let mut replacement_nodes = Vec::with_capacity(prepared.len());
@@ -8509,22 +8538,30 @@ impl DocumentCore {
             if !matches!(line_node.node_type, RenderNodeType::TextLine(_)) {
                 return None;
             }
+            let had_fill =
+                LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat);
             line_node.children = replacement_nodes;
-        }
+            had_fill != LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat)
+        };
 
-        if let Some(variants) = self
-            .layer_tree_json_cache
-            .borrow_mut()
-            .get_mut(template.page_index)
-        {
-            variants.clear();
-        }
-        if let Some(variants) = self
-            .page_layer_tree_cache
-            .borrow_mut()
-            .get_mut(template.page_index)
-        {
-            variants.clear();
+        if print_fill_changed {
+            self.invalidate_print_solid_fill_from(template.page_index as u32);
+            self.invalidate_layer_trees_from(template.page_index);
+        } else {
+            if let Some(variants) = self
+                .layer_tree_json_cache
+                .borrow_mut()
+                .get_mut(template.page_index)
+            {
+                variants.clear();
+            }
+            if let Some(variants) = self
+                .page_layer_tree_cache
+                .borrow_mut()
+                .get_mut(template.page_index)
+            {
+                variants.clear();
+            }
         }
         self.header_footer_preview_tree_cache.borrow_mut().take();
         Some(FocusedPageTreePatch {
@@ -8542,6 +8579,8 @@ impl DocumentCore {
     pub(crate) fn invalidate_page_tree_cache(&self) {
         self.page_tree_cache.borrow_mut().clear();
         self.print_alpha_prefix.borrow_mut().clear();
+        self.print_solid_fill_prefix
+            .set(PrintSolidFillPrefix::NoFillBefore(0));
         self.header_footer_preview_tree_cache.borrow_mut().take();
         self.layer_tree_json_cache.borrow_mut().clear();
         self.page_layer_tree_cache.borrow_mut().clear();
@@ -10393,6 +10432,66 @@ mod tests {
         assert!(core.show_control_codes);
         assert!(core.show_transparent_borders);
         assert!(core.debug_overlay);
+
+        print_solid_fill_prefix_is_reused_and_invalidated_after_edits();
+    }
+
+    fn print_solid_fill_prefix_is_reused_and_invalidated_after_edits() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        for paragraph in 0..3 {
+            core.insert_page_break_native(0, paragraph, 0).unwrap();
+        }
+        for paragraph in 0..4 {
+            core.insert_text_native(0, paragraph, 0, "X").unwrap();
+        }
+        assert_eq!(core.page_count(), 4);
+
+        assert!(!core.print_solid_fill_before(3).unwrap());
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::NoFillBefore(3)
+        );
+        assert!(!core.print_solid_fill_before(1).unwrap());
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::NoFillBefore(3)
+        );
+
+        let shaded = r##"{"shadeColor":"#ffff00"}"##;
+        let plain = r##"{"shadeColor":"#ffffff"}"##;
+        core.apply_char_format_native(0, 2, 0, 1, shaded).unwrap();
+        assert!(core.print_solid_fill_before(3).unwrap());
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::FirstFillOn(2)
+        );
+        assert!(!core.print_solid_fill_before(2).unwrap());
+
+        // Invalidating only a later page keeps the known first fill.
+        core.invalidate_page_tree_cache_page(3);
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::FirstFillOn(2)
+        );
+        core.apply_char_format_native(0, 0, 0, 1, shaded).unwrap();
+        assert!(core.print_solid_fill_before(1).unwrap());
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::FirstFillOn(0)
+        );
+
+        core.apply_char_format_native(0, 0, 0, 1, plain).unwrap();
+        assert!(!core.print_solid_fill_before(2).unwrap());
+        assert!(core.print_solid_fill_before(3).unwrap());
+        core.apply_char_format_native(0, 2, 0, 1, plain).unwrap();
+        assert!(!core.print_solid_fill_before(3).unwrap());
+
+        core.invalidate_page_tree_cache();
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::NoFillBefore(0)
+        );
     }
 
     #[test]
