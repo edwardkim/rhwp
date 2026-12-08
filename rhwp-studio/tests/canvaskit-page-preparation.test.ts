@@ -53,7 +53,7 @@ test('CanvasKit prepares only the page being drawn and bounds outstanding image 
   }
 });
 
-test('the first visible paint awaits image preparation and reuses its page tree exactly once', async () => {
+test('the first visible paint waits for the current image preparation and reuses its page tree', async () => {
   const vite = await openStudio();
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   try {
@@ -61,7 +61,8 @@ test('the first visible paint awaits image preparation and reuses its page tree 
       value: { innerWidth: 1200, devicePixelRatio: 1 } });
     const { CanvasView } = await vite.ssrLoadModule('/src/view/canvas-view.ts');
     const view = Object.create(CanvasView.prototype);
-    const { promise: pending, resolve } = Promise.withResolvers<void>();
+    const first = Promise.withResolvers<void>();
+    const revised = Promise.withResolvers<void>();
     const started = Promise.withResolvers<void>();
     const events: string[] = [];
     const tree = { root: { kind: 'leaf', ops: [] } };
@@ -77,12 +78,16 @@ test('the first visible paint awaits image preparation and reuses its page tree 
       recalcLayout() {}, viewportManager: { getZoom: () => 1, setScrollLeft() {} },
       virtualScroll: { getCenteredScrollLeft: () => 0, getTotalHeight: () => 800 }, container: {},
       layoutViewportSize: { width: 1000, height: 800 }, currentVisiblePages: [0], canvasPool: pool,
-      eventBus: { emit: (event: string) => events.push(event) }, updateVisiblePages: () => view.renderPage(0),
+      eventBus: { emit: (event: string) => events.push(event) }, updateVisiblePages: () => { if (!pool.has()) view.renderPage(0); },
       clearBlankPagePlaceholder: () => events.push('placeholder-clear'), pageSurfaceDescriptor: () => null,
       reconcilePageSurfaceBudget() {}, deferRenderUntilRendererReady: () => false, positionPageElement() {},
       renderSurfaceDecisions: new Map([[0, {}]]), canvasKitResourcePreparations: new WeakMap(),
       activeRendererDecisionKey: 'doc-A', pageRenderer: { getBackend: () => 'canvaskit',
-        prepareCanvasKitPageResources() { exports++; started.resolve(); return { tree, pending }; },
+        prepareCanvasKitPageResources() {
+          exports++;
+          started.resolve();
+          return { tree, pending: exports === 1 ? first.promise : revised.promise };
+        },
         renderPage(...args: unknown[]) { assert.equal(args[6], tree); events.push('paint'); return {}; },
         getCanvasKitRenderDiagnostics: () => null },
       applyPageSurfaceCssSize() {}, applySurfaceDecisionDiagnostics() {}, pageSurfaceElements: () => [canvas],
@@ -91,10 +96,21 @@ test('the first visible paint awaits image preparation and reuses its page tree 
     const loading = view.loadPreparedDocument();
     await started.promise;
     assert.deepEqual(events, []);
-    resolve();
+    // A font revision can replace the job while the opening document awaits its first paint.
+    view.rendererSelectionEpoch++;
+    view.rendererSelectionPending = true;
+    first.resolve();
+    await new Promise<void>(done => setImmediate(done));
+    assert.deepEqual(events, []);
+    view.activeRendererDecisionKey = 'doc-A-revised';
+    view.rendererSelectionPending = false;
+    view.notifyInitialSelection?.();
+    await new Promise<void>(done => setImmediate(done));
+    assert.deepEqual(events, []);
+    revised.resolve();
     await loading;
     assert.deepEqual(events, ['paint', 'placeholder-clear', 'document-view-loaded']);
-    assert.equal(exports, 1);
+    assert.equal(exports, 2);
   } finally {
     if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
     else Reflect.deleteProperty(globalThis, 'window');
