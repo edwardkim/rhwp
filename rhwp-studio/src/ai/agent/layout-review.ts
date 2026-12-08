@@ -21,6 +21,7 @@ export interface LayoutDocument {
   getCursorRect(section: number, paragraph: number, offset: number): string;
   getPageInfo(page: number): string;
   getPageTextLayout(page: number): string;
+  getPageControlLayout(page: number): string;
 }
 
 export type LayoutWarningKind = 'pageOverflow' | 'tightSpacing' | 'textOverlap';
@@ -61,10 +62,17 @@ const MAX_REVIEW_MS = 30_000;
 const LARGE_EDIT_CHARACTERS = 800;
 const LARGE_INSERT_PARAGRAPHS = 5;
 const LARGE_EDIT_PAGES = 3;
+const LARGE_OBJECT_EDIT_COUNT = 5;
+const LARGE_NEW_TABLE_CELL_COUNT = 25;
 // Page text layout reports bounds at 0.1 px precision.
 const BOUNDS_TOLERANCE_PX = 0.25;
 // Flag conspicuous negative tracking, in em units, even in a run that still fits its page.
 const TIGHT_TRACKING_EM = -0.12;
+
+const OBJECT_EDIT_TOOLS = new Set([
+  'insert_shape', 'insert_picture', 'insert_textbox', 'insert_table', 'edit_table',
+  'set_cell_size', 'set_table_border', 'set_chart_data',
+]);
 
 function globalEdit(proposal: WriteProposal): boolean {
   return proposal.tool === 'page_setup' || proposal.tool === 'replace_all'
@@ -149,7 +157,11 @@ export function captureLayout(
           warnings.set(`textOverlap:${key}`, 'textOverlap');
         }
       }
-      pages.set(page, { content: `${width},${height}\n${layout}`, warnings });
+      let controls = '';
+      try {
+        controls = doc.getPageControlLayout(page);
+      } catch { /* The text checks remain valid if control geometry is unavailable. */ }
+      pages.set(page, { content: `${width},${height}\n${layout}\n${controls}`, warnings });
     } catch { /* Keep the other page observations when one page cannot be inspected. */ }
   }
   return { pageCount, pages };
@@ -160,6 +172,7 @@ export class EditLayoutReview {
   private readonly warningKeys = new Map<string, LayoutWarning>();
   private editedCharacters = 0;
   private insertedParagraphs = 0;
+  private objectEdits = 0;
   private pageCount = 0;
   private fallbackPage: number | undefined;
 
@@ -169,6 +182,7 @@ export class EditLayoutReview {
       this.warningKeys.clear();
       this.editedCharacters = 0;
       this.insertedParagraphs = 0;
+      this.objectEdits = 0;
       this.pageCount = 0;
       this.fallbackPage = undefined;
       return [];
@@ -177,10 +191,14 @@ export class EditLayoutReview {
     this.pageCount = after.pageCount;
     const beforeWarningKeys = new Set([...before.pages.values()].flatMap((page) => [...page.warnings.keys()]));
     const newWarnings = new Map<string, LayoutWarning>();
+    let changedAnyPage = false;
     for (const [page, observation] of after.pages) {
       const previous = before.pages.get(page);
       const changed = !!previous && previous.content !== observation.content || page >= before.pageCount;
-      if (changed) this.changedPages.add(page);
+      if (changed) {
+        changedAnyPage = true;
+        this.changedPages.add(page);
+      }
       if (previous || page >= before.pageCount) {
         for (const [key, kind] of observation.warnings) {
           if (!beforeWarningKeys.has(key)) newWarnings.set(key, { page: page + 1, kind });
@@ -190,6 +208,12 @@ export class EditLayoutReview {
     const occurrences = proposal.tool === 'replace_all' && typeof proposal.format?.count === 'number' ? proposal.format.count : 1;
     this.editedCharacters += Math.max(proposal.inserted.length, proposal.removed.length) * occurrences;
     if (proposal.tool === 'insert_paragraphs') this.insertedParagraphs += proposal.inserted.split('\n').length;
+    if (changedAnyPage && OBJECT_EDIT_TOOLS.has(proposal.tool)) {
+      const { rows, columns } = proposal.format ?? {};
+      const largeNewTable = proposal.tool === 'insert_table' && typeof rows === 'number' && typeof columns === 'number'
+        && rows * columns >= LARGE_NEW_TABLE_CELL_COUNT;
+      this.objectEdits += largeNewTable ? LARGE_OBJECT_EDIT_COUNT : 1;
+    }
     this.fallbackPage = after.pages.keys().next().value ?? this.fallbackPage;
     for (const [key, warning] of this.warningKeys) {
       const observation = after.pages.get(warning.page - 1);
@@ -206,7 +230,7 @@ export class EditLayoutReview {
   visualPages(): number[] | undefined {
     const pages = [...this.changedPages].filter((page) => page < this.pageCount).sort((a, b) => a - b);
     if (this.editedCharacters < LARGE_EDIT_CHARACTERS && this.insertedParagraphs < LARGE_INSERT_PARAGRAPHS
-        && pages.length < LARGE_EDIT_PAGES) return undefined;
+        && pages.length < LARGE_EDIT_PAGES && this.objectEdits < LARGE_OBJECT_EDIT_COUNT) return undefined;
     if (pages.length === 0 && this.fallbackPage !== undefined) return [this.fallbackPage];
     if (pages.length <= MAX_IMAGE_PAGES) return pages;
     return [pages[0], pages[Math.floor(pages.length / 2)], pages[pages.length - 1]];
