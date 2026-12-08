@@ -160,7 +160,7 @@ import { BoundedReplayLog, emptyImageEffectDiagnostics,
   type CanvasKitEquationReplayDiagnostic, type CanvasKitImageRecoveryDiagnostic,
   type CanvasKitTextReplayDiagnostic, type LayerTextVariantGroupReport,
   type LayerTextVariantReplayStatus } from './canvaskit/replay-diagnostics';
-import { decodeBrowserImage } from './canvaskit/browser-image-decoder';
+import { CanvasKitImageCapacityError, decodeBrowserImage } from './canvaskit/browser-image-decoder';
 import { BoundedNativeCache } from './canvaskit/bounded-native-cache';
 import { replayFingerprint } from './canvaskit/replay-fingerprint';
 import { CanvasKitSurfaceCache } from './canvaskit/surface-cache';
@@ -467,7 +467,9 @@ export class CanvasKitLayerRenderer {
   private recordingStaticPicture = false;
   private imageResourceRevision = 0;
   private readonly imageDecodeFailures = new Map<string, CanvasKitImageFailureReason>();
-  private readonly pendingImageLoads = new Map<string, { promise: Promise<void>; cancel(): void }>();
+  private replaySawPendingImage = false;
+  private replayingPreparedPage = false;
+  private readonly pendingImageLoads = new Map<string, { promise: Promise<void>; pixels: number; cancel(): void }>();
   private readonly currentImageFailures = new Map<string, CanvasKitImageFailureDiagnostic>();
   private readonly svgGlyphPathCache = new Map<string, StaticSvgPathLayer[]>();
   private readonly svgGlyphParseFailures = new Set<string>();
@@ -995,6 +997,7 @@ export class CanvasKitLayerRenderer {
     const previousResolver = this.currentImageBytesResolver;
     this.currentResources = tree.resources;
     this.currentImageBytesResolver = resolveImageBytes;
+    const pending = new Set<Promise<void>>();
     const nodes = [tree.root];
     let work = 0;
     try {
@@ -1003,9 +1006,9 @@ export class CanvasKitLayerRenderer {
         if (node.kind === 'group') nodes.push(...node.children);
         else if ((node.kind === 'clipRect' || node.kind === 'clipPath')) nodes.push(node.child);
         else for (const op of node.ops) {
-          if (op.type === 'image' && !this.printMetafileBytes(op)) this.imageForOp(op);
+          if (op.type === 'image' && !this.printMetafileBytes(op)) this.imageForOp(op, pending);
           else if (op.type === 'pageBackground' && op.image) {
-            this.imageForOp(this.pageBackgroundImageOp(op));
+            this.imageForOp(this.pageBackgroundImageOp(op), pending);
           }
         }
       }
@@ -1013,8 +1016,7 @@ export class CanvasKitLayerRenderer {
       this.currentResources = previousResources;
       this.currentImageBytesResolver = previousResolver;
     }
-    const pending = [...this.pendingImageLoads.values()].map(load => load.promise);
-    return pending.length === 0 ? null : Promise.all(pending).then(() => {});
+    return pending.size === 0 ? null : Promise.all(pending).then(() => {});
   }
 
   renderPage(
@@ -1026,11 +1028,14 @@ export class CanvasKitLayerRenderer {
     documentGeneration = 0,
     resolveImageBytes?: (key: string) => Uint8Array | null,
     marginGuides?: { edges: PageMarginGuideEdges; displayScale: number },
+    resourcesPrepared = false,
   ): HTMLCanvasElement {
     if (this.disposed) {
       throw new Error('CanvasKit renderer가 이미 dispose되었습니다');
     }
     this.syncDocumentGeneration(documentGeneration);
+    this.replayingPreparedPage = resourcesPrepared;
+    this.replaySawPendingImage = false;
     this.svgRasterScale = scale;
     this.unsupportedOps.clear();
     this.currentImageFailures.clear();
@@ -1133,6 +1138,7 @@ export class CanvasKitLayerRenderer {
       this.recordRenderFailure(error);
       throw error;
     } finally {
+      this.replayingPreparedPage = false;
       this.currentTreeFingerprint = null;
       this.currentPictureContext = null;
       this.currentDeviceStrokeFloor = 0;
@@ -1249,7 +1255,7 @@ export class CanvasKitLayerRenderer {
     if (lastUnexpectedUnsupportedOps.length > 0) readinessBlockers.push('unexpectedUnsupportedOps');
     if (this.currentImageFailures.size > 0) readinessBlockers.push('imageReplayFailure');
     if (this.localTypefacePending.size > 0) readinessBlockers.push('localFontsPending');
-    if (this.pendingImageLoads.size > 0) readinessBlockers.push('imageReplayFailure');
+    if (this.replaySawPendingImage) readinessBlockers.push('imageReplayFailure');
     return {
       surfaceCreated: this.surfaceCache.created,
       surfaceReused: this.surfaceCache.reused,
@@ -1942,7 +1948,7 @@ export class CanvasKitLayerRenderer {
             const bytes = Math.ceil(picture.approximateBytesUsed() + this.imageCachePixels * 4
               + this.mipmapImages.bytes + this.preparedBitmapImages.bytes
               + this.glyphRunFonts.diagnostics().bytes + JSON.stringify(metadata).length * 2);
-            if (this.pendingImageLoads.size === 0 && this.localTypefacePending.size === 0
+            if (!this.replaySawPendingImage && this.localTypefacePending.size === 0
               && this.staticPictures.set(key, { picture, treeFingerprint: this.currentTreeFingerprint,
                 diagnostics: metadata, inverseMatrix }, bytes)) {
               picture = null;
@@ -2376,7 +2382,7 @@ export class CanvasKitLayerRenderer {
     if (this.renderPrintMetafile(canvas, op)) return;
     const image = this.imageForOp(op);
     if (!image) {
-      if (this.pendingImageLoads.size > 0) return;
+      if (this.replaySawPendingImage) return;
       this.unsupportedOps.add('image:decodeFailed');
       return;
     }
@@ -6146,7 +6152,7 @@ export class CanvasKitLayerRenderer {
     return bytes;
   }
 
-  private imageForOp(op: LayerImageOp): SkImage | null {
+  private imageForOp(op: LayerImageOp, waiting?: Set<Promise<void>>): SkImage | null {
     const base64 = op.base64 ?? '';
     if (base64.length > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH) {
       this.recordImageFailure(op, 'encodedImageRejected', null);
@@ -6198,7 +6204,14 @@ export class CanvasKitLayerRenderer {
       this.recordImageFailure(op, cachedFailure, key);
       return null;
     }
-    if (this.pendingImageLoads.has(key)) { this.pendingImageAccesses++; return null; }
+    const existingLoad = this.pendingImageLoads.get(key);
+    if (existingLoad) {
+      if (this.replayingPreparedPage) throw new CanvasKitImageCapacityError();
+      if (waiting) waiting.add(existingLoad.promise);
+      else this.replaySawPendingImage = true;
+      this.pendingImageAccesses++;
+      return null;
+    }
     this.imageCacheMisses += 1;
     if (effectKey) this.imageEffectDiagnostics.cacheMisses++;
     let bytes: Uint8Array;
@@ -6229,7 +6242,15 @@ export class CanvasKitLayerRenderer {
       try { image = this.canvasKit.MakeImageFromEncoded(bytes); } catch { /* bounded browser decode 시도 */ }
     }
     if (!image && encodedImageHasStableFrame(bytes, encodedHeader)) {
-      if (this.pendingImageLoads.size >= CanvasKitLayerRenderer.MAX_IMAGE_CACHE_ENTRIES) {
+      // A prepared replay must finish synchronously. Another page (or this page's
+      // earlier ops) may have evicted its decoded image since preparation.
+      if (this.replayingPreparedPage) throw new CanvasKitImageCapacityError();
+      const pixels = encodedHeader.width * encodedHeader.height;
+      let pendingPixels = pixels;
+      for (const load of this.pendingImageLoads.values()) pendingPixels += load.pixels;
+      if (this.pendingImageLoads.size >= CanvasKitLayerRenderer.MAX_IMAGE_CACHE_ENTRIES
+        || pendingPixels > CanvasKitLayerRenderer.MAX_IMAGE_CACHE_PIXELS) {
+        if (waiting) throw new CanvasKitImageCapacityError();
         this.recordImageFailure(op, 'encodedImageRejected', key);
         return null;
       }
@@ -6238,6 +6259,7 @@ export class CanvasKitLayerRenderer {
         originalSizeHu: op.originalSizeHu ? [...op.originalSizeHu] as [number, number] : undefined };
       const load = decodeBrowserImage(this.canvasKit, bytes, encodedHeader);
       const pending = {
+        pixels,
         cancel: load.cancel,
         promise: load.promise.then(decoded => {
           if (this.disposed || generation !== this.documentGeneration || this.pendingImageLoads.get(key) !== pending) {
@@ -6264,6 +6286,8 @@ export class CanvasKitLayerRenderer {
         }),
       };
       this.pendingImageLoads.set(key, pending);
+      if (waiting) waiting.add(pending.promise);
+      else this.replaySawPendingImage = true;
       return null;
     }
     if (!image) {

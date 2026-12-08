@@ -1,6 +1,11 @@
 import type { CanvasKit, Image } from 'canvaskit-wasm';
 import { decodedImageMatchesEncodedHeader, type EncodedImageHeader } from './image-header.ts';
 
+/** The page cannot replay all of its asynchronous images within the native cache budget. */
+export class CanvasKitImageCapacityError extends Error {
+  constructor() { super('CanvasKit page exceeds the available browser image budget'); }
+}
+
 interface BrowserImageEnvironment {
   createImage(): HTMLImageElement;
   createObjectURL(blob: Blob): string;
