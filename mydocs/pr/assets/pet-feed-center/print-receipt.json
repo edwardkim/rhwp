@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx",
+      "input_sha256": "f3ace2aa7cf669b0374345166e0c9fbbacb08d4c245e8d04a092b80d7214ab84",
+      "pdf": "pdf/hwpx/pet-industry/mafra-pet-feed-center-2026-hwpx-2020.pdf",
+      "pdf_sha256": "86a83f70b1d57cde0392fc3719d221983864448302236746d98e3fb3cf338355",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "7d4245ea-9077-4492-a751-03dbb0b90123",
+        "print_result": {
+          "job_id": "7d4245ea-9077-4492-a751-03dbb0b90123",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 36,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 1590553
+        },
+        "download_result": {
+          "job_id": "7d4245ea-9077-4492-a751-03dbb0b90123",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 36,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 1590553,
+          "sha256": "86a83f70b1d57cde0392fc3719d221983864448302236746d98e3fb3cf338355"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}
