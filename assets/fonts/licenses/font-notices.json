@@ -832,6 +832,17 @@
       ]
     },
     {
+      "repositoryPath": "tests/fixtures/fonts/RHWPHftOutlineAscii.otf",
+      "sha256": "d740099bad1f7067db702d14c328c181db45b76c70d7df193ec468f61130c004",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "copyrightNotices": [
+        "Copyright (c) 2025-2026 Edward Kim"
+      ]
+    },
+    {
       "repositoryPath": "tests/fixtures/fonts/RHWPHftOutlineJamo.otf",
       "sha256": "4b83808ea8cfc6f20c2c03b7259155e1aa205f4f24f5b54ce0e6137ca431c588",
       "license": "MIT",
