@@ -1,0 +1,35 @@
+{
+  "cache": {
+    "title": "A",
+    "page": 1,
+    "count": 9,
+    "svg": true,
+    "errors": []
+  },
+  "latest": {
+    "title": "B",
+    "page": 2,
+    "count": 2,
+    "svg": true,
+    "errors": []
+  },
+  "executions": [
+    {
+      "document": "A",
+      "page": 1
+    },
+    {
+      "document": "B",
+      "page": 1
+    },
+    {
+      "document": "A",
+      "page": 8
+    },
+    {
+      "document": "B",
+      "page": 2
+    }
+  ],
+  "capturedWith": "Chrome/158.0.8127.108"
+}

@@ -1,0 +1,141 @@
+{
+  "base": "f84501f32706473f7cdf9535fe9783792d3d1039",
+  "product_head": "1a2e633f4ce4b53568c6d742359a492894d451a8",
+  "source_prs": {
+    "10063": [
+      "8bf12387a9229615478872655bdacb9bf67f0163"
+    ],
+    "10068": [
+      "5d0966cf3c76461cc79537d2130867b4c386160d"
+    ],
+    "10070": [
+      "0a0e29798c5b17a4e32a02afb006a7a0b25b9a5d",
+      "fe03226b32b59287cd15f96e63c2610991f8cf03",
+      "f8a1552887d7dabf674aae2cf67f99b5e2a15b2a",
+      "575a1d35b3510531220bba00ea6563c3702f3c38",
+      "d7a7f614458b101f314d6d92b0c5ec69e69f265a",
+      "d5a497d5d818800538816a5794a5d1291cc3bdc1"
+    ],
+    "10080": [
+      "d28d8ac89e91db4253aef4711f86b804867d7079"
+    ],
+    "10083": [
+      "e8e65f7c55f44f88be81642dc515219ce41c168a",
+      "db36806f36c23bd981d419b251bb91a5548dce11",
+      "91ce593f2e1ce1fdaefcbcfb7f239e6e81019ba2",
+      "3df27801d15c32f6b1f7902163d95a221426e7e3"
+    ],
+    "10088": [
+      "59a2f81fb200e7971e394c109c9350c6d4d29384"
+    ]
+  },
+  "applied": [
+    {
+      "pr": 10063,
+      "source_sha": "8bf12387a9229615478872655bdacb9bf67f0163",
+      "expected_tree": "6335f3c084eb0b0befd773795605a8b780f119b7",
+      "applied_sha": "7ec7e71f07bb84105bacf4a1de0962fcb3b0e3bc",
+      "before_rebase_sha": "9b4a882c021ffa01dd9a71c5020f30f508d08673"
+    },
+    {
+      "pr": 10068,
+      "source_sha": "5d0966cf3c76461cc79537d2130867b4c386160d",
+      "expected_tree": "2066d7ff0817742fe415a1820832ac5d3e7e7684",
+      "applied_sha": "f988f65ef7b603e7290c2fb962b880adc3858e16",
+      "before_rebase_sha": "6a89e3f341343de4b342b309304602c908985075"
+    },
+    {
+      "pr": 10070,
+      "source_sha": "f8a1552887d7dabf674aae2cf67f99b5e2a15b2a",
+      "expected_tree": "3964f82bff26d9c469359d5bdab0490a55a8485f",
+      "applied_sha": "295005ff2c296e99041d47472afd502a5e188bf3",
+      "before_rebase_sha": "ad57fa1ce52039b35c5467bdbfd18a8db5ac9818"
+    },
+    {
+      "pr": 10070,
+      "source_sha": "575a1d35b3510531220bba00ea6563c3702f3c38",
+      "expected_tree": "7deed063386bacf68dd6bd5a369ba453a45ea44d",
+      "applied_sha": "5cca79612aba432d53f8910f907c1f00e153ebce",
+      "before_rebase_sha": "dd88116e7a439d4435c9419ad5e4808d37dd4c5f"
+    },
+    {
+      "pr": 10070,
+      "source_sha": "d7a7f614458b101f314d6d92b0c5ec69e69f265a",
+      "expected_tree": "8faf59e6664cbb7cc7a0908fc4a51fcd37a4c5f6",
+      "applied_sha": "e0b3d2ca3fc1c7b410dfde7ca38fd34d7dd8f872",
+      "before_rebase_sha": "715235e6aeb2e80d8f804db29831eb935b0973dc"
+    },
+    {
+      "pr": 10070,
+      "source_sha": "d5a497d5d818800538816a5794a5d1291cc3bdc1",
+      "expected_tree": "e28ffe24175dd33f7ee9b05e734966e3e6ae6c2e",
+      "applied_sha": "736b36f7c98666da86e87d4217bdc914ba3dbab4",
+      "before_rebase_sha": "9c0f3509464ec90a38f3767d47a3ca50cef094c0"
+    },
+    {
+      "pr": 10080,
+      "source_sha": "d28d8ac89e91db4253aef4711f86b804867d7079",
+      "expected_tree": "b6b237adfaafc3cd367e05947973e9960823595d",
+      "applied_sha": "2efcc43a5dad58f417735f8ebe0a13ea2f3f9d7e",
+      "before_rebase_sha": "3a0ca41308651d2cb75fda49eb2129bf00fd9503"
+    },
+    {
+      "pr": 10083,
+      "source_sha": "e8e65f7c55f44f88be81642dc515219ce41c168a",
+      "expected_tree": "e15c0370a1127d443df3ee66d78ae7bcaeb791a6",
+      "applied_sha": "d0c4555e81c361ede46bba0cedcd3eb53c5ee70c",
+      "before_rebase_sha": "56b93e6ff55a11b57bffdabecb7aaf1091400d53"
+    },
+    {
+      "pr": 10083,
+      "source_sha": "db36806f36c23bd981d419b251bb91a5548dce11",
+      "expected_tree": "73cf514f4054aa4fc31bc2b00c58cc9521989d20",
+      "applied_sha": "82cbbe5e67f72db74ffb5fe34646b07c88cb59a0",
+      "before_rebase_sha": "f85891cafea8d5a1ab98c5b009fc67114037d24d"
+    },
+    {
+      "pr": 10083,
+      "source_sha": "91ce593f2e1ce1fdaefcbcfb7f239e6e81019ba2",
+      "expected_tree": "7ef156d25db8034392ee97952204fcd80c895368",
+      "applied_sha": "6a204d8771d310147136b06a6157ea5243cc0bec",
+      "before_rebase_sha": "6edfce9dcad332ff0aba4fba61621e209590da97"
+    },
+    {
+      "pr": 10083,
+      "source_sha": "3df27801d15c32f6b1f7902163d95a221426e7e3",
+      "expected_tree": "51d59c45bbb41da12c5d42c4ec678f9edf0632ff",
+      "applied_sha": "f8ca1bb103e22ca0cccff8ea07bc4e8f789666fc",
+      "before_rebase_sha": "a26649392741c6aed57f22898a6717b868b7c4f0"
+    },
+    {
+      "pr": 10088,
+      "source_sha": "59a2f81fb200e7971e394c109c9350c6d4d29384",
+      "expected_tree": "3dda4e529d1bf22578b75d6d959276f7aeea878e",
+      "applied_sha": "a23b28437a44bc62677a480a02c25f8dc8651f16",
+      "before_rebase_sha": "98bdcdef6b008068fbd2f7fa5ed14efa5244b108"
+    }
+  ],
+  "already_in_devel": [
+    {
+      "pr": 10070,
+      "issue": 10045,
+      "source_commits": [
+        "0a0e29798c5b17a4e32a02afb006a7a0b25b9a5d",
+        "fe03226b32b59287cd15f96e63c2610991f8cf03"
+      ],
+      "integrated_by": 10082,
+      "proof": "applying both source commits on devel gives the unchanged devel tree"
+    }
+  ],
+  "maintainer_corrections": [
+    {
+      "pr": 10083,
+      "commit": "1a2e633f4ce4b53568c6d742359a492894d451a8",
+      "reason": "기존 1쪽 경고와 동일한 문단 식별값 때문에 2쪽의 새 반복 머리말 넘침이 누락",
+      "before": "logs/pr10083-repeated-header-before.log",
+      "after": "logs/pr10083-layout-review-unit.log",
+      "analysis_commit": "c6d5ee603ab4e2fbb09b3a690cce44f114ad967e",
+      "analysis_path": "mydocs/pr/assets/integration_20261208_numbering_studio_desk/10083/cause.md"
+    }
+  ]
+}

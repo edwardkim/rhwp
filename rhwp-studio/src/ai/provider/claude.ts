@@ -129,6 +129,11 @@ function toClaudeMessage(message: AiMessage): ClaudeMessageParam {
   switch (message.kind) {
     case 'text':
       return { role: message.role, content: [{ type: 'text', text: message.text }] };
+    case 'page_images':
+      return { role: 'user', content: [
+        { type: 'text', text: message.text },
+        ...message.pngBase64.map((data) => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data } })),
+      ] };
     case 'tool_results':
       return {
         role: 'user',
@@ -234,6 +239,10 @@ export function toTurnResult(message: ClaudeFinalMessage): AiTurnResult {
 
 /** 사용자 키로 만든 Claude provider. 키는 생성 시점에 받아 SDK 클라이언트 안에만 둔다. */
 export class ClaudeProvider implements AiProvider {
+  supportsImageInput(model: string): boolean {
+    return CLAUDE_MODELS.some((option) => option.id === model);
+  }
+
   private readonly client: Pick<Anthropic, 'beta'>;
 
   constructor(apiKey: string, client: Pick<Anthropic, 'beta'> = createClaudeClient(apiKey)) {

@@ -2637,7 +2637,7 @@ where
             .char_offsets
             .get(idx)
             .copied()
-            .unwrap_or(expected_utf16_pos);
+            .unwrap_or(splitter.ir_pos(expected_utf16_pos));
         // [#1407] 이 idx 위치에서 닫혀야 할(미방출) fieldEnd 가 있으면, 그 8유닛 갭은
         // 슬롯이 아니라 fieldEnd 소유다. 슬롯 방출을 양보해 텍스트-끝 슬롯(newNum 등)이
         // fieldEnd 자리를 가로채지 못하게 한다 (0-length 필드는 아래 pre-char 경로가 처리).
@@ -2652,8 +2652,13 @@ where
             .take_while(|m| m.char_idx == idx)
             .count() as u32
             * 8;
+        // char_pos 는 IR 축이고 expected_utf16_pos 는 되살린 안내문 잔재만큼 앞선 직렬화
+        // 축이다. 갭 비교는 직렬화 축에서 한다 — IR 축으로 비교하면 잔재가 한 갭(8)을
+        // 넘게 쌓인 뒤의 슬롯이 다음 글자 뒤로 밀려 fieldBegin/End 짝이 어긋난다
+        // (미기입 누름틀 여섯 개가 이어진 한컴 「주간 업무 보고」 서식: 다섯째부터 깨짐).
+        let serialized = |splitter: &RunSplitter| char_pos.saturating_add(splitter.residue_shift);
         while slot_idx < slots.len()
-            && char_pos
+            && serialized(&splitter)
                 >= expected_utf16_pos
                     .saturating_add(title_gap_units)
                     .saturating_add(8)
@@ -2784,7 +2789,8 @@ where
         // 끝으로 밀린다. 현재 위치가 슬롯의 시작이고 소비할 control이 있을 때만
         // 표시 문자를 그 control의 HWPX 표현으로 직접 바꾼다. 실제 리터럴 U+FFFC나
         // 위치가 불명확한 합성 IR은 기존 텍스트 경로를 유지한다.
-        if c == '\u{fffc}' && slot_idx < slots.len() && char_pos == expected_utf16_pos {
+        if c == '\u{fffc}' && slot_idx < slots.len() && serialized(&splitter) == expected_utf16_pos
+        {
             flush_text_fragment_with_storage(
                 &mut splitter.content,
                 &mut text_buf,
@@ -2853,7 +2859,7 @@ where
         // placeholder 판별: 일반 공백과 구분하기 위해 직후 offset 의 +8 jump 를 본다
         // (마지막 문자면 jump 가 char_offsets 에 없으므로 placeholder 로 간주).
         let is_autonum_placeholder = c == ' '
-            && char_pos == expected_utf16_pos
+            && serialized(&splitter) == expected_utf16_pos
             && para
                 .char_offsets
                 .get(idx + 1)
@@ -2918,8 +2924,8 @@ where
         )?;
         storage.push_char(&mut text_buf, c).map_err(xml_error)?;
         let width = char_utf16_width(c);
-        if char_pos >= expected_utf16_pos {
-            expected_utf16_pos = char_pos.saturating_add(width);
+        if serialized(&splitter) >= expected_utf16_pos {
+            expected_utf16_pos = serialized(&splitter).saturating_add(width);
         } else {
             expected_utf16_pos = expected_utf16_pos.saturating_add(width);
         }

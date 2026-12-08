@@ -16,7 +16,8 @@ export class Viewer {
     this.pageCount = 0;
     this.zoom = 1;
     this.fitWidth = true;
-    this.cache = new Map(); // `${doc}#${page}` -> svg
+    this.cache = new Map(); // `${doc}#${page}` -> { svg, pageCount }
+    this.loadGeneration = 0;
 
     $("viewer-close").addEventListener("click", () => this.hide());
     $("pg-prev").addEventListener("click", () => this.go(this.page - 1));
@@ -37,6 +38,11 @@ export class Viewer {
 
   /** 문서를 패널에 연다. page 생략 시 1쪽. */
   async open(docPath, page = 1) {
+    if (docPath !== this.doc) {
+      this.pageCount = 0;
+      $("pg-total").textContent = "?";
+      $("svg-host").replaceChildren();
+    }
     this.doc = docPath;
     this.page = page;
     this.show();
@@ -46,7 +52,7 @@ export class Viewer {
 
   async go(page) {
     if (!this.doc) return;
-    const p = Math.min(Math.max(1, page), this.pageCount || page);
+    const p = Math.max(1, Math.min(page, this.pageCount || page));
     if (p === this.page && $("svg-host").firstChild) {
       $("pg-input").value = p;
       return;
@@ -57,19 +63,21 @@ export class Viewer {
 
   async load() {
     const host = $("svg-host");
+    const generation = ++this.loadGeneration;
     const key = `${this.doc}#${this.page}`;
     $("pg-input").value = this.page;
     try {
-      let svg = this.cache.get(key);
-      if (!svg) {
+      let entry = this.cache.get(key);
+      if (!entry) {
         host.style.opacity = ".4";
-        const res = await renderPage(this.getEngine(), this.doc, this.page);
-        svg = res.svg;
-        this.pageCount = res.pageCount;
-        this.cache.set(key, svg);
+        const { svg, pageCount } = await renderPage(this.getEngine(), this.doc, this.page);
+        if (generation !== this.loadGeneration) return;
+        entry = { svg, pageCount };
+        this.cache.set(key, entry);
         if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value);
       }
-      host.innerHTML = svg;
+      this.pageCount = entry.pageCount;
+      host.innerHTML = entry.svg;
       host.style.opacity = "1";
       $("pg-total").textContent = this.pageCount || "?";
       const el = host.querySelector("svg");
@@ -83,6 +91,7 @@ export class Viewer {
       }
       this.renderInfo();
     } catch (e) {
+      if (generation !== this.loadGeneration) return;
       host.style.opacity = "1";
       this.onError?.(String(e));
     }
@@ -136,6 +145,10 @@ export class Viewer {
   invalidate(docPath) {
     for (const k of [...this.cache.keys()]) {
       if (k.startsWith(docPath + "#")) this.cache.delete(k);
+    }
+    if (this.doc === docPath) {
+      ++this.loadGeneration;
+      if (this.visible) void this.load();
     }
   }
 }
