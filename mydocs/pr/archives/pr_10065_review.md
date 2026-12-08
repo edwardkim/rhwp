@@ -14,7 +14,7 @@
 
 ## 변경과 검증
 
-되감긴 TAC 표 호스트 문단의 원래 용지 기준 그림과 표 뒤 그림의 위치를 확인했다. 20쪽 중 4쪽의 최저 점수와 그 외 원 PR 제출표보다 낮은 행에 대해 동일 조건 재측정이 필요하다.
+되감긴 TAC 표 호스트 문단의 원래 용지 기준 그림과 표 뒤 그림의 위치를 확인했다. 20쪽 중 4쪽의 최저 점수와 그 외 원 PR 제출표보다 낮았던 행을 동일 조건으로 재측정했다.
 
 1차 최소 글꼴 전체 회귀에서 이 PR의 명시 회귀 3건이 통과했다.
 
@@ -46,3 +46,12 @@ Windows 데스크톱 한컴 2020·2024의 Hancom PDF 인쇄본을 사용했다. 
 | `franchise_survey · wasm · png` | 20 | 11 | 0 |
 
 [원 head·전쪽 비교·조건](../assets/integration_20261208_seo_planet_mars_arc/claims/original-source-comparison.json)
+
+## Merge 후 contributor PR comment 계획
+
+원 head e56fe97f3384f14f90b5f0cf4dd6dae789be3a7d의 변경을 확인하고 통합 PR #10082의 병합 SHA와 [정확한 코드 후보의 CI](../assets/integration_20261208_seo_planet_mars_arc/code-ci.json)를 연결한다.
+
+같은 쪽의 raw PNG·한컴 PDF PNG·review·overlay를 본문에서 보이게 첨부한다.
+
+- Native 4쪽 raw 97.93% · [raw](../assets/integration_20261208_seo_planet_mars_arc/claims/10065/franchise_survey/native/png/p004/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/claims/10065/franchise_survey/native/png/p004/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10065/franchise_survey/native/png/p004/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10065/franchise_survey/native/png/p004/overlay.png)
+- fresh WASM 4쪽 raw 97.93% · [raw](../assets/integration_20261208_seo_planet_mars_arc/claims/10065/franchise_survey/wasm/png/p004/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/claims/10065/franchise_survey/wasm/png/p004/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10065/franchise_survey/wasm/png/p004/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10065/franchise_survey/wasm/png/p004/overlay.png)

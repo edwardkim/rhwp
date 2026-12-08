@@ -14,7 +14,7 @@
 
 ## 변경과 검증
 
-본문 폭을 바꾼 문서에서 이전 폭으로 저장된 문단 줄을 다시 나누는 조건을 검사했다. 1차 후보의 페이지 수는 한컴 Print와 같은 14쪽이었다. 제출표보다 낮은 Native 4·5쪽, WASM 8·9쪽은 동일 조건으로 재측정한다.
+본문 폭을 바꾼 문서에서 이전 폭으로 저장된 문단 줄을 다시 나누는 조건을 검사했다. 1차 후보의 페이지 수는 한컴 Print와 같은 14쪽이었다. 제출표보다 낮은 Native 4·5쪽, WASM 8·9쪽은 동일 조건으로 재측정했다.
 
 1차 최소 글꼴 전체 회귀에서 이 PR의 명시 회귀 4건이 통과했다.
 
@@ -39,3 +39,12 @@ Windows 데스크톱 한컴 2020·2024의 Hancom PDF 인쇄본을 사용했다. 
 | `stale_body_width_lines · wasm · png` | 14 | 2 | 0 |
 
 [원 head·전쪽 비교·조건](../assets/integration_20261208_seo_planet_mars_arc/claims/original-source-comparison.json)
+
+## Merge 후 contributor PR comment 계획
+
+원 head 9647b9ce56503903053ce9b3882a260e8516b5ab의 변경을 확인하고 통합 PR #10082의 병합 SHA와 [정확한 코드 후보의 CI](../assets/integration_20261208_seo_planet_mars_arc/code-ci.json)를 연결한다.
+
+같은 쪽의 raw PNG·한컴 PDF PNG·review·overlay를 본문에서 보이게 첨부한다.
+
+- Native 6쪽 raw 100.00% · [raw](../assets/integration_20261208_seo_planet_mars_arc/claims/10044/stale_body_width_lines/native/png/p006/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/claims/10044/stale_body_width_lines/native/png/p006/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10044/stale_body_width_lines/native/png/p006/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10044/stale_body_width_lines/native/png/p006/overlay.png)
+- fresh WASM 6쪽 raw 100.00% · [raw](../assets/integration_20261208_seo_planet_mars_arc/claims/10044/stale_body_width_lines/wasm/png/p006/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/claims/10044/stale_body_width_lines/wasm/png/p006/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10044/stale_body_width_lines/wasm/png/p006/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10044/stale_body_width_lines/wasm/png/p006/overlay.png)

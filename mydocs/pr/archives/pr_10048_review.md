@@ -39,3 +39,12 @@ Windows 데스크톱 한컴 2020·2024의 Hancom PDF 인쇄본을 사용했다. 
 | `mois-2025-work-plan · wasm · png` | 16 | 1 | 0 |
 
 [원 head·전쪽 비교·조건](../assets/integration_20261208_seo_planet_mars_arc/claims/original-source-comparison.json)
+
+## Merge 후 contributor PR comment 계획
+
+원 head bdcbc77f55881f4bc66bb305ae2c8aa5cd1690da의 변경을 확인하고 통합 PR #10082의 병합 SHA와 [정확한 코드 후보의 CI](../assets/integration_20261208_seo_planet_mars_arc/code-ci.json)를 연결한다.
+
+같은 쪽의 raw PNG·한컴 PDF PNG·review·overlay를 본문에서 보이게 첨부한다.
+
+- Native 2쪽 raw 99.96% · [raw](../assets/integration_20261208_seo_planet_mars_arc/claims/10048/mois-2025-work-plan/native/png/p002/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/claims/10048/mois-2025-work-plan/native/png/p002/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10048/mois-2025-work-plan/native/png/p002/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10048/mois-2025-work-plan/native/png/p002/overlay.png)
+- fresh WASM 2쪽 raw 99.96% · [raw](../assets/integration_20261208_seo_planet_mars_arc/claims/10048/mois-2025-work-plan/wasm/png/p002/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/claims/10048/mois-2025-work-plan/wasm/png/p002/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/claims/10048/mois-2025-work-plan/wasm/png/p002/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/10048/mois-2025-work-plan/wasm/png/p002/overlay.png)

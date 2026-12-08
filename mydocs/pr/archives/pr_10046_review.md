@@ -72,3 +72,14 @@ WASM은 같은 Chrome과 페이지 워커별 등록 글꼴을 확인했다. Nati
 최종 소스의 최소 글꼴 전체 회귀는 **14,807건 통과, 45건 제외**였다. CI와 같은 Native Skia 검사에서 라이브러리와 21개 통합 모듈의 4,251건을 통과했다.
 보호문서 24종의 두 출력 경로, 총 **5,264행**이 보호값을 유지했다.
 [최종 회귀](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/latest-validation.json) · [최종 보호문서](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/protected-audit.json)
+
+## Merge 후 contributor PR comment 계획
+
+원 head d86fe39f9efa9001482175f90cac37d7b78fc0e7의 변경을 확인하고 통합 PR #10082의 병합 SHA와 [정확한 코드 후보의 CI](../assets/integration_20261208_seo_planet_mars_arc/code-ci.json)를 연결한다.
+최종 판정에 명시한 메인터너 보정의 이유와 보정 SHA를 함께 적는다.
+
+같은 쪽의 raw PNG·한컴 PDF PNG·review·overlay를 본문에서 보이게 첨부한다.
+
+- Native 320쪽 raw 99.91% · [raw](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p320/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p320/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p320/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p320/overlay.png)
+- fresh WASM 320쪽 raw 99.93% · [raw](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p320/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p320/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p320/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p320/overlay.png)
+347쪽 굵은 제목의 fresh WASM 99.72%와 원 PR의 333·356·394·404쪽도 review·overlay를 첨부한다.

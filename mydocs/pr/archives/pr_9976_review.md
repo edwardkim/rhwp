@@ -45,3 +45,12 @@ Windows 데스크톱 한컴 2020·2024의 Hancom PDF 인쇄본을 사용했다. 
 | --- | --- | ---: | ---: | --- | --- |
 | `sample11-square` | Native | 151 | 59.51% | [devel](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/native/png/devel.tsv) · [후보](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/native/png/candidate.tsv) | 140쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/native/png/p140/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/native/png/p140/overlay.png) |
 | `sample11-square` | fresh WASM | 151 | 52.29% | [devel](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/wasm/png/devel.tsv) · [후보](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/wasm/png/candidate.tsv) | 140쪽 [review](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/wasm/png/p140/review.png) [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/wasm/png/p140/overlay.png) |
+
+## Merge 후 contributor PR comment 계획
+
+원 head d40c569d43469b874ee818f3a45ddf72618794be의 변경을 확인하고 통합 PR #10082의 병합 SHA와 [정확한 코드 후보의 CI](../assets/integration_20261208_seo_planet_mars_arc/code-ci.json)를 연결한다.
+
+같은 쪽의 raw PNG·한컴 PDF PNG·review·overlay를 본문에서 보이게 첨부한다.
+
+- Native 140쪽 raw 96.79% · [raw](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/native/png/p140/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/native/png/p140/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/native/png/p140/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/native/png/p140/overlay.png)
+- fresh WASM 140쪽 raw 95.99% · [raw](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/wasm/png/p140/raw.png) · [한컴 PDF PNG](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/wasm/png/p140/pdf.png) · [review](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/wasm/png/p140/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/claims/9976/sample11-square/wasm/png/p140/overlay.png)
