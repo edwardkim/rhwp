@@ -1,0 +1,16 @@
+{
+  "old_head": "bf2c86ab0af689af0041b4c3a649c5b9aca943a3",
+  "new_base": "f84501f32706473f7cdf9535fe9783792d3d1039",
+  "new_head": "1a2e633f4ce4b53568c6d742359a492894d451a8",
+  "changes": [
+    "src/parser/hml/adapter.rs",
+    "src/parser/hml/mod.rs",
+    "src/parser/hml/reader.rs",
+    "tests/cases/issue_5848_hwpml_doctype_and_version.rs"
+  ],
+  "selected_rust_tests": 24,
+  "selected_frontend_tests": 9,
+  "focused_nextest_sha256": "2c843ed2e8457aa91a59600e42710db268efa568ac0540441148688c02bd4c7f",
+  "range_diff_sha256": "e0e2939045e5dc4082cc6b1691c18ddc49cfc9fc1b200d46d08f4426352d5ee8",
+  "evidence_reuse": "Upstream changed only the HWPML parser and its tests. Physical signatures established separate HWP/HWPX protected input formats. Post-rebase focused checks covered those integration paths and the incoming HWPML contract."
+}

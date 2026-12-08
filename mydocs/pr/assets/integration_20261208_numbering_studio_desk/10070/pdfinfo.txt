@@ -1,0 +1,19 @@
+Author:          SYSTEM
+Creator:         Hwp 2020 11.0.0.9172
+Producer:        Hancom PDF 1.3.0.550
+CreationDate:    Tue Dec  8 03:48:19 2026 KST
+ModDate:         Tue Dec  8 03:48:19 2026 KST
+Custom Metadata: yes
+Metadata Stream: yes
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           2
+Encrypted:       no
+Page size:       595 x 841 pts (A4)
+Page rot:        0
+File size:       153303 bytes
+Optimized:       no
+PDF version:     1.4
