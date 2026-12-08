@@ -149,7 +149,7 @@ export class CanvasView {
   /** 자원 무효화부터 최신 renderer/metrics 적용까지 이전 renderer로 replay하지 않는다. */
   private rendererSelectionPending = false;
   private rendererRefreshDeferred = false;
-  private rendererFallbackScheduled = false;
+  private pendingRendererFallback: RendererSessionSelection | null = null;
   private canvasMetricRecovery = new CanvasMetricRecovery();
   private activeRendererDecisionKey: string | null = null;
   private readonly canvasKitResourcePreparations = new WeakMap<HTMLCanvasElement, {
@@ -362,7 +362,7 @@ export class CanvasView {
     this.rendererSelectionPending = true;
     this.documentLoadPrepared = true;
     this.cancelAutoRendererReselection();
-    this.rendererFallbackScheduled = false;
+    this.pendingRendererFallback = null;
     this.rendererSession.beginDocument(this.wasm.documentDigest);
     // [#3315] 문서 범위 object URL 도 같은 경계에서 넘긴다 — 새 문서가 flow 그림을 조회하지
     // 않으면 옛 문서의 URL 을 거둘 기회가 다시 오지 않는다.
@@ -1862,8 +1862,8 @@ export class CanvasView {
     expectedDecisionKey: string,
     kind: 'resource' | 'runtime' | 'capacity',
   ): void {
-    if (this.rendererFallbackScheduled) return;
-    if (this.activeRendererDecisionKey !== expectedDecisionKey) return;
+    if (this.activeRendererDecisionKey !== expectedDecisionKey
+      || this.pendingRendererFallback?.diagnostics.decisionKey === expectedDecisionKey) return;
     // Both auto and explicitly selected CanvasKit need a renderable page when
     // the bounded browser-image working set cannot be replayed synchronously.
     const selection = kind === 'capacity'
@@ -1872,15 +1872,13 @@ export class CanvasView {
       ? this.rendererSession.fallbackFromResourceFailure(error, expectedDecisionKey)
       : this.rendererSession.fallbackFromRuntimeFailure(error, expectedDecisionKey);
     if (!selection) return;
-    this.rendererFallbackScheduled = true;
+    this.pendingRendererFallback = selection;
+    const current = () => !this.disposed && this.pendingRendererFallback === selection
+      && this.rendererSession.isCurrent(selection);
     const recovery = Promise.resolve().then(async () => {
-      if (this.disposed || !this.rendererSession.isCurrent(selection)) {
-        this.rendererFallbackScheduled = false;
-        return;
-      }
-      await this.wasm.prepareCanvasMetrics(selection.backend, () => !this.disposed && this.rendererSession.isCurrent(selection));
-      this.rendererFallbackScheduled = false;
-      if (this.disposed || !this.rendererSession.isCurrent(selection)) return;
+      if (!current()) return;
+      await this.wasm.prepareCanvasMetrics(selection.backend, current);
+      if (!current()) return;
       this.applyRendererSelection(selection);
       this.recalcLayout();
       this.cancelPendingTextEditRefresh();
@@ -1888,6 +1886,8 @@ export class CanvasView {
       this.releaseAllRenderedPages();
       this.pageRenderer.cancelAll();
       this.updateVisiblePages('strict');
+    }).finally(() => {
+      if (this.pendingRendererFallback === selection) this.pendingRendererFallback = null;
     });
     this.initialPaintRecoveries?.push(recovery);
   }

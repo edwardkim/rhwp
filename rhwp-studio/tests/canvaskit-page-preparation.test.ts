@@ -102,7 +102,7 @@ test('the first visible paint awaits image preparation and reuses its page tree 
   }
 });
 
-test('image capacity failure repaints with Canvas2D once for an explicit CanvasKit session', async () => {
+test('image capacity recovery survives a revision change and repaints the current Canvas2D page once', async () => {
   const vite = await openStudio();
   try {
     const { CanvasView } = await vite.ssrLoadModule('/src/view/canvas-view.ts');
@@ -112,10 +112,13 @@ test('image capacity failure repaints with Canvas2D once for an explicit CanvasK
     session.beginDocument('five-images');
     const current = await session.resolve({});
     const paints: string[] = [];
+    const metrics: Array<() => void> = [];
     const view = Object.create(CanvasView.prototype);
     Object.assign(view, {
       rendererSession: session, activeRendererDecisionKey: current.diagnostics.decisionKey,
-      initialPaintRecoveries: [], wasm: { prepareCanvasMetrics: async () => {} },
+      initialPaintRecoveries: [], wasm: {
+        prepareCanvasMetrics: () => new Promise<void>(resolve => metrics.push(resolve)),
+      },
       applyRendererSelection(selection: typeof current) { assert.equal(selection.backend, 'canvas2d'); },
       recalcLayout() {}, cancelPendingTextEditRefresh() {}, cancelTextEditStaticLayerVerification() {},
       releaseAllRenderedPages() {}, pageRenderer: { cancelAll() {} },
@@ -126,6 +129,22 @@ test('image capacity failure repaints with Canvas2D once for an explicit CanvasK
     assert.equal(view.initialPaintRecoveries.length, 0);
     view.scheduleCanvasKitFallback(failure, current.diagnostics.decisionKey, 'capacity');
     view.scheduleCanvasKitFallback(failure, current.diagnostics.decisionKey, 'capacity');
+    await Promise.resolve();
+    assert.equal(metrics.length, 1);
+
+    // A font or document revision can change while the first fallback prepares Canvas2D metrics.
+    session.invalidateDocument({ resetResources: false });
+    const revised = await session.resolve({});
+    view.activeRendererDecisionKey = revised.diagnostics.decisionKey;
+    view.scheduleCanvasKitFallback(failure, revised.diagnostics.decisionKey, 'capacity');
+    await Promise.resolve();
+    assert.equal(metrics.length, 2);
+    metrics[0]();
+    await view.initialPaintRecoveries[0];
+    assert.deepEqual(paints, []);
+    view.scheduleCanvasKitFallback(failure, revised.diagnostics.decisionKey, 'capacity');
+    assert.equal(view.initialPaintRecoveries.length, 2);
+    metrics[1]();
     await Promise.all(view.initialPaintRecoveries);
     assert.deepEqual(paints, ['strict']);
     assert.equal(session.diagnostics().requestedBackend, 'canvaskit');
