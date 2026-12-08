@@ -1592,6 +1592,12 @@ fn collect_fields_from_paragraph(
                 String::new()
             };
 
+            let start_pos = field_content_start(para, fri);
+            let content_units = if fr.start_char_idx == fr.end_char_idx {
+                guide_units(para, fr.control_idx)
+            } else {
+                text_stream_units(value.chars())
+            };
             result.push(FieldInfo {
                 field: field.clone(),
                 location: base_location.clone(),
@@ -1600,14 +1606,8 @@ fn collect_fields_from_paragraph(
                 control_index: Some(fr.control_idx),
                 list_id,
                 para_in_list,
-                start_pos: field_content_start(para, fri),
-                // 끝은 시작 + **내용 길이**다. 빈 누름틀의 내용은 한글이 채워 넣는 안내문이다.
-                end_pos: field_content_start(para, fri)
-                    + if fr.start_char_idx == fr.end_char_idx {
-                        guide_units(para, fr.control_idx)
-                    } else {
-                        fr.end_char_idx - fr.start_char_idx
-                    },
+                start_pos,
+                end_pos: start_pos + content_units,
             });
         }
     }
@@ -1899,13 +1899,13 @@ pub(crate) fn select_start_pos(para: &Paragraph) -> usize {
 ///
 /// 원본 바이트로 확인한 세 규칙(영수증 서식 6개 필드 전수 일치):
 ///
-/// 1. 글자 하나는 1칸.
+/// 1. 본문 글자는 UTF-16 코드 유닛 수만큼, 탭은 8칸을 차지한다.
 /// 2. 확장 컨트롤(표·개체·누름틀 시작/끝)은 8칸. 누름틀 하나가 시작·끝 **두 개**를 낸다.
 /// 3. **빈 누름틀은 안내문 글자를 스트림에 담는다.** rhwp 는 적재 때 그것을 지우지만
 ///    한글은 파일을 열며 다시 채운다 — 그래서 그 뒤 위치가 안내문 길이만큼 밀린다.
 pub(crate) fn stream_pos(para: &Paragraph, char_idx: usize) -> usize {
     let control_positions = para.control_text_positions();
-    let mut units = char_idx + tab_padding(para, char_idx);
+    let mut units = text_stream_units(para.text.chars().take(char_idx));
 
     // 필드가 아닌 확장 컨트롤 — 자기 자리에서 8칸.
     //
@@ -1979,25 +1979,20 @@ fn ctrl_stream_units(ctrl: &Control) -> usize {
     }
 }
 
-/// 탭이 스트림에서 더 차지하는 칸 수.
-///
-/// 파서는 탭(`0x0009`)을 **글자 하나** `'\t'` 로 담는데 한글 스트림에서 탭은 **8칸**이다
-/// (`parse_para_text` 의 탭 가지가 `pos += 16` 으로 넘어간다 — 16바이트 = 8 코드 유닛).
-/// 그래서 탭이 든 문단은 그 뒤 자리가 탭 하나당 7칸씩 앞당겨져 보였다. 누름틀 좌표가
-/// 어긋나는 결함이라, 오라클 실측(`InsertTab` 뒤 캐럿 3 → 11)으로 확인하고 여기서 메운다.
-fn tab_padding(para: &Paragraph, char_idx: usize) -> usize {
-    para.text
-        .chars()
-        .take(char_idx)
-        .filter(|c| *c == '\t')
-        .count()
-        * (EXTENDED_CTRL_UNITS - 1)
+/// 모델 글자를 문단 스트림의 폭으로 합산한다. 탭과 보조 평면 문자도 저장 모델과 같은 폭이다.
+fn text_stream_units(chars: impl Iterator<Item = char>) -> usize {
+    chars
+        .map(|ch| Paragraph::char_stream_len(ch) as usize)
+        .sum()
 }
 
 /// 빈 누름틀이 스트림에 담는 안내문 길이(글자 수). 안내문이 없으면 0.
 fn guide_units(para: &Paragraph, control_idx: usize) -> usize {
     match para.controls.get(control_idx) {
-        Some(Control::Field(field)) => field.guide_text().map(|g| g.chars().count()).unwrap_or(0),
+        Some(Control::Field(field)) => field
+            .guide_text()
+            .map(|g| g.encode_utf16().count())
+            .unwrap_or(0),
         _ => 0,
     }
 }
@@ -2023,7 +2018,7 @@ pub(crate) fn field_content_start(para: &Paragraph, field_range_index: usize) ->
         return 0;
     };
     let control_positions = para.control_text_positions();
-    let mut units = own.start_char_idx + tab_padding(para, own.start_char_idx);
+    let mut units = text_stream_units(para.text.chars().take(own.start_char_idx));
 
     // 같은 글자 자리의 슬롯은 컨트롤 차례로 놓인다. 자기 FIELD_BEGIN 뒤의 것은 세지 않는다.
     let before_own = |pos: usize, ci: usize| {
@@ -2118,7 +2113,8 @@ pub(crate) fn word_starts(para: &Paragraph) -> Vec<usize> {
     for i in 1..chars.len() {
         if chars[i - 1].is_whitespace()
             && !chars[i].is_whitespace()
-            && stream_pos(para, i) == stream_pos(para, i - 1) + 1
+            && stream_pos(para, i)
+                == stream_pos(para, i - 1) + Paragraph::char_stream_len(chars[i - 1]) as usize
         {
             starts.push(stream_pos(para, i));
         }

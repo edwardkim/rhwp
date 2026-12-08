@@ -104,3 +104,37 @@ fn issue7711_nested_table_and_root_fields_keep_distinct_addressing() {
                 .len()
     );
 }
+
+fn document_with_plain_paragraph(text: &str) -> DocumentCore {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_paragraph_native(0, 1).unwrap();
+    core.insert_text_native(0, 1, 0, text).unwrap();
+    core
+}
+
+#[test]
+fn hwpctrl_deletes_only_the_requested_utf16_range() {
+    let mut core = document_with_plain_paragraph("A😀B");
+    assert_eq!(core.caret_stops_json(ROOT_LIST_ID, 1), "[0,1,3,4]");
+    core.delete_at_cursor(ROOT_LIST_ID, 1, 1, 3).unwrap();
+    assert_eq!(core.document().sections[0].paragraphs[1].text, "AB");
+}
+
+#[test]
+fn hwpctrl_field_list_uses_stream_units_for_content_and_utf16_for_guides() {
+    let mut core = document_with_plain_paragraph("😀");
+    core.insert_click_here_field_at_cursor(ROOT_LIST_ID, 1, 2, "😀", "", "입력", true)
+        .unwrap();
+    let empty = core.collect_all_fields();
+    assert_eq!((empty[0].start_pos, empty[0].end_pos), (10, 12));
+    core.set_field_value_by_name("입력", "😀\t").unwrap();
+    let filled = core.collect_all_fields();
+    assert_eq!((filled[0].start_pos, filled[0].end_pos), (10, 20));
+}
+
+#[test]
+fn hwpctrl_word_starts_follow_the_full_tab_slot() {
+    let core = document_with_plain_paragraph("가\t나");
+    assert_eq!(core.word_starts_json(ROOT_LIST_ID, 1), "[0,9,10]");
+}
