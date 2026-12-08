@@ -265,14 +265,17 @@ impl NativeEditor {
             self.selection = selection_after;
             return Ok(self.outcome(false, false));
         }
-        let edit = |core: &mut DocumentCore| {
-            Self::apply_replacement(core, selection, text)?;
-            Ok(selection_after)
-        };
         if joins_cell_paragraphs {
-            self.edit_explicit_ranges_transaction(expected_revision, edit)
+            self.edit_explicit_ranges_transaction(expected_revision, |core| {
+                Self::apply_replacement(core, selection, text)?;
+                Ok(selection_after)
+            })
         } else {
-            self.edit_transaction(expected_revision, edit)
+            Self::check_editable_text_span(&self.session.core, &self.selection)?;
+            self.commit_edit_transaction(|core| {
+                let page = Self::apply_replacement(core, selection, text)?;
+                Ok((selection_after, page))
+            })
         }
     }
 
@@ -301,7 +304,7 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         Self::check_editable_text_span(&self.session.core, &self.selection)?;
-        self.commit_edit_transaction(edit)
+        self.commit_edit_transaction(|core| Ok((edit(core)?, None)))
     }
 
     /// Transact over independently validated ranges while retaining the live
@@ -313,7 +316,7 @@ impl NativeEditor {
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_edit_ready(expected_revision)?;
         let event_count = self.session.core.event_log.len();
-        let result = self.commit_edit_transaction(edit);
+        let result = self.commit_edit_transaction(|core| Ok((edit(core)?, None)));
         if result.is_err() {
             self.session.core.event_log.truncate(event_count);
         }
@@ -322,21 +325,23 @@ impl NativeEditor {
 
     fn commit_edit_transaction(
         &mut self,
-        edit: impl FnOnce(&mut DocumentCore) -> Result<NativeTextSelection, NativeHostError>,
+        edit: impl FnOnce(
+            &mut DocumentCore,
+        ) -> Result<(NativeTextSelection, Option<u32>), NativeHostError>,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         self.check_mutation_capacity()?;
         self.check_snapshot_slots(2)?;
         let selection_before = self.selection.clone();
         let before = self.session.core.save_snapshot_native();
-        let result = edit(&mut self.session.core).and_then(|selection| {
+        let result = edit(&mut self.session.core).and_then(|(selection, page)| {
             Self::validate_selection(&self.session.core, &selection)?;
-            Ok(selection)
+            Ok((selection, page))
         });
-        let selection_after = match result {
-            Ok(selection) => selection,
+        let (selection_after, affected_page) = match result {
+            Ok(result) => result,
             Err(error) => return Err(self.rollback_and_discard(before, error)),
         };
-        if let Err(error) = self.session.did_mutate() {
+        if let Err(error) = self.session.did_mutate_with_affected_page(affected_page) {
             return Err(self.rollback_and_discard(before, error));
         }
         let after = self.session.core.save_snapshot_native();
@@ -415,6 +420,7 @@ impl NativeEditor {
                 .and_then(|_| {
                     if changed {
                         Self::apply_replacement(&mut self.session.core, &selection_before, text)
+                            .map(|_| ())
                     } else {
                         Ok(())
                     }
@@ -737,7 +743,7 @@ impl NativeEditor {
         core: &mut DocumentCore,
         selection: &NativeTextSelection,
         text: &str,
-    ) -> Result<(), NativeHostError> {
+    ) -> Result<Option<u32>, NativeHostError> {
         // Also covers IME previews and command edit ranges distinct from the
         // editor's current selection. This check precedes all core mutations.
         Self::check_editable_text_span(core, selection)?;
@@ -771,24 +777,25 @@ impl NativeEditor {
                     core.insert_text_in_cell_by_path(section, paragraph, &path, offset, text)?;
                 }
             }
-            return Ok(());
+            return Ok(None);
         }
         if start.paragraph == end.paragraph
             && end.scalar_offset - start.scalar_offset <= 8
             && text.chars().count() <= 8
             && !text.contains(['\r', '\n', '\t'])
         {
-            core.replace_body_text_local_native(
+            let result = core.replace_body_text_local(
                 start.section as usize,
                 start.paragraph as usize,
                 start.scalar_offset as usize,
                 (end.scalar_offset - start.scalar_offset) as usize,
                 text,
             )?;
-            // Expose a settled document to native geometry/save consumers. This
-            // session does not yet own Studio's deferred-pagination scheduler.
-            core.paginate_if_needed();
-            return Ok(());
+            // Page-local and already reflowed edits have settled geometry.
+            if result.document_pagination_pending {
+                core.paginate_if_needed();
+            }
+            return Ok(result.affected_page_index);
         }
         if start != end {
             core.delete_range_native(
@@ -808,7 +815,7 @@ impl NativeEditor {
                 text,
             )?;
         }
-        Ok(())
+        Ok(None)
     }
 
     fn rollback_and_discard(

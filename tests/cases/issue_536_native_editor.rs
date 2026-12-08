@@ -1,6 +1,7 @@
 //! Native editor state/undo contracts; these tests do not assert visual parity.
 #![cfg(not(target_arch = "wasm32"))]
 
+use rhwp::diagnostics::perf_counters;
 use rhwp::document_core::native_interaction::{
     NativeCellPathEntry, NativeTextPosition, NativeTextSelection,
 };
@@ -8,8 +9,10 @@ use rhwp::model::control::Control;
 use rhwp::model::table::Table;
 use rhwp::native_host::commands::{NativeEditCommand, NativeParagraphAlignment};
 use rhwp::native_host::editor::{NativeCompositionFocusLoss, NativeEditor};
+use rhwp::native_host::save::NativeSaveFormat;
 use rhwp::native_host::{NativeDocumentSession, NativeHostError};
 use rhwp::DocumentCore;
+use serde_json::Value;
 
 fn position(paragraph: u32, scalar_offset: u32) -> NativeTextPosition {
     NativeTextPosition {
@@ -27,6 +30,14 @@ fn selection(anchor: u32, focus: u32) -> NativeTextSelection {
     }
 }
 
+fn body_point(paragraph: u32, offset: u32) -> NativeTextSelection {
+    let point = position(paragraph, offset);
+    NativeTextSelection {
+        anchor: point.clone(),
+        focus: point,
+    }
+}
+
 fn core_with_text(text: &str) -> DocumentCore {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
@@ -34,6 +45,28 @@ fn core_with_text(text: &str) -> DocumentCore {
         core.insert_text_native(0, 0, 0, text).unwrap();
     }
     core
+}
+
+fn middle_body_core(middle: &str) -> DocumentCore {
+    let mut core = core_with_text("First page");
+    core.insert_page_break_native(0, 0, "First page".len())
+        .unwrap();
+    core.insert_text_native(0, 1, 0, "Middle page").unwrap();
+    core.split_paragraph_native(0, 1, "Middle page".len(), None)
+        .unwrap();
+    core.insert_text_native(0, 2, 0, middle).unwrap();
+    core.split_paragraph_native(0, 2, middle.chars().count(), None)
+        .unwrap();
+    core.insert_text_native(0, 3, 0, "Following line").unwrap();
+    core.insert_page_break_native(0, 3, "Following line".len())
+        .unwrap();
+    core.insert_text_native(0, 4, 0, "Last page").unwrap();
+    assert_eq!(core.page_count(), 3);
+    core
+}
+
+fn body_caret(core: &DocumentCore, paragraph: usize, offset: usize) -> Value {
+    serde_json::from_str(&core.get_cursor_rect_native(0, paragraph, offset).unwrap()).unwrap()
 }
 
 fn editor(text: &str) -> NativeEditor {
@@ -121,6 +154,304 @@ fn issue_536_native_editor_replaces_scalar_selection_and_restores_it() {
     assert_eq!(editor.selection(), &selection(3, 1));
     editor.redo(revision(&editor)).unwrap();
     assert_eq!(text(&editor), "가한글다");
+}
+
+#[test]
+fn middle_body_insert_keeps_unedited_page_trees_and_saves_the_edit() {
+    let mut local = middle_body_core("가나다");
+    let result: Value = serde_json::from_str(
+        &local
+            .replace_body_text_local_native(0, 2, 1, 0, "한")
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(result["affectedPageIndex"], 1);
+    assert_eq!(result["documentPaginationPending"], false);
+    assert_eq!(result["flowChanged"], false);
+
+    let initial_selection = body_point(2, 1);
+    let mut editor = NativeEditor::new(
+        NativeDocumentSession::from_core(middle_body_core("가나다")),
+        initial_selection.clone(),
+    )
+    .unwrap();
+    let core = editor.session().document();
+    let first = body_caret(core, 0, 2);
+    let middle = body_caret(core, 2, 1);
+    let tail = body_caret(core, 2, 3);
+    let last = body_caret(core, 4, 2);
+    assert_eq!(first["pageIndex"], 0);
+    assert_eq!(middle["pageIndex"], 1);
+    assert_eq!(last["pageIndex"], 2);
+
+    let edited = editor.replace_selection(0, "한").unwrap();
+    assert_eq!(edited.selection.focus, position(2, 2));
+    let core = editor.session().document();
+    assert_eq!(core.page_count(), 3);
+    perf_counters::reset_thread_page_tree_builds();
+    assert_eq!(body_caret(core, 0, 2), first);
+    assert_eq!(body_caret(core, 4, 2), last);
+    assert_eq!(
+        perf_counters::thread_page_tree_builds(),
+        0,
+        "the edit and queries must reuse both unaffected page trees"
+    );
+    let updated = body_caret(core, 2, 2);
+    assert_eq!(updated["pageIndex"], middle["pageIndex"]);
+    assert_eq!(updated["y"], middle["y"]);
+    assert!(updated["x"].as_f64().unwrap() > middle["x"].as_f64().unwrap());
+    assert!(body_caret(core, 2, 4)["x"].as_f64().unwrap() > tail["x"].as_f64().unwrap());
+    assert_eq!(core.document().sections[0].paragraphs[2].text, "가한나다");
+
+    let saved = editor.prepare_save(NativeSaveFormat::Hwpx).unwrap();
+    let reopened = DocumentCore::from_bytes(saved.bytes()).unwrap();
+    assert_eq!(reopened.page_count(), 3);
+    assert_eq!(
+        reopened.document().sections[0].paragraphs[2].text,
+        "가한나다"
+    );
+    let undone = editor.undo(edited.revision).unwrap();
+    assert_eq!(undone.selection, initial_selection);
+    let core = editor.session().document();
+    assert_eq!(core.document().sections[0].paragraphs[2].text, "가나다");
+    assert_eq!(body_caret(core, 2, 1), middle);
+    editor.redo(undone.revision).unwrap();
+    assert_eq!(body_caret(editor.session().document(), 2, 2), updated);
+}
+
+#[test]
+fn middle_body_insert_that_wraps_matches_eager_layout() {
+    // Measure a full line using the active fonts. Use only BMP Korean letters
+    // so this stored line start is also the number of characters that fit.
+    let probe = middle_body_core(&"가".repeat(120));
+    let width = probe.document().sections[0].paragraphs[2].line_segs[1].text_start as usize;
+    let text = "가".repeat(width);
+    let mut local = middle_body_core(&text);
+    let mut eager = middle_body_core(&text);
+    let offset = width / 2;
+    assert_eq!(
+        local.document().sections[0].paragraphs[2].line_segs.len(),
+        1
+    );
+    let following_before = body_caret(&local, 3, 0);
+    body_caret(&local, 2, offset);
+
+    let result: Value = serde_json::from_str(
+        &local
+            .replace_body_text_local_native(0, 2, offset, 0, "가")
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(result["flowChanged"], true);
+    assert!(result.get("affectedPageIndex").is_none());
+    local.repaginate_if_needed();
+    eager.insert_text_native(0, 2, offset, "가").unwrap();
+
+    assert_eq!(local.page_count(), eager.page_count());
+    assert_eq!(
+        local.document().sections[0].paragraphs[2].line_segs.len(),
+        2
+    );
+    let following = body_caret(&local, 3, 0);
+    assert!(following["y"].as_f64().unwrap() > following_before["y"].as_f64().unwrap());
+    assert_eq!(following, body_caret(&eager, 3, 0));
+    assert_eq!(
+        local.dump_page_items_json(None),
+        eager.dump_page_items_json(None)
+    );
+    for page in 0..local.page_count() {
+        assert_eq!(
+            local.get_page_text_layout_native(page).unwrap(),
+            eager.get_page_text_layout_native(page).unwrap()
+        );
+    }
+}
+
+#[test]
+fn distinct_page_inserts_keep_prior_edits_and_the_other_warm_trees() {
+    let mut core = middle_body_core("가나다");
+    core.split_paragraph_native(0, 4, "Last page".len(), None)
+        .unwrap();
+    core.insert_text_native(0, 5, 0, "라마바").unwrap();
+    let mut editor =
+        NativeEditor::new(NativeDocumentSession::from_core(core), body_point(2, 1)).unwrap();
+    let core = editor.session().document();
+    let first = body_caret(core, 0, 2);
+    let last = body_caret(core, 5, 3);
+    let first_edit = editor.replace_selection(0, "한").unwrap();
+    let middle = body_caret(editor.session().document(), 2, 4);
+    editor
+        .set_selection(first_edit.revision, body_point(5, 1))
+        .unwrap();
+    let second_edit = editor.replace_selection(first_edit.revision, "글").unwrap();
+    assert_eq!(second_edit.selection, body_point(5, 2));
+    let core = editor.session().document();
+    perf_counters::reset_thread_page_tree_builds();
+    assert_eq!(body_caret(core, 0, 2), first);
+    assert_eq!(body_caret(core, 2, 4), middle);
+    assert_eq!(perf_counters::thread_page_tree_builds(), 0);
+    assert!(body_caret(core, 5, 4)["x"].as_f64().unwrap() > last["x"].as_f64().unwrap());
+    assert_eq!(core.document().sections[0].paragraphs[2].text, "가한나다");
+    assert_eq!(core.document().sections[0].paragraphs[5].text, "라글마바");
+}
+
+#[test]
+fn middle_korean_preedit_updates_caret_and_commits_as_one_edit() {
+    let initial = body_point(2, 1);
+    let mut editor = NativeEditor::new(
+        NativeDocumentSession::from_core(middle_body_core("가나다")),
+        initial.clone(),
+    )
+    .unwrap();
+    let before = body_caret(editor.session().document(), 2, 1);
+    let id = editor.begin_composition(0).unwrap().composition_id.unwrap();
+    for preedit in ["ㅎ", "하", "한"] {
+        let preview = editor
+            .update_composition(revision(&editor), id, preedit)
+            .unwrap();
+        assert!(preview.document_changed);
+        assert!(!preview.history_changed);
+        assert_eq!(preview.selection, body_point(2, 2));
+        let core = editor.session().document();
+        assert_eq!(core.page_count(), 3);
+        assert_eq!(
+            core.document().sections[0].paragraphs[2].text,
+            format!("가{preedit}나다")
+        );
+        let current = body_caret(core, 2, 2);
+        assert_eq!(current["pageIndex"], before["pageIndex"]);
+        assert_eq!(current["y"], before["y"]);
+    }
+    assert!(!editor.can_undo());
+    assert!(editor.prepare_save(NativeSaveFormat::Hwpx).is_err());
+    let preview_revision = revision(&editor);
+    let committed = editor.commit_composition(preview_revision, id).unwrap();
+    assert_eq!(committed.revision, preview_revision);
+    assert!(!committed.document_changed && committed.history_changed);
+    let mut eager = middle_body_core("가나다");
+    eager.insert_text_native(0, 2, 1, "한").unwrap();
+    assert_eq!(
+        body_caret(editor.session().document(), 2, 2),
+        body_caret(&eager, 2, 2)
+    );
+    let undo = editor.undo(committed.revision).unwrap();
+    assert_eq!(undo.selection, initial);
+    assert!(!editor.can_undo());
+    assert_eq!(body_caret(editor.session().document(), 2, 1), before);
+}
+
+#[test]
+fn cancelling_middle_korean_preedit_restores_selection_and_layout() {
+    let mut core = middle_body_core("가나다");
+    core.apply_char_format_native(0, 2, 1, 2, r#"{"bold":true}"#)
+        .unwrap();
+    let initial = NativeTextSelection {
+        anchor: position(2, 2),
+        focus: position(2, 1),
+    };
+    let before = core.get_page_text_layout_native(1).unwrap();
+    let middle = body_caret(&core, 2, 1);
+    let mut editor =
+        NativeEditor::new(NativeDocumentSession::from_core(core), initial.clone()).unwrap();
+    let id = editor.begin_composition(0).unwrap().composition_id.unwrap();
+    let preview = editor.update_composition(0, id, "ㅎ").unwrap();
+    let core = editor.session().document();
+    assert_eq!(core.document().sections[0].paragraphs[2].text, "가ㅎ다");
+    assert_ne!(core.get_page_text_layout_native(1).unwrap(), before);
+    let cancelled = editor.cancel_composition(preview.revision, id).unwrap();
+    assert_eq!(cancelled.selection, initial);
+    assert!(!cancelled.history_changed);
+    assert!(!editor.can_undo());
+    let core = editor.session().document();
+    assert_eq!(core.get_page_text_layout_native(1).unwrap(), before);
+    assert_eq!(body_caret(core, 2, 1), middle);
+}
+
+#[test]
+fn middle_cell_insert_wraps_like_eager_edit_and_preserves_surrounding_content() {
+    let table_core = || {
+        let mut core = middle_body_core("가나다");
+        core.split_paragraph_native(0, 2, 3, None).unwrap();
+        let table: Value =
+            serde_json::from_str(&core.create_table_native(0, 3, 0, 1, 2).unwrap()).unwrap();
+        let paragraph = table["paraIdx"].as_u64().unwrap() as usize;
+        let control = table["controlIdx"].as_u64().unwrap() as usize;
+        core.insert_text_in_cell_native(0, paragraph, control, 0, 0, 0, "가나다")
+            .unwrap();
+        core.insert_text_in_cell_native(0, paragraph, control, 1, 0, 0, "이웃 칸")
+            .unwrap();
+        (core, paragraph, control)
+    };
+    let (core, paragraph, control) = table_core();
+    let mut point = position(paragraph as u32, 1);
+    point.cell_path.push(NativeCellPathEntry {
+        control: control as u32,
+        cell: 0,
+        paragraph: 0,
+    });
+    let mut editor = NativeEditor::new(
+        NativeDocumentSession::from_core(core),
+        NativeTextSelection {
+            anchor: point.clone(),
+            focus: point.clone(),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        table_at(&editor, &point).cells[0].paragraphs[0]
+            .line_segs
+            .len(),
+        1
+    );
+    let insertion = "한글".repeat(45);
+    let applied = editor.replace_selection(0, &insertion).unwrap();
+    assert_eq!(applied.selection.focus.cell_path, point.cell_path);
+    assert_eq!(applied.selection.focus.scalar_offset, 91);
+    let table = table_at(&editor, &point);
+    assert!(table.cells[0].paragraphs[0].line_segs.len() > 1);
+    assert_eq!(table.cells[1].paragraphs[0].text, "이웃 칸");
+    let edited = editor.session().document();
+    assert_eq!(edited.document().sections[0].paragraphs[2].text, "가나다");
+
+    let (mut eager, _, _) = table_core();
+    eager
+        .insert_text_in_cell_native(0, paragraph, control, 0, 0, 1, &insertion)
+        .unwrap();
+    assert_eq!(edited.page_count(), eager.page_count());
+    for page in 0..edited.page_count() {
+        assert_eq!(
+            edited.get_page_text_layout_native(page).unwrap(),
+            eager.get_page_text_layout_native(page).unwrap(),
+        );
+    }
+}
+
+#[test]
+fn cross_paragraph_replacement_between_page_breaks_matches_eager_layout() {
+    let mut editor = NativeEditor::new(
+        NativeDocumentSession::from_core(middle_body_core("가나다")),
+        NativeTextSelection {
+            anchor: position(2, 1),
+            focus: position(3, 3),
+        },
+    )
+    .unwrap();
+    let changed = editor.replace_selection(0, "한글").unwrap();
+    assert_eq!(changed.selection, body_point(2, 3));
+    let core = editor.session().document();
+    assert_eq!(core.page_count(), 3);
+    assert_eq!(
+        core.document().sections[0].paragraphs[2].text,
+        "가한글lowing line",
+    );
+    let mut eager = middle_body_core("가나다");
+    eager.delete_range_native(0, 2, 1, 3, 3, None).unwrap();
+    eager.insert_text_native(0, 2, 1, "한글").unwrap();
+    assert_eq!(body_caret(core, 2, 3), body_caret(&eager, 2, 3));
+    assert_eq!(
+        core.dump_page_items_json(None),
+        eager.dump_page_items_json(None)
+    );
 }
 
 #[test]

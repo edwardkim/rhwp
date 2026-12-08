@@ -27,6 +27,36 @@ test('완료된 flow boundary result는 pending 없이 허용된다', () => {
   });
 });
 
+test('settled single-page body edits can identify the affected page', () => {
+  const settled = { ok: true, charOffset: 4, documentPaginationPending: false, flowChanged: false };
+  assert.deepEqual(parseLocalBodyTextReplaceResult(JSON.stringify({ ...settled, affectedPageIndex: 0 })), {
+    ...settled, affectedPageIndex: 0,
+  });
+  for (const affectedPageIndex of [-1, 0.5, '0']) {
+    assert.deepEqual(parseLocalBodyTextReplaceResult(JSON.stringify({ ...settled, affectedPageIndex })), settled);
+  }
+  for (const unsettled of [{ documentPaginationPending: true }, { flowChanged: true }]) {
+    assert.deepEqual(
+      parseLocalBodyTextReplaceResult(JSON.stringify({ ...settled, ...unsettled, affectedPageIndex: 0 })),
+      { ...settled, ...unsettled },
+    );
+  }
+});
+
+test('a cached legacy response containing only a focus rectangle cannot certify a settled page', () => {
+  const result = {
+    ok: true, charOffset: 4, documentPaginationPending: false, flowChanged: false,
+    focusedPagePatch: { pageIndex: 1, x: 0, y: 0, width: 10, height: 5 },
+  };
+  assert.deepEqual(parseLocalBodyTextReplaceResult(JSON.stringify(result)), result);
+});
+
+test('a page hint does not override a contradictory body pagination state', () => {
+  assert.throws(() => parseLocalBodyTextReplaceResult(JSON.stringify({
+    ok: true, charOffset: 4, documentPaginationPending: true, flowChanged: true, affectedPageIndex: 0,
+  })), /local body text replace/);
+});
+
 test('모순되거나 불완전한 local result는 거부한다', () => {
   assert.throws(() => parseLocalBodyTextReplaceResult(
     '{"ok":true,"charOffset":4,"documentPaginationPending":true,"flowChanged":true}',

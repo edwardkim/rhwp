@@ -4937,6 +4937,24 @@ impl DocumentCore {
     /// 단일 문단만 재조판한다.
     pub(crate) fn recompose_paragraph(&mut self, section_idx: usize, para_idx: usize) {
         self.invalidate_page_tree_cache();
+        self.compose_edited_paragraph(section_idx, para_idx);
+        self.mark_section_dirty(section_idx);
+        self.mark_paragraph_dirty(section_idx, para_idx);
+    }
+
+    pub(crate) fn recompose_body_paragraph_on_page(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        page: u32,
+    ) {
+        self.compose_edited_paragraph(section_idx, para_idx);
+        self.refresh_render_normalized_body_paragraph_after_edit(section_idx, para_idx);
+        self.mark_paragraph_dirty(section_idx, para_idx);
+        self.invalidate_page_tree_cache_page(page);
+    }
+
+    fn compose_edited_paragraph(&mut self, section_idx: usize, para_idx: usize) {
         let _tabs = self.styles.section_tab_scope(
             self.document.sections[section_idx]
                 .section_def
@@ -4946,8 +4964,6 @@ impl DocumentCore {
         let para = &self.document.sections[section_idx].paragraphs[para_idx];
         self.composed[section_idx][para_idx] =
             compose_paragraph_with_horizontal_shaping(para, &self.styles);
-        self.mark_section_dirty(section_idx);
-        self.mark_paragraph_dirty(section_idx, para_idx);
     }
 
     /// composed 벡터에 새 문단 항목을 삽입한다 (문단 분할/붙여넣기 후).
@@ -7065,8 +7081,8 @@ impl DocumentCore {
         let profile = self.effective_layout_profile();
         let source_composed = if profile.hwpx_stored_layout()
             && !profile.legacy_hwp3_stored_geometry()
-            && section_has_unplaced_stored_rows(&self.document.sections[section_idx].paragraphs)
             && has_widthless_stored_rows(&source_para)
+            && section_has_unplaced_stored_rows(&self.document.sections[section_idx].paragraphs)
         {
             discard_widthless_rows_for_render(&mut source_para);
             crate::renderer::composer::compose_paragraph_in_context(&source_para, &self.styles)

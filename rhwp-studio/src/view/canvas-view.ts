@@ -1,5 +1,6 @@
 import { WasmBridge } from '@/core/wasm-bridge';
 import { CanvasMetricRecovery } from '@/core/canvas-metric-recovery';
+import { mergeFocusedPagePatches } from '@/core/local-text-replace-result';
 import { EventBus } from '@/core/event-bus';
 import type { PageInfo } from '@/core/types';
 import { VirtualScroll } from './virtual-scroll';
@@ -141,6 +142,8 @@ export class CanvasView {
   private previousEffectiveDpr = new Map<number, number>();
   private renderSurfaceEnvironmentKey: string | null = null;
   private unsubscribers: (() => void)[] = [];
+  private pendingPageMutationRefreshes: unknown[] = [];
+  private fullMutationRefreshPending = false;
   private pendingTextEditRefreshes = new Map<number, PageRenderContext>();
   private textEditRefreshRafId: number | null = null;
   private textEditStaticLayerVerifyTimers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -426,12 +429,8 @@ export class CanvasView {
   }
 
   private async refreshPagesForMutation(): Promise<void> {
-    const selected = await this.selectMutationRevision();
-    if (this.disposed || !selected || !this.rendererSession.isCurrent(selected.selection)) return;
-    this.refreshPages();
-    // InputHandler의 mutation 직후 caret 갱신보다 VirtualScroll 재계산이 늦다.
-    // 새 page offset을 소비할 수 있는 완료 경계를 별도 이벤트로 알린다.
-    this.eventBus.emit('document-layout-refreshed', { source: 'mutation' });
+    this.fullMutationRefreshPending = true;
+    await this.refreshPendingMutations();
   }
 
   /** document-agent RPC 응답 전에 현재 visible page가 실제 canvas로 그려졌는지 확인한다. */
@@ -457,17 +456,30 @@ export class CanvasView {
   }
 
   private async refreshInvalidatedPageForMutation(payload: unknown): Promise<void> {
+    this.pendingPageMutationRefreshes.push(payload);
     // A superseded render may still owe font discovery for a different page.
     const editedPage = !this.rendererSelectionPending && typeof payload === 'object'
       && payload !== null && 'reason' in payload && payload.reason === 'text-edit'
       ? this.pageIndexFromPayload(payload) : null;
+    await this.refreshPendingMutations(editedPage);
+  }
+
+  private async refreshPendingMutations(editedPage: number | null = null): Promise<void> {
     const selected = await this.selectMutationRevision(editedPage);
-    if (!selected || !this.rendererSession.isCurrent(selected.selection)) return;
-    if (selected.backendChanged) {
+    if (this.disposed || !selected || !this.rendererSession.isCurrent(selected.selection)) return;
+    // Renderer selection can supersede an earlier request before its pages are painted.
+    const pages = this.pendingPageMutationRefreshes;
+    const full = this.fullMutationRefreshPending;
+    this.pendingPageMutationRefreshes = [];
+    this.fullMutationRefreshPending = false;
+    if (full || selected.backendChanged) {
       this.refreshPages();
+      // Caret and selection overlays can now use the recalculated page offsets.
+      this.eventBus.emit('document-layout-refreshed', { source: 'mutation' });
       return;
     }
-    this.refreshInvalidatedPage(payload);
+    for (const payload of pages) this.refreshInvalidatedPage(payload);
+    this.scheduleTextEditRefreshFrame();
   }
 
   private async selectMutationRevision(editedPage: number | null = null): Promise<{
@@ -2070,6 +2082,8 @@ export class CanvasView {
 
   /** 편집 후 보이는 페이지를 재렌더링한다 */
   refreshPages(): void {
+    this.pendingPageMutationRefreshes = [];
+    this.fullMutationRefreshPending = false;
     this.viewportManager.cancelPendingZoomRaster();
     this.zoomRefreshRequired = false;
     if (this.pages.length === 0) return;
@@ -2180,11 +2194,22 @@ export class CanvasView {
 
   private scheduleTextEditPageRefresh(pageIndex: number, renderContext: PageRenderContext): void {
     this.cancelTextEditStaticLayerVerification(pageIndex);
+    const previous = this.pendingTextEditRefreshes.get(pageIndex);
+    if (previous) {
+      renderContext = {
+        ...renderContext,
+        focusedPagePatch: mergeFocusedPagePatches(previous.focusedPagePatch, renderContext.focusedPagePatch),
+      };
+    }
     this.pendingTextEditRefreshes.set(pageIndex, renderContext);
-    if (this.textEditRefreshRafId !== null) return;
+    this.scheduleTextEditRefreshFrame();
+  }
 
+  private scheduleTextEditRefreshFrame(): void {
+    if (this.textEditRefreshRafId !== null || this.rendererSelectionPending || this.pendingTextEditRefreshes.size === 0) return;
     this.textEditRefreshRafId = requestAnimationFrame(() => {
       this.textEditRefreshRafId = null;
+      if (this.rendererSelectionPending) return;
       const pending = Array.from(this.pendingTextEditRefreshes.entries());
       this.pendingTextEditRefreshes.clear();
       for (const [pendingPageIndex, pendingContext] of pending) {
@@ -2261,6 +2286,8 @@ export class CanvasView {
     this.notifyInitialSelection = null;
     this.viewportManager.cancelPendingZoomRaster();
     this.zoomRefreshRequired = false;
+    this.pendingPageMutationRefreshes = [];
+    this.fullMutationRefreshPending = false;
     const hadActivePage = this.activePageSnapshot !== null;
     const hadFocusedPage = this.editingPageIndex !== null;
     this.cancelPendingTextEditRefresh();
