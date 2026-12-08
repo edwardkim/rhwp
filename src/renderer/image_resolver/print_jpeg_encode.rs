@@ -31,6 +31,12 @@ struct PrintJpegPlan<'a> {
     source_window: Option<[u32; 4]>,
 }
 
+fn is_rgb_bmp(data: &[u8], bits_per_pixel: u16) -> bool {
+    data.get(14..18) == Some(&40_u32.to_le_bytes())
+        && data.get(28..30) == Some(&bits_per_pixel.to_le_bytes())
+        && data.get(30..34) == Some(&0_u32.to_le_bytes())
+}
+
 fn print_jpeg_plan<'a>(
     image: &'a ImageNode,
     bbox: BoundingBox,
@@ -70,9 +76,8 @@ fn print_jpeg_plan<'a>(
     let header = crate::renderer::image_header::canvaskit_encoded_image_header(data)
         .filter(|header| header.is_within_decode_limits())?;
     let (width, height) = (header.width, header.height);
-    let info_dib = mime == "image/bmp" && data.get(14..18) == Some(&40_u32.to_le_bytes());
-    let dib32 = info_dib && data.get(28..34) == Some(&[32, 0, 0, 0, 0, 0]);
-    let dib24 = info_dib && data.get(28..34) == Some(&[24, 0, 0, 0, 0, 0]);
+    let dib32 = mime == "image/bmp" && is_rgb_bmp(data, 32);
+    let dib24 = mime == "image/bmp" && is_rgb_bmp(data, 24);
     let retain_rgb = print_bmp_full_color && (dib24 || dib32);
     let source_window = if let Some(crop) = image.crop {
         let source = crate::renderer::svg::compute_image_crop_src(
@@ -178,6 +183,59 @@ pub(crate) fn print_jpeg_payload(
     })
 }
 
+/// 한컴 2020 Print는 아래쪽만 자른 24비트 BMP의 끝에 원본 표본 여유를 둔다.
+/// JPEG의 그리기 높이는 전송 창에 맞추고 원래 그림의 클립은 그대로 유지한다.
+pub(crate) fn print_bottom_cropped_bmp(
+    image: &ImageNode,
+    bbox: BoundingBox,
+    dpi: f64,
+    frame: PrintRasterFrame,
+) -> Option<(BoundingBox, ResolvedImagePayload)> {
+    let (left, top, right, bottom) = image.crop?;
+    let (reference_width, reference_height) = image.original_size_hu?;
+    if image.hancom2024_print_bitmap
+        || image.fill_mode.is_some()
+        || image.source_rect.is_some()
+        || image.transform.skew.is_some()
+        || image.transform.image_frame_ratio.is_some()
+        || image.pre_rotation_ratio.is_some()
+        || left != 0
+        || top != 0
+        || i64::from(right) != i64::from(reference_width)
+        || bottom <= 0
+        || i64::from(bottom) >= i64::from(reference_height)
+    {
+        return None;
+    }
+    let data = image.data.as_deref()?;
+    if detect_image_mime_type(data) != "image/bmp" || !is_rgb_bmp(data, 24) {
+        return None;
+    }
+    let plan = print_jpeg_plan(image, bbox, dpi, None, true)?;
+    let visible_rows = f64::from(bottom) * f64::from(plan.height) / f64::from(reference_height);
+    let rows = ((visible_rows.round() as u32) + 3).min(plan.height);
+    let height_ratio = f64::from(rows) / visible_rows;
+    let mut data = encode_print_jpeg_window(
+        plan.data,
+        plan.quality,
+        plan.transfer,
+        Some([0, 0, plan.width, rows]),
+    )?;
+    frame
+        .with_draw_height_ratio(height_ratio)?
+        .attach(&mut data);
+    let draw = BoundingBox::new(bbox.x, bbox.y, bbox.width, bbox.height * height_ratio);
+    Some((
+        draw,
+        ResolvedImagePayload {
+            data,
+            mime: "image/jpeg",
+            kind: ResolvedImageKind::OutputDeviceWindow,
+            suppress_effects: false,
+        },
+    ))
+}
+
 /// 원본 RGB를 유지하는 한컴 Print는 큰 PNG와 24비트 BMP를 JPEG 띠로 전송한다.
 pub(crate) fn print_jpeg_bands(
     image: &ImageNode,
@@ -189,12 +247,7 @@ pub(crate) fn print_jpeg_bands(
     let source = image.data.as_deref()?;
     let format = match detect_image_mime_type(source) {
         "image/png" => image::ImageFormat::Png,
-        "image/bmp"
-            if source.get(14..18) == Some(&40_u32.to_le_bytes())
-                && source.get(28..34) == Some(&[24, 0, 0, 0, 0, 0]) =>
-        {
-            image::ImageFormat::Bmp
-        }
+        "image/bmp" if is_rgb_bmp(source, 24) => image::ImageFormat::Bmp,
         _ => return None,
     };
     if image.hancom2024_print_bitmap
