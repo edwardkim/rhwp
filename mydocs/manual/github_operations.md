@@ -539,7 +539,7 @@ mutation이므로 메인테이너 승인 뒤에만 실행한다. inventory에 �
 | Native host package | `gh workflow run ci.yml --ref devel -f release_grade=false -f native_host_package=true` | direct, 같은 commit의 reusable 호출, 3개 플랫폼 package job·artifact success 필수 |
 | Oracle advisory | `gh workflow run oracle-public-advisory.yml --ref devel` | verdict artifact 필수 |
 | Proptest roundtrip | `gh workflow run proptest-roundtrip.yml --ref devel` | direct |
-| Release Binary | `gh workflow run release-binary.yml --ref devel -f tag=test` | verify-only, Release·외부 publish skipped, 5-platform·package artifact 필수 |
+| Release Binary | `gh workflow run release-binary.yml --ref devel -f tag=test` | verify-only, Release·외부 publish skipped, 6개 플랫폼·package artifact 필수 |
 | Publish All Packages | `gh workflow run npm-publish.yml --ref devel -f publish=false -f publish_extensions=true` | verify-only, 네 외부 채널 skipped, `completed` verdict artifact 필수 |
 | Render Diff | `gh workflow run render-diff.yml --ref devel` | direct, artifact 필수 |
 | Full Renderer Sweep | `gh workflow run full-renderer-sweep.yml --ref devel -f corpus=representative` | direct, 실제 sweep와 artifact 필수 |

@@ -85,6 +85,7 @@
         "Build x86_64-apple-darwin",
         "Build aarch64-apple-darwin",
         "Build x86_64-pc-windows-msvc",
+        "Build aarch64-pc-windows-msvc",
         "Publish packages after binary release / Validate release source",
         "Publish packages after binary release / Build WASM",
         "Publish packages after binary release / Build VSIX once",
@@ -103,6 +104,7 @@
         "rhwp-test-macos-x86_64.tar.gz",
         "rhwp-test-macos-aarch64.tar.gz",
         "rhwp-test-windows-x86_64.zip",
+        "rhwp-test-windows-aarch64.zip",
         "wasm-pkg",
         "vscode-vsix",
         "release-publish-evidence"

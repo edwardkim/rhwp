@@ -140,13 +140,13 @@ class ReleaseChannelPolicyWorkflowTests(unittest.TestCase):
         smoke = workflow.split("      - name: Verify packaged PNG export\n", 1)[1].split(
             "\n      - name:", 1
         )[0]
-        self.assertNotIn("if:", smoke, "PNG export must be verified on all five targets")
+        self.assertNotIn("if:", smoke, "PNG export must be verified on all release targets")
         self.assertIn("scripts/verify_release_binary.py", smoke)
         self.assertIn('--archive "${ARCHIVE_NAME}"', smoke)
         self.assertIn("--sample samples/issue2527_empty_linesegs.hwpx", smoke)
         self.assertLess(workflow.index("Verify packaged PNG export"), workflow.index("Upload artifact"))
 
-    def test_release_binary_matrix_includes_linux_aarch64(self):
+    def test_release_binary_matrix_includes_native_linux_and_windows_aarch64(self):
         entries = release_binary_matrix()
         expected_targets = {
             "x86_64-unknown-linux-gnu",
@@ -154,11 +154,12 @@ class ReleaseChannelPolicyWorkflowTests(unittest.TestCase):
             "x86_64-apple-darwin",
             "aarch64-apple-darwin",
             "x86_64-pc-windows-msvc",
+            "aarch64-pc-windows-msvc",
         }
         self.assertEqual(
             set(entries),
             expected_targets,
-            "공식 CLI release matrix는 기존 네 target과 Linux AArch64를 포함해야 한다",
+            "공식 CLI 릴리스 매트릭스는 Linux, macOS, Windows의 x86_64와 AArch64를 포함해야 한다",
         )
 
         linux_arm = entries["aarch64-unknown-linux-gnu"]
@@ -166,6 +167,12 @@ class ReleaseChannelPolicyWorkflowTests(unittest.TestCase):
         self.assertEqual(linux_arm.get("archive"), "tar.gz")
         self.assertEqual(linux_arm.get("archive_suffix"), "linux-aarch64")
         self.assertEqual(linux_arm.get("binary_name"), "rhwp")
+
+        windows_arm = entries["aarch64-pc-windows-msvc"]
+        self.assertEqual(windows_arm.get("runner"), "windows-11-arm")
+        self.assertEqual(windows_arm.get("archive"), "zip")
+        self.assertEqual(windows_arm.get("archive_suffix"), "windows-aarch64")
+        self.assertEqual(windows_arm.get("binary_name"), "rhwp.exe")
 
         suffixes = [entry.get("archive_suffix") for entry in entries.values()]
         self.assertNotIn(None, suffixes, "archive suffix가 없는 release target이 있다")

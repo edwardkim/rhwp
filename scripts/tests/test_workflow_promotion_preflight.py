@@ -934,14 +934,21 @@ class WorkflowPromotionExecutionPolicyTests(unittest.TestCase):
         release = self.policy["workflows"][".github/workflows/release-binary.yml"]
         caller_name = "Publish packages after binary release"
         self.assertEqual(
-            release["requiredJobs"][5:],
+            release["requiredJobs"],
             [
+                "Build x86_64-unknown-linux-gnu",
+                "Build aarch64-unknown-linux-gnu",
+                "Build x86_64-apple-darwin",
+                "Build aarch64-apple-darwin",
+                "Build x86_64-pc-windows-msvc",
+                "Build aarch64-pc-windows-msvc",
                 f"{caller_name} / Validate release source",
                 f"{caller_name} / Build WASM",
                 f"{caller_name} / Build VSIX once",
                 f"{caller_name} / Publish channel aggregate",
             ],
         )
+        self.assertIn("rhwp-test-windows-aarch64.zip", release["requiredArtifacts"])
         self.assertEqual(
             release["requiredSkippedJobs"][1:],
             [
