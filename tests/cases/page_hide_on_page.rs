@@ -254,3 +254,40 @@ fn page_hide_on_page_keeps_typing_in_the_active_field() {
         assert_eq!(field["value"], "ABC", "앞 감추기 {before}, 감추기 {hide}");
     }
 }
+
+#[test]
+fn page_number_hide_in_a_grouped_text_box_belongs_to_the_shape_page() {
+    let input = include_bytes!("../fixtures/group-text-page-hide/group-text-page-hide.hwpx");
+    let mut doc = HwpDocument::from_bytes(input).unwrap();
+    assert_eq!(doc.page_count(), 4);
+
+    fn printed_number(doc: &HwpDocument, page: u32) -> bool {
+        use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+        fn has_number(node: &RenderNode, mark: &str) -> bool {
+            matches!(&node.node_type, RenderNodeType::TextRun(run)
+                if run.display_or_text().split_whitespace().collect::<String>() == mark)
+                || node.children.iter().any(|child| has_number(child, mark))
+        }
+        let tree = doc.build_page_render_tree(page).unwrap();
+        has_number(&tree.root, &format!("-{}-", page + 1))
+    }
+    for page in 0..4 {
+        assert_eq!(printed_number(&doc, page), page != 1, "쪽 {}", page + 1);
+    }
+
+    let on_shape = hides(&doc, 1);
+    let marks = on_shape["hides"].as_array().unwrap();
+    assert_eq!(marks.len(), 1);
+    assert_eq!(marks[0]["hidePageNum"], true);
+    assert_eq!(marks[0]["cellPath"].as_array().unwrap().len(), 1);
+    assert!(hides(&doc, 2)["hides"].as_array().unwrap().is_empty());
+
+    let owner = marks[0]["para"].as_u64().unwrap() as usize;
+    doc.set_page_hide_on_page_native(1, owner, &[], 0, PageHide::default())
+        .unwrap();
+    assert!(hides(&doc, 1)["hides"].as_array().unwrap().is_empty());
+    assert!(printed_number(&doc, 1));
+    let saved = HwpDocument::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    assert!(hides(&saved, 1)["hides"].as_array().unwrap().is_empty());
+    assert!(printed_number(&saved, 2));
+}
