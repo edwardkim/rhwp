@@ -8,6 +8,7 @@ import { t } from '@/i18n/index.ts';
 import { showConfirm } from '@/ui/confirm-dialog';
 import type { AiContext } from '../ai-context.ts';
 import type { AgentRunResult } from '../agent/agent-loop.ts';
+import type { LayoutReviewReport } from '../agent/layout-review.ts';
 import type { ChatController, ProposalOutcome, ProposalPresenter } from '../agent/chat-controller.ts';
 import type { PickedFile, WriteProposal } from '../tools/write-tools.ts';
 import { modelsOf } from '../provider/models.ts';
@@ -138,6 +139,30 @@ class AssistantView {
   toolEnd(call: AiToolCall, isError: boolean): void {
     const chip = this.chips.get(call.id);
     if (chip) chip.dataset.state = isError ? 'error' : 'done';
+  }
+
+  layoutReviewStart(): void {
+    const status = el('div', 'ai-msg-pending ai-layout-review-pending', t('ai.layoutReview.running'));
+    status.setAttribute('role', 'status');
+    this.root.append(status);
+  }
+
+  layoutReview(report: LayoutReviewReport): void {
+    const section = el('div', 'ai-msg-note ai-layout-review');
+    for (const warning of report.warnings) {
+      section.append(el('div', '', t(`ai.layoutReview.warning.${warning.kind}`, { p: warning.page })));
+    }
+    if (report.visual?.status === 'reviewed') {
+      const { pages, issues } = report.visual;
+      const heading = issues.length ? 'ai.layoutReview.findings' : 'ai.layoutReview.clean';
+      section.append(el('div', '', t(heading, { p: pages.join(', ') })));
+      for (const issue of issues) {
+        section.append(el('div', '', t('ai.layoutReview.detail', { p: issue.page, v: issue.detail })));
+      }
+    } else if (report.visual?.status === 'unavailable') {
+      section.append(el('div', '', t('ai.layoutReview.unavailable')));
+    }
+    this.root.append(section);
   }
 
   /** 변경 제안 카드. 사용자가 고르면(또는 자동 적용이면) `decision` 이 끝난다. */
@@ -480,7 +505,7 @@ export class AiPanel {
       t('ai.consent.title'),
       t('ai.consent.message', { provider: t(`ai.provider.${provider}`) }),
     );
-    if (agreed) this.ctx.updateSettings({ consent: { at: new Date().toISOString(), provider } });
+    if (agreed) this.ctx.updateSettings({ consent: { at: new Date().toISOString(), provider, pageImages: true } });
   }
 
   private setBusy(busy: boolean): void {
@@ -526,6 +551,7 @@ export class AiPanel {
         onText: (delta) => { answer.appendText(delta); this.scrollToEnd(); },
         onToolStart: (call) => { answer.toolStart(call); this.scrollToEnd(); },
         onToolEnd: (call, toolResult) => answer.toolEnd(call, toolResult.isError),
+        onLayoutReviewStart: () => { answer.layoutReviewStart(); this.scrollToEnd(); },
       });
     } catch (error) {
       failure = error;
@@ -547,6 +573,7 @@ export class AiPanel {
           : t('ai.error.unknown'),
       } as const)[result.status];
       answer.finish(note, result.status === 'error' || result.status === 'refusal' ? 'error' : 'info');
+      if (result.layoutReview) answer.layoutReview(result.layoutReview);
       // 원인 진단용. 실패 정보에는 키가 없다.
       if (result.error) console.error('[AI] 요청 실패', result.error.reason, result.error.status ?? '', result.error.detail ?? '');
     } else {

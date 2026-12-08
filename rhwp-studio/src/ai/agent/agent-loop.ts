@@ -17,6 +17,7 @@ import {
   type AiUsage,
 } from '../provider/types.ts';
 import type { ChatSession } from './chat-session.ts';
+import type { LayoutReviewReport } from './layout-review.ts';
 
 /**
  * 사용자 말 한 번에 허용하는 도구 라운드 수. 문서를 새로 만드는 작업은 변경 하나하나가 라운드라
@@ -42,6 +43,7 @@ export interface AgentRunResult {
   usage: AiUsage;
   toolRounds: number;
   error?: AiProviderError;
+  layoutReview?: LayoutReviewReport;
 }
 
 export interface AgentCallbacks {
@@ -50,6 +52,7 @@ export interface AgentCallbacks {
   onTurnStart?(round: number): void;
   onToolStart?(call: AiToolCall): void;
   onToolEnd?(call: AiToolCall, result: AiToolResult): void;
+  onLayoutReviewStart?(): void;
 }
 
 export interface AgentLoopOptions {
