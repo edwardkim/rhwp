@@ -1,7 +1,7 @@
 //! 원본 중첩 표의 줄 수용과 비끝 조각의 페이지 테두리.
 
 use super::{
-    row_physical_band::{CutHeight, RowCutCapacity},
+    row_physical_band::{ClosingLineBox, CutHeight, RowCutCapacity},
     LayoutEngine, NestedTableCut, ResolvedStyleSet, RowCutResult,
 };
 use crate::model::{
@@ -134,7 +134,7 @@ impl LayoutEngine {
             &cut.end_cut,
             styles,
             CutHeight::Occupied,
-            true,
+            ClosingLineBox::Page,
         );
         // 저장 경계는 정수 HWPUNIT의 틈까지 구분한다. 픽셀 환산과
         // 누적 덧셈에서 생긴 부동소수점 오차만 허용한다.
