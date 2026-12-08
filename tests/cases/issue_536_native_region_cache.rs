@@ -967,7 +967,7 @@ fn raster_body_point(page: u32) -> NativeTextSelection {
     }
 }
 
-fn raster_body_editor() -> NativeEditor {
+fn raster_body_editor(body: &str) -> NativeEditor {
     let mut core = DocumentCore::new_empty();
     core.create_blank_document_native().unwrap();
     for page in 0..3 {
@@ -977,8 +977,7 @@ fn raster_body_editor() -> NativeEditor {
         }
         core.insert_text_native(0, heading, 0, "Title").unwrap();
         core.split_paragraph_native(0, heading, 5, None).unwrap();
-        core.insert_text_native(0, heading + 1, 0, "가나다")
-            .unwrap();
+        core.insert_text_native(0, heading + 1, 0, body).unwrap();
     }
     assert_eq!(core.page_count(), 3);
     NativeEditor::new(NativeDocumentSession::from_core(core), raster_body_point(1)).unwrap()
@@ -1424,7 +1423,8 @@ fn edits_undo_and_redo_invalidate_region_snapshots_and_stamp_new_revision() {
 
 #[test]
 fn middle_body_insert_replays_only_the_edited_page_and_tiles() {
-    let mut editor = raster_body_editor();
+    // Exercise the raster change with glyphs covered by the Native CI font.
+    let mut editor = raster_body_editor("ABC");
     let session = editor.session();
     let caret: serde_json::Value =
         serde_json::from_str(&session.document().get_cursor_rect_native(0, 3, 0).unwrap()).unwrap();
@@ -1447,7 +1447,7 @@ fn middle_body_insert_replays_only_the_edited_page_and_tiles() {
     assert_eq!(warmed.entries, 3);
     assert_eq!(warmed.tile_entries, 3);
 
-    let edit = editor.replace_selection(0, "한").unwrap();
+    let edit = editor.replace_selection(0, "Z").unwrap();
     let session = editor.session();
     assert_eq!(session.region_cache_stats().entries, 2);
     assert_eq!(session.region_cache_stats().tile_entries, 2);
@@ -1474,7 +1474,7 @@ fn middle_body_insert_replays_only_the_edited_page_and_tiles() {
 
 #[test]
 fn region_snapshots_at_multiple_scales_survive_edits_on_other_pages() {
-    let mut editor = raster_body_editor();
+    let mut editor = raster_body_editor("가나다");
     let scales = [0.5, 0.625];
     let warm = scales.map(|scale| editor.session().render_region(0, request(), scale).unwrap());
     let first = editor.replace_selection(0, "한").unwrap();
