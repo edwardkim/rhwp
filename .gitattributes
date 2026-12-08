@@ -57,6 +57,8 @@ mydocs/pr/assets/issue_614/*/issue614_silhouette.tsv -text whitespace=blank-at-e
 mydocs/pr/assets/issue_614/*/wingdings_pua_symbols_silhouette.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # 원 PR #9708의 Windows 측정 TSV도 CRLF를 포함한 원래 바이트를 보존한다.
 mydocs/pr/assets/issue_9698/**/*_silhouette.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# #8481 mode4 최종보고서의 Windows 측정 TSV도 CRLF를 포함한 원래 바이트를 보존한다.
+mydocs/pr/assets/issue_8481/*/1051000-201000050_mode4_final_report_silhouette.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 
 # 이 파일은 재현용 unified diff 자체다. 내부 hunk의 공백 문맥은 패치 문법이므로
 # Git의 일반 source-whitespace 검사를 적용하지 않는다.
