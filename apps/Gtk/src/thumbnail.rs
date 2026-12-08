@@ -1,9 +1,8 @@
 use crate::native::{Page, Worker};
 use crate::viewport::{MAX_FRAME_DIMENSION, Rect, Viewport};
 use anyhow::{Context, Result, ensure};
-use gtk::gdk_pixbuf::{Colorspace, Pixbuf};
+use gtk::gio;
 use gtk::gio::prelude::FileExt;
-use gtk::{gio, glib};
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -51,25 +50,32 @@ pub fn page_png(worker: &Worker, page: Page, size: i32, stop: &AtomicBool) -> Re
         zoom: scale,
     };
     let mut frame = worker.render(page, view, stop)?;
-    // Native renders premultiplied RGBA. Composite over the document's white paper.
-    for row in frame.pixels.chunks_exact_mut(frame.stride) {
-        for pixel in row[..frame.width as usize * 4].chunks_exact_mut(4) {
+    // Skia rounds native page edges outwards, sometimes by one extra pixel.
+    let width = frame.width.min(size) as u32;
+    let height = frame.height.min(size) as u32;
+    let mut image = Vec::new();
+    let mut encoder = png::Encoder::new(&mut image, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header()?;
+    let mut stream = writer.stream_writer()?;
+    for row in frame
+        .pixels
+        .chunks_exact_mut(frame.stride)
+        .take(height as usize)
+    {
+        let row = &mut row[..width as usize * 4];
+        // Native renders premultiplied RGBA. Composite over white paper.
+        for pixel in row.chunks_exact_mut(4) {
             let white = 255 - pixel[3];
             for component in &mut pixel[..3] {
                 *component = component.saturating_add(white);
             }
             pixel[3] = 255;
         }
+        stream.write_all(row)?;
     }
-    // Skia rounds the native page edges outwards, sometimes by one extra pixel.
-    let image = Pixbuf::from_bytes(
-        &glib::Bytes::from_owned(frame.pixels),
-        Colorspace::Rgb,
-        true,
-        8,
-        frame.width.min(size),
-        frame.height.min(size),
-        frame.stride.try_into()?,
-    );
-    Ok(image.save_to_bufferv("png", &[])?)
+    stream.finish()?;
+    writer.finish()?;
+    Ok(image)
 }
