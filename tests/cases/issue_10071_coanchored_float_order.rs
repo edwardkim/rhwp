@@ -12,9 +12,9 @@
 //! 5쪽 host 글줄·빈 문단 13개 뒤 제2장 표(문단 18).
 //!
 //! 측정(2026-12-08, `scripts/visual_sweep.py --silhouette-only --dpi 96`,
-//! `silhouette_raw_match_percent`, 측정 head `fe66074e3d`): 전체 5쪽 Native 100.00·100.00·100.00·
+//! `silhouette_raw_match_percent`, rebase 뒤 수정 커밋 `46b786eaf3`): 전체 5쪽 Native 100.00·100.00·100.00·
 //! 100.00·100.00, fresh WASM 100.00·100.00·100.00·100.00·100.00 — 두 경로 전쪽 최저 100.00.
-//! devel `65f4039b15` Native 는 6쪽(1~5쪽 100.00·23.14·33.74·23.40·23.74).
+//! devel `65f4039b15` Native 는 6쪽(1~5쪽 100.00·23.14·33.74·23.40·23.74), `f84501f327` 도 6쪽.
 //! 증거: `mydocs/pr/assets/issue_10071/{native,wasm,base-native}/coanchored_float_order_silhouette.tsv`.
 
 use rhwp::document_core::DocumentCore;
