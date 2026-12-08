@@ -320,18 +320,37 @@ export class CanvasView {
     this.initialPaintRecoveries = recoveries;
     try {
       this.updateVisiblePages('initial');
-      // Mobile fit-zoom can already have acquired a visible Canvas and started its decode.
-      for (const page of this.currentVisiblePages) {
-        const canvas = this.canvasPool.getCanvas(page);
-        const job = canvas && this.canvasKitResourcePreparations.get(canvas);
-        if (job) await job.completion;
+      let recoveryIndex = 0;
+      while (current()) {
+        if (this.rendererSelectionPending) {
+          await new Promise<void>(resolve => { this.notifyInitialSelection = resolve; });
+          if (!current()) return;
+          this.notifyInitialSelection = null;
+          if (this.rendererSelectionPending) continue;
+          this.updateVisiblePages('initial');
+        }
+        // Font updates can cancel a decode and return its unpainted canvas to the current revision.
+        const waiting: Promise<unknown>[] = [];
+        for (const page of this.currentVisiblePages) {
+          const canvas = this.canvasPool.getCanvas(page);
+          if (!canvas) continue;
+          if (!canvas.dataset.rhwpRenderedZoom && !this.canvasKitResourcePreparations.has(canvas)) {
+            if (!this.renderCanvas(page, canvas)) this.canvasPool.release(page);
+          }
+          const job = this.canvasKitResourcePreparations.get(canvas);
+          if (job) waiting.push(job.completion);
+        }
+        waiting.push(...recoveries.slice(recoveryIndex));
+        recoveryIndex = recoveries.length;
+        if (waiting.length === 0) break;
+        await Promise.all(waiting);
       }
-      for (const recovery of recoveries) await recovery;
     } finally {
       if (this.initialPaintRecoveries === recoveries) this.initialPaintRecoveries = null;
     }
     if (!current()) return;
-    if (!this.currentVisiblePages.length || this.currentVisiblePages.some(page => !this.canvasPool.has(page))) {
+    if (!this.currentVisiblePages.length
+      || this.currentVisiblePages.some(page => !this.canvasPool.getCanvas(page)?.dataset.rhwpRenderedZoom)) {
       throw new Error('첫 화면의 페이지를 그리지 못했습니다.');
     }
     this.clearBlankPagePlaceholder();
