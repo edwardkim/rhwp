@@ -23,3 +23,19 @@
 이 PR의 단위 테스트는 Tauri UI의 응답 순번을 제어하고, Chromium 검사는 실제 뷰어와 CLI를 연결했다.
 
 [통합 검증 기록](../assets/integration_20261208_numbering_studio_desk/README.md)
+
+## Merge 후 contributor PR comment 계획
+
+Desk의 문서 전환과 쪽 탐색을 고쳐 주셔서 감사합니다.
+
+원 PR head `59a2f81fb200e7971e394c109c9350c6d4d29384`를 검토했습니다. 판정은 **승인**입니다.
+
+Chromium에서 Desk 뷰어와 실제 rhwp CLI SVG를 연결했습니다. 9쪽 문서 A를 다시 열면 9쪽이 복원됐고, A의 8쪽 응답이 늦게 도착해도 B의 2쪽이 그대로 유지됐습니다.
+
+[브라우저 상태 검증](https://github.com/edwardkim/rhwp/blob/b3c0511ba41f259a1f145fabdfae3ebc9f86bf96/mydocs/pr/assets/integration_20261208_numbering_studio_desk/10088/desk-browser.json)
+
+![Desk에서 문서 B의 2쪽 유지](https://raw.githubusercontent.com/edwardkim/rhwp/b3c0511ba41f259a1f145fabdfae3ebc9f86bf96/mydocs/pr/assets/integration_20261208_numbering_studio_desk/10088/page2-current-document.png)
+
+통합 후보의 GitHub CI와 로컬 전체 회귀 14,814건 및 Native Skia 4,251건이 통과했습니다. [통합 CI](https://github.com/edwardkim/rhwp/actions/runs/48073184503)
+
+통합 PR [#10091](https://github.com/edwardkim/rhwp/pull/10091)에서 검증 후 반영했습니다. [10088 검토 기록](https://github.com/edwardkim/rhwp/blob/b3c0511ba41f259a1f145fabdfae3ebc9f86bf96/mydocs/pr/archives/pr_10088_review.md)
