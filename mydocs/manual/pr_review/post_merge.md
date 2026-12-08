@@ -13,17 +13,22 @@ last_verified: 2026-11-04
 
 ## 7. 필수 실행 순서
 
-1. 원 코드 PR merge 완료와 merge SHA를 확인한다. 검증 CI는 병합 전 PR에서 완료한다.
-   병합 뒤에는 `Refresh nextest target duration data`의 성공 또는 증거 부족에 따른 갱신 보류를
-   확인한다. CI·CodeQL·Adapter·Proptest·Oracle 검증을 시작하거나 재실행하지 않는다.
+1. 원 코드 PR의 merge 완료와 merge SHA를 확인한다. 검증 CI는 병합 전 PR에서 완료한다.
+   병합 뒤 CI·CodeQL·Adapter·Proptest·Oracle 검증을 시작하거나 재실행하지 않는다.
    예상 밖 실행은 트리거 회귀로 조사한다. [실행 경계](../github_operations.md#병합-후-자동-실행-정책-7070)를 따른다.
 2. review 문서·asset·오늘할일의 후속 반영 필요 여부를 결정한다.
 3. archive 이동과 오늘할일을 준비하고, maintainer 직접 반영 또는 후속 기록 PR을 완료한다.
 4. 최종 devel을 upstream/devel로 fast-forward한다.
-5. 관련 issue close 상태를 확인하고 필요한 issue comment를 게시한다.
-6. 기여자에게 검토 결과를 알린다. 통합 PR로 반영한 원 PR은 [리뷰 요청을 정리한 뒤 종료](#통합-pr로-반영한-원-pr-종료)한다.
-7. local·remote branch, worktree, 검토 전용 target을 정리하고, 아래 7.7에 따라 저장소 루트의
-   `output/` 디렉터리 전체를 제거한 뒤 잔여 여부를 검증한다.
+5. 미리 준비한 증적의 merge SHA와 게시 링크를 확인한다. 완전히 해결된 관련 issue에 증적과
+   해결 근거를 게시한 뒤 닫고, 종료 상태를 확인한다.
+6. 기여자에게 검토 결과와 증적을 게시한다. 통합으로 반영한 원 PR은 각각
+   [리뷰 요청을 정리한 뒤 종료](#통합-pr로-반영한-원-pr-종료)하고, 게시 결과와 종료 상태를 확인한다.
+7. 관련 issue와 원 PR의 게시·종료 확인을 모두 마치면 local·remote branch, worktree,
+   검토 전용 target을 정리한다. 아래 7.7에 따라 저장소 루트의 `output/` 전체를 제거하고 잔여 여부를 검증한다.
+
+`Refresh nextest target duration data`의 상태는 단계 2–7과 병행해서 확인한다. 갱신이 실행 중이어도
+증적·댓글 게시, 원 PR·issue 종료와 branch 정리를 진행한다. 성공 또는 갱신 보류가 확인되면 결과와
+사유를 기록한다. 진행 중이면 run 링크와 확인한 상태를 남겨 이어서 추적한다.
 
 시각 asset URL을 comment에 쓰면 asset이 devel에 실제 존재한 뒤에만 게시한다. 이미 완료된 원 PR의 기록만
 담는 별도 fast-pass PR은 5–6과 오늘할일 갱신을 반복하지 않고, devel sync와 cleanup만 수행한다.
@@ -338,7 +343,8 @@ git fetch upstream --prune
 승인은 이번 작업에서 만든 PR 전용 임시 upstream head branch의 삭제까지 포함한다. 아래 조건을 모두
 충족하면 별도 승인 질문 없이 자동 삭제한다.
 
-- PR이 실제 MERGED이고 duration 갱신 결과 확인과 comment·issue 처리가 완료되어야 한다. 자료 부족으로 duration 갱신이 보류되면 그 이유를 기록하며 검증 CI를 다시 실행하지 않는다.
+- PR이 실제 MERGED이고 관련 issue와 원 PR에 증적·댓글을 게시한 뒤 종료 확인을 모두 마쳐야 한다.
+  duration 갱신 상태는 별도로 추적하며, 실행 중에도 아래 안전 조건을 충족하면 branch를 정리한다.
 - PR head repository가 `edwardkim/rhwp`이며 이번 작업에서 만든 exact `headRefName`이어야 한다.
 - merge SHA가 최신 `upstream/devel`에 포함되고 기본 작업공간이 clean이며 관련 활성 작업이 없어야 한다.
 - `main`, `devel`, 저장소 기본 branch, 보호 branch, 다른 OPEN PR 또는 다른 작업이 사용하는 branch는 제외한다.

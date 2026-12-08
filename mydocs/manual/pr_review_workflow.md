@@ -69,6 +69,9 @@ rhwp의 PR 처리는 외부 contributor PR, collaborator self PR, collaborator�
 받은 뒤에만 수행한다. PR 병합과 후속 처리가 승인되면 해당 작업 전용 local branch/worktree 및 원본 저장소의
 임시 원격 head branch 정리는 `post_merge.md` 7.7의 안전 조건을 확인한 뒤 별도 승인 질문 없이 수행한다.
 기본·보호 branch, 다른 작업의 branch 및 contributor fork는 자동 삭제 대상이 아니다.
+병합 뒤에는 미리 준비한 증적과 검토 결과를 관련 issue·원 PR에 게시하고 종료 상태를 확인한 뒤
+branch를 정리한다. nextest duration 갱신은 이 작업과 병행한다.
+[후속 처리 실행 순서](pr_review/post_merge.md#7-필수-실행-순서)를 따른다.
 
 Rust source 또는 Rust test/baseline helper가 바뀐 PR은 `local_validation.md` 4.3의 Rust lint 묶음
 (format, native Clippy, WASM32 Clippy, workspace all-target Clippy)을 **PR 생성 전에** 통과해야 한다.
