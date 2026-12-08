@@ -1,0 +1,224 @@
+{
+  "candidate": "b9cd13255168674b8d91fd411fdcf4cbc3e2473d",
+  "source_pr": 9580,
+  "source_head": "7f868e9f19ff56a867a98cb8a4aabce93e82ed67",
+  "applied_commits": [
+    {
+      "number": 9580,
+      "source": "27069c4a192fb7edd320a8b455111cecbfaf7223",
+      "applied": "2812730426dea1010bde9d019d2b71a23237104a"
+    },
+    {
+      "number": 9580,
+      "source": "fdb112aaff52948398b7be38ae4bd5814d1fd46f",
+      "applied": "36274eaa2a7165e7bd2c7bf551527b727e8da4f5"
+    },
+    {
+      "number": 9580,
+      "source": "51d780333e3960ba0c039bf31574f72e6c621c30",
+      "applied": "8465f89f38c813e1bbd6a445208fdb6adb2cdcdd"
+    },
+    {
+      "number": 9580,
+      "source": "4aaad3ebdc63435cd56027b1dcf6ca13dd614446",
+      "applied": "1ec3070cc89956a726c526355f0cc41a8d34af7f"
+    },
+    {
+      "number": 9580,
+      "source": "ba2babed07a8ca3d1399821ff5db4d83ecab55ef",
+      "applied": "45d7c124ec8c32e0564f60da814e21c6cb2243cf"
+    },
+    {
+      "number": 9580,
+      "source": "9b05c76f4740397116b9210f3e56f51db8e486a8",
+      "applied": "493c7ffd57f589310db662299062fd4b87c35a63"
+    },
+    {
+      "number": 9580,
+      "source": "1b3238d760c373f108e4d7951ddf10dbe7acdc81",
+      "applied": "777b654a645c2305fbc67bc28b890f40298e6819"
+    },
+    {
+      "number": 9580,
+      "source": "f7e2209173806b1fe81ea34a3a2fe305e8c3893e",
+      "applied": "424770c0ec7b48d7b9e039d8dd4e35becb16cb8a"
+    },
+    {
+      "number": 9580,
+      "source": "2a7ad3ed13a56e3e9a05b7170e2284a271abcb15",
+      "applied": "fd03f9e6c99af8ec1f036489c1d9427ecdbc3c1c"
+    },
+    {
+      "number": 9580,
+      "source": "f9abb4c68370ef1d0b7fc74e68abbef4c7d062c6",
+      "applied": "bba3aa6cfa4a5e66a143000ada988fa19ed8e696"
+    },
+    {
+      "number": 9580,
+      "source": "439094337cc28007507b342645453b6a8b3b554a",
+      "applied": "d6c551f29584c2551133ead1ff90643200f791f5"
+    },
+    {
+      "number": 9580,
+      "source": "51c0a0135c1c82b1285a5d19a096be756866d237",
+      "applied": "8d94ea01bbf22b2c62af51ef8411c8fc3a42857a"
+    },
+    {
+      "number": 9580,
+      "source": "95f5760dde467de89da5364baa904fceceb956db",
+      "applied": "b95ffcbdad4b3d60c00579c1a5f027154a280ade"
+    },
+    {
+      "number": 9580,
+      "source": "966aaac41401ef70e3ad821593f2eb25023bd819",
+      "applied": "8ee6f2bcf061047b34fef77507c3b1f6f2e7e424"
+    },
+    {
+      "number": 9580,
+      "source": "23fc1a3e96518bac543bc323b31a89f4f3666013",
+      "applied": "e3e5e2f162af8f31002394c9a1a9c38772a8115a"
+    },
+    {
+      "number": 9580,
+      "source": "6b16781e3a1a5bb0eed1c1fcec26e4792f65e241",
+      "applied": "64608708d3daf9d4acda3bd2db00bd87c57b2a3a"
+    },
+    {
+      "number": 9580,
+      "source": "9f199cfcb9ac3c61842623d4fc457aa5d88e0485",
+      "applied": "895fc5c56e654116852a4e9d7c242d96b17a2ed5"
+    },
+    {
+      "number": 9580,
+      "source": "558871274dc226015af25191f5cc4373ed671c44",
+      "applied": "a25293ed3956faf9288860df9404a513cfba3db0"
+    },
+    {
+      "number": 9580,
+      "source": "0221aa35f997b68ac4e230a593481c9c80e2e9e5",
+      "applied": "978d2a425ec287411468110eebd80fa56be35efa"
+    },
+    {
+      "number": 9580,
+      "source": "038f16ccdb9fbde27c931c814b784bc750525acb",
+      "applied": "b8bd2b39292ae1f1edd41dab5ca6bff7d076162d"
+    },
+    {
+      "number": 9580,
+      "source": "4a76874e0beca72f3d98d04c9a9bc154d602392f",
+      "applied": "e95ab7e9db42522c0ebd52f5733a0e0495cd7602"
+    },
+    {
+      "number": 9580,
+      "source": "a2a43852910e1febaba348331831e11ba87913cc",
+      "applied": "a0d36770e948332c7881683e6a7751a9ca39f16e"
+    },
+    {
+      "number": 9580,
+      "source": "275a86a2b3eb9dc2bca60cd35581fc194f179eb0",
+      "applied": "eecd355c7ff236917a4e7feecb20e89bdb465640"
+    },
+    {
+      "number": 9580,
+      "source": "c5a2dd5964faefaf6d5cfcb20bbc7d981138cc45",
+      "applied": "337a67d37b8126a6c8c6bb4a8820dafa72b81c62"
+    },
+    {
+      "number": 9580,
+      "source": "4b153482b98e2e242138ce0e3ff955ab996c937b",
+      "applied": "34ce02351db2fd84c8ae0c15c7c7dff3e3868692"
+    },
+    {
+      "number": 9580,
+      "source": "50e39b118a1ded883cd1b8a11d44add0695c450c",
+      "applied": "111711ce411977a0ee57aeba69da33dece0c3af4"
+    },
+    {
+      "number": 9580,
+      "source": "808c80ab0407e87c026e46d67138d9c63bde4d17",
+      "applied": "5ea4e7e2dbe8b129a18245feebb5542066d1aba9"
+    },
+    {
+      "number": 9580,
+      "source": "6ea470d32e6395e83e957bb448f516c4a6f219cb",
+      "applied": "a5cac89a3aef91544e66217a929d07be5344ef50"
+    },
+    {
+      "number": 9580,
+      "source": "45dc30a3b6f607af41215b2d35464ab62d6a5852",
+      "applied": "09dd8234e8846c338999c2039725e47d123aca03"
+    },
+    {
+      "number": 9580,
+      "source": "7891dcbcde77c43fccc446faa1598e03b2300918",
+      "applied": "fdb34d7e3577df7dc54dd2d9951869d5dc5550fc"
+    },
+    {
+      "number": 9580,
+      "source": "7f868e9f19ff56a867a98cb8a4aabce93e82ed67",
+      "applied": "9dc40004391ca1f7a2b3ac692f1beb820dc46635"
+    }
+  ],
+  "ubuntu": "26.04.1 LTS x86_64",
+  "gtk": "4.22.4+ds-0ubuntu0.2",
+  "display": "Xvfb X11 software OpenGL",
+  "gtk_executable_sha256": "2a540574979300d75ba8e80ad4e95b0fbd98747711d56f44f3954fced7368f84",
+  "native_gl_library_sha256": "87578e3fef49de3cefb1fe13c971551f85b3026f499bfee1c3930593f4b8876d",
+  "locked_build_clippy_fmt": true,
+  "gtk_tests_passed": 20,
+  "before": {
+    "gvfs_warning_disabled": true,
+    "thumbnail_timeout_seconds": 60,
+    "status": 124,
+    "stack": [
+      "gdk_pixbuf_save_to_bufferv",
+      "gly_creator_create"
+    ]
+  },
+  "after": {
+    "default_gio_gvfs_permission_warning": true,
+    "same_png_with_and_without_warning": true,
+    "sushi_page_count": 17,
+    "sushi_navigation": [
+      1,
+      2,
+      1
+    ],
+    "sushi_cancelled_without_notification": true,
+    "hwp_saved_markers": [
+      "GTKReviewGamma",
+      "GTKReviewDelta"
+    ],
+    "hwpx_saved_markers": [
+      "GTKReviewAlpha",
+      "GTKReviewBeta"
+    ],
+    "status": 0
+  },
+  "assets": [
+    {
+      "name": "gtk-hwp-pass2.png",
+      "width": 1280,
+      "height": 1024,
+      "sha256": "547a3cc8dfbb56b3f24f1f586facbc7ab5e941b3602d9084465dd3eff7cf46c8"
+    },
+    {
+      "name": "gtk-hwpx-pass2.png",
+      "width": 1280,
+      "height": 1024,
+      "sha256": "5c5ab406984c5a7193b8f1bea7c47228c4e29caeeea228e45fadc3f7391d607f"
+    },
+    {
+      "name": "nested-thumbnail.png",
+      "width": 227,
+      "height": 320,
+      "sha256": "9ddcd495f8b736604983fd180fdd60255cc35a74a34263319e31486d3a2f69f0"
+    },
+    {
+      "name": "svg-picture-thumbnail.png",
+      "width": 227,
+      "height": 320,
+      "sha256": "c1d0cb08498bd5225badbfdf0e361b5236645261575fd49ef92dce56bc2f1100"
+    }
+  ]
+}
