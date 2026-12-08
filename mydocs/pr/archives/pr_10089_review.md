@@ -27,6 +27,14 @@
 [첫 CanvasKit 화면](../assets/integration_20261208_gtk_canvas_ci/10089/canvaskit-first-paint.png) ·
 [복구 Canvas2D 화면](../assets/integration_20261208_gtk_canvas_ci/10089/canvaskit-fallback.png)
 
+## 최종 렌더러 재검증
+
+후속 표 제목의 기준선 보정이 포함된 `aff1bd7509`의 fresh WASM을 Chromium에 공급했다.
+브라우저가 받은 세 응답의 SHA-256을 확인했다. SVG 디코딩 보류 중 완료 0회, 해제 뒤 완료 1회,
+Canvas2D 직접 출력과 전환 출력의 픽셀 차이 0개를 다시 확인했다.
+첫 CanvasKit 화면과 복구 화면의 PNG는 기존 증적과 바이트가 같았다.
+[최종 렌더러 실행 기록](../assets/integration_20261208_gtk_canvas_ci/10089/final-renderer-recheck.json)
+
 ## Merge 후 contributor PR comment 계획
 
 CanvasKit 이미지 준비와 첫 화면 표시 순서를 고쳐 주셔서 감사합니다. 실제 Chromium에서 원 PR의 표지 SVG

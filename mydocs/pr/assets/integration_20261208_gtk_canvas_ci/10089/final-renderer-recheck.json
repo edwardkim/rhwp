@@ -1,0 +1,24 @@
+{
+  "heldSvgDecodes": 4,
+  "completedWhileHeld": 0,
+  "firstPaintCompletions": 1,
+  "firstPaint": {
+    "width": 794,
+    "height": 1123,
+    "blue": 95622,
+    "backend": "canvaskit"
+  },
+  "revision": [
+    3,
+    4
+  ],
+  "fallbackBackend": "canvas2d",
+  "directPixelDifference": 0,
+  "wasmSha256": "af6a132316e33ab2c444b657bc4dc1e505c967a54961e51b6be17a773608de73",
+  "source_sha": "aff1bd75091aeafc91b7952a9f30e031abfc51a7",
+  "matched_http_responses": 3,
+  "previous_png_byte_identity": {
+    "canvaskit-first-paint.png": "29f0e25649e5b2defd7da00ffe0a0edad1e8323a78a43403a34e6474d7da5940",
+    "canvaskit-fallback.png": "3628e769496bbcd5e73d5c73d78268aba13a433945f360eb9356632ec19ed2d3"
+  }
+}
