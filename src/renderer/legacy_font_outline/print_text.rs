@@ -76,7 +76,8 @@ impl HftOutlineFonts {
         if style.is_visually_bold()
             || style.italic
             || style.outline_type != 0
-            || style.shadow_type != 0
+            || (style.shadow_type != 0
+                && (style.shadow_type != 2 || style.continuous_shadow.is_none()))
             || style.emboss
             || style.engrave
             || style.text_paint.is_some()
