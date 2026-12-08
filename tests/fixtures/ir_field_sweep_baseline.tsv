@@ -536,14 +536,6 @@ hwpx	korean-government/rda-care-farming-plan-2023.hwpx	sections[].paragraphs[].c
 hwpx	korean-government/rda-care-farming-plan-2023.hwpx	sections[].paragraphs[].controls[].paragraphs[].raw_header_extra[]	3
 hwpx	korean-government/rda-care-farming-plan-2023.hwpx	sections[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	2
 hwpx	korean-government/rda-care-farming-plan-2023.hwpx	sections[].paragraphs[].raw_header_extra[]	1686
-hwpx	korean-government/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].char_count	1
-hwpx	korean-government/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].char_offsets.n	16
-hwpx	korean-government/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].char_shapes[].start_pos	3
-hwpx	korean-government/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls.len	1
-hwpx	korean-government/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	48
-hwpx	korean-government/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].paragraphs[].raw_header_extra[]	4
-hwpx	korean-government/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	1598
-hwpx	korean-government/yongin-local-service-2026.hwpx	sections[].paragraphs[].raw_header_extra[]	32
 hwpx	landscape-001.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	65
 hwpx	landscape-001.hwpx	sections[].paragraphs[].raw_header_extra[]	4
 hwpx	local-font-nanumsquare-bold.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	28
