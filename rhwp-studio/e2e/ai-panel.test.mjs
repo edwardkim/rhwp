@@ -24,6 +24,8 @@
  * 15. 대화상자 기능 — 모두 바꾸기, 문단 여백·간격, 칸 배경(줄 범위), 가로 용지
  * 16. 장평, 수식, 하이퍼링크, 책갈피, 표 테두리, 열 폭, 2단
  * 17. 그림(자동 적용이어도 사용자가 파일을 고를 때까지 대기), 글상자, 누름틀 만들기, 쪽 테두리, 새 쪽 번호
+ * 18. 큰 본문 추가가 끝나면 쪽 이미지를 별도 검토 요청에 보내고 결과를 표시한다
+ * 19. 짧은 서식 변경이 자간을 지나치게 줄이면 도구 응답에 경고를 기록한다
  *
  * 계획: mydocs/plans/rhwp_studio_ai_chat_p0_impl.md §5.2
  */
@@ -191,6 +193,7 @@ runTest('AI 대화 패널', async ({ page }) => {
     return w.getTextInCell(0, 2, 0, 1, 0, 0, len);
   });
   assert(await cellText() === '사 업 수 행 계 획 서', 'TC9: 고치기 전 표 칸 글');
+  const smallEditStart = requests.length;
   queue.push({ body: sse([
     { type: 'tool_use', id: 'toolu_edit_1', name: 'replace_text', input: { find: '사 업 수 행 계 획 서', replace: '사 업 계 획 서' } },
   ], 'tool_use') });
@@ -210,6 +213,7 @@ runTest('AI 대화 패널', async ({ page }) => {
   await page.waitForFunction(() => !window.rhwpStudio.plugins.invoke('ai-assistant', 'conversation', []).busy
     && document.querySelector('.ai-change-card')?.dataset.state === 'applied', { timeout: 15000 });
   assert(await cellText() === '사 업 계 획 서', 'TC9: 적용 후 표 칸 글이 바뀜');
+  assert(requests.length === smallEditStart + 2, 'TC9: 짧은 표 칸 편집은 이미지 검토 요청을 보내지 않음');
   const editResult = requests.at(-1).body.messages.at(-1).content[0];
   assert(editResult.tool_use_id === 'toolu_edit_1' && !editResult.is_error
     && JSON.parse(editResult.content.split('\n')[1]).applied === true, 'TC9: 모델에 적용 결과 전달');
@@ -659,4 +663,50 @@ runTest('AI 대화 패널', async ({ page }) => {
     bubbles: document.querySelectorAll('.ai-msg').length,
   }));
   assert(cleared.messages === 0 && cleared.bubbles === 0, 'TC8: 새 대화는 이력·화면을 비움');
+
+  // ── TC18: 큰 편집을 적용한 뒤 읽기 전용 이미지 검토 ──
+  const paragraphs = Array.from({ length: 6 }, (_, index) =>
+    `${index + 1}. ${'배치 검토용 문단입니다. '.repeat(12)}`.trim());
+  const reviewDetail = '첫 쪽의 문단 간격을 확인해 주세요.';
+  const largeEditStart = requests.length;
+  queue.push({ body: sse([{ type: 'tool_use', id: 'toolu_review_edit', name: 'insert_paragraphs',
+    input: { position: 'end', paragraphs } }], 'tool_use') });
+  queue.push({ body: sse([{ type: 'text', text: '본문을 추가했습니다.' }], 'end_turn') });
+  queue.push({ body: sse([{ type: 'text', text: JSON.stringify({ issues: [{ page: 1, detail: reviewDetail }] }) }], 'end_turn') });
+  await page.type('.ai-chat-input', '본문에 항목 여섯 개를 작성해 줘');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !window.rhwpStudio.plugins.invoke('ai-assistant', 'conversation', []).busy
+    && document.querySelector('.ai-change-card[data-state="applied"]'), { timeout: 30000 });
+
+  const reviewRequests = requests.slice(largeEditStart);
+  assert(reviewRequests.length === 3, `TC18: 편집 두 요청과 이미지 검토 한 요청 (${reviewRequests.length})`);
+  const reviewRequest = reviewRequests[2].body;
+  const images = reviewRequest.messages.flatMap((message) => message.content).filter((block) => block.type === 'image');
+  assert(!reviewRequest.tools?.length && reviewRequest.messages.length === 1,
+    'TC18: 검토는 편집 도구와 대화 이력이 없는 별도 요청');
+  assert(images.length >= 1 && images.every((block) => block.source.media_type === 'image/png'
+    && block.source.data.startsWith('iVBORw0KGgo')), 'TC18: 검토 모델에 실제 PNG를 전송');
+  const reviewLog = await page.$eval('.ai-chat-log', (el) => el.textContent);
+  assert(reviewLog.includes(reviewDetail), 'TC18: 검토 결과를 대화에 표시');
+  const appliedParagraphs = await page.evaluate(() => {
+    const wasm = window.__wasm;
+    return Array.from({ length: wasm.getParagraphCount(0) }, (_, index) =>
+      wasm.getTextRange(0, index, 0, wasm.getParagraphLength(0, index)));
+  });
+  assert(paragraphs.every((paragraph) => appliedParagraphs.includes(paragraph)), 'TC18: 검토 결과와 별개로 승인된 본문이 유지됨');
+
+  // ── TC19: 짧은 편집의 자간은 브라우저 안에서 검사 ──
+  const tightEditStart = requests.length;
+  queue.push({ body: sse([{ type: 'tool_use', id: 'toolu_review_spacing', name: 'format_text',
+    input: { find: '가나다라마', charSpacing: -50 } }], 'tool_use') });
+  queue.push({ body: sse([{ type: 'text', text: '자간을 변경했습니다.' }], 'end_turn') });
+  await page.type('.ai-chat-input', '첫 단어의 자간을 최대한 좁혀 줘');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !window.rhwpStudio.plugins.invoke('ai-assistant', 'conversation', []).busy
+    && document.querySelectorAll('.ai-change-card[data-state="applied"]').length === 2, { timeout: 15000 });
+  assert(requests.length === tightEditStart + 2, 'TC19: 짧은 서식 변경에는 이미지 검토 요청이 없음');
+  const spacingResult = requests.at(-1).body.messages.at(-1).content[0];
+  const spacingEdit = JSON.parse(spacingResult.content.split('\n')[1]);
+  assert(spacingResult.tool_use_id === 'toolu_review_spacing' && spacingEdit.layoutWarnings?.some((warning) =>
+    warning.page === 1 && warning.kind === 'tightSpacing'), 'TC19: 실제 배치에서 좁은 자간을 검출');
 });
