@@ -15,6 +15,7 @@ use crate::renderer::render_tree::{
 };
 use std::collections::HashMap;
 
+mod body_clip;
 mod page_square_order;
 
 #[derive(Clone, Copy)]
@@ -1139,20 +1140,7 @@ impl LayerBuilder {
                     self.cache_hint_for(&node.node_type),
                     GroupKind::Body,
                 );
-                let effective_clip =
-                    super::text_shadow::flow_bounds(&child).map_or(effective_clip, |shadow| {
-                        let x = effective_clip.x.min(shadow.x);
-                        let y = effective_clip.y.min(shadow.y);
-                        BoundingBox::new(
-                            x,
-                            y,
-                            (effective_clip.x + effective_clip.width).max(shadow.x + shadow.width)
-                                - x,
-                            (effective_clip.y + effective_clip.height)
-                                .max(shadow.y + shadow.height)
-                                - y,
-                        )
-                    });
+                let effective_clip = self.body_flow_clip(&child, effective_clip);
                 Some(
                     LayerNode::clip_rect(
                         node.bbox,
