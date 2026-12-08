@@ -391,16 +391,9 @@ requireSnippet(
 );
 requireSnippet(
   renderPageCanvasKitBody,
-  /canvaskitDiagnosticsByPage\.delete\(pageIdx\);[\s\S]*?try \{[\s\S]*?getPageInfo\(pageIdx\)[\s\S]*?getPageLayerTreeObject\(pageIdx[\s\S]*?renderStarted = true;[\s\S]*?recordRenderFailure\(error, !renderStarted\)[\s\S]*?if \(!renderStarted(?: \|\| error instanceof CanvasKitImageCapacityError)?\) throw error/,
-  'CanvasKit should clear diagnostics before page preparation and propagate setup failures',
+  /canvaskitDiagnosticsByPage\.delete\(pageIdx\);[\s\S]*?try \{[\s\S]*?getPageInfo\(pageIdx\)[\s\S]*?getPageLayerTreeObject\(pageIdx[\s\S]*?renderStarted = true;[\s\S]*?recordRenderFailure\(error, !renderStarted\)[\s\S]*?if \(!renderStarted\) throw error/,
+  'CanvasKit page diagnostics should be cleared before page info or layer lowering can fail',
 );
-if (/\bthrow new CanvasKitImageCapacityError\(/.test(canvaskitSource)) {
-  requireSnippet(
-    renderPageCanvasKitBody,
-    /if \(!renderStarted \|\| error instanceof CanvasKitImageCapacityError\) throw error/,
-    'CanvasKit should propagate image capacity failures from the renderer',
-  );
-}
 requireSnippet(
   pageRendererSource,
   /canvaskitDiagnosticsByPage = new Map<number, CanvasKitRenderDiagnostics>\(\)[\s\S]*?getCanvasKitRenderDiagnostics\(pageIdx: number\)[\s\S]*?this\.canvaskitDiagnosticsByPage\.get\(pageIdx\)[\s\S]*?this\.canvaskitDiagnosticsByPage\.set\(pageIdx, this\.canvaskitRenderer\.diagnostics\(\)\)/,
