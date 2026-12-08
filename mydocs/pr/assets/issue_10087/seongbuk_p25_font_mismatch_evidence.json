@@ -1,0 +1,24 @@
+{
+  "source_sha": "4b4a48c3343434b78c773f3b8f6c601426b06fd1",
+  "hwp_sha256": "515fa170edd7bebe31d7ef0e16b78ca2c60c1f7e5d4f83768842f59a53223828",
+  "pdf_sha256": "84b413fb6beedc74a6b1a708419a2641fe34c7b4fed5e05ea7af5321803e8449",
+  "affected_pages": [
+    25
+  ],
+  "pdf_fonts": [
+    "pdffonts -f 25 -l 25: 휴먼명조·휴먼고딕(EUC-KR 이름 INPILL+…, 임베드 서브셋), H2hdrM, HCRDotum, New Gulim"
+  ],
+  "rhwp_fonts": [
+    "export-svg 25쪽 font-family 첫 face: 휴먼명조 → Noto Serif CJK KR(NotoSerifCJKkr-Regular), 휴먼고딕 → Noto Sans KR 계열"
+  ],
+  "font_supply_attempts": [
+    "fc-list 에 휴먼명조·휴먼고딕 없음(fc-match 결과 Noto Sans)",
+    "저장소 ttfs/ 와 등록 웹폰트 공급 목록에 두 글꼴 없음",
+    "PDF 임베드 글꼴은 서브셋이라 공급 원본으로 쓸 수 없음"
+  ],
+  "unresolvable_reason": "휴먼명조·휴먼고딕은 한컴 번들 상용 글꼴로 재배포 권한이 없고 이 환경에 설치되어 있지 않다. 공개 대체 글꼴의 글리프 모양 차이만 남는다.",
+  "geometry_review_evidence": "96 DPI PNG 가로 괘선 y: PDF 115,165,166,476,503,504,526-528,600,673,746,819,820 / rhwp 115,165,166,476,504,526-528,600,673,746,819 (±1px). 글 띠 10개 시작 y: PDF 115,208,244,286,332,362,451,476,827,1054 / rhwp 115,208,244,286,331,361,450,476,825,1053 (≤2px). 줄 수·쪽 소속 동일.",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}
