@@ -2184,6 +2184,26 @@ fn measure_scalar_advance<'a>(
         .flatten();
     let ratio = latin.map_or(ratio, |l| if l.ratio > 0.0 { l.ratio } else { 1.0 });
     let letter_spacing = latin.map_or(style.letter_spacing, |l| l.letter_spacing);
+    // 한컴 Print에서 휴먼명조와 HCI Poppy 첨자의 자간은 축소된 글자
+    // 전진폭을 기준으로 한다. 예를 들어 15pt 본문 위의 9.6pt 휴먼명조
+    // 음절은 자간 -14%에서 11px 전진한다. 본문 공백 계약은 유지한다.
+    let letter_spacing = if style.script_metrics
+        == super::super::script_metrics::ScriptMetricsContract::Hangul2024
+        && style.superscript
+        && !c.is_whitespace()
+        && latin.map_or(style.source_font_is_hft, |slot| slot.source_font_is_hft)
+        && matches!(
+            latin
+                .map_or(style.original_glyph_metric_family.as_deref(), |slot| {
+                    slot.original_glyph_metric_family.as_deref()
+                })
+                .map(String::as_str),
+            Some("휴먼명조" | "HumanMyeongJo" | "HCI Poppy")
+        ) {
+        style.script_font_size(letter_spacing)
+    } else {
+        letter_spacing
+    };
     // 결합 원의 획은 원점 주위에 그대로 그리고 전진은 소비하지 않는다.
     // 한/글 2020 Print의 단독 표 표시도 셀 가운데에 폭 0으로 배치한다.
     if cluster_len[i] == 0 || c == '\u{20DD}' {
@@ -2441,7 +2461,33 @@ fn measure_scalar_advance<'a>(
             font_metrics_data::verified_non_hft_glyph_width(found.metric, metric_character)
                 .map(|width| f64::from(width) / f64::from(found.metric.em_size))
         });
+        // 원 프로그램의 결측이 확인된 경우에만 화면과 인쇄에 같은
+        // 공급자를 쓴다. HWP3의 원본 전각 글머리표는 그 폭을 보존한다.
+        let hft_bullet_fallback = (chars[i] == '\u{2022}'
+            && style.hangul2024_layout
+            && source_hft
+            && !style.source_hwp3_hft_bold
+            && !style.natural_program_metrics
+            && !style.glyph_fallback_advance_explicit
+            && !style.bold
+            && !style.italic
+            && latin.is_none()
+            && original_glyph_face.map(String::as_str) == Some("한양신명조")
+            && !style
+                .native_otf_metrics
+                .as_ref()
+                .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
+        .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+        .flatten();
         let original_glyph_em = implicit_symbol_em
+            .or_else(|| {
+                hft_bullet_fallback.and_then(|supplier| {
+                    supplier
+                        .metric
+                        .get_width(c)
+                        .map(|width| f64::from(width) / f64::from(supplier.metric.em_size))
+                })
+            })
             .or_else(|| {
                 original_glyph_face.and_then(|face| {
                     // 표시용 Unicode로 바꾸기 전의 원본 프로그램 hit를 먼저 소비한다.
@@ -2469,10 +2515,12 @@ fn measure_scalar_advance<'a>(
                 em_fraction: Some(em),
                 width_source: if implicit_symbol_em.is_some() {
                     "implicitSymbolProgram"
+                } else if hft_bullet_fallback.is_some() {
+                    "metricGlyphFallback"
                 } else {
                     "measuredOriginalGlyph"
                 },
-                metric: None,
+                metric: hft_bullet_fallback,
                 character_match: "hit",
             }
         } else {
@@ -2879,12 +2927,13 @@ fn measure_scalar_advance<'a>(
     let verified_source_advance = matches!(
         width_source,
         "measuredOriginalGlyph" | "implicitSymbolProgram" | "verifiedSourcePua"
-    ) || (style.source_font_is_hft
-        && character_match == "hit"
-        && width_source == "embeddedMetric"
-        && metric.is_some_and(|found| {
-            font_metrics_data::is_verified_original_hft_advance(found.metric)
-        }));
+    ) || (width_source == "metricGlyphFallback" && c == '\u{2022}')
+        || (style.source_font_is_hft
+            && character_match == "hit"
+            && width_source == "embeddedMetric"
+            && metric.is_some_and(|found| {
+                font_metrics_data::is_verified_original_hft_advance(found.metric)
+            }));
     let otf_metrics = latin.map_or(style.native_otf_metrics.as_ref(), |slot| {
         slot.native_otf_metrics.as_ref()
     });

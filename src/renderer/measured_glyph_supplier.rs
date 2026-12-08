@@ -9,7 +9,7 @@ pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
     if chars.next().is_some()
         || !matches!(
             ch,
-            '\u{2024}' | '\u{2027}' | '\u{21B3}' | '\u{257A}' | '\u{2981}'
+            '\u{2022}' | '\u{2024}' | '\u{2027}' | '\u{21B3}' | '\u{257A}' | '\u{2981}'
         )
     {
         return None;
