@@ -209,6 +209,18 @@ impl NativeRegionCache {
         self.stats.invalidations = self.stats.invalidations.saturating_add(1);
     }
 
+    pub(super) fn advance_past_page_edit(&mut self, previous: u64, revision: u64, page: u32) {
+        for index in (0..self.entries.len()).rev() {
+            let key = &mut self.entries[index].key;
+            if key.revision != previous || key.page == page {
+                self.evict(index);
+            } else {
+                key.revision = revision;
+            }
+        }
+        self.stats.invalidations = self.stats.invalidations.saturating_add(1);
+    }
+
     fn stats(&self) -> NativeRegionCacheStats {
         let mut stats = self.stats;
         stats.entries = self.page_count();

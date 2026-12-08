@@ -1,0 +1,35 @@
+{
+  "source_sha": "6e34971c33269fc61b518e5169f9a951944cf2cf",
+  "hwp_sha256": "1a71d4c95f83fa9e15ff2e76773d0a136e0ade93c755f9703e00e55ff9ee89f9",
+  "pdf_sha256": "db5431820176ce5a2455a36885daf4a507e9e63d30913c3269afb4b1c894f00b",
+  "affected_pages": [
+    14
+  ],
+  "pdf_fonts": [
+    "휴먼명조 (Hancom Print PDF page 14, F5, object 38, PDF name bytes decoded as CP949)",
+    "MalgunGothic (Hancom Print PDF page 14, F7, object 108)"
+  ],
+  "rhwp_fonts": [
+    "NotoSerifCJKkr-Regular for 20px 휴먼명조 request (Chromium CDP font selection for 가)",
+    "NotoSansCJKkr-Regular for 16px Malgun Gothic request (Chromium CDP font selection for 가)"
+  ],
+  "font_supply_attempts": [
+    "Checked existing directories, Fontconfig and canonical Canvas font catalog (311 faces). Full exact faces unavailable: /usr/share/fonts, /usr/local/share/fonts, /home/seorii/.cache/rhwp/webfonts, /home/seorii/dev/hancomac/.worktrees/rhwp-middle-insert-visual-seal-20261208/ttfs/opensource, /home/seorii/dev/hancomac/.worktrees/rhwp-middle-insert-visual-seal-20261208/assets/fonts",
+    "Ran exact optimized base WebAssembly with those explicit RHWP_FONT_PATH directories against the identical saved edit and Hancom Print. P14 remains below 90%, at 89.87735%.",
+    "Inspected both PDF FontFile2 streams in memory with mutool and FontTools. Both are subset CID programs without a Unicode cmap and cannot supply the original faces as Unicode Canvas fonts.",
+    "Verified actual substituted glyph font programs with CDP from the optimized candidate WASM using its normal Print raster font registration."
+  ],
+  "unresolvable_reason": "The accessible fonts do not include the complete Unicode programs for the two implicated Hancom Print faces. The two PDF subset programs have no cmap and rely on their PDF CID/ToUnicode mappings. Supplying the accessible font sources explicitly still left P14 below 90%. The final comparison uses the default registered-font policy, as does the byte-identical 26-page base/candidate comparison.",
+  "geometry_review_evidence": "Compared 96dpi PNGs and overlays. P14 retains four blue table rules, the same paragraph line starts and breaks, and 26/26 total pages. Sampled paragraph ink anchors differ by at most 1px x and 2px y. The table-rule raster centers correspond within 1px; the residual non-text pixels are along those aligned rules. No image nodes. Glyph widths differ along the same declared lines. All 26 same-input optimized base and candidate PNGs are byte-identical.",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true,
+  "artifact_sha256": {
+    "optimized_candidate_wasm": "167751bea1585053eed7d06321cfc9218bf1bcfa7f2e0173a4ba8b69cdaac703",
+    "resolved_font_catalog": "1a9870a020bc502add4fcade36525fc395a77e8ecd5a50673b9b1955bf4eb82a",
+    "optimized_candidate_font_cdp": "b47a155176a29c880f534623997c0a099bae60e34a3dea423f265c0fdce3d739",
+    "optimized_candidate_geometry": "af4ad92a3fe52f84717dace880a312504ae6573d08feba10047145916fdaf96e",
+    "optimized_base_explicit_supply_manifest": "b7cc33d64c95a8f5a4a712238408e156da925b622534483572d75fd4489a8f1a",
+    "candidate_print_comparison": "69c34b13186ecc5123b5f661d4547c3219de7eaf6d0a3bde6ebfab67b9f91af5"
+  }
+}

@@ -10661,6 +10661,21 @@ pub(crate) fn computed_empty_table_host(para: &Paragraph, table: &Table) -> bool
         && signed_hwpunit(table.common.vertical_offset) >= 0
 }
 
+/// 빈 HWPX 호스트의 자리차지 표 뒤에서 다음 빈 문단은 표의 바깥
+/// 아래끝에서 자기 줄을 연다. 호스트의 뒤 간격을 표 밖에 다시 더하지 않는다.
+pub(crate) fn computed_table_host_skips_after_before_blank(
+    para: &Paragraph,
+    table: &Table,
+    next: Option<&Paragraph>,
+) -> bool {
+    computed_empty_table_host(para, table)
+        && next.is_some_and(|next| {
+            next.text.is_empty()
+                && next.controls.is_empty()
+                && crate::renderer::para_has_no_stored_line_segs(next)
+        })
+}
+
 /// 재조판한 빈 호스트에는 표 바깥 상자를 대신 소유하는 저장 줄이 없다.
 /// 새 물리 조각은 바깥여백을 소유한다. 계산한 빈 호스트에는 저장된
 /// 조각 원점이 없으므로 행 내부 컷도 새 쪽의 바깥 상자를 다시 연다.

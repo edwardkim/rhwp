@@ -212,6 +212,15 @@ pub(super) fn resolve(
     // 글자처럼 취급한 표 앵커이면 표는 앞 간격 없이 놓이므로 조판도 그 원점에서 잰다.
     let next_is_empty_topbottom_table_anchor =
         next_is_empty_table_anchor && next_para.is_some_and(para_is_empty_topbottom_table_anchor);
+    let sa = if sa > 0.0
+        && profile().hwpx_stored_layout()
+        && crate::renderer::float_placement::computed_table_host_skips_after_before_blank(
+            para, table, next_para,
+        ) {
+        0.0
+    } else {
+        sa
+    };
     let keeps_stack_spacing_before =
         is_topbottom_empty_anchor && next_is_empty_topbottom_table_anchor;
 

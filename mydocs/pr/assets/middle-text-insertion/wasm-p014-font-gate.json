@@ -1,0 +1,12 @@
+{
+  "source_sha": "6e34971c33269fc61b518e5169f9a951944cf2cf",
+  "status": "font_mismatch_exception",
+  "below_threshold_pages": [
+    {
+      "page": 14,
+      "silhouette_raw_match_percent": 89.8192
+    }
+  ],
+  "page_count_mismatch": false,
+  "font_evidence_sha256": "97b733a06cc65f271b02899017caa56b6b61b3b838e93b31adfa20490bbdf991"
+}

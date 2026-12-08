@@ -25484,7 +25484,8 @@ fn local_body_replace_exposes_stable_edit_before_full_pagination() {
     let result: Value = serde_json::from_str(&raw).expect("local result json");
 
     assert_eq!(result["charOffset"].as_u64(), Some(2));
-    assert_eq!(result["documentPaginationPending"].as_bool(), Some(true));
+    assert_eq!(result["affectedPageIndex"].as_u64(), Some(0));
+    assert_eq!(result["documentPaginationPending"].as_bool(), Some(false));
     assert_eq!(result["flowChanged"].as_bool(), Some(false));
     assert_eq!(
         doc.get_text_range_native(0, 0, 0, 2)
@@ -25492,10 +25493,10 @@ fn local_body_replace_exposes_stable_edit_before_full_pagination() {
         "나가"
     );
 
-    let transient_tree = doc.build_page_render_tree(0).expect("transient page tree");
+    let updated_tree = doc.build_page_render_tree(0).expect("transient page tree");
     assert!(
-        contains_text(&transient_tree.root, "가"),
-        "warm page tree must expose the local edit before full pagination"
+        contains_text(&updated_tree.root, "가"),
+        "the updated page must expose the local edit immediately"
     );
 
     let deleted_raw = doc
@@ -25503,7 +25504,8 @@ fn local_body_replace_exposes_stable_edit_before_full_pagination() {
         .expect("stable local delete");
     let deleted: Value = serde_json::from_str(&deleted_raw).expect("delete result json");
     assert_eq!(deleted["charOffset"].as_u64(), Some(1));
-    assert_eq!(deleted["documentPaginationPending"].as_bool(), Some(true));
+    assert_eq!(deleted["affectedPageIndex"].as_u64(), Some(0));
+    assert_eq!(deleted["documentPaginationPending"].as_bool(), Some(false));
     assert_eq!(deleted["flowChanged"].as_bool(), Some(false));
     assert_eq!(
         doc.get_text_range_native(0, 0, 0, 1).expect("deleted text"),

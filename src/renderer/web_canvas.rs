@@ -4051,11 +4051,19 @@ impl WebCanvasRenderer {
                     ctx.scale(ratio, 1.0).unwrap_or(());
                     self.apply_synthetic_italic(synthetic_italic);
                 }
-                let outlined = stroke_space.as_ref().is_some_and(|space| {
-                    self.draw_faux_bold_outline_with_color(
-                        glyph_text, style, font_size, space, fill_color,
-                    )
-                });
+                // 준비된 연속 그림자는 본체와 각 그림자 pass에 같은 글리프 윤곽을 쓴다.
+                // 확인된 실제 공급 face가 없으면 기존 Canvas 문자 경로가 그린다.
+                let continuous_outline = self.render_profile == crate::paint::RenderProfile::Print
+                    && style.shadow_type == 2
+                    && style.continuous_shadow.is_some()
+                    && !paint_stroke
+                    && self.draw_hft_outline(glyph_text, style, font_size);
+                let outlined = continuous_outline
+                    || stroke_space.as_ref().is_some_and(|space| {
+                        self.draw_faux_bold_outline_with_color(
+                            glyph_text, style, font_size, space, fill_color,
+                        )
+                    });
                 if !outlined {
                     let _ = ctx.fill_text(glyph_text, 0.0, 0.0);
                     if paint_stroke {

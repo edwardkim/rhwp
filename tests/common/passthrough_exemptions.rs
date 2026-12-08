@@ -834,6 +834,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     ),
     (
         "commands/text_editing.rs",
+        "replace_body_text_local_native",
+        Exempt::DelegatesTo("replace_body_text_local"),
+        "본문 치환과 구역 raw_stream 무효화는 replace_body_text_local이 수행하고, 이 함수는 편집 결과를 JSON으로 반환한다.",
+    ),
+    (
+        "commands/text_editing.rs",
         "delete_text_native",
         Exempt::DelegatesTo("apply_body_text_edit"),
         "[#7866] 본문 글자 편집의 공통 꼬리(그림 밴드 분기·raw_stream 무효화·재조판·캐럿)를 \

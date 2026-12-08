@@ -16804,9 +16804,18 @@ impl LayoutEngine {
                                 para, next, table,
                             )
                     );
+                let blank_successor_starts_at_table_end = self.profile.get().hwpx_stored_layout()
+                    && matches!(
+                        para.controls.get(control_index),
+                        Some(Control::Table(table))
+                            if crate::renderer::float_placement::computed_table_host_skips_after_before_blank(
+                                para, table, paragraphs.get(para_index + 1),
+                            )
+                    );
                 if let Some(para_style) = styles.para_styles.get(para_style_id) {
                     if para_style.spacing_after > 0.0
                         && !stack_closes_at_outer_box
+                        && !blank_successor_starts_at_table_end
                         && (is_tac || !host_after_consumed)
                         && ctx.tac_text_tail_spacing_after(para_index).is_none()
                         && ctx

@@ -131,6 +131,25 @@ pub(crate) fn print_device_image_payload(
     if !header.is_within_decode_limits() {
         return None;
     }
+    // 500dpi JFIF 원본 전체는 검증한 2024 Print에서 원본 RGB로 압축된다.
+    // 96·150dpi 원본의 RGB555 전달과 잘린 창·도형 묶음의 경로는 유지한다.
+    if has_print_jfif_density(source)
+        && !in_shape_group
+        && image.content_inset.is_none()
+        && !image.transform.has_transform()
+        && super::print_window::SourceWindow::for_image(image, header.width, header.height)
+            .is_some_and(|window| window.contained && !window.is_partial())
+    {
+        let quality = requested_quality(width_points, header.width);
+        if let Some(data) = super::print_fill_jpeg::recompress_original_rgb(source, quality) {
+            return Some(ResolvedImagePayload {
+                data,
+                mime: "image/jpeg",
+                kind: ResolvedImageKind::OutputDevice,
+                suppress_effects: false,
+            });
+        }
+    }
     // 색 변환과 압축이 같은 창을 소비하며, 색 전달을 다시 적용하지 않는다.
     let base = super::resolve_image_payload_for_print(image, in_shape_group).unwrap_or_else(|| {
         ResolvedImagePayload {
@@ -195,6 +214,20 @@ pub(crate) fn print_device_image_payload(
         },
         suppress_effects: false,
     })
+}
+
+fn has_print_jfif_density(source: &[u8]) -> bool {
+    // SOI 다음의 JFIF APP0에서 인치 단위와 두 축의 밀도를 확인한다.
+    let [0xff, 0xd8, 0xff, 0xe0, len_hi, len_lo, b'J', b'F', b'I', b'F', 0, _, _, 1, x_hi, x_lo, y_hi, y_lo, ..] =
+        source
+    else {
+        return false;
+    };
+    let segment_length = usize::from(u16::from_be_bytes([*len_hi, *len_lo]));
+    segment_length >= 16
+        && segment_length <= source.len() - 4
+        && u16::from_be_bytes([*x_hi, *x_lo]) == 500
+        && u16::from_be_bytes([*y_hi, *y_lo]) == 500
 }
 
 fn encode(payload: &ResolvedImagePayload, quality: u8) -> Option<Vec<u8>> {
