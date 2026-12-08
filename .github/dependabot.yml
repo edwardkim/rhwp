@@ -27,6 +27,14 @@ updates:
       - dependency-name: "pdf-writer"
       - dependency-name: "resvg"
       - dependency-name: "ttf-parser"
+      # D3D12 장치와 큐를 주고받는 rhwp와 skia-safe는 같은 windows 버전을 써야 한다(#10002).
+      # Cargo에서 호환되지 않는 버전으로 갱신할 때는 두 의존성을 함께 검토하고 Windows D3D 빌드를 확인한다.
+      - dependency-name: "windows"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "skia-safe"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "npm"
     directory: "/rhwp-studio"
