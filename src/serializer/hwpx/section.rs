@@ -1290,7 +1290,15 @@ pub(crate) fn line_segs_are_all_synthetic(line_segs: &[LineSeg]) -> bool {
 /// [#6869] HWPX 저장이 접는(내지 않는) 쪽 번호 위치 컨트롤의 인덱스 — 한 문단에서 첫 번째를
 /// 뺀 나머지다. 방출은 `SerializeContext::para_page_num_pos_emitted` 로 같은 규칙을 따르고,
 /// `export-hwpx --verify` 의 기대 IR 은 이 목록의 자리를 걷어낸다(#8306).
-pub(crate) fn hwpx_collapsed_page_number_pos_indices(para: &Paragraph) -> Vec<usize> {
+pub(crate) fn hwpx_collapsed_page_number_pos_indices(
+    para: &Paragraph,
+    native_hwpx_source: bool,
+) -> Vec<usize> {
+    if preserves_inert_page_number_slots(para, native_hwpx_source, &crate::storage::Unbounded)
+        .expect("unbounded control positions")
+    {
+        return Vec::new();
+    }
     para.controls
         .iter()
         .enumerate()
@@ -1298,6 +1306,34 @@ pub(crate) fn hwpx_collapsed_page_number_pos_indices(para: &Paragraph) -> Vec<us
         .map(|(index, _)| index)
         .skip(1)
         .collect()
+}
+
+/// `NONE` does not place a page number. Preserve authored HWPX slots between
+/// characters so the following formatting boundaries keep their source positions.
+/// Leading or trailing position declarations still follow the #6869 rule.
+fn preserves_inert_page_number_slots<S: crate::storage::Storage>(
+    para: &Paragraph,
+    native_hwpx_source: bool,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    let mut positions = para.controls.iter().filter_map(|control| match control {
+        Control::PageNumberPos(position) => Some(position.position),
+        _ => None,
+    });
+    if !native_hwpx_source
+        || para.char_offsets.is_empty()
+        || positions.next() != Some(0)
+        || positions.next() != Some(0)
+        || positions.any(|position| position != 0)
+        || inferred_control_slot_count(para) != para.controls.len()
+    {
+        return Ok(false);
+    }
+    let slots = para.control_source_positions_with_storage(storage)?;
+    Ok(para.controls.iter().zip(slots).all(|(control, slot)| {
+        !matches!(control, Control::PageNumberPos(_))
+            || (!slot.owns_char && slot.char_index > 0 && slot.char_index < para.char_offsets.len())
+    }))
 }
 
 /// Existing #5140 composeText lookup. Paragraph text additionally requires the
@@ -2163,7 +2199,7 @@ where
                 && ctx.body_coldef_template_pending));
     // [#6871] 이 슬롯이 **우리가 접은 것**인지 미리 안다 — 두 번째 이후 쪽번호 위치.
     let collapses_here =
-        matches!(control, Control::PageNumberPos(_)) && ctx.para_page_num_pos_emitted;
+        matches!(control, Control::PageNumberPos(_)) && ctx.para_page_num_pos_emitted == Some(true);
     render_control_slot_with_storage(out, control, ctx, storage)?;
     if out.len() == before && !relocated_definition {
         if collapses_here {
@@ -2292,7 +2328,10 @@ fn render_runs_with_storage<S: crate::storage::Storage>(
 where
     S::Error: std::fmt::Display,
 {
-    let parent = std::mem::replace(&mut ctx.para_page_num_pos_emitted, false);
+    let preserve = preserves_inert_page_number_slots(para, ctx.native_hwpx_source, storage)
+        .map_err(xml_error)?;
+    let page_num_pos_emitted = (!preserve).then_some(false);
+    let parent = std::mem::replace(&mut ctx.para_page_num_pos_emitted, page_num_pos_emitted);
     let result = render_runs_in_paragraph_scope_with_storage(para, ctx, storage);
     ctx.para_page_num_pos_emitted = parent;
     result.map_err(|error| SerializeError::XmlError(format!("HWPX run: {error}")))
@@ -3593,8 +3632,10 @@ where
             // [#6869] 같은 문단의 두 번째 이후 쪽번호 위치 컨트롤은 내지 않는다.
             // XML 을 한 글자도 내지 않으므로 `render_control_slot_tracked` 가 이 슬롯을
             // "HWP5 축에만 있는 슬롯" 으로 세고, `#5943` 의 `textpos` 보정이 그대로 걸린다.
-            if !ctx.para_page_num_pos_emitted {
-                ctx.para_page_num_pos_emitted = true;
+            if ctx.para_page_num_pos_emitted != Some(true) {
+                if let Some(emitted) = &mut ctx.para_page_num_pos_emitted {
+                    *emitted = true;
+                }
                 storage
                     .push_str(out, &render_page_num_with_storage(pn, storage)?)
                     .map_err(xml_error)?;

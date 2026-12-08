@@ -773,19 +773,28 @@ fn is_hwpx_to_hwp_incomparable(d: &IrDifference) -> bool {
 ///
 /// [`Paragraph::remove_control_slot_like_hwpx_export`]: crate::model::paragraph::Paragraph::remove_control_slot_like_hwpx_export
 pub fn hwpx_export_expected_document(doc: &Document) -> Document {
-    let legacy_symbols = doc.uses_legacy_body_symbols();
+    let policy = HwpxExportNormalization {
+        legacy_symbols: doc.uses_legacy_body_symbols(),
+        native_hwpx_source: super::context::is_native_hwpx_source(doc),
+    };
     let mut expected = doc.clone();
     for section in &mut expected.sections {
         for para in &mut section.paragraphs {
-            normalize_paragraph_like_hwpx_export(para, legacy_symbols);
+            normalize_paragraph_like_hwpx_export(para, policy);
         }
     }
     expected
 }
 
+#[derive(Clone, Copy)]
+struct HwpxExportNormalization {
+    legacy_symbols: bool,
+    native_hwpx_source: bool,
+}
+
 fn normalize_paragraph_like_hwpx_export(
     para: &mut crate::model::paragraph::Paragraph,
-    legacy_symbols: bool,
+    policy: HwpxExportNormalization,
 ) {
     use crate::model::control::Control;
 
@@ -795,13 +804,13 @@ fn normalize_paragraph_like_hwpx_export(
                 for cell in &mut table.cells {
                     cell.paragraphs
                         .iter_mut()
-                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols));
+                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy));
                 }
                 if let Some(caption) = &mut table.caption {
                     caption
                         .paragraphs
                         .iter_mut()
-                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols));
+                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy));
                 }
             }
             Control::Picture(picture) => {
@@ -809,7 +818,7 @@ fn normalize_paragraph_like_hwpx_export(
                     caption
                         .paragraphs
                         .iter_mut()
-                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols));
+                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy));
                 }
             }
             Control::Equation(eq) => {
@@ -817,47 +826,46 @@ fn normalize_paragraph_like_hwpx_export(
                     caption
                         .paragraphs
                         .iter_mut()
-                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols));
+                        .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy));
                 }
             }
-            Control::Shape(shape) => normalize_shape_like_hwpx_export(shape, legacy_symbols),
+            Control::Shape(shape) => normalize_shape_like_hwpx_export(shape, policy),
             Control::Field(field) => field
                 .memo_paragraphs
                 .iter_mut()
-                .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols)),
+                .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy)),
             Control::Footnote(note) => note
                 .paragraphs
                 .iter_mut()
-                .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols)),
+                .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy)),
             Control::Endnote(note) => note
                 .paragraphs
                 .iter_mut()
-                .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols)),
+                .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy)),
             Control::Header(header) => header
                 .paragraphs
                 .iter_mut()
-                .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols)),
+                .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy)),
             Control::Footer(footer) => footer
                 .paragraphs
                 .iter_mut()
-                .for_each(|p| normalize_paragraph_like_hwpx_export(p, legacy_symbols)),
+                .for_each(|p| normalize_paragraph_like_hwpx_export(p, policy)),
             _ => {}
         }
     }
 
+    let collapsed =
+        super::section::hwpx_collapsed_page_number_pos_indices(para, policy.native_hwpx_source);
     let symbols = super::body_symbols::BodySymbolExpansion::for_paragraph(
         para,
-        legacy_symbols,
+        policy.legacy_symbols,
         &crate::storage::Unbounded,
     )
     .expect("unbounded symbol projection");
     symbols.apply_to_expected(para);
 
     // 뒤에서부터 걷어내야 앞 컨트롤의 자리 좌표가 유지된다.
-    for index in super::section::hwpx_collapsed_page_number_pos_indices(para)
-        .into_iter()
-        .rev()
-    {
+    for index in collapsed.into_iter().rev() {
         para.remove_control_slot_like_hwpx_export(index);
     }
     if super::section::line_segs_are_all_synthetic(&para.line_segs) {
@@ -867,21 +875,21 @@ fn normalize_paragraph_like_hwpx_export(
 
 fn normalize_shape_like_hwpx_export(
     shape: &mut crate::model::shape::ShapeObject,
-    legacy_symbols: bool,
+    policy: HwpxExportNormalization,
 ) {
     if let Some(text_box) = shape_text_box_mut(shape) {
         for para in &mut text_box.paragraphs {
-            normalize_paragraph_like_hwpx_export(para, legacy_symbols);
+            normalize_paragraph_like_hwpx_export(para, policy);
         }
     }
     if let Some(caption) = shape_caption_mut(shape) {
         for para in &mut caption.paragraphs {
-            normalize_paragraph_like_hwpx_export(para, legacy_symbols);
+            normalize_paragraph_like_hwpx_export(para, policy);
         }
     }
     if let crate::model::shape::ShapeObject::Group(group) = shape {
         for child in &mut group.children {
-            normalize_shape_like_hwpx_export(child, legacy_symbols);
+            normalize_shape_like_hwpx_export(child, policy);
         }
     }
 }
