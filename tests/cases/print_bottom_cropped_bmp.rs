@@ -7,9 +7,9 @@ use rhwp::DocumentCore;
 const ORIGINAL: &[u8] =
     include_bytes!("../../samples/hwpx/rural-administration/rda-administration-2026.hwpx");
 
-fn source_picture(node: &RenderNode, bin_data_id: u16) -> Option<&ImageNode> {
+fn source_picture(node: &RenderNode, bin_data_id: Option<u16>) -> Option<&ImageNode> {
     if let RenderNodeType::Image(image) = &node.node_type {
-        if image.bin_data_id == bin_data_id {
+        if bin_data_id.is_none_or(|id| image.bin_data_id == id) {
             return Some(image);
         }
     }
@@ -55,7 +55,7 @@ fn print_keeps_the_crop_while_transferring_the_source_rows_needed_at_its_edge() 
     let page = 6;
     let chart = 5;
     let source = core.build_page_render_tree(page).unwrap();
-    let source = source_picture(&source.root, chart).unwrap();
+    let source = source_picture(&source.root, Some(chart)).unwrap();
     let (left, top, right, bottom) = source.crop.unwrap();
     let (_, reference_height) = source.original_size_hu.unwrap();
     assert_eq!((left, top), (0, 0));
@@ -116,9 +116,9 @@ fn saved_bottom_crop_transfers_the_same_number_of_rows_as_hancom_print() {
     // Independent Hancom 2020 Print used the cropped image's original pixel
     // pitch for all six bottom edges, including edges on each side of a
     // half-row and a window that reaches the end of the source bitmap.
-    for (page, expected_rows) in [321, 303, 303, 303, 304, 347].into_iter().enumerate() {
+    for (page, expected_rows) in (0_u32..).zip([321, 303, 303, 303, 304, 347]) {
         let source_page = core.build_page_render_tree(page).unwrap();
-        let source = source_picture(&source_page.root, 5).unwrap();
+        let source = source_picture(&source_page.root, None).unwrap();
         let (_, top, _, bottom) = source.crop.unwrap();
         let (_, reference_height) = source.original_size_hu.unwrap();
         assert_eq!(top, 0);
@@ -126,7 +126,7 @@ fn saved_bottom_crop_transfers_the_same_number_of_rows_as_hancom_print() {
         let printed = core
             .build_page_layer_tree_with_profile(page, RenderProfile::Print)
             .unwrap();
-        let (op, clip) = painted_picture(&printed.root, 5, None).unwrap();
+        let (op, clip) = painted_picture(&printed.root, source.bin_data_id, None).unwrap();
         let PaintOp::Image {
             bbox: draw,
             resolved: Some(payload),
@@ -148,10 +148,12 @@ fn saved_bottom_crop_transfers_the_same_number_of_rows_as_hancom_print() {
     // A full picture and a window with a nonzero top retain their existing
     // transfer paths. The measured bottom-edge rule does not cover them.
     for page in [6, 7] {
+        let source_page = core.build_page_render_tree(page).unwrap();
+        let source = source_picture(&source_page.root, None).unwrap();
         let printed = core
             .build_page_layer_tree_with_profile(page, RenderProfile::Print)
             .unwrap();
-        let (_, clip) = painted_picture(&printed.root, 5, None).unwrap();
+        let (_, clip) = painted_picture(&printed.root, source.bin_data_id, None).unwrap();
         assert!(clip.is_none());
     }
 }
