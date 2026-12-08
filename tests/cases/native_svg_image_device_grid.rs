@@ -92,3 +92,36 @@ fn raster_wrapper_metadata_does_not_change_sampling() {
         );
     }
 }
+
+#[test]
+fn svg_raster_cache_reuses_integer_translation_and_separates_fractional_phase() {
+    let renderer = SkiaLayerRenderer::new().with_cache_limits(1, 1024 * 1024);
+    let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect x="3" y="2" width="1" height="10" fill="#fc0000"/></svg>"##;
+    let render = |x| {
+        let bounds = BoundingBox::new(x, 4.5, 16.0, 16.0);
+        let op = PaintOp::image(bounds, ImageNode::new(1, Some(svg.to_vec())), None);
+        let tree = PageLayerTree::new(64.0, 32.0, LayerNode::leaf(bounds, None, vec![op]));
+        let pixels = renderer
+            .render_pixels_with_options(&tree, Default::default())
+            .unwrap();
+        // Compare windows relative to each placement; absolute compositing coordinates still move.
+        let left = x.floor() as usize;
+        let window: Vec<_> = (3..23)
+            .flat_map(|row| {
+                let offset = row * pixels.stride + left * 4;
+                pixels.bytes[offset..offset + 17 * 4].iter().copied()
+            })
+            .collect();
+        (window, renderer.cache_stats().images)
+    };
+
+    let (first, cold) = render(4.25);
+    let (translated, warm) = render(28.25);
+    assert!(first.chunks_exact(4).any(|pixel| pixel[3] != 0));
+    assert_eq!(translated, first);
+    assert_eq!(warm.misses, cold.misses);
+    assert!(warm.hits > cold.hits);
+    let (shifted, other_phase) = render(28.75);
+    assert_ne!(shifted, translated);
+    assert!(other_phase.misses > warm.misses);
+}

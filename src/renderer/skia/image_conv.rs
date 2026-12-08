@@ -336,7 +336,6 @@ pub(super) fn draw_image_bytes(
     // 소수 좌표에 다시 놓으면 재표본이 0.5px 선과 작은 글자를 이웃 두 픽셀로 흐린다.
     // crop·타일·정렬 배치와 원본 픽셀을 바꾸는 이진·색조 효과는 기존 경로를 유지한다.
     let svg_device_window = svg_size
-        .filter(|_| !is_raster_only_svg(bytes))
         .filter(|_| {
             binary_effect.is_none()
                 && tone.is_none()
@@ -358,27 +357,33 @@ pub(super) fn draw_image_bytes(
                 let (src_x, src_y, src_w, src_h) = crate::renderer::svg::compute_image_crop_src(
                     crop_rect,
                     crop_reference_size,
-                    f64::from(window.width),
-                    f64::from(window.height),
+                    f64::from(window.raster.width),
+                    f64::from(window.raster.height),
                 );
                 crate::renderer::svg::image_source_is_full(
                     (src_x, src_y, src_w, src_h),
-                    f64::from(window.width),
-                    f64::from(window.height),
+                    f64::from(window.raster.width),
+                    f64::from(window.raster.height),
                 )
             })
         });
-    let key = byte_key(
-        b"decoded-image",
-        bytes,
-        &(
-            svg_size,
-            svg_device_window,
-            binary_effect,
-            tone,
-            sampling.strict_resource_failures,
-        ),
+    // The classification and raster share one content digest. The integer
+    // origin belongs to the draw; only the fractional phase affects pixels.
+    let svg_identity = svg_size.and_then(|_| byte_key(b"svg-source", bytes, &()));
+    let svg_device_window = svg_device_window
+        .filter(|_| !cache.raster_only_svg(svg_identity, || is_raster_only_svg(bytes)));
+    let parameters = (
+        svg_size,
+        svg_device_window.map(|window| window.raster),
+        binary_effect,
+        tone,
+        sampling.strict_resource_failures,
     );
+    let key = if svg_size.is_some() {
+        svg_identity.and_then(|id| byte_key(b"decoded-svg", &id, &parameters))
+    } else {
+        byte_key(b"decoded-image", bytes, &parameters)
+    };
     let cached = cache.get(key, binary_effect.is_some());
     let (image, binary_preprocessed, encoded) = if let Some(CachedImageResource::Decoded {
         image,
@@ -390,7 +395,7 @@ pub(super) fn draw_image_bytes(
         (image, binary_preprocessed, encoded)
     } else {
         let svg_raster = svg_size.and_then(|(width, height, scale)| match svg_device_window {
-            Some(window) => rasterize_svg_document_in_device_window(bytes, window),
+            Some(window) => rasterize_svg_document_in_device_window(bytes, window.raster),
             None => rasterize_svg_document_to_png(bytes, width, height, scale),
         });
         let bytes = svg_raster.as_deref().unwrap_or(bytes);
@@ -1073,6 +1078,11 @@ fn is_raster_only_svg(bytes: &[u8]) -> bool {
 struct SvgDeviceWindow {
     left: f32,
     top: f32,
+    raster: SvgDeviceRaster,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SvgDeviceRaster {
     width: u32,
     height: u32,
     phase_x: f32,
@@ -1100,25 +1110,32 @@ impl SvgDeviceWindow {
         valid.then(|| Self {
             left,
             top,
-            width: width as u32,
-            height: height as u32,
-            phase_x: device.left - left,
-            phase_y: device.top - top,
-            device_width: device.width(),
-            device_height: device.height(),
-            raster_scale,
+            raster: SvgDeviceRaster {
+                width: width as u32,
+                height: height as u32,
+                phase_x: device.left - left,
+                phase_y: device.top - top,
+                device_width: device.width(),
+                device_height: device.height(),
+                raster_scale,
+            },
         })
     }
 
     fn device_rect(&self) -> Rect {
-        Rect::from_xywh(self.left, self.top, self.width as f32, self.height as f32)
+        Rect::from_xywh(
+            self.left,
+            self.top,
+            self.raster.width as f32,
+            self.raster.height as f32,
+        )
     }
 }
 
 /// 완결된 SVG 문서를 장치 목적지 크기로 늘리고 창 안의 소수 위상만큼 옮겨 래스터화한다.
 fn rasterize_svg_document_in_device_window(
     bytes: &[u8],
-    window: SvgDeviceWindow,
+    window: SvgDeviceRaster,
 ) -> Option<Vec<u8>> {
     // 완결 문서 경로(`rasterize_svg_document_to_png`)와 같은 문서 예산을 쓴다. 조각 상한을
     // 쓰면 4MiB 를 넘는 완결 WMF/EPS 그림이 회색 자리표시자로 떨어진다(#8613).
