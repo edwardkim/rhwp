@@ -391,8 +391,13 @@ requireSnippet(
 );
 requireSnippet(
   renderPageCanvasKitBody,
-  /canvaskitDiagnosticsByPage\.delete\(pageIdx\);[\s\S]*?try \{[\s\S]*?getPageInfo\(pageIdx\)[\s\S]*?getPageLayerTreeObject\(pageIdx[\s\S]*?renderStarted = true;[\s\S]*?recordRenderFailure\(error, !renderStarted\)[\s\S]*?if \(!renderStarted\) throw error/,
+  /canvaskitDiagnosticsByPage\.delete\(pageIdx\);[\s\S]*?try \{[\s\S]*?getPageInfo\(pageIdx\)[\s\S]*?getPageLayerTreeObject\(pageIdx[\s\S]*?renderStarted = true;[\s\S]*?recordRenderFailure\(error, !renderStarted\)/,
   'CanvasKit page diagnostics should be cleared before page info or layer lowering can fail',
+);
+requireSnippet(
+  renderPageCanvasKitBody,
+  /recordRenderFailure\(error, !renderStarted\)[\s\S]*?if \(!renderStarted \|\| error instanceof CanvasKitImageCapacityError\) throw error;/,
+  'CanvasKit should record and propagate page preparation and image capacity errors',
 );
 requireSnippet(
   pageRendererSource,
