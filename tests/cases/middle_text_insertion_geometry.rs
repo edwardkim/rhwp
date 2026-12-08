@@ -2,6 +2,7 @@
 
 use rhwp::model::paragraph::{ColumnBreakType, LineSeg};
 use rhwp::paint::RenderProfile;
+use rhwp::renderer::render_tree::RenderNodeType;
 use rhwp::DocumentCore;
 use serde_json::Value;
 
@@ -224,4 +225,38 @@ fn warm_print_and_screen_output_match_a_full_batch_pass() {
             );
         }
     }
+}
+
+// 2026-12-09 관계형 검사. 10쪽 raw 실루엣 Native 99.96% (76f7a6713d).
+// 한컴 2024 Print와 글자 전진의 대조 근거는 pr10094/cause.md에 있다.
+#[test]
+fn poppy_heading_keeps_the_following_hangul_at_the_print_advance() {
+    let mut core = DocumentCore::from_bytes(include_bytes!(
+        "../../pdf/middle-text-insertion/2024work-middle-edited.hwpx"
+    ))
+    .unwrap();
+    core.set_hangul2024_compat(true);
+    let page = core.build_page_render_tree(9).unwrap();
+    let mut pending = vec![&page.root];
+    while let Some(node) = pending.pop() {
+        for pair in node.children.windows(2) {
+            let (latin, following) = (&pair[0], &pair[1]);
+            let (RenderNodeType::TextRun(run), RenderNodeType::TextRun(next)) =
+                (&latin.node_type, &following.node_type)
+            else {
+                continue;
+            };
+            if run.text != "KOSIS) " || next.text != "서비스 확대" {
+                continue;
+            }
+            assert_eq!(run.para_index, next.para_index);
+            // 한컴 2024 Print의 F8 /Widths와 TJ에서 산출한 영문 3.224em + 빈칸 0.5em.
+            // 절대 좌표 없이 영문 시작에서 같은 문단의 후속 한글까지 전진을 확인한다.
+            let advance = (following.bbox.x - latin.bbox.x) / run.style.font_size;
+            assert!((advance - 3.724).abs() < 0.004, "{advance}em");
+            return;
+        }
+        pending.extend(&node.children);
+    }
+    panic!("10쪽 통계포털 제목의 영문과 후속 한글 누락");
 }
