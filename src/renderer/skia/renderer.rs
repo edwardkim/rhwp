@@ -983,7 +983,7 @@ impl SkiaLayerRenderer {
             }
             let outer_setup_time = total_start.elapsed();
             let replay = self.render_page_to_canvas_with_options(
-                canvas,
+                || canvas,
                 tree,
                 options.scale as f32,
                 false,
@@ -1084,13 +1084,21 @@ impl SkiaLayerRenderer {
     /// replay-plane, clip, text-variant, and fallback policy. Surface setup
     /// such as clearing, CSS-pixel scaling, and page finalization remains the
     /// caller's responsibility.
-    pub(crate) fn render_page_to_canvas_strict(
+    pub(super) fn render_page_to_canvas_strict<'a>(
         &self,
-        canvas: &Canvas,
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
+        prepare_canvas: impl FnOnce() -> &'a Canvas,
     ) -> LayerRenderResult<()> {
-        self.render_pdf_page_to_canvas(canvas, tree, fallback_raster_scale, None)
+        self.render_page_to_canvas_with_options(
+            prepare_canvas,
+            tree,
+            fallback_raster_scale,
+            true,
+            None,
+            None,
+        )
+        .map(|_| ())
     }
 
     pub(crate) fn render_pdf_page_to_canvas(
@@ -1101,7 +1109,7 @@ impl SkiaLayerRenderer {
         pdf_headings: Option<&crate::renderer::pdf::PdfHeadingTags>,
     ) -> LayerRenderResult<()> {
         self.render_page_to_canvas_with_options(
-            canvas,
+            || canvas,
             tree,
             fallback_raster_scale,
             true,
@@ -1119,13 +1127,13 @@ impl SkiaLayerRenderer {
         scale: f32,
         preparation: Option<&OnceCell<CheckedReplayPreparation>>,
     ) -> LayerRenderResult<()> {
-        self.render_page_to_canvas_with_options(canvas, tree, scale, false, preparation, None)
+        self.render_page_to_canvas_with_options(|| canvas, tree, scale, false, preparation, None)
             .map(|_| ())
     }
 
-    fn render_page_to_canvas_with_options(
+    fn render_page_to_canvas_with_options<'a>(
         &self,
-        canvas: &Canvas,
+        prepare_canvas: impl FnOnce() -> &'a Canvas,
         tree: &PageLayerTree,
         fallback_raster_scale: f32,
         strict_resource_failures: bool,
@@ -1155,6 +1163,8 @@ impl SkiaLayerRenderer {
             .map_err(|error| {
                 HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
             })?;
+        // Host transforms, clipping and background fills follow successful preparation.
+        let canvas = prepare_canvas();
         let mut cache_context = ReplayCacheContext::new(
             tree,
             fallback_raster_scale,
