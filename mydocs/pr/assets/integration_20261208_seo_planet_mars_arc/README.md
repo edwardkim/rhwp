@@ -45,6 +45,10 @@ HWP·한컴 2024 Print·96 DPI·글꼴 환경으로 양쪽 431쪽을 대조했�
 [전쪽 대조 결과](mode4-threshold-repair/comparison.json) ·
 [새 빌드의 SHA-256](mode4-threshold-repair/build-receipt.json)
 
+최종 소스의 최소 글꼴 전체 회귀는 **14,807건 통과, 45건 제외**였다. CI와 같은 Native Skia 검사에서 라이브러리와 21개 통합 모듈의 4,251건을 통과했다.
+보호문서 24종의 두 출력 경로, 총 **5,264행**이 보호값을 유지했다.
+[최종 회귀](mode4-threshold-repair/latest-validation.json) · [최종 보호문서](mode4-threshold-repair/protected-audit.json)
+
 ## 보호문서 기준 조정
 
 농업직업교육 보고서 WASM 211쪽의 고정 devel과 후보 실측값은 모두 99.84%다.

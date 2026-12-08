@@ -11629,8 +11629,12 @@
       "148": "mode4-threshold-repair/native/p148",
       "320": "mode4-threshold-repair/native/p320",
       "323": "mode4-threshold-repair/native/p323",
+      "333": "mode4-threshold-repair/native/p333",
       "347": "mode4-threshold-repair/native/p347",
-      "362": "mode4-threshold-repair/native/p362"
+      "356": "mode4-threshold-repair/native/p356",
+      "362": "mode4-threshold-repair/native/p362",
+      "394": "mode4-threshold-repair/native/p394",
+      "404": "mode4-threshold-repair/native/p404"
     },
     "comparison_profile": "print",
     "layout_generation": "2024",
@@ -32828,8 +32832,12 @@
       "148": "mode4-threshold-repair/wasm/p148",
       "320": "mode4-threshold-repair/wasm/p320",
       "323": "mode4-threshold-repair/wasm/p323",
+      "333": "mode4-threshold-repair/wasm/p333",
       "347": "mode4-threshold-repair/wasm/p347",
-      "362": "mode4-threshold-repair/wasm/p362"
+      "356": "mode4-threshold-repair/wasm/p356",
+      "362": "mode4-threshold-repair/wasm/p362",
+      "394": "mode4-threshold-repair/wasm/p394",
+      "404": "mode4-threshold-repair/wasm/p404"
     },
     "comparison_profile": "print",
     "layout_generation": "2024",

@@ -27,7 +27,7 @@ Native·fresh WASM 하락은 모두 0쪽이다. WASM 워커 그룹 수가 4개�
 ## 98% 미달 보정
 
 초기 후보에서 Native 320쪽 96.55%, fresh WASM 320쪽 96.63%와 347쪽 97.89%를
-확인해 병합을 보류했다. 앞선 원 PR의 글꼴 대조 외에 두 곳의 조판 차이를 직접 확인했다.
+확인해 병합을 보류했다. 원 PR은 320쪽의 98% 미달을 HCI Poppy 공급 차이로 설명했다. 같은 Mac의 Print 확대 대조에서 표 하단 위치 차이도 확인했다. 347쪽에서는 굵은 제목의 글자 간격이 한컴 Print보다 좁았다.
 원본 HWP와 독립 한컴 2024 Print PDF를 보존한 상태에서 제품 소스 `0abebdb47de76f360cc2d37b58bc064121e0b919`를 보정했다.
 
 - **320쪽 표 하단.** 마지막 저장 줄과 실효 상하 안 여백이 개체 높이 9,602HU를
@@ -57,3 +57,18 @@ WASM은 같은 Chrome과 페이지 워커별 등록 글꼴을 확인했다. Nati
 
 최소 글꼴 환경의 Native Skia 집중 회귀 17건이 통과했다. 320쪽은 마지막 저장 줄과 실효 안 여백이
 그려진 표 높이를 닫는 관계를 회귀로 고정했다.
+
+## 원 PR 대표 페이지의 최종 증적
+
+| 쪽 | 주장 경계 | Native | fresh WASM |
+| --- | --- | --- | --- |
+| 333 | 분할 표 첫 조각 위 여백 | 99.91% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p333/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p333/overlay.png) | 99.94% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p333/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p333/overlay.png) |
+| 356 | 부록 5 제목 뒤 표 앵커 | 99.97% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p356/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p356/overlay.png) | 99.96% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p356/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p356/overlay.png) |
+| 394 | 예산 컷 끝 행 | 100.00% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p394/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p394/overlay.png) | 99.98% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p394/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p394/overlay.png) |
+| 404 | 넘치는 블록 머리 조각 | 99.99% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p404/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/native/p404/overlay.png) | 99.99% · [review](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p404/review.png) · [overlay](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/wasm/p404/overlay.png) |
+
+## 최종 소스 회귀와 보호문서
+
+최종 소스의 최소 글꼴 전체 회귀는 **14,807건 통과, 45건 제외**였다. CI와 같은 Native Skia 검사에서 라이브러리와 21개 통합 모듈의 4,251건을 통과했다.
+보호문서 24종의 두 출력 경로, 총 **5,264행**이 보호값을 유지했다.
+[최종 회귀](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/latest-validation.json) · [최종 보호문서](../assets/integration_20261208_seo_planet_mars_arc/mode4-threshold-repair/protected-audit.json)
