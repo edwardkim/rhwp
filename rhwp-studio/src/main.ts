@@ -353,7 +353,14 @@ async function resolvePlugin(id: string): Promise<StudioPlugin> {
   }
   // `RHWP_WITHOUT_AI=1` 빌드에서는 이 분기와 AI 청크·SDK 가 통째로 사라진다.
   if (__RHWP_AI__ && id === 'ai-assistant') {
-    return (await import('@/ai/plugin')).aiAssistantPlugin;
+    return (await import('@/ai/plugin')).createAiAssistantPlugin((page) => {
+      const canvas = document.createElement('canvas');
+      const { width, height } = wasm.getPageInfo(page);
+      const scale = Math.min(1, 1100 / Math.max(width, height));
+      wasm.renderPageToCanvas(page, canvas, scale);
+      const url = canvas.toDataURL('image/png');
+      return url.startsWith('data:image/png;base64,') ? url.slice('data:image/png;base64,'.length) : undefined;
+    });
   }
   if (import.meta.env.DEV && id === 'dev-probe') {
     return (await import('@/plugin/dev-probe-plugin')).devProbePlugin;

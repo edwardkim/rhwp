@@ -105,6 +105,12 @@ function toOpenAiInput(messages: readonly AiMessage[]): OpenAiItem[] {
           ? { role: 'user', content: [{ type: 'input_text', text: message.text }] }
           : { role: 'assistant', content: message.text });
         break;
+      case 'page_images':
+        input.push({ role: 'user', content: [
+          { type: 'input_text', text: message.text },
+          ...message.pngBase64.map((data) => ({ type: 'input_image', image_url: `data:image/png;base64,${data}`, detail: 'auto' })),
+        ] });
+        break;
       case 'tool_results':
         // 결과마다 항목 하나. 오류 표시 칸이 없어 문구 앞에 붙인다.
         for (const result of message.results) {
@@ -209,6 +215,10 @@ export function toOpenAiTurnResult(response: OpenAiResponse): AiTurnResult {
 
 /** 사용자 키로 만든 OpenAI provider. 키는 생성 시점에 받아 이 인스턴스 안에만 둔다. */
 export class OpenAiProvider implements AiProvider {
+  supportsImageInput(model: string): boolean {
+    return OPENAI_MODELS.some((option) => option.id === model);
+  }
+
   private readonly apiKey: string;
   private readonly fetchImpl: FetchLike;
 
