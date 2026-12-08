@@ -1633,10 +1633,22 @@ impl DocumentCore {
 
     /// 페이지 좌표에서 문서 위치 찾기 (네이티브)
     pub fn hit_test_native(&self, page_num: u32, x: f64, y: f64) -> Result<String, HwpError> {
+        self.with_page_tree_cached(page_num, |tree| {
+            self.hit_test_page_tree(tree, page_num, x, y)
+        })
+    }
+
+    fn hit_test_page_tree(
+        &self,
+        tree: &crate::renderer::render_tree::PageRenderTree,
+        page_num: u32,
+        x: f64,
+        y: f64,
+    ) -> Result<String, HwpError> {
         use crate::renderer::layout::{CellContext, CellPathEntry};
         use crate::renderer::render_tree::{RenderNode, RenderNodeType};
+        use std::collections::HashMap;
 
-        let tree = self.build_page_tree_cached(page_num)?;
         if let Some(hit) = super::transformed_text::hit(&tree.root, page_num, x, y) {
             return Ok(hit);
         }
@@ -2368,35 +2380,40 @@ impl DocumentCore {
         // Table 노드에서 이미 채워진 최외곽 메타는 유지하되, 중첩 표의 Table 노드에는
         // 메타가 없을 수 있으므로 같은 RenderNode 표 안의 TextRun cell_context를 템플릿으로 쓴다.
         // cell_index는 표마다 반복되므로 같은 table_id 범위 안에서만 매칭해야 한다.
-        for cb in &mut cell_bboxes {
-            let same_cell_run = runs.iter().find(|r| {
-                r.table_id == cb.table_id
-                    && r.cell_context.as_ref().is_some_and(|ctx| {
-                        ctx.innermost()
-                            .is_some_and(|e| e.cell_index == cb.cell_index)
-                    })
-            });
-            let template_run = same_cell_run.or_else(|| {
-                runs.iter()
-                    .find(|r| r.table_id == cb.table_id && r.cell_context.is_some())
-            });
-
-            if let Some(run) = template_run {
-                if let Some(ref ctx) = run.cell_context {
-                    let mut cell_ctx = ctx.clone();
-                    if let Some(last) = cell_ctx.path.last_mut() {
-                        last.cell_index = cb.cell_index;
-                        last.cell_para_index = 0;
-                        last.text_direction = cb.text_direction;
+        if !cell_bboxes.is_empty() {
+            let mut first_by_table = HashMap::new();
+            let mut first_by_cell = HashMap::new();
+            for run in &runs {
+                if let Some(ctx) = &run.cell_context {
+                    let template = (run.section_index, ctx);
+                    first_by_table.entry(run.table_id).or_insert(template);
+                    if let Some(inner) = ctx.innermost() {
+                        first_by_cell
+                            .entry((run.table_id, inner.cell_index))
+                            .or_insert(template);
                     }
-                    cb.section_index = run.section_index;
-                    cb.parent_para_index = cell_ctx.parent_para_index;
-                    if let Some(first) = cell_ctx.path.first() {
-                        cb.control_index = first.control_index;
-                    }
-                    cb.cell_context = Some(cell_ctx);
-                    cb.has_meta = true;
                 }
+            }
+            for cb in &mut cell_bboxes {
+                let Some(&(section_index, ctx)) = first_by_cell
+                    .get(&(cb.table_id, cb.cell_index))
+                    .or_else(|| first_by_table.get(&cb.table_id))
+                else {
+                    continue;
+                };
+                let mut cell_ctx = ctx.clone();
+                if let Some(last) = cell_ctx.path.last_mut() {
+                    last.cell_index = cb.cell_index;
+                    last.cell_para_index = 0;
+                    last.text_direction = cb.text_direction;
+                }
+                cb.section_index = section_index;
+                cb.parent_para_index = cell_ctx.parent_para_index;
+                if let Some(first) = cell_ctx.path.first() {
+                    cb.control_index = first.control_index;
+                }
+                cb.cell_context = Some(cell_ctx);
+                cb.has_meta = true;
             }
         }
 
@@ -8153,6 +8170,13 @@ mod tests {
         use crate::diagnostics::perf_counters;
         use std::time::Instant;
         let (core, host_pi, host_ci, cell_idx) = issue4128_fixture();
+        // 포인터 hit-test도 이미 빌린 쪽의 트리를 그대로 읽어야 한다.
+        let expected_hit = core.hit_test_native(0, 100.0, 100.0).unwrap();
+        let borrowed_hit = core
+            .with_page_tree_cached(0, |_| core.hit_test_native(0, 100.0, 100.0))
+            .unwrap();
+        assert_eq!(borrowed_hit, expected_hit);
+
         // 브라우저 실측 좌표와 동일 (ppi0 ci2 cell2 para6 off5) — 픽스처가 같은 셀을 고른다.
         let warmup = core.get_cursor_rect_in_cell_native(0, host_pi, host_ci, cell_idx, 6, 5);
         assert!(warmup.is_ok(), "웜업 실패: {:?}", warmup.err());
