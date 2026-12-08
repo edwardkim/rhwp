@@ -1,0 +1,5 @@
+backend	page	width	height	different_rgb_pixels	bbox_xyxy_exclusive
+native	1	794	1122	68	113,133,123,144
+native	2	794	1122	0	none
+wasm	1	794	1122	67	113,133,123,144
+wasm	2	794	1122	0	none

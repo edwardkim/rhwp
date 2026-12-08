@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "7d1442e72d0a7bde59762458b1156f4496c615e0",
+  "baseCommit": "dba57115b5b7254568ffc24204db9a90e586e28d",
+  "checks": {
+    "suite-prepare": 0,
+    "fmt": 0,
+    "native-clippy": 0,
+    "wasm-clippy-resume": 0,
+    "workspace-build": 0,
+    "workspace-clippy": 0,
+    "manifest-policy-after-workspace": 0
+  },
+  "rustToolchain": "1.93.1",
+  "workspaceDebugInfo": "disabled"
+}

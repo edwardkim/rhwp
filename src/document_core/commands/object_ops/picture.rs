@@ -164,33 +164,35 @@ impl DocumentCore {
         let pic = self.resolve_picture_control_ref(section_idx, parent_para_idx, control_idx)?;
         Self::format_picture_properties_json(pic)
     }
-    fn picture_crop_extent_hu(pic: &crate::model::image::Picture) -> (i32, i32) {
-        let width = if pic.shape_attr.original_width > 0 {
-            pic.shape_attr.original_width
-        } else {
-            pic.shape_attr.current_width
-        };
-        let height = if pic.shape_attr.original_height > 0 {
-            pic.shape_attr.original_height
-        } else {
-            pic.shape_attr.current_height
-        };
-        (
-            i32::try_from(width).unwrap_or(i32::MAX),
-            i32::try_from(height).unwrap_or(i32::MAX),
-        )
+    fn picture_crop_extent_hu(pic: &crate::model::image::Picture) -> (i64, i64) {
+        let (width, height) = pic.crop_reference_size().unwrap_or_else(|| {
+            // 원본 이미지 범위가 없는 구형 그림은 기존 개체 크기 기준을 유지한다.
+            let attr = &pic.shape_attr;
+            let width = if attr.original_width > 0 {
+                attr.original_width
+            } else {
+                attr.current_width
+            };
+            let height = if attr.original_height > 0 {
+                attr.original_height
+            } else {
+                attr.current_height
+            };
+            (width, height)
+        });
+        (i64::from(width), i64::from(height))
     }
     fn picture_crop_ui_amounts(pic: &crate::model::image::Picture) -> (i32, i32, i32, i32) {
         let (extent_w, extent_h) = Self::picture_crop_extent_hu(pic);
         let left = pic.crop.left.max(0);
         let top = pic.crop.top.max(0);
         let right = if extent_w > 0 && pic.crop.right > left {
-            (extent_w - pic.crop.right).max(0)
+            i32::try_from((extent_w - i64::from(pic.crop.right)).max(0)).unwrap_or(i32::MAX)
         } else {
             0
         };
         let bottom = if extent_h > 0 && pic.crop.bottom > top {
-            (extent_h - pic.crop.bottom).max(0)
+            i32::try_from((extent_h - i64::from(pic.crop.bottom)).max(0)).unwrap_or(i32::MAX)
         } else {
             0
         };
@@ -207,12 +209,16 @@ impl DocumentCore {
         pic.crop.left = left.max(0);
         pic.crop.top = top.max(0);
         if extent_w > 0 {
-            pic.crop.right = (extent_w - right.max(0)).max(pic.crop.left);
+            pic.crop.right =
+                i32::try_from((extent_w - i64::from(right.max(0))).max(i64::from(pic.crop.left)))
+                    .unwrap_or(i32::MAX);
         } else {
             pic.crop.right = right.max(0);
         }
         if extent_h > 0 {
-            pic.crop.bottom = (extent_h - bottom.max(0)).max(pic.crop.top);
+            pic.crop.bottom =
+                i32::try_from((extent_h - i64::from(bottom.max(0))).max(i64::from(pic.crop.top)))
+                    .unwrap_or(i32::MAX);
         } else {
             pic.crop.bottom = bottom.max(0);
         }

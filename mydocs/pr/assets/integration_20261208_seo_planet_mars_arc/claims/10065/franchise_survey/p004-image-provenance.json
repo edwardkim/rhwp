@@ -1,0 +1,239 @@
+{
+  "page": 4,
+  "input": "samples/issue10019_franchise_survey.hwp",
+  "pdf": "pdf/issue10019/franchise_survey-2024.pdf",
+  "pdf_text_characters": 0,
+  "pdf_images": [
+    {
+      "pdf_object": 141,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        -1.52587890625e-05,
+        595.0,
+        70.12298583984375
+      ],
+      "sha256": "717454412c90bf716fb55fba4f83d9736ccdae65d1c4e1ac558691d58dd4cd70"
+    },
+    {
+      "pdf_object": 142,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        70.12400817871094,
+        595.0,
+        140.24700927734375
+      ],
+      "sha256": "f9753c75290b8ff9dbbbb4f195a6e823efd1a773cf6fe0da490e1c3612705946"
+    },
+    {
+      "pdf_object": 143,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        140.2469940185547,
+        595.0,
+        210.3699951171875
+      ],
+      "sha256": "2cfdeaf3aa82ff232e760774d2d911c615a049e5984d7800bb3bb7ce7d72cd25"
+    },
+    {
+      "pdf_object": 144,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        210.36997985839844,
+        595.0,
+        280.49298095703125
+      ],
+      "sha256": "982aad4ca2adfccfe4b74433c9f8982bb4191ea3b98d9c0301ade5ea462cb080"
+    },
+    {
+      "pdf_object": 145,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        280.49298095703125,
+        595.0,
+        350.615966796875
+      ],
+      "sha256": "61778d9b185f110e04401dcd5e3b26347717354ab9a1b1a1cd629a1277c0017b"
+    },
+    {
+      "pdf_object": 146,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        350.61700439453125,
+        595.0,
+        420.739990234375
+      ],
+      "sha256": "f5e29caa91b4789de08f0e7b64c8cd5ecaff691259605a3e9cc80dc955b07df1"
+    },
+    {
+      "pdf_object": 147,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        420.739990234375,
+        595.0,
+        490.86297607421875
+      ],
+      "sha256": "e3fd6ebed7ffaa5da4a58545c340c4e178c9234c59fd8e10e556872d1ca954f2"
+    },
+    {
+      "pdf_object": 148,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        490.86297607421875,
+        595.0,
+        560.9859619140625
+      ],
+      "sha256": "a34645558f65af96bc34bc31f761011c798715ac7c7503b26b8655c16ddf8af2"
+    },
+    {
+      "pdf_object": 149,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        560.9869995117188,
+        595.0,
+        631.1099853515625
+      ],
+      "sha256": "80074d86b0d11e8b1919cf0f5818ee86b16c9ae1dc88c61a8778f7e38dcf68b2"
+    },
+    {
+      "pdf_object": 150,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        631.1100463867188,
+        595.0,
+        701.2330322265625
+      ],
+      "sha256": "62d738ac52f017207f05926ef2516c70e64aeb3c66b77f983815fccc5f36c1ca"
+    },
+    {
+      "pdf_object": 151,
+      "size": [
+        2894,
+        342
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        701.2330322265625,
+        595.0,
+        771.3560180664062
+      ],
+      "sha256": "8fe1cc37094dae98dc81a27b2b9d74994221f64b4adf2b4cc3b37c75ebb43055"
+    },
+    {
+      "pdf_object": 152,
+      "size": [
+        2894,
+        331
+      ],
+      "encoding": "jpeg",
+      "bbox_in_points": [
+        0.0,
+        771.3560180664062,
+        595.0,
+        841.0
+      ],
+      "sha256": "7cc3056e20f5bb7a4306d9576006fbd238b7a9db4d5992b4a86dac2a23a67377"
+    }
+  ],
+  "hwp_binary_image_count": 15,
+  "hwp_original_full_page_candidates": [
+    {
+      "stream": "BIN0001.jpg",
+      "size": [
+        2894,
+        4093
+      ],
+      "encoding": "JPEG",
+      "original_sha256": "497b7fb20147ce81bb6721093702586040794c2a1a733fdd3f61ab0ec5741ce4"
+    }
+  ],
+  "native_render_node_types": {
+    "Page": 1,
+    "PageBg": 1,
+    "Header": 1,
+    "Body": 1,
+    "Column": 1,
+    "Image": 1,
+    "Footer": 1
+  },
+  "native_render_images": [
+    {
+      "type": "Image",
+      "bbox": {
+        "x": 0.0,
+        "y": -0.0,
+        "w": 793.7,
+        "h": 1122.5
+      },
+      "pi": 31,
+      "ci": 2,
+      "textWrap": "BehindText"
+    }
+  ],
+  "has_byte_identical_pdf_images": false,
+  "direct_jpeg_pixel_comparison_at_source_dimensions": {
+    "size": [
+      2894,
+      4093
+    ],
+    "pixel_channels": 35535426,
+    "mean_absolute_channel_difference": 1.61214,
+    "root_mean_square_channel_difference": 4.99728,
+    "max_channel_differences": [
+      130,
+      121,
+      164
+    ],
+    "dds": "decoded original JPEG versus Hancom PDF 12 stitched JPEG strips; no rescaling"
+  }
+}

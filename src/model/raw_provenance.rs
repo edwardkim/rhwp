@@ -412,6 +412,9 @@ fn seal_raw_bearing_controls(paragraphs: &mut [crate::model::paragraph::Paragrap
                     }
                 }
                 Control::Equation(eq) => {
+                    if let Some(caption) = &mut eq.caption {
+                        walk_caption(caption);
+                    }
                     if !eq.raw_ctrl_data.is_empty() {
                         eq.raw_ctrl_seal = Some(record_digest(&eq.common));
                     }

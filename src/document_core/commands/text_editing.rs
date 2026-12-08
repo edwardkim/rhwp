@@ -1222,7 +1222,33 @@ fn replace_paragraph_text(
     active: Option<usize>,
     after_inline_control: bool,
 ) -> usize {
-    if !text.is_empty() && has_clickhere_field_range(para) {
+    let replacement_end = char_offset + delete_count;
+    let replaced_memos = para.memos_within(char_offset, replacement_end);
+    // Preserve the opening slots on either side of the replacement. The
+    // generic delete/insert path can leave a following link's opening slot
+    // ahead of the new memo text even when the link range is correct.
+    let replaces_memo_at_shared_boundary = !text.is_empty()
+        && !replaced_memos.is_empty()
+        && para.field_ranges.iter().any(|range| {
+            range.start_char_idx == char_offset
+                && replaced_memos.contains(&range.control_idx)
+                && ((range.end_char_idx == replacement_end
+                    && para.field_ranges.iter().any(|next| {
+                        next.start_char_idx == replacement_end
+                            && next.end_char_idx > replacement_end
+                            && matches!(
+                                para.controls.get(next.control_idx),
+                                Some(Control::Field(field)) if field.field_type == FieldType::Hyperlink
+                            )
+                    }))
+                    || para
+                        .controls
+                        .iter()
+                        .take(range.control_idx)
+                        .zip(para.control_text_positions())
+                        .any(|(control, at)| at == char_offset && control.is_logical_inline()))
+        });
+    if !text.is_empty() && (has_clickhere_field_range(para) || replaces_memo_at_shared_boundary) {
         let deleted = para.replace_text_keeping_slots(
             char_offset,
             delete_count,
@@ -1233,7 +1259,6 @@ fn replace_paragraph_text(
         para.invalidate_layout_inputs();
         return deleted;
     }
-    let replaced_memos = para.memos_within(char_offset, char_offset + delete_count);
     let deleted = if delete_count > 0 {
         if text.is_empty() {
             crate::document_core::queries::memo_query::delete_text_at_keeping_memos(

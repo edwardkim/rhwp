@@ -30,7 +30,9 @@ impl EqLayout {
             .and_then(|_| super::super::font_frame_metrics::line_at_dpi(fs, self.dpi))
             .map_or(fs * 1.2, |(height, _)| height);
         let glyph_delimiters = delimiter_height <= ordinary_height;
-        let source_stretch = (!glyph_delimiters && logical_frame.is_some())
+        // 구분자 슬롯은 BaseUnit별 글꼴 전진폭이라 본체의 논리 프레임 유무와 무관하다.
+        // PILE처럼 논리 프레임이 없는 본체도 같은 HYhwpEQ 확장 괄호 폭을 예약한다.
+        let source_stretch = (!glyph_delimiters && self.hancom_math_face)
             .then(|| delimiter_advance::source_stretch(left, right, fs, self.dpi))
             .flatten();
         let use_stretch_round = !glyph_delimiters && matches!((left, right), ("(", ")"));

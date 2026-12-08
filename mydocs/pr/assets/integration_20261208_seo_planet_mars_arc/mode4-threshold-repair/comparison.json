@@ -1,0 +1,94 @@
+[
+  {
+    "backend": "native",
+    "source": "0abebdb47de76f360cc2d37b58bc064121e0b919",
+    "compared_pages": 431,
+    "minimum": "98.47",
+    "below_98": [],
+    "declines": [],
+    "changes": [
+      {
+        "page": 320,
+        "original_pr": "96.55",
+        "previous": "96.55",
+        "candidate": "99.91"
+      }
+    ],
+    "input_sha256": "aa7a5eeec9398e262d4233c83fc3bcadc474936c6a125822b01722f2b9687abd",
+    "print_sha256": "b9b9d88aa103f7333c4727d7c2c78eaffee7bd777dfa4fac7f9cee709da12a03",
+    "tsv_sha256": "a4ca5f82394bc638632d7637e85f808cfd7719d27227a674069f41fff637ddc6"
+  },
+  {
+    "backend": "wasm",
+    "source": "0abebdb47de76f360cc2d37b58bc064121e0b919",
+    "compared_pages": 431,
+    "minimum": "98.42",
+    "below_98": [],
+    "declines": [],
+    "changes": [
+      {
+        "page": 320,
+        "original_pr": "96.63",
+        "previous": "96.63",
+        "candidate": "99.93"
+      },
+      {
+        "page": 345,
+        "original_pr": "99.91",
+        "previous": "99.91",
+        "candidate": "99.98"
+      },
+      {
+        "page": 346,
+        "original_pr": "99.95",
+        "previous": "99.95",
+        "candidate": "99.99"
+      },
+      {
+        "page": 347,
+        "original_pr": "97.89",
+        "previous": "97.89",
+        "candidate": "99.72"
+      },
+      {
+        "page": 354,
+        "original_pr": "99.08",
+        "previous": "99.08",
+        "candidate": "99.98"
+      },
+      {
+        "page": 358,
+        "original_pr": "99.74",
+        "previous": "99.74",
+        "candidate": "99.77"
+      },
+      {
+        "page": 359,
+        "original_pr": "98.55",
+        "previous": "98.55",
+        "candidate": "99.87"
+      },
+      {
+        "page": 362,
+        "original_pr": "99.98",
+        "previous": "99.98",
+        "candidate": "99.99"
+      },
+      {
+        "page": 363,
+        "original_pr": "98.44",
+        "previous": "98.44",
+        "candidate": "99.86"
+      },
+      {
+        "page": 364,
+        "original_pr": "99.82",
+        "previous": "99.82",
+        "candidate": "99.99"
+      }
+    ],
+    "input_sha256": "aa7a5eeec9398e262d4233c83fc3bcadc474936c6a125822b01722f2b9687abd",
+    "print_sha256": "b9b9d88aa103f7333c4727d7c2c78eaffee7bd777dfa4fac7f9cee709da12a03",
+    "tsv_sha256": "1f8f51a1e966254fb6b12921cb57fc156b4dff51e4815146add49698bcea3de3"
+  }
+]

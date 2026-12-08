@@ -432,6 +432,11 @@ fn child_lists(control: &Control) -> Vec<(usize, &'static str, Option<u8>, &[Par
                 lists.push((0, "caption", None, &caption.paragraphs));
             }
         }
+        Control::Equation(eq) => {
+            if let Some(caption) = &eq.caption {
+                lists.push((0, "caption", None, &caption.paragraphs));
+            }
+        }
         Control::Footnote(note) => lists.push((0, "footnote", None, &note.paragraphs)),
         Control::Endnote(note) => lists.push((0, "endnote", None, &note.paragraphs)),
         Control::Header(h) => lists.push((

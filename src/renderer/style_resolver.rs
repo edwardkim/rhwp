@@ -57,6 +57,7 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     let lookup = missing_fonts::try_lookup_context(document, storage)?;
     let mut styles = try_resolve_styles_with_variant(&lookup, dpi, profile.hwp3_layout(), storage)?;
     styles.source_hwp3_native = profile.hwp3_native_layout();
+    styles.hangul2024_layout = profile.hangul2024_layout();
     styles.legacy_body_symbols = document.uses_legacy_body_symbols();
     let compatibility = crate::model::document_compatibility::DocumentCompatibility::from_records(
         &document.doc_info,
@@ -183,6 +184,7 @@ pub(crate) fn resolve_styles_with_environment(
     profile: crate::model::provenance::LayoutCompatibilityProfile,
 ) -> ResolvedStyleSet {
     let mut styles = resolve_styles_for_document(document, dpi);
+    styles.hangul2024_layout = profile.hangul2024_layout();
     styles.inferred_ttf_requires_selection =
         environment.is_some_and(|env| env.explicitly_replaces_source_metrics());
     styles.script_metrics = super::script_metrics::ScriptMetricsContract::for_profile(profile);
@@ -277,6 +279,42 @@ pub(crate) fn resolve_styles_with_environment(
                     .collect()
             })
             .unwrap_or_default();
+        // [#9752] KoPub 계열 원 글꼴이 없어 다른 프로그램으로 그리는 슬롯.
+        //
+        // 한/글 2020 Print 는 `useFontSpace` 공백을 이 경우에만 반각(0.5em)으로 둔다.
+        // 「정치자금 회계실무 [별지서식]」 43쪽 제목(21pt)의 영문 슬롯만 바꾼 출력 대조:
+        //
+        // | 영문 슬롯(출력 환경에 없음 → 한컴바탕) | 공백 전진 |
+        // | --- | --- |
+        // | KoPub바탕체 Bold(원본) · KoPub바탕체 Medium(문서에 없던 이름) · KoPub돋움체 Bold | 10.55pt (0.50em) |
+        // | 페이퍼로지 7 Bold · 여기어때 잘난체 고딕 · -윤고딕320 · 문서에 없던 임의 이름 | 7.08pt (HBATANG 341/1024) |
+        // | 한컴바탕(설치됨) | 7.08pt |
+        //
+        // 즉 KoPub 이 아닌 결측 글꼴은 대체 프로그램의 공백을 그대로 쓰고(기존 계약),
+        // KoPub 계열 이름만 반각이다. 문서에 없던 굵기 이름도 같으므로 글꼴 레코드의
+        // 대체 글꼴·유형 정보가 아니라 이름 계열로 정해진다.
+        let kopub_substituted_slots: std::collections::HashSet<_> = environment
+            .map(|env| {
+                font_requests
+                    .iter()
+                    .filter_map(|(lang, id, request)| {
+                        crate::renderer::layout::kopub_declared_space_em(&request.source)?;
+                        // 원 글꼴 메트릭을 보존하는 환경(로컬 설치 글꼴로 만든 자동 관측 등)은
+                        // 원 글꼴이 있는 출력 기기를 흉내 낸다. 반각은 출력 기기에 원 글꼴이
+                        // 없어 대체 프로그램의 자연 전진으로 그릴 때만 생긴다.
+                        env.selects_natural_program_for(&request.source)
+                            .then_some(())?;
+                        let target = env.replacement_for(&request.source, *lang, *id)?;
+                        (crate::renderer::layout::kopub_declared_space_em(target).is_none()
+                            && !request
+                                .primary
+                                .iter()
+                                .any(|name| name.trim().eq_ignore_ascii_case(target.trim())))
+                        .then_some((*lang, *id))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut display_only_slots = std::collections::HashSet::new();
         for (style_id, (style, shape)) in styles
             .char_styles
@@ -285,6 +323,12 @@ pub(crate) fn resolve_styles_with_environment(
             .enumerate()
         {
             let mut latin_program_changed = false;
+            let kopub_latin_substituted =
+                shape.use_font_space && kopub_substituted_slots.contains(&(1, shape.font_ids[1]));
+            if kopub_latin_substituted {
+                // 반각 공백은 `font_space_em` 이 없을 때의 측정 갈래가 소유한다.
+                style.font_space_em = None;
+            }
             for lang in 0..LANG_COUNT {
                 style.font_families_primary_program[lang] = selected_primary_programs
                     .get(&(lang, shape.font_ids[lang]))
@@ -635,7 +679,7 @@ pub(crate) fn resolve_styles_with_environment(
                 }
             }
             style.font_family = style.font_families[0].clone();
-            if latin_program_changed {
+            if latin_program_changed && !kopub_latin_substituted {
                 style.font_space_em = resolved_space_advance_em(
                     shape.use_font_space,
                     &style.font_families,
@@ -760,6 +804,7 @@ fn try_resolve_styles_with_variant<S: storage::Storage>(
         word_spacing: Default::default(),
         source_program_projection_slots: Default::default(),
         script_metrics: Default::default(),
+        hangul2024_layout: false,
         native_pua_fonts: Default::default(),
         display_only_otf_slots: Default::default(),
         inferred_ttf_requires_selection: false,

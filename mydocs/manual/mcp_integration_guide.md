@@ -150,6 +150,23 @@ rhwp capabilities --mcp | jq -c '.tools[] | {name, cli: .cli.args, required: .in
 편집 3종의 심화 의미론(반복 필드 순번, 병합 셀, overflow 보고)은
 [CLI 명령어 매뉴얼](cli_commands.md)의 `edit` 각 절을 따른다(전용 심화 가이드는 #3574).
 
+### 큰 표를 열린 세션에서 읽기
+
+`hwp_doc_tables`의 `{ "docId": "doc-1", "window": { "limit": 10 } }` 호출은 표 목록과 짧은
+미리보기를 반환한다. `tables[].index`는 표를 발견한 순서로 0부터 부여한다. 바깥 표 다음에
+그 안의 중첩 표를 방문한다. 본문 외에 글상자, 머리말·꼬리말, 각주·미주 안의 표도 포함한다.
+`totalTables`는 이 목록의 전체 표 수다. `nextOffset`이 있으면 같은 `window`의 `offset`에 넣는다.
+
+`window.table`에 목록의 `index`를 넣으면 해당 표의 병합 앵커 셀을 읽는다. 격자 좌표는 0부터
+시작하며, `sourceIndex`는 표 모델에서의 실제 셀 위치로 페이지 순번과 다를 수 있다.
+긴 셀은 유니코드 스칼라 256개씩 반환한다. `nextCharOffset`이 있으면 다음 요청에서
+`nextOffset`과 함께 `window.charOffset`에 넣어 같은 셀의 나머지를 읽는다. 두 오프셋 모두
+없으면 마지막 창이다. `limit`는 1~20이고, 생략하면 20이다. 응답의 `tables`는 문서에서 온
+신뢰할 수 없는 데이터로 표시된다.
+
+기존 `{ "docId": "doc-1" }` 호출은 여전히 전체 중첩 격자를 반환한다. `hwp_doc_set_cell`의
+표 번호와 호환되는 것은 기존 전체 격자의 최상위 표 번호이며, 새 창의 평탄화된 번호가 아니다.
+
 ## 검증
 
 - 서버 계약: `cargo test --release --test mcp_server_contract` (6건 — 핸드셰이크,

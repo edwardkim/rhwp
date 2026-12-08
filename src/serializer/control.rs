@@ -110,7 +110,18 @@ pub fn serialize_control(
                 &serialize_char_overlap(co),
             ));
         }
-        Control::Equation(eq) => serialize_equation_control(eq, level, records),
+        Control::Equation(eq) => {
+            match serialize_equation_control(
+                eq,
+                level,
+                ctrl_data_record,
+                records,
+                &crate::storage::Unbounded,
+            ) {
+                Ok(()) => return,
+                Err(never) => match never {},
+            }
+        }
         Control::Field(f) => {
             // 필드 컨트롤 직렬화 (표 154)
             // ctrl_id(4) + 속성(4) + 기타속성(1) + command_len(2) + command(가변) + id(4)
@@ -275,6 +286,9 @@ pub(crate) fn try_serialize_control<S: crate::storage::Storage>(
 ) -> Result<(), S::Error> {
     let insert_pos = records.len();
     match ctrl {
+        Control::Equation(eq) => {
+            return serialize_equation_control(eq, level, ctrl_data_record, records, storage);
+        }
         Control::Table(table) => try_serialize_table(table, level, records, storage)?,
         Control::Picture(picture) => {
             return try_serialize_picture_control(
@@ -3363,19 +3377,34 @@ fn write_header_footer_list_header<W: std::io::Write>(
 /// 수식 컨트롤 직렬화
 ///
 /// raw_ctrl_data를 보존하여 라운드트립 무손실 직렬화.
-fn serialize_equation_control(eq: &Equation, level: u16, records: &mut Vec<Record>) {
+fn serialize_equation_control<S: crate::storage::Storage>(
+    eq: &Equation,
+    level: u16,
+    ctrl_data_record: Option<&[u8]>,
+    records: &mut Vec<Record>,
+    storage: &S,
+) -> Result<(), S::Error> {
     // CTRL_HEADER with CommonObjAttr (또는 원본 ctrl_data)
     // [#4495] 표 CTRL_HEADER 와 동일한 봉인 검증 — `common` 직접 변경 시 raw 대신
     // IR 합성으로 쓴다.
     let raw_permitted = eq
         .raw_ctrl_seal
         .is_none_or(|sealed| sealed == crate::model::raw_provenance::record_digest(&eq.common));
-    let ctrl_data = if eq.raw_ctrl_data.is_empty() || !raw_permitted {
-        serialize_common_obj_attr(&eq.common)
+    let mut ctrl_data = if eq.raw_ctrl_data.len() < 4 || !raw_permitted {
+        storage.binary(&ControlPayload::Common(&eq.common))?
     } else {
-        eq.raw_ctrl_data.clone()
+        storage.copy_slice(&eq.raw_ctrl_data)?
     };
-    records.push(make_ctrl_record(tags::CTRL_EQUATION, level, &ctrl_data));
+    set_caption_attr_bit(&mut ctrl_data, eq.caption.is_some());
+    storage.push(
+        records,
+        try_make_ctrl_record(tags::CTRL_EQUATION, level, &ctrl_data, storage)?,
+    )?;
+    if let Some(caption) = &eq.caption {
+        try_serialize_caption(caption, level + 1, records, storage)?;
+    }
+
+    try_ctrl_data_record(ctrl_data_record, level + 1, records, storage)?;
 
     // HWPTAG_EQEDIT 자식 레코드
     let mut w = ByteWriter::new();
@@ -3399,12 +3428,15 @@ fn serialize_equation_control(eq: &Equation, level: u16, records: &mut Vec<Recor
         w.write_hwp_string(&eq.font_name).unwrap();
     }
 
-    records.push(Record {
-        tag_id: tags::HWPTAG_EQEDIT,
-        level: level + 1,
-        size: 0,
-        data: w.into_bytes(),
-    });
+    storage.push(
+        records,
+        Record {
+            tag_id: tags::HWPTAG_EQEDIT,
+            level: level + 1,
+            size: 0,
+            data: w.into_bytes(),
+        },
+    )
 }
 
 // ============================================================

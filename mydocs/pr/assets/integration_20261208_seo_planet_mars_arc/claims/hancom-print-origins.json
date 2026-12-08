@@ -1,0 +1,270 @@
+[
+  {
+    "path": "pdf/issue8701/hwp3-sample11-hwpx-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "151",
+    "sha256": "909ab04fd188f74af73744bb071a08bbb5671b0fe4aa2894b696ff7a5f3a4c0f",
+    "sha1": "5a25535d39265a696cf5f53b15d2637d5448ffa2"
+  },
+  {
+    "path": "pdf/issue7642-equation-print/hml-saved-hwp-exambank_math_equations_min-2020.pdf",
+    "Creator": "Hwp 2020 0.0.0.0",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "1",
+    "additional_provenance": {
+      "office": 2020,
+      "preserved_in": "3ecf3a728ac"
+    },
+    "sha256": "45dff67c088f95e95cfed72f7a1f84e75132c77d891f8eabac65618325b94f55",
+    "sha1": "17bb86b60d054b823621c8a4f3e58df66d46390d"
+  },
+  {
+    "path": "pdf/issue7642-equation-print/hml-saved-hwpx-exambank_math_equations_min-2020.pdf",
+    "Creator": "Hwp 2020 0.0.0.0",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "1",
+    "additional_provenance": {
+      "office": 2020,
+      "preserved_in": "3ecf3a728ac"
+    },
+    "sha256": "e76083fe1f2c708fb361c0fb7f5e13d9d7090b7bf24e3664f388339f09f460c3",
+    "sha1": "9db37eb2575886439f1659ef472f8ff44a8fe357"
+  },
+  {
+    "path": "pdf/issue7642-raster-print-codec-controls-20261017/raster-picture-format-controls-2024.pdf",
+    "Creator": "Hancom PDF 1.3.0.550",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.6",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "1",
+    "additional_provenance": {
+      "office": 2024,
+      "source": "mydocs/working/task_m100_7642_stage2025.md",
+      "preserved_in": "196fb022e6d1f8912157598337d06a008a1b776d"
+    },
+    "sha256": "c7db9c701ce2d70015e2c7c97679c8eb48db161ca70d979939be096b51bcf830",
+    "sha1": "7e69beb7287cbbd3c59c0b60a80a64b4b75a021b"
+  },
+  {
+    "path": "pdf/issue7642-raster-print-codec-controls-20261017/raster-picture-format-controls-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "1",
+    "sha256": "86e95814cbc70dbb63ef6b49a008024c6ebfd280ed947fccd6b90e60428c618d",
+    "sha1": "6a868bdf141f0b25d350f49996b84a8960cc8eff"
+  },
+  {
+    "path": "pdf/issue536/conical-center-angle90-diagnostic-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "6",
+    "sha256": "6f170edbeee128b509bf3ff539b27bdda1536d210ac2dcc9ae57afdc8413c8c8",
+    "sha1": "521c9c735f494050d84a0c3fbfc682ae8695681a"
+  },
+  {
+    "path": "pdf/issue536/conical-center-contract-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "6",
+    "sha256": "9c2894462a93cb1c88960dfcd9b1e84e90022757540a9e34cab7537c76be9c0f",
+    "sha1": "5f68963473b8052e36560e902134cdf6a18c0be7"
+  },
+  {
+    "path": "pdf/hwpx/government-plans/mogef-2025-work-plan-hwpx-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "18",
+    "sha256": "acc638f02194949a4380fd14d55219f5cc690e893f1c108e72d0aa81c371a8e1",
+    "sha1": "f10a3c2ac07cadee9be6c74906401b9f961612c3"
+  },
+  {
+    "path": "pdf/hwpx/government-plans/rda-2025-work-plan-brief-hwpx-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "6",
+    "sha256": "2c37dc16e1b76da238a189305a7f3756a3c92c14c7820278923ea13302608996",
+    "sha1": "d9b0005e7ad7d8bc3af98b73ebe57d96b0e0a323"
+  },
+  {
+    "path": "pdf/issue9752/installed_title_font_space-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "1",
+    "sha256": "4ef797f19915b7973ecda87db2ae9efe4da97fc2cefa3605a1e5e0bb7e7589c5",
+    "sha1": "6df8244eb676fde0646252e997894c1c9b668792"
+  },
+  {
+    "path": "pdf/issue9752/kopub_title_font_space-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "1",
+    "sha256": "1211fa71b15eda738a3182fb89cd9bb69a2f07e892e09aa159b02fed589c651e",
+    "sha1": "a864fa9e51d0da36c27558c70122d6aa731e0385"
+  },
+  {
+    "path": "pdf/issue9752/missing_non_kopub_title_font_space-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "1",
+    "sha256": "c9ba1ba2127e9b799b5594c193835f6b0cedfe0f5fc433ab00ad3423a714c8d9",
+    "sha1": "1867c521857a7a3ff16e55bbab1e49d711b86dac"
+  },
+  {
+    "path": "pdf/issue9756/tab_line_overflow_compress-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "1",
+    "sha256": "cc49977805bbd3098576bb26724aaa8c7be2e6ce8fd1afeafe28239c55ce8751",
+    "sha1": "27fee4b981710a161eeceac4bce1e0d14755d9df"
+  },
+  {
+    "path": "pdf/issue9709/0465-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "60",
+    "sha256": "7e4fda4706e2102d6e12c923fc0a3d78c685e4052a392a8e5df0d4242c9ac9d4",
+    "sha1": "12db291206f82555319ad1346314df7d7037be90"
+  },
+  {
+    "path": "pdf/issue10032/stale_body_width_lines-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "14",
+    "sha256": "8940efd6785591aa6acaeeb5a49f2d854bb0dbe0830b8388757369b48c620138",
+    "sha1": "a1a78cdb6bc85980b310b631405df7b8b3653fe1"
+  },
+  {
+    "path": "pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf",
+    "Creator": "Hwp 2024 13.0.0.4225",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "431",
+    "sha256": "b9b9d88aa103f7333c4727d7c2c78eaffee7bd777dfa4fac7f9cee709da12a03",
+    "sha1": "de97f8fc52428974db3b6e98231f17a21787ee67"
+  },
+  {
+    "path": "pdf/issue10045/caption_numbering-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "549 x 745 pts",
+    "Pages": "3",
+    "sha256": "bdb5f126ca8a3545beed0ae14b99555ae10a6a5a211068f261ae45542fac339f",
+    "sha1": "a113d04a8bb5437f9363dbd470c3499ea2e6700d"
+  },
+  {
+    "path": "pdf/issue10019/franchise_survey-2024.pdf",
+    "Creator": "Hwp 2024 13.0.0.4225",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "20",
+    "sha256": "6e6ef9ee5d1a9040928b5dc12451c09725644adee29f674c2885cac6d5208c9c",
+    "sha1": "6a828c50d0be75005a01fe1b9d7e53a0230f6953"
+  },
+  {
+    "path": "mydocs/pr/assets/government-plans/mois-2025-work-plan/mois-2025-work-plan-hwpx-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "16",
+    "sha256": "c2bfa6c03ee285a2e1089d17f974d90ae028c38c9a2c60df4bd1da1ff63eaf24",
+    "sha1": "8249759d4bd853f5ba66d465de77dea2f986d1eb"
+  },
+  {
+    "path": "mydocs/pr/assets/government-plans/rda-2025-work-plan/rda-2025-work-plan-hwpx-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "21",
+    "sha256": "ad920184a290d84d9f5c62bcac40d72985733da08ca5aefe20a9e2fd7fa46e7b",
+    "sha1": "dbe21ca4be10b20e57c539a34676a94660343be9"
+  },
+  {
+    "path": "pdf/pic2-2022.pdf",
+    "Creator": "Hwp 2024 13.0.0.3457",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.6",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "2",
+    "sha256": "6b25093d4e2812838553d5ba428c170c5adc89470d9789c72b6b4b911c5e1080",
+    "sha1": "bc000045a31340087b2b74c71bd903646c03fe6e"
+  },
+  {
+    "path": "pdf/pic2-hwp-2024.pdf",
+    "Creator": "Hwp 2024 0.0.0.0",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.6",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "2",
+    "additional_provenance": {
+      "office": 2024,
+      "source": "mydocs/pr/archives/pr_6466_review.md",
+      "preserved_in": "630a59867293e065a1285d3de6515fe25d87fd04"
+    },
+    "sha256": "d1558bc422a17824730ca33d54206dfce90ca4d48ce2ee3fe7837b9886954a21",
+    "sha1": "2748000925dd39ee4c309260af6b03e34b5fe510"
+  },
+  {
+    "path": "pdf/issue7794/multicol-heading-behind-2024.pdf",
+    "Creator": "Hwp 2024 13.0.0.4225",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "728 x 1031 pts",
+    "Pages": "1",
+    "sha256": "b896e79c38753e4ee3e72447e11dd239f3bef692ef96413a8ffbf453d96f5185",
+    "sha1": "bb4ad3aab52cfb87c0b0aa6461e88659b99eaa72"
+  },
+  {
+    "path": "pdf/semanticist21-20261123/table-cell-notes-hwpx-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9136",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "2",
+    "sha256": "76d3f3cfb467c31baa109c2d15992c13fb183c54364376c5244939de35c8de31",
+    "sha1": "b87123175cb35a98e9c843a7fce0786aaa21d6d7"
+  },
+  {
+    "path": "pdf/issue9564/table-cell-notes-lt-2020.pdf",
+    "Creator": "Hwp 2020 11.0.0.9172",
+    "Producer": "Hancom PDF 1.3.0.550",
+    "PDF version": "1.4",
+    "Page size": "595 x 841 pts (A4)",
+    "Pages": "2",
+    "sha256": "05f575e9791df401be4b41c8596ea7dba4b3773c55a35b61a9f74f98707d0207",
+    "sha1": "81231e00322a350a7b85d450f61dce6c2ad3939b"
+  }
+]

@@ -705,6 +705,11 @@ impl RemapCtx<'_> {
                 }
             }
             Control::Picture(picture) => self.picture(picture),
+            Control::Equation(eq) => {
+                if let Some(caption) = &mut eq.caption {
+                    self.paragraphs(&mut caption.paragraphs);
+                }
+            }
             Control::Shape(shape) => self.shape(shape),
             Control::Header(header) => self.paragraphs(&mut header.paragraphs),
             Control::Footer(footer) => self.paragraphs(&mut footer.paragraphs),
@@ -822,6 +827,11 @@ fn collect_max_field_id_from_control(ctrl: &Control, max_id: &mut u32) {
         }
         Control::Picture(picture) => {
             if let Some(caption) = &picture.caption {
+                collect_max_field_id(&caption.paragraphs, max_id);
+            }
+        }
+        Control::Equation(eq) => {
+            if let Some(caption) = &eq.caption {
                 collect_max_field_id(&caption.paragraphs, max_id);
             }
         }

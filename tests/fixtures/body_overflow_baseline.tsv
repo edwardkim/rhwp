@@ -156,6 +156,9 @@ issue9073/proficiency_test_result_form.hwpx	1
 issue9223/ccus-press-release-square-band.hwpx	1
 # #9291 신규 공개 샘플: base 17b17c934b 와 head 의 over_bottom 이 동일(16쪽 표 34.4px 1건, 수정과 무관).
 issue9291/consumer-price-trend-page-start-empty-line.hwp	1
+# #10019 issue-docs #243 프랜차이즈 조사(한컴 2024 Print 20쪽, Native/fresh WASM 전쪽 최저 97.93): 3쪽 pi=31 TAC 목차 표가
+# 저장 크기 47907×209930HU(740.6mm, 줄 lh 210212)로 용지 아래를 넘는다. 한컴 PDF 도 같은 쪽 한 장에 보이는 부분만 인쇄(3쪽 raw 99.93). 수정 전(devel eada9623a7)과 같은 1건.
+issue10019_franchise_survey.hwp	1
 issues/2809/jubo_20260104.hwp	3
 kps-ai.hwp	2
 loading-fail-01.hwp	0
@@ -318,3 +321,8 @@ issue8651/policy_research_review_application.hwp	1
 # #9909 표 조각 본문 아래 넘침. 수정 전(devel 02979c5c51) 두 문서 모두 2건, 수정 후 0건. 독립 Print 는 행을 나누거나 표를 다음 쪽으로 넘긴다.
 issue9909_origin_label_decree_amendment.hwp	0
 issue9909_serious_accident_cases_2026_06.hwp	0
+
+# #8481 mode4 최종보고서 — **의도된 넘침**이다. 148쪽 글자처럼 취급한 표 1.1171(23행, 저장 줄 높이 67477HU)이
+# 본문(876.9px)보다 길다. 한/글 2024 Print 정본 pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf 148쪽도
+# 표 괘선을 134.0~1029.0px 로 본문 바닥(1009.1px) 아래까지 그린다. rhwp 134.1~1030.1px, 쪽 raw 99.62%.
+issue8481/1051000-201000050_mode4_final_report.hwp	1

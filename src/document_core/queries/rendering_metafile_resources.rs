@@ -122,6 +122,7 @@ impl Collector {
             for control in &paragraph.controls {
                 match control {
                     Control::Picture(picture) => self.picture(picture, order, depth + 1)?,
+                    Control::Equation(eq) => self.caption(eq.caption.as_ref(), order, depth + 1)?,
                     Control::Shape(shape) => self.shape(shape, order, depth + 1)?,
                     Control::Table(table) => {
                         for cell in &table.cells {

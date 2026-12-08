@@ -1,0 +1,14 @@
+{
+  "input": "samples/hwp3-sample11-hwpx.hwpx",
+  "input_sha256": "986884775fc5cc3d8e21d6cbaaa012163e7510a5906f83bdd6be4d478fe28a1f",
+  "input_saved_with": "hancom-office-2018 10.0.0.14727",
+  "output": "hwp3-sample11-hwpx-2020.pdf",
+  "output_sha256": "972e557f90a5ccd9749e71a62d671e2f588460b7e8ba7c5ff44ba617eda7ff93",
+  "output_bytes": 27763791,
+  "output_pages": 151,
+  "engine": "2020",
+  "engine_profile": "2020",
+  "hancom_version": "11.0.0.9172",
+  "output_mode": "hancom2020_pdf_driver_one_up",
+  "print_method": 0
+}

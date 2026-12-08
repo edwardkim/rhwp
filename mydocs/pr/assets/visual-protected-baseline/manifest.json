@@ -3,7 +3,7 @@
   "created_at": "2026-11-08T22:37:56.286882+09:00",
   "baseline_kind": "수용된 전쪽 검증과 개별 승인 조정을 반영한 보호 하한. CI·병합 상태는 별도 기록한다.",
   "table": "final.tsv",
-  "table_sha256": "1d73dd452beb398f38f1625c4327a3d2a3be499210c1e80de8da221b0c00d556",
+  "table_sha256": "5453238404c2656773d89a081e57ce7464ca262cc6b4f52c83adb2ea24a4947c",
   "row_count": 5264,
   "document_count": 24,
   "dataset_count": 48,
@@ -7780,8 +7780,34 @@
         "radius_px": 2
       },
       "page_count": 609,
-      "accepted_at": "2026-12-08T03:25:31+09:00",
+      "accepted_at": "2026-12-08T16:44:01+09:00",
       "source": {
+        "code_commit": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+        "path": "mydocs/pr/assets/integration_20261208_seo_planet_mars_arc/protected/wasm/agri-vocational.tsv",
+        "sha256": "606a5315c0581f4ddbd01139e39c68fc94761e050663a7f8a9d1a29310d29d43",
+        "metric_column": "silhouette_raw_match_percent",
+        "page_column": "page",
+        "precision": "동일 macOS 환경, 독립 한컴 2020 Print, 동일 52개 글꼴 공급의 전쪽 TSV 두 자리 표시값",
+        "condition_evidence": "mydocs/pr/assets/integration_20261208_seo_planet_mars_arc/protected/comparison.json",
+        "condition_evidence_sha256": "bdcc60ba8914261a23ca0b1efc2c07e1463b921352854c57fe5b6203cf586439",
+        "evidence_commit": "d0cbdf50ef6421d288b6e15c3e4b5a01927ec6fe"
+      },
+      "minimum_display": "99.29",
+      "source_history": [
+        {
+          "pr": 9946,
+          "evidence_commit": "6b242929fd6329b58d0f9e435235c85246b9f7e1",
+          "code_commit": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
+          "path": "mydocs/pr/assets/planet_arc_10013_20261207/claims/agri-vocational/wasm/silhouette.tsv",
+          "sha256": "0ff0f5708eab3df308a22bea89f79a8ecaf1c6c5a741bc5e96dbfedca54382da",
+          "metric_column": "silhouette_raw_match_percent",
+          "page_column": "page",
+          "precision": "동일 입력·독립 한컴 2020 Print·명시 글꼴 공급의 전쪽 TSV 두 자리 표시값",
+          "condition_evidence": "mydocs/pr/assets/planet_arc_10013_20261207/agri-protected-conditions.json",
+          "condition_evidence_sha256": "2d0fb1e1e87e5cb3055284457d69407c1221231f8f1d6da6a960ca0984900890"
+        }
+      ],
+      "previous_source": {
         "pr": 9946,
         "evidence_commit": "6b242929fd6329b58d0f9e435235c85246b9f7e1",
         "code_commit": "b5285f2331bdfc0b98c9486a89994f4cdebd71b2",
@@ -7792,8 +7818,7 @@
         "precision": "동일 입력·독립 한컴 2020 Print·명시 글꼴 공급의 전쪽 TSV 두 자리 표시값",
         "condition_evidence": "mydocs/pr/assets/planet_arc_10013_20261207/agri-protected-conditions.json",
         "condition_evidence_sha256": "2d0fb1e1e87e5cb3055284457d69407c1221231f8f1d6da6a960ca0984900890"
-      },
-      "minimum_display": "99.29"
+      }
     }
   ],
   "deduplicated_sources": [
@@ -8721,9 +8746,25 @@
       "acceptance_basis": "전쪽 Native와 fresh WASM 검증 결과를 사용자 지정으로 신규 정본 등록",
       "evaluated_row_count": 1218,
       "added_row_count": 1218
+    },
+    {
+      "accepted_at": "2026-12-08T16:44:01+09:00",
+      "code_commit": "fd8dc5b89eddc1ad7eaafa24db6b3b297d4ad2c0",
+      "previous_devel_commit": "65f4039b159d20d40ea30e9302c62b0fb2fc2d4e",
+      "condition_evidence": "mydocs/pr/assets/integration_20261208_seo_planet_mars_arc/protected/comparison.json",
+      "condition_evidence_sha256": "bdcc60ba8914261a23ca0b1efc2c07e1463b921352854c57fe5b6203cf586439",
+      "update_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/agri-vocational-wasm-p211-20261208.json",
+      "previous_table_sha256": "1d73dd452beb398f38f1625c4327a3d2a3be499210c1e80de8da221b0c00d556",
+      "table_sha256": "5453238404c2656773d89a081e57ce7464ca262cc6b4f52c83adb2ea24a4947c",
+      "evaluated_row_count": 5264,
+      "increased_row_count": 0,
+      "decreased_row_count": 1,
+      "unchanged_row_count": 5263,
+      "acceptance_basis": "유지보수자 지시로 동일 Mac에서 devel 및 후보 출력이 일치한 WASM 211쪽 실측값을 정본에 반영",
+      "evidence_commit": "d0cbdf50ef6421d288b6e15c3e4b5a01927ec6fe"
     }
   ],
-  "updated_at": "2026-12-08T03:25:31+09:00",
-  "previous_table_sha256": "31ec9fa27db81265f80fd473544e5bebb7027a19909ae887ecff21228d85366e",
+  "updated_at": "2026-12-08T16:44:01+09:00",
+  "previous_table_sha256": "1d73dd452beb398f38f1625c4327a3d2a3be499210c1e80de8da221b0c00d556",
   "deduplication_scope": "source_dataset_count·removed_duplicate_datasets·deduplicated_sources는 최초 통합의 이력이다. 현행 46개 데이터셋은 기존 18문서·36개 데이터셋의 수용 출처와 후속 상승 기록을 보존하고, 2026-11-18의 동일 최종 전쪽 실행에서 다섯 원본·10개 데이터셋을 추가한 결과다. 각 데이터셋의 source와 source_history를 따른다."
 }

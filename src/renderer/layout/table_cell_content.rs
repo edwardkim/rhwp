@@ -699,6 +699,7 @@ impl LayoutEngine {
         clamp_header_negative_para_offset: bool,
         // [Task #1138] 표 셀 컨텍스트: (section_idx, outer_para_idx, outer_table_ctrl_idx, cell_idx, cell_para_idx, inner_control_idx)
         table_cell_ctx: Option<(usize, usize, usize, usize, usize, usize)>,
+        edit_source: Option<(usize, usize, &CellContext)>,
     ) {
         self.layout_cell_shape_with_parent_path(
             tree,
@@ -713,6 +714,7 @@ impl LayoutEngine {
             clamp_header_negative_para_offset,
             table_cell_ctx,
             &[],
+            edit_source,
         );
     }
 
@@ -732,6 +734,7 @@ impl LayoutEngine {
         clamp_header_negative_para_offset: bool,
         table_cell_ctx: Option<(usize, usize, usize, usize, usize, usize)>,
         parent_cell_path: &[CellPathEntry],
+        edit_source: Option<(usize, usize, &CellContext)>,
     ) {
         let child_common = shape.common();
 
@@ -844,7 +847,28 @@ impl LayoutEngine {
             parent_cell_path,
             shape_table_cell_ref,
             false,
+            edit_source,
         );
+        // 기존의 평평한 좌표는 배치·paint 키로 남겨 두고 선택에만 전체 소유 경로를 쓴다.
+        if let Some((section_index, control_index, context)) =
+            edit_source.filter(|(_, _, context)| context.path.len() > 1)
+        {
+            for child in &mut cell_node.children[children_before..] {
+                if matches!(
+                    child.node_type,
+                    RenderNodeType::Rectangle(_)
+                        | RenderNodeType::Line(_)
+                        | RenderNodeType::Ellipse(_)
+                        | RenderNodeType::Path(_)
+                ) {
+                    child.cell_shape_edit_source = Some(Box::new(CellShapeEditSource {
+                        section_index,
+                        control_index,
+                        context: context.clone(),
+                    }));
+                }
+            }
+        }
         // Cell-local paint order is settled after all paragraphs are assembled.
         // BehindText must move below even the text emitted before its anchor.
         if !child_common.treat_as_char {
@@ -899,6 +923,7 @@ impl LayoutEngine {
         bin_data_content: &[BinDataContent],
         host_alignment: Alignment,
         inline_x: Option<f64>,
+        edit_enclosing_ctx: Option<(usize, &CellContext)>,
     ) -> f64 {
         if table.cells.is_empty() {
             return y_start;
@@ -1251,15 +1276,16 @@ impl LayoutEngine {
                 .enumerate()
             {
                 let para_y_before_compose = para_y;
+                let cell_step = |control_index| CellPathEntry {
+                    control_index,
+                    cell_index: cell_idx,
+                    cell_para_index: pidx,
+                    text_direction: cell.text_direction,
+                };
                 // enclosing context가 있으면 글상자 경로 + 표 셀 경로를 합성
                 let cell_ctx = enclosing_ctx.map(|(sec_idx, para_idx, parent_path, table_ci)| {
                     let mut path = parent_path.to_vec();
-                    path.push(CellPathEntry {
-                        control_index: table_ci,
-                        cell_index: cell_idx,
-                        cell_para_index: pidx,
-                        text_direction: cell.text_direction,
-                    });
+                    path.push(cell_step(table_ci));
                     (
                         sec_idx,
                         para_idx,
@@ -1274,6 +1300,18 @@ impl LayoutEngine {
                     Some((s, p, c)) => (s, pidx, Some(c)),
                     None => (0, 0, None),
                 };
+                let edit_ctx = edit_enclosing_ctx
+                    .zip(enclosing_ctx)
+                    .filter(|_| {
+                        para.controls
+                            .iter()
+                            .any(|control| matches!(control, Control::Shape(_)))
+                    })
+                    .map(|((section, parent), (_, _, _, table_ci))| {
+                        let mut context = parent.clone();
+                        context.path.push(cell_step(table_ci));
+                        (section, context)
+                    });
                 let numbered_comp = self.apply_paragraph_numbering(Some(composed), para, styles, 0);
                 let composed_for_layout = numbered_comp.as_ref().unwrap_or(composed);
                 para_y = self.layout_composed_paragraph(
@@ -1538,24 +1576,10 @@ impl LayoutEngine {
                                 shape_y = inline_y;
                                 shape_alignment = Alignment::Left;
                             }
-                            let (table_cell_ctx, shape_parent_path) = match enclosing_ctx {
-                                Some((sec_idx, outer_pi, parent_path, table_ci)) => {
-                                    let mut path = parent_path.to_vec();
-                                    path.push(CellPathEntry {
-                                        control_index: table_ci,
-                                        cell_index: cell_idx,
-                                        cell_para_index: pidx,
-                                        text_direction: cell.text_direction,
-                                    });
-                                    (
-                                        Some((
-                                            sec_idx, outer_pi, table_ci, cell_idx, pidx, ctrl_idx,
-                                        )),
-                                        path,
-                                    )
-                                }
-                                None => (None, Vec::new()),
-                            };
+                            let table_cell_ctx =
+                                enclosing_ctx.map(|(sec_idx, outer_pi, _, table_ci)| {
+                                    (sec_idx, outer_pi, table_ci, cell_idx, pidx, ctrl_idx)
+                                });
                             self.layout_cell_shape_with_parent_path(
                                 tree,
                                 &mut cell_node,
@@ -1568,7 +1592,13 @@ impl LayoutEngine {
                                 bin_data_content,
                                 false,
                                 table_cell_ctx,
-                                &shape_parent_path,
+                                ctx.as_ref().map_or(&[], |ctx| ctx.path.as_slice()),
+                                edit_ctx
+                                    .as_ref()
+                                    .map(|(sec, ctx)| (*sec, ctrl_idx, ctx))
+                                    .or_else(|| {
+                                        ctx.as_ref().map(|ctx| (sec_for_layout, ctrl_idx, ctx))
+                                    }),
                             );
                         }
                         _ => {}

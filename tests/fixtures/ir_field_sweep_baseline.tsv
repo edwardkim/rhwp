@@ -100,6 +100,8 @@ hwp5rb	hwpx_sample2.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].
 hwp5rb	img-start-001.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	84
 hwp5rb	inner-table-01.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	8
 hwp5rb	issue-986-receipt.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	240
+hwp5rb	issue10032/stale_body_width_lines.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue10032/stale_body_width_lines.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra.len	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].raw_list_extra.len	9
@@ -451,6 +453,12 @@ hwpx	form-01.hwpx	sections[].paragraphs[].raw_header_extra[]	12
 hwpx	form-02.hwpx	sections[].paragraphs[].controls[].properties	1
 hwpx	form-02.hwpx	sections[].paragraphs[].controls[].properties.len	1
 hwpx	form-02.hwpx	sections[].paragraphs[].raw_header_extra[]	12
+hwpx	government-plans/mogef-2025-work-plan.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	100
+hwpx	government-plans/mogef-2025-work-plan.hwpx	sections[].paragraphs[].controls[].children[].text_box.paragraphs[].raw_header_extra[]	26
+hwpx	government-plans/mogef-2025-work-plan.hwpx	sections[].paragraphs[].raw_header_extra[]	903
+hwpx	government-plans/rda-2025-work-plan-brief.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	61
+hwpx	government-plans/rda-2025-work-plan-brief.hwpx	sections[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	2
+hwpx	government-plans/rda-2025-work-plan-brief.hwpx	sections[].paragraphs[].raw_header_extra[]	102
 hwpx	hcar-001.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	76
 hwpx	hcar-001.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	409
 hwpx	hcar-001.hwpx	sections[].paragraphs[].raw_header_extra[]	20

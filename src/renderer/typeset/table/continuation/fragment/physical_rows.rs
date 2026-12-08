@@ -334,6 +334,11 @@ impl TypesetEngine {
         let _ = whole_row;
         let declared_row = declared_whole;
         let first_row = input.start.cursor_row;
+        let covers_row = |cell: &crate::model::table::Cell| {
+            let first = usize::from(cell.row);
+            cell.row_span > 1 && first <= row && row < first + usize::from(cell.row_span)
+        };
+        let has_covering_span = table.cells.iter().any(covers_row);
         let span_share = table
             .cells
             .iter()
@@ -393,7 +398,10 @@ impl TypesetEngine {
             })
             .fold(f64::NEG_INFINITY, f64::max);
         // 앞 행 상자를 아는 걸침 칸이 하나도 없으면 몫을 정할 수 없다 — 종전처럼 쪽 끝까지 준다.
-        if span_share == f64::NEG_INFINITY {
+        // 행을 덮는 걸침 칸 자체가 없으면 몫은 나뉜 행 자신의 선언이 정한다(아래 `row_box`).
+        // mode4 최종보고서 2024 Print 219쪽 표 4-40 행 14: 걸침 칸 없음, 칸 선언 1650HU(22.0px),
+        // 둘째 문단이 저장 vpos 0으로 다음 쪽에서 다시 시작하며 한/글은 첫 조각을 22.0px 로 닫는다.
+        if span_share == f64::NEG_INFINITY && has_covering_span {
             return Some(band);
         }
         let row_box = current

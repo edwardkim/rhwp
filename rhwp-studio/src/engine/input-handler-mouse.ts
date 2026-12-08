@@ -157,6 +157,36 @@ function selectLineObjectFromHit(this: any, lineHit: any): void {
   this.textarea.focus();
 }
 
+
+function selectPointerObjectFromHit(this: any, objectHit: any, toggle = false): void {
+  if (toggle && this.cursor.isInPictureObjectSelection()) {
+    this.cursor.togglePictureObjectSelection(objectHit);
+  } else {
+    this.cursor.clearSelection();
+    this.exitPictureObjectSelectionIfNeeded();
+    this.cursor.enterPictureObjectSelectionDirect(
+      objectHit.sec,
+      objectHit.ppi,
+      objectHit.ci,
+      objectHit.type,
+      objectHit.cellIdx,
+      objectHit.cellParaIdx,
+      objectHit.headerFooter,
+      objectHit.outerTableControlIdx,
+      objectHit.cellPath,
+      objectHit.noteRef,
+      objectHit.missing,
+      objectHit.pageIndex,
+    );
+  }
+  this.active = true;
+  this.caret.hide();
+  this.selectionRenderer.clear();
+  this.renderPictureObjectSelection();
+  this.eventBus.emit('picture-object-selection-changed', this.cursor.isInPictureObjectSelection());
+  this.textarea.focus();
+}
+
 function selectProtectedCell(this: any, hit: any): void {
   hideProtectedCellHover(this);
   this.cursor.clearSelection();
@@ -1136,6 +1166,16 @@ export function onClick(this: any, e: MouseEvent): void {
       return;
     }
 
+    // 중첩 셀의 도형 테두리는 글상자 캐럿보다 먼저 선택한다. 그 도형의 전체 주소로
+    // 경계를 다시 확인하므로 번호가 같은 형제·본문 개체에는 선택이 가지 않는다.
+    // 경계가 아닌 글상자 내부는 아래의 기존 텍스트 편집 분기를 그대로 사용한다.
+    if (e.button === 0 && earlyObjectHit?.type === 'shape'
+        && earlyObjectHit.cellPath?.length > 1
+        && this.isShapeBorderClick(pageX, pageY, earlyObjectHit)) {
+      selectPointerObjectFromHit.call(this, earlyObjectHit, e.shiftKey);
+      return;
+    }
+
     // [Task #919] 글상자 객체 선택 중 글상자 내부 클릭 → 텍스트 편집 진입.
     // 한컴 UX: 객체 선택 후 다시 클릭 시 텍스트 편집 모드로 전환.
     // 단, 외곽 경계선 (tolerance 5px) 클릭은 객체 선택 유지.
@@ -1214,23 +1254,7 @@ export function onClick(this: any, e: MouseEvent): void {
     if (hit.isTextBox) {
       const tbPic = this.findPictureAtClick(pageIdx, pageX, pageY);
       if (tbPic && (tbPic.type === 'image' || tbPic.type === 'equation') && (tbPic as any).cellPath) {
-        this.cursor.clearSelection();
-        this.exitPictureObjectSelectionIfNeeded();
-        this.cursor.enterPictureObjectSelectionDirect(
-          tbPic.sec, tbPic.ppi, tbPic.ci, tbPic.type,
-          tbPic.cellIdx, tbPic.cellParaIdx, (tbPic as any).headerFooter,
-          (tbPic as any).outerTableControlIdx,
-          (tbPic as any).cellPath,
-          (tbPic as any).noteRef,
-          (tbPic as any).missing,
-          (tbPic as any).pageIndex,
-        );
-        this.active = true;
-        this.caret.hide();
-        this.selectionRenderer.clear();
-        this.renderPictureObjectSelection();
-        this.eventBus.emit('picture-object-selection-changed', true);
-        this.textarea.focus();
+        selectPointerObjectFromHit.call(this, tbPic);
         return;
       }
     }

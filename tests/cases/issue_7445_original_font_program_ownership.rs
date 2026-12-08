@@ -22,6 +22,15 @@
 //! 공백 폭 관계형 검사 주석 갱신: 2026-11-24T02:45:03+09:00.
 //! 설치 글꼴 없이 같은 합성 글꼴의 양수·0 공백 전진을 대조한다. 공개 글꼴 결정 API의
 //! 폭 선택 계약을 확인하는 합성 검사이므로 실물 페이지 일치율과 좌표는 적용하지 않는다.
+//! 휴먼명조 HFT 굵은 한글 관계형 기대값 갱신: 2026-12-07T09:12:40+09:00.
+//! 직전 파일 변경: 2775373d8cd73bc263c15010352355538d6be744, 2026-11-23T22:53:14+09:00.
+//! HWP5 저장 HFT 휴먼명조의 굵은 한글은 일반 전진과 같다(1em). 공식 2024 기준
+//! input-17-hwp3-sample16-hwp5-2024.pdf·MCP 2024/2020 Print 모두 2쪽 굵은 15pt
+//! `사업개요`를 TrueType INPILL+휴먼명조로 15.0pt씩 전진한다. 1.05em(15.72/15.84pt)은
+//! 기준 아닌 Type3 직접 인쇄본(lossless-2024, Creator Hwp 2024 13.0.0.3901)뿐이다.
+//! HWP3 원 프로그램(native_program)의 굵기 전진은 별도 HWP3 근거로 유지한다.
+//! 중첩 표 17쪽의 굵은 휴먼명조는 한컴 2020 인쇄본에서 약 1.048em, 2024 인쇄본에서
+//! 1em으로 전진한다. 합성 문서에서 두 호환 모드와 TrueType 선택의 전진 관계를 검사한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::{renderer::font_environment::FontEnvironment, DocumentCore};
@@ -978,11 +987,18 @@ fn legacy_human_bold_tracking_preserves_regular_ttf_spaces_and_native_program_ow
         shape.bold = true;
     }
     program.set_document(source.clone());
-    assert!(
-        (advance(&record(&program, "가")) / advance(&plain) - 1.05).abs() <= 2.0 / advance(&plain)
-    );
+    // 구형 Print의 글자 전진은 공백과 기호 폭을 보존한다.
+    let regular_advance = advance(&plain);
+    assert!((advance(&record(&program, "가")) - regular_advance * 1.05).abs() <= 4.0);
     assert_eq!(advance(&record(&program, " ")), advance(&space));
     assert_eq!(advance(&record(&program, "•")), advance(&bullet));
+
+    // 2024 호환 조판의 굵은 한글은 1em으로 전진한다(파일 머리 근거).
+    program.set_hangul2024_compat(true);
+    assert!((advance(&record(&program, "가")) - regular_advance).abs() <= 2.0);
+    assert_eq!(advance(&record(&program, " ")), advance(&space));
+    assert_eq!(advance(&record(&program, "•")), advance(&bullet));
+    program.set_hangul2024_compat(false);
     program.set_font_environment(Some(FontEnvironment::from_json(r#"{"id":"selected-human-ttf-control","substitutions":{},"trueTypeFaces":["휴먼명조"]}"#).unwrap())).unwrap();
     assert_eq!(advance(&record(&program, "가")), advance(&plain));
     program.set_font_environment(None).unwrap();

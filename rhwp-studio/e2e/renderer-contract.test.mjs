@@ -1242,6 +1242,10 @@ function runExecutableGradientFillReplay() {
         });
         return { delete() { events.push({ type: 'shader.delete' }); } };
       },
+      MakeSweepGradient(cx, cy, colors, positions) {
+        events.push({ type: 'shader.sweep', center: [cx, cy], colors, positions });
+        return { delete() { events.push({ type: 'shader.delete' }); } };
+      },
     },
     Color: (r, g, b, a) => [r, g, b, a],
     XYWHRect: (x, y, width, height) => ({ x, y, width, height }),
@@ -1296,6 +1300,24 @@ function runExecutableGradientFillReplay() {
     commands: [{ type: 'moveTo', x: 0, y: 0 }, { type: 'lineTo', x: 10, y: 10 }],
     style: { fillColor: null, strokeWidth: 0 },
     gradient: linear,
+  });
+  const conical = {
+    gradientType: 3,
+    conicalCenter: [6, 11],
+    colors: Array.from({ length: 50 }, (_, i) => Array(2).fill(`#${i.toString(16).padStart(2, '0').repeat(3)}`)).flat(),
+    positions: Array.from({ length: 50 }, (_, i) => [i / 50, (i + 1) / 50]).flat(),
+  };
+  for (const angle of [0, 90]) {
+    renderer.renderRectangle(canvas, {
+      type: 'rectangle',
+      bbox: { x: 1, y: 1, width: 10, height: 20 },
+      gradient: { ...conical, angle },
+    });
+  }
+  renderer.renderRectangle(canvas, {
+    type: 'rectangle',
+    bbox: { x: 1, y: 1, width: 10, height: 20 },
+    gradient: { ...conical, angle: 90, conicalCenter: undefined },
   });
   return { events, renderer };
 }
@@ -2250,24 +2272,35 @@ assert.deepEqual(
 );
 assert.equal(
   gradientFillReplay.events.filter((event) => event.type === 'shader.radial').length,
-  1,
-  'radial gradientFill replay should use a CanvasKit radial shader',
+  2,
+  'radial and unmeasured conical gradientFill should use a CanvasKit radial shader',
 );
 assert.deepEqual(
   gradientFillReplay.events.filter((event) => event.type === 'shader.radial')
     .map(({ center, radius }) => ({ center, radius })),
-  [{ center: [7, 3], radius: 13 }],
+  [{ center: [7, 3], radius: 13 }, { center: [6, 11], radius: 10 }],
   '원형 shader는 긴 축 반경을 재계산하지 않고 paint JSON의 물리 원을 소비한다',
+);
+const [sweep0, sweep90] = gradientFillReplay.events.filter(event => event.type === 'shader.sweep');
+assert.deepEqual(sweep0.center, [6, 11]);
+assert.deepEqual(sweep90.center, sweep0.center);
+assert.deepEqual(sweep90.positions, sweep0.positions);
+assert.equal(sweep90.positions.length, 200);
+assert.ok(sweep90.positions.every((position, index, positions) => index === 0 || position >= positions[index - 1]));
+assert.deepEqual(
+  [0, 50, 100, 150, 199].map(i => Math.round(sweep90.colors[i][0] * 255)),
+  [25, 49, 24, 0, 24],
+  'above is the first color, below is the last, and East retains both sides of its band boundary',
 );
 assert.equal(
   gradientFillReplay.events.filter((event) => event.type === 'shader.delete').length,
-  gradientFillReplay.events.filter((event) => event.type === 'shader.linear' || event.type === 'shader.radial').length,
+  gradientFillReplay.events.filter((event) => event.type.startsWith('shader.') && event.type !== 'shader.delete').length,
   'each CanvasKit gradient shader should be released after drawing',
 );
 assert.equal(
   gradientFillReplay.events.filter((event) => event.type === 'canvas.drawRect' && event.shader).length,
-  2,
-  'page background and rectangle gradientFill should draw with a shader',
+  5,
+  'page background and all four rectangle gradient fills should draw with a shader',
 );
 assert.equal(
   gradientFillReplay.events.some((event) => event.type === 'canvas.drawOval' && event.shader),

@@ -213,7 +213,7 @@ impl FontCoverage {
             .find(|&glyph| self.covers(family, glyph))
     }
 
-    fn covers(&self, family: &str, glyph: char) -> bool {
+    pub(crate) fn covers(&self, family: &str, glyph: char) -> bool {
         let family = primary(family);
         let Some(bit) = bit_index(glyph) else {
             return false;

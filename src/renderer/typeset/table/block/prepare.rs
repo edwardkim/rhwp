@@ -1672,9 +1672,19 @@ impl TypesetEngine {
                     // 위끝 + 바깥 위 여백 + 위 캡션(164px)이다. 캡션 없는 같은 형상은 한/글
                     // 2020 Print 가 오프셋을 그대로 쓰므로(156555538 13쪽 문단 18, 오프셋 156HU)
                     // 이 완화에 넣지 않는다.
-                    && (mt.row_heights.iter().sum::<f64>()
+                    && ((mt.row_heights.iter().sum::<f64>()
                         + cs * row_count.saturating_sub(1) as f64
                         <= (declared_object_total - host_spacing_total).max(0.0) + 0.5
+                        // [#8481] 표 시작점(호스트 흐름 위끝 + 문단 거리)이 이미 본문 아래끝
+                        // 밖이면 표는 이 쪽에서 시작조차 하지 못했다. 거리는 쓰이지 않았고,
+                        // 문단째 넘어간 새 쪽에서 그대로 쓴다(1051000-201000050 165쪽 문단
+                        // 1350: 흐름 859.3 + 35.5 > 본문 876.9, 한/글 2024 표 위 괘선 = 본문
+                        // 위 + 35.5 + 바깥 위 3.8). 위 캡션 분기는 대상이 아니다: ODA 2구역
+                        // 문단 76 은 시작점이 본문 밖(147쪽 흐름 902.7)이어도 한/글 2020·2022
+                        // Print 가 148쪽에서 거리를 쓰지 않는다.
+                        && st.current_height
+                            + hwpunit_to_px(table.common.vertical_offset as i32, self.dpi)
+                            < st.base_available_height())
                         || (caption_is_top
                             && ft.caption_height > 0.0
                             && all_rows_h + first_frag_overhead > base_available))

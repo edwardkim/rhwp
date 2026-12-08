@@ -146,7 +146,6 @@ fn glyph(ch: char, role: Role) -> Option<(char, u16)> {
 /// unavailable. Reuse `glyph` so painter fallbacks cannot invent another code
 /// table. Uppercase italic runs already carry their shear; lowercase PUA glyphs
 /// contain intrinsic italic outlines and need an italic fallback face instead.
-#[cfg(feature = "native-skia")]
 pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(char, bool)> {
     use std::collections::BTreeMap;
     use std::sync::OnceLock;

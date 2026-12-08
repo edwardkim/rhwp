@@ -17,8 +17,8 @@ type MaskedRasterizer = (encoded: Uint8Array, x: number, y: number, w: number, h
 /** 좌표 변환은 backend의 실제 행렬을 읽고 표본 계산은 Rust 공통 함수에 맡긴다. */
 export function drawPrintAreaImage(kit: CanvasKit, canvas: Canvas, source: Image,
   rectangle: { x: number; y: number; width: number; height: number },
-  page: { width: number; height: number }, scale: number, encodedMask?: Uint8Array): boolean {
-  const m = canvas.getTotalMatrix?.();
+  page: { width: number; height: number }, scale: number, encodedMask?: Uint8Array,
+  m: number[] | null | undefined = canvas.getTotalMatrix?.()): boolean {
   if (!m || m[1] !== 0 || m[3] !== 0 || m[6] !== 0 || m[7] !== 0 || m[8] !== 1
     || m[0] <= 0 || m[4] <= 0) return false;
   const width = source.width(), height = source.height();

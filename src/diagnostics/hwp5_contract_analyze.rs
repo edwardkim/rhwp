@@ -857,6 +857,11 @@ fn summarize_control(control: &Control, summary: &mut IrSummary) {
         Control::Endnote(endnote) => summarize_paragraphs(&endnote.paragraphs, summary),
         Control::HiddenComment(comment) => summarize_paragraphs(&comment.paragraphs, summary),
         Control::Shape(shape) => summarize_shape(shape, summary),
+        Control::Equation(eq) => {
+            if let Some(caption) = &eq.caption {
+                summarize_paragraphs(&caption.paragraphs, summary);
+            }
+        }
         _ => {}
     }
 }

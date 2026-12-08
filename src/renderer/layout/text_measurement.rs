@@ -1040,6 +1040,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             source_verified_hft_bold_tracking: cs.verified_hft_bold_tracking_for_lang(lang_index),
             source_hwp3_hft_bold: (styles.hwp3_variant || styles.source_hwp3_native)
                 && cs.source_hft_for_lang(lang_index),
+            hangul2024_layout: styles.hangul2024_layout,
             hft_print_frame: cs.hft_print_frame_for_lang(lang_index),
             print_text_device_frame: cs.print_text_device_frame_for_lang(lang_index),
             source_dc_frame: cs
@@ -2728,14 +2729,11 @@ fn measure_scalar_advance<'a>(
                 "notApplicable"
             };
         }
-        // 독립 Print로 확인한 한양신명조/휴먼명조 HFT 굵은 한글은
-        // 일반체 폭에 5%를 더해 전진한다. 한양신명조의 전각 bullet과
-        // 독립 수동 Print p2로 확인한 굵은 【】에도 같은 추적을 쓴다.
-        // 자산관리규정 Print의 Type3 글리프는 1000폭에 TJ -52.6을 쓰며,
-        // sample16의 수동2024 Print p2 휴먼명조도 Widths1000에 TJ−48/−56이다.
-        // 출력 격자를 포함하면 원본 em의 약1.05배다. 공백·나머지 기호와
-        // 실제 TrueType 선택, 별도 Bold 메트릭에는 적용하지 않는다. native_program의
-        // 기존 bold_advance가 이 추적을 소유할 때도 두 번 더하지 않는다.
+        // 한양신명조의 굵은 한글·전각 bullet·【】와 기존 세대의 휴먼명조
+        // 굵은 한글은 독립 Print에서 약 1.05em으로 전진한다.
+        // 중첩 표 17쪽의 같은 휴먼명조 제목은 한컴 2020 Print에서 약 1.048em,
+        // 한컴 2024 PDF에서 1em이다. 2024 호환 조판은 휴먼명조 1em을 사용한다.
+        // native_program의 bold_advance와 별도 Bold 메트릭은 자체 전진을 소유한다.
         if style.hft_fullwidth_dot
             && style.bold
             && latin.is_none()
@@ -2751,7 +2749,9 @@ fn measure_scalar_advance<'a>(
                 metric.bold_fallback
                     && match metric.metric.name {
                         "HanyangSinMyeongJo" => true,
-                        "HumanMyeongJo" => ('\u{AC00}'..='\u{D7A3}').contains(&c),
+                        "HumanMyeongJo" => {
+                            !style.hangul2024_layout && ('\u{AC00}'..='\u{D7A3}').contains(&c)
+                        }
                         _ => false,
                     }
             })

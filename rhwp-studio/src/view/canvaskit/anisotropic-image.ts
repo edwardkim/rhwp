@@ -9,10 +9,12 @@ type FrameResample = (rgba: Uint8Array, width: number, height: number,
 
 /** 원본 좌표를 보존한 공통 Print 프레임을 실제 장치 배율로 재생한다. */
 export function drawPrintFrameImage(kit: CanvasKit, canvas: Canvas, image: Image,
-  source: Rect, frame: number[] | undefined, paint: Paint): boolean {
+  source: Rect, frame: number[] | undefined, paint: Paint, getDeviceMatrix?: () => number[] | null): boolean {
   const resample = (wasm as unknown as { resamplePrintFrameRgba?: FrameResample }).resamplePrintFrameRgba;
   if (!resample || frame?.length !== 8) return false;
-  const m = canvas.getTotalMatrix(), width = image.width(), height = image.height();
+  const m = getDeviceMatrix ? getDeviceMatrix() : canvas.getTotalMatrix?.();
+  if (!m) return false;
+  const width = image.width(), height = image.height();
   if (source[0] !== 0 || source[1] !== 0 || source[2] !== width || source[3] !== height
     || m[1] !== 0 || m[3] !== 0 || m[6] !== 0 || m[7] !== 0 || m[8] !== 1
     || m[0] <= 0 || m[4] <= 0 || !Number.isInteger(m[2]) || !Number.isInteger(m[5])) return false;
@@ -42,10 +44,11 @@ export function drawPrintFrameImage(kit: CanvasKit, canvas: Canvas, image: Image
 
 /** 장치의 실제 위상과 축별 크기로 Rust 공통 필터를 호출한다. */
 export function drawAnisotropicPrintImage(kit: CanvasKit, canvas: Canvas, image: Image,
-  source: Rect, destination: Rect, paint: Paint): boolean {
+  source: Rect, destination: Rect, paint: Paint, getDeviceMatrix?: () => number[] | null): boolean {
   const resample = (wasm as unknown as { resamplePrintBitmapRgba?: Resample }).resamplePrintBitmapRgba;
   if (!resample) return false;
-  const m = canvas.getTotalMatrix();
+  const m = getDeviceMatrix ? getDeviceMatrix() : canvas.getTotalMatrix?.();
+  if (!m) return false;
   const width = image.width(), height = image.height();
   if (source[0] !== 0 || source[1] !== 0 || source[2] !== width || source[3] !== height
     || m[1] !== 0 || m[3] !== 0 || m[6] !== 0 || m[7] !== 0 || m[8] !== 1

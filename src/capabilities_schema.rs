@@ -274,6 +274,19 @@ fn command_def() -> Value {
                 prim("string", "봉투 최상위 필드 이름"),
                 "`--json` 봉투가 싣는 필드 목록. 코드 생성기의 반환 타입 원천이다.",
             ),
+            "preflight": object(
+                json!({
+                    "backend": prim("string", "사전 검사에 필요한 export backend."),
+                    "requiresFeature": prim("string", "사전 검사에 필요한 빌드 feature."),
+                    "available": prim("boolean", "현재 바이너리에서 사전 검사를 실행할 수 있는가."),
+                    "recordFields": array_of(
+                        prim("string", "사전 검사 봉투의 최상위 필드 이름"),
+                        "`--preflight --json` 응답 필드 목록.",
+                    ),
+                }),
+                &["backend", "requiresFeature", "available", "recordFields"],
+                "출력 파일을 생성하지 않는 `export-pdf --preflight`의 계약.",
+            ),
             "resourceProfiles": array_of(
                 prim("string", "지원하는 자원 프로필 이름"),
                 "자원 프로필을 선택할 수 있는 명령에만 나타난다. 세부 한도는 해당 명령의 자원 정책을 따른다.",

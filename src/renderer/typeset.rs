@@ -1007,6 +1007,22 @@ fn para_has_treat_as_char_picture_or_shape(para: &Paragraph) -> bool {
 }
 
 /// 저장 HWP5 표 앞줄이 빈 앵커가 아니라 TAC 그림·도형이 소유한 줄인지 확인한다.
+/// 표 줄 앞 저장 줄들의 문자 범위에 보이는 글자가 있는가. 문자 위치를 줄 시작과
+/// 대조할 수 없으면 판단하지 않는다(false).
+fn stored_prefix_lines_have_visible_text(para: &Paragraph, table_line: usize) -> bool {
+    let Some(end) = para.line_segs.get(table_line).map(|line| line.text_start) else {
+        return false;
+    };
+    para.char_offsets.len() == para.text.chars().count()
+        && para
+            .text
+            .chars()
+            .zip(&para.char_offsets)
+            .any(|(ch, &offset)| {
+                offset < end && ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace()
+            })
+}
+
 fn hwp5_tac_prefix_has_owned_object_line(para: &Paragraph, table_line: usize) -> bool {
     para.controls.iter().enumerate().any(|(index, control)| {
         let is_tac_object = match control {
@@ -4657,6 +4673,9 @@ impl TypesetEngine {
             // 한컴 2024 Print도 이 줄을 남긴다. #5524의 빈 앵커 회수는 유지한다.
             && !(st.profile.hwp5_stored_pagination_layout()
                 && hwp5_tac_prefix_has_owned_object_line(para, tac_seg_idx))
+            // [#8481] 앞 저장 줄에 보이는 글자가 있으면 빈 앵커가 아니다. 한컴 2024 Print 도
+            // 그 줄을 그린 뒤 표를 둔다(mode4 356쪽 〈부록 5〉 제목 줄 1400 + 1120HU).
+            && !stored_prefix_lines_have_visible_text(para, tac_seg_idx)
         {
             // [compat 2024] 한글 2024 는 자리차지 표 앵커 문단의 선행 앵커 줄
             // 세그먼트를 흐름에 계상하지 않는다 — 2022 재저장본은 앵커 문단

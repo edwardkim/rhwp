@@ -2,17 +2,23 @@
 
 use std::collections::HashMap;
 
+use crate::model::image::ImageEffect;
 use crate::paint::{GroupKind, LayerNode, LayerNodeKind, PaintOp};
-use crate::renderer::render_tree::BoundingBox;
+use crate::renderer::image_header::{canvaskit_encoded_image_header, CanvasKitEncodedImageFormat};
+use crate::renderer::render_tree::{BoundingBox, ImageNode};
 use crate::renderer::{ShapeStyle, StrokeDash};
 use skia_safe::Canvas;
 
 const MAX_PROOF_ITEMS: usize = 65_536;
+// A JPEG may place its frame after arbitrary application metadata. Decline
+// that proof if the prefix is insufficient instead of scanning the payload.
+const MAX_BITMAP_HEADER_BYTES: usize = 64 * 1024;
 
 #[derive(Clone, Copy)]
 struct ProvenBounds {
     edges: [f32; 4],
     stroke: f32,
+    screen_tile_bitmap: bool,
 }
 
 impl ProvenBounds {
@@ -25,6 +31,7 @@ impl ProvenBounds {
                 self.edges[3].max(other.edges[3]),
             ],
             stroke: self.stroke.max(other.stroke),
+            screen_tile_bitmap: self.screen_tile_bitmap || other.screen_tile_bitmap,
         }
     }
 }
@@ -36,7 +43,7 @@ pub(super) struct CullingIndex {
 
 impl CullingIndex {
     /// One bounded post-order walk per replay. No retained cache or recursion.
-    pub fn new(root: &LayerNode, enabled: bool) -> Self {
+    pub fn new(root: &LayerNode, enabled: bool, screen_tile_culling: bool) -> Self {
         let mut index = Self::default();
         if !enabled {
             return index;
@@ -70,7 +77,7 @@ impl CullingIndex {
                         return Self::default();
                     }
                     ops.iter()
-                        .map(prove_op)
+                        .map(|op| prove_op(op, screen_tile_culling))
                         .try_fold(None, |bounds, next| {
                             let next = next?;
                             Some(Some(
@@ -112,14 +119,30 @@ impl CullingIndex {
         index
     }
 
-    pub fn is_outside(&self, node: &LayerNode, canvas: &Canvas) -> bool {
+    pub fn is_outside(&self, node: &LayerNode, canvas: &Canvas, screen_tile_culling: bool) -> bool {
         let Some(bounds) = self.known.get(&(node as *const LayerNode)) else {
             return false;
         };
+        // The same replay preparation is used to record reusable pictures.
+        // Bitmap proofs apply only to drawing onto the actual tile surface.
+        if bounds.screen_tile_bitmap && !screen_tile_culling {
+            return false;
+        }
         let matrix = canvas.local_to_device_as_3x3();
         // The first subset proves device padding for axis-aligned transforms.
         // Rotations, skew, perspective and degenerate matrices retain replay.
-        if matrix.has_perspective() || matrix.skew_x() != 0.0 || matrix.skew_y() != 0.0 {
+        if matrix.has_perspective()
+            || matrix.skew_x() != 0.0
+            || matrix.skew_y() != 0.0
+            || ![
+                matrix.scale_x(),
+                matrix.scale_y(),
+                matrix.translate_x(),
+                matrix.translate_y(),
+            ]
+            .into_iter()
+            .all(f32::is_finite)
+        {
             return false;
         }
         let unit = (1.0 / matrix.scale_x().abs()).max(1.0 / matrix.scale_y().abs());
@@ -127,7 +150,7 @@ impl CullingIndex {
             return false;
         }
         let Some(clip) = canvas.local_clip_bounds() else {
-            return true;
+            return canvas.is_clip_empty();
         };
         if !clip.is_finite() {
             return false;
@@ -153,7 +176,7 @@ impl CullingIndex {
     }
 }
 
-fn prove_op(op: &PaintOp) -> Option<ProvenBounds> {
+fn prove_op(op: &PaintOp, screen_tile_culling: bool) -> Option<ProvenBounds> {
     let (bbox, style) = match op {
         PaintOp::Rectangle { bbox, rect }
             if !rect.transform.has_transform()
@@ -171,9 +194,57 @@ fn prove_op(op: &PaintOp) -> Option<ProvenBounds> {
         {
             (bbox, &ellipse.style)
         }
+        PaintOp::Image {
+            bbox,
+            image,
+            resolved: None,
+        } if screen_tile_culling => return prove_tile_bitmap(*bbox, image),
         _ => return None,
     };
     prove_shape(*bbox, style)
+}
+
+fn prove_tile_bitmap(bbox: BoundingBox, image: &ImageNode) -> Option<ProvenBounds> {
+    if image.hancom2024_print_bitmap
+        || image.transform.has_transform()
+        || image.content_inset.is_some()
+        || image.pre_rotation_ratio.is_some()
+        || image.source_rect.is_some()
+        || image.fill_mode.is_some()
+        || image.external_path.is_some()
+        || image.soft_edge_radius_hu.is_some()
+        || image.outer_shadow.is_some()
+        || image.effect != ImageEffect::RealPic
+        || image.brightness != 0
+        || image.contrast != 0
+        || image.opacity != 1.0
+        || image.crop.is_some_and(|(left, top, right, bottom)| {
+            !image.original_size_hu.is_some_and(|(width, height)| {
+                left == 0
+                    && top == 0
+                    && right > 0
+                    && bottom > 0
+                    && i64::from(right) == i64::from(width)
+                    && i64::from(bottom) == i64::from(height)
+            })
+        })
+    {
+        return None;
+    }
+    let bytes = image.data.as_deref()?;
+    let header =
+        canvaskit_encoded_image_header(&bytes[..bytes.len().min(MAX_BITMAP_HEADER_BYTES)])?;
+    match header.format {
+        CanvasKitEncodedImageFormat::Png => {}
+        // A mipmapped draw can honor this JPEG's own device-space placement
+        // instead of the op rectangle, including under a Screen cache hint.
+        CanvasKitEncodedImageFormat::Jpeg
+            if crate::renderer::print_raster::PrintRasterFrame::read(bytes).is_none() => {}
+        _ => return None,
+    }
+    // A valid header is not a successful codec decode. Its raster fallback
+    // is still contained by the destination plus a one-unit placeholder stroke.
+    prove_rect_bounds(bbox, 1.0, true)
 }
 
 fn prove_shape(bbox: BoundingBox, style: &ShapeStyle) -> Option<ProvenBounds> {
@@ -187,6 +258,23 @@ fn prove_shape(bbox: BoundingBox, style: &ShapeStyle) -> Option<ProvenBounds> {
     {
         return None;
     }
+    let stroke = if style.stroke_color.is_some() {
+        if style.stroke_width > 0.0 {
+            style.stroke_width as f32
+        } else {
+            1.0
+        }
+    } else {
+        0.0
+    };
+    prove_rect_bounds(bbox, stroke, false)
+}
+
+fn prove_rect_bounds(
+    bbox: BoundingBox,
+    stroke: f32,
+    screen_tile_bitmap: bool,
+) -> Option<ProvenBounds> {
     let left = bbox.x as f32;
     let top = bbox.y as f32;
     let width = bbox.width as f32;
@@ -203,14 +291,9 @@ fn prove_shape(bbox: BoundingBox, style: &ShapeStyle) -> Option<ProvenBounds> {
     {
         return None;
     }
-    let stroke = if style.stroke_color.is_some() {
-        if style.stroke_width > 0.0 {
-            style.stroke_width as f32
-        } else {
-            1.0
-        }
-    } else {
-        0.0
-    };
-    stroke.is_finite().then_some(ProvenBounds { edges, stroke })
+    stroke.is_finite().then_some(ProvenBounds {
+        edges,
+        stroke,
+        screen_tile_bitmap,
+    })
 }

@@ -89,6 +89,7 @@ mod tests {
             unsubstituted_font_slots: Default::default(),
             isolated_jamo_font: None,
             script_metrics: Default::default(),
+            hangul2024_layout: false,
             native_pua_fonts: Default::default(),
             display_only_otf_slots: Default::default(),
             inferred_ttf_requires_selection: false,

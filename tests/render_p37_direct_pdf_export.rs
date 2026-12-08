@@ -817,7 +817,7 @@ mod connector_arrow_regressions {
         ))
     }
 
-    fn vector_commands(pdf: &[u8]) -> String {
+    pub(super) fn vector_commands(pdf: &[u8]) -> String {
         use flate2::read::ZlibDecoder;
         use std::io::Read;
 
@@ -825,7 +825,7 @@ mod connector_arrow_regressions {
         assert!(pdf.windows(5).any(|bytes| bytes == b"%%EOF"));
         assert!(
             !String::from_utf8_lossy(pdf).contains("/Subtype /Image"),
-            "simple arrow outlines must remain vectors"
+            "a vector-only test page must contain no image XObjects"
         );
         let mut content = String::new();
         let mut cursor = 0;
@@ -874,7 +874,7 @@ mod connector_arrow_regressions {
         content
     }
 
-    fn assert_vertices(commands: &str, expected: &[(f64, f64)]) {
+    pub(super) fn assert_vertices(commands: &str, page_height: f64, expected: &[(f64, f64)]) {
         let mut vertices = Vec::new();
         let mut operands = Vec::new();
         let mut matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
@@ -912,7 +912,7 @@ mod connector_arrow_regressions {
         for (x, y) in expected {
             // Standard PDF points have a bottom-left origin. Account for the
             // recorded CTM rather than pinning Skia's choice of matrix packing.
-            let point = (x * 0.75, (96.0 - y) * 0.75);
+            let point = (x * 0.75, (page_height - y) * 0.75);
             assert!(
                 vertices
                     .iter()
@@ -937,6 +937,7 @@ mod connector_arrow_regressions {
             // head length and width are 15.36 CSS px, with its tip at the source.
             assert_vertices(
                 &commands,
+                96.0,
                 &[
                     (20.0, 40.0),
                     (35.36, 32.32),
@@ -968,6 +969,7 @@ mod connector_arrow_regressions {
         let commands = vector_commands(&layer_trees_to_pdf(&[path(curved)]).unwrap());
         assert_vertices(
             &commands,
+            96.0,
             &[
                 (20.0, 40.0),
                 (12.32, 24.64),
@@ -1235,7 +1237,7 @@ mod connector_arrow_regressions {
             line.end_arrow = unrequested.1;
             let commands = vector_commands(&layer_trees_to_pdf(&[path(connector)]).unwrap());
             if let Some(expected) = expected {
-                assert_vertices(&commands, &expected);
+                assert_vertices(&commands, 96.0, &expected);
             }
         }
     }
@@ -2205,6 +2207,62 @@ mod direct_pdf_radial_gradient_contract {
                 .contains("non-linear gradient fill"));
         }
     }
+
+    #[test]
+    fn direct_pdf_records_and_clips_opaque_square_bands_as_vectors() {
+        let source = GradientFillInfo {
+            gradient_type: 4,
+            angle: 45,
+            colors: vec![0x00ff_ffff, 0x00ff_ffff, 0x00ff_0000, 0x00ff_0000],
+            positions: vec![0.0, 0.5, 0.5, 1.0],
+            ..gradient()
+        };
+        for kind in ["rectangle", "ellipse"] {
+            let page = tree(kind, source.clone(), bounds(), 1.0);
+            assert!(report(&page).is_admitted());
+            let pdf = layer_trees_to_pdf(&[page]).unwrap();
+            let commands = super::connector_arrow_regressions::vector_commands(&pdf);
+            assert!(commands
+                .split_whitespace()
+                .any(|op| matches!(op, "W" | "W*")));
+            assert!(commands.contains("0 0 1 rg"));
+            assert!(commands.contains("1 1 1 rg"));
+            // A 45° square with a 20px half-side has its right point at
+            // x = 48 + sqrt(2) * 20 and y = 32 in the local CSS geometry.
+            super::connector_arrow_regressions::assert_vertices(
+                &commands,
+                64.0,
+                &[(48.0 + 20.0 * 2.0_f64.sqrt(), 32.0)],
+            );
+        }
+
+        let mut continuous = source.clone();
+        continuous.colors[1] = 0x00ff_0000;
+        let collapsed_corner = GradientFillInfo {
+            angle: 115,
+            center_x: 51,
+            center_y: 60,
+            ..source.clone()
+        };
+        for page in [
+            tree("rectangle", source.clone(), bounds(), 0.5),
+            tree("path", source.clone(), bounds(), 1.0),
+            tree("background", source, bounds(), 1.0),
+            tree("rectangle", continuous, bounds(), 1.0),
+            tree(
+                "rectangle",
+                collapsed_corner,
+                BoundingBox::new(990_579_000.0, 206_276_704.0, 116.0, 112.0),
+                1.0,
+            ),
+        ] {
+            assert!(report(&page)
+                .issues
+                .iter()
+                .any(|issue| issue.reason == Reason::UnsupportedGradientType));
+            assert!(layer_trees_to_pdf(&[page]).is_err());
+        }
+    }
 }
 
 // WMF paint도 같은 명시 공급 snapshot의 소유·중복 등록·저장 보존 계약을 따른다.
@@ -2585,8 +2643,12 @@ fn six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader() {
         "fixtures/gradient/conical-center-contract.hwpx"
     ))
     .unwrap();
-    // Independent Hancom 2020 Print, pdf/issue536/conical-center-contract-2020.pdf.
-    // Its 0-degree ramp has the same color at equal angles on either half turn.
+    let quarter_turn = rhwp::DocumentCore::from_bytes(include_bytes!(
+        "fixtures/gradient/conical-center-angle90-diagnostic.hwpx"
+    ))
+    .unwrap();
+    // Independent Hancom 2020 Print, pdf/issue536/conical-center-*-2020.pdf.
+    // At 90 degrees the same colors start at the top instead of the right.
     let colors: [[u8; 3]; 5] = [
         [200, 204, 248],
         [213, 216, 249],
@@ -2602,41 +2664,55 @@ fn six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader() {
         (401, 176, 320, 160, 40),
         (241, 96, 320, 160, 40),
     ];
-    for (page, (cx, cy, w, h, r)) in pages.into_iter().enumerate() {
-        let tree = doc
-            .build_page_layer_tree_with_profile(page as u32, RenderProfile::Print)
-            .unwrap();
-        assert!(tree.to_json().contains("\"conicalCenter\""));
-        let raster = SkiaLayerRenderer::new()
-            .render_pixels_with_options(&tree, Default::default())
-            .unwrap();
-        for radius in [r, r + r / 2] {
-            let diagonal = (f64::from(radius) / 2.0_f64.sqrt()).round() as i32;
-            for (dx, dy, band) in [
-                (radius, 0, 0),
-                (diagonal, diagonal, 1),
-                (0, radius, 2),
-                (-diagonal, diagonal, 3),
-                (-radius, 0, 4),
-                (-diagonal, -diagonal, 3),
-                (0, -radius, 2),
-                (diagonal, -diagonal, 1),
-            ] {
-                let (x, y) = (cx + dx, cy + dy);
-                if !(84..81 + w - 3).contains(&x) || !(99..96 + h - 3).contains(&y) {
-                    continue;
-                }
-                let offset = y as usize * raster.stride + x as usize * 4;
-                for (actual, printed) in raster.bytes[offset..offset + 3].iter().zip(colors[band]) {
-                    assert!(
-                        actual.abs_diff(printed) <= 2,
-                        "page {} at ({x}, {y}): {actual} vs {printed}",
-                        page + 1
-                    );
+    for (active_doc, rotated) in [(&doc, false), (&quarter_turn, true)] {
+        assert_eq!(active_doc.page_count(), 6);
+        for (page, (cx, cy, w, h, r)) in pages.into_iter().enumerate() {
+            let tree = active_doc
+                .build_page_layer_tree_with_profile(page as u32, RenderProfile::Print)
+                .unwrap();
+            assert!(tree.to_json().contains("\"conicalCenter\""));
+            let raster = SkiaLayerRenderer::new()
+                .render_pixels_with_options(&tree, Default::default())
+                .unwrap();
+            for radius in [r, r + r / 2] {
+                let diagonal = (f64::from(radius) / 2.0_f64.sqrt()).round() as i32;
+                for (dx, dy, band) in [
+                    (radius, 0, 0),
+                    (diagonal, diagonal, 1),
+                    (0, radius, 2),
+                    (-diagonal, diagonal, 3),
+                    (-radius, 0, 4),
+                    (-diagonal, -diagonal, 3),
+                    (0, -radius, 2),
+                    (diagonal, -diagonal, 1),
+                ] {
+                    let (x, y) = if rotated {
+                        (cx + dy, cy - dx)
+                    } else {
+                        (cx + dx, cy + dy)
+                    };
+                    if !(84..81 + w - 3).contains(&x) || !(99..96 + h - 3).contains(&y) {
+                        continue;
+                    }
+                    let offset = y as usize * raster.stride + x as usize * 4;
+                    for (actual, printed) in
+                        raster.bytes[offset..offset + 3].iter().zip(colors[band])
+                    {
+                        assert!(
+                            actual.abs_diff(printed) <= 2,
+                            "rotated={rotated} page {} at ({x}, {y}): {actual} vs {printed}",
+                            page + 1
+                        );
+                    }
                 }
             }
         }
     }
+    let rotated_pdf = quarter_turn.render_document_pdf_direct_native().unwrap();
+    assert_complete_pdf(&rotated_pdf);
+    let dictionaries = String::from_utf8_lossy(&rotated_pdf);
+    assert!(dictionaries.contains("/ShadingType 1"));
+    assert!(dictionaries.contains("/FunctionType 4"));
     let pdf = doc.render_document_pdf_direct_native().unwrap();
     assert_complete_pdf(&pdf);
     let dictionaries = String::from_utf8_lossy(&pdf);
@@ -2682,6 +2758,91 @@ fn six_conical_print_cells_use_physical_angles_and_export_a_pdf_sweep_shader() {
 }
 
 #[test]
+fn ninety_degree_conical_print_rotates_the_ramp_about_the_same_center() {
+    use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
+    use rhwp::renderer::layer_renderer::LayerRenderer;
+    use rhwp::renderer::render_tree::{BoundingBox, RectangleNode};
+    use rhwp::renderer::skia::SkiaLayerRenderer;
+    use rhwp::renderer::svg_layer::SvgLayerRenderer;
+    use rhwp::renderer::{expand_gradient_steps, GradientFillInfo, ShapeStyle};
+
+    let tree = |angle| {
+        let bounds = BoundingBox::new(10.5, 8.5, 160.0, 120.0);
+        let (colors, positions) = expand_gradient_steps(&[0x00f8ccc8, 0x00ffffff], &[], 50, 50);
+        let gradient = GradientFillInfo {
+            gradient_type: 3,
+            angle,
+            center_x: 40,
+            center_y: 60,
+            colors,
+            positions,
+        };
+        let shape = RectangleNode::new(0.0, ShapeStyle::default(), Some(Box::new(gradient)));
+        PageLayerTree::with_profile(
+            180.0,
+            140.0,
+            LayerNode::leaf(bounds, None, vec![PaintOp::rectangle(bounds, shape)]),
+            RenderProfile::Print,
+        )
+    };
+
+    let original = tree(0);
+    let rotated = tree(90);
+    for tree in [&original, &rotated] {
+        assert!(tree
+            .to_json()
+            .contains("\"conicalCenter\":[74.500000,80.500000]"));
+    }
+
+    let renderer = SkiaLayerRenderer::new();
+    let original_pixels = renderer
+        .render_pixels_with_options(&original, Default::default())
+        .unwrap();
+    let rotated_pixels = renderer
+        .render_pixels_with_options(&rotated, Default::default())
+        .unwrap();
+    let original_at = |x: i32, y: i32| {
+        let offset = y as usize * original_pixels.stride + x as usize * 4;
+        &original_pixels.bytes[offset..offset + 4]
+    };
+    let rotated_at = |x: i32, y: i32| {
+        let offset = y as usize * rotated_pixels.stride + x as usize * 4;
+        &rotated_pixels.bytes[offset..offset + 4]
+    };
+    // The centers lie on pixel centers, not on pixel edges. Rays away from
+    // band boundaries must move together by a quarter turn toward the top.
+    for (dx, dy) in [(44, 0), (2, 44), (-2, 44), (-44, 0), (3, -31), (-31, -3)] {
+        assert_eq!(original_at(74 + dx, 80 + dy), rotated_at(74 + dy, 80 - dx));
+    }
+    assert_eq!(rotated_at(74, 36), [200, 204, 248, 255]);
+    assert_eq!(rotated_at(74, 124), [255, 255, 255, 255]);
+    assert!(
+        rotated_at(118, 78)[0] < rotated_at(118, 82)[0],
+        "east remains a hard band edge"
+    );
+
+    let first_sector_ray = |tree: &PageLayerTree| {
+        let mut renderer = SvgLayerRenderer::new();
+        renderer.render_page(tree).unwrap();
+        let (_, pattern) = renderer.output().split_once("<pattern ").unwrap();
+        let (pattern, _) = pattern.split_once("</pattern>").unwrap();
+        assert_eq!(pattern.matches("<path ").count(), 49);
+        let (_, path) = pattern.split_once("<path d=\"M74.5 80.5L").unwrap();
+        let (end, _) = path.split_once('A').unwrap();
+        let (x, y) = end.split_once(' ').unwrap();
+        (
+            x.parse::<f64>().unwrap() - 74.5,
+            y.parse::<f64>().unwrap() - 80.5,
+        )
+    };
+    let (east_x, east_y) = first_sector_ray(&original);
+    let (north_x, north_y) = first_sector_ray(&rotated);
+    assert!(east_x > 0.0 && north_y < 0.0);
+    assert!((east_y - north_x).abs() < 1e-9);
+    assert!((east_x + north_y).abs() < 1e-9);
+}
+
+#[test]
 fn conical_print_admission_rejects_unmeasured_ramps_and_rotations() {
     use rhwp::paint::{LayerNode, PageLayerTree, PaintOp, RenderProfile};
     use rhwp::renderer::pdf::{
@@ -2698,13 +2859,18 @@ fn conical_print_admission_rejects_unmeasured_ramps_and_rotations() {
     let large_x = f64::from(1u32 << 27);
     for (kind, angle, steps, midpoint, colors, x, recognized, rejected) in [
         (3, 0, 50, 50, ramp, 0.0, true, None),
-        (3, 90, 50, 50, ramp, 0.0, false, unsupported),
+        (3, 90, 50, 50, ramp, 0.0, true, None),
+        (3, 45, 50, 50, ramp, 0.0, false, unsupported),
+        (3, -90, 50, 50, ramp, 0.0, false, unsupported),
         (3, 0, 8, 50, ramp, 0.0, false, unsupported),
         (3, 0, 50, 20, ramp, 0.0, false, unsupported),
         (3, 0, 50, 50, three_colors, 0.0, false, unsupported),
+        (3, 90, 8, 50, ramp, 0.0, false, unsupported),
+        (3, 90, 50, 20, ramp, 0.0, false, unsupported),
+        (3, 90, 50, 50, three_colors, 0.0, false, unsupported),
         (2, 0, 50, 50, ramp, 0.0, false, None),
-        (4, 0, 50, 50, ramp, 0.0, false, unsupported),
         (3, 0, 50, 50, ramp, large_x, true, collapsed),
+        (3, 90, 50, 50, ramp, large_x, true, collapsed),
     ] {
         let bounds = BoundingBox::new(x, 0.0, 120.0, 60.0);
         let (colors, positions) = expand_gradient_steps(colors, &[], steps, midpoint);

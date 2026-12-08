@@ -228,7 +228,7 @@
       "session": "hwp_doc_tables",
       "stateless": "hwp_export_tables",
       "same_envelope": true,
-      "note": "세션 판의 봉투 어휘는 무상태 대응 도구와 동형이다."
+      "note": "window를 생략한 전체 격자만 무상태 대응 도구와 동형이다."
     },
     {
       "session": "hwp_doc_search",

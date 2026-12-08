@@ -78,6 +78,7 @@ fn project(paragraphs: &mut [Paragraph], body_uses_source_frames: bool) {
                     project_caption(&mut table.caption);
                 }
                 Control::Picture(picture) => project_caption(&mut picture.caption),
+                Control::Equation(eq) => project_caption(&mut eq.caption),
                 Control::Shape(shape) => project_shape(shape),
                 Control::Header(header) => project_paragraphs(&mut header.paragraphs),
                 Control::Footer(footer) => project_paragraphs(&mut footer.paragraphs),

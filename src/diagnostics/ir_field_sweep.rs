@@ -824,7 +824,17 @@ fn sweep_control(base: &str, a: &Control, b: &Control, out: &mut DivergenceColle
         (Ruby(x), Ruby(y)) => cmp_debug(base, x, y, out),
         (CharOverlap(x), CharOverlap(y)) => cmp_debug(base, x, y, out),
         (PageHide(x), PageHide(y)) => cmp_debug(base, x, y, out),
-        (Equation(x), Equation(y)) => cmp_debug(base, x, y, out),
+        (Equation(pa), Equation(pb)) => {
+            let (mut x, mut y) = (pa.clone(), pb.clone());
+            if let Some(c) = x.caption.as_mut() {
+                c.paragraphs.clear();
+            }
+            if let Some(c) = y.caption.as_mut() {
+                c.paragraphs.clear();
+            }
+            cmp_debug(base, &x, &y, out);
+            sweep_caption_paragraphs(base, &pa.caption, &pb.caption, out);
+        }
         (IndexMark(x), IndexMark(y)) => cmp_debug(base, x, y, out),
         (PageNumCtrl(x), PageNumCtrl(y)) => cmp_debug(base, x, y, out),
         (Unknown(x), Unknown(y)) => cmp_debug(base, x, y, out),

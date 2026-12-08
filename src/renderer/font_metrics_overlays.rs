@@ -321,7 +321,9 @@ pub(crate) fn declared_original_glyph_advance_em(
     // 독립 Type3로 확인한 원본 HFT 한양신명조의 두 원형 기호는 1em이다.
     // 표시용 HY Sinmyeongjo OTF의 반각 hmtx와 원본 전진을 구분한다.
     // 평가결과서 Print도 U+2219 뒤 한글 원점까지 1em이며 원문에 공백은 없다.
-    if face == "한양신명조" && !bold && !italic && matches!(character, '\u{2218}' | '\u{2219}')
+    // 굵은 글자도 같은 슬롯이다: mode4 최종보고서 한컴 2024 Print 319쪽의 굵은
+    // U+2219(자간 -2%) 원점에서 뒤 공백·한글 원점까지가 1em 전진과 일치한다.
+    if face == "한양신명조" && !italic && matches!(character, '\u{2218}' | '\u{2219}')
     {
         return Some(1.0);
     }
