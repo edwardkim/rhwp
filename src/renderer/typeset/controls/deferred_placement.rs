@@ -35,7 +35,7 @@ pub(in crate::renderer::typeset) fn place(
     }
 
     let is_column_top = st.flow_table_column_top();
-    let ft = engine.format_table(
+    let mut ft = engine.format_table(
         para,
         deferred.para_index,
         deferred.control_index,
@@ -50,6 +50,13 @@ pub(in crate::renderer::typeset) fn place(
         paragraphs.get(deferred.para_index + 1),
         is_column_top,
     );
+    // 빈 호스트의 글줄은 표들 아래로 흐르는 본문 한 줄이다. 이월된 형제 표가 쪽에
+    // 들어가는지는 표 프레임으로 판정하고, 글줄은 표 뒤에 놓되 남은 자리에 들어가지
+    // 않으면 다음 쪽으로 옮긴다(#10071: 한/글 2020 Print 4쪽 = 그림 상자 + 표 1-3,
+    // 5쪽 = 호스트 글줄 + 빈 문단 13개 + 제2장 표).
+    let host_line_tail = ft.host_spacing.host_line_tail;
+    ft.host_spacing.after -= host_line_tail;
+    ft.host_spacing.after_for_fit -= host_line_tail;
     let mt = measured_tables.iter().find(|mt| {
         mt.para_index == deferred.para_index && mt.control_index == deferred.control_index
     });
@@ -76,6 +83,13 @@ pub(in crate::renderer::typeset) fn place(
         paragraphs,
         composed,
     );
+
+    if host_line_tail > 0.0 {
+        if st.current_height + host_line_tail > st.available_height() {
+            st.advance_column_or_new_page();
+        }
+        st.advance_flow_by(host_line_tail);
+    }
 
     notes::register_unqueued_table_cells(
         st,

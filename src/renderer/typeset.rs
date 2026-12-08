@@ -385,6 +385,9 @@ struct HostSpacing {
     /// 흐름 전진에만 계상하고 fit 에서 제외한다 (#2195 stage58: 86712 구분선 간격
     /// 한글 괘선 실측 vs hwpspec 178쪽 핀(#1086) 동시 충족).
     after_for_fit: f64,
+    /// `after` 에 든 빈 호스트의 글줄 전진량. 이 줄은 표들 아래로 흐르는 본문이므로,
+    /// 앵커 쪽을 떠나 이월된 형제 표의 들어감 판정은 이 줄로 표를 다음 쪽에 밀지 않는다.
+    host_line_tail: f64,
 }
 crate::storage::clone_copy!(HostSpacing);
 

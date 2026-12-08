@@ -199,6 +199,26 @@ impl TypesetEngine {
                     DeferredTableFlushPoint::BeforeTableParagraph(para_idx),
                 );
             }
+            // 이월된 형제 표는 앞 쪽의 남은 자리를 뒤 글줄에 내준다(#1686: 뒤 제목·표가
+            // 먼저). 그러나 뒤 글줄이 현재 쪽에 들어가지 않으면 다음 쪽 위는 이월된 표가
+            // 먼저 차지하고 글줄은 그 아래로 흐른다(docs#774 성북구 한/글 2020 Print 22쪽:
+            // 그림 상자·표 1-3 아래 빈 문단 13개는 23쪽 위).
+            else if st.has_deferred_table_controls() {
+                let fmt = self.format_paragraph(para, composed.get(para_idx), styles, None);
+                let first_line = fmt.line_heights.first().copied().unwrap_or(0.0);
+                if first_line > 0.0
+                    && st.current_height + fmt.spacing_before + first_line > st.available_height()
+                {
+                    self.flush_deferred_table_controls(
+                        &mut st,
+                        paragraphs,
+                        composed,
+                        styles,
+                        measured_tables,
+                        DeferredTableFlushPoint::BeforeOverflowingParagraph(para_idx),
+                    );
+                }
+            }
             // [#6132] 저장 vpos 가 쪽 본문을 넘고 바로 다음 문단이 되감기면,
             // 한글은 이 문단부터 다음 쪽에 둔 것이다. 다만 그 형상만으로는 부족하다 —
             // 같은 형상이 문단을 쪽 안에 그대로 두는 문서들에도 흔하게 나온다

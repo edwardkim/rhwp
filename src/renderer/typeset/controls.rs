@@ -749,6 +749,31 @@ pub(super) fn try_place_empty_para_float_table(
         return false;
     };
     st.commit_empty_float_table(para_idx, ctrl_idx, placement, lanes);
+    // 빈 host 의 글줄은 자리차지 표들 아래로 흐르는 본문 한 줄이다. 저장 줄 사다리가
+    // 없는(재조판한) host 는 뒤 문단의 저장 vpos 가 그 줄을 기록하지 않으므로, 마지막
+    // 표를 놓은 뒤 줄 전진량을 흐름에 더한다(#10071: issue1639 양수 오프셋 fixture,
+    // 한/글 2020 Print 의 C11 표 아래 첫 글줄이 rhwp 보다 한 줄 = 21.3px 아래).
+    let all_floats_placed = para.controls.iter().enumerate().all(|(index, control)| {
+        !matches!(control, crate::model::control::Control::Table(other)
+            if crate::renderer::float_placement::is_para_topbottom_float(&other.common))
+            || st.current_items.iter().any(|item| {
+                matches!(item, crate::renderer::pagination::PageItem::Table { para_index, control_index }
+                    if *para_index == para_idx && *control_index == index)
+            })
+    });
+    if all_floats_placed && para.line_segs.iter().all(super::is_synthetic_line_seg) {
+        if let Some(line) = para.line_segs.first() {
+            let advance = crate::renderer::hwpunit_to_px(
+                line.line_height.saturating_add(line.line_spacing),
+                dpi,
+            );
+            if advance > 0.0 {
+                st.advance_flow_by(advance);
+                // 그리기도 같은 흐름 끝에서 뒤 문단을 시작한다.
+                st.record_stored_paragraph_flow_end(para_idx, st.current_height);
+            }
+        }
+    }
     true
 }
 

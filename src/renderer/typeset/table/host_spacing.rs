@@ -348,6 +348,11 @@ pub(super) fn resolve(
         closed_square_margin
             .unwrap_or(sa + outer_bottom + host_line_tail + positive_empty_host_rowbreak_tail)
     };
+    let after_host_line_tail = if stack_closes_at_outer_box || closed_square_margin.is_some() {
+        0.0
+    } else {
+        host_line_tail
+    };
     let host_line_spacing = if stack_closes_at_outer_box {
         0.0
     } else {
@@ -366,6 +371,7 @@ pub(super) fn resolve(
         terminal_outer_bottom_flow:
             crate::renderer::float_placement::terminal_table_outer_bottom_flow_px(table, dpi),
         after_for_fit: after - outer_bottom_flow_only,
+        host_line_tail: after_host_line_tail,
     };
 
     HostSpacingResult {

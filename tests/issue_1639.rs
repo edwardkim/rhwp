@@ -1,3 +1,11 @@
+//! 관계형: 빈 host 의 자리차지 형제 표 배치 순서·겹침 없음.
+//! 주석 갱신: 2026-12-08 KST (직전 파일 변경 5306776318, 2026-06-29 10:52:29 +0900).
+//! 측정(#10071, 2026-12-08, `scripts/visual_sweep.py --silhouette-only --dpi 96`,
+//! `silhouette_raw_match_percent`): 양수 전용 fixture 를 한/글 2020 Print
+//! `pdf/issue1639_empty_host_positive_only_float-hwpx-2020.pdf`(2쪽)와 대조 — devel
+//! `65f4039b15` 1쪽 86.18·2쪽 52.86, 수정 후 Native·fresh WASM 각각 MEASUREMENT_1639.
+//! 한/글은 겹치는 표를 선언 순서 A(ci=2, 0.7mm) → B(ci=3, 0.2mm) → C(ci=4) 로 놓는다.
+//!
 //! Issue #1639: 빈 host 문단(비공백 텍스트 없음)에 co-anchored para-relative
 //! TopAndBottom float 표가 여러 개 있고, 그 중 후행 표의 vertical_offset 이
 //! 음수일 때, vertical_offset 오름차순 정렬이 음수 표를 양수 형제 앞으로 끌어와
@@ -99,11 +107,12 @@ fn issue_1639_negative_offset_table_does_not_jump_above_preceding_siblings() {
 }
 
 #[test]
-fn issue_1639_positive_only_empty_host_keeps_offset_sort() {
-    // 음수가 없는(양수 전용) 빈 host 는 기존 vertical_offset 오름차순 정렬(#986/#1088)을
-    // 그대로 유지해야 한다 — 본 수정은 음수가 섞였을 때만 정렬을 끈다. 정렬이 양수까지
-    // 무조건 꺼지는 회귀를 막는 가드. fixture: ci=2(+200) / ci=3(+50) / ci=4(+800) →
-    // offset 오름차순 정렬 결과 [3, 2, 4](문서/배열 순서 [2,3,4] 와 다름).
+fn issue_1639_positive_only_empty_host_follows_overlap_avoidance() {
+    // 양수 전용 빈 host 도 자리차지 개체는 서로 겹치지 않는다. 먼저 선언된 표가 제 오프셋
+    // 자리를 차지하고 뒤 표는 겹치면 그 아래로 밀린다. fixture: ci=2(+200, 74.7px) /
+    // ci=3(+50, 80px) / ci=4(+800). ci=3 은 ci=2 위에 들어가지 못하므로(50 + 6000 > 200)
+    // 앞으로 오지 않는다 — 한/글 2020 Print 순서 A(ci=2) → B(ci=3) → C(ci=4).
+    // (이전 기대값 [3, 2, 4] 는 오프셋만 본 정렬을 고정했고 한/글 Print 와 달랐다, #10071.)
     let doc = load_doc(POSITIVE_SAMPLE);
     let tree = doc
         .build_page_render_tree(0)
@@ -113,8 +122,18 @@ fn issue_1639_positive_only_empty_host_keeps_offset_sort() {
 
     assert_eq!(
         order,
-        vec![3, 2, 4],
-        "positive-only empty-host float tables must remain vertical_offset-sorted (#986/#1088); \
-         the negative-offset guard must not disable sorting when no negative offset is present",
+        vec![2, 3, 4],
+        "overlapping positive-offset empty-host floats keep declaration order (Hancom 2020 Print)",
     );
+    // 관계: 선언 순서대로 위아래에 놓이고 겹치지 않는다.
+    let boxes: Vec<_> = [2, 3, 4]
+        .iter()
+        .map(|&ci| find_table_bbox(&tree.root, ci).expect("table bbox"))
+        .collect();
+    for pair in boxes.windows(2) {
+        assert!(
+            pair[0].1 <= pair[1].0 + 0.5,
+            "float tables overlap: {boxes:?}"
+        );
+    }
 }
