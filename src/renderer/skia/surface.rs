@@ -6,7 +6,7 @@ use super::renderer::colorref_to_skia;
 use super::SkiaLayerRenderer;
 use crate::error::HwpError;
 use crate::model::ColorRef;
-use crate::paint::{validate_text_variant_scope, PageLayerTree};
+use crate::paint::PageLayerTree;
 use crate::renderer::layer_renderer::LayerRenderResult;
 
 /// Placement of a page on a host-owned Skia canvas.
@@ -117,19 +117,15 @@ impl SkiaLayerRenderer {
         {
             return Err(invalid());
         }
-        // Validate before an optional clear. The shared replay validates again
-        // for its internal callers, which do not all use this host boundary.
-        validate_text_variant_scope(tree).map_err(|error| {
-            HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
-        })?;
-
         let _restore = AutoCanvasRestore::guard(canvas, true);
-        canvas.concat(&placement);
-        canvas.clip_rect(page, None, false);
-        if let Some(color) = options.background_color {
-            // clear ignores the CTM but respects both the host and page clips.
-            canvas.clear(colorref_to_skia(color, 1.0));
-        }
-        self.render_page_to_canvas_strict(canvas, tree, fallback_raster_scale)
+        // Shared replay validates first, before the host transform, clip or clear.
+        self.render_page_to_canvas_strict(tree, fallback_raster_scale, || {
+            canvas.concat(&placement);
+            canvas.clip_rect(page, None, false);
+            if let Some(color) = options.background_color {
+                canvas.clear(colorref_to_skia(color, 1.0));
+            }
+            canvas
+        })
     }
 }
