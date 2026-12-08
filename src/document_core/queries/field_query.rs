@@ -97,15 +97,24 @@ pub struct CellGrid {
     pub cell_count: usize,
 }
 
+/// 필드 목록의 기존 표시 위치와 HwpCtrl의 UTF-16 스트림 위치는 단위가 다르다.
+#[derive(Clone, Copy)]
+enum FieldPositions {
+    FieldList,
+    Cursor,
+}
+
 /// 리스트 번호를 매기며 걷는 상태.
 struct ListWalk {
+    positions: FieldPositions,
     next_id: u32,
     lists: Vec<ListEntry>,
 }
 
 impl ListWalk {
-    fn new() -> Self {
+    fn new(positions: FieldPositions) -> Self {
         Self {
+            positions,
             next_id: FIRST_SUB_LIST_ID,
             lists: Vec::new(),
         }
@@ -129,8 +138,15 @@ impl DocumentCore {
     /// 둘을 따로 걸으면 리스트 번호가 서로 어긋난다 — 필드가 말하는 `listId` 와 리스트 표의
     /// 아이디가 같은 순회에서 나와야 커서 좌표가 성립한다.
     pub fn collect_fields_and_lists(&self) -> (Vec<FieldInfo>, Vec<ListEntry>) {
+        self.collect_fields_with_positions(FieldPositions::Cursor)
+    }
+
+    fn collect_fields_with_positions(
+        &self,
+        positions: FieldPositions,
+    ) -> (Vec<FieldInfo>, Vec<ListEntry>) {
         let mut result = Vec::new();
-        let mut walk = ListWalk::new();
+        let mut walk = ListWalk::new(positions);
         let mut para_base = 0;
         for (si, sec) in self.document.sections.iter().enumerate() {
             for (pi, para) in sec.paragraphs.iter().enumerate() {
@@ -341,7 +357,16 @@ impl DocumentCore {
 
     /// getFieldList: 모든 필드를 JSON 배열로 반환
     pub fn get_field_list_json(&self) -> String {
-        let fields = self.collect_all_fields();
+        self.field_list_json(FieldPositions::FieldList)
+    }
+
+    /// HwpCtrl의 GetPos·MoveToField와 같은 UTF-16 스트림 좌표로 필드를 반환한다.
+    pub fn get_field_list_for_cursor_json(&self) -> String {
+        self.field_list_json(FieldPositions::Cursor)
+    }
+
+    fn field_list_json(&self, positions: FieldPositions) -> String {
+        let (fields, _) = self.collect_fields_with_positions(positions);
         let entries: Vec<String> = fields
             .iter()
             .map(|fi| {
@@ -365,7 +390,6 @@ impl DocumentCore {
                     start_char_idx,
                     end_char_idx,
                     fi.field.is_editable_in_form(),
-                    // 한글 커서 좌표(list/para/pos) — 웹한글컨트롤 GetPos·MoveToField 가 쓴다.
                     fi.list_id,
                     fi.para_in_list,
                     fi.start_pos,
@@ -1592,11 +1616,14 @@ fn collect_fields_from_paragraph(
                 String::new()
             };
 
-            let start_pos = field_content_start(para, fri);
+            let start_pos = field_content_start(para, fri, walk.positions);
             let content_units = if fr.start_char_idx == fr.end_char_idx {
-                guide_units(para, fr.control_idx)
+                guide_units(para, fr.control_idx, walk.positions)
             } else {
-                text_stream_units(value.chars())
+                match walk.positions {
+                    FieldPositions::FieldList => fr.end_char_idx.saturating_sub(fr.start_char_idx),
+                    FieldPositions::Cursor => text_stream_units(value.chars()),
+                }
             };
             result.push(FieldInfo {
                 field: field.clone(),
@@ -1932,7 +1959,7 @@ pub(crate) fn stream_pos(para: &Paragraph, char_idx: usize) -> usize {
         if fr.end_char_idx <= char_idx {
             units += EXTENDED_CTRL_UNITS;
             if fr.start_char_idx == fr.end_char_idx {
-                units += guide_units(para, fr.control_idx);
+                units += guide_units(para, fr.control_idx, FieldPositions::Cursor);
             }
         }
     }
@@ -1987,11 +2014,14 @@ fn text_stream_units(chars: impl Iterator<Item = char>) -> usize {
 }
 
 /// 빈 누름틀이 스트림에 담는 안내문 길이(글자 수). 안내문이 없으면 0.
-fn guide_units(para: &Paragraph, control_idx: usize) -> usize {
+fn guide_units(para: &Paragraph, control_idx: usize, positions: FieldPositions) -> usize {
     match para.controls.get(control_idx) {
         Some(Control::Field(field)) => field
             .guide_text()
-            .map(|g| g.encode_utf16().count())
+            .map(|guide| match positions {
+                FieldPositions::FieldList => guide.chars().count(),
+                FieldPositions::Cursor => guide.encode_utf16().count(),
+            })
             .unwrap_or(0),
         _ => 0,
     }
@@ -2013,12 +2043,23 @@ pub(crate) fn stream_len(para: &Paragraph) -> usize {
 /// [`stream_pos`] 를 그대로 쓰면 안 된다 — 그 함수는 "그 자리의 글자"를 기준으로 세기 때문에
 /// 빈 누름틀에서는 **자기 FIELD_END 와 자기 안내문까지** 앞선 것으로 친다. 내용의 시작은
 /// 자기 FIELD_BEGIN **바로 뒤**다.
-pub(crate) fn field_content_start(para: &Paragraph, field_range_index: usize) -> usize {
+fn field_content_start(
+    para: &Paragraph,
+    field_range_index: usize,
+    positions: FieldPositions,
+) -> usize {
     let Some(own) = para.field_ranges.get(field_range_index) else {
         return 0;
     };
     let control_positions = para.control_text_positions();
-    let mut units = text_stream_units(para.text.chars().take(own.start_char_idx));
+    let prefix = para.text.chars().take(own.start_char_idx);
+    let mut units = match positions {
+        // getFieldList는 탭 슬롯을 펼치되 보조 평면 글자도 한 글자로 센다.
+        FieldPositions::FieldList => {
+            own.start_char_idx + prefix.filter(|ch| *ch == '\t').count() * (EXTENDED_CTRL_UNITS - 1)
+        }
+        FieldPositions::Cursor => text_stream_units(prefix),
+    };
 
     // 같은 글자 자리의 슬롯은 컨트롤 차례로 놓인다. 자기 FIELD_BEGIN 뒤의 것은 세지 않는다.
     let before_own = |pos: usize, ci: usize| {
@@ -2050,7 +2091,7 @@ pub(crate) fn field_content_start(para: &Paragraph, field_range_index: usize) ->
         {
             units += EXTENDED_CTRL_UNITS;
             if fr.start_char_idx == fr.end_char_idx {
-                units += guide_units(para, fr.control_idx);
+                units += guide_units(para, fr.control_idx, positions);
             }
         }
     }
@@ -2070,7 +2111,7 @@ pub(crate) fn field_content_start(para: &Paragraph, field_range_index: usize) ->
 pub(crate) fn caret_stops(para: &Paragraph) -> Vec<usize> {
     let mut stops = Vec::new();
     for (fri, _) in para.field_ranges.iter().enumerate() {
-        let content = field_content_start(para, fri);
+        let content = field_content_start(para, fri, FieldPositions::Cursor);
         stops.push(content.saturating_sub(EXTENDED_CTRL_UNITS)); // 시작 코드 앞
         stops.push(content);
     }
@@ -2102,7 +2143,7 @@ pub(crate) fn word_starts(para: &Paragraph) -> Vec<usize> {
     let mut starts = vec![leading_anchor_pos(para)];
 
     for (fri, _) in para.field_ranges.iter().enumerate() {
-        let content = field_content_start(para, fri);
+        let content = field_content_start(para, fri, FieldPositions::Cursor);
         starts.push(content.saturating_sub(EXTENDED_CTRL_UNITS));
         starts.push(content);
     }

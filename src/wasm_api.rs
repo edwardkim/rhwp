@@ -6848,6 +6848,12 @@ impl HwpDocument {
         self.get_field_list_json()
     }
 
+    /// HwpCtrl 커서와 같은 스트림 위치로 필드 목록을 조회한다.
+    #[wasm_bindgen(js_name = getFieldListForCursor)]
+    pub fn get_field_list_for_cursor(&self) -> String {
+        self.get_field_list_for_cursor_json()
+    }
+
     /// field_id로 필드 값을 조회한다.
     ///
     /// 반환: `{ok, value}`

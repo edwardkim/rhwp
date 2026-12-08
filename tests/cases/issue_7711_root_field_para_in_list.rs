@@ -122,15 +122,37 @@ fn hwpctrl_deletes_only_the_requested_utf16_range() {
 }
 
 #[test]
-fn hwpctrl_field_list_uses_stream_units_for_content_and_utf16_for_guides() {
+fn hwpctrl_field_cursor_and_public_field_list_keep_their_position_units() {
+    fn assert_bounds(core: &DocumentCore, list: (usize, usize), cursor: (usize, usize)) {
+        let positions = |json: String| {
+            let fields: serde_json::Value = serde_json::from_str(&json).unwrap();
+            let field = &fields[0];
+            (
+                field["startPos"].as_u64().unwrap() as usize,
+                field["endPos"].as_u64().unwrap() as usize,
+            )
+        };
+        assert_eq!(positions(core.get_field_list_json()), list);
+        assert_eq!(positions(core.get_field_list_for_cursor_json()), cursor);
+        for (pos, state) in [
+            (cursor.0 - 1, 0),
+            (cursor.0, 0x12),
+            (cursor.1, 0x12),
+            (cursor.1 + 1, 0),
+        ] {
+            assert_eq!(
+                core.cur_field_state(ROOT_LIST_ID, 1, pos),
+                state,
+                "pos={pos}"
+            );
+        }
+    }
     let mut core = document_with_plain_paragraph("😀");
     core.insert_click_here_field_at_cursor(ROOT_LIST_ID, 1, 2, "😀", "", "입력", true)
         .unwrap();
-    let empty = core.collect_all_fields();
-    assert_eq!((empty[0].start_pos, empty[0].end_pos), (10, 12));
+    assert_bounds(&core, (9, 10), (10, 12));
     core.set_field_value_by_name("입력", "😀\t").unwrap();
-    let filled = core.collect_all_fields();
-    assert_eq!((filled[0].start_pos, filled[0].end_pos), (10, 20));
+    assert_bounds(&core, (9, 11), (10, 20));
 }
 
 #[test]
