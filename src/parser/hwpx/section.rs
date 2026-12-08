@@ -1421,44 +1421,18 @@ fn parse_note_pr_children(
                                             );
                                     }
                                 }
+                                // 빈 장식 문자는 HWPX에서 명시적으로 "없음"을 뜻한다 (#6872).
                                 b"suffixChar" => {
-                                    if let Ok(s) =
-                                        std::str::from_utf8(attr.value.as_ref().as_bytes())
-                                    {
-                                        // [#6872] 빈 값은 "장식 문자 없음"이다. 종전에는
-                                        // `chars().next()` 가 `None` 이라 **그냥 넘어가**
-                                        // 기본값(`)`)이 남았고, 저장본에서 `*` 가 `*)` 로
-                                        // 바뀌었다(156513948 정답지 실측). `'\0'` 은 이
-                                        // 코드베이스에서 이미 "없음"이다(HWP3
-                                        // `footnote_bracket == 0`).
-                                        shape.suffix_char = s.chars().next().unwrap_or('\0');
-                                    }
+                                    shape.suffix_char =
+                                        attr_str(&attr).chars().next().unwrap_or('\0');
                                 }
                                 b"prefixChar" => {
-                                    if let Ok(s) =
-                                        std::str::from_utf8(attr.value.as_ref().as_bytes())
-                                    {
-                                        // [#6872] 빈 값은 "장식 문자 없음"이다. 종전에는
-                                        // `chars().next()` 가 `None` 이라 **그냥 넘어가**
-                                        // 기본값(`)`)이 남았고, 저장본에서 `*` 가 `*)` 로
-                                        // 바뀌었다(156513948 정답지 실측). `'\0'` 은 이
-                                        // 코드베이스에서 이미 "없음"이다(HWP3
-                                        // `footnote_bracket == 0`).
-                                        shape.prefix_char = s.chars().next().unwrap_or('\0');
-                                    }
+                                    shape.prefix_char =
+                                        attr_str(&attr).chars().next().unwrap_or('\0');
                                 }
                                 b"userChar" => {
-                                    if let Ok(s) =
-                                        std::str::from_utf8(attr.value.as_ref().as_bytes())
-                                    {
-                                        // [#6872] 빈 값은 "장식 문자 없음"이다. 종전에는
-                                        // `chars().next()` 가 `None` 이라 **그냥 넘어가**
-                                        // 기본값(`)`)이 남았고, 저장본에서 `*` 가 `*)` 로
-                                        // 바뀌었다(156513948 정답지 실측). `'\0'` 은 이
-                                        // 코드베이스에서 이미 "없음"이다(HWP3
-                                        // `footnote_bracket == 0`).
-                                        shape.user_char = s.chars().next().unwrap_or('\0');
-                                    }
+                                    shape.user_char =
+                                        attr_str(&attr).chars().next().unwrap_or('\0');
                                 }
                                 b"supscript" => {
                                     shape.number_code_superscript = parse_bool_attr(&attr);
