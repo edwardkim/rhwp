@@ -1132,10 +1132,13 @@ pub(super) fn prepare(
             // Fit the occupied line box. Its trailing gap advances the next
             // line but can lie beyond this page's final object, as for a text
             // line. Internal gaps already belong to the later occupied ends.
-            let fits = lines.iter().all(|line| {
-                origin + hwpunit_to_px(line.occupied_end, dpi) + fmt.spacing_after
-                    <= available_height()
-            });
+            // 문단 아래 간격도 글 문단의 쪽 끝 fit 처럼 다음 줄까지의 거리일 뿐
+            // 개체 상자의 점유가 아니다(#10087: 9833 농업 보고서 99쪽 표 줄 바닥
+            // 315.8 + 427.1 = 743.0 ≤ 본문 744.6, 아래 간격 4px 은 쪽 밖 — 한/글 2020
+            // Print 도 같은 쪽에 그린다).
+            let fits = lines
+                .iter()
+                .all(|line| origin + hwpunit_to_px(line.occupied_end, dpi) <= available_height());
             if measured_fits && fits {
                 let source_origin = if single_saved_line {
                     if restarted_column_line {
