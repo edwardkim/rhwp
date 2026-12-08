@@ -1,5 +1,5 @@
 //! 관계형·고정형: 쪽 아래 고정 표 띠 아래로 내려온 본문의 쪽 소속·순서·겹침 없음(관계), 전체 쪽수(고정).
-//! 주석 갱신: MEASURE_TS.
+//! 주석 갱신: 2026-12-09 04:15 KST.
 //!
 //! 입력: 공개 문서 「2022년 어린이집 이용자 만족도 조사 결과보고서」(보건복지부, HWP5) 1~2쪽을
 //! `rhwp extract-pages` 로 발췌하고 한/글 2024(13.0.0.4225)로 HWPX 변환한 뒤, 발췌가 남긴
@@ -12,7 +12,11 @@
 //! 빈 문단 21 과 안내문 표(문단 22, 1×1 TAC)가 띠 아래에 놓인다(한/글 2024 Print 2쪽).
 //! 띠 위끝부터 쪽 바닥까지를 배타 영역으로 두면 문단 20 이 들어가지 못해 다음 쪽으로 넘어간다.
 //!
-//! MEASURE_BLOCK
+//! 측정(2026-12-09, `scripts/visual_sweep.py --silhouette-only --dpi 96`,
+//! `silhouette_raw_match_percent`, devel `f9949ee9e0` 위 수정 커밋 `3f90d43aae`, KoPub 글꼴 공급): 전체 2쪽 Native
+//! 100.00·100.00, fresh WASM 100.00·100.00 — 두 경로 전쪽 최저 100.00.
+//! devel `4b1fd7c080` Native 는 3쪽(1·2쪽 100.00·70.87).
+//! 증거: `mydocs/pr/assets/issue_10102/{native,wasm,base-native}/bottom_fixed_band_below_silhouette.tsv`.
 
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
