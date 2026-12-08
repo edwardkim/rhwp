@@ -1042,6 +1042,13 @@ export class WasmBridge {
     return JSON.parse(this.doc.getPageInfo(pageNum));
   }
 
+  getAllPageInfo(): PageInfo[] {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    const doc = this.doc as typeof this.doc & { getAllPageInfo?(): string };
+    if (doc.getAllPageInfo) return JSON.parse(doc.getAllPageInfo());
+    return Array.from({ length: this.pageCount }, (_, i) => this.getPageInfo(i));
+  }
+
   refreshLayout(): void {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     try {

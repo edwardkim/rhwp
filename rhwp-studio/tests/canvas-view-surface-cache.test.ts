@@ -409,7 +409,7 @@ test('CanvasView는 원본 논리 크기를 유지하며 공통 Print 종이 표
     const view = Object.create(CanvasView.prototype) as Record<string, any>;
     const main = new FakeCanvas();
     Object.assign(view, {
-      wasm: { pageCount: 1, getPageInfo: () => source }, pages: [source],
+      wasm: { pageCount: 1, getAllPageInfo: () => [source] }, pages: [source],
       viewportManager: { cancelPendingZoomRaster() {} }, recalcLayout() {},
       cancelPendingTextEditRefresh() {}, cancelTextEditStaticLayerVerification() {},
       releaseAllRenderedPages() {}, updateVisiblePages() {}, pageSurfaceElements: () => [main],
