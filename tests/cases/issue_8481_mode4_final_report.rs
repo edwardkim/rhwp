@@ -180,6 +180,24 @@ fn page_count_matches_hancom_print() {
     assert_eq!(core().page_count(), HANCOM_PAGES, "한/글 2024 Print 쪽수");
 }
 
+/// 320쪽 자리차지 표의 마지막 저장 줄과 칸 안 여백이 개체 높이를 닫는다.
+#[test]
+fn centered_text_cell_keeps_the_closed_stored_object_frame() {
+    let core = core();
+    let source = source_table(&core, 1, 2987);
+    let cell = &source.cells[0];
+    let line = cell.paragraphs.last().unwrap().line_segs.last().unwrap();
+    let content_end = line.vertical_pos + line.line_height;
+    assert!(i64::from(content_end) > i64::from(cell.height));
+    let frame = content_end + cell.effective_vertical_padding_hu(&source.padding);
+    assert_eq!(i64::from(frame), i64::from(source.common.height));
+
+    let page = nodes(&core, 320);
+    let painted_table = table(&page, 1, 2987);
+    let (top, bottom) = row_box(painted_table, 0);
+    assert_close(bottom - top, hu(f64::from(frame)), 0.02, "저장 표 높이");
+}
+
 /// 165쪽 구역 1 문단 1350: 앞 문단 끝 + 문단 기준 오프셋(2660HU)이 앞 쪽 본문 밖이라 표는
 /// 앞 쪽에서 시작하지 못했다. 새 쪽에서 오프셋을 그대로 쓴다: 표 위 괘선 = 본문 위 +
 /// 오프셋 + 바깥 위 여백(283HU). 한/글 2024 Print 171.4px.

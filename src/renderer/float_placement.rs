@@ -2680,10 +2680,9 @@ pub(crate) fn stored_hwpx_no_adjust_cell_content_end(
     i32::try_from(end).ok().map(|hu| hwpunit_to_px(hu, dpi))
 }
 
-/// A complete inline cell can contain overlapping stored line boxes: a floating
-/// decoration and an inline picture retain separate control owners without
-/// occupying two successive picture-height bands. The enclosing object and the
-/// final stored line must independently close the same padded frame.
+/// 자리차지 1칸 표에서 마지막 저장 줄과 실효 안 여백이 개체 높이를
+/// 정확히 닫으면, 칸의 높이와 내용 정렬에 같은 저장 프레임을 사용한다.
+/// 부유 장식과 자리차지 그림이 겹치는 칸도 이 계약으로 두 개체를 보존한다.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct StoredInlineContentFrame {
     pub content_height_hu: i32,
@@ -2799,7 +2798,20 @@ pub(crate) fn stored_inline_content_frame(
             }
         }
     }
-    has_inline_picture.then_some(StoredInlineContentFrame {
+    // 원본 #8481 320쪽은 줄 끝 9,320HU와 상하 안 여백 282HU가
+    // 개체 높이 9,602HU를 닫는다. 저장 칸 높이 9,288HU로 그리면
+    // 본문 줄은 그대로인데 칸의 아래 테두리만 약 4px 위에 온다.
+    let closed_plain_text_frame = !cell.dirty_flag
+        && table.layout_page_break() == TablePageBreak::RowBreak
+        && cell.vertical_align == crate::model::table::VerticalAlign::Center
+        && cell.width == table.common.width
+        && i64::from(cell.height) < i64::from(content_end)
+        && cell.paragraphs.len() > 1
+        && cell
+            .paragraphs
+            .iter()
+            .all(|para| para.controls.is_empty() && !para.text.trim().is_empty());
+    (has_inline_picture || closed_plain_text_frame).then_some(StoredInlineContentFrame {
         content_height_hu: content_end,
         body_height_hu: body_height,
     })
