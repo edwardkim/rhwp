@@ -1,0 +1,12 @@
+{
+  "page": 211,
+  "baseline": "99.84",
+  "whole_document": "99.85",
+  "raw_percent_before_display": 99.84559,
+  "single_page_both": "99.84",
+  "whole_document_page_count": 609,
+  "reproduction_range": "194-257",
+  "devel_and_candidate_batch_png_sha256": "0cba8bbc7df346f65fd7e841dce90afca692d2e68a3d561666ec403401ddbda4",
+  "devel_and_candidate_single_page_png_sha256": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27",
+  "pdf_raster_sha256": "7dbf3fc2778b111ea6c92e52cea4358f06ccbd3304b7a276a7cc28ac7a0cfdb0"
+}
