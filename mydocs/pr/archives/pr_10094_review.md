@@ -2,9 +2,9 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 수용 가능 — 본문 중간 입력과 편집본 26쪽의 로컬 검증 완료.**
+**메인터너 보정 후 승인 — 본문 중간 입력과 편집본 26쪽 검증 완료.**
 
-원격 통합 CI·병합 결과는 확인 후 후속 기록에 반영한다.
+[통합 PR #10108](https://github.com/edwardkim/rhwp/pull/10108)이 `8d07c1283554280948fbc1a251ae6823e9f96159`로 병합됐다. 검증한 최종 head는 `f323bcd140eca37b616842c04b28352559271c13`이다. [최종 CI](https://github.com/edwardkim/rhwp/actions/runs/48184331831)
 
 ## 접수 정보
 
@@ -78,3 +78,34 @@
 최소 글꼴 Nextest 전체 14,839건 및 Native Skia 라이브러리 4,035건을 통과했다. CI와 같은 개별 Skia 검사, Native·WASM·workspace Clippy와 workspace 빌드도 통과했다.
 
 [로컬 검증 영수증](../assets/integration_20261209_edit_sample10/local-validation.json) · [공식 보호문서 5,264행](../assets/integration_20261209_edit_sample10/protected/validation.json)
+
+## Merge 후 contributor PR comment 계획
+
+병합 SHA의 증적을 최종 devel에서 확인하고 아래 문안을 `--body-file`로 게시한다. 게시 후 API에서 본문과 이미지 경로를 대조한다.
+
+> 본문 중간 입력의 쪽 단위 갱신을 검토한 뒤 [통합 PR #10108](https://github.com/edwardkim/rhwp/pull/10108)에 반영했습니다. 검토한 원 head는 `34b9f317955bd34d5dad1d3427463a3e5d6fb86a`입니다. 실제 Studio에서 ‘가’ 입력이 14쪽만 무효화하며, HWP와 HWPX를 각각 두 차례 저장하고 다시 열어 본문과 26쪽 구성이 유지되는 것을 확인했습니다.
+>
+> 메인터너 검증에서 한컴 Print와 다른 그림 계조 및 글자 위치가 확인되어 보정했습니다. 8쪽은 전체 JPEG의 원본 RGB를 보존했고, 10쪽은 HCI Poppy의 실제 인쇄 전진으로 뒤 한글의 위치를 맞췄습니다. 최종 Native와 fresh WASM의 26쪽 최저는 각각 99.09%, 99.11%이며 원 PR의 제출값보다 하락한 쪽은 없습니다. 기준은 데스크톱 한컴 2024 13.0.0.4225의 Hancom PDF Print입니다. 보정 커밋은 `41c7c02025`, `130c6a8e75`, `d636615826`, `76f7a6713d`입니다.
+>
+> 직접 대조한 14쪽 fresh WASM의 raw 실루엣은 99.77%이며, 8쪽과 10쪽은 각각 99.46%, 99.95%입니다. 26쪽에서 90% 미만 후보는 0쪽입니다. 확대 판독에서 8쪽의 계조와 10쪽의 뒤 한글 위치가 개선되었고, 10쪽 KOSIS에는 작은 획 차이가 남습니다. 이 비율은 기준 PDF와의 내용 픽셀 일치 정도입니다. [Visual Sweep 검증 절차](https://github.com/edwardkim/rhwp/blob/devel/mydocs/manual/verification/visual_sweep_guide.md#github-merge-comment)를 따랐습니다.
+>
+> [Native 전쪽 TSV](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/native/candidate.tsv) · [fresh WASM 전쪽 TSV](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/candidate.tsv) · [보정과 직접 판독 근거](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/cause.md) · [통합 CI](https://github.com/edwardkim/rhwp/actions/runs/48184331831)
+>
+> ![14쪽 fresh WASM 실제 출력](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/raw-014.png)
+>
+> ![14쪽 fresh WASM과 한컴 인쇄본 대조](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/review-014.png)
+>
+> ![14쪽 겹침 비교](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/overlay-014.png)
+>
+>
+> ![8쪽 fresh WASM 실제 출력](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/raw-008.png)
+>
+> ![8쪽 fresh WASM 한컴 인쇄본 대조](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/review-008.png)
+>
+> ![8쪽 fresh WASM 겹침 비교](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/overlay-008.png)
+>
+> ![10쪽 fresh WASM 실제 출력](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/raw-010.png)
+>
+> ![10쪽 fresh WASM 한컴 인쇄본 대조](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/review-010.png)
+>
+> ![10쪽 fresh WASM 겹침 비교](https://raw.githubusercontent.com/edwardkim/rhwp/8d07c1283554280948fbc1a251ae6823e9f96159/mydocs/pr/assets/integration_20261209_edit_sample10/pr10094/wasm/overlay-010.png)
