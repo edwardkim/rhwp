@@ -72,3 +72,8 @@
 다른 98쪽의 PNG는 각각 같은 환경에서 출력한 원 PR과 일치했습니다.
 원 제출표, 같은 환경에서 재출력한 표, 보정 후 표는 모두 확인할 수 있도록 함께 보존했습니다.
 병합 커밋의 34쪽 review와 overlay를 첨부합니다.
+
+## 병합 후 원 PR의 시각 증적
+
+동일 환경의 최종 전쪽 산출물에서 7개 문서의 Native·fresh WASM 대표 쪽을 확인했다.
+[쪽별 RAW·PDF 해시와 review·overlay 목록](../assets/integration_20261208_gtk_canvas_ci/10069/comment-evidence.json)을 사용해 종료 리뷰를 게시한다.
