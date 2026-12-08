@@ -107,3 +107,14 @@ PDF 495.36px이며, 뒤의 ‘서비스 확대’ 첫 글자는 각각 583.16px,
 표시 글꼴의 작은 획 차이가 남는다. Native 6쪽은 99.42%에서 99.94%로,
 10쪽은 99.71%에서 99.96%로 올랐다. 같은 보정의 Native 전쪽 최저는
 25쪽 99.09%이며 원 PR 제출값보다 낮아진 쪽은 없다.
+
+fresh WASM의 10쪽은 99.71%에서 99.95%로 올랐다. 8쪽은 양쪽 모두
+99.46%이며, 전체 26쪽의 fresh WASM 최저는 25쪽 99.11%다.
+원 PR 대비 공식 두 자리 값이 떨어진 쪽은 두 출력 모두 없다. 고정 devel과
+비교하면 Native 9쪽 −0.01%p, 14쪽 −0.09%p, WASM 14쪽 −0.07%p가 남는다.
+
+[Native 후보 TSV](native/candidate.tsv) · [Native 10쪽 리뷰](native/review-010.png) ·
+[Native 오버레이](native/overlay-010.png)
+
+[fresh WASM 후보 TSV](wasm/candidate.tsv) · [WASM 10쪽 리뷰](wasm/review-010.png) ·
+[WASM 오버레이](wasm/overlay-010.png)

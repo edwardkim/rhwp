@@ -1,0 +1,141 @@
+{
+  "compiled_code_sha": "76f7a6713dd7043d3048d5d6828ab0ce5170b769",
+  "wasm_sha256": "e9eccc8f3d92d7b1c0cfd718d2593594dcff3fad1606135dbdc08b47c1b85ceb",
+  "node_wasm": [
+    {
+      "pr": 10094,
+      "role": "candidate",
+      "physicalPage": 14,
+      "edit": {
+        "ok": true,
+        "charOffset": 11,
+        "documentPaginationPending": false,
+        "flowChanged": false,
+        "affectedPageIndex": 13
+      },
+      "repeatedSaves": [
+        {
+          "format": "Hwpx",
+          "attempt": 1,
+          "pageCount": 26,
+          "preservedNeighborParagraphs": [
+            247,
+            249,
+            0,
+            1,
+            20
+          ]
+        },
+        {
+          "format": "Hwpx",
+          "attempt": 2,
+          "pageCount": 26,
+          "preservedNeighborParagraphs": [
+            247,
+            249,
+            0,
+            1,
+            20
+          ]
+        },
+        {
+          "format": "Hwp",
+          "attempt": 1,
+          "pageCount": 26,
+          "preservedNeighborParagraphs": [
+            247,
+            249,
+            0,
+            1,
+            20
+          ]
+        },
+        {
+          "format": "Hwp",
+          "attempt": 2,
+          "pageCount": 26,
+          "preservedNeighborParagraphs": [
+            247,
+            249,
+            0,
+            1,
+            20
+          ]
+        }
+      ],
+      "undo": true
+    },
+    {
+      "pr": 10103,
+      "role": "candidate",
+      "saves": [
+        {
+          "format": "Hwp",
+          "attempt": 1,
+          "positions": [
+            0,
+            1,
+            2,
+            4,
+            5
+          ]
+        },
+        {
+          "format": "Hwp",
+          "attempt": 2,
+          "positions": [
+            0,
+            1,
+            2,
+            4,
+            5
+          ]
+        },
+        {
+          "format": "Hwpx",
+          "attempt": 1,
+          "positions": [
+            0,
+            1,
+            2,
+            4,
+            5
+          ]
+        },
+        {
+          "format": "Hwpx",
+          "attempt": 2,
+          "positions": [
+            0,
+            1,
+            2,
+            4,
+            5
+          ]
+        }
+      ]
+    }
+  ],
+  "studio": {
+    "before": "□ 데이터간 연계로 소득이동통계 개발",
+    "after": "□ 데이터간 연계로가 소득이동통계 개발",
+    "cursor": {
+      "sectionIndex": 0,
+      "paragraphIndex": 248,
+      "charOffset": 11
+    },
+    "pending": false,
+    "invalidations": [
+      {
+        "pageIndex": 13,
+        "reason": "text-edit"
+      }
+    ],
+    "changes": [],
+    "load": {
+      "requestId": "review-10094-middle-insert",
+      "ok": true
+    },
+    "errors": []
+  }
+}
