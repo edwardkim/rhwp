@@ -138,7 +138,9 @@ export async function installCanvasFont(family, bytes, descriptors, sourceOwner 
   const font = new FontFace(family, paintBytes, descriptors);
   await font.load();
   document.fonts.add(font);
-  if (intrinsicRequested) await installIntrinsicCanvasFont(family, paintBytes, descriptors);
+  const intrinsic = intrinsicRequested
+    ? await installIntrinsicCanvasFont(family, paintBytes, descriptors)
+    : null;
   // Canvas의 모든 굵기를 paint에 복제하면 미사용 face로 바이트 상한을 소진한다.
   // 같은 catalog에서 요청에 맞게 선택한 실제 프로그램만 별도 세션에 공급한다.
   if (metafileSelected && typeof sourceOwner?.registerMetafileFont === 'function') {
@@ -159,7 +161,11 @@ export async function installCanvasFont(family, bytes, descriptors, sourceOwner 
   if (printPrimary && String(descriptors.weight || '400') === '400'
       && (descriptors.style || 'normal') === 'normal'
       && (!descriptors.unicodeRange || descriptors.unicodeRange === unicodeRange || cff)) {
-    sourceOwner?.registerPrintFontPrimary?.(family, new Uint8Array(paintBytes), 0, registerCoverage);
+    const program = new Uint8Array(paintBytes);
+    sourceOwner?.registerPrintFontPrimary?.(family, program, 0, registerCoverage);
+    if (intrinsic) {
+      sourceOwner?.registerPrintFontPrimary?.(intrinsic.family, program, 0, registerCoverage);
+    }
   }
   return font;
 }
