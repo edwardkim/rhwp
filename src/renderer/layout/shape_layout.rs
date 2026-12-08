@@ -3901,6 +3901,92 @@ impl LayoutEngine {
                 )
             })
             .flatten();
+        let compose_in_textbox = |para: &Paragraph| {
+            let mut composed =
+                crate::renderer::composer::compose_paragraph_in_context(para, styles);
+            if !para.line_segs.is_empty() {
+                return composed;
+            }
+            // 빈 개요 머리의 본문 거리는 줄 채움과 paint가 함께 점유한다.
+            // 사전 계산한 빈 머리만 소비하므로 글상자가 본문 번호를 진행하지 않는다.
+            if let crate::model::paragraph::NumberingMarker::Text(text, head) =
+                &para.numbering_marker
+            {
+                if text.is_empty() {
+                    composed.numbering_text = Some((text.clone(), *head));
+                }
+            }
+
+            // [#4968 R4C-4] 저장 LINE_SEG가 없는 가로 글상자는 본문·표 셀과
+            // 같은 fresh paragraph measurement를 사용한다. 종전에는 여기서
+            // compose_paragraph의 45자 fallback을 그대로 렌더해 exact kerning
+            // registry가 있어도 K0/K1 줄 경계가 항상 같았다. 저장 조판은 위에서
+            // 그대로 반환해 기존 feature-detection 계약을 건드리지 않는다.
+            let para_style = styles.para_styles.get(composed.para_style_id as usize);
+            let margin_left = para_style.map(|style| style.margin_left).unwrap_or(0.0);
+            let margin_right = para_style.map(|style| style.margin_right).unwrap_or(0.0);
+            let inner_width = (inner_area.width - margin_left - margin_right).max(0.0);
+            if inner_width <= 0.0 {
+                return composed;
+            }
+            let paragraph_box = crate::renderer::composer::ParagraphBox::body_for_style(
+                inner_area.width,
+                para_style,
+                self.dpi,
+            );
+            crate::renderer::composer::recompose_stored_lines_in_frame(
+                &composed,
+                para,
+                paragraph_box,
+                inner_width,
+                styles,
+                self.dpi,
+                self.profile.get().stored_geometry_policy(),
+                crate::renderer::composer::StoredRowMissPolicy::Reflow,
+                &[],
+            )
+            .unwrap_or(composed)
+        };
+
+        // 가로로 확대된 묶음에 저장된 여러 문단이 옛 폭에서 나뉜 경우가 있다.
+        // 실제 글꼴과 현재 프레임에서 한 줄 이상 합쳐지는 경우에만 새 배치를 사용한다.
+        let remeasure_expanded_group = text_direction == 0
+            && self.profile.get().hwpx_stored_layout()
+            && !self.profile.get().session_edited()
+            && matrix_positioned
+            && sa.group_level > 0
+            && sa.render_sx > 1.0
+            && !sa.horz_flip
+            && !sa.vert_flip
+            && sa.rotation_angle.rem_euclid(360) == 0
+            && sa.render_b == 0.0
+            && sa.render_c == 0.0
+            && text_box.paint_clip.is_none()
+            && text_box.vertical_align == crate::model::table::VerticalAlign::Center
+            && text_box.paragraphs.len() > 1
+            && text_box.paragraphs.iter().all(|para| {
+                para.line_segs.len() > 1
+                    && !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+                    && !para.text.contains(['\n', '\r', '\t'])
+                    && para
+                        .controls
+                        .iter()
+                        .all(|ctrl| matches!(ctrl, Control::PageHide(_)))
+            })
+            && text_box
+                .paragraphs
+                .iter()
+                .flat_map(|p| &p.line_segs)
+                .try_fold(None, |previous, row| {
+                    if previous.is_some_and(|(width, y)| {
+                        width != row.segment_width || y > row.vertical_pos
+                    }) {
+                        return None;
+                    }
+                    Some(Some((row.segment_width, row.vertical_pos)))
+                })
+                .is_some();
         let reflowed_textbox_paragraphs = if let Some(title) = refolded_legacy_title {
             Some(vec![title])
         } else if reflows_matrix_lines || reflows_hidden_guide_rows {
@@ -3955,6 +4041,17 @@ impl LayoutEngine {
                 self.dpi,
             );
             Some(paragraphs)
+        } else if remeasure_expanded_group {
+            let mut fresh = text_box.paragraphs.clone();
+            let mut shrank = false;
+            let fits = fresh.iter_mut().all(|para| {
+                let previous = para.line_segs.len();
+                para.line_segs.clear();
+                let rows = compose_in_textbox(para).lines.len();
+                shrank |= rows < previous;
+                rows <= previous
+            });
+            (fits && shrank).then_some(fresh)
         } else {
             None
         };
@@ -4142,52 +4239,7 @@ impl LayoutEngine {
 
         let mut composed_paras: Vec<_> = textbox_paragraphs[..para_count]
             .iter()
-            .map(|para| {
-                let mut composed =
-                    crate::renderer::composer::compose_paragraph_in_context(para, styles);
-                if !para.line_segs.is_empty() {
-                    return composed;
-                }
-                // 빈 개요 머리의 본문 거리는 줄 채움과 paint가 함께 점유한다.
-                // 사전 계산한 빈 머리만 소비하므로 글상자가 본문 번호를 진행하지 않는다.
-                if let crate::model::paragraph::NumberingMarker::Text(text, head) =
-                    &para.numbering_marker
-                {
-                    if text.is_empty() {
-                        composed.numbering_text = Some((text.clone(), *head));
-                    }
-                }
-
-                // [#4968 R4C-4] 저장 LINE_SEG가 없는 가로 글상자는 본문·표 셀과
-                // 같은 fresh paragraph measurement를 사용한다. 종전에는 여기서
-                // compose_paragraph의 45자 fallback을 그대로 렌더해 exact kerning
-                // registry가 있어도 K0/K1 줄 경계가 항상 같았다. 저장 조판은 위에서
-                // 그대로 반환해 기존 feature-detection 계약을 건드리지 않는다.
-                let para_style = styles.para_styles.get(composed.para_style_id as usize);
-                let margin_left = para_style.map(|style| style.margin_left).unwrap_or(0.0);
-                let margin_right = para_style.map(|style| style.margin_right).unwrap_or(0.0);
-                let inner_width = (inner_area.width - margin_left - margin_right).max(0.0);
-                if inner_width <= 0.0 {
-                    return composed;
-                }
-                let paragraph_box = crate::renderer::composer::ParagraphBox::body_for_style(
-                    inner_area.width,
-                    para_style,
-                    self.dpi,
-                );
-                crate::renderer::composer::recompose_stored_lines_in_frame(
-                    &composed,
-                    para,
-                    paragraph_box,
-                    inner_width,
-                    styles,
-                    self.dpi,
-                    self.profile.get().stored_geometry_policy(),
-                    crate::renderer::composer::StoredRowMissPolicy::Reflow,
-                    &[],
-                )
-                .unwrap_or(composed)
-            })
+            .map(compose_in_textbox)
             .collect();
 
         // AutoNumber(Page) 치환: 글상자 안의 쪽번호 필드를 현재 페이지 번호로 변환

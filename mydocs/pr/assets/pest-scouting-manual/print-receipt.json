@@ -1,0 +1,111 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/pest-scouting/rda-pest-scouting-manual-2025.hwpx",
+      "input_sha256": "6285223704c8b49e2ea60aea16c63bc3522d4bfe8109ee63f03584a6298e8674",
+      "pdf": "pdf/hwpx/pest-scouting/rda-pest-scouting-manual-2025-hwpx-2020.pdf",
+      "pdf_sha256": "3b8dcdd021905a473231399befa1ecee872bde530c6b5ffd451e7157905795ef",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "70080ccf-e48e-42d5-a557-20b759dff141",
+        "print_result": {
+          "job_id": "70080ccf-e48e-42d5-a557-20b759dff141",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 38,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 1595013
+        },
+        "download_result": {
+          "job_id": "70080ccf-e48e-42d5-a557-20b759dff141",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 38,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 1595013,
+          "sha256": "3b8dcdd021905a473231399befa1ecee872bde530c6b5ffd451e7157905795ef"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "tests/fixtures/group-text-page-hide/group-text-page-hide.hwpx",
+      "input_sha256": "20a28fa2da97cdbc810fb6deb63ad6614c6b905bdf8778c1aa92fc0d390fe32b",
+      "pdf": "pdf/group-text-page-hide/group-text-page-hide-2020.pdf",
+      "pdf_sha256": "595e8c8da567372fa5ee1223600246a6804cb1dfb99dd453da22761d50ea05f9",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "425bec0f-4575-4936-9f8e-0c269a30ada5",
+        "print_result": {
+          "job_id": "425bec0f-4575-4936-9f8e-0c269a30ada5",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "bytes": 29223
+        },
+        "download_result": {
+          "job_id": "425bec0f-4575-4936-9f8e-0c269a30ada5",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "size": 29223,
+          "sha256": "595e8c8da567372fa5ee1223600246a6804cb1dfb99dd453da22761d50ea05f9"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    },
+    {
+      "input": "tests/fixtures/group-text-page-hide/grouped-manual-text.hwpx",
+      "input_sha256": "cc61cfeed044765a954f530791786b291ae1804de4a3dd086d8ac703531ee0aa",
+      "pdf": "pdf/group-text-page-hide/grouped-manual-text-2020.pdf",
+      "pdf_sha256": "56042889c3c086b30fb9447e56265e08f5b17e156368b681859ae9aa4f92cf3c",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "f6d76d95-5377-47c4-b039-e710dfde8c79",
+        "print_result": {
+          "job_id": "f6d76d95-5377-47c4-b039-e710dfde8c79",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "bytes": 57432
+        },
+        "download_result": {
+          "job_id": "f6d76d95-5377-47c4-b039-e710dfde8c79",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 4,
+          "size": 57432,
+          "sha256": "56042889c3c086b30fb9447e56265e08f5b17e156368b681859ae9aa4f92cf3c"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}
