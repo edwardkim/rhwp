@@ -407,5 +407,18 @@
       "document_id": "1ee41a26e439ec23",
       "tsv_sha256": "0ff0f5708eab3df308a22bea89f79a8ecaf1c6c5a741bc5e96dbfedca54382da"
     }
-  ]
+  ],
+  "measurement_scope_variation": {
+    "case": [
+      "agri-vocational",
+      "wasm",
+      211
+    ],
+    "whole_document_observed": "99.85",
+    "isolated_page_confirmed": "99.84",
+    "official_floor": "99.84",
+    "increased_protection_rows": 0,
+    "same_environment_devel_png_matches": true,
+    "evidence": "mydocs/pr/assets/integration_20261208_gtk_canvas_ci/protected/agri-vocational-wasm/comparison.json"
+  }
 }
