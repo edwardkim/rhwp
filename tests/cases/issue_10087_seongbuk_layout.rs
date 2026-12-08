@@ -1,6 +1,14 @@
 //! 관계형·고정형: 글머리표 문단의 저장 줄 소속(관계), 독립 Print 전체 쪽수(고정).
-//! 주석 갱신: 2026-12-08 (KST, 새 파일).
-//! MEASUREMENT_PLACEHOLDER
+//! 주석 갱신: 2026-12-09 05:48 (KST, 새 파일).
+//! 측정: 2026-12-09, head 02ef83c8cf(rustfmt 정리 전·코드 동일),
+//! base upstream/devel f9949ee9e0. scripts/visual_sweep.py --silhouette-only 의
+//! silhouette_raw_match_percent(색상 경계 보정 전 2px 실루엣), 96 DPI,
+//! 기준 pdf/issue10087/seongbuk_recycling_plan-hwp2020.pdf(한/글 2020 Print, 172쪽).
+//! 검사 대상 156쪽: Native 99.48 / fresh WASM 99.86. 전체 172쪽 — Native·fresh WASM 모두 172쪽.
+//! 전쪽 최저: Native 96.96 / fresh WASM 97.07 (둘 다 25쪽, 휴먼명조·휴먼고딕 글꼴 차이만 남은
+//! 글꼴 예외). 그 밖의 쪽은 양쪽 98.00 이상.
+//! 증거: mydocs/pr/assets/issue_10087/native/seongbuk_silhouette.tsv,
+//! mydocs/pr/assets/issue_10087/wasm/seongbuk_silhouette.tsv.
 //!
 //! #10087: 「성북구 자원순환집행계획」(한/글 2010 저장 HWP)을 한/글 2020 Print 는 172쪽으로
 //! 인쇄한다. 수정 전 rhwp 는 표 앵커·저장 줄·각주 예약 차이로 175쪽이었다.
