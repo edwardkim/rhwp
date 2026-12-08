@@ -357,6 +357,12 @@ Draft PR의 자동 검증은 job 조건에서 생략한다. Draft에서 Ready fo
 필수 검사 `Build & Test`와 구분한다. CI Impact Policy는 live PR의 Draft 상태를 확인한 뒤 판정하며,
 기본 브랜치에 변경이 반영되면 이 조건이 활성화된다.
 
+`Skill router gate`는 같은 PR의 문서 전용 trailing commit에서 실제 스킬 검사가 성공한
+코드 head의 실행을 재사용할 수 있다. 새 head의 check에 후보 SHA·run ID·attempt를 기록하고
+checkout과 Python 검사를 생략한다. 스킬·라우터 등 코드가 바뀌거나 재사용 근거가 부족하면
+전체 검사를 실행한다. Draft에서는 job을 생략해 `Draft Skill router gate`로 표시하며,
+수동 실행은 전체 검사를 수행한다.
+
 ### 7.2 `paths-ignore` 의미
 
 `paths-ignore`는 변경 파일이 **모두** ignore pattern에 맞을 때만 workflow를 억제한다. 한 commit에

@@ -21,9 +21,9 @@ const pull = () => ({ number: 123, state: 'open', commits: 2, created_at: '2026-
   user: { login: 'edwardkim' }, base: { ref: 'devel', sha: BASE, repo: clone(repository) },
   head: { sha: HEAD, ref: 'topic', repo: clone(repository) } });
 
-function scriptAt(marker) {
-  assert.equal(controller.split(marker).length, 2, 'unique workflow step: ' + marker);
-  const section = controller.split(marker)[1];
+function scriptAt(marker, workflow = controller) {
+  assert.equal(workflow.split(marker).length, 2, 'unique workflow step: ' + marker);
+  const section = workflow.split(marker)[1];
   assert.ok(section.includes('script: |'), 'inline script missing');
   const lines = [];
   for (const line of section.split('script: |')[1].split('\n').slice(1)) {
@@ -356,6 +356,112 @@ test('PR entry jobs and unconditional aggregates skip Draft but allow Ready and 
       assert.equal(evaluateJobExpression(condition, { eventName: 'workflow_dispatch', payload: {} }), true);
     }
   }
+});
+
+
+const skillWorkflow = readWorkflow('skill-router-gate.yml');
+const skillGateSteps = [
+  'Gate new skill (3×)', 'Route unit tests', 'Skill-router gate tests',
+  'Catalog route tests', 'Author-skill unit tests', 'Catalog sync',
+  'Probe unit tests', 'Precommit path tests',
+];
+
+async function evaluateSkillTail(change = {}) {
+  const pr = pull();
+  pr.draft = false;
+  pr.base.repo.id = pr.head.repo.id = 1234;
+  const candidate = 'c'.repeat(40);
+  const olderCandidate = 'd'.repeat(40);
+  const files = [{ filename: 'mydocs/pr/archive.md', status: 'added' }];
+  const commits = {
+    [HEAD]: { sha: HEAD, parents: [{ sha: candidate }], files },
+    [candidate]: { sha: candidate, parents: [{ sha: olderCandidate }], files },
+  };
+  const run = {
+    id: 789, run_attempt: 1, name: 'Skill router gate', path: '.github/workflows/skill-router-gate.yml',
+    event: 'pull_request', head_sha: candidate, head_branch: pr.head.ref, head_repository: pr.head.repo,
+    created_at: '2026-09-15T00:00:00Z', status: 'completed', conclusion: 'success', pull_requests: [],
+  };
+  const job = {
+    name: 'Skill router gate', run_id: run.id, run_attempt: run.run_attempt,
+    head_sha: run.head_sha, status: 'completed', conclusion: 'success',
+    steps: skillGateSteps.map(name => ({ name, status: 'completed', conclusion: 'success' })),
+  };
+  const outputs = {};
+  const inspected = [];
+  const github = { rest: { repos: {}, actions: {}, pulls: {} } };
+  github.rest.repos.getContent = async ({ ref }) => {
+    assert.equal(ref, BASE);
+    return { data: { type: 'file', encoding: 'base64', content: fs.readFileSync(path.join(root, 'scripts/ci-impact-policy.cjs')).toString('base64') } };
+  };
+  github.rest.actions.listWorkflowRuns = async ({ head_sha }) => {
+    inspected.push(head_sha);
+    if (change.apiError) throw new Error('rate limit');
+    if (change.noRuns) return [];
+    if (head_sha === candidate) return [{ ...run, ...change.run }];
+    if (change.reusedParent && head_sha === olderCandidate) {
+      return [{ ...run, id: 790, head_sha, created_at: '2026-09-14T02:00:00Z' }];
+    }
+    return [];
+  };
+  github.rest.actions.listJobsForWorkflowRun = async ({ run_id }) => {
+    if (run_id === 790) return [{ ...job, run_id, head_sha: olderCandidate }];
+    return [{
+      ...job, ...change.job,
+      steps: change.reusedParent ? job.steps.map(step => ({ ...step, conclusion: 'skipped' })) : job.steps,
+    }];
+  };
+  github.rest.pulls.list = async () => change.branchPulls ?? [pr];
+  github.paginate = (method, parameters) => method(parameters);
+  github.paginate.iterator = async function* (_method, { ref }) {
+    const commit = commits[ref];
+    if (commit) yield { data: ref === HEAD ? { ...commit, ...change.commit } : commit };
+  };
+  const source = scriptAt('      - name: Find a successful Skill router run for the review-only tail', skillWorkflow);
+  const script = vm.runInNewContext('(async (context, github, core, require, Buffer) => {\n' + source + '\n})');
+  const summary = { addRaw: () => summary, write: async () => {} };
+  const core = { setOutput: (key, value) => { outputs[key] = value; }, summary, info() {} };
+  await script({ ...context(), eventName: change.eventName ?? 'pull_request',
+    payload: { pull_request: { ...pr, ...change.pull } } }, github, core, require, Buffer);
+  return { reuse: outputs.reuse, inspected };
+}
+
+test('Skill router fast-pass checks a real successful inspection and skips checkout and tests', async () => {
+  assert.equal((await evaluateSkillTail()).reuse, 'true');
+  assert.equal((await evaluateSkillTail({ reusedParent: true })).reuse, 'true');
+  for (const name of ['Check out Skill router validation inputs', 'Set up Python 3.12', ...skillGateSteps]) {
+    assert.ok(skillWorkflow.includes(`      - name: ${name}\n        if: \${{ steps.review_tail.outputs.reuse != 'true' }}`), name);
+  }
+});
+
+test('Skill router runs fully when changes or workflow evidence cannot prove safe reuse', async () => {
+  for (const change of [
+    { commit: { files: [{ filename: '.claude/skills/catalog.md', status: 'modified' }] } },
+    { commit: { files: [{ filename: 'mydocs/renamed.md', previous_filename: 'tools/skill_router/gate.py', status: 'renamed' }] } },
+    { commit: { parents: [{ sha: HEAD }, { sha: BASE }] } },
+    { noRuns: true },
+    { run: { status: 'in_progress', conclusion: null } },
+    { run: { conclusion: 'failure' } },
+    { run: { pull_requests: [{ number: 456, base: { ref: 'devel', sha: BASE }, head: { ref: 'topic' } }] } },
+    { run: { created_at: '2026-09-13T00:00:00Z' } },
+    { branchPulls: [pull(), { ...pull(), number: 456 }] },
+    { job: { run_attempt: 2 } },
+    { job: { conclusion: 'skipped' } },
+    { pull: { head: { ...pull().head, repo: { id: 5678, full_name: 'someone/rhwp' } } } },
+  ]) {
+    assert.equal((await evaluateSkillTail(change)).reuse, undefined, JSON.stringify(change));
+  }
+  await assert.rejects(evaluateSkillTail({ apiError: true }), /rate limit/);
+  assert.match(skillWorkflow, /id: review_tail\n[^\n]*\n        continue-on-error: true/);
+});
+
+test('Skill router Draft skips the job and manual runs do not classify a review tail', async () => {
+  assert.equal((await evaluateSkillTail({ pull: { draft: true } })).inspected.length, 0);
+  assert.equal((await evaluateSkillTail({ eventName: 'workflow_dispatch' })).inspected.length, 0);
+  const name = skillWorkflow.match(/^    name: (.+)$/m)[1];
+  assert.equal(evaluateJobExpression(name, {
+    eventName: 'pull_request', payload: { pull_request: { draft: true } },
+  }), 'Draft Skill router gate');
 });
 
 test('Draft cannot post a skipped check under the Ready branch protection name', () => {
