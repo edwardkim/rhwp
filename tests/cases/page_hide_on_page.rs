@@ -316,3 +316,36 @@ fn pet_feed_center_contents_hides_its_number_before_the_numbered_body() {
         assert!(printed_number(&doc, page, page - 2), "쪽 {}", page + 1);
     }
 }
+
+#[test]
+fn pet_feed_center_box_encloses_the_last_stored_line() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn find_table(node: &RenderNode) -> Option<&RenderNode> {
+        if matches!(&node.node_type, RenderNodeType::Table(table)
+            if table.section_index == Some(1) && table.para_index == Some(424))
+        {
+            return Some(node);
+        }
+        node.children.iter().find_map(find_table)
+    }
+
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx");
+    let doc = HwpDocument::from_bytes(&std::fs::read(source).unwrap()).unwrap();
+    let Control::Table(table) = &doc.document().sections[1].paragraphs[424].controls[0] else {
+        panic!("23쪽 시설 안내 표");
+    };
+    let cell = &table.cells[0];
+    let line = cell.paragraphs.last().unwrap().line_segs.last().unwrap();
+    let ink_end = line.vertical_pos + line.line_height;
+    let padded = ink_end + cell.effective_vertical_padding_hu(&table.padding);
+    assert_eq!(i64::from(padded), i64::from(table.common.height));
+    assert!(cell.height < table.common.height);
+
+    // 한컴 인쇄본의 하단 괘선은 마지막 저장 줄과 안쪽 아래 여백을 모두 감싼다.
+    let page = doc.build_page_render_tree(22).unwrap();
+    let painted = find_table(&page.root).unwrap();
+    let expected = f64::from(padded) * 96.0 / 7200.0;
+    assert!((painted.bbox.height - expected).abs() < 0.1);
+}
