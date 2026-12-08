@@ -1406,6 +1406,7 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
     );
     st.reclaim_flow_by(shared.min(st.current_height));
     st.resolve_computed_float_first_line(para_idx, fmt);
+    st.release_bottom_fixed_exclusion_below_band();
     let tail_overflow =
         st.take_paragraph_tail_overflow(strict_after_empty_host_float, fmt.height_for_fit);
     let available = (st.available_height() - safety + tail_overflow).max(0.0);

@@ -1053,9 +1053,21 @@ impl TypesetState {
         &mut self,
         consumed: f64,
         exclusion: f64,
+        band_bottom: f64,
     ) {
         self.data.bottom_fixed_consumed_flow += consumed;
         self.data.current_bottom_fixed_exclusion = exclusion;
+        self.data.current_bottom_fixed_band_bottom =
+            self.data.current_bottom_fixed_band_bottom.max(band_bottom);
+    }
+    /// 흐름이 하단 고정 표 띠 아래로 내려왔으면 그 아래 본문은 배타 영역이 아니다.
+    pub(in crate::renderer::typeset) fn release_bottom_fixed_exclusion_below_band(&mut self) {
+        if self.data.current_bottom_fixed_exclusion > 0.0
+            && self.data.current_bottom_fixed_band_bottom > 0.0
+            && self.data.current_height >= self.data.current_bottom_fixed_band_bottom - 0.5
+        {
+            self.data.current_bottom_fixed_exclusion = 0.0;
+        }
     }
     pub(in crate::renderer::typeset) fn prepend_endnotes(
         &mut self,

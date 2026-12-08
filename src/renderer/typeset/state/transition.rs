@@ -52,6 +52,7 @@ impl TypesetState {
                 deferred_hwpx_note_body: false,
                 current_bottom_fixed_exclusion: 0.0,
                 bottom_fixed_consumed_flow: 0.0,
+                current_bottom_fixed_band_bottom: 0.0,
                 page_has_page_abs_top_table: false,
                 defer_host_line_item_para: None,
                 is_first_footnote_on_page: true,
@@ -1490,6 +1491,7 @@ impl TypesetState {
         self.data.deferred_hwpx_note_body = false;
         self.data.current_bottom_fixed_exclusion = 0.0;
         self.data.bottom_fixed_consumed_flow = 0.0;
+        self.data.current_bottom_fixed_band_bottom = 0.0;
         self.data.page_has_page_abs_top_table = false;
         self.data.is_first_footnote_on_page = true;
         self.data.current_page_has_footnote_separator = false;
