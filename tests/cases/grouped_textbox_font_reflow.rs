@@ -81,3 +81,37 @@ fn original_manual() -> DocumentCore {
         .join("samples/hwpx/pest-scouting/rda-pest-scouting-manual-2025.hwpx");
     DocumentCore::from_bytes(&std::fs::read(source).unwrap()).unwrap()
 }
+
+#[test]
+fn manual_number_boxes_match_the_printed_upright_squares() {
+    let doc = original_manual();
+    let tree = doc.build_page_render_tree(6).unwrap();
+    let mut boxes = Vec::new();
+    collect_boxes(&tree.root, &mut boxes);
+    boxes.sort_by_key(|(p, _, _, _)| *p);
+    assert_eq!(boxes.len(), 4);
+    // 한컴 2020 인쇄본 7쪽의 번호 상자는 한 변이 약 10.5 mm인 정사각형이다.
+    for (para, rotation, width, height) in boxes {
+        assert_eq!(rotation, 0.0, "문단 {para}");
+        assert!((width - 39.68).abs() < 0.15, "문단 {para}, 너비 {width}");
+        assert!((height - 39.68).abs() < 0.15, "문단 {para}, 높이 {height}");
+    }
+}
+
+fn collect_boxes(node: &RenderNode, boxes: &mut Vec<(usize, f64, f64, f64)>) {
+    if let RenderNodeType::Rectangle(rect) = &node.node_type {
+        if let Some(para @ (37 | 41 | 47 | 51)) = rect.para_index {
+            if rect.control_index == Some(0) {
+                boxes.push((
+                    para,
+                    rect.transform.rotation,
+                    node.bbox.width,
+                    node.bbox.height,
+                ));
+            }
+        }
+    }
+    for child in &node.children {
+        collect_boxes(child, boxes);
+    }
+}
