@@ -1,4 +1,6 @@
 //! 검사 유형: 관계형. 합성 글꼴 프로그램의 선택·대체 계약을 검증한다.
+//! 주석 갱신: 2026-12-09T03:14:28+09:00. 직전 변경: 2026-12-04T19:11:33+09:00 (3fae2340043b3880040a65a71b559d5aa1f455d5).
+//! HWP3 보충 ASCII 검사는 구두점의 원본 글꼴 소유를 비교하는 관계형이다.
 //! 주석 갱신: 2026-11-15T11:40:50+09:00; 직전 파일 커밋: 2026-11-14T05:31:54+09:00 (9e2794796787b46815462fcecd1536ab74ac8528).
 //! 추가 검사는 MIT 합성 프로그램 또는 내부 글자모양 소유 관계이며 설치 글꼴·절대 배치를 가정하지 않는다.
 //! 주석 갱신: 2026-11-12T01:00:43+09:00; 직전 변경: 2026-11-09T21:28:38+09:00, 89ef796bf5e72418d7ad9a120bf1be5435d934a3.
@@ -339,9 +341,9 @@ fn hwp3_punctuation_uses_the_latin_program_only_when_its_glyph_is_needed() {
     document.sections.truncate(1);
     document.sections[0].paragraphs.truncate(1);
     let para = &mut document.sections[0].paragraphs[0];
-    para.text = "가(가".into();
-    para.char_count = 4;
-    para.char_offsets = vec![0, 1, 2];
+    para.text = "가(가-가".into();
+    para.char_count = 6;
+    para.char_offsets = vec![0, 1, 2, 3, 4];
     para.char_shapes = vec![CharShapeRef {
         start_pos: 0,
         char_shape_id: 0,
@@ -373,11 +375,16 @@ fn hwp3_punctuation_uses_the_latin_program_only_when_its_glyph_is_needed() {
     }
     core.set_document(document);
     let korean_missing = include_bytes!("../fixtures/fonts/RHWPHftOutline.otf");
+    let korean_supplemented = include_bytes!("../fixtures/fonts/RHWPHftOutlineAscii.otf");
     let korean_present = include_bytes!("../fixtures/fonts/RHWPEquationCJKRegular.ttf");
     let latin = include_bytes!("../fixtures/fonts/RHWPEquationLatinOnly.ttf");
+    let supplemented = ttf_parser::Face::parse(korean_supplemented, 0).unwrap();
+    assert!(supplemented.glyph_index('-').is_some());
     for (korean, latin_present, expected) in [
         (korean_missing.as_slice(), true, "fixture-latin"),
         (korean_missing.as_slice(), false, "fixture-korean"),
+        (korean_supplemented.as_slice(), true, "fixture-latin"),
+        (korean_supplemented.as_slice(), false, "fixture-korean"),
         (korean_present.as_slice(), true, "fixture-korean"),
     ] {
         core.prepare_native_otf_fonts_with(|request| match request.family.as_str() {
@@ -387,14 +394,15 @@ fn hwp3_punctuation_uses_the_latin_program_only_when_its_glyph_is_needed() {
         })
         .unwrap();
         let tree = core.build_page_render_tree(0).unwrap();
-        let mut punctuation = Vec::new();
-        families(&tree.root, '(', &mut punctuation);
-        assert_eq!(punctuation.len(), 1, "구두점은 한 번 표시된다");
-        assert!(
-            punctuation[0].contains(expected),
-            "구두점의 실제 글꼴 소유: {:?}",
-            punctuation
-        );
+        for character in ['(', '-'] {
+            let mut punctuation = Vec::new();
+            families(&tree.root, character, &mut punctuation);
+            assert_eq!(punctuation.len(), 1, "구두점은 한 번 표시된다");
+            assert!(
+                punctuation[0].contains(expected),
+                "{character} 구두점의 실제 글꼴 소유: {punctuation:?}"
+            );
+        }
         let mut hangul = Vec::new();
         families(&tree.root, '가', &mut hangul);
         assert!(

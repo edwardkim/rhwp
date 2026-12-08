@@ -5,10 +5,13 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 
 
-def generate():
+def generate(*, supplement_ascii=False):
     builder = FontBuilder(1000, isTTF=False)
-    builder.setupGlyphOrder(['.notdef', 'uniAC00'])
-    builder.setupCharacterMap({0xAC00: 'uniAC00'})
+    characters = {0xAC00: 'uniAC00'}
+    if supplement_ascii:
+        characters.update({code: f'fallback_ascii_u{code:04X}' for code in (0x28, 0x2D)})
+    builder.setupGlyphOrder(['.notdef', *characters.values()])
+    builder.setupCharacterMap(characters)
     empty = T2CharStringPen(900, None)
     pen = T2CharStringPen(900, None)
     pen.moveTo((100, 0))
@@ -16,7 +19,7 @@ def generate():
     pen.lineTo((400, 700))
     pen.lineTo((100, 700))
     pen.closePath()
-    builder.setupHorizontalMetrics({'.notdef': (900, 0), 'uniAC00': (900, 100)})
+    builder.setupHorizontalMetrics({'.notdef': (900, 0), **dict.fromkeys(characters.values(), (900, 100))})
     builder.setupHorizontalHeader(ascent=800, descent=-200)
     builder.setupNameTable({
         'familyName': 'RHWP HFT Outline Fixture', 'styleName': 'Regular',
@@ -28,10 +31,12 @@ def generate():
                      usWinAscent=800, usWinDescent=200)
     builder.setupPost()
     builder.setupCFF('RHWP-HFT-Outline-Fixture', {},
-                     {'.notdef': empty.getCharString(), 'uniAC00': pen.getCharString()}, {})
+                     {'.notdef': empty.getCharString(),
+                      **{name: pen.getCharString() for name in characters.values()}}, {})
     builder.font['head'].created = builder.font['head'].modified = 2082844800
     builder.font.recalcTimestamp = False
-    destination = Path(__file__).resolve().parents[1] / 'tests/fixtures/fonts/RHWPHftOutline.otf'
+    filename = 'RHWPHftOutlineAscii.otf' if supplement_ascii else 'RHWPHftOutline.otf'
+    destination = Path(__file__).resolve().parents[1] / 'tests/fixtures/fonts' / filename
     builder.save(destination)
 
 
@@ -50,4 +55,5 @@ if __name__ == '__main__':
     import sys
     if '--jamo-only' not in sys.argv:
         generate()
+        generate(supplement_ascii=True)
     generate_jamo()
