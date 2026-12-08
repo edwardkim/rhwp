@@ -3,7 +3,9 @@
 //! 측정(#10071, 2026-12-08, `scripts/visual_sweep.py --silhouette-only --dpi 96`,
 //! `silhouette_raw_match_percent`): 양수 전용 fixture 를 한/글 2020 Print
 //! `pdf/issue1639_empty_host_positive_only_float-hwpx-2020.pdf`(2쪽)와 대조 — devel
-//! `65f4039b15` 1쪽 86.18·2쪽 52.86, 수정 후 Native·fresh WASM 각각 MEASUREMENT_1639.
+//! `65f4039b15` 1쪽 86.18·2쪽 52.86, 수정 후 Native·fresh WASM 각각 1·2쪽
+//! 100.00·100.00(전쪽 최저 100.00). 음수 fixture 는 devel 98.16·52.86 → Native·WASM 100.00·100.00.
+//! 증거: `mydocs/pr/assets/issue_10071/{native,wasm,base-native}/i1639*_silhouette.tsv`.
 //! 한/글은 겹치는 표를 선언 순서 A(ci=2, 0.7mm) → B(ci=3, 0.2mm) → C(ci=4) 로 놓는다.
 //!
 //! Issue #1639: 빈 host 문단(비공백 텍스트 없음)에 co-anchored para-relative

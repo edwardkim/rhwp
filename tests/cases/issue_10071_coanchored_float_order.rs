@@ -11,7 +11,11 @@
 //! ci2 [표 1-3] 5×2(8.4mm, 121.9mm). 한/글: 2·3쪽 표 1-2 → 4쪽 그림 1-2·표 1-3 →
 //! 5쪽 host 글줄·빈 문단 13개 뒤 제2장 표(문단 18).
 //!
-//! 측정(MEASUREMENT_PLACEHOLDER)
+//! 측정(2026-12-08, `scripts/visual_sweep.py --silhouette-only --dpi 96`,
+//! `silhouette_raw_match_percent`, 측정 head `fe66074e3d`): 전체 5쪽 Native 100.00·100.00·100.00·
+//! 100.00·100.00, fresh WASM 100.00·100.00·100.00·100.00·100.00 — 두 경로 전쪽 최저 100.00.
+//! devel `65f4039b15` Native 는 6쪽(1~5쪽 100.00·23.14·33.74·23.40·23.74).
+//! 증거: `mydocs/pr/assets/issue_10071/{native,wasm,base-native}/coanchored_float_order_silhouette.tsv`.
 
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
