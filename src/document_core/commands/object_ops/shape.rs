@@ -2841,6 +2841,7 @@ impl DocumentCore {
         number_format_code: u8,
         prefix_char: char,
         suffix_char: char,
+        user_symbol: char,
     ) {
         use crate::model::control::{AutoNumberType, Control};
 
@@ -2863,6 +2864,7 @@ impl DocumentCore {
                         auto_num.format = number_format_code;
                         auto_num.prefix_char = prefix_char;
                         auto_num.suffix_char = suffix_char;
+                        auto_num.user_symbol = user_symbol;
                         auto_num.number = endnote.number;
                         auto_num.assigned_number = endnote.number;
                     }
@@ -2877,6 +2879,7 @@ impl DocumentCore {
         number_format_code: u8,
         prefix_char: char,
         suffix_char: char,
+        user_symbol: char,
     ) {
         for para in paragraphs {
             for ctrl in &mut para.controls {
@@ -2887,6 +2890,7 @@ impl DocumentCore {
                             number_format_code,
                             prefix_char,
                             suffix_char,
+                            user_symbol,
                         );
                     }
                     Control::Table(table) => {
@@ -2896,6 +2900,7 @@ impl DocumentCore {
                                 number_format_code,
                                 prefix_char,
                                 suffix_char,
+                                user_symbol,
                             );
                         }
                     }
@@ -2908,6 +2913,7 @@ impl DocumentCore {
                                 number_format_code,
                                 prefix_char,
                                 suffix_char,
+                                user_symbol,
                             );
                         }
                     }
@@ -3159,11 +3165,13 @@ impl DocumentCore {
             let number_format_code = Self::footnote_shape_number_format_code(shape.number_format);
             let prefix_char = shape.prefix_char;
             let suffix_char = shape.suffix_char;
+            let user_symbol = shape.user_char;
             Self::sync_paragraph_endnotes_with_shape(
                 &mut section.paragraphs,
                 number_format_code,
                 prefix_char,
                 suffix_char,
+                user_symbol,
             );
             section.raw_stream = None;
         }

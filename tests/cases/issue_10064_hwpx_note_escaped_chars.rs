@@ -100,3 +100,47 @@ fn note_attributes_decode_once_then_take_the_first_character() {
         );
     }
 }
+
+fn endnote_page_contains(doc: &HwpDocument, expected: &[&str]) {
+    fn contains(node: &serde_json::Value, expected: &str) -> bool {
+        node["text"]
+            .as_str()
+            .is_some_and(|text| text.trim() == expected)
+            || node["children"]
+                .as_array()
+                .is_some_and(|children| children.iter().any(|child| contains(child, expected)))
+    }
+    let tree: serde_json::Value =
+        serde_json::from_str(&doc.get_page_render_tree(1).unwrap()).unwrap();
+    for text in expected {
+        assert!(contains(&tree, text), "미주 표시 {text:?}가 없음");
+    }
+}
+
+/// 구역 USER_CHAR는 기존 편집본의 빈 미주 자동 번호 문자에도 적용된다.
+/// 한컴 2020 Print 2쪽의 두 저장 번호 1·2는 앞뒤 장식을 포함해 각각 '<' 세 번·네 번이다.
+#[test]
+fn edited_hwpx_endnotes_inherit_the_section_symbol_when_the_auto_number_has_none() {
+    let edited = include_bytes!(
+        "../../mydocs/pr/assets/issue_9564_hwpx_escaped_symbol_chars/table-cell-notes-lt.hwpx"
+    );
+    let doc = HwpDocument::from_bytes(edited).unwrap();
+    endnote_page_contains(&doc, &["<<<", "<<<<"]);
+}
+
+/// 사용자 기호를 편집하면 화면과 저장한 미주 자동 번호가 같은 기호를 사용한다.
+#[test]
+fn endnote_shape_edit_updates_the_displayed_auto_number_before_reopening() {
+    let mut doc = HwpDocument::from_bytes(NOTES).unwrap();
+    doc.apply_endnote_shape_native(
+        0,
+        r#"{"numberFormat":"userChar","prefixChar":"[","suffixChar":"]","userChar":"★"}"#,
+    )
+    .unwrap();
+    for candidate in [
+        &doc,
+        &HwpDocument::from_bytes(&doc.export_hwpx().unwrap()).unwrap(),
+    ] {
+        endnote_page_contains(candidate, &["[★]", "[★★]"]);
+    }
+}

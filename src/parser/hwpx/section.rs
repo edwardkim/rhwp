@@ -84,8 +84,41 @@ pub fn parse_hwpx_section(xml: &str) -> Result<Section, HwpxError> {
     }
 
     link_orphan_field_ends_recursive(&mut section.paragraphs);
+    inherit_section_endnote_user_symbol(&mut section)?;
 
     Ok(section)
+}
+
+/// 미주의 자동 번호에 사용자 문자가 비어 있으면 구역의 사용자 기호를 잇는다.
+/// 한컴 2020 Print에서 빈 자동 번호에 구역 문자가 표시된 경우를 따른다.
+fn inherit_section_endnote_user_symbol(section: &mut Section) -> Result<(), HwpxError> {
+    use crate::model::footnote::NumberFormat;
+    use crate::model::identity::walk::{walk, Node};
+
+    let shape = &section.section_def.endnote_shape;
+    let symbol = shape.user_char;
+    if shape.number_format != NumberFormat::UserChar || symbol == '\0' {
+        return Ok(());
+    }
+    let format =
+        crate::model::footnote::FootnoteShape::number_format_attr_code(NumberFormat::UserChar);
+    walk(&mut section.paragraphs, |node| {
+        if let Node::Control(Control::Endnote(note)) = node {
+            for control in note.paragraphs.iter_mut().flat_map(|p| &mut p.controls) {
+                let Control::AutoNumber(auto) = control else {
+                    continue;
+                };
+                if auto.number_type == AutoNumberType::Endnote
+                    && u32::from(auto.format) == format
+                    && auto.user_symbol == '\0'
+                {
+                    auto.user_symbol = symbol;
+                }
+            }
+        }
+        Ok(())
+    })
+    .map_err(|error| HwpxError::ConversionError(error.to_string()))
 }
 
 /// [#6868] 중첩 문단 목록까지 내려가며 목록마다 따로 짝을 잇는다.
