@@ -35,3 +35,8 @@ RHWP는 계산 줄과 표를 병렬로 점유하는 기존 경로에서 표의 �
 [Native 전쪽 TSV](native/candidate.tsv) · [1쪽 대조](native/review-001.png) · [1쪽 오버레이](native/overlay-001.png)
 
 [fresh WASM 전쪽 TSV](wasm/candidate.tsv) · [1쪽 대조](wasm/review-001.png) · [1쪽 오버레이](wasm/overlay-001.png)
+
+원 PR head `5cb14c2ce3f5c6761f83b4d11affa801eb1fa118` 본문에 인라인으로
+제출한 전쪽 TSV와 대조했다. Native는 1쪽 99.76%에서 100.00%로, WASM은
+1쪽 99.80%에서 99.99%, 3쪽 99.99%에서 100.00%로 상승했다. 다른 쪽은 같다.
+[원 PR Native TSV](native/original-pr.tsv) · [원 PR WASM TSV](wasm/original-pr.tsv)
