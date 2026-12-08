@@ -206,7 +206,19 @@ impl PageControlEvents {
         let mut events = Self::default();
         for (pi, para) in paragraphs.iter().enumerate() {
             for (ci, control) in para.controls.iter().enumerate() {
-                if matches!(
+                if matches!(control, Control::Shape(_)) {
+                    let first = events.hides.len();
+                    events.collect_control_with_storage(control, usize::MAX, storage)?;
+                    // 감추기 없는 장식 도형의 쪽 위치를 계산하지 않는다.
+                    if first < events.hides.len() {
+                        let items = by_paragraph.get(&pi).map(Vec::as_slice).unwrap_or(&[]);
+                        let page = control_page_with_storage(para, ci, items, storage)?
+                            .unwrap_or(usize::MAX);
+                        for (target, _) in &mut events.hides[first..] {
+                            *target = page;
+                        }
+                    }
+                } else if matches!(
                     control,
                     Control::PageHide(_)
                         | Control::NewNumber(_)
@@ -259,6 +271,12 @@ impl PageControlEvents {
             Control::PageNumCtrl(ctrl) => {
                 storage.push(&mut self.parity_adjusts, (page, ctrl.page_starts_on))?;
             }
+            Control::Shape(_) => visit_hides(control, 0, &mut None, &mut |hide, _, _| {
+                storage.push(
+                    &mut self.hides,
+                    (page, crate::storage::try_clone(hide, storage)?),
+                )
+            })?,
             // #6206: 셀 안 metadata는 외부 표의 첫 배치 쪽에 적용하는 기존 계약 유지.
             Control::Table(table) => {
                 for cell in &table.cells {
@@ -276,8 +294,83 @@ impl PageControlEvents {
     }
 }
 
+/// 묶음의 장식 도형은 편집 주소의 글상자 번호를 소비하지 않는다.
+fn visit_child_paragraphs<E>(
+    control: &crate::model::control::Control,
+    mut visit: impl FnMut(usize, usize, &crate::model::paragraph::Paragraph) -> Result<(), E>,
+) -> Result<(), E> {
+    use crate::model::{control::Control, paragraph::Paragraph, shape::ShapeObject};
+
+    fn visit_shape<E>(
+        shape: &ShapeObject,
+        textbox_index: &mut usize,
+        visit: &mut impl FnMut(usize, usize, &Paragraph) -> Result<(), E>,
+    ) -> Result<(), E> {
+        if let ShapeObject::Group(group) = shape {
+            for child in &group.children {
+                visit_shape(child, textbox_index, visit)?;
+            }
+        } else if let Some(textbox) = shape
+            .drawing()
+            .and_then(|drawing| drawing.text_box.as_ref())
+        {
+            let index = *textbox_index;
+            *textbox_index += 1;
+            for (pi, para) in textbox.paragraphs.iter().enumerate() {
+                visit(index, pi, para)?;
+            }
+        }
+        Ok(())
+    }
+
+    match control {
+        Control::Shape(shape) => visit_shape(shape, &mut 0, &mut visit)?,
+        Control::Table(table) => {
+            for (index, cell) in table.cells.iter().enumerate() {
+                for (pi, para) in cell.paragraphs.iter().enumerate() {
+                    visit(index, pi, para)?;
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// 도형과 표 안의 감추기는 바깥 개체가 놓인 쪽에 적용한다. 편집 시에만 문단 경로를 기록한다.
+fn visit_hides<E>(
+    control: &crate::model::control::Control,
+    ci: usize,
+    path: &mut Option<Vec<(usize, usize, usize)>>,
+    visit: &mut impl FnMut(
+        &crate::model::control::PageHide,
+        &[(usize, usize, usize)],
+        usize,
+    ) -> Result<(), E>,
+) -> Result<(), E> {
+    use crate::model::control::Control;
+    match control {
+        Control::PageHide(hide) => visit(hide, path.as_deref().unwrap_or_default(), ci),
+        Control::Shape(_) | Control::Table(_) => {
+            visit_child_paragraphs(control, |container, pi, para| {
+                if let Some(path) = path.as_mut() {
+                    path.push((ci, container, pi));
+                }
+                for (child_index, child) in para.controls.iter().enumerate() {
+                    visit_hides(child, child_index, path, visit)?;
+                }
+                if let Some(path) = path.as_mut() {
+                    path.pop();
+                }
+                Ok(())
+            })
+        }
+        _ => Ok(()),
+    }
+}
+
 /// 감추기 조판 부호 하나의 자리와 그것이 적용되는 구역 안 쪽 번호.
-/// `path` 가 비면 본문 문단이고, 아니면 그 문단의 표 셀 경로(컨트롤·셀·셀 문단)다.
+/// `path` 가 비면 본문 문단이고, 아니면 그 문단의 표 셀 또는 글상자 경로(컨트롤·셀/글상자 번호·문단)다.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PageHideSource {
     pub page: usize,
@@ -292,34 +385,6 @@ pub(crate) fn page_hide_sources(
     paragraphs: &[crate::model::paragraph::Paragraph],
 ) -> Vec<PageHideSource> {
     use crate::model::control::Control;
-    fn walk(
-        para: &crate::model::paragraph::Paragraph,
-        page: usize,
-        top: usize,
-        path: &mut Vec<(usize, usize, usize)>,
-        out: &mut Vec<PageHideSource>,
-    ) {
-        for (ci, control) in para.controls.iter().enumerate() {
-            match control {
-                Control::PageHide(_) => out.push(PageHideSource {
-                    page,
-                    para: top,
-                    path: path.clone(),
-                    control: ci,
-                }),
-                Control::Table(table) => {
-                    for (cell_idx, cell) in table.cells.iter().enumerate() {
-                        for (cpi, cell_para) in cell.paragraphs.iter().enumerate() {
-                            path.push((ci, cell_idx, cpi));
-                            walk(cell_para, page, top, path, out);
-                            path.pop();
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
     let mut by_paragraph: std::collections::HashMap<usize, Vec<(usize, &PageItem)>> =
         std::collections::HashMap::new();
     for (page_index, page) in pages.iter().enumerate() {
@@ -336,7 +401,10 @@ pub(crate) fn page_hide_sources(
     for (pi, para) in paragraphs.iter().enumerate() {
         let items = by_paragraph.get(&pi).map(Vec::as_slice).unwrap_or(&[]);
         for (ci, control) in para.controls.iter().enumerate() {
-            if !matches!(control, Control::PageHide(_) | Control::Table(_)) {
+            if !matches!(
+                control,
+                Control::PageHide(_) | Control::Table(_) | Control::Shape(_)
+            ) {
                 continue;
             }
             let page = match control_page_with_storage(para, ci, items, &crate::storage::Unbounded)
@@ -344,24 +412,20 @@ pub(crate) fn page_hide_sources(
                 Ok(page) => page.unwrap_or(usize::MAX),
                 Err(never) => match never {},
             };
-            match control {
-                Control::PageHide(_) => out.push(PageHideSource {
-                    page,
-                    para: pi,
-                    path: Vec::new(),
-                    control: ci,
-                }),
-                Control::Table(table) => {
-                    // 셀 안 감추기는 조판처럼 표가 처음 놓인 쪽에 적용한다.
-                    for (cell_idx, cell) in table.cells.iter().enumerate() {
-                        for (cpi, cell_para) in cell.paragraphs.iter().enumerate() {
-                            let mut path = vec![(ci, cell_idx, cpi)];
-                            walk(cell_para, page, pi, &mut path, &mut out);
-                        }
-                    }
-                }
-                _ => {}
-            }
+            let Ok(()) = visit_hides(
+                control,
+                ci,
+                &mut Some(Vec::new()),
+                &mut |_, path, control| {
+                    out.push(PageHideSource {
+                        page,
+                        para: pi,
+                        path: path.to_vec(),
+                        control,
+                    });
+                    Ok::<(), std::convert::Infallible>(())
+                },
+            );
         }
     }
     out
