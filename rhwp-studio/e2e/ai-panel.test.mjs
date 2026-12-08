@@ -455,7 +455,7 @@ runTest('AI 대화 패널', async ({ page }) => {
     const fills = [0, 1, 2].map((i) => JSON.parse(raw.getCellProperties(0, cell.parentPara, cell.ctrlIdx, i)).fillColor ?? null);
     return {
       renamed: texts.some((text) => text.includes('AI 비서')) && !texts.some((text) => text.includes('AI 도우미')),
-      marginLeft: para.marginLeft, spacingBefore: para.spacingBefore,
+      marginLeft: para.marginLeft, spacingBefore: para.spacingBeforePx, spacingBeforeRaw: para.spacingBeforeRaw,
       fills, landscape: JSON.parse(raw.getPageDef(0)).landscape,
       beforeCell: (() => {
         const runs = [];
@@ -467,7 +467,8 @@ runTest('AI 대화 패널', async ({ page }) => {
   });
   assert(dialogLike.states.join() === 'applied,applied,applied,applied,applied', `TC15: 다섯 변경 적용 (${dialogLike.states})`);
   assert(dialogLike.renamed, 'TC15: 모두 바꾸기');
-  assert(Math.abs(dialogLike.marginLeft - 26.7) < 0.2 && Math.abs(dialogLike.spacingBefore - 13.3) < 0.2,
+  assert(Math.abs(dialogLike.marginLeft - 26.7) < 0.2 && Math.abs(dialogLike.spacingBefore - 13.3) < 0.2
+    && dialogLike.spacingBeforeRaw === 2000,
     `TC15: 문단 여백 20pt·위 10pt (${dialogLike.marginLeft}px, ${dialogLike.spacingBefore}px)`);
   assert(dialogLike.fills[0] === '#ddeeff' && dialogLike.fills[1] === '#ddeeff' && dialogLike.fills[2] !== '#ddeeff',
     `TC15: 머리 줄 두 칸만 배경 (${dialogLike.fills})`);
