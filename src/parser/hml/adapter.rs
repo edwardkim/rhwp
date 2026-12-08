@@ -2,7 +2,7 @@ use crate::model::control::{Control, Equation};
 use crate::model::document::{Document, FileHeader, HwpVersion, Section, SectionDef};
 use crate::model::paragraph::{CharShapeRef, Paragraph};
 use crate::model::shape::{CommonObjAttr, DrawingObjAttr, RectangleShape, ShapeObject, TextBox};
-use crate::model::style::{BorderFill, CharShape, Font, LineSpacingType, ParaShape, Style, TabDef};
+use crate::model::style::{BorderFill, CharShape, Font, Style, TabDef};
 use crate::model::table::{Cell, Table, TablePageBreak, VerticalAlign};
 
 use super::error::HmlError;
@@ -30,6 +30,7 @@ pub(crate) fn into_document(mut source: HmlSource) -> Result<Document, HmlError>
         ..Default::default()
     };
     document.doc_info.hwpml_version = Some(source.version.clone());
+    let default_para_shape_id = source.default_para_shape_id;
     move_resources(&mut source, &mut document);
     for source_section in source.sections {
         let section_def = SectionDef {
@@ -41,7 +42,7 @@ pub(crate) fn into_document(mut source: HmlSource) -> Result<Document, HmlError>
         let paragraphs = source_section
             .paragraphs
             .into_iter()
-            .map(into_paragraph)
+            .map(|paragraph| into_paragraph(paragraph, default_para_shape_id))
             .collect::<Result<Vec<_>, _>>()?;
         document.sections.push(Section {
             trailing_lists: None,
@@ -89,11 +90,7 @@ fn add_default_resources(document: &mut Document) {
         base_size: 1000,
         ..Default::default()
     }];
-    document.doc_info.para_shapes = vec![ParaShape {
-        line_spacing_type: LineSpacingType::Percent,
-        line_spacing: 160,
-        ..Default::default()
-    }];
+    document.doc_info.para_shapes = vec![super::default_para_shape()];
     document.doc_info.border_fills = vec![BorderFill::default()];
     document.doc_info.tab_defs = vec![TabDef::default()];
     document.doc_info.styles = vec![Style {
@@ -104,18 +101,22 @@ fn add_default_resources(document: &mut Document) {
     }];
 }
 
-fn into_paragraph(source: HmlParagraph) -> Result<Paragraph, HmlError> {
+fn into_paragraph(source: HmlParagraph, default_para_shape_id: u16) -> Result<Paragraph, HmlError> {
     let controls = source
         .controls
         .into_iter()
-        .map(into_control)
+        .map(|control| into_control(control, default_para_shape_id))
         .collect::<Result<Vec<_>, _>>()?;
     let mut char_shapes = source.char_shapes;
     if char_shapes.is_empty() {
         char_shapes.push(CharShapeRef::default());
     }
     Ok(Paragraph {
-        para_shape_id: source.para_shape_id,
+        para_shape_id: if source.uses_default_para_shape {
+            default_para_shape_id
+        } else {
+            source.para_shape_id
+        },
         style_id: source.style_id,
         column_type: source.column_type,
         raw_break_type: source.raw_break_type,
@@ -130,11 +131,11 @@ fn into_paragraph(source: HmlParagraph) -> Result<Paragraph, HmlError> {
     })
 }
 
-fn into_control(source: HmlControl) -> Result<Control, HmlError> {
+fn into_control(source: HmlControl, default_para_shape_id: u16) -> Result<Control, HmlError> {
     match source {
         HmlControl::Equation(equation) => Ok(into_equation(equation)),
-        HmlControl::Rectangle(rectangle) => into_rectangle(rectangle),
-        HmlControl::Table(table) => into_table(table),
+        HmlControl::Rectangle(rectangle) => into_rectangle(rectangle, default_para_shape_id),
+        HmlControl::Table(table) => into_table(table, default_para_shape_id),
         HmlControl::ColumnDef(column_def) => Ok(Control::ColumnDef(column_def)),
     }
 }
@@ -163,14 +164,14 @@ fn into_equation(source: HmlEquation) -> Control {
     }))
 }
 
-fn into_rectangle(source: HmlRectangle) -> Result<Control, HmlError> {
+fn into_rectangle(source: HmlRectangle, default_para_shape_id: u16) -> Result<Control, HmlError> {
     let text_box = if source.text_box.is_empty() {
         None
     } else {
         let paragraphs = source
             .text_box
             .into_iter()
-            .map(into_paragraph)
+            .map(|paragraph| into_paragraph(paragraph, default_para_shape_id))
             .collect::<Result<Vec<_>, _>>()?;
         Some(TextBox {
             paragraphs,
@@ -227,13 +228,13 @@ fn resolved_coords(coords: [i32; 4], extent: i32) -> [i32; 4] {
     }
 }
 
-fn into_table(source: HmlTable) -> Result<Control, HmlError> {
+fn into_table(source: HmlTable, default_para_shape_id: u16) -> Result<Control, HmlError> {
     let mut cells = Vec::with_capacity(source.cells.len());
     for source_cell in source.cells {
         let paragraphs = source_cell
             .paragraphs
             .into_iter()
-            .map(into_paragraph)
+            .map(|paragraph| into_paragraph(paragraph, default_para_shape_id))
             .collect::<Result<Vec<_>, _>>()?;
         cells.push(Cell {
             col: source_cell.col,

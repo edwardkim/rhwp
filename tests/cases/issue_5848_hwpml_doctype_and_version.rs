@@ -157,3 +157,148 @@ fn unknown_hwpml_version_is_still_refused() {
         "버전 거부 오류여야 한다: {err}"
     );
 }
+
+#[test]
+fn hwpml_2_7_opens_with_an_empty_paragraph_shape_and_exports_supported_hml() {
+    use rhwp::parser::parse_document_with_metadata;
+    use rhwp::serializer::hml::serialize_hml;
+
+    let xml = r#"<HWPML Style="embed" SubVersion="7.0.0.0" Version="2.7">
+<HEAD><MAPPINGTABLE><PARASHAPELIST><PARASHAPE Id="0"><PARAMARGIN LineSpacing="210"/></PARASHAPE></PARASHAPELIST></MAPPINGTABLE></HEAD>
+<BODY><SECTION><P ParaShape="0"><TEXT><CHAR>제목</CHAR></TEXT></P>
+<P ParaShape=""><TEXT><CHAR>첫 조항</CHAR></TEXT></P><P ParaShape=""><TEXT><CHAR>둘째 조항</CHAR></TEXT></P></SECTION></BODY><TAIL/></HWPML>"#;
+    let parsed = parse_document_with_metadata(xml.as_bytes()).unwrap();
+    let metadata = parsed.hml_metadata.unwrap();
+    assert_eq!(metadata.hwpml_version.as_deref(), Some("2.7"));
+    assert_eq!(metadata.sub_version.as_deref(), Some("7.0.0.0"));
+    let document = parsed.document;
+    assert_eq!(document.doc_info.hwpml_version.as_deref(), Some("2.7"));
+    let paragraphs = &document.sections[0].paragraphs;
+    assert_eq!(paragraphs[1].text, "첫 조항");
+    assert_eq!(paragraphs[2].text, "둘째 조항");
+    let shapes = &document.doc_info.para_shapes;
+    assert_eq!(
+        shapes[paragraphs[0].para_shape_id as usize].line_spacing,
+        210
+    );
+    assert_eq!(
+        shapes[paragraphs[1].para_shape_id as usize].line_spacing,
+        160
+    );
+    assert_eq!(paragraphs[1].para_shape_id, paragraphs[2].para_shape_id);
+
+    let bytes = serialize_hml(&document, &metadata).unwrap();
+    let reopened = parse_document_with_metadata(&bytes).unwrap();
+    assert_eq!(
+        reopened.document.doc_info.hwpml_version.as_deref(),
+        Some("2.91")
+    );
+    assert_eq!(reopened.document.sections[0].paragraphs[1].text, "첫 조항");
+
+    // 만든 기본 모양과 번호가 겹쳐도 원본의 잘못된 참조는 계속 저장을 막아야 한다.
+    let broken = xml.replace(
+        r#"<P ParaShape=""><TEXT><CHAR>둘째"#,
+        r#"<P ParaShape="1"><TEXT><CHAR>둘째"#,
+    );
+    let document = rhwp::document_core::DocumentCore::from_bytes(broken.as_bytes()).unwrap();
+    let error = document.export_hml_native().unwrap_err();
+    assert!(error
+        .blockers()
+        .iter()
+        .any(|blocker| blocker.code == "INVALID_REFERENCE"
+            && blocker.message.contains("ParaShape 1")));
+
+    // 비어 있는 스타일 번호를 채운 내부 기본값은 원본의 문단 모양 참조가 아니다.
+    let sparse = r#"<HWPML Version="2.7"><HEAD><MAPPINGTABLE><PARASHAPELIST><PARASHAPE Id="1"><PARAMARGIN LineSpacing="210"/></PARASHAPE></PARASHAPELIST><STYLELIST><STYLE Id="1" Name="기본" ParaShape="1" NextStyle="1"/></STYLELIST></MAPPINGTABLE></HEAD><BODY><SECTION><P Style="1" ParaShape="1"><TEXT><CHAR>제목</CHAR></TEXT></P></SECTION></BODY><TAIL/></HWPML>"#;
+    rhwp::document_core::DocumentCore::from_bytes(sparse.as_bytes())
+        .unwrap()
+        .export_hml_native()
+        .unwrap();
+
+    for invalid in [
+        xml.replace(
+            "</MAPPINGTABLE>",
+            r#"<STYLELIST><STYLE Id="0" Name="기본" ParaShape="1"/></STYLELIST></MAPPINGTABLE>"#,
+        ),
+        broken.replace("</PARASHAPELIST>", r#"<PARASHAPE Id="2"/></PARASHAPELIST>"#),
+        broken.replace(
+            r#"<PARASHAPE Id="0"><PARAMARGIN LineSpacing="210"/></PARASHAPE>"#,
+            "",
+        ),
+    ] {
+        let doc = rhwp::document_core::DocumentCore::from_bytes(invalid.as_bytes()).unwrap();
+        assert!(doc
+            .export_hml_native()
+            .unwrap_err()
+            .blockers()
+            .iter()
+            .any(|b| b.code == "INVALID_REFERENCE" && b.message.contains("ParaShape 1")));
+    }
+
+    for invalid in [
+        xml.replace(r#"ParaShape="""#, r#"ParaShape="x""#),
+        xml.replace(r#"Version="2.7""#, r#"Version="2.91""#),
+    ] {
+        let error = parse_document_with_metadata(invalid.as_bytes())
+            .err()
+            .unwrap();
+        assert!(
+            error.to_string().contains("invalid numeric attribute"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn hwpml_2_7_checks_nested_references_before_adding_the_default_shape() {
+    use rhwp::document_core::DocumentCore;
+    use rhwp::model::control::Control;
+    use rhwp::parser::parse_document_with_metadata;
+
+    for (open, close) in [
+        (
+            r#"<TABLE RowCount="1" ColCount="1"><SHAPEOBJECT><SIZE Width="5000" Height="2400"/></SHAPEOBJECT><ROW><CELL ColAddr="0" RowAddr="0" Width="5000" Height="2400"><PARALIST>"#,
+            "</PARALIST></CELL></ROW></TABLE>",
+        ),
+        (
+            r#"<RECTANGLE X0="0" X1="5000" X2="5000" X3="0" Y0="0" Y1="0" Y2="2400" Y3="2400"><SHAPEOBJECT><SIZE Width="5000" Height="2400"/></SHAPEOBJECT><DRAWINGOBJECT><SHAPECOMPONENT XPos="0" YPos="0" OriWidth="5000" OriHeight="2400" CurWidth="5000" CurHeight="2400"/><LINESHAPE Width="0" Style="Solid" EndCap="Flat" Alpha="0"/><DRAWTEXT><PARALIST>"#,
+            "</PARALIST></DRAWTEXT></DRAWINGOBJECT></RECTANGLE>",
+        ),
+    ] {
+        let xml = format!(
+            r#"<HWPML Version="2.7"><HEAD><MAPPINGTABLE><PARASHAPELIST><PARASHAPE Id="0"><PARAMARGIN LineSpacing="210"/></PARASHAPE></PARASHAPELIST></MAPPINGTABLE></HEAD>
+<BODY><SECTION><P><TEXT>{open}<P ParaShape="0"><TEXT><CHAR>가</CHAR></TEXT></P><P ParaShape=""><TEXT><CHAR>나</CHAR></TEXT></P>{close}</TEXT></P></SECTION></BODY><TAIL/></HWPML>"#
+        );
+        let broken = xml.replace(r#"ParaShape="0""#, r#"ParaShape="1""#);
+        let error = DocumentCore::from_bytes(broken.as_bytes())
+            .unwrap()
+            .export_hml_native()
+            .unwrap_err();
+        assert!(
+            error
+                .blockers()
+                .iter()
+                .any(|b| b.code == "INVALID_REFERENCE" && b.message.contains("ParaShape 1")),
+            "{error:?}"
+        );
+        let bytes = DocumentCore::from_bytes(xml.as_bytes())
+            .unwrap()
+            .export_hml_native()
+            .unwrap();
+        let doc = parse_document_with_metadata(&bytes).unwrap().document;
+        let paras = doc.sections[0].paragraphs[0]
+            .controls
+            .iter()
+            .find_map(|c| match c {
+                Control::Table(t) => Some(&t.cells[0].paragraphs),
+                Control::Shape(s) => Some(&s.drawing()?.text_box.as_ref()?.paragraphs),
+                _ => None,
+            })
+            .unwrap();
+        let spacing: Vec<_> = paras
+            .iter()
+            .map(|p| doc.doc_info.para_shapes[p.para_shape_id as usize].line_spacing)
+            .collect();
+        assert_eq!(spacing, [210, 160]);
+    }
+}
