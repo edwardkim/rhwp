@@ -836,8 +836,27 @@ impl TypesetEngine {
             } = source_tail_query.gate(&res);
             let source_frame_owned =
                 layout_engine.row_start_owns_stored_frame(table, r, row_start_cut, styles);
-            let mut uses_source_frame_tail = false;
-            if source_tail_enabled {
+            let stored_opening_cut = (!is_continuation
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && !rowspan_touched[r]
+                && !v.source_frame_origin_unverified
+                && !self.render_normalization.table_text_reflowed(table))
+            .then(|| {
+                layout_engine.stored_plain_opening_row_cut(
+                    table,
+                    r,
+                    &res,
+                    avail_for_rows - consumed - cs_before,
+                    styles,
+                )
+            })
+            .flatten();
+            let mut uses_source_frame_tail = stored_opening_cut.is_some();
+            if let Some(cut) = stored_opening_cut {
+                budget = cut.consumed_height;
+                res = cut;
+            } else if source_tail_enabled {
                 // Capacity can pass an authenticated source frame even when
                 // its measured height is smaller. Such a boundary limits unit
                 // ownership; it is not only a positive height extension.

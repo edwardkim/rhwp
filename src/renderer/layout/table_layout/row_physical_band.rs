@@ -6,15 +6,23 @@ use super::{
 };
 use crate::model::{
     control::Control,
-    paragraph::LineSeg,
-    table::{Cell, Table},
+    paragraph::{ColumnBreakType, LineSeg, Paragraph},
+    table::{Cell, Table, TablePageBreak},
 };
+use crate::renderer::hwpunit_to_px;
 
 /// 같은 내용 컷의 수용 전진과 실제 마지막 상자를 재귀 부모까지 구분한다.
 #[derive(Clone, Copy)]
 pub(super) enum CutHeight {
     Capacity,
     Occupied,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum ClosingLineBox {
+    Flow,
+    Page,
+    Stored { slot: usize, advance: f64 },
 }
 
 #[derive(Clone, Copy)]
@@ -44,7 +52,148 @@ impl<'a> RowCutCapacity<'a> {
     }
 }
 
+fn continues_stored_line(previous: &LineSeg, next: &LineSeg) -> bool {
+    previous.column_start == next.column_start
+        && i64::from(next.vertical_pos)
+            == i64::from(previous.vertical_pos)
+                + i64::from(previous.line_height)
+                + i64::from(previous.line_spacing)
+}
+
+fn plain_progressing_stored_paragraph(paragraph: &Paragraph) -> bool {
+    // A single-column HWPX definition is cell metadata. The parser still
+    // records it as MultiColumn to preserve the original break information.
+    let plain_columns = match (paragraph.column_type, paragraph.controls.as_slice()) {
+        (ColumnBreakType::None, []) => true,
+        (ColumnBreakType::MultiColumn, [Control::ColumnDef(columns)]) => {
+            paragraph.raw_break_type == 0x02 && columns.column_count == 1
+        }
+        _ => false,
+    };
+    !paragraph.stored_text_partition_is_dirty()
+        && !paragraph.cell_format_vpos_dirty
+        && plain_columns
+        && paragraph.line_segs.iter().all(|line| {
+            line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                && line.vertical_pos >= 0
+                && line.line_height > 0
+                && line.line_spacing >= 0
+        })
+        && paragraph
+            .line_segs
+            .windows(2)
+            .all(|pair| continues_stored_line(&pair[0], &pair[1]))
+}
+
 impl LayoutEngine {
+    /// An opening text paragraph and the two paragraphs following its saved
+    /// rewind establish both axes of a stored HWPX row fragment. A sibling
+    /// that already fit remains in the opening fragment.
+    pub(crate) fn stored_plain_opening_row_cut(
+        &self,
+        table: &Table,
+        row: usize,
+        ordinary: &RowCutResult,
+        physical_budget: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<RowCutResult> {
+        let profile = self.profile.get();
+        if !profile.hwpx_container()
+            || !profile.hwpx_stored_layout()
+            || profile.hwp5_origin_hwpx()
+            || profile.session_edited()
+            || table.common.treat_as_char
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || ordinary.fully_consumed
+        {
+            return None;
+        }
+
+        let order = self.indexed_row_cut_cell_order(table, row);
+        if order.len() < 2 || order.len() != ordinary.end_cut.len() {
+            return None;
+        }
+        let mut source_cut = None;
+        for (slot, (&index, &end)) in order.iter().zip(&ordinary.end_cut).enumerate() {
+            let cell = &table.cells[index];
+            let units = self.cell_units(cell, table, styles);
+            if end == units.len() {
+                continue;
+            }
+            // Two open cells would need joint proof of fragment ownership.
+            if source_cut.is_some() || cell.dirty_flag {
+                return None;
+            }
+            let [opening, restart, following, ..] = cell.paragraphs.as_slice() else {
+                return None;
+            };
+            let boundary = opening.line_segs.len();
+            if boundary < 2
+                || boundary.abs_diff(end) != 1
+                || opening.text.trim().is_empty()
+                || opening.line_segs[0].vertical_pos != 0
+                || ![opening, restart, following]
+                    .into_iter()
+                    .all(plain_progressing_stored_paragraph)
+            {
+                return None;
+            }
+            let restart_first = restart.line_segs.first()?;
+            let restart_last = restart.line_segs.last()?;
+            let following_first = following.line_segs.first()?;
+            let opening_last = opening.line_segs.last()?;
+            let next = units.get(boundary)?;
+            if restart_first.vertical_pos != 0
+                || opening_last.column_start != restart_first.column_start
+                || !continues_stored_line(restart_last, following_first)
+                || next.para_idx != 1
+                || next.vis_start != 0
+                || !next.page_frame_reset_before
+                || (end > boundary && !next.empty_spacer)
+                || !units[..boundary].iter().enumerate().all(|(line, unit)| {
+                    unit.para_idx == 0
+                        && unit.vis_start == line
+                        && unit.vis_end == line + 1
+                        && !unit.reflowed_line_slot
+                        && !unit.empty_spacer
+                })
+            {
+                return None;
+            }
+            let last_unit = &units[boundary - 1];
+            let line_box = hwpunit_to_px(opening_last.line_height, self.dpi);
+            let stored_advance = hwpunit_to_px(opening_last.line_spacing, self.dpi);
+            let closing_advance = stored_advance.min((last_unit.height - line_box).max(0.0));
+            source_cut = Some((slot, boundary, closing_advance));
+        }
+
+        let (slot, boundary, advance) = source_cut?;
+        let mut end_cut = ordinary.end_cut.clone();
+        end_cut[slot] = boundary;
+        // The gap after the opening paragraph advances to a line owned by
+        // another fragment. Charge the actual closing boxes and cell padding.
+        let physical_height = self.row_cut_height_in_source_band(
+            table,
+            row,
+            &[],
+            &end_cut,
+            styles,
+            CutHeight::Occupied,
+            ClosingLineBox::Stored { slot, advance },
+        );
+        if physical_height > physical_budget + ROW_CUT_CAPACITY_FP_EPSILON_PX {
+            return None;
+        }
+        let padding = self.row_remaining_visible_padding_height(table, row, &[], styles);
+        Some(RowCutResult {
+            end_cut,
+            hit_hard_break: true,
+            fully_consumed: false,
+            consumed_height: (physical_height - padding).max(0.0),
+            physical_height: Some(physical_height),
+        })
+    }
+
     /// The selected cut can finish one cell's text while a sibling cell's
     /// indivisible picture and empty anchor both belong to the next page.
     pub(crate) fn row_cut_separates_text_from_unstored_picture(
