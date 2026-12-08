@@ -451,6 +451,11 @@
                 "bytes": 48507
               }
             }
+          },
+          "base_tsv": {
+            "path": "mydocs/pr/assets/integration_20261209_edit_sample10/pr10101/native/devel.tsv",
+            "sha256": "15aa1ef1e08c160285f21ca8f07e4fc84bc5f6e586791ed0373dcb20f2adc086",
+            "bytes": 170
           }
         },
         "wasm": {
@@ -496,6 +501,11 @@
                 "bytes": 52240
               }
             }
+          },
+          "base_tsv": {
+            "path": "mydocs/pr/assets/integration_20261209_edit_sample10/pr10101/wasm/devel.tsv",
+            "sha256": "f28ccaff72667dd91a1e49b81a12d3a3600d5a0acc7482de59e2e95251f12f30",
+            "bytes": 170
           }
         }
       }
