@@ -15,6 +15,9 @@
 //! Linux Fontconfig의 합성 Bold 재현은 유지하며, Mac·Windows도 명시 공급한 분할 CFF의
 //! 글리프 소유를 실제 Native backend에서 검사한다. 이 합성 계약의 raw·독립 PDF는 비해당이다.
 //! 주석 갱신: 2026-11-25T20:30:09+09:00. 명시 선택한 원본의 구두점 소유는 관계형 검사로 확인한다.
+//! 주석 갱신: 2026-12-10T04:57:00+09:00. 직전 변경: 2026-12-09T03:14:28+09:00 (10187b56e5101b50826d418d3e322f3bcbf920c6).
+//! #10151: 한양신명조 HFT U+2027의 공급자 전진(178/1024em) 관계형 계약. 합성 CFF만 쓰며 raw·독립 PDF는 비해당이다.
+//! 근거 출력은 Windows 한컴 2020(Hwp 11.0.0.9172) Print이고 `mydocs/pr/assets/issue_10151/README.md`에 적었다.
 
 use rhwp::document_core::DocumentCore;
 use rhwp::model::style::Font;
@@ -216,13 +219,14 @@ fn verified_legacy_advance_survives_a_supplied_display_otf() {
 }
 
 #[test]
-fn declared_legacy_hyphenation_point_keeps_its_half_em_before_display_fallback() {
+fn declared_legacy_hyphenation_point_keeps_its_print_supplier_advance_before_display_fallback() {
     use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
     use rhwp::renderer::native_pua_fonts::NativePuaFonts;
     use rhwp::renderer::TextStyle;
 
-    // 관계형·원본 전진 계약: worklife Print의 Type3 Widths=500/1000과
-    // nested 17쪽의 구분점→뒤 글자 원점을 대조했다. 실물 좌표를 고정하지 않는다.
+    // 관계형·공급자 전진 계약(#10151): Windows 한컴 2020(Hwp 11.0.0.9172) Print는 기호 슬롯
+    // 한양신명조 HFT의 U+2027을 Haansoft Batang으로 그리고 HBATANG hmtx 178/1024em 전진한다.
+    // worklife 5쪽·nested 17쪽·안양 동의서 재출력에서 확인했다. 실물 좌표를 고정하지 않는다.
     // MIT 합성 CFF는 표시 글꼴만 공급하며 비공개 HFT 설치를 요구하지 않는다.
     let mut fonts = NativePuaFonts::default();
     fonts
@@ -240,23 +244,24 @@ fn declared_legacy_hyphenation_point_keeps_its_half_em_before_display_fallback()
         EmbeddedTextMeasurer.compute_char_positions("‧", style)[1] / style.font_size
     };
     // 실제 전진은 독립 Print로 확인한 4HU 장치 격자에서 반올림된다.
-    // 자연 전진 0.5em을 검사하되 그 반 격자인 2HU를 계산에서 구분한다.
+    // 공급자 자연 전진 178/1024em을 검사하되 그 반 격자인 2HU를 계산에서 구분한다.
+    let supplier = 178.0 / 1024.0;
     let half_device_unit = |style: &TextStyle| 2.0 / 75.0 / style.font_size;
     assert!(
-        (measure(&style) - 0.5).abs() <= half_device_unit(&style) + f64::EPSILON,
-        "표시용 결측 폭으로 원본 전진을 바꾸지 않는다: {}",
+        (measure(&style) - supplier).abs() <= half_device_unit(&style) + f64::EPSILON,
+        "표시용 결측 폭으로 인쇄 공급자 전진을 바꾸지 않는다: {}",
         measure(&style)
     );
     style.font_size *= 2.0;
     assert!(
-        (measure(&style) - 0.5).abs() <= half_device_unit(&style) + f64::EPSILON,
-        "원본 반각 계약은 장치 반올림 범위에서 크기에 비례한다"
+        (measure(&style) - supplier).abs() <= half_device_unit(&style) + f64::EPSILON,
+        "공급자 전진 계약은 장치 반올림 범위에서 크기에 비례한다"
     );
     style.source_font_is_hft = false;
     style.original_glyph_metric_family = None;
     assert_ne!(
         measure(&style),
-        0.5,
+        supplier,
         "원본 글꼴과 연결되지 않은 명시 OTF에는 이 폭을 적용하지 않는다"
     );
 }
