@@ -24,13 +24,16 @@ pub(in crate::renderer::typeset) struct DeferredTableControl {
 pub(in crate::renderer::typeset) enum DeferredTableFlushPoint {
     BeforeTableParagraph(usize),
     AfterTableParagraph(usize),
+    /// 표가 없는 뒤 문단의 첫 줄이 현재 쪽에 들어가지 않는 자리. 이월된 형제 표는
+    /// 다음 쪽 위를 그 글줄보다 먼저 차지한다(docs#774 성북구 pi=261 → 262).
+    BeforeOverflowingParagraph(usize),
     SectionEnd,
 }
 
 impl DeferredTableFlushPoint {
     pub(in crate::renderer::typeset) fn successor_start(self, paragraph_count: usize) -> usize {
         match self {
-            Self::BeforeTableParagraph(index) => index,
+            Self::BeforeTableParagraph(index) | Self::BeforeOverflowingParagraph(index) => index,
             Self::AfterTableParagraph(index) => index.saturating_add(1),
             Self::SectionEnd => paragraph_count,
         }
@@ -49,7 +52,9 @@ impl DeferredTableFlushPoint {
                         .iter()
                         .any(para_has_visible_text)
             }
-            Self::AfterTableParagraph(idx) => idx <= deferred.para_index,
+            Self::AfterTableParagraph(idx) | Self::BeforeOverflowingParagraph(idx) => {
+                idx <= deferred.para_index
+            }
             Self::SectionEnd => false,
         }
     }
