@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 thread_local! {
     static THREAD_PAGE_TREE_BUILDS: Cell<u64> = const { Cell::new(0) };
+    static THREAD_EQUATION_FRAME_LAYOUTS: Cell<u64> = const { Cell::new(0) };
 }
 
 /// `DocumentCore::build_page_tree` (비캐시 빌드) 호출 누적.
@@ -51,4 +52,13 @@ pub fn reset_thread_page_tree_builds() {
 pub(crate) fn record_page_tree_build() {
     PAGE_TREE_BUILDS.fetch_add(1, Ordering::Relaxed);
     THREAD_PAGE_TREE_BUILDS.with(|builds| builds.set(builds.get().saturating_add(1)));
+}
+
+/// 현재 스레드에서 단순 수식 프레임을 실제로 계산(파싱·수식 배치)한 누적 횟수.
+pub fn thread_equation_frame_layouts() -> u64 {
+    THREAD_EQUATION_FRAME_LAYOUTS.with(Cell::get)
+}
+
+pub(crate) fn record_equation_frame_layout() {
+    THREAD_EQUATION_FRAME_LAYOUTS.with(|count| count.set(count.get().saturating_add(1)));
 }

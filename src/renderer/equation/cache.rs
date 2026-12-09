@@ -31,6 +31,7 @@ struct EquationKey {
     height: u32,
     size_protect: bool,
     treat_as_char: bool,
+    width_criterion: std::mem::Discriminant<crate::model::shape::SizeCriterion>,
     host_frame_seal: Option<([u8; 32], bool)>,
     legacy_source_frame_seal: Option<[u8; 32]>,
 }
@@ -53,6 +54,7 @@ impl EquationKey {
             height: equation.common.height,
             size_protect: equation.common.size_protect,
             treat_as_char: equation.common.treat_as_char,
+            width_criterion: std::mem::discriminant(&equation.common.width_criterion),
             host_frame_seal: equation
                 .unpositioned_host_frame_seal
                 .as_ref()
@@ -63,6 +65,8 @@ impl EquationKey {
 
 thread_local! {
     static FLOW_METRICS: RefCell<HashMap<EquationKey, (u32, u32, i32)>> =
+        RefCell::new(HashMap::new());
+    static FRAME_METRICS: RefCell<HashMap<(EquationKey, bool), Option<(u32, u32, i32)>>> =
         RefCell::new(HashMap::new());
     static PAINT_PARTS: RefCell<HashMap<(EquationKey, u64), PaintParts>> =
         RefCell::new(HashMap::new());
@@ -90,6 +94,24 @@ pub(super) fn flow_metrics(
     }
     let metrics = compute(equation);
     FLOW_METRICS.with(|cache| {
+        insert_bounded(&mut cache.borrow_mut(), FLOW_CAPACITY, key, metrics);
+    });
+    metrics
+}
+
+/// 단순 수식 논리 프레임 질의. 줄바꿈·저장 캐시 판정이 문단마다 같은 수식을
+/// 반복해서 묻기 때문에, 파싱과 수식 배치를 키당 한 번만 수행한다.
+pub(super) fn frame_metrics(
+    equation: &Equation,
+    include_current: bool,
+    compute: impl Fn(&Equation, bool) -> Option<(u32, u32, i32)>,
+) -> Option<(u32, u32, i32)> {
+    let key = (EquationKey::new(equation), include_current);
+    if let Some(metrics) = FRAME_METRICS.with(|cache| cache.borrow().get(&key).copied()) {
+        return metrics;
+    }
+    let metrics = compute(equation, include_current);
+    FRAME_METRICS.with(|cache| {
         insert_bounded(&mut cache.borrow_mut(), FLOW_CAPACITY, key, metrics);
     });
     metrics
