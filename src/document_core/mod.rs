@@ -82,7 +82,7 @@ use crate::renderer::render_tree::PageRenderTree;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 use crate::renderer::typeset::ResumableTablePaginationJob;
 use crate::renderer::DEFAULT_DPI;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -230,6 +230,12 @@ struct DocumentSnapshot {
     loaded_unreferenced_bin_data: BinDataRetention,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PrintSolidFillPrefix {
+    NoFillBefore(u32),
+    FirstFillOn(u32),
+}
+
 /// HWP 문서 핵심 도메인 모델
 ///
 /// 문서 데이터, 레이아웃 상태, 설정, 캐시를 포함한다.
@@ -337,6 +343,8 @@ pub struct DocumentCore {
     pub(crate) page_layer_tree_cache: RefCell<Vec<Vec<(u16, Arc<PageLayerTree>)>>>,
     /// 페이지 시작 전까지 인쇄된 투명 PNG의 순번. 의미 트리와 함께 무효화한다.
     pub(crate) print_alpha_prefix: RefCell<Vec<u8>>,
+    /// 인쇄 순서에서 처음 칠하는 쪽, 또는 아직 채우기가 없다고 확인한 쪽 범위.
+    print_solid_fill_prefix: Cell<PrintSolidFillPrefix>,
     /// 그림 신원 키(`imageKey`)의 문서 단위 세대 번호 (Task #3315).
     ///
     /// `bin_data_id` 는 append-only 라 세션 중 id→바이트가 안정하지만, undo 스냅샷
@@ -711,6 +719,7 @@ impl DocumentCore {
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),
             print_alpha_prefix: RefCell::new(Vec::new()),
+            print_solid_fill_prefix: Cell::new(PrintSolidFillPrefix::NoFillBefore(0)),
             bin_data_epoch: 0,
             loaded_unreferenced_bin_data: Default::default(),
             batch_mode: false,
