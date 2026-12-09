@@ -380,6 +380,17 @@ pub(super) fn resolve(
     } else {
         host_line_tail
     };
+    // [#10129] 빈 호스트의 표는 문단의 마지막 내용이라 문단 뒤 간격은 뒤 내용과의 간격이다.
+    // 글 문단의 적합 판정처럼 표의 적합 판정에서도 끝 간격으로 면제한다(한/글: 띠 아래끝
+    // 1007.8px 가 본문 1009.1px 에 들고 뒤 문단은 다음 쪽 vpos 0 에서 시작). 글 호스트는 표
+    // 뒤에 자기 글줄이 이어지므로 뒤 간격이 표의 끝 간격이 아니다(경찰대학 중간보고서 76쪽:
+    // 한/글이 표를 나누고 끝 행과 호스트 글줄을 다음 쪽에 둔다).
+    let trailing_spacing_after =
+        if stack_closes_at_outer_box || closed_square_margin.is_some() || !is_empty_host_float {
+            0.0
+        } else {
+            sa
+        };
     let host_line_spacing = if stack_closes_at_outer_box {
         0.0
     } else {
@@ -397,7 +408,7 @@ pub(super) fn resolve(
         spacing_after_only: sa,
         terminal_outer_bottom_flow:
             crate::renderer::float_placement::terminal_table_outer_bottom_flow_px(table, dpi),
-        after_for_fit: after - outer_bottom_flow_only,
+        after_for_fit: after - outer_bottom_flow_only - trailing_spacing_after,
         host_line_tail: after_host_line_tail,
     };
 
