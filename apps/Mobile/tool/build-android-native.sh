@@ -4,7 +4,20 @@ set -euo pipefail
 app_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 repo_dir=$(cd -- "$app_dir/../.." && pwd -P)
 native_dir=${RHWP_ANDROID_JNI_LIBS:-$app_dir/build/android-native/jniLibs}
-target_dir=${CARGO_TARGET_DIR:-$app_dir/build/android-native/cargo}
+expected_core=$(<"$app_dir/tool/android-native-core.rev")
+core_source=${RHWP_ANDROID_CORE_SOURCE:-$repo_dir}
+if ! core_dir=$(git -C "$core_source" rev-parse --show-toplevel 2>/dev/null) ||
+   [[ $(git -C "$core_dir" rev-parse HEAD) != "$expected_core" ]]; then
+    printf 'This Android app requires Native core %s. From the app repository root, run:\n' "$expected_core" >&2
+    printf '  git worktree add --detach ../rhwp-android-core %s\n' "$expected_core" >&2
+    printf '  export RHWP_ANDROID_CORE_SOURCE=%q\n' "$(dirname -- "$repo_dir")/rhwp-android-core" >&2
+    exit 2
+fi
+if ! git -C "$core_dir" diff --quiet --no-ext-diff HEAD --; then
+    printf 'The Android Native core checkout has tracked changes: %s\n' "$core_dir" >&2
+    exit 2
+fi
+target_dir=${CARGO_TARGET_DIR:-$core_dir/target-local/android-native}
 sdk_dir=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}
 ndk_version=30.0.16248370
 ndk_dir=${ANDROID_NDK_HOME:-${sdk_dir:+$sdk_dir/ndk/$ndk_version}}
@@ -80,7 +93,7 @@ build_abi() (
 
     target_env=$(printf '%s' "$rust_target" | tr '[:lower:]-' '[:upper:]_')
     cc_env=${rust_target//-/_}
-    cd -- "$repo_dir"
+    cd -- "$core_dir"
     # Reject missing C++ runtime symbols from the prebuilt Skia archives at link time.
     env "CARGO_TARGET_${target_env}_LINKER=$clang" \
         "CC_${cc_env}=$clang" "CXX_${cc_env}=${clang}++" \
@@ -104,10 +117,20 @@ build_abi() (
         libraries+=("$cxx")
     fi
 
+    # Gradle also accepts prebuilt JNI directories. Bind each binary to the
+    # checked core revision so an old APK input cannot silently be repackaged.
+    local -a checksum
+    if command -v sha256sum >/dev/null; then checksum=(sha256sum); else checksum=(shasum -a 256); fi
+    (
+        cd -- "$stage"
+        printf '%s\n' "$expected_core"
+        "${checksum[@]}" librhwp_flutter_owner.so librhwp_native_ffi.so
+    ) > "$stage/core.sha256"
     mkdir -p -- "$native_dir/$abi"
     for library in "${libraries[@]}"; do
         mv -f -- "$library" "$native_dir/$abi/"
     done
+    mv -f -- "$stage/core.sha256" "$native_dir/$abi.core.sha256"
     printf '%s\n' "$native_dir/$abi"
 )
 

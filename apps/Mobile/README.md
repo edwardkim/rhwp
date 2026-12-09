@@ -129,6 +129,19 @@ JDK 17, Flutter에서 요구하는 Android SDK, NDK r30 (`30.0.16248370`)을 준
 Native는 Skia Ganesh·GL을 포함하며 최종 cdylib만 생성합니다. Native release의
 최적화 수준을 유지하고 thin LTO·Rust codegen 16개로 빌드해 컴파일의 순간 메모리를 줄입니다.
 
+앱과 Flutter 바인딩은 현재 작업 사본에서 빌드합니다. Android용 Rust 엔진은
+`tool/android-native-core.rev`가 지정하는 커밋을 사용합니다. `apps/Mobile`에서 다음과 같이
+엔진 작업 사본을 한 번 준비하고 경로를 설정합니다. 커밋이 로컬에 없으면
+앱을 받은 원격의 `task/8701-native-app-android-core` 브랜치를 먼저 가져옵니다.
+
+```sh
+app_repo=$(git rev-parse --show-toplevel)
+export RHWP_ANDROID_CORE_SOURCE="$(dirname "$app_repo")/rhwp-android-core"
+git worktree add --detach "$RHWP_ANDROID_CORE_SOURCE" "$(cat tool/android-native-core.rev)"
+```
+
+이미 해당 커밋의 깨끗한 작업 사본이 있으면 `RHWP_ANDROID_CORE_SOURCE`를 그 경로로 설정합니다.
+
 ```sh
 rustup target add aarch64-linux-android x86_64-linux-android
 tool/build-android-native.sh
@@ -139,7 +152,8 @@ flutter run -d <device>
 기기 한 대만 검증하려면 `tool/build-android-native.sh arm64-v8a` 또는
 `tool/build-android-native.sh x86_64`를 사용합니다. 결과는 기본적으로 `build/android-native/jniLibs`에
 생깁니다. 같은 소스에서 미리 빌드한 라이브러리를 사용하려면 `RHWP_ANDROID_JNI_LIBS`에
-`arm64-v8a`·`x86_64` 하위 디렉터리가 있는 절대 경로를 지정합니다.
+사용할 ABI의 하위 디렉터리와 빌드 스크립트가 함께 만든 `<ABI>.core.sha256` 파일이 있는 절대 경로를
+지정합니다. Gradle은 APK를 만들기 전에 엔진 커밋과 두 공유 라이브러리의 SHA-256을 대조합니다.
 
 실제 arm64 기기에서 스크롤 성능을 확인할 때는 릴리스 모드로 빌드된 Native 라이브러리와
 Flutter 프로파일 APK를 사용합니다. Native 빌드 스크립트는 기본으로 `--release`를 사용합니다.

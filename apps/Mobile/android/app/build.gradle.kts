@@ -1,3 +1,7 @@
+import java.io.OutputStream
+import java.security.DigestInputStream
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -38,17 +42,36 @@ android {
     }
 }
 
+fun sha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    DigestInputStream(file.inputStream(), digest).use { it.transferTo(OutputStream.nullOutputStream()) }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+val rhwpCoreRevision = rootProject.layout.projectDirectory.file("../tool/android-native-core.rev").asFile
+
 val verifyRhwpLibraries = tasks.register("verifyRhwpLibraries") {
     val requiredLibraries = listOf("librhwp_flutter_owner.so", "librhwp_native_ffi.so")
     val requiredFiles = rhwpAbis.flatMap { abi ->
         requiredLibraries.map { name -> rhwpNativeDirectory.resolve("$abi/$name") }
     }
-    inputs.files(requiredFiles)
+    val manifests = rhwpAbis.associateWith { rhwpNativeDirectory.resolve("$it.core.sha256") }
+    inputs.files(requiredFiles, manifests.values, rhwpCoreRevision)
     doLast {
         val missing = requiredFiles.filter { !it.isFile || it.length() == 0L }
         check(missing.isEmpty()) {
             "Missing RHWP libraries: ${missing.joinToString()}. " +
                 "Run apps/Mobile/tool/build-android-native.sh before the Flutter build."
+        }
+        val revision = rhwpCoreRevision.readText().trim()
+        for ((abi, manifest) in manifests) {
+            val expected = listOf(revision) + requiredLibraries.map { name ->
+                "${sha256(rhwpNativeDirectory.resolve("$abi/$name"))}  $name"
+            }
+            check(manifest.isFile && manifest.readLines() == expected) {
+                "Android JNI libraries for $abi must match Native core $revision. " +
+                    "Run apps/Mobile/tool/build-android-native.sh to regenerate them."
+            }
         }
     }
 }
