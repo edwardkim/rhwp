@@ -1,24 +1,28 @@
-//! 관계형·고정형 회귀. 저장 줄 없는 칸 문단의 글자처럼 취급 그림과 칸 세로 가운데 정렬(#10114).
-//! 주석 갱신: 2026-12-09 09:50 KST(+09:00), 새 파일.
+//! 관계형·고정형 회귀. 저장 줄 없는 칸 문단의 글자처럼 취급 그림 줄 구성과 칸 세로 정렬(#10114).
+//! 주석 갱신: 2026-12-10 01:45 KST(+09:00). 직전 파일 변경 커밋 `02dbf91d83`(2026-12-10 00:02 +09:00).
 //!
-//! 측정일 2026-12-09, `scripts/visual_sweep.py --silhouette-only` 96 DPI raw
-//! (`silhouette_raw_match_percent`, 색상 경계 보정 전 2px 내용 실루엣). 기준은 한/글 2020
-//! Print(`pdf/issue10114/cell_tac_pictures-hancom2020.pdf`, 1쪽). 원본 1쪽 중 1쪽:
-//! Native 99.67% / fresh WASM 99.57%(수정 전 devel Native 87.21%). 전쪽 최저값도 같다.
-//! 정식 증거: `mydocs/pr/assets/issue_10114/`.
+//! 측정일 2026-12-10, `scripts/visual_sweep.py --silhouette-only --compat 2022` 96 DPI raw
+//! (`silhouette_raw_match_percent`, 색상 경계 보정 전 2px 내용 실루엣). 기준은 각 입력의 한/글 2020
+//! (11.0.0.9172) Print PDF 이며 모두 1쪽이다(rhwp 쪽수도 1쪽). 전쪽 = 대상 쪽이다.
+//! - 원 표본 `cell_tac_pictures.hwp`(`pdf/issue10114/cell_tac_pictures-hancom2020.pdf`):
+//!   Native 99.67% / fresh WASM 99.67%.
+//! - 대조군 12개(`cell_tac_pictures_{center,bottom}_{one,same_line,two_lines}.{hwp,hwpx}`,
+//!   기준 `pdf/issue10114/<같은 이름>-{hwp,hwpx}-2020.pdf`): Native 최저 99.65%(one) ·
+//!   same_line 99.66% · two_lines 99.70%, fresh WASM 최저 99.65% · 99.66% · 99.69%.
+//!   HWP 와 HWPX 가 같은 값이다.
+//! 정식 증거: `mydocs/pr/assets/issue_10114/{native,wasm,png}/`.
 //!
 //! 재현물 `samples/issue10114/cell_tac_pictures.hwp` 는 공개 조례 서식(구미시 상징물 조례
-//! 별표 2)에서 2행의 문단 기준 자리차지 그림 하나만 뺀 HWP 다(별건: 그 그림이 줄 없는 글
-//! 호스트 줄과 원점을 공유하지 않아 행이 늘어나는 문제). 4행 왼쪽 칸은 세로 가운데 정렬이고
-//! 「그림 4. 색상」 줄 아래 저장 줄 없는 문단 넷이 각각 글자처럼 취급한 색 막대 그림
-//! (2551HU)을 담으며, 그 사이 빈 문단(lh 1200HU, 줄간격 −600HU)이 하나씩 있다.
+//! 별표 2)에서 2행의 문단 기준 자리차지 그림 하나만 뺀 HWP 다. 4행 왼쪽 칸은 세로 가운데
+//! 정렬이고 「그림 4. 색상」 줄 아래 저장 줄 없는 문단 넷이 각각 글자처럼 취급한 색 막대 그림
+//! (2551HU)을 담으며, 그 사이 빈 문단(lh 1200HU, 줄간격 −600HU)이 하나씩 있다. 대조군은
+//! `tools/fixture_generators/build_cell_tac_picture_rows_fixture.rs` 가 첫 막대 문단만 바꿔
+//! 만든다(한 장 폭 6330HU, 같은 줄 두 장, 원래 폭 두 장이 넘쳐 다른 줄).
 //!
-//! 수정 전에는 세로 정렬 높이가 그림 문단을 400HU 자리 줄로 세어, 내용이 그림 높이와의 차이
-//! 만큼 아래로 내려가 마지막 막대가 칸 밖으로 나갔다. 기대 관계:
-//! - 막대 넷은 모두 칸 안(안 여백 안쪽)에 있고 위에서 아래로 겹치지 않는다.
-//! - 막대 간격 = 그림 높이 + 빈 문단 점유(1200 − 600HU), 저장 원본 값에서 계산한다.
-//! - 내용(제목 줄 위끝 ~ 마지막 막대 바닥)이 칸 안에서 가운데: 위 여유 = 아래 여유.
-//! - 쪽수는 한/글 Print 와 같은 1쪽(고정형).
+//! 수정 전에는 세로 정렬 높이가 그림 문단을 400HU 자리 줄로 세거나(원 표본), 같은 줄 그림의
+//! 높이를 그림마다 더해(같은 줄 두 장, 내용이 약 17px 위로) 정렬이 어긋났고, 폭을 넘친 그림은
+//! 다음 줄로 내리지 않고 칸 밖까지 이어 그렸다. 기대 관계는 각 테스트 문서 주석에 있다.
+//! 쪽수는 한/글 Print 와 같은 1쪽(고정형).
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -141,6 +145,8 @@ fn assert_inside(fixture: &str, c: &BarCell) {
     );
 }
 
+/// 원 표본: 막대 넷은 칸 안에서 겹치지 않고, 간격 = 그림 높이 + 빈 문단 점유(1200 − 600HU),
+/// 제목 줄 위끝 ~ 마지막 막대 바닥이 칸 안에서 가운데(위 여유 = 아래 여유)다.
 #[test]
 fn unstored_tac_picture_paragraphs_count_picture_height_in_cell_valign() {
     let (pages, c) = bar_cell(FIXTURE, 4);
