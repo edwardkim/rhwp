@@ -582,6 +582,10 @@ name = "build_square_floor_empty_lead_fixture"
 path = "tools/fixture_generators/build_square_floor_empty_lead_fixture.rs"
 
 [[example]]
+name = "build_cell_tac_picture_rows_fixture"
+path = "tools/fixture_generators/build_cell_tac_picture_rows_fixture.rs"
+
+[[example]]
 name = "build_square_stamp_cell_fixture"
 path = "tools/fixture_generators/build_square_stamp_cell_fixture.rs"
 

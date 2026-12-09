@@ -6827,10 +6827,18 @@ impl LayoutEngine {
                 comp
             })
             .collect();
-        let line_based_height =
-            self.calc_composed_paras_content_height(&composed_paras, paragraphs, styles);
-        let flow_heights =
-            self.no_ls_cell_paragraph_flow_heights(&composed_paras, paragraphs, styles);
+        let line_based_height = self.calc_composed_paras_content_height(
+            &composed_paras,
+            paragraphs,
+            styles,
+            Some(cell_inner_width_px),
+        );
+        let flow_heights = self.no_ls_cell_paragraph_flow_heights(
+            &composed_paras,
+            paragraphs,
+            styles,
+            Some(cell_inner_width_px),
+        );
         let object_based = self
             .calc_nested_controls_bottom_height(parent, &composed_paras, paragraphs, styles)
             .max(self.calc_non_inline_controls_flow_height(paragraphs))
@@ -6850,6 +6858,7 @@ impl LayoutEngine {
         composed_paras: &[ComposedParagraph],
         paragraphs: &[Paragraph],
         styles: &ResolvedStyleSet,
+        inner_width: Option<f64>,
     ) -> f64 {
         if let Some(flow) = self.reflow_block_cell_flow_composed(paragraphs, composed_paras, styles)
         {
@@ -6859,7 +6868,7 @@ impl LayoutEngine {
             return hwpunit_to_px(flow.content_end_hu, self.dpi);
         }
         let heights: Vec<f64> = self
-            .composed_paras_line_heights(composed_paras, paragraphs, styles)
+            .composed_paras_line_heights(composed_paras, paragraphs, styles, inner_width)
             .collect();
         self.square_floor_flow_height(composed_paras, paragraphs, &heights, styles)
     }
@@ -6947,7 +6956,7 @@ impl LayoutEngine {
             })
             .collect();
         let heights: Vec<f64> = self
-            .composed_paras_line_heights(&composed_paras, paragraphs, styles)
+            .composed_paras_line_heights(&composed_paras, paragraphs, styles, Some(inner_width))
             .collect();
         let plain: f64 = heights.iter().sum();
         self.square_floor_flow_height(&composed_paras, paragraphs, &heights, styles) > plain + 0.5
@@ -6960,6 +6969,7 @@ impl LayoutEngine {
         composed_paras: &[ComposedParagraph],
         paragraphs: &[Paragraph],
         styles: &ResolvedStyleSet,
+        inner_width: Option<f64>,
     ) -> Option<Vec<f64>> {
         if paragraphs.is_empty()
             || composed_paras.len() != paragraphs.len()
@@ -6974,7 +6984,7 @@ impl LayoutEngine {
             return None;
         }
         Some(
-            self.composed_paras_line_heights(composed_paras, paragraphs, styles)
+            self.composed_paras_line_heights(composed_paras, paragraphs, styles, inner_width)
                 .collect(),
         )
     }
@@ -6984,6 +6994,7 @@ impl LayoutEngine {
         composed_paras: &'a [ComposedParagraph],
         paragraphs: &'a [Paragraph],
         styles: &'a ResolvedStyleSet,
+        inner_width: Option<f64>,
     ) -> impl Iterator<Item = f64> + 'a {
         let cell_para_count = paragraphs.len();
         composed_paras
@@ -7004,6 +7015,7 @@ impl LayoutEngine {
                     cell_para_count,
                     styles.para_styles.get(para.para_shape_id as usize),
                     styles,
+                    inner_width,
                 )
             })
     }
@@ -7043,6 +7055,8 @@ impl LayoutEngine {
         total_para_count: usize,
         para_style: Option<&crate::renderer::style_resolver::ResolvedParaStyle>,
         styles: &ResolvedStyleSet,
+        // 칸 안 폭(px). 저장 줄 없는 글자처럼 취급 개체 줄을 배치와 같은 폭으로 나눈다.
+        available_width_px: Option<f64>,
     ) -> f64 {
         let is_last_para = pidx + 1 == total_para_count;
         let spacing_before = crate::renderer::cell_paragraph_spacing::paragraph_before(
@@ -7058,21 +7072,19 @@ impl LayoutEngine {
             0.0
         };
         if lines.is_empty() {
-            // 줄이 없는 문단의 글자처럼 취급 그림은 칸 유닛 장부(#6776)와 같이
-            // 그림 높이와 위·아래 바깥 여백을 점유한다. 400HU 자리 줄로 세면
-            // 가운데 정렬이 그림 높이와의 차이만큼 내용을 내린다.
-            let tac_picture_h: f64 = para
-                .controls
-                .iter()
-                .filter_map(|control| match control {
-                    Control::Picture(pic) if pic.common.treat_as_char => Some(
-                        hwpunit_to_px(pic.common.height.min(i32::MAX as u32) as i32, self.dpi)
-                            + hwpunit_to_px(pic.common.margin.top as i32, self.dpi)
-                            + hwpunit_to_px(pic.common.margin.bottom as i32, self.dpi),
-                    ),
-                    _ => None,
-                })
-                .sum();
+            // [#10114] 줄이 없는 문단의 글자처럼 취급 그림·도형은 칸 그림 배치와 같은
+            // 합성 줄 구성(`for_each_tac_object_stack_slot`)으로 센다. 같은 줄의 그림은
+            // 한 줄 높이, 가용 폭을 넘친 그림은 다음 줄이며 줄 사이 간격은 없다.
+            // 400HU 자리 줄로 세거나 그림마다 더하면 세로 정렬이 그 차이만큼 어긋난다.
+            let avail = available_width_px.map(|width| {
+                let margin_l = para_style.map_or(0.0, |s| s.margin_left);
+                let margin_r = para_style.map_or(0.0, |s| s.margin_right);
+                (width - margin_l - margin_r).max(0.0)
+            });
+            let tac_picture_h: f64 = crate::renderer::tac_object_stack_line_metrics(
+                para, self.dpi, avail, styles, para_style,
+            )
+            .map_or(0.0, |rows| rows.iter().map(|(h, _)| h).sum());
             // [#2169] NO_LS 순수 빈 문단 = em 줄박스 (한글 공식).
             let h = if crate::renderer::para_has_no_stored_line_segs(para)
                 && para.controls.is_empty()
@@ -8737,8 +8749,70 @@ impl LayoutEngine {
             // 저장 줄과 현재 프레임 모두 원시 UTF-16 슬롯으로 개체 소속을 정한다.
             // 내용 성장으로 높이가 바뀌어도 같은 줄의 표를 세로로 합산하지 않는다.
             let stored_control_lines = composed.control_line_indices(para);
+            // [#10114] 저장 줄도 구성 줄도 없는 글자처럼 취급 그림·도형 문단은 측정·세로 정렬
+            // (`calc_para_lines_height`)과 문단 전진(`layout_composed_paragraph` 폴백)이 쓰는
+            // 같은 합성 줄 구성에 놓는다. 같은 줄의 그림은 나란히, 가용 폭을 넘친 그림은
+            // 다음 줄의 시작에 놓인다.
+            let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
+                if crate::renderer::para_has_no_stored_line_segs(para)
+                    && composed.lines.iter().all(|line| line.runs.is_empty())
+                    && para.controls.iter().all(|c| match c {
+                        Control::Picture(p) => p.common.treat_as_char,
+                        Control::Shape(s) => s.common().treat_as_char,
+                        _ => false,
+                    })
+                {
+                    let style = styles.para_styles.get(para.para_shape_id as usize);
+                    let avail = (inner_area.width
+                        - style.map_or(0.0, |s| s.margin_left)
+                        - style.map_or(0.0, |s| s.margin_right))
+                    .max(0.0);
+                    let mut slots = Vec::new();
+                    crate::renderer::for_each_tac_object_stack_slot(
+                        para,
+                        self.dpi,
+                        Some(avail),
+                        |slot| slots.push(slot),
+                    );
+                    slots
+                } else {
+                    Vec::new()
+                };
+            // 합성 줄별 시작 y(문단 원점 기준): 앞 줄들의 높이. 칸 안 그림 줄 사이에는
+            // 한/글도 간격을 두지 않는다(한/글 2020 Print: 두 줄 막대가 빈틈없이 이어진다).
+            let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
+                Vec::new()
+            } else {
+                let style = styles.para_styles.get(para.para_shape_id as usize);
+                let avail = (inner_area.width
+                    - style.map_or(0.0, |s| s.margin_left)
+                    - style.map_or(0.0, |s| s.margin_right))
+                .max(0.0);
+                crate::renderer::tac_object_stack_line_metrics(
+                    para,
+                    self.dpi,
+                    Some(avail),
+                    styles,
+                    style,
+                )
+                .map_or_else(Vec::new, |rows| {
+                    rows.iter()
+                        .scan(0.0, |top, (h, _)| {
+                            let start = *top;
+                            *top += h;
+                            Some(start)
+                        })
+                        .collect()
+                })
+            };
             // 줄별 TAC 컨트롤 너비 합산: 각 TAC가 속한 줄을 판별하여 줄별 최대 너비 계산
-            let tac_line_widths: Vec<f64> = {
+            let tac_line_widths: Vec<f64> = if let Some(last) = unstored_tac_rows.last() {
+                let mut line_widths = vec![0.0f64; last.row + 1];
+                for slot in &unstored_tac_rows {
+                    line_widths[slot.row] += slot.width;
+                }
+                line_widths
+            } else {
                 // 줄별 너비 합산 벡터
                 let stored_line_count = stored_control_lines
                     .as_ref()
@@ -9236,6 +9310,12 @@ impl LayoutEngine {
                                         target_line = *owner;
                                     }
                                 }
+                                if let Some(slot) = unstored_tac_rows
+                                    .iter()
+                                    .find(|slot| slot.control == ctrl_idx)
+                                {
+                                    target_line = slot.row;
+                                }
 
                                 // [#6122] 한 문단의 TAC 그림 여러 장이 같은 composed 줄로
                                 // 판정됐는데 폭 합이 칸 내폭을 넘으면 한글은 다음 줄로
@@ -9303,6 +9383,9 @@ impl LayoutEngine {
                                                 seg.vertical_pos - first_vpos,
                                                 self.dpi,
                                             );
+                                    } else if let Some(top) = unstored_tac_row_tops.get(target_line)
+                                    {
+                                        tac_img_y = picture_paragraph_origin + top;
                                     }
                                 }
 
@@ -12259,8 +12342,12 @@ impl LayoutEngine {
             // 인라인 이미지/도형 최대 높이
             let mut max_inline_height: f64 = 0.0;
             // 저장 줄 없는 칸의 문단 원점(개체 바닥 계산용). 정렬 높이와 같은 원장이다.
-            let paragraph_flow_heights =
-                self.no_ls_cell_paragraph_flow_heights(&composed_paras, &cell.paragraphs, styles);
+            let paragraph_flow_heights = self.no_ls_cell_paragraph_flow_heights(
+                &composed_paras,
+                &cell.paragraphs,
+                styles,
+                Some(inner_width),
+            );
 
             // 수직 정렬용 콘텐츠 높이
             // (A) composed 기반: LINE_SEG line_height 합산 + 비인라인 도형/그림
@@ -12269,6 +12356,7 @@ impl LayoutEngine {
                     &composed_paras,
                     &cell.paragraphs,
                     styles,
+                    Some(inner_width),
                 );
                 // 그림 띠 아래 빈 앵커 줄은 문단 글자 크기의 줄이다(행 높이 측정과 같은 판정).
                 // 400HU 자리 줄로 세면 가운데 정렬이 그 차이의 절반만큼 그림을 내린다.
@@ -13226,6 +13314,7 @@ impl LayoutEngine {
                 para_count,
                 styles.para_styles.get(para.para_shape_id as usize),
                 styles,
+                None,
             );
         // 표가 host 글줄보다 아래로 흐름을 밀지 않았으면 흡수할 띠가 없다.
         (para_y > host_text_end + 0.5)
@@ -13349,6 +13438,7 @@ impl LayoutEngine {
                     paragraphs.len(),
                     style,
                     styles,
+                    None,
                 );
             }
             let para_top_hu = para.line_segs.first().map_or(0, |s| s.vertical_pos);
@@ -13406,6 +13496,7 @@ impl LayoutEngine {
                     paragraphs.len(),
                     style,
                     styles,
+                    None,
                 );
                 layout.bottom = layout.bottom.max(flow_y);
             }
@@ -13508,6 +13599,7 @@ impl LayoutEngine {
                         count,
                         styles.para_styles.get(para.para_shape_id as usize),
                         styles,
+                        None,
                     );
                     start
                 })
@@ -18613,6 +18705,7 @@ impl LayoutEngine {
                     para_count,
                     para_style,
                     styles,
+                    Some(inner_width),
                 )
             } else {
                 0.0

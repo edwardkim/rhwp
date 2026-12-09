@@ -1201,6 +1201,7 @@ impl LayoutEngine {
                         &composed_paras,
                         &cell.paragraphs,
                         styles,
+                        Some(inner_width),
                     ))
                     .max(self.calc_nested_controls_bottom_height(
                         table,
@@ -1209,7 +1210,12 @@ impl LayoutEngine {
                         styles,
                     ))
             } else {
-                self.calc_composed_paras_content_height(&composed_paras, &cell.paragraphs, styles)
+                self.calc_composed_paras_content_height(
+                    &composed_paras,
+                    &cell.paragraphs,
+                    styles,
+                    Some(inner_width),
+                )
             };
             // 빈 앵커의 도형만 담은 칸은 저장 글줄과 그 도형을 함께 정렬한다.
             // 텍스트가 있는 칸의 글 앞 개체는 기존처럼 텍스트 높이에 포함하지 않는다.
