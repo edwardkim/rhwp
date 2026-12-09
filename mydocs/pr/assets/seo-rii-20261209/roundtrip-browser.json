@@ -1,0 +1,191 @@
+[
+  {
+    "file": "yongin-local-service-2026.hwpx",
+    "slots": [
+      [
+        37,
+        45
+      ],
+      [
+        45,
+        53
+      ],
+      [
+        53,
+        61
+      ],
+      [
+        75,
+        83
+      ]
+    ],
+    "spans": [
+      {
+        "start": 0,
+        "end": 36,
+        "text": "■ 사회보장급여 관련 공통서식에 관한 고시 [별지 제1호의4서식]",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 36,
+        "end": 37,
+        "text": " ",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 61,
+        "end": 75,
+        "text": "<개정 2026.1.1.>",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 83,
+        "end": 85,
+        "text": "  ",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      }
+    ]
+  },
+  {
+    "file": "browser-candidate-twice.hwpx",
+    "slots": [
+      [
+        37,
+        45
+      ],
+      [
+        45,
+        53
+      ],
+      [
+        53,
+        61
+      ],
+      [
+        75,
+        83
+      ]
+    ],
+    "spans": [
+      {
+        "start": 0,
+        "end": 36,
+        "text": "■ 사회보장급여 관련 공통서식에 관한 고시 [별지 제1호의4서식]",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 36,
+        "end": 37,
+        "text": " ",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 61,
+        "end": 75,
+        "text": "<개정 2026.1.1.>",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 83,
+        "end": 85,
+        "text": "  ",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      }
+    ]
+  },
+  {
+    "file": "browser-edited-twice.hwpx",
+    "slots": [
+      [
+        38,
+        46
+      ],
+      [
+        46,
+        54
+      ],
+      [
+        54,
+        62
+      ],
+      [
+        76,
+        84
+      ]
+    ],
+    "spans": [
+      {
+        "start": 0,
+        "end": 37,
+        "text": "X■ 사회보장급여 관련 공통서식에 관한 고시 [별지 제1호의4서식]",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 37,
+        "end": 38,
+        "text": " ",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 62,
+        "end": 76,
+        "text": "<개정 2026.1.1.>",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      },
+      {
+        "start": 84,
+        "end": 86,
+        "text": "  ",
+        "style": {
+          "height": "800",
+          "textColor": "#000000"
+        },
+        "bold": false
+      }
+    ]
+  }
+]

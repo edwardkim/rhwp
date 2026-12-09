@@ -1,0 +1,22 @@
+{
+  "base": "0ac0b3c978095dc6fa810ed9755940f5b1bf8174",
+  "candidate": "f5009de016caf580562569b07a649267b9f518bc",
+  "expected": 5264,
+  "compared": 5264,
+  "comparison_sha256": "919dba1cbb2bf81a21acaa59e5853d0f4535be6d4f26e5d25694d7713bde1ea8",
+  "approved_scope": "identical-existing-visual-differences",
+  "different": 0,
+  "missing": 0,
+  "decreases": 0,
+  "below_90": 0,
+  "existing_baseline_misses": {
+    "native": {
+      "agri": 202,
+      "other": 218
+    },
+    "wasm": {
+      "agri": 182,
+      "other": 19
+    }
+  }
+}
