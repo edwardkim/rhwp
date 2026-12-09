@@ -291,11 +291,26 @@ pub(super) fn resolve(
                 matches!(control, crate::model::control::Control::Table(previous_table)
                     if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
                         previous, para, previous_table,
+                        spacing_before_hu(styles, previous, dpi),
                     ))
             })
         });
-    let before = if square_paragraph_origin
-        || closed_onto_by_previous
+    // 흐름이 놓인 문단 윗변은 앞 상자 아래끝보다 앞 간격만큼 위다. 자리차지 개체의 바깥 상자는
+    // 앞 개체 상자와 겹치지 않으므로, 세로 오프셋이 앞 간격보다 작으면 상자는 앞 상자 아래끝까지
+    // 밀린다(배치의 `HostPlacementConstraint` 하한과 같은 양). #9673 처럼 오프셋이 앞 간격 이상이면 0 이다.
+    let closed_onto_overlap = if closed_onto_by_previous {
+        let spacing_before = styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        let offset = hwpunit_to_px(signed_hwpunit(table.common.vertical_offset).max(0), dpi);
+        (spacing_before - offset).max(0.0)
+    } else {
+        0.0
+    };
+    let before = if closed_onto_by_previous {
+        outer_top + closed_onto_overlap
+    } else if square_paragraph_origin
         || computed_rowbreak_precedes_text
         || (!is_tac && table_wrap_take_place && !keeps_stack_spacing_before)
     {
@@ -343,7 +358,10 @@ pub(super) fn resolve(
         && !profile().session_edited()
         && next_para.is_some_and(|next| {
             crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
-                para, next, table,
+                para,
+                next,
+                table,
+                spacing_before_hu(styles, para, dpi),
             )
         });
     // 밀린 것은 뒤 문단의 **줄**이고 그 문단 윗변은 줄에서 앞 간격만큼 위다. 흐름은 문단 윗변을
@@ -381,4 +399,14 @@ pub(super) fn resolve(
         host_spacing,
         strict_following_plain_text_fit,
     }
+}
+
+/// 문단 앞 간격(HWPUNIT). 저장 첫 줄 vpos 에서 문단 윗변을 되찾는 데 쓴다.
+fn spacing_before_hu(styles: &ResolvedStyleSet, para: &Paragraph, dpi: f64) -> i64 {
+    styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0, |style| {
+            i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, dpi))
+        })
 }

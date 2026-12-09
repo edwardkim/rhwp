@@ -2847,9 +2847,31 @@ impl TypesetEngine {
             (Some(pushed), _) => Some(pushed),
             (None, existing) => existing,
         };
+        let closed_previous_box_bottom = ((st.profile.hwp5_stored_pagination_layout()
+            || st.profile.hwpx_stored_layout())
+            && !st.profile.session_edited()
+            && para_idx > 0)
+            .then(|| paragraphs_all.get(para_idx - 1))
+            .flatten()
+            .filter(|previous| {
+                let previous_spacing_before = styles
+                    .para_styles
+                    .get(previous.para_shape_id as usize)
+                    .map_or(0, |style| {
+                        i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi))
+                    });
+                previous.controls.iter().any(|control| {
+                    matches!(control, Control::Table(previous_table)
+                        if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
+                            previous, para, previous_table, previous_spacing_before,
+                        ))
+                })
+            })
+            .map(|_| st.current_height + fmt.spacing_before);
         let constrain_host_placement = HostPlacementConstraint {
             table,
             has_preceding_coanchored_float,
+            closed_previous_box_bottom,
             dpi: self.dpi,
         };
         // 후속 쪽과 원본 개체가 소유한 완전한 저장 프레임이 실측 본체를

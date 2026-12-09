@@ -16802,6 +16802,9 @@ impl LayoutEngine {
                         (Some(Control::Table(table)), Some(next))
                             if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
                                 para, next, table,
+                                styles.para_styles.get(para.para_shape_id as usize).map_or(0, |style| {
+                                    i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi))
+                                }),
                             )
                     );
                 let blank_successor_starts_at_table_end = self.profile.get().hwpx_stored_layout()
