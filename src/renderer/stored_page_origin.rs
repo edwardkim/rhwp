@@ -183,8 +183,13 @@ fn paragraph_float_frame_end_hu(paragraph: &Paragraph) -> Option<i64> {
     )
 }
 
-/// 제어 전용 문단에서 실제 인라인 개체가 겹친 마지막 저장 줄을 소유하고,
+/// 제어 전용 문단에서 실제 인라인 개체가 저장 줄 하나를 소유하고,
 /// 그 줄이 개체의 완전한 바깥 상자를 보존하는지 확인한다.
+///
+/// 저장 사다리는 두 형태를 받는다. (1) 개체가 겹친 마지막 줄을 소유하는 겹침 사다리(#6797).
+/// (2) 개체 줄 뒤의 빈 줄이 앞 줄 끝(vpos + lh + ls)에서 정확히 이어지는 닫힌 사다리(#10066:
+/// 구역 첫 문단의 제목 묶음 줄 vpos 500·lh 3403 뒤 쪽 번호 제어만 남은 줄 vpos 3903).
+/// 두 형태 모두 개체 줄은 개체 띠 높이를 그대로 적고, 한/글 2020 Print 는 제목을 저장 vpos 에 둔다.
 fn control_only_overlapping_shape_frame(first: &Paragraph) -> bool {
     use crate::model::paragraph::LineSeg;
     if !first.text.is_empty()
@@ -192,16 +197,28 @@ fn control_only_overlapping_shape_frame(first: &Paragraph) -> bool {
         || first.stored_text_partition_is_dirty()
         || first.cell_format_vpos_dirty
         || first.line_segs.len() < 2
-        || !first.line_segs.windows(2).enumerate().all(|(index, _)| {
-            super::stored_line_ladder::stored_overlap_advance_hu(
-                first,
-                index,
-                first.line_segs.len(),
-                true,
-            )
-            .is_some()
-        })
     {
+        return false;
+    }
+    let overlapping = first.line_segs.windows(2).enumerate().all(|(index, _)| {
+        super::stored_line_ladder::stored_overlap_advance_hu(
+            first,
+            index,
+            first.line_segs.len(),
+            true,
+        )
+        .is_some()
+    });
+    let closed = first.line_segs.windows(2).all(|pair| {
+        pair[0].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && pair[1].tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && pair[0].line_height > 0
+            && i64::from(pair[0].vertical_pos)
+                + i64::from(pair[0].line_height)
+                + i64::from(pair[0].line_spacing)
+                == i64::from(pair[1].vertical_pos)
+    });
+    if !overlapping && !closed {
         return false;
     }
     let mut shapes = first
@@ -235,19 +252,27 @@ fn control_only_overlapping_shape_frame(first: &Paragraph) -> bool {
                     ))
         })
         || first.empty_control_stream_position(index).is_none()
-        || super::composer::control_slot_line_index(first, index) != Some(first.line_segs.len() - 1)
         || super::composer::shape_caption_for_layout(shape).is_some()
     {
         return false;
     }
-    let last = first.line_segs.last().expect("두 저장 줄을 확인함");
+    let Some(slot) = super::composer::control_slot_line_index(first, index) else {
+        return false;
+    };
+    // 겹침 사다리는 개체가 마지막 줄을 소유한다. 닫힌 사다리는 개체 줄이 어디든 그 줄 높이가 띠다.
+    if overlapping && !closed && slot != first.line_segs.len() - 1 {
+        return false;
+    }
+    let Some(owner) = first.line_segs.get(slot) else {
+        return false;
+    };
     let common = shape.common();
     let frame = i64::from(shape.flow_height_hu())
         + i64::from(common.margin.top)
         + i64::from(common.margin.bottom);
-    last.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    owner.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
         && frame > 0
-        && i64::from(last.line_height) == frame
+        && i64::from(owner.line_height) == frame
 }
 
 /// 다음 문단이 없는 구역 끝 문단의 쪽 첫 저장 줄 판정. 합성 줄·더러운 저장 줄·문단 기준

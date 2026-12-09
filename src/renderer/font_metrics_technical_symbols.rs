@@ -216,6 +216,10 @@ pub(crate) fn verified_non_hft_glyph_width(metric: &FontMetric, ch: char) -> Opt
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         // 두 gulim TTC의 Dotum face에서 H18543의 hmtx는 384/1024다.
         ("Dotum", 1024, false, false, '\u{25AA}') => Some(384),
+        // gulim.ttc(05a38ff2) 제0 face Gulim 의 같은 H18543 도 384/1024다. #10066 통계청
+        // 고용동향 44·45쪽 한컴 2020 Print 에서 "  ▪ " 묶음이 공백 3개(각 0.5em)와 합쳐
+        // 약 1.875em 전진해 원 프로그램 전진 0.375em 와 일치한다(전각 1.0em 이면 2.5em).
+        ("Gulim", 1024, false, false, '\u{25AA}') => Some(384),
         // GulimChe의 같은 글리프는 반각이다. #9239 한컴 Print에서
         // 네모 뒤 공백의 원점도 한글 전각 전진의 절반만큼 이동한다.
         ("GulimChe", 1024, false, false, '\u{25AA}') => Some(512),
