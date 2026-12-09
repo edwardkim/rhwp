@@ -1,5 +1,5 @@
 //! 관계형·고정형: 쪽 아래 고정 표 띠 아래로 내려온 본문의 쪽 소속·순서·겹침 없음(관계), 전체 쪽수(고정).
-//! 주석 갱신: 2026-12-09 04:15 KST.
+//! 주석 갱신: 2026-12-09 15:38 KST.
 //!
 //! 입력: 공개 문서 「2022년 어린이집 이용자 만족도 조사 결과보고서」(보건복지부, HWP5) 1~2쪽을
 //! `rhwp extract-pages` 로 발췌하고 한/글 2024(13.0.0.4225)로 HWPX 변환한 뒤, 발췌가 남긴
@@ -13,9 +13,10 @@
 //! 띠 위끝부터 쪽 바닥까지를 배타 영역으로 두면 문단 20 이 들어가지 못해 다음 쪽으로 넘어간다.
 //!
 //! 측정(2026-12-09, `scripts/visual_sweep.py --silhouette-only --dpi 96`,
-//! `silhouette_raw_match_percent`, devel `f9949ee9e0` 위 수정 커밋 `3f90d43aae`, KoPub 글꼴 공급): 전체 2쪽 Native
-//! 100.00·100.00, fresh WASM 100.00·100.00 — 두 경로 전쪽 최저 100.00.
-//! devel `4b1fd7c080` Native 는 3쪽(1·2쪽 100.00·70.87).
+//! `silhouette_raw_match_percent`, devel `6907a7264d` 위 수정 커밋 `f8fd4daf4e`, 자동 웹폰트 공급):
+//! 전체 2쪽 Native 100.00·100.00, fresh WASM 98.81·100.00 — 두 경로 전쪽 최저 98.81.
+//! fresh WASM 1쪽 98.81 은 devel `6907a7264d` 와 출력 PNG 가 바이트 단위로 같다(본문 대체 글꼴 폭 차이, 배치 동일).
+//! devel `4b1fd7c080` Native 는 3쪽(1·2쪽 100.00·70.87). devel `6907a7264d` 도 Native·WASM 3쪽으로 같다.
 //! 증거: `mydocs/pr/assets/issue_10102/{native,wasm,base-native}/bottom_fixed_band_below_silhouette.tsv`.
 
 use rhwp::document_core::DocumentCore;
