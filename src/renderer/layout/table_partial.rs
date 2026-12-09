@@ -7305,6 +7305,9 @@ impl LayoutEngine {
                         matches!(control, Control::Table(prev_table)
                             if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
                                 previous, host, prev_table,
+                                styles.para_styles.get(previous.para_shape_id as usize).map_or(0, |style| {
+                                    i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi))
+                                }),
                             ))
                     });
                     closes

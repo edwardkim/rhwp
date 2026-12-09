@@ -5940,6 +5940,7 @@ impl TypesetEngine {
                         table::block::host_placement::HostPlacementConstraint {
                             table,
                             has_preceding_coanchored_float,
+                            closed_previous_box_bottom: None,
                             dpi: self.dpi,
                         }
                         .constrain(
