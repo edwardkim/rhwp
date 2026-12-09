@@ -16,6 +16,12 @@ use crate::renderer::float_placement::{
     signed_hwpunit, ParagraphFloatFlow, ParagraphFloatPlacement,
 };
 
+/// 이어지는 표 조각 끝에 한/글이 남기는 고정 여유(#2063).
+///
+/// 실측 한계 (1.20, 1.42]pt 의 가운데 값이다. 경계값(0.5mm = 1.417pt)을 그대로 쓰면
+/// 한/글이 남은 1.42pt 로 받은 행을 부동소수 누적 오차로 거절한다.
+const CONTINUATION_FRAGMENT_BOTTOM_RESERVE_HU: i32 = 130;
+
 impl TypesetEngine {
     pub(super) fn prepare_table_fragment_budget(
         &self,
@@ -395,6 +401,24 @@ impl TypesetEngine {
         };
         let fragment_outer_bottom_overhead =
             fragment_outer_bottom_overhead + single_cell_page_fragment_inset_px;
+        // [#2063] 한/글은 이어지는 쪽의 표 조각 끝에 바깥 아래 여백과 별개로
+        // 약 1.3pt 를 더 남긴다. 합성 표 114개(행 높이 15~17.5pt)를 한/글
+        // 2020 으로 인쇄해 잰 한계가 (1.20, 1.42]pt 였고, 바깥 위·아래 여백과
+        // 안 여백을 0~5.66pt 로 바꿔도 같았다. 이 몫이 없으면 남은 높이가
+        // 1.2pt 미만인 행을 한 줄 더 받아 쪽 경계가 한/글과 어긋난다.
+        // 측정은 행 단위로 넘기는 표(CellBreak)만 했다. 셀 안 글줄로 잇는
+        // 표(RowBreak)에 넣으면 교육과정 지도 표 137쪽 행 177 이 글줄에서 갈려
+        // 415→416쪽이 된다(한/글 415쪽). 셀 간격이 있는 표도 측정하지 않았다 — 그런 표는
+        // 행 스캔 높이가 그려진 표보다 셀 간격만큼 커서(편람 151쪽 40×2 표: 행 11개에
+        // 약 29px) 이 몫을 더하면 한/글이 받은 행을 넘긴다(383→384쪽).
+        let continuation_fragment_bottom_reserve = if is_continuation
+            && table.layout_page_break() == crate::model::table::TablePageBreak::CellBreak
+            && table.cell_spacing == 0
+        {
+            hwpunit_to_px(CONTINUATION_FRAGMENT_BOTTOM_RESERVE_HU, self.dpi)
+        } else {
+            0.0
+        };
         // [#6143] 오프셋이 쪽 경계에서 이미 소진된 첫 조각은 예산에서도 빼지
         // 않는다. 앵커 문단이 이 쪽에 아무것도 내지 않았고(항목 0 · host 선방출 0)
         // 표가 쪽 최상단에서 시작하면 오프셋의 기준점(문단 자리)이 이 쪽에 없다 —
@@ -560,6 +584,7 @@ impl TypesetEngine {
                 - st.layout.pagination_tolerance_px
                 - host_before_overhead
                 - fragment_outer_bottom_overhead
+                - continuation_fragment_bottom_reserve
         } else if let Some(footnote_boundary) = first_fragment_actual_footnote_boundary {
             // 일반 RowBreak 표의 safety budget은 첫 fragment에서 보수적으로
             // 40px를 남긴다. 사전에 확인한 저장 표의 전체 수용 또는 빈 첫 물리
@@ -1264,8 +1289,9 @@ impl TypesetEngine {
                     first_fragment_painted_row_footer_guard
                 } else {
                     0.0
-                })
-            .max(0.0)
+                }
+                - continuation_fragment_bottom_reserve)
+                .max(0.0)
         });
 
         // 실제 배치 원점이 위의 기본 예산을 대체한 뒤에도 원본 물리 프레임의
