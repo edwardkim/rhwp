@@ -294,7 +294,7 @@ export class CanvasView {
     this.notifyInitialSelection = null;
 
     const pageCount = this.wasm.pageCount;
-    this.pages = Array.from({ length: pageCount }, (_, i) => this.wasm.getPageInfo(i));
+    this.pages = this.wasm.getAllPageInfo();
 
     if (this.pages.length === 0) {
       throw new Error('로드된 페이지가 없습니다.');
@@ -2128,14 +2128,11 @@ export class CanvasView {
     if (this.pages.length === 0) return;
 
     // 페이지 정보 재수집 (페이지 수/크기가 변경될 수 있음)
-    const pageCount = this.wasm.pageCount;
-    this.pages = [];
-    for (let i = 0; i < pageCount; i++) {
-      try {
-        this.pages.push(this.wasm.getPageInfo(i));
-      } catch (e) {
-        console.error(`[CanvasView] 페이지 ${i} 정보 조회 실패:`, e);
-      }
+    try {
+      this.pages = this.wasm.getAllPageInfo();
+    } catch (e) {
+      console.error('[CanvasView] 페이지 정보 조회 실패:', e);
+      return;
     }
 
     this.recalcLayout();

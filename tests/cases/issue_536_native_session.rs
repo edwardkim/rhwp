@@ -25,6 +25,22 @@ fn issue_536_native_sessions_are_independent_and_reopen_core_bytes() {
 }
 
 #[test]
+fn page_size_matches_screen_geometry_without_building_a_page_tree() {
+    let session = NativeDocumentSession::new_blank().unwrap();
+    let before = rhwp::diagnostics::perf_counters::thread_page_tree_builds();
+    let size = session.page_size(0).unwrap();
+    assert_eq!(
+        rhwp::diagnostics::perf_counters::thread_page_tree_builds(),
+        before
+    );
+    let tree = session.document().build_page_layer_tree(0).unwrap();
+    assert_eq!(
+        (size.width, size.height),
+        (tree.page_width, tree.page_height)
+    );
+}
+
+#[test]
 fn issue_536_native_session_rejects_invalid_inputs_before_render() {
     assert!(NativeDocumentSession::open_bytes(&[], None).is_err());
     assert!(NativeDocumentSession::open_bytes(b"not a document", None).is_err());
