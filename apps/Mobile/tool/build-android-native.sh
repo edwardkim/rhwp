@@ -5,7 +5,11 @@ app_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 repo_dir=$(cd -- "$app_dir/../.." && pwd -P)
 native_dir=${RHWP_ANDROID_JNI_LIBS:-$app_dir/build/android-native/jniLibs}
 expected_core=$(<"$app_dir/tool/android-native-core.rev")
-core_source=${RHWP_ANDROID_CORE_SOURCE:-$repo_dir}
+if [[ -n ${RHWP_ANDROID_CORE_SOURCE:-} ]]; then
+    core_source=$RHWP_ANDROID_CORE_SOURCE
+else
+    core_source=$(python3 "$app_dir/tool/prepare_android_core.py" "$repo_dir" "$expected_core")
+fi
 if ! core_dir=$(git -C "$core_source" rev-parse --show-toplevel 2>/dev/null) ||
    [[ $(git -C "$core_dir" rev-parse HEAD) != "$expected_core" ]]; then
     printf 'This Android app requires Native core %s. From the app repository root, run:\n' "$expected_core" >&2
