@@ -5182,6 +5182,59 @@ mod tests {
                 None,
             );
         }
+        // #10081 한양신명조(HFT) 작은따옴표는 한컴 2024 Print 가 그린 프로그램의
+        // 1,024단위 왼쪽 베어링(여는 108, 닫는 97)을 원본 칸에서 유지한다.
+        // 큰따옴표·굵게·TTF 선언은 독립 기준이 없어 이 맞춤의 대상이 아니다.
+        let sinmyeong = TextStyle {
+            source_font_is_hft: true,
+            metric_font_family: Some("한양신명조 (HFT)".into()),
+            ..Default::default()
+        };
+        for (quote, source_left, substitute_left) in [("‘", 108.0, 811.0), ("’", 97.0, 93.0)] {
+            // 측정이 쓰는 원본 전진(0.23em)이 맞춤의 칸이다.
+            let cell = em
+                * font_metrics_data::declared_original_glyph_advance_em(
+                    "한양신명조",
+                    false,
+                    false,
+                    quote.chars().next().unwrap(),
+                )
+                .expect("한양신명조 작은따옴표의 원본 전진");
+            assert!(cell < em / 2.0, "원본 칸은 반각보다 좁다: {quote} {cell}");
+            let wide_left = em * substitute_left / 1024.0;
+            let (scale, shift) =
+                canvas_cluster_fit(&sinmyeong, quote, cell, em, Some((wide_left, 1.0)), false)
+                    .expect("원 칸보다 넓은 대체 글리프의 잉크 정렬");
+            assert_eq!(scale, 1.0);
+            assert!((wide_left + shift - em * source_left / 1024.0).abs() < 1e-9);
+            // 원본 칸과 같은 전진의 프로그램(굴림 공급 환경)은 옮기지 않는다.
+            assert_eq!(
+                glyph_fit::hft_quote_ink_offset(&sinmyeong, quote, |_| Some((cell, wide_left))),
+                None,
+            );
+        }
+        for (style, quote) in [
+            (sinmyeong.clone(), "“"),
+            (
+                TextStyle {
+                    bold: true,
+                    ..sinmyeong.clone()
+                },
+                "‘",
+            ),
+            (
+                TextStyle {
+                    source_font_is_hft: false,
+                    ..sinmyeong.clone()
+                },
+                "‘",
+            ),
+        ] {
+            assert_eq!(
+                glyph_fit::hft_quote_ink_offset(&style, quote, |em| Some((em, em * 0.8))),
+                None,
+            );
+        }
         let ttf = TextStyle {
             source_font_is_hft: false,
             ..hft
