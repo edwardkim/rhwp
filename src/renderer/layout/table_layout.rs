@@ -8443,10 +8443,10 @@ impl LayoutEngine {
             {
                 para_y = text_y_start + offsets[cp_idx];
             }
-            if let Some(frame) = reflow_picture_frame
-                .as_ref()
-                .filter(|frame| frame.text_paragraph_offsets.is_none() || cp_idx == 0)
-            {
+            if let Some(frame) = reflow_picture_frame.as_ref().filter(|frame| {
+                // 글줄을 가진 호스트는 일반 문단 배치로 글줄을 그리고, 그림 자리만 프레임에서 받는다.
+                !frame.host_text && (frame.text_paragraph_offsets.is_none() || cp_idx == 0)
+            }) {
                 for &(para_idx, ctrl_idx, rect) in &frame.pictures {
                     if para_idx != cp_idx {
                         continue;
@@ -10278,6 +10278,19 @@ impl LayoutEngine {
                             );
                             let pic_x = pic_x + picture_box.map_or(0.0, |frame| frame.margin_left);
                             let pic_y = pic_y + picture_box.map_or(0.0, |frame| frame.margin_top);
+                            // 글줄을 가진 저장 줄 없는 호스트의 그림은 측정·정렬과 같은 칸 프레임의
+                            // 자리(문단 원점 + 세로 오프셋)에 놓는다.
+                            let (pic_x, pic_y) = reflow_picture_frame
+                                .as_ref()
+                                .filter(|frame| frame.host_text)
+                                .and_then(|frame| {
+                                    frame.pictures.iter().find(|(para_idx, control_idx, _)| {
+                                        *para_idx == cp_idx && *control_idx == ctrl_idx
+                                    })
+                                })
+                                .map_or((pic_x, pic_y), |(_, _, rect)| {
+                                    (inner_x + rect.x, text_y_start + rect.y)
+                                });
                             let pic_area = LayoutRect {
                                 x: pic_x,
                                 y: pic_y,
