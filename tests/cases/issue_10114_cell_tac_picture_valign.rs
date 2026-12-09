@@ -10,6 +10,7 @@
 //!   기준 `pdf/issue10114/<같은 이름>-{hwp,hwpx}-2020.pdf`): Native 최저 99.65%(one) ·
 //!   same_line 99.66% · two_lines 99.70%, fresh WASM 최저 99.65% · 99.66% · 99.69%.
 //!   HWP 와 HWPX 가 같은 값이다.
+//!
 //! 정식 증거: `mydocs/pr/assets/issue_10114/{native,wasm,png}/`.
 //!
 //! 재현물 `samples/issue10114/cell_tac_pictures.hwp` 는 공개 조례 서식(구미시 상징물 조례
