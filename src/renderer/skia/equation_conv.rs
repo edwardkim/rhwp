@@ -3,7 +3,9 @@ use skia_safe::{paint, Canvas, Color, FontMgr, Paint, PathBuilder};
 use super::font_catalog::TypefaceCatalog;
 use super::font_lookup::SystemFontFamilies;
 mod glyphs;
-use glyphs::{draw_hancom_glyphs, draw_stretch_bracket, draw_text, draw_text_with_family};
+use glyphs::{
+    draw_hancom_glyphs, draw_stretch_bracket, draw_text, draw_text_with_family, source_face_covers,
+};
 
 use crate::renderer::equation::ast::MatrixStyle;
 use crate::renderer::equation::layout::{
@@ -167,19 +169,38 @@ fn render_box(
             } else {
                 (x, y + lb.baseline)
             };
-            draw_text_with_family(
-                canvas,
-                fonts,
+            // 원 수식 face의 PUA 한 글자인데 그 face에 글리프가 없으면, 같은 글자를 글리프 런으로 그릴
+            // 때와 같은 대체(의미 문자·원점·기준선)로 그린다. 원 face가 글리프를 가지면 아래 경로 그대로다.
+            let fallback = crate::renderer::equation::hancom_glyphs::font_glyph_source_fallback(
+                font_family,
                 text,
-                glyph_x,
-                glyph_baseline,
-                fs,
-                false,
-                false,
-                color,
-                false,
-                Some(font_family),
+                &|family, glyph| source_face_covers(fonts, family, glyph),
             );
+            if let Some(fallback) = fallback {
+                let run = crate::renderer::equation::hancom_glyphs::GlyphRun {
+                    font_family: fallback.family,
+                    glyphs: text.clone(),
+                    positions: vec![0.0],
+                    shears: vec![0.0],
+                    width: lb.width,
+                    baseline_shift: 0.0,
+                };
+                draw_hancom_glyphs(canvas, fonts, &run, glyph_x, glyph_baseline, fs, color);
+            } else {
+                draw_text_with_family(
+                    canvas,
+                    fonts,
+                    text,
+                    glyph_x,
+                    glyph_baseline,
+                    fs,
+                    false,
+                    false,
+                    color,
+                    false,
+                    Some(font_family),
+                );
+            }
             if scale_x != 1.0 {
                 canvas.restore();
             }

@@ -208,6 +208,47 @@ pub(crate) fn source_fallback_glyph(
     semantic_fallback_glyph(family, encoded).filter(|_| !source_covers(family, encoded))
 }
 
+const HANCOM_EQN_FAMILY: &str = "HancomEQN";
+
+/// 낱 글리프 상자(`LayoutKind::FontGlyph`)의 원 face 글자를 대신 그릴 문자.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct SourceGlyphFallback {
+    /// 원 수식 face의 이름. 같은 글자를 글리프 런으로 그릴 때의 `GlyphRun::font_family`와 같다.
+    pub(crate) family: &'static str,
+    pub(crate) semantic: char,
+    /// 소문자 PUA의 내재 기울임. 대체 글꼴은 기울임체로 그린다.
+    pub(crate) intrinsic_italic: bool,
+}
+
+/// 낱 글리프 상자가 원 수식 face의 PUA 한 글자를 그리는데 원 face가 그 글리프를 갖지 않으면,
+/// 글리프 런과 같은 판정(`source_fallback_glyph`)의 의미 문자를 돌려준다.
+/// 글꼴 목록의 첫 family가 원 수식 face가 아니거나, 글자가 하나가 아니거나, 의미 대응이 없으면
+/// (관계 화살표 조각 등) `None`이고 상자를 원래대로 그린다. SVG·Canvas·Native가 같은 판정을 쓴다.
+pub(crate) fn font_glyph_source_fallback(
+    font_family: &str,
+    text: &str,
+    source_covers: &dyn Fn(&str, char) -> bool,
+) -> Option<SourceGlyphFallback> {
+    let first = font_family
+        .split(',')
+        .next()?
+        .trim()
+        .trim_matches(['\'', '"']);
+    let family = [FONT_FAMILY, HANCOM_EQN_FAMILY]
+        .into_iter()
+        .find(|family| family.eq_ignore_ascii_case(first))?;
+    let mut glyphs = text.chars();
+    let (Some(glyph), None) = (glyphs.next(), glyphs.next()) else {
+        return None;
+    };
+    let (semantic, intrinsic_italic) = source_fallback_glyph(family, glyph, source_covers)?;
+    Some(SourceGlyphFallback {
+        family,
+        semantic,
+        intrinsic_italic,
+    })
+}
+
 /// 원본 수식 face 큰 연산자 PUA의 전진(px). 본문의 1.8배를 논리 크기(2px 짝수 격자)로
 /// 맞춘 뒤 hmtx 전진을 반올림한다. 한글 2020 HancomEQN `{sum}` 32개 크기 실측과 모두 같고,
 /// 곱(10pt HYhwpEQ 18px)도 재조판본 폭과 같다.
@@ -388,4 +429,85 @@ pub(crate) fn used_font_families(
         }
     }
     families
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PRODUCER_FAMILY: &str = "HYhwpEQ, Latin Modern Math, STIX Two Math, serif";
+
+    fn missing(_: &str, _: char) -> bool {
+        false
+    }
+
+    #[test]
+    fn font_glyph_fallback_maps_an_uncovered_source_character() {
+        // 한컴 Print는 현대 수식 %(U+E042)를 %로 그린다.
+        assert_eq!(
+            font_glyph_source_fallback(PRODUCER_FAMILY, "\u{e042}", &missing),
+            Some(SourceGlyphFallback {
+                family: FONT_FAMILY,
+                semantic: '%',
+                intrinsic_italic: false,
+            })
+        );
+        // 따옴표로 감싼 첫 family도 같은 원 face다.
+        assert!(font_glyph_source_fallback("'HYhwpEQ', serif", "\u{e042}", &missing).is_some());
+        // 소문자 변수의 내재 기울임은 글리프 런과 같이 옮긴다.
+        let x = glyph('x', Role::Variable { italic: true }).unwrap().0;
+        assert_eq!(
+            font_glyph_source_fallback(PRODUCER_FAMILY, &x.to_string(), &missing),
+            Some(SourceGlyphFallback {
+                family: FONT_FAMILY,
+                semantic: 'x',
+                intrinsic_italic: true,
+            })
+        );
+        // HancomEQN은 그리스 문자까지 원 face 코드다.
+        let alpha = glyph('α', Role::Greek).unwrap().0;
+        assert_eq!(
+            font_glyph_source_fallback("HancomEQN", &alpha.to_string(), &missing),
+            Some(SourceGlyphFallback {
+                family: HANCOM_EQN_FAMILY,
+                semantic: 'α',
+                intrinsic_italic: false,
+            })
+        );
+    }
+
+    #[test]
+    fn font_glyph_fallback_leaves_boxes_it_does_not_own() {
+        // 원 face가 그 글리프를 가진다. 판정은 원 face 이름과 원 코드로 묻는다.
+        let covers_percent =
+            |family: &str, glyph: char| family == FONT_FAMILY && glyph == '\u{e042}';
+        assert_eq!(
+            font_glyph_source_fallback(PRODUCER_FAMILY, "\u{e042}", &covers_percent),
+            None
+        );
+        // 관계 화살표의 몸통 조각은 의미 대응이 없다.
+        assert_eq!(
+            font_glyph_source_fallback(FONT_FAMILY, "\u{e059}", &missing),
+            None
+        );
+        // 첫 family가 원 face가 아니면 그 상자의 글꼴 선택을 따른다.
+        assert_eq!(
+            font_glyph_source_fallback("Latin Modern Math, HYhwpEQ", "\u{e042}", &missing),
+            None
+        );
+        // 원 face를 쓰는 상자라도 사설 영역 글자가 아니면 그대로 그린다.
+        assert_eq!(
+            font_glyph_source_fallback(PRODUCER_FAMILY, "⋯", &missing),
+            None
+        );
+        // 한 상자에 글자 하나일 때만 다룬다.
+        assert_eq!(
+            font_glyph_source_fallback(PRODUCER_FAMILY, "\u{e042}\u{e042}", &missing),
+            None
+        );
+        assert_eq!(
+            font_glyph_source_fallback(PRODUCER_FAMILY, "", &missing),
+            None
+        );
+    }
 }
