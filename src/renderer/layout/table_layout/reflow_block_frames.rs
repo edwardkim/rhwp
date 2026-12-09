@@ -177,6 +177,12 @@ impl LayoutEngine {
         }) {
             return self.reflow_block_cell_flow(&cell.paragraphs, styles);
         }
+        // [#10092] 아래 실제 폭 경로는 이 셀이 재조판 호스트가 아니면 None 을 돌려준다
+        // (`reflow_block_cell_flow_in_width` 의 첫 검사). 셀 판정을 표 전체 측정보다 먼저 해,
+        // 호스트가 아닌 셀마다 표의 모든 셀을 다시 훑던 O(셀²) 비용을 없앤다. 결과는 같다.
+        if !crate::renderer::float_placement::has_reflow_block_cell_host(&cell.paragraphs) {
+            return None;
+        }
         let measured = self.measured_reflow_block_table(table, styles)?;
         let width = measured
             .cells
