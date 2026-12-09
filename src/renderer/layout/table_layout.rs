@@ -7058,12 +7058,29 @@ impl LayoutEngine {
             0.0
         };
         if lines.is_empty() {
+            // 줄이 없는 문단의 글자처럼 취급 그림은 칸 유닛 장부(#6776)와 같이
+            // 그림 높이와 위·아래 바깥 여백을 점유한다. 400HU 자리 줄로 세면
+            // 가운데 정렬이 그림 높이와의 차이만큼 내용을 내린다.
+            let tac_picture_h: f64 = para
+                .controls
+                .iter()
+                .filter_map(|control| match control {
+                    Control::Picture(pic) if pic.common.treat_as_char => Some(
+                        hwpunit_to_px(pic.common.height.min(i32::MAX as u32) as i32, self.dpi)
+                            + hwpunit_to_px(pic.common.margin.top as i32, self.dpi)
+                            + hwpunit_to_px(pic.common.margin.bottom as i32, self.dpi),
+                    ),
+                    _ => None,
+                })
+                .sum();
             // [#2169] NO_LS 순수 빈 문단 = em 줄박스 (한글 공식).
             let h = if crate::renderer::para_has_no_stored_line_segs(para)
                 && para.controls.is_empty()
             {
                 self.reflow_empty_cell_line_metrics(para, styles, para_style, is_last_para)
                     .0
+            } else if tac_picture_h > 0.0 {
+                tac_picture_h
             } else {
                 hwpunit_to_px(400, self.dpi)
             };
