@@ -571,3 +571,11 @@ hwpx	tb-org-02.hwpx	sections[].paragraphs[].raw_header_extra[]	4
 hwpx	tbox-v-flow-01.hwpx	sections[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	18
 hwpx	tbox-v-flow-01.hwpx	sections[].paragraphs[].raw_header_extra[]	4
 hwpx	water-mark.hwpx	sections[].paragraphs[].raw_header_extra[]	1
+hwpx	yongin-city/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].char_count	1
+hwpx	yongin-city/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].char_offsets.n	16
+hwpx	yongin-city/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].char_shapes[].start_pos	3
+hwpx	yongin-city/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls.len	1
+hwpx	yongin-city/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	48
+hwpx	yongin-city/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].paragraphs[].raw_header_extra[]	4
+hwpx	yongin-city/yongin-local-service-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	1598
+hwpx	yongin-city/yongin-local-service-2026.hwpx	sections[].paragraphs[].raw_header_extra[]	32
