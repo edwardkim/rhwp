@@ -4521,7 +4521,15 @@ let body_height=match nested_body_heights
                             {
                                 return Ok(spacing_before + extent + spacing_after);
                             }
-    Ok(if comp.lines.is_empty() {
+                            // [#10142] 합성 줄조차 없는 TAC 표만 담은 앵커 문단은 composer 가 개체 문자로
+                            // 줄 하나를 발행해도 그 줄은 표 자체다. 이런 문단의 표는 중첩 표 가산
+                            // (`unabsorbed_nested_tables_height`)이 줄 높이 0 기준으로 전량 더하므로
+                            // 글꼴 줄을 따로 세면 표마다 줄 하나가 두 번 쌓인다. 줄이 없는 앵커
+                            // 문단(#2169)과 같이 다룬다. 재조판 프레임이 합성 줄을 발행한 문단은
+                            // 그 줄이 표를 담고 가산은 성장분만 더하므로(#7419) 이 규칙 밖이다.
+                            let tac_table_anchor_line = p.line_segs.is_empty()
+                                && reflowed_tac_table_host_trailing_spacing_px(p, styles, self.dpi).is_some();
+    Ok(if comp.lines.is_empty() || tac_table_anchor_line {
                                 // [#2169] NO_LS 순수 빈 문단 = em 줄박스 (한글 공식).
                                 let h = if crate::renderer::para_has_no_stored_line_segs(p)
                                     && p.controls.is_empty()
