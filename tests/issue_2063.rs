@@ -16,8 +16,9 @@
 //! [#10092] 이후 `reflow_block_cell_flow_in_cell` 이 셀마다 표 전체(52,694셀)의 재조판 호스트
 //! 여부를 다시 훑어 O(셀²) 가 재발했다(`devel` `f6054aea67` release dump-pages 138.4s,
 //! 부하 평균 약 9). 셀 자신의 호스트 판정을 먼저 해 14.6s 로 되돌렸다(같은 장비, 출력 바이트
-//! 동일). 완주만으로는 이 재발을 잡지 못했으므로 `load_page_count` 에 조판 시간 상한 30s 를 둔다.
-//! release-test 의 이 테스트 실측은 수정 4.2s·재발 48.8s(부하 없을 때), 재발 135.8s(부하 약 9)다.
+//! 동일). 완주만으로는 이 재발을 잡지 못했으므로 `load_page_count` 에 조판 시간 상한 60s 를 둔다.
+//! 이 테스트 실측: 로컬 release-test 수정 4.2~7.2s·재발 48.8~164.6s, GitHub CI nextest 수정 16.6s·
+//! 재발 188.0s. 상한은 CI 기준으로 수정과 재발 양쪽에 약 3배 여유를 둔 값이다.
 //! 주석 갱신: 2026-12-09 +09:00, 직전 파일 변경 d959ac7329(2026-08-29).
 //!
 //! 본 테스트는 (1) 페이지네이션이 **완주**함(= O(n²) 재발 시 CI 타임아웃으로 검출)과
@@ -37,7 +38,7 @@ fn load_page_count(rel: &str) -> u32 {
     let elapsed = started.elapsed();
     // [#10092] 셀마다 표 전체를 다시 훑는 O(셀²) 는 완주하되 수 분이 걸린다.
     assert!(
-        elapsed < std::time::Duration::from_secs(30),
+        elapsed < std::time::Duration::from_secs(60),
         "issue10092: {rel} 조판이 {:.1}s 걸렸다 — 셀 단위 판정이 표 전체를 다시 훑는 \
          O(셀²) 재발을 의심한다",
         elapsed.as_secs_f64()
