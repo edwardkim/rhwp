@@ -1,8 +1,8 @@
 //! 고정형: 행 단위로 넘기는 표(CellBreak)의 이어지는 조각이 한/글 2020 Print 와 같은 행에서 끊긴다.
 //! 주석 갱신: 2026-12-09 +09:00 (신규 파일).
 //!
-//! 한/글은 이어지는 쪽의 표 조각 끝에 바깥 아래 여백과 별개로 약 1.2~1.42pt 를 더 남긴다.
-//! rhwp 는 그 몫 없이 남은 높이가 1.2pt 미만인 행까지 받아 쪽마다 한 행씩 더 담았고,
+//! 한/글은 이어지는 쪽의 표 조각 끝에 바깥 아래 여백과 별개로 약 1pt(99~102 HU)를 더 남긴다.
+//! rhwp 는 그 몫 없이 남은 높이가 1pt 미만인 행까지 받아 쪽마다 한 행씩 더 담았고,
 //! `samples/issue2063_huge_cellbreak_table.hwp` 가 40쪽에서 한 행을 더 받아 161쪽(한/글 162쪽)이 됐다.
 //!
 //! 재현 문서 `samples/issue2063_continuation_bottom_reserve.hwpx` 는 위 공개 샘플의 머리행 3개와
@@ -40,12 +40,14 @@ fn collect_rows(node: &Value, out: &mut BTreeSet<u64>) {
     }
 }
 
-#[test]
-fn continuation_fragments_break_at_hancom_rows() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("samples/issue2063_continuation_bottom_reserve.hwpx");
+fn continuation_data_rows(sample: &str, pages: u32, tables: usize) -> (Vec<usize>, Vec<usize>) {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(sample);
     let core = DocumentCore::from_bytes(&fs::read(&path).unwrap()).unwrap();
-    assert_eq!(core.page_count(), 12, "한/글 2020 Print 는 12쪽이다");
+    assert_eq!(
+        core.page_count(),
+        pages,
+        "{sample}: 한/글 2020 Print 는 {pages}쪽이다"
+    );
 
     let data_rows: Vec<usize> = (0..core.page_count())
         .map(|page| {
@@ -57,14 +59,35 @@ fn continuation_fragments_break_at_hancom_rows() {
             rows.len()
         })
         .collect();
-
     // 각 표의 2·3쪽(이어지는 조각)만 고정한다.
-    let hancom = [28, 17, 26, 18, 29, 12, 28, 14];
-    let continuation: Vec<usize> = (0..4)
+    let continuation = (0..tables)
         .flat_map(|table| [data_rows[table * 3 + 1], data_rows[table * 3 + 2]])
         .collect();
+    (continuation, data_rows)
+}
+
+#[test]
+fn continuation_fragments_break_at_hancom_rows() {
+    let (continuation, data_rows) =
+        continuation_data_rows("samples/issue2063_continuation_bottom_reserve.hwpx", 12, 4);
     assert_eq!(
-        continuation, hancom,
+        continuation,
+        [28, 17, 26, 18, 29, 12, 28, 14],
         "이어지는 조각의 데이터 행 수가 한/글 2020 Print 와 다르다 (쪽별 전체: {data_rows:?})"
+    );
+}
+
+/// 여유 몫의 경계. 같은 공개 샘플에서 만든 표 2개(셀 간격 0, 바깥 아래 여백 0, 행 높이 1696 HU)의
+/// 머리행 높이만 175·185 HU 늘려, 이어지는 첫 쪽에서 마지막 행을 받은 뒤 남는 높이를 103·93 HU 로 맞췄다.
+/// 한/글 2020 Print 는 103 HU 에서 그 행을 받고(27행) 93 HU 에서 넘긴다(26행).
+/// 여유 몫이 130 HU 면 앞 표에서 한 행을 덜 받고, 없으면 뒤 표에서 한 행을 더 받는다.
+#[test]
+fn continuation_reserve_boundary_matches_hancom() {
+    let (continuation, data_rows) =
+        continuation_data_rows("samples/issue2063_continuation_reserve_boundary.hwpx", 6, 2);
+    assert_eq!(
+        continuation,
+        [27, 10, 26, 8],
+        "남은 높이 103·93 HU 경계가 한/글 2020 Print 와 다르다 (쪽별 전체: {data_rows:?})"
     );
 }
