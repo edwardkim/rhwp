@@ -1,12 +1,14 @@
 import { runReportedExport } from './export-content-loss';
 import init, { HwpDocument } from '@wasm/rhwp.js';
+import { ViewportFontPreparation } from './viewport-font-preparation';
+import { ViewportDocumentImages, type ViewportImagePlacement } from './viewport-document-images';
 import { ViewportDocumentFonts } from './viewport-document-fonts';
 import { ViewportDocumentOwner, type ViewportWasmDocument } from './viewport-document-owner';
-import type { ViewportCommand, ViewportRequest, ViewportResponse, ViewportResult, ViewportFont, ViewportFontReply, ViewportPaintAck } from './viewport-document-protocol';
+import type { ViewportCommand, ViewportRequest, ViewportResponse, ViewportResult, ViewportFont, ViewportFontReply, ViewportImageReply, ViewportPaintAck } from './viewport-document-protocol';
 
 const scope = self as unknown as {
   fonts: FontFaceSet;
-  onmessage: ((event: MessageEvent<ViewportRequest | ViewportFontReply>) => void) | null;
+  onmessage: ((event: MessageEvent<ViewportRequest | ViewportFontReply | ViewportImageReply>) => void) | null;
   postMessage(message: ViewportResponse, transfer?: Transferable[]): void;
 };
 let owner: ViewportDocumentOwner | undefined;
@@ -16,6 +18,19 @@ let serial: Promise<void> = Promise.resolve();
 let foreground = 0;
 let viewGeneration = 0;
 let fonts: ViewportDocumentFonts | undefined;
+let images: ViewportDocumentImages | undefined;
+let nextImageRequest = 0;
+let waitingImage: { id: number; resolve: (bitmap: ImageBitmap) => void; reject: (error: Error) => void } | undefined;
+
+function requestVector(mime: string, bytes: Uint8Array, placement: ViewportImagePlacement): Promise<ImageBitmap> {
+  return new Promise((resolve, reject) => {
+    const id = ++nextImageRequest;
+    waitingImage = { id, resolve, reject };
+    const owned = bytes as Uint8Array<ArrayBuffer>; // wasm-bindgen supplied a new Uint8Array.
+    scope.postMessage({ imageRequest: id, mime, bytes: owned, placement }, [owned.buffer]);
+  });
+}
+
 let nextFontRequest = 0;
 let waitingFonts: { id: number; resolve: (fonts: ViewportFont[]) => void; reject: (error: Error) => void } | undefined;
 
@@ -67,7 +82,11 @@ async function publish(pageIndex: number, includeNext: boolean, view?: number, r
     await fonts?.prepare(doc.doc, pageIndex, doc.pageEnd(pageIndex, includeNext));
   }
   if (view !== undefined && view !== viewGeneration) throw new Error('다른 쪽 요청으로 대체되었습니다.');
-  return doc.frame(pageIndex, includeNext, retained);
+  const paint = () => {
+    if (view !== undefined && view !== viewGeneration) throw new Error('다른 쪽 요청으로 대체되었습니다.');
+    return doc.frame(pageIndex, includeNext, retained);
+  };
+  return images ? images.paint(paint) : paint();
 }
 
 async function dispatch(command: ViewportCommand, view: number): Promise<ViewportResult> {
@@ -78,13 +97,17 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
       openForViewport(bytes: Uint8Array): ViewportWasmDocument;
     };
     const doc = factory.openForViewport(command.bytes);
+    const preparation = new ViewportFontPreparation(command.helperCount ?? 0);
     try {
       doc.setFileName(command.fileName);
       if (command.supplyFonts) {
-        fonts = new ViewportDocumentFonts(requestFonts, async ({ family, bytes }) => {
+        fonts = new ViewportDocumentFonts(async names => preparation.prepare(await requestFonts(names)), async ({ family, bytes }) => {
           const face = await new FontFace(family, bytes).load();
           scope.fonts.add(face);
         });
+      }
+      if (command.rendering !== 'svg') {
+        images = new ViewportDocumentImages((key, canvas) => doc.supplyViewportImage(key, canvas), requestVector);
       }
       let canvas: OffscreenCanvas | undefined;
       owner = new ViewportDocumentOwner(doc, pageIndex => {
@@ -93,10 +116,15 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
         doc.renderViewportPageToCanvas(pageIndex, canvas, command.scale);
         return { bitmap: canvas.transferToImageBitmap() };
       });
-      return await publish(0, false);
+      const frame = await publish(0, false);
+      frame.sourceFormat = doc.getSourceFormat() === 'hwpx' ? 'hwpx' : 'hwp';
+      return frame;
     } catch (error) {
       owner = undefined;
       fonts = undefined;
+      images?.close();
+      images = undefined;
+      preparation.close();
       doc.free();
       throw error;
     }
@@ -116,7 +144,7 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
     case 'edit':
       doc.doc.setViewportEditingPage(command.pageIndex);
       doc.edit(command.edit);
-      return publish(command.pageIndex, true, undefined, command.retained);
+      return publish(command.pageIndex, command.includeNext !== false, undefined, command.retained);
     case 'save': return runReportedExport(() => command.format === 'hwpx'
       ? doc.doc.exportHwpxWithReport() : doc.doc.exportHwpWithReport());
     case 'finish': return doc.finish();
@@ -126,6 +154,17 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
 scope.onmessage = ({ data }) => {
   // The active command can be awaiting the host's font permissions and bytes.
   // Process that reply outside the ordered document-command queue.
+  if ('imageRequest' in data) {
+    const pending = waitingImage;
+    if (!pending || pending.id !== data.imageRequest) {
+      if ('bitmap' in data) data.bitmap.close();
+      return;
+    }
+    waitingImage = undefined;
+    if ('bitmap' in data) pending.resolve(data.bitmap);
+    else pending.reject(new Error(data.error));
+    return;
+  }
   if ('fontRequest' in data) {
     const pending = waitingFonts;
     if (!pending || pending.id !== data.fontRequest) return;

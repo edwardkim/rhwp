@@ -394,6 +394,35 @@ fn viewport_layout_total_field_resolves_when_a_99_page_document_grows() {
         })
         .unwrap();
     field.number_type = AutoNumberType::TotalPage;
+    // A total in an earlier section must stop showing the old number when
+    // only the later section changes and background pagination is paused.
+    let mut separate = DocumentCore::from_bytes(&author.export_hwpx_native().unwrap()).unwrap();
+    let mut later = separate.document().sections[0].clone();
+    let mut page = Paragraph::default();
+    page.insert_text_at(0, "본문");
+    page.column_type = ColumnBreakType::Page;
+    later.paragraphs = vec![page; 12];
+    separate.document_mut().sections.push(later);
+    let separate_bytes = separate.export_hwpx_native().unwrap();
+    let mut sync_sections = DocumentCore::from_bytes(&separate_bytes).unwrap();
+    let mut lazy_sections = DocumentCore::from_bytes_for_viewport(&separate_bytes, None).unwrap();
+    lazy_sections.finish_viewport_layout();
+    let before_count = lazy_sections.page_count();
+    lazy_sections.set_viewport_editing_page(0);
+    for doc in [&mut sync_sections, &mut lazy_sections] {
+        doc.insert_page_break_native(1, 0, 1).unwrap();
+    }
+    assert!(!lazy_sections.viewport_progress().complete);
+    assert!(lazy_sections
+        .render_page_svg_native(0)
+        .unwrap()
+        .contains('…'));
+    lazy_sections.finish_viewport_layout();
+    assert_eq!(lazy_sections.page_count(), before_count + 1);
+    assert_eq!(
+        lazy_sections.render_page_svg_native(0).unwrap(),
+        sync_sections.render_page_svg_native(0).unwrap()
+    );
     let initial_count = DocumentCore::from_bytes(&author.export_hwpx_native().unwrap())
         .unwrap()
         .page_count();

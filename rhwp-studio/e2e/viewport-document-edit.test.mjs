@@ -1,0 +1,137 @@
+// Exercise the Studio open, click, IME, undo and download paths while tail pagination is paused.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { measureTyping } from './viewport-document-paint-timing.mjs';
+import { loadApp, runTest } from './helpers.mjs';
+
+const text = '가나다라마바사';
+const documents = [
+  { name: '2025 행정업무운영 편람(최종).hwpx', page: 1, section: 0, paragraph: 2, offset: 0 },
+  { name: 'hwp3-sample14-hwp5.hwpx', page: 0, section: 0, paragraph: 0, offset: 6 },
+];
+
+async function checkDocument(page, client, fixture) {
+  const { name, section, paragraph, offset } = fixture;
+  const source = await readFile(new URL('../../samples/' + name, import.meta.url));
+  await loadApp(page, '?layout=viewport&renderBackend=canvas2d&background=paused');
+  const original = await page.evaluate(({ file, base64 }) => {
+    const { section, paragraph, offset } = file;
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const doc = window.__wasm;
+    doc.loadDocument(bytes, file.name);
+    const caret = doc.getCursorRect(section, paragraph, offset);
+    return {
+      caret, pages: doc.pageCount, paragraph: doc.getTextRange(section, paragraph, 0, doc.getParagraphLength(section, paragraph)),
+      last: doc.renderPageSvg(doc.pageCount - 1),
+    };
+  }, { file: fixture, base64: source.toString('base64') });
+  assert.equal(original.caret.pageIndex, fixture.page);
+  // Use the same file-open event as the local viewer. Save both actual downloadable blobs
+  // in the test page so this can run against a remote CDP browser as well as headless.
+  await page.evaluate(async ({ name, base64 }) => {
+    const trigger = HTMLAnchorElement.prototype.click;
+    window.viewportDownloads = new Map();
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download && this.href.startsWith('blob:')) {
+        window.viewportDownloads.set(this.download, fetch(this.href).then(r => r.arrayBuffer()));
+      } else {
+        trigger.call(this);
+      }
+    };
+    const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    const requestId = crypto.randomUUID();
+    await new Promise((resolve, reject) => {
+      const off = window.__eventBus.on('open-document-bytes:done', result => {
+        if (result.requestId !== requestId) return;
+        off();
+        if (result.ok) resolve();
+        else reject(new Error(result.error));
+      });
+      window.__eventBus.emit('open-document-bytes', { bytes, fileName: name, requestId, skipUnsavedGuard: true });
+    });
+  }, { name, base64: source.toString('base64') });
+
+  const surface = '.viewport-document-page[data-page-index="' + fixture.page + '"]';
+  await page.$eval(surface, el => el.scrollIntoView({block: 'start'}));
+  await page.waitForSelector(surface + ' canvas');
+  const anchor = await page.$eval(surface, (el, caret) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + caret.x + 0.2, y: r.top + caret.y + caret.height / 2 };
+  }, original.caret);
+  await page.mouse.click(anchor.x, anchor.y);
+  await page.waitForSelector(surface + ' .viewport-document-caret:not([hidden])');
+  if (process.argv.includes('--measure')) {
+    const mode = process.argv.includes('--plain') ? 'plain' : 'ime';
+    const samples = await measureTyping(page, client, surface, anchor, mode);
+    console.log(JSON.stringify({ file: name, browser: await page.browser().version(), samples }));
+    return;
+  }
+  for (const syllable of text) {
+    await client.send('Input.imeSetComposition', { text: syllable, selectionStart: 1, selectionEnd: 1 });
+    await page.waitForSelector(surface + ' .viewport-document-preedit:not([hidden])');
+    await client.send('Input.insertText', { text: syllable });
+    await page.waitForSelector(surface + ' .viewport-document-preedit:not([hidden])', {hidden:true});
+  }
+  await page.mouse.click(anchor.x, anchor.y);
+  const deleteAt = await page.evaluate(() => Date.now());
+  const previousRevision = await page.$eval(surface, el => el.dataset.revision);
+  await page.keyboard.press('Delete');
+  await page.waitForFunction((selector, previous) => document.querySelector(selector)?.dataset.revision !== previous,
+    {}, surface, previousRevision);
+  const expected = Array.from(original.paragraph);
+  expected.splice(offset, 0, text);
+  // Recover the actual idle snapshot without completing the worker's tail. Reopening a copy
+  // in the regular editor also proves which character Delete removed before undo restores it.
+  await page.waitForFunction(async (fileName, since) => {
+    const { listAutosaveDrafts } = await import('/src/recovery/autosave-store.ts');
+    const drafts = await listAutosaveDrafts();
+    return drafts.some(draft => draft.fileName === fileName && draft.savedAt >= since && draft.dirtyReason === 'viewport-edit');
+  }, { polling: 500, timeout: 60000 }, name, deleteAt);
+  const recovered = await page.evaluate(async ({ name, section, paragraph }) => {
+    const { listAutosaveDrafts } = await import('/src/recovery/autosave-store.ts');
+    const draft = (await listAutosaveDrafts()).find(item => item.fileName === name && item.dirtyReason === 'viewport-edit');
+    const doc = window.__wasm;
+    doc.loadDocument(draft.data, name);
+    return { text: doc.getTextRange(section, paragraph, 0, doc.getParagraphLength(section, paragraph)),
+      pages: doc.pageCount, last: doc.renderPageSvg(doc.pageCount - 1) };
+  }, { name, section, paragraph });
+  const deleted = Array.from(original.paragraph);
+  deleted.splice(offset, 0, Array.from(text).slice(1).join(''));
+  assert.equal(recovered.text, deleted.join(''));
+  assert.equal(recovered.pages, original.pages);
+  assert.ok(recovered.last === original.last);
+  console.log('  ' + name + ' · Delete 후 자동 저장 복구본 확인');
+  await page.keyboard.down('Control');
+  try { await page.keyboard.press('z'); }
+  finally { await page.keyboard.up('Control'); }
+
+  for (const format of ['hwp', 'hwpx']) {
+    const fileName = name.replace(/\.hwpx?$/i, '.' + format);
+    await page.evaluate(format => {
+      const button = Array.from(document.querySelectorAll('.viewport-document-dialog button'))
+        .find(b => b.textContent === format.toUpperCase() + ' 내려받기');
+      button.click();
+    }, format);
+    await page.waitForFunction(n => window.viewportDownloads.has(n), {}, fileName);
+    const saved = await page.evaluate(async ({ fileName, section, paragraph }) => {
+      const data = await window.viewportDownloads.get(fileName);
+      const doc = window.__wasm;
+      doc.loadDocument(new Uint8Array(data), fileName);
+      return {
+        pages: doc.pageCount, paragraph: doc.getTextRange(section, paragraph, 0, doc.getParagraphLength(section, paragraph)),
+        last: doc.renderPageSvg(doc.pageCount - 1),
+        progress: document.querySelector('.viewport-document-dialog output').textContent,
+      };
+    }, { fileName, section, paragraph });
+    assert.equal(saved.paragraph, expected.join(''));
+    assert.equal(saved.pages, original.pages);
+    assert.ok(saved.last === original.last, 'the final page and its objects survive partial-layout saving');
+    assert.match(saved.progress, /^[123]쪽까지 조판$/);
+    console.log('  ' + fileName + ' · ' + saved.progress + ' 상태에서 저장 · 재열기 ' + saved.pages + '쪽');
+  }
+}
+
+await runTest('#10041 — 뒤쪽 조판을 멈춘 상태의 실제 한글 편집과 저장', async ({ page }) => {
+  const cdp = await page.createCDPSession();
+  for (const fixture of documents) await checkDocument(page, cdp, fixture);
+}, { skipLoadApp: true });

@@ -2,19 +2,23 @@ import { AutosaveManager, type AutosaveScheduleSettings } from '../recovery/auto
 import { fileNameForFormat } from '../command/save-target';
 import { loadedPageFontBytes, loadWebFonts, type WebFontLoadOptions } from '../core/font-loader';
 import { localFontFaceKey, loadLocalFontBytesFor, loadStoredLocalFonts, resolveLocalFont } from '../core/local-fonts';
+import { t } from '../i18n/index';
 import { showUnsavedChangesDialog } from '../ui/unsaved-changes-dialog';
+import type { ViewportPosition } from '../core/viewport-document-protocol';
 import { ViewportDocumentView } from './viewport-document-view';
 
 interface SessionOptions {
   signal: AbortSignal;
   background: boolean;
   rendering: 'canvas2d' | 'svg';
+  helperCount: 0 | 1 | 2;
   schedule: AutosaveScheduleSettings;
   webFonts: WebFontLoadOptions;
-  openFull: (bytes: Uint8Array, edited: boolean, command?: 'file:print-to-pdf') => Promise<void>;
+  openFull: (bytes: Uint8Array, edited: boolean, position?: ViewportPosition, command?: 'file:print-to-pdf') => Promise<void>;
 }
 
 export interface ViewportDocumentSession {
+  sourceFormat: 'hwp' | 'hwpx';
   confirmReplace(): Promise<boolean>;
   close(): void;
 }
@@ -26,10 +30,29 @@ export async function openViewportDocument(
   dialog.className = 'viewport-document-dialog';
   dialog.setAttribute('aria-label', fileName);
   const controls = document.createElement('header');
+  const title = document.createElement('strong');
+  title.textContent = fileName;
+  const navigation = document.createElement('form');
+  const pageNumber = document.createElement('input');
+  pageNumber.type = 'number';
+  pageNumber.min = '1';
+  pageNumber.required = true;
+  pageNumber.value = '1';
+  pageNumber.setAttribute('aria-label', t('viewport.page'));
+  const go = document.createElement('button');
+  go.type = 'submit';
+  go.textContent = t('viewport.go');
+  navigation.append(pageNumber, go);
+  navigation.onsubmit = event => {
+    event.preventDefault();
+    if (!navigation.reportValidity()) return;
+    view.goTo(pageNumber.valueAsNumber - 1, true);
+  };
+  controls.append(title, navigation);
   const status = document.createElement('output');
   const error = document.createElement('output');
   error.setAttribute('role', 'alert');
-  const sourceFormat = /\.hwpx$/i.test(fileName) ? 'hwpx' : 'hwp';
+  let sourceFormat: 'hwp' | 'hwpx';
   let change = 0;
   let saved = 0;
   let busy = false;
@@ -37,7 +60,7 @@ export async function openViewportDocument(
   const reportError = (reason: unknown) => { error.textContent = reason instanceof Error ? reason.message : String(reason); };
   let storedFonts: ReturnType<typeof loadStoredLocalFonts> | undefined;
   const view = new ViewportDocumentView({
-    rendering: options.rendering,
+    rendering: options.rendering, helperCount: options.helperCount,
     fonts: async (names, signal) => {
       if (!names.length) return [];
       storedFonts ??= loadStoredLocalFonts();
@@ -47,15 +70,19 @@ export async function openViewportDocument(
         loadLocalFontBytesFor(names), loadWebFonts(names, undefined, options.webFonts),
       ]);
       signal.throwIfAborted();
-      const faces = loadedPageFontBytes(names);
+      const faces: { family: string; bytes: ArrayBuffer; postscriptName?: string }[] = loadedPageFontBytes(names);
       for (const family of names) {
         const record = resolveLocalFont(family);
         const bytes = record && localFonts.get(localFontFaceKey(record));
-        if (bytes) faces.push({ family, bytes });
+        if (record && bytes) faces.push({ family, bytes, postscriptName: record.postscriptName });
       }
       return faces;
     },
-    progress: p => { status.textContent = p.complete ? p.readyPages + '쪽' : p.readyPages + '쪽까지 조판'; },
+    progress: p => {
+      status.textContent = t(p.complete ? 'viewport.pages' : 'viewport.ready', { p1: p.readyPages });
+      if (p.complete) pageNumber.max = String(p.readyPages);
+      else pageNumber.removeAttribute('max');
+    },
     changed: () => { change++; recovery.schedule('viewport-edit'); },
     error: reportError,
   });
@@ -77,7 +104,7 @@ export async function openViewportDocument(
     dialog.remove();
   }
   function abort(): void { if (!dialog.open) close(); }
-  function addButton(label: string, action: () => Promise<void>): void {
+  function addButton(label: string, action: () => Promise<void>): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
@@ -91,6 +118,7 @@ export async function openViewportDocument(
       finally { busy = false; controls.inert = false; view.element.inert = false; }
     };
     controls.append(button);
+    return button;
   }
   async function download(format: 'hwp' | 'hwpx'): Promise<void> {
     const exported = await view.session.save(format);
@@ -101,6 +129,7 @@ export async function openViewportDocument(
     try { link.click(); }
     finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
     saved = change;
+    await recovery.discardCurrentDraft('document-saved');
   }
   async function confirmReplace(): Promise<boolean> {
     if (busy) return false;
@@ -125,27 +154,36 @@ export async function openViewportDocument(
     const data = edited ? await view.session.save(sourceFormat) : bytes;
     dialog.close();
     try {
-      await options.openFull(data, edited, command);
+      await options.openFull(data, edited, view.cursorPosition, command);
       await recovery.discardCurrentDraft('editor-handoff');
       close();
     } finally {
       if (active) dialog.showModal();
     }
   }
-  for (const format of ['hwp', 'hwpx'] as const) {
-    addButton(format.toUpperCase() + ' 내려받기', () => download(format));
-  }
-  addButton('인쇄·PDF', () => handoff('file:print-to-pdf'));
-  addButton('전체 편집기에서 계속', () => handoff());
+  const saveButtons = {
+    hwp: addButton(t('viewport.download', { p1: 'HWP' }), () => download('hwp')),
+    hwpx: addButton(t('viewport.download', { p1: 'HWPX' }), () => download('hwpx')),
+  };
+  const print = addButton(t('viewport.print'), () => handoff('file:print-to-pdf'));
+  addButton(t('viewport.fullEditor'), () => handoff());
   dialog.addEventListener('cancel', event => event.preventDefault());
-  dialog.addEventListener('keydown', event => event.stopPropagation());
+  dialog.addEventListener('keydown', event => {
+    event.stopPropagation();
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+    const button = event.code === 'KeyS' ? saveButtons[sourceFormat] : event.code === 'KeyP' ? print : undefined;
+    if (button) {
+      event.preventDefault();
+      button.click();
+    }
+  });
   controls.append(status, error);
   dialog.append(controls, view.element);
   options.signal.addEventListener('abort', abort, { once: true });
   try {
     options.signal.throwIfAborted();
     if (!options.background) await view.session.setBackgroundEnabled(false);
-    await view.open(bytes, fileName);
+    sourceFormat = await view.open(bytes, fileName);
     options.signal.throwIfAborted();
     await recovery.beginDocument({fileName, sourceFormat});
     options.signal.throwIfAborted();
@@ -153,7 +191,7 @@ export async function openViewportDocument(
     dialog.showModal();
     options.signal.removeEventListener('abort', abort);
     window.addEventListener('beforeunload', beforeUnload);
-    return { confirmReplace, close };
+    return { sourceFormat, confirmReplace, close };
   } catch (reason) {
     close();
     throw reason;

@@ -1,7 +1,7 @@
 import type { ViewportFont } from './viewport-document-protocol';
 
 interface PageFontSource {
-  getCanvasKitReplayPlanWithProfile(pageIndex: number, mode: string, profile: string): string;
+  getViewportPageFontFamilies(pageIndex: number): string;
 }
 
 /** Collect only the paint programs needed by the pages about to be returned. */
@@ -19,7 +19,7 @@ export class ViewportDocumentFonts {
     const needed = new Set<string>();
     for (let page = first; page < end; page++) {
       const plan: { requiredFontFamilies: string[]; requiredFontFamiliesComplete: boolean } =
-        JSON.parse(source.getCanvasKitReplayPlanWithProfile(page, 'default', 'screen'));
+        JSON.parse(source.getViewportPageFontFamilies(page));
       if (!plan.requiredFontFamiliesComplete) throw new Error('이 쪽에 필요한 전체 글꼴을 확인할 수 없습니다.');
       for (const family of plan.requiredFontFamilies) {
         if (!this.requested.has(family)) needed.add(family);

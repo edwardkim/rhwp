@@ -1785,7 +1785,7 @@ impl TypesetState {
         }
     }
 
-    pub(super) fn from_checkpoint(&self, prefix: &[PageContent]) -> Self {
+    pub(super) fn restore_checkpoint(&self, prefix: &[PageContent]) -> Self {
         let mut snapshot = self.data.value.clone();
         let mut pages = Vec::with_capacity(prefix.len() + snapshot.pages.len());
         pages.extend_from_slice(prefix);

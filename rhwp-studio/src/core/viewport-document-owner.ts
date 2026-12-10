@@ -8,11 +8,13 @@ import type {
 export interface ViewportWasmDocument {
   free(): void;
   setFileName(name: string): void;
+  getSourceFormat(): string;
   setViewportEditingPage(pageIndex: number): void;
   advanceViewportLayout(throughPageIndex: number, paragraphBudget: number): string;
   finishViewportLayout(): void;
   getPageInfo(page: number): string;
-  getCanvasKitReplayPlanWithProfile(page: number, mode: string, profile: string): string;
+  getViewportPageFontFamilies(page: number): string;
+  supplyViewportImage(key: string, canvas?: OffscreenCanvas): void;
   renderPageSvg(page: number): string;
   renderViewportPageToCanvas(page: number, canvas: OffscreenCanvas, scale: number): void;
   getCursorRect(section: number, paragraph: number, offset: number): string;
@@ -165,13 +167,24 @@ export class ViewportDocumentOwner {
       return;
     }
 
+    if (edit.kind === 'move') {
+      if (this.composition) throw new Error('한글 조합을 먼저 마쳐야 합니다.');
+      const at = this.anchor();
+      const end = this.doc.getParagraphLength(at.sectionIndex, at.paragraphIndex);
+      const offset = at.charOffset + (edit.to === 'left' ? -1 : 1);
+      const next = { ...at, charOffset: Math.min(end, Math.max(0, offset)) };
+      this.checkRange(next, 0);
+      this.position = next;
+      return;
+    }
     if (edit.kind === 'composition') {
       this.compose(edit);
       return;
     }
     if (edit.kind !== 'replace') throw new Error('지원하지 않는 편집 명령입니다.');
     if (this.composition) throw new Error('한글 조합을 먼저 마쳐야 합니다.');
-    const at = this.anchor(edit.position);
+    const from = this.anchor(edit.position);
+    const at = edit.backward ? { ...from, charOffset: from.charOffset - edit.deleteCount } : from;
     this.checkRange(at, edit.deleteCount);
     if (edit.deleteCount === 0 && !edit.text) return;
     const before = this.capture(at);
@@ -181,7 +194,7 @@ export class ViewportDocumentOwner {
       this.doc.discardDeleteFragment(before);
       throw error;
     }
-    this.record(before, at, this.position);
+    this.record(before, from, this.position);
     this.changed();
   }
 

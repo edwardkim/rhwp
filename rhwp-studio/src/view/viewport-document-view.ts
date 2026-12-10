@@ -1,6 +1,6 @@
 import {
   ViewportDocumentClient,
-  type ViewportCursor, type ViewportEdit, type ViewportFrame, type ViewportProgress,
+  type ViewportPosition, type ViewportCursor, type ViewportEdit, type ViewportFrame, type ViewportProgress,
 } from '../core/viewport-document-client';
 import './viewport-document-view.css';
 
@@ -14,6 +14,7 @@ interface PageSurface {
 
 interface ViewOptions {
   rendering?: 'canvas2d' | 'svg';
+  helperCount?: 0 | 1 | 2;
   fonts?: (names: string[], signal: AbortSignal) => Promise<{family: string; bytes: ArrayBuffer}[]>;
   progress: (value: ViewportProgress) => void;
   changed: () => void;
@@ -29,6 +30,10 @@ export class ViewportDocumentView {
   private readonly preedit = document.createElement('span');
   private readonly input = document.createElement('textarea');
   private currentPage = 0;
+  private position?: ViewportPosition;
+
+  get cursorPosition(): ViewportPosition | undefined { return this.hasAnchor ? this.position : undefined; }
+  private displayedLayoutRevision = -1;
   private readonly sentinel = document.createElement('div');
   private hasAnchor = false;
   private clickNumber = 0;
@@ -57,7 +62,7 @@ export class ViewportDocumentView {
       this.progress(progress);
       const visible = this.pages.get(this.firstVisible)?.frame;
       if (progress.complete && visible && visible.layoutRevision < layoutRevision) this.goTo(this.firstVisible);
-    }, undefined, options.error, { rendering: options.rendering ?? 'canvas2d', fonts: options.fonts });
+    }, undefined, options.error, { rendering: options.rendering ?? 'canvas2d', fonts: options.fonts, helperCount: options.helperCount });
     this.observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting || this.closed) continue;
@@ -70,7 +75,9 @@ export class ViewportDocumentView {
         }
         const page = Number((entry.target as HTMLElement).dataset.pageIndex);
         this.firstVisible = page;
-        if (!this.pages.get(page)?.image && this.viewRequest !== page) this.goTo(page);
+        const surface = this.pages.get(page);
+        if ((!surface?.image || surface.frame?.layoutRevision !== this.displayedLayoutRevision)
+          && this.viewRequest !== page) this.goTo(page);
       }
     }, {root: this.element});
     this.observer.observe(this.sentinel);
@@ -102,15 +109,22 @@ export class ViewportDocumentView {
       } else if (event.key === 'PageDown' || event.key === 'PageUp') {
         event.preventDefault();
         this.goTo(Math.max(0, this.firstVisible + (event.key === 'PageDown' ? 1 : -1)), true);
-      } else if (event.key === 'Delete') {
+      } else if (!event.shiftKey && !event.ctrlKey && !event.metaKey
+          && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault();
-        this.edit({kind: 'replace', deleteCount: 1, text: ''});
+        this.edit({ kind: 'move', to: event.key === 'ArrowLeft' ? 'left' : 'right' });
+      } else if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        this.edit({kind: 'replace', deleteCount: 1, text: '', backward: event.key === 'Backspace'});
       }
     });
   }
 
-  async open(bytes: Uint8Array, fileName: string): Promise<void> {
-    await this.show(await this.session.open(bytes, fileName));
+  async open(bytes: Uint8Array, fileName: string): Promise<'hwp' | 'hwpx'> {
+    const frame = await this.session.open(bytes, fileName);
+    if (!frame.sourceFormat) throw new Error('문서 원본 형식을 확인할 수 없습니다.');
+    await this.show(frame);
+    return frame.sourceFormat;
   }
 
   goTo(index: number, scroll = false): void {
@@ -136,7 +150,10 @@ export class ViewportDocumentView {
       const surface = this.pages.get(info.pageIndex);
       return surface?.image && surface.frame === previous;
     }) ? previous : undefined;
-    const response = this.session.edit(this.currentPage, command, retained);
+    const following = this.pages.get(this.currentPage + 1)?.element.getBoundingClientRect();
+    const viewport = this.element.getBoundingClientRect();
+    const nextVisible = !!following && following.top < viewport.bottom && following.bottom > viewport.top;
+    const response = this.session.edit(this.currentPage, command, retained, nextVisible);
     // Dispatch immediately so the owner receives keyboard order even during image decode.
     void response.catch(() => {});
     this.frameQueue = this.frameQueue.then(async () => {
@@ -145,7 +162,7 @@ export class ViewportDocumentView {
         for (const page of frame.pages) page.bitmap?.close();
         return;
       }
-      if (command.kind !== 'composition' || command.phase === 'commit') this.options.changed();
+      if (command.kind !== 'move' && (command.kind !== 'composition' || command.phase === 'commit')) this.options.changed();
       await this.show(frame);
       const anchor = frame.compositionStart?.caret;
       const caret = frame.cursor?.caret;
@@ -155,7 +172,8 @@ export class ViewportDocumentView {
           left: Math.min(anchor.x, caret.x) + 'px', top: (caret.y + caret.height) + 'px',
           width: Math.abs(caret.x - anchor.x) + 'px',
         });
-        this.pages.get(caret.pageIndex)?.element.append(this.preedit);
+        const page = this.pages.get(caret.pageIndex);
+        if (page && this.preedit.parentElement !== page.element) page.element.append(this.preedit);
         this.preedit.hidden = false;
       } else {
         this.preedit.hidden = true;
@@ -195,7 +213,7 @@ export class ViewportDocumentView {
   }
 
   private async show(frame: ViewportFrame): Promise<void> {
-    if (this.closed || !frame.pages.length) {
+    if (this.closed || !frame.pages.length || this.displayedLayoutRevision > frame.layoutRevision) {
       for (const page of frame.pages) page.bitmap?.close();
       return;
     }
@@ -205,14 +223,15 @@ export class ViewportDocumentView {
       let url: string | undefined;
       if (bitmap) {
         try {
-          image = document.createElement('canvas');
-          image.width = bitmap.width;
-          image.height = bitmap.height;
+          image = surface.image instanceof HTMLCanvasElement ? surface.image : document.createElement('canvas');
+          if (image.width !== bitmap.width) image.width = bitmap.width;
+          if (image.height !== bitmap.height) image.height = bitmap.height;
           const ctx = image.getContext('bitmaprenderer');
           if (ctx) ctx.transferFromImageBitmap(bitmap);
           else {
             const fallback = image.getContext('2d');
             if (!fallback) throw new Error('쪽 화면을 그릴 수 없습니다.');
+            fallback.clearRect(0, 0, image.width, image.height);
             fallback.drawImage(bitmap, 0, 0);
           }
         } finally { bitmap.close(); }
@@ -238,8 +257,8 @@ export class ViewportDocumentView {
       surface.element.style.width = info.width + 'px';
       surface.element.style.height = info.height + 'px';
       if (image) {
-        if (surface.image) surface.image.replaceWith(image);
-        else surface.element.prepend(image);
+        if (!surface.image) surface.element.prepend(image);
+        else if (surface.image !== image) surface.image.replaceWith(image);
         if (surface.url) URL.revokeObjectURL(surface.url);
         Object.assign(surface, {image, url, svg});
       }
@@ -248,6 +267,8 @@ export class ViewportDocumentView {
     }
     if (failed?.status === 'rejected') throw failed.reason;
     if (this.closed) return;
+    if (this.displayedLayoutRevision > frame.layoutRevision) return;
+    this.displayedLayoutRevision = frame.layoutRevision;
     this.progress(frame.progress);
     const lastPage = frame.pages[frame.pages.length - 1].info;
     const next = lastPage.pageIndex + 1;
@@ -289,6 +310,7 @@ export class ViewportDocumentView {
       .catch(error => {
         if (click !== this.clickNumber) return;
         this.hasAnchor = false;
+        this.position = undefined;
         this.caret.hidden = true;
         this.options.error(error);
       });
@@ -298,12 +320,13 @@ export class ViewportDocumentView {
     const {caret} = cursor;
     const page = this.pages.get(caret.pageIndex);
     if (!page) return;
+    this.position = cursor.position;
     this.currentPage = caret.pageIndex;
     this.caret.style.left = caret.x + 'px';
     this.caret.style.top = caret.y + 'px';
     this.caret.style.height = caret.height + 'px';
     this.caret.hidden = false;
-    page.element.append(this.caret);
+    if (this.caret.parentElement !== page.element) page.element.append(this.caret);
     const bounds = page.element.getBoundingClientRect();
     this.input.style.left = bounds.left + caret.x + 'px';
     this.input.style.top = bounds.top + caret.y + 'px';

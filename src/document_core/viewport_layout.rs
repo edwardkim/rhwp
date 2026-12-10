@@ -83,7 +83,7 @@ impl DocumentCore {
                     layout.complete = true;
                 } else {
                     if !layout.started {
-                        self.mark_pending_body_page_totals();
+                        let _ = self.mark_pending_body_page_totals();
                     }
                     layout.checkpoints.resize_with(sec_count, Default::default);
                     let empty_breaks = vec![std::collections::HashSet::new(); sec_count];
@@ -156,16 +156,31 @@ impl DocumentCore {
     }
 
     pub(crate) fn invalidate_viewport_after_edit(&mut self) {
-        let Some(layout) = &mut self.viewport_layout else {
-            return;
-        };
         let Some(first) = self.dirty_sections.iter().position(|dirty| *dirty) else {
             return;
         };
-        let section = first.min(layout.section);
+        // A change in a later section also invalidates an earlier resolved
+        // total. Re-measure its provisional display at its original source
+        // address before publishing that section again.
+        let field_owner = if self.viewport_layout.as_ref().is_some_and(|s| s.complete) {
+            self.mark_pending_body_page_totals()
+        } else {
+            None
+        };
+        let Some(layout) = &mut self.viewport_layout else {
+            return;
+        };
+        let section = field_owner
+            .map_or(first, |(s, _)| s.min(first))
+            .min(layout.section);
+        let dirty_text = match (layout.text_edit.take(), field_owner) {
+            (Some(edit), Some(field)) => Some(edit.min(field)),
+            (None, Some(field)) if field.0 < first => Some(field),
+            (edit, _) => edit,
+        };
         layout.resumed_at = 0;
         layout.pending_restart = None;
-        if let Some((edited_section, paragraph)) = layout.text_edit.take() {
+        if let Some((edited_section, paragraph)) = dirty_text {
             if section == edited_section {
                 // Source-owned text only. A section-wide normalization projection
                 // can change an earlier owner and therefore cannot use this shortcut.

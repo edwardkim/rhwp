@@ -205,6 +205,67 @@ fn decode_image_to_canvas(data: &[u8]) -> Option<HtmlCanvasElement> {
 }
 
 #[cfg(target_arch = "wasm32")]
+fn browser_image_source(data: &[u8]) -> (std::borrow::Cow<'_, [u8]>, &'static str) {
+    let mime_type = detect_image_mime_type(data);
+
+    // WMF → SVG 변환 (브라우저는 WMF를 렌더링할 수 없으므로 SVG로 변환)
+    // PCX/TIFF → PNG 변환 (브라우저는 native decoder를 안정적으로 제공하지 않음)
+    let (render_data, render_mime): (std::borrow::Cow<[u8]>, &str) = if mime_type == "image/x-wmf" {
+        match crate::renderer::svg::convert_wmf_to_svg(data) {
+            Some(svg_bytes) => (std::borrow::Cow::Owned(svg_bytes), "image/svg+xml"),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else if mime_type == "image/x-emf" {
+        match crate::emf::convert_to_standalone_svg(data) {
+            Some(svg_bytes) => (std::borrow::Cow::Owned(svg_bytes), "image/svg+xml"),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else if mime_type == "image/x-pcx" {
+        match crate::renderer::image_resolver::pcx_bytes_to_png_bytes(data) {
+            Some(png_bytes) => (std::borrow::Cow::Owned(png_bytes), "image/png"),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else if mime_type == "image/tiff" {
+        match crate::renderer::image_resolver::tiff_bytes_to_png_bytes(data) {
+            Some(png_bytes) => (std::borrow::Cow::Owned(png_bytes), "image/png"),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else if mime_type == "application/postscript" {
+        match crate::renderer::image_resolver::eps_renderable_bytes(data) {
+            Some((mime, bytes)) => (std::borrow::Cow::Owned(bytes), mime),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else {
+        (std::borrow::Cow::Borrowed(data), mime_type)
+    };
+    (render_data, render_mime)
+}
+
+#[cfg(target_arch = "wasm32")]
+thread_local! {
+    static VIEWPORT_IMAGES: std::cell::RefCell<std::collections::HashMap<u64, HtmlCanvasElement>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn supply_viewport_image(
+    key: &str,
+    surface: Option<web_sys::OffscreenCanvas>,
+) -> Result<(), JsValue> {
+    let key = u64::from_str_radix(key, 16)
+        .map_err(|_| JsValue::from_str("Invalid viewport image key"))?;
+    VIEWPORT_IMAGES.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(surface) = surface {
+            cache.insert(key, shared_canvas_surface(&surface).clone());
+        } else {
+            cache.remove(&key);
+        }
+    });
+    Ok(())
+}
+
+#[cfg(target_arch = "wasm32")]
 fn cached_decoded_image_canvas(data: &[u8], key: u64) -> Option<HtmlCanvasElement> {
     DECODED_CANVAS_CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
@@ -495,11 +556,29 @@ pub struct WebCanvasRenderer {
     strict_glyph_outline_replay: bool,
     outline_replay: outline_selection::OutlineReplay,
     outline_replay_failed: bool,
-    needs_browser_image: bool,
+    /// Encoded image resources needed to complete this worker paint.
+    browser_images: std::collections::BTreeMap<u64, (&'static str, Vec<u8>, String)>,
 }
 
 #[cfg(target_arch = "wasm32")]
 impl WebCanvasRenderer {
+    /// Only a failed worker paint yields resources. Window painting still uses its image cache.
+    pub(crate) fn take_browser_images(&mut self) -> Option<JsValue> {
+        if self.browser_images.is_empty() {
+            return None;
+        }
+        let images = js_sys::Array::new();
+        for (key, (mime, bytes, placement)) in std::mem::take(&mut self.browser_images) {
+            images.push(&js_sys::Array::of4(
+                &format!("{key:016x}").into(),
+                &mime.into(),
+                &js_sys::Uint8Array::from(bytes.as_slice()),
+                &placement.into(),
+            ));
+        }
+        Some(images.into())
+    }
+
     /// HtmlCanvasElement로부터 렌더러 생성
     pub fn new(canvas: &HtmlCanvasElement) -> Result<Self, JsValue> {
         let ctx = drawing_context(canvas)?;
@@ -534,7 +613,7 @@ impl WebCanvasRenderer {
             strict_glyph_outline_replay: false,
             outline_replay: outline_selection::OutlineReplay::default(),
             outline_replay_failed: false,
-            needs_browser_image: false,
+            browser_images: Default::default(),
         })
     }
 
@@ -2746,9 +2825,9 @@ impl LayerRenderer for WebCanvasRenderer {
         validate_text_variant_scope(tree).map_err(|error| {
             HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
         })?;
-        self.needs_browser_image = false;
+        self.browser_images.clear();
         self.render_layer_tree(tree);
-        if self.needs_browser_image {
+        if !self.browser_images.is_empty() {
             return Err(HwpError::RenderError(
                 "Canvas2D worker needs a browser image decoder for this page".into(),
             ));
@@ -3570,7 +3649,7 @@ impl Renderer for WebCanvasRenderer {
         }
 
         if web_sys::window().is_none() {
-            self.needs_browser_image = true;
+            self.draw_viewport_browser_image(data, key, [x, y, w, h], None);
             return;
         }
 
@@ -3602,39 +3681,7 @@ impl Renderer for WebCanvasRenderer {
         }
 
         // 캐시 미스: 새 HtmlImageElement 생성
-        let mime_type = detect_image_mime_type(data);
-
-        // WMF → SVG 변환 (브라우저는 WMF를 렌더링할 수 없으므로 SVG로 변환)
-        // PCX/TIFF → PNG 변환 (브라우저는 native decoder를 안정적으로 제공하지 않음)
-        let (render_data, render_mime): (std::borrow::Cow<[u8]>, &str) =
-            if mime_type == "image/x-wmf" {
-                match crate::renderer::svg::convert_wmf_to_svg(data) {
-                    Some(svg_bytes) => (std::borrow::Cow::Owned(svg_bytes), "image/svg+xml"),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else if mime_type == "image/x-emf" {
-                match crate::emf::convert_to_standalone_svg(data) {
-                    Some(svg_bytes) => (std::borrow::Cow::Owned(svg_bytes), "image/svg+xml"),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else if mime_type == "image/x-pcx" {
-                match crate::renderer::image_resolver::pcx_bytes_to_png_bytes(data) {
-                    Some(png_bytes) => (std::borrow::Cow::Owned(png_bytes), "image/png"),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else if mime_type == "image/tiff" {
-                match crate::renderer::image_resolver::tiff_bytes_to_png_bytes(data) {
-                    Some(png_bytes) => (std::borrow::Cow::Owned(png_bytes), "image/png"),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else if mime_type == "application/postscript" {
-                match crate::renderer::image_resolver::eps_renderable_bytes(data) {
-                    Some((mime, bytes)) => (std::borrow::Cow::Owned(bytes), mime),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else {
-                (std::borrow::Cow::Borrowed(data), mime_type)
-            };
+        let (render_data, render_mime) = browser_image_source(data);
 
         // 브라우저는 JPEG EXIF 방향을 적용해 돌려 그린다. 한/글처럼 바이트 그대로 그리게 방향을 1로 둔다.
         let upright = crate::renderer::image_resolver::upright_jpeg(&render_data);
@@ -3692,6 +3739,105 @@ impl Renderer for WebCanvasRenderer {
 
 #[cfg(target_arch = "wasm32")]
 impl WebCanvasRenderer {
+    /// SVG is resolution independent. The browser must sample it on the actual destination
+    /// grid (including the fractional translation and crop), just like drawImage(HTMLImageElement).
+    fn draw_viewport_browser_image(
+        &mut self,
+        data: &[u8],
+        source_key: u64,
+        dst: [f64; 4],
+        src: Option<[f64; 4]>,
+    ) {
+        use std::hash::{Hash, Hasher};
+        let Ok(transform) = self.ctx.get_transform() else {
+            return;
+        };
+        let [x, y, w, h] = dst;
+        let matrix = [
+            transform.a(),
+            transform.b(),
+            transform.c(),
+            transform.d(),
+            transform.e(),
+            transform.f(),
+        ];
+        let Some(target) = self.ctx.canvas() else {
+            return;
+        };
+        let xs = [x, x + w, x, x + w];
+        let ys = [y, y, y + h, y + h];
+        let device_x =
+            std::array::from_fn::<_, 4, _>(|i| matrix[0] * xs[i] + matrix[2] * ys[i] + matrix[4]);
+        let device_y =
+            std::array::from_fn::<_, 4, _>(|i| matrix[1] * xs[i] + matrix[3] * ys[i] + matrix[5]);
+        let bounds = |points: [f64; 4], limit: u32| {
+            let start = (points.into_iter().fold(f64::INFINITY, f64::min).floor() - 1.0).max(0.0);
+            let end = (points.into_iter().fold(f64::NEG_INFINITY, f64::max).ceil() + 1.0)
+                .min(limit.into());
+            (start, end - start)
+        };
+        let (left, width) = bounds(device_x, target.width());
+        let (top, height) = bounds(device_y, target.height());
+        if !(width > 0.0 && height > 0.0) {
+            return;
+        }
+        let smoothing = self.ctx.image_smoothing_enabled();
+        let quality_key = JsValue::from_str("imageSmoothingQuality");
+        let quality = || {
+            js_sys::Reflect::get(&self.ctx, &quality_key)
+                .ok()
+                .and_then(|v| v.as_string())
+                .unwrap_or_else(|| "low".to_owned())
+        };
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        source_key.hash(&mut hasher);
+        for v in matrix
+            .into_iter()
+            .chain(dst)
+            .chain(src.into_iter().flatten())
+            .chain([width, height])
+        {
+            v.to_bits().hash(&mut hasher);
+        }
+        smoothing.hash(&mut hasher);
+        quality().hash(&mut hasher);
+        let key = hasher.finish();
+        if let Some(surface) = VIEWPORT_IMAGES.with(|cache| cache.borrow().get(&key).cloned()) {
+            let _coverage = image_coverage::DestinationCoverage::for_print(
+                &self.ctx,
+                (x, y, w, h),
+                self.render_profile,
+            );
+            self.ctx.save();
+            let _ = self.ctx.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+            let _ = self
+                .ctx
+                .draw_image_with_html_canvas_element(&surface, left, top);
+            self.ctx.restore();
+            return;
+        }
+        if self.browser_images.contains_key(&key) {
+            return;
+        }
+        let (bytes, mime) = browser_image_source(data);
+        let dimensions = src.map(|s| (s[2], s[3])).or_else(|| {
+            super::metafile_geometry::svg_viewport(&bytes).or_else(|| {
+                parse_image_dimensions_canvas(&bytes).map(|(w, h)| (w.into(), h.into()))
+            })
+        });
+        let _quality = dimensions.map(|(sw, sh)| {
+            image_reduction::ReductionQuality::for_source_window(&self.ctx, sw, sh, w, h)
+        });
+        let placement = serde_json::json!({
+            "width": width as u32, "height": height as u32, "left": left as u32, "top": top as u32,
+            "matrix": matrix, "dst": dst, "src": src, "smoothing": smoothing, "quality": quality()
+        })
+        .to_string();
+        let bytes = crate::renderer::image_resolver::upright_jpeg(&bytes)
+            .unwrap_or_else(|| bytes.into_owned());
+        self.browser_images.insert(key, (mime, bytes, placement));
+    }
+
     fn image_sampling_scope(
         &self,
         data: &[u8],
@@ -3812,6 +3958,11 @@ impl WebCanvasRenderer {
         }
 
         if super::image_resolver::png_sampling::print_jpeg_transfer(data) {
+            return;
+        }
+
+        if web_sys::window().is_none() {
+            self.draw_viewport_browser_image(data, key, [dx, dy, dw, dh], Some([sx, sy, sw, sh]));
             return;
         }
 

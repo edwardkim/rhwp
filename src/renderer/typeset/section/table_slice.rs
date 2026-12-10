@@ -107,7 +107,7 @@ impl TypesetEngine {
         let done = slice.block.into_flow_state();
         cursor.state = slice
             .host_entry
-            .from_checkpoint(&done.pages[..slice.prefix_pages]);
+            .restore_checkpoint(&done.pages[..slice.prefix_pages]);
         *self.table_call.borrow_mut() =
             Some(TableCall::Rejoin(host, slice.control, Box::new(done)));
         true

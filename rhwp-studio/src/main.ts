@@ -1871,7 +1871,9 @@ async function loadBytes(
     const pdf = Boolean(options.pdfSource) || isPdfInput(data, fileName);
     cancelPdfImport();
     const parameters = new URLSearchParams(window.location.search);
-    if (import.meta.env.DEV && parameters.get('layout') === 'viewport' && !options.standardEditor
+    const viewportLayout = parameters.has('layout')
+      ? parameters.get('layout') === 'viewport' : userSettings.getAll().import.viewportLayout;
+    if (viewportLayout && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && !options.standardEditor
         && !desktopTransport && chromeMode !== 'embed' && !pdf && !options.recoveryCipher
         && /\.hwpx?$/i.test(fileName)) {
       const { openViewportDocument } = await import('./view/viewport-document-session');
@@ -1880,16 +1882,27 @@ async function loadBytes(
       try {
         const next = await openViewportDocument(data, fileName, {
           signal, background: parameters.get('background') !== 'paused',
+          helperCount: parameters.get('helpers') === '2' ? 2 : parameters.get('helpers') === '1' ? 1 : 0,
           rendering: parameters.get('viewportRenderer') === 'svg' ? 'svg' : 'canvas2d',
           schedule: autosaveScheduleFromUserSettings(), webFonts: extensionViewerSettings,
-          openFull: async (bytes, edited, command) => {
+          openFull: async (bytes, edited, position, command) => {
             await loadBytes(bytes, fileName, fileHandle, performance.now(), { standardEditor: true });
             if (edited) documentState.markDirty('viewport-edit');
+            if (position) inputHandler?.moveCursorTo(position);
             if (command) dispatcher.dispatch(command);
           },
         });
         retireViewportSession();
         viewportSession = next;
+        canvasView?.prepareDocumentLoad();
+        wasm.releaseDocument();
+        plugins.notifyDocumentSwap();
+        documentState.markClean('document-replaced');
+        if (!options.skipRecent) {
+          recentSubmenuExpanded = false;
+          void addRecentDoc({ fileName, sourceFormat: next.sourceFormat, handle: fileHandle })
+            .catch(error => console.warn('[recent] 최근 문서 기록 실패:', error));
+        }
         return;
       } catch (error) {
         if (!isPasswordRequiredError(error) && !String(error).includes('VIEWPORT_STANDARD_EDITOR_REQUIRED:')) throw error;

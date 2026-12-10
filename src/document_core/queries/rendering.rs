@@ -2411,6 +2411,16 @@ impl DocumentCore {
         Ok(renderer.command_count() as u32)
     }
 
+    pub fn get_viewport_page_font_families_native(
+        &self,
+        page_num: u32,
+    ) -> Result<String, HwpError> {
+        let tree =
+            self.build_canvas_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
+        let fonts = crate::renderer::canvaskit_policy::collect_page_font_families(&tree);
+        serde_json::to_string(&fonts).map_err(|error| HwpError::RenderError(error.to_string()))
+    }
+
     pub fn get_canvaskit_replay_plan_native(
         &self,
         page_num: u32,

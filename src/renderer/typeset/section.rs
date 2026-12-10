@@ -108,7 +108,7 @@ impl SectionLayoutCheckpoint {
         }
         Some(SectionLayoutCursor {
             table_slice: None,
-            state: self.state.from_checkpoint(raw_prefix.get(..self.closed)?),
+            state: self.state.restore_checkpoint(raw_prefix.get(..self.closed)?),
             next_paragraph: self.next_paragraph,
             placed_through: self.placed_through,
             variant_prev_para_idx: self.variant_prev_para_idx,

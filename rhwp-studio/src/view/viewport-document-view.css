@@ -10,7 +10,10 @@
 .viewport-document-caret { position: absolute; pointer-events: none; width: 1px; background: CanvasText; }
 .viewport-document-input { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .viewport-document-dialog[open] { display: flex; flex-direction: column; inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: 0; border: 0; margin: 0; }
-.viewport-document-dialog > header { display: flex; align-items: center; gap: .75em; padding: .5em; }
+.viewport-document-dialog > header { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; padding: .5em; }
 .viewport-document-dialog > .viewport-document-view { flex: 1; }
 .viewport-document-sentinel { height: 1px; }
 .viewport-document-preedit { position: absolute; height: 1px; background-color: currentColor; pointer-events: none; }
+.viewport-document-dialog header strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24em; }
+.viewport-document-dialog header form { display: inline-flex; gap: .25em; }
+.viewport-document-dialog header input[type=number] { width: 5em; }

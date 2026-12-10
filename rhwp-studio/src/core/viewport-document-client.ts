@@ -1,7 +1,9 @@
+import { decodeViewportHostImage } from './viewport-document-images.ts';
+import type { ViewportHelperCount } from './viewport-font-preparation';
 import type { DocumentExportArtifact } from './export-content-loss';
 import type {
   ViewportCommand, ViewportCursor, ViewportEdit, ViewportFrame, ViewportProgress,
-  ViewportRequest, ViewportResponse, ViewportResult, ViewportRendering, ViewportFont, ViewportFontReply,
+  ViewportRequest, ViewportResponse, ViewportResult, ViewportRendering, ViewportFont, ViewportFontReply, ViewportImageReply,
 } from './viewport-document-protocol';
 export type { ViewportFont, ViewportRendering, ViewportCursor, ViewportEdit, ViewportFrame, ViewportPosition, ViewportProgress } from './viewport-document-protocol';
 
@@ -18,8 +20,9 @@ export class ViewportDocumentClient {
   private opening = false;
   private readonly rendering: ViewportRendering;
   private readonly fonts?: (families: string[], signal: AbortSignal) => Promise<ViewportFont[]>;
-  private readonly fontLifetime = new AbortController();
+  private readonly lifetime = new AbortController();
   private readonly scale: number;
+  private readonly helperCount: ViewportHelperCount;
   private readonly onFailure?: (error: Error) => void;
   private closed = false;
 
@@ -28,10 +31,11 @@ export class ViewportDocumentClient {
     createWorker = () => new Worker(new URL('./viewport-document.worker.ts', import.meta.url), { type: 'module' }),
     onFailure?: (error: Error) => void,
     options: {
-      rendering?: ViewportRendering; scale?: number;
+      rendering?: ViewportRendering; scale?: number; helperCount?: ViewportHelperCount;
       fonts?: (families: string[], signal: AbortSignal) => Promise<ViewportFont[]>;
     } = {},
   ) {
+    this.helperCount = options.helperCount ?? 0;
     this.fonts = options.fonts;
     this.rendering = options.rendering ?? 'canvas2d';
     this.scale = options.scale ?? globalThis.devicePixelRatio ?? 1;
@@ -42,6 +46,10 @@ export class ViewportDocumentClient {
         for (const page of data.result.pages) page.bitmap?.close();
       }
       if (this.closed) return;
+      if ('imageRequest' in data) {
+        void this.supplyImage(data);
+        return;
+      }
       if ('fontRequest' in data) {
         void this.supplyFonts(data.fontRequest, data.families);
         return;
@@ -70,7 +78,7 @@ export class ViewportDocumentClient {
     // Callers can retain these bytes for a failed open or the conventional editor.
     const owned = bytes.slice();
     return this.request<ViewportFrame>({
-      type: 'open', bytes: owned, fileName, rendering: this.rendering, scale: this.scale, supplyFonts: !!this.fonts,
+      type: 'open', bytes: owned, fileName, rendering: this.rendering, scale: this.scale, supplyFonts: !!this.fonts, helperCount: this.helperCount,
     }, [owned.buffer]);
   }
 
@@ -86,13 +94,13 @@ export class ViewportDocumentClient {
     });
   }
 
-  edit(pageIndex: number, edit: ViewportEdit, displayed?: ViewportFrame): Promise<ViewportFrame> {
+  edit(pageIndex: number, edit: ViewportEdit, displayed?: ViewportFrame, includeNext = true): Promise<ViewportFrame> {
     const retained = displayed && {
       revision: displayed.revision,
       layoutRevision: displayed.layoutRevision,
       pageIndexes: displayed.pages.map(page => page.info.pageIndex),
     };
-    return this.request({ type: 'edit', pageIndex, edit, retained });
+    return this.request({ type: 'edit', pageIndex, edit, retained, includeNext });
   }
 
   saveWithReport(format: 'hwp' | 'hwpx'): Promise<DocumentExportArtifact> {
@@ -120,23 +128,37 @@ export class ViewportDocumentClient {
   private terminate(error: Error, failed: boolean): void {
     if (this.closed) return;
     this.closed = true;
-    this.fontLifetime.abort();
+    this.lifetime.abort();
     this.worker.terminate();
     for (const listener of this.pending.values()) listener.reject(error);
     this.pending.clear();
     if (failed) this.onFailure?.(error);
   }
 
+  private async supplyImage(request: Extract<ViewportResponse, { imageRequest: number }>): Promise<void> {
+    const { imageRequest, bytes, mime } = request;
+    let bitmap: ImageBitmap | undefined;
+    try {
+      bitmap = await decodeViewportHostImage(mime, bytes, request.placement, this.lifetime.signal);
+      if (this.closed) return;
+      this.worker.postMessage({ imageRequest, bitmap } satisfies ViewportImageReply, [bitmap]);
+    } catch (error) {
+      if (!this.closed) this.worker.postMessage({
+        imageRequest, error: error instanceof Error ? error.message : String(error),
+      } satisfies ViewportImageReply);
+    } finally { bitmap?.close(); }
+  }
+
   private async supplyFonts(fontRequest: number, families: string[]): Promise<void> {
     try {
-      const fonts = await this.fonts!(families, this.fontLifetime.signal);
+      const fonts = await this.fonts!(families, this.lifetime.signal);
       if (this.closed) return;
       // The host may cache its licensed bytes. Transfer our copies, including aliases, once.
       const owned = new Map<ArrayBuffer, ArrayBuffer>();
-      const files = fonts.map(({ family, bytes }) => {
+      const files = fonts.map(({ family, bytes, postscriptName }) => {
         let copy = owned.get(bytes);
         if (!copy) { copy = bytes.slice(0); owned.set(bytes, copy); }
-        return { family, bytes: copy };
+        return { family, bytes: copy, postscriptName };
       });
       const reply: ViewportFontReply = { fontRequest, fonts: files };
       this.worker.postMessage(reply, [...owned.values()]);

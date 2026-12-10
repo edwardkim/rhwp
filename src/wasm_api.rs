@@ -1528,7 +1528,11 @@ impl HwpDocument {
             renderer.show_control_codes = self.show_control_codes;
             renderer.dim_master_pages = self.dim_master_pages;
             renderer.set_scale(scale);
-            renderer.render_page(&tree).map_err(JsValue::from)?;
+            if let Err(error) = renderer.render_page(&tree) {
+                return Err(renderer
+                    .take_browser_images()
+                    .unwrap_or_else(|| error.into()));
+            }
             Ok(())
         })
     }
@@ -1542,7 +1546,22 @@ impl HwpDocument {
         canvas: &web_sys::OffscreenCanvas,
         scale: f64,
     ) -> Result<(), JsValue> {
-        self.render_page_to_canvas(page_num, crate::renderer::web_canvas::shared_canvas_surface(canvas), scale)
+        self.render_page_to_canvas(
+            page_num,
+            crate::renderer::web_canvas::shared_canvas_surface(canvas),
+            scale,
+        )
+    }
+
+    /// Supply a browser-decoded image for worker Canvas2D, or release its decoded storage.
+    #[cfg(target_arch = "wasm32")]
+    #[wasm_bindgen(js_name = supplyViewportImage)]
+    pub fn supply_viewport_image(
+        &self,
+        key: &str,
+        canvas: Option<web_sys::OffscreenCanvas>,
+    ) -> Result<(), JsValue> {
+        crate::renderer::web_canvas::supply_viewport_image(key, canvas)
     }
 
     /// 같은 preview의 paint 자원 준비에 필요한 트리. 일반 쪽 캐시는 변경하지 않는다.
@@ -1874,6 +1893,13 @@ impl HwpDocument {
         options_json: &str,
     ) -> Result<String, JsValue> {
         self.get_font_decision_trace_native(page_num, options_json)
+            .map_err(Into::into)
+    }
+
+    /// 화면으로 보낼 한 쪽의 실제 paint가 소비하는 글꼴 목록.
+    #[wasm_bindgen(js_name = getViewportPageFontFamilies)]
+    pub fn get_viewport_page_font_families(&self, page_num: u32) -> Result<String, JsValue> {
+        self.get_viewport_page_font_families_native(page_num)
             .map_err(Into::into)
     }
 
