@@ -80,8 +80,7 @@ fn render_box(
             for ((glyph, offset), shear) in run.glyphs.chars().zip(&run.positions).zip(&run.shears)
             {
                 let fallback = svg.source_covers.and_then(|covers| {
-                    super::hancom_glyphs::semantic_fallback_glyph(run.font_family, glyph)
-                        .filter(|_| !covers(run.font_family, glyph))
+                    super::hancom_glyphs::source_fallback_glyph(run.font_family, glyph, covers)
                 });
                 // Keep the producer's origin, baseline, size, and shear for either face.
                 let _ = write!(
