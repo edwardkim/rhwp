@@ -20,6 +20,25 @@ impl HwpDocument {
         serde_json::to_string(&batch).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
+    #[wasm_bindgen(js_name = canvasMetricsCoverBodyParagraph)]
+    pub fn canvas_metrics_cover_body_paragraph_js(
+        &self,
+        document: u32,
+        fonts: u32,
+        section: u32,
+        paragraph: u32,
+    ) -> bool {
+        self.canvas_metrics_cover_body_paragraph(
+            MetricContext {
+                document_generation: document.into(),
+                font_generation: fonts.into(),
+                backend: MetricBackend::Canvas2d,
+            },
+            section as usize,
+            paragraph as usize,
+        )
+    }
+
     #[wasm_bindgen(js_name = registerCanvasMetricReplies)]
     pub fn register_canvas_metric_replies_js(
         &mut self,

@@ -190,6 +190,67 @@ impl Collector<'_> {
 }
 
 impl DocumentCore {
+    /// The caller has established that only this body paragraph's text changed.
+    /// Check the same requests the whole-document path would make, including
+    /// off-screen lines. Text effects and control content have separate font
+    /// providers and must go through full preparation.
+    pub fn canvas_metrics_cover_body_paragraph(
+        &self,
+        context: MetricContext,
+        section: usize,
+        paragraph: usize,
+    ) -> bool {
+        let Some(snapshot) = self
+            .canvas_metrics
+            .as_ref()
+            .and_then(|s| s.prepared_snapshot(context))
+        else {
+            return false;
+        };
+        let Some(para) = self
+            .document
+            .sections
+            .get(section)
+            .and_then(|s| s.paragraphs.get(paragraph))
+        else {
+            return false;
+        };
+        if self.batch_mode || !para.controls.is_empty() || para.text.contains('\t') {
+            return false;
+        }
+        // A continuous shadow can request a new paint glyph even if its
+        // advance is already known. An implicit initial run uses style zero.
+        if std::iter::once(0)
+            .chain(para.char_shapes.iter().map(|r| r.char_shape_id))
+            .any(|id| {
+                self.document
+                    .doc_info
+                    .char_shapes
+                    .get(id as usize)
+                    .is_some_and(|s| s.shadow_type == 2)
+            })
+        {
+            return false;
+        }
+        let mut collector = Collector {
+            core: self,
+            entries: BTreeMap::new(),
+            work: 0,
+            bytes: 0,
+        };
+        if collector.paragraphs(std::slice::from_ref(para), 0).is_err() {
+            return false;
+        }
+        collector.entries.values().all(|(request, style)| {
+            // Collector accepted only single-scalar clusters.
+            request
+                .cluster
+                .chars()
+                .next()
+                .is_some_and(|ch| snapshot.lookup(context, style, ch).is_some())
+        })
+    }
+
     /// Collect once per settled document revision, outside layout/paint.
     pub fn collect_canvas_metric_requests(
         &mut self,
