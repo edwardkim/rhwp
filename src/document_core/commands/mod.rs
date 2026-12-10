@@ -5,6 +5,8 @@ pub(crate) mod border_paint_edit;
 mod border_paint_structure;
 // 한/글 글머리표·그림 글머리표 사용자 정의 모양.
 mod bullet_create;
+// 표 칸 배경 그림 넣기·지우기.
+mod cell_background_image;
 mod clipboard;
 mod clone_identity;
 // 덧말·글자 겹침 넣기와 고치기.

@@ -979,6 +979,73 @@ impl DocumentCore {
         Ok("{\"ok\":true}".to_string())
     }
 
+    /// 경로가 가리키는 표의 칸 배경을 그림으로 채운다 (`set_cell_background_image_native`의 경로판).
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_cell_background_image_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        cell_idx: usize,
+        image_data: &[u8],
+        extension: &str,
+    ) -> Result<String, HwpError> {
+        if let [(control_idx, _, _)] = *path {
+            return self.set_cell_background_image_native(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                cell_idx,
+                image_data,
+                extension,
+            );
+        }
+        let response =
+            self.with_nested_table(section_idx, parent_para_idx, path, |doc, control_idx| {
+                doc.set_cell_background_image_edit(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    cell_idx,
+                    image_data,
+                    extension,
+                )
+            })?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_nested_table_edit(section_idx, parent_para_idx, path);
+        Ok(response)
+    }
+
+    /// 경로가 가리키는 표의 칸 배경 그림을 지운다 (`clear_cell_background_image_native`의 경로판).
+    pub fn clear_cell_background_image_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        cell_idx: usize,
+    ) -> Result<String, HwpError> {
+        if let [(control_idx, _, _)] = *path {
+            return self.clear_cell_background_image_native(
+                section_idx,
+                parent_para_idx,
+                control_idx,
+                cell_idx,
+            );
+        }
+        let response =
+            self.with_nested_table(section_idx, parent_para_idx, path, |doc, control_idx| {
+                doc.clear_cell_background_image_edit(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    cell_idx,
+                )
+            })?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_nested_table_edit(section_idx, parent_para_idx, path);
+        Ok(response)
+    }
+
     /// 경로가 가리키는 표의 속성을 조회한다 (`get_table_properties_native`의 경로판).
     pub fn get_table_properties_by_path_native(
         &self,
