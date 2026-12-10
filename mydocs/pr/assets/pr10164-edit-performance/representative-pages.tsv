@@ -1,0 +1,7 @@
+case	backend	page	silhouette_raw_match_percent	pixel_match_percent	visual_accuracy_proxy_percent
+nov22-p002	Native	2	99.45	95.10	45.97
+sep24-p007	Native	7	97.88	95.82	52.84
+sep24-p021	Native	21	95.25	95.18	43.74
+sep24-p022	Native	22	97.98	96.07	53.18
+oct22-p011	WASM	11	97.94	95.71	52.65
+exam-p017	Native	17	65.05	90.60	23.99
