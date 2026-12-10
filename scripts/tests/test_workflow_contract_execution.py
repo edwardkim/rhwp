@@ -31,6 +31,19 @@ class WorkflowContractExecutionTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("missing=['test_workflow_sample.Example.test_sample']", result.stdout)
 
+    def test_python_rejects_start_without_terminal_result(self):
+        result = self.run_fixture(sys.executable, "run-workflow-contracts.py", "test_workflow_sample.py", """
+            import unittest
+            class Example(unittest.TestCase):
+                def test_sample(self): pass
+                def run(self, result=None):
+                    result.startTest(self)
+                    result.stopTest(self)
+                    return result
+        """)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unfinished=['test_workflow_sample.Example.test_sample']", result.stdout)
+
     def test_python_detects_duplicate_id(self):
         result = self.run_fixture(sys.executable, "run-workflow-contracts.py", "test_workflow_sample.py", """
             import unittest

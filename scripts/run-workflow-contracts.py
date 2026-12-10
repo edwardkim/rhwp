@@ -21,10 +21,15 @@ class ContractResult(unittest.TextTestResult):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.started = Counter()
+        self.succeeded = Counter()
 
     def startTest(self, test):
         self.started[test.id()] += 1
         super().startTest(test)
+
+    def addSuccess(self, test):
+        self.succeeded[test.id()] += 1
+        super().addSuccess(test)
 
 
 def main():
@@ -36,10 +41,16 @@ def main():
     missing = sorted(expected.keys() - result.started.keys())
     repeated = sorted(name for name, count in (expected | result.started).items() if count > 1)
     unexpected = sorted(result.started.keys() - expected.keys())
+    reported = result.succeeded.copy()
+    for outcomes in (result.skipped, result.expectedFailures, result.failures, result.errors):
+        reported.update(test.id() for test, _ in outcomes)
+    reported.update(test.id() for test in result.unexpectedSuccesses)
+    unfinished = sorted(result.started.keys() - reported.keys())
     print(f"Workflow contracts: {len(files)} files, {len(expected)} IDs, {result.testsRun} run, "
           f"{len(result.skipped)} skipped")
-    if empty or missing or repeated or unexpected:
-        print(f"Empty files={sorted(empty)}, missing={missing}, duplicate={repeated}, unexpected={unexpected}",
+    if empty or missing or repeated or unexpected or unfinished:
+        print(f"Empty files={sorted(empty)}, missing={missing}, duplicate={repeated}, unexpected={unexpected}, "
+              f"unfinished={unfinished}",
               file=sys.stderr)
         return 1
     return int(not expected or not result.wasSuccessful())
