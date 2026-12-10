@@ -159,6 +159,10 @@ issue9291/consumer-price-trend-page-start-empty-line.hwp	1
 # #10019 issue-docs #243 프랜차이즈 조사(한컴 2024 Print 20쪽, Native/fresh WASM 전쪽 최저 97.93): 3쪽 pi=31 TAC 목차 표가
 # 저장 크기 47907×209930HU(740.6mm, 줄 lh 210212)로 용지 아래를 넘는다. 한컴 PDF 도 같은 쪽 한 장에 보이는 부분만 인쇄(3쪽 raw 99.93). 수정 전(devel eada9623a7)과 같은 1건.
 issue10019_franchise_survey.hwp	1
+# #10142 동해시 별지 제41호서식(한컴 2020 Print 1쪽, Native/fresh WASM 99.65/99.66): 바깥 TAC 표 선언 높이 73372HU(978px)가
+# 본문 높이(933.6px)보다 커서 표 아래끝이 본문 바닥을 넘는다. 한컴 PDF 도 마지막 행 「210mm×297mm」를 본문 바닥 아래(1075px)에 인쇄.
+# 수정 전(devel 1bba20e990) over_bottom 62.61px → 수정 후 46.61px, 같은 1건.
+issue10142/donghae_collection_deferral_notice.hwp	1
 issues/2809/jubo_20260104.hwp	3
 kps-ai.hwp	2
 loading-fail-01.hwp	0

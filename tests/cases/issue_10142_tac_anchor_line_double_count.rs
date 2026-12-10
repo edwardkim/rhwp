@@ -1,7 +1,7 @@
 //! [#10142] 관계형·고정형 회귀 — 저장 줄이 없는 칸 문단이 TAC 표 하나만 가진 앵커이면, 그 문단의
 //! 글자 줄을 표 높이와 따로 더하지 않는다. TAC 표 host 줄 뒤 줄간격은 줄의 최대 글자 크기로 잰다.
 //!
-//! 주석 갱신: MEASURED_AT, 새 파일.
+//! 주석 갱신: 2026-12-10 09:40 KST, 새 파일.
 //!
 //! 입력 1: `samples/issue10142/donghae_collection_deferral_notice.hwp` — 공개 조례 서식
 //! 「동해시 납세자보호에 관한 사무처리 조례 시행규칙」 별지 제41호서식(원본 그대로).
@@ -9,20 +9,23 @@
 //!   1부.  끝.」, 저장 줄 없는 셋째 문단 — 글자 없이 1×1 TAC 표(「발 신 명 의」)만 가진 앵커.
 //! - 수정 전에는 셋째 문단의 글꼴 줄 높이와 표 높이를 함께 더해 20행이 16px 커지고 그 아래
 //!   행이 모두 밀렸다(1쪽 Native raw 67.82%).
+//! - 한컴도 20행을 선언 높이(108.64px)보다 키운다. 선언 높이 유지는 기대값이 아니다.
 //!
 //! 입력 2: `samples/issue10142/anyang_consent.hwp` — 공개 조례 서식 「안양시 마을세무사 운영
 //! 조례」 별지 제3호서식 개인정보 수집·이용 및 제공 동의서(원본 그대로). 수정 전 2쪽, 한컴 1쪽.
-//!
-//! - 한컴도 20행을 선언 높이(108.64px)보다 키운다. 선언 높이 유지는 기대값이 아니다.
 //!
 //! 독립 기준: MCP engine 2020(Hwp 2020 11.0.0.9172) Hancom PDF Print —
 //! `pdf/issue10142/donghae_collection_deferral_notice-hancom2020.pdf`(1쪽),
 //! `pdf/issue10142/anyang_consent-hancom2020.pdf`(1쪽).
 //!
-//! 측정: MEASURED_ON, `scripts/visual_sweep.py --silhouette-only --dpi 96`(4열
-//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), source = 이 파일을 추가한 커밋.
-//! - 동해시 1쪽(전 1쪽 = PDF 1쪽): DONGHAE_SCORES.
-//! - 안양 1쪽(전 1쪽 = PDF 1쪽): ANYANG_SCORES.
+//! 측정: 2026-12-10, `scripts/visual_sweep.py --silhouette-only --dpi 96`(4열
+//! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), source = 이 파일을 추가한 커밋
+//! (#10151 `‧` 전진 수정 위 적층).
+//! - 동해시 1쪽(전 1쪽 = PDF 1쪽): Native 99.65, fresh WASM 99.66 (양쪽 전쪽 최저 동일). 수정 전 devel 1bba20e990
+//!   Native 67.82 — 20행 이하 전부 약 16px 아래.
+//! - 안양 1쪽(전 1쪽 = PDF 1쪽): Native 93.86, fresh WASM 94.19 (양쪽 전쪽 최저 동일). 줄바꿈·칸 구성은 PDF와 같고
+//!   차이는 한컴 HFT(신명 중고딕·한양중고딕·신명 태고딕, PDF Type3) 글자 모양 — 글꼴 예외 증거로 제출.
+//!   수정 전 devel 은 2쪽.
 //! - 증거: `mydocs/pr/assets/issue_10142/` (Native·fresh WASM TSV, review·overlay PNG).
 //! - 동해시 1쪽은 Native·fresh WASM raw 98% 이상·직접 판독 완료라 「붙임」·「발」·「기안자」 기준선을
 //!   독립 PDF 글자 원점(96dpi 821.66·871.05·936.26px) ±2px 로 고정한다. 안양 동의서는 쪽수·내용 순서만 검사한다.
