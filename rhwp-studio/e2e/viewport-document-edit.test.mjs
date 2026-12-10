@@ -6,8 +6,8 @@ import { createPage, loadApp, runTest } from './helpers.mjs';
 
 const text = '가나다라마바사';
 const documents = [
-  { name: '2025 행정업무운영 편람(최종).hwpx', page: 1, section: 0, paragraph: 2, offset: 0 },
-  { name: 'hwp3-sample14-hwp5.hwpx', page: 0, section: 0, paragraph: 0, offset: 6, verifyPrint: true },
+  { id: 'handbook', name: '2025 행정업무운영 편람(최종).hwpx', page: 1, section: 0, paragraph: 2, offset: 0 },
+  { id: 'control', name: 'hwp3-sample14-hwp5.hwpx', page: 0, section: 0, paragraph: 0, offset: 6, verifyPrint: true },
 ];
 
 async function checkDocument(page, client, fixture) {
@@ -181,7 +181,10 @@ async function checkDocument(page, client, fixture) {
 }
 
 await runTest('#10041 — 뒤쪽 조판을 멈춘 상태의 실제 한글 편집과 저장', async ({ browser }) => {
-  for (const fixture of documents) {
+  const requested = process.argv.find(arg => arg.startsWith('--document='))?.slice('--document='.length);
+  const fixtures = requested === undefined ? documents : documents.filter(fixture => fixture.id === requested);
+  assert.ok(fixtures.length, '지원하는 문서 선택값은 handbook, control입니다.');
+  for (const fixture of fixtures) {
     const page = await createPage(browser);
     try { await checkDocument(page, await page.createCDPSession(), fixture); }
     finally { await page.close(); }

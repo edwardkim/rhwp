@@ -6,12 +6,15 @@
 
 WASM을 저장소의 `scripts/wasm-pack-locked.sh --target web --out-dir pkg`로 빌드하고 `rhwp-studio`에서 개발 서버를 띄운다. 브라우저의 **도구 → 환경 설정 → 파일**에서 **HWP·HWPX 본문을 먼저 열고 뒤쪽은 읽는 동안 조판**을 켠 뒤 파일을 연다. 본문을 클릭하면 한글 조합, 수정, 실행 취소와 다시 실행을 사용할 수 있다. 두 저장 형식, 쪽 이동, 인쇄·PDF, 전체 편집기로 이동하는 버튼이 있다. 표 셀이나 글상자 안쪽을 수정하려면 전체 편집기로 이동한다.
 
+명령에서 `--document=control`은 11쪽 대조 문서, `--document=handbook`은 383쪽 편람을 선택한다. 생략하면 두 문서를 모두 실행한다.
+
 같은 브라우저에서 `?layout=viewport&background=paused`로 열면 뒤쪽 유휴 조판을 멈출 수 있다. 문서 열기·클릭·편집은 필요한 쪽까지 진행한다. 도움 워커 실험은 `helpers=0`, `1`, `2`로 선택한다. 일반 편집기와의 대조에는 `?layout=standard`를 사용한다.
 
 ```sh
 cd rhwp-studio
 node e2e/viewport-document-edit.test.mjs --mode=headless --large-print
 node e2e/viewport-document-edit.test.mjs --mode=headless --measure --plain
+node e2e/viewport-document-edit.test.mjs --mode=headless --measure --plain --document=control
 node e2e/viewport-document-edit.test.mjs --mode=headless --measure
 ```
 
