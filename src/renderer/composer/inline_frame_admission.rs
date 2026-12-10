@@ -28,6 +28,10 @@ pub(crate) fn reflow_overfull_terminal_inline_shape(
         || para.cell_format_vpos_dirty
         || stored.text_start != 0
         || stored.line_height <= 0
+        // Only revisit width when the saved line already accommodates the
+        // shape's full vertical flow box. Otherwise the stored line owns
+        // vertical placement, even when the drawing extends beyond it.
+        || line_breaking::tac_shape_box_hu(shape).1 > stored.line_height
         || stored.vertical_pos < 0
         || stored.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
         || !paragraph_box.origin_is_derivable()
