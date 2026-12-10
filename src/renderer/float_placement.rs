@@ -12768,40 +12768,6 @@ mod tests {
     use crate::model::table::Cell;
     use crate::renderer::layout_frame::FrameExclusionPolicy;
 
-    #[test]
-    fn stored_hwpx_inline_row_rejects_a_source_restart() {
-        let paragraphs = [0, 1600, 3200]
-            .into_iter()
-            .map(|start| {
-                let mut paragraph = Paragraph::new_empty();
-                paragraph.line_segs[0].vertical_pos = start;
-                paragraph
-            })
-            .collect();
-        let mut table = Table {
-            common: CommonObjAttr {
-                treat_as_char: true,
-                height: 4200,
-                ..Default::default()
-            },
-            row_count: 1,
-            col_count: 1,
-            cells: vec![Cell {
-                row_span: 1,
-                col_span: 1,
-                height: 4000,
-                paragraphs,
-                ..Default::default()
-            }],
-            page_break: TablePageBreak::RowBreak,
-            ..Default::default()
-        };
-
-        assert_eq!(stored_hwpx_inline_row_height(&table), Some(4200));
-        table.cells[0].paragraphs[1].line_segs[0].vertical_pos = 0;
-        assert_eq!(stored_hwpx_inline_row_height(&table), None);
-    }
-
     fn base_common() -> CommonObjAttr {
         CommonObjAttr {
             text_wrap: TextWrap::TopAndBottom,

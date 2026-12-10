@@ -1,0 +1,114 @@
+{
+  "candidate": "99cbb95f8aab703b581179c6a3305970e986f371",
+  "candidate_base": "a2b3f55d366e59a906e0f25f2f5ec7df05a7a241",
+  "baseline": "3e53eba9f0a6927fda711d01a16ddcdc4bd1b1ed",
+  "document": {
+    "hwpx_sha256": "c4d09f1a9d83a9d69676da94718036a483213db53aa6f772b5bbe3ddf2097d1a",
+    "hancom_print_sha256": "c5e350e7ad83f8b60e80a1f1252384b5629cda7e822ea6d02b7d602dd5f2a71d",
+    "pages": 37,
+    "dpi": 96,
+    "raw_tolerance_px": 2
+  },
+  "engine": {
+    "native_skia_cli_sha256": "244d50bf320c401988280bede86746067d6354e51c644ea33179366195827808",
+    "fresh_wasm_sha256": "ce5951c7ae1aef0d1295022689fecfb1234727b539c7fcd3abf9afdba90dc7db",
+    "binaryen": 133
+  },
+  "baseline_tsv_sha256": {
+    "native": "5dadb01fcb2a7142b077152553ae80389d85701e9058a7c54fabe32a7f64b029",
+    "wasm": "b140d58692b955f328b80053b04b9a633ee1d10c66cc3e90d183d5c31601511b"
+  },
+  "target_page": 28,
+  "numeric_comparison": {
+    "native": {
+      "baseline": "97.09",
+      "candidate": "99.22"
+    },
+    "wasm": {
+      "baseline": "97.33",
+      "candidate": "99.57"
+    }
+  },
+  "page33_operator": {
+    "native": "93.21",
+    "wasm": "93.46"
+  },
+  "nontext_mismatch_pixels": {
+    "native": 0,
+    "wasm": 0
+  },
+  "handbook": {
+    "status": "passed",
+    "pages": 383,
+    "regressions": 0,
+    "raw_minimum": "99.97"
+  },
+  "common_protection": [
+    {
+      "id": "52ee61fe7201e36b",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": []
+    },
+    {
+      "id": "52ee61fe7201e36b",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": []
+    },
+    {
+      "id": "59f6ab1155623bda",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": []
+    },
+    {
+      "id": "59f6ab1155623bda",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": []
+    },
+    {
+      "id": "cdacd874b6e6ac66",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "99.99756",
+      "regressions": []
+    },
+    {
+      "id": "cdacd874b6e6ac66",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "99.99756",
+      "regressions": []
+    },
+    {
+      "id": "d03a9dde3d5dc7ac",
+      "backend": "native",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": []
+    },
+    {
+      "id": "d03a9dde3d5dc7ac",
+      "backend": "wasm",
+      "status": "passed",
+      "minimum": "100.0",
+      "regressions": []
+    }
+  ],
+  "proof_files_sha256": {
+    "before-after.tsv": "25604a6d3af04ddc59db84f4f5e622e09f674c2b1f0c19d91dc5e027b14ab8e1",
+    "handbook-native.tsv": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+    "native-overlay-028.png": "6f7f4aafe98d3c20108d975db9ce033e87282bee976e0f311d625ffc0511e546",
+    "native-review-028.png": "5d623f49a6013192badeeaa21dad1c474ecd33ccd6d740cf2b98679aca1dffe4",
+    "native.tsv": "cce83dff9ed9b9f86a721dbe1b28b2df540ec83090cc7f72a643d518c4efb744",
+    "wasm-overlay-028.png": "824fa669f12160c0f622ccdcf5a5786499bc45df2d0c5127300f575792faa766",
+    "wasm-review-028.png": "f8b9c07c04817cb6fdfc712b572fdf1b1de3eb123b81ac0e28257cb3e4a36463",
+    "wasm.tsv": "873b4e1011325283a4873938b2af7b151daa0d01a82b074d92750df33f7d3a94"
+  }
+}
