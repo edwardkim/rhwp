@@ -215,7 +215,15 @@ impl DocumentCore {
         else {
             return false;
         };
-        if self.batch_mode || !para.controls.is_empty() || para.text.contains('\t') {
+        // Page visibility, page-side and column directives carry no text or paint
+        // font of their own. The body edit leaves their attributes unchanged.
+        let has_content_control = para.controls.iter().any(|control| {
+            !matches!(
+                control,
+                Control::PageHide(_) | Control::PageNumCtrl(_) | Control::ColumnDef(_)
+            )
+        });
+        if self.batch_mode || has_content_control || para.text.contains('\t') {
             return false;
         }
         // A continuous shadow can request a new paint glyph even if its

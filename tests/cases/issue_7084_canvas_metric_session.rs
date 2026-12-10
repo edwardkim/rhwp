@@ -73,6 +73,60 @@ fn body_edit_reuses_only_registered_metrics_for_the_current_fonts() {
 }
 
 #[test]
+fn handbook_page_two_body_ime_uses_its_prepared_fonts_with_page_visibility_controls() {
+    use rhwp::model::control::Control;
+    let sample = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/2025 행정업무운영 편람(최종).hwpx");
+    let mut core = DocumentCore::from_bytes(&std::fs::read(sample).unwrap()).unwrap();
+    let paragraph = &core.document().sections[0].paragraphs[2];
+    assert!(paragraph.text.is_empty());
+    assert!(paragraph
+        .controls
+        .iter()
+        .any(|c| matches!(c, Control::PageHide(_))));
+    let ctx = context();
+    let batch = core.collect_canvas_metric_requests(ctx).unwrap();
+    core.register_canvas_metric_replies(ctx, batch.revision, replies(&batch))
+        .unwrap();
+    core.select_canvas_metrics(!batch.requests.is_empty())
+        .unwrap();
+    // When the following consonant temporarily joins the preceding syllable,
+    // both the preedit and the committed text still use this paragraph.
+    let syllables = ["가", "나", "다", "라", "마", "바", "사", "아", "자", "차"];
+    let with_final = ["간", "낟", "달", "람", "맙", "밧", "상", "앚", "잧"];
+    for (index, syllable) in syllables.iter().enumerate() {
+        if index == 0 {
+            core.replace_body_text_local_native(0, 2, index, 0, "ㄱ")
+                .unwrap();
+            assert!(
+                core.canvas_metrics_cover_body_paragraph(ctx, 0, 2),
+                "initial ㄱ"
+            );
+        }
+        core.replace_body_text_local_native(0, 2, index, usize::from(index == 0), syllable)
+            .unwrap();
+        assert!(
+            core.canvas_metrics_cover_body_paragraph(ctx, 0, 2),
+            "syllable {syllable}"
+        );
+        if let Some(coda) = with_final.get(index) {
+            core.replace_body_text_local_native(0, 2, index, 1, coda)
+                .unwrap();
+            assert!(
+                core.canvas_metrics_cover_body_paragraph(ctx, 0, 2),
+                "coda {coda}"
+            );
+            core.replace_body_text_local_native(0, 2, index, 1, syllable)
+                .unwrap();
+        }
+    }
+    assert_eq!(
+        core.document().sections[0].paragraphs[2].text,
+        "가나다라마바사아자차"
+    );
+}
+
+#[test]
 fn control_display_text_does_not_shift_logical_cluster_membership() {
     use rhwp::model::control::{CharOverlap, Control};
     use rhwp::model::paragraph::{CharShapeRef, LineSeg, Paragraph};
