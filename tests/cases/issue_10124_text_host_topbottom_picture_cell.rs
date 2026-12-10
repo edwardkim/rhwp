@@ -1,11 +1,12 @@
 //! 관계형·고정형 회귀. 저장 줄 없는 칸 글 문단의 자리차지 그림과 글줄의 문단 원점 공유(#10124).
-//! 주석 갱신: 2026-12-09 12:40 KST(+09:00), 새 파일.
+//! 주석 갱신: 2026-12-10 13:08 KST(+09:00). 직전 파일 변경 커밋 `5c09a6c0f1`(2026-12-09 14:05 +09:00).
 //!
-//! 측정일 2026-12-09, `scripts/visual_sweep.py --silhouette-only` 96 DPI raw
-//! (`silhouette_raw_match_percent`, 색상 경계 보정 전 2px 내용 실루엣). 기준은 한/글 2020
-//! Print(`pdf/issue10124/gumi_symbol_mascot_cell-hancom2020.pdf`, 1쪽). 원본 1쪽 중 1쪽:
-//! Native 99.68% / fresh WASM 99.59%(수정 전 devel+#10123 Native 2쪽, 1쪽 53.79%).
-//! 전쪽 최저값도 같다. 정식 증거: `mydocs/pr/assets/issue_10124/`.
+//! 측정일 2026-12-10(#10123 같은 줄 점유 보정 반영 head), `scripts/visual_sweep.py
+//! --silhouette-only --compat 2022` 96 DPI raw(`silhouette_raw_match_percent`, 색상 경계 보정 전
+//! 2px 내용 실루엣). 기준은 한/글 2020 Print(`pdf/issue10124/gumi_symbol_mascot_cell-hancom2020.pdf`,
+//! 1쪽). 원본 1쪽 중 1쪽: Native 99.68% / fresh WASM 99.68%. rhwp 로 HWP 저장·재열기한 사본도
+//! 1쪽, Native 99.68% / fresh WASM 99.68%. 전쪽 최저값도 같다(수정 전 devel+#10123 Native 2쪽,
+//! 1쪽 53.79%, 2026-12-09 측정). 정식 증거: `mydocs/pr/assets/issue_10124/`.
 //!
 //! 재현물 `samples/issue10124/gumi_symbol_mascot_cell.hwp` 는 공개 조례 서식(구미시 상징물
 //! 조례 별표 2) 원본 그대로다. 2행 왼쪽 칸(세로 가운데 정렬, 선언 높이 22753HU)의 첫 문단은
