@@ -1,0 +1,5 @@
+document	backend	page	silhouette_raw_match_percent	pixel_match_percent	visual_accuracy_proxy_percent
+flow11	native	2	97.90395	96.25713	77.64218
+cell-footnotes	native	1	97.35312	94.41994	23.14317
+flow11	wasm	2	97.88795	97.24965	83.45074
+cell-footnotes	wasm	1	97.31354	94.6963	25.85717
