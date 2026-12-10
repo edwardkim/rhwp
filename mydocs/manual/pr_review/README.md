@@ -22,19 +22,12 @@ last_verified: 2026-11-04
 또한 [검증 입력 커밋 확인](intake_and_review.md#28-검증-입력-커밋-확인)을 공통으로 기록한다.
 HWP/HWPX/PDF를 검증에 사용하면 실제 실행 파일과 검토 대상 commit의 일치를 확인한다.
 
-기여자·메인터너·콜라보레이터 모두 렌더링 회귀를 추가하거나 변경할 때
-[시각 선행 조건](visual_fixture_evidence.md#렌더링-회귀-테스트-신규-추가의-시각-검증-선행-조건)과
-[기존 기대값 재검토](visual_fixture_evidence.md#기존-회귀-테스트의-기대값-재검토)를 적용한다.
-기존 회귀가 실패하면 원본 출력 보정 후 관련 모든 페이지의 Native/fresh WASM 일치율 90% 이상을
-확인하고 필요한 검사만 변경한다. 실물 배치를 절대 px 좌표·고정 px 영역으로 선택·고정하지 않는다.
-
-고정한 `upstream/devel`에서 이미 90% 미만인 원본에 등록되어 있던 부적합한 회귀는
-[새 이슈 이관](visual_fixture_evidence.md#90-미만-회귀-대상의-별도-이슈-이관) 절차로 처리한다.
-동일 입력의 base/head 비교로 기존 미달을 확인하며 현재 수정으로 발생한 회귀는 구현을 고친다.
-base의 시각 근거가 없으면 이관 판정을 보류한다.
-
-90% 통과 후에도 모든 역할이 [수식·간격 확대 판독](visual_fixture_evidence.md#90-통과-후-수식간격의-확대-판독)으로
-변경 영역·알려진 차이·사용자 지적 영역의 모양·장평·미세 간격을 대조하고 점수와 판독을 구분한다.
+조판 변경은 접수할 때 [역할별 보호 범위](local_validation.md)와
+[변경 범위별 검증표](local_validation.md#43-변경-범위별-기본-검증)를 함께 확인한다.
+회귀 추가·수정은 [시각 선행 조건](visual_fixture_evidence.md#렌더링-회귀-테스트-신규-추가의-시각-검증-선행-조건),
+[기존 기대값 재검토](visual_fixture_evidence.md#기존-회귀-테스트의-기대값-재검토),
+[기존 미달 원본의 이관 조건](visual_fixture_evidence.md#90-미만-회귀-대상의-별도-이슈-이관)을 적용한다.
+점수 통과 뒤에도 [변경 영역 확대 판독](visual_fixture_evidence.md#90-통과-후-수식간격의-확대-판독)을 기록한다.
 
 | 문서 | 읽는 시점 |
 | --- | --- |
@@ -62,7 +55,7 @@ base의 시각 근거가 없으면 이관 판정을 보류한다.
 | collaborator가 contributor PR에 보정 commit을 추가 | collaborator_external_pr | intake_and_review, local_validation, 필요 시 visual_fixture_evidence와 multi_pr_update_branch, post_merge |
 | rhwp 첫 외부 contributor PR | collaborator_external_pr | first_time_contributor, intake_and_review, local_validation, 필요 시 visual_fixture_evidence, post_merge |
 | collaborator가 contributor code를 local 검증한 뒤 review·오늘할일만 source head에 추가 | collaborator_external_pr | intake_and_review, local_validation, review_only_fast_pass, post_merge |
-| 완료된 원 PR의 review·asset만 별도 PR로 반영 | collaborator_self_merge | intake_and_review, review_only_fast_pass, post_merge |
+| 완료된 원 PR의 review·asset만 별도 PR로 반영 | collaborator_self_merge | intake_and_review, [허용 경로와 최종 head 검사](review_only_fast_pass.md), [옵션 2 후속 처리](post_merge.md#711-ci-변경-pr은-옵션-2로-후속-기록) |
 | base가 잘못되었거나 재작업 요청 | 해당 기본 경로 | intake_and_review, rework_and_exceptions |
 
 collaborator self PR의 기록 순서는 **PR 생성·채번 → 정확한 code head CI 성공 → PR review·오늘할일
