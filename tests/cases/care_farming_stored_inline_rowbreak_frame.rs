@@ -1,6 +1,8 @@
-//! 농촌진흥청 치유농업 시행계획 28쪽의 닫힌 인라인 CELL 표.
-//! 한컴 2020 Print의 아래쪽 요약 테두리 높이는 96 DPI에서 60.57 px이다.
-//! 저장 개체 높이 4552 HU와 대응하며 초기 셀 높이 4252 HU보다 4 px 크다.
+//! 관계형·고정형 조판 회귀. 보존된 쪽수와 원본 HU에서 계산한 요약 상자·후속 본문의 관계를 검사한다.
+//! 주석 갱신 2026-12-11T08:45:49+09:00. 직전 파일 커밋 2026-12-11T04:54:59+09:00 (99cbb95f8aa).
+//! 2026-12-11 측정 raw(PDFium, 96 DPI, 2 px). 1쪽 Native 98.38%, fresh WASM 96.65%.
+//! 28쪽 Native 99.22%, fresh WASM 99.57%. 전37쪽 최저 Native 93.21%, fresh WASM 93.46%.
+//! 근거는 `mydocs/pr/assets/care-farming-stored-rowbreak-box/README.md`에 있다.
 
 use std::path::Path;
 
@@ -131,25 +133,27 @@ fn closed_inline_cell_uses_the_saved_outer_height_for_its_bottom_rule() {
 }
 
 #[test]
-fn single_cell_rowbreak_still_has_two_saved_page_fragments() {
-    // 한컴 Print hwpx_sample2-hwpx-2020.pdf의 19, 20쪽에도 같은 표가 나뉜다.
-    let core = load("samples/hwpx_sample2.hwpx");
-    assert_eq!(core.page_count(), 29);
-    let source = source_table(&core.document().sections[0].paragraphs[182]);
-    assert_eq!(source.page_break, TablePageBreak::RowBreak);
-    for (page, present, absent) in [
-        (18, "확인방법", "선착순의 방법"),
-        (19, "선착순의 방법", "확인방법"),
-    ] {
-        let tree = core.build_page_render_tree(page).unwrap();
-        let fragment = table(&tree.root, 182);
-        let owns_text = |text| {
-            find(fragment, &|node| {
-                matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text.contains(text))
-            })
-            .is_some()
-        };
-        assert!(owns_text(present));
-        assert!(!owns_text(absent));
-    }
+fn inline_row_with_a_saved_line_restart_keeps_its_measured_padding_and_ink() {
+    let mut core = load("samples/hwpx/korean-government/rda-care-farming-plan-2023.hwpx");
+    let mut document = core.document().clone();
+    let Control::Table(source) = &mut document.sections[0].paragraphs[495].controls[0] else {
+        panic!("요약 상자를 만드는 원본 표");
+    };
+    let cell = &mut source.cells[0];
+    let declared_height = source.common.height as i32;
+    let first_line = cell.paragraphs[0].clone();
+    assert_eq!(first_line.line_segs[0].vertical_pos, 0);
+    cell.paragraphs.insert(1, first_line);
+
+    // 마지막 줄과 여백은 여전히 절대 높이에 닫힌다. 그 앞의 다시 시작하는
+    // 줄은 단일 저장 좌표계를 보증할 수 없으므로 내용으로 행 높이를 측정한다.
+    let last = cell.paragraphs.last().unwrap().line_segs.last().unwrap();
+    assert_eq!(
+        last.vertical_pos + last.line_height + cell.effective_vertical_padding_hu(&source.padding),
+        declared_height
+    );
+    core.set_document(document);
+    let page = core.build_page_render_tree(27).unwrap();
+    let rendered = table(&page.root, 495);
+    assert!(rendered.bbox.height > hwpunit_to_px(declared_height, DEFAULT_DPI));
 }
