@@ -83,6 +83,8 @@ pub struct SourceProvenance {
     /// 저장 버전을 읽을 수 없으면 `false` 다(제품을 추정하지 않는다). `DocumentCore` 가
     /// 로드 시 한 번 판정하고 파서는 `false` 로 둔다.
     pub stored_rows_before_hancom_2020: bool,
+    /// 원본 저장 제품의 주 버전. 확인할 수 없는 값은 None으로 둔다.
+    pub hancom_save_major: Option<u32>,
 }
 
 /// 저장 줄의 출처 원점과 재정렬 요청을 분리해 측정·배치에 전달한다.

@@ -1041,6 +1041,8 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             source_hwp3_hft_bold: (styles.hwp3_variant || styles.source_hwp3_native)
                 && cs.source_hft_for_lang(lang_index),
             hangul2024_layout: styles.hangul2024_layout,
+            modern_hft_triangle_advance: styles.modern_hft_triangle_advance
+                && !styles.has_exact_font_source(char_style_id, lang_index),
             hft_print_frame: cs.hft_print_frame_for_lang(lang_index),
             print_text_device_frame: cs.print_text_device_frame_for_lang(lang_index),
             source_dc_frame: cs
@@ -2477,19 +2479,29 @@ fn measure_scalar_advance<'a>(
         // 원본 프로그램의 결측은 표시 대체 글꼴의 cmap 으로 판정하지 않는다. 그 cmap 은
         // 호스트마다 다르고 fresh WASM 에는 없어 Native 와 조판이 갈린다.
         // HWP3의 원본 전각 글머리표는 그 폭을 보존한다.
-        let hft_bullet_fallback = (chars[i] == '\u{2022}'
-            && style.hangul2024_layout
+        // 예찰방제 매뉴얼 10쪽의 한컴 2020/2024 Print는 U+2023도 한컴바탕의 삼각
+        // 글리프로 공급한다. 현대 저장본은 해당 프로그램 폭을 사용한다. 기존 보호
+        // 보고서는 구형의 저장 조판을 유지한다. 표시용 대체를 등록한 Native와 WASM의
+        // 삼각 기호에는 같은 저장 전진 계약을 적용한다.
+        let use_hft_bullet_fallback = match chars[i] {
+            '\u{2022}' => {
+                style.hangul2024_layout
+                    && !style.source_hwp3_hft_bold
+                    && !style.latin_slot_gulim_supply
+                    && !style.glyph_fallback_advance_explicit
+            }
+            '\u{2023}' => style.modern_hft_triangle_advance,
+            _ => false,
+        };
+        let hft_bullet_fallback = (use_hft_bullet_fallback
             && source_hft
-            && !style.source_hwp3_hft_bold
             && !style.natural_program_metrics
-            && !style.glyph_fallback_advance_explicit
             && !style.bold
             && !style.italic
             && latin.is_none()
-            && original_glyph_face.map(String::as_str) == Some("한양신명조")
-            && !style.latin_slot_gulim_supply)
-            .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
-            .flatten();
+            && original_glyph_face.map(String::as_str) == Some("한양신명조"))
+        .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+        .flatten();
         let original_glyph_em = implicit_symbol_em
             .or_else(|| {
                 hft_bullet_fallback.and_then(|supplier| {

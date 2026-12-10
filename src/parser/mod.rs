@@ -602,6 +602,7 @@ fn parse_hwp_with_cfb(
             hwpx_lineage: is_hwpx_variant,
             hft_ascii_halfwidth_witnessed: false,
             stored_rows_before_hancom_2020: false,
+            hancom_save_major: None,
         },
     };
 
@@ -1220,6 +1221,7 @@ fn parse_hwp_with_lenient(
             hwpx_lineage: false,
             hft_ascii_halfwidth_witnessed: false,
             stored_rows_before_hancom_2020: false,
+            hancom_save_major: None,
         },
     };
 
