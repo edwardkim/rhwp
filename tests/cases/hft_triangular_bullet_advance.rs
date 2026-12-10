@@ -1,3 +1,23 @@
+//! 관계형(글머리표에서 다음 글자까지의 전진)과 고정형(쪽수).
+//! 주석 갱신: 2026-12-11 06:21 KST (새 파일).
+//!
+//! 합성 입력: tests/fixtures/hft-triangular-bullet/modern.hwpx.
+//! 기준: pdf/hft-triangular-bullet/modern-2020.pdf, 한컴 2020 PDF 프린터 1쪽.
+//! 2026-12-11 측정, 44b319511bdfea27d6c6fb4c5356c0206be5049c, 96 DPI 인쇄.
+//! 색상 경계 보정 전 2px 실루엣(silhouette_raw_match_percent) 1쪽 전체 및 최저는
+//! Native 99.69%, fresh WASM 99.88%다. 글꼴·크기·장평·자간·글꼴 공백을 조합한
+//! 16문단에 기호가 두 번씩 있고, 한컴의 전진폭은 5.27–8.16px다.
+//! 표시용 폴백을 지정한 수정 전 재현은 첫 기호 뒤 17.49px로 실패했다.
+//!
+//! 원본 예찰방제 매뉴얼 10쪽은 같은 기준에서 Native 98.13%, fresh WASM 98.21%다.
+//! 두 경로가 확인한 기호 다음 첫 글자 x는 288.20px, 한컴 원점은 288.16px다.
+//! 전체 38쪽 TSV 및 확대 증거는 mydocs/pr/assets/hft-triangular-bullet-advance/에 있다.
+//!
+//! 보호 입력: samples/issue9833/agri_vocational_education_report.hwp.
+//! 기준: pdf/issue9833/agri_vocational_education_report-2020.pdf, 한컴 2020 Print 609쪽.
+//! 이 기준 PDF 274쪽의 글머리표와 본문 사이 전진은 11.36px다.
+//! 이 검사는 구형 저장본의 609쪽과 기존 전각 전진을 함께 보호한다.
+
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
