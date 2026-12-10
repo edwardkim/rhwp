@@ -11403,6 +11403,16 @@ impl LayoutEngine {
                     .get(item_para)
                     .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
                     .map_or(0.0, |style| style.spacing_after);
+                let spacing_after = paragraphs.get(item_para).map_or(spacing_after, |para| {
+                    super::float_placement::paragraph_float_closing_spacing_after(
+                        (self.profile.get().hwp5_stored_pagination_layout()
+                            || self.profile.get().hwpx_stored_layout())
+                            && !self.profile.get().session_edited(),
+                        para,
+                        paragraphs.get(item_para + 1),
+                        spacing_after,
+                    )
+                });
                 let mut owns_flow_floor = false;
                 for (&(owner, _), placement) in &col_content.paragraph_float_placements {
                     if owner == item_para

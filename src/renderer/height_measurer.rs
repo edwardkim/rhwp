@@ -848,6 +848,12 @@ pub(crate) fn reflowed_tac_table_host_trailing_spacing_px(
 }
 
 /// TAC 개체의 상자 높이와 분리된 호스트 글꼴의 뒤 줄간격을 공통으로 계산한다.
+///
+/// [#10142] 줄간격은 그 줄에 놓인 글자모양 가운데 가장 큰 글자 크기로 잰다. 표 조판부호도
+/// 자기 글자모양을 가진 줄 요소다. docs#474 안양 동의서의 `기타 고지` 상자 host 는
+/// 8pt 공백·12pt 표 조판부호·10pt 끝 표지를 한 줄에 두고 150% 줄간격이다. 한컴 2020
+/// Print 는 상자 아래끝에서 다음 문단 글자까지 12pt 기준 간격(8.0px)을 둔다. 첫 글자모양
+/// 8pt 로 잰 5.3px 는 그 아래 네 문단을 모두 약 3px 위로 당긴다.
 fn tac_host_font_trailing_spacing_px(
     p: &Paragraph,
     styles: &ResolvedStyleSet,
@@ -855,10 +861,10 @@ fn tac_host_font_trailing_spacing_px(
 ) -> Option<f64> {
     let fs = p
         .char_shapes
-        .first()
-        .and_then(|cs| styles.char_styles.get(cs.char_shape_id as usize))
+        .iter()
+        .filter_map(|cs| styles.char_styles.get(cs.char_shape_id as usize))
         .map(|cs| cs.font_size)
-        .unwrap_or(0.0);
+        .fold(0.0f64, f64::max);
     let ps = styles.para_styles.get(p.para_shape_id as usize)?;
     if fs <= 0.0 {
         return None;
@@ -4561,7 +4567,15 @@ let body_height=match nested_body_heights
                             {
                                 return Ok(spacing_before + extent + spacing_after);
                             }
-    Ok(if comp.lines.is_empty() {
+                            // [#10142] 합성 줄조차 없는 TAC 표만 담은 앵커 문단은 composer 가 개체 문자로
+                            // 줄 하나를 발행해도 그 줄은 표 자체다. 이런 문단의 표는 중첩 표 가산
+                            // (`unabsorbed_nested_tables_height`)이 줄 높이 0 기준으로 전량 더하므로
+                            // 글꼴 줄을 따로 세면 표마다 줄 하나가 두 번 쌓인다. 줄이 없는 앵커
+                            // 문단(#2169)과 같이 다룬다. 재조판 프레임이 합성 줄을 발행한 문단은
+                            // 그 줄이 표를 담고 가산은 성장분만 더하므로(#7419) 이 규칙 밖이다.
+                            let tac_table_anchor_line = p.line_segs.is_empty()
+                                && reflowed_tac_table_host_trailing_spacing_px(p, styles, self.dpi).is_some();
+    Ok(if comp.lines.is_empty() || tac_table_anchor_line {
                                 // [#2169] NO_LS 순수 빈 문단 = em 줄박스 (한글 공식).
                                 let h = if crate::renderer::para_has_no_stored_line_segs(p)
                                     && p.controls.is_empty()

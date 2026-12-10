@@ -1082,6 +1082,13 @@ impl TypesetEngine {
             .para_styles
             .get(para.para_shape_id as usize)
             .map_or(0.0, |style| style.spacing_after);
+        let spacing_after = crate::renderer::float_placement::paragraph_float_closing_spacing_after(
+            (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited(),
+            para,
+            paragraphs.get(para_idx + 1),
+            spacing_after,
+        );
         st.finish_paragraph_float_flow(para_idx, spacing_after);
 
         Ok(())

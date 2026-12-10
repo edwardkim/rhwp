@@ -2314,6 +2314,82 @@ pub(crate) fn topbottom_host_line_below(
         && line.line_height < signed_hwpunit(common.height)
 }
 
+/// [#10129] 글 호스트의 저장 줄이 모두 문단 기준 자리차지 표 위 공간에서 끝나고, 다음 문단의
+/// 저장 첫 줄이 그 표의 바깥 아래끝에 놓였는가. 그러면 문단은 띠 아래끝에서 닫히고 호스트의
+/// 뒤 간격은 띠 안에 묻힌다 — 흐름이 그 위에 뒤 간격을 다시 더하지 않는다.
+///
+/// 띠 아래끝 = 첫 줄 vpos + 세로 오프셋 + 바깥 위 여백 + 표 높이 + 바깥 아래 여백.
+/// 한/글 저장 사다리 근거: 1,770개 HWP(samples·10k 오라클)의 이 형상 216건 중 다음 문단 첫 줄이
+/// 띠 아래끝보다 뒤에 저장된 사례는 0건이고, 뒤 간격이 있는 66건도 정확히 띠 아래끝에 놓인다.
+/// 그 등식이 성립할 때만 인정하며, 저장 줄이 낡았거나 편집된 문단은 증거로 쓰지 않는다.
+pub(crate) fn stored_host_lines_close_at_table_band_end(
+    para: &crate::model::paragraph::Paragraph,
+    next: &crate::model::paragraph::Paragraph,
+    table: &Table,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let common = &table.common;
+    let valid = |p: &crate::model::paragraph::Paragraph| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && !p.line_segs.is_empty()
+            && p.line_segs.iter().all(|line| {
+                line.line_height > 0 && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            })
+    };
+    if common.treat_as_char
+        || !common.flow_with_text
+        || common.allow_overlap
+        || !is_para_topbottom_float(common)
+        || common.vert_align != VertAlign::Top
+        || table.caption.is_some()
+        || signed_hwpunit(common.height) <= 0
+        || !valid(para)
+        || !valid(next)
+        || !para_has_non_whitespace_text(para)
+        || !matches!(para.controls.as_slice(), [Control::Table(_)])
+    {
+        return false;
+    }
+    let (Some(first), Some(last), Some(successor)) = (
+        para.line_segs.first(),
+        para.line_segs.last(),
+        next.line_segs.first(),
+    ) else {
+        return false;
+    };
+    let offset = i64::from(signed_hwpunit(common.vertical_offset));
+    let first_vpos = i64::from(first.vertical_pos);
+    let line_end =
+        i64::from(last.vertical_pos) + i64::from(last.line_height) + i64::from(last.line_spacing);
+    let band_end = first_vpos
+        + offset
+        + i64::from(table.outer_margin_top)
+        + i64::from(signed_hwpunit(common.height))
+        + i64::from(table.outer_margin_bottom);
+    offset >= line_end - first_vpos && i64::from(successor.vertical_pos) == band_end
+}
+
+/// 문단 기준 개체 프레임이 문단을 닫을 때 띠 아래끝 뒤에 더할 문단 뒤 간격.
+/// 조판(`finish_paragraph_float_flow`)과 배치(`layout`)가 같은 값을 소비한다.
+pub(crate) fn paragraph_float_closing_spacing_after(
+    stored_ladder_is_source: bool,
+    para: &crate::model::paragraph::Paragraph,
+    next: Option<&crate::model::paragraph::Paragraph>,
+    spacing_after: f64,
+) -> f64 {
+    let closes_at_band_end = stored_ladder_is_source
+        && next.is_some_and(|next| {
+            matches!(para.controls.as_slice(), [Control::Table(table)]
+                if stored_host_lines_close_at_table_band_end(para, next, table))
+        });
+    if closes_at_band_end {
+        0.0
+    } else {
+        spacing_after
+    }
+}
+
 pub(crate) fn topbottom_flow_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
     signed_hwpunit(common.vertical_offset).max(0)
 }

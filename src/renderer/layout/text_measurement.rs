@@ -1075,6 +1075,11 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             font_metric_trusted: cs.font_metric_trusted_for_lang(lang_index),
             glyph_fallback_advance_explicit: cs
                 .glyph_fallback_advance_explicit_for_lang(lang_index),
+            latin_slot_gulim_supply: lang_index != 1
+                && matches!(
+                    css_primary_face(cs.font_family_for_lang(1)),
+                    "Gulim" | "굴림"
+                ),
             // [#7391] 폭만 선언 face 의 표로 되돌린다. 표시 글꼴(`font_family`)은 그대로다.
             metric_font_family: cs
                 .metric_face_for_lang(lang_index)
@@ -2464,8 +2469,14 @@ fn measure_scalar_advance<'a>(
             font_metrics_data::verified_non_hft_glyph_width(found.metric, metric_character)
                 .map(|width| f64::from(width) / f64::from(found.metric.em_size))
         });
-        // 원 프로그램의 결측이 확인된 경우에만 화면과 인쇄에 같은
-        // 공급자를 쓴다. HWP3의 원본 전각 글머리표는 그 폭을 보존한다.
+        // 기호 슬롯 한양신명조(HFT)에는 U+2022 가 없다. 한컴 2024 Print 는 영문 슬롯
+        // 프로그램에도 없으면 한컴바탕으로 그리고 그 전진(474/1024em)을 쓴다(#10094,
+        // 2024work 25쪽). 영문 슬롯을 굴림이 공급하는 인쇄 환경은 그 굴림으로 그리며
+        // 원본 칸 1em 을 유지한다(#10127, mode4 최종보고서 329쪽: `HCI Poppy` 글꼴 객체,
+        // 12pt 에서 `•` 원점 95.88 → 공백 106.68 → 첫 한글 112.08).
+        // 원본 프로그램의 결측은 표시 대체 글꼴의 cmap 으로 판정하지 않는다. 그 cmap 은
+        // 호스트마다 다르고 fresh WASM 에는 없어 Native 와 조판이 갈린다.
+        // HWP3의 원본 전각 글머리표는 그 폭을 보존한다.
         let hft_bullet_fallback = (chars[i] == '\u{2022}'
             && style.hangul2024_layout
             && source_hft
@@ -2476,12 +2487,9 @@ fn measure_scalar_advance<'a>(
             && !style.italic
             && latin.is_none()
             && original_glyph_face.map(String::as_str) == Some("한양신명조")
-            && !style
-                .native_otf_metrics
-                .as_ref()
-                .is_some_and(|font| font.primary_has_glyph(c) == Some(true)))
-        .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
-        .flatten();
+            && !style.latin_slot_gulim_supply)
+            .then(|| font_metrics_data::find_metric_decision("Haansoft Batang", false, false))
+            .flatten();
         let original_glyph_em = implicit_symbol_em
             .or_else(|| {
                 hft_bullet_fallback.and_then(|supplier| {
