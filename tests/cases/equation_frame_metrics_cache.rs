@@ -1,4 +1,7 @@
-//! 단순 수식 프레임 질의가 같은 수식을 다시 파싱·배치하지 않는지 작업량으로 확인한다.
+//! 관계형으로 반복 열기와 그리기의 수식 프레임 계산 횟수 및 SVG 일치 여부를 확인한다.
+//! 주석 갱신 시각은 2026-12-10T13:29:16+09:00이며 직전 파일 커밋은 2026-12-09T20:29:36+09:00 (a6a1cdbd7d5639be4d7655e4437507017b8e425f)이다.
+//! 2026-12-10 측정 raw(96dpi, 색상 경계 보정 전 2px 내용 실루엣)는 eq-01 전 1쪽 Native·fresh WASM 각 100.00%다.
+//! 근거는 mydocs/pr/assets/pr10143-equation-frame-cache/README.md에 기록했다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::diagnostics::perf_counters;
