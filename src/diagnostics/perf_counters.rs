@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 thread_local! {
     static THREAD_PAGE_TREE_BUILDS: Cell<u64> = const { Cell::new(0) };
     static THREAD_EQUATION_FRAME_LAYOUTS: Cell<u64> = const { Cell::new(0) };
+    static THREAD_EQUATION_KEY_COPIES: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_REPLAY_SLOTS_PREPARED: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_REPLAY_PARAGRAPHS_PLACED: Cell<u64> = const { Cell::new(0) };
 }
@@ -63,6 +64,16 @@ pub fn thread_equation_frame_layouts() -> u64 {
 
 pub(crate) fn record_equation_frame_layout() {
     THREAD_EQUATION_FRAME_LAYOUTS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 현재 스레드에서 수식 캐시가 새 결과를 보관하려고 수식 키의 문자열을 복제한 누적 횟수.
+/// 이미 보관한 수식을 다시 묻는 조회는 이 값을 늘리지 않는다.
+pub fn thread_equation_key_copies() -> u64 {
+    THREAD_EQUATION_KEY_COPIES.with(Cell::get)
+}
+
+pub(crate) fn record_equation_key_copy() {
+    THREAD_EQUATION_KEY_COPIES.with(|count| count.set(count.get().saturating_add(1)));
 }
 
 /// 현재 스레드에서 미주 단 재생이 새로 만들거나 구성한 문단 자리의 누적 수.
