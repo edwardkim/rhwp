@@ -1254,3 +1254,138 @@ fn issue_536_native_editor_font_changes_preserve_history_and_reject_preedit() {
         .unwrap();
     assert_eq!(editor.session().font_generation(), 1);
 }
+
+fn paragraph_state(editor: &NativeEditor) -> (String, String, String, String) {
+    let core = editor.session().document();
+    let paragraph = &core.document().sections[0].paragraphs[0];
+    (
+        paragraph.text.clone(),
+        format!("{:?}", paragraph.char_shapes),
+        format!("{:?}", paragraph.line_segs),
+        core.render_page_svg_native(0).unwrap(),
+    )
+}
+
+fn compose(editor: &mut NativeEditor, steps: &[&str]) {
+    let revision = editor.session().revision();
+    let id = editor
+        .begin_composition(revision)
+        .unwrap()
+        .composition_id
+        .unwrap();
+    for step in steps {
+        let revision = editor.session().revision();
+        editor.update_composition(revision, id, step).unwrap();
+    }
+    let revision = editor.session().revision();
+    editor.commit_composition(revision, id).unwrap();
+}
+
+#[test]
+fn issue_536_native_editor_collapsed_composition_matches_typed_text() {
+    let base = "가나다 라마바사";
+    let mut composed = NativeEditor::new(
+        NativeDocumentSession::from_core(core_with_text(base)),
+        body_point(0, 3),
+    )
+    .unwrap();
+    compose(&mut composed, &["ㅎ", "하", "한"]);
+    // Shrinking to an empty preview and growing again reuses the same span.
+    compose(&mut composed, &["ㄱ", "", "ㄱ", "그", "글"]);
+
+    let mut typed = NativeEditor::new(
+        NativeDocumentSession::from_core(core_with_text(base)),
+        body_point(0, 3),
+    )
+    .unwrap();
+    let revision = typed.session().revision();
+    typed.replace_selection(revision, "한").unwrap();
+    let revision = typed.session().revision();
+    typed.replace_selection(revision, "글").unwrap();
+
+    assert_eq!(paragraph_state(&composed), paragraph_state(&typed));
+    assert_eq!(composed.selection(), &body_point(0, 5));
+
+    for _ in 0..2 {
+        let revision = composed.session().revision();
+        composed.undo(revision).unwrap();
+    }
+    assert_eq!(
+        composed.session().document().document().sections[0].paragraphs[0].text,
+        base
+    );
+}
+
+#[test]
+fn issue_536_native_editor_cancelled_collapsed_composition_restores_text() {
+    let base = "가나다";
+    let mut editor = NativeEditor::new(
+        NativeDocumentSession::from_core(core_with_text(base)),
+        body_point(0, 1),
+    )
+    .unwrap();
+    let original = paragraph_state(&editor);
+    let revision = editor.session().revision();
+    let id = editor
+        .begin_composition(revision)
+        .unwrap()
+        .composition_id
+        .unwrap();
+    for step in ["ㅎ", "하", "한"] {
+        let revision = editor.session().revision();
+        editor.update_composition(revision, id, step).unwrap();
+    }
+    assert_eq!(
+        editor.session().document().document().sections[0].paragraphs[0].text,
+        "가한나다"
+    );
+    let revision = editor.session().revision();
+    editor.cancel_composition(revision, id).unwrap();
+    assert_eq!(paragraph_state(&editor), original);
+    assert!(!editor.can_undo());
+}
+
+#[test]
+fn issue_536_native_editor_consecutive_edits_share_baselines_across_eviction() {
+    let mut editor = NativeEditor::with_history_capacity(
+        NativeDocumentSession::from_core(core_with_text("ab")),
+        body_point(0, 1),
+        2,
+    )
+    .unwrap();
+    for text in ["1", "2", "3"] {
+        let revision = editor.session().revision();
+        editor.replace_selection(revision, text).unwrap();
+    }
+    // A composition after typing also starts from the shared typing snapshot.
+    compose(&mut editor, &["ㄱ", "가"]);
+    let text = |editor: &NativeEditor| {
+        editor.session().document().document().sections[0].paragraphs[0]
+            .text
+            .clone()
+    };
+    assert_eq!(text(&editor), "a123가b");
+
+    // Only the newest two actions remain. Evicting older entries must keep the
+    // snapshot that the oldest retained entry shares as its baseline.
+    let revision = editor.session().revision();
+    editor.undo(revision).unwrap();
+    assert_eq!(text(&editor), "a123b");
+    let revision = editor.session().revision();
+    editor.undo(revision).unwrap();
+    assert_eq!(text(&editor), "a12b");
+    assert!(!editor.can_undo());
+
+    let revision = editor.session().revision();
+    editor.redo(revision).unwrap();
+    let revision = editor.session().revision();
+    editor.redo(revision).unwrap();
+    assert_eq!(text(&editor), "a123가b");
+
+    // A new edit after redo shares the redo target snapshot and remains undoable.
+    let revision = editor.session().revision();
+    editor.replace_selection(revision, "4").unwrap();
+    let revision = editor.session().revision();
+    editor.undo(revision).unwrap();
+    assert_eq!(text(&editor), "a123가b");
+}
