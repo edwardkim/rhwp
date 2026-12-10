@@ -40,6 +40,7 @@ impl DocumentCore {
             image_data,
             extension,
         )?;
+        self.document.sections[section_idx].raw_stream = None;
         self.finish_cell_background_edit(section_idx);
         Ok(response)
     }
@@ -60,6 +61,7 @@ impl DocumentCore {
             control_idx,
             cell_idx,
         )?;
+        self.document.sections[section_idx].raw_stream = None;
         self.finish_cell_background_edit(section_idx);
         Ok(response)
     }
@@ -159,7 +161,6 @@ impl DocumentCore {
     }
 
     fn finish_cell_background_edit(&mut self, section_idx: usize) {
-        self.document.sections[section_idx].raw_stream = None;
         if self.batch_mode {
             self.mark_section_dirty(section_idx);
         } else {
