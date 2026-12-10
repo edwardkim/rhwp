@@ -485,12 +485,7 @@ impl NativeEditor {
         let composition = self.require_composition(composition_id)?;
         let changed = composition.changed;
         let before = composition.before;
-        let range = composition.replacement_range.clone();
-        let preview = composition.preview_text.clone();
-        if changed && range.anchor == range.focus {
-            // Removing the preview restores the collapsed baseline exactly.
-            self.replace_collapsed_preview(before, &range, preview, "")?;
-        } else if changed {
+        if changed {
             self.check_mutation_capacity()?;
             self.session.core.restore_snapshot_native(before)?;
             self.session.did_mutate()?;
@@ -845,6 +840,13 @@ impl NativeEditor {
     ) -> Result<(), NativeHostError> {
         debug_assert_eq!(range.anchor, range.focus);
         self.check_mutation_capacity()?;
+        if text.is_empty() {
+            // Deleting the preview can reflow adjacent lines. Restore their
+            // original layout when the entire preview is cleared.
+            self.session.core.restore_snapshot_native(before)?;
+            self.session.did_mutate()?;
+            return Ok(());
+        }
         let span = match current.as_deref() {
             Some(preview) => NativeTextSelection {
                 anchor: range.anchor.clone(),
