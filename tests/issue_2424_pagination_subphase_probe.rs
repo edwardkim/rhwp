@@ -1,3 +1,15 @@
+//! 관계형·고정형. 부분 조판의 내용·소유·최종 화면과 명시적인 쪽 나누기로 만든 99→100쪽의 총 쪽수 필드를 검사한다.
+//! 주석 갱신 2026-12-10 21:38 KST. #10041 착수 전 이 파일의 직전 커밋은 2026-08-11 00:13:27 KST의 4fc09df90708이다.
+//! 2026-12-10에 96 DPI에서 독립 한컴 Print와 Native Skia·최적화 브라우저 WASM의 2px 내용 실루엣을 전쪽 측정했다.
+//! 각 원본의 전체 쪽수와 전쪽 최저 일치율은 아래 순서에서 Native/WASM으로 표기한다.
+//! 383쪽 행정업무운영 편람 99.97/99.96%, HWP3에서 변환한 11쪽 그림 문서 97.90/97.89%.
+//! 115쪽 중첩 표 HWP 98.85/98.81%, 115쪽 중첩 표 HWPX 98.85/98.81%.
+//! 구역 머리말 4쪽 99.97/99.78%, 독일 법령 각주 11쪽 98.74/98.70%.
+//! 표 각주 2쪽 97.35/97.31%, 강제 이월 각주 필드 3쪽 100.00/100.00%.
+//! 끝주와 필드 원본 3쪽 100.00/100.00%.
+//! 독립 PDF·쪽별 수치·PNG 해시·확대 비교는 mydocs/report/assets/issue10041/README.md에 기록했다.
+//! 편집·재개는 동기 조판과의 쪽별 관계를 검사한다. 합성 99→100쪽과 암호·배포 문서의 표준 편집기 경로는 API 계약이다.
+//!
 //! Issue #2424 Stage A local-only pagination subphase probe.
 //!
 //! `RHWP_2424_PROFILE=1`과 함께 실행하면 원본 형식별 cell-flow boundary의
@@ -333,7 +345,7 @@ fn viewport_layout_restarts_before_a_late_body_edit() {
 fn viewport_layout_preserves_headers_footnotes_and_source_owners() {
     use rhwp::DocumentCore;
     for name in [
-        "samples/issue5802/hf_cross_section_inherit.hwp",
+        "samples/pr8040/exam-social-insert-delete.hwp",
         "samples/issue8482/germany_law_ch3_resaved2020.hwp",
         "samples/issue1937/cellnotes_span_N2.hwpx",
         "tests/fixtures/semanticist21_20261022/inline_note_page_fields/footnote-forced-break-field-90.hwpx",
