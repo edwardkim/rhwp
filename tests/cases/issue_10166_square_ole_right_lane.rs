@@ -1,5 +1,5 @@
 //! 관계형 — 오른쪽 정렬 어울림 OLE 차트 옆 본문 줄이 차트 왼쪽 차선 안에 머문다.
-//! 주석 갱신: 2026-12-10 19:13 KST(+0900)
+//! 주석 갱신: 2026-12-10 23:05 KST(+0900)
 //!
 //! 원본: 공공 보고서(HWP 5.0.1.6 배포용 문서, 82쪽) 물리 6–7쪽을 `rhwp extract-pages` 로 발췌하고
 //! 한컴 2020(11.0.0.9172)으로 다시 저장한 입력. 6쪽 host 문단은 글자처럼 취급한 제목 표와 문단
@@ -8,11 +8,11 @@
 //! 저장했다. 수정 전 rhwp 는 차선 증거를 만들지 못해 이 줄을 단 전폭으로 다시 짜 차트 밑으로
 //! 겹쳤다.
 //!
-//! 측정: 2026-12-10, `scripts/visual_sweep.py --silhouette-only --dpi 96`(4열
+//! 측정: 2026-12-10, 후보 7ff4140e03, `scripts/visual_sweep.py --silhouette-only --dpi 96`(4열
 //! `silhouette_raw_match_percent`, 색상 경계 보정 전 2px 실루엣), 기준 PDF
 //! `pdf/issue10166/square_ole_right_lane-hancom2020.pdf`(한컴 2020 Print, 2쪽), rhwp 2쪽.
-//! - 1쪽(OLE 차트 둘과 옆 차선 본문): Native 99.35, fresh WASM 99.39 (수정 전 Native 72.67).
-//! - 2쪽: Native 99.19, fresh WASM 99.24 (수정 전 Native 90.14).
+//! - 1쪽(OLE 차트 둘과 옆 차선 본문): Native 99.35, fresh WASM 99.39 (수정 전 devel 3e53eba9f0 Native 72.61).
+//! - 2쪽: Native 99.19, fresh WASM 99.24 (수정 전 Native 83.37).
 //! - 전쪽 최저: Native 99.19, fresh WASM 99.24.
 //! - 증거: `mydocs/pr/assets/issue_10166/` (Native·fresh WASM TSV, review·overlay PNG).
 //! - 절대 좌표는 고정하지 않는다. 차트 세로 범위에 걸친 글 조각이 차트 왼쪽 변 앞에서 끝나는지,
