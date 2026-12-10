@@ -428,6 +428,20 @@ class LinuxRunnerBaselineWorkflowTests(unittest.TestCase):
         self.assertIn("Exercise packaged headless host", source)
         self.assertIn("rhwp-native-host-${{ matrix.platform }}", source)
 
+    def test_frontend_cache_writer_uses_trusted_regression_run_and_restore_key(self):
+        source = self.workflow("ci.yml")
+        frontend = source.split("  frontend-package-gates:\n", 1)[1].split("\n  test-archive-", 1)[0]
+        save = frontend.split("      - name: Save frontend WASM cargo cache", 1)[1]
+        condition = " ".join(save.split("if: >-", 1)[1].split("uses:", 1)[0].split())
+        self.assertEqual(condition, "github.event_name == 'workflow_dispatch' && inputs.release_grade != true && "
+                         "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') && "
+                         "needs.preflight.outputs.frontend_canvas_required == 'true' && "
+                         "steps.frontend_wasm_cargo_cache_restore.outputs.cache-hit != 'true'")
+        self.assertIn("key: ${{ steps.frontend_wasm_cargo_cache_restore.outputs.cache-primary-key }}", save)
+        restore = frontend.split("      - name: Restore frontend WASM cargo cache", 1)[1].split("      - name:", 1)[0]
+        self.assertEqual(restore.split("          path:")[1].split("          key:")[0],
+                         save.split("          path:")[1].split("          key:")[0])
+
     def test_native_cache_keys_do_not_restore_foreign_os_baselines(self):
         families = {
             "ci.yml": "frontend-wasm-cargo-",

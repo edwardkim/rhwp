@@ -44,6 +44,14 @@ push trigger 제거와 새 duration workflow는 해당 변경의 devel 병합부
 CI Impact Policy Controller의 `pull_request_target`/`workflow_run` 배선 변경은 기본 branch
 main에 정상 release된 뒤 활성화된다. policy 모듈은 live base에서 로드하므로 이를 구분해 보고한다.
 
+## 프런트엔드 WASM Cargo 캐시
+
+`devel` 또는 `main`에서 일반 회귀 CI를 수동 실행하면 최적화 WASM 빌드와 프런트엔드
+검사가 성공한 뒤 해당 브랜치의 Cargo 캐시를 채운다. 예를 들어 `gh workflow run ci.yml
+--ref devel`을 사용한다. 저장 키는 빌드 전에 복원 단계가 계산한 기본 키를 사용한다.
+같은 키가 이미 있으면 저장을 생략한다. PR은 대상 브랜치의 캐시를 읽으며, 캐시 적중 시에도
+WASM 패키지를 다시 만들고 기존 검사를 실행한다.
+
 ## Archive 분산과 로컬 실행 (#8267)
 
 기본 Rust CI의 A(lib)는 빌드 checkout에서 라이브러리 테스트를 직접 실행한다.

@@ -2083,14 +2083,18 @@ jobs:
         run: node --test scripts/frontend-font-assets.test.mjs
 
       - name: Save frontend WASM cargo cache
-        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') && steps.frontend_wasm_cargo_cache_restore.outputs.cache-hit != 'true' }}
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release_grade != true &&
+          (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') &&
+          needs.preflight.outputs.frontend_canvas_required == 'true' &&
+          steps.frontend_wasm_cargo_cache_restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-ubuntu-24.04-frontend-wasm-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ steps.frontend_wasm_cargo_cache_restore.outputs.cache-primary-key }}
 
   test-archive-a-shard-1:
     # Preserve the existing required check and shard-count artifact.
