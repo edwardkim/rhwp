@@ -149,7 +149,7 @@ async function checkDocument(page, client, fixture) {
     assert.match(saved.progress, /^[123]쪽까지 조판$/);
     console.log('  ' + fileName + ' · ' + saved.progress + ' 상태에서 저장 · 재열기 ' + saved.pages + '쪽');
   }
-  if (fixture.verifyPrint) {
+  if (fixture.verifyPrint || process.argv.includes('--large-print')) {
     await page.evaluate(() => {
       const observer = new MutationObserver(records => {
         for (const frame of records.flatMap(record => [...record.addedNodes])) {
@@ -172,7 +172,7 @@ async function checkDocument(page, client, fixture) {
       [...document.querySelectorAll('button')].find(b => b.offsetWidth && ['대체 글꼴로 보기','그대로 보기'].includes(b.textContent.trim()))?.click();
     }, { polling: 100 });
     await page.click('.dialog-wrap:has([data-testid="pdf-print-dialog"]) .dialog-btn-primary');
-    await page.waitForFunction(() => window.viewportPrintPages, { timeout: 60000 });
+    await page.waitForFunction(() => window.viewportPrintPages, { timeout: 180000 });
     const printed = await page.evaluate(() => window.viewportPrintPages);
     assert.equal(printed.length, original.pages);
     assert.ok(printed[fixture.page].includes(text), 'the print surface includes the current revision');

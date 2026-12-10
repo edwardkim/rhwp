@@ -10,7 +10,7 @@ WASM을 저장소의 `scripts/wasm-pack-locked.sh --target web --out-dir pkg`로
 
 ```sh
 cd rhwp-studio
-node e2e/viewport-document-edit.test.mjs --mode=headless
+node e2e/viewport-document-edit.test.mjs --mode=headless --large-print
 node e2e/viewport-document-edit.test.mjs --mode=headless --measure --plain
 node e2e/viewport-document-edit.test.mjs --mode=headless --measure
 ```
@@ -42,7 +42,7 @@ Chrome 156.0.8078.47, 1280×900, Canvas2D에서 같은 HWPX를 사용했다. 파
 ## 편집, 보존과 출력
 
 - 실제 편람 2쪽과 11쪽 문서의 첫 문장 중간을 클릭하고 `가나다라마바사`를 조합·확정했다. 입력 시작 위치에서 Delete로 첫 음절을 지운 뒤 IndexedDB의 자동 저장본을 열어 문장 전체를 대조했다. 실행 취소 후 HWP·HWPX로 각각 저장할 때 준비된 쪽은 편람 3쪽, 대조군 2쪽이었다. 네 저장본 모두 동기 편집기로 다시 열어 복원된 문장과 전체 쪽수, 마지막 쪽의 개체를 포함한 SVG가 일치했다.
-- 디버그 전역을 제공하지 않는 배포 빌드에서 설정창으로 기능을 켰다. 실제 파일 선택으로 11쪽 문서를 열고 본문에 `검증한글`을 넣었다. 배경 조판이 끝난 뒤 인쇄 버튼을 눌러 Chrome 인쇄에 전달된 문서의 11쪽과 해당 본문 네 글자를 확인했다. 자동 E2E는 뒤쪽 조판을 멈춘 상태에서도 인쇄 전환을 검사한다.
+- 디버그 전역을 제공하지 않는 배포 빌드에서 설정창으로 기능을 켰다. 실제 파일 선택으로 11쪽 문서를 열고 본문에 `검증한글`을 넣었다. 배경 조판이 끝난 뒤 인쇄 버튼을 눌러 Chrome 인쇄에 전달된 문서의 11쪽과 해당 본문 네 글자를 확인했다. 뒤쪽 조판을 멈춘 E2E에서도 편람과 대조군의 인쇄를 요청했다. Chrome에 전달된 383쪽과 11쪽을 각각 세고, 편집한 물리 2쪽과 1쪽의 인쇄용 SVG에서 일곱 음절을 모두 읽었다.
 - 엔진의 중단·재개를 검증할 때는 편람 383쪽, 11쪽 대조 문서, 115쪽 단일 셀 표의 HWP·HWPX를 사용했다. 네 문서 총 624쪽의 최종 쪽별 SVG, 쪽 정보, 문단·표 소유가 동기 엔진과 같았다. Native 집중 회귀는 각주 이월, 홀짝 머리말, 다음 구역 편집 후 앞 구역의 전체 쪽수 필드, 99→100쪽 변경도 포함한다.
 
 ## 남은 적용 경계
