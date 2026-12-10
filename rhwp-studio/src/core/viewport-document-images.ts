@@ -85,13 +85,15 @@ export class ViewportDocumentImages {
     this.pixels = 0;
   }
 
-  async paint<T>(paint: () => T): Promise<T> {
+  async paint<T>(paint: () => T, signal?: AbortSignal): Promise<T> {
     const needed = new Set<string>();
     for (;;) {
+      signal?.throwIfAborted();
       try { return paint(); }
       catch (error) {
         if (!imageResources(error)) throw error;
         for (const [key, mime, bytes, geometry] of error) {
+          signal?.throwIfAborted();
           if (needed.has(key)) throw new Error('브라우저가 준비한 이미지를 쪽에 그릴 수 없습니다.');
           needed.add(key);
           if (Math.ceil(bytes.byteLength / 3) * 4 > CANVASKIT_MAX_ENCODED_IMAGE_BASE64_LENGTH) {
@@ -106,6 +108,7 @@ export class ViewportDocumentImages {
             try { bitmap = await replayImage(raster, placement); } finally { raster.close(); }
           }
           try {
+            signal?.throwIfAborted();
             checkDimensions(bitmap.width, bitmap.height);
             const size = bitmap.width * bitmap.height;
             for (const [previousKey, previousSize] of this.cached) {

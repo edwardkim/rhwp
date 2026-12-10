@@ -45,16 +45,23 @@ export type ViewportEdit =
   | { kind: 'composition'; position?: ViewportPosition; phase: 'update' | 'commit' | 'cancel'; text: string }
   | { kind: 'undo' | 'redo' };
 
+export interface ViewportReplacement {
+  position: ViewportPosition;
+  deleteCount: number;
+  text: string;
+}
+
 export type ViewportCommand =
   | { type: 'open'; fileName: string; bytes: Uint8Array; rendering: ViewportRendering; scale: number; supplyFonts: boolean; helperCount?: ViewportHelperCount }
   | { type: 'view'; pageIndex: number }
   | { type: 'hit'; pageIndex: number; x: number; y: number; published: boolean; revision: number; layoutRevision: number }
   | { type: 'edit'; pageIndex: number; edit: ViewportEdit; includeNext?: boolean; retained?: ViewportPaintAck }
   | { type: 'save'; format: 'hwp' | 'hwpx' }
+  | { type: 'appliedEdits' }
   | { type: 'finish' }
   | { type: 'background'; enabled: boolean };
 
-export type ViewportResult = ViewportFrame | ViewportProgress | ViewportCursor | DocumentExportArtifact | undefined;
+export type ViewportResult = ViewportFrame | ViewportProgress | ViewportCursor | DocumentExportArtifact | ViewportReplacement[] | undefined;
 export interface ViewportRequest { id: number; command: ViewportCommand }
 export type ViewportFontReply =
   | { fontRequest: number; fonts: ViewportFont[] }
@@ -63,9 +70,10 @@ export type ViewportImageReply =
   | { imageRequest: number; bitmap: ImageBitmap }
   | { imageRequest: number; error: string };
 export type ViewportResponse =
+  | { cancelResource: 'font' | 'image'; resourceId: number }
   | { imageRequest: number; mime: string; bytes: Uint8Array<ArrayBuffer>; placement: ViewportImagePlacement }
   | { fontRequest: number; families: string[] }
   | { id: number; ok: true; result: ViewportResult }
-  | { id: number; ok: false; error: string }
+  | { id: number; ok: false; error: string; aborted?: true }
   | { progress: ViewportProgress; revision: number; layoutRevision: number }
   | { failure: string };

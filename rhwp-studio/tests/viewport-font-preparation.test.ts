@@ -48,3 +48,36 @@ test('워커 시작 실패 시 같은 소스로 복구하고 다른 글꼴을 �
   assert.deepEqual(await fallback.prepare(fonts), await new ViewportFontPreparation(0).prepare(fonts));
   fallback.close();
 });
+
+test('지나친 쪽의 TTC 추출을 중단하고 같은 워커 슬롯으로 새 쪽을 준비한다', async () => {
+  const aborted = new AbortController();
+  const names = ['RHWPExactFaceZero-Regular', 'RHWPExactFaceOne-Regular'];
+  const faces = names.map(postscriptName => ({ family: postscriptName, postscriptName, bytes: collection.slice(0) }));
+  let started!: () => void;
+  const running = new Promise<void>(resolve => { started = resolve; });
+  let created = 0, requests = 0, stopped = 0;
+  const pool = new ViewportFontPreparation(1, () => {
+    const first = ++created === 1;
+    const worker = {
+      onmessage: (_: {data: (ArrayBuffer | null)[]}) => {},
+      postMessage(msg: {bytes: ArrayBuffer; postscriptNames: string[]}) {
+        requests++;
+        if (first) {
+          started();
+          return;
+        }
+        queueMicrotask(() => worker.onmessage({ data: msg.postscriptNames.map(name => selectCollectionFont(msg.bytes, name)?.bytes ?? null) }));
+      },
+      terminate() { stopped++; },
+    };
+    return worker as unknown as Worker;
+  });
+  const stale = pool.prepare(faces, aborted.signal);
+  await running;
+  aborted.abort();
+  const fresh = pool.prepare([faces[1]]);
+  await assert.rejects(stale, {name: 'AbortError'});
+  assert.deepEqual(await fresh, await new ViewportFontPreparation(0).prepare([faces[1]]));
+  assert.deepEqual({ created, requests, stopped }, { created: 2, requests: 2, stopped: 1 });
+  pool.close();
+});

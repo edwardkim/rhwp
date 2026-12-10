@@ -1,7 +1,7 @@
 import type { WasmDocumentExport } from './export-content-loss';
 import type { CursorRect, HitTestResult, PageInfo } from './types';
 import type {
-  ViewportCursor, ViewportEdit, ViewportFrame, ViewportPosition, ViewportProgress, ViewportPagePaint, ViewportPaintAck,
+  ViewportCursor, ViewportEdit, ViewportFrame, ViewportPosition, ViewportProgress, ViewportReplacement, ViewportPagePaint, ViewportPaintAck,
 } from './viewport-document-protocol';
 
 /** Only the worker owns this handle. A published page is safe to render and hit-test. */
@@ -36,6 +36,7 @@ interface HistoryEntry {
   returnTo: ViewportPosition;
 }
 interface Composition {
+  edits: ViewportReplacement[];
   anchor: ViewportPosition;
   fragment: number;
   text: string;
@@ -57,6 +58,10 @@ export class ViewportDocumentOwner {
   layoutRevision = 0;
   private position?: ViewportPosition;
   private composition?: Composition;
+  // The full editor can reopen the original bytes and replay just the surviving changes.
+  // A format conversion here could otherwise lose an unrelated object before printing.
+  private readonly committedEdits: ViewportReplacement[][] = [];
+  private appliedCount = 0;
   private readonly undo: HistoryEntry[] = [];
   private readonly redo: HistoryEntry[] = [];
 
@@ -67,6 +72,16 @@ export class ViewportDocumentOwner {
   constructor(doc: ViewportWasmDocument, paint: (pageIndex: number) => ViewportPagePaint) {
     this.doc = doc;
     this.paint = paint;
+  }
+
+  /** One indivisible engine unit can exceed the slice. Start another only while time remains. */
+  advanceSlice(pageIndex: number, now = () => performance.now()): void {
+    checkPageIndex(pageIndex);
+    const deadline = now() + 6;
+    while (!this.progress.complete && this.progress.readyPages <= pageIndex) {
+      this.step(pageIndex, 1);
+      if (now() >= deadline) break;
+    }
   }
 
   step(pageIndex: number, paragraphBudget = 1): void {
@@ -123,7 +138,7 @@ export class ViewportDocumentOwner {
     // A click and its following keyboard events enter the worker as separate messages.
     // An unavailable, stale or non-body destination must revoke the previous caret.
     if (this.composition && this.position) {
-      this.record(this.composition.fragment, this.composition.anchor, this.position);
+      this.record(this.composition.fragment, this.composition.anchor, this.position, this.composition.edits);
       this.composition = undefined;
     }
     this.position = undefined;
@@ -161,6 +176,7 @@ export class ViewportDocumentOwner {
         throw error;
       }
       from.pop();
+      this.appliedCount += edit.kind === 'undo' ? -1 : 1;
       to.push({ fragment: inverse, restoreTo: entry.returnTo, returnTo: entry.restoreTo });
       this.position = entry.restoreTo;
       this.changed();
@@ -194,7 +210,7 @@ export class ViewportDocumentOwner {
       this.doc.discardDeleteFragment(before);
       throw error;
     }
-    this.record(before, from, this.position);
+    this.record(before, from, this.position, [{position: at, deleteCount: edit.deleteCount, text: edit.text}]);
     this.changed();
   }
 
@@ -213,11 +229,13 @@ export class ViewportDocumentOwner {
       const anchor = this.anchor(edit.position);
       this.checkRange(anchor, 0);
       if (!edit.text) return;
-      current = { anchor, text: '', fragment: this.capture(anchor) };
+      current = { anchor, text: '', fragment: this.capture(anchor), edits: [] };
     }
     try {
       if (current.text !== edit.text) {
-        this.position = this.replace(current.anchor, scalarCount(current.text), edit.text);
+        const deleteCount = scalarCount(current.text);
+        this.position = this.replace(current.anchor, deleteCount, edit.text);
+        current.edits.push({position: current.anchor, deleteCount, text: edit.text});
         current.text = edit.text;
         this.changed();
       }
@@ -226,7 +244,7 @@ export class ViewportDocumentOwner {
       throw error;
     }
     if (edit.phase === 'commit') {
-      this.record(current.fragment, current.anchor, this.position!);
+      this.record(current.fragment, current.anchor, this.position!, current.edits);
       this.composition = undefined;
     } else {
       this.composition = current;
@@ -240,7 +258,14 @@ export class ViewportDocumentOwner {
     this.step(0);
   }
 
-  private record(fragment: number, before: ViewportPosition, after: ViewportPosition): void {
+  appliedEdits(): ViewportReplacement[] {
+    return this.committedEdits.slice(0, this.appliedCount).flat().concat(this.composition?.edits ?? []);
+  }
+
+  private record(fragment: number, before: ViewportPosition, after: ViewportPosition, edits: ViewportReplacement[]): void {
+    this.committedEdits.length = this.appliedCount;
+    this.committedEdits.push(edits);
+    this.appliedCount++;
     for (const entry of this.redo) this.doc.discardDeleteFragment(entry.fragment);
     this.redo.length = 0;
     this.undo.push({ fragment, restoreTo: before, returnTo: after });

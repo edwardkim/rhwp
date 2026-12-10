@@ -4,7 +4,7 @@ import { loadedPageFontBytes, loadWebFonts, type WebFontLoadOptions } from '../c
 import { localFontFaceKey, loadLocalFontBytesFor, loadStoredLocalFonts, resolveLocalFont } from '../core/local-fonts';
 import { t } from '../i18n/index';
 import { showUnsavedChangesDialog } from '../ui/unsaved-changes-dialog';
-import type { ViewportPosition } from '../core/viewport-document-protocol';
+import type { ViewportPosition, ViewportReplacement } from '../core/viewport-document-protocol';
 import { ViewportDocumentView } from './viewport-document-view';
 
 interface SessionOptions {
@@ -14,7 +14,7 @@ interface SessionOptions {
   helperCount: 0 | 1 | 2;
   schedule: AutosaveScheduleSettings;
   webFonts: WebFontLoadOptions;
-  openFull: (bytes: Uint8Array, edited: boolean, position?: ViewportPosition, command?: 'file:print-to-pdf') => Promise<void>;
+  openFull: (edits: ViewportReplacement[], dirty: boolean, position?: ViewportPosition, command?: 'file:print-to-pdf') => Promise<void>;
 }
 
 export interface ViewportDocumentSession {
@@ -57,7 +57,10 @@ export async function openViewportDocument(
   let saved = 0;
   let busy = false;
   let active = true;
-  const reportError = (reason: unknown) => { error.textContent = reason instanceof Error ? reason.message : String(reason); };
+  const reportError = (reason: unknown) => {
+    if (!active || (reason instanceof DOMException && reason.name === 'AbortError')) return;
+    error.textContent = reason instanceof Error ? reason.message : String(reason);
+  };
   let storedFonts: ReturnType<typeof loadStoredLocalFonts> | undefined;
   const view = new ViewportDocumentView({
     rendering: options.rendering, helperCount: options.helperCount,
@@ -150,12 +153,10 @@ export async function openViewportDocument(
     }
   }
   async function handoff(command?: 'file:print-to-pdf'): Promise<void> {
-    const edited = change !== 0;
-    const data = edited ? await view.session.save(sourceFormat) : bytes;
+    const edits = await view.session.appliedEdits();
     dialog.close();
     try {
-      await options.openFull(data, edited, view.cursorPosition, command);
-      await recovery.discardCurrentDraft('editor-handoff');
+      await options.openFull(edits, change !== saved, view.cursorPosition, command);
       close();
     } finally {
       if (active) dialog.showModal();
@@ -191,7 +192,13 @@ export async function openViewportDocument(
     dialog.showModal();
     options.signal.removeEventListener('abort', abort);
     window.addEventListener('beforeunload', beforeUnload);
-    return { sourceFormat, confirmReplace, close };
+    return {
+      sourceFormat, confirmReplace,
+      close: () => {
+        void recovery.endDocument();
+        close();
+      },
+    };
   } catch (reason) {
     close();
     throw reason;

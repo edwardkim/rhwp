@@ -96,6 +96,29 @@ test('연속 조합과 삭제·실행 취소·다시 실행에서 앞뒤 본문�
   assert.equal(text(), '앞가나뒤');
 });
 
+test('전체 편집기에 원본과 함께 전달하는 입력은 취소한 조합과 폐기한 redo를 제외한다', () => {
+  const { owner, text } = sample();
+  function checkReplay() {
+    const other = sample();
+    for (const {position, deleteCount, text: value} of owner.appliedEdits()) {
+      other.doc.replaceText(position.sectionIndex, position.paragraphIndex, position.charOffset, deleteCount, value);
+    }
+    assert.equal(other.text(), text());
+  }
+  owner.edit({kind: 'composition', phase: 'update', text: 'ㄱ'});
+  owner.edit({kind: 'composition', phase: 'commit', text: '가'});
+  owner.edit({kind: 'replace', deleteCount: 1, text: '끝'});
+  owner.edit({kind: 'undo'});
+  owner.edit({kind: 'composition', phase: 'update', text: 'ㄴ'});
+  checkReplay();
+  owner.edit({kind: 'composition', phase: 'cancel', text: ''});
+  owner.edit({kind: 'redo'});
+  checkReplay();
+  owner.edit({kind: 'undo'});
+  owner.edit({kind: 'replace', deleteCount: 0, text: ' 새 글자'});
+  checkReplay();
+});
+
 test('Backspace 실행 취소는 삭제 전 캐럿을 복원하고 방향키는 편집 이력을 남기지 않는다', () => {
   const { owner, text } = sample();
   owner.edit({ kind: 'move', to: 'right' });
@@ -243,4 +266,49 @@ test('브라우저 이미지 디코딩이 끝날 때까지 첫 화면을 기다�
   });
   await assert.rejects(failure.paint(paint), /이미지 로드 실패/);
   assert.equal(published, 2);
+});
+
+test('취소된 글꼴 공급의 늦은 결과는 다음 요청으로 보내지 않는다', async () => {
+  const replies: unknown[] = [];
+  const worker = {
+    postMessage: (message: unknown) => replies.push(message),
+    terminate() {},
+    onmessage: null as ((event: { data: ViewportResponse }) => void) | null,
+  };
+  let release: () => void = () => assert.fail();
+  let firstSignal: AbortSignal | undefined;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  const client = new ViewportDocumentClient(undefined, () => worker as unknown as Worker, undefined, {
+    fonts: async (families, signal) => {
+      if (families[0] === '부록') { firstSignal = signal; await waiting; }
+      return [{ family: families[0], bytes: new ArrayBuffer(1) }];
+    },
+  });
+  worker.onmessage!({ data: { fontRequest: 1, families: ['부록'] } });
+  worker.onmessage!({ data: { cancelResource: 'font', resourceId: 1 } });
+  worker.onmessage!({ data: { fontRequest: 2, families: ['본문'] } });
+  release();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(firstSignal?.aborted, true);
+  assert.deepEqual(replies, [{ fontRequest: 2, fonts: [{ family: '본문', bytes: new ArrayBuffer(1), postscriptName: undefined }] }]);
+  client.close();
+});
+
+
+test('조판은 한 단위씩 진행하고 한 단위가 예산을 넘기면 뒤 문단을 시작하지 않는다', () => {
+  const { owner, doc } = sample();
+  const costs = [4, 4, 12];
+  const budgets: number[] = [];
+  let elapsed = 0;
+  Object.assign(doc, {
+    advanceViewportLayout(_page: number, budget: number) {
+      budgets.push(budget);
+      elapsed += costs.shift() ?? 1;
+      return JSON.stringify({ ...owner.progress, composedParagraphs: owner.progress.composedParagraphs + 1 });
+    },
+  });
+  owner.advanceSlice(19, () => elapsed);
+  assert.deepEqual(budgets, [1, 1]);
+  owner.advanceSlice(19, () => elapsed);
+  assert.deepEqual(budgets, [1, 1, 1]);
 });

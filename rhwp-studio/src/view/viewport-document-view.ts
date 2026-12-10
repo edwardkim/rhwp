@@ -26,6 +26,9 @@ export class ViewportDocumentView {
   readonly element = document.createElement('div');
   readonly session: ViewportDocumentClient;
   private readonly pages = new Map<number, PageSurface>();
+  private readonly painted = new Set<number>();
+  private scrollSlots = 0;
+  private slotTimer = 0;
   private readonly caret = document.createElement('span');
   private readonly preedit = document.createElement('span');
   private readonly input = document.createElement('textarea');
@@ -68,7 +71,7 @@ export class ViewportDocumentView {
         if (!entry.isIntersecting || this.closed) continue;
         if (entry.target === this.sentinel) {
           if (this.pages.size && this.viewRequest === -1) {
-            const next = Math.max(...this.pages.keys());
+            const next = Number(this.sentinel.previousElementSibling?.getAttribute('data-page-index'));
             if (!this.pages.get(next)?.image) this.goTo(next);
           }
           continue;
@@ -138,7 +141,11 @@ export class ViewportDocumentView {
       }
       await this.show(frame);
       if (scroll) this.pages.get(index)?.element.scrollIntoView({block: 'start'});
-    }).catch(this.options.error).finally(() => {
+    }).catch(reason => {
+      if (!this.closed && id === this.requestNumber && !(reason instanceof DOMException && reason.name === 'AbortError')) {
+        this.options.error(reason);
+      }
+    }).finally(() => {
       if (id === this.requestNumber) this.viewRequest = -1;
     });
   }
@@ -184,6 +191,7 @@ export class ViewportDocumentView {
   close(): void {
     this.closed = true;
     this.observer.disconnect();
+    if (this.slotTimer) cancelAnimationFrame(this.slotTimer);
     this.session.close();
     for (const page of this.pages.values()) if (page.url) URL.revokeObjectURL(page.url);
     this.element.remove();
@@ -193,6 +201,22 @@ export class ViewportDocumentView {
     if (this.closed) return;
     this.lastProgress = progress;
     this.options.progress(progress);
+    this.extendScrollRange();
+  }
+
+  /** Reserve scroll space as pages become known. Only visible sheets get a renderer surface. */
+  private extendScrollRange(): void {
+    if (this.slotTimer || this.closed || !this.lastProgress || this.scrollSlots >= this.lastProgress.readyPages) return;
+    this.slotTimer = requestAnimationFrame(() => {
+      this.slotTimer = 0;
+      const first = this.pages.get(0)?.element;
+      if (this.closed || !first || !this.lastProgress) return;
+      const width = parseFloat(first.style.width);
+      const height = parseFloat(first.style.height);
+      const end = Math.min(this.lastProgress.readyPages, this.scrollSlots + 32);
+      while (this.scrollSlots < end) this.surface(this.scrollSlots++, width, height);
+      this.extendScrollRange();
+    });
   }
 
   private surface(page: number, width: number, height: number): PageSurface {
@@ -205,9 +229,14 @@ export class ViewportDocumentView {
     element.style.height = height + 'px';
     const surface: PageSurface = {element};
     this.pages.set(page, surface);
-    const successor = Array.from(this.element.querySelectorAll<HTMLElement>('[data-page-index]'))
-      .find(other => Number(other.dataset.pageIndex) > page);
-    this.element.insertBefore(element, successor ?? this.sentinel);
+    let successor: Element = this.sentinel;
+    const last = this.sentinel.previousElementSibling;
+    if (last instanceof HTMLElement && Number(last.dataset.pageIndex) > page) {
+      successor = this.pages.get(page + 1)?.element
+        ?? Array.from(this.element.querySelectorAll<HTMLElement>('[data-page-index]'))
+          .find(other => Number(other.dataset.pageIndex) > page) ?? this.sentinel;
+    }
+    this.element.insertBefore(element, successor);
     this.observer.observe(element);
     return surface;
   }
@@ -261,6 +290,7 @@ export class ViewportDocumentView {
         else if (surface.image !== image) surface.image.replaceWith(image);
         if (surface.url) URL.revokeObjectURL(surface.url);
         Object.assign(surface, {image, url, svg});
+        this.painted.add(info.pageIndex);
       }
       surface.element.dataset.revision = String(frame.revision);
       surface.frame = frame;
@@ -275,20 +305,25 @@ export class ViewportDocumentView {
     if (!frame.progress.complete || next < frame.progress.readyPages) {
       this.surface(next, lastPage.width, lastPage.height);
     }
-    if (frame.progress.complete) {
+    if (frame.progress.complete && this.sentinel.previousElementSibling instanceof HTMLElement
+      && Number(this.sentinel.previousElementSibling.dataset.pageIndex) >= frame.progress.readyPages) {
+      this.scrollSlots = Math.min(this.scrollSlots, frame.progress.readyPages);
       for (const [index, surface] of this.pages) {
         if (index < frame.progress.readyPages) continue;
         this.observer.unobserve(surface.element);
         if (surface.url) URL.revokeObjectURL(surface.url);
         surface.element.remove();
         this.pages.delete(index);
+        this.painted.delete(index);
       }
     }
     if (frame.cursor) this.placeCursor(frame.cursor);
-    for (const [index, surface] of this.pages) {
+    for (const index of this.painted) {
+      const surface = this.pages.get(index)!;
       if (Math.abs(index - this.firstVisible) <= 3 || index === this.currentPage || !surface.image) continue;
       if (surface.url) URL.revokeObjectURL(surface.url);
       surface.image.remove();
+      this.painted.delete(index);
       Object.assign(surface, {image: undefined, url: undefined, svg: undefined, frame: undefined});
     }
   }

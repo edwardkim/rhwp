@@ -253,6 +253,13 @@ export class AutosaveManager {
     await this.deleteDraft(draftId, reason);
   }
 
+  /** Detach the previous editor before another document owner takes over. */
+  endDocument(): Promise<void> {
+    const removal = this.discardCurrentDraft('document-replaced');
+    this.current = null;
+    return removal;
+  }
+
   dispose(): void {
     this.cancelTimers();
     this.pendingReason = null;

@@ -26,7 +26,8 @@ export class ViewportFontPreparation {
     }));
   }
 
-  async prepare(fonts: ViewportFont[]): Promise<ViewportFont[]> {
+  async prepare(fonts: ViewportFont[], signal?: AbortSignal): Promise<ViewportFont[]> {
+    signal?.throwIfAborted();
     if (this.closed) throw new Error('문서가 닫혔습니다.');
     const groups = new Map<ArrayBuffer, Map<string, ArrayBuffer | null>>();
     for (const font of fonts) {
@@ -38,9 +39,10 @@ export class ViewportFontPreparation {
     }
     await Promise.all(Array.from(groups, async ([source, faces]) => {
       const names = Array.from(faces.keys());
-      const selected = await this.select(source, names);
+      const selected = await this.select(source, names, signal);
       names.forEach((name, index) => faces.set(name, selected[index]));
     }));
+    signal?.throwIfAborted();
     return fonts.flatMap(font => {
       const faces = groups.get(font.bytes);
       if (!faces || !font.postscriptName) return [font];
@@ -49,13 +51,27 @@ export class ViewportFontPreparation {
     });
   }
 
-  private select(bytes: ArrayBuffer, postscriptNames: string[]): Promise<(ArrayBuffer | null)[]> {
-    const sync = () => postscriptNames.map(name => selectCollectionFont(bytes, name)?.bytes ?? null);
-    if (!this.slots.length) return Promise.resolve(sync());
+  private select(bytes: ArrayBuffer, postscriptNames: string[], signal?: AbortSignal): Promise<(ArrayBuffer | null)[]> {
+    const onOwner = async () => {
+      const faces: (ArrayBuffer | null)[] = [];
+      for (const name of postscriptNames) {
+        if (signal) {
+          // A scroll can supersede the request between faces even without helpers.
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          signal.throwIfAborted();
+        }
+        faces.push(selectCollectionFont(bytes, name)?.bytes ?? null);
+      }
+      return faces;
+    };
+    if (!this.slots.length) return onOwner();
     const slot = this.slots[this.next++ % this.slots.length];
     const result = slot.tail.then(async () => {
       if (this.closed) throw new Error('문서가 닫혔습니다.');
-      if (slot.unavailable) return sync();
+      signal?.throwIfAborted();
+      if (slot.unavailable) return onOwner();
+      const cancel = () => slot.interrupt?.();
+      signal?.addEventListener('abort', cancel, {once: true});
       try {
         const worker = slot.worker ??= this.createWorker();
         return await new Promise<(ArrayBuffer | null)[]>((resolve, reject) => {
@@ -73,10 +89,12 @@ export class ViewportFontPreparation {
       } catch (error) {
         slot.worker?.terminate();
         slot.worker = undefined;
+        signal?.throwIfAborted();
         if (this.closed) throw error;
         slot.unavailable = true;
-        return sync();
+        return onOwner();
       } finally {
+        signal?.removeEventListener('abort', cancel);
         slot.interrupt = undefined;
         if (slot.worker) {
           slot.worker.onmessage = null;

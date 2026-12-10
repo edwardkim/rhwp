@@ -1862,7 +1862,7 @@ async function loadBytes(
   fileName: string,
   fileHandle: typeof wasm.currentFileHandle,
   startTime = performance.now(),
-  options: { standardEditor?: boolean; signal?: AbortSignal; dataReadProgressShown?: boolean; skipRecent?: boolean; suppressDialogs?: boolean; pdfSource?: PdfInputSource; recoveryCipher?: RecoveryCipher; validateBeforeOpen?: () => Promise<void> } = {},
+  options: { standardEditor?: boolean; viewportEdits?: import('./core/viewport-document-protocol').ViewportReplacement[]; signal?: AbortSignal; dataReadProgressShown?: boolean; skipRecent?: boolean; suppressDialogs?: boolean; pdfSource?: PdfInputSource; recoveryCipher?: RecoveryCipher; validateBeforeOpen?: () => Promise<void> } = {},
 ): Promise<void> {
   // 바이트로 여는 모든 경로(파일 열기 · ?url= · 자동저장 복구 · 호스트 API)의 공통 깔때기다.
   const signal = options.signal ?? beginDocumentOpen();
@@ -1885,9 +1885,9 @@ async function loadBytes(
           helperCount: parameters.get('helpers') === '2' ? 2 : parameters.get('helpers') === '1' ? 1 : 0,
           rendering: parameters.get('viewportRenderer') === 'svg' ? 'svg' : 'canvas2d',
           schedule: autosaveScheduleFromUserSettings(), webFonts: extensionViewerSettings,
-          openFull: async (bytes, edited, position, command) => {
-            await loadBytes(bytes, fileName, fileHandle, performance.now(), { standardEditor: true });
-            if (edited) documentState.markDirty('viewport-edit');
+          openFull: async (edits, dirty, position, command) => {
+            await loadBytes(data, fileName, fileHandle, performance.now(), { standardEditor: true, viewportEdits: edits });
+            if (dirty) documentState.markDirty('viewport-edit');
             if (position) inputHandler?.moveCursorTo(position);
             if (command) dispatcher.dispatch(command);
           },
@@ -1895,8 +1895,10 @@ async function loadBytes(
         retireViewportSession();
         viewportSession = next;
         canvasView?.prepareDocumentLoad();
+        void autosaveManager.endDocument();
         wasm.releaseDocument();
         plugins.notifyDocumentSwap();
+        eventBus.emit('document-swapped');
         documentState.markClean('document-replaced');
         if (!options.skipRecent) {
           recentSubmenuExpanded = false;
@@ -1931,8 +1933,18 @@ async function loadBytes(
         await options.validateBeforeOpen?.();
       }
       signal.throwIfAborted();
-      const docInfo = imported ?? await loadDocumentForOpen(data, fileName, signal, undefined, options.validateBeforeOpen);
+      let docInfo = imported ?? await loadDocumentForOpen(data, fileName, signal, undefined, options.validateBeforeOpen);
       signal.throwIfAborted();
+      if (options.viewportEdits?.length) {
+        const edits = options.viewportEdits;
+        wasm.runInBatch(() => {
+          for (const {position, deleteCount, text} of edits) {
+            const result = wasm.replaceText(position.sectionIndex, position.paragraphIndex, position.charOffset, deleteCount, text);
+            if (!result.ok) throw new Error('본문 편집을 전체 편집기에 반영할 수 없습니다.');
+          }
+        });
+        docInfo = wasm.getDocumentInfo();
+      }
       if (options.recoveryCipher) {
         wasm.requiresPasswordForSave = true;
         wasm.setRecoveryCipher(options.recoveryCipher);
@@ -2093,6 +2105,7 @@ async function offerAutosaveRecoveryIfIdle(): Promise<void> {
     const choice = await showAutosaveRecoveryDialog(drafts);
     if (choice.action === 'later') return;
     if (documentOpenSession.pending || wasm.pageCount > 0 || documentState.isDirty()) return;
+    if (viewportSession) return;
     if (choice.action === 'delete-all') {
       await clearAutosaveDrafts();
       showToast({ message: '복구 후보를 삭제했습니다.', durationMs: 2200 });
@@ -2129,7 +2142,7 @@ async function restoreAutosaveDraft(draft: AutosaveDraft): Promise<void> {
     }
   }
   try {
-    await loadBytes(data, fileName, null, performance.now(), { skipRecent: true, recoveryCipher: cipher,
+    await loadBytes(data, fileName, null, performance.now(), { standardEditor: true, skipRecent: true, recoveryCipher: cipher,
       validateBeforeOpen: async () => {
         if (wasm.documentGeneration !== generation) throw new DocumentOpenCancelledError();
         if (!sameRecoveryDraft(draft, await getAutosaveDraft(draft.id))) throw new Error('RECOVERY_STALE: 복구본이 삭제되거나 변경되었습니다.');

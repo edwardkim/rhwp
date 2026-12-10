@@ -17,6 +17,7 @@ let backgroundTimer: ReturnType<typeof setTimeout> | undefined;
 let serial: Promise<void> = Promise.resolve();
 let foreground = 0;
 let viewGeneration = 0;
+let activeView: AbortController | undefined;
 let fonts: ViewportDocumentFonts | undefined;
 let images: ViewportDocumentImages | undefined;
 let nextImageRequest = 0;
@@ -55,7 +56,7 @@ function scheduleBackground(): void {
     if (!background || foreground || owner !== doc) return;
     try {
       const previousCount = doc.progress.readyPages;
-      doc.step(previousCount, 8);
+      doc.advanceSlice(previousCount);
       if (doc.progress.complete || doc.progress.readyPages !== previousCount) {
         scope.postMessage({ progress: doc.progress, revision: doc.revision, layoutRevision: doc.layoutRevision });
       }
@@ -66,27 +67,26 @@ function scheduleBackground(): void {
   }, 32);
 }
 
-async function publish(pageIndex: number, includeNext: boolean, view?: number, retained?: ViewportPaintAck) {
+async function publish(pageIndex: number, includeNext: boolean, view?: number, retained?: ViewportPaintAck, signal?: AbortSignal) {
   const doc = documentOwner();
   const through = includeNext ? pageIndex + 1 : pageIndex;
   while (!doc.progress.complete && doc.progress.readyPages <= through) {
-    if (view !== undefined && view !== viewGeneration) throw new Error('다른 쪽 요청으로 대체되었습니다.');
-    const outstanding = through + 1 - doc.progress.readyPages;
-    doc.step(through, outstanding > 2 ? 8 : 1);
+    if (view !== undefined && view !== viewGeneration) throw new DOMException('다른 쪽 요청으로 대체되었습니다.', 'AbortError');
+    doc.advanceSlice(through);
     if (!doc.progress.complete && doc.progress.readyPages <= through) {
       // Let worker messages supersede a distant page request while it is advancing.
       await new Promise<void>(resolve => setTimeout(resolve, 0));
     }
   }
   if (!doc.canReuse(pageIndex, includeNext, retained)) {
-    await fonts?.prepare(doc.doc, pageIndex, doc.pageEnd(pageIndex, includeNext));
+    await fonts?.prepare(doc.doc, pageIndex, doc.pageEnd(pageIndex, includeNext), signal);
   }
-  if (view !== undefined && view !== viewGeneration) throw new Error('다른 쪽 요청으로 대체되었습니다.');
+  if (view !== undefined && view !== viewGeneration) throw new DOMException('다른 쪽 요청으로 대체되었습니다.', 'AbortError');
   const paint = () => {
-    if (view !== undefined && view !== viewGeneration) throw new Error('다른 쪽 요청으로 대체되었습니다.');
+    if (view !== undefined && view !== viewGeneration) throw new DOMException('다른 쪽 요청으로 대체되었습니다.', 'AbortError');
     return doc.frame(pageIndex, includeNext, retained);
   };
-  return images ? images.paint(paint) : paint();
+  return images ? images.paint(paint, signal) : paint();
 }
 
 async function dispatch(command: ViewportCommand, view: number): Promise<ViewportResult> {
@@ -101,10 +101,14 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
     try {
       doc.setFileName(command.fileName);
       if (command.supplyFonts) {
-        fonts = new ViewportDocumentFonts(async names => preparation.prepare(await requestFonts(names)), async ({ family, bytes }) => {
-          const face = await new FontFace(family, bytes).load();
-          scope.fonts.add(face);
-        });
+        fonts = new ViewportDocumentFonts(
+          async (names, signal) => preparation.prepare(await requestFonts(names), signal),
+          async ({ family, bytes }, signal) => {
+            const face = await new FontFace(family, bytes).load();
+            signal?.throwIfAborted();
+            scope.fonts.add(face);
+          },
+        );
       }
       if (command.rendering !== 'svg') {
         images = new ViewportDocumentImages((key, canvas) => doc.supplyViewportImage(key, canvas), requestVector);
@@ -135,7 +139,24 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
   }
   const doc = documentOwner();
   switch (command.type) {
-    case 'view': return publish(command.pageIndex, true, view);
+    case 'view': {
+      if (view !== viewGeneration) throw new DOMException('다른 쪽 요청으로 대체되었습니다.', 'AbortError');
+      const controller = new AbortController();
+      activeView = controller;
+      let interrupt: (() => void) | undefined;
+      try {
+        const aborted = new Promise<never>((_, reject) => {
+          interrupt = () => reject(controller.signal.reason);
+          controller.signal.addEventListener('abort', interrupt, { once: true });
+        });
+        // FontFace.load, helper preparation, or image conversion may still be running.
+        // They check this view's signal before registering resources or painting again.
+        return await Promise.race([publish(command.pageIndex, true, view, undefined, controller.signal), aborted]);
+      } finally {
+        if (interrupt) controller.signal.removeEventListener('abort', interrupt);
+        activeView = undefined;
+      }
+    }
     case 'hit': {
       const cursor = doc.hitTest(command.pageIndex, command.x, command.y, command.revision, command.layoutRevision, command.published);
       doc.doc.setViewportEditingPage(command.pageIndex);
@@ -147,6 +168,7 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
       return publish(command.pageIndex, command.includeNext !== false, undefined, command.retained);
     case 'save': return runReportedExport(() => command.format === 'hwpx'
       ? doc.doc.exportHwpxWithReport() : doc.doc.exportHwpWithReport());
+    case 'appliedEdits': return doc.appliedEdits();
     case 'finish': return doc.finish();
   }
 }
@@ -174,7 +196,23 @@ scope.onmessage = ({ data }) => {
     return;
   }
   const { id, command } = data;
-  if (command.type === 'view' || command.type === 'edit') viewGeneration++;
+  if (command.type !== 'background' && command.type !== 'open') {
+    viewGeneration++;
+    if (activeView) {
+      const error = new DOMException('다른 쪽 요청으로 대체되었습니다.', 'AbortError');
+      activeView.abort(error);
+      if (waitingFonts) {
+        scope.postMessage({ cancelResource: 'font', resourceId: waitingFonts.id });
+        waitingFonts.reject(error);
+        waitingFonts = undefined;
+      }
+      if (waitingImage) {
+        scope.postMessage({ cancelResource: 'image', resourceId: waitingImage.id });
+        waitingImage.reject(error);
+        waitingImage = undefined;
+      }
+    }
+  }
   const generation = viewGeneration;
   foreground++;
   if (backgroundTimer !== undefined) {
@@ -191,7 +229,8 @@ scope.onmessage = ({ data }) => {
       }
       scope.postMessage({ id, ok: true, result }, transfer);
     } catch (error) {
-      scope.postMessage({ id, ok: false, error: error instanceof Error ? error.message : String(error) });
+      scope.postMessage({ id, ok: false, error: error instanceof Error ? error.message : String(error),
+        aborted: error instanceof DOMException && error.name === 'AbortError' ? true : undefined });
     } finally {
       foreground--;
       scheduleBackground();
