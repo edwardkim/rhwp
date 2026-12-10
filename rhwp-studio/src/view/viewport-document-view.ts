@@ -1,0 +1,315 @@
+import {
+  ViewportDocumentClient,
+  type ViewportCursor, type ViewportEdit, type ViewportFrame, type ViewportProgress,
+} from '../core/viewport-document-client';
+import './viewport-document-view.css';
+
+interface PageSurface {
+  element: HTMLDivElement;
+  image?: HTMLImageElement | HTMLCanvasElement;
+  url?: string;
+  svg?: string;
+  frame?: ViewportFrame;
+}
+
+interface ViewOptions {
+  rendering?: 'canvas2d' | 'svg';
+  fonts?: (names: string[], signal: AbortSignal) => Promise<{family: string; bytes: ArrayBuffer}[]>;
+  progress: (value: ViewportProgress) => void;
+  changed: () => void;
+  error: (error: unknown) => void;
+}
+
+/** Presents only pages published by the document owner. A click uses the frame actually on screen. */
+export class ViewportDocumentView {
+  readonly element = document.createElement('div');
+  readonly session: ViewportDocumentClient;
+  private readonly pages = new Map<number, PageSurface>();
+  private readonly caret = document.createElement('span');
+  private readonly preedit = document.createElement('span');
+  private readonly input = document.createElement('textarea');
+  private currentPage = 0;
+  private readonly sentinel = document.createElement('div');
+  private hasAnchor = false;
+  private clickNumber = 0;
+  private firstVisible = 0;
+  private composing = false;
+  private closed = false;
+  private requestNumber = 0;
+  private frameQueue: Promise<void> = Promise.resolve();
+  private viewRequest = -1;
+  private lastProgress?: ViewportProgress;
+  private readonly observer: IntersectionObserver;
+
+  constructor(private readonly options: ViewOptions) {
+    this.element.className = 'viewport-document-view';
+    this.element.setAttribute('aria-label', '문서 페이지');
+    this.caret.className = 'viewport-document-caret';
+    this.caret.hidden = true;
+    this.preedit.className = 'viewport-document-preedit';
+    this.preedit.hidden = true;
+    this.input.className = 'viewport-document-input';
+    this.input.setAttribute('aria-label', '문서 편집 입력');
+    this.input.spellcheck = false;
+    this.sentinel.className = 'viewport-document-sentinel';
+    this.element.append(this.input, this.sentinel);
+    this.session = new ViewportDocumentClient((progress, _revision, layoutRevision) => {
+      this.progress(progress);
+      const visible = this.pages.get(this.firstVisible)?.frame;
+      if (progress.complete && visible && visible.layoutRevision < layoutRevision) this.goTo(this.firstVisible);
+    }, undefined, options.error, { rendering: options.rendering ?? 'canvas2d', fonts: options.fonts });
+    this.observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || this.closed) continue;
+        if (entry.target === this.sentinel) {
+          if (this.pages.size && this.viewRequest === -1) {
+            const next = Math.max(...this.pages.keys());
+            if (!this.pages.get(next)?.image) this.goTo(next);
+          }
+          continue;
+        }
+        const page = Number((entry.target as HTMLElement).dataset.pageIndex);
+        this.firstVisible = page;
+        if (!this.pages.get(page)?.image && this.viewRequest !== page) this.goTo(page);
+      }
+    }, {root: this.element});
+    this.observer.observe(this.sentinel);
+    this.element.addEventListener('pointerdown', event => this.click(event));
+    this.input.addEventListener('compositionstart', () => {
+      this.composing = true;
+    });
+    this.input.addEventListener('compositionupdate', event => {
+      this.edit({kind: 'composition', phase: 'update', text: event.data});
+    });
+    this.input.addEventListener('compositionend', event => {
+      this.composing = false;
+      this.edit({kind: 'composition', phase: event.data ? 'commit' : 'cancel', text: event.data});
+      this.input.value = '';
+    });
+    this.input.addEventListener('beforeinput', event => {
+      if (this.composing || event.isComposing) return;
+      if (event.inputType === 'insertText' && event.data) {
+        event.preventDefault();
+        this.edit({kind: 'replace', text: event.data, deleteCount: 0});
+      }
+    });
+    this.input.addEventListener('keydown', event => {
+      if (event.isComposing || this.composing) return;
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')) {
+        event.preventDefault();
+        this.edit({kind: event.shiftKey || key === 'y' ? 'redo' : 'undo'});
+      } else if (event.key === 'PageDown' || event.key === 'PageUp') {
+        event.preventDefault();
+        this.goTo(Math.max(0, this.firstVisible + (event.key === 'PageDown' ? 1 : -1)), true);
+      } else if (event.key === 'Delete') {
+        event.preventDefault();
+        this.edit({kind: 'replace', deleteCount: 1, text: ''});
+      }
+    });
+  }
+
+  async open(bytes: Uint8Array, fileName: string): Promise<void> {
+    await this.show(await this.session.open(bytes, fileName));
+  }
+
+  goTo(index: number, scroll = false): void {
+    if (index < 0 || !Number.isSafeInteger(index)) return;
+    this.viewRequest = index;
+    const id = ++this.requestNumber;
+    void this.session.view(index).then(async frame => {
+      if (this.closed || this.requestNumber !== id) {
+        for (const page of frame.pages) page.bitmap?.close();
+        return;
+      }
+      await this.show(frame);
+      if (scroll) this.pages.get(index)?.element.scrollIntoView({block: 'start'});
+    }).catch(this.options.error).finally(() => {
+      if (id === this.requestNumber) this.viewRequest = -1;
+    });
+  }
+
+  edit(command: ViewportEdit): void {
+    if (!this.hasAnchor) return;
+    const previous = this.pages.get(this.currentPage)?.frame;
+    const retained = previous?.pages.every(({info}) => {
+      const surface = this.pages.get(info.pageIndex);
+      return surface?.image && surface.frame === previous;
+    }) ? previous : undefined;
+    const response = this.session.edit(this.currentPage, command, retained);
+    // Dispatch immediately so the owner receives keyboard order even during image decode.
+    void response.catch(() => {});
+    this.frameQueue = this.frameQueue.then(async () => {
+      const frame = await response;
+      if (this.closed) {
+        for (const page of frame.pages) page.bitmap?.close();
+        return;
+      }
+      if (command.kind !== 'composition' || command.phase === 'commit') this.options.changed();
+      await this.show(frame);
+      const anchor = frame.compositionStart?.caret;
+      const caret = frame.cursor?.caret;
+      if (command.kind === 'composition' && command.phase === 'update' && anchor && caret
+        && anchor.pageIndex === caret.pageIndex && Math.abs(anchor.y - caret.y) < caret.height) {
+        Object.assign(this.preedit.style, {
+          left: Math.min(anchor.x, caret.x) + 'px', top: (caret.y + caret.height) + 'px',
+          width: Math.abs(caret.x - anchor.x) + 'px',
+        });
+        this.pages.get(caret.pageIndex)?.element.append(this.preedit);
+        this.preedit.hidden = false;
+      } else {
+        this.preedit.hidden = true;
+      }
+    }).catch(this.options.error);
+  }
+
+  close(): void {
+    this.closed = true;
+    this.observer.disconnect();
+    this.session.close();
+    for (const page of this.pages.values()) if (page.url) URL.revokeObjectURL(page.url);
+    this.element.remove();
+  }
+
+  private progress(progress: ViewportProgress): void {
+    if (this.closed) return;
+    this.lastProgress = progress;
+    this.options.progress(progress);
+  }
+
+  private surface(page: number, width: number, height: number): PageSurface {
+    const cached = this.pages.get(page);
+    if (cached) return cached;
+    const element = document.createElement('div');
+    element.className = 'viewport-document-page';
+    element.dataset.pageIndex = String(page);
+    element.style.width = width + 'px';
+    element.style.height = height + 'px';
+    const surface: PageSurface = {element};
+    this.pages.set(page, surface);
+    const successor = Array.from(this.element.querySelectorAll<HTMLElement>('[data-page-index]'))
+      .find(other => Number(other.dataset.pageIndex) > page);
+    this.element.insertBefore(element, successor ?? this.sentinel);
+    this.observer.observe(element);
+    return surface;
+  }
+
+  private async show(frame: ViewportFrame): Promise<void> {
+    if (this.closed || !frame.pages.length) {
+      for (const page of frame.pages) page.bitmap?.close();
+      return;
+    }
+    const display = await Promise.allSettled(frame.pages.map(async ({info, svg, bitmap}) => {
+      const surface = this.surface(info.pageIndex, info.width, info.height);
+      let image: HTMLCanvasElement | HTMLImageElement | undefined;
+      let url: string | undefined;
+      if (bitmap) {
+        try {
+          image = document.createElement('canvas');
+          image.width = bitmap.width;
+          image.height = bitmap.height;
+          const ctx = image.getContext('bitmaprenderer');
+          if (ctx) ctx.transferFromImageBitmap(bitmap);
+          else {
+            const fallback = image.getContext('2d');
+            if (!fallback) throw new Error('쪽 화면을 그릴 수 없습니다.');
+            fallback.drawImage(bitmap, 0, 0);
+          }
+        } finally { bitmap.close(); }
+      } else if (svg !== undefined && svg !== surface.svg) {
+        url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}));
+        image = new Image();
+        image.alt = (info.pageIndex + 1) + '쪽';
+        image.draggable = false;
+        image.src = url;
+        try { await image.decode(); }
+        catch (reason) { URL.revokeObjectURL(url); throw reason; }
+      }
+      return {surface, info, svg, image, url};
+    }));
+    const failed = display.find(result => result.status === 'rejected');
+    for (const result of display) {
+      if (result.status !== 'fulfilled') continue;
+      const {surface, info, svg, image, url} = result.value;
+      if (failed || this.closed || (surface.frame && surface.frame.layoutRevision > frame.layoutRevision)) {
+        if (url) URL.revokeObjectURL(url);
+        continue;
+      }
+      surface.element.style.width = info.width + 'px';
+      surface.element.style.height = info.height + 'px';
+      if (image) {
+        if (surface.image) surface.image.replaceWith(image);
+        else surface.element.prepend(image);
+        if (surface.url) URL.revokeObjectURL(surface.url);
+        Object.assign(surface, {image, url, svg});
+      }
+      surface.element.dataset.revision = String(frame.revision);
+      surface.frame = frame;
+    }
+    if (failed?.status === 'rejected') throw failed.reason;
+    if (this.closed) return;
+    this.progress(frame.progress);
+    const lastPage = frame.pages[frame.pages.length - 1].info;
+    const next = lastPage.pageIndex + 1;
+    if (!frame.progress.complete || next < frame.progress.readyPages) {
+      this.surface(next, lastPage.width, lastPage.height);
+    }
+    if (frame.progress.complete) {
+      for (const [index, surface] of this.pages) {
+        if (index < frame.progress.readyPages) continue;
+        this.observer.unobserve(surface.element);
+        if (surface.url) URL.revokeObjectURL(surface.url);
+        surface.element.remove();
+        this.pages.delete(index);
+      }
+    }
+    if (frame.cursor) this.placeCursor(frame.cursor);
+    for (const [index, surface] of this.pages) {
+      if (Math.abs(index - this.firstVisible) <= 3 || index === this.currentPage || !surface.image) continue;
+      if (surface.url) URL.revokeObjectURL(surface.url);
+      surface.image.remove();
+      Object.assign(surface, {image: undefined, url: undefined, svg: undefined, frame: undefined});
+    }
+  }
+
+  private click(event: PointerEvent): void {
+    const element = (event.target as Element).closest<HTMLElement>('[data-page-index]');
+    if (!element || event.button !== 0) return;
+    const pageIndex = Number(element.dataset.pageIndex);
+    const frame = this.pages.get(pageIndex)?.frame;
+    if (!frame) return;
+    const bounds = element.getBoundingClientRect();
+    event.preventDefault();
+    this.input.focus({preventScroll:true});
+    this.currentPage = pageIndex;
+    this.hasAnchor = true;
+    const click = ++this.clickNumber;
+    void this.session.hitTest(frame, pageIndex, event.clientX - bounds.left, event.clientY - bounds.top)
+      .then(cursor => { if (!this.closed && click === this.clickNumber) this.placeCursor(cursor); })
+      .catch(error => {
+        if (click !== this.clickNumber) return;
+        this.hasAnchor = false;
+        this.caret.hidden = true;
+        this.options.error(error);
+      });
+  }
+
+  private placeCursor(cursor: ViewportCursor): void {
+    const {caret} = cursor;
+    const page = this.pages.get(caret.pageIndex);
+    if (!page) return;
+    this.currentPage = caret.pageIndex;
+    this.caret.style.left = caret.x + 'px';
+    this.caret.style.top = caret.y + 'px';
+    this.caret.style.height = caret.height + 'px';
+    this.caret.hidden = false;
+    page.element.append(this.caret);
+    const bounds = page.element.getBoundingClientRect();
+    this.input.style.left = bounds.left + caret.x + 'px';
+    this.input.style.top = bounds.top + caret.y + 'px';
+  }
+
+  flushInput(): Promise<void> { return this.frameQueue; }
+
+  get progressState(): ViewportProgress | undefined { return this.lastProgress; }
+}

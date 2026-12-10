@@ -213,6 +213,12 @@ if (import.meta.env.DEV) {
   initRhwpDev(wasm);
 }
 let canvasView: CanvasView | null = null;
+let viewportSession: import('./view/viewport-document-session').ViewportDocumentSession | undefined;
+
+function retireViewportSession(): void {
+  viewportSession?.close();
+  viewportSession = undefined;
+}
 let inputHandler: InputHandler | null = null;
 let documentAgent: DocumentAgentController | null = null;
 let toolbar: Toolbar | null = null;
@@ -1856,7 +1862,7 @@ async function loadBytes(
   fileName: string,
   fileHandle: typeof wasm.currentFileHandle,
   startTime = performance.now(),
-  options: { signal?: AbortSignal; dataReadProgressShown?: boolean; skipRecent?: boolean; suppressDialogs?: boolean; pdfSource?: PdfInputSource; recoveryCipher?: RecoveryCipher; validateBeforeOpen?: () => Promise<void> } = {},
+  options: { standardEditor?: boolean; signal?: AbortSignal; dataReadProgressShown?: boolean; skipRecent?: boolean; suppressDialogs?: boolean; pdfSource?: PdfInputSource; recoveryCipher?: RecoveryCipher; validateBeforeOpen?: () => Promise<void> } = {},
 ): Promise<void> {
   // 바이트로 여는 모든 경로(파일 열기 · ?url= · 자동저장 복구 · 호스트 API)의 공통 깔때기다.
   const signal = options.signal ?? beginDocumentOpen();
@@ -1864,6 +1870,31 @@ async function loadBytes(
     signal.throwIfAborted();
     const pdf = Boolean(options.pdfSource) || isPdfInput(data, fileName);
     cancelPdfImport();
+    const parameters = new URLSearchParams(window.location.search);
+    if (import.meta.env.DEV && parameters.get('layout') === 'viewport' && !options.standardEditor
+        && !desktopTransport && chromeMode !== 'embed' && !pdf && !options.recoveryCipher
+        && /\.hwpx?$/i.test(fileName)) {
+      const { openViewportDocument } = await import('./view/viewport-document-session');
+      await options.validateBeforeOpen?.();
+      signal.throwIfAborted();
+      try {
+        const next = await openViewportDocument(data, fileName, {
+          signal, background: parameters.get('background') !== 'paused',
+          rendering: parameters.get('viewportRenderer') === 'svg' ? 'svg' : 'canvas2d',
+          schedule: autosaveScheduleFromUserSettings(), webFonts: extensionViewerSettings,
+          openFull: async (bytes, edited, command) => {
+            await loadBytes(bytes, fileName, fileHandle, performance.now(), { standardEditor: true });
+            if (edited) documentState.markDirty('viewport-edit');
+            if (command) dispatcher.dispatch(command);
+          },
+        });
+        retireViewportSession();
+        viewportSession = next;
+        return;
+      } catch (error) {
+        if (!isPasswordRequiredError(error) && !String(error).includes('VIEWPORT_STANDARD_EDITOR_REQUIRED:')) throw error;
+      }
+    }
     let imported: DocumentInfo | undefined;
     if (pdf) {
       // 선택·재시도 대기는 처리 중이 아니다. 변환 진행은 취소 가능한 PDF 대화창이
@@ -1933,6 +1964,7 @@ async function loadBytes(
       await initializeDocument(docInfo, t('ui.sbMessage.filePagesTimed', { p1: fileName, p2: docInfo.pageCount, p3: elapsed.toFixed(1) }), signal, {
         suppressDialogs: options.suppressDialogs,
       });
+      retireViewportSession();
     });
   } finally {
     if (!options.signal) documentOpenSession.finish(signal);
@@ -2037,12 +2069,12 @@ function shouldSkipInitialAutosaveRecovery(): boolean {
 
 async function offerAutosaveRecoveryIfIdle(): Promise<void> {
   if (shouldSkipInitialAutosaveRecovery()) return;
-  if (documentOpenSession.pending) return;
+  if (documentOpenSession.pending || viewportSession) return;
 
   try {
     const drafts = (await listAutosaveDrafts()).filter((draft) => draft.data.byteLength > 0);
     if (drafts.length === 0) return;
-    if (documentOpenSession.pending) return;
+    if (documentOpenSession.pending || viewportSession) return;
     if (wasm.pageCount > 0 || documentState.isDirty()) return;
 
     const choice = await showAutosaveRecoveryDialog(drafts);
@@ -2121,6 +2153,7 @@ async function createNewDocument(): Promise<void> {
       await initializeDocument(docInfo, t('ui.sbMessage.newDocPages', { p1: docInfo.pageCount }), signal, {
         suppressLocalFontPrompt: true,
       });
+      retireViewportSession();
     });
   } catch (error) {
     if (signal.aborted) return;
@@ -2139,13 +2172,15 @@ async function createNewDocument(): Promise<void> {
  */
 async function openBlankDocumentIfIdle(): Promise<void> {
   if (chromeMode === 'embed') return;
-  if (documentOpenSession.pending) return;
+  if (documentOpenSession.pending || viewportSession) return;
   if (wasm.pageCount > 0 || documentState.isDirty()) return;
   await createNewDocument();
 }
 
 async function canReplaceCurrentDocument(skipUnsavedGuard?: boolean): Promise<boolean> {
-  return skipUnsavedGuard === true || await confirmSaveBeforeReplacingDocument(commandServices, {
+  if (skipUnsavedGuard) return true;
+  if (viewportSession) return viewportSession.confirmReplace();
+  return confirmSaveBeforeReplacingDocument(commandServices, {
     // embed: unsaved guard의 '저장'은 registry를 우회한 직접 호출이라 커맨드 필터로는
     // 닫히지 않고, 로컬 저장은 호스트 저장소에 반영되지 않은 채 dirty만 해제한다 —
     // 다이얼로그에서 로컬 저장 선택지를 막고, 버릴지/취소할지는 사용자가 고른다.
