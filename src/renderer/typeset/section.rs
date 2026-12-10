@@ -248,7 +248,7 @@ impl SectionLayoutCursor {
                 storage,
             )?,
             endnotes: try_clone(&st.endnotes, storage)?,
-            endnote_paragraphs: try_clone(&st.endnote_paragraphs, storage)?,
+            endnote_paragraphs: try_clone(&*st.endnote_paragraphs, storage)?,
             endnote_para_sources: try_clone(&st.endnote_para_sources, storage)?,
             endnote_measured_tables: try_clone(&st.endnote_measured_tables, storage)?,
             endnote_between_notes_hu: st.endnote_between_notes_hu,
