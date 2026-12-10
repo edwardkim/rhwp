@@ -3670,7 +3670,7 @@ export class InputHandler {
   }
 
   /** 국소 텍스트 편집으로 바뀐 페이지 canvas를 갱신한다. */
-  private afterPageLocalEdit(): void {
+  private afterPageLocalEdit(bodyParagraph?: Pick<DocumentPosition, 'sectionIndex' | 'paragraphIndex'>): void {
     const { affectedPageIndex, focusedPagePatch } = this.pendingTextEditDamage ?? {};
     this.pendingTextEditDamage = null;
     if (this.flushDeferredPaginationForCellOverflow()) return;
@@ -3683,6 +3683,7 @@ export class InputHandler {
       this.eventBus.emit('document-page-invalidated', {
         pageIndex,
         reason: 'text-edit',
+        ...(bodyParagraph ? { bodyParagraph } : {}),
         ...(focusedPagePatch?.pageIndex === pageIndex ? { focusedPagePatch } : {}),
       });
     } else {
@@ -3854,15 +3855,7 @@ export class InputHandler {
     pageLocalOptions: PageLocalTextEditOptions = {},
     boundaryHandled = false,
   ): void {
-    if (boundaryHandled) {
-      this.afterEdit(false);
-      return;
-    }
-    if (this.shouldUsePageLocalRefresh('insertText', beforePos, afterPos, pageLocalOptions)) {
-      this.afterPageLocalEdit();
-    } else {
-      this.afterEdit();
-    }
+    this.refreshAfterOperation(undefined, 'auto', 'insertText', beforePos, afterPos, pageLocalOptions, boundaryHandled);
   }
 
   private refreshAfterOperation(
@@ -3894,10 +3887,34 @@ export class InputHandler {
       case 'auto':
       default:
         if (this.shouldUsePageLocalRefresh(commandType, beforePos, afterPos, pageLocalOptions)) {
-          this.afterPageLocalEdit();
+          const bodyParagraph = this.editedBodyParagraph(commandType, beforePos, afterPos, pageLocalOptions);
+          this.afterPageLocalEdit(bodyParagraph);
         } else {
           this.afterEdit();
         }
+    }
+  }
+
+  /** 짧은 본문 편집의 실제 문단을 글꼴 측정기에 전달한다. 쪽·필드·서식 경계는 전체 측정한다. */
+  private editedBodyParagraph(
+    commandType: string,
+    before: DocumentPosition,
+    after: DocumentPosition,
+    options: PageLocalTextEditOptions,
+  ): Pick<DocumentPosition, 'sectionIndex' | 'paragraphIndex'> | undefined {
+    const page = options.beforePageIndex;
+    const damage = this.pendingTextEditDamage;
+    if (!damage || damage.flowChanged || (!damage.documentPaginationPending && damage.affectedPageIndex === undefined)
+      || typeof page !== 'number' || page !== options.afterPageIndex
+      || (damage.affectedPageIndex !== undefined && damage.affectedPageIndex !== page)
+      || before.parentParaIndex !== undefined || before.isTextBox || after.isTextBox
+      || this.isFormMode() || this.f11Field || this.pendingCharShape
+      || !isPageLocalTextEditCommand(commandType, before, after, options)) return;
+    try {
+      if (this.wasm.getFieldInfoAt(before).inField || this.wasm.getFieldInfoAt(after).inField) return;
+      return { sectionIndex: before.sectionIndex, paragraphIndex: before.paragraphIndex };
+    } catch {
+      return undefined;
     }
   }
 

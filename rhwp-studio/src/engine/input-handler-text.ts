@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { fieldInfoAt } from './control-place';
+import { CursorState } from './cursor';
 import { normalizeTextNewlines } from '../core/text-newlines';
 import {
   InsertTextCommand,
@@ -588,6 +589,18 @@ export function onInput(this: any, e?: InputEvent): void {
     const beforePageIndex = this.cursor.getRect()?.pageIndex;
     if (!this.canInsertTextInFormMode?.(anchor)) {
       this.textarea.value = '';
+      return;
+    }
+    // Chrome은 확정 직전 같은 조합 문자열을 input으로 다시 보낸다. 문서와 캐럿이
+    // 실제로 그 범위를 가리키면 compositionend에서 이력만 기록하면 된다.
+    const length = this.compositionLength;
+    if (length > 0 && text && text === this._lastCompositionText
+      && !this.compositionBodyLogical && !anchor.isTextBox
+      && anchor.parentParaIndex === undefined
+      && !this.cursor.isInHeaderFooter() && !this.cursor.isInFootnote()
+      && !this.getPendingCharShape?.() && !this.cursor.hasSelection()
+      && CursorState.comparePositions(this.cursor.getPosition(), { ...anchor, charOffset: anchor.charOffset + length }) === 0
+      && this.getTextAt(anchor, length) === text) {
       return;
     }
     this.resetRawTextMutationEffects();

@@ -48,7 +48,7 @@ test('raw IME/iOS 입력은 flow effect를 cursor lookup 전에 소비하고 ref
 
   assert.match(
     inputHandlerSource,
-    /private afterTextInputEdit\(\s*beforePos: DocumentPosition,\s*afterPos: DocumentPosition,\s*pageLocalOptions: PageLocalTextEditOptions = \{\},\s*boundaryHandled = false,\s*\): void \{\s*if \(boundaryHandled\) \{\s*this\.afterEdit\(false\);\s*return;\s*\}/,
+    /this\.refreshAfterOperation\(undefined, 'auto', 'insertText', beforePos, afterPos, pageLocalOptions, boundaryHandled\);/,
   );
   assert.match(
     textSource,
@@ -276,6 +276,29 @@ test('body edit results drive Studio repaint and pagination scheduling', async (
       ]);
       assert.deepEqual(counts, { caret: 1, scheduled: row.deferred ? 1 : 0, cancelled: row.deferred ? 0 : 1 });
       assert.equal(handler.hasDeferredPaginationPending(), !!row.deferred);
+    });
+
+    await t.test('only a stable edit within one plain body paragraph certifies its metric scope', () => {
+      const options = { insertedText: '가', beforePageIndex: 2, afterPageIndex: 2 };
+      for (const [label, start, end, opts, field, formatted, expected] of [
+        ['body', before, after, options, false, false, true],
+        ['delete', after, before, { ...options, deleteCount: 1 }, false, false, true],
+        ['cell', baseCellPos, baseCellPos, options, false, false, false],
+        ['text box', { ...before, isTextBox: true }, after, options, false, false, false],
+        ['other paragraph', before, { ...after, paragraphIndex: 8 }, options, false, false, false],
+        ['other page', before, after, { ...options, beforePageIndex: 1 }, false, false, false],
+        ['field', before, after, options, true, false, false],
+        ['pending format', before, after, options, false, true, false],
+      ] as const) {
+        const { handler, events } = handlerFor({ ...settled, affectedPageIndex: 2 }, 2);
+        handler.wasm.getFieldInfoAt = () => ({ inField: field });
+        if (formatted) handler.pendingCharShape = { fontSize: 14 };
+        handler.prepareTextMutationBeforeCursor(replaceBodyTextWithMutationEffects(handler.wasm, before, 0, '가'));
+        handler.refreshAfterOperation(undefined, 'auto', label === 'delete' ? 'deleteText' : 'insertText', start, end, opts);
+        const payload = events.find(([type]) => type === 'document-page-invalidated')?.[1] as
+          {bodyParagraph?: {sectionIndex: number; paragraphIndex: number}};
+        assert.deepEqual(payload.bodyParagraph, expected ? { sectionIndex: 0, paragraphIndex: 7 } : undefined, label);
+      }
     });
 
     await t.test('formatting during a composition invalidates the earlier single-page result', () => {
