@@ -431,6 +431,15 @@ hwpx	basic-table-01.hwpx	sections[].paragraphs[].raw_header_extra[]	5
 hwpx	blank_hwpx.hwpx	sections[].paragraphs[].raw_header_extra[]	4
 hwpx	business_overview.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	32
 hwpx	business_overview.hwpx	sections[].paragraphs[].raw_header_extra[]	120
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].controls[].caption.paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	2
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].controls[].caption.paragraphs[].raw_header_extra[]	11
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	27
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].paragraphs[].raw_header_extra[]	3
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	3432
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].controls[].children[].text_box.paragraphs[].raw_header_extra[]	9
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].controls[].paragraphs[].raw_header_extra[]	3
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	30
+hwpx	crop-protection/rda-pest-scouting-manual-2025.hwpx	sections[].paragraphs[].raw_header_extra[]	642
 hwpx	el-school-001.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	47
 hwpx	el-school-001.hwpx	sections[].paragraphs[].raw_header_extra[]	13
 hwpx	expense_report.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	164

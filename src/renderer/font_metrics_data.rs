@@ -401,13 +401,17 @@ impl<'a> MetricLookupDecision<'a> {
 fn resolve_projected_metric_alias(name: &str) -> (&str, Option<&'static str>) {
     match find_font_rule_layout_metric(name) {
         Some(rule) => (rule.target_face_or_policy, Some(rule.rule_id)),
-        // 단축키 원본의 영문 글꼴명은 한국어 family 이름으로 저장되지만,
-        // 같은 설치 글꼴의 내장 폭 표는 영문 family 이름으로 수록돼 있다.
-        // YNCH05.TTF의 숫자 1은 530/1000em이며 한컴 PDF도 이 폭을 쓴다.
-        None if name == "양재난초체M" => ("Yj NANCHO Medium", None),
-        // MT.TTF의 한국어 face와 영문 메트릭 이름은 같은 프로그램이다.
-        None if name == "문체부 바탕체" => ("MBatang", None),
-        None => (name, None),
+        None => (local_program_metric_name(name).unwrap_or(name), None),
+    }
+}
+
+/// 독립 PDF에 포함된 글꼴 프로그램과 같은 글꼴의 지역화된 이름이다.
+fn local_program_metric_name(name: &str) -> Option<&'static str> {
+    match name {
+        "양재난초체M" => Some("Yj NANCHO Medium"),
+        "문체부 바탕체" => Some("MBatang"),
+        "나눔고딕 Light" => Some("NanumGothic Light"),
+        _ => None,
     }
 }
 
@@ -579,9 +583,7 @@ fn resolve_metric_name(name: &str) -> MetricNameResolution {
 fn static_metric_alias(name: &str) -> Option<&'static str> {
     match find_font_rule_layout_metric(name) {
         Some(rule) => Some(rule.target_face_or_policy),
-        None if name == "양재난초체M" => Some("Yj NANCHO Medium"),
-        None if name == "문체부 바탕체" => Some("MBatang"),
-        None => None,
+        None => local_program_metric_name(name),
     }
 }
 
@@ -1102,6 +1104,7 @@ mod tests {
         for (name, table) in [
             ("양재난초체M", "Yj NANCHO Medium"),
             ("문체부 바탕체", "MBatang"),
+            ("나눔고딕 Light", "NanumGothic Light"),
         ] {
             let decision = find_metric_decision(name, false, false).unwrap();
             assert_eq!(decision.requested_name, name);

@@ -3039,6 +3039,14 @@ impl DocumentCore {
                     let Some(&(ci, cell, cpi)) = source.path.first() else {
                         continue;
                     };
+                    if !matches!(
+                        self.document.sections[section_idx].paragraphs[source.para]
+                            .controls
+                            .get(ci),
+                        Some(crate::model::control::Control::Table(_))
+                    ) {
+                        continue;
+                    }
                     let outer = crate::renderer::page_number::PageHideSource {
                         path: source.path[..1].to_vec(),
                         control: source.path.get(1).map_or(source.control, |step| step.0),
@@ -3085,14 +3093,18 @@ impl DocumentCore {
             .get(source.para)
             .ok_or_else(missing)?;
         for &(ci, cell, cpi) in &source.path {
-            let Some(Control::Table(table)) = para.controls.get(ci) else {
-                return Err(missing());
-            };
-            para = table
-                .cells
-                .get(cell)
-                .and_then(|cell| cell.paragraphs.get(cpi))
-                .ok_or_else(missing)?;
+            para = match para.controls.get(ci) {
+                Some(Control::Table(table)) => table
+                    .cells
+                    .get(cell)
+                    .and_then(|cell| cell.paragraphs.get(cpi)),
+                Some(Control::Shape(shape)) => {
+                    crate::document_core::helpers::get_textbox_at(shape, cell)
+                        .and_then(|textbox| textbox.paragraphs.get(cpi))
+                }
+                _ => None,
+            }
+            .ok_or_else(missing)?;
         }
         Ok(para)
     }
