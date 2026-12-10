@@ -125,6 +125,7 @@ pub(crate) mod anisotropic_sampling;
 pub(crate) mod contextual_text;
 pub(crate) mod cubic_sampling;
 pub mod native_pua_fonts;
+pub(crate) mod out_of_range_char_size;
 pub(crate) mod pdf_stroke;
 pub(crate) mod print_image_sampling;
 pub(crate) mod print_raster;

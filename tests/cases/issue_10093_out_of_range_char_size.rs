@@ -5,13 +5,15 @@
 //! `Contents/header.xml` 에서 `<hh:charPr id="31">`·`<hh:charPr id="202">` 의 `height="1000"` 만
 //! `height="2000000000"` 으로 바꾼 파일이다(본문에서 charPr 31 을 쓰는 글자 묶음은 238곳).
 //! 기준: 이 파일을 한/글 2020 Print 로 인쇄한 `pdf/issue10093/charpr_height_out_of_range-2020.pdf`(29쪽).
-//! charPr 31 만 바꾼 변형을 원본과 같은 드라이버로 비교하면, 한/글은 그 글자를 그리지 않고
-//! 쪽 수(29)를 유지하며 다른 글줄은 1pt 안에서만 움직인다.
+//! 한/글은 쪽 수와 줄 위치를 저장된 대로 두고, 범위 밖 글자가 놓인 줄은 그리지 않는다
+//! (16쪽 `• 주민등록표등본에서 배우자를 확인할 수 없는 경우` 는 `•` 만 charPr 31 인데 줄 전체가
+//! 빈칸이다). 범위 밖 글자가 없는 줄은 그대로 그린다(12쪽 `등기우편으로 제출하여야 합니다.`).
 //! 수정 전 devel a1a37d0ad7 은 charPr 31 변형에서 141s 뒤 강제 종료, charPr 202 변형에서 150s 안에
 //! 끝나지 않았다(release-test, `rhwp info`). WASM32 는 열기 중 `capacity overflow` 로 패닉했다.
 //!
 //! 이 테스트는 조판이 시간 안에 끝나는지, 쪽 수가 원본·한/글과 같은지, 그려진 글자 크기가
-//! 스펙 상한을 넘지 않는지, 저장값이 바뀌지 않는지를 고정한다.
+//! 스펙 상한을 넘지 않는지, 범위 밖 글자가 놓인 줄을 그리지 않는지, 저장값이 바뀌지 않는지를
+//! 고정한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -36,18 +38,37 @@ fn sample_bytes() -> Vec<u8> {
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {SAMPLE}: {e}"))
 }
 
-fn max_text_font_px(node: &RenderNode, max: &mut f64) {
+/// 범위 밖 글자와 같은 줄에 있어 한/글이 그리지 않는 글(16쪽).
+const HIDDEN_LINE_TEXT: &str = "주민등록표등본에서 배우자를 확인할 수 없는 경우";
+/// 범위 밖 글자가 없는 줄이라 한/글이 그리는 글(12쪽).
+const KEPT_LINE_TEXT: &str = "등기우편으로 제출하여야";
+
+#[derive(Default)]
+struct Drawn {
+    max_font_px: f64,
+    out_of_range_runs: usize,
+    text: String,
+}
+
+fn collect_drawn(node: &RenderNode, drawn: &mut Drawn) {
     if let RenderNodeType::TextRun(run) = &node.node_type {
-        *max = max.max(run.style.font_size);
+        drawn.max_font_px = drawn.max_font_px.max(run.style.font_size);
+        if run
+            .char_shape_id
+            .is_some_and(|id| MUTATED_IDS.contains(&(id as usize)))
+        {
+            drawn.out_of_range_runs += 1;
+        }
+        drawn.text.push_str(&run.text);
     }
     for child in &node.children {
-        max_text_font_px(child, max);
+        collect_drawn(child, drawn);
     }
 }
 
 struct Outcome {
     pages: u32,
-    max_font_px: f64,
+    drawn: Drawn,
     stored: Vec<i32>,
 }
 
@@ -57,10 +78,11 @@ fn out_of_range_char_size_lays_out_like_hancom() {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
         let core = DocumentCore::from_bytes(&bytes).expect("변형 HWPX 를 열 수 있어야 한다");
-        let mut max_font_px = 0.0f64;
+        let mut drawn = Drawn::default();
         for page in 0..core.page_count() {
             let tree = core.build_page_render_tree(page).expect("render tree");
-            max_text_font_px(&tree.root, &mut max_font_px);
+            collect_drawn(&tree.root, &mut drawn);
+            drawn.text.push('\n');
         }
         let char_shapes = &core.document().doc_info.char_shapes;
         let stored = MUTATED_IDS
@@ -69,7 +91,7 @@ fn out_of_range_char_size_lays_out_like_hancom() {
             .collect();
         let _ = tx.send(Outcome {
             pages: core.page_count(),
-            max_font_px,
+            drawn,
             stored,
         });
     });
@@ -81,10 +103,23 @@ fn out_of_range_char_size_lays_out_like_hancom() {
         outcome.pages, HANCOM_PAGES,
         "한/글 2020 Print 와 원본은 29쪽이다"
     );
+    let drawn = &outcome.drawn;
     assert!(
-        outcome.max_font_px <= MAX_FONT_PX,
+        drawn.max_font_px <= MAX_FONT_PX,
         "그려진 글자 크기 {}px 가 스펙 상한 4096pt({MAX_FONT_PX}px)를 넘는다",
-        outcome.max_font_px
+        drawn.max_font_px
+    );
+    assert_eq!(
+        drawn.out_of_range_runs, 0,
+        "범위 밖 크기 글자는 그리지 않는다"
+    );
+    assert!(
+        !drawn.text.contains(HIDDEN_LINE_TEXT),
+        "범위 밖 글자와 같은 줄의 글은 한/글처럼 그리지 않는다: {HIDDEN_LINE_TEXT}"
+    );
+    assert!(
+        drawn.text.contains(KEPT_LINE_TEXT),
+        "범위 밖 글자가 없는 줄은 그린다: {KEPT_LINE_TEXT}"
     );
     assert_eq!(
         outcome.stored,

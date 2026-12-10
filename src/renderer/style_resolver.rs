@@ -1294,6 +1294,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         strike_shape: cs.strike_shape,
         kerning: cs.kerning,
         shade_color: cs.shade_color,
+        size_out_of_range: cs.layout_base_size() != cs.base_size,
     })
 }
 
