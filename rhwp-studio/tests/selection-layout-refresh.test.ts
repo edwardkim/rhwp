@@ -193,6 +193,7 @@ test('rapid page-only refreshes preserve their full-page and renderer fallbacks'
       const paints: Array<[number, unknown]> = [];
       const events: string[] = [];
       const fontPages: Array<number | null> = [];
+      const paragraphs: unknown[] = [];
       const frames: FrameRequestCallback[] = [];
       const preparations: Array<ReturnType<typeof deferred<unknown>>> = [];
       globalThis.requestAnimationFrame = callback => frames.push(callback);
@@ -202,8 +203,9 @@ test('rapid page-only refreshes preserve their full-page and renderer fallbacks'
         pendingPageMutationRefreshes: [],
         pendingTextEditRefreshes: new Map(),
         textEditRefreshRafId: null,
-        selectMutationRevision: (fontPage: number | null) => {
+        selectMutationRevision: (fontPage: number | null, paragraph?: unknown) => {
           fontPages.push(fontPage);
+          paragraphs.push(paragraph);
           view.rendererSelectionPending = true;
           const preparation = deferred<unknown>();
           preparations.push(preparation);
@@ -223,13 +225,14 @@ test('rapid page-only refreshes preserve their full-page and renderer fallbacks'
         },
       });
       const patch = { pageIndex: 0, x: 5, y: 5, width: 5, height: 5 };
+      const paragraph = { sectionIndex: 0, paragraphIndex: 2 };
       const update = (pageIndex: number, focusedPagePatch?: typeof patch) =>
-        view.refreshInvalidatedPageForMutation({ pageIndex, reason: 'text-edit', focusedPagePatch });
+        view.refreshInvalidatedPageForMutation({ pageIndex, reason: 'text-edit', focusedPagePatch, bodyParagraph: paragraph });
       const complete = (index: number, backendChanged = false) => {
         view.rendererSelectionPending = false;
         preparations[index].resolve({ selection: {}, backendChanged });
       };
-      return { view, paints, events, fontPages, frames, preparations, patch, update, complete };
+      return { view, paints, events, fontPages, paragraphs, paragraph, frames, preparations, patch, update, complete };
     }
 
     for (const fullPageFirst of [true, false]) await t.test(
@@ -242,6 +245,7 @@ test('rapid page-only refreshes preserve their full-page and renderer fallbacks'
         f.complete(1);
         await Promise.all([first, second]);
         assert.deepEqual(f.fontPages, [0, null], 'preempted resource discovery may owe another page');
+        assert.deepEqual(f.paragraphs, [f.paragraph, undefined], 'a superseding edit cannot prove that only its paragraph changed');
         assert.deepEqual(f.events, []);
         assert.equal(f.frames.length, 1);
         f.frames[0](0);
