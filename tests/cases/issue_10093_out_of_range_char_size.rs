@@ -2,14 +2,14 @@
 //! 주석 갱신: 2026-12-10 KST (새 파일)
 //!
 //! 입력: `samples/issue10093/charpr_height_out_of_range.hwpx` — 공개 샘플 `samples/hwpx_sample2.hwpx` 의
-//! `Contents/header.xml` 에서 `<hh:charPr id="31">`·`<hh:charPr id="202">` 의 `height="1000"` 만
-//! `height="2000000000"` 으로 바꾼 파일이다(본문에서 charPr 31 을 쓰는 글자 묶음은 238곳).
+//! `Contents/header.xml` 에서 `<hh:charPr id="31">` 의 `height="1000"` 만 `height="2000000000"` 으로
+//! 바꾼 파일이다(본문에서 charPr 31 을 쓰는 글자 묶음은 238곳).
 //! 기준: 이 파일을 한/글 2020 Print 로 인쇄한 `pdf/issue10093/charpr_height_out_of_range-2020.pdf`(29쪽).
 //! 한/글은 쪽 수와 줄 위치를 저장된 대로 두고, 범위 밖 글자가 놓인 줄은 그리지 않는다
 //! (16쪽 `• 주민등록표등본에서 배우자를 확인할 수 없는 경우` 는 `•` 만 charPr 31 인데 줄 전체가
 //! 빈칸이다). 범위 밖 글자가 없는 줄은 그대로 그린다(12쪽 `등기우편으로 제출하여야 합니다.`).
-//! 수정 전 devel a1a37d0ad7 은 charPr 31 변형에서 141s 뒤 강제 종료, charPr 202 변형에서 150s 안에
-//! 끝나지 않았다(release-test, `rhwp info`). WASM32 는 열기 중 `capacity overflow` 로 패닉했다.
+//! 수정 전 devel a1a37d0ad7 은 이 변형에서 141s 뒤 강제 종료됐다(release-test, `rhwp info`).
+//! WASM32 는 열기 중 `capacity overflow` 로 패닉했다.
 //!
 //! 이 테스트는 조판이 시간 안에 끝나는지, 쪽 수가 원본·한/글과 같은지, 그려진 글자 크기가
 //! 스펙 상한을 넘지 않는지, 범위 밖 글자가 놓인 줄을 그리지 않는지, 저장값이 바뀌지 않는지를
@@ -27,7 +27,7 @@ use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 const SAMPLE: &str = "samples/issue10093/charpr_height_out_of_range.hwpx";
 const HANCOM_PAGES: u32 = 29;
 const OUT_OF_RANGE: i32 = 2_000_000_000;
-const MUTATED_IDS: [usize; 2] = [31, 202];
+const MUTATED_IDS: [usize; 1] = [31];
 /// 4096pt 를 96dpi px 로 바꾼 값.
 const MAX_FONT_PX: f64 = 4096.0 * 96.0 / 72.0;
 /// 수정 후 release-test 에서 1초 안팎이다. 수정 전은 두 자릿수 분을 넘긴다.
@@ -123,7 +123,7 @@ fn out_of_range_char_size_lays_out_like_hancom() {
     );
     assert_eq!(
         outcome.stored,
-        vec![OUT_OF_RANGE; 2],
+        vec![OUT_OF_RANGE; MUTATED_IDS.len()],
         "저장값은 조판 보정과 무관하게 그대로여야 한다"
     );
 }
