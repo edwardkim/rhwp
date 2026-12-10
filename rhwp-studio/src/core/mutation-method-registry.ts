@@ -32,7 +32,8 @@ export const MUTATING_METHODS: readonly string[] = [
   'mergeParagraphInCellByPath',
   // 표 구조/속성
   'createTable', 'createTableEx', 'createTableInCellByPath', 'deleteTableControl', 'deleteCellTableControlByPath',
-  'insertTableRow', 'insertTableRowByPath', 'splitTable', 'mergeTableWithNext',
+  'insertTableRow', 'insertTableRowByPath', 'splitTable', 'splitTableByPath',
+  'mergeTableWithNext', 'mergeTableWithNextByPath',
   'insertTableColumn', 'insertTableColumnByPath', 'deleteTableRow', 'deleteTableRowByPath',
   'deleteTableColumn', 'deleteTableColumnByPath', 'mergeTableCells', 'mergeTableCellsByPath',
   'splitTableCell', 'splitTableCellByPath', 'splitTableCellInto', 'splitTableCellIntoByPath',

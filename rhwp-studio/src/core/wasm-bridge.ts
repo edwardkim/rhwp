@@ -2704,6 +2704,23 @@ export class WasmBridge {
     return JSON.parse(this.doc.mergeTableWithNext(sec, parentPara, controlIdx));
   }
 
+  /** 경로가 가리키는 표를 지정 행에서 나눈다 (`splitTable`의 경로판). 두 표는 같은 칸에 남는다. */
+  splitTableByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    atRow: number,
+  ): { ok: boolean; frontRows: number; backCellParaIdx: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.splitTableByPath(sec, parentPara, JSON.stringify(cellPath), atRow));
+  }
+
+  /** 경로가 가리키는 표에 같은 칸의 다음 표를 이어 붙인다 (`mergeTableWithNext`의 경로판). */
+  mergeTableWithNextByPath(sec: number, parentPara: number, cellPath: CellPathLike): { ok: boolean; rowCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.mergeTableWithNextByPath(sec, parentPara, JSON.stringify(cellPath)));
+  }
+
   insertTableRow(sec: number, parentPara: number, controlIdx: number, rowIdx: number, below: boolean): { ok: boolean; rowCount: number; colCount: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.insertTableRow(sec, parentPara, controlIdx, rowIdx, below));

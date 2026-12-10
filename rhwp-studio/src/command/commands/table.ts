@@ -847,14 +847,13 @@ export const tableCommands: CommandDef[] = [
       if (!ih) return;
       const pos = ih.getCursorPosition();
       if (pos?.parentParaIndex === undefined || pos.controlIndex === undefined || pos.cellIndex === undefined) return;
-      // 중첩 표(cellPath 깊이 2+)는 flat 인덱스가 바깥 표를 가리켜 오동작한다 —
-      // path 기반 API 가 생기기 전까지는 최상위 표에서만 허용.
-      if ((pos.cellPath?.length ?? 0) > 1) return;
+      // 중첩 표(cellPath 깊이 2+)는 경로판으로 그 안쪽 표를 나눈다.
+      const nestedPath = isNestedPath(pos.cellPath) ? pos.cellPath : undefined;
       const { sectionIndex: sec, parentParaIndex: ppi, controlIndex: ci, cellIndex } = pos;
       safeTableOp(() => {
         // Rust 쪽에서도 첫 행을 거부하지만, snapshot 을 뜬 뒤 실패하면 빈 undo
         // 항목이 남으므로 확정 실패는 executeOperation 전에 걸러낸다.
-        const info = services.wasm.getCellInfo(sec, ppi, ci, cellIndex);
+        const info = cellInfoForPosition(services.wasm, pos);
         if (info.row === 0) {
           console.warn('[table:split] 첫 번째 줄에서는 표 나누기를 할 수 없습니다.');
           return;
@@ -863,6 +862,29 @@ export const tableCommands: CommandDef[] = [
           kind: 'snapshot',
           operationType: 'splitTable',
           operation: (wasm) => {
+            if (nestedPath) {
+              // 뒤 표는 같은 바깥 칸의 backCellParaIdx 문단에 놓인다. 커서 셀은 뒤 표로
+              // 옮겨지므로 앞 표 셀 수를 빼서 뒤 표 셀 번호를 구한다(평면과 같은 규칙).
+              const res = wasm.splitTableByPath(sec, ppi, nestedPath, info.row);
+              const frontCells = wasm.getTableDimensionsByPath(sec, ppi, JSON.stringify(nestedPath)).cellCount;
+              const parent = nestedPath[nestedPath.length - 2];
+              const cellPath: CellPathEntry[] = [
+                ...nestedPath.slice(0, -2),
+                { ...parent, cellParaIndex: res.backCellParaIdx },
+                { controlIndex: 0, cellIndex: Math.max(0, nestedPath[nestedPath.length - 1].cellIndex - frontCells), cellParaIndex: 0 },
+              ];
+              return {
+                sectionIndex: sec,
+                paragraphIndex: 0,
+                charOffset: 0,
+                parentParaIndex: ppi,
+                controlIndex: ci,
+                cellIndex: cellPath[0].cellIndex,
+                cellParaIndex: cellPath[0].cellParaIndex,
+                cellPath,
+                ...(pos.isTextBox ? { isTextBox: true } : {}),
+              };
+            }
             // 커서 셀(row >= 분할행)은 예외 없이 뒤 표로 옮겨지므로, 작업 전
             // 위치를 그대로 반환하면 앞 표의 범위 밖 cellIndex 가 된다
             // (redo 시에도 같은 무효 위치로 복원). 뒤 표 기준으로 재계산한다.
@@ -894,17 +916,17 @@ export const tableCommands: CommandDef[] = [
       if (!ih) return;
       // 셀 컨텍스트가 필요 없는 명령이라 표 객체 선택 상태도 지원한다
       // (table:delete 와 같은 패턴 — 테두리 클릭 진입 시 커서는 셀 밖이다).
+      // 중첩 표(cellPath 깊이 2+)는 경로판으로 그 안쪽 표에 같은 칸의 다음 표를 붙인다.
       let sec: number, ppi: number, ci: number;
+      let nestedPath: CellPathEntry[] | undefined;
       const ref = ih.getSelectedTableRef();
       if (ref) {
-        if (isNestedPath(ref.cellPath)) return;
+        if (isNestedPath(ref.cellPath)) nestedPath = ref.cellPath;
         sec = ref.sec; ppi = ref.ppi; ci = ref.ci;
       } else {
         const pos = ih.getCursorPosition();
         if (pos?.parentParaIndex === undefined || pos.controlIndex === undefined) return;
-        // 중첩 표(cellPath 깊이 2+)는 flat 인덱스가 바깥 표를 가리켜 오동작한다 —
-        // path 기반 API 가 생기기 전까지는 최상위 표에서만 허용.
-        if (isNestedPath(pos.cellPath)) return;
+        if (isNestedPath(pos.cellPath)) nestedPath = pos.cellPath;
         sec = pos.sectionIndex; ppi = pos.parentParaIndex; ci = pos.controlIndex;
       }
       safeTableOp(() => {
@@ -912,7 +934,8 @@ export const tableCommands: CommandDef[] = [
           kind: 'snapshot',
           operationType: 'mergeTableWithNext',
           operation: (wasm) => {
-            wasm.mergeTableWithNext(sec, ppi, ci);
+            if (nestedPath) wasm.mergeTableWithNextByPath(sec, ppi, nestedPath);
+            else wasm.mergeTableWithNext(sec, ppi, ci);
             return ih.getCursorPosition()!;
           },
         });
