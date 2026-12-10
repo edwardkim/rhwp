@@ -968,8 +968,26 @@ impl TypesetEngine {
         } else {
             0.0
         };
-        let host_spacing_after_only =
-            input.prepared.host_spacing_after_only + terminal_flow_outer_bottom;
+        // host 줄이 표가 시작한 쪽에 남은 빈 host 는 문단 뒤 간격도 그 쪽에서 끝난다.
+        let host_after_stays_on_head_page = is_continuation
+            && st.profile.hwp5_stored_pagination_layout()
+            && !st.profile.session_edited()
+            && crate::renderer::stored_float_anchor::stored_empty_host_line_not_after_split_tail(
+                input.source.paragraph,
+                input.source.paragraphs_all.get(para_idx + 1),
+                table,
+                styles
+                    .para_styles
+                    .get(input.source.paragraph.para_shape_id as usize)
+                    .map_or(0, |style| {
+                        crate::renderer::px_to_hwpunit(style.spacing_after, self.dpi)
+                    }),
+            );
+        let host_spacing_after_only = if host_after_stays_on_head_page {
+            terminal_flow_outer_bottom
+        } else {
+            input.prepared.host_spacing_after_only + terminal_flow_outer_bottom
+        };
         // 행을 나누려고 이월했더라도 결국 통째 표로 확정하면 외곽 프레임을
         // 그대로 소비한다. 자식 행 합으로 예약한 뒤 더 큰 whole 상자를 그리지 않는다.
         if cursor_row == 0
@@ -1151,6 +1169,14 @@ impl TypesetEngine {
                             Some(successor_line.max(placement.occupied_bottom));
                     }
                 }
+                if terminal
+                    && host_after_stays_on_head_page
+                    && placement.stored_successor_line_origin.is_none()
+                {
+                    // host 줄과 문단 뒤 간격은 표가 시작한 쪽에서 끝났다. 끝 조각의 점유
+                    // 바닥이 곧 다음 문단의 원점이다.
+                    placement.stored_successor_line_origin = Some(placement.occupied_bottom);
+                }
                 if let Some((top, end)) = stored_successor {
                     // 보이는 자식 뒤의 다음 줄을 원본이 확정했다. 바깥 표의
                     // 오래된 상자 높이는 paint에만 남기고 흐름에 다시 더하지 않는다.
@@ -1160,7 +1186,7 @@ impl TypesetEngine {
                 st.record_paragraph_float_placement((para_idx, ctrl_idx), placement);
                 st.align_flow_to(successor_flow_end.unwrap_or(
                     placement.occupied_bottom
-                        + if terminal {
+                        + if terminal && !host_after_stays_on_head_page {
                             input.prepared.host_spacing_after_only
                         } else {
                             0.0

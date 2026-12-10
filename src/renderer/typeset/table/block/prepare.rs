@@ -1128,11 +1128,14 @@ impl TypesetEngine {
         } else if first_block_protected {
             first_block_h
         } else {
-            mt.row_heights
+            let first_row = mt
+                .row_heights
                 .first()
                 .copied()
                 .unwrap_or(0.0)
-                .max(cut_row_h.first().copied().unwrap_or(0.0))
+                .max(cut_row_h.first().copied().unwrap_or(0.0));
+            self.stored_truncated_head_row_px(st, table)
+                .unwrap_or(first_row)
         };
         // CellBreak keeps a single cell's measured contents together even when
         // they exceed a fresh page. The ordinary first-row deferral moves that

@@ -11280,8 +11280,11 @@ fn rowbreak_empty_host_line_advance_hu(
     // 이어받은 표 뒤의 공백 host 줄은 원래 문단 뒤 간격까지 저장할 수 있다
     // (농업직업교육 보고서 153쪽: 620 = 줄 300 + 줄간격 120 + 문단 뒤 200HU).
     // 문단 뒤 간격은 호출부가 이미 소비하므로 여기서는 줄의 전진만 반환한다.
-    let has_saved_after =
-        cell_break_tail && (residual - i64::from(host_spacing_after_hu)).abs() <= 1;
+    // 행 단위로 나뉜 표의 끝 조각 뒤 host 줄도 같은 사다리를 남긴다(경찰대학 발전방안 45쪽
+    // pi=163: 다음 문단 23346 = host 20646 + 줄 1100 + 줄간격 1100 + 문단 뒤 500).
+    let has_saved_after = !leading_offset_contract
+        && host_spacing_after_hu > 0
+        && (residual - i64::from(host_spacing_after_hu)).abs() <= 1;
     if !has_saved_after && (cell_break_tail || residual.abs() > 1) {
         return None;
     }
@@ -11375,10 +11378,12 @@ pub(crate) fn stored_empty_anchor_band_host_line_advance_hu(
 /// 저장 사다리도 같은 말을 해야 한다 — 다음 문단이 host 마지막 줄 바로 뒤(lh+ls)에서
 /// 시작하면 표 밴드는 그 줄 앞에 있다(학교 급식 안내문: 줄 69438 = 문단 상단 + 오프셋 +
 /// 표 높이, 다음 문단 71014 = 줄 + 1576). 조판과 출력이 같은 판정을 쓴다.
+/// `host_spacing_after_hu` 는 host 문단 모양의 문단 뒤 간격이다.
 pub(crate) fn visible_host_text_flows_below_offset_float(
     para: &Paragraph,
     table: &Table,
     next_vpos: Option<i32>,
+    host_spacing_after_hu: i32,
 ) -> bool {
     let offset = signed_hwpunit(table.common.vertical_offset);
     let stored = |seg: &&crate::model::paragraph::LineSeg| seg.tag & 0x8000_0000 == 0;
@@ -11395,8 +11400,14 @@ pub(crate) fn visible_host_text_flows_below_offset_float(
             .filter(stored)
             .zip(next_vpos)
             .is_some_and(|(last, next)| {
-                i64::from(next) - i64::from(last.vertical_pos)
-                    == i64::from(last.line_height) + i64::from(last.line_spacing)
+                // 문단 뒤 간격이 있는 host 는 그 간격까지 사다리에 남는다(경찰대학 발전방안
+                // 53쪽 pi=201: 다음 문단 25712 = 줄 23512 + 1000 + 300 + 문단 뒤 900).
+                let residual = i64::from(next)
+                    - i64::from(last.vertical_pos)
+                    - i64::from(last.line_height)
+                    - i64::from(last.line_spacing);
+                residual == 0
+                    || (host_spacing_after_hu > 0 && residual == i64::from(host_spacing_after_hu))
             })
 }
 
@@ -11507,7 +11518,7 @@ fn stored_anchor_band_host_line_from_ladder(
 }
 
 /// 문단에 공백·개체 마커가 아닌 실제 글자가 있는가.
-fn para_has_non_whitespace_text(para: &Paragraph) -> bool {
+pub(crate) fn para_has_non_whitespace_text(para: &Paragraph) -> bool {
     para.text
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace())
