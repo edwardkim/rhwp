@@ -2703,6 +2703,8 @@ fn parse_table(
     table.common.margin.top = table.outer_margin_top;
     table.common.margin.bottom = table.outer_margin_bottom;
 
+    clamp_declared_row_count(&mut table, physical_rows);
+
     // row_sizes 설정 (행별 셀 수, HWP 스펙 UINT16[NRows] 계약과 동일 — 높이가 아니다).
     // model::table::Table::rebuild_row_sizes, parser::control(HWP5), html_table_import,
     // document_core::commands::object_ops::table 이 모두 이 필드를 "행별 셀 개수"로 채운다.
@@ -2713,6 +2715,27 @@ fn parse_table(
     materialize_hwpx_table_attrs(&mut table, table_record_flags);
     table.rebuild_grid();
     Ok(table)
+}
+
+/// [#10093] 선언 행 수(`rowCnt`)가 실제 행보다 크면 실제 행 수로 줄인다.
+///
+/// 실제 행은 `<hp:tr>` 개수와 셀이 차지하는 행 범위(`rowAddr + rowSpan`) 중 큰 값이다. 그 뒤의
+/// 선언 행에는 셀이 없어 그릴 내용이 없는데, 그대로 두면 행 배열·격자·쪽 나누기가 선언 수만큼
+/// 돈다(`rowCnt="60000"` 변형: 0.06s → 5.7s, WASM 45s 초과). 한/글 2020 자동화는 이 변형을 열지
+/// 못하고 거절한다. 셀이 하나도 없으면 판단할 근거가 없어 그대로 둔다.
+fn clamp_declared_row_count(table: &mut Table, physical_rows: usize) {
+    let Some(cell_rows) = table
+        .cells
+        .iter()
+        .map(|cell| u32::from(cell.row) + u32::from(cell.row_span.max(1)))
+        .max()
+    else {
+        return;
+    };
+    let actual_rows = cell_rows.max(physical_rows as u32);
+    if u32::from(table.row_count) > actual_rows {
+        table.row_count = actual_rows as u16;
+    }
 }
 
 /// Recover a sole HWPX row whose addresses include nonexistent leading rows.
