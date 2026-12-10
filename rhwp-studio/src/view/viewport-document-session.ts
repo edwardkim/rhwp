@@ -90,12 +90,15 @@ export async function openViewportDocument(
     error: reportError,
   });
   const recovery = new AutosaveManager({
-    exportBytes: () => view.session.save(sourceFormat),
+    exportBytes: async () => {
+      await view.flushInput();
+      return view.session.save(sourceFormat);
+    },
     schedule: options.schedule,
     onStatus: state => { if (state.state === 'error') reportError(state.error); },
   });
   function beforeUnload(event: BeforeUnloadEvent): void {
-    if (change !== saved) { event.preventDefault(); event.returnValue = ''; }
+    if (change !== saved || view.hasPendingTextEdits) { event.preventDefault(); event.returnValue = ''; }
   }
   function close(): void {
     if (!active) return;

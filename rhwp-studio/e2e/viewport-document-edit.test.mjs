@@ -86,11 +86,38 @@ async function checkDocument(page, client, fixture) {
     await page.waitForFunction((sel, revision) => document.querySelector(sel)?.dataset.revision !== revision,
       {}, surface, pasted);
   }
-  for (const syllable of text) {
-    await client.send('Input.imeSetComposition', { text: syllable, selectionStart: 1, selectionEnd: 1 });
-    await page.waitForSelector(surface + ' .viewport-document-preedit:not([hidden])');
-    await client.send('Input.insertText', { text: syllable });
-    await page.waitForSelector(surface + ' .viewport-document-preedit:not([hidden])', {hidden:true});
+  if (process.argv.includes('--burst')) {
+    // Send the IME stream without waiting for a frame between events. Immediately save
+    // the document and reopen that download to catch a lost or reordered trailing edit.
+    for (const [index, syllable] of Array.from(text).entries()) {
+      for (const preedit of ['ㄱㄴㄷㄹㅁㅂㅅ'[index], syllable]) {
+        await client.send('Input.imeSetComposition', { text: preedit, selectionStart: 1, selectionEnd: 1 });
+      }
+      await client.send('Input.insertText', { text: syllable });
+    }
+    await page.evaluate(() => {
+      [...document.querySelectorAll('.viewport-document-dialog button')].find(b => b.textContent === 'HWPX 내려받기').click();
+    });
+    const fileName = name.replace(/\.hwpx?$/i, '.hwpx');
+    await page.waitForFunction(n => window.viewportDownloads.has(n), {}, fileName);
+    const saved = await page.evaluate(async ({fileName, section, paragraph}) => {
+      const bytes = await window.viewportDownloads.get(fileName);
+      window.viewportDownloads.delete(fileName);
+      const doc = window.__wasm;
+      doc.loadDocument(new Uint8Array(bytes), fileName);
+      return doc.getTextRange(section, paragraph, 0, doc.getParagraphLength(section, paragraph));
+    }, {fileName, section, paragraph});
+    const expected = Array.from(original.paragraph);
+    expected.splice(offset, 0, text);
+    assert.equal(saved, expected.join(''));
+    console.log('  ' + name + ' · 연속 조합 직후 저장한 HWPX에서 일곱 글자와 원래 문단을 확인');
+  } else {
+    for (const syllable of text) {
+      await client.send('Input.imeSetComposition', { text: syllable, selectionStart: 1, selectionEnd: 1 });
+      await page.waitForSelector(surface + ' .viewport-document-preedit:not([hidden])');
+      await client.send('Input.insertText', { text: syllable });
+      await page.waitForSelector(surface + ' .viewport-document-preedit:not([hidden])', {hidden:true});
+    }
   }
   await page.mouse.click(anchor.x, anchor.y);
   const deleteAt = await page.evaluate(() => Date.now());
@@ -150,6 +177,8 @@ async function checkDocument(page, client, fixture) {
     console.log('  ' + fileName + ' · ' + saved.progress + ' 상태에서 저장 · 재열기 ' + saved.pages + '쪽');
   }
   if (fixture.verifyPrint || process.argv.includes('--large-print')) {
+    await page.waitForFunction(() => [...document.querySelectorAll('.viewport-document-dialog button')]
+      .some(button => button.textContent === '인쇄·PDF' && !button.closest('[inert]')));
     await page.evaluate(() => {
       const observer = new MutationObserver(records => {
         for (const frame of records.flatMap(record => [...record.addedNodes])) {
@@ -170,7 +199,7 @@ async function checkDocument(page, client, fixture) {
     await page.waitForFunction(() => {
       if (document.querySelector('[data-testid="pdf-print-dialog"]')) return true;
       [...document.querySelectorAll('button')].find(b => b.offsetWidth && ['대체 글꼴로 보기','그대로 보기'].includes(b.textContent.trim()))?.click();
-    }, { polling: 100 });
+    }, { polling: 100, timeout: 120000 });
     await page.click('.dialog-wrap:has([data-testid="pdf-print-dialog"]) .dialog-btn-primary');
     await page.waitForFunction(() => window.viewportPrintPages, { timeout: 180000 });
     const printed = await page.evaluate(() => window.viewportPrintPages);

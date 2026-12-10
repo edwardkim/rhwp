@@ -162,10 +162,23 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
       doc.doc.setViewportEditingPage(command.pageIndex);
       return cursor;
     }
-    case 'edit':
+    case 'edit': {
       doc.doc.setViewportEditingPage(command.pageIndex);
-      doc.edit(command.edit);
-      return publish(command.pageIndex, command.includeNext !== false, undefined, command.retained);
+      if (command.edits.length === 1) {
+        doc.edit(command.edits[0]);
+        return publish(command.pageIndex, command.includeNext !== false, undefined, command.retained);
+      }
+      // Each replacement still goes through the owner, including history and composition.
+      // Paint the latest state once when UI input has accumulated during a previous frame.
+      const errors: { index: number; message: string }[] = [];
+      for (const [index, edit] of command.edits.entries()) {
+        try { doc.edit(edit); }
+        catch (error) { errors.push({index, message: error instanceof Error ? error.message : String(error)}); }
+      }
+      const frame = await publish(command.pageIndex, command.includeNext !== false, undefined, command.retained);
+      if (errors.length) frame.editErrors = errors;
+      return frame;
+    }
     case 'save': return runReportedExport(() => command.format === 'hwpx'
       ? doc.doc.exportHwpxWithReport() : doc.doc.exportHwpWithReport());
     case 'appliedEdits': return doc.appliedEdits();

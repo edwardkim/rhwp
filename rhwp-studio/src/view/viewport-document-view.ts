@@ -46,6 +46,9 @@ export class ViewportDocumentView {
   private closed = false;
   private requestNumber = 0;
   private frameQueue: Promise<void> = Promise.resolve();
+  private inFlightEdits = 0;
+  private pendingTextEdits = 0;
+  private pendingEdits?: {page: number; edits: ViewportEdit[]};
   private viewRequest = -1;
   private lastProgress?: ViewportProgress;
   private readonly observer: IntersectionObserver;
@@ -149,6 +152,7 @@ export class ViewportDocumentView {
 
   goTo(index: number, scroll = false): void {
     if (index < 0 || !Number.isSafeInteger(index)) return;
+    this.flushPendingEdits();
     this.viewRequest = index;
     const id = ++this.requestNumber;
     void this.session.view(index).then(async frame => {
@@ -169,16 +173,35 @@ export class ViewportDocumentView {
 
   edit(command: ViewportEdit): void {
     if (!this.hasAnchor) return;
-    const previous = this.pages.get(this.currentPage)?.frame;
+    if (command.kind !== 'move') this.pendingTextEdits++;
+    if (this.pendingEdits && this.pendingEdits.page !== this.currentPage) this.flushPendingEdits();
+    // Apply every edit in order, sharing one paint when input has outpaced the worker.
+    if (this.inFlightEdits) {
+      this.pendingEdits ??= {page: this.currentPage, edits: []};
+      this.pendingEdits.edits.push(command);
+      if (this.pendingEdits.edits.length >= 8) this.flushPendingEdits();
+      return;
+    }
+    this.sendEdits(this.currentPage, [command]);
+  }
+
+  private flushPendingEdits(): void {
+    const batch = this.pendingEdits;
+    this.pendingEdits = undefined;
+    if (batch && !this.closed) this.sendEdits(batch.page, batch.edits);
+  }
+
+  private sendEdits(pageIndex: number, edits: ViewportEdit[]): void {
+    const previous = this.pages.get(pageIndex)?.frame;
     const retained = previous?.pages.every(({info}) => {
       const surface = this.pages.get(info.pageIndex);
       return surface?.image && surface.frame === previous;
     }) ? previous : undefined;
-    const following = this.pages.get(this.currentPage + 1)?.element.getBoundingClientRect();
+    const following = this.pages.get(pageIndex + 1)?.element.getBoundingClientRect();
     const viewport = this.element.getBoundingClientRect();
     const nextVisible = !!following && following.top < viewport.bottom && following.bottom > viewport.top;
-    const response = this.session.edit(this.currentPage, command, retained, nextVisible);
-    // Dispatch immediately so the owner receives keyboard order even during image decode.
+    const response = this.session.edit(pageIndex, edits, retained, nextVisible);
+    this.inFlightEdits++;
     void response.catch(() => {});
     this.frameQueue = this.frameQueue.then(async () => {
       const frame = await response;
@@ -186,8 +209,13 @@ export class ViewportDocumentView {
         for (const page of frame.pages) page.bitmap?.close();
         return;
       }
-      if (command.kind !== 'move' && (command.kind !== 'composition' || command.phase === 'commit')) this.options.changed();
+      const errors = frame.editErrors ?? [];
+      const accepted = edits.filter((_, index) => !errors.some(error => error.index === index));
+      if (accepted.some(edit => edit.kind !== 'move' && (edit.kind !== 'composition' || edit.phase === 'commit'))) this.options.changed();
       await this.show(frame);
+      if (errors.length) this.options.error(new Error(errors[0].message));
+      const command = accepted.at(-1);
+      if (!command) return;
       const anchor = frame.compositionStart?.caret;
       const caret = frame.cursor?.caret;
       if (command.kind === 'composition' && command.phase === 'update' && anchor && caret
@@ -202,7 +230,11 @@ export class ViewportDocumentView {
       } else {
         this.preedit.hidden = true;
       }
-    }).catch(this.options.error);
+    }).catch(this.options.error).finally(() => {
+      this.inFlightEdits--;
+      this.pendingTextEdits -= edits.filter(edit => edit.kind !== 'move').length;
+      if (!this.inFlightEdits) this.flushPendingEdits();
+    });
   }
 
   close(): void {
@@ -348,6 +380,7 @@ export class ViewportDocumentView {
   private click(event: PointerEvent): void {
     const element = (event.target as Element).closest<HTMLElement>('[data-page-index]');
     if (!element || event.button !== 0) return;
+    this.flushPendingEdits();
     const pageIndex = Number(element.dataset.pageIndex);
     const frame = this.pages.get(pageIndex)?.frame;
     if (!frame) return;
@@ -384,7 +417,12 @@ export class ViewportDocumentView {
     this.input.style.top = bounds.top + caret.y + 'px';
   }
 
-  flushInput(): Promise<void> { return this.frameQueue; }
+  get hasPendingTextEdits(): boolean { return this.pendingTextEdits > 0; }
+
+  flushInput(): Promise<void> {
+    this.flushPendingEdits();
+    return this.frameQueue;
+  }
 
   get progressState(): ViewportProgress | undefined { return this.lastProgress; }
 }

@@ -35,6 +35,7 @@ export interface ViewportFrame {
   progress: ViewportProgress;
   pages: ({ info: PageInfo } & (ViewportPagePaint | { svg?: never; bitmap?: never }))[];
   paintUnchanged?: true;
+  editErrors?: { index: number; message: string }[];
   cursor?: ViewportCursor;
   compositionStart?: ViewportCursor;
 }
@@ -55,7 +56,7 @@ export type ViewportCommand =
   | { type: 'open'; fileName: string; bytes: Uint8Array; rendering: ViewportRendering; scale: number; supplyFonts: boolean; helperCount?: ViewportHelperCount }
   | { type: 'view'; pageIndex: number }
   | { type: 'hit'; pageIndex: number; x: number; y: number; published: boolean; revision: number; layoutRevision: number }
-  | { type: 'edit'; pageIndex: number; edit: ViewportEdit; includeNext?: boolean; retained?: ViewportPaintAck }
+  | { type: 'edit'; pageIndex: number; edits: ViewportEdit[]; includeNext?: boolean; retained?: ViewportPaintAck }
   | { type: 'save'; format: 'hwp' | 'hwpx' }
   | { type: 'appliedEdits' }
   | { type: 'finish' }

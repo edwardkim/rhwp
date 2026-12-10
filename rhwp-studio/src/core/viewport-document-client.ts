@@ -100,13 +100,13 @@ export class ViewportDocumentClient {
     });
   }
 
-  edit(pageIndex: number, edit: ViewportEdit, displayed?: ViewportFrame, includeNext = true): Promise<ViewportFrame> {
+  edit(pageIndex: number, edit: ViewportEdit | ViewportEdit[], displayed?: ViewportFrame, includeNext = true): Promise<ViewportFrame> {
     const retained = displayed && {
       revision: displayed.revision,
       layoutRevision: displayed.layoutRevision,
       pageIndexes: displayed.pages.map(page => page.info.pageIndex),
     };
-    return this.request({ type: 'edit', pageIndex, edit, retained, includeNext });
+    return this.request({ type: 'edit', pageIndex, edits: Array.isArray(edit) ? edit : [edit], retained, includeNext });
   }
 
   saveWithReport(format: 'hwp' | 'hwpx'): Promise<DocumentExportArtifact> {
