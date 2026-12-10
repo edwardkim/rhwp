@@ -1,6 +1,10 @@
-//! 관계형 검사. 합성 문서의 캐럿 및 표 시작 쪽에서 감추기 컨트롤을 찾고 해당 쪽의 머리말과 활성 필드 소유를 검사한다.
-//! 주석 갱신 2026-11-21T15:21:50+09:00. 직전 파일 변경 710f46dcfe9d94de1060f418f6c06806c48bec5e 2026-11-20T13:29:45+09:00.
-//! 실물 인쇄 좌표·픽셀을 대상으로 하는 검사는 없다. 실행 근거는 `mydocs/pr/pr_9215_review.md`에 있다.
+//! 관계형. 편집한 감추기 부호의 쪽 소속과 농식품부 원본의 쪽 번호를 확인한다.
+//! 주석 갱신 2026-12-08T15:30:22+09:00. 합성 회귀의 기존 근거는 `mydocs/pr/pr_9215_review.md`에 있다.
+//! 2026-12-08 한컴 2020, 96 DPI 보정 전 2px 실루엣 일치율(Native / fresh WASM).
+//! 감추기 4쪽 발췌본 2쪽 100.00% / 100.00%, 3쪽 99.96% / 99.96%, 전쪽 최저 96.65% / 97.52%.
+//! 반려동물사료 산업화센터 3쪽 98.88% / 98.51%, 36쪽 최저 96.56% / 93.60%.
+//! 농식품부 산업화센터 원본의 쪽 번호는 한컴 2020 인쇄본 36쪽과 대조한다. 출처와 인쇄 기록은
+//! `mydocs/pr/assets/pet-feed-center/README.md`에 있다.
 //!
 //! 쪽 감추기를 쪽 단위로 고치기: 앞 쪽에서 이어지는 문단 가운데와 표 셀 안의 감추기.
 //!
@@ -255,24 +259,30 @@ fn page_hide_on_page_keeps_typing_in_the_active_field() {
     }
 }
 
+fn printed_number(doc: &HwpDocument, page: u32, number: u32) -> bool {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+    fn has_number(node: &RenderNode, mark: &str) -> bool {
+        matches!(&node.node_type, RenderNodeType::TextRun(run)
+            if run.display_or_text().split_whitespace().collect::<String>() == mark)
+            || node.children.iter().any(|child| has_number(child, mark))
+    }
+    let tree = doc.build_page_render_tree(page).unwrap();
+    has_number(&tree.root, &format!("-{number}-"))
+}
+
 #[test]
 fn page_number_hide_in_a_grouped_text_box_belongs_to_the_shape_page() {
     let input = include_bytes!("../fixtures/group-text-page-hide/group-text-page-hide.hwpx");
     let mut doc = HwpDocument::from_bytes(input).unwrap();
     assert_eq!(doc.page_count(), 4);
 
-    fn printed_number(doc: &HwpDocument, page: u32) -> bool {
-        use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
-        fn has_number(node: &RenderNode, mark: &str) -> bool {
-            matches!(&node.node_type, RenderNodeType::TextRun(run)
-                if run.display_or_text().split_whitespace().collect::<String>() == mark)
-                || node.children.iter().any(|child| has_number(child, mark))
-        }
-        let tree = doc.build_page_render_tree(page).unwrap();
-        has_number(&tree.root, &format!("-{}-", page + 1))
-    }
     for page in 0..4 {
-        assert_eq!(printed_number(&doc, page), page != 1, "쪽 {}", page + 1);
+        assert_eq!(
+            printed_number(&doc, page, page + 1),
+            page != 1,
+            "쪽 {}",
+            page + 1
+        );
     }
 
     let on_shape = hides(&doc, 1);
@@ -286,8 +296,56 @@ fn page_number_hide_in_a_grouped_text_box_belongs_to_the_shape_page() {
     doc.set_page_hide_on_page_native(1, owner, &[], 0, PageHide::default())
         .unwrap();
     assert!(hides(&doc, 1)["hides"].as_array().unwrap().is_empty());
-    assert!(printed_number(&doc, 1));
+    assert!(printed_number(&doc, 1, 2));
     let saved = HwpDocument::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
     assert!(hides(&saved, 1)["hides"].as_array().unwrap().is_empty());
-    assert!(printed_number(&saved, 2));
+    assert!(printed_number(&saved, 2, 3));
+}
+
+#[test]
+fn pet_feed_center_contents_hides_its_number_before_the_numbered_body() {
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx");
+    let doc = HwpDocument::from_bytes(&std::fs::read(source).unwrap()).unwrap();
+    assert_eq!(doc.page_count(), 36);
+    // 한컴 2020 인쇄본은 3쪽 목차까지 번호가 없고 4쪽부터 1~33을 인쇄한다.
+    for page in 0..3 {
+        assert!(!printed_number(&doc, page, 1), "쪽 {}", page + 1);
+    }
+    for page in 3..36 {
+        assert!(printed_number(&doc, page, page - 2), "쪽 {}", page + 1);
+    }
+}
+
+#[test]
+fn pet_feed_center_box_encloses_the_last_stored_line() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn find_table(node: &RenderNode) -> Option<&RenderNode> {
+        if matches!(&node.node_type, RenderNodeType::Table(table)
+            if table.section_index == Some(1) && table.para_index == Some(424))
+        {
+            return Some(node);
+        }
+        node.children.iter().find_map(find_table)
+    }
+
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx");
+    let doc = HwpDocument::from_bytes(&std::fs::read(source).unwrap()).unwrap();
+    let Control::Table(table) = &doc.document().sections[1].paragraphs[424].controls[0] else {
+        panic!("23쪽 시설 안내 표");
+    };
+    let cell = &table.cells[0];
+    let line = cell.paragraphs.last().unwrap().line_segs.last().unwrap();
+    let ink_end = line.vertical_pos + line.line_height;
+    let padded = ink_end + cell.effective_vertical_padding_hu(&table.padding);
+    assert_eq!(i64::from(padded), i64::from(table.common.height));
+    assert!(cell.height < table.common.height);
+
+    // 한컴 인쇄본의 하단 괘선은 마지막 저장 줄과 안쪽 아래 여백을 모두 감싼다.
+    let page = doc.build_page_render_tree(22).unwrap();
+    let painted = find_table(&page.root).unwrap();
+    let expected = f64::from(padded) * 96.0 / 7200.0;
+    assert!((painted.bbox.height - expected).abs() < 0.1);
 }

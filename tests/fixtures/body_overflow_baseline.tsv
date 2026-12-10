@@ -3,6 +3,7 @@
 86712_regulatory_analysis.hwp	0
 [2027] 온새미로 1 본교재.hwp	0
 [2027] 온새미로 1 본교재.hwpx	0
+hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	1
 issue1891/86712_regulatory_analysis.hwpx	0
 # #9000 파생 표본(KAF 회의자료 표 구간 44쪽, 한/글 2020 Print 44쪽): 21~26쪽 표 개체가 저장 높이대로 본문 아래 끝을 넘는다
 # (23쪽 마지막 글줄 「호, 건물번호, …」 가 한컴 PDF 에서도 쪽 번호 줄 아래 약 723px 에 인쇄, Native raw 99.34~99.93). 수정 전(devel 9ee9a5b0b1)과 같은 5건.

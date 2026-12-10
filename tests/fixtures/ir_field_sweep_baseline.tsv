@@ -558,6 +558,13 @@ hwpx	pagenation-001.hwpx	sections[].paragraphs[].controls[].text_box.paragraphs[
 hwpx	pagenation-001.hwpx	sections[].paragraphs[].raw_header_extra[]	36
 hwpx	para-001.hwpx	sections[].paragraphs[].raw_header_extra[]	80
 hwpx	para-unit-01.hwpx	sections[].paragraphs[].raw_header_extra[]	27
+hwpx	pet-industry/mafra-pet-feed-center-2026.hwpx	sections[].paragraphs[].controls[].caption.paragraphs[].raw_header_extra[]	2
+hwpx	pet-industry/mafra-pet-feed-center-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	18
+hwpx	pet-industry/mafra-pet-feed-center-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	4
+hwpx	pet-industry/mafra-pet-feed-center-2026.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	4429
+hwpx	pet-industry/mafra-pet-feed-center-2026.hwpx	sections[].paragraphs[].controls[].children[].text_box.paragraphs[].raw_header_extra[]	24
+hwpx	pet-industry/mafra-pet-feed-center-2026.hwpx	sections[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	4
+hwpx	pet-industry/mafra-pet-feed-center-2026.hwpx	sections[].paragraphs[].raw_header_extra[]	1240
 hwpx	pr-1674.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	216
 hwpx	pr-1674.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	5
 hwpx	pr-1674.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	3144

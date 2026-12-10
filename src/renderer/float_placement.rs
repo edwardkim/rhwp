@@ -197,7 +197,17 @@ pub(crate) fn stored_plain_closed_cell_ink_height(
 ) -> Option<i32> {
     let ink_end = stored_plain_cell_ink_height(cell)?;
     let padding = cell.effective_vertical_padding_hu(&table.padding);
-    ((i64::from(ink_end) + i64::from(padding) - i64::from(cell.height)).abs() <= 1)
+    let padded_end = i64::from(ink_end) + i64::from(padding);
+    // 한 칸짜리 인라인 표는 셀 선언이 더 작아도 표 자체의 선언과
+    // 마지막 저장 줄의 끝이 같은 본체를 독립적으로 나타낼 수 있다.
+    let closes_table = table.common.treat_as_char
+        && table.page_break == crate::model::table::TablePageBreak::None
+        && table.row_count == 1
+        && table.col_count == 1
+        && table.cells.len() == 1
+        && cell.height < table.common.height
+        && padded_end == i64::from(table.common.height);
+    ((padded_end - i64::from(cell.height)).abs() <= 1 || closes_table)
         .then_some(ink_end)
         .or_else(|| stored_padded_line::closed_content_height_hu(cell, padding))
 }
