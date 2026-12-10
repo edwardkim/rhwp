@@ -20,6 +20,7 @@ interface SessionOptions {
 export interface ViewportDocumentSession {
   sourceFormat: 'hwp' | 'hwpx';
   confirmReplace(): Promise<boolean>;
+  setReplacementPending(pending: boolean): void;
   close(): void;
 }
 
@@ -57,6 +58,22 @@ export async function openViewportDocument(
   let saved = 0;
   let busy = false;
   let active = true;
+  let replacementPending = false;
+  let replacementFocus: HTMLElement | null = null;
+  function focusedControl(): HTMLElement | null {
+    const focus = document.activeElement;
+    return focus instanceof HTMLElement && dialog.contains(focus) ? focus : null;
+  }
+  function setReplacementPending(pending: boolean): void {
+    if (!active || replacementPending === pending) return;
+    replacementPending = pending;
+    if (pending) replacementFocus = focusedControl();
+    dialog.inert = pending;
+    if (!pending) {
+      if (dialog.open) replacementFocus?.focus({preventScroll: true});
+      replacementFocus = null;
+    }
+  }
   const reportError = (reason: unknown) => {
     if (!active || (reason instanceof DOMException && reason.name === 'AbortError')) return;
     error.textContent = reason instanceof Error ? reason.message : String(reason);
@@ -139,20 +156,29 @@ export async function openViewportDocument(
   }
   async function confirmReplace(): Promise<boolean> {
     if (busy) return false;
+    // Opening the guard blurs the native IME and may otherwise cancel visible preedit text.
+    view.finishComposition();
     await view.flushInput();
-    if (change === saved) return true;
+    if (change === saved && !view.hasPendingTextEdits) return true;
     busy = true;
+    const focus = focusedControl();
     dialog.close();
     try {
       const choice = await showUnsavedChangesDialog({ fileName, canSave: true });
-      if (choice === 'save') await download(sourceFormat);
+      if (choice === 'save') {
+        await view.flushInput();
+        await download(sourceFormat);
+      }
       return choice !== 'cancel';
     } catch (reason) {
       reportError(reason);
       return false;
     } finally {
       busy = false;
-      if (active) dialog.showModal();
+      if (active) {
+        dialog.showModal();
+        focus?.focus({preventScroll: true});
+      }
     }
   }
   async function handoff(command?: 'file:print-to-pdf'): Promise<void> {
@@ -196,7 +222,7 @@ export async function openViewportDocument(
     options.signal.removeEventListener('abort', abort);
     window.addEventListener('beforeunload', beforeUnload);
     return {
-      sourceFormat, confirmReplace,
+      sourceFormat, confirmReplace, setReplacementPending,
       close: () => {
         void recovery.endDocument();
         close();

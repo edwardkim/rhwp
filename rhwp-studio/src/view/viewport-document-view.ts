@@ -43,6 +43,7 @@ export class ViewportDocumentView {
   private clickNumber = 0;
   private firstVisible = 0;
   private composing = false;
+  private compositionText = '';
   private closed = false;
   private requestNumber = 0;
   private frameQueue: Promise<void> = Promise.resolve();
@@ -91,14 +92,15 @@ export class ViewportDocumentView {
     this.element.addEventListener('pointerdown', event => this.click(event));
     this.input.addEventListener('compositionstart', () => {
       this.composing = true;
+      this.compositionText = '';
     });
     this.input.addEventListener('compositionupdate', event => {
+      if (!this.composing) return;
+      this.compositionText = event.data;
       this.edit({kind: 'composition', phase: 'update', text: event.data});
     });
     this.input.addEventListener('compositionend', event => {
-      this.composing = false;
-      this.edit({kind: 'composition', phase: event.data ? 'commit' : 'cancel', text: event.data});
-      this.input.value = '';
+      this.finishComposition(event.data);
     });
     this.input.addEventListener('beforeinput', event => {
       if (this.composing || event.isComposing) return;
@@ -417,7 +419,15 @@ export class ViewportDocumentView {
     this.input.style.top = bounds.top + caret.y + 'px';
   }
 
-  get hasPendingTextEdits(): boolean { return this.pendingTextEdits > 0; }
+  finishComposition(text = this.compositionText): void {
+    if (!this.composing) return;
+    this.composing = false;
+    this.compositionText = '';
+    this.edit({kind: 'composition', phase: text ? 'commit' : 'cancel', text});
+    this.input.value = '';
+  }
+
+  get hasPendingTextEdits(): boolean { return this.composing || this.pendingTextEdits > 0; }
 
   flushInput(): Promise<void> {
     this.flushPendingEdits();

@@ -565,7 +565,15 @@ const documentOpenSession = new DocumentOpenSession(supersededOpen);
 let pendingInitialization: { generation: number; signal: AbortSignal } | null = null;
 
 function beginDocumentOpen(): AbortSignal {
-  return documentOpenSession.begin();
+  const signal = documentOpenSession.begin();
+  viewportSession?.setReplacementPending(true);
+  return signal;
+}
+
+function finishDocumentOpen(signal: AbortSignal): void {
+  documentOpenSession.finish(signal);
+  // A superseded open must never reactivate the editor while its successor is loading.
+  if (documentOpenSession.signal === signal) viewportSession?.setReplacementPending(false);
 }
 
 async function updateLoadProgress(percent: number, label: string, signal: AbortSignal, status: HTMLElement | null = sbMessage()): Promise<void> {
@@ -1848,7 +1856,7 @@ async function loadFile(
     showLoadErrorUnlessCancelled(error);
     return false;
   } finally {
-    if (signal) documentOpenSession.finish(signal);
+    if (signal) finishDocumentOpen(signal);
   }
 }
 
@@ -1992,7 +2000,7 @@ async function loadBytes(
       retireViewportSession();
     });
   } finally {
-    if (!options.signal) documentOpenSession.finish(signal);
+    if (!options.signal) finishDocumentOpen(signal);
   }
 }
 
@@ -2186,7 +2194,7 @@ async function createNewDocument(): Promise<void> {
     msg.textContent = `새 문서 생성 실패: ${error}`;
     console.error('[main] 새 문서 생성 실패:', error);
   } finally {
-    documentOpenSession.finish(signal);
+    finishDocumentOpen(signal);
   }
 }
 
