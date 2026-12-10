@@ -118,9 +118,6 @@ export class ViewportDocumentOwner {
     try {
       for (let i = pageIndex; i < end; i++) {
         const info: PageInfo = JSON.parse(this.doc.getPageInfo(i));
-        // PageInfo from a section may use its local ordinal. View/hit/paint all
-        // take the absolute document page index, including for the last section.
-        info.pageIndex = i;
         pages.push(reuse ? { info } : { info, ...this.paint(i) });
       }
       return {
