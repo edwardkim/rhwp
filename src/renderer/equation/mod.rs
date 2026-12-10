@@ -275,6 +275,14 @@ fn simple_math_frame_metrics(
     equation: &crate::model::control::Equation,
     include_current: bool,
 ) -> Option<(u32, u32, i32)> {
+    cache::frame_metrics(equation, include_current, compute_simple_math_frame_metrics)
+}
+
+fn compute_simple_math_frame_metrics(
+    equation: &crate::model::control::Equation,
+    include_current: bool,
+) -> Option<(u32, u32, i32)> {
+    crate::diagnostics::perf_counters::record_equation_frame_layout();
     // A valid legacy logical frame is shared by flow and HFT paint. Modern
     // simple-math cache normalization must not replace that stored owner;
     // editing refreshes the legacy frame before this query is called.
