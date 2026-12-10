@@ -103,6 +103,7 @@ async function openFixture(browser) {
     for (const type of ['compositionupdate', 'compositionend']) {
       document.addEventListener(type, event => window.rapidKoreanEvents.push({
         type, data: event.data, time: performance.timeOrigin + event.timeStamp,
+        received: performance.timeOrigin + performance.now(),
       }), true);
     }
   });
@@ -232,11 +233,13 @@ async function run(browser, refs, round) {
     const beforeEnd = progress.filter(f => f.time < last);
     // When a fast stream skips a fleeting coda, the first later state is the point
     // by which that key has had a visible effect. Also report exact-state coverage.
-    const lag = sent.map((time, i) => {
-      const paint = progress.find(f => f.step >= i+1 && f.time >= time);
+    const visible = events.map((event, i) => {
+      const paint = progress.find(f => f.step >= i+1 && f.time >= event.received);
       assert.ok(paint, 'no painted result for step ' + (i+1));
-      return paint.time - time;
+      return paint.time;
     });
+    const keyToVisible = visible.map((time, i) => time - sent[i]);
+    const domToVisible = visible.map((time, i) => time - events[i].received);
     const gaps = progress.map((f, i) => f.time - (i ? progress[i-1].time : first));
     const stages = progress.map(f => ({
       ms: Math.round(f.time-first), step: f.step,
@@ -251,7 +254,8 @@ async function run(browser, refs, round) {
       domDeliveryP95Ms: Math.round(percentile(events.map((e,i) => e.time-sent[i]), .95)),
       longestGapMs: Math.round(Math.max(...gaps)),
       firstPaintMs: Math.round(progress[0].time-first), lastPaintMs: Math.round(progress.at(-1).time-last),
-      eventToVisibleP95Ms: Math.round(percentile(lag, .95)), eventToVisibleMaxMs: Math.round(Math.max(...lag)),
+      keyToVisibleP95Ms: Math.round(percentile(keyToVisible, .95)), keyToVisibleMaxMs: Math.round(Math.max(...keyToVisible)),
+      domToVisibleP95Ms: Math.round(percentile(domToVisible, .95)), domToVisibleMaxMs: Math.round(Math.max(...domToVisible)),
       visibleAtRelease: beforeEnd.length ? stages[beforeEnd.length-1].text : '',
       capturedFrames: frames.length, unmatchedFrames: unknown.length, unmatchedMs: unknown, stages,
     };
