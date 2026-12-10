@@ -1020,7 +1020,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
     storage: &A,
 ) -> Result<ResolvedCharStyle, A::Error> {
     // base_size는 HWPUNIT 단위
-    let font_size = hwpunit_to_px(cs.base_size, dpi);
+    let font_size = hwpunit_to_px(cs.layout_base_size(), dpi);
 
     // 7개 언어 카테고리별 폰트 이름, 자간, 장평 해소
     let mut font_families = storage.vec(LANG_COUNT)?;
@@ -1992,7 +1992,7 @@ fn para_margin_char_unit_hu(doc_info: &DocInfo) -> f64 {
         .styles
         .first()
         .and_then(|style| doc_info.char_shapes.get(style.char_shape_id as usize))
-        .map(|shape| shape.base_size)
+        .map(|shape| shape.layout_base_size())
         .filter(|&size| size > 0)
         .unwrap_or(1000);
     base_size as f64 / 200.0
