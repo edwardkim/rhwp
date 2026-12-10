@@ -5493,6 +5493,7 @@ impl LayoutEngine {
             });
         }
 
+        super::out_of_range_char_size::hide_lines(&mut tree.root, styles);
         super::text_direction::resolve_page(&mut tree.root);
         super::text_decoration::resolve_page_phases(&mut tree.root);
         tree

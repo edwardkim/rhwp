@@ -2000,7 +2000,7 @@ impl DocumentCore {
         };
         let relative = shape.relative_sizes[0];
         if paragraph_shape.attr1 & (1 << 22) != 0
-            || shape.base_size <= 0
+            || shape.layout_base_size() <= 0
             || relative == 0
             || shape.relative_sizes.iter().any(|size| *size != relative)
             || shape.char_offsets.iter().any(|offset| *offset != 0)
@@ -2009,7 +2009,7 @@ impl DocumentCore {
         {
             return false;
         }
-        let height = i64::from(shape.base_size) * i64::from(relative) / 100;
+        let height = i64::from(shape.layout_base_size()) * i64::from(relative) / 100;
         // 정수 HWPUNIT 변환의 반올림 한 단위만 허용한다.
         line.text_height == line.line_height && i64::from(line.line_height) > height + 1
     }

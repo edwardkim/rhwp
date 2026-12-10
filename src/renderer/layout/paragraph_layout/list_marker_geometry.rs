@@ -67,7 +67,7 @@ fn follows_body_size(styles: &ResolvedStyleSet, id: u32) -> bool {
     styles
         .source_char_shapes
         .get(id as usize)
-        .is_some_and(|shape| shape.base_size == 0)
+        .is_some_and(|shape| shape.layout_base_size() == 0)
 }
 
 /// 머리 모양이 참조한 글자 모양 `id` 의 마커 스타일. 기준 크기 0 이면 문단 끝 글자 모양
