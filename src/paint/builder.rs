@@ -180,8 +180,8 @@ impl LayerBuilder {
         self
     }
 
-    pub(crate) fn page_has_print_solid_fill(tree: &PageRenderTree, hangul2024_print: bool) -> bool {
-        PagePaintContext::node_has_print_solid_fill(&tree.root, hangul2024_print)
+    pub(crate) fn node_has_print_solid_fill(node: &RenderNode, hangul2024_print: bool) -> bool {
+        PagePaintContext::node_has_print_solid_fill(node, hangul2024_print)
     }
 
     pub fn build(&mut self, tree: &PageRenderTree) -> PageLayerTree {

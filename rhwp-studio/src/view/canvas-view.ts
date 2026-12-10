@@ -1,7 +1,9 @@
 import { WasmBridge } from '@/core/wasm-bridge';
 import { CanvasMetricRecovery } from '@/core/canvas-metric-recovery';
+import { mergeFocusedPagePatches } from '@/core/local-text-replace-result';
 import { EventBus } from '@/core/event-bus';
-import type { PageInfo } from '@/core/types';
+import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
+import type { PageInfo, PageLayerTree } from '@/core/types';
 import { VirtualScroll } from './virtual-scroll';
 import { CanvasPool } from './canvas-pool';
 import { PageRenderer, type PageRenderContext, type PageRenderResult } from './page-renderer';
@@ -10,6 +12,7 @@ import { CoordinateSystem } from './coordinate-system';
 import { scrollByPageStep, type PageScrollDirection } from './page-scroll';
 import type { CanvasKitRenderDiagnostics } from './canvaskit-renderer';
 import type { FontDecisionTraceRecordV1 } from '@/core/font-decision-trace';
+import { CanvasKitImageCapacityError } from './canvaskit/browser-image-decoder.ts';
 import { clampRenderScale, type RenderBackend } from './render-backend';
 import {
   RendererSession,
@@ -80,6 +83,10 @@ const BLANK_PAGE_FALLBACK_SIZE = { width: 794, height: 1123 };
 const TEXT_EDIT_STATIC_LAYER_VERIFY_DELAY_MS = 800;
 const AUTO_RENDERER_RESELECTION_DELAY_MS = 300;
 
+function isDocumentIndex(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
+}
+
 type VisibilityUpdateReason =
   | 'scroll'
   | 'scroll-settled'
@@ -141,6 +148,8 @@ export class CanvasView {
   private previousEffectiveDpr = new Map<number, number>();
   private renderSurfaceEnvironmentKey: string | null = null;
   private unsubscribers: (() => void)[] = [];
+  private pendingPageMutationRefreshes: unknown[] = [];
+  private fullMutationRefreshPending = false;
   private pendingTextEditRefreshes = new Map<number, PageRenderContext>();
   private textEditRefreshRafId: number | null = null;
   private textEditStaticLayerVerifyTimers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -148,11 +157,11 @@ export class CanvasView {
   /** 자원 무효화부터 최신 renderer/metrics 적용까지 이전 renderer로 replay하지 않는다. */
   private rendererSelectionPending = false;
   private rendererRefreshDeferred = false;
-  private rendererFallbackScheduled = false;
+  private pendingRendererFallback: RendererSessionSelection | null = null;
   private canvasMetricRecovery = new CanvasMetricRecovery();
   private activeRendererDecisionKey: string | null = null;
   private readonly canvasKitResourcePreparations = new WeakMap<HTMLCanvasElement, {
-    decisionKey: string | null; pageIdx: number; ready: boolean;
+    decisionKey: string | null; pageIdx: number; completion: Promise<void>;
   }>();
   private autoRendererReselectionTimer: ReturnType<typeof setTimeout> | null = null;
   private documentLoadPrepared = false;
@@ -290,7 +299,7 @@ export class CanvasView {
     this.notifyInitialSelection = null;
 
     const pageCount = this.wasm.pageCount;
-    this.pages = Array.from({ length: pageCount }, (_, i) => this.wasm.getPageInfo(i));
+    this.pages = this.wasm.getAllPageInfo();
 
     if (this.pages.length === 0) {
       throw new Error('로드된 페이지가 없습니다.');
@@ -319,12 +328,37 @@ export class CanvasView {
     this.initialPaintRecoveries = recoveries;
     try {
       this.updateVisiblePages('initial');
-      for (const recovery of recoveries) await recovery;
+      let recoveryIndex = 0;
+      while (current()) {
+        if (this.rendererSelectionPending) {
+          await new Promise<void>(resolve => { this.notifyInitialSelection = resolve; });
+          if (!current()) return;
+          this.notifyInitialSelection = null;
+          if (this.rendererSelectionPending) continue;
+          this.updateVisiblePages('initial');
+        }
+        // Font updates can cancel a decode and return its unpainted canvas to the current revision.
+        const waiting: Promise<unknown>[] = [];
+        for (const page of this.currentVisiblePages) {
+          const canvas = this.canvasPool.getCanvas(page);
+          if (!canvas) continue;
+          if (!canvas.dataset.rhwpRenderedZoom && !this.canvasKitResourcePreparations.has(canvas)) {
+            if (!this.renderCanvas(page, canvas)) this.canvasPool.release(page);
+          }
+          const job = this.canvasKitResourcePreparations.get(canvas);
+          if (job) waiting.push(job.completion);
+        }
+        waiting.push(...recoveries.slice(recoveryIndex));
+        recoveryIndex = recoveries.length;
+        if (waiting.length === 0) break;
+        await Promise.all(waiting);
+      }
     } finally {
       if (this.initialPaintRecoveries === recoveries) this.initialPaintRecoveries = null;
     }
     if (!current()) return;
-    if (!this.currentVisiblePages.length || this.currentVisiblePages.some(page => !this.canvasPool.has(page))) {
+    if (!this.currentVisiblePages.length
+      || this.currentVisiblePages.some(page => !this.canvasPool.getCanvas(page)?.dataset.rhwpRenderedZoom)) {
       throw new Error('첫 화면의 페이지를 그리지 못했습니다.');
     }
     this.clearBlankPagePlaceholder();
@@ -355,7 +389,7 @@ export class CanvasView {
     this.rendererSelectionPending = true;
     this.documentLoadPrepared = true;
     this.cancelAutoRendererReselection();
-    this.rendererFallbackScheduled = false;
+    this.pendingRendererFallback = null;
     this.rendererSession.beginDocument(this.wasm.documentDigest);
     // [#3315] 문서 범위 object URL 도 같은 경계에서 넘긴다 — 새 문서가 flow 그림을 조회하지
     // 않으면 옛 문서의 URL 을 거둘 기회가 다시 오지 않는다.
@@ -426,12 +460,8 @@ export class CanvasView {
   }
 
   private async refreshPagesForMutation(): Promise<void> {
-    const selected = await this.selectMutationRevision();
-    if (this.disposed || !selected || !this.rendererSession.isCurrent(selected.selection)) return;
-    this.refreshPages();
-    // InputHandler의 mutation 직후 caret 갱신보다 VirtualScroll 재계산이 늦다.
-    // 새 page offset을 소비할 수 있는 완료 경계를 별도 이벤트로 알린다.
-    this.eventBus.emit('document-layout-refreshed', { source: 'mutation' });
+    this.fullMutationRefreshPending = true;
+    await this.refreshPendingMutations();
   }
 
   /** document-agent RPC 응답 전에 현재 visible page가 실제 canvas로 그려졌는지 확인한다. */
@@ -457,20 +487,36 @@ export class CanvasView {
   }
 
   private async refreshInvalidatedPageForMutation(payload: unknown): Promise<void> {
+    this.pendingPageMutationRefreshes.push(payload);
     // A superseded render may still owe font discovery for a different page.
-    const editedPage = !this.rendererSelectionPending && typeof payload === 'object'
-      && payload !== null && 'reason' in payload && payload.reason === 'text-edit'
+    const edit = payload as { reason?: unknown; bodyParagraph?: Partial<BodyParagraphAddress> } | null;
+    const editedPage = !this.rendererSelectionPending && !this.fullMutationRefreshPending && edit?.reason === 'text-edit'
       ? this.pageIndexFromPayload(payload) : null;
-    const selected = await this.selectMutationRevision(editedPage);
-    if (!selected || !this.rendererSession.isCurrent(selected.selection)) return;
-    if (selected.backendChanged) {
-      this.refreshPages();
-      return;
-    }
-    this.refreshInvalidatedPage(payload);
+    const { sectionIndex, paragraphIndex } = edit?.bodyParagraph ?? {};
+    const paragraph = editedPage !== null && isDocumentIndex(sectionIndex) && isDocumentIndex(paragraphIndex)
+      ? { sectionIndex, paragraphIndex } : undefined;
+    await this.refreshPendingMutations(editedPage, paragraph);
   }
 
-  private async selectMutationRevision(editedPage: number | null = null): Promise<{
+  private async refreshPendingMutations(editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<void> {
+    const selected = await this.selectMutationRevision(editedPage, paragraph);
+    if (this.disposed || !selected || !this.rendererSession.isCurrent(selected.selection)) return;
+    // Renderer selection can supersede an earlier request before its pages are painted.
+    const pages = this.pendingPageMutationRefreshes;
+    const full = this.fullMutationRefreshPending;
+    this.pendingPageMutationRefreshes = [];
+    this.fullMutationRefreshPending = false;
+    if (full || selected.backendChanged) {
+      this.refreshPages();
+      // Caret and selection overlays can now use the recalculated page offsets.
+      this.eventBus.emit('document-layout-refreshed', { source: 'mutation' });
+      return;
+    }
+    for (const payload of pages) this.refreshInvalidatedPage(payload);
+    this.scheduleTextEditRefreshFrame();
+  }
+
+  private async selectMutationRevision(editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<{
     selection: RendererSessionSelection;
     backendChanged: boolean;
   } | null> {
@@ -479,20 +525,22 @@ export class CanvasView {
     this.cancelAutoRendererReselection();
     this.rendererSelectionPending = true;
     const pinned = this.rendererSession.pinAutoMutationRevision();
-    if (!pinned) return this.selectNextDocumentRevision(true, editedPage);
+    if (!pinned) return this.selectNextDocumentRevision(true, editedPage, paragraph);
 
     const epoch = ++this.rendererSelectionEpoch;
-    const selected = await this.prepareRendererRevision(epoch, () => Promise.resolve(pinned), editedPage);
+    const selected = await this.prepareRendererRevision(epoch, () => Promise.resolve(pinned), editedPage, paragraph);
     if (!selected) return null;
-    this.scheduleAutoRendererReselection();
+    this.scheduleAutoRendererReselection(editedPage, paragraph);
     return selected;
   }
 
-  private scheduleAutoRendererReselection(): void {
+  private scheduleAutoRendererReselection(editedPage: number | null = null, paragraph?: BodyParagraphAddress): void {
     this.cancelAutoRendererReselection();
+    const epoch = this.rendererSelectionEpoch;
     this.autoRendererReselectionTimer = setTimeout(() => {
       this.autoRendererReselectionTimer = null;
-      void this.selectNextDocumentRevision().then((selected) => {
+      if (epoch !== this.rendererSelectionEpoch) return;
+      void this.selectNextDocumentRevision(true, paragraph ? editedPage : null, paragraph).then((selected) => {
         if (!selected || this.disposed || !this.rendererSession.isCurrent(selected.selection)) return;
         if (selected.backendChanged) {
           this.refreshPages();
@@ -508,7 +556,7 @@ export class CanvasView {
     this.autoRendererReselectionTimer = null;
   }
 
-  private async selectNextDocumentRevision(resetResources = true, editedPage: number | null = null): Promise<{
+  private async selectNextDocumentRevision(resetResources = true, editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<{
     selection: RendererSessionSelection;
     backendChanged: boolean;
   } | null> {
@@ -520,7 +568,7 @@ export class CanvasView {
       await Promise.resolve();
       if (this.disposed || epoch !== this.rendererSelectionEpoch) return null;
       return this.rendererSession.resolve(this.wasm);
-    }, editedPage);
+    }, editedPage, paragraph);
   }
 
   /** 성공·실패 모두 현재 revision만 준비 상태를 확정한다. */
@@ -528,6 +576,7 @@ export class CanvasView {
     epoch: number,
     resolve: () => Promise<RendererSessionSelection | null>,
     editedPage: number | null = null,
+    paragraph?: BodyParagraphAddress,
   ): Promise<{ selection: RendererSessionSelection; backendChanged: boolean } | null> {
     this.rendererSelectionPending = true;
     const current = () => !this.disposed && epoch === this.rendererSelectionEpoch;
@@ -538,7 +587,7 @@ export class CanvasView {
       if (!selection || !current() || !this.rendererSession.isCurrent(selection)) return null;
       const preparedSelection = selection;
       metricsChanged = await this.wasm.prepareCanvasMetrics(selection.backend,
-        () => current() && this.rendererSession.isCurrent(preparedSelection), editedPage);
+        () => current() && this.rendererSession.isCurrent(preparedSelection), editedPage, paragraph);
       if (!current() || !this.rendererSession.isCurrent(selection)) return null;
     } catch (error) {
       if (!current()) return null;
@@ -1174,8 +1223,7 @@ export class CanvasView {
     const value = typeof payload === 'object' && payload !== null && 'pageIndex' in payload
       ? (payload as { pageIndex?: unknown }).pageIndex
       : payload;
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return null;
-    return value;
+    return isDocumentIndex(value) ? value : null;
   }
 
   private setEditingPageIndex(pageIndex: number | null): void {
@@ -1690,6 +1738,7 @@ export class CanvasView {
     pageIdx: number,
     canvas: HTMLCanvasElement,
     renderContext: PageRenderContext = {},
+    preparedTree?: PageLayerTree,
   ): boolean {
     if (this.deferRenderUntilRendererReady()) return true;
     const zoom = this.viewportManager.getZoom();
@@ -1718,30 +1767,36 @@ export class CanvasView {
     const rendererDecisionKey = this.activeRendererDecisionKey;
     const rendererEpoch = this.rendererSelectionEpoch;
     try {
-      if (this.pageRenderer.getBackend() === 'canvaskit') {
-        let preparation = this.canvasKitResourcePreparations.get(canvas);
-        if (!preparation || preparation.ready
-          || preparation.decisionKey !== rendererDecisionKey || preparation.pageIdx !== pageIdx) {
-          const pending = this.pageRenderer.prepareCanvasKitPageResources(pageIdx);
-          preparation = { decisionKey: rendererDecisionKey, pageIdx, ready: pending === null };
-          this.canvasKitResourcePreparations.set(canvas, preparation);
-          if (pending) {
-            const expected = preparation;
-            const finish = () => {
-              if (this.disposed || rendererEpoch !== this.rendererSelectionEpoch
-                || this.canvasKitResourcePreparations.get(canvas) !== expected) return;
-              expected.ready = true;
-              if (this.activeRendererDecisionKey === rendererDecisionKey
-                && this.canvasPool.getCanvas(pageIdx) === canvas && canvas.parentElement) {
-                this.renderCanvas(pageIdx, canvas, renderContext);
-              }
-            };
-            void pending.then(finish, finish);
-          }
+      if (this.pageRenderer.getBackend() === 'canvaskit' && !preparedTree) {
+        const existing = this.canvasKitResourcePreparations.get(canvas);
+        if (existing && existing.decisionKey === rendererDecisionKey && existing.pageIdx === pageIdx) {
+          return true;
         }
-        if (!preparation.ready) return true;
+        const { tree, pending } = this.pageRenderer.prepareCanvasKitPageResources(pageIdx);
+        if (pending) {
+          const current = () => !this.disposed && rendererEpoch === this.rendererSelectionEpoch
+            && this.activeRendererDecisionKey === rendererDecisionKey
+            && this.canvasKitResourcePreparations.get(canvas) === job
+            && this.canvasPool.getCanvas(pageIdx) === canvas && !!canvas.parentElement;
+          const completion = pending.then(() => {
+            if (!current()) return;
+            if (!this.renderCanvas(pageIdx, canvas, renderContext, tree)) this.canvasPool.release(pageIdx);
+          }, error => {
+            if (!current()) return;
+            this.canvasPool.release(pageIdx);
+            if (rendererDecisionKey) this.scheduleCanvasKitFallback(error, rendererDecisionKey, 'resource');
+          }).finally(() => {
+            if (this.canvasKitResourcePreparations.get(canvas) === job) {
+              this.canvasKitResourcePreparations.delete(canvas);
+            }
+          });
+          const job = { decisionKey: rendererDecisionKey, pageIdx, completion };
+          this.canvasKitResourcePreparations.set(canvas, job);
+          return true;
+        }
+        preparedTree = tree;
       }
-      renderResult = this.pageRenderer.renderPage(pageIdx, canvas, renderScale, zoom, dpr, renderContext);
+      renderResult = this.pageRenderer.renderPage(pageIdx, canvas, renderScale, zoom, dpr, renderContext, preparedTree);
       if (renderResult.renderedCanvas && renderResult.renderedCanvas !== canvas) {
         renderedCanvas = renderResult.renderedCanvas;
         this.canvasPool.replace(pageIdx, canvas, renderedCanvas);
@@ -1779,7 +1834,8 @@ export class CanvasView {
       this.pageRenderer.removePageLayers(this.scrollContent, pageIdx);
       this.removeGridOverlay(pageIdx);
       if (this.pageRenderer.getBackend() === 'canvaskit' && rendererDecisionKey) {
-        this.scheduleCanvasKitFallback(e, rendererDecisionKey, 'resource');
+        this.scheduleCanvasKitFallback(e, rendererDecisionKey,
+          e instanceof CanvasKitImageCapacityError ? 'capacity' : 'resource');
       } else if (this.pageRenderer.getBackend() === 'canvas2d') {
         this.scheduleCanvasMetricRecovery(e);
       }
@@ -1845,22 +1901,25 @@ export class CanvasView {
   private scheduleCanvasKitFallback(
     error: unknown,
     expectedDecisionKey: string,
-    kind: 'resource' | 'runtime',
+    kind: 'resource' | 'runtime' | 'capacity',
   ): void {
-    if (this.rendererFallbackScheduled) return;
-    const selection = kind === 'resource'
+    if (this.activeRendererDecisionKey !== expectedDecisionKey
+      || this.pendingRendererFallback?.diagnostics.decisionKey === expectedDecisionKey) return;
+    // Both auto and explicitly selected CanvasKit need a renderable page when
+    // the bounded browser-image working set cannot be replayed synchronously.
+    const selection = kind === 'capacity'
+      ? this.rendererSession.fallbackFromPreparationFailure(error)
+      : kind === 'resource'
       ? this.rendererSession.fallbackFromResourceFailure(error, expectedDecisionKey)
       : this.rendererSession.fallbackFromRuntimeFailure(error, expectedDecisionKey);
     if (!selection) return;
-    this.rendererFallbackScheduled = true;
+    this.pendingRendererFallback = selection;
+    const current = () => !this.disposed && this.pendingRendererFallback === selection
+      && this.rendererSession.isCurrent(selection);
     const recovery = Promise.resolve().then(async () => {
-      if (this.disposed || !this.rendererSession.isCurrent(selection)) {
-        this.rendererFallbackScheduled = false;
-        return;
-      }
-      await this.wasm.prepareCanvasMetrics(selection.backend, () => !this.disposed && this.rendererSession.isCurrent(selection));
-      this.rendererFallbackScheduled = false;
-      if (this.disposed || !this.rendererSession.isCurrent(selection)) return;
+      if (!current()) return;
+      await this.wasm.prepareCanvasMetrics(selection.backend, current);
+      if (!current()) return;
       this.applyRendererSelection(selection);
       this.recalcLayout();
       this.cancelPendingTextEditRefresh();
@@ -1868,6 +1927,8 @@ export class CanvasView {
       this.releaseAllRenderedPages();
       this.pageRenderer.cancelAll();
       this.updateVisiblePages('strict');
+    }).finally(() => {
+      if (this.pendingRendererFallback === selection) this.pendingRendererFallback = null;
     });
     this.initialPaintRecoveries?.push(recovery);
   }
@@ -2070,19 +2131,18 @@ export class CanvasView {
 
   /** 편집 후 보이는 페이지를 재렌더링한다 */
   refreshPages(): void {
+    this.pendingPageMutationRefreshes = [];
+    this.fullMutationRefreshPending = false;
     this.viewportManager.cancelPendingZoomRaster();
     this.zoomRefreshRequired = false;
     if (this.pages.length === 0) return;
 
     // 페이지 정보 재수집 (페이지 수/크기가 변경될 수 있음)
-    const pageCount = this.wasm.pageCount;
-    this.pages = [];
-    for (let i = 0; i < pageCount; i++) {
-      try {
-        this.pages.push(this.wasm.getPageInfo(i));
-      } catch (e) {
-        console.error(`[CanvasView] 페이지 ${i} 정보 조회 실패:`, e);
-      }
+    try {
+      this.pages = this.wasm.getAllPageInfo();
+    } catch (e) {
+      console.error('[CanvasView] 페이지 정보 조회 실패:', e);
+      return;
     }
 
     this.recalcLayout();
@@ -2180,11 +2240,22 @@ export class CanvasView {
 
   private scheduleTextEditPageRefresh(pageIndex: number, renderContext: PageRenderContext): void {
     this.cancelTextEditStaticLayerVerification(pageIndex);
+    const previous = this.pendingTextEditRefreshes.get(pageIndex);
+    if (previous) {
+      renderContext = {
+        ...renderContext,
+        focusedPagePatch: mergeFocusedPagePatches(previous.focusedPagePatch, renderContext.focusedPagePatch),
+      };
+    }
     this.pendingTextEditRefreshes.set(pageIndex, renderContext);
-    if (this.textEditRefreshRafId !== null) return;
+    this.scheduleTextEditRefreshFrame();
+  }
 
+  private scheduleTextEditRefreshFrame(): void {
+    if (this.textEditRefreshRafId !== null || this.rendererSelectionPending || this.pendingTextEditRefreshes.size === 0) return;
     this.textEditRefreshRafId = requestAnimationFrame(() => {
       this.textEditRefreshRafId = null;
+      if (this.rendererSelectionPending) return;
       const pending = Array.from(this.pendingTextEditRefreshes.entries());
       this.pendingTextEditRefreshes.clear();
       for (const [pendingPageIndex, pendingContext] of pending) {
@@ -2261,6 +2332,8 @@ export class CanvasView {
     this.notifyInitialSelection = null;
     this.viewportManager.cancelPendingZoomRaster();
     this.zoomRefreshRequired = false;
+    this.pendingPageMutationRefreshes = [];
+    this.fullMutationRefreshPending = false;
     const hadActivePage = this.activePageSnapshot !== null;
     const hadFocusedPage = this.editingPageIndex !== null;
     this.cancelPendingTextEditRefresh();

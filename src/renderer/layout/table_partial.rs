@@ -3052,9 +3052,22 @@ impl LayoutEngine {
             let first_stored_inline_owner_lead = if preserve_linear_single_cell_vpos {
                 None
             } else {
-                cut_units.and_then(|(start, _)| {
-                    self.stored_inline_owner_lead_for_cut(table, cell, styles, start)
-                })
+                cut_units
+                    .map(|(start, _)| start)
+                    .or_else(|| {
+                        // 부분 표 안에서도 온전한 셀은 첫 저장 유닛부터 그린다.
+                        // 높이에 포함한 원본 TAC 앞 간격을 배치에서도 소비한다.
+                        let [host] = cell.paragraphs.as_slice() else {
+                            return None;
+                        };
+                        (!cell_was_split
+                            && !height_override_clip
+                            && !is_rowbreak_straddle
+                            && !is_repeated_header_cell
+                            && matches!(host.controls.as_slice(), [Control::Table(child)] if child.common.treat_as_char))
+                        .then_some(0)
+                    })
+                    .and_then(|start| self.stored_inline_owner_lead_for_cut(table, cell, styles, start))
             };
             // [#4149] windowed 프로브: 컷 창에 유닛이 없는 문단은 아래 skip 판정의
             // 네 조건(line_ranges·mixed·nested·non-inline)이 모두 창 유닛에서만
@@ -5282,6 +5295,8 @@ impl LayoutEngine {
                                             *owner == cp_idx
                                                 && !has_preceding_text
                                                 && table_host_line_only_fragment
+                                                && (cut_units.is_some()
+                                                    || !table_host_has_stored_origin)
                                         })
                                     {
                                         // 첫 표의 앞 간격은 내용 유닛에 이미 포함되어 있다.
@@ -7305,6 +7320,9 @@ impl LayoutEngine {
                         matches!(control, Control::Table(prev_table)
                             if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
                                 previous, host, prev_table,
+                                styles.para_styles.get(previous.para_shape_id as usize).map_or(0, |style| {
+                                    i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi))
+                                }),
                             ))
                     });
                     closes

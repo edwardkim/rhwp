@@ -67,10 +67,16 @@ pub(crate) fn stored_anchor_successor_rewinds(para: &Paragraph, next: &Paragraph
 ///
 /// 저장 증거가 1 HWPUNIT 까지 같을 때만 참이다. 사다리가 표-표 간격을 따로 증언하는 문서(#1133·
 /// #1863)는 등식이 깨져 종전 계약에 남는다.
+///
+/// 띠의 원점은 host **문단 윗변**이다. host 의 저장 첫 줄 vpos 는 그 윗변에 문단 앞 간격을 더한
+/// 줄 위치이므로 윗변은 `vpos − 앞 간격`이다(`para_spacing_before_hu`, ParaShape 저장값 ÷ 2).
+/// 대구고등학교 가정통신문 41161219: 문단 0 앞 간격 200, vpos 200 → 문단 1 vpos 7782
+/// = 0 + 141 + 7500 + 141(한/글 2024 Print 뒤 표 위 괘선 219px = 본문 113.4 + (7782+141)HU).
 pub(crate) fn stored_empty_anchor_stack_closes_at_outer_box(
     para: &Paragraph,
     next: &Paragraph,
     table: &Table,
+    para_spacing_before_hu: i64,
 ) -> bool {
     use crate::model::control::Control;
     use crate::renderer::float_placement::{
@@ -107,7 +113,8 @@ pub(crate) fn stored_empty_anchor_stack_closes_at_outer_box(
         + i64::from(table.outer_margin_bottom);
     match (stored_vpos(para), stored_vpos(next)) {
         (Some(current), Some(following)) => {
-            following > current && (following - current - box_bottom).abs() <= 1
+            let origin = current - para_spacing_before_hu.max(0);
+            following > current && (following - origin - box_bottom).abs() <= 1
         }
         _ => false,
     }

@@ -505,6 +505,50 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
             _ => 0,
         }
     };
+    // 자리차지 개체는 서로 겹치지 않는다. 먼저 선언된 표가 제 오프셋 자리를 차지하고, 뒤 표는
+    // 그 프레임과 겹치면 아래로 밀린다. 뒤 표가 앞 표 위에 들어가면(참고2: 라벨 0 + 줄 높이
+    // ≤ 표 3063) 오프셋 정렬대로 앞으로 오고, 겹쳐 밀린 표는 자기를 민 앞 표들 뒤에 둔다
+    // (#10071 성북구 pi=261: 0.5mm 그림 상자 87.6mm 가 1.1mm 표 227.7mm 와 겹침,
+    // issue1639 양수 fixture: 0.2mm 표가 0.7mm 표와 겹침 — 한/글 2020 Print 는 선언 순서).
+    // 글자처럼 취급 표와의 순서는 위 정렬 키가 그대로 정한다.
+    let float_must_follow: Vec<Vec<usize>> = {
+        let mut placed: Vec<(usize, i64, i64)> = Vec::new();
+        para.controls
+            .iter()
+            .enumerate()
+            .map(|(ci, ctrl)| match ctrl {
+                Control::Table(t)
+                    if should_sort_para_float_tables && is_para_topbottom_float(&t.common) =>
+                {
+                    let frame = (i64::from(t.common.height)
+                        + i64::from(t.outer_margin_top)
+                        + i64::from(t.outer_margin_bottom))
+                    .max(1);
+                    let raw = i64::from(signed_hwpunit(t.common.vertical_offset));
+                    let mut top = raw;
+                    while let Some(&(_, _, bottom)) = placed
+                        .iter()
+                        .filter(|&&(_, start, end)| top < end && start < top + frame)
+                        .max_by_key(|&&(_, _, end)| end)
+                    {
+                        top = bottom;
+                    }
+                    let pushers = if top > raw {
+                        placed
+                            .iter()
+                            .filter(|&&(_, start, _)| start <= top)
+                            .map(|&(earlier, _, _)| earlier)
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    placed.push((ci, top, top + frame));
+                    pushers
+                }
+                _ => Vec::new(),
+            })
+            .collect()
+    };
     let table_flow_tiebreak = |ctrl: &Control| -> u8 {
         match ctrl {
             Control::Table(t) if !flow.is_effective_tac_table(para, t, fmt) => 0,
@@ -552,6 +596,20 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
         };
         key(a).cmp(&key(b))
     })?;
+    let mut pos = 0;
+    while pos < ctrl_order.len() {
+        let ci = ctrl_order[pos];
+        let last_pusher = float_must_follow[ci]
+            .iter()
+            .filter_map(|pusher| ctrl_order.iter().position(|&c| c == *pusher))
+            .max();
+        if let Some(last) = last_pusher.filter(|&last| last > pos) {
+            let moved = ctrl_order.remove(pos);
+            ctrl_order.insert(last, moved);
+        } else {
+            pos += 1;
+        }
+    }
     for stack in rowbreak_stacks_in_storage_order {
         let mut declared = stack.iter().copied();
         for control in &mut ctrl_order {

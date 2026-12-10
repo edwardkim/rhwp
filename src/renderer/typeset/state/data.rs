@@ -4,12 +4,14 @@ use crate::renderer::typeset::{
     FootnoteRef, PageContent, PageItem, PageLayoutInfo, Paragraph, VisibleFloatExclusion,
 };
 /// 후속 원본 줄로 확인하기 전의 실제 문단 소비. 단 밖으로 공개하지 않는다.
+#[derive(Clone)]
 pub(super) struct PendingParagraphOrigin {
     pub(super) paragraph_index: usize,
     pub(super) spacing_before: f64,
     pub(super) flow_start: f64,
     pub(super) flow_end: f64,
 }
+#[derive(Clone)]
 pub(in crate::renderer::typeset) struct StateView {
     pub(in crate::renderer::typeset) deferred_table_successor_start: Option<usize>,
     /// 다음 문단 저장 줄이 증명한 「쪽 기준 띠 아래 빈 host 줄」의 (문단, 컨트롤, 띠 아래끝 px, 줄 전진 HU).
@@ -121,6 +123,10 @@ pub(in crate::renderer::typeset) struct StateView {
     /// 한글 저장 vpos 는 하단 틀도 문서순으로 누적하므로, 후속 틀의 vpos 동기화
     /// (#1611) 시 이 값을 차감해야 본문 텍스트 끝 위치가 복원된다.
     pub(in crate::renderer::typeset) bottom_fixed_consumed_flow: f64,
+    /// 하단 고정 표 띠의 아래끝(바깥 여백 포함, 본문 흐름 좌표). 하단 고정 표도 자리차지라
+    /// 띠 아래 남은 본문에는 글이 흐른다 — 흐름이 이 아래로 내려오면 배타 영역을 풀어
+    /// 본문 바닥까지 쓴다(docs#620: 오프셋 39.1mm 위 판권 표 아래 빈 문단·안내 상자).
+    pub(in crate::renderer::typeset) current_bottom_fixed_band_bottom: f64,
     /// [#2279 footer-오염] 이 페이지에 PAGE-앵커(vertRelTo=Page, vertAlign=Top)
     /// 절대배치 비-TAC 표가 배치됐는가. 이 표들의 저장 vpos 누적은 절대 위치
     /// 산물이라 본문 흐름과 무관하게 부풀며(36496000 pi3: 저장 스텝 +482px vs
@@ -459,6 +465,7 @@ pub(in crate::renderer::typeset) struct StateView {
     pub(in crate::renderer::typeset) vpos_prev_trimmed_sb_px: f64,
 }
 
+#[derive(Clone)]
 pub(super) struct DeferredTableTerminalGap {
     pub(super) para_index: usize,
     pub(super) control_index: usize,

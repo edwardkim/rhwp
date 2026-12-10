@@ -169,6 +169,7 @@ enum Conversion {
         brightness: i8,
         contrast: i8,
     },
+    WmfSvg,
     WmfPictureTone {
         brightness: i8,
         contrast: i8,
@@ -281,6 +282,25 @@ fn memoized(
     CONVERSIONS_RUN.with(|runs| runs.set(runs.get() + 1));
     CONVERSION_MEMO.with(|memo| memo.borrow_mut().insert(key, converted.clone()));
     converted
+}
+
+/// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.
+pub(crate) fn convert_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
+    use crate::wmf::converter::{SVGPlayer, WMFConverter};
+    memoized(Conversion::WmfSvg, data, || {
+        let player = SVGPlayer::new();
+        let converter = WMFConverter::new(data, player);
+        let fallback = converter.run().ok()?;
+        // 표준 WMFC만 복원한다. 알 수 없는 escape나 불완전한 EMF+를 부분 표시하지 않는다.
+        if let Some(emf) = crate::parser::ole_container::emf_from_wmf_comment_chunks(data) {
+            if let Some(viewport) = super::metafile_geometry::svg_viewport(&fallback) {
+                if let Some(svg) = crate::emf::emfplus::convert_supported(&emf, viewport) {
+                    return Some(svg);
+                }
+            }
+        }
+        Some(fallback)
+    })
 }
 
 /// 내용 지문 — 바이트 전체를 해싱한다.
@@ -2352,6 +2372,13 @@ mod emitted_bytes_key_agreement_tests {
         );
 
         let (mime, bytes) = emitted_image_bytes(&wmf, false);
+        // Subsequent consumers include page font discovery and Canvas2D replay.
+        let first_conversion = super::CONVERSIONS_RUN.get();
+        assert_eq!(
+            super::convert_wmf_to_svg(&wmf).as_deref(),
+            Some(bytes.as_ref())
+        );
+        assert_eq!(super::CONVERSIONS_RUN.get(), first_conversion);
         assert_eq!(
             mime, "image/svg+xml",
             "WMF 는 SVG 로 변환돼 나가야 한다 — 브라우저는 WMF 를 디코드하지 못한다"

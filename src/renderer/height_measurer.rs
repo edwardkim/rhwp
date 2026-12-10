@@ -848,6 +848,12 @@ pub(crate) fn reflowed_tac_table_host_trailing_spacing_px(
 }
 
 /// TAC 개체의 상자 높이와 분리된 호스트 글꼴의 뒤 줄간격을 공통으로 계산한다.
+///
+/// [#10142] 줄간격은 그 줄에 놓인 글자모양 가운데 가장 큰 글자 크기로 잰다. 표 조판부호도
+/// 자기 글자모양을 가진 줄 요소다. docs#474 안양 동의서의 `기타 고지` 상자 host 는
+/// 8pt 공백·12pt 표 조판부호·10pt 끝 표지를 한 줄에 두고 150% 줄간격이다. 한컴 2020
+/// Print 는 상자 아래끝에서 다음 문단 글자까지 12pt 기준 간격(8.0px)을 둔다. 첫 글자모양
+/// 8pt 로 잰 5.3px 는 그 아래 네 문단을 모두 약 3px 위로 당긴다.
 fn tac_host_font_trailing_spacing_px(
     p: &Paragraph,
     styles: &ResolvedStyleSet,
@@ -855,10 +861,10 @@ fn tac_host_font_trailing_spacing_px(
 ) -> Option<f64> {
     let fs = p
         .char_shapes
-        .first()
-        .and_then(|cs| styles.char_styles.get(cs.char_shape_id as usize))
+        .iter()
+        .filter_map(|cs| styles.char_styles.get(cs.char_shape_id as usize))
         .map(|cs| cs.font_size)
-        .unwrap_or(0.0);
+        .fold(0.0f64, f64::max);
     let ps = styles.para_styles.get(p.para_shape_id as usize)?;
     if fs <= 0.0 {
         return None;
@@ -2516,10 +2522,42 @@ impl HeightMeasurer {
         column_width_px: Option<f64>,
         storage: &S,
     ) -> Result<MeasuredSection, S::Error> {
-        let mut measured_paras = storage.vec(paragraphs.len())?;
-        let mut measured_tables = Vec::new();
+        let mut measured = MeasuredSection {
+            fallback_paragraphs: Vec::new(),
+            tables: Vec::new(),
+        };
+        self.extend_section_measurements_with_storage(
+            paragraphs,
+            composed,
+            styles,
+            column_width_px,
+            paragraphs.len(),
+            &mut measured,
+            storage,
+        )?;
+        Ok(measured)
+    }
 
-        for (para_idx, para) in paragraphs.iter().enumerate() {
+    /// Measure only newly requested paragraphs at their original indexes. Keep
+    /// the full source available to rules that inspect the following paragraph.
+    pub(crate) fn extend_section_measurements_with_storage<S: crate::storage::Storage>(
+        &self,
+        paragraphs: &[Paragraph],
+        composed: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+        column_width_px: Option<f64>,
+        through_exclusive: usize,
+        measured: &mut MeasuredSection,
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        let start = measured.fallback_paragraphs.len();
+        let end = through_exclusive.min(paragraphs.len());
+        if end <= start {
+            return Ok(());
+        }
+        storage.reserve(&mut measured.fallback_paragraphs, end - start)?;
+        for (offset, para) in paragraphs[start..end].iter().enumerate() {
+            let para_idx = start + offset;
             let comp = composed.get(para_idx);
 
             // 블록 표 컨트롤 감지 (일반 표 + treat_as_char 블록형)
@@ -2531,7 +2569,7 @@ impl HeightMeasurer {
             });
 
             // 문단 높이 측정
-            let measured = self.measure_paragraph_with_storage(
+            let paragraph_measurement = self.measure_paragraph_with_storage(
                 para,
                 comp,
                 styles,
@@ -2540,30 +2578,38 @@ impl HeightMeasurer {
                 column_width_px,
                 storage,
             )?;
-            storage.push(&mut measured_paras, measured)?;
 
-            // 표 높이 측정
-            for (ctrl_idx, ctrl) in para.controls.iter().enumerate() {
-                if let Control::Table(table) = ctrl {
-                    let mut measured_table = self
-                        .measure_table_with_storage(table, para_idx, ctrl_idx, styles, storage)?;
-                    if self.is_native_hwp5 && !self.session_edited {
-                        restore_declared_rows_for_stored_continuation(
-                            para,
-                            paragraphs.get(para_idx + 1),
-                            table,
-                            &mut measured_table,
-                            self.dpi,
-                        );
+            let table_start = measured.tables.len();
+            // Commit a paragraph and all its tables together so a failed
+            // allocation or measurement can be retried from this paragraph.
+            let add_tables = (|| {
+                // 표 높이 측정
+                for (ctrl_idx, ctrl) in para.controls.iter().enumerate() {
+                    if let Control::Table(table) = ctrl {
+                        let mut measured_table = self.measure_table_with_storage(
+                            table, para_idx, ctrl_idx, styles, storage,
+                        )?;
+                        if self.is_native_hwp5 && !self.session_edited {
+                            restore_declared_rows_for_stored_continuation(
+                                para,
+                                paragraphs.get(para_idx + 1),
+                                table,
+                                &mut measured_table,
+                                self.dpi,
+                            );
+                        }
+                        storage.push(&mut measured.tables, measured_table)?;
                     }
-                    storage.push(&mut measured_tables, measured_table)?;
                 }
+                Ok(())
+            })();
+            if let Err(error) = add_tables {
+                measured.tables.truncate(table_start);
+                return Err(error);
             }
+            measured.fallback_paragraphs.push(paragraph_measurement);
         }
-        Ok(MeasuredSection {
-            fallback_paragraphs: measured_paras,
-            tables: measured_tables,
-        })
+        Ok(())
     }
 
     /// 단일 문단의 높이를 측정한다.
@@ -4521,7 +4567,15 @@ let body_height=match nested_body_heights
                             {
                                 return Ok(spacing_before + extent + spacing_after);
                             }
-    Ok(if comp.lines.is_empty() {
+                            // [#10142] 합성 줄조차 없는 TAC 표만 담은 앵커 문단은 composer 가 개체 문자로
+                            // 줄 하나를 발행해도 그 줄은 표 자체다. 이런 문단의 표는 중첩 표 가산
+                            // (`unabsorbed_nested_tables_height`)이 줄 높이 0 기준으로 전량 더하므로
+                            // 글꼴 줄을 따로 세면 표마다 줄 하나가 두 번 쌓인다. 줄이 없는 앵커
+                            // 문단(#2169)과 같이 다룬다. 재조판 프레임이 합성 줄을 발행한 문단은
+                            // 그 줄이 표를 담고 가산은 성장분만 더하므로(#7419) 이 규칙 밖이다.
+                            let tac_table_anchor_line = p.line_segs.is_empty()
+                                && reflowed_tac_table_host_trailing_spacing_px(p, styles, self.dpi).is_some();
+    Ok(if comp.lines.is_empty() || tac_table_anchor_line {
                                 // [#2169] NO_LS 순수 빈 문단 = em 줄박스 (한글 공식).
                                 let h = if crate::renderer::para_has_no_stored_line_segs(p)
                                     && p.controls.is_empty()

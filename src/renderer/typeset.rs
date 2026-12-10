@@ -385,11 +385,15 @@ struct HostSpacing {
     /// 흐름 전진에만 계상하고 fit 에서 제외한다 (#2195 stage58: 86712 구분선 간격
     /// 한글 괘선 실측 vs hwpspec 178쪽 핀(#1086) 동시 충족).
     after_for_fit: f64,
+    /// `after` 에 든 빈 호스트의 글줄 전진량. 이 줄은 표들 아래로 흐르는 본문이므로,
+    /// 앵커 쪽을 떠나 이월된 형제 표의 들어감 판정은 이 줄로 표를 다음 쪽에 밀지 않는다.
+    host_line_tail: f64,
 }
 crate::storage::clone_copy!(HostSpacing);
 
 /// 단일 패스 조판 엔진
 pub struct TypesetEngine {
+    table_call: std::cell::RefCell<Option<section::table_slice::TableCall>>,
     dpi: f64,
     section_column_spacing_hu: std::cell::Cell<Option<i32>>,
     /// [#2403] 현재 조판 입력의 레이아웃 호환 프로파일 — typeset 진입 시 set.
@@ -1252,30 +1256,89 @@ fn non_tac_square_float_common(ctrl: &Control) -> Option<&crate::model::shape::C
         .then_some(common)
 }
 
-/// [#6175] 어울림 개체의 **자기 기하**만으로 유도되는 우측 밴드의 좌측 레인 폭.
+/// [#6175] 어울림 개체의 **자기 기하**만으로 유도되는 좌측 레인 폭.
 ///
 /// 호스트 문단의 첫 줄이 전폭이면(그림이 그 줄보다 아래에서 시작하는 형상) 기존
-/// arming 은 밴드를 못 만든다. 그러나 개체가 단 우단까지 닿는 문단/단 기준 개체라면
-/// 옆으로 흐를 레인은 개체 자신의 `horizontal_offset` 이 그대로 규정한다 — 한컴이
-/// 뒤따르는 문단의 `segment_width` 로 저장하는 값과 같은 수다(156518601 1쪽:
-/// horzOffset 29138 = 저장 사다리 4줄 전부의 horzsize).
-fn square_float_left_lane_width(para: &Paragraph, col_w_hu: i32) -> Option<i32> {
-    use crate::model::shape::HorzRelTo;
+/// arming 은 밴드를 못 만든다. 그러나 문단/단 기준 개체라면 옆으로 흐를 레인은 개체
+/// 자신의 가로 배치가 규정한다 — 한컴이 뒤따르는 문단의 `segment_width` 로 저장하는
+/// 값과 같은 수다(156518601 1쪽: 왼쪽 정렬 horzOffset 29138 = 저장 사다리 4줄 전부의
+/// horzsize, 1054_산업활동동향 6쪽: 오른쪽 정렬 오프셋 542·폭 25511·왼쪽 여백 1417 →
+/// 단 48190(해석기 폭 48188)에서 레인 20718 = 저장 horzsize).
+///
+/// 개체의 바깥 여백 상자를 가로 정렬(`aligned_horizontal_origin`)로 놓고, 본문 줄과 같은
+/// 프레임 깎기(`LayoutFrame::carve`: 흐름 방향 정책·최소 사용 폭)로 남는 구간을 구한다.
+/// 단 왼쪽에서 시작하는 구간 하나만 남을 때만 좌측 레인 하나로 정의된다. 가운데 놓인
+/// 개체는 좌·우 두 레인을 만들므로 이 유도가 성립하지 않는다.
+fn square_float_left_lane_width(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    col_w_hu: i32,
+) -> Option<i32> {
+    use crate::model::shape::{HorzRelTo, TextFlow, VertRelTo};
+    use crate::renderer::layout_frame::{FrameExclusion, FrameExclusionPolicy, LayoutFrame};
     let mut floats = para.controls.iter().filter_map(non_tac_square_float_common);
     let common = floats.next()?;
     if floats.next().is_some() {
         return None;
     }
-    if !matches!(common.horz_rel_to, HorzRelTo::Para | HorzRelTo::Column) {
+    // 문단 상자와 같은 단 폭(4HU 격자로 자른 단 해석기 폭)에 개체를 놓는다.
+    let col_w_hu = crate::renderer::layout_frame::solver_column_width_hwp(col_w_hu);
+    if !matches!(common.horz_rel_to, HorzRelTo::Para | HorzRelTo::Column) || col_w_hu <= 0 {
         return None;
     }
-    let lane = common.horizontal_offset as i32;
-    let right_edge = lane
-        .saturating_add(common.width as i32)
-        .saturating_add(common.margin.right as i32);
-    // 개체가 단 우단까지 닿아야 좌측 레인 하나로 정의된다. 가운데 놓인 개체는
-    // 좌·우 두 레인을 만들므로 이 유도가 성립하지 않는다.
-    (lane > 0 && lane < col_w_hu && right_edge >= col_w_hu - 200).then_some(lane)
+    let outer_width =
+        i64::from(common.width) + i64::from(common.margin.left) + i64::from(common.margin.right);
+    let outer_width = i32::try_from(outer_width).ok()?;
+    let left = crate::renderer::object_alignment::aligned_horizontal_origin(
+        0.0,
+        f64::from(col_w_hu),
+        f64::from(outer_width),
+        common.horz_align,
+        f64::from(signed_hwpunit(common.horizontal_offset)),
+    )
+    .round() as i32;
+    let policy = match common.text_flow {
+        TextFlow::BothSides => FrameExclusionPolicy::BothSides,
+        TextFlow::LargestOnly => FrameExclusionPolicy::LargestSide,
+        TextFlow::LeftOnly => FrameExclusionPolicy::LeftSide,
+        TextFlow::RightOnly => FrameExclusionPolicy::RightSide,
+    };
+    // 세로도 같은 프레임 좌표로 깎는다. 문단 기준 개체는 host 첫 저장 줄 위끝에서
+    // 오프셋만큼 내려간 바깥 여백 상자를 차지하고, 유도 차선은 host 줄부터 처음
+    // 소비할 다음 문단의 첫 저장 줄까지의 띠가 그 상자와 겹칠 때만 성립한다
+    // (개체가 다른 세로 띠에 있으면 다음 문단의 좁은 저장 줄은 낡은 줄이다).
+    // 쪽·종이 기준 개체는 단 vpos 축으로 옮길 근거가 없어 기존처럼 세로 범위를
+    // 제한하지 않는다.
+    let (vertical, band_top, band_height) = match (common.vert_rel_to, para.line_segs.first()) {
+        (VertRelTo::Para, Some(host)) => {
+            let row = next.and_then(|next| next.line_segs.first())?;
+            let top =
+                i64::from(host.vertical_pos) + i64::from(signed_hwpunit(common.vertical_offset));
+            let bottom = top
+                + i64::from(common.margin.top)
+                + i64::from(common.height)
+                + i64::from(common.margin.bottom);
+            let band_bottom = i64::from(row.vertical_pos) + i64::from(row.line_height.max(1));
+            let vertical = i32::try_from(top).ok()?..i32::try_from(bottom).ok()?;
+            let band_top = host.vertical_pos;
+            let band_height = i32::try_from(band_bottom - i64::from(band_top)).ok()?;
+            (vertical, band_top, band_height.max(1))
+        }
+        _ => (0..1, 0, 1),
+    };
+    let mut frame = LayoutFrame::new(
+        0..col_w_hu,
+        band_top,
+        vec![FrameExclusion {
+            horizontal: left..left.saturating_add(outer_width),
+            vertical,
+            policy,
+        }],
+    );
+    match frame.carve(band_height) {
+        [lane] if lane.start == 0 && lane.end > 0 && lane.end < col_w_hu => Some(lane.end),
+        _ => None,
+    }
 }
 
 /// NO_LS 문단의 Square 그림들을 페이지 공간 배제
@@ -3370,6 +3433,7 @@ mod notes;
 pub(crate) use notes::endnotes::content::endnote_first_para_render_offset;
 mod paragraph;
 mod section;
+pub(crate) use section::{SectionLayoutCheckpoint, SectionLayoutCursor, SectionLayoutInput};
 mod state;
 mod stored_reset_ownership;
 mod stored_table_frame;
@@ -3553,6 +3617,7 @@ impl TypesetEngine {
         >,
     ) -> Self {
         Self {
+            table_call: Default::default(),
             dpi,
             profile: std::cell::Cell::new(Default::default()),
             section_column_spacing_hu: std::cell::Cell::new(None),
@@ -3840,7 +3905,14 @@ impl TypesetEngine {
         para_idx: usize,
         has_table: bool,
     ) {
-        controls::prepare_no_table_host_wrap(st, page_def, para, para_idx, has_table);
+        controls::prepare_no_table_host_wrap(
+            st,
+            page_def,
+            para,
+            paragraphs.get(para_idx + 1),
+            para_idx,
+            has_table,
+        );
     }
 
     /// 저장된 쪽 말미 어울림 그림은 앵커 본문과 분리되어 다음 물리 쪽의 띠를 소유한다.
@@ -5937,6 +6009,7 @@ impl TypesetEngine {
                         table::block::host_placement::HostPlacementConstraint {
                             table,
                             has_preceding_coanchored_float,
+                            closed_previous_box_bottom: None,
                             dpi: self.dpi,
                         }
                         .constrain(
@@ -9685,11 +9758,94 @@ mod tests {
             .collect();
         assert_eq!(page0_paras, vec![0], "1페이지엔 para0 만");
         assert_eq!(page1_paras, vec![1, 2], "2페이지엔 para1,2");
+
+        let input = SectionLayoutInput {
+            paragraphs: &paras,
+            composed: &composed,
+            styles: &styles,
+            page_def: &page_def,
+            column_def: &col_def,
+            section_index: 0,
+            measured_tables: &[],
+            hide_empty_line: false,
+            profile: Default::default(),
+            skip_spacing_before_prededuct: false,
+            hwp3_origin_page_tolerance: false,
+            footnote_shape: None,
+            endnote_shape: None,
+            force_break_before: &hint,
+        };
+        let previewed = check_sliced_section(&engine, &input, &reflowed, 1);
+        assert!(
+            previewed,
+            "the first page is available while paragraph 2 is pending"
+        );
     }
 
     // ========================================================
     // 실제 HWP 파일 비교 테스트
     // ========================================================
+
+    /// Check the order, geometry and complete split-table cuts exposed to the
+    /// downstream renderer at a real yield, then at section completion.
+    fn check_sliced_section(
+        engine: &TypesetEngine,
+        input: &SectionLayoutInput<'_>,
+        whole: &PaginationResult,
+        budget: usize,
+    ) -> bool {
+        let storage = &crate::storage::Unbounded;
+        let budget = std::num::NonZeroUsize::new(budget).unwrap();
+        let mut cursor = engine.begin_section_layout(input, storage).unwrap();
+        let mut previewed = false;
+        assert_eq!(cursor.closed_page_count(), 0);
+        let compare = |pages: &[PageContent]| {
+            for (i, page) in pages.iter().enumerate() {
+                let original = &whole.pages[i];
+                assert_eq!(page.page_number, original.page_number);
+                assert_eq!(page.column_contents.len(), original.column_contents.len());
+                for (actual, expected) in page.column_contents.iter().zip(&original.column_contents)
+                {
+                    assert_eq!(actual.used_height, expected.used_height);
+                    assert_eq!(
+                        format!("{:?}", actual.wrap_around_paras),
+                        format!("{:?}", expected.wrap_around_paras),
+                    );
+                    // PageItem includes row cuts, line ranges and table fragment geometry.
+                    assert_eq!(
+                        format!("{:?}", actual.items),
+                        format!("{:?}", expected.items)
+                    );
+                }
+            }
+        };
+        loop {
+            let start = cursor.next_paragraph();
+            let done = engine
+                .advance_section_layout(&mut cursor, input, budget, storage)
+                .unwrap();
+            assert!((start
+                ..=start
+                    .saturating_add(budget.get())
+                    .min(input.paragraphs.len()))
+                .contains(&cursor.next_paragraph()));
+            if done {
+                break;
+            }
+            if !previewed && cursor.closed_page_count() != 0 {
+                let partial = cursor.preview(input, storage).unwrap();
+                assert_eq!(partial.pages.len(), cursor.closed_page_count());
+                compare(&partial.pages);
+                previewed = true;
+            }
+        }
+        let complete = engine
+            .finish_section_layout(cursor, input, EndnoteDeferral::None, storage)
+            .unwrap();
+        assert_eq!(complete.pages.len(), whole.pages.len());
+        compare(&complete.pages);
+        previewed
+    }
 
     /// 실제 HWP 파일로 기존 Paginator와 TypesetEngine 결과 비교
     fn compare_with_hwp_file(path: &str) {
@@ -9733,6 +9889,25 @@ mod tests {
                 section.section_def.hide_empty_line,
                 &std::collections::HashSet::new(),
             );
+
+            let breaks = Default::default();
+            let input = SectionLayoutInput {
+                paragraphs: &section.paragraphs,
+                composed,
+                styles: &doc.styles,
+                page_def: &section.section_def.page_def,
+                column_def: &column_def,
+                section_index: sec_idx,
+                measured_tables,
+                hide_empty_line: section.section_def.hide_empty_line,
+                profile: Default::default(),
+                skip_spacing_before_prededuct: false,
+                hwp3_origin_page_tolerance: false,
+                footnote_shape: None,
+                endnote_shape: None,
+                force_break_before: &breaks,
+            };
+            check_sliced_section(&engine, &input, &new_result, 7);
 
             let old_result = &doc.pagination[sec_idx];
             let label = format!("{} sec{}", path, sec_idx);

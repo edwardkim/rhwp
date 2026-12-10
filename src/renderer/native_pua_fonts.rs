@@ -129,6 +129,17 @@ struct NativeOtfProgram {
     visible_notdef_advance: Option<f64>,
     verified_legacy_font_bold_tracking: bool,
     visible_old_hangul_advances: Arc<BTreeMap<char, f64>>,
+    supplemental_ascii_punctuation: Vec<char>,
+}
+
+impl NativeOtfProgram {
+    /// cmap에 없는 글자는 다음 실제 공급 후보를 조사한다. 변환기가 채운 구두점은
+    /// 현재 프로그램에서 그릴 수 있지만 원본 언어 슬롯의 소유 증거는 아니다.
+    fn original_punctuation_presence(&self, character: char) -> Option<bool> {
+        let face = ttf_parser::Face::parse(&self.bytes, self.face_index).ok()?;
+        face.glyph_index(character).filter(|glyph| glyph.0 != 0)?;
+        Some(!self.supplemental_ascii_punctuation.contains(&character))
+    }
 }
 
 impl PartialEq for NativeOtfMetrics {
@@ -170,7 +181,8 @@ impl NativeOtfMetrics {
         &self,
         identity: &super::font_environment::FontProgramIdentity,
     ) -> Option<f64> {
-        let face = self.selected_program_face(identity)?;
+        let program = self.selected_program(identity)?;
+        let face = ttf_parser::Face::parse(&program.bytes, program.face_index).ok()?;
         let glyph = face.glyph_index(' ').filter(|glyph| glyph.0 != 0)?;
         let advance = face
             .glyph_hor_advance(glyph)
@@ -179,31 +191,32 @@ impl NativeOtfMetrics {
         (em > 0).then(|| f64::from(advance) / f64::from(em))
     }
 
-    /// 명시적으로 선택한 원본 프로그램의 cmap만 확인한다.
-    pub(crate) fn selected_program_has_glyph(
+    /// 명시적으로 선택한 프로그램, 또는 실제 첫 공급 후보의 원본 구두점을 확인한다.
+    pub(crate) fn has_original_punctuation(
         &self,
-        identity: &super::font_environment::FontProgramIdentity,
+        identity: Option<&super::font_environment::FontProgramIdentity>,
         character: char,
-    ) -> Option<bool> {
-        let face = self.selected_program_face(identity)?;
-        Some(
-            face.glyph_index(character)
-                .is_some_and(|glyph| glyph.0 != 0),
-        )
+    ) -> bool {
+        if let Some(program) = identity.and_then(|identity| self.selected_program(identity)) {
+            return program.original_punctuation_presence(character) == Some(true);
+        }
+        self.programs
+            .iter()
+            .find_map(|program| program.original_punctuation_presence(character))
+            == Some(true)
     }
 
-    fn selected_program_face(
+    fn selected_program(
         &self,
         identity: &super::font_environment::FontProgramIdentity,
-    ) -> Option<ttf_parser::Face<'_>> {
-        let program = self.programs.iter().find(|program| {
+    ) -> Option<&NativeOtfProgram> {
+        self.programs.iter().find(|program| {
             identity.matches(
                 &program.source_digest,
                 &program.selection_digest,
                 program.source_face_index,
             )
-        })?;
-        ttf_parser::Face::parse(&program.bytes, program.face_index).ok()
+        })
     }
 
     /// 뒤 대체 후보가 아닌 실제 주 프로그램의 cmap을 확인한다.
@@ -515,6 +528,23 @@ impl NativePuaFonts {
         let faux_bold = bold && !face.is_bold();
         let verified_legacy_font_bold_tracking =
             super::legacy_font_advances::tracking::has_verified_program_family(face.names());
+        // HFT 변환의 ASCII 보충기는 없던 문자에 fallback_ascii_uXXXX 이름을
+        // 붙인다. CFF 글리프 이름은 측정용 SFNT가 윤곽 표를 버리기 전에 읽는다.
+        let supplemental_ascii_punctuation = if cff {
+            ('!'..='~')
+                .filter(char::is_ascii_punctuation)
+                .filter(|&character| {
+                    let name = face
+                        .glyph_index(character)
+                        .and_then(|glyph| face.glyph_name(glyph));
+                    name.and_then(|name| name.strip_prefix("fallback_ascii_u"))
+                        .and_then(|code| u32::from_str_radix(code, 16).ok())
+                        == Some(u32::from(character))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         // CFF도 cmap/hmtx만 측정에 사용한다. 원본 신원·형식은 위에서 보존하고
         // 윤곽은 별도 paint 저장소가 소유하므로 측정 세션에 중복 보관하지 않는다.
         let compact = metric_sfnt::compact_metrics(bytes, face_index);
@@ -577,6 +607,7 @@ impl NativePuaFonts {
             visible_notdef_advance,
             verified_legacy_font_bold_tracking,
             visible_old_hangul_advances: Arc::new(visible_old_hangul_advances),
+            supplemental_ascii_punctuation,
         });
         self.otf_programs
             .entry(family.to_owned())

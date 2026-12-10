@@ -32,6 +32,7 @@ fn inverse_point(m: Matrix, x: f64, y: f64) -> Option<(f64, f64)> {
 fn visit<T>(
     node: &RenderNode,
     parent: Option<Matrix>,
+    include_page_areas: bool,
     f: &mut impl FnMut(&RenderNode, &TextRunNode, Matrix) -> Option<T>,
 ) -> Option<T> {
     if !node.visible {
@@ -49,7 +50,10 @@ fn visit<T>(
     // Later sibling paint is in front. Keep the same composed run/owner, rather
     // than guessing a new line or mapping the physical point to body paragraph 0.
     for child in node.children.iter().rev() {
-        if let Some(v) = visit(child, frame, f) {
+        if !include_page_areas && child.node_type.is_page_area() {
+            continue;
+        }
+        if let Some(v) = visit(child, frame, include_page_areas, f) {
             return Some(v);
         }
     }
@@ -80,7 +84,7 @@ fn cursor_json(
 }
 
 pub(super) fn hit(root: &RenderNode, page: u32, x: f64, y: f64) -> Option<String> {
-    visit(root, None, &mut |node, run, frame| {
+    visit(root, None, true, &mut |node, run, frame| {
         let (local_x, local_y) = inverse_point(frame, x, y)?;
         let b = node.bbox;
         if local_x < b.x || local_x > b.x + b.width || local_y < b.y || local_y > b.y + b.height {
@@ -103,8 +107,9 @@ pub(super) fn cursor(
     path: &[(usize, usize, usize)],
     offset: usize,
     page: u32,
+    include_page_areas: bool,
 ) -> Option<String> {
-    visit(root, None, &mut |node, run, frame| {
+    visit(root, None, include_page_areas, &mut |node, run, frame| {
         let ctx = run.cell_context.as_ref()?;
         if run.section_index != Some(section)
             || ctx.parent_para_index != parent

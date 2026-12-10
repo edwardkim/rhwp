@@ -1,0 +1,164 @@
+{
+  "source_commit": "0a51e1ee9cd136f93fb2accc44304e9ddde3070f",
+  "serializer_source_commit": "0a51e1ee9cd136f93fb2accc44304e9ddde3070f",
+  "native_renderer_source_commit": "9b7f5f74015f1fbf2e0b17caeda7aa5747f7eeb4",
+  "native_sha256": "5e83715518ad90203d9bb902d429f38287118f4b49450d1a254cadcecb9d12f2",
+  "original_hwpx_sha256": "0e71e5ef078a25aaf881a88ecd19d8771864a55bc621de7fbb478a4aa57aaed3",
+  "original_hancom_print_sha256": "26c139edbcae1e8a7e34b184056ae6a86414557f2dd888581c57c148fb3fb70c",
+  "resaved_hwpx_sha256": "c4efae72d5da38fc7cd2c56864a93945ff05f8670c76be48b21dbbdcfff53ce2",
+  "resaved_hancom_print_sha256": "a4e8e43e808a504f8fc67b7fed46a35e904fc14a0b01085b32973a622bd22f21",
+  "DPI": 96,
+  "radius_px": 2,
+  "measurements": {
+    "original": {
+      "measurement": {
+        "filename": "original-native.tsv",
+        "bytes": 262,
+        "sha256": "0a1a266ef1cea48b87ed8e3d18c49a25fc9f004ad68c54484be9b8f6f62f5650"
+      },
+      "scores": {
+        "1": "99.64",
+        "2": "99.99",
+        "3": "99.93",
+        "4": "97.80",
+        "5": "100.00",
+        "6": "99.28",
+        "7": "100.00",
+        "8": "100.00"
+      },
+      "representatives": {
+        "1": {
+          "review": {
+            "filename": "original-native-p01-review.png",
+            "bytes": 731565,
+            "sha256": "9b3aec7e01ddde219698deaf682acd8428196bb7d8dbccbc67aad7bdcc38dd9e"
+          },
+          "overlay": {
+            "filename": "original-native-p01-overlay.png",
+            "bytes": 249052,
+            "sha256": "6815f6e6e55e755d7f0718ae23431ae438f166cca1fa9f3efa8dc954e999c9bc"
+          }
+        },
+        "4": {
+          "review": {
+            "filename": "original-native-p04-review.png",
+            "bytes": 584464,
+            "sha256": "5115389553fb7dd0b7d379208aa2d36251e61755c12ddb6af4665a06db383388"
+          },
+          "overlay": {
+            "filename": "original-native-p04-overlay.png",
+            "bytes": 203721,
+            "sha256": "8f379e253bb966fcf4f99e729ba575b941434baf2d6b8bca1eb1e0c36f155dbb"
+          }
+        }
+      }
+    },
+    "resaved": {
+      "measurement": {
+        "filename": "resaved-native.tsv",
+        "bytes": 262,
+        "sha256": "0a1a266ef1cea48b87ed8e3d18c49a25fc9f004ad68c54484be9b8f6f62f5650"
+      },
+      "scores": {
+        "1": "99.64",
+        "2": "99.99",
+        "3": "99.93",
+        "4": "97.80",
+        "5": "100.00",
+        "6": "99.28",
+        "7": "100.00",
+        "8": "100.00"
+      },
+      "representatives": {
+        "1": {
+          "review": {
+            "filename": "resaved-native-p01-review.png",
+            "bytes": 731565,
+            "sha256": "9b3aec7e01ddde219698deaf682acd8428196bb7d8dbccbc67aad7bdcc38dd9e"
+          },
+          "overlay": {
+            "filename": "resaved-native-p01-overlay.png",
+            "bytes": 249052,
+            "sha256": "6815f6e6e55e755d7f0718ae23431ae438f166cca1fa9f3efa8dc954e999c9bc"
+          }
+        },
+        "4": {
+          "review": {
+            "filename": "resaved-native-p04-review.png",
+            "bytes": 584464,
+            "sha256": "5115389553fb7dd0b7d379208aa2d36251e61755c12ddb6af4665a06db383388"
+          },
+          "overlay": {
+            "filename": "resaved-native-p04-overlay.png",
+            "bytes": 203721,
+            "sha256": "8f379e253bb966fcf4f99e729ba575b941434baf2d6b8bca1eb1e0c36f155dbb"
+          }
+        }
+      }
+    }
+  },
+  "pages": [
+    {
+      "page": 1,
+      "original_raw": 99.63974,
+      "saved_raw": 99.63974,
+      "same_hancom_pixels": true,
+      "same_rhwp_pixels": true
+    },
+    {
+      "page": 2,
+      "original_raw": 99.99202,
+      "saved_raw": 99.99202,
+      "same_hancom_pixels": true,
+      "same_rhwp_pixels": true
+    },
+    {
+      "page": 3,
+      "original_raw": 99.93218,
+      "saved_raw": 99.93218,
+      "same_hancom_pixels": true,
+      "same_rhwp_pixels": true
+    },
+    {
+      "page": 4,
+      "original_raw": 97.80136,
+      "saved_raw": 97.80136,
+      "same_hancom_pixels": true,
+      "same_rhwp_pixels": true
+    },
+    {
+      "page": 5,
+      "original_raw": 100.0,
+      "saved_raw": 100.0,
+      "same_hancom_pixels": true,
+      "same_rhwp_pixels": true
+    },
+    {
+      "page": 6,
+      "original_raw": 99.28104,
+      "saved_raw": 99.28104,
+      "same_hancom_pixels": true,
+      "same_rhwp_pixels": true
+    },
+    {
+      "page": 7,
+      "original_raw": 100.0,
+      "saved_raw": 100.0,
+      "same_hancom_pixels": true,
+      "same_rhwp_pixels": true
+    },
+    {
+      "page": 8,
+      "original_raw": 100.0,
+      "saved_raw": 100.0,
+      "same_hancom_pixels": true,
+      "same_rhwp_pixels": true
+    }
+  ],
+  "under_98_review": {
+    "4": {
+      "correspondence": "개인정보 수집·제공 동의서의 외곽선과 동의란 두 구획, 날짜 및 서명란, 항목의 소속이 대응합니다.",
+      "font_detail": "굵은 항목 제목과 본문 글자의 폭·획에 차이가 있습니다. 한컴 PDF는 KoPubDotum 세 굵기·Haansoft Batang·Wingdings를 포함하며 Native는 KoPubDotum을 공급하고 바탕 계열에 NotoSerifKRExtraLight 또는 HCRBatang을 선택합니다."
+    }
+  }
+}

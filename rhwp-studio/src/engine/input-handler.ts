@@ -7,7 +7,6 @@ import { showToast } from '@/ui/toast';
 import { t } from '@/i18n/index';
 import { WasmBridge } from '@/core/wasm-bridge';
 import { isCharFormatError, CharFormatRecoveryError } from '@/core/char-format-error';
-import type { DeferredFocusedPagePatch } from '@/core/wasm-bridge';
 import { EventBus } from '@/core/event-bus';
 import { CursorState } from './cursor';
 import { CaretRenderer } from './caret-renderer';
@@ -400,7 +399,7 @@ export class InputHandler {
   private deferredPaginationPending = false;
   private readonly deferredPaginationRunner: DeferredPaginationRunner;
   private rawTextMutationEffects = new TextMutationEffectAccumulator();
-  private pendingFocusedPagePatch: DeferredFocusedPagePatch | null = null;
+  private pendingTextEditDamage: TextMutationEffects | null = null;
   /** 쪽/단 나누기 뒤 CanvasView의 새 page offset이 준비되면 캐럿을 다시 드러낸다. */
   private readonly caretLayoutReveal = new CaretLayoutReveal();
 
@@ -2255,9 +2254,9 @@ export class InputHandler {
   }
 
   /** [#4162] Command 를 거치지 않는 삽입(IME 조합)에 예약 서식을 직접 적용한다. */
-  applyPendingCharShapeToRange(anchor: DocumentPosition, count: number): void {
+  applyPendingCharShapeToRange(anchor: DocumentPosition, count: number): boolean {
     const props = this.getPendingCharShape();
-    if (!props) return;
+    if (!props || count <= 0) return false;
     const textAnchor = this.compositionBodyLogical ? {
       ...anchor,
       charOffset: this.wasm.logicalToTextOffset(anchor.sectionIndex, anchor.paragraphIndex, anchor.charOffset),
@@ -2266,6 +2265,7 @@ export class InputHandler {
     const previous = this.compositionBodyLogical ? this.cursor.getPosition() : anchor;
     applyCharShapeModsToRange(this.wasm, textAnchor, textAnchor.charOffset, textAnchor.charOffset + count, props);
     this.advancePendingCharShapeAnchor(previous, { ...anchor, charOffset: anchor.charOffset + count });
+    return true;
   }
 
   /**
@@ -3330,7 +3330,7 @@ export class InputHandler {
         restoreEditing: () => {
           cursor.restore();
           Object.assign(this, structuredClone(editing));
-          this.pendingFocusedPagePatch = null;
+          this.pendingTextEditDamage = null;
           this.lastCellKey = null;
           this.protectedCellHitCache = null;
           this.clearTableResizeRuntimeCache();
@@ -3555,7 +3555,7 @@ export class InputHandler {
     }
     this.cursor.moveTo(newPos);
     this.cursor.resetPreferredX();
-    this.pendingFocusedPagePatch = null;
+    this.pendingTextEditDamage = null;
     this.lastCellKey = null;
     this.protectedCellHitCache = null;
     this.clearTableResizeRuntimeCache();
@@ -3648,7 +3648,7 @@ export class InputHandler {
 
   /** 편집 후 처리: 재렌더링 + 캐럿 갱신 */
   private afterEdit(flushDeferredPagination = true): void {
-    this.pendingFocusedPagePatch = null;
+    this.pendingTextEditDamage = null;
     if (flushDeferredPagination) {
       this.flushDeferredPaginationIfNeeded('before-full-edit', false);
     } else if (this.deferredPaginationPending) {
@@ -3669,20 +3669,21 @@ export class InputHandler {
     this.updateCaret();
   }
 
-  /** 셀 내부 단일 텍스트 편집 후 처리: 현재 페이지 canvas만 갱신한다. */
-  private afterPageLocalEdit(): void {
-    const focusedPagePatch = this.pendingFocusedPagePatch;
-    this.pendingFocusedPagePatch = null;
+  /** 국소 텍스트 편집으로 바뀐 페이지 canvas를 갱신한다. */
+  private afterPageLocalEdit(bodyParagraph?: Pick<DocumentPosition, 'sectionIndex' | 'paragraphIndex'>): void {
+    const { affectedPageIndex, focusedPagePatch } = this.pendingTextEditDamage ?? {};
+    this.pendingTextEditDamage = null;
     if (this.flushDeferredPaginationForCellOverflow()) return;
 
     // 텍스트 입력은 셀 폭을 바꾸지 않으므로 눈금자 셀 bbox 캐시를 무효화하지 않는다.
     this.protectedCellHitCache = null;
     this.eventBus.emit('document-mutated', 'input-handler-edit');
-    const pageIndex = this.cursor.getRect()?.pageIndex;
+    const pageIndex = affectedPageIndex ?? this.cursor.getRect()?.pageIndex;
     if (typeof pageIndex === 'number' && Number.isInteger(pageIndex) && pageIndex >= 0) {
       this.eventBus.emit('document-page-invalidated', {
         pageIndex,
         reason: 'text-edit',
+        ...(bodyParagraph ? { bodyParagraph } : {}),
         ...(focusedPagePatch?.pageIndex === pageIndex ? { focusedPagePatch } : {}),
       });
     } else {
@@ -3746,9 +3747,7 @@ export class InputHandler {
 
   /** deferred mutation을 cursor lookup 전에 등록하고 flow 경계에서는 resumable job을 시작한다. */
   private prepareTextMutationBeforeCursor(effects: TextMutationEffects): boolean {
-    this.pendingFocusedPagePatch = effects.focusedPagePatch
-      ? { ...effects.focusedPagePatch }
-      : null;
+    this.pendingTextEditDamage = effects;
     const hasTextMutation = effects.documentPaginationPending
       || effects.flowChanged
       || effects.paginationCompleted;
@@ -3802,8 +3801,11 @@ export class InputHandler {
     this.rawTextMutationEffects.clear();
   }
 
-  private consumeRawTextMutationBeforeCursor(): boolean {
-    return this.prepareTextMutationBeforeCursor(this.rawTextMutationEffects.consume());
+  private consumeRawTextMutationBeforeCursor(characterFormatApplied = false): boolean {
+    const effects = this.rawTextMutationEffects.consume();
+    return this.prepareTextMutationBeforeCursor(
+      characterFormatApplied && effects.affectedPageIndex !== undefined ? IMMEDIATE_TEXT_MUTATION_EFFECTS : effects,
+    );
   }
 
   hasDeferredPaginationPending(): boolean {
@@ -3853,15 +3855,7 @@ export class InputHandler {
     pageLocalOptions: PageLocalTextEditOptions = {},
     boundaryHandled = false,
   ): void {
-    if (boundaryHandled) {
-      this.afterEdit(false);
-      return;
-    }
-    if (this.shouldUsePageLocalRefresh('insertText', beforePos, afterPos, pageLocalOptions)) {
-      this.afterPageLocalEdit();
-    } else {
-      this.afterEdit();
-    }
+    this.refreshAfterOperation(undefined, 'auto', 'insertText', beforePos, afterPos, pageLocalOptions, boundaryHandled);
   }
 
   private refreshAfterOperation(
@@ -3893,10 +3887,34 @@ export class InputHandler {
       case 'auto':
       default:
         if (this.shouldUsePageLocalRefresh(commandType, beforePos, afterPos, pageLocalOptions)) {
-          this.afterPageLocalEdit();
+          const bodyParagraph = this.editedBodyParagraph(commandType, beforePos, afterPos, pageLocalOptions);
+          this.afterPageLocalEdit(bodyParagraph);
         } else {
           this.afterEdit();
         }
+    }
+  }
+
+  /** 짧은 본문 편집의 실제 문단을 글꼴 측정기에 전달한다. 쪽·필드·서식 경계는 전체 측정한다. */
+  private editedBodyParagraph(
+    commandType: string,
+    before: DocumentPosition,
+    after: DocumentPosition,
+    options: PageLocalTextEditOptions,
+  ): Pick<DocumentPosition, 'sectionIndex' | 'paragraphIndex'> | undefined {
+    const page = options.beforePageIndex;
+    const damage = this.pendingTextEditDamage;
+    if (!damage || damage.flowChanged || (!damage.documentPaginationPending && damage.affectedPageIndex === undefined)
+      || typeof page !== 'number' || page !== options.afterPageIndex
+      || (damage.affectedPageIndex !== undefined && damage.affectedPageIndex !== page)
+      || before.parentParaIndex !== undefined || before.isTextBox || after.isTextBox
+      || this.isFormMode() || this.f11Field || this.pendingCharShape
+      || !isPageLocalTextEditCommand(commandType, before, after, options)) return;
+    try {
+      if (this.wasm.getFieldInfoAt(before).inField || this.wasm.getFieldInfoAt(after).inField) return;
+      return { sectionIndex: before.sectionIndex, paragraphIndex: before.paragraphIndex };
+    } catch {
+      return undefined;
     }
   }
 
@@ -3907,8 +3925,8 @@ export class InputHandler {
     pageLocalOptions: PageLocalTextEditOptions = {},
   ): boolean {
     if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return false;
-    // page-local redraw는 pagination을 지연한 stable mutation에서만 안전하다.
-    // immediate pagination은 후속 페이지 cut을 바꿀 수 있으므로 full 표시 무효화로 보낸다.
+    // 완료된 편집은 엔진이 확정한 쪽을 캐럿 위치와 독립적으로 갱신한다.
+    if (this.pendingTextEditDamage?.affectedPageIndex !== undefined) return true;
     if (!this.deferredPaginationPending) return false;
     return isPageLocalTextEditCommand(commandType, beforePos, afterPos, pageLocalOptions);
   }

@@ -146,6 +146,9 @@ pub struct ResolvedCharStyle {
     pub kerning: bool,
     /// 음영 색 (형광펜, 0xFFFFFF = 없음)
     pub shade_color: ColorRef,
+    /// [#10093] 저장된 기준 크기가 스펙 범위(0~4096pt) 밖이다. 조판은 크기 0 으로 다루고,
+    /// 이 글자가 놓인 줄은 그리지 않는다([`crate::model::style::CharShape::layout_base_size`]).
+    pub size_out_of_range: bool,
 }
 
 impl Default for ResolvedCharStyle {
@@ -204,6 +207,7 @@ impl Default for ResolvedCharStyle {
             strike_shape: 0,
             kerning: false,
             shade_color: 0x00FFFFFF,
+            size_out_of_range: false,
         }
     }
 }
@@ -828,7 +832,7 @@ impl Drop for SectionTabScope {
     }
 }
 
-crate::storage::clone_fields!(ResolvedCharStyle, {text_paint, font_family, font_families, font_families_metric_trusted, font_families_glyph_fallback_advance_explicit, font_families_hft_hangul, font_families_source_hft, font_families_source_hft_substitute, font_families_source_ttf, font_families_primary_program, font_families_verified_hft_bold_tracking, font_families_hft_print_frame, font_families_print_text_device_frame, font_families_source_dc_frame, font_families_preserve_glyph_ink, font_families_natural_program_metrics, selected_natural_hangul_truetype, latin_decimal_halfwidth, font_families_hft_fullwidth_dot, ascii_punct_latin_slot, explicit_latin_slot, font_families_metric_face, font_families_original_glyph_metric_face, font_space_em, font_size, font_sizes, font_positions, bold, italic, text_color, underline, underline_color, strike_color, strikethrough, letter_spacing, letter_spacings, ratio, ratios, border_fill_id, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, kerning, shade_color});
+crate::storage::clone_fields!(ResolvedCharStyle, {text_paint, font_family, font_families, font_families_metric_trusted, font_families_glyph_fallback_advance_explicit, font_families_hft_hangul, font_families_source_hft, font_families_source_hft_substitute, font_families_source_ttf, font_families_primary_program, font_families_verified_hft_bold_tracking, font_families_hft_print_frame, font_families_print_text_device_frame, font_families_source_dc_frame, font_families_preserve_glyph_ink, font_families_natural_program_metrics, selected_natural_hangul_truetype, latin_decimal_halfwidth, font_families_hft_fullwidth_dot, ascii_punct_latin_slot, explicit_latin_slot, font_families_metric_face, font_families_original_glyph_metric_face, font_space_em, font_size, font_sizes, font_positions, bold, italic, text_color, underline, underline_color, strike_color, strikethrough, letter_spacing, letter_spacings, ratio, ratios, border_fill_id, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, kerning, shade_color, size_out_of_range});
 
 crate::storage::clone_fields!(ResolvedParaStyle, {alignment, vertical_alignment, line_spacing, line_spacing_type, margin_left, margin_right, indent, spacing_before, spacing_after, head_type, para_level, numbering_id, border_fill_id, border_spacing, border_connect, border_ignore_margin, default_tab_width, tab_stops, auto_tab_left, auto_tab_right, condense_min_space, english_break_unit, korean_break_unit, widow_orphan, keep_with_next, keep_lines, page_break_before, line_wrap_squeeze});
 

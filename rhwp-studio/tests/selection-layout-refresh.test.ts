@@ -69,6 +69,7 @@ test('실제 mutation refresh는 dispose 뒤 배치·선택 완료 이벤트를 
     const calls: string[] = [];
     const view = Object.assign(Object.create(CanvasView.prototype), {
       disposed: false,
+      pendingPageMutationRefreshes: [],
       selectMutationRevision: () => pending.promise,
       rendererSession: { isCurrent: () => true },
       refreshPages: () => calls.push('layout'),
@@ -82,6 +83,261 @@ test('실제 mutation refresh는 dispose 뒤 배치·선택 완료 이벤트를 
     view.disposed = false;
     await view.refreshPagesForMutation();
     assert.deepEqual(calls, ['layout', 'selection'], '완료 이벤트는 확정 배치 뒤에만 발행');
+  } finally {
+    await vite.close();
+  }
+});
+
+test('the latest renderer selection paints every page edited while preparation was pending', async () => {
+  const vite = await createServer({
+    root: fileURLToPath(new URL('..', import.meta.url)),
+    appType: 'custom', logLevel: 'silent', server: { middlewareMode: true },
+  });
+  const originalFrame = globalThis.requestAnimationFrame;
+  try {
+    const { CanvasView } = await vite.ssrLoadModule('/src/view/canvas-view.ts');
+    const preparations = [deferred<unknown>(), deferred<unknown>(), deferred<unknown>()];
+    const frames: FrameRequestCallback[] = [];
+    const paints: Array<[number, unknown]> = [];
+    globalThis.requestAnimationFrame = callback => frames.push(callback);
+    let selectionCount = 0;
+    const view = Object.assign(Object.create(CanvasView.prototype), {
+      disposed: false,
+      rendererSelectionPending: false,
+      pendingPageMutationRefreshes: [],
+      pendingTextEditRefreshes: new Map(),
+      textEditRefreshRafId: null,
+      selectMutationRevision: () => {
+        view.rendererSelectionPending = true;
+        return preparations[selectionCount++].promise;
+      },
+      rendererSession: { isCurrent: () => true },
+      viewportManager: { isZoomRasterPending: () => false },
+      pageSurfaceLru: { clear() {} },
+      pages: [{}, {}],
+      wasm: { pageCount: 2 },
+      cancelTextEditStaticLayerVerification() {},
+      refreshPages: () => assert.fail('only edited pages should repaint'),
+      refreshInvalidatedPageNow: (page: number, context: { focusedPagePatch?: unknown }) => {
+        paints.push([page, context.focusedPagePatch]);
+      },
+    });
+    const edit = (pageIndex: number, focusedPagePatch?: { pageIndex: number; x: number; y: number; width: number; height: number }) => (
+      view.refreshInvalidatedPageForMutation({ pageIndex, reason: 'text-edit', focusedPagePatch })
+    );
+    const first = edit(0, { pageIndex: 0, x: 5, y: 5, width: 5, height: 5 });
+    view.rendererSelectionPending = false;
+    preparations[0].resolve({ selection: {} });
+    await first;
+    const superseded = edit(1);
+    frames.shift()!(0); // The first edit's frame arrives during the next preparation.
+    const latest = edit(0, { pageIndex: 0, x: 15, y: 15, width: 5, height: 5 });
+    preparations[1].resolve(null);
+    await superseded;
+    assert.deepEqual(paints, []);
+    view.rendererSelectionPending = false;
+    preparations[2].resolve({ selection: {} });
+    await latest;
+    assert.equal(frames.length, 1);
+    frames.shift()!(0);
+    assert.deepEqual(paints, [
+      [0, { pageIndex: 0, x: 5, y: 5, width: 15, height: 15 }],
+      [1, undefined],
+    ]);
+  } finally {
+    if (originalFrame) globalThis.requestAnimationFrame = originalFrame;
+    else Reflect.deleteProperty(globalThis, 'requestAnimationFrame');
+    await vite.close();
+  }
+});
+
+test('a page edit superseding full mutation preparation still refreshes the document layout', async () => {
+  const vite = await createServer({
+    root: fileURLToPath(new URL('..', import.meta.url)),
+    appType: 'custom', logLevel: 'silent', server: { middlewareMode: true },
+  });
+  try {
+    const { CanvasView } = await vite.ssrLoadModule('/src/view/canvas-view.ts');
+    const first = deferred<unknown>();
+    const second = deferred<unknown>();
+    const calls: string[] = [];
+    const selections = [first, second];
+    const scopes: unknown[] = [];
+    const view = Object.assign(Object.create(CanvasView.prototype), {
+      pendingPageMutationRefreshes: [],
+      selectMutationRevision: (page: number | null, paragraph?: unknown) => {
+        scopes.push([page, paragraph]);
+        return selections.shift()!.promise;
+      },
+      rendererSession: { isCurrent: () => true },
+      refreshPages: () => calls.push('layout'),
+      refreshInvalidatedPage: () => assert.fail('full refresh covers the page edit'),
+      eventBus: { emit: (event: string) => calls.push(event) },
+    });
+    const full = view.refreshPagesForMutation();
+    const page = view.refreshInvalidatedPageForMutation({
+      pageIndex: 0, reason: 'text-edit', bodyParagraph: { sectionIndex: 0, paragraphIndex: 2 },
+    });
+    first.resolve(null);
+    second.resolve({ selection: {} });
+    await Promise.all([full, page]);
+    assert.deepEqual(scopes, [[null, undefined], [null, undefined]]);
+    assert.deepEqual(calls, ['layout', 'document-layout-refreshed']);
+  } finally {
+    await vite.close();
+  }
+});
+
+test('rapid page-only refreshes preserve their full-page and renderer fallbacks', async (t) => {
+  const vite = await createServer({
+    root: fileURLToPath(new URL('..', import.meta.url)),
+    appType: 'custom', logLevel: 'silent', server: { middlewareMode: true },
+  });
+  const originalFrame = globalThis.requestAnimationFrame;
+  try {
+    const { CanvasView } = await vite.ssrLoadModule('/src/view/canvas-view.ts');
+    function fixture() {
+      const paints: Array<[number, unknown]> = [];
+      const events: string[] = [];
+      const fontPages: Array<number | null> = [];
+      const paragraphs: unknown[] = [];
+      const frames: FrameRequestCallback[] = [];
+      const preparations: Array<ReturnType<typeof deferred<unknown>>> = [];
+      globalThis.requestAnimationFrame = callback => frames.push(callback);
+      const view = Object.assign(Object.create(CanvasView.prototype), {
+        disposed: false,
+        rendererSelectionPending: false,
+        pendingPageMutationRefreshes: [],
+        pendingTextEditRefreshes: new Map(),
+        textEditRefreshRafId: null,
+        selectMutationRevision: (fontPage: number | null, paragraph?: unknown) => {
+          fontPages.push(fontPage);
+          paragraphs.push(paragraph);
+          view.rendererSelectionPending = true;
+          const preparation = deferred<unknown>();
+          preparations.push(preparation);
+          return preparation.promise;
+        },
+        rendererSession: { isCurrent: () => true },
+        viewportManager: { isZoomRasterPending: () => false },
+        pageSurfaceLru: { clear() {} },
+        pages: [{}, {}],
+        wasm: { pageCount: 2 },
+        cancelTextEditStaticLayerVerification() {},
+        cancelPendingTextEditRefresh: () => { frames.length = 0; },
+        refreshPages: () => events.push('refresh-pages'),
+        eventBus: { emit: (event: string) => events.push(event) },
+        refreshInvalidatedPageNow: (page: number, context: { focusedPagePatch?: unknown }) => {
+          paints.push([page, context.focusedPagePatch]);
+        },
+      });
+      const patch = { pageIndex: 0, x: 5, y: 5, width: 5, height: 5 };
+      const paragraph = { sectionIndex: 0, paragraphIndex: 2 };
+      const update = (pageIndex: number, focusedPagePatch?: typeof patch) =>
+        view.refreshInvalidatedPageForMutation({ pageIndex, reason: 'text-edit', focusedPagePatch, bodyParagraph: paragraph });
+      const complete = (index: number, backendChanged = false) => {
+        view.rendererSelectionPending = false;
+        preparations[index].resolve({ selection: {}, backendChanged });
+      };
+      return { view, paints, events, fontPages, paragraphs, paragraph, frames, preparations, patch, update, complete };
+    }
+
+    for (const fullPageFirst of [true, false]) await t.test(
+      fullPageFirst ? 'a later narrow patch retains the earlier full page repaint' : 'a later full page repaint covers the earlier narrow patch',
+      async () => {
+        const f = fixture();
+        const first = f.update(0, fullPageFirst ? undefined : f.patch);
+        const second = f.update(0, fullPageFirst ? f.patch : undefined);
+        f.preparations[0].resolve(null);
+        f.complete(1);
+        await Promise.all([first, second]);
+        assert.deepEqual(f.fontPages, [0, null], 'preempted resource discovery may owe another page');
+        assert.deepEqual(f.paragraphs, [f.paragraph, undefined], 'a superseding edit cannot prove that only its paragraph changed');
+        assert.deepEqual(f.events, []);
+        assert.equal(f.frames.length, 1);
+        f.frames[0](0);
+        assert.deepEqual(f.paints, [[0, undefined]]);
+      },
+    );
+
+    await t.test('a changed renderer absorbs pending page refreshes into one layout refresh', async () => {
+      const f = fixture();
+      const first = f.update(0, f.patch);
+      const second = f.update(1);
+      f.complete(1, true);
+      await second;
+      f.preparations[0].resolve(null);
+      await first;
+      assert.deepEqual(f.events, ['refresh-pages', 'document-layout-refreshed']);
+      assert.deepEqual(f.paints, []);
+      assert.equal(f.frames.length, 0);
+      assert.deepEqual(f.view.pendingPageMutationRefreshes, []);
+    });
+
+    await t.test('a changed page count while preparing a local refresh rebuilds the layout', async () => {
+      const f = fixture();
+      const update = f.update(0, f.patch);
+      f.view.wasm.pageCount = 3;
+      f.complete(0);
+      await update;
+      assert.deepEqual(f.events, ['refresh-pages']);
+      assert.deepEqual(f.paints, []);
+      assert.equal(f.frames.length, 0);
+    });
+  } finally {
+    if (originalFrame) globalThis.requestAnimationFrame = originalFrame;
+    else Reflect.deleteProperty(globalThis, 'requestAnimationFrame');
+    await vite.close();
+  }
+});
+
+test('renderer preparation failure refreshes queued edits through the portable fallback', async (t) => {
+  const vite = await createServer({
+    root: fileURLToPath(new URL('..', import.meta.url)),
+    appType: 'custom', logLevel: 'silent', server: { middlewareMode: true },
+  });
+  try {
+    const { CanvasView } = await vite.ssrLoadModule('/src/view/canvas-view.ts');
+    const { RendererSession } = await vite.ssrLoadModule('/src/view/renderer-session.ts');
+    const rendererSession = new RendererSession(
+      { backend: 'auto', source: 'url' }, { mode: 'default', source: 'default' },
+      { preference: 'software', requested: 'software' }, 'screen',
+      async () => assert.fail('portable recovery uses an existing renderer surface'),
+    );
+    t.mock.method(console, 'warn', () => {});
+    const firstPreparation = deferred<boolean>();
+    const firstStarted = deferred<void>();
+    const calls: string[] = [];
+    const view = Object.assign(Object.create(CanvasView.prototype), {
+      disposed: false, rendererSelectionEpoch: 0, rendererSelectionPending: false,
+      rendererSession, autoRendererReselectionTimer: null, pendingPageMutationRefreshes: [],
+      wasm: {
+        prepareCanvasMetrics: (_backend: string, _isCurrent: () => boolean, editedPage: number | null) => {
+          if (editedPage !== 0) return Promise.reject(new Error('metrics preparation failed'));
+          firstStarted.resolve();
+          return firstPreparation.promise;
+        },
+        invalidateCanvasMetrics: () => calls.push('invalidate-metrics'),
+      },
+      applyRendererSelection: (selection: { backend: string; diagnostics: { fallbackReason: string } }) => {
+        assert.equal(selection.backend, 'canvas2d');
+        assert.equal(selection.diagnostics.fallbackReason, 'rendererPreparationFailed');
+        view.rendererSelectionPending = false;
+        calls.push('select-portable');
+        return false;
+      },
+      scheduleAutoRendererReselection() {},
+      refreshInvalidatedPage: () => assert.fail('portable renderer refresh already covers the page'),
+      refreshPages: () => calls.push('refresh-pages'),
+      eventBus: { emit: (event: string) => calls.push(event) },
+    });
+    const first = view.refreshInvalidatedPageForMutation({ pageIndex: 0, reason: 'text-edit' });
+    await firstStarted.promise;
+    await view.refreshInvalidatedPageForMutation({ pageIndex: 1, reason: 'text-edit' });
+    firstPreparation.resolve(false);
+    await first;
+    assert.deepEqual(calls, ['invalidate-metrics', 'select-portable', 'refresh-pages', 'document-layout-refreshed']);
+    assert.deepEqual(view.pendingPageMutationRefreshes, []);
   } finally {
     await vite.close();
   }
@@ -106,6 +362,7 @@ test('이전 quiet 타이머가 새 mutation의 metrics 대기를 무효화하�
     const calls: string[] = [];
     const view = Object.assign(Object.create(CanvasView.prototype), {
       disposed: false, rendererSelectionEpoch: 0, zoomRefreshRequired: false,
+      pendingPageMutationRefreshes: [],
       autoRendererReselectionTimer: null, rendererSession,
       wasm: { prepareCanvasMetrics: () => metrics.promise },
       applyRendererSelection: () => false,

@@ -1290,7 +1290,15 @@ pub(crate) fn line_segs_are_all_synthetic(line_segs: &[LineSeg]) -> bool {
 /// [#6869] HWPX 저장이 접는(내지 않는) 쪽 번호 위치 컨트롤의 인덱스 — 한 문단에서 첫 번째를
 /// 뺀 나머지다. 방출은 `SerializeContext::para_page_num_pos_emitted` 로 같은 규칙을 따르고,
 /// `export-hwpx --verify` 의 기대 IR 은 이 목록의 자리를 걷어낸다(#8306).
-pub(crate) fn hwpx_collapsed_page_number_pos_indices(para: &Paragraph) -> Vec<usize> {
+pub(crate) fn hwpx_collapsed_page_number_pos_indices(
+    para: &Paragraph,
+    native_hwpx_source: bool,
+) -> Vec<usize> {
+    if preserves_inert_page_number_slots(para, native_hwpx_source, &crate::storage::Unbounded)
+        .expect("unbounded control positions")
+    {
+        return Vec::new();
+    }
     para.controls
         .iter()
         .enumerate()
@@ -1298,6 +1306,34 @@ pub(crate) fn hwpx_collapsed_page_number_pos_indices(para: &Paragraph) -> Vec<us
         .map(|(index, _)| index)
         .skip(1)
         .collect()
+}
+
+/// `NONE` does not place a page number. Preserve authored HWPX slots between
+/// characters so the following formatting boundaries keep their source positions.
+/// Leading or trailing position declarations still follow the #6869 rule.
+fn preserves_inert_page_number_slots<S: crate::storage::Storage>(
+    para: &Paragraph,
+    native_hwpx_source: bool,
+    storage: &S,
+) -> Result<bool, S::Error> {
+    let mut positions = para.controls.iter().filter_map(|control| match control {
+        Control::PageNumberPos(position) => Some(position.position),
+        _ => None,
+    });
+    if !native_hwpx_source
+        || para.char_offsets.is_empty()
+        || positions.next() != Some(0)
+        || positions.next() != Some(0)
+        || positions.any(|position| position != 0)
+        || inferred_control_slot_count(para) != para.controls.len()
+    {
+        return Ok(false);
+    }
+    let slots = para.control_source_positions_with_storage(storage)?;
+    Ok(para.controls.iter().zip(slots).all(|(control, slot)| {
+        !matches!(control, Control::PageNumberPos(_))
+            || (!slot.owns_char && slot.char_index > 0 && slot.char_index < para.char_offsets.len())
+    }))
 }
 
 /// Existing #5140 composeText lookup. Paragraph text additionally requires the
@@ -2163,7 +2199,7 @@ where
                 && ctx.body_coldef_template_pending));
     // [#6871] 이 슬롯이 **우리가 접은 것**인지 미리 안다 — 두 번째 이후 쪽번호 위치.
     let collapses_here =
-        matches!(control, Control::PageNumberPos(_)) && ctx.para_page_num_pos_emitted;
+        matches!(control, Control::PageNumberPos(_)) && ctx.para_page_num_pos_emitted == Some(true);
     render_control_slot_with_storage(out, control, ctx, storage)?;
     if out.len() == before && !relocated_definition {
         if collapses_here {
@@ -2292,7 +2328,10 @@ fn render_runs_with_storage<S: crate::storage::Storage>(
 where
     S::Error: std::fmt::Display,
 {
-    let parent = std::mem::replace(&mut ctx.para_page_num_pos_emitted, false);
+    let preserve = preserves_inert_page_number_slots(para, ctx.native_hwpx_source, storage)
+        .map_err(xml_error)?;
+    let page_num_pos_emitted = (!preserve).then_some(false);
+    let parent = std::mem::replace(&mut ctx.para_page_num_pos_emitted, page_num_pos_emitted);
     let result = render_runs_in_paragraph_scope_with_storage(para, ctx, storage);
     ctx.para_page_num_pos_emitted = parent;
     result.map_err(|error| SerializeError::XmlError(format!("HWPX run: {error}")))
@@ -2637,7 +2676,7 @@ where
             .char_offsets
             .get(idx)
             .copied()
-            .unwrap_or(expected_utf16_pos);
+            .unwrap_or(splitter.ir_pos(expected_utf16_pos));
         // [#1407] 이 idx 위치에서 닫혀야 할(미방출) fieldEnd 가 있으면, 그 8유닛 갭은
         // 슬롯이 아니라 fieldEnd 소유다. 슬롯 방출을 양보해 텍스트-끝 슬롯(newNum 등)이
         // fieldEnd 자리를 가로채지 못하게 한다 (0-length 필드는 아래 pre-char 경로가 처리).
@@ -2652,8 +2691,13 @@ where
             .take_while(|m| m.char_idx == idx)
             .count() as u32
             * 8;
+        // char_pos 는 IR 축이고 expected_utf16_pos 는 되살린 안내문 잔재만큼 앞선 직렬화
+        // 축이다. 갭 비교는 직렬화 축에서 한다 — IR 축으로 비교하면 잔재가 한 갭(8)을
+        // 넘게 쌓인 뒤의 슬롯이 다음 글자 뒤로 밀려 fieldBegin/End 짝이 어긋난다
+        // (미기입 누름틀 여섯 개가 이어진 한컴 「주간 업무 보고」 서식: 다섯째부터 깨짐).
+        let serialized = |splitter: &RunSplitter| char_pos.saturating_add(splitter.residue_shift);
         while slot_idx < slots.len()
-            && char_pos
+            && serialized(&splitter)
                 >= expected_utf16_pos
                     .saturating_add(title_gap_units)
                     .saturating_add(8)
@@ -2784,7 +2828,8 @@ where
         // 끝으로 밀린다. 현재 위치가 슬롯의 시작이고 소비할 control이 있을 때만
         // 표시 문자를 그 control의 HWPX 표현으로 직접 바꾼다. 실제 리터럴 U+FFFC나
         // 위치가 불명확한 합성 IR은 기존 텍스트 경로를 유지한다.
-        if c == '\u{fffc}' && slot_idx < slots.len() && char_pos == expected_utf16_pos {
+        if c == '\u{fffc}' && slot_idx < slots.len() && serialized(&splitter) == expected_utf16_pos
+        {
             flush_text_fragment_with_storage(
                 &mut splitter.content,
                 &mut text_buf,
@@ -2853,7 +2898,7 @@ where
         // placeholder 판별: 일반 공백과 구분하기 위해 직후 offset 의 +8 jump 를 본다
         // (마지막 문자면 jump 가 char_offsets 에 없으므로 placeholder 로 간주).
         let is_autonum_placeholder = c == ' '
-            && char_pos == expected_utf16_pos
+            && serialized(&splitter) == expected_utf16_pos
             && para
                 .char_offsets
                 .get(idx + 1)
@@ -2918,8 +2963,8 @@ where
         )?;
         storage.push_char(&mut text_buf, c).map_err(xml_error)?;
         let width = char_utf16_width(c);
-        if char_pos >= expected_utf16_pos {
-            expected_utf16_pos = char_pos.saturating_add(width);
+        if serialized(&splitter) >= expected_utf16_pos {
+            expected_utf16_pos = serialized(&splitter).saturating_add(width);
         } else {
             expected_utf16_pos = expected_utf16_pos.saturating_add(width);
         }
@@ -3593,8 +3638,10 @@ where
             // [#6869] 같은 문단의 두 번째 이후 쪽번호 위치 컨트롤은 내지 않는다.
             // XML 을 한 글자도 내지 않으므로 `render_control_slot_tracked` 가 이 슬롯을
             // "HWP5 축에만 있는 슬롯" 으로 세고, `#5943` 의 `textpos` 보정이 그대로 걸린다.
-            if !ctx.para_page_num_pos_emitted {
-                ctx.para_page_num_pos_emitted = true;
+            if ctx.para_page_num_pos_emitted != Some(true) {
+                if let Some(emitted) = &mut ctx.para_page_num_pos_emitted {
+                    *emitted = true;
+                }
                 storage
                     .push_str(out, &render_page_num_with_storage(pn, storage)?)
                     .map_err(xml_error)?;

@@ -8,7 +8,7 @@ mod metafile_resources;
 use super::super::helpers::color_ref_to_css;
 use crate::document_core::{
     header_footer_apply_from_u8, DeferredPaginationJobState, DeferredPaginationStepResult,
-    DeferredPaginationTargetStatus, DocumentCore, PendingPaginationJob,
+    DeferredPaginationTargetStatus, DocumentCore, PendingPaginationJob, PrintSolidFillPrefix,
 };
 use crate::error::HwpError;
 use crate::model::control::Control;
@@ -633,6 +633,50 @@ fn collect_exact_font_slots_from_shape_selected(
 }
 
 // ── [#2004] 부동 전면 이미지 스택 → 인라인 재분류 (render-전용, 원본 무손상) ──
+
+/// Compose a projected paragraph using the same rule for eager and viewport layout.
+fn compose_normalized_line<S: crate::storage::Storage>(
+    paragraph: &Paragraph,
+    source: Option<&ComposedParagraph>,
+    kind: crate::document_core::NormalizedComposition,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    storage: &S,
+) -> Result<ComposedParagraph, S::Error> {
+    use crate::document_core::NormalizedComposition;
+    if matches!(kind, NormalizedComposition::Source) {
+        if let Some(source) = source {
+            return crate::storage::try_clone(source, storage);
+        }
+    }
+    let mut composed = crate::renderer::composer::compose_paragraph_in_context_with_storage(
+        paragraph, styles, storage,
+    )?;
+    let pictures = composed.tac_controls.len();
+    // [#2004] HWP5 may store a single line for several stacked pictures.
+    if matches!(kind, NormalizedComposition::FloatingStack)
+        && pictures >= 2
+        && composed.lines.len() != pictures
+        && !composed.lines.is_empty()
+    {
+        let template = &composed.lines[0];
+        let mut lines = storage.vec(pictures)?;
+        for (_, _, control) in &composed.tac_controls {
+            let height = paragraph
+                .controls
+                .get(*control)
+                .and_then(floating_stack_picture_common)
+                .map_or(template.line_height, |common| common.height as i32);
+            let mut line = crate::storage::try_clone(template, storage)?;
+            line.runs.clear();
+            line.char_start = 0;
+            line.line_height = height;
+            line.has_line_break = false;
+            storage.push(&mut lines, line)?;
+        }
+        composed.lines = lines;
+    }
+    Ok(composed)
+}
 
 /// 부동(tac=false) 그림/그림-도형의 공통 속성(읽기).
 fn floating_stack_picture_common(ctrl: &Control) -> Option<&crate::model::shape::CommonObjAttr> {
@@ -1282,6 +1326,12 @@ impl DocumentCore {
         &mut self,
         storage: &S,
     ) -> Result<(), S::Error> {
+        if self.viewport_layout.is_some() {
+            self.composed.clear();
+            self.composed
+                .resize_with(self.document.sections.len(), Vec::new);
+            return Ok(());
+        }
         let mut sections = storage.vec(self.document.sections.len())?;
         for section in &self.document.sections {
             sections.push(
@@ -1504,7 +1554,7 @@ impl DocumentCore {
         self.with_page_tree_cached(page_num, read)
     }
 
-    fn build_canvas_page_layer_tree_shared_with_profile(
+    pub(crate) fn build_canvas_page_layer_tree_shared_with_profile(
         &self,
         page_num: u32,
         profile: RenderProfile,
@@ -1532,6 +1582,39 @@ impl DocumentCore {
                 .borrow_mut()
                 .push(order.wrapping_add(count));
         }
+    }
+
+    fn print_solid_fill_before(&self, page: u32) -> Result<bool, HwpError> {
+        let next = match self.print_solid_fill_prefix.get() {
+            PrintSolidFillPrefix::FirstFillOn(first) => return Ok(first < page),
+            PrintSolidFillPrefix::NoFillBefore(next) => next,
+        };
+        for previous in next..page {
+            let filled = self.with_profile_page_tree(previous, RenderProfile::Print, |tree| {
+                Ok(LayerBuilder::node_has_print_solid_fill(
+                    &tree.root,
+                    self.hangul2024_compat,
+                ))
+            })?;
+            if filled {
+                self.print_solid_fill_prefix
+                    .set(PrintSolidFillPrefix::FirstFillOn(previous));
+                return Ok(true);
+            }
+            self.print_solid_fill_prefix
+                .set(PrintSolidFillPrefix::NoFillBefore(previous + 1));
+        }
+        Ok(false)
+    }
+
+    fn invalidate_print_solid_fill_from(&self, page: u32) {
+        let next = match self.print_solid_fill_prefix.get() {
+            PrintSolidFillPrefix::NoFillBefore(next) => next.min(page),
+            PrintSolidFillPrefix::FirstFillOn(first) if first >= page => page,
+            PrintSolidFillPrefix::FirstFillOn(_) => return,
+        };
+        self.print_solid_fill_prefix
+            .set(PrintSolidFillPrefix::NoFillBefore(next));
     }
 
     pub(super) fn build_page_layer_tree_with_paint_fonts(
@@ -1570,23 +1653,10 @@ impl DocumentCore {
         let _overflows = self.layout_engine.take_overflows();
         let idx = page_num as usize;
         // Print의 fill 이후 device CTM 정밀도는 문서 paint 순서의 상태다.
-        // 임의 쪽부터 요청해도 같은 결과를 내도록 이미 존재하는 semantic page
-        // cache에서 앞쪽 source fill을 읽는다. 별도 상태 cache를 추측하지 않는다.
+        // 임의 쪽부터 요청해도 앞쪽 source fill의 유무가 같아야 한다.
         let hangul2024_print = self.hangul2024_compat;
-        let mut prior_print_solid_fill = false;
-        if profile == RenderProfile::Print {
-            for previous in 0..page_num {
-                if self.with_profile_page_tree(previous, profile, |tree| {
-                    Ok(LayerBuilder::page_has_print_solid_fill(
-                        tree,
-                        hangul2024_print,
-                    ))
-                })? {
-                    prior_print_solid_fill = true;
-                    break;
-                }
-            }
-        }
+        let prior_print_solid_fill =
+            profile == RenderProfile::Print && self.print_solid_fill_before(page_num)?;
         let fingerprint = self
             .layer_output_options_fingerprint(profile, crate::paint::LayerJsonOptions::default());
         // Native가 빌린 쪽별 공급은 문서에 등록한 글꼴 세대와 다르다.
@@ -2339,6 +2409,16 @@ impl DocumentCore {
         let mut renderer = CanvasRenderer::new();
         renderer.render_tree(&tree);
         Ok(renderer.command_count() as u32)
+    }
+
+    pub fn get_viewport_page_font_families_native(
+        &self,
+        page_num: u32,
+    ) -> Result<String, HwpError> {
+        let tree =
+            self.build_canvas_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
+        let fonts = crate::renderer::canvaskit_policy::collect_page_font_families(&tree);
+        serde_json::to_string(&fonts).map_err(|error| HwpError::RenderError(error.to_string()))
     }
 
     pub fn get_canvaskit_replay_plan_native(
@@ -3421,9 +3501,38 @@ impl DocumentCore {
 
     /// 페이지 정보 (네이티브 에러 타입)
     pub fn get_page_info_native(&self, page_num: u32) -> Result<String, HwpError> {
+        let (page, _, _) = self.find_page(page_num)?;
+        let mut json = String::new();
+        self.write_page_info_json(page_num as usize, page, &mut json);
+        Ok(json)
+    }
+
+    /// 모든 쪽을 구역 순서대로 방문한다. 매 쪽의 구역을 다시 탐색하지 않는다.
+    pub fn get_all_page_info_native(&self) -> String {
+        let mut json = String::from("[");
+        for (index, page) in self
+            .pagination
+            .iter()
+            .flat_map(|section| &section.pages)
+            .enumerate()
+        {
+            if index > 0 {
+                json.push(',');
+            }
+            self.write_page_info_json(index, page, &mut json);
+        }
+        json.push(']');
+        json
+    }
+
+    fn write_page_info_json(
+        &self,
+        physical_index: usize,
+        page_content: &PageContent,
+        json: &mut String,
+    ) {
         use crate::renderer::hwpunit_to_px;
         use crate::renderer::layout::page_border_rect;
-        let (page_content, _, _) = self.find_page(page_num)?;
         // 표시 크기도 실제 Print paint와 같은 종이 producer를 소비한다.
         // 별도 레이어 트리·그림·글꼴을 만들지 않고 원본 편집 정보는 유지한다.
         let (print_width, print_height) = crate::paint::paper_viewport::PagePaintContext::new(
@@ -3478,7 +3587,8 @@ impl DocumentCore {
             .map(|ca| format!("{{\"x\":{:.1},\"width\":{:.1}}}", ca.x, ca.width))
             .collect::<Vec<_>>()
             .join(",");
-        Ok(format!(
+        write!(
+            json,
             "{{\"pageIndex\":{},\"pageNumber\":{},\"width\":{:.1},\"height\":{:.1},\"sectionIndex\":{},\
             \"printSize\":{{\"width\":{print_width},\"height\":{print_height}}},\
             \"marginLeft\":{:.1},\"marginRight\":{:.1},\"marginTop\":{:.1},\"marginBottom\":{:.1},\
@@ -3489,7 +3599,7 @@ impl DocumentCore {
             \"bindingMirrored\":{},\
             \"pageBorderLeft\":{:.1},\"pageBorderRight\":{:.1},\"pageBorderTop\":{:.1},\"pageBorderBottom\":{:.1},\
             \"columns\":[{}]}}",
-            page_content.page_index,
+            physical_index,
             // 문서가 매기는 쪽번호 — `쪽 > 새 번호로 시작`(NewNumber)을 반영한 값이다.
             // 물리 순번(pageIndex + 1)과 다를 수 있고, 상태 표시줄·인쇄물이 보여야 할 숫자는 이쪽이다.
             page_content.page_number,
@@ -3519,7 +3629,8 @@ impl DocumentCore {
             page_border_top,
             page_border_bottom,
             cols_json,
-        ))
+        )
+        .expect("writing page info to a String");
     }
 
     /// 구역 정의(SectionDef)를 JSON으로 반환 (네이티브 에러 타입)
@@ -4889,10 +5000,14 @@ impl DocumentCore {
     /// 구역을 재조판하고 dirty로 표시한다.
     pub(crate) fn recompose_section(&mut self, section_idx: usize) {
         self.invalidate_page_tree_cache();
-        self.composed[section_idx] = compose_section_with_horizontal_shaping(
-            &self.document.sections[section_idx],
-            &self.styles,
-        );
+        if self.viewport_layout.is_some() {
+            self.composed[section_idx].clear();
+        } else {
+            self.composed[section_idx] = compose_section_with_horizontal_shaping(
+                &self.document.sections[section_idx],
+                &self.styles,
+            );
+        }
         self.mark_section_dirty(section_idx);
         // 전체 문단 dirty (모두 재측정 필요)
         if section_idx < self.dirty_paragraphs.len() {
@@ -4953,6 +5068,28 @@ impl DocumentCore {
     /// 단일 문단만 재조판한다.
     pub(crate) fn recompose_paragraph(&mut self, section_idx: usize, para_idx: usize) {
         self.invalidate_page_tree_cache();
+        self.compose_edited_paragraph(section_idx, para_idx);
+        self.mark_section_dirty(section_idx);
+        self.mark_paragraph_dirty(section_idx, para_idx);
+    }
+
+    pub(crate) fn recompose_body_paragraph_on_page(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        page: u32,
+    ) {
+        self.compose_edited_paragraph(section_idx, para_idx);
+        self.refresh_render_normalized_body_paragraph_after_edit(section_idx, para_idx);
+        self.mark_paragraph_dirty(section_idx, para_idx);
+        self.invalidate_page_tree_cache_page(page);
+    }
+
+    fn compose_edited_paragraph(&mut self, section_idx: usize, para_idx: usize) {
+        if self.viewport_layout.is_some() && para_idx >= self.composed[section_idx].len() {
+            // The edited source will be composed when this paragraph is reached.
+            return;
+        }
         let _tabs = self.styles.section_tab_scope(
             self.document.sections[section_idx]
                 .section_def
@@ -4962,13 +5099,15 @@ impl DocumentCore {
         let para = &self.document.sections[section_idx].paragraphs[para_idx];
         self.composed[section_idx][para_idx] =
             compose_paragraph_with_horizontal_shaping(para, &self.styles);
-        self.mark_section_dirty(section_idx);
-        self.mark_paragraph_dirty(section_idx, para_idx);
     }
 
     /// composed 벡터에 새 문단 항목을 삽입한다 (문단 분할/붙여넣기 후).
     pub(crate) fn insert_composed_paragraph(&mut self, section_idx: usize, para_idx: usize) {
         self.invalidate_page_tree_cache();
+        if self.viewport_layout.is_some() && para_idx > self.composed[section_idx].len() {
+            self.mark_section_dirty(section_idx);
+            return;
+        }
         let _tabs = self.styles.section_tab_scope(
             self.document.sections[section_idx]
                 .section_def
@@ -5619,6 +5758,21 @@ impl DocumentCore {
     /// 측정 통일(B). `paginate_pass` 의 `force_break_before` 훅과 `LayoutOverflow` 의
     /// section_index/is_first_in_column 계측은 측정 통일 작업의 진단·후속용으로 유지한다.
     pub(crate) fn paginate(&mut self) {
+        if let Some(viewport) = &self.viewport_layout {
+            let demand = viewport.demand;
+            self.invalidate_viewport_after_edit();
+            // Existing edit commands can query their caret immediately after this call.
+            // Rebuild only enough of the dirty flow to make that viewport available.
+            while self
+                .viewport_layout
+                .as_ref()
+                .is_some_and(|layout| !layout.complete)
+                && self.viewport_progress().ready_pages <= demand as usize
+            {
+                self.advance_viewport_layout(demand, 4);
+            }
+            return;
+        }
         match self.paginate_with_storage(&crate::storage::Unbounded) {
             Ok(v) => v,
             Err(never) => match never {},
@@ -5658,15 +5812,40 @@ impl DocumentCore {
         force_breaks: &[std::collections::HashSet<usize>],
         storage: &S,
     ) -> Result<(), S::Error> {
+        self.paginate_viewport_pass_with_storage(force_breaks, None, storage)
+    }
+
+    pub(crate) fn settle_viewport_fields(
+        &mut self,
+        force_breaks: &[std::collections::HashSet<usize>],
+    ) {
+        self.body_page_field_error = None;
+        self.settle_body_page_fields(force_breaks);
+    }
+
+    pub(crate) fn paginate_viewport_pass_with_storage<S: crate::storage::Storage>(
+        &mut self,
+        force_breaks: &[std::collections::HashSet<usize>],
+        mut viewport: Option<(
+            &mut crate::document_core::ViewportLayout,
+            std::num::NonZeroUsize,
+        )>,
+        storage: &S,
+    ) -> Result<(), S::Error> {
         // [#4968 R4C-3] 이번 pass의 모든 fresh-layout 경로가 동일한 exact-source
         // generation을 읽는다. 등록 source가 없으면 None으로 K0 fast path를 고정한다.
         self.ensure_exact_font_measurement_contexts();
         // [#7436] 편집으로 문단이 늘거나 줄면 뒤 번호가 바뀐다. 측정·배치 전에 문서 순서로
         // 번호 문자열을 다시 정해 두 경로가 같은 값을 쓰게 한다.
-        crate::renderer::layout::assign_numbering_markers(
-            &mut self.document.sections,
-            &self.styles,
-        );
+        if viewport.as_ref().is_none_or(|(state, _)| !state.started) {
+            crate::renderer::layout::assign_numbering_markers(
+                &mut self.document.sections,
+                &self.styles,
+            );
+        }
+        if let Some((state, _)) = viewport.as_mut() {
+            state.started = true;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         let issue2424_profile_enabled =
             std::env::var("RHWP_2424_PROFILE").is_ok_and(|value| !value.is_empty() && value != "0");
@@ -5685,7 +5864,9 @@ impl DocumentCore {
             .filter(|dirty| *dirty)
             .count();
         let issue2424_invalidate_started = issue2424_profile_enabled.then(std::time::Instant::now);
-        self.invalidate_page_tree_cache();
+        if viewport.is_none() {
+            self.invalidate_page_tree_cache();
+        }
         let issue2424_invalidate_elapsed = issue2424_invalidate_started
             .map(|started| started.elapsed())
             .unwrap_or_default();
@@ -5693,7 +5874,31 @@ impl DocumentCore {
         let tac_host_rows = self.tac_host_row_candidates();
         // [#2308] #2004 revision cache와 #2195 sparse overlay를 source IR에서 갱신한다.
         let issue2424_normalize_started = issue2424_profile_enabled.then(std::time::Instant::now);
-        self.compute_render_normalized_with_storage(storage)?;
+        if let Some((state, _)) = viewport
+            .as_ref()
+            .filter(|(state, _)| state.active.is_some())
+        {
+            if let Some(section) = self.render_normalization.sections[state.section].as_mut() {
+                let projected = Arc::make_mut(&mut section.composed);
+                let base = &self.composed[state.section];
+                for (index, source) in base.iter().enumerate().skip(projected.len()) {
+                    let kind = section.viewport_composition[index];
+                    let next = compose_normalized_line(
+                        &section.paragraphs[index],
+                        Some(source),
+                        kind,
+                        &self.styles,
+                        storage,
+                    )?;
+                    storage.push(projected, next)?;
+                }
+            }
+        } else {
+            self.compute_render_normalized_range_with_storage(
+                viewport.as_ref().map(|(state, _)| state.section),
+                storage,
+            )?;
+        }
         let issue2424_normalize_elapsed = issue2424_normalize_started
             .map(|started| started.elapsed())
             .unwrap_or_default();
@@ -5838,6 +6043,12 @@ impl DocumentCore {
         let mut issue2424_typeset_elapsed = std::time::Duration::ZERO;
         let mut issue2424_postprocess_elapsed = std::time::Duration::ZERO;
         for (idx, section) in self.document.sections.iter().enumerate() {
+            if viewport
+                .as_ref()
+                .is_some_and(|(state, _)| idx > state.section)
+            {
+                break;
+            }
             let _tabs = self
                 .styles
                 .section_tab_scope(section.section_def.default_tab_spacing, self.dpi);
@@ -5897,7 +6108,47 @@ impl DocumentCore {
             measurer.set_section_column_spacing_hu(i32::from(section.section_def.column_spacing));
             // 증분 측정: 이전 측정 데이터가 있으면 문단/표 수준 선택적 캐싱
             let issue2424_measure_started = issue2424_profile_enabled.then(std::time::Instant::now);
-            let measured = if !self.measured_sections[idx].fallback_paragraphs.is_empty() {
+            let measured = if viewport.is_some() {
+                let columns = Self::find_initial_column_def(para_src);
+                let frame =
+                    crate::renderer::page_layout::PageLayoutInfo::from_page_def_with_storage(
+                        &section.section_def.page_def,
+                        &columns,
+                        self.dpi,
+                        storage,
+                    )?;
+                let width = frame
+                    .column_areas
+                    .first()
+                    .map_or(frame.body_area.width, |column| column.width);
+                let mut measured = std::mem::replace(
+                    &mut self.measured_sections[idx],
+                    MeasuredSection {
+                        fallback_paragraphs: Vec::new(),
+                        tables: Vec::new(),
+                    },
+                );
+                if norm.is_some()
+                    && viewport
+                        .as_ref()
+                        .is_some_and(|(state, _)| state.pending_restart.is_some())
+                {
+                    // A newly needed source projection changes the authority for
+                    // earlier measurements as well as for the pagination cursor.
+                    measured.fallback_paragraphs.clear();
+                    measured.tables.clear();
+                }
+                measurer.extend_section_measurements_with_storage(
+                    para_src,
+                    composed,
+                    &self.styles,
+                    Some(width),
+                    composed.len(),
+                    &mut measured,
+                    storage,
+                )?;
+                measured
+            } else if !self.measured_sections[idx].fallback_paragraphs.is_empty() {
                 let dirty_paras = self
                     .dirty_paragraphs
                     .get(idx)
@@ -5958,7 +6209,8 @@ impl DocumentCore {
             let use_paginator = std::env::var("RHWP_USE_PAGINATOR")
                 .map(|v| v == "1")
                 .unwrap_or(false);
-            let mut result = if use_paginator {
+            let mut section_done = true;
+            let mut result = if use_paginator && viewport.is_none() {
                 let profile = self.document.layout_profile();
                 paginator.paginate_with_measured_profile_with_storage(
                     para_src,
@@ -6042,29 +6294,101 @@ impl DocumentCore {
                 } else {
                     EndnoteDeferral::None
                 };
-                let typesetter = TypesetEngine::new_with_render_normalization(
-                    self.dpi,
-                    std::sync::Arc::clone(&self.render_normalization.overlay),
-                )
-                .with_section_column_spacing_hu(i32::from(section.section_def.column_spacing));
-                typesetter.typeset_section_with_variant_with_storage(
-                    para_src,
+                let make_engine = || {
+                    TypesetEngine::new_with_render_normalization(
+                        self.dpi,
+                        std::sync::Arc::clone(&self.render_normalization.overlay),
+                    )
+                    .with_section_column_spacing_hu(i32::from(section.section_def.column_spacing))
+                };
+                let input = crate::renderer::typeset::SectionLayoutInput {
+                    paragraphs: para_src,
                     composed,
-                    &self.styles,
-                    &section.section_def.page_def,
-                    &column_def,
-                    idx,
-                    &measured.tables,
-                    section.section_def.hide_empty_line,
+                    styles: &self.styles,
+                    page_def: &section.section_def.page_def,
+                    column_def: &column_def,
+                    section_index: idx,
+                    measured_tables: &measured.tables,
+                    hide_empty_line: section.section_def.hide_empty_line,
                     profile,
-                    hwp3_origin_flow_spacing_before,
+                    skip_spacing_before_prededuct: hwp3_origin_flow_spacing_before,
                     hwp3_origin_page_tolerance,
-                    Some(&section.section_def.footnote_shape),
-                    Some(&section.section_def.endnote_shape),
-                    force_breaks.get(idx).unwrap_or(&empty_breaks),
-                    endnote_deferral,
-                    storage,
-                )?
+                    footnote_shape: Some(&section.section_def.footnote_shape),
+                    endnote_shape: Some(&section.section_def.endnote_shape),
+                    force_break_before: force_breaks.get(idx).unwrap_or(&empty_breaks),
+                };
+                if let Some((state, budget)) = viewport.as_mut() {
+                    let previous_closed = state
+                        .active
+                        .as_ref()
+                        .map(|(_, cursor)| cursor.closed_page_count());
+                    let (engine, mut cursor) = match state.active.take() {
+                        Some(active) => active,
+                        None => {
+                            let engine = make_engine();
+                            let cursor = engine.begin_section_layout(&input, storage)?;
+                            let cursor = if let Some(point) = state.pending_restart.take() {
+                                let history = &mut state.checkpoints[idx];
+                                let restored = norm
+                                    .is_none()
+                                    .then(|| point.restore(&engine, &cursor, &history.raw_prefix))
+                                    .flatten();
+                                if let Some(resumed) = restored {
+                                    state.resumed_at = point.next_paragraph();
+                                    history.points.push(point);
+                                    resumed
+                                } else {
+                                    *history = Default::default();
+                                    cursor
+                                }
+                            } else {
+                                cursor
+                            };
+                            (engine, cursor)
+                        }
+                    };
+                    let previous_pages = self.pagination[..idx]
+                        .iter()
+                        .map(|part| part.pages.len())
+                        .sum::<usize>();
+                    section_done = engine.advance_section_layout_until(
+                        &mut cursor,
+                        &input,
+                        *budget,
+                        state.requested_page_count.saturating_sub(previous_pages),
+                        storage,
+                    )?;
+                    if !section_done
+                        && previous_closed == Some(cursor.closed_page_count())
+                        && tac_host_rows.is_empty()
+                    {
+                        // Nothing published changed. Keep the live continuation and
+                        // the new measurements without rebuilding earlier page trees.
+                        state.active = Some((engine, cursor));
+                        self.measured_sections[idx] = measured;
+                        return Ok(());
+                    }
+                    if section_done {
+                        engine.finish_section_layout(cursor, &input, endnote_deferral, storage)?
+                    } else {
+                        if norm.is_none() {
+                            let history = &mut state.checkpoints[idx];
+                            if let Some(point) = cursor.checkpoint(&engine, &mut history.raw_prefix)
+                            {
+                                history.points.push(point);
+                            }
+                        }
+                        let pages = cursor.preview(&input, storage)?;
+                        state.active = Some((engine, cursor));
+                        pages
+                    }
+                } else {
+                    make_engine().run_layout_input_with_storage(
+                        &input,
+                        endnote_deferral,
+                        storage,
+                    )?
+                }
             };
             if let Some(started) = issue2424_typeset_started {
                 issue2424_typeset_elapsed += started.elapsed();
@@ -6415,8 +6739,11 @@ impl DocumentCore {
                     first_page.active_footer = None;
                 }
             }
+            if viewport.is_some() {
+                self.invalidate_page_tree_cache();
+            }
             self.pagination[idx] = result;
-            self.dirty_sections[idx] = false;
+            self.dirty_sections[idx] = !section_done;
             // 문단 dirty 비트맵 초기화 (모든 문단 clean)
             let para_count = section.paragraphs.len();
             self.dirty_paragraphs[idx] = Some(storage.filled(para_count, false)?);
@@ -6444,6 +6771,12 @@ impl DocumentCore {
                     }
                 }
                 self.para_column_map[idx] = col_map;
+            }
+            if let Some((state, _)) = viewport.as_mut() {
+                if section_done {
+                    state.section += 1;
+                }
+                break;
             }
             if let Some(started) = issue2424_postprocess_started {
                 issue2424_postprocess_elapsed += started.elapsed();
@@ -6499,7 +6832,21 @@ impl DocumentCore {
         // 편집으로 높이가 바뀐 글자처럼 취급 표의 저장 줄을 맞췄으면 그 줄로 다시 나눈다.
         // 다시 나눌 때는 측정 높이가 그대로라 한 번만 반복한다.
         if self.sync_tac_host_rows(&tac_host_rows) {
-            return self.paginate_pass_with_storage(force_breaks, storage);
+            if let Some((state, _)) = viewport.as_mut() {
+                let first = tac_host_rows.iter().map(|c| c.0).min().unwrap_or(0);
+                state.section = state.section.min(first);
+                state.active = None;
+                state.pending_restart = None;
+                state.checkpoints.truncate(state.section);
+                state.started = false;
+                for result in self.pagination.iter_mut().skip(state.section) {
+                    result.pages.clear();
+                }
+                self.dirty_sections[state.section..].fill(true);
+                self.measured_sections.truncate(state.section);
+            } else {
+                return self.paginate_pass_with_storage(force_breaks, storage);
+            }
         }
         Ok(())
     }
@@ -6563,6 +6910,14 @@ impl DocumentCore {
         &mut self,
         storage: &S,
     ) -> Result<(), S::Error> {
+        self.compute_render_normalized_range_with_storage(None, storage)
+    }
+
+    fn compute_render_normalized_range_with_storage<S: crate::storage::Storage>(
+        &mut self,
+        active: Option<usize>,
+        storage: &S,
+    ) -> Result<(), S::Error> {
         let sec_count = self.document.sections.len();
         let profile = self.effective_layout_profile();
         let normalize_widthless_rows =
@@ -6579,11 +6934,15 @@ impl DocumentCore {
         previous.resize_with(sec_count, || None);
         let mut out = storage.vec(sec_count)?;
         for idx in 0..sec_count {
+            if active.is_some_and(|section| section != idx) {
+                storage.push(&mut out, previous[idx].take())?;
+                continue;
+            }
             let source_revision = self.render_normalization.section_revisions[idx];
-            if previous[idx]
-                .as_ref()
-                .is_some_and(|section| section.source_revision == source_revision)
-            {
+            if previous[idx].as_ref().is_some_and(|section| {
+                section.source_revision == source_revision
+                    && (active.is_none() || section.composed.len() == self.composed[idx].len())
+            }) {
                 storage.push(&mut out, previous[idx].take())?;
                 continue;
             }
@@ -6926,63 +7285,40 @@ impl DocumentCore {
             for &i in &matches {
                 reclassify_floating_pictures_inline(&mut np[i]);
             }
-            let base = self.composed.get(idx);
-            let nc: Vec<ComposedParagraph> = storage
-                .try_collect(np.iter().enumerate().map(|(i, p)| {
-                if matches.binary_search(&i).is_ok()
-                    || widthless.binary_search(&i).is_ok()
+            use crate::document_core::NormalizedComposition;
+            let kind = |i| {
+                if matches.binary_search(&i).is_ok() {
+                    NormalizedComposition::FloatingStack
+                } else if widthless.binary_search(&i).is_ok()
                     || frame_changes.binary_search(&i).is_ok()
                     || text_metric_changes.binary_search(&i).is_ok()
                     || grid_rows.binary_search(&i).is_ok()
                     || paragraph_geometry_changed
                 {
-                    let mut c =
-                        crate::renderer::composer::compose_paragraph_in_context_with_storage(
-                            p,
-                            &self.styles,
-                            storage,
-                        )?;
-                    // [#2004] composer 가 line_seg 부족(HWP5 빈-문단)으로 1줄로 붕괴하면
-                    // 그림 수만큼 줄을 합성(모두 char_start 동일)해 Stage2 stacked 게이트
-                    // (comp.lines.len()==tac_controls) 가 발동하게 한다.
-                    let npics = c.tac_controls.len();
-                    if matches.binary_search(&i).is_ok()
-                        && npics >= 2
-                        && c.lines.len() != npics
-                        && !c.lines.is_empty()
-                    {
-                        let template = crate::storage::try_clone(&c.lines[0], storage)?;
-                        let mut lines = storage.vec(npics)?;
-                        for k in 0..npics {
-                            let lh_hu = p
-                                .controls
-                                .get(c.tac_controls[k].2)
-                                .and_then(|ctrl| {
-                                    floating_stack_picture_common(ctrl).map(|cm| cm.height as i32)
-                                })
-                                .unwrap_or(template.line_height);
-                            let mut l = crate::storage::try_clone(&template, storage)?;
-                            l.runs = Vec::new();
-                            l.char_start = 0;
-                            l.line_height = lh_hu;
-                            l.has_line_break = false;
-                            storage.push(&mut lines, l)?;
-                        }
-                        c.lines = lines;
-                    }
-                    Ok(c)
+                    NormalizedComposition::Recompose
                 } else {
-                    match base.and_then(|c| c.get(i)) {
-                        Some(composed) => crate::storage::try_clone(composed, storage),
-                        None => {
-                            crate::renderer::composer::compose_paragraph_in_context_with_storage(
-                                p,
-                                &self.styles,
-                                storage,
-                            )
-                        }
-                    }
+                    NormalizedComposition::Source
                 }
+            };
+            let viewport_composition = if active.is_some() {
+                storage.collect((0..np.len()).map(kind))?
+            } else {
+                Vec::new()
+            };
+            let base = self.composed.get(idx);
+            let count = if active.is_some() {
+                self.composed[idx].len()
+            } else {
+                np.len()
+            };
+            let nc = storage.try_collect(np.iter().take(count).enumerate().map(|(i, p)| {
+                compose_normalized_line(
+                    p,
+                    base.and_then(|c| c.get(i)),
+                    kind(i),
+                    &self.styles,
+                    storage,
+                )
             }))?;
             storage.bytes(
                 std::mem::size_of::<Vec<Paragraph>>()
@@ -6994,6 +7330,7 @@ impl DocumentCore {
                     source_revision,
                     paragraphs: std::sync::Arc::new(np),
                     composed: std::sync::Arc::new(nc),
+                    viewport_composition,
                 }),
             )?;
         }
@@ -7081,8 +7418,8 @@ impl DocumentCore {
         let profile = self.effective_layout_profile();
         let source_composed = if profile.hwpx_stored_layout()
             && !profile.legacy_hwp3_stored_geometry()
-            && section_has_unplaced_stored_rows(&self.document.sections[section_idx].paragraphs)
             && has_widthless_stored_rows(&source_para)
+            && section_has_unplaced_stored_rows(&self.document.sections[section_idx].paragraphs)
         {
             discard_widthless_rows_for_render(&mut source_para);
             crate::renderer::composer::compose_paragraph_in_context(&source_para, &self.styles)
@@ -8230,6 +8567,7 @@ impl DocumentCore {
         self.print_alpha_prefix
             .borrow_mut()
             .truncate(from.saturating_add(1));
+        self.invalidate_print_solid_fill_from(from_page);
         for i in from..cache.len() {
             cache[i] = None;
         }
@@ -8237,14 +8575,7 @@ impl DocumentCore {
         // 무효화의 원인이 HF 자체가 아니더라도 body/쪽번호/페이지 기하가 바뀔 수 있어
         // 단일 entry를 보수적으로 비운다 (#6452).
         self.header_footer_preview_tree_cache.borrow_mut().take();
-        let mut json_cache = self.layer_tree_json_cache.borrow_mut();
-        for i in from..json_cache.len() {
-            json_cache[i].clear();
-        }
-        let mut layer_cache = self.page_layer_tree_cache.borrow_mut();
-        for i in from..layer_cache.len() {
-            layer_cache[i].clear();
-        }
+        self.invalidate_layer_trees_from(from);
     }
 
     /// 한 페이지의 렌더 트리와 그 파생 표현을 함께 무효화한다.
@@ -8253,6 +8584,7 @@ impl DocumentCore {
         self.print_alpha_prefix
             .borrow_mut()
             .truncate(idx.saturating_add(1));
+        self.invalidate_print_solid_fill_from(page_num);
         if let Some(slot) = self.page_tree_cache.borrow_mut().get_mut(idx) {
             *slot = None;
         }
@@ -8260,10 +8592,24 @@ impl DocumentCore {
         self.header_footer_preview_tree_cache.borrow_mut().take();
         // 한 쪽의 source fill 변경은 뒤쪽 Print 좌표에도 영향을 줄 수 있다.
         // semantic layout은 해당 쪽만 비우고 파생 output cache는 뒤쪽도 비운다.
-        for variants in self.layer_tree_json_cache.borrow_mut().iter_mut().skip(idx) {
+        self.invalidate_layer_trees_from(idx);
+    }
+
+    fn invalidate_layer_trees_from(&self, page: usize) {
+        for variants in self
+            .layer_tree_json_cache
+            .borrow_mut()
+            .iter_mut()
+            .skip(page)
+        {
             variants.clear();
         }
-        for variants in self.page_layer_tree_cache.borrow_mut().iter_mut().skip(idx) {
+        for variants in self
+            .page_layer_tree_cache
+            .borrow_mut()
+            .iter_mut()
+            .skip(page)
+        {
             variants.clear();
         }
     }
@@ -8493,7 +8839,7 @@ impl DocumentCore {
             return None;
         }
 
-        {
+        let print_fill_changed = {
             let mut cache = self.page_tree_cache.borrow_mut();
             let tree = cache.get_mut(template.page_index)?.as_mut()?;
             let mut replacement_nodes = Vec::with_capacity(prepared.len());
@@ -8509,22 +8855,30 @@ impl DocumentCore {
             if !matches!(line_node.node_type, RenderNodeType::TextLine(_)) {
                 return None;
             }
+            let had_fill =
+                LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat);
             line_node.children = replacement_nodes;
-        }
+            had_fill != LayerBuilder::node_has_print_solid_fill(line_node, self.hangul2024_compat)
+        };
 
-        if let Some(variants) = self
-            .layer_tree_json_cache
-            .borrow_mut()
-            .get_mut(template.page_index)
-        {
-            variants.clear();
-        }
-        if let Some(variants) = self
-            .page_layer_tree_cache
-            .borrow_mut()
-            .get_mut(template.page_index)
-        {
-            variants.clear();
+        if print_fill_changed {
+            self.invalidate_print_solid_fill_from(template.page_index as u32);
+            self.invalidate_layer_trees_from(template.page_index);
+        } else {
+            if let Some(variants) = self
+                .layer_tree_json_cache
+                .borrow_mut()
+                .get_mut(template.page_index)
+            {
+                variants.clear();
+            }
+            if let Some(variants) = self
+                .page_layer_tree_cache
+                .borrow_mut()
+                .get_mut(template.page_index)
+            {
+                variants.clear();
+            }
         }
         self.header_footer_preview_tree_cache.borrow_mut().take();
         Some(FocusedPageTreePatch {
@@ -8542,6 +8896,8 @@ impl DocumentCore {
     pub(crate) fn invalidate_page_tree_cache(&self) {
         self.page_tree_cache.borrow_mut().clear();
         self.print_alpha_prefix.borrow_mut().clear();
+        self.print_solid_fill_prefix
+            .set(PrintSolidFillPrefix::NoFillBefore(0));
         self.header_footer_preview_tree_cache.borrow_mut().take();
         self.layer_tree_json_cache.borrow_mut().clear();
         self.page_layer_tree_cache.borrow_mut().clear();
@@ -8902,8 +9258,8 @@ impl DocumentCore {
             .set_hidden_header_footer(&self.hidden_header_footer);
 
         // 총 쪽수·파일 이름을 레이아웃 엔진에 전달 (머리말/꼬리말 필드 치환용)
-        let total_pages: u32 = self.pagination.iter().map(|p| p.pages.len() as u32).sum();
-        self.layout_engine.set_total_pages(total_pages);
+        self.layout_engine
+            .set_known_total_pages(self.final_page_count_for_fields());
         self.layout_engine.set_file_name(&self.file_name);
 
         // [Task #2102] 쪽 배경 이미지 채우기는 구역 첫 쪽에만 적용한다.
@@ -10393,6 +10749,66 @@ mod tests {
         assert!(core.show_control_codes);
         assert!(core.show_transparent_borders);
         assert!(core.debug_overlay);
+
+        print_solid_fill_prefix_is_reused_and_invalidated_after_edits();
+    }
+
+    fn print_solid_fill_prefix_is_reused_and_invalidated_after_edits() {
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        for paragraph in 0..3 {
+            core.insert_page_break_native(0, paragraph, 0).unwrap();
+        }
+        for paragraph in 0..4 {
+            core.insert_text_native(0, paragraph, 0, "X").unwrap();
+        }
+        assert_eq!(core.page_count(), 4);
+
+        assert!(!core.print_solid_fill_before(3).unwrap());
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::NoFillBefore(3)
+        );
+        assert!(!core.print_solid_fill_before(1).unwrap());
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::NoFillBefore(3)
+        );
+
+        let shaded = r##"{"shadeColor":"#ffff00"}"##;
+        let plain = r##"{"shadeColor":"#ffffff"}"##;
+        core.apply_char_format_native(0, 2, 0, 1, shaded).unwrap();
+        assert!(core.print_solid_fill_before(3).unwrap());
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::FirstFillOn(2)
+        );
+        assert!(!core.print_solid_fill_before(2).unwrap());
+
+        // Invalidating only a later page keeps the known first fill.
+        core.invalidate_page_tree_cache_page(3);
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::FirstFillOn(2)
+        );
+        core.apply_char_format_native(0, 0, 0, 1, shaded).unwrap();
+        assert!(core.print_solid_fill_before(1).unwrap());
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::FirstFillOn(0)
+        );
+
+        core.apply_char_format_native(0, 0, 0, 1, plain).unwrap();
+        assert!(!core.print_solid_fill_before(2).unwrap());
+        assert!(core.print_solid_fill_before(3).unwrap());
+        core.apply_char_format_native(0, 2, 0, 1, plain).unwrap();
+        assert!(!core.print_solid_fill_before(3).unwrap());
+
+        core.invalidate_page_tree_cache();
+        assert_eq!(
+            core.print_solid_fill_prefix.get(),
+            PrintSolidFillPrefix::NoFillBefore(0)
+        );
     }
 
     #[test]

@@ -5,13 +5,14 @@ import { RecoveryCipher } from '../recovery/recovery-crypto';
 import init, { HwpDocument, version } from '@wasm/rhwp.js';
 import { CanvasMetricSession, withPortableMetrics } from './canvas-metric-session';
 import { HostCanvasFontSession, scopedHostCanvasFont, withHostCanvasFonts } from './host-canvas-fonts';
+import { EQUATION_SOURCE_FAMILIES, EquationSourceFontSession, type EquationSourceFontDocument } from './equation-source-font-session';
 import { ordinaryTextFontFaceData, type OrdinaryTextFontSource } from './ordinary-text-font';
 import { NativePuaFontSession, type NativePuaFontDocument } from './native-pua-font-session';
 import { CanvasFontResolutionScope } from './canvas-font-resolution-scope';
 import { MetafileFontSession, type MetafileFontDocument } from './metafile-font-session';
 import { releaseHostLayoutPrograms, hostFontLayoutEnabled, hasHostFontProvider, prepareHostFontCatalog, getHostFontState, getLocalFontState, localFontFaceKey, resolveRendererLocalFontCandidates, type LocalFontRecord } from './local-fonts';
 import { collectHostFontRequests } from './host-font-requests';
-import type { CanvasMetricDocument } from './canvas-metric-session';
+import type { BodyParagraphAddress, CanvasMetricDocument } from './canvas-metric-session';
 import { requireCharShapeRunsDocument, parseCharShapeRuns, validateCharShapeRuns } from './char-shape-runs';
 import type { CharShapeRun } from './types';
 import type { HyperlinkTarget, HyperlinkContext } from './hyperlink';
@@ -279,8 +280,10 @@ export class WasmBridge {
   private canvasMetrics = new CanvasMetricSession();
   private readonly hostCanvasFonts = new HostCanvasFontSession(inspectFontSymbols);
   private readonly nativePuaFonts = new NativePuaFontSession();
+  private readonly equationSourceFonts = new EquationSourceFontSession();
   private readonly metafileFonts = new MetafileFontSession();
   private canvasFontGeneration = 0;
+  private preparedWebCanvasFonts?: { document: number; fonts: number; host: number };
   private pageHostFontRequests?: {
     document: number;
     provider: number;
@@ -309,6 +312,7 @@ export class WasmBridge {
 
   /** Discard suspect measurements without manufacturing an external font change. */
   invalidateCanvasMetrics(): void {
+    this.preparedWebCanvasFonts = undefined;
     this.pageHostFontRequests = undefined;
     this.canvasMetrics.invalidate();
     this.canvasMetricDocument()?.selectCanvasMetrics(false);
@@ -316,11 +320,26 @@ export class WasmBridge {
 
   async prepareCanvasMetrics(
     backend: string, isCurrent: () => boolean = () => true, editedPage: number | null = null,
+    bodyParagraph?: BodyParagraphAddress,
   ): Promise<boolean> {
     if (editedPage === null || backend !== 'canvas2d') this.pageHostFontRequests = undefined;
     const doc = this.doc;
     const documentGeneration = this._documentGeneration;
     const current = () => this.doc === doc && this._documentGeneration === documentGeneration && isCurrent();
+    const fonts = this.canvasFontGeneration;
+    const webFontHost = backend === 'canvas2d' && !hasHostFontProvider() ? getHostFontState().generation : null;
+    const prepared = this.preparedWebCanvasFonts;
+    const metricDoc = this.canvasMetricDocument();
+    if (bodyParagraph && editedPage !== null && webFontHost !== null
+      && prepared?.document === documentGeneration && prepared.fonts === fonts && prepared.host === webFontHost
+      && document.fonts.status === 'loaded' && current()
+      && metricDoc?.canvasMetricsCoverBodyParagraph?.(documentGeneration, fonts,
+        bodyParagraph.sectionIndex, bodyParagraph.paragraphIndex)) {
+      // The edit only changed text in a paragraph whose font needs are already supplied.
+      return false;
+    }
+    // A superseding local edit cannot reuse a partially prepared font environment.
+    this.preparedWebCanvasFonts = undefined;
     if (this.hasHostFontLayoutEnvironment && backend !== 'canvas2d') {
       await this.prepareDeclaredFontEnvironment(backend);
       if (!current()) return false;
@@ -329,6 +348,8 @@ export class WasmBridge {
     if (!await this.metafileFonts.prepare(doc as unknown as MetafileFontDocument | null,
       metafileFontGeneration, () => current() && this.canvasFontGeneration === metafileFontGeneration)) return false;
     if (backend === 'canvas2d' && hasHostFontProvider()) {
+      // 호스트 공급자는 아래 페이지별 요청으로 수식 원 face를 등록한다.
+      this.equationSourceFonts.clear(doc as unknown as EquationSourceFontDocument | null);
       const generation = getHostFontState().generation;
       await prepareHostFontCatalog();
       const catalog = getHostFontState();
@@ -345,6 +366,13 @@ export class WasmBridge {
       this.hostCanvasFonts.reset();
       this.nativePuaFonts.clear(doc as unknown as NativePuaFontDocument | null);
       if (backend === 'canvas2d') {
+        // 승인된 로컬 글꼴의 수식 원 face는 첫 paint 전에 등록한다. 등록이 없으면 엔진은 그 face의
+        // 글리프를 공개 수식 글꼴로 대체한다.
+        await this.equationSourceFonts.prepare(doc as unknown as EquationSourceFontDocument | null,
+          EQUATION_SOURCE_FAMILIES,
+          `${this._documentGeneration}:${this.canvasFontGeneration}:${getLocalFontState().detectedAt ?? ''}`,
+          current);
+        if (!current()) return false;
         const otfDoc = doc as unknown as NativePuaFontDocument | null;
         otfDoc?.prepareNativeOtfFonts?.(raw => {
           const request = JSON.parse(raw) as {family: string; source_ttf?: boolean};
@@ -352,7 +380,6 @@ export class WasmBridge {
         });
       }
     }
-    const metricDoc = this.canvasMetricDocument();
     if (!metricDoc || !current()) return false;
     const changed = await this.canvasMetrics.prepare(metricDoc,
       { document: this._documentGeneration, fonts: this.canvasFontGeneration }, backend,
@@ -361,6 +388,10 @@ export class WasmBridge {
         return context ? this.hostCanvasFonts.measurementContext(context) : null;
       });
     if (changed) this.pageHostFontRequests = undefined;
+    if (webFontHost !== null && webFontHost === getHostFontState().generation && current()
+      && fonts === this.canvasFontGeneration && this.canvasMetrics.prepared) {
+      this.preparedWebCanvasFonts = { document: documentGeneration, fonts, host: webFontHost };
+    }
     return changed;
   }
 
@@ -1040,6 +1071,13 @@ export class WasmBridge {
   getPageInfo(pageNum: number): PageInfo {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.getPageInfo(pageNum));
+  }
+
+  getAllPageInfo(): PageInfo[] {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    const doc = this.doc as typeof this.doc & { getAllPageInfo?(): string };
+    if (doc.getAllPageInfo) return JSON.parse(doc.getAllPageInfo());
+    return Array.from({ length: this.pageCount }, (_, i) => this.getPageInfo(i));
   }
 
   refreshLayout(): void {
@@ -2664,6 +2702,23 @@ export class WasmBridge {
   mergeTableWithNext(sec: number, parentPara: number, controlIdx: number): { ok: boolean; rowCount: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.mergeTableWithNext(sec, parentPara, controlIdx));
+  }
+
+  /** 경로가 가리키는 표를 지정 행에서 나눈다 (`splitTable`의 경로판). 두 표는 같은 칸에 남는다. */
+  splitTableByPath(
+    sec: number,
+    parentPara: number,
+    cellPath: CellPathLike,
+    atRow: number,
+  ): { ok: boolean; frontRows: number; backCellParaIdx: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.splitTableByPath(sec, parentPara, JSON.stringify(cellPath), atRow));
+  }
+
+  /** 경로가 가리키는 표에 같은 칸의 다음 표를 이어 붙인다 (`mergeTableWithNext`의 경로판). */
+  mergeTableWithNextByPath(sec: number, parentPara: number, cellPath: CellPathLike): { ok: boolean; rowCount: number } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.mergeTableWithNextByPath(sec, parentPara, JSON.stringify(cellPath)));
   }
 
   insertTableRow(sec: number, parentPara: number, controlIdx: number, rowIdx: number, below: boolean): { ok: boolean; rowCount: number; colCount: number } {

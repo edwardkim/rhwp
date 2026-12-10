@@ -2547,4 +2547,37 @@ fn recalculating_vpos_keeps_the_room_of_a_paragraph_without_stored_lines() {
     recalculate_section_vpos(&mut paragraphs, 0, None, Some(1600), &styles, 96.0, false);
     assert_eq!(paragraphs[2].line_segs[0].vertical_pos, 5200);
     assert_eq!(paragraphs[3].line_segs[0].vertical_pos, 6800);
+
+    let mut edited = lined(0);
+    edited.line_segs.push(line(1600));
+    let paragraphs = vec![
+        edited,
+        lined(1600),
+        lined(0), // Stored reset on the next page.
+        Paragraph::default(),
+        lined(3600),
+        lined(8000),
+        lined(9600),
+    ];
+    let positions = |paragraphs: &[Paragraph]| {
+        paragraphs
+            .iter()
+            .filter_map(|paragraph| paragraph.line_segs.first().map(|line| line.vertical_pos))
+            .collect::<Vec<_>>()
+    };
+    let mut single_edit = paragraphs.clone();
+    recalculate_section_vpos(&mut single_edit, 0, None, Some(1600), &styles, 96.0, false);
+    assert_eq!(positions(&single_edit), [0, 3200, 0, 3600, 8000, 9600]);
+
+    let mut range_edit = paragraphs;
+    recalculate_section_vpos(
+        &mut range_edit,
+        0,
+        Some(5..6),
+        Some(1600),
+        &styles,
+        96.0,
+        false,
+    );
+    assert_eq!(positions(&range_edit), [0, 3200, 0, 3600, 5200, 6800]);
 }

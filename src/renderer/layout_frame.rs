@@ -30,6 +30,13 @@ const MINIMUM_USABLE_INTERVAL_HWP: i32 = 1_440;
 ///
 pub(crate) const COLUMN_WIDTH_QUANTUM_HWP: i32 = 4;
 
+/// The inline extent the column solver hands the paragraph builder: the column
+/// width truncated to [`COLUMN_WIDTH_QUANTUM_HWP`]. Paragraph boxes and lanes
+/// derived from object geometry share this one extent.
+pub(crate) fn solver_column_width_hwp(column_width_hwp: i32) -> i32 {
+    snap_base_right(column_width_hwp, COLUMN_WIDTH_QUANTUM_HWP)
+}
+
 /// Snap a base edge down to `pitch`.
 ///
 /// `pitch <= 0` is the identity, which is what §2.5's gated arm produces.
@@ -122,10 +129,8 @@ impl ParagraphBox {
         // in the column solver, distinct from the paragraph's optional character
         // grid. Snapping the post-margin edges would incorrectly turn
         // 850..37418 into 852..37416 (#1440).
-        let column_width_hwp = snap_base_right(
-            crate::renderer::px_to_hwpunit(column_width_px, dpi),
-            COLUMN_WIDTH_QUANTUM_HWP,
-        );
+        let column_width_hwp =
+            solver_column_width_hwp(crate::renderer::px_to_hwpunit(column_width_px, dpi));
         let margin_left_hwp = crate::renderer::px_to_hwpunit(margin_left_px, dpi);
         let margin_right_hwp = crate::renderer::px_to_hwpunit(margin_right_px, dpi);
         Self::column(margin_left_hwp..column_width_hwp.saturating_sub(margin_right_hwp))

@@ -61,6 +61,7 @@ const {
   deleteTextWithMutationEffects,
   insertTextWithMutationEffects,
   replaceBodyTextWithMutationEffects,
+  replaceTextWithMutationEffects,
   canUseDeferredCellTextReplace,
   replaceCellTextWithMutationEffects,
 } = require(path.join(runtimeRoot, 'rhwp-studio', 'src', 'engine', 'command.js'));
@@ -614,6 +615,66 @@ test('본문 flow boundary local result는 pagination 완료 effect로 전달된
       paginationCompleted: true,
     },
   );
+});
+
+test('settled body edits preserve a page hint only when all batched edits agree on the page', () => {
+  const wasm = new FakeWasm();
+  const position = { sectionIndex: 0, paragraphIndex: 2, charOffset: 3 };
+  wasm.queueBodyResult({
+    ok: true,
+    charOffset: 4,
+    documentPaginationPending: false,
+    flowChanged: false,
+    affectedPageIndex: 0,
+  });
+  const effects = replaceBodyTextWithMutationEffects(wasm, position, 0, '가');
+  assert.deepEqual(effects, {
+    documentPaginationPending: false,
+    flowChanged: false,
+    paginationCompleted: true,
+    affectedPageIndex: 0,
+  });
+
+  const accumulator = new TextMutationEffectAccumulator();
+  accumulator.add(effects);
+  accumulator.add(effects);
+  assert.equal(accumulator.consume().affectedPageIndex, 0);
+  for (const other of [{ ...effects, affectedPageIndex: 1 }, IMMEDIATE_TEXT_MUTATION_EFFECTS]) {
+    accumulator.add(effects);
+    accumulator.add(other);
+    assert.equal(accumulator.consume().affectedPageIndex, undefined);
+  }
+});
+
+test('an empty body replacement calls no WASM edit and cannot erase an earlier page hint', () => {
+  const wasm = new FakeWasm();
+  const position = { sectionIndex: 0, paragraphIndex: 2, charOffset: 3 };
+  const noop = replaceTextWithMutationEffects(wasm, position, 0, '');
+  assert.deepEqual(noop, NO_TEXT_MUTATION_EFFECTS);
+  assert.deepEqual(wasm.calls, []);
+
+  const edit = { ...IMMEDIATE_TEXT_MUTATION_EFFECTS, affectedPageIndex: 0 };
+  const accumulator = new TextMutationEffectAccumulator();
+  accumulator.add(noop);
+  accumulator.add(edit);
+  accumulator.add(noop);
+  assert.deepEqual(accumulator.consume(), edit);
+  assert.deepEqual(accumulator.consume(), NO_TEXT_MUTATION_EFFECTS);
+});
+
+test('character formatting performed after a certified insertion invalidates the page-only hint', () => {
+  const wasm = new FakeWasm();
+  const calls: unknown[][] = [];
+  Object.assign(wasm, { applyCharFormat: (...args: unknown[]) => calls.push(args) });
+  const position = { sectionIndex: 0, paragraphIndex: 2, charOffset: 3 };
+  wasm.queueBodyResult({
+    ok: true, charOffset: 4, documentPaginationPending: false,
+    flowChanged: false, affectedPageIndex: 0,
+  });
+  const command = new InsertTextCommand(position, '가', undefined, { fontSize: 20 });
+  assert.deepEqual(command.execute(wasm), { ...position, charOffset: 4 });
+  assert.deepEqual(calls, [[0, 2, 3, 4, '{"fontSize":20}']]);
+  assert.deepEqual(command.consumeTextMutationEffects(), IMMEDIATE_TEXT_MUTATION_EFFECTS);
 });
 
 test('본문 command undo는 local pending을 만들지 않고 기존 immediate API를 사용한다', () => {

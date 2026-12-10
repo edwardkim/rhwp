@@ -15,6 +15,7 @@
  *   `SaveAs` 는 다운로드다. Node 에서 돌릴 때는 호스트가 넣어 준 `onSave` 싱크를 쓴다.
  */
 
+import { fieldListForCursor } from './cursor-map.mjs';
 import { lunarToSolar, solarToLunar } from './lunar.mjs';
 
 /** 필드 목록 구분자 — 규격 §8.3.9. 마지막 필드에는 붙지 않는다. */
@@ -3653,7 +3654,7 @@ export class HwpCtrl {
    */
   #fields() {
     try {
-      const parsed = parseJson(this.#doc.getFieldList(), []);
+      const parsed = parseJson(fieldListForCursor(this.#doc), []);
       const list = Array.isArray(parsed) ? parsed : (parsed.fields ?? []);
       return ocxFieldOrder(list);
     } catch {

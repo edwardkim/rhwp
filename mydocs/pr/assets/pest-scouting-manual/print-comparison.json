@@ -1,0 +1,142 @@
+{
+  "case": "rda-pest-scouting-manual-2025",
+  "source": "011124f897b6c149b11dcb61989f0062abc8f344",
+  "input_sha256": "6285223704c8b49e2ea60aea16c63bc3522d4bfe8109ee63f03584a6298e8674",
+  "reference_sha256": "3b8dcdd021905a473231399befa1ecee872bde530c6b5ffd451e7157905795ef",
+  "before_source": "9b7f5f74015f1fbf2e0b17caeda7aa5747f7eeb4",
+  "measurements": {
+    "native-before": {
+      "tsv_sha256": "d0848b7865a2564a4291708577cc75c7f2fee01e19b7b6d9f8fe571011f18a0c",
+      "pages": 38,
+      "minimum": 33.81,
+      "under98": [
+        1,
+        3,
+        7,
+        10,
+        19,
+        23
+      ],
+      "under90": [
+        3
+      ],
+      "binary_sha256": "5e83715518ad90203d9bb902d429f38287118f4b49450d1a254cadcecb9d12f2"
+    },
+    "native-after": {
+      "tsv_sha256": "24e53a4808045dfce9467eaeea9b6a2aade4e72649935fc29d0618566b8587cb",
+      "pages": 38,
+      "minimum": 93.27,
+      "under98": [
+        1,
+        10,
+        23
+      ],
+      "under90": [],
+      "binary_sha256": "be2248057b93d1ea9be1e0233461e0b5823f9c46058e765ba0d828f256ebe28a",
+      "regressions_gt_2pp": []
+    },
+    "wasm-before": {
+      "tsv_sha256": "b8df4c701c5b0f519bd7684ad3ff9b62d58aaf7add71b3fe837b774c0751eb67",
+      "pages": 38,
+      "minimum": 34.43,
+      "under98": [
+        1,
+        3,
+        7,
+        10,
+        19,
+        23
+      ],
+      "under90": [
+        3,
+        23
+      ],
+      "binary_sha256": "5e83715518ad90203d9bb902d429f38287118f4b49450d1a254cadcecb9d12f2",
+      "wasm_sha256": {
+        "rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "rhwp_bg.wasm": "19be654e11f23b0233f4a75e418362113c2502423d5e0bf4caee2de0a751b154"
+      }
+    },
+    "wasm-after": {
+      "tsv_sha256": "cffc3f12927276202c4fdf32bc205c9dc2753502c9737484aebd245d00d8a0db",
+      "pages": 38,
+      "minimum": 89.92,
+      "under98": [
+        1,
+        10,
+        23
+      ],
+      "under90": [
+        23
+      ],
+      "binary_sha256": "be2248057b93d1ea9be1e0233461e0b5823f9c46058e765ba0d828f256ebe28a",
+      "wasm_sha256": {
+        "rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "rhwp_bg.wasm": "8cd2954df27ed0fa7e4e68c7b30f84fdc5868459dd6eb631855601af50536493"
+      },
+      "regressions_gt_2pp": []
+    }
+  },
+  "representative_geometry": {
+    "native-before": {
+      "table": {
+        "x": 114.8,
+        "y": 203.7,
+        "w": 484.8,
+        "h": 323.3
+      },
+      "nested_runs": 49,
+      "outer": {
+        "x": 75.6,
+        "y": 161.1,
+        "w": 638.7,
+        "h": 865.8
+      }
+    },
+    "native-after": {
+      "table": {
+        "x": 114.8,
+        "y": 207.7,
+        "w": 484.8,
+        "h": 323.3
+      },
+      "nested_runs": 49,
+      "outer": {
+        "x": 75.6,
+        "y": 161.1,
+        "w": 638.7,
+        "h": 865.8
+      }
+    },
+    "wasm-before": {
+      "table": {
+        "x": 114.8,
+        "y": 203.7,
+        "w": 484.8,
+        "h": 323.3
+      },
+      "nested_runs": 49,
+      "outer": {
+        "x": 75.6,
+        "y": 161.1,
+        "w": 638.7,
+        "h": 865.8
+      }
+    },
+    "wasm-after": {
+      "table": {
+        "x": 114.8,
+        "y": 207.7,
+        "w": 484.8,
+        "h": 323.3
+      },
+      "nested_runs": 49,
+      "outer": {
+        "x": 75.6,
+        "y": 161.1,
+        "w": 638.7,
+        "h": 865.8
+      }
+    }
+  }
+}

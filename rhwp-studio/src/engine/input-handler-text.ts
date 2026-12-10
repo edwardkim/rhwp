@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { fieldInfoAt } from './control-place';
+import { CursorState } from './cursor';
 import { normalizeTextNewlines } from '../core/text-newlines';
 import {
   InsertTextCommand,
@@ -590,6 +591,18 @@ export function onInput(this: any, e?: InputEvent): void {
       this.textarea.value = '';
       return;
     }
+    // Chrome은 확정 직전 같은 조합 문자열을 input으로 다시 보낸다. 문서와 캐럿이
+    // 실제로 그 범위를 가리키면 compositionend에서 이력만 기록하면 된다.
+    const length = this.compositionLength;
+    if (length > 0 && text && text === this._lastCompositionText
+      && !this.compositionBodyLogical && !anchor.isTextBox
+      && anchor.parentParaIndex === undefined
+      && !this.cursor.isInHeaderFooter() && !this.cursor.isInFootnote()
+      && !this.getPendingCharShape?.() && !this.cursor.hasSelection()
+      && CursorState.comparePositions(this.cursor.getPosition(), { ...anchor, charOffset: anchor.charOffset + length }) === 0
+      && this.getTextAt(anchor, length) === text) {
+      return;
+    }
     this.resetRawTextMutationEffects();
 
     // [#7489] 수정 모드: 음절마다 첫 조합 글자가 캐럿 뒤 글자 하나를 덮는다. 그 글자를 조합
@@ -655,11 +668,11 @@ export function onInput(this: any, e?: InputEvent): void {
     if (text) this._lastCompositionText = text;
     // [#4162] 캐럿 대기 서식이 있으면 이번 조합 텍스트 전체(매 갱신마다 새로 깔린 range)에
     // 적용한다. Command 를 거치지 않는 raw 삽입이라 InsertTextCommand 의 서식 적용을 못 탄다.
-    this.applyPendingCharShapeToRange?.(anchor, charCount(text));
+    const characterFormatApplied = this.applyPendingCharShapeToRange?.(anchor, charCount(text));
 
     // cursor.moveTo() 내부의 exact lookup 전에 deferred mutation을 등록하고,
     // 실제 cell-flow 경계에서만 동기 flush한다.
-    const boundaryHandled = this.consumeRawTextMutationBeforeCursor();
+    const boundaryHandled = this.consumeRawTextMutationBeforeCursor(characterFormatApplied);
     const newOffset = (this.compositionAreaTextStart ?? anchor.charOffset) + charCount(text);
     if (this.cursor.isInHeaderFooter()) {
       this.cursor.setHfCursorPosition(this.cursor.hfParaIdx, newOffset);

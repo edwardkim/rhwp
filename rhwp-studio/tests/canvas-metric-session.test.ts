@@ -29,6 +29,7 @@ test('prepares only after fonts, registers then selects, and warm revision reuse
   const prepare = () => f.session.prepare(f.doc, f.generation, 'canvas2d', () => true,
     async () => { f.events.push('fonts'); }, () => f.context);
   assert.equal(await prepare(), true);
+  assert.equal(f.session.prepared, true);
   assert.deepEqual(f.events, ['fonts', 'collect', 'fonts', 'register', 'select:true']);
   assert.equal(await prepare(), false);
   assert.equal(f.measures(), 1);
@@ -43,6 +44,7 @@ test('late view or released document never touches a freed WASM handle', async (
   current = false;
   ready();
   assert.equal(await task, false);
+  assert.equal(f.session.prepared, false);
   assert.deepEqual(f.events, []);
 });
 
@@ -53,6 +55,7 @@ test('font generation invalidation discards pending preparation', async () => {
   const task = f.session.prepare(f.doc, f.generation, 'canvas2d', () => true, () => waiting, () => f.context);
   f.session.invalidate(); ready();
   assert.equal(await task, false);
+  assert.equal(f.session.prepared, false);
   assert.deepEqual(f.events, []);
 });
 

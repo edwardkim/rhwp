@@ -1,0 +1,41 @@
+{
+  "document": "agri-vocational",
+  "backend": "wasm",
+  "page": 211,
+  "official_floor": "99.84",
+  "candidate_score": "99.85",
+  "numbering_format_scope": {
+    "numberingDefinitions": 9,
+    "levelFormatsChecked": 90,
+    "affected": []
+  },
+  "applied_floor": "99.84",
+  "decision": "The same WASM binary and supplied programs produced 99.85% with the full document sweep and 99.84% with page 211 alone. This run does not establish a product improvement, so the approved 99.84% floor stays unchanged.",
+  "reference": {
+    "prior_sha256": "7dbf3fc2778b111ea6c92e52cea4358f06ccbd3304b7a276a7cc28ac7a0cfdb0",
+    "candidate_sha256": "7dbf3fc2778b111ea6c92e52cea4358f06ccbd3304b7a276a7cc28ac7a0cfdb0",
+    "changed_pixels": 0,
+    "bbox": null
+  },
+  "render": {
+    "prior_sha256": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27",
+    "candidate_sha256": "0cba8bbc7df346f65fd7e841dce90afca692d2e68a3d561666ec403401ddbda4",
+    "changed_pixels": 8948,
+    "bbox": [
+      146,
+      632,
+      647,
+      785
+    ]
+  },
+  "isolated_recheck": {
+    "same_candidate_wasm": true,
+    "selected_pages": [
+      211
+    ],
+    "score": "99.84",
+    "same_png_as_prior": true,
+    "same_pixels_as_prior": true,
+    "sha256": "68704525aa458c1acc54c414f83f420d499f0de4914c1ff967ab5f5185407f27"
+  }
+}

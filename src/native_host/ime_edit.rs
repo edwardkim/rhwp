@@ -316,6 +316,23 @@ impl NativeEditor {
         let range = composition.replacement_range.clone();
         let changed = preview != composition.original_text;
         let mutation = replacement.changed;
+        if mutation && range.anchor == range.focus {
+            // A collapsed composition only holds its preview text. Edit that
+            // span in place rather than restoring the whole-document baseline.
+            let current = composition
+                .preview_text
+                .clone()
+                .filter(|_| composition.changed);
+            self.replace_collapsed_preview(baseline, &range, current, &preview)?;
+            self.selection = selected;
+            let composition = self
+                .composition
+                .as_mut()
+                .expect("validated composition context");
+            composition.preview_text = Some(preview);
+            composition.changed = changed;
+            return Ok(self.outcome(true, false));
+        }
         let (_, rollback) = self.ime_transaction(usize::from(mutation), mutation, |core, _| {
             if mutation {
                 core.restore_snapshot_native(baseline)?;
@@ -456,11 +473,12 @@ impl NativeEditor {
             self.record(HistoryEntry {
                 before: old_before.or(rollback).expect("changing action baseline"),
                 after: after.expect("changing action snapshot"),
+                after_revision: self.session.revision(),
                 selection_before: undo_selection,
                 selection_after: committed_selection.clone(),
             });
         } else if let Some(old) = &old {
-            self.session.core.discard_snapshot_native(old.before);
+            self.release_snapshot(old.before);
         }
         if let Some(rollback) = rollback {
             if old_before.is_some() || !history_changed {

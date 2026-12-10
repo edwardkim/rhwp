@@ -239,6 +239,7 @@ const DEFAULT_OUTLINE_HEAD_TEXT_DISTANCE_PERCENT: i16 = 50;
 /// - `^1`~`^9`, `^:`: 해당 수준(1~10)의 번호. 한/글은 10수준을 `^:`(숫자 9 다음 글자)로 쓴다
 /// - `^n`: 수준 1~현재 수준의 레벨 경로 (예: `1.1.1`)
 /// - `^N`: 레벨 경로 + 후행 마침표 (예: `1.1.1.`)
+/// - 그 밖의 `^x`: `^` 를 버리고 `x` 를 그린다(`^^` → `^`). 끝에 홀로 남은 `^` 는 그리지 않는다
 ///
 /// `current_level`은 0-based 수준 인덱스(`para_level`).
 pub(crate) fn expand_numbering_format(
@@ -265,33 +266,31 @@ pub(crate) fn expand_numbering_format(
     let mut chars = format_str.chars().peekable();
 
     while let Some(ch) = chars.next() {
-        if ch == '^' {
-            match chars.peek() {
-                Some(&digit @ '0'..=':') => {
-                    chars.next();
-                    let level_ref = (digit as u8 - b'0') as usize;
-                    if (1..=NUMBERING_LEVELS).contains(&level_ref) {
-                        result.push_str(&format_level(level_ref - 1));
-                    }
-                    continue;
-                }
-                Some(&code @ ('n' | 'N')) => {
-                    chars.next();
-                    for idx in 0..=current_level.min(NUMBERING_LEVELS - 1) {
-                        if idx > 0 {
-                            result.push('.');
-                        }
-                        result.push_str(&format_level(idx));
-                    }
-                    if code == 'N' {
+        if ch != '^' {
+            result.push(ch);
+            continue;
+        }
+        // [#10050] `^` 는 바로 뒤 한 글자와 묶인 제어코드 표지이며 그 자체는 그리지 않는다.
+        // 뒤 글자가 수준 코드가 아니면 그 글자를 그대로 그린다(`^^` → `^`). 한/글 2020
+        // Print: `^□` → `□`, `^^□` → `^□`, `^0□` → `0□`, `□^□` → `□□`, 끝의 `□^` → `□`.
+        match chars.next() {
+            Some(digit @ '1'..=':') => {
+                result.push_str(&format_level((digit as u8 - b'1') as usize));
+            }
+            Some(code @ ('n' | 'N')) => {
+                for idx in 0..=current_level.min(NUMBERING_LEVELS - 1) {
+                    if idx > 0 {
                         result.push('.');
                     }
-                    continue;
+                    result.push_str(&format_level(idx));
                 }
-                _ => {}
+                if code == 'N' {
+                    result.push('.');
+                }
             }
+            Some(literal) => result.push(literal),
+            None => {}
         }
-        result.push(ch);
     }
     result
 }

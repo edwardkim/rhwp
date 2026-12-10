@@ -1633,10 +1633,22 @@ impl DocumentCore {
 
     /// 페이지 좌표에서 문서 위치 찾기 (네이티브)
     pub fn hit_test_native(&self, page_num: u32, x: f64, y: f64) -> Result<String, HwpError> {
+        self.with_page_tree_cached(page_num, |tree| {
+            self.hit_test_page_tree(tree, page_num, x, y)
+        })
+    }
+
+    fn hit_test_page_tree(
+        &self,
+        tree: &crate::renderer::render_tree::PageRenderTree,
+        page_num: u32,
+        x: f64,
+        y: f64,
+    ) -> Result<String, HwpError> {
         use crate::renderer::layout::{CellContext, CellPathEntry};
         use crate::renderer::render_tree::{RenderNode, RenderNodeType};
+        use std::collections::HashMap;
 
-        let tree = self.build_page_tree_cached(page_num)?;
         if let Some(hit) = super::transformed_text::hit(&tree.root, page_num, x, y) {
             return Ok(hit);
         }
@@ -2368,35 +2380,40 @@ impl DocumentCore {
         // Table 노드에서 이미 채워진 최외곽 메타는 유지하되, 중첩 표의 Table 노드에는
         // 메타가 없을 수 있으므로 같은 RenderNode 표 안의 TextRun cell_context를 템플릿으로 쓴다.
         // cell_index는 표마다 반복되므로 같은 table_id 범위 안에서만 매칭해야 한다.
-        for cb in &mut cell_bboxes {
-            let same_cell_run = runs.iter().find(|r| {
-                r.table_id == cb.table_id
-                    && r.cell_context.as_ref().is_some_and(|ctx| {
-                        ctx.innermost()
-                            .is_some_and(|e| e.cell_index == cb.cell_index)
-                    })
-            });
-            let template_run = same_cell_run.or_else(|| {
-                runs.iter()
-                    .find(|r| r.table_id == cb.table_id && r.cell_context.is_some())
-            });
-
-            if let Some(run) = template_run {
-                if let Some(ref ctx) = run.cell_context {
-                    let mut cell_ctx = ctx.clone();
-                    if let Some(last) = cell_ctx.path.last_mut() {
-                        last.cell_index = cb.cell_index;
-                        last.cell_para_index = 0;
-                        last.text_direction = cb.text_direction;
+        if !cell_bboxes.is_empty() {
+            let mut first_by_table = HashMap::new();
+            let mut first_by_cell = HashMap::new();
+            for run in &runs {
+                if let Some(ctx) = &run.cell_context {
+                    let template = (run.section_index, ctx);
+                    first_by_table.entry(run.table_id).or_insert(template);
+                    if let Some(inner) = ctx.innermost() {
+                        first_by_cell
+                            .entry((run.table_id, inner.cell_index))
+                            .or_insert(template);
                     }
-                    cb.section_index = run.section_index;
-                    cb.parent_para_index = cell_ctx.parent_para_index;
-                    if let Some(first) = cell_ctx.path.first() {
-                        cb.control_index = first.control_index;
-                    }
-                    cb.cell_context = Some(cell_ctx);
-                    cb.has_meta = true;
                 }
+            }
+            for cb in &mut cell_bboxes {
+                let Some(&(section_index, ctx)) = first_by_cell
+                    .get(&(cb.table_id, cb.cell_index))
+                    .or_else(|| first_by_table.get(&cb.table_id))
+                else {
+                    continue;
+                };
+                let mut cell_ctx = ctx.clone();
+                if let Some(last) = cell_ctx.path.last_mut() {
+                    last.cell_index = cb.cell_index;
+                    last.cell_para_index = 0;
+                    last.text_direction = cb.text_direction;
+                }
+                cb.section_index = section_index;
+                cb.parent_para_index = cell_ctx.parent_para_index;
+                if let Some(first) = cell_ctx.path.first() {
+                    cb.control_index = first.control_index;
+                }
+                cb.cell_context = Some(cell_ctx);
+                cb.has_meta = true;
             }
         }
 
@@ -3185,6 +3202,7 @@ impl DocumentCore {
                 &[(control_idx, cell_idx, cell_para_idx)],
                 char_offset,
                 page_num,
+                false,
             ) {
                 return Ok(hit);
             }
@@ -3627,8 +3645,8 @@ impl DocumentCore {
             }));
         self.layout_engine
             .set_hidden_header_footer(&self.hidden_header_footer);
-        let total_pages: u32 = self.pagination.iter().map(|p| p.pages.len() as u32).sum();
-        self.layout_engine.set_total_pages(total_pages);
+        self.layout_engine
+            .set_known_total_pages(self.final_page_count_for_fields());
         self.layout_engine.set_file_name(&self.file_name);
         self.layout_engine
             .set_hidden_empty_paras(&pr.hidden_empty_paras);
@@ -4036,30 +4054,15 @@ impl DocumentCore {
                 hint_page,
             )
         };
-        let page_root = |page_num: u32| -> Result<
-            Option<crate::renderer::render_tree::PageRenderTree>,
-            HwpError,
-        > {
-            match header_footer {
-                Some((is_header, apply_to)) => {
-                    Ok(self.header_footer_page_tree(page_num, section_idx, is_header, apply_to))
-                }
-                // 본문 칸은 같은 문단·컨트롤 번호의 머리말·꼬리말 표 칸을 잡지 않는다.
-                None => self.build_page_tree_cached(page_num).map(|mut tree| {
-                    tree.root.remove_page_areas();
-                    Some(tree)
-                }),
-            }
-        };
-        fn search_root(
-            tree: &crate::renderer::render_tree::PageRenderTree,
-            header_footer: Option<(bool, u8)>,
-        ) -> Option<&RenderNode> {
-            match header_footer {
-                Some((is_header, _)) => header_footer_node(&tree.root, is_header),
-                None => Some(&tree.root),
-            }
-        }
+        let include_page_areas = header_footer.is_some();
+        // 본문 칸은 같은 문단·컨트롤 번호의 머리말·꼬리말·바탕쪽 표 칸을 잡지 않는다.
+        let with_page_root =
+            |page_num, search: &dyn Fn(&RenderNode) -> Option<(u32, String)>| match header_footer {
+                Some((is_header, apply_to)) => Ok(self
+                    .header_footer_page_tree(page_num, section_idx, is_header, apply_to)
+                    .and_then(|tree| header_footer_node(&tree.root, is_header).and_then(search))),
+                None => self.with_page_tree_cached(page_num, |tree| Ok(search(&tree.root))),
+            };
 
         fn table_ctx_from_node(
             node: &RenderNode,
@@ -4178,6 +4181,7 @@ impl DocumentCore {
             current_table_ctx: Option<CellContext>,
             current_cell_ctx: Option<CellContext>,
             current_cell_bounds: Option<CellCursorBounds>,
+            include_page_areas: bool,
         ) -> Option<(u32, f64, f64, f64, Option<CellCursorBounds>)> {
             let table_ctx =
                 table_ctx_from_node(node, current_table_ctx.as_ref(), current_cell_ctx.as_ref());
@@ -4235,6 +4239,9 @@ impl DocumentCore {
                 }
             }
             for child in &node.children {
+                if !include_page_areas && child.node_type.is_page_area() {
+                    continue;
+                }
                 if let Some(hit) = find_cursor_by_path(
                     core,
                     child,
@@ -4246,6 +4253,7 @@ impl DocumentCore {
                     table_ctx.clone(),
                     child_cell_ctx.clone(),
                     child_cell_bounds,
+                    include_page_areas,
                 ) {
                     return Some(hit);
                 }
@@ -4254,35 +4262,37 @@ impl DocumentCore {
         }
 
         for &page_num in &pages {
-            let Some(tree) = page_root(page_num)? else {
-                continue;
-            };
-            let Some(root) = search_root(&tree, header_footer) else {
-                continue;
-            };
-            if let Some(hit) = super::transformed_text::cursor(
-                root,
-                search_section,
-                search_parent,
-                path,
-                char_offset,
-                page_num,
-            ) {
-                return Ok((page_num, hit));
-            }
-            if let Some((pi, x, y, h, cell_bounds)) = find_cursor_by_path(
-                self,
-                root,
-                search_section,
-                search_parent,
-                path,
-                char_offset,
-                page_num,
-                None,
-                None,
-                None,
-            ) {
-                return Ok((pi, format_cursor_rect_json(pi, x, y, h, cell_bounds)));
+            if let Some(hit) = with_page_root(page_num, &|root| {
+                super::transformed_text::cursor(
+                    root,
+                    search_section,
+                    search_parent,
+                    path,
+                    char_offset,
+                    page_num,
+                    include_page_areas,
+                )
+                .map(|hit| (page_num, hit))
+                .or_else(|| {
+                    find_cursor_by_path(
+                        self,
+                        root,
+                        search_section,
+                        search_parent,
+                        path,
+                        char_offset,
+                        page_num,
+                        None,
+                        None,
+                        None,
+                        include_page_areas,
+                    )
+                    .map(|(pi, x, y, h, cell_bounds)| {
+                        (pi, format_cursor_rect_json(pi, x, y, h, cell_bounds))
+                    })
+                })
+            })? {
+                return Ok(hit);
             }
         }
 
@@ -4293,12 +4303,6 @@ impl DocumentCore {
         };
         // fallback: 아무 TextRun이라도 찾기
         for &page_num in &pages {
-            let Some(tree) = page_root(page_num)? else {
-                continue;
-            };
-            let Some(root) = search_root(&tree, header_footer) else {
-                continue;
-            };
             fn find_any_run(
                 core: &DocumentCore,
                 node: &RenderNode,
@@ -4309,6 +4313,7 @@ impl DocumentCore {
                 current_table_ctx: Option<CellContext>,
                 current_cell_ctx: Option<CellContext>,
                 current_cell_bounds: Option<CellCursorBounds>,
+                include_page_areas: bool,
             ) -> Option<(u32, f64, f64, f64, Option<CellCursorBounds>)> {
                 // TextRun이 하나도 없는 table-only 셀 문단은 Esc로 중첩 표 선택을
                 // 해제한 뒤에도 유효한 caret anchor가 필요하다. 현재 Table이 놓인
@@ -4375,6 +4380,9 @@ impl DocumentCore {
                     }
                 }
                 for child in &node.children {
+                    if !include_page_areas && child.node_type.is_page_area() {
+                        continue;
+                    }
                     if let Some(hit) = find_any_run(
                         core,
                         child,
@@ -4385,24 +4393,31 @@ impl DocumentCore {
                         table_ctx.clone(),
                         child_cell_ctx.clone(),
                         child_cell_bounds,
+                        include_page_areas,
                     ) {
                         return Some(hit);
                     }
                 }
                 None
             }
-            if let Some((pi, x, y, h, cell_bounds)) = find_any_run(
-                self,
-                root,
-                search_section,
-                search_parent,
-                path,
-                page_num,
-                None,
-                None,
-                None,
-            ) {
-                return Ok((pi, format_cursor_rect_json(pi, x, y, h, cell_bounds)));
+            if let Some(hit) = with_page_root(page_num, &|root| {
+                find_any_run(
+                    self,
+                    root,
+                    search_section,
+                    search_parent,
+                    path,
+                    page_num,
+                    None,
+                    None,
+                    None,
+                    include_page_areas,
+                )
+                .map(|(pi, x, y, h, cell_bounds)| {
+                    (pi, format_cursor_rect_json(pi, x, y, h, cell_bounds))
+                })
+            })? {
+                return Ok(hit);
             }
         }
 
@@ -7775,6 +7790,83 @@ mod tests {
             let n = built(&core);
             assert!(n <= 2, "cpi={cpi}: 콜드 page tree {}장 빌드 (기준 ≤2)", n);
         }
+        assert_nested_body_caret_ignores_cached_page_areas();
+    }
+
+    fn assert_nested_body_caret_ignores_cached_page_areas() {
+        use crate::renderer::render_tree::{RenderNode, RenderNodeType};
+        use crate::DocumentCore;
+
+        let mut core = DocumentCore::new_empty();
+        core.create_blank_document_native().unwrap();
+        let table = core.create_table_native(0, 0, 0, 1, 2).unwrap();
+        let table: serde_json::Value = serde_json::from_str(&table).unwrap();
+        let paragraph = table["paraIdx"].as_u64().unwrap() as usize;
+        let control = table["controlIdx"].as_u64().unwrap() as usize;
+        let nested = core
+            .create_table_in_cell_by_path_native(
+                0,
+                paragraph,
+                &[(control, 0, 0)],
+                0,
+                1,
+                1,
+                None,
+                None,
+                true,
+            )
+            .unwrap();
+        let nested: serde_json::Value = serde_json::from_str(&nested).unwrap();
+        let path_json = nested["cellPath"].to_string();
+        let path = DocumentCore::parse_cell_path(&path_json).unwrap();
+        core.insert_text_in_cell_by_path(0, paragraph, &path, 0, "cell")
+            .unwrap();
+
+        let caret = |offset| {
+            core.get_cursor_rect_by_path_native(0, paragraph, &path_json, offset)
+                .unwrap()
+        };
+        // 실제 글줄 위치와 글자 끝을 넘긴 UI 폴백을 각각 검사한다.
+        let offsets = [1, 100];
+        let expected = offsets.map(caret);
+
+        // 같은 셀 주소가 다른 영역에도 있는 상황을 만든다. 영역을 단 아래에 넣어
+        // 탐색이 페이지의 바로 아래뿐 아니라 하위 트리도 건너뛰는지 확인한다.
+        {
+            let mut cache = core.page_tree_cache.borrow_mut();
+            let tree = cache[0].as_mut().unwrap();
+            fn move_text(node: &mut RenderNode) {
+                if matches!(node.node_type, RenderNodeType::TextRun(_)) {
+                    node.bbox.y += 20.0;
+                }
+                for child in &mut node.children {
+                    move_text(child);
+                }
+            }
+            let mut column =
+                RenderNode::new(tree.next_id(), RenderNodeType::Column(0), tree.root.bbox);
+            for node_type in [
+                RenderNodeType::Header,
+                RenderNodeType::Footer,
+                RenderNodeType::MasterPage,
+            ] {
+                let mut area = RenderNode::new(tree.next_id(), node_type, tree.root.bbox);
+                area.children = tree.root.children.clone();
+                move_text(&mut area);
+                column.children.push(area);
+            }
+            tree.root.children.insert(0, column);
+        }
+
+        // 이미 채운 캐시를 읽는 동안에도 좌표를 얻을 수 있어야 한다.
+        let cache = core.page_tree_cache.borrow();
+        for (offset, expected) in offsets.into_iter().zip(expected) {
+            assert_eq!(caret(offset), expected);
+        }
+        assert_eq!(
+            cache[0].as_ref().unwrap().root.children[0].children.len(),
+            3
+        );
     }
 
     /// [#4128 진단] 샘플의 PartialTable 메타데이터 실측 — 컷 모델 확인용. 수동 실행.
@@ -8153,6 +8245,13 @@ mod tests {
         use crate::diagnostics::perf_counters;
         use std::time::Instant;
         let (core, host_pi, host_ci, cell_idx) = issue4128_fixture();
+        // 포인터 hit-test도 이미 빌린 쪽의 트리를 그대로 읽어야 한다.
+        let expected_hit = core.hit_test_native(0, 100.0, 100.0).unwrap();
+        let borrowed_hit = core
+            .with_page_tree_cached(0, |_| core.hit_test_native(0, 100.0, 100.0))
+            .unwrap();
+        assert_eq!(borrowed_hit, expected_hit);
+
         // 브라우저 실측 좌표와 동일 (ppi0 ci2 cell2 para6 off5) — 픽스처가 같은 셀을 고른다.
         let warmup = core.get_cursor_rect_in_cell_native(0, host_pi, host_ci, cell_idx, 6, 5);
         assert!(warmup.is_ok(), "웜업 실패: {:?}", warmup.err());

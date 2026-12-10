@@ -1,0 +1,340 @@
+{
+  "accepted_at": "2026-12-09T05:07:18+09:00",
+  "code_commit": "43e1de9f851e0f7f8b922f75d0bcace60e2f3cfb",
+  "previous_devel_commit": "f9949ee9e0ca709ff0865fe134bbd28f0485552c",
+  "condition_evidence": "mydocs/pr/assets/integration_20261209_edit_sample10/protected/sample10-conditions.json",
+  "condition_evidence_sha256": "d838a930688eff6db14711a2f43e95f29dde5ec95b9adefc3b2942c5fe312ab6",
+  "update_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/sample10-20261209.json",
+  "previous_table_sha256": "5453238404c2656773d89a081e57ce7464ca262cc6b4f52c83adb2ea24a4947c",
+  "table_sha256": "c297da167ca5f77974753497fe5516107d4a7f39d0bd6b8b90fb435e0bc7a2ad",
+  "evaluated_row_count": 1526,
+  "increased_row_count": 46,
+  "decreased_row_count": 0,
+  "unchanged_row_count": 1480,
+  "acceptance_basis": "sample10 763쪽 Native·fresh WASM 전쪽의 같은 조건 실측에서 상승한 행 상향",
+  "changed_rows": [
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 56,
+      "previous": "99.95",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 180,
+      "previous": "99.54",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 182,
+      "previous": "99.97",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 193,
+      "previous": "98.96",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 208,
+      "previous": "99.98",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 328,
+      "previous": "99.94",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 331,
+      "previous": "99.94",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 333,
+      "previous": "99.88",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 350,
+      "previous": "99.81",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 351,
+      "previous": "99.93",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 391,
+      "previous": "99.92",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 402,
+      "previous": "99.86",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 407,
+      "previous": "99.91",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 427,
+      "previous": "99.94",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 595,
+      "previous": "99.85",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 598,
+      "previous": "99.96",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 603,
+      "previous": "99.94",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 610,
+      "previous": "99.76",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 674,
+      "previous": "99.90",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 675,
+      "previous": "99.70",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 687,
+      "previous": "99.85",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 708,
+      "previous": "99.83",
+      "updated": "99.88"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "native",
+      "page": 729,
+      "previous": "97.56",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 56,
+      "previous": "99.95",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 180,
+      "previous": "99.54",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 182,
+      "previous": "99.97",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 193,
+      "previous": "98.96",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 208,
+      "previous": "99.98",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 328,
+      "previous": "99.94",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 331,
+      "previous": "99.94",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 333,
+      "previous": "99.88",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 350,
+      "previous": "99.81",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 351,
+      "previous": "99.93",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 391,
+      "previous": "99.92",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 402,
+      "previous": "99.86",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 407,
+      "previous": "99.91",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 427,
+      "previous": "99.94",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 595,
+      "previous": "99.85",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 598,
+      "previous": "99.96",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 603,
+      "previous": "99.94",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 610,
+      "previous": "99.76",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 674,
+      "previous": "99.90",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 675,
+      "previous": "99.71",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 687,
+      "previous": "99.85",
+      "updated": "100.00"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 708,
+      "previous": "99.83",
+      "updated": "99.88"
+    },
+    {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend": "wasm",
+      "page": 729,
+      "previous": "97.56",
+      "updated": "100.00"
+    }
+  ],
+  "evidence_commit": "4805aa86ef05057060c0118708172a5add322694"
+}

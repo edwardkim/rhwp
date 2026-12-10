@@ -109,6 +109,11 @@ export function streamPosAtChar(stops, charIndexAt, charOffset) {
   return stops[lo];
 }
 
+/** 한글 커서 좌표의 필드 목록. 전용 조회가 없는 이전 코어도 지원한다. */
+export function fieldListForCursor(doc) {
+  return doc.getFieldListForCursor?.() ?? doc.getFieldList();
+}
+
 /** 확장 컨트롤(누름틀 시작·끝 코드) 하나가 차지하는 코드 유닛. */
 const FIELD_CODE_UNITS = 8;
 
@@ -120,7 +125,7 @@ const FIELD_CODE_UNITS = 8;
  * 옮길 수 없는 좌표면 `null`.
  *
  * 누름틀 경계에서는 같은 글자 번호가 여러 자리다. `caret.field` 가 화면에서 본 쪽을 알려 주면
- * 그 누름틀의 자리(`getFieldList` 의 `startPos`·`endPos`)로 맞춘다 — 안쪽이면 내용 범위 안(빈
+ * 그 누름틀의 자리(`startPos`·`endPos`)로 맞춘다 — 안쪽이면 내용 범위 안(빈
  * 누름틀은 안내문 시작), 시작 코드 앞으로 나간 상태면 시작 코드 앞이다. 끝 코드 뒤는 기본값과 같다.
  *
  * @param {object} doc `getCursorModel`·`getParagraphCount`·`getCaretStops`·`getCharIndexAtStreamPos`·`getFieldList` 를 가진 문서
@@ -145,7 +150,7 @@ export function caretToCursor(doc, caret) {
   if (caret.field && caret.field.at !== 'after') {
     // 문단은 비교하지 않는다 — `getFieldList` 의 본문 `paraInList` 는 구역 안 번호라 둘째 구역부터
     // 커서 모델의 누적 번호와 다르다. 필드 아이디와 리스트로 충분하다.
-    const field = JSON.parse(doc.getFieldList()).find((f) =>
+    const field = JSON.parse(fieldListForCursor(doc)).find((f) =>
       f.fieldId === caret.field.id && !f.cellField && f.listId === list);
     if (field && caret.field.at === 'before') {
       pos = field.startPos - FIELD_CODE_UNITS;

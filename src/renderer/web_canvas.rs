@@ -141,8 +141,43 @@ thread_local! {
 }
 
 #[cfg(target_arch = "wasm32")]
+fn scratch_canvas() -> Option<HtmlCanvasElement> {
+    if let Some(window) = web_sys::window() {
+        return window
+            .document()?
+            .create_element("canvas")
+            .ok()?
+            .dyn_into()
+            .ok();
+    }
+    let canvas = web_sys::OffscreenCanvas::new(1, 1).ok()?;
+    Some(shared_canvas_surface(&canvas).clone())
+}
+
+/// web-sys exposes separate Rust types for the same CanvasImageSource overloads.
+/// The replay path uses only the shared width, height, getContext, drawImage and
+/// createPattern operations. It never appends this worker surface to the DOM.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn shared_canvas_surface(canvas: &web_sys::OffscreenCanvas) -> &HtmlCanvasElement {
+    canvas.unchecked_ref()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn drawing_context(canvas: &HtmlCanvasElement) -> Result<CanvasRenderingContext2d, JsValue> {
+    let context = canvas
+        .get_context("2d")?
+        .ok_or_else(|| JsValue::from_str("Canvas2D is unavailable"))?;
+    if context.is_instance_of::<web_sys::OffscreenCanvasRenderingContext2d>() {
+        // Both WebIDL interfaces implement the Canvas2D state and drawing mixins.
+        return Ok(context.unchecked_into());
+    }
+    context.dyn_into().map_err(JsValue::from)
+}
+
+#[cfg(target_arch = "wasm32")]
 fn decode_image_to_canvas(data: &[u8]) -> Option<HtmlCanvasElement> {
-    if super::image_resolver::png_sampling::print_jpeg_transfer(data) {
+    if super::image_resolver::png_sampling::print_jpeg_transfer(data) && web_sys::window().is_some()
+    {
         return print_jpeg::decode(data);
     }
     // 레이어 트리의 회색 JPEG 판정이 같은 바이트를 막 디코드했으면 그 픽셀을 쓴다.
@@ -160,22 +195,74 @@ fn decode_image_to_canvas(data: &[u8]) -> Option<HtmlCanvasElement> {
         web_sys::ImageData::new_with_u8_clamped_array_and_sh(wasm_bindgen::Clamped(&buf), iw, ih)
             .ok()?;
 
-    let document = web_sys::window()?.document()?;
-    let canvas: HtmlCanvasElement = document
-        .create_element("canvas")
-        .ok()?
-        .dyn_into::<HtmlCanvasElement>()
-        .ok()?;
+    let canvas = scratch_canvas()?;
     canvas.set_width(iw);
     canvas.set_height(ih);
 
-    let ctx = canvas
-        .get_context("2d")
-        .ok()??
-        .dyn_into::<CanvasRenderingContext2d>()
-        .ok()?;
+    let ctx = drawing_context(&canvas).ok()?;
     ctx.put_image_data(&image_data, 0.0, 0.0).ok()?;
     Some(canvas)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn browser_image_source(data: &[u8]) -> (std::borrow::Cow<'_, [u8]>, &'static str) {
+    let mime_type = detect_image_mime_type(data);
+
+    // WMF → SVG 변환 (브라우저는 WMF를 렌더링할 수 없으므로 SVG로 변환)
+    // PCX/TIFF → PNG 변환 (브라우저는 native decoder를 안정적으로 제공하지 않음)
+    let (render_data, render_mime): (std::borrow::Cow<[u8]>, &str) = if mime_type == "image/x-wmf" {
+        match crate::renderer::svg::convert_wmf_to_svg(data) {
+            Some(svg_bytes) => (std::borrow::Cow::Owned(svg_bytes), "image/svg+xml"),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else if mime_type == "image/x-emf" {
+        match crate::emf::convert_to_standalone_svg(data) {
+            Some(svg_bytes) => (std::borrow::Cow::Owned(svg_bytes), "image/svg+xml"),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else if mime_type == "image/x-pcx" {
+        match crate::renderer::image_resolver::pcx_bytes_to_png_bytes(data) {
+            Some(png_bytes) => (std::borrow::Cow::Owned(png_bytes), "image/png"),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else if mime_type == "image/tiff" {
+        match crate::renderer::image_resolver::tiff_bytes_to_png_bytes(data) {
+            Some(png_bytes) => (std::borrow::Cow::Owned(png_bytes), "image/png"),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else if mime_type == "application/postscript" {
+        match crate::renderer::image_resolver::eps_renderable_bytes(data) {
+            Some((mime, bytes)) => (std::borrow::Cow::Owned(bytes), mime),
+            None => (std::borrow::Cow::Borrowed(data), mime_type),
+        }
+    } else {
+        (std::borrow::Cow::Borrowed(data), mime_type)
+    };
+    (render_data, render_mime)
+}
+
+#[cfg(target_arch = "wasm32")]
+thread_local! {
+    static VIEWPORT_IMAGES: std::cell::RefCell<std::collections::HashMap<u64, HtmlCanvasElement>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn supply_viewport_image(
+    key: &str,
+    surface: Option<web_sys::OffscreenCanvas>,
+) -> Result<(), JsValue> {
+    let key = u64::from_str_radix(key, 16)
+        .map_err(|_| JsValue::from_str("Invalid viewport image key"))?;
+    VIEWPORT_IMAGES.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(surface) = surface {
+            cache.insert(key, shared_canvas_surface(&surface).clone());
+        } else {
+            cache.remove(&key);
+        }
+    });
+    Ok(())
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -469,16 +556,32 @@ pub struct WebCanvasRenderer {
     strict_glyph_outline_replay: bool,
     outline_replay: outline_selection::OutlineReplay,
     outline_replay_failed: bool,
+    /// Encoded image resources needed to complete this worker paint.
+    browser_images: std::collections::BTreeMap<u64, (&'static str, Vec<u8>, String)>,
 }
 
 #[cfg(target_arch = "wasm32")]
 impl WebCanvasRenderer {
+    /// Only a failed worker paint yields resources. Window painting still uses its image cache.
+    pub(crate) fn take_browser_images(&mut self) -> Option<JsValue> {
+        if self.browser_images.is_empty() {
+            return None;
+        }
+        let images = js_sys::Array::new();
+        for (key, (mime, bytes, placement)) in std::mem::take(&mut self.browser_images) {
+            images.push(&js_sys::Array::of4(
+                &format!("{key:016x}").into(),
+                &mime.into(),
+                &js_sys::Uint8Array::from(bytes.as_slice()),
+                &placement.into(),
+            ));
+        }
+        Some(images.into())
+    }
+
     /// HtmlCanvasElement로부터 렌더러 생성
     pub fn new(canvas: &HtmlCanvasElement) -> Result<Self, JsValue> {
-        let ctx = canvas
-            .get_context("2d")?
-            .ok_or_else(|| JsValue::from_str("Failed to get 2d context"))?
-            .dyn_into::<CanvasRenderingContext2d>()?;
+        let ctx = drawing_context(canvas)?;
 
         Ok(Self {
             ctx,
@@ -510,6 +613,7 @@ impl WebCanvasRenderer {
             strict_glyph_outline_replay: false,
             outline_replay: outline_selection::OutlineReplay::default(),
             outline_replay_failed: false,
+            browser_images: Default::default(),
         })
     }
 
@@ -1623,13 +1727,20 @@ impl WebCanvasRenderer {
         if (scale_y - 1.0).abs() > 0.01 {
             let _ = self.ctx.scale(1.0, scale_y);
         }
-        super::equation::canvas_render::render_equation_canvas(
+        // 등록된 실제 프로그램의 cmap으로만 원 수식 face의 글리프를 고른다. 등록이 없으면
+        // 그 face를 쓸 수 없는 표면으로 보고 공개 수식 글꼴로 그린다.
+        let coverage = self
+            .legacy_font_outlines
+            .as_ref()
+            .map(|fonts| &fonts.pua_coverage);
+        super::equation::canvas_render::render_equation_canvas_with_fallback(
             &self.ctx,
             &eq.layout_box,
             0.0,
             0.0,
             &eq.color_str,
             eq.font_size,
+            &|family, glyph| coverage.is_some_and(|fonts| fonts.covers(family, glyph)),
         );
         self.ctx.restore();
     }
@@ -1991,33 +2102,15 @@ impl WebCanvasRenderer {
     /// 오프스크린 캔버스에 6×6 타일 생성 후 반복 패턴으로 설정
     /// 반환값: true이면 패턴이 적용됨
     fn apply_pattern_fill(&self, info: &PatternFillInfo) -> bool {
-        let window = match web_sys::window() {
-            Some(w) => w,
-            None => return false,
-        };
-        let document = match window.document() {
-            Some(d) => d,
-            None => return false,
-        };
-
-        // 오프스크린 캔버스 생성 (100dpi의 8×8 타일)
-        let tile_canvas = match document.create_element("canvas") {
-            Ok(el) => match el.dyn_into::<HtmlCanvasElement>() {
-                Ok(c) => c,
-                Err(_) => return false,
-            },
-            Err(_) => return false,
+        let Some(tile_canvas) = scratch_canvas() else {
+            return false;
         };
         let sz: u32 = 8;
         tile_canvas.set_width(sz);
         tile_canvas.set_height(sz);
 
-        let tile_ctx = match tile_canvas.get_context("2d") {
-            Ok(Some(ctx)) => match ctx.dyn_into::<CanvasRenderingContext2d>() {
-                Ok(c) => c,
-                Err(_) => return false,
-            },
-            _ => return false,
+        let Ok(tile_ctx) = drawing_context(&tile_canvas) else {
+            return false;
         };
 
         let bg = color_to_css(info.background_color);
@@ -2214,9 +2307,6 @@ impl WebCanvasRenderer {
         w: f64,
         h: f64,
     ) -> bool {
-        let Some(document) = web_sys::window().and_then(|window| window.document()) else {
-            return false;
-        };
         let Ok(transform) = self.ctx.get_transform() else {
             return false;
         };
@@ -2268,21 +2358,12 @@ impl WebCanvasRenderer {
         ) else {
             return false;
         };
-        let Some(tile) = document
-            .create_element("canvas")
-            .ok()
-            .and_then(|element| element.dyn_into::<HtmlCanvasElement>().ok())
-        else {
+        let Some(tile) = scratch_canvas() else {
             return false;
         };
         tile.set_width(pw);
         tile.set_height(ph);
-        let Some(ctx) = tile
-            .get_context("2d")
-            .ok()
-            .flatten()
-            .and_then(|ctx| ctx.dyn_into::<CanvasRenderingContext2d>().ok())
-        else {
+        let Ok(ctx) = drawing_context(&tile) else {
             return false;
         };
         if ctx.put_image_data(&image, 0.0, 0.0).is_err() {
@@ -2751,7 +2832,13 @@ impl LayerRenderer for WebCanvasRenderer {
         validate_text_variant_scope(tree).map_err(|error| {
             HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
         })?;
+        self.browser_images.clear();
         self.render_layer_tree(tree);
+        if !self.browser_images.is_empty() {
+            return Err(HwpError::RenderError(
+                "Canvas2D worker needs a browser image decoder for this page".into(),
+            ));
+        }
         if self.outline_replay_failed {
             return Err(HwpError::RenderError(
                 "Canvas2D outline replay failed".into(),
@@ -3568,6 +3655,11 @@ impl Renderer for WebCanvasRenderer {
             return;
         }
 
+        if web_sys::window().is_none() {
+            self.draw_viewport_browser_image(data, key, [x, y, w, h], None);
+            return;
+        }
+
         // 캐시에서 이미 로드된 이미지를 찾는다
         let cached = IMAGE_CACHE.with(|cache| {
             let c = cache.borrow();
@@ -3596,39 +3688,7 @@ impl Renderer for WebCanvasRenderer {
         }
 
         // 캐시 미스: 새 HtmlImageElement 생성
-        let mime_type = detect_image_mime_type(data);
-
-        // WMF → SVG 변환 (브라우저는 WMF를 렌더링할 수 없으므로 SVG로 변환)
-        // PCX/TIFF → PNG 변환 (브라우저는 native decoder를 안정적으로 제공하지 않음)
-        let (render_data, render_mime): (std::borrow::Cow<[u8]>, &str) =
-            if mime_type == "image/x-wmf" {
-                match crate::renderer::svg::convert_wmf_to_svg(data) {
-                    Some(svg_bytes) => (std::borrow::Cow::Owned(svg_bytes), "image/svg+xml"),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else if mime_type == "image/x-emf" {
-                match crate::emf::convert_to_standalone_svg(data) {
-                    Some(svg_bytes) => (std::borrow::Cow::Owned(svg_bytes), "image/svg+xml"),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else if mime_type == "image/x-pcx" {
-                match crate::renderer::image_resolver::pcx_bytes_to_png_bytes(data) {
-                    Some(png_bytes) => (std::borrow::Cow::Owned(png_bytes), "image/png"),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else if mime_type == "image/tiff" {
-                match crate::renderer::image_resolver::tiff_bytes_to_png_bytes(data) {
-                    Some(png_bytes) => (std::borrow::Cow::Owned(png_bytes), "image/png"),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else if mime_type == "application/postscript" {
-                match crate::renderer::image_resolver::eps_renderable_bytes(data) {
-                    Some((mime, bytes)) => (std::borrow::Cow::Owned(bytes), mime),
-                    None => (std::borrow::Cow::Borrowed(data), mime_type),
-                }
-            } else {
-                (std::borrow::Cow::Borrowed(data), mime_type)
-            };
+        let (render_data, render_mime) = browser_image_source(data);
 
         // 브라우저는 JPEG EXIF 방향을 적용해 돌려 그린다. 한/글처럼 바이트 그대로 그리게 방향을 1로 둔다.
         let upright = crate::renderer::image_resolver::upright_jpeg(&render_data);
@@ -3686,6 +3746,105 @@ impl Renderer for WebCanvasRenderer {
 
 #[cfg(target_arch = "wasm32")]
 impl WebCanvasRenderer {
+    /// SVG is resolution independent. The browser must sample it on the actual destination
+    /// grid (including the fractional translation and crop), just like drawImage(HTMLImageElement).
+    fn draw_viewport_browser_image(
+        &mut self,
+        data: &[u8],
+        source_key: u64,
+        dst: [f64; 4],
+        src: Option<[f64; 4]>,
+    ) {
+        use std::hash::{Hash, Hasher};
+        let Ok(transform) = self.ctx.get_transform() else {
+            return;
+        };
+        let [x, y, w, h] = dst;
+        let matrix = [
+            transform.a(),
+            transform.b(),
+            transform.c(),
+            transform.d(),
+            transform.e(),
+            transform.f(),
+        ];
+        let Some(target) = self.ctx.canvas() else {
+            return;
+        };
+        let xs = [x, x + w, x, x + w];
+        let ys = [y, y, y + h, y + h];
+        let device_x =
+            std::array::from_fn::<_, 4, _>(|i| matrix[0] * xs[i] + matrix[2] * ys[i] + matrix[4]);
+        let device_y =
+            std::array::from_fn::<_, 4, _>(|i| matrix[1] * xs[i] + matrix[3] * ys[i] + matrix[5]);
+        let bounds = |points: [f64; 4], limit: u32| {
+            let start = (points.into_iter().fold(f64::INFINITY, f64::min).floor() - 1.0).max(0.0);
+            let end = (points.into_iter().fold(f64::NEG_INFINITY, f64::max).ceil() + 1.0)
+                .min(limit.into());
+            (start, end - start)
+        };
+        let (left, width) = bounds(device_x, target.width());
+        let (top, height) = bounds(device_y, target.height());
+        if !(width > 0.0 && height > 0.0) {
+            return;
+        }
+        let smoothing = self.ctx.image_smoothing_enabled();
+        let quality_key = JsValue::from_str("imageSmoothingQuality");
+        let quality = || {
+            js_sys::Reflect::get(&self.ctx, &quality_key)
+                .ok()
+                .and_then(|v| v.as_string())
+                .unwrap_or_else(|| "low".to_owned())
+        };
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        source_key.hash(&mut hasher);
+        for v in matrix
+            .into_iter()
+            .chain(dst)
+            .chain(src.into_iter().flatten())
+            .chain([width, height])
+        {
+            v.to_bits().hash(&mut hasher);
+        }
+        smoothing.hash(&mut hasher);
+        quality().hash(&mut hasher);
+        let key = hasher.finish();
+        if let Some(surface) = VIEWPORT_IMAGES.with(|cache| cache.borrow().get(&key).cloned()) {
+            let _coverage = image_coverage::DestinationCoverage::for_print(
+                &self.ctx,
+                (x, y, w, h),
+                self.render_profile,
+            );
+            self.ctx.save();
+            let _ = self.ctx.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+            let _ = self
+                .ctx
+                .draw_image_with_html_canvas_element(&surface, left, top);
+            self.ctx.restore();
+            return;
+        }
+        if self.browser_images.contains_key(&key) {
+            return;
+        }
+        let (bytes, mime) = browser_image_source(data);
+        let dimensions = src.map(|s| (s[2], s[3])).or_else(|| {
+            super::metafile_geometry::svg_viewport(&bytes).or_else(|| {
+                parse_image_dimensions_canvas(&bytes).map(|(w, h)| (w.into(), h.into()))
+            })
+        });
+        let _quality = dimensions.map(|(sw, sh)| {
+            image_reduction::ReductionQuality::for_source_window(&self.ctx, sw, sh, w, h)
+        });
+        let placement = serde_json::json!({
+            "width": width as u32, "height": height as u32, "left": left as u32, "top": top as u32,
+            "matrix": matrix, "dst": dst, "src": src, "smoothing": smoothing, "quality": quality()
+        })
+        .to_string();
+        let bytes = crate::renderer::image_resolver::upright_jpeg(&bytes)
+            .unwrap_or_else(|| bytes.into_owned());
+        self.browser_images.insert(key, (mime, bytes, placement));
+    }
+
     fn image_sampling_scope(
         &self,
         data: &[u8],
@@ -3806,6 +3965,11 @@ impl WebCanvasRenderer {
         }
 
         if super::image_resolver::png_sampling::print_jpeg_transfer(data) {
+            return;
+        }
+
+        if web_sys::window().is_none() {
+            self.draw_viewport_browser_image(data, key, [dx, dy, dw, dh], Some([sx, sy, sw, sh]));
             return;
         }
 
@@ -4051,11 +4215,19 @@ impl WebCanvasRenderer {
                     ctx.scale(ratio, 1.0).unwrap_or(());
                     self.apply_synthetic_italic(synthetic_italic);
                 }
-                let outlined = stroke_space.as_ref().is_some_and(|space| {
-                    self.draw_faux_bold_outline_with_color(
-                        glyph_text, style, font_size, space, fill_color,
-                    )
-                });
+                // 준비된 연속 그림자는 본체와 각 그림자 pass에 같은 글리프 윤곽을 쓴다.
+                // 확인된 실제 공급 face가 없으면 기존 Canvas 문자 경로가 그린다.
+                let continuous_outline = self.render_profile == crate::paint::RenderProfile::Print
+                    && style.shadow_type == 2
+                    && style.continuous_shadow.is_some()
+                    && !paint_stroke
+                    && self.draw_hft_outline(glyph_text, style, font_size);
+                let outlined = continuous_outline
+                    || stroke_space.as_ref().is_some_and(|space| {
+                        self.draw_faux_bold_outline_with_color(
+                            glyph_text, style, font_size, space, fill_color,
+                        )
+                    });
                 if !outlined {
                     let _ = ctx.fill_text(glyph_text, 0.0, 0.0);
                     if paint_stroke {

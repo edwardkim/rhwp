@@ -48,13 +48,16 @@ declare module '@wasm/rhwp.js' {
     getCellParagraphLength(section_idx: number, parent_para_idx: number, control_idx: number, cell_idx: number, cell_para_idx: number): number;
     getChartDataByIndex(index: number): string;
     getControlTextPositions(section_idx: number, para_idx: number): string;
+    getCursorRect(section_idx: number, para_idx: number, char_offset: number): string;
     getDocumentInfo(): string;
     getFieldList(): string;
     getHeaderFooter(section_idx: number, is_header: boolean, apply_to: number): string;
     getLogicalLength(section_idx: number, para_idx: number): number;
     getOutlineNavigation(): string;
     getPageBorderFill(section_idx: number): string;
+    getPageControlLayout(page_num: number): string;
     getPageDef(section_idx: number): string;
+    getPageInfo(page_num: number): string;
     getPageTextLayout(page_num: number): string;
     getParaPropertiesAt(sec_idx: number, para_idx: number): string;
     getParagraphCount(section_idx: number): number;
@@ -77,6 +80,7 @@ declare module '@wasm/rhwp.js' {
     insertTextInFootnote(section_idx: number, para_idx: number, control_idx: number, fn_para_idx: number, char_offset: number, text: string): string;
     insertTextInHeaderFooter(section_idx: number, is_header: boolean, apply_to: number, hf_para_idx: number, char_offset: number, text: string): string;
     mergeTableCells(section_idx: number, parent_para_idx: number, control_idx: number, start_row: number, start_col: number, end_row: number, end_col: number): string;
+    pageCount(): number;
     replaceAll(query: string, new_text: string, case_sensitive: boolean): string;
     replaceText(sec: number, para: number, char_offset: number, length: number, new_text: string): string;
     searchAllText(query: string, case_sensitive: boolean, include_cells: boolean): string;

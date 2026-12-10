@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "samples/hwpx/yongin-city/yongin-local-service-2026.hwpx",
+      "input_sha256": "0e71e5ef078a25aaf881a88ecd19d8771864a55bc621de7fbb478a4aa57aaed3",
+      "pdf": "pdf/hwpx/yongin-city/yongin-local-service-2026-hwpx-2020.pdf",
+      "pdf_sha256": "26c139edbcae1e8a7e34b184056ae6a86414557f2dd888581c57c148fb3fb70c",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "dd8aac81-f541-4873-9b76-ad0110df553a",
+        "print_result": {
+          "job_id": "dd8aac81-f541-4873-9b76-ad0110df553a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 8,
+          "bytes": 244398
+        },
+        "download_result": {
+          "job_id": "dd8aac81-f541-4873-9b76-ad0110df553a",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 8,
+          "size": 244398,
+          "sha256": "26c139edbcae1e8a7e34b184056ae6a86414557f2dd888581c57c148fb3fb70c"
+        },
+        "request_options": {
+          "timeout_seconds": 600
+        }
+      }
+    }
+  ]
+}

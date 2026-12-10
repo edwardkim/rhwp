@@ -197,6 +197,17 @@ pub(crate) fn semantic_fallback_glyph(family: &str, encoded: char) -> Option<(ch
         .copied()
 }
 
+/// 원 face의 실제 공급 범위를 아는 표면이 그 face에 없는 PUA 대신 그릴 공개 문자.
+/// 원 face가 글리프를 가졌거나 의미 대응이 없으면 `None`이고 원 코드를 그대로 그린다.
+/// SVG·Canvas가 같은 판정을 쓴다.
+pub(crate) fn source_fallback_glyph(
+    family: &str,
+    encoded: char,
+    source_covers: &dyn Fn(&str, char) -> bool,
+) -> Option<(char, bool)> {
+    semantic_fallback_glyph(family, encoded).filter(|_| !source_covers(family, encoded))
+}
+
 /// 원본 수식 face 큰 연산자 PUA의 전진(px). 본문의 1.8배를 논리 크기(2px 짝수 격자)로
 /// 맞춘 뒤 hmtx 전진을 반올림한다. 한글 2020 HancomEQN `{sum}` 32개 크기 실측과 모두 같고,
 /// 곱(10pt HYhwpEQ 18px)도 재조판본 폭과 같다.

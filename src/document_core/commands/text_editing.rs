@@ -976,6 +976,12 @@ impl DocumentCore {
         staged.styles = self.styles.clone();
         staged.font_environment = self.font_environment.clone();
         staged.composed = self.composed.clone();
+        if let Some(live) = &self.viewport_layout {
+            staged.viewport_layout = Some(crate::document_core::ViewportLayout {
+                demand: live.demand,
+                ..Default::default()
+            });
+        }
         staged.dpi = self.dpi;
         staged.respect_vpos_reset = self.respect_vpos_reset;
         staged.batch_mode = false;
@@ -1007,6 +1013,7 @@ impl DocumentCore {
             return;
         }
 
+        self.viewport_layout = staged.viewport_layout.take();
         self.pagination = std::mem::take(&mut staged.pagination);
         self.composed = std::mem::take(&mut staged.composed);
         self.render_normalization = std::mem::take(&mut staged.render_normalization);
@@ -1497,6 +1504,17 @@ pub(super) fn insert_body_text_with_field_affinity(
     para.inherit_inserted_text_controls(source, char_offset);
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LocalBodyTextEdit {
+    ok: bool,
+    char_offset: usize,
+    pub(crate) document_pagination_pending: bool,
+    flow_changed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) affected_page_index: Option<u32>,
+}
+
 impl DocumentCore {
     pub fn replace_body_text_local_native(
         &mut self,
@@ -1506,6 +1524,19 @@ impl DocumentCore {
         delete_count: usize,
         text: &str,
     ) -> Result<String, HwpError> {
+        let result =
+            self.replace_body_text_local(section_idx, para_idx, char_offset, delete_count, text)?;
+        Ok(serde_json::to_string(&result).expect("serializable local text edit result"))
+    }
+
+    pub(crate) fn replace_body_text_local(
+        &mut self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+        delete_count: usize,
+        text: &str,
+    ) -> Result<LocalBodyTextEdit, HwpError> {
         if section_idx >= self.document.sections.len() {
             return Err(HwpError::RenderError(format!(
                 "구역 인덱스 {} 범위 초과 (총 {}개)",
@@ -1531,9 +1562,22 @@ impl DocumentCore {
             ));
         }
 
-        let flow_before = body_paragraph_flow_signature(
-            &self.document.sections[section_idx].paragraphs[para_idx],
-        );
+        let para = &section.paragraphs[para_idx];
+        let flow_before = body_paragraph_flow_signature(para);
+        let old_profile = self.effective_layout_profile();
+        let next_row = section.paragraphs[para_idx + 1..]
+            .iter()
+            .enumerate()
+            .find_map(|(offset, p)| {
+                p.line_segs
+                    .first()
+                    .map(|row| (para_idx + 1 + offset, row.vertical_pos))
+            });
+        // Exact row equality also checks baseline, horizontal zone and breaks.
+        // If the first following row stays put, vpos repair cannot move the suffix.
+        let local_page = self
+            .page_for_plain_body_edit(section_idx, para_idx, char_offset, delete_count, text)
+            .map(|page| (page, para.line_segs.clone()));
         let old_col = self
             .para_column_map
             .get(section_idx)
@@ -1566,7 +1610,6 @@ impl DocumentCore {
             self.dpi,
             doc_hwp3_layout,
         );
-        self.recompose_paragraph(section_idx, para_idx);
 
         let flow_after = body_paragraph_flow_signature(
             &self.document.sections[section_idx].paragraphs[para_idx],
@@ -1578,40 +1621,53 @@ impl DocumentCore {
             .cell_grid()
             .is_some();
         let flow_changed = flow_before != flow_after || cell_grid_section;
-        if self.batch_mode {
-            // 문단의 새 줄 구성은 위에서 갱신했다. 쪽 소속 확정은 endBatch가 소유한다.
-            self.mark_section_dirty(section_idx);
-        } else if flow_changed {
-            self.paginate();
-            for _ in 0..2 {
-                let new_col = self
-                    .para_column_map
-                    .get(section_idx)
-                    .and_then(|map| map.get(para_idx))
-                    .copied()
-                    .unwrap_or(0);
-                if new_col == old_col {
-                    break;
-                }
-                let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
-                    &self.document.sections[section_idx].paragraphs[para_idx],
-                );
-                self.reflow_paragraph(section_idx, para_idx);
-                let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-                crate::renderer::composer::recalculate_section_vpos(
-                    &mut self.document.sections[section_idx].paragraphs,
-                    para_idx,
-                    None,
-                    stored_end_for_reset,
-                    &self.styles,
-                    self.dpi,
-                    doc_hwp3_layout,
-                );
-                self.recompose_paragraph(section_idx, para_idx);
-                self.paginate();
-            }
+        let affected_page_index = local_page
+            .filter(|(_, old_rows)| {
+                let paragraphs = &self.document.sections[section_idx].paragraphs;
+                !flow_changed
+                    && old_profile == self.effective_layout_profile()
+                    && paragraphs[para_idx].line_segs == *old_rows
+                    && next_row
+                        .is_none_or(|(next, y)| paragraphs[next].line_segs[0].vertical_pos == y)
+            })
+            .map(|(page, _)| page);
+        if let Some(page) = affected_page_index {
+            self.recompose_body_paragraph_on_page(section_idx, para_idx, page);
         } else {
-            self.refresh_render_normalized_body_paragraph_after_edit(section_idx, para_idx);
+            self.recompose_paragraph(section_idx, para_idx);
+            if !self.batch_mode {
+                if flow_changed {
+                    self.paginate();
+                    for _ in 0..2 {
+                        let new_col = self
+                            .para_column_map
+                            .get(section_idx)
+                            .and_then(|map| map.get(para_idx))
+                            .copied()
+                            .unwrap_or(0);
+                        if new_col == old_col {
+                            break;
+                        }
+                        let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
+                            &self.document.sections[section_idx].paragraphs[para_idx],
+                        );
+                        self.reflow_paragraph(section_idx, para_idx);
+                        crate::renderer::composer::recalculate_section_vpos(
+                            &mut self.document.sections[section_idx].paragraphs,
+                            para_idx,
+                            None,
+                            stored_end_for_reset,
+                            &self.styles,
+                            self.dpi,
+                            doc_hwp3_layout,
+                        );
+                        self.recompose_paragraph(section_idx, para_idx);
+                        self.paginate();
+                    }
+                } else {
+                    self.refresh_render_normalized_body_paragraph_after_edit(section_idx, para_idx);
+                }
+            }
         }
 
         let new_offset = char_offset + new_chars_count;
@@ -1647,12 +1703,113 @@ impl DocumentCore {
             });
         }
 
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"charOffset\":{},\"documentPaginationPending\":{},\"flowChanged\":{}",
-            new_offset,
-            self.batch_mode || !flow_changed,
-            flow_changed
-        )))
+        Ok(LocalBodyTextEdit {
+            ok: true,
+            char_offset: new_offset,
+            document_pagination_pending: affected_page_index.is_none()
+                && (self.batch_mode || !flow_changed),
+            flow_changed,
+            affected_page_index,
+        })
+    }
+
+    fn page_for_plain_body_edit(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+        delete_count: usize,
+        text: &str,
+    ) -> Option<u32> {
+        use crate::model::paragraph::ColumnBreakType;
+        use crate::renderer::pagination::PageItem;
+
+        let section = &self.document.sections[section_idx];
+        let para = &section.paragraphs[para_idx];
+        let rendered_paragraphs = self.section_render_paragraphs(section_idx);
+        let rendered = rendered_paragraphs.get(para_idx)?;
+        if self.batch_mode
+            || self.dirty_sections.iter().any(|&dirty| dirty)
+            || self.pending_pagination_job.is_some()
+            || self.deferred_pagination_descriptor.is_some()
+            || section.section_def.cell_grid().is_some()
+            || self
+                .effective_layout_profile()
+                .legacy_hwp3_stored_geometry()
+            || para.column_type != ColumnBreakType::None
+            || para.line_segs.len() != 1
+            || para.stored_text_partition_is_dirty()
+            || !para.controls.is_empty()
+            || !para.title_marks.is_empty()
+            || !para.orphan_field_ends.is_empty()
+            || para.layout_only_fill_lines != 0
+            || para.hwpx_axis_shift != 0
+            || (delete_count == 0 && text.is_empty())
+            || !para
+                .text
+                .chars()
+                .take(char_offset)
+                .any(|ch| !ch.is_whitespace())
+            || char_offset.checked_add(delete_count)? > para.char_offsets.len()
+            || text.chars().any(char::is_control)
+            || rendered.line_segs != para.line_segs
+            || rendered.text != para.text
+            || rendered.layout_object_projection
+            || rendered.layout_float_band
+            || rendered.layout_stored_first_origin.is_some()
+            || rendered.layout_rebased_body_axis
+            || rendered.source_line_seg_vertical_pos.is_some()
+        {
+            return None;
+        }
+
+        let pages = self.find_pages_for_paragraph(section_idx, para_idx).ok()?;
+        let [page] = pages.as_slice() else {
+            return None;
+        };
+        let page_start = self.pagination[..section_idx]
+            .iter()
+            .map(|result| result.pages.len())
+            .sum::<usize>();
+        let content = self.pagination[section_idx]
+            .pages
+            .get((*page as usize).checked_sub(page_start)?)?;
+        let mut owners = content.column_contents.iter().flat_map(|column| {
+            column
+                .items
+                .iter()
+                .filter(move |item| item.para_index() == para_idx)
+                .map(move |item| (column, item))
+        });
+        let (column, PageItem::FullParagraph { .. }) = owners.next()? else {
+            return None;
+        };
+        let layout = column.zone_layout.as_ref().unwrap_or(&content.layout);
+        let pagination = &self.pagination[section_idx];
+        if owners.next().is_some()
+            || column.endnote_flow
+            || column.computed_paragraphs.contains_key(&para_idx)
+            || column.host_compositions.contains_key(&para_idx)
+            || column.wrap_anchors.contains_key(&para_idx)
+            || column.page_band_flow_starts.contains_key(&para_idx)
+            || column.inline_flow_plans.contains_key(&para_idx)
+            || pagination.hidden_empty_paras.contains(&para_idx)
+            || pagination.pre_emitted_host_paras.contains(&para_idx)
+            || pagination
+                .wrap_around_paras
+                .iter()
+                .any(|wrapped| wrapped.para_index == para_idx)
+            || !crate::renderer::typeset::TypesetEngine::plain_text_edit_keeps_heading_geometry(
+                rendered_paragraphs,
+                para_idx,
+                &column.items,
+                layout.body_area.height,
+                self.dpi,
+            )
+        {
+            return None;
+        }
+        Some(*page)
     }
 
     /// char index → 캐럿 utf16 위치 (문단 끝 이상이면 끝 위치). 편집 경로 스탬핑과
@@ -1988,6 +2145,13 @@ impl DocumentCore {
             self.apply_body_edit_through_picture_band(section_idx, para_idx, apply)?;
 
         if !picture_band_applied {
+            let checkpoint_profile = self.viewport_layout.as_ref().and_then(|_| {
+                let original = &self.document.sections[section_idx].paragraphs[para_idx];
+                (!self.batch_mode
+                    && original.controls.is_empty()
+                    && original.title_marks.is_empty())
+                .then(|| self.effective_layout_profile())
+            });
             // 편집 시 raw 스트림 무효화 (재직렬화 유도)
             self.document.sections[section_idx].raw_stream = None;
             apply(&mut self.document.sections[section_idx].paragraphs[para_idx]);
@@ -2010,6 +2174,22 @@ impl DocumentCore {
                 stored_end_for_reset,
                 retained_origin,
             );
+            let can_reuse_measurements = checkpoint_profile
+                .is_some_and(|profile| profile == self.effective_layout_profile());
+            if let Some(layout) = &mut self.viewport_layout {
+                let paragraph = &self.document.sections[section_idx].paragraphs[para_idx];
+                if can_reuse_measurements
+                    && paragraph.controls.is_empty()
+                    && paragraph.title_marks.is_empty()
+                    && self
+                        .render_normalization
+                        .sections
+                        .get(section_idx)
+                        .is_some_and(Option::is_none)
+                {
+                    layout.text_edit = Some((section_idx, para_idx));
+                }
+            }
             self.recompose_paragraph(section_idx, para_idx);
             self.paginate_if_needed();
 

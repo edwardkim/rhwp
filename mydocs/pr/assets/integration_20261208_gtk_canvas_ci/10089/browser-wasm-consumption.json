@@ -1,0 +1,38 @@
+[
+  {
+    "source_sha": "1ac101726f45cfc625e6f865402983ae57512236",
+    "profile": "host wasm-pack locked web release no-opt",
+    "expected_sha256": "f95e5af8c69ce33f47dcffde044800411e1d40755152e433a18fd5254d42a509",
+    "matched": true,
+    "received": [
+      {
+        "status": 200,
+        "sha256": "f95e5af8c69ce33f47dcffde044800411e1d40755152e433a18fd5254d42a509"
+      }
+    ]
+  },
+  {
+    "source_sha": "1ac101726f45cfc625e6f865402983ae57512236",
+    "profile": "host wasm-pack locked web release no-opt",
+    "expected_sha256": "f95e5af8c69ce33f47dcffde044800411e1d40755152e433a18fd5254d42a509",
+    "matched": true,
+    "received": [
+      {
+        "status": 200,
+        "sha256": "f95e5af8c69ce33f47dcffde044800411e1d40755152e433a18fd5254d42a509"
+      }
+    ]
+  },
+  {
+    "source_sha": "1ac101726f45cfc625e6f865402983ae57512236",
+    "profile": "host wasm-pack locked web release no-opt",
+    "expected_sha256": "f95e5af8c69ce33f47dcffde044800411e1d40755152e433a18fd5254d42a509",
+    "matched": true,
+    "received": [
+      {
+        "status": 200,
+        "sha256": "f95e5af8c69ce33f47dcffde044800411e1d40755152e433a18fd5254d42a509"
+      }
+    ]
+  }
+]

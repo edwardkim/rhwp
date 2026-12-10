@@ -10,6 +10,10 @@ last_verified: 2026-11-15
 이 가이드는 contributor code PR 뒤에 review 기록을 추가하거나, 별도 문서·기준 자료 PR 전체가
 review-only인 경우에 적용하는 공용 modifier다. maintainer·collaborator 기본 경로와 함께 읽는다.
 
+검토 기록에는 변경 파일과 상태, 원 코드 검증 SHA, **현재 기록 head**의 CI preflight·Build & Test·
+적용된 required check의 결과와 링크를 함께 둔다. 각 workflow의 reuse·skip 근거는 해당 run에서
+확인한다. Skill router의 trailing 재사용 조건은 [GitHub 운영 매뉴얼](../github_operations.md)을 따른다.
+
 [CI workflow](../../../.github/workflows/ci.yml)의 preflight는 다음 허용 범위를 사용한다.
 
 - mydocs 아래 파일 — 파일 상태와 확장자를 제한하지 않는다. 따라서 `mydocs/pr/assets` 등에

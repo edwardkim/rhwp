@@ -1053,9 +1053,21 @@ impl TypesetState {
         &mut self,
         consumed: f64,
         exclusion: f64,
+        band_bottom: f64,
     ) {
         self.data.bottom_fixed_consumed_flow += consumed;
         self.data.current_bottom_fixed_exclusion = exclusion;
+        self.data.current_bottom_fixed_band_bottom =
+            self.data.current_bottom_fixed_band_bottom.max(band_bottom);
+    }
+    /// 흐름이 하단 고정 표 띠 아래로 내려왔으면 그 아래 본문은 배타 영역이 아니다.
+    pub(in crate::renderer::typeset) fn release_bottom_fixed_exclusion_below_band(&mut self) {
+        if self.data.current_bottom_fixed_exclusion > 0.0
+            && self.data.current_bottom_fixed_band_bottom > 0.0
+            && self.data.current_height >= self.data.current_bottom_fixed_band_bottom - 0.5
+        {
+            self.data.current_bottom_fixed_exclusion = 0.0;
+        }
     }
     pub(in crate::renderer::typeset) fn prepend_endnotes(
         &mut self,
@@ -1112,38 +1124,42 @@ impl TypesetState {
             }
         }
     }
-    pub(in crate::renderer::typeset) fn attach_pending_behind_absorptions(&mut self) {
-        for wrap_para in std::mem::take(&mut self.data.behind_pending_absorbs) {
-            let anchor = wrap_para.table_para_index;
-            let is_first_fragment = |it: &PageItem| match it {
-                PageItem::Table { para_index, .. } => *para_index == anchor,
-                PageItem::PartialTable {
+    pub(in crate::renderer::typeset) fn behind_anchor_column(
+        page: &super::PageContent,
+        anchor: usize,
+    ) -> Option<usize> {
+        page.column_contents.iter().position(|col| {
+            col.items.iter().any(|item| match item {
+                PageItem::Table { para_index, .. }
+                | PageItem::PartialTable {
                     para_index,
-                    is_continuation,
+                    is_continuation: false,
                     ..
-                } => *para_index == anchor && !*is_continuation,
+                } => *para_index == anchor,
                 _ => false,
-            };
-            let mut attached = false;
-            'outer: for page in self.data.pages.iter_mut() {
-                for col in page.column_contents.iter_mut() {
-                    if col.items.iter().any(is_first_fragment) {
-                        col.wrap_around_paras.push(wrap_para.clone());
-                        attached = true;
-                        break 'outer;
-                    }
-                }
-            }
-            if !attached {
-                // anchor 미발견(예: 표가 배치 제외) — 마지막 단에 부착해 문단 누락 방지
-                if let Some(col) = self
-                    .data
-                    .pages
-                    .last_mut()
-                    .and_then(|p| p.column_contents.last_mut())
-                {
-                    col.wrap_around_paras.push(wrap_para);
-                }
+            })
+        })
+    }
+
+    /// Attach to the anchored first fragment, including previews of settled
+    /// pages. The last-column fallback belongs only to the completed section.
+    pub(in crate::renderer::typeset) fn behind_anchor_in_pages(
+        pages: &mut [super::PageContent],
+        anchor: usize,
+    ) -> Option<&mut crate::renderer::pagination::ColumnContent> {
+        pages.iter_mut().find_map(|page| {
+            let col = Self::behind_anchor_column(page, anchor)?;
+            page.column_contents.get_mut(col)
+        })
+    }
+
+    pub(in crate::renderer::typeset) fn attach_pending_behind_absorptions(&mut self) {
+        for wrap in std::mem::take(&mut self.data.behind_pending_absorbs) {
+            let pages = &mut self.data.pages;
+            if let Some(col) = Self::behind_anchor_in_pages(pages, wrap.table_para_index) {
+                col.wrap_around_paras.push(wrap);
+            } else if let Some(col) = pages.last_mut().and_then(|p| p.column_contents.last_mut()) {
+                col.wrap_around_paras.push(wrap);
             }
         }
     }

@@ -265,11 +265,29 @@ impl NativeDocumentSession {
     }
 
     pub(super) fn did_mutate(&mut self) -> Result<u64, NativeHostError> {
-        self.revision = self
-            .revision
+        self.did_mutate_with_affected_page(None)
+    }
+
+    fn did_mutate_with_affected_page(
+        &mut self,
+        affected_page: Option<u32>,
+    ) -> Result<u64, NativeHostError> {
+        let previous_revision = self.revision;
+        self.revision = previous_revision
             .checked_add(1)
             .ok_or_else(|| NativeHostError::LimitExceeded("document revision exhausted".into()))?;
-        self.clear_caches();
+        if let Some(page) = affected_page {
+            #[cfg(feature = "native-skia")]
+            self.region_cache.borrow_mut().advance_past_page_edit(
+                previous_revision,
+                self.revision,
+                page,
+            );
+            #[cfg(not(feature = "native-skia"))]
+            let _ = page;
+        } else {
+            self.clear_caches();
+        }
         Ok(self.revision)
     }
 
@@ -285,12 +303,14 @@ impl NativeDocumentSession {
 
     pub fn page_size(&self, page: u32) -> Result<NativePageSize, NativeHostError> {
         self.check_page(page)?;
-        let tree = self
-            .core
-            .build_page_layer_tree_with_profile(page, crate::paint::RenderProfile::Screen)?;
+        self.core.require_portable_metrics()?;
+        if let Some(error) = &self.core.body_page_field_error {
+            return Err(crate::HwpError::RenderError(error.clone()).into());
+        }
+        let (page, _, _) = self.core.find_page(page)?;
         Ok(NativePageSize {
-            width: tree.page_width,
-            height: tree.page_height,
+            width: page.layout.page_width,
+            height: page.layout.page_height,
         })
     }
 

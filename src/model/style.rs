@@ -311,6 +311,28 @@ impl PartialEq for CharShape {
 
 impl Eq for CharShape {}
 
+impl CharShape {
+    /// 기준 크기 스펙 상한(4096pt, HWPUNIT).
+    pub const MAX_BASE_SIZE: i32 = 409_600;
+
+    /// 조판이 쓰는 기준 크기(HWPUNIT).
+    ///
+    /// 스펙 범위(0pt~4096pt)를 벗어난 값은 0 으로 본다. 한/글 2020 은 `height="2000000000"`
+    /// 글자 모양을 쓴 문서에서 그 글자를 그리지 않고, 쪽 수는 원본과 같으며 다른 글줄은
+    /// 1pt 안에서만 움직인다(#10093). 범위 밖 값을 그대로 쓰면 글자 하나가 수천 km 높이가
+    /// 되어 조판이 끝나지 않거나 WASM32 에서 할당 크기가 넘친다.
+    ///
+    /// 조판·그리기·은닉 판정은 이 값을 쓰고, 편집·저장·보고는 저장값(`base_size`)을 그대로
+    /// 둔다 — 다시 저장해도 원본 값이 바뀌지 않는다.
+    pub fn layout_base_size(&self) -> i32 {
+        if (0..=Self::MAX_BASE_SIZE).contains(&self.base_size) {
+            self.base_size
+        } else {
+            0
+        }
+    }
+}
+
 /// 밑줄 종류
 #[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
 pub enum UnderlineType {

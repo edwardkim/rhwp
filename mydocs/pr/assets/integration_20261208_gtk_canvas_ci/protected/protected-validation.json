@@ -1,0 +1,424 @@
+{
+  "source": "aff1bd75091aeafc91b7952a9f30e031abfc51a7",
+  "baseline_path": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+  "baseline_sha256": "5453238404c2656773d89a081e57ce7464ca262cc6b4f52c83adb2ea24a4947c",
+  "candidate_tsv_sha256": "363caede1e09e6c0608fa262beb6cf56651224eff6f3e2504897798a58b54dda",
+  "native_binary_sha256": "23dfb33b4480ae28efaaf8bccc9e9c69357b6d2d527c547eec63a42a7ae943da",
+  "wasm_binary_sha256": "af6a132316e33ab2c444b657bc4dc1e505c967a54961e51b6be17a773608de73",
+  "dataset_count": 48,
+  "pages_by_backend": {
+    "native": 2632,
+    "wasm": 2632
+  },
+  "declined_pages": [],
+  "improved_pages": [
+    {
+      "case": [
+        "agri-vocational",
+        "wasm",
+        211
+      ],
+      "official": "99.84",
+      "candidate": "99.85"
+    }
+  ],
+  "documents": [
+    {
+      "key": "yeongwol",
+      "backend": "native",
+      "pages": 4,
+      "minimum": "100.00",
+      "document_id": "0b7e7d0538284271",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    {
+      "key": "seo-body-list-typed",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "2b43ec3782a748e1",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "handbook-hwp",
+      "backend": "native",
+      "pages": 383,
+      "minimum": "99.97",
+      "document_id": "2fb2575d58042dcf",
+      "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "4314830495cfde87",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "sample16-hwpx",
+      "backend": "native",
+      "pages": 64,
+      "minimum": "99.43",
+      "document_id": "43c0a207f6daa0bb",
+      "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5"
+    },
+    {
+      "key": "sample16-hwp2022",
+      "backend": "native",
+      "pages": 64,
+      "minimum": "99.44",
+      "document_id": "4bac5a5d1702df5f",
+      "tsv_sha256": "48900dbeba3e1970b02b74d28dcc79800337545d588cbafeaaa847a850c854dc"
+    },
+    {
+      "key": "seo-re-03-latin",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "52ee61fe7201e36b",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "angle-narrow",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "59f6ab1155623bda",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "outline",
+      "backend": "native",
+      "pages": 9,
+      "minimum": "100.00",
+      "document_id": "69bcf084e2ae31a5",
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    {
+      "key": "issue8040-insert",
+      "backend": "native",
+      "pages": 4,
+      "minimum": "99.99",
+      "document_id": "71f98206e45c354a",
+      "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+    },
+    {
+      "key": "nested",
+      "backend": "native",
+      "pages": 17,
+      "minimum": "98.27",
+      "document_id": "c0f945d2f6e0e778",
+      "tsv_sha256": "0d87f047ad8d039e01802fae3318fa74c45ee488a9d113d8f106d7f1f86f76e7"
+    },
+    {
+      "key": "sample16-hwp2024",
+      "backend": "native",
+      "pages": 64,
+      "minimum": "99.43",
+      "document_id": "7df4af8174abd82a",
+      "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5"
+    },
+    {
+      "key": "handbook-hwpx",
+      "backend": "native",
+      "pages": 383,
+      "minimum": "99.97",
+      "document_id": "941fe0c3549c0017",
+      "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590"
+    },
+    {
+      "key": "issue7905",
+      "backend": "native",
+      "pages": 6,
+      "minimum": "98.81",
+      "document_id": "7b7e89b07699ce2e",
+      "tsv_sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0"
+    },
+    {
+      "key": "sample10",
+      "backend": "native",
+      "pages": 763,
+      "minimum": "97.56",
+      "document_id": "b1a9055c4c7e6f09",
+      "tsv_sha256": "527275514360ac4b5adeb3ec100c7f78522fab39bbb5a73f89ecf3b7c79c3b56"
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "backend": "native",
+      "pages": 4,
+      "minimum": "99.99",
+      "document_id": "ccd0cd0b7e76fe2f",
+      "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08"
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "cdacd874b6e6ac66",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-shape-group-02",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "d03a9dde3d5dc7ac",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "chemical",
+      "backend": "native",
+      "pages": 103,
+      "minimum": "99.65",
+      "document_id": "b6541b8c57c46090",
+      "tsv_sha256": "c7bfd6d6633f1fc50c5e2d4b0ceb16437418665bc02ad4efbe6577b3d35c9851"
+    },
+    {
+      "key": "spec13",
+      "backend": "native",
+      "pages": 71,
+      "minimum": "99.92",
+      "document_id": "3298ed895b9a645c",
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    {
+      "key": "outline-demo",
+      "backend": "native",
+      "pages": 3,
+      "minimum": "100.00",
+      "document_id": "6456507d769ec90b",
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "key": "decree",
+      "backend": "native",
+      "pages": 74,
+      "minimum": "99.98",
+      "document_id": "61c6ae96913006c5",
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    {
+      "key": "outline-minimal",
+      "backend": "native",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "12ba0f8dcb5ba0f5",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "agri-vocational",
+      "backend": "native",
+      "pages": 609,
+      "minimum": "99.28",
+      "document_id": "1ee41a26e439ec23",
+      "tsv_sha256": "34d53a852bac4f193fae0120e62f4b2f03869123cd1e68eed28e2257715efaee"
+    },
+    {
+      "key": "yeongwol",
+      "backend": "wasm",
+      "pages": 4,
+      "minimum": "100.00",
+      "document_id": "0b7e7d0538284271",
+      "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1"
+    },
+    {
+      "key": "seo-body-list-typed",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "2b43ec3782a748e1",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "handbook-hwp",
+      "backend": "wasm",
+      "pages": 383,
+      "minimum": "99.96",
+      "document_id": "2fb2575d58042dcf",
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    {
+      "key": "seo-helvetica-styles",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "4314830495cfde87",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "sample16-hwpx",
+      "backend": "wasm",
+      "pages": 64,
+      "minimum": "99.97",
+      "document_id": "43c0a207f6daa0bb",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    {
+      "key": "sample16-hwp2022",
+      "backend": "wasm",
+      "pages": 64,
+      "minimum": "99.97",
+      "document_id": "4bac5a5d1702df5f",
+      "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360"
+    },
+    {
+      "key": "seo-re-03-latin",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "52ee61fe7201e36b",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "angle-narrow",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "59f6ab1155623bda",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "outline",
+      "backend": "wasm",
+      "pages": 9,
+      "minimum": "100.00",
+      "document_id": "69bcf084e2ae31a5",
+      "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675"
+    },
+    {
+      "key": "issue8040-insert",
+      "backend": "wasm",
+      "pages": 4,
+      "minimum": "99.79",
+      "document_id": "71f98206e45c354a",
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    {
+      "key": "nested",
+      "backend": "wasm",
+      "pages": 17,
+      "minimum": "98.27",
+      "document_id": "c0f945d2f6e0e778",
+      "tsv_sha256": "713bc312351fe75bfffb9f83b3d102bdfb2ce188552984eba0c9c504596946f2"
+    },
+    {
+      "key": "sample16-hwp2024",
+      "backend": "wasm",
+      "pages": 64,
+      "minimum": "99.97",
+      "document_id": "7df4af8174abd82a",
+      "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39"
+    },
+    {
+      "key": "handbook-hwpx",
+      "backend": "wasm",
+      "pages": 383,
+      "minimum": "99.96",
+      "document_id": "941fe0c3549c0017",
+      "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a"
+    },
+    {
+      "key": "issue7905",
+      "backend": "wasm",
+      "pages": 6,
+      "minimum": "98.82",
+      "document_id": "7b7e89b07699ce2e",
+      "tsv_sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7"
+    },
+    {
+      "key": "sample10",
+      "backend": "wasm",
+      "pages": 763,
+      "minimum": "97.56",
+      "document_id": "b1a9055c4c7e6f09",
+      "tsv_sha256": "537a8b6a0724476171bb15f3192f7f00233a219e80fbc3cfb7938a0e47741ba3"
+    },
+    {
+      "key": "issue8040-insert-delete",
+      "backend": "wasm",
+      "pages": 4,
+      "minimum": "99.79",
+      "document_id": "ccd0cd0b7e76fe2f",
+      "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481"
+    },
+    {
+      "key": "seo-pic-crop-01",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "cdacd874b6e6ac66",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "seo-shape-group-02",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "d03a9dde3d5dc7ac",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "chemical",
+      "backend": "wasm",
+      "pages": 103,
+      "minimum": "99.65",
+      "document_id": "b6541b8c57c46090",
+      "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21"
+    },
+    {
+      "key": "spec13",
+      "backend": "wasm",
+      "pages": 71,
+      "minimum": "99.92",
+      "document_id": "3298ed895b9a645c",
+      "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e"
+    },
+    {
+      "key": "outline-demo",
+      "backend": "wasm",
+      "pages": 3,
+      "minimum": "100.00",
+      "document_id": "6456507d769ec90b",
+      "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af"
+    },
+    {
+      "key": "decree",
+      "backend": "wasm",
+      "pages": 74,
+      "minimum": "99.98",
+      "document_id": "61c6ae96913006c5",
+      "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5"
+    },
+    {
+      "key": "outline-minimal",
+      "backend": "wasm",
+      "pages": 1,
+      "minimum": "100.00",
+      "document_id": "12ba0f8dcb5ba0f5",
+      "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466"
+    },
+    {
+      "key": "agri-vocational",
+      "backend": "wasm",
+      "pages": 609,
+      "minimum": "99.29",
+      "document_id": "1ee41a26e439ec23",
+      "tsv_sha256": "0ff0f5708eab3df308a22bea89f79a8ecaf1c6c5a741bc5e96dbfedca54382da"
+    }
+  ],
+  "measurement_scope_variation": {
+    "case": [
+      "agri-vocational",
+      "wasm",
+      211
+    ],
+    "whole_document_observed": "99.85",
+    "isolated_page_confirmed": "99.84",
+    "official_floor": "99.84",
+    "increased_protection_rows": 0,
+    "same_environment_devel_png_matches": true,
+    "evidence": "mydocs/pr/assets/integration_20261208_gtk_canvas_ci/protected/agri-vocational-wasm/comparison.json"
+  }
+}

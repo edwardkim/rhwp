@@ -5,6 +5,7 @@
 // 근거: mydocs/pr/assets/semanticist21-20261105-next10/validation/post8622/{summary.json,direct-reading.md}.
 // 원 계약 #3638/c7be19d7d07은 backend replay 검사다. #8369의 독립 Print는 내부 채움 없이 1/600 inch pen을 사용한다.
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -391,8 +392,13 @@ requireSnippet(
 );
 requireSnippet(
   renderPageCanvasKitBody,
-  /canvaskitDiagnosticsByPage\.delete\(pageIdx\);[\s\S]*?try \{[\s\S]*?getPageInfo\(pageIdx\)[\s\S]*?getPageLayerTreeObject\(pageIdx[\s\S]*?renderStarted = true;[\s\S]*?recordRenderFailure\(error, !renderStarted\)[\s\S]*?if \(!renderStarted\) throw error/,
+  /canvaskitDiagnosticsByPage\.delete\(pageIdx\);[\s\S]*?try \{[\s\S]*?getPageInfo\(pageIdx\)[\s\S]*?getPageLayerTreeObject\(pageIdx[\s\S]*?renderStarted = true;[\s\S]*?recordRenderFailure\(error, !renderStarted\)/,
   'CanvasKit page diagnostics should be cleared before page info or layer lowering can fail',
+);
+requireSnippet(
+  renderPageCanvasKitBody,
+  /recordRenderFailure\(error, !renderStarted\)[\s\S]*?if \(!renderStarted \|\| error instanceof CanvasKitImageCapacityError\) throw error;/,
+  'CanvasKit should record and propagate page preparation and image capacity errors',
 );
 requireSnippet(
   pageRendererSource,
@@ -458,11 +464,6 @@ requireSnippet(
   rendererSessionSource,
   /pinAutoMutationRevision\(\)[\s\S]*?invalidateDocument\(\)[\s\S]*?'autoRevisionPending'[\s\S]*?'canvaskitRevisionInvalidated'/,
   'Auto edits should pin an invalidated revision to Canvas2D without a synchronous document rescan',
-);
-requireSnippet(
-  canvasViewSource,
-  /scheduleAutoRendererReselection\(\)[\s\S]*?setTimeout\([\s\S]*?selectNextDocumentRevision\(\)\.then[\s\S]*?AUTO_RENDERER_RESELECTION_DELAY_MS/,
-  'Auto edit revisions should coalesce one bounded capability re-evaluation after input settles',
 );
 requireSnippet(
   canvasViewSource,
@@ -753,10 +754,12 @@ const vite = await createServer({
   appType: 'custom',
   logLevel: 'silent',
 });
+let CanvasView;
 let CanvasKitLayerRendererRuntime;
 let glyphOutlinePayloadResourceKeyRuntime;
 let svgGlyphRasterAvailable = false;
 try {
+  ({ CanvasView } = await vite.ssrLoadModule('/src/view/canvas-view.ts'));
   ({ CanvasKitLayerRenderer: CanvasKitLayerRendererRuntime } = await vite.ssrLoadModule(
     '/src/view/canvaskit-renderer.ts',
   ));
@@ -778,6 +781,34 @@ try {
   }
 } finally {
   await vite.close();
+}
+
+// Only the latest edit in a burst should trigger the quiet renderer recheck.
+{
+  const rechecks = [];
+  const view = Object.assign(Object.create(CanvasView.prototype), {
+    rendererSelectionEpoch: 1,
+    autoRendererReselectionTimer: null,
+    selectNextDocumentRevision: async (...args) => {
+      rechecks.push(args);
+      return null;
+    },
+  });
+  const lastParagraph = { sectionIndex: 0, paragraphIndex: 8 };
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    view.scheduleAutoRendererReselection(1, { sectionIndex: 0, paragraphIndex: 3 });
+    mock.timers.tick(299);
+    view.scheduleAutoRendererReselection(2, lastParagraph);
+    mock.timers.tick(299);
+    assert.deepEqual(rechecks, [], 'A newer edit defers the previous recheck');
+    mock.timers.tick(1);
+    assert.deepEqual(rechecks, [[true, 2, lastParagraph]], 'Recheck the latest edit once');
+    mock.timers.tick(300);
+    assert.equal(rechecks.length, 1);
+  } finally {
+    mock.timers.reset();
+  }
 }
 
 // Group traversal queries the device matrix only when it can record a picture.

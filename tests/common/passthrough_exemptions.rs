@@ -1,5 +1,5 @@
 // 검사 유형: 관계형 소스 가드의 위임 분류. PDF 일치율·실물 px 기대값은 비해당이다.
-// 주석 갱신: 2026-11-10 15:57 KST.
+// 주석 갱신: 2026-12-10 21:27 KST. 직전 변경 cc76150bea (2026-12-08 19:57:54 KST).
 /// 무효화하지 않는 `pub fn (&mut self)` 전수 목록 — (파일, 함수, 분류, 근거).
 ///
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
@@ -226,6 +226,24 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "register_hft_outline_font_candidates_native",
         Exempt::SessionState,
         "실제 후보 순서의 paint 전용 CFF 세션만 원자적으로 등록·교체한다. legacy_font_outline_contract가 공개 단일·분할 API의 저장 IR·HWP 바이트 보존과 오류 시 기존 후보 보존을 검사한다. raw stream을 무효화할 문서 편집은 하지 않는다.",
+    ),
+    (
+        "viewport_layout.rs",
+        "set_viewport_editing_page",
+        Exempt::SessionState,
+        "편집 시 우선 계산할 쪽 수를 ViewportLayout.demand에 기록한다.",
+    ),
+    (
+        "viewport_layout.rs",
+        "advance_viewport_layout",
+        Exempt::SessionState,
+        "저장된 문단·필드를 읽어 조판 커서와 공개 쪽을 갱신한다. 번호 마커와 현재·전체 쪽 표시값은 조판 파생값이며 원본 필드·구역 스트림을 보존한다.",
+    ),
+    (
+        "viewport_layout.rs",
+        "finish_viewport_layout",
+        Exempt::SessionState,
+        "남은 조판을 advance_viewport_layout으로 완료한다. 저장할 문단·컨트롤과 DocInfo를 보존한다.",
     ),
     (
         "font_environment.rs",
@@ -831,6 +849,12 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "insert_text_native",
         Exempt::DelegatesTo("insert_text_at_caret_native"),
         "[#7444] 얇은 래퍼 — 개체 뒤 여부만 false 로 넘기고 삽입·무효화는 위임 대상이 한다.",
+    ),
+    (
+        "commands/text_editing.rs",
+        "replace_body_text_local_native",
+        Exempt::DelegatesTo("replace_body_text_local"),
+        "본문 치환과 구역 raw_stream 무효화는 replace_body_text_local이 수행하고, 이 함수는 편집 결과를 JSON으로 반환한다.",
     ),
     (
         "commands/text_editing.rs",

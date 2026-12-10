@@ -460,6 +460,63 @@ pub(crate) fn ensure_min_baseline(raw_baseline: f64, max_font_size: f64) -> f64 
     raw_baseline.max(min_baseline)
 }
 
+/// 저장 TOP 정렬점에서 글자 기준선까지의 원본 어센트.
+/// 줄 안의 가시 런이 모두 확인된 원본을 쓸 때만 해석한다.
+fn stored_top_aligned_text_ascent(line: &ComposedLine, styles: &ResolvedStyleSet) -> Option<f64> {
+    let ascent = line
+        .runs
+        .iter()
+        .filter(|run| !run.text.trim().is_empty())
+        .try_fold(0.0f64, |ascent, run| {
+            let style = styles.char_styles.get(run.char_style_id as usize)?;
+            let slot = run.lang_index;
+            if !style.source_ttf_for_lang(slot) || style.superscript || style.subscript {
+                return None;
+            }
+            let face = style
+                .original_glyph_metric_face_for_lang(slot)
+                .unwrap_or_else(|| style.font_family_for_lang(slot));
+            let face = crate::renderer::style_resolver::primary_font_name(face);
+            let em = crate::renderer::font_metrics_data::top_aligned_ascent_em(
+                face,
+                style.bold,
+                style.italic,
+            )?;
+            Some(ascent.max(run.line_box_font_size(styles) * em))
+        })?;
+    (ascent > 0.0).then_some(ascent)
+}
+
+/// 저장 아래쪽 정렬점(글자 높이)에서 글자 기준선까지 올라가는 원본 디센트.
+/// 줄 안의 가시 런이 모두 Print 로 확인된 글꼴일 때만 해석한다.
+fn stored_bottom_aligned_text_descent(
+    line: &ComposedLine,
+    styles: &ResolvedStyleSet,
+) -> Option<f64> {
+    let descent = line
+        .runs
+        .iter()
+        .filter(|run| !run.text.trim().is_empty())
+        .try_fold(0.0f64, |descent, run| {
+            let style = styles.char_styles.get(run.char_style_id as usize)?;
+            let slot = run.lang_index;
+            if style.superscript || style.subscript {
+                return None;
+            }
+            let face = style
+                .original_glyph_metric_face_for_lang(slot)
+                .unwrap_or_else(|| style.font_family_for_lang(slot));
+            let face = crate::renderer::style_resolver::primary_font_name(face);
+            let em = crate::renderer::font_metrics_data::bottom_aligned_descent_em(
+                face,
+                style.bold,
+                style.italic,
+            )?;
+            Some(descent.max(run.line_box_font_size(styles) * em))
+        })?;
+    (descent > 0.0).then_some(descent)
+}
+
 /// 인라인으로 이미 분류된 TAC 표의 줄바꿈 여부만 판단한다.
 ///
 /// 인라인 분류 자체는 상류 게이트 `height_measurer::is_tac_table_inline_in_para`
@@ -7564,6 +7621,61 @@ impl LayoutEngine {
                 center + max_fs * (0.85 - 0.5)
             } else if centered_inline_table_baseline {
                 baseline + max_fs * (0.85 - 0.5)
+            } else {
+                baseline
+            };
+            // [docs#1256] 문단 세로 정렬(HWP 5.0 표 44)이 글꼴 기준이 아닌 글자 줄의 저장
+            // 기준선은 글자 기준선이 아니라 정렬점이다. 한/글 2020 Print 는 저장값이 발행
+            // 규칙(위 0, 가운데 글자 높이/2, 아래 글자 높이)과 달라도 그 점을 그대로 쓰고,
+            // 위쪽은 글꼴 어센트 아래, 가운데는 0.35em 아래(글꼴과 무관), 아래쪽은 글꼴
+            // 디센트 위에 글자 기준선을 둔다. 개체가 섞인 줄은 위 기존 계약을 쓴다.
+            let baseline = if !source_metrics_reflowed
+                && text_center.is_none()
+                && !runs_all_whitespace
+                && max_fs > 0.0
+                && line_tac_offsets_for_width.is_empty()
+                && para.is_some_and(|p| {
+                    !crate::renderer::composer::line_metrics_regenerated(p, line_idx)
+                        && p.line_segs.get(line_idx).is_some_and(|source| {
+                            source.line_height == comp_line.line_height
+                                && source.baseline_distance == comp_line.baseline_distance
+                        })
+                }) {
+                let point = hwpunit_to_px(comp_line.baseline_distance, self.dpi);
+                match para_style.map_or(0, |style| style.vertical_alignment) {
+                    1 => stored_top_aligned_text_ascent(comp_line, styles)
+                        .map_or(baseline, |ascent| point + ascent),
+                    2 => point + max_fs * (0.85 - 0.5),
+                    3 => stored_bottom_aligned_text_descent(comp_line, styles)
+                        .map_or(baseline, |descent| point - descent),
+                    _ => baseline,
+                }
+            } else {
+                baseline
+            };
+            // 한 줄짜리 HWPX 표 셀의 TOP 기준점 0은 글자 기준선이 아니다.
+            // 장평과 저장 줄 상자는 보존하고 글자 기준선만 원본 어센트로 옮긴다.
+            let baseline = if self.profile.get().hwpx_stored_layout()
+                && !self.profile.get().session_edited()
+                && !composed.is_caption
+                && cell_ctx.as_ref().is_some_and(|cell| {
+                    !cell.in_textbox
+                        && cell
+                            .path
+                            .last()
+                            .is_some_and(|entry| entry.text_direction == 0)
+                })
+                && para_style.is_some_and(|style| style.vertical_alignment == 1)
+                && composed.lines.len() == 1
+                && comp_line.baseline_distance == 0
+                && para.is_some_and(|paragraph| {
+                    paragraph.controls.is_empty()
+                        && !crate::renderer::composer::line_metrics_regenerated(paragraph, line_idx)
+                        && matches!(paragraph.line_segs.as_slice(), [line]
+                            if line.baseline_distance == 0 && line.line_height > 0
+                                && line.line_height == line.text_height)
+                }) {
+                stored_top_aligned_text_ascent(comp_line, styles).unwrap_or(baseline)
             } else {
                 baseline
             };

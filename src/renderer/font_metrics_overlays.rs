@@ -307,10 +307,11 @@ pub(crate) fn declared_original_glyph_advance_em(
     {
         return Some(0.23);
     }
-    // 원본 HFT U+2027은 기존 독립 Print의 Type3 /Widths=500/1000em이다.
-    // 표시용 OTF의 cmap 결측에서 일반 구두점 폭으로 내려가면 뒤 글자가 당겨진다.
-    // glyph 표의 같은 반각 계약을 측정·paint가 함께 소비한다. 명시 TTF/OTF는 비대상이다.
-    if face == "한양신명조" && !bold && !italic && character == '\u{2027}' {
+    // HFT 한양신명조 U+2027은 Windows 한컴 2020(Hwp 11.0.0.9172) Print에서 Haansoft
+    // Batang CID 글꼴로 출력되고 HBATANG hmtx 178/1024em만큼 전진한다. 표시용 OTF의
+    // cmap 결측에서 일반 구두점 폭으로 내려가면 뒤 글자가 밀리거나 당겨진다.
+    // 굵은 제목 줄도 같은 공급자·전진이다. 명시 TTF/OTF는 비대상이다.
+    if face == "한양신명조" && !italic && character == '\u{2027}' {
         return Some(f64::from(HANYANGSINMYEONGJO_HYPHENATION_POINT[0]) / 1024.0);
     }
     // 농업직업교육 보고서 274쪽의 기호 슬롯 U+2023은 한컴바탕으로 그린다.
@@ -484,10 +485,12 @@ static HANYANGSINMYEONGJO_MULTIPLICATION: [u16; 1] = [631];
 // 두 독립 Print의 섭씨/화씨 단위는 서로 다른 원문 문자를 보존하며 각각1em이다.
 // U+2109는 기존 범위 누락으로 반각 fallback이었으므로 확인한 이 glyph만 보충한다.
 static HANYANGSINMYEONGJO_FAHRENHEIT: [u16; 1] = [1024];
-// worklife 독립 Print p3..5 T14/T19의 ToUnicode=2027, Widths=500,
-// FontMatrix=.001. 기호 슬롯을 교차한 한컴2020 probe도 같은 HFT 전진이다.
-// TrueType HYSinMyeongJo의 cmap 결측/대체 글리프 폭과는 다른 프로그램이다.
-static HANYANGSINMYEONGJO_HYPHENATION_POINT: [u16; 1] = [512];
+// HFT 한양신명조 U+2027의 공급자는 Haansoft Batang이고 전진은 HBATANG hmtx 178/1024em이다.
+// Windows 한컴 2020(Hwp 11.0.0.9172) Print에서 기호 슬롯을 한양신명조로 둔 안양 동의서와
+// 일·생활 균형 지수 재출력이 같은 공급자·전진을 쓴다. 한글·영문 슬롯을 바꾼 변형도 같고,
+// 기호 슬롯만 바꾸면 공급자가 바뀐다(#10151). 이전 값 500/1000em은 공식 2020 profile이
+// 아닌 `Hwp 2020 0.34.0.0` 출력의 Type3 폭이었다.
+static HANYANGSINMYEONGJO_HYPHENATION_POINT: [u16; 1] = [178];
 static HANYANGSINMYEONGJO_LATIN_RANGES: [LatinRange; 16] = [
     LatinRange {
         start: 0x2027,

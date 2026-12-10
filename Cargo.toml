@@ -423,6 +423,8 @@ web-sys = { version = "0.3", features = [
     "CanvasGradient",
     "CanvasPattern",
     "HtmlCanvasElement",
+    "OffscreenCanvas",
+    "OffscreenCanvasRenderingContext2d",
     "HtmlImageElement",
     "ImageData",
     "TextMetrics",

@@ -65,3 +65,23 @@ fn page_info_reports_document_page_number() {
         "문서 쪽번호는 새 번호를 따라야 한다: {after}"
     );
 }
+
+#[test]
+fn all_page_info_preserves_section_order_and_single_page_fields() {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_text_native(0, 0, 0, "첫 구역").unwrap();
+    core.split_section_native(0, 0, 4).unwrap();
+    core.insert_new_number_native(1, 0, 0, 7).unwrap();
+
+    let batch: Vec<serde_json::Value> =
+        serde_json::from_str(&core.get_all_page_info_native()).unwrap();
+    assert_eq!(batch.len(), core.page_count() as usize);
+    assert_eq!(batch.first().unwrap()["sectionIndex"], 0);
+    assert_eq!(batch.last().unwrap()["sectionIndex"], 1);
+    for (page, info) in batch.iter().enumerate() {
+        let single: serde_json::Value =
+            serde_json::from_str(&core.get_page_info_native(page as u32).unwrap()).unwrap();
+        assert_eq!(*info, single);
+    }
+}

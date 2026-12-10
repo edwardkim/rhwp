@@ -1,0 +1,13 @@
+OBS	body-overflow	0
+OBS	off-canvas	0
+OBS	overflow-cell	0
+OBS	text-overlap	0
+IR	sections[].paragraphs[].controls[].caption.paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	2
+IR	sections[].paragraphs[].controls[].caption.paragraphs[].raw_header_extra[]	11
+IR	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	27
+IR	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].paragraphs[].raw_header_extra[]	3
+IR	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	3432
+IR	sections[].paragraphs[].controls[].children[].text_box.paragraphs[].raw_header_extra[]	9
+IR	sections[].paragraphs[].controls[].paragraphs[].raw_header_extra[]	3
+IR	sections[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	30
+IR	sections[].paragraphs[].raw_header_extra[]	642

@@ -388,6 +388,40 @@ scenario('6. IME 조합: 음절마다 한 글자를 한 번만 덮고, 한 번�
   assert.equal(wasm.fragments.size, 0, '병합된 조합의 문단 조각도 모두 정리돼야 한다');
 });
 
+scenario('받침 이동과 동일 음절 확정은 글자·캐럿·이력을 보존하며 중복 쓰기를 하지 않는다', () => {
+  const wasm = makeWasm({ body: '앞뒤' });
+  const h = makeHandler(wasm, bodyPos(1), { insertMode: true });
+  const replace = h.replaceTextAtRaw;
+  const writes = [];
+  h.replaceTextAtRaw = (pos, del, value) => {
+    writes.push(value);
+    return replace(pos, del, value);
+  };
+  h.compose('ㄱ', '가', '간', '가', '가');
+  h.compose('ㄴ', '나', '나');
+  h.compose('나', '나');
+  assert.deepEqual(writes, ['ㄱ', '가', '간', '가', 'ㄴ', '나', '나']);
+  assert.equal(wasm.doc.body, '앞가나나뒤');
+  assert.equal(h.cursor.getPosition().charOffset, 4);
+  h.undo();
+  assert.equal(wasm.doc.body, '앞뒤');
+  h.redo();
+  assert.equal(wasm.doc.body, '앞가나나뒤');
+});
+
+scenario('중복 IME 이벤트 사이 문서가 바뀌었으면 실제 조합 범위를 다시 갱신한다', () => {
+  const wasm = makeWasm({ body: '뒤' });
+  const h = makeHandler(wasm, bodyPos(0), { insertMode: true });
+  text.onCompositionStart.call(h);
+  h.input('가');
+  wasm.replaceBodyTextLocal(0, 0, 0, 1, 'A');
+  h.input('가');
+  text.onCompositionEnd.call(h);
+  assert.equal(wasm.doc.body, '가뒤');
+  h.undo();
+  assert.equal(wasm.doc.body, '뒤');
+});
+
 scenario('7. 조합 취소: 덮었던 글자를 되살리고 아무것도 기록하지 않는다', () => {
   const wasm = makeWasm({ body: 'abcd' });
   const h = makeHandler(wasm, bodyPos(0));

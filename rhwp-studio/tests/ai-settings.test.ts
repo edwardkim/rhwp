@@ -55,7 +55,7 @@ test('저장 → 읽기 왕복과 동의 판정', () => {
     model: 'claude-haiku-5-5',
     effort: 'high' as const,
     rememberKey: true,
-    consent: { at: '2026-10-23T00:00:00.000Z', provider: 'claude' as const },
+    consent: { at: '2026-10-23T00:00:00.000Z', provider: 'claude' as const, pageImages: true as const },
   };
   assert.equal(saveAiSettings(settings, storage), true);
   const loaded = loadAiSettings(storage);
@@ -63,4 +63,14 @@ test('저장 → 읽기 왕복과 동의 판정', () => {
   assert.equal(hasConsent(loaded), true);
   assert.equal(hasConsent(DEFAULT_AI_SETTINGS), false);
   assert.ok(!storage.values.get(AI_SETTINGS_STORAGE_KEY)!.includes('sk-'), '설정에는 키가 없다');
+});
+
+test('쪽 이미지가 포함되기 전에 저장한 동의는 다시 확인한다', () => {
+  const consent = { at: '2026-10-23T00:00:00.000Z', provider: 'claude' };
+  const previous = loadAiSettings(memoryStorage(JSON.stringify({ consent })));
+  assert.deepEqual(previous.consent, consent);
+  assert.equal(hasConsent(previous), false);
+  assert.equal(hasConsent(loadAiSettings(memoryStorage(JSON.stringify({
+    consent: { ...consent, pageImages: 'true' },
+  })))), false);
 });

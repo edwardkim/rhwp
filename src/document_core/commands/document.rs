@@ -14,7 +14,7 @@ mod word_compatibility_cache;
 use crate::document_core::validation::{
     CellPath, ValidationReport, ValidationWarning, WarningKind,
 };
-use crate::document_core::{DocumentCore, DEFAULT_FALLBACK_FONT};
+use crate::document_core::{DocumentCore, PrintSolidFillPrefix, DEFAULT_FALLBACK_FONT};
 use crate::error::HwpError;
 use crate::model::control::Control;
 use crate::model::document::Document;
@@ -29,7 +29,7 @@ use crate::renderer::page_layout::PageLayoutInfo;
 use crate::renderer::style_resolver::{resolve_styles_for_document, ResolvedStyleSet};
 use crate::renderer::{px_to_hwpunit, DEFAULT_DPI};
 use serde::Deserialize;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
 type ManagedLineCachePlan = Vec<(usize, Vec<Paragraph>)>;
@@ -251,6 +251,43 @@ impl DocumentCore {
         Self::from_parsed_document(parsed, source_format)
     }
 
+    /// Open an editable HWP/HWPX without eagerly composing and paginating every
+    /// section. The full parsed document remains the owner of all source data.
+    pub fn from_bytes_for_viewport(
+        data: &[u8],
+        password: Option<&[u8]>,
+    ) -> Result<DocumentCore, HwpError> {
+        use crate::parser::{FileFormat, ParseError};
+        const STANDARD: &str = "VIEWPORT_STANDARD_EDITOR_REQUIRED: ";
+        let format = crate::parser::detect_format(data);
+        if !matches!(
+            format,
+            FileFormat::Hwp | FileFormat::Hwpx | FileFormat::Hwp3
+        ) {
+            return Err(HwpError::InvalidFile(format!("{STANDARD}format")));
+        }
+        let parsed =
+            crate::parser::parse_document_for_core(data, password, false).map_err(|error| {
+                match error {
+                    ParseError::EncryptedDocument | ParseError::CryptoError(_) => {
+                        HwpError::InvalidFile(format!("{STANDARD}password"))
+                    }
+                    ParseError::UnsupportedFormat {
+                        code: crate::parser::HWPX_DISTRIBUTION_CODE,
+                        ..
+                    } => HwpError::InvalidFile(format!("{STANDARD}distribution")),
+                    other => HwpError::InvalidFile(other.to_string()),
+                }
+            })?;
+        if parsed.document.header.distribution {
+            return Err(HwpError::InvalidFile(format!("{STANDARD}distribution")));
+        }
+        if parsed.document.header.encrypted {
+            return Err(HwpError::InvalidFile(format!("{STANDARD}password")));
+        }
+        Self::initialize_parsed_document(parsed, format, true, &crate::storage::Unbounded)
+    }
+
     fn from_parsed_document(
         parsed: crate::parser::ParsedDocument,
         source_format: crate::parser::FileFormat,
@@ -267,6 +304,18 @@ impl DocumentCore {
     >(
         parsed: crate::parser::ParsedDocument,
         source_format: crate::parser::FileFormat,
+        storage: &S,
+    ) -> Result<DocumentCore, HwpError>
+    where
+        S::Error: std::fmt::Display,
+    {
+        Self::initialize_parsed_document(parsed, source_format, false, storage)
+    }
+
+    fn initialize_parsed_document<S: crate::storage::Storage>(
+        parsed: crate::parser::ParsedDocument,
+        source_format: crate::parser::FileFormat,
+        viewport: bool,
         storage: &S,
     ) -> Result<DocumentCore, HwpError>
     where
@@ -498,11 +547,13 @@ impl DocumentCore {
             deferred_pagination_revision: 0,
             deferred_pagination_descriptor: None,
             pending_pagination_job: None,
+            viewport_layout: None,
             page_tree_cache: RefCell::new(Vec::new()),
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),
             print_alpha_prefix: RefCell::new(Vec::new()),
+            print_solid_fill_prefix: Cell::new(PrintSolidFillPrefix::NoFillBefore(0)),
             bin_data_epoch: 0,
             loaded_unreferenced_bin_data: Default::default(),
             batch_mode: false,
@@ -533,12 +584,18 @@ impl DocumentCore {
         tac_cache_repair::repair(&mut doc.document, &doc.styles, DEFAULT_DPI);
         doc.rebuild_embedded_exact_font_sources();
         doc.repair_reparsed_split_cell_cache();
-        doc.try_recompose_all_with_horizontal_shaping(storage)
-            .map_err(|error| {
-                HwpError::InvalidFile(format!("PDF 오류: PDF composition: {error}"))
+        if viewport {
+            doc.viewport_layout = Some(crate::document_core::ViewportLayout::default());
+            doc.composed.resize_with(sec_count, Vec::new);
+        } else {
+            doc.try_recompose_all_with_horizontal_shaping(storage)
+                .map_err(|error| {
+                    HwpError::InvalidFile(format!("PDF 오류: PDF composition: {error}"))
+                })?;
+            doc.paginate_with_storage(storage).map_err(|error| {
+                HwpError::InvalidFile(format!("PDF 오류: PDF pagination: {error}"))
             })?;
-        doc.paginate_with_storage(storage)
-            .map_err(|error| HwpError::InvalidFile(format!("PDF 오류: PDF pagination: {error}")))?;
+        }
 
         // [#4488/#4495] 로드 픽스업(손상 lineseg 제거·빈 문단 reflow·안내문 제거)과
         // 첫 paginate 의 materialization(그림 img_dim 등)까지 끝난 뒤 본문을 다시
@@ -1999,7 +2056,7 @@ impl DocumentCore {
         };
         let relative = shape.relative_sizes[0];
         if paragraph_shape.attr1 & (1 << 22) != 0
-            || shape.base_size <= 0
+            || shape.layout_base_size() <= 0
             || relative == 0
             || shape.relative_sizes.iter().any(|size| *size != relative)
             || shape.char_offsets.iter().any(|offset| *offset != 0)
@@ -2008,7 +2065,7 @@ impl DocumentCore {
         {
             return false;
         }
-        let height = i64::from(shape.base_size) * i64::from(relative) / 100;
+        let height = i64::from(shape.layout_base_size()) * i64::from(relative) / 100;
         // 정수 HWPUNIT 변환의 반올림 한 단위만 허용한다.
         line.text_height == line.line_height && i64::from(line.line_height) > height + 1
     }

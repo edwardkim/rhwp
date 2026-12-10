@@ -48,6 +48,10 @@ jobs:
     permissions:
       contents: read
 
+    env:
+      # All five partitions restore the same dependency cache. Only B populates it.
+      SEED_RUST_CACHE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.seed_rust_cache == 'true' && github.event.inputs.release_grade != 'true' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') && inputs.target_group == 'integration-b' }}
+
     steps:
       - name: Validate test archive policy
         shell: bash
@@ -74,7 +78,18 @@ jobs:
               ;;
           esac
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out library test inputs
+        if: inputs.target_group == 'lib'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mydocs/pr/assets/**/*.png
+
+      - name: Check out integration test inputs
+        if: inputs.target_group != 'lib'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # [Task #1109 / #1192 C] ubuntu-latest runner의 미사용 사전 설치 toolchain을 제거해
       # 테스트 빌드 시 디스크 한도 초과를 줄인다.
@@ -109,18 +124,17 @@ jobs:
           toolchain: 1.93.1
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: nextest
 
-      # [#2393] 수동 restore/save 캐시를 rust-cache로 관리한다. 저장 정책은 종전과
-      # 동일하게 devel/main push로 한정한다.
+      # [#2393] 수동 restore/save 캐시를 rust-cache로 관리한다. 저장은 신뢰 브랜치에서 명시적으로 요청한 경우에만 허용한다.
       - name: Rust build cache
         id: rust-cache
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-test-archive
-          save-if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+          save-if: ${{ env.SEED_RUST_CACHE }}
 
       - name: Inspect disk space after Rust build cache
         run: |
@@ -136,7 +150,7 @@ jobs:
           TIMEOUT_MINUTES: ${{ inputs.timeout_minutes }}
           TARGET_GROUP: ${{ inputs.target_group }}
           CACHE_EXACT_HIT: ${{ steps.rust-cache.outputs.cache-hit || 'false' }}
-          CACHE_SAVE_ELIGIBLE: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') }}
+          CACHE_SAVE_ELIGIBLE: ${{ env.SEED_RUST_CACHE }}
         run: |
           {
             echo '### Nextest archive policy'

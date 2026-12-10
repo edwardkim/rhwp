@@ -115,15 +115,8 @@ fn slot(
         if styles.source_hwp3_native {
             // 선택한 글꼴 프로그램과 동명의 다른 설치 face를 섞어 한글 슬롯의
             // 결측을 가리면 원문이 지정한 영문 슬롯을 잃는다.
-            return Some(
-                style
-                    .font_families_primary_program
-                    .get(lang)
-                    .copied()
-                    .flatten()
-                    .and_then(|identity| font.selected_program_has_glyph(&identity, ch))
-                    .unwrap_or_else(|| font.has_glyph(ch)),
-            );
+            let identity = style.font_families_primary_program.get(lang)?.as_ref();
+            return Some(font.has_original_punctuation(identity, ch));
         }
         style
             .source_hft_for_lang(lang)

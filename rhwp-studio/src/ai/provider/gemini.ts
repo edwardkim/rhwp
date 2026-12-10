@@ -117,6 +117,12 @@ function toGeminiContents(messages: readonly AiMessage[]): GeminiContent[] {
       case 'text':
         contents.push({ role: message.role === 'user' ? 'user' : 'model', parts: [{ text: message.text }] });
         break;
+      case 'page_images':
+        contents.push({ role: 'user', parts: [
+          { text: message.text },
+          ...message.pngBase64.map((data) => ({ inlineData: { mimeType: 'image/png', data } })),
+        ] });
+        break;
       case 'tool_results': {
         // 결과는 이름으로 짝을 짓는다. 직전 응답의 호출 목록에서 id → 이름을 찾는다.
         const calls = geminiCalls(lastModelParts);
@@ -152,7 +158,7 @@ export function buildGeminiRequest(request: AiTurnRequest) {
   return {
     systemInstruction: { parts: [{ text: request.system }] },
     contents: toGeminiContents(request.messages),
-    tools: [{ functionDeclarations: request.tools.map(functionDeclaration) }],
+    ...(request.tools.length ? { tools: [{ functionDeclarations: request.tools.map(functionDeclaration) }] } : {}),
     generationConfig: { thinkingConfig: { thinkingLevel: request.effort } },
   };
 }
@@ -292,6 +298,10 @@ export function toGeminiTurnResult(state: GeminiTurnState): AiTurnResult {
 
 /** 사용자 키로 만든 Gemini provider. 키는 생성 시점에 받아 이 인스턴스 안에만 둔다. */
 export class GeminiProvider implements AiProvider {
+  supportsImageInput(model: string): boolean {
+    return GEMINI_MODELS.some((option) => option.id === model);
+  }
+
   private readonly apiKey: string;
   private readonly fetchImpl: FetchLike;
 

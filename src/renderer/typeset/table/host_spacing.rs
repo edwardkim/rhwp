@@ -212,6 +212,15 @@ pub(super) fn resolve(
     // 글자처럼 취급한 표 앵커이면 표는 앞 간격 없이 놓이므로 조판도 그 원점에서 잰다.
     let next_is_empty_topbottom_table_anchor =
         next_is_empty_table_anchor && next_para.is_some_and(para_is_empty_topbottom_table_anchor);
+    let sa = if sa > 0.0
+        && profile().hwpx_stored_layout()
+        && crate::renderer::float_placement::computed_table_host_skips_after_before_blank(
+            para, table, next_para,
+        ) {
+        0.0
+    } else {
+        sa
+    };
     let keeps_stack_spacing_before =
         is_topbottom_empty_anchor && next_is_empty_topbottom_table_anchor;
 
@@ -282,11 +291,26 @@ pub(super) fn resolve(
                 matches!(control, crate::model::control::Control::Table(previous_table)
                     if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
                         previous, para, previous_table,
+                        spacing_before_hu(styles, previous, dpi),
                     ))
             })
         });
-    let before = if square_paragraph_origin
-        || closed_onto_by_previous
+    // 흐름이 놓인 문단 윗변은 앞 상자 아래끝보다 앞 간격만큼 위다. 자리차지 개체의 바깥 상자는
+    // 앞 개체 상자와 겹치지 않으므로, 세로 오프셋이 앞 간격보다 작으면 상자는 앞 상자 아래끝까지
+    // 밀린다(배치의 `HostPlacementConstraint` 하한과 같은 양). #9673 처럼 오프셋이 앞 간격 이상이면 0 이다.
+    let closed_onto_overlap = if closed_onto_by_previous {
+        let spacing_before = styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        let offset = hwpunit_to_px(signed_hwpunit(table.common.vertical_offset).max(0), dpi);
+        (spacing_before - offset).max(0.0)
+    } else {
+        0.0
+    };
+    let before = if closed_onto_by_previous {
+        outer_top + closed_onto_overlap
+    } else if square_paragraph_origin
         || computed_rowbreak_precedes_text
         || (!is_tac && table_wrap_take_place && !keeps_stack_spacing_before)
     {
@@ -334,7 +358,10 @@ pub(super) fn resolve(
         && !profile().session_edited()
         && next_para.is_some_and(|next| {
             crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
-                para, next, table,
+                para,
+                next,
+                table,
+                spacing_before_hu(styles, para, dpi),
             )
         });
     // 밀린 것은 뒤 문단의 **줄**이고 그 문단 윗변은 줄에서 앞 간격만큼 위다. 흐름은 문단 윗변을
@@ -348,6 +375,22 @@ pub(super) fn resolve(
         closed_square_margin
             .unwrap_or(sa + outer_bottom + host_line_tail + positive_empty_host_rowbreak_tail)
     };
+    let after_host_line_tail = if stack_closes_at_outer_box || closed_square_margin.is_some() {
+        0.0
+    } else {
+        host_line_tail
+    };
+    // [#10129] 빈 호스트의 표는 문단의 마지막 내용이라 문단 뒤 간격은 뒤 내용과의 간격이다.
+    // 글 문단의 적합 판정처럼 표의 적합 판정에서도 끝 간격으로 면제한다(한/글: 띠 아래끝
+    // 1007.8px 가 본문 1009.1px 에 들고 뒤 문단은 다음 쪽 vpos 0 에서 시작). 글 호스트는 표
+    // 뒤에 자기 글줄이 이어지므로 뒤 간격이 표의 끝 간격이 아니다(경찰대학 중간보고서 76쪽:
+    // 한/글이 표를 나누고 끝 행과 호스트 글줄을 다음 쪽에 둔다).
+    let trailing_spacing_after =
+        if stack_closes_at_outer_box || closed_square_margin.is_some() || !is_empty_host_float {
+            0.0
+        } else {
+            sa
+        };
     let host_line_spacing = if stack_closes_at_outer_box {
         0.0
     } else {
@@ -365,11 +408,22 @@ pub(super) fn resolve(
         spacing_after_only: sa,
         terminal_outer_bottom_flow:
             crate::renderer::float_placement::terminal_table_outer_bottom_flow_px(table, dpi),
-        after_for_fit: after - outer_bottom_flow_only,
+        after_for_fit: after - outer_bottom_flow_only - trailing_spacing_after,
+        host_line_tail: after_host_line_tail,
     };
 
     HostSpacingResult {
         host_spacing,
         strict_following_plain_text_fit,
     }
+}
+
+/// 문단 앞 간격(HWPUNIT). 저장 첫 줄 vpos 에서 문단 윗변을 되찾는 데 쓴다.
+fn spacing_before_hu(styles: &ResolvedStyleSet, para: &Paragraph, dpi: f64) -> i64 {
+    styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0, |style| {
+            i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, dpi))
+        })
 }

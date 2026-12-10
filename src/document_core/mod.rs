@@ -3,6 +3,9 @@
 //! HWP 문서의 도메인 상태와 로직을 캡슐화한다.
 //! WASM/PyO3/MCP 등 어떤 어댑터에서도 독립적으로 사용할 수 있다.
 
+mod viewport_layout;
+pub(crate) use viewport_layout::ViewportLayout;
+pub use viewport_layout::ViewportLayoutProgress;
 pub(crate) mod helpers;
 pub(crate) use helpers::*;
 
@@ -82,7 +85,7 @@ use crate::renderer::render_tree::PageRenderTree;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 use crate::renderer::typeset::ResumableTablePaginationJob;
 use crate::renderer::DEFAULT_DPI;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -190,10 +193,18 @@ pub struct DeferredPaginationStepResult {
     pub page_count: u32,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum NormalizedComposition {
+    Source,
+    Recompose,
+    FloatingStack,
+}
+
 pub(crate) struct RenderNormalizedSection {
     pub(crate) source_revision: u64,
     pub(crate) paragraphs: Arc<Vec<Paragraph>>,
     pub(crate) composed: Arc<Vec<ComposedParagraph>>,
+    viewport_composition: Vec<NormalizedComposition>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -230,6 +241,12 @@ struct DocumentSnapshot {
     loaded_unreferenced_bin_data: BinDataRetention,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PrintSolidFillPrefix {
+    NoFillBefore(u32),
+    FirstFillOn(u32),
+}
+
 /// HWP 문서 핵심 도메인 모델
 ///
 /// 문서 데이터, 레이아웃 상태, 설정, 캐시를 포함한다.
@@ -239,6 +256,7 @@ pub struct DocumentCore {
     pub(crate) document: Document,
     /// 페이지 분할 결과
     pub(crate) pagination: Vec<PaginationResult>,
+    pub(crate) viewport_layout: Option<ViewportLayout>,
     /// 해소된 스타일 세트
     pub(crate) styles: ResolvedStyleSet,
     native_pua_fonts: std::sync::Arc<crate::renderer::native_pua_fonts::NativePuaFonts>,
@@ -337,6 +355,8 @@ pub struct DocumentCore {
     pub(crate) page_layer_tree_cache: RefCell<Vec<Vec<(u16, Arc<PageLayerTree>)>>>,
     /// 페이지 시작 전까지 인쇄된 투명 PNG의 순번. 의미 트리와 함께 무효화한다.
     pub(crate) print_alpha_prefix: RefCell<Vec<u8>>,
+    /// 인쇄 순서에서 처음 칠하는 쪽, 또는 아직 채우기가 없다고 확인한 쪽 범위.
+    print_solid_fill_prefix: Cell<PrintSolidFillPrefix>,
     /// 그림 신원 키(`imageKey`)의 문서 단위 세대 번호 (Task #3315).
     ///
     /// `bin_data_id` 는 append-only 라 세션 중 id→바이트가 안정하지만, undo 스냅샷
@@ -706,11 +726,13 @@ impl DocumentCore {
             deferred_pagination_revision: 0,
             deferred_pagination_descriptor: None,
             pending_pagination_job: None,
+            viewport_layout: None,
             page_tree_cache: RefCell::new(Vec::new()),
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),
             page_layer_tree_cache: RefCell::new(Vec::new()),
             print_alpha_prefix: RefCell::new(Vec::new()),
+            print_solid_fill_prefix: Cell::new(PrintSolidFillPrefix::NoFillBefore(0)),
             bin_data_epoch: 0,
             loaded_unreferenced_bin_data: Default::default(),
             batch_mode: false,

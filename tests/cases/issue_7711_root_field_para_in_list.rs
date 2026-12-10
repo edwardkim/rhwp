@@ -104,3 +104,59 @@ fn issue7711_nested_table_and_root_fields_keep_distinct_addressing() {
                 .len()
     );
 }
+
+fn document_with_plain_paragraph(text: &str) -> DocumentCore {
+    let mut core = DocumentCore::new_empty();
+    core.create_blank_document_native().unwrap();
+    core.insert_paragraph_native(0, 1).unwrap();
+    core.insert_text_native(0, 1, 0, text).unwrap();
+    core
+}
+
+#[test]
+fn hwpctrl_deletes_only_the_requested_utf16_range() {
+    let mut core = document_with_plain_paragraph("A😀B");
+    assert_eq!(core.caret_stops_json(ROOT_LIST_ID, 1), "[0,1,3,4]");
+    core.delete_at_cursor(ROOT_LIST_ID, 1, 1, 3).unwrap();
+    assert_eq!(core.document().sections[0].paragraphs[1].text, "AB");
+}
+
+#[test]
+fn hwpctrl_field_cursor_and_public_field_list_keep_their_position_units() {
+    fn assert_bounds(core: &DocumentCore, list: (usize, usize), cursor: (usize, usize)) {
+        let positions = |json: String| {
+            let fields: serde_json::Value = serde_json::from_str(&json).unwrap();
+            let field = &fields[0];
+            (
+                field["startPos"].as_u64().unwrap() as usize,
+                field["endPos"].as_u64().unwrap() as usize,
+            )
+        };
+        assert_eq!(positions(core.get_field_list_json()), list);
+        assert_eq!(positions(core.get_field_list_for_cursor_json()), cursor);
+        for (pos, state) in [
+            (cursor.0 - 1, 0),
+            (cursor.0, 0x12),
+            (cursor.1, 0x12),
+            (cursor.1 + 1, 0),
+        ] {
+            assert_eq!(
+                core.cur_field_state(ROOT_LIST_ID, 1, pos),
+                state,
+                "pos={pos}"
+            );
+        }
+    }
+    let mut core = document_with_plain_paragraph("😀");
+    core.insert_click_here_field_at_cursor(ROOT_LIST_ID, 1, 2, "😀", "", "입력", true)
+        .unwrap();
+    assert_bounds(&core, (9, 10), (10, 12));
+    core.set_field_value_by_name("입력", "😀\t").unwrap();
+    assert_bounds(&core, (9, 11), (10, 20));
+}
+
+#[test]
+fn hwpctrl_word_starts_follow_the_full_tab_slot() {
+    let core = document_with_plain_paragraph("가\t나");
+    assert_eq!(core.word_starts_json(ROOT_LIST_ID, 1), "[0,9,10]");
+}

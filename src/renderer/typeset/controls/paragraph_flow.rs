@@ -588,6 +588,9 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                     },
                     &mut para_float_lanes,
                 );
+                if engine.table_call_suspended() {
+                    return Ok(());
+                }
                 if !table.common.treat_as_char
                     && st.flow_table_page_count() == page_count_before
                     && st.current_height > flow_before_table
