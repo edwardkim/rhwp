@@ -919,7 +919,7 @@ jobs:
           python="$RUNNER_TEMP/protected-documents/bin/python"
           "$python" -m pip install Pillow==12.3.0 fonttools==4.64.0 Brotli==1.1.0 pypdfium2==5.13.0
           "$python" scripts/visual_sweep_contributor.py \
-            --rhwp-bin "$RHWP_RENDER_DIFF_RHWP_BIN" --wasm-pkg pkg --out output/render-diff-protected
+            --rhwp-bin "$RHWP_RENDER_DIFF_RHWP_BIN" --wasm-pkg pkg --public-webfonts --out output/render-diff-protected
 
       - name: Install Chromium
         if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}

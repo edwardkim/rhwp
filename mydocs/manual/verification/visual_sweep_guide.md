@@ -449,7 +449,9 @@ venv/bin/python -m scripts.visual_sweep_review \
 `numeric_checks_passed`는 정밀 90%, devel 대비 2%p 초과 하락, 적용되는 정본 표시값 및 완료 쪽
 98%의 기계 판정 결과다. 글꼴 환경 하한은 검토 기록에 묶인 쪽에서만 적용한다. 보호 기준 파일의
 승격과 새 시각 결함 확인은 [정본 판정 절차](visual_verification_governance.md#정본-보호-tsv의-공식-표시값-보존)를 따른다.
-공개 4문서의 PR 검사는 기존 Render Diff의 같은 빌드를 사용하며 이 전쪽 검토와 별도로 보고한다.
+공개 4문서의 PR 검사는 기존 Render Diff의 같은 빌드를 사용한다. 로컬에서 같은 글꼴 공급을
+재현하려면 `scripts/visual_sweep_contributor.py`에 `--public-webfonts`를 사용한다. 이 옵션은
+문서가 요청한 공개 프로그램과 환경 JSON을 Native·WASM에 함께 공급한다.
 
 ### 정본 보호 문서의 글꼴 공급 재현
 
