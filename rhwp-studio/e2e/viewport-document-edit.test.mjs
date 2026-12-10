@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { measureTyping } from './viewport-document-paint-timing.mjs';
-import { loadApp, runTest } from './helpers.mjs';
+import { createPage, loadApp, runTest } from './helpers.mjs';
 
 const text = '가나다라마바사';
 const documents = [
   { name: '2025 행정업무운영 편람(최종).hwpx', page: 1, section: 0, paragraph: 2, offset: 0 },
-  { name: 'hwp3-sample14-hwp5.hwpx', page: 0, section: 0, paragraph: 0, offset: 6 },
+  { name: 'hwp3-sample14-hwp5.hwpx', page: 0, section: 0, paragraph: 0, offset: 6, verifyPrint: true },
 ];
 
 async function checkDocument(page, client, fixture) {
@@ -129,9 +129,41 @@ async function checkDocument(page, client, fixture) {
     assert.match(saved.progress, /^[123]쪽까지 조판$/);
     console.log('  ' + fileName + ' · ' + saved.progress + ' 상태에서 저장 · 재열기 ' + saved.pages + '쪽');
   }
+  if (fixture.verifyPrint) {
+    await page.evaluate(() => {
+      const observer = new MutationObserver(records => {
+        for (const frame of records.flatMap(record => [...record.addedNodes])) {
+          if (frame.id !== 'rhwp-print-surface') continue;
+          observer.disconnect();
+          frame.addEventListener('load', () => {
+            frame.contentWindow.print = () => {
+              // The SVG may place each scalar in its own text element.
+              window.viewportPrintPages = Array.from(frame.contentDocument.querySelectorAll('.page'),
+                el => [...el.querySelectorAll('text')].map(node => node.textContent).join(''));
+            };
+          }, { once: true });
+        }
+      });
+      observer.observe(document.body, {childList: true, subtree: true});
+      [...document.querySelectorAll('.viewport-document-dialog button')].find(b => b.textContent === '인쇄·PDF').click();
+    });
+    await page.waitForFunction(() => {
+      if (document.querySelector('[data-testid="pdf-print-dialog"]')) return true;
+      [...document.querySelectorAll('button')].find(b => b.offsetWidth && ['대체 글꼴로 보기','그대로 보기'].includes(b.textContent.trim()))?.click();
+    }, { polling: 100 });
+    await page.click('.dialog-wrap:has([data-testid="pdf-print-dialog"]) .dialog-btn-primary');
+    await page.waitForFunction(() => window.viewportPrintPages, { timeout: 60000 });
+    const printed = await page.evaluate(() => window.viewportPrintPages);
+    assert.equal(printed.length, original.pages);
+    assert.ok(printed[fixture.page].includes(text), 'the print surface includes the current revision');
+    console.log('  ' + name + ' · 현재 편집을 반영한 인쇄 ' + printed.length + '쪽');
+  }
 }
 
-await runTest('#10041 — 뒤쪽 조판을 멈춘 상태의 실제 한글 편집과 저장', async ({ page }) => {
-  const cdp = await page.createCDPSession();
-  for (const fixture of documents) await checkDocument(page, cdp, fixture);
+await runTest('#10041 — 뒤쪽 조판을 멈춘 상태의 실제 한글 편집과 저장', async ({ browser }) => {
+  for (const fixture of documents) {
+    const page = await createPage(browser);
+    try { await checkDocument(page, await page.createCDPSession(), fixture); }
+    finally { await page.close(); }
+  }
 }, { skipLoadApp: true });
