@@ -76,14 +76,21 @@ pub(super) fn prepare_no_table_host_wrap(
                 }
             }
         }
+    }
 
-        // [#6175] 저장 밴드를 적용하지 못했고 기존 밴드도 없을 때만 자기 기하로 유도한다.
-        // 저장 cs/sw와 달리 any_seg를 켜지 않으며, 그룹 개체도 기존 helper가 판별한다.
-        if st.host_wrap_needs_derived_lane() {
-            let col_w_hu = st.host_wrap_column_width_hu();
-            if let Some(lane) = super::square_float_left_lane_width(para, col_w_hu) {
-                st.arm_derived_host_wrap(para_idx, lane);
-            }
+    // [#6175] 저장 밴드를 적용하지 못했고 기존 밴드도 없을 때만 자기 기하로 유도한다.
+    // 저장 cs/sw와 달리 any_seg를 켜지 않으며, 그룹 개체도 기존 helper가 판별한다.
+    // 글자처럼 취급한 표는 host 줄 흐름 안의 내용이라 어울림 개체의 레인을 바꾸지 않는다
+    // (1054_산업활동동향 6쪽: 제목 TAC 표와 어울림 OLE 차트가 한 host). 자리차지·어울림
+    // 표가 있는 host 는 표 흐름이 밴드를 소유한다.
+    let only_inline_tables = para
+        .controls
+        .iter()
+        .all(|control| !matches!(control, Control::Table(table) if !table.common.treat_as_char));
+    if (!has_table || only_inline_tables) && st.host_wrap_needs_derived_lane() {
+        let col_w_hu = st.host_wrap_column_width_hu();
+        if let Some(lane) = super::square_float_left_lane_width(para, col_w_hu) {
+            st.arm_derived_host_wrap(para_idx, lane);
         }
     }
 }
