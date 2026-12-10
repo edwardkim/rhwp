@@ -3504,3 +3504,25 @@ fn source_fragment_tab_record_boundaries_preserve_dynamic_stop() {
         }),
     );
 }
+
+#[test]
+fn malgun_ring_operator_uses_hancom_print_supplier_advance() {
+    // 치유농업 시행계획 33쪽의 ∘34종과 별도의 보통·굵은 20pt Print를 비교했다.
+    // U+2218과 다음 글자의 간격은 원본 장평을 적용하기 전 0.970em이다.
+    for bold in [false, true] {
+        let style = TextStyle {
+            font_family: "Malgun Gothic".into(),
+            font_size: 20.0,
+            bold,
+            source_font_is_ttf: true,
+            ..Default::default()
+        };
+        let ring = char_width_decision(&['∘', '가'], &[1, 1], 0, &style, true);
+        assert_eq!(ring.width_source, "metricGlyphFallback");
+        assert!((ring.base_width_px - 19.4).abs() < 0.02);
+
+        let bullet = char_width_decision(&['•', '가'], &[1, 1], 0, &style, true);
+        assert!(bullet.base_width_px < ring.base_width_px);
+        assert_ne!(bullet.width_source, ring.width_source);
+    }
+}
