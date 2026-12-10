@@ -63,6 +63,7 @@ pub(super) fn prepare_no_table_host_wrap(
     st: &mut TypesetState,
     page_def: &crate::model::page::PageDef,
     para: &Paragraph,
+    next_para: Option<&Paragraph>,
     para_idx: usize,
     has_table: bool,
 ) {
@@ -89,7 +90,7 @@ pub(super) fn prepare_no_table_host_wrap(
         .all(|control| !matches!(control, Control::Table(table) if !table.common.treat_as_char));
     if (!has_table || only_inline_tables) && st.host_wrap_needs_derived_lane() {
         let col_w_hu = st.host_wrap_column_width_hu();
-        if let Some(lane) = super::square_float_left_lane_width(para, col_w_hu) {
+        if let Some(lane) = super::square_float_left_lane_width(para, next_para, col_w_hu) {
             st.arm_derived_host_wrap(para_idx, lane);
         }
     }
