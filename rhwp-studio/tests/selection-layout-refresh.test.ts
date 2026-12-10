@@ -162,19 +162,26 @@ test('a page edit superseding full mutation preparation still refreshes the docu
     const second = deferred<unknown>();
     const calls: string[] = [];
     const selections = [first, second];
+    const scopes: unknown[] = [];
     const view = Object.assign(Object.create(CanvasView.prototype), {
       pendingPageMutationRefreshes: [],
-      selectMutationRevision: () => selections.shift()!.promise,
+      selectMutationRevision: (page: number | null, paragraph?: unknown) => {
+        scopes.push([page, paragraph]);
+        return selections.shift()!.promise;
+      },
       rendererSession: { isCurrent: () => true },
       refreshPages: () => calls.push('layout'),
       refreshInvalidatedPage: () => assert.fail('full refresh covers the page edit'),
       eventBus: { emit: (event: string) => calls.push(event) },
     });
     const full = view.refreshPagesForMutation();
-    const page = view.refreshInvalidatedPageForMutation({ pageIndex: 0, reason: 'text-edit' });
+    const page = view.refreshInvalidatedPageForMutation({
+      pageIndex: 0, reason: 'text-edit', bodyParagraph: { sectionIndex: 0, paragraphIndex: 2 },
+    });
     first.resolve(null);
     second.resolve({ selection: {} });
     await Promise.all([full, page]);
+    assert.deepEqual(scopes, [[null, undefined], [null, undefined]]);
     assert.deepEqual(calls, ['layout', 'document-layout-refreshed']);
   } finally {
     await vite.close();

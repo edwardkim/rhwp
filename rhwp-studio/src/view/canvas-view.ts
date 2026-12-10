@@ -490,7 +490,7 @@ export class CanvasView {
     this.pendingPageMutationRefreshes.push(payload);
     // A superseded render may still owe font discovery for a different page.
     const edit = payload as { reason?: unknown; bodyParagraph?: Partial<BodyParagraphAddress> } | null;
-    const editedPage = !this.rendererSelectionPending && edit?.reason === 'text-edit'
+    const editedPage = !this.rendererSelectionPending && !this.fullMutationRefreshPending && edit?.reason === 'text-edit'
       ? this.pageIndexFromPayload(payload) : null;
     const { sectionIndex, paragraphIndex } = edit?.bodyParagraph ?? {};
     const paragraph = editedPage !== null && isDocumentIndex(sectionIndex) && isDocumentIndex(paragraphIndex)
