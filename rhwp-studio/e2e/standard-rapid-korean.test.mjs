@@ -35,8 +35,14 @@ function typingSteps() {
 }
 const steps = typingSteps();
 
+let hostContext;
 async function openFixture(browser) {
-  const page = await createPage(browser, 1280, 900);
+  // A host run must never resize, reload or close the maintainer's existing tabs.
+  const page = hostContext ? await hostContext.newPage() : await createPage(browser, 1280, 900);
+  if (hostContext) {
+    await page.setViewport({width: 1280, height: 900, deviceScaleFactor: 1});
+    await page.bringToFront();
+  }
   await page.setBypassServiceWorker(true);
   await page.goto(base, {waitUntil: 'domcontentloaded'});
   await page.waitForFunction(() => document.querySelector('#scroll-content canvas'));
@@ -71,9 +77,11 @@ async function openFixture(browser) {
   assert.equal(await page.$('.viewport-document-dialog'), null);
   // This is the ordinary 100% zoom geometry of physical page 2's blank first
   // paragraph (sec 0, paragraph 2). Reject a changed projection or cursor hit.
-  const point = await page.$eval('#scroll-content', el => {
-    const r = el.getBoundingClientRect();
-    return {x: r.left + 258.1, y: r.top + 1217.25};
+  const point = await page.$$eval('#scroll-content canvas', canvases => {
+    const page2 = canvases.find(canvas => canvas.offsetTop > 800 && canvas.offsetTop < 1600);
+    const r = page2.getBoundingClientRect();
+    const scale = r.width / 740.8;
+    return {x: r.left + 106 * scale, y: r.top + 191.85 * scale};
   });
   await page.mouse.click(point.x, point.y);
   await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '문서 편집 입력');
@@ -153,12 +161,22 @@ async function run(browser, refs, round) {
     client.on('Page.screencastFrame', capture);
     await client.send('Page.startScreencast', {format: 'png', everyNthFrame: 1});
     await delay(150);
+    // Timestamp CDP sends in the browser's clock, also for a Windows host
+    // attached from WSL. Pick the shortest round trip to bound midpoint error.
+    const clocks = [];
+    for (let i = 0; i < 5; i++) {
+      const before = performance.timeOrigin + performance.now();
+      const remote = await page.evaluate(() => performance.timeOrigin + performance.now());
+      const after = performance.timeOrigin + performance.now();
+      clocks.push({rtt: after - before, offset: remote - (before + after) / 2});
+    }
+    const clock = clocks.sort((a, b) => a.rtt - b.rtt)[0];
     const start = performance.now();
     const sent = [], replies = [];
     for (const step of steps) {
       const wait = start + step.key * interval - performance.now();
       if (wait > 0) await delay(wait);
-      sent.push(performance.timeOrigin + performance.now());
+      sent.push(performance.timeOrigin + performance.now() + clock.offset);
       // A blocked renderer can acknowledge an input command hundreds of ms late.
       // Dispatch the next physical key on time, independent of that acknowledgement.
       replies.push(send(client, step));
@@ -229,7 +247,7 @@ async function run(browser, refs, round) {
       assert.ok(beforeEnd.some(frame => frame.step < steps.length), 'no intermediate text was visible before the final key');
     }
     return {
-      copied, interval, durationMs: Math.round(last-first),
+      copied, interval, clockRttMs: Number(clock.rtt.toFixed(2)), durationMs: Math.round(last-first),
       domDeliveryP95Ms: Math.round(percentile(events.map((e,i) => e.time-sent[i]), .95)),
       longestGapMs: Math.round(Math.max(...gaps)),
       firstPaintMs: Math.round(progress[0].time-first), lastPaintMs: Math.round(progress.at(-1).time-last),
@@ -245,6 +263,7 @@ async function run(browser, refs, round) {
 
 const browser = await launchBrowser();
 try {
+  if (!process.argv.includes('--mode=headless')) hostContext = await browser.createBrowserContext();
   const refs = await references(browser);
   const results = [];
   for (let i = 0; i < rounds; i++) {
@@ -255,4 +274,7 @@ try {
   if (process.env.MEASUREMENT_OUTPUT) {
     await writeFile(process.env.MEASUREMENT_OUTPUT, JSON.stringify({browser: await browser.version(), steps, results}, null, 2) + '\n');
   }
-} finally { await closeBrowser(browser); }
+} finally {
+  if (hostContext) await hostContext.close();
+  await closeBrowser(browser);
+}
