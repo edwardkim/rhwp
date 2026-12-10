@@ -54,21 +54,28 @@ def load_catalog(root):
     return documents
 
 
+class MeasurementError(ValueError):
+    def __init__(self, reason, message):
+        super().__init__(message)
+        self.reason = reason
+
+
 def compare(doc, backend, manifest):
     """같은 원본의 전쪽 raw 표시값을 해당 backend의 정본과 비교한다."""
     p = manifest['provenance']
-    if (manifest['run_state'] != 'complete' or manifest.get('missing_pages')
-            or p['hwp']['sha256'] != doc['input']['sha256']
+    if manifest['run_state'] != 'complete' or manifest.get('missing_pages'):
+        raise MeasurementError('missing_measurement', '실행이 끝나지 않았거나 누락된 쪽이 있습니다')
+    if (p['hwp']['sha256'] != doc['input']['sha256']
             or p['pdf']['sha256'] != doc['pdf']['sha256']
             or p['raster_backend'] != BACKENDS[backend]
             or p['layout_generation'] != doc['compat']
             or p['comparison_profile'] != 'print'
             or p['pdf_rasterizer']['policy'] != handbook.POLICY
             or manifest['radius_px'] != 2 or manifest['silhouette_method'] != handbook.METHOD
-            or manifest.get('excluded_regions')
-            or manifest['pr_review_gate']['document_page_counts'] !=
-            {'rhwp': doc['pages'], 'pdf': doc['pages']}):
-        raise ValueError('실행 미완료 또는 입력·backend·페이지·측정 조건이 다릅니다')
+            or manifest.get('excluded_regions')):
+        raise MeasurementError('environment_mismatch', '원본·독립 PDF 또는 측정 조건이 다릅니다')
+    if manifest['pr_review_gate']['document_page_counts'] != {'rhwp': doc['pages'], 'pdf': doc['pages']}:
+        raise MeasurementError('page_count_mismatch', '문서와 기준 PDF의 전체 쪽수를 확인하세요')
     values = {}
     for row in manifest['metrics']:
         page, raw = int(row['page']), Decimal(str(row[METRIC]))
@@ -76,7 +83,7 @@ def compare(doc, backend, manifest):
             raise ValueError('중복 쪽 또는 유효하지 않은 점수입니다')
         values[page] = raw
     if set(values) != set(doc['baseline'][backend]):
-        raise ValueError('등록된 전체 페이지의 점수가 필요합니다')
+        raise MeasurementError('missing_measurement', '등록된 전체 페이지의 점수가 필요합니다')
     losses = [{'page': page, 'baseline': str(doc['baseline'][backend][page]),
                'candidate': f'{float(raw):.2f}'} for page, raw in values.items()
               if raw < 90 or Decimal(f'{float(raw):.2f}') < doc['baseline'][backend][page]]
@@ -161,13 +168,14 @@ def run(root, out, binary, package, workers, fonts):
                     checkpoint = json.loads((manifest_path.parent / 'silhouette-checkpoint.json')
                                             .read_text(encoding='utf-8'))
                     if checkpoint['dpi'] != 96 or checkpoint['selection'] is not None:
-                        raise ValueError('96 DPI 전쪽 실행 조건이 아닙니다')
+                        raise MeasurementError('environment_mismatch', '96 DPI 전쪽 실행 조건이 아닙니다')
                     entry.update(compare(doc, backend, manifest))
                     entry['manifest'] = str(manifest_path)
                     entry['tsv'] = str(manifest_path.with_name('silhouette.tsv'))
                     entry['images'] = make_reviews(root, doc, backend, base, manifest)
                 except (Exception, SystemExit) as error:
-                    entry.update(status='re_review_required', error=str(error))
+                    entry.update(status='re_review_required', error=str(error),
+                                 reason=getattr(error, 'reason', 'measurement_error'))
                     with Path(entry['log']).open('a', encoding='utf-8') as log:
                         log.write(f'공통 검사 실패: {error}\n')
                 report['results'].append(entry)

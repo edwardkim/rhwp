@@ -953,6 +953,26 @@ jobs:
           --readiness-only
           --output output/renderer-baseline/canvaskit-readiness
 
+      - name: Measure public protected documents on both backends
+        id: protected-documents
+        if: >-
+          github.event_name == 'pull_request' &&
+          (contains(needs.preflight.outputs.impact_reason, 'rust-render') ||
+           contains(needs.preflight.outputs.impact_reason, 'rust-test-input') ||
+           startsWith(needs.preflight.outputs.impact_reason, 'fail-closed:'))
+        env:
+          PDF_RUNTIME: ${{ steps.pdf-raster-runtime.outputs.available }}
+        run: |
+          if [[ "$PDF_RUNTIME" != true ]]; then
+            echo 'Public protected documents: measurement skipped (PDF runtime unavailable)' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 -m venv "$RUNNER_TEMP/protected-documents"
+          python="$RUNNER_TEMP/protected-documents/bin/python"
+          "$python" -m pip install Pillow==12.3.0 fonttools==4.64.0 Brotli==1.1.0 pypdfium2==5.13.0
+          VISUAL_SWEEP_CHROME="$CHROME_PATH" "$python" scripts/visual_sweep_contributor.py \
+            --rhwp-bin "$RHWP_RENDER_DIFF_RHWP_BIN" --wasm-pkg pkg --out output/render-diff-protected
+
       - name: Index existing visual comparison evidence
         if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
         continue-on-error: true
@@ -978,6 +998,7 @@ jobs:
             rhwp-studio/e2e/screenshots/render-diff/
             output/e2e/
             output/render-diff-build/
+            output/render-diff-protected/
             output/renderer-baseline/canvaskit-readiness/
             target/rhwp-studio-vite.log
           if-no-files-found: ignore
@@ -997,7 +1018,9 @@ jobs:
         if: ${{ always() && steps.pdf-raster-runtime.outputs.available == 'true' }}
         env:
           ARTIFACT_URL: ${{ steps.render-artifacts.outputs.artifact-url }}
+          PROTECTED_OUTCOME: ${{ steps.protected-documents.outcome }}
         run: |
+          echo "Public protected document measurement: $PROTECTED_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$ARTIFACT_URL" ]; then
             printf '[Download Render Diff evidence](%s)\n\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
           fi
