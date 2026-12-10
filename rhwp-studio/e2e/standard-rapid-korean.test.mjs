@@ -225,7 +225,7 @@ async function run(browser, refs, round) {
       text: steps[f.step-1].prefix + steps[f.step-1].text,
       newestEvent: events.filter(e => e.time <= f.time).length,
     }));
-    if (process.argv.includes('--expect-progress')) {
+    if (!process.argv.includes('--record-baseline')) {
       assert.ok(beforeEnd.some(frame => frame.step < steps.length), 'no intermediate text was visible before the final key');
     }
     return {
