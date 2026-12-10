@@ -1,0 +1,11 @@
+implementation	trial	event_interval_ms	final_commit_to_visible_ms	committed_syllables	ready_pages
+separate	1	35	53.9	7	3
+separate	1	10	248.9	7	3
+grouped_interim	1	35	29.5	7	3
+grouped_interim	1	10	52.7	7	3
+grouped_final	1	35	26.0	7	3
+grouped_final	1	10	32.8	7	3
+grouped_final	2	35	28.9	7	3
+grouped_final	2	10	34.5	7	3
+grouped_final	3	35	19.9	7	3
+grouped_final	3	10	24.1	7	3
