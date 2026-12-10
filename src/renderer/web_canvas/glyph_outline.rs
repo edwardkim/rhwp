@@ -622,19 +622,10 @@ fn checked_transform(
 }
 
 fn canvas(width: u32, height: u32) -> Option<(HtmlCanvasElement, CanvasRenderingContext2d)> {
-    let canvas = web_sys::window()?
-        .document()?
-        .create_element("canvas")
-        .ok()?
-        .dyn_into::<HtmlCanvasElement>()
-        .ok()?;
+    let canvas = super::scratch_canvas()?;
     canvas.set_width(width);
     canvas.set_height(height);
-    let context = canvas
-        .get_context("2d")
-        .ok()??
-        .dyn_into::<CanvasRenderingContext2d>()
-        .ok()?;
+    let context = super::drawing_context(&canvas).ok()?;
     Some((canvas, context))
 }
 

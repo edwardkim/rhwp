@@ -3,6 +3,9 @@
 //! HWP 문서의 도메인 상태와 로직을 캡슐화한다.
 //! WASM/PyO3/MCP 등 어떤 어댑터에서도 독립적으로 사용할 수 있다.
 
+mod viewport_layout;
+pub(crate) use viewport_layout::ViewportLayout;
+pub use viewport_layout::ViewportLayoutProgress;
 pub(crate) mod helpers;
 pub(crate) use helpers::*;
 
@@ -190,10 +193,18 @@ pub struct DeferredPaginationStepResult {
     pub page_count: u32,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum NormalizedComposition {
+    Source,
+    Recompose,
+    FloatingStack,
+}
+
 pub(crate) struct RenderNormalizedSection {
     pub(crate) source_revision: u64,
     pub(crate) paragraphs: Arc<Vec<Paragraph>>,
     pub(crate) composed: Arc<Vec<ComposedParagraph>>,
+    viewport_composition: Vec<NormalizedComposition>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -245,6 +256,7 @@ pub struct DocumentCore {
     pub(crate) document: Document,
     /// 페이지 분할 결과
     pub(crate) pagination: Vec<PaginationResult>,
+    pub(crate) viewport_layout: Option<ViewportLayout>,
     /// 해소된 스타일 세트
     pub(crate) styles: ResolvedStyleSet,
     native_pua_fonts: std::sync::Arc<crate::renderer::native_pua_fonts::NativePuaFonts>,
@@ -714,6 +726,7 @@ impl DocumentCore {
             deferred_pagination_revision: 0,
             deferred_pagination_descriptor: None,
             pending_pagination_job: None,
+            viewport_layout: None,
             page_tree_cache: RefCell::new(Vec::new()),
             header_footer_preview_tree_cache: RefCell::new(None),
             layer_tree_json_cache: RefCell::new(Vec::new()),

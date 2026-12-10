@@ -141,8 +141,43 @@ thread_local! {
 }
 
 #[cfg(target_arch = "wasm32")]
+fn scratch_canvas() -> Option<HtmlCanvasElement> {
+    if let Some(window) = web_sys::window() {
+        return window
+            .document()?
+            .create_element("canvas")
+            .ok()?
+            .dyn_into()
+            .ok();
+    }
+    let canvas = web_sys::OffscreenCanvas::new(1, 1).ok()?;
+    Some(shared_canvas_surface(&canvas).clone())
+}
+
+/// web-sys exposes separate Rust types for the same CanvasImageSource overloads.
+/// The replay path uses only the shared width, height, getContext, drawImage and
+/// createPattern operations. It never appends this worker surface to the DOM.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn shared_canvas_surface(canvas: &web_sys::OffscreenCanvas) -> &HtmlCanvasElement {
+    canvas.unchecked_ref()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn drawing_context(canvas: &HtmlCanvasElement) -> Result<CanvasRenderingContext2d, JsValue> {
+    let context = canvas
+        .get_context("2d")?
+        .ok_or_else(|| JsValue::from_str("Canvas2D is unavailable"))?;
+    if context.is_instance_of::<web_sys::OffscreenCanvasRenderingContext2d>() {
+        // Both WebIDL interfaces implement the Canvas2D state and drawing mixins.
+        return Ok(context.unchecked_into());
+    }
+    context.dyn_into().map_err(JsValue::from)
+}
+
+#[cfg(target_arch = "wasm32")]
 fn decode_image_to_canvas(data: &[u8]) -> Option<HtmlCanvasElement> {
-    if super::image_resolver::png_sampling::print_jpeg_transfer(data) {
+    if super::image_resolver::png_sampling::print_jpeg_transfer(data) && web_sys::window().is_some()
+    {
         return print_jpeg::decode(data);
     }
     // 레이어 트리의 회색 JPEG 판정이 같은 바이트를 막 디코드했으면 그 픽셀을 쓴다.
@@ -160,20 +195,11 @@ fn decode_image_to_canvas(data: &[u8]) -> Option<HtmlCanvasElement> {
         web_sys::ImageData::new_with_u8_clamped_array_and_sh(wasm_bindgen::Clamped(&buf), iw, ih)
             .ok()?;
 
-    let document = web_sys::window()?.document()?;
-    let canvas: HtmlCanvasElement = document
-        .create_element("canvas")
-        .ok()?
-        .dyn_into::<HtmlCanvasElement>()
-        .ok()?;
+    let canvas = scratch_canvas()?;
     canvas.set_width(iw);
     canvas.set_height(ih);
 
-    let ctx = canvas
-        .get_context("2d")
-        .ok()??
-        .dyn_into::<CanvasRenderingContext2d>()
-        .ok()?;
+    let ctx = drawing_context(&canvas).ok()?;
     ctx.put_image_data(&image_data, 0.0, 0.0).ok()?;
     Some(canvas)
 }
@@ -469,16 +495,14 @@ pub struct WebCanvasRenderer {
     strict_glyph_outline_replay: bool,
     outline_replay: outline_selection::OutlineReplay,
     outline_replay_failed: bool,
+    needs_browser_image: bool,
 }
 
 #[cfg(target_arch = "wasm32")]
 impl WebCanvasRenderer {
     /// HtmlCanvasElement로부터 렌더러 생성
     pub fn new(canvas: &HtmlCanvasElement) -> Result<Self, JsValue> {
-        let ctx = canvas
-            .get_context("2d")?
-            .ok_or_else(|| JsValue::from_str("Failed to get 2d context"))?
-            .dyn_into::<CanvasRenderingContext2d>()?;
+        let ctx = drawing_context(canvas)?;
 
         Ok(Self {
             ctx,
@@ -510,6 +534,7 @@ impl WebCanvasRenderer {
             strict_glyph_outline_replay: false,
             outline_replay: outline_selection::OutlineReplay::default(),
             outline_replay_failed: false,
+            needs_browser_image: false,
         })
     }
 
@@ -1991,33 +2016,15 @@ impl WebCanvasRenderer {
     /// 오프스크린 캔버스에 6×6 타일 생성 후 반복 패턴으로 설정
     /// 반환값: true이면 패턴이 적용됨
     fn apply_pattern_fill(&self, info: &PatternFillInfo) -> bool {
-        let window = match web_sys::window() {
-            Some(w) => w,
-            None => return false,
-        };
-        let document = match window.document() {
-            Some(d) => d,
-            None => return false,
-        };
-
-        // 오프스크린 캔버스 생성 (100dpi의 8×8 타일)
-        let tile_canvas = match document.create_element("canvas") {
-            Ok(el) => match el.dyn_into::<HtmlCanvasElement>() {
-                Ok(c) => c,
-                Err(_) => return false,
-            },
-            Err(_) => return false,
+        let Some(tile_canvas) = scratch_canvas() else {
+            return false;
         };
         let sz: u32 = 8;
         tile_canvas.set_width(sz);
         tile_canvas.set_height(sz);
 
-        let tile_ctx = match tile_canvas.get_context("2d") {
-            Ok(Some(ctx)) => match ctx.dyn_into::<CanvasRenderingContext2d>() {
-                Ok(c) => c,
-                Err(_) => return false,
-            },
-            _ => return false,
+        let Ok(tile_ctx) = drawing_context(&tile_canvas) else {
+            return false;
         };
 
         let bg = color_to_css(info.background_color);
@@ -2214,9 +2221,6 @@ impl WebCanvasRenderer {
         w: f64,
         h: f64,
     ) -> bool {
-        let Some(document) = web_sys::window().and_then(|window| window.document()) else {
-            return false;
-        };
         let Ok(transform) = self.ctx.get_transform() else {
             return false;
         };
@@ -2268,21 +2272,12 @@ impl WebCanvasRenderer {
         ) else {
             return false;
         };
-        let Some(tile) = document
-            .create_element("canvas")
-            .ok()
-            .and_then(|element| element.dyn_into::<HtmlCanvasElement>().ok())
-        else {
+        let Some(tile) = scratch_canvas() else {
             return false;
         };
         tile.set_width(pw);
         tile.set_height(ph);
-        let Some(ctx) = tile
-            .get_context("2d")
-            .ok()
-            .flatten()
-            .and_then(|ctx| ctx.dyn_into::<CanvasRenderingContext2d>().ok())
-        else {
+        let Ok(ctx) = drawing_context(&tile) else {
             return false;
         };
         if ctx.put_image_data(&image, 0.0, 0.0).is_err() {
@@ -2751,7 +2746,13 @@ impl LayerRenderer for WebCanvasRenderer {
         validate_text_variant_scope(tree).map_err(|error| {
             HwpError::RenderError(format!("invalid PageLayerTree text contract: {error}"))
         })?;
+        self.needs_browser_image = false;
         self.render_layer_tree(tree);
+        if self.needs_browser_image {
+            return Err(HwpError::RenderError(
+                "Canvas2D worker needs a browser image decoder for this page".into(),
+            ));
+        }
         if self.outline_replay_failed {
             return Err(HwpError::RenderError(
                 "Canvas2D outline replay failed".into(),
@@ -3565,6 +3566,11 @@ impl Renderer for WebCanvasRenderer {
         }
 
         if super::image_resolver::png_sampling::print_jpeg_transfer(data) {
+            return;
+        }
+
+        if web_sys::window().is_none() {
+            self.needs_browser_image = true;
             return;
         }
 

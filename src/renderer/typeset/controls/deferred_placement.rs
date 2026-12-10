@@ -82,6 +82,7 @@ pub(in crate::renderer::typeset) fn place(
         deferred.is_last_placed,
         paragraphs,
         composed,
+        false,
     );
 
     if host_line_tail > 0.0 {

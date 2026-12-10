@@ -4218,7 +4218,7 @@ impl LayoutEngine {
 
         // AutoNumber(TotalPage) 치환: 글상자 안의 총쪽수 필드를 문서 전체 쪽수로 변환
         let total_pages = self.total_pages.get();
-        if total_pages > 0 {
+        if total_pages != Some(0) {
             for (pi, para) in textbox_paragraphs[..para_count].iter().enumerate() {
                 if para.controls.iter().any(|c| {
                     matches!(c, crate::model::control::Control::AutoNumber(an)

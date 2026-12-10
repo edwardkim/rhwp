@@ -105,6 +105,38 @@ fn collect_owners(
 }
 
 impl DocumentCore {
+    /// A partial document has no total yet. Preserve the field's source
+    /// address and put the provisional display through normal text measurement.
+    pub(crate) fn mark_pending_body_page_totals(&mut self) {
+        for paragraph in self
+            .document
+            .sections
+            .iter_mut()
+            .flat_map(|s| &mut s.paragraphs)
+        {
+            if !paragraph.controls.iter().any(|control| {
+                matches!(control,
+                Control::AutoNumber(number) if number.number_type == AutoNumberType::TotalPage)
+            }) {
+                continue;
+            }
+            for position in LayoutEngine::resolve_auto_number_placeholder_addresses(
+                paragraph,
+                AutoNumberType::TotalPage,
+            ) {
+                match paragraph
+                    .layout_field_values
+                    .binary_search_by_key(&position.source, |(owner, _)| *owner)
+                {
+                    Ok(i) => paragraph.layout_field_values[i].1 = "…".into(),
+                    Err(i) => paragraph
+                        .layout_field_values
+                        .insert(i, (position.source, "…".into())),
+                }
+            }
+        }
+    }
+
     pub(super) fn settle_body_page_fields(&mut self, force_breaks: &[HashSet<usize>]) {
         let candidates = fields(self);
         if candidates.is_empty()

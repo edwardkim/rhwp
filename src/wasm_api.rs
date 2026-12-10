@@ -785,6 +785,43 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// Studio worker entry point. The constructor above retains synchronous layout.
+    #[wasm_bindgen(js_name = openForViewport)]
+    pub fn open_for_viewport(
+        data: &[u8],
+        password: Option<Vec<u8>>,
+    ) -> Result<HwpDocument, JsValue> {
+        DocumentCore::from_bytes_for_viewport(data, password.as_deref())
+            .map(|core| HwpDocument { core })
+            .map_err(Into::into)
+    }
+
+    /// Advance at paragraph boundaries and expose only pages whose flow is closed.
+    #[wasm_bindgen(js_name = advanceViewportLayout)]
+    pub fn advance_viewport_layout(
+        &mut self,
+        through_page_index: u32,
+        paragraph_budget: u32,
+    ) -> String {
+        serde_json::to_string(
+            &self
+                .core
+                .advance_viewport_layout(through_page_index, paragraph_budget),
+        )
+        .expect("viewport progress contains only integers and a boolean")
+    }
+
+    #[wasm_bindgen(js_name = setViewportEditingPage)]
+    pub fn set_viewport_editing_page(&mut self, page: u32) {
+        self.core.set_viewport_editing_page(page);
+    }
+
+    /// Print and PDF require a final count and the settled page fields.
+    #[wasm_bindgen(js_name = finishViewportLayout)]
+    pub fn finish_viewport_layout(&mut self) {
+        self.core.finish_viewport_layout();
+    }
+
     /// 현재 WASM 빌드에서 PDF 입력을 사용할 수 있는지 문서 생성 전에 조회한다.
     #[wasm_bindgen(js_name = supportsPdfImport)]
     pub fn supports_pdf_import() -> bool {
@@ -1494,6 +1531,18 @@ impl HwpDocument {
             renderer.render_page(&tree).map_err(JsValue::from)?;
             Ok(())
         })
+    }
+
+    /// Replay the same screen layer tree and Canvas2D operations in a dedicated worker.
+    #[cfg(target_arch = "wasm32")]
+    #[wasm_bindgen(js_name = renderViewportPageToCanvas)]
+    pub fn render_viewport_page_to_canvas(
+        &self,
+        page_num: u32,
+        canvas: &web_sys::OffscreenCanvas,
+        scale: f64,
+    ) -> Result<(), JsValue> {
+        self.render_page_to_canvas(page_num, crate::renderer::web_canvas::shared_canvas_surface(canvas), scale)
     }
 
     /// 같은 preview의 paint 자원 준비에 필요한 트리. 일반 쪽 캐시는 변경하지 않는다.

@@ -976,6 +976,12 @@ impl DocumentCore {
         staged.styles = self.styles.clone();
         staged.font_environment = self.font_environment.clone();
         staged.composed = self.composed.clone();
+        if let Some(live) = &self.viewport_layout {
+            staged.viewport_layout = Some(crate::document_core::ViewportLayout {
+                demand: live.demand,
+                ..Default::default()
+            });
+        }
         staged.dpi = self.dpi;
         staged.respect_vpos_reset = self.respect_vpos_reset;
         staged.batch_mode = false;
@@ -1007,6 +1013,7 @@ impl DocumentCore {
             return;
         }
 
+        self.viewport_layout = staged.viewport_layout.take();
         self.pagination = std::mem::take(&mut staged.pagination);
         self.composed = std::mem::take(&mut staged.composed);
         self.render_normalization = std::mem::take(&mut staged.render_normalization);
@@ -2138,6 +2145,13 @@ impl DocumentCore {
             self.apply_body_edit_through_picture_band(section_idx, para_idx, apply)?;
 
         if !picture_band_applied {
+            let checkpoint_profile = self.viewport_layout.as_ref().and_then(|_| {
+                let original = &self.document.sections[section_idx].paragraphs[para_idx];
+                (!self.batch_mode
+                    && original.controls.is_empty()
+                    && original.title_marks.is_empty())
+                .then(|| self.effective_layout_profile())
+            });
             // 편집 시 raw 스트림 무효화 (재직렬화 유도)
             self.document.sections[section_idx].raw_stream = None;
             apply(&mut self.document.sections[section_idx].paragraphs[para_idx]);
@@ -2160,6 +2174,22 @@ impl DocumentCore {
                 stored_end_for_reset,
                 retained_origin,
             );
+            let can_reuse_measurements = checkpoint_profile
+                .is_some_and(|profile| profile == self.effective_layout_profile());
+            if let Some(layout) = &mut self.viewport_layout {
+                let paragraph = &self.document.sections[section_idx].paragraphs[para_idx];
+                if can_reuse_measurements
+                    && paragraph.controls.is_empty()
+                    && paragraph.title_marks.is_empty()
+                    && self
+                        .render_normalization
+                        .sections
+                        .get(section_idx)
+                        .is_some_and(Option::is_none)
+                {
+                    layout.text_edit = Some((section_idx, para_idx));
+                }
+            }
             self.recompose_paragraph(section_idx, para_idx);
             self.paginate_if_needed();
 

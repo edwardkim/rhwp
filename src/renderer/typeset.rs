@@ -393,6 +393,7 @@ crate::storage::clone_copy!(HostSpacing);
 
 /// 단일 패스 조판 엔진
 pub struct TypesetEngine {
+    table_call: std::cell::RefCell<Option<section::table_slice::TableCall>>,
     dpi: f64,
     section_column_spacing_hu: std::cell::Cell<Option<i32>>,
     /// [#2403] 현재 조판 입력의 레이아웃 호환 프로파일 — typeset 진입 시 set.
@@ -3373,6 +3374,7 @@ mod notes;
 pub(crate) use notes::endnotes::content::endnote_first_para_render_offset;
 mod paragraph;
 mod section;
+pub(crate) use section::{SectionLayoutCheckpoint, SectionLayoutCursor, SectionLayoutInput};
 mod state;
 mod stored_reset_ownership;
 mod stored_table_frame;
@@ -3556,6 +3558,7 @@ impl TypesetEngine {
         >,
     ) -> Self {
         Self {
+            table_call: Default::default(),
             dpi,
             profile: std::cell::Cell::new(Default::default()),
             section_column_spacing_hu: std::cell::Cell::new(None),
@@ -9689,11 +9692,94 @@ mod tests {
             .collect();
         assert_eq!(page0_paras, vec![0], "1페이지엔 para0 만");
         assert_eq!(page1_paras, vec![1, 2], "2페이지엔 para1,2");
+
+        let input = SectionLayoutInput {
+            paragraphs: &paras,
+            composed: &composed,
+            styles: &styles,
+            page_def: &page_def,
+            column_def: &col_def,
+            section_index: 0,
+            measured_tables: &[],
+            hide_empty_line: false,
+            profile: Default::default(),
+            skip_spacing_before_prededuct: false,
+            hwp3_origin_page_tolerance: false,
+            footnote_shape: None,
+            endnote_shape: None,
+            force_break_before: &hint,
+        };
+        let previewed = check_sliced_section(&engine, &input, &reflowed, 1);
+        assert!(
+            previewed,
+            "the first page is available while paragraph 2 is pending"
+        );
     }
 
     // ========================================================
     // 실제 HWP 파일 비교 테스트
     // ========================================================
+
+    /// Check the order, geometry and complete split-table cuts exposed to the
+    /// downstream renderer at a real yield, then at section completion.
+    fn check_sliced_section(
+        engine: &TypesetEngine,
+        input: &SectionLayoutInput<'_>,
+        whole: &PaginationResult,
+        budget: usize,
+    ) -> bool {
+        let storage = &crate::storage::Unbounded;
+        let budget = std::num::NonZeroUsize::new(budget).unwrap();
+        let mut cursor = engine.begin_section_layout(input, storage).unwrap();
+        let mut previewed = false;
+        assert_eq!(cursor.closed_page_count(), 0);
+        let compare = |pages: &[PageContent]| {
+            for (i, page) in pages.iter().enumerate() {
+                let original = &whole.pages[i];
+                assert_eq!(page.page_number, original.page_number);
+                assert_eq!(page.column_contents.len(), original.column_contents.len());
+                for (actual, expected) in page.column_contents.iter().zip(&original.column_contents)
+                {
+                    assert_eq!(actual.used_height, expected.used_height);
+                    assert_eq!(
+                        format!("{:?}", actual.wrap_around_paras),
+                        format!("{:?}", expected.wrap_around_paras),
+                    );
+                    // PageItem includes row cuts, line ranges and table fragment geometry.
+                    assert_eq!(
+                        format!("{:?}", actual.items),
+                        format!("{:?}", expected.items)
+                    );
+                }
+            }
+        };
+        loop {
+            let start = cursor.next_paragraph();
+            let done = engine
+                .advance_section_layout(&mut cursor, input, budget, storage)
+                .unwrap();
+            assert!((start
+                ..=start
+                    .saturating_add(budget.get())
+                    .min(input.paragraphs.len()))
+                .contains(&cursor.next_paragraph()));
+            if done {
+                break;
+            }
+            if !previewed && cursor.closed_page_count() != 0 {
+                let partial = cursor.preview(input, storage).unwrap();
+                assert_eq!(partial.pages.len(), cursor.closed_page_count());
+                compare(&partial.pages);
+                previewed = true;
+            }
+        }
+        let complete = engine
+            .finish_section_layout(cursor, input, EndnoteDeferral::None, storage)
+            .unwrap();
+        assert_eq!(complete.pages.len(), whole.pages.len());
+        compare(&complete.pages);
+        previewed
+    }
 
     /// 실제 HWP 파일로 기존 Paginator와 TypesetEngine 결과 비교
     fn compare_with_hwp_file(path: &str) {
@@ -9737,6 +9823,25 @@ mod tests {
                 section.section_def.hide_empty_line,
                 &std::collections::HashSet::new(),
             );
+
+            let breaks = Default::default();
+            let input = SectionLayoutInput {
+                paragraphs: &section.paragraphs,
+                composed,
+                styles: &doc.styles,
+                page_def: &section.section_def.page_def,
+                column_def: &column_def,
+                section_index: sec_idx,
+                measured_tables,
+                hide_empty_line: section.section_def.hide_empty_line,
+                profile: Default::default(),
+                skip_spacing_before_prededuct: false,
+                hwp3_origin_page_tolerance: false,
+                footnote_shape: None,
+                endnote_shape: None,
+                force_break_before: &breaks,
+            };
+            check_sliced_section(&engine, &input, &new_result, 7);
 
             let old_result = &doc.pagination[sec_idx];
             let label = format!("{} sec{}", path, sec_idx);
