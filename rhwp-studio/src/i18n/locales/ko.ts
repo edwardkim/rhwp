@@ -1006,6 +1006,7 @@ const catalog = {
   "viewport.ready": "{p1}쪽까지 조판",
   "viewport.download": "{p1} 내려받기",
   "viewport.print": "인쇄·PDF",
+  "viewport.fullEditorInput": "이 편집은 ‘전체 편집기에서 계속’을 눌러 사용할 수 있습니다.",
   "viewport.fullEditor": "전체 편집기에서 계속",
   "dialog.options.viewportLayout": "HWP·HWPX 본문을 먼저 열고 뒤쪽은 읽는 동안 조판",
   "dialog.options.fileTab.text": "파일",

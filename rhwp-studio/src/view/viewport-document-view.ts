@@ -2,6 +2,7 @@ import {
   ViewportDocumentClient,
   type ViewportPosition, type ViewportCursor, type ViewportEdit, type ViewportFrame, type ViewportProgress,
 } from '../core/viewport-document-client';
+import { t } from '../i18n/index';
 import './viewport-document-view.css';
 
 interface PageSurface {
@@ -98,10 +99,26 @@ export class ViewportDocumentView {
     });
     this.input.addEventListener('beforeinput', event => {
       if (this.composing || event.isComposing) return;
-      if (event.inputType === 'insertText' && event.data) {
-        event.preventDefault();
+      if (event.inputType === 'insertCompositionText' || event.inputType === 'insertFromComposition') return;
+      // Mobile and accessibility input can send these events without a keydown.
+      // The hidden IME textarea must never silently absorb an unsupported document edit.
+      event.preventDefault();
+      if (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteContentForward') {
+        this.edit({kind: 'replace', deleteCount: 1, text: '', backward: event.inputType === 'deleteContentBackward'});
+      } else if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+        this.edit({kind: event.inputType === 'historyUndo' ? 'undo' : 'redo'});
+      } else if (event.inputType === 'insertText' && event.data && !/[\r\n]/u.test(event.data)) {
         this.edit({kind: 'replace', text: event.data, deleteCount: 0});
+      } else {
+        this.options.error(new Error(t('viewport.fullEditorInput')));
       }
+    });
+    this.input.addEventListener('paste', event => {
+      if (this.composing) return;
+      event.preventDefault();
+      const text = event.clipboardData?.getData('text/plain');
+      if (text && !/[\r\n]/u.test(text)) this.edit({kind: 'replace', text, deleteCount: 0});
+      else this.options.error(new Error(t('viewport.fullEditorInput')));
     });
     this.input.addEventListener('keydown', event => {
       if (event.isComposing || this.composing) return;

@@ -1006,6 +1006,7 @@ const catalog = {
   "viewport.ready": "Laid out through page {p1}",
   "viewport.download": "Download {p1}",
   "viewport.print": "Print / PDF",
+  "viewport.fullEditorInput": "Choose “Continue in full editor” to use this editing command.",
   "viewport.fullEditor": "Continue in full editor",
   "dialog.options.viewportLayout": "Open HWP and HWPX text first and lay out later pages while reading",
   "dialog.options.fileTab.text": "File",

@@ -66,6 +66,26 @@ async function checkDocument(page, client, fixture) {
     console.log(JSON.stringify({ file: name, browser: await page.browser().version(), samples }));
     return;
   }
+  if (fixture.verifyPrint) {
+    // Confirm a paragraph split asks for the full editor, and paste plus input-device undo
+    // leave the original paragraph/caret intact before the IME/save comparison below.
+    await page.keyboard.press('Enter');
+    assert.match(await page.$eval('.viewport-document-dialog [role=alert]', el => el.textContent), /전체 편집기/);
+    await page.evaluate(() => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', '붙여넣기');
+      document.activeElement.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles:true, cancelable:true}));
+    });
+    await page.waitForFunction(sel => Number(document.querySelector(sel)?.dataset.revision) > 0, {}, surface);
+    const pasted = await page.$eval(surface, el => el.dataset.revision);
+    await page.evaluate(() => {
+      document.activeElement.dispatchEvent(new InputEvent('beforeinput', {
+        inputType:'historyUndo', bubbles:true, cancelable:true,
+      }));
+    });
+    await page.waitForFunction((sel, revision) => document.querySelector(sel)?.dataset.revision !== revision,
+      {}, surface, pasted);
+  }
   for (const syllable of text) {
     await client.send('Input.imeSetComposition', { text: syllable, selectionStart: 1, selectionEnd: 1 });
     await page.waitForSelector(surface + ' .viewport-document-preedit:not([hidden])');
