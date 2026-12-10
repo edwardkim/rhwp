@@ -1,0 +1,3 @@
+document	revision	roundtrip
+mafra-pet-feed-center-2026.hwpx	before	[          PASS] diff=  0 r2=  0   1118ms  mafra-pet-feed-center-2026.hwpx
+mafra-pet-feed-center-2026.hwpx	after	[          PASS] diff=  0 r2=  0    324ms  mafra-pet-feed-center-2026.hwpx

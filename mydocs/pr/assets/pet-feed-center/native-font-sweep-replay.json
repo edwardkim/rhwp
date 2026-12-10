@@ -1,0 +1,113 @@
+{
+  "source": "c511d9decf0f4245b8819e1ce385335d46b7a7a1",
+  "native_sha256": "e9dab2a960e9c58dfd3add2b406170a35af7b0c4629ce8034ffd0df6981f4610",
+  "input_sha256": "f3ace2aa7cf669b0374345166e0c9fbbacb08d4c245e8d04a092b80d7214ab84",
+  "font_environment_sha256": "0c4780b0239e7931544a06251e75e7cc3068338a33640733faf8d11f75db0806",
+  "font_programs_checked": 276,
+  "page_receipts": {
+    "2": {
+      "matched_full_sweep_png_sha256": "afd5c9c220afee1a7cb94592d92b15b0c216a86855bdf6d0ddd9882c9ef2e82e",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [
+          {
+            "bold": false,
+            "italic": false,
+            "requested": "NotoSansKRThin-Bold",
+            "resolved": "HCR Dotum",
+            "source": "custom"
+          }
+        ],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    },
+    "4": {
+      "matched_full_sweep_png_sha256": "12b2509574c753e8d964146443c07a688be7a7c28efecc8c6afd8f33fa34c9b0",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    },
+    "5": {
+      "matched_full_sweep_png_sha256": "67715d3abf4f5f9ab7083ade1d9677b86eeead3e43be561c4f69cfcfa36f3038",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    },
+    "6": {
+      "matched_full_sweep_png_sha256": "1b151d733d5c798e9b9b91c89e7fb1a4c7e58af100a6cd26e8f8da915e29e1ed",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [
+          {
+            "bold": false,
+            "italic": false,
+            "requested": "Pretendard-Regular",
+            "resolved": "HCR Dotum",
+            "source": "custom"
+          }
+        ],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    },
+    "8": {
+      "matched_full_sweep_png_sha256": "dd732eb749984361503a1348fb8658a5874be4d8b0dc9754498af07bd9a7a338",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [
+          {
+            "bold": false,
+            "italic": false,
+            "requested": "Pretendard-Regular",
+            "resolved": "HCR Dotum",
+            "source": "custom"
+          }
+        ],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    },
+    "14": {
+      "matched_full_sweep_png_sha256": "1d66ff20b884c35c7777ca16ccdd23ee82fbebca4bdd28279bcc92bcb639664e",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [
+          {
+            "bold": false,
+            "italic": false,
+            "requested": "NotoSansKRThin-Bold",
+            "resolved": "HCR Dotum",
+            "source": "custom"
+          }
+        ],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    }
+  }
+}

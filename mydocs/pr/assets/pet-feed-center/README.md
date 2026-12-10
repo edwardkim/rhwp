@@ -7,3 +7,5 @@
 3쪽의 목차 배경은 본문 하단 여백까지 이어진다. 원본 프레임 높이는 70,465 HWPUNIT이며 한컴 인쇄본에서도 네 개의 이미지 조각이 같은 하단까지 이어진다. 13쪽 신청서의 ‘직인’과 ‘(인)’은 한컴 PDF의 글자 상자에서 세로로 3.23px 겹친다. 96 DPI 기준 rhwp의 같은 상자는 3.32px 겹친다. 이 문서의 본문 넘침과 텍스트 겹침 원장에 각각 해당 1건을 기록했다. [좌표 대조](printed-geometry.json)
 
 [원본 HWPX](../../../../samples/hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx) · [한컴 2020 기준 PDF](../../../../pdf/hwpx/pet-industry/mafra-pet-feed-center-2026-hwpx-2020.pdf) · [인쇄 영수증](print-receipt.json)
+
+23쪽의 1행 1열 상자는 마지막 저장 줄과 위·아래 여백을 포함한다. 셀에 저장된 높이 4,190 HWPUNIT, 본문과 여백을 합친 높이 4,460 HWPUNIT의 관계를 원본으로 검사한다. [원본 전쪽 대조](print-comparison.json) · [차이가 남은 쪽의 판독](print-review.md)
