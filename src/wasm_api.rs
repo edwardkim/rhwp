@@ -3436,6 +3436,26 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 표 셀(중첩 표 포함) 문단에 단 나누기 삽입 (셀 안 Ctrl+Shift+Enter, #9747).
+    /// `path_json`은 `...ByPath` API의 셀 경로다.
+    #[wasm_bindgen(js_name = insertColumnBreakByPath)]
+    pub fn insert_column_break_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.insert_column_break_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            char_offset as usize,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 새 번호 지정 컨트롤 삽입 (쪽 > 새 번호로 시작)
     #[wasm_bindgen(js_name = insertNewNumber)]
     pub fn insert_new_number(
@@ -3451,6 +3471,31 @@ impl HwpDocument {
         self.insert_new_number_native(
             section_idx as usize,
             para_idx as usize,
+            char_offset as usize,
+            start_num as u16,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 표 셀(중첩 표 포함) 문단에 새 번호 지정 컨트롤 삽입 (#9747).
+    /// `path_json`은 `...ByPath` API의 셀 경로이고 `start_num`은 `insertNewNumber`와 같다.
+    #[wasm_bindgen(js_name = insertNewNumberByPath)]
+    pub fn insert_new_number_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        char_offset: u32,
+        start_num: u32,
+    ) -> Result<String, JsValue> {
+        if start_num == 0 || start_num > 65535 {
+            return Err(JsValue::from_str("start_num must be 1~65535"));
+        }
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.insert_new_number_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
             char_offset as usize,
             start_num as u16,
         )

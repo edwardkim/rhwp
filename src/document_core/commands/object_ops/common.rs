@@ -775,4 +775,90 @@ impl crate::document_core::DocumentCore {
             insert_idx
         )))
     }
+
+    /// 표 셀(중첩 표 포함) 문단의 글자 자리에 새 번호(쪽 번호)를 넣는다 (#9747).
+    ///
+    /// 한/글 2022는 셀 안에서도 새 번호를 막지 않고 그 셀 문단의 캐럿 자리에
+    /// `<hp:newNum numType="PAGE">`를 둔다. 컨트롤 삽입은 본문 `insert_new_number_native`와
+    /// 같고, 셀 문단 리플로우·더티 처리는 `insert_footnote_by_path_native`와 같다.
+    /// `path`는 `...ByPath` API의 셀 경로이고 마지막 단계 문단이 넣을 문단이다.
+    /// 반환: JSON `{"ok":true,"controlIdx":N}`
+    pub fn insert_new_number_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        char_offset: usize,
+        start_num: u16,
+    ) -> Result<String, crate::error::HwpError> {
+        use crate::error::HwpError;
+        use crate::model::control::{AutoNumberType, Control, NewNumber};
+
+        let (Some(&(outer_ctrl, _, _)), Some(&(_, _, inner_para))) = (path.first(), path.last())
+        else {
+            return Err(HwpError::RenderError("cellPath가 비어 있음".into()));
+        };
+        let char_count = self
+            .resolve_paragraph_by_path(section_idx, parent_para_idx, path)?
+            .text
+            .chars()
+            .count();
+        if char_offset > char_count {
+            return Err(HwpError::RenderError(format!(
+                "글자 자리 {} 범위 초과",
+                char_offset
+            )));
+        }
+
+        let para = self.get_cell_paragraph_mut_by_path(section_idx, parent_para_idx, path)?;
+        let insert_idx = crate::document_core::helpers::find_control_text_positions(para)
+            .iter()
+            .position(|&pos| pos > char_offset)
+            .unwrap_or(para.controls.len());
+        // [#3214] controls 기준 인덱스를 ctrl_data_records 에 그대로 쓰기 전에 정렬한다.
+        para.align_ctrl_data_records();
+        para.controls.insert(
+            insert_idx,
+            Control::NewNumber(NewNumber {
+                number_type: AutoNumberType::Page,
+                number: start_num,
+            }),
+        );
+        para.ctrl_data_records.insert(insert_idx, None);
+        para.shift_for_inline_control_insert(insert_idx, char_offset);
+        para.char_count += 8;
+        para.control_mask |= 1u32 << 0x0012;
+        para.has_para_text = true;
+        // 이 문단이나 그 안쪽의 활성 누름틀은 컨트롤 번호가 밀렸을 수 있다.
+        if self.active_field.as_ref().is_some_and(|active| {
+            active.section_idx == section_idx
+                && active.para_idx == parent_para_idx
+                && active
+                    .cell_path
+                    .as_deref()
+                    .is_some_and(|p| p.starts_with(path))
+        }) {
+            self.clear_active_field();
+        }
+
+        self.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, path, inner_para);
+        self.recalculate_cell_paragraph_vpos_by_path(
+            section_idx,
+            parent_para_idx,
+            path,
+            inner_para,
+            None,
+        );
+        self.mark_cell_control_dirty(section_idx, parent_para_idx, outer_ctrl);
+        self.document.sections[section_idx].raw_stream = None;
+        self.mark_section_dirty(section_idx);
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+        self.invalidate_page_tree_cache();
+
+        Ok(crate::document_core::helpers::json_ok_with(&format!(
+            "\"controlIdx\":{}",
+            insert_idx
+        )))
+    }
 }
