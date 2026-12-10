@@ -4,12 +4,14 @@ use crate::renderer::typeset::{
     FootnoteRef, PageContent, PageItem, PageLayoutInfo, Paragraph, VisibleFloatExclusion,
 };
 /// 후속 원본 줄로 확인하기 전의 실제 문단 소비. 단 밖으로 공개하지 않는다.
+#[derive(Clone)]
 pub(super) struct PendingParagraphOrigin {
     pub(super) paragraph_index: usize,
     pub(super) spacing_before: f64,
     pub(super) flow_start: f64,
     pub(super) flow_end: f64,
 }
+#[derive(Clone)]
 pub(in crate::renderer::typeset) struct StateView {
     pub(in crate::renderer::typeset) deferred_table_successor_start: Option<usize>,
     /// 다음 문단 저장 줄이 증명한 「쪽 기준 띠 아래 빈 host 줄」의 (문단, 컨트롤, 띠 아래끝 px, 줄 전진 HU).
@@ -463,6 +465,7 @@ pub(in crate::renderer::typeset) struct StateView {
     pub(in crate::renderer::typeset) vpos_prev_trimmed_sb_px: f64,
 }
 
+#[derive(Clone)]
 pub(super) struct DeferredTableTerminalGap {
     pub(super) para_index: usize,
     pub(super) control_index: usize,

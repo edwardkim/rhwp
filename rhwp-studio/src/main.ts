@@ -213,6 +213,12 @@ if (import.meta.env.DEV) {
   initRhwpDev(wasm);
 }
 let canvasView: CanvasView | null = null;
+let viewportSession: import('./view/viewport-document-session').ViewportDocumentSession | undefined;
+
+function retireViewportSession(): void {
+  viewportSession?.close();
+  viewportSession = undefined;
+}
 let inputHandler: InputHandler | null = null;
 let documentAgent: DocumentAgentController | null = null;
 let toolbar: Toolbar | null = null;
@@ -559,7 +565,15 @@ const documentOpenSession = new DocumentOpenSession(supersededOpen);
 let pendingInitialization: { generation: number; signal: AbortSignal } | null = null;
 
 function beginDocumentOpen(): AbortSignal {
-  return documentOpenSession.begin();
+  const signal = documentOpenSession.begin();
+  viewportSession?.setReplacementPending(true);
+  return signal;
+}
+
+function finishDocumentOpen(signal: AbortSignal): void {
+  documentOpenSession.finish(signal);
+  // A superseded open must never reactivate the editor while its successor is loading.
+  if (documentOpenSession.signal === signal) viewportSession?.setReplacementPending(false);
 }
 
 async function updateLoadProgress(percent: number, label: string, signal: AbortSignal, status: HTMLElement | null = sbMessage()): Promise<void> {
@@ -1842,7 +1856,7 @@ async function loadFile(
     showLoadErrorUnlessCancelled(error);
     return false;
   } finally {
-    if (signal) documentOpenSession.finish(signal);
+    if (signal) finishDocumentOpen(signal);
   }
 }
 
@@ -1856,7 +1870,7 @@ async function loadBytes(
   fileName: string,
   fileHandle: typeof wasm.currentFileHandle,
   startTime = performance.now(),
-  options: { signal?: AbortSignal; dataReadProgressShown?: boolean; skipRecent?: boolean; suppressDialogs?: boolean; pdfSource?: PdfInputSource; recoveryCipher?: RecoveryCipher; validateBeforeOpen?: () => Promise<void> } = {},
+  options: { standardEditor?: boolean; viewportEdits?: import('./core/viewport-document-protocol').ViewportReplacement[]; signal?: AbortSignal; dataReadProgressShown?: boolean; skipRecent?: boolean; suppressDialogs?: boolean; pdfSource?: PdfInputSource; recoveryCipher?: RecoveryCipher; validateBeforeOpen?: () => Promise<void> } = {},
 ): Promise<void> {
   // 바이트로 여는 모든 경로(파일 열기 · ?url= · 자동저장 복구 · 호스트 API)의 공통 깔때기다.
   const signal = options.signal ?? beginDocumentOpen();
@@ -1864,6 +1878,46 @@ async function loadBytes(
     signal.throwIfAborted();
     const pdf = Boolean(options.pdfSource) || isPdfInput(data, fileName);
     cancelPdfImport();
+    const parameters = new URLSearchParams(window.location.search);
+    const viewportLayout = parameters.has('layout')
+      ? parameters.get('layout') === 'viewport' : userSettings.getAll().import.viewportLayout;
+    if (viewportLayout && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && !options.standardEditor
+        && !desktopTransport && chromeMode !== 'embed' && !pdf && !options.recoveryCipher
+        && /\.hwpx?$/i.test(fileName)) {
+      const { openViewportDocument } = await import('./view/viewport-document-session');
+      await options.validateBeforeOpen?.();
+      signal.throwIfAborted();
+      try {
+        const next = await openViewportDocument(data, fileName, {
+          signal, background: parameters.get('background') !== 'paused',
+          helperCount: parameters.get('helpers') === '2' ? 2 : parameters.get('helpers') === '1' ? 1 : 0,
+          rendering: parameters.get('viewportRenderer') === 'svg' ? 'svg' : 'canvas2d',
+          schedule: autosaveScheduleFromUserSettings(), webFonts: extensionViewerSettings,
+          openFull: async (edits, dirty, position, command) => {
+            await loadBytes(data, fileName, fileHandle, performance.now(), { standardEditor: true, viewportEdits: edits });
+            if (dirty) documentState.markDirty('viewport-edit');
+            if (position) inputHandler?.moveCursorTo(position);
+            if (command) dispatcher.dispatch(command);
+          },
+        });
+        retireViewportSession();
+        viewportSession = next;
+        canvasView?.prepareDocumentLoad();
+        void autosaveManager.endDocument();
+        wasm.releaseDocument();
+        plugins.notifyDocumentSwap();
+        eventBus.emit('document-swapped');
+        documentState.markClean('document-replaced');
+        if (!options.skipRecent) {
+          recentSubmenuExpanded = false;
+          void addRecentDoc({ fileName, sourceFormat: next.sourceFormat, handle: fileHandle })
+            .catch(error => console.warn('[recent] 최근 문서 기록 실패:', error));
+        }
+        return;
+      } catch (error) {
+        if (!isPasswordRequiredError(error) && !String(error).includes('VIEWPORT_STANDARD_EDITOR_REQUIRED:')) throw error;
+      }
+    }
     let imported: DocumentInfo | undefined;
     if (pdf) {
       // 선택·재시도 대기는 처리 중이 아니다. 변환 진행은 취소 가능한 PDF 대화창이
@@ -1887,8 +1941,18 @@ async function loadBytes(
         await options.validateBeforeOpen?.();
       }
       signal.throwIfAborted();
-      const docInfo = imported ?? await loadDocumentForOpen(data, fileName, signal, undefined, options.validateBeforeOpen);
+      let docInfo = imported ?? await loadDocumentForOpen(data, fileName, signal, undefined, options.validateBeforeOpen);
       signal.throwIfAborted();
+      if (options.viewportEdits?.length) {
+        const edits = options.viewportEdits;
+        wasm.runInBatch(() => {
+          for (const {position, deleteCount, text} of edits) {
+            const result = wasm.replaceText(position.sectionIndex, position.paragraphIndex, position.charOffset, deleteCount, text);
+            if (!result.ok) throw new Error('본문 편집을 전체 편집기에 반영할 수 없습니다.');
+          }
+        });
+        docInfo = wasm.getDocumentInfo();
+      }
       if (options.recoveryCipher) {
         wasm.requiresPasswordForSave = true;
         wasm.setRecoveryCipher(options.recoveryCipher);
@@ -1933,9 +1997,10 @@ async function loadBytes(
       await initializeDocument(docInfo, t('ui.sbMessage.filePagesTimed', { p1: fileName, p2: docInfo.pageCount, p3: elapsed.toFixed(1) }), signal, {
         suppressDialogs: options.suppressDialogs,
       });
+      retireViewportSession();
     });
   } finally {
-    if (!options.signal) documentOpenSession.finish(signal);
+    if (!options.signal) finishDocumentOpen(signal);
   }
 }
 
@@ -2037,17 +2102,18 @@ function shouldSkipInitialAutosaveRecovery(): boolean {
 
 async function offerAutosaveRecoveryIfIdle(): Promise<void> {
   if (shouldSkipInitialAutosaveRecovery()) return;
-  if (documentOpenSession.pending) return;
+  if (documentOpenSession.pending || viewportSession) return;
 
   try {
     const drafts = (await listAutosaveDrafts()).filter((draft) => draft.data.byteLength > 0);
     if (drafts.length === 0) return;
-    if (documentOpenSession.pending) return;
+    if (documentOpenSession.pending || viewportSession) return;
     if (wasm.pageCount > 0 || documentState.isDirty()) return;
 
     const choice = await showAutosaveRecoveryDialog(drafts);
     if (choice.action === 'later') return;
     if (documentOpenSession.pending || wasm.pageCount > 0 || documentState.isDirty()) return;
+    if (viewportSession) return;
     if (choice.action === 'delete-all') {
       await clearAutosaveDrafts();
       showToast({ message: '복구 후보를 삭제했습니다.', durationMs: 2200 });
@@ -2084,7 +2150,7 @@ async function restoreAutosaveDraft(draft: AutosaveDraft): Promise<void> {
     }
   }
   try {
-    await loadBytes(data, fileName, null, performance.now(), { skipRecent: true, recoveryCipher: cipher,
+    await loadBytes(data, fileName, null, performance.now(), { standardEditor: true, skipRecent: true, recoveryCipher: cipher,
       validateBeforeOpen: async () => {
         if (wasm.documentGeneration !== generation) throw new DocumentOpenCancelledError();
         if (!sameRecoveryDraft(draft, await getAutosaveDraft(draft.id))) throw new Error('RECOVERY_STALE: 복구본이 삭제되거나 변경되었습니다.');
@@ -2121,13 +2187,14 @@ async function createNewDocument(): Promise<void> {
       await initializeDocument(docInfo, t('ui.sbMessage.newDocPages', { p1: docInfo.pageCount }), signal, {
         suppressLocalFontPrompt: true,
       });
+      retireViewportSession();
     });
   } catch (error) {
     if (signal.aborted) return;
     msg.textContent = `새 문서 생성 실패: ${error}`;
     console.error('[main] 새 문서 생성 실패:', error);
   } finally {
-    documentOpenSession.finish(signal);
+    finishDocumentOpen(signal);
   }
 }
 
@@ -2139,13 +2206,15 @@ async function createNewDocument(): Promise<void> {
  */
 async function openBlankDocumentIfIdle(): Promise<void> {
   if (chromeMode === 'embed') return;
-  if (documentOpenSession.pending) return;
+  if (documentOpenSession.pending || viewportSession) return;
   if (wasm.pageCount > 0 || documentState.isDirty()) return;
   await createNewDocument();
 }
 
 async function canReplaceCurrentDocument(skipUnsavedGuard?: boolean): Promise<boolean> {
-  return skipUnsavedGuard === true || await confirmSaveBeforeReplacingDocument(commandServices, {
+  if (skipUnsavedGuard) return true;
+  if (viewportSession) return viewportSession.confirmReplace();
+  return confirmSaveBeforeReplacingDocument(commandServices, {
     // embed: unsaved guard의 '저장'은 registry를 우회한 직접 호출이라 커맨드 필터로는
     // 닫히지 않고, 로컬 저장은 호스트 저장소에 반영되지 않은 채 dirty만 해제한다 —
     // 다이얼로그에서 로컬 저장 선택지를 막고, 버릴지/취소할지는 사용자가 고른다.

@@ -17,6 +17,11 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `ai-panel.test.mjs` | 상시 | active | AI 대화·문서 도구·명령 확인·스트리밍 및 오류 복구 | 합성 문서 | npm e2e:ai-panel | Anthropic 응답 가로채기, 실제 키·외부 API 미사용 |
 | `ai-providers.test.mjs` | 상시 | active | OpenAI·Gemini 연결·모델·전송 동의·도구 왕복·오류·문서 바이트 보존 | 합성 문서 | npm e2e:ai-providers | SSE 응답 가로채기, 실제 키·외부 API 미사용 |
 | `ai-settings.test.mjs` | 상시 | active | AI 모델·키 설정·동의·암호화 저장·잠금·삭제 | 빈 문서 | npm e2e:ai-settings | Anthropic 응답 가로채기, 실제 키·외부 API 미사용 |
+| `standard-rapid-korean.test.mjs` | 상시 | active | #10041 일반 편집기에서 열 음절의 연속 조합 중 글자·캐럿 표시, 마지막 문단의 선택·복사 | 2025 행정업무운영 편람(최종).hwpx | 수동 | 383쪽 중 물리 2쪽, Chrome 합성 프레임과 단계별 화면 비교 |
+| `viewport-document-edit.test.mjs` | 상시 | active | #10041 뒤쪽 조판 중지 상태의 본문 조합·삭제·자동 저장·실행 취소·HWP와 HWPX 재열기·인쇄 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 화면 우선 편집기 |
+| `viewport-document-paint-timing.mjs` | 유틸 | active | 한 글자씩 입력할 때 Chrome 합성 프레임에서 글자·캐럿의 첫 표시 측정 | 호출한 입력 검사의 문서 | 수동 | viewport-document-edit.test.mjs의 --measure 옵션으로 실행 |
+| `viewport-document-priority.test.mjs` | 상시 | active | #10041 뒤쪽 글꼴·그림의 지연 및 취소 뒤에도 현재 쪽의 편집이 우선되는지 확인 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 뒤늦게 도착한 이전 요청의 응답도 확인 |
+| `viewport-document-replacement.test.mjs` | 상시 | active | #10041 문서 교체 중 본문 입력 잠금과 열기 실패·취소 후 조합 및 캐럿 복원 | 2025 행정업무운영 편람(최종).hwpx, hwp3-sample14-hwp5.hwpx | 수동 | 교체 전 두 쪽의 본문을 HWPX에 저장해 확인 |
 | `side-panel.test.mjs` | 상시 | active | AI 도우미 패널 열기·닫기·폭·눈금자·선택문 보존 | 합성 문서 | npm e2e:side-panel | 실제 Studio DOM·키 입력 |
 | `canvaskit-periodic-borders-issue7998.test.mjs` | 상시 | active | #7998 주기 괘선의 CanvasKit dash 소비와 투명 프레임 무출력 | issue7998/periodic-borders/native-dot-widths.hwpx | 수동 | 실제 software CanvasKit·독립 Print 주기 대조 |
 | `continuous-highlighter.test.mjs` | 상시 | active | 연속 형광펜 모드: 블록 없이 색 선택 시 진입·드래그마다 칠·undo 단계·Esc/버튼 재클릭 종료·블록 있으면 즉시 적용·같은 색 다시 칠하면 지움(넓은 블록은 전체 칠함, 다른 색은 덮어씀, 본문·셀 안 선택) | 새 문서 | npm e2e:continuous-highlighter | dev server 필요 — run-with-vite.mjs 경유 |
@@ -42,7 +47,10 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `canvas-metric-recovery.test.mjs` | 상시 | active | #7084 실제 CanvasView descriptor 오류의 1회 자동 복구·지속 오류 제한·오래된 view 거부·일반 오류 분리 | issue3587/c-form-labnote-001-stage11-filled.hwp/.hwpx | npm e2e:canvas-metric-recovery | 통제 오류 주입, 자연 발생 폰트 장애와 구분 |
 | `canvaskit-font-coverage.test.mjs` | 상시 | active | CanvasKit 번들 폰트와 exact TTC GlyphRun 등록/픽셀 replay 검증 | — | npm+CI |  |
 | `canvaskit-font-preparation-issue7688.test.mjs` | 상시 | active | #7688 명시 CanvasKit의 문서 글꼴 준비·Regular/Bold 실제 outline 선택·자원 실패 Canvas2D fallback | group-drawing-02.hwp, 번들 NotoSerifKR | npm e2e:issue-7688-fonts | software surface, 두 face 공급 순서와 screen/print 대조 |
+| `canvaskit-image-matrix-query.test.mjs` | 상시 | active | 이미지 확대·축소와 타일 그리기에서 기기 변환 행렬 조회 횟수와 실제 그리기 명령을 대조 | 합성 캔버스 | 수동 | software CanvasKit |
 | `canvaskit-local-face-identity.test.mjs` | 상시 | active | 표시 이름이 같은 두 local face를 고유 PostScript 식별자로 준비하고 실제 replay를 대조 | 공개 NotoSerifKR·NotoSansSymbols2, 합성 Local Font Access 메타데이터 | 수동 | 설치 글꼴에 의존하지 않으며 두 실제 프로그램의 직접 공급과 비교 |
+| `canvaskit-prepared-bitmap-cache.test.mjs` | 상시 | active | 같은 그림을 반복해서 그릴 때 캐시 재사용과 해제 뒤 출력 일치를 확인 | 합성 비트맵 | 수동 | software CanvasKit |
+| `canvaskit-print-hatches.test.mjs` | 상시 | active | 화면·인쇄 프로필의 빗금 채움을 한컴 기준의 잉크 비율과 대조 | issue8978/fill-patterns-0-6.hwp, 한컴 HWPX 저장본 | 수동 | software CanvasKit |
 | `canvaskit-font-family-fallback-issue7445.test.mjs` | 상시 | active | #7445 선언 글꼴 후보의 glyph coverage·선택 순서·기본 face 소유·결측 진단 | 합성 LayerTree, 공개 NotoSansKR/Pretendard/NanumGothic | npm e2e:issue-7445-font-family | 실제 software CanvasKit의 screen/print를 독립 face 대조군과 비교 |
 | `footnote-marker-replay-contract.mjs` | 유틸 | active | 각주 표식의 저장 기준선과 기존 fallback 소비 계약 | 합성 footnoteMarker | 수동 | `renderer-contract.test.mjs`에서 간접 import |
 | `pattern-image-replay-api.mjs` | 유틸 | active | 반복 이미지 shader의 생성·소유·해제 계약용 API 모형 | 합성 pattern image | 수동 | `renderer-contract.test.mjs`에서 간접 import |
@@ -159,6 +167,8 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `pdf-render-diff-report.mjs` | 상시 | active | Report-only visual diff between browser Canvas output and SVG-deri | — | npm+CI | legacy-name |
 | `plugin-lifecycle.test.mjs` | 상시 | active | 플러그인 호스트 — allowlist·트랜잭션 1스냅샷·롤백·unload 회수 | — | npm e2e:plugin-lifecycle |  |
 | `print-pdf-issue3126.test.mjs` | 상시 | active | #3126 same-origin iframe 인쇄/PDF UX, 상태 불변, #2524/#2525 browser PDF 회귀 | render-p35-font-native-bitmap.hwpx, hwpx/hwpx-02.hwpx | 수동 | native dialog는 Chrome/Edge 수동 절차 병행 |
+| `equation-host-glyph-replay.mjs` | 상시 | active | 브라우저의 수식 글리프 출력과 호스트 글꼴 공급 경로를 대조 | eq-01.hwp | 수동 | legacy-name · HYHWPEQ.TTF 1.13 공급 시 추가 검사 |
+| `hyperlink-bookmark-spaces-issue9898.test.mjs` | 상시 | active | 공백과 퍼센트 문자가 있는 책갈피 이름을 보존하고 저장본에서 링크를 따라 이동 | 합성 HWP·HWPX | 수동 | 실제 브라우저 포인터 입력 |
 | `hyperlink-pdf-issue6963.test.mjs` | 상시 | active | #6963 링크 dialog, HWP/HWPX 저장·재열기, Chromium PDF URI·영역 및 뷰어 클릭 | 새 문서, basic/Textmail.hwp, hwpx_sample2.hwpx | 수동 | full Chrome headless, PYTHON의 pypdf 필요; native picker/print만 캡처 |
 | `probe-image-repaint-issue3315.mjs` | 진단 | active | Issue #3315 Track 4 종결 측정 — 그림 1장 문서의 타이핑·`document-changed`·개체 이동 비용을 그림 없음과 대조 (#2520 프로브 형식, 브리지 메서드별 내역 포함) | images/tiger01.jpg | npm e2e:issue-3315-perf | 시간 수치는 비-CI 진단 |
 | `probe-input-perf-issue3137.mjs` | 진단 | active | Issue #3137 거대 표 셀 입력의 mutation·cursor update·focused repaint·operation·2-rAF·long task 성능 매트릭스 | issue1949_giant_cell_nested_tables_perf.hwp/.hwpx | npm e2e:issue-3137-perf | 시간 수치는 비-CI, 문서·cursor·focused repaint·flush 계약만 hard assertion |

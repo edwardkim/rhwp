@@ -11,7 +11,7 @@ import { CanvasFontResolutionScope } from './canvas-font-resolution-scope';
 import { MetafileFontSession, type MetafileFontDocument } from './metafile-font-session';
 import { releaseHostLayoutPrograms, hostFontLayoutEnabled, hasHostFontProvider, prepareHostFontCatalog, getHostFontState, getLocalFontState, localFontFaceKey, resolveRendererLocalFontCandidates, type LocalFontRecord } from './local-fonts';
 import { collectHostFontRequests } from './host-font-requests';
-import type { CanvasMetricDocument } from './canvas-metric-session';
+import type { BodyParagraphAddress, CanvasMetricDocument } from './canvas-metric-session';
 import { requireCharShapeRunsDocument, parseCharShapeRuns, validateCharShapeRuns } from './char-shape-runs';
 import type { CharShapeRun } from './types';
 import type { HyperlinkTarget, HyperlinkContext } from './hyperlink';
@@ -281,6 +281,7 @@ export class WasmBridge {
   private readonly nativePuaFonts = new NativePuaFontSession();
   private readonly metafileFonts = new MetafileFontSession();
   private canvasFontGeneration = 0;
+  private preparedWebCanvasFonts?: { document: number; fonts: number; host: number };
   private pageHostFontRequests?: {
     document: number;
     provider: number;
@@ -309,6 +310,7 @@ export class WasmBridge {
 
   /** Discard suspect measurements without manufacturing an external font change. */
   invalidateCanvasMetrics(): void {
+    this.preparedWebCanvasFonts = undefined;
     this.pageHostFontRequests = undefined;
     this.canvasMetrics.invalidate();
     this.canvasMetricDocument()?.selectCanvasMetrics(false);
@@ -316,11 +318,26 @@ export class WasmBridge {
 
   async prepareCanvasMetrics(
     backend: string, isCurrent: () => boolean = () => true, editedPage: number | null = null,
+    bodyParagraph?: BodyParagraphAddress,
   ): Promise<boolean> {
     if (editedPage === null || backend !== 'canvas2d') this.pageHostFontRequests = undefined;
     const doc = this.doc;
     const documentGeneration = this._documentGeneration;
     const current = () => this.doc === doc && this._documentGeneration === documentGeneration && isCurrent();
+    const fonts = this.canvasFontGeneration;
+    const webFontHost = backend === 'canvas2d' && !hasHostFontProvider() ? getHostFontState().generation : null;
+    const prepared = this.preparedWebCanvasFonts;
+    const metricDoc = this.canvasMetricDocument();
+    if (bodyParagraph && editedPage !== null && webFontHost !== null
+      && prepared?.document === documentGeneration && prepared.fonts === fonts && prepared.host === webFontHost
+      && document.fonts.status === 'loaded' && current()
+      && metricDoc?.canvasMetricsCoverBodyParagraph?.(documentGeneration, fonts,
+        bodyParagraph.sectionIndex, bodyParagraph.paragraphIndex)) {
+      // The edit only changed text in a paragraph whose font needs are already supplied.
+      return false;
+    }
+    // A superseding local edit cannot reuse a partially prepared font environment.
+    this.preparedWebCanvasFonts = undefined;
     if (this.hasHostFontLayoutEnvironment && backend !== 'canvas2d') {
       await this.prepareDeclaredFontEnvironment(backend);
       if (!current()) return false;
@@ -352,7 +369,6 @@ export class WasmBridge {
         });
       }
     }
-    const metricDoc = this.canvasMetricDocument();
     if (!metricDoc || !current()) return false;
     const changed = await this.canvasMetrics.prepare(metricDoc,
       { document: this._documentGeneration, fonts: this.canvasFontGeneration }, backend,
@@ -361,6 +377,10 @@ export class WasmBridge {
         return context ? this.hostCanvasFonts.measurementContext(context) : null;
       });
     if (changed) this.pageHostFontRequests = undefined;
+    if (webFontHost !== null && webFontHost === getHostFontState().generation && current()
+      && fonts === this.canvasFontGeneration && this.canvasMetrics.prepared) {
+      this.preparedWebCanvasFonts = { document: documentGeneration, fonts, host: webFontHost };
+    }
     return changed;
   }
 

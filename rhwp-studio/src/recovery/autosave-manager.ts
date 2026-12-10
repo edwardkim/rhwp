@@ -32,7 +32,7 @@ export type AutosaveStatus =
   | { state: 'error'; reason: string; error: unknown };
 
 export interface AutosaveManagerOptions {
-  exportBytes: () => Uint8Array;
+  exportBytes: () => Uint8Array | Promise<Uint8Array>;
   protectDraft?: (draft: AutosaveDraft) => Promise<AutosaveDraft>;
   /**
    * 참이면 복구용 자동 저장을 수행하지 않는다. 보호 문서에서 평문 복구본이 남는 것을
@@ -63,7 +63,7 @@ function reasonText(reason: unknown, fallback: string): string {
 }
 
 export class AutosaveManager {
-  private readonly exportBytes: () => Uint8Array;
+  private readonly exportBytes: () => Uint8Array | Promise<Uint8Array>;
   private readonly protectDraft?: (draft: AutosaveDraft) => Promise<AutosaveDraft>;
   private readonly isRecoveryBlocked: () => boolean;
   private readonly now: () => number;
@@ -206,9 +206,10 @@ export class AutosaveManager {
     this.cancelTimers();
     this.onStatus?.({ state: 'saving', reason });
     try {
-      const bytes = this.exportBytes();
-      const savedAt = this.now();
       const generationAtStart = this.discardGeneration;
+      const bytes = await this.exportBytes();
+      if (this.discardGeneration !== generationAtStart || this.current !== current || this.isRecoveryBlocked()) return;
+      const savedAt = this.now();
       let draft: AutosaveDraft = {
         id: current.draftId,
         fileName: current.fileName,
@@ -250,6 +251,13 @@ export class AutosaveManager {
     const draftId = this.current?.draftId;
     if (!draftId) return;
     await this.deleteDraft(draftId, reason);
+  }
+
+  /** Detach the previous editor before another document owner takes over. */
+  endDocument(): Promise<void> {
+    const removal = this.discardCurrentDraft('document-replaced');
+    this.current = null;
+    return removal;
   }
 
   dispose(): void {

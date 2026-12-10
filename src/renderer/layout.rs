@@ -3913,7 +3913,7 @@ pub struct LayoutEngine {
     /// 외부 증거. 조판(TypesetEngine)과 같은 값을 써야 측정·페인트가 갈리지 않는다.
     body_float_carve_evidence: std::cell::RefCell<Vec<super::float_placement::FloatCarveEvidence>>,
     /// 총 쪽수 (머리말/꼬리말 필드 치환용)
-    total_pages: std::cell::Cell<u32>,
+    total_pages: std::cell::Cell<Option<u32>>,
     /// 현재 페이지 번호 (바탕쪽 글상자 쪽번호 치환용)
     current_page_number: std::cell::Cell<u32>,
     /// [Task #2102] 현재 렌더 중인 페이지가 소속 구역의 첫 쪽인지 여부.
@@ -4265,7 +4265,7 @@ impl LayoutEngine {
             cell_has_square_float: std::cell::Cell::new(false),
             body_float_carve_evidence: std::cell::RefCell::new(Vec::new()),
             section_column_spacing_hu: std::cell::Cell::new(None),
-            total_pages: std::cell::Cell::new(0),
+            total_pages: std::cell::Cell::new(Some(0)),
             current_page_number: std::cell::Cell::new(0),
             current_page_is_section_first: std::cell::Cell::new(true),
             page_border_fill_first_page_only: std::cell::Cell::new((false, false)),
@@ -5103,6 +5103,11 @@ impl LayoutEngine {
 
     /// 총 쪽수를 설정한다 (머리말/꼬리말 필드 치환용).
     pub fn set_total_pages(&self, total: u32) {
+        self.total_pages.set(Some(total));
+    }
+
+    /// A live viewport can publish a page before the document total is known.
+    pub(crate) fn set_known_total_pages(&self, total: Option<u32>) {
         self.total_pages.set(total);
     }
 
@@ -5625,7 +5630,7 @@ impl LayoutEngine {
         let field_value = |ch: char| -> Option<String> {
             match ch {
                 '\u{0015}' => Some(page_number.to_string()),
-                '\u{0016}' => Some(total.to_string()),
+                '\u{0016}' => Some(total.map_or_else(|| "…".to_owned(), |n| n.to_string())),
                 '\u{0017}' => Some(file_name.clone()),
                 _ => None,
             }
@@ -5709,7 +5714,7 @@ impl LayoutEngine {
         &self,
         para: &Paragraph,
         comp: &mut ComposedParagraph,
-        total_pages: u32,
+        total_pages: Option<u32>,
     ) {
         // [#6986] 현재 쪽번호도 함께 넘겨 한 번에 치환한다.
         self.substitute_auto_numbers_in_composed(
@@ -5729,29 +5734,35 @@ impl LayoutEngine {
         para: &Paragraph,
         comp: &mut ComposedParagraph,
         page_number: u32,
-        total_pages: u32,
+        total_pages: Option<u32>,
     ) {
         let mut replacements: Vec<(usize, String)> = Vec::new();
         for (an_type, value) in [
-            (crate::model::control::AutoNumberType::Page, page_number),
+            (
+                crate::model::control::AutoNumberType::Page,
+                Some(page_number),
+            ),
             (
                 crate::model::control::AutoNumberType::TotalPage,
                 total_pages,
             ),
         ] {
-            if value == 0 {
+            if value == Some(0) {
                 continue;
             }
             // [#8697] 컨트롤의 번호 모양(표 134)과 장식 문자를 본문 쪽번호 필드와 같은
             // 규칙으로 쓴다. 종전에는 늘 아라비아 숫자여서 로마 숫자 쪽번호가 「5」로 나왔다.
             for position in Self::resolve_auto_number_placeholder_addresses(para, an_type) {
-                let text = match para.controls.get(position.control_index) {
-                    Some(Control::AutoNumber(number)) => {
-                        crate::renderer::note_marker::page_number_display(number, value)
-                    }
-                    _ => None,
-                }
-                .unwrap_or_else(|| value.to_string());
+                let text = value.map_or_else(
+                    || "…".to_owned(),
+                    |value| match para.controls.get(position.control_index) {
+                        Some(Control::AutoNumber(number)) => {
+                            crate::renderer::note_marker::page_number_display(number, value)
+                                .unwrap_or_else(|| value.to_string())
+                        }
+                        _ => value.to_string(),
+                    },
+                );
                 replacements.push((position.source, text));
             }
         }

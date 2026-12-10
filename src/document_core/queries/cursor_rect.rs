@@ -3645,8 +3645,8 @@ impl DocumentCore {
             }));
         self.layout_engine
             .set_hidden_header_footer(&self.hidden_header_footer);
-        let total_pages: u32 = self.pagination.iter().map(|p| p.pages.len() as u32).sum();
-        self.layout_engine.set_total_pages(total_pages);
+        self.layout_engine
+            .set_known_total_pages(self.final_page_count_for_fields());
         self.layout_engine.set_file_name(&self.file_name);
         self.layout_engine
             .set_hidden_empty_paras(&pr.hidden_empty_paras);

@@ -1284,33 +1284,7 @@ pub fn analyze_canvaskit_replay_plan(
     tree: &PageLayerTree,
     mode: CanvasKitReplayMode,
 ) -> CanvasKitReplayPlan {
-    let variant_reports = analyze_text_variant_selection(
-        tree,
-        TextVariantSelectionOptions {
-            backend: VariantSelectionBackend::CanvasKitBrowser,
-            prefer_strict_outline: true,
-            allow_colrv0_color_layers: true,
-            allow_colrv1_stage1_color_graph: true,
-            allow_bitmap_glyph: true,
-            allow_svg_glyph: true,
-            ..TextVariantSelectionOptions::canvaskit()
-        },
-    );
-    let selected_variants = variant_reports
-        .iter()
-        .filter_map(|report| {
-            let variant_id = report.selected_variant_id.as_ref()?;
-            let variant_kind = report.selected_variant_kind?;
-            Some((
-                report.equivalence_group.clone(),
-                SelectedTextVariant {
-                    variant_id: variant_id.clone(),
-                    variant_kind,
-                    fallback_required: report.fallback_required,
-                },
-            ))
-        })
-        .collect::<BTreeMap<_, _>>();
+    let (variant_reports, selected_variants) = canvaskit_selected_text_variants(tree);
     let mut builder = CanvasKitReplayPlanBuilder::new(mode, tree.profile, selected_variants);
     builder.visit_node(&tree.root, "root", None);
     let text_variants = variant_reports
@@ -1339,6 +1313,149 @@ pub fn analyze_canvaskit_replay_plan(
     builder.finish(text_variants)
 }
 
+fn canvaskit_selected_text_variants(
+    tree: &PageLayerTree,
+) -> (
+    Vec<crate::renderer::layer_renderer::TextVariantSelectionReport>,
+    BTreeMap<String, SelectedTextVariant>,
+) {
+    let variant_reports = analyze_text_variant_selection(
+        tree,
+        TextVariantSelectionOptions {
+            backend: VariantSelectionBackend::CanvasKitBrowser,
+            prefer_strict_outline: true,
+            allow_colrv0_color_layers: true,
+            allow_colrv1_stage1_color_graph: true,
+            allow_bitmap_glyph: true,
+            allow_svg_glyph: true,
+            ..TextVariantSelectionOptions::canvaskit()
+        },
+    );
+    let selected_variants = variant_reports
+        .iter()
+        .filter_map(|report| {
+            let variant_id = report.selected_variant_id.as_ref()?;
+            let variant_kind = report.selected_variant_kind?;
+            Some((
+                report.equivalence_group.clone(),
+                SelectedTextVariant {
+                    variant_id: variant_id.clone(),
+                    variant_kind,
+                    fallback_required: report.fallback_required,
+                },
+            ))
+        })
+        .collect::<BTreeMap<_, _>>();
+    (variant_reports, selected_variants)
+}
+
+/// Font programs consumed by the selected paint operations on one screen page.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PageFontFamilies {
+    required_font_families: BTreeSet<String>,
+    required_font_families_complete: bool,
+}
+
+impl PageFontFamilies {
+    fn new() -> Self {
+        Self {
+            required_font_families: BTreeSet::new(),
+            required_font_families_complete: true,
+        }
+    }
+
+    fn collect_leaf_required_font_families(
+        &mut self,
+        ops: &[PaintOp],
+        selected_variants: &BTreeMap<String, SelectedTextVariant>,
+    ) {
+        let variant_groups = ops
+            .iter()
+            .filter_map(|op| match op {
+                PaintOp::GlyphRun { run, .. } => Some(run.variant.equivalence_group.as_str()),
+                PaintOp::GlyphOutline { outline, .. } => {
+                    Some(outline.variant.equivalence_group.as_str())
+                }
+                _ => None,
+            })
+            .collect::<BTreeSet<_>>();
+        let text_run_selected = variant_groups.is_empty()
+            || variant_groups.iter().any(|group| {
+                selected_variants.get(*group).is_none_or(|selected| {
+                    selected.fallback_required
+                        || matches!(selected.variant_kind, TextVariantKind::TextRun)
+                })
+            });
+
+        for op in ops {
+            match op {
+                PaintOp::CharOverlap { bbox, run, .. } => {
+                    if let Some(plan) = crate::renderer::char_overlap::project(run, *bbox) {
+                        for glyph in plan.border.iter().chain(&plan.interior) {
+                            self.record_required_font_family(&glyph.run.style.font_family);
+                        }
+                    }
+                }
+                PaintOp::TextRun { run, .. } if text_run_selected => {
+                    self.record_required_font_family(&run.style.font_family);
+                    let display_text =
+                        expand_pua_render_text_in_style(run.display_or_text(), &run.style);
+                    if crate::renderer::contains_old_hangul_jamo(&display_text) {
+                        self.record_required_font_family(OLD_HANGUL_FONT_FAMILY);
+                    }
+                }
+                PaintOp::FootnoteMarker { marker, .. } => {
+                    self.record_required_font_family(&marker.font_family);
+                }
+                PaintOp::Equation { equation, .. }
+                    if crate::renderer::equation::hancom_glyphs::is_used(&equation.layout_box) =>
+                {
+                    for family in crate::renderer::equation::hancom_glyphs::used_font_families(
+                        &equation.layout_box,
+                    ) {
+                        self.record_required_font_family(family);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn record_required_font_family(&mut self, font_family: &str) {
+        let font_family = crate::renderer::style_resolver::primary_font_name(font_family);
+        if font_family.is_empty() || self.required_font_families.contains(font_family) {
+            return;
+        }
+        if font_family.len() > CANVASKIT_DOCUMENT_PREFLIGHT_MAX_FONT_FAMILY_BYTES
+            || self.required_font_families.len()
+                >= CANVASKIT_DOCUMENT_PREFLIGHT_MAX_REQUIRED_FONT_FAMILIES as usize
+        {
+            self.required_font_families_complete = false;
+            return;
+        }
+        self.required_font_families.insert(font_family.to_string());
+    }
+}
+
+pub(crate) fn collect_page_font_families(tree: &PageLayerTree) -> PageFontFamilies {
+    let (_, selected_variants) = canvaskit_selected_text_variants(tree);
+    let mut fonts = PageFontFamilies::new();
+    let mut pending = vec![&tree.root];
+    while let Some(node) = pending.pop() {
+        match &node.kind {
+            LayerNodeKind::Group { children, .. } => pending.extend(children.iter().rev()),
+            LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+                pending.push(child)
+            }
+            LayerNodeKind::Leaf { ops } => {
+                fonts.collect_leaf_required_font_families(ops, &selected_variants)
+            }
+        }
+    }
+    fonts
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct SelectedTextVariant {
     variant_id: String,
@@ -1353,8 +1470,7 @@ struct CanvasKitReplayPlanBuilder {
     selected_variants: BTreeMap<String, SelectedTextVariant>,
     summary: CanvasKitReplaySummary,
     items: Vec<CanvasKitReplayItem>,
-    required_font_families: BTreeSet<String>,
-    required_font_families_complete: bool,
+    fonts: PageFontFamilies,
 }
 
 impl CanvasKitReplayPlanBuilder {
@@ -1370,8 +1486,7 @@ impl CanvasKitReplayPlanBuilder {
             selected_variants,
             summary: CanvasKitReplaySummary::default(),
             items: Vec::new(),
-            required_font_families: BTreeSet::new(),
-            required_font_families_complete: true,
+            fonts: PageFontFamilies::new(),
         }
     }
 
@@ -1383,8 +1498,8 @@ impl CanvasKitReplayPlanBuilder {
             summary: self.summary,
             items: self.items,
             text_variants,
-            required_font_families: self.required_font_families.into_iter().collect(),
-            required_font_families_complete: self.required_font_families_complete,
+            required_font_families: self.fonts.required_font_families.into_iter().collect(),
+            required_font_families_complete: self.fonts.required_font_families_complete,
         }
     }
 
@@ -1439,7 +1554,8 @@ impl CanvasKitReplayPlanBuilder {
                     pending.push((child, format!("{path}/clip/child"), active_layer));
                 }
                 LayerNodeKind::Leaf { ops } => {
-                    self.collect_leaf_required_font_families(ops);
+                    self.fonts
+                        .collect_leaf_required_font_families(ops, &self.selected_variants);
                     for (index, op) in ops.iter().enumerate() {
                         self.push(self.item_for_op(
                             op,
@@ -1450,74 +1566,6 @@ impl CanvasKitReplayPlanBuilder {
                 }
             }
         }
-    }
-
-    fn collect_leaf_required_font_families(&mut self, ops: &[PaintOp]) {
-        let variant_groups = ops
-            .iter()
-            .filter_map(|op| match op {
-                PaintOp::GlyphRun { run, .. } => Some(run.variant.equivalence_group.as_str()),
-                PaintOp::GlyphOutline { outline, .. } => {
-                    Some(outline.variant.equivalence_group.as_str())
-                }
-                _ => None,
-            })
-            .collect::<BTreeSet<_>>();
-        let text_run_selected = variant_groups.is_empty()
-            || variant_groups.iter().any(|group| {
-                self.selected_variants.get(*group).is_none_or(|selected| {
-                    selected.fallback_required
-                        || matches!(selected.variant_kind, TextVariantKind::TextRun)
-                })
-            });
-
-        for op in ops {
-            match op {
-                PaintOp::CharOverlap { bbox, run, .. } => {
-                    if let Some(plan) = crate::renderer::char_overlap::project(run, *bbox) {
-                        for glyph in plan.border.iter().chain(&plan.interior) {
-                            self.record_required_font_family(&glyph.run.style.font_family);
-                        }
-                    }
-                }
-                PaintOp::TextRun { run, .. } if text_run_selected => {
-                    self.record_required_font_family(&run.style.font_family);
-                    let display_text =
-                        expand_pua_render_text_in_style(run.display_or_text(), &run.style);
-                    if crate::renderer::contains_old_hangul_jamo(&display_text) {
-                        self.record_required_font_family(OLD_HANGUL_FONT_FAMILY);
-                    }
-                }
-                PaintOp::FootnoteMarker { marker, .. } => {
-                    self.record_required_font_family(&marker.font_family);
-                }
-                PaintOp::Equation { equation, .. }
-                    if crate::renderer::equation::hancom_glyphs::is_used(&equation.layout_box) =>
-                {
-                    for family in crate::renderer::equation::hancom_glyphs::used_font_families(
-                        &equation.layout_box,
-                    ) {
-                        self.record_required_font_family(family);
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-
-    fn record_required_font_family(&mut self, font_family: &str) {
-        let font_family = crate::renderer::style_resolver::primary_font_name(font_family);
-        if font_family.is_empty() || self.required_font_families.contains(font_family) {
-            return;
-        }
-        if font_family.len() > CANVASKIT_DOCUMENT_PREFLIGHT_MAX_FONT_FAMILY_BYTES
-            || self.required_font_families.len()
-                >= CANVASKIT_DOCUMENT_PREFLIGHT_MAX_REQUIRED_FONT_FAMILIES as usize
-        {
-            self.required_font_families_complete = false;
-            return;
-        }
-        self.required_font_families.insert(font_family.to_string());
     }
 
     fn push_cache_hint_item(&mut self, path: &str, cache_hint: CacheHint) {
@@ -3687,6 +3735,16 @@ mod tests {
         let mut run = text_run("\u{0017}");
         run.display_text = Some("\u{F53A}".to_string());
         let tree = tree_with_ops(vec![PaintOp::text_run(bbox(), run)]);
+        let fonts = collect_page_font_families(&tree);
+        assert!(fonts.required_font_families_complete);
+        assert_eq!(
+            fonts
+                .required_font_families
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            [OLD_HANGUL_FONT_FAMILY, "Test"]
+        );
         let preflight = analyze_canvaskit_document_preflight_with_limits(
             1,
             CanvasKitReplayMode::Default,

@@ -390,7 +390,11 @@ pub(in crate::renderer::typeset) fn place(
             is_last_placed,
             paragraphs_all,
             composed_all,
+            true,
         );
+        if engine.table_call_suspended() {
+            return false;
+        }
         let deferred_query =
             super::deferred::CoanchoredTableQuery::new(para, fmt, engine.tac_flow_query());
         let (page_count, current_items) = st.coanchored_table_page();

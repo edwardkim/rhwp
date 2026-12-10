@@ -18,6 +18,16 @@ pub(crate) struct CanvasMetricSession {
 }
 
 impl CanvasMetricSession {
+    pub(super) fn prepared_snapshot(
+        &self,
+        context: MetricContext,
+    ) -> Option<Arc<SupplementalMetricSnapshot>> {
+        if self.context != context || self.pending.is_some() {
+            return None;
+        }
+        self.store.snapshot()
+    }
+
     pub(crate) fn active_snapshot(&self) -> Option<Arc<SupplementalMetricSnapshot>> {
         self.enabled.then(|| self.store.snapshot()).flatten()
     }

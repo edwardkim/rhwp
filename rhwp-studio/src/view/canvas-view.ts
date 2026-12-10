@@ -2,6 +2,7 @@ import { WasmBridge } from '@/core/wasm-bridge';
 import { CanvasMetricRecovery } from '@/core/canvas-metric-recovery';
 import { mergeFocusedPagePatches } from '@/core/local-text-replace-result';
 import { EventBus } from '@/core/event-bus';
+import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
 import type { PageInfo, PageLayerTree } from '@/core/types';
 import { VirtualScroll } from './virtual-scroll';
 import { CanvasPool } from './canvas-pool';
@@ -81,6 +82,10 @@ const BLANK_PAGE_FALLBACK_SIZE = { width: 794, height: 1123 };
 
 const TEXT_EDIT_STATIC_LAYER_VERIFY_DELAY_MS = 800;
 const AUTO_RENDERER_RESELECTION_DELAY_MS = 300;
+
+function isDocumentIndex(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
+}
 
 type VisibilityUpdateReason =
   | 'scroll'
@@ -484,14 +489,17 @@ export class CanvasView {
   private async refreshInvalidatedPageForMutation(payload: unknown): Promise<void> {
     this.pendingPageMutationRefreshes.push(payload);
     // A superseded render may still owe font discovery for a different page.
-    const editedPage = !this.rendererSelectionPending && typeof payload === 'object'
-      && payload !== null && 'reason' in payload && payload.reason === 'text-edit'
+    const edit = payload as { reason?: unknown; bodyParagraph?: Partial<BodyParagraphAddress> } | null;
+    const editedPage = !this.rendererSelectionPending && !this.fullMutationRefreshPending && edit?.reason === 'text-edit'
       ? this.pageIndexFromPayload(payload) : null;
-    await this.refreshPendingMutations(editedPage);
+    const { sectionIndex, paragraphIndex } = edit?.bodyParagraph ?? {};
+    const paragraph = editedPage !== null && isDocumentIndex(sectionIndex) && isDocumentIndex(paragraphIndex)
+      ? { sectionIndex, paragraphIndex } : undefined;
+    await this.refreshPendingMutations(editedPage, paragraph);
   }
 
-  private async refreshPendingMutations(editedPage: number | null = null): Promise<void> {
-    const selected = await this.selectMutationRevision(editedPage);
+  private async refreshPendingMutations(editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<void> {
+    const selected = await this.selectMutationRevision(editedPage, paragraph);
     if (this.disposed || !selected || !this.rendererSession.isCurrent(selected.selection)) return;
     // Renderer selection can supersede an earlier request before its pages are painted.
     const pages = this.pendingPageMutationRefreshes;
@@ -508,7 +516,7 @@ export class CanvasView {
     this.scheduleTextEditRefreshFrame();
   }
 
-  private async selectMutationRevision(editedPage: number | null = null): Promise<{
+  private async selectMutationRevision(editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<{
     selection: RendererSessionSelection;
     backendChanged: boolean;
   } | null> {
@@ -517,20 +525,22 @@ export class CanvasView {
     this.cancelAutoRendererReselection();
     this.rendererSelectionPending = true;
     const pinned = this.rendererSession.pinAutoMutationRevision();
-    if (!pinned) return this.selectNextDocumentRevision(true, editedPage);
+    if (!pinned) return this.selectNextDocumentRevision(true, editedPage, paragraph);
 
     const epoch = ++this.rendererSelectionEpoch;
-    const selected = await this.prepareRendererRevision(epoch, () => Promise.resolve(pinned), editedPage);
+    const selected = await this.prepareRendererRevision(epoch, () => Promise.resolve(pinned), editedPage, paragraph);
     if (!selected) return null;
-    this.scheduleAutoRendererReselection();
+    this.scheduleAutoRendererReselection(editedPage, paragraph);
     return selected;
   }
 
-  private scheduleAutoRendererReselection(): void {
+  private scheduleAutoRendererReselection(editedPage: number | null = null, paragraph?: BodyParagraphAddress): void {
     this.cancelAutoRendererReselection();
+    const epoch = this.rendererSelectionEpoch;
     this.autoRendererReselectionTimer = setTimeout(() => {
       this.autoRendererReselectionTimer = null;
-      void this.selectNextDocumentRevision().then((selected) => {
+      if (epoch !== this.rendererSelectionEpoch) return;
+      void this.selectNextDocumentRevision(true, paragraph ? editedPage : null, paragraph).then((selected) => {
         if (!selected || this.disposed || !this.rendererSession.isCurrent(selected.selection)) return;
         if (selected.backendChanged) {
           this.refreshPages();
@@ -546,7 +556,7 @@ export class CanvasView {
     this.autoRendererReselectionTimer = null;
   }
 
-  private async selectNextDocumentRevision(resetResources = true, editedPage: number | null = null): Promise<{
+  private async selectNextDocumentRevision(resetResources = true, editedPage: number | null = null, paragraph?: BodyParagraphAddress): Promise<{
     selection: RendererSessionSelection;
     backendChanged: boolean;
   } | null> {
@@ -558,7 +568,7 @@ export class CanvasView {
       await Promise.resolve();
       if (this.disposed || epoch !== this.rendererSelectionEpoch) return null;
       return this.rendererSession.resolve(this.wasm);
-    }, editedPage);
+    }, editedPage, paragraph);
   }
 
   /** 성공·실패 모두 현재 revision만 준비 상태를 확정한다. */
@@ -566,6 +576,7 @@ export class CanvasView {
     epoch: number,
     resolve: () => Promise<RendererSessionSelection | null>,
     editedPage: number | null = null,
+    paragraph?: BodyParagraphAddress,
   ): Promise<{ selection: RendererSessionSelection; backendChanged: boolean } | null> {
     this.rendererSelectionPending = true;
     const current = () => !this.disposed && epoch === this.rendererSelectionEpoch;
@@ -576,7 +587,7 @@ export class CanvasView {
       if (!selection || !current() || !this.rendererSession.isCurrent(selection)) return null;
       const preparedSelection = selection;
       metricsChanged = await this.wasm.prepareCanvasMetrics(selection.backend,
-        () => current() && this.rendererSession.isCurrent(preparedSelection), editedPage);
+        () => current() && this.rendererSession.isCurrent(preparedSelection), editedPage, paragraph);
       if (!current() || !this.rendererSession.isCurrent(selection)) return null;
     } catch (error) {
       if (!current()) return null;
@@ -1212,8 +1223,7 @@ export class CanvasView {
     const value = typeof payload === 'object' && payload !== null && 'pageIndex' in payload
       ? (payload as { pageIndex?: unknown }).pageIndex
       : payload;
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return null;
-    return value;
+    return isDocumentIndex(value) ? value : null;
   }
 
   private setEditingPageIndex(pageIndex: number | null): void {

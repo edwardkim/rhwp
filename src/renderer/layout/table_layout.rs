@@ -12216,7 +12216,7 @@ impl LayoutEngine {
             // 같은 셀 안에 서로 다른 문단으로 둔다 — Page만 치환하면 총쪽수 자리에도
             // 현재 쪽번호가 그려진다 (Task: 꼬리말 총쪽수 필드 미치환 버그).
             let total_pages = self.total_pages.get();
-            if total_pages > 0 {
+            if total_pages != Some(0) {
                 for (cpi, para) in cell.paragraphs.iter().enumerate() {
                     if para.controls.iter().any(|c| {
                         matches!(c, Control::AutoNumber(an)

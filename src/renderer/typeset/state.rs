@@ -31,7 +31,7 @@ use crate::model::{control::Control, paragraph::Paragraph};
 use crate::renderer::float_placement::FloatLaneSet;
 use crate::renderer::inline_flow::InlineFlowPlan;
 use crate::renderer::page_layout::LayoutRect;
-use crate::renderer::pagination::PageItem;
+use crate::renderer::pagination::{PageContent, PageItem};
 
 impl TypesetState {
     /// 같은 호스트의 다른 표가 이미 이전 쪽에 통째로 배치됐는지 확인한다.
@@ -1768,6 +1768,34 @@ impl std::ops::Deref for TypesetState {
 }
 
 impl TypesetState {
+    /// Store the live page separately from the immutable section prefix. Repeated
+    /// checkpoints on the same revision copy each completed page to the prefix once.
+    pub(super) fn checkpoint(&mut self, closed: usize, raw_prefix: &mut Vec<PageContent>) -> Self {
+        raw_prefix.extend_from_slice(&self.data.pages[raw_prefix.len()..closed]);
+        self.snapshot_tail(closed)
+    }
+
+    pub(super) fn snapshot_tail(&mut self, closed: usize) -> Self {
+        let all = std::mem::take(&mut self.data.pages);
+        let mut snapshot = self.data.value.clone();
+        snapshot.pages.extend_from_slice(&all[closed..]);
+        self.data.pages = all;
+        Self {
+            data: Revised::new(snapshot),
+        }
+    }
+
+    pub(super) fn restore_checkpoint(&self, prefix: &[PageContent]) -> Self {
+        let mut snapshot = self.data.value.clone();
+        let mut pages = Vec::with_capacity(prefix.len() + snapshot.pages.len());
+        pages.extend_from_slice(prefix);
+        pages.append(&mut snapshot.pages);
+        snapshot.pages = pages;
+        Self {
+            data: Revised::new(snapshot),
+        }
+    }
+
     /// 상태 내용의 세대. 같은 값이면 마지막 조회 이후 어떤 필드도 쓰지 않았다.
     pub(in crate::renderer::typeset) fn revision(&self) -> u64 {
         self.data.revision

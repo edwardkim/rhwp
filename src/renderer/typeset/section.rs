@@ -7,6 +7,9 @@ use crate::renderer::typeset::{
     Issue2424TypesetProfile, MeasuredTable, PageDef, PageLayoutInfo, PaginationResult, Paragraph,
     ResolvedStyleSet, TypesetEngine, TypesetState, MIN_TOP_KEEP_PX,
 };
+use std::num::NonZeroUsize;
+use std::time::Duration;
+
 mod boundary;
 mod columns;
 mod controls;
@@ -16,9 +19,244 @@ mod flow;
 mod heading;
 mod post_flow;
 mod stored_reset;
+pub(super) mod table_slice;
 mod tail;
 mod trailing_float_prefix;
 mod vpos;
+
+/// Borrow the original, untruncated section again on each step. The document
+/// owner cancels the cursor when the source or font generation changes.
+#[derive(Clone, Copy)]
+pub(crate) struct SectionLayoutInput<'a> {
+    pub paragraphs: &'a [Paragraph],
+    pub composed: &'a [ComposedParagraph],
+    pub styles: &'a ResolvedStyleSet,
+    pub page_def: &'a PageDef,
+    pub column_def: &'a ColumnDef,
+    pub section_index: usize,
+    pub measured_tables: &'a [MeasuredTable],
+    pub hide_empty_line: bool,
+    pub profile: crate::model::provenance::LayoutCompatibilityProfile,
+    pub skip_spacing_before_prededuct: bool,
+    pub hwp3_origin_page_tolerance: bool,
+    pub footnote_shape: Option<&'a FootnoteShape>,
+    pub endnote_shape: Option<&'a FootnoteShape>,
+    pub force_break_before: &'a std::collections::HashSet<usize>,
+}
+
+/// Resume only with the engine and input revision which created this cursor.
+/// It owns pending fragments, footnotes, column state and the current open page.
+pub(crate) struct SectionLayoutCursor {
+    table_slice: Option<table_slice::TableSlice>,
+    state: TypesetState,
+    next_paragraph: usize,
+    placed_through: Option<usize>,
+    variant_prev_para_idx: Option<usize>,
+    body_height_hu_for_variant: i32,
+    initial_column_band: f64,
+    last_content_para_idx: Option<usize>,
+    hf_entries: Vec<(
+        usize,
+        super::HeaderFooterRef,
+        bool,
+        super::HeaderFooterApply,
+    )>,
+    page_number_pos: Option<crate::model::control::PageNumberPos>,
+    profile_enabled: bool,
+    timings: Issue2424TypesetProfile,
+    loop_elapsed: Duration,
+}
+
+/// A restart point for content-only edits. The owner must keep the source
+/// prefix and every dependency which preceded it unchanged.
+pub(crate) struct SectionLayoutCheckpoint {
+    state: TypesetState,
+    next_paragraph: usize,
+    closed: usize,
+    placed_through: Option<usize>,
+    variant_prev_para_idx: Option<usize>,
+    initial_column_band: f64,
+    last_content_para_idx: Option<usize>,
+    uniform_filler_ladder: bool,
+    float_carve: Vec<crate::renderer::float_placement::FloatCarveEvidence>,
+}
+
+impl SectionLayoutCheckpoint {
+    pub(crate) fn next_paragraph(&self) -> usize {
+        self.next_paragraph
+    }
+    pub(crate) fn closed_page_count(&self) -> usize {
+        self.closed
+    }
+
+    pub(crate) fn restore(
+        &self,
+        engine: &TypesetEngine,
+        fresh: &SectionLayoutCursor,
+        raw_prefix: &[super::PageContent],
+    ) -> Option<SectionLayoutCursor> {
+        if self.state.section_index != fresh.state.section_index
+            || self.state.profile != fresh.state.profile
+            || self.state.omit_fresh_recalc_doc != fresh.state.omit_fresh_recalc_doc
+            || self.state.has_stored_line_segs != fresh.state.has_stored_line_segs
+            || self.last_content_para_idx != fresh.last_content_para_idx
+            || self.initial_column_band != fresh.initial_column_band
+            || self.uniform_filler_ladder != engine.uniform_filler_ladder.get()
+            || self.float_carve != *engine.float_carve_evidence.borrow()
+        {
+            return None;
+        }
+        Some(SectionLayoutCursor {
+            table_slice: None,
+            state: self
+                .state
+                .restore_checkpoint(raw_prefix.get(..self.closed)?),
+            next_paragraph: self.next_paragraph,
+            placed_through: self.placed_through,
+            variant_prev_para_idx: self.variant_prev_para_idx,
+            body_height_hu_for_variant: fresh.body_height_hu_for_variant,
+            initial_column_band: fresh.initial_column_band,
+            last_content_para_idx: fresh.last_content_para_idx,
+            hf_entries: fresh.hf_entries.clone(),
+            page_number_pos: fresh.page_number_pos.clone(),
+            profile_enabled: fresh.profile_enabled,
+            timings: Issue2424TypesetProfile::default(),
+            loop_elapsed: Duration::ZERO,
+        })
+    }
+}
+
+impl SectionLayoutCursor {
+    /// Only the viewport owner records restart points, at published page boundaries.
+    pub(crate) fn checkpoint(
+        &mut self,
+        engine: &TypesetEngine,
+        raw_prefix: &mut Vec<super::PageContent>,
+    ) -> Option<SectionLayoutCheckpoint> {
+        let closed = self.closed_page_count();
+        if self.table_slice.is_some() || closed <= raw_prefix.len() {
+            return None;
+        }
+        Some(SectionLayoutCheckpoint {
+            state: self.state.checkpoint(closed, raw_prefix),
+            next_paragraph: self.next_paragraph,
+            closed,
+            placed_through: self.placed_through,
+            variant_prev_para_idx: self.variant_prev_para_idx,
+            initial_column_band: self.initial_column_band,
+            last_content_para_idx: self.last_content_para_idx,
+            uniform_filler_ladder: engine.uniform_filler_ladder.get(),
+            float_carve: engine.float_carve_evidence.borrow().clone(),
+        })
+    }
+
+    pub(crate) fn next_paragraph(&self) -> usize {
+        self.next_paragraph
+    }
+
+    /// The active page and a behind-text table still accepting empty lines
+    /// can both acquire new source owners. Publish neither page as settled.
+    pub(crate) fn closed_page_count(&self) -> usize {
+        Self::closed_pages_in(self.flow_state())
+    }
+
+    fn flow_state(&self) -> &TypesetState {
+        self.table_slice
+            .as_ref()
+            .map_or(&self.state, |slice| &slice.block.flow_state)
+    }
+
+    fn closed_pages_in(state: &TypesetState) -> usize {
+        let count = state.pages.len().saturating_sub(1);
+        let Some(anchor) = state.behind_float_table_para else {
+            return count;
+        };
+        state.pages[..count]
+            .iter()
+            .position(|page| TypesetState::behind_anchor_column(page, anchor).is_some())
+            .unwrap_or(count)
+    }
+
+    /// The prefill rules may place up to this many following paragraphs
+    /// while visiting a table host. The source itself must always be complete.
+    pub(crate) fn measurement_end_from(
+        start: usize,
+        budget: NonZeroUsize,
+        section_len: usize,
+    ) -> usize {
+        start
+            .saturating_add(budget.get())
+            .saturating_add(table::deferred_float_flow::MAX_PREFILL)
+            .min(section_len)
+    }
+
+    pub(crate) fn measurement_end_for(
+        start: usize,
+        budget: NonZeroUsize,
+        paragraphs: &[Paragraph],
+    ) -> usize {
+        let end = start.saturating_add(budget.get()).min(paragraphs.len());
+        let lookbehind = start.saturating_sub(table::deferred_float_flow::MAX_PREFILL);
+        let has_table = paragraphs[lookbehind..end].iter().any(|para| {
+            para.controls
+                .iter()
+                .any(|control| matches!(control, super::Control::Table(_)))
+        });
+        if has_table {
+            Self::measurement_end_from(start, budget, paragraphs.len())
+        } else {
+            end.saturating_add(1).min(paragraphs.len())
+        }
+    }
+
+    /// Snapshot only closed pages, keeping the live continuation untouched.
+    /// Use section-wide original controls when assigning physical numbers.
+    pub(crate) fn preview<S: crate::storage::Storage>(
+        &self,
+        input: &SectionLayoutInput<'_>,
+        storage: &S,
+    ) -> Result<PaginationResult, S::Error> {
+        use crate::storage::try_clone;
+        let st = self.flow_state();
+        let count = self.closed_page_count();
+        let mut pages = storage.vec(count)?;
+        for page in &st.pages[..count] {
+            pages.push(try_clone(page, storage)?);
+        }
+        for wrap in &st.behind_pending_absorbs {
+            if let Some(col) =
+                TypesetState::behind_anchor_in_pages(&mut pages, wrap.table_para_index)
+            {
+                storage.push(&mut col.wrap_around_paras, try_clone(wrap, storage)?)?;
+            }
+        }
+        super::state::finalize::finalize_pages_with_storage(
+            &mut pages,
+            &self.hf_entries,
+            &self.page_number_pos,
+            input.paragraphs,
+            storage,
+        )?;
+        Ok(PaginationResult {
+            pages,
+            wrap_around_paras: Vec::new(),
+            hidden_empty_paras: try_clone(&st.hidden_empty_paras, storage)?,
+            pre_emitted_host_paras: try_clone(&st.pre_emitted_host_paras, storage)?,
+            pre_emitted_host_heights: try_clone(&st.pre_emitted_host_heights, storage)?,
+            pre_emitted_host_content_heights: try_clone(
+                &st.pre_emitted_host_content_heights,
+                storage,
+            )?,
+            endnotes: try_clone(&st.endnotes, storage)?,
+            endnote_paragraphs: try_clone(&st.endnote_paragraphs, storage)?,
+            endnote_para_sources: try_clone(&st.endnote_para_sources, storage)?,
+            endnote_measured_tables: try_clone(&st.endnote_measured_tables, storage)?,
+            endnote_between_notes_hu: st.endnote_between_notes_hu,
+            endnote_separator_above_hu: st.endnote_separator_above_hu,
+            endnote_separator_below_hu: st.endnote_separator_below_hu,
+        })
+    }
+}
 impl TypesetEngine {
     pub(in crate::renderer::typeset) fn run_section_with_storage<S: crate::storage::Storage>(
         &self,
@@ -39,6 +277,54 @@ impl TypesetEngine {
         endnote_deferral: EndnoteDeferral<'_>,
         storage: &S,
     ) -> Result<PaginationResult, S::Error> {
+        let input = SectionLayoutInput {
+            paragraphs,
+            composed,
+            styles,
+            page_def,
+            column_def,
+            section_index,
+            measured_tables,
+            hide_empty_line,
+            profile,
+            skip_spacing_before_prededuct,
+            hwp3_origin_page_tolerance,
+            footnote_shape,
+            endnote_shape,
+            force_break_before,
+        };
+        self.run_layout_input_with_storage(&input, endnote_deferral, storage)
+    }
+
+    pub(crate) fn run_layout_input_with_storage<S: crate::storage::Storage>(
+        &self,
+        input: &SectionLayoutInput<'_>,
+        endnote_deferral: EndnoteDeferral<'_>,
+        storage: &S,
+    ) -> Result<PaginationResult, S::Error> {
+        let mut cursor = self.begin_section_layout(input, storage)?;
+        self.advance_section_layout(&mut cursor, input, NonZeroUsize::MAX, storage)?;
+        self.finish_section_layout(cursor, input, endnote_deferral, storage)
+    }
+
+    pub(crate) fn begin_section_layout<S: crate::storage::Storage>(
+        &self,
+        input: &SectionLayoutInput<'_>,
+        storage: &S,
+    ) -> Result<SectionLayoutCursor, S::Error> {
+        let SectionLayoutInput {
+            paragraphs,
+            styles,
+            page_def,
+            column_def,
+            section_index,
+            hide_empty_line,
+            profile,
+            skip_spacing_before_prededuct,
+            hwp3_origin_page_tolerance,
+            footnote_shape,
+            ..
+        } = *input;
         // [#2424 프로파일] paginate_pass 와 같은 env var 로 하위 단계 게이트.
         #[cfg(not(target_arch = "wasm32"))]
         let issue2424_ts_enabled =
@@ -82,8 +368,6 @@ impl TypesetEngine {
         } else {
             0
         };
-        // [Task #1007] 이전 paragraph 인덱스 (variant vpos reset 감지용)
-        let mut variant_prev_para_idx: Option<usize> = None;
 
         let mut st = TypesetState::new(
             layout,
@@ -159,10 +443,81 @@ impl TypesetEngine {
         if let Some(started) = issue2424_ts_started {
             issue2424_prof.setup = started.elapsed();
         }
-        let issue2424_loop_started = issue2424_ts_enabled.then(std::time::Instant::now);
+        Ok(SectionLayoutCursor {
+            table_slice: None,
+            initial_column_band: st.stored_initial_column_band,
+            state: st,
+            next_paragraph: 0,
+            placed_through: None,
+            variant_prev_para_idx: None,
+            body_height_hu_for_variant,
+            last_content_para_idx,
+            hf_entries,
+            page_number_pos,
+            profile_enabled: issue2424_ts_enabled,
+            timings: issue2424_prof,
+            loop_elapsed: Duration::ZERO,
+        })
+    }
 
-        let mut placed_through = None;
-        for (para_idx, para) in paragraphs.iter().enumerate() {
+    /// Advance a number of source paragraphs, preserving lookahead into the
+    /// full section. A paragraph containing a long table can span many pages.
+    /// On storage failure the caller must discard the in-flight cursor.
+    pub(crate) fn advance_section_layout<S: crate::storage::Storage>(
+        &self,
+        cursor: &mut SectionLayoutCursor,
+        input: &SectionLayoutInput<'_>,
+        paragraph_budget: NonZeroUsize,
+        storage: &S,
+    ) -> Result<bool, S::Error> {
+        self.advance_section_layout_until(cursor, input, paragraph_budget, usize::MAX, storage)
+    }
+
+    pub(crate) fn advance_section_layout_until<S: crate::storage::Storage>(
+        &self,
+        cursor: &mut SectionLayoutCursor,
+        input: &SectionLayoutInput<'_>,
+        paragraph_budget: NonZeroUsize,
+        wanted_closed_pages: usize,
+        storage: &S,
+    ) -> Result<bool, S::Error> {
+        let SectionLayoutInput {
+            paragraphs,
+            composed,
+            styles,
+            page_def,
+            column_def,
+            section_index,
+            measured_tables,
+            profile,
+            hwp3_origin_page_tolerance,
+            force_break_before,
+            ..
+        } = *input;
+        if !self.advance_table_slice(cursor, input, paragraph_budget.get(), wanted_closed_pages) {
+            return Ok(false);
+        }
+        let st = &mut cursor.state;
+        let mut variant_prev_para_idx = cursor.variant_prev_para_idx;
+        let mut placed_through = cursor.placed_through;
+        let last_content_para_idx = cursor.last_content_para_idx;
+        let body_height_hu_for_variant = cursor.body_height_hu_for_variant;
+        let issue2424_ts_enabled = cursor.profile_enabled;
+        let issue2424_prof = &mut cursor.timings;
+        let started = issue2424_ts_enabled.then(std::time::Instant::now);
+        let start = cursor.next_paragraph;
+        let end = start
+            .saturating_add(paragraph_budget.get())
+            .min(paragraphs.len());
+        let mut next_paragraph = start;
+        for (offset, para) in paragraphs[start..end].iter().enumerate() {
+            if st.pages.len() > wanted_closed_pages
+                && SectionLayoutCursor::closed_pages_in(st) >= wanted_closed_pages
+            {
+                break;
+            }
+            let para_idx = start + offset;
+            next_paragraph = para_idx + 1;
             if placed_through.is_some_and(|last| para_idx <= last) {
                 continue;
             }
@@ -170,10 +525,25 @@ impl TypesetEngine {
             if st.prefilled_paras.contains(&para_idx) {
                 continue;
             }
+            let rejoining = matches!(&*self.table_call.borrow(), Some(table_slice::TableCall::Rejoin(p, _, _)) if *p == para_idx);
+            let host_entry = if paragraph_budget != NonZeroUsize::MAX && !rejoining {
+                table_slice::oversized_block(
+                    para,
+                    para_idx,
+                    measured_tables,
+                    st.base_available_height(),
+                )
+                .map(|control| {
+                    let closed = SectionLayoutCursor::closed_pages_in(st);
+                    (control, closed, st.snapshot_tail(closed))
+                })
+            } else {
+                None
+            };
             st.apply_deferred_source_frame_body_page_with_storage(para_idx, storage)?;
             st.consume_pending_table_terminal_gap(para_idx, paragraphs, styles, self.dpi);
             if let Some(last) = self.try_place_trailing_float_prefix(
-                &mut st,
+                st,
                 paragraphs,
                 para_idx,
                 styles,
@@ -191,7 +561,7 @@ impl TypesetEngine {
             // 제목/본문이 사이에 있는 float 흐름은 기존 후행 flush 계약을 유지한다.
             if st.has_deferred_table_controls() && self.paragraph_has_table(para) {
                 self.flush_deferred_table_controls(
-                    &mut st,
+                    st,
                     paragraphs,
                     composed,
                     styles,
@@ -210,7 +580,7 @@ impl TypesetEngine {
                     && st.current_height + fmt.spacing_before + first_line > st.available_height()
                 {
                     self.flush_deferred_table_controls(
-                        &mut st,
+                        st,
                         paragraphs,
                         composed,
                         styles,
@@ -327,7 +697,7 @@ impl TypesetEngine {
             }
 
             let Some(boundary) = self.prepare_paragraph_boundary_with_storage(
-                &mut st,
+                st,
                 para_idx,
                 para,
                 paragraphs,
@@ -346,7 +716,7 @@ impl TypesetEngine {
             };
 
             self.apply_stored_paragraph_boundary_with_storage(
-                &mut st,
+                st,
                 para_idx,
                 para,
                 paragraphs,
@@ -361,7 +731,7 @@ impl TypesetEngine {
             )?;
 
             if self.absorb_section_tail_with_storage(
-                &mut st,
+                st,
                 para_idx,
                 para,
                 paragraphs,
@@ -384,7 +754,7 @@ impl TypesetEngine {
             // 후속 paragraph 는 표 옆에 배치되므로 height 소비 없이 wrap_around_paras 에 기록.
             let issue2424_wrap_started = issue2424_ts_enabled.then(std::time::Instant::now);
             let issue2424_wrap_absorbed = self.typeset_wrap_around_paragraph(
-                &mut st,
+                st,
                 para,
                 paragraphs,
                 para_idx,
@@ -401,12 +771,12 @@ impl TypesetEngine {
             st.ensure_page_with_storage(storage)?;
 
             self.keep_heading_with_following_block_with_storage(
-                &mut st, para_idx, para, paragraphs, storage,
+                st, para_idx, para, paragraphs, storage,
             )?;
 
             let absorbed_opening_blank =
                 super::paragraph::stored_lines::stored_blank_prefix_fits_reduced_frame(
-                    &st, paragraphs, para_idx, styles,
+                    st, paragraphs, para_idx, styles,
                 );
             if st.col_count == 1
                 && st.current_start_height == 0.0
@@ -425,8 +795,12 @@ impl TypesetEngine {
                 !st.profile.session_edited()
                     && st.stored_wrap_rows_start_at_flow_pen(para, self.dpi),
             );
+            if let Some((control, _, _)) = &host_entry {
+                *self.table_call.borrow_mut() =
+                    Some(table_slice::TableCall::Capture(para_idx, *control));
+            }
             let native_hwp5_footnote_break = self.place_paragraph_flow_with_storage(
-                &mut st,
+                st,
                 para_idx,
                 para,
                 paragraphs,
@@ -436,12 +810,25 @@ impl TypesetEngine {
                 page_def,
                 has_table,
                 issue2424_ts_enabled,
-                &mut issue2424_prof,
+                issue2424_prof,
                 storage,
             )?;
 
+            let call = self.table_call.borrow_mut().take();
+            if let Some(table_slice::TableCall::Suspended(block)) = call {
+                let (control, prefix_pages, host_entry) = host_entry.expect("captured table host");
+                cursor.table_slice = Some(table_slice::TableSlice {
+                    control,
+                    prefix_pages,
+                    host_entry,
+                    block,
+                });
+                next_paragraph = para_idx;
+                break;
+            }
+
             self.finish_paragraph_anchor_state(
-                &mut st,
+                st,
                 composed,
                 styles,
                 measured_tables,
@@ -451,11 +838,11 @@ impl TypesetEngine {
                 paragraphs,
                 has_table,
                 issue2424_ts_enabled,
-                &mut issue2424_prof,
+                issue2424_prof,
             );
 
             self.place_paragraph_controls_with_storage(
-                &mut st,
+                st,
                 para_idx,
                 para,
                 paragraphs,
@@ -480,10 +867,48 @@ impl TypesetEngine {
             // [Task #1007] variant vpos reset 감지용 prev_para_idx 갱신
             variant_prev_para_idx = Some(para_idx);
         }
+        cursor.next_paragraph = next_paragraph;
+        cursor.variant_prev_para_idx = variant_prev_para_idx;
+        cursor.placed_through = placed_through;
+        if let Some(started) = started {
+            cursor.loop_elapsed += started.elapsed();
+        }
+        Ok(next_paragraph == paragraphs.len())
+    }
 
-        let issue2424_loop_elapsed = issue2424_loop_started
-            .map(|started| started.elapsed())
-            .unwrap_or_default();
+    /// Flush the real end of the section exactly once, after every paragraph.
+    pub(crate) fn finish_section_layout<S: crate::storage::Storage>(
+        &self,
+        cursor: SectionLayoutCursor,
+        input: &SectionLayoutInput<'_>,
+        endnote_deferral: EndnoteDeferral<'_>,
+        storage: &S,
+    ) -> Result<PaginationResult, S::Error> {
+        let SectionLayoutInput {
+            paragraphs,
+            composed,
+            styles,
+            section_index,
+            page_def,
+            measured_tables,
+            endnote_shape,
+            ..
+        } = *input;
+        assert_eq!(
+            cursor.next_paragraph,
+            paragraphs.len(),
+            "section end before all paragraphs"
+        );
+        let SectionLayoutCursor {
+            state: mut st,
+            hf_entries,
+            page_number_pos,
+            profile_enabled: issue2424_ts_enabled,
+            timings: mut issue2424_prof,
+            loop_elapsed: issue2424_loop_elapsed,
+            ..
+        } = cursor;
+        let finish_started = issue2424_ts_enabled.then(std::time::Instant::now);
         let issue2424_inloop_flush = issue2424_prof.deferred_flush.0;
 
         // source tail에 뒤따르는 본문이 없어 자연 page break가 일어나지 않은 경우에도,
@@ -600,8 +1025,8 @@ impl TypesetEngine {
         // 페이지 번호 + 머리말/꼬리말 할당
         st.finalize_pages_with_storage(&hf_entries, &page_number_pos, paragraphs, storage)?;
 
-        if let Some(started) = issue2424_ts_started {
-            let total = started.elapsed();
+        if let Some(started) = finish_started {
+            let total = issue2424_prof.setup + issue2424_loop_elapsed + started.elapsed();
             let loop_other = issue2424_loop_elapsed
                 .saturating_sub(issue2424_prof.wrap_around.0)
                 .saturating_sub(issue2424_prof.text_para.0)

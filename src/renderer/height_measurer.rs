@@ -2516,10 +2516,42 @@ impl HeightMeasurer {
         column_width_px: Option<f64>,
         storage: &S,
     ) -> Result<MeasuredSection, S::Error> {
-        let mut measured_paras = storage.vec(paragraphs.len())?;
-        let mut measured_tables = Vec::new();
+        let mut measured = MeasuredSection {
+            fallback_paragraphs: Vec::new(),
+            tables: Vec::new(),
+        };
+        self.extend_section_measurements_with_storage(
+            paragraphs,
+            composed,
+            styles,
+            column_width_px,
+            paragraphs.len(),
+            &mut measured,
+            storage,
+        )?;
+        Ok(measured)
+    }
 
-        for (para_idx, para) in paragraphs.iter().enumerate() {
+    /// Measure only newly requested paragraphs at their original indexes. Keep
+    /// the full source available to rules that inspect the following paragraph.
+    pub(crate) fn extend_section_measurements_with_storage<S: crate::storage::Storage>(
+        &self,
+        paragraphs: &[Paragraph],
+        composed: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+        column_width_px: Option<f64>,
+        through_exclusive: usize,
+        measured: &mut MeasuredSection,
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        let start = measured.fallback_paragraphs.len();
+        let end = through_exclusive.min(paragraphs.len());
+        if end <= start {
+            return Ok(());
+        }
+        storage.reserve(&mut measured.fallback_paragraphs, end - start)?;
+        for (offset, para) in paragraphs[start..end].iter().enumerate() {
+            let para_idx = start + offset;
             let comp = composed.get(para_idx);
 
             // 블록 표 컨트롤 감지 (일반 표 + treat_as_char 블록형)
@@ -2531,7 +2563,7 @@ impl HeightMeasurer {
             });
 
             // 문단 높이 측정
-            let measured = self.measure_paragraph_with_storage(
+            let paragraph_measurement = self.measure_paragraph_with_storage(
                 para,
                 comp,
                 styles,
@@ -2540,30 +2572,38 @@ impl HeightMeasurer {
                 column_width_px,
                 storage,
             )?;
-            storage.push(&mut measured_paras, measured)?;
 
-            // 표 높이 측정
-            for (ctrl_idx, ctrl) in para.controls.iter().enumerate() {
-                if let Control::Table(table) = ctrl {
-                    let mut measured_table = self
-                        .measure_table_with_storage(table, para_idx, ctrl_idx, styles, storage)?;
-                    if self.is_native_hwp5 && !self.session_edited {
-                        restore_declared_rows_for_stored_continuation(
-                            para,
-                            paragraphs.get(para_idx + 1),
-                            table,
-                            &mut measured_table,
-                            self.dpi,
-                        );
+            let table_start = measured.tables.len();
+            // Commit a paragraph and all its tables together so a failed
+            // allocation or measurement can be retried from this paragraph.
+            let add_tables = (|| {
+                // 표 높이 측정
+                for (ctrl_idx, ctrl) in para.controls.iter().enumerate() {
+                    if let Control::Table(table) = ctrl {
+                        let mut measured_table = self.measure_table_with_storage(
+                            table, para_idx, ctrl_idx, styles, storage,
+                        )?;
+                        if self.is_native_hwp5 && !self.session_edited {
+                            restore_declared_rows_for_stored_continuation(
+                                para,
+                                paragraphs.get(para_idx + 1),
+                                table,
+                                &mut measured_table,
+                                self.dpi,
+                            );
+                        }
+                        storage.push(&mut measured.tables, measured_table)?;
                     }
-                    storage.push(&mut measured_tables, measured_table)?;
                 }
+                Ok(())
+            })();
+            if let Err(error) = add_tables {
+                measured.tables.truncate(table_start);
+                return Err(error);
             }
+            measured.fallback_paragraphs.push(paragraph_measurement);
         }
-        Ok(MeasuredSection {
-            fallback_paragraphs: measured_paras,
-            tables: measured_tables,
-        })
+        Ok(())
     }
 
     /// 단일 문단의 높이를 측정한다.
