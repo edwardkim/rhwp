@@ -293,7 +293,7 @@ fn a_one_step_path_is_the_flat_call() {
     let mut by_path = base();
     let mut flat = base();
     let a = by_path
-        .split_table_by_path_native(0, OUTER_PARA, &vec![(0, 0, 0)], 1)
+        .split_table_by_path_native(0, OUTER_PARA, &[(0, 0, 0)], 1)
         .expect("split by path");
     let b = flat
         .split_table_native(0, OUTER_PARA, 0, 1)
@@ -302,7 +302,7 @@ fn a_one_step_path_is_the_flat_call() {
     assert_eq!(snapshot(&by_path), snapshot(&flat), "split document");
 
     let a = by_path
-        .merge_table_with_next_by_path_native(0, OUTER_PARA, &vec![(0, 0, 0)])
+        .merge_table_with_next_by_path_native(0, OUTER_PARA, &[(0, 0, 0)])
         .expect("merge by path");
     let b = flat
         .merge_table_with_next_native(0, OUTER_PARA, 0)
