@@ -9,6 +9,7 @@ from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from scripts import review_font_preflight
 from scripts import visual_sweep_handbook as handbook
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,6 +99,11 @@ def read_dataset(path, manifest, revision, floors):
     # Preserve font search order while allowing the same files at a different root.
     supply = p["font_supply"]
     font_hashes = [f["sha256"] for f in supply["files"]]
+    if any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h) for h in font_hashes):
+        raise ValueError(f"supplied font lacks a digest: {path}")
+    environment = p.get("font_environment") or {}
+    if environment and not re.fullmatch("[0-9a-f]{64}", str(environment.get("sha256"))):
+        raise ValueError(f"declared font environment lacks a digest: {path}")
     conditions = {
         "font_supply": (supply["mode"], supply["source"], font_hashes),
         "pdf_rasterizer": {k: v for k, v in p["pdf_rasterizer"].items() if k not in ("executable", "library")},
@@ -106,7 +112,7 @@ def read_dataset(path, manifest, revision, floors):
     conditions["font_environment"] = (p.get("font_environment") or {}).get("sha256")
     conditions["color_tolerance"] = manifest["color_tolerance"]
     conditions["print_png_rgb555"] = p.get("print_png_rgb555", False)
-    return raw, display, images, conditions
+    return raw, display, images, conditions, path
 
 
 def inventory(directory, registry, revision):
@@ -142,12 +148,65 @@ def page_failures(raw, display, reference_raw, floor, completed):
     return reasons
 
 
-def review(root, base, candidate, base_sha, candidate_sha, record):
+def verify_file(root, entry):
+    path = root / entry["path"]
+    if not path.is_file() or handbook.sha(path) != entry["sha256"]:
+        raise ValueError(f"missing or changed evidence: {path}")
+
+
+def reviewed_observation(root, dataset, probe, row):
+    full = json.loads(dataset.read_text())
+    sample = json.loads((probe / "silhouette_manifest.json").read_text())
+    _, backend, page = row
+    measured, observed = full["provenance"], sample["provenance"]
+    for name in ("git_head", "rhwp_binary", "layout_generation", "raster_backend", "comparison_profile",
+                 "image_decoding", "pdf_rasterizer", "font_supply", "font_environment", "wasm"):
+        if measured.get(name) != observed.get(name):
+            raise ValueError(f"font probe uses different {name}: {row}")
+    for name in ("hwp", "pdf"):
+        if measured[name]["sha256"] != observed[name]["sha256"]:
+            raise ValueError(f"font probe uses a different {name}: {row}")
+        verify_file(root, measured[name])
+        verify_file(root, observed[name])
+    for name in ("dpi", "radius_px", "silhouette_method", "color_tolerance"):
+        if full[name] != sample[name]:
+            raise ValueError(f"font probe uses different {name}: {row}")
+    if measured.get("font_environment"):
+        verify_file(root, measured["font_environment"])
+    # The one-page probe must reproduce the exact measured output, including the PDF raster.
+    output = pages(full["inputs"], lambda item: item)[page]
+    selected = pages(sample["inputs"], lambda item: item)
+    if set(selected) != {page}:
+        raise ValueError(f"font probe covers different pages: {row}")
+    for name in ("rhwp", "pdf"):
+        digest = output[name + "_sha256"]
+        if selected[page][name + "_sha256"] != digest:
+            raise ValueError(f"font probe page image mismatch: {row}")
+        for item in (output, selected[page]):
+            verify_file(root, {"path": item[name + "_png"], "sha256": digest})
+    manifest = json.loads((root / "mydocs/verification/protected-font-supply/manifest.json").read_text())
+    matches = [doc["key"] for doc in manifest["documents"]
+               if doc["input"]["sha256"] == measured["hwp"]["sha256"]
+               and doc["reference_pdf"]["sha256"] == measured["pdf"]["sha256"]
+               and str(doc["compat"]) == str(measured["layout_generation"])]
+    if len(matches) != 1:
+        raise ValueError(f"missing or ambiguous protected font registration: {row}")
+    observation = review_font_preflight.observe(probe, matches[0])
+    if (observation["page"] != page or observation["backend"] != backend or not observation["supply"]
+            or not observation["selections"] or backend == "wasm" and not observation["registrations"]):
+        raise ValueError(f"missing effective supply or font selection evidence: {row}")
+    return observation
+
+
+def review(root, base, candidate, base_sha, candidate_sha, record, record_dir=None):
     registry = catalog(root)
     if not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (base_sha, candidate_sha)):
         raise ValueError("pin the complete devel and candidate SHAs")
     if (record["devel_sha"], record["candidate_sha"]) != (base_sha, candidate_sha):
         raise ValueError("review record revision mismatch")
+    if not isinstance(record.get("reviewer"), str) or not record["reviewer"].strip():
+        raise ValueError("missing accountable reviewer")
+    record_dir = root if record_dir is None else record_dir
     def key(row):
         return row["document_id"], row["backend"], int(row["page"])
     completed = {key(row) for row in record["completed_pages"]}
@@ -161,8 +220,8 @@ def review(root, base, candidate, base_sha, candidate_sha, record):
     new = inventory(candidate, registry, candidate_sha)
     failures = []
     for bundle, (doc, scores) in registry.items():
-        old_raw, old_display, old_png, old_env = old[bundle]
-        raw, display, png, env = new[bundle]
+        old_raw, old_display, old_png, old_env, old_path = old[bundle]
+        raw, display, png, env, path = new[bundle]
         if env != old_env:
             raise ValueError(f"measurement environment mismatch: {doc}/{bundle[-1]}")
         for page, official in scores.items():
@@ -172,10 +231,15 @@ def review(root, base, candidate, base_sha, candidate_sha, record):
             floor = official
             if row in exceptions:
                 approval = exceptions[row]
-                if (old_display[page] >= official or not approval["evidence"].strip() or
+                if (old_display[page] >= official or
                         approval["devel_png_sha256"] != old_png[page][0] or
                         approval["candidate_png_sha256"] != png[page][0]):
                     raise ValueError(f"unbound font review or invalid adjusted floor: {row}")
+                verify_file(record_dir, {"path": approval["evidence"], "sha256": approval["evidence_sha256"]})
+                baseline_probe = reviewed_observation(root, old_path, record_dir / approval["devel_probe"], row)
+                candidate_probe = reviewed_observation(root, path, record_dir / approval["candidate_probe"], row)
+                if baseline_probe != candidate_probe:
+                    raise ValueError(f"effective font supply or page selection differs: {row}")
                 floor = old_display[page]
             reasons = page_failures(raw[page], display[page], old_raw[page], floor, row in completed)
             if reasons:
@@ -198,7 +262,7 @@ def main():
     args = parser.parse_args()
     try:
         record = json.loads(args.review_record.read_text())
-        report = review(ROOT, args.devel, args.candidate, args.devel_sha, args.candidate_sha, record)
+        report = review(ROOT, args.devel, args.candidate, args.devel_sha, args.candidate_sha, record, args.review_record.parent)
     except (ValueError, KeyError, TypeError, InvalidOperation, OSError) as error:
         report = {"status": "unverified", "error": str(error)}
     print(json.dumps(report, ensure_ascii=False, indent=2))
