@@ -382,10 +382,16 @@ export class ViewportDocumentView {
   private click(event: PointerEvent): void {
     const element = (event.target as Element).closest<HTMLElement>('[data-page-index]');
     if (!element || event.button !== 0) return;
-    this.flushPendingEdits();
     const pageIndex = Number(element.dataset.pageIndex);
     const frame = this.pages.get(pageIndex)?.frame;
     if (!frame) return;
+    // The IME textarea remains focused across canvas clicks. End its native session
+    // at the old anchor so the next composition starts at the new caret.
+    if (this.composing) {
+      this.input.blur();
+      this.finishComposition();
+    }
+    this.flushPendingEdits();
     const bounds = element.getBoundingClientRect();
     event.preventDefault();
     this.input.focus({preventScroll:true});

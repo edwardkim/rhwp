@@ -21,11 +21,13 @@ await runTest('#10041 — 문서 교체 실패·취소 때 원래 본문과 입�
       }
       originalPost.call(this, request, ...args);
     };
-    let download;
+    let download, downloadCount = 0;
     const click = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () {
-      if (this.download && this.href.startsWith('blob:')) download = fetch(this.href).then(r => r.arrayBuffer());
-      else click.call(this);
+      if (this.download && this.href.startsWith('blob:')) {
+        download = fetch(this.href).then(r => r.arrayBuffer());
+        downloadCount++;
+      } else click.call(this);
     };
     const open = (fileName, data) => {
       const off = __eventBus.on('open-document-bytes:done', result => {
@@ -48,9 +50,10 @@ await runTest('#10041 — 문서 교체 실패·취소 때 원래 본문과 입�
         break;
       }
     }
-    window.replacement = {open, bytes, results, held, edits: () => edits, download: () => download};
+    const otherPosition = __wasm.getCursorRect(0, 0, 2);
+    window.replacement = {open, bytes, results, held, edits: () => edits, download: () => download, downloadCount: () => downloadCount};
     open(name, bytes);
-    return {position, original, nextPage};
+    return {position, otherPosition, original, nextPage};
   }, {name, encoded: source.toString('base64')});
   const result = async name => {
     await page.waitForFunction(name => replacement.results.has(name), {}, name);
@@ -68,11 +71,12 @@ await runTest('#10041 — 문서 교체 실패·취소 때 원래 본문과 입�
   });
 
   assert.equal((await result(name)).ok, true);
-  const point = await page.evaluate(({x, y, height}) => {
+  const onPage = pos => page.evaluate(({x, y, height}) => {
     replacement.first = document.querySelector('.viewport-document-dialog');
     const rect = replacement.first.querySelector('[data-page-index="0"]').getBoundingClientRect();
     return {x: rect.left + x + 0.2, y: rect.top + y + height / 2};
-  }, anchor.position);
+  }, pos);
+  const point = await onPage(anchor.position);
   await page.mouse.click(point.x, point.y);
   await page.waitForSelector('.viewport-document-caret:not([hidden])');
   const firstBroken = 'hold-superseded.hwpx', secondBroken = 'hold-invalid.hwpx';
@@ -88,6 +92,50 @@ await runTest('#10041 — 문서 교체 실패·취소 때 원래 본문과 입�
   assert.equal(await restored(), true, 'the same owner and caret must receive the next key after failure');
   assert.equal(await page.evaluate(() => replacement.edits()), 0);
 
+  // A native IME composition belongs to the caret where it began. A click in
+  // the same canvas keeps the textarea as the keyboard target.
+  const endEvent = await page.evaluateHandle(() => {
+    const events = [];
+    document.activeElement.addEventListener('compositionend', event => events.push(event.data), {once: true});
+    return events;
+  });
+  const preedit = text => cdp.send('Input.imeSetComposition',
+    {text, selectionStart: Array.from(text).length, selectionEnd: Array.from(text).length});
+  await preedit('한');
+  await page.waitForSelector('.viewport-document-preedit:not([hidden])');
+  const other = await onPage(anchor.otherPosition);
+  await page.mouse.click(other.x, other.y);
+  assert.deepEqual(await endEvent.jsonValue(), ['한'], 'the old native composition ended at the mouse click');
+  await endEvent.dispose();
+  await preedit('ㄷ');
+  await preedit('');
+  await preedit('다');
+  await cdp.send('Input.insertText', {text: '다'});
+  async function savedParagraph() {
+    const previous = await page.evaluate(() => {
+      const n = replacement.downloadCount();
+      [...replacement.first.querySelectorAll('button')].find(b => b.textContent === 'HWPX 내려받기').click();
+      return n;
+    });
+    await page.waitForFunction(n => replacement.downloadCount() > n && !replacement.first.querySelector('header').inert, {}, previous);
+    const text = await page.evaluate(async () => {
+      __wasm.loadDocument(new Uint8Array(await replacement.download()), 'click-saved.hwpx');
+      return __wasm.getTextRange(0, 0, 0, __wasm.getParagraphLength(0, 0));
+    });
+    await page.focus('.viewport-document-input');
+    return text;
+  }
+  async function undo() {
+    await page.keyboard.down('Control');
+    try { await page.keyboard.press('z'); } finally { await page.keyboard.up('Control'); }
+  }
+  const withFirst = anchor.original.slice(0, 6) + '한' + anchor.original.slice(6);
+  assert.equal(await savedParagraph(), withFirst.slice(0, 2) + '다' + withFirst.slice(2));
+  await undo();
+  assert.equal(await savedParagraph(), withFirst);
+  await undo();
+  assert.equal(await savedParagraph(), anchor.original, 'cancelled preedit did not add an undo entry');
+  await page.mouse.click(point.x, point.y);
   await cdp.send('Input.imeSetComposition', {text: '복', selectionStart: 1, selectionEnd: 1});
   await page.waitForSelector('.viewport-document-preedit:not([hidden])');
   await start('cancelled.hwpx', true);
@@ -108,9 +156,10 @@ await runTest('#10041 — 문서 교체 실패·취소 때 원래 본문과 입�
   await page.mouse.click(nextPoint.x, nextPoint.y);
   await page.waitForSelector(second + ' .viewport-document-caret:not([hidden])');
   await cdp.send('Input.insertText', {text: '둘째쪽'});
+  const priorDownloads = await page.evaluate(() => replacement.downloadCount());
   await page.keyboard.down('Control');
   try { await page.keyboard.press('s'); } finally { await page.keyboard.up('Control'); }
-  await page.waitForFunction(() => !!replacement.download());
+  await page.waitForFunction(n => replacement.downloadCount() > n, {}, priorDownloads);
   const saved = await page.evaluate(async para => {
     const bytes = new Uint8Array(await replacement.download());
     __wasm.loadDocument(bytes, 'saved.hwpx');
