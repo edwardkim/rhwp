@@ -1355,15 +1355,7 @@ jobs:
         run: |
           df -h || true
           trap 'df -h || true' EXIT
-          node --test scripts/tests/ci-impact-classifier.test.cjs
-          node --test scripts/tests/ci-impact-policy.test.cjs
-          node --test scripts/tests/ci-impact-controller-contract.test.cjs
-          node --test scripts/tests/ci-workflow-evidence.test.cjs
           node --test scripts/tests/collect-postmerge-duration-data.test.mjs
-          python3 -m unittest scripts/tests/test_postmerge_duration_workflow.py
-          node --test scripts/tests/pr-ci-summary.test.cjs
-          node --test scripts/tests/ci-impact-report.test.cjs
-          python3 -m unittest scripts/tests/test_ci_impact_workflow.py
 
       - name: Validate Rust test suite manifest
         env:
@@ -1453,7 +1445,7 @@ jobs:
         run: |
           df -h || true
           trap 'df -h || true' EXIT
-          python3 -m unittest scripts/tests/test_render_diff_workflow.py scripts/tests/test_verify_release_wasm.py
+          python3 -m unittest scripts/tests/test_verify_release_wasm.py
 
       - name: Validate canvaskit-parity batch map
         run: |
@@ -1461,35 +1453,17 @@ jobs:
           trap 'df -h || true' EXIT
           python3 -m unittest scripts/tests/test_canvaskit_parity_batches.py
 
-      # [#4080] workflow 계약 테스트는 추가해 놓고 배선을 잊으면 한 번도 돌지 않는다.
-      # 아래 목록은 test_workflow_contract_wiring.py 가 강제한다 — 새 계약 테스트를
-      # 추가하면 그 테스트가 실패하므로 여기 한 줄을 같이 넣어야 한다.
       - name: Validate workflow contracts
         run: |
           df -h || true
           trap 'df -h || true' EXIT
+          python3 scripts/run-workflow-contracts.py
+          node scripts/run-workflow-contracts.mjs
           python3 -m unittest scripts/tests/test_crates_io_source_preflight.py scripts/tests/test_crates_io_publish_preflight.py
           node --test scripts/tests/issue-form-labels.test.mjs
           node --test scripts/tests/verify-trusted-postmerge-ci-reuse.test.mjs
           node --test scripts/tests/verify-trusted-postmerge-ci-reuse-squash.test.mjs
           node --test scripts/tests/verify-trusted-postmerge-review-bridge.test.mjs
-          python3 -m unittest scripts/tests/test_cache_sweep_workflow.py
-          python3 -m unittest scripts/tests/test_cancel_stale_pr_runs_workflow.py
-          python3 -m unittest scripts/tests/test_ci_impact_policy_workflow.py
-          python3 -m unittest scripts/tests/test_codeql_workflow.py
-          python3 -m unittest scripts/tests/test_nextest_archive_workflow.py
-          python3 -m unittest scripts/tests/test_oracle_public_advisory_workflow.py
-          python3 -m unittest scripts/tests/test_workflow_promotion_evidence.py
-          python3 -m unittest scripts/tests/test_workflow_promotion_gate_workflow.py
-          python3 -m unittest scripts/tests/test_workflow_promotion_preflight.py
-          python3 -m unittest scripts/tests/test_release_channel_policy_workflow.py
-          python3 -m unittest scripts/tests/test_review_only_fast_pass_workflows.py
-          python3 -m unittest scripts/tests/test_proptest_roundtrip_workflow.py
-          python3 -m unittest scripts/tests/test_adapter_diff_workflow.py
-          python3 -m unittest scripts/tests/test_trusted_postmerge_ci_reuse_workflow.py
-          python3 -m unittest scripts/tests/test_llm_verifier_workflow.py
-          python3 -m unittest scripts/tests/test_undo_depth_e2e_workflow.py
-          python3 -m unittest scripts/tests/test_workflow_contract_wiring.py
           python3 -m unittest scripts/tests/test_wasm_pack_locked.py
 
       # [#4715] 채택 척추 — 에이전트 작업 표준(AWS)이 전 표면에서 정합한지.
