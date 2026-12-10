@@ -70,6 +70,10 @@ function makeMockServices(options: {
     deleteTableControl: record('deleteTableControl', { ok: true }),
     deleteCellTableControlByPath: record('deleteCellTableControlByPath', { ok: true }),
     mergeTableWithNext: record('mergeTableWithNext', { ok: true, rowCount: 4 }),
+    mergeTableWithNextByPath: record('mergeTableWithNextByPath', { ok: true, rowCount: 4 }),
+    splitTable: record('splitTable', { ok: true, frontRows: 1, backParaIdx: 6 }),
+    splitTableByPath: record('splitTableByPath', { ok: true, frontRows: 1, backCellParaIdx: 2 }),
+    getTableDimensions: record('getTableDimensions', { rowCount: 1, colCount: 2, cellCount: 2 }),
     getTableProperties: record('getTableProperties', { hasCaption: false }),
     setTableProperties: record('setTableProperties', { ok: true }),
     getCellParagraphLength: record('getCellParagraphLength', 4),
@@ -251,8 +255,49 @@ await test('#9146 중첩 표 Studio 표 명령과 Undo 커맨드 경로판 라�
       assert.deepEqual(getLastCursor()?.cellPath, [NESTED_PATH[0], parent]);
     });
 
-    await t.test('미지원 명령(표 붙이기·캡션·숫자 서식)은 중첩 표에서 바깥 표를 건드리지 않는다', () => {
-      for (const id of ['table:attach', 'table:caption-toggle']) {
+    await t.test('표 나누기는 중첩 표에서 splitTableByPath를 부르고 캐럿을 같은 바깥 칸의 뒤 표로 옮긴다', () => {
+      // NESTED_PATH 마지막 칸 3 = 안쪽 2칸 표의 1번 줄 1번 칸(모의 getCellInfoByPath).
+      const { services, calls, getLastCursor } = makeMockServices();
+      findCmd('table:split').execute(services);
+      const split = calls.find((c) => c.method === 'splitTableByPath');
+      assert.ok(split, 'splitTableByPath 호출 필요');
+      assert.deepEqual(split!.args, [0, 4, NESTED_PATH, 1]);
+      for (const flat of ['splitTable', 'getCellInfo', 'getTableDimensions']) {
+        assert.ok(!calls.some((c) => c.method === flat), `평면 ${flat} 호출 금지`);
+      }
+      assert.deepEqual(getLastCursor()?.cellPath, [
+        { ...NESTED_PATH[0], cellParaIndex: 2 },
+        { controlIndex: 0, cellIndex: 1, cellParaIndex: 0 },
+      ]);
+      assert.equal(getLastCursor()?.parentParaIndex, 4);
+      assert.equal(getLastCursor()?.controlIndex, 1);
+      assert.equal(getLastCursor()?.cellIndex, NESTED_PATH[0].cellIndex);
+      assert.equal(getLastCursor()?.cellParaIndex, 2);
+
+      // 첫 줄에서는 snapshot 을 뜨기 전에 막는다.
+      const firstRow = makeMockServices({
+        pos: { ...nestedPos(), cellPath: [NESTED_PATH[0], { ...NESTED_PATH[1], cellIndex: 1 }] },
+      });
+      findCmd('table:split').execute(firstRow.services);
+      assert.ok(!firstRow.calls.some((c) => c.method === 'splitTableByPath' || c.method === 'splitTable'));
+    });
+
+    await t.test('표 붙이기는 중첩 표(셀 커서·선택 표)에서 mergeTableWithNextByPath를 부른다', () => {
+      const cursor = makeMockServices();
+      findCmd('table:attach').execute(cursor.services);
+      assert.deepEqual(cursor.calls.find((c) => c.method === 'mergeTableWithNextByPath')?.args, [0, 4, NESTED_PATH]);
+      assert.ok(!cursor.calls.some((c) => c.method === 'mergeTableWithNext'));
+
+      const selected = makeMockServices({
+        selectedTableRef: { sec: 0, ppi: 4, ci: 1, cellPath: NESTED_PATH },
+      });
+      findCmd('table:attach').execute(selected.services);
+      assert.deepEqual(selected.calls.find((c) => c.method === 'mergeTableWithNextByPath')?.args, [0, 4, NESTED_PATH]);
+      assert.ok(!selected.calls.some((c) => c.method === 'mergeTableWithNext'));
+    });
+
+    await t.test('미지원 명령(캡션·숫자 서식)은 중첩 표에서 바깥 표를 건드리지 않는다', () => {
+      for (const id of ['table:caption-toggle']) {
         const { services, calls } = makeMockServices({
           selectedTableRef: { sec: 0, ppi: 4, ci: 1, cellPath: NESTED_PATH },
         });
