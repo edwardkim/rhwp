@@ -316,7 +316,7 @@ impl TypesetEngine {
         // 큰 글로벌 인덱스라 결코 0 이 아니다. 0-기반 재색인이 이 fallback 을 잘못 발동시켜
         // 단독 측정이 폭발(35px→13721px)하므로 0 을 비워 둔다(더미는 어떤 item 도 미참조).
         let a3_paras: Vec<Paragraph> = std::iter::once(Paragraph::default())
-            .chain(local_paras.iter().cloned())
+            .chain(local_paras)
             .collect();
         let a3_composed: Vec<crate::renderer::composer::ComposedParagraph> = a3_paras
             .iter()

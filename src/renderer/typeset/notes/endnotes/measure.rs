@@ -270,10 +270,9 @@ impl TypesetEngine {
             // 본문/미주 구분, 원본 소유자와 다음 문단의 trailing 간격이 달라진다.
             let future_count = future.map_or(0, |(tail, _, _)| tail.len());
             let future_base = paragraphs.len() + st.endnote_paragraphs.len();
-            let mut paint_paras = vec![Paragraph::default(); future_base + future_count];
-            for (global, local) in &local_indices {
-                paint_paras[*global] = local_paras[*local].clone();
-            }
+            // 이 단에 놓이는 문단과 그 전역 자리. 나머지 자리는 빈 문단이다.
+            let mut placed: Vec<(usize, Paragraph)> =
+                Vec::with_capacity(local_indices.len() + future_count);
             // 구분선도 실제 흐름 항목이다. 제거하면 본문 후행 간격 회수와
             // 첫 미주 원점이 최종 배치와 달라진다.
             let mut local_items = st.current_items.clone();
@@ -308,11 +307,14 @@ impl TypesetEngine {
                 let owner = sources.last()?.clone();
                 for (offset, paragraph) in tail.iter().enumerate() {
                     let para_index = future_base + offset;
-                    paint_paras[para_index] = super::row_projection::render_paragraph(
-                        paragraph,
-                        endnote_start,
-                        compact_spacing,
-                    );
+                    placed.push((
+                        para_index,
+                        super::row_projection::render_paragraph(
+                            paragraph,
+                            endnote_start,
+                            compact_spacing,
+                        ),
+                    ));
                     let mut source = owner.clone();
                     source.note_para_index += offset + 1;
                     // 임시 측정도 해당 문단이 실제로 투영한 간격만 소비한다.
@@ -334,10 +336,9 @@ impl TypesetEngine {
                     }
                 }
             }
-            let paint_composed: Vec<_> = paint_paras
-                .iter()
-                .map(|p| crate::renderer::composer::compose_paragraph_in_context(p, styles))
-                .collect();
+            for (global, local) in &local_indices {
+                placed.push((*global, std::mem::take(&mut local_paras[*local])));
+            }
             // 아직 emit하지 않은 다음 내부 문단도 원본에서 확인한다. 같은 미주의
             // 연속 여부는 현재 항목 목록의 끝과 무관하므로 paint의 소유자 계약을
             // 유지해야 한다. 가상 본문이나 저장 LineSeg를 새로 만들지 않는다.
@@ -407,16 +408,25 @@ impl TypesetEngine {
                 st.endnote_between_notes_hu,
                 st.endnote_separator_below_hu,
             );
-            let (flow_bottom, occupied_bottom) = scratch.measure_endnote_column_bottom(
-                &column,
-                &page,
-                &paint_paras,
-                &paint_composed,
+            let mut slots = self.endnote_replay_slots.take();
+            let (flow_bottom, occupied_bottom) = slots.replay(
+                future_base + future_count,
+                placed,
                 styles,
-                &col_area,
-                st.endnote_between_notes_hu,
-                measured_tables,
+                |paint_paras, paint_composed| {
+                    scratch.measure_endnote_column_bottom(
+                        &column,
+                        &page,
+                        paint_paras,
+                        paint_composed,
+                        styles,
+                        &col_area,
+                        st.endnote_between_notes_hu,
+                        measured_tables,
+                    )
+                },
             );
+            self.endnote_replay_slots.replace(slots);
             // 실제 배치는 용지 좌표, typeset 예산은 현재 단 원점 기준이다.
             let flow_bottom = flow_bottom - col_area.y;
             let occupied_bottom = occupied_bottom.map(|bottom| bottom - col_area.y);
