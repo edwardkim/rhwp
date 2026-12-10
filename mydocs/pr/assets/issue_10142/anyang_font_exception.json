@@ -1,0 +1,14 @@
+{
+  "source_sha": "9655e17afec7b03aee1d0797703ecd3fb1406ca4",
+  "hwp_sha256": "acf1f37e3f043a7c42e0cf9f85f99a26c4ca54f7a490b8b36279a60351e0a1f8",
+  "pdf_sha256": "63e6de3500a3d8e358d0ccbecbab2d34c25f4dbcbb391ef804e22e1d9b88e9da",
+  "affected_pages": [1],
+  "pdf_fonts": ["본문·표 글자 662자는 한컴 HFT(선언 face 신명 중고딕·신명 태고딕·한양중고딕·한양신명조)를 이름 없는 Type3 로 인쇄, 31자는 TrueType 한양신명조, 3자는 Haansoft Batang — pypdfium2 FPDFText_GetFontInfo 로 글자별 확인"],
+  "rhwp_fonts": ["HFT 선언 face 가 공급되지 않아 rhwp 는 고딕 계열을 맑은 고딕 등 대체 글꼴, 명조 계열을 Haansoft Batang 대체로 그림 — export-svg text font-family 로 확인"],
+  "font_supply_attempts": ["RHWP_FONT_PATH=KoPub 디렉터리:사용자 글꼴 디렉터리(한컴 TTF 87개) 공급, WASM 은 같은 두 경로 --font-path. 신명·한양 HFT 글꼴 파일은 검증 환경에 없음"],
+  "unresolvable_reason": "신명 중고딕·신명 태고딕·한양중고딕은 한컴 HFT 비트맵/Type3 계열 번들 글꼴로 TrueType 공급본과 재배포 권한이 없어 rhwp 에 같은 글꼴을 공급할 수 없다",
+  "geometry_review_evidence": "1쪽 overlay 와 표·상자 2배 확대 비교에서 모든 문단·표 칸의 줄바꿈, 표 괘선, 점선 상자 경계가 PDF 와 같고 차이는 고딕 글자 모양·굵기뿐임을 직접 확인",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}
