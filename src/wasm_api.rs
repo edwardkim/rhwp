@@ -1509,7 +1509,7 @@ impl HwpDocument {
 
         crate::renderer::image_resolver::with_decoded_handoff(|| {
             let tree = self
-                .build_canvas_page_layer_tree_with_profile(
+                .build_canvas_page_layer_tree_shared_with_profile(
                     page_num,
                     crate::paint::RenderProfile::Screen,
                 )

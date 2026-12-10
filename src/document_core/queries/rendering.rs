@@ -1554,7 +1554,7 @@ impl DocumentCore {
         self.with_page_tree_cached(page_num, read)
     }
 
-    fn build_canvas_page_layer_tree_shared_with_profile(
+    pub(crate) fn build_canvas_page_layer_tree_shared_with_profile(
         &self,
         page_num: u32,
         profile: RenderProfile,
