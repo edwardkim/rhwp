@@ -1256,30 +1256,89 @@ fn non_tac_square_float_common(ctrl: &Control) -> Option<&crate::model::shape::C
         .then_some(common)
 }
 
-/// [#6175] 어울림 개체의 **자기 기하**만으로 유도되는 우측 밴드의 좌측 레인 폭.
+/// [#6175] 어울림 개체의 **자기 기하**만으로 유도되는 좌측 레인 폭.
 ///
 /// 호스트 문단의 첫 줄이 전폭이면(그림이 그 줄보다 아래에서 시작하는 형상) 기존
-/// arming 은 밴드를 못 만든다. 그러나 개체가 단 우단까지 닿는 문단/단 기준 개체라면
-/// 옆으로 흐를 레인은 개체 자신의 `horizontal_offset` 이 그대로 규정한다 — 한컴이
-/// 뒤따르는 문단의 `segment_width` 로 저장하는 값과 같은 수다(156518601 1쪽:
-/// horzOffset 29138 = 저장 사다리 4줄 전부의 horzsize).
-fn square_float_left_lane_width(para: &Paragraph, col_w_hu: i32) -> Option<i32> {
-    use crate::model::shape::HorzRelTo;
+/// arming 은 밴드를 못 만든다. 그러나 문단/단 기준 개체라면 옆으로 흐를 레인은 개체
+/// 자신의 가로 배치가 규정한다 — 한컴이 뒤따르는 문단의 `segment_width` 로 저장하는
+/// 값과 같은 수다(156518601 1쪽: 왼쪽 정렬 horzOffset 29138 = 저장 사다리 4줄 전부의
+/// horzsize, 1054_산업활동동향 6쪽: 오른쪽 정렬 오프셋 542·폭 25511·왼쪽 여백 1417 →
+/// 단 48190(해석기 폭 48188)에서 레인 20718 = 저장 horzsize).
+///
+/// 개체의 바깥 여백 상자를 가로 정렬(`aligned_horizontal_origin`)로 놓고, 본문 줄과 같은
+/// 프레임 깎기(`LayoutFrame::carve`: 흐름 방향 정책·최소 사용 폭)로 남는 구간을 구한다.
+/// 단 왼쪽에서 시작하는 구간 하나만 남을 때만 좌측 레인 하나로 정의된다. 가운데 놓인
+/// 개체는 좌·우 두 레인을 만들므로 이 유도가 성립하지 않는다.
+fn square_float_left_lane_width(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    col_w_hu: i32,
+) -> Option<i32> {
+    use crate::model::shape::{HorzRelTo, TextFlow, VertRelTo};
+    use crate::renderer::layout_frame::{FrameExclusion, FrameExclusionPolicy, LayoutFrame};
     let mut floats = para.controls.iter().filter_map(non_tac_square_float_common);
     let common = floats.next()?;
     if floats.next().is_some() {
         return None;
     }
-    if !matches!(common.horz_rel_to, HorzRelTo::Para | HorzRelTo::Column) {
+    // 문단 상자와 같은 단 폭(4HU 격자로 자른 단 해석기 폭)에 개체를 놓는다.
+    let col_w_hu = crate::renderer::layout_frame::solver_column_width_hwp(col_w_hu);
+    if !matches!(common.horz_rel_to, HorzRelTo::Para | HorzRelTo::Column) || col_w_hu <= 0 {
         return None;
     }
-    let lane = common.horizontal_offset as i32;
-    let right_edge = lane
-        .saturating_add(common.width as i32)
-        .saturating_add(common.margin.right as i32);
-    // 개체가 단 우단까지 닿아야 좌측 레인 하나로 정의된다. 가운데 놓인 개체는
-    // 좌·우 두 레인을 만들므로 이 유도가 성립하지 않는다.
-    (lane > 0 && lane < col_w_hu && right_edge >= col_w_hu - 200).then_some(lane)
+    let outer_width =
+        i64::from(common.width) + i64::from(common.margin.left) + i64::from(common.margin.right);
+    let outer_width = i32::try_from(outer_width).ok()?;
+    let left = crate::renderer::object_alignment::aligned_horizontal_origin(
+        0.0,
+        f64::from(col_w_hu),
+        f64::from(outer_width),
+        common.horz_align,
+        f64::from(signed_hwpunit(common.horizontal_offset)),
+    )
+    .round() as i32;
+    let policy = match common.text_flow {
+        TextFlow::BothSides => FrameExclusionPolicy::BothSides,
+        TextFlow::LargestOnly => FrameExclusionPolicy::LargestSide,
+        TextFlow::LeftOnly => FrameExclusionPolicy::LeftSide,
+        TextFlow::RightOnly => FrameExclusionPolicy::RightSide,
+    };
+    // 세로도 같은 프레임 좌표로 깎는다. 문단 기준 개체는 host 첫 저장 줄 위끝에서
+    // 오프셋만큼 내려간 바깥 여백 상자를 차지하고, 유도 차선은 host 줄부터 처음
+    // 소비할 다음 문단의 첫 저장 줄까지의 띠가 그 상자와 겹칠 때만 성립한다
+    // (개체가 다른 세로 띠에 있으면 다음 문단의 좁은 저장 줄은 낡은 줄이다).
+    // 쪽·종이 기준 개체는 단 vpos 축으로 옮길 근거가 없어 기존처럼 세로 범위를
+    // 제한하지 않는다.
+    let (vertical, band_top, band_height) = match (common.vert_rel_to, para.line_segs.first()) {
+        (VertRelTo::Para, Some(host)) => {
+            let row = next.and_then(|next| next.line_segs.first())?;
+            let top =
+                i64::from(host.vertical_pos) + i64::from(signed_hwpunit(common.vertical_offset));
+            let bottom = top
+                + i64::from(common.margin.top)
+                + i64::from(common.height)
+                + i64::from(common.margin.bottom);
+            let band_bottom = i64::from(row.vertical_pos) + i64::from(row.line_height.max(1));
+            let vertical = i32::try_from(top).ok()?..i32::try_from(bottom).ok()?;
+            let band_top = host.vertical_pos;
+            let band_height = i32::try_from(band_bottom - i64::from(band_top)).ok()?;
+            (vertical, band_top, band_height.max(1))
+        }
+        _ => (0..1, 0, 1),
+    };
+    let mut frame = LayoutFrame::new(
+        0..col_w_hu,
+        band_top,
+        vec![FrameExclusion {
+            horizontal: left..left.saturating_add(outer_width),
+            vertical,
+            policy,
+        }],
+    );
+    match frame.carve(band_height) {
+        [lane] if lane.start == 0 && lane.end > 0 && lane.end < col_w_hu => Some(lane.end),
+        _ => None,
+    }
 }
 
 /// NO_LS 문단의 Square 그림들을 페이지 공간 배제
@@ -3846,7 +3905,14 @@ impl TypesetEngine {
         para_idx: usize,
         has_table: bool,
     ) {
-        controls::prepare_no_table_host_wrap(st, page_def, para, para_idx, has_table);
+        controls::prepare_no_table_host_wrap(
+            st,
+            page_def,
+            para,
+            paragraphs.get(para_idx + 1),
+            para_idx,
+            has_table,
+        );
     }
 
     /// 저장된 쪽 말미 어울림 그림은 앵커 본문과 분리되어 다음 물리 쪽의 띠를 소유한다.
