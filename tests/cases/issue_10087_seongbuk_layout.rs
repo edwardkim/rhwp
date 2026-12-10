@@ -50,12 +50,11 @@ fn page_count_matches_hancom_print() {
     assert_eq!(fixture().page_count(), HANCOM_PRINT_PAGES);
 }
 
-#[test]
-fn bullet_paragraph_keeps_stored_row_membership() {
-    let core = fixture();
-    let para_idx = paragraph_with(&core, "의무적으로");
+/// `needle` 문단의 렌더 줄이 원본 저장 줄(LineSeg 시작)과 같은 글을 담는지 검사한다.
+fn assert_rows_follow_stored_lines(core: &DocumentCore, needle: &str) {
+    let para_idx = paragraph_with(core, needle);
     let para = &core.document().sections[0].paragraphs[para_idx];
-    assert!(para.line_segs.len() >= 4, "여러 줄 문단");
+    assert!(para.line_segs.len() >= 2, "여러 줄 문단");
     // 저장 줄 시작(UTF-16)을 글자 위치로 옮겨 줄마다의 글을 만든다.
     let chars: Vec<char> = para.text.chars().collect();
     let char_at = |utf16: u32| {
@@ -81,7 +80,7 @@ fn bullet_paragraph_keeps_stored_row_membership() {
         })
         .collect();
 
-    let page = page_of(&core, para_idx);
+    let page = page_of(core, para_idx);
     let layout: Value =
         serde_json::from_str(&core.get_page_text_layout_native(page).unwrap()).unwrap();
     // 이 문단의 글 조각을 기준선(y)별 줄로 묶는다.
@@ -111,4 +110,32 @@ fn bullet_paragraph_keeps_stored_row_membership() {
         "첫 줄: {rendered:?} / {stored:?}"
     );
     assert_eq!(&rendered[1..], &stored[1..], "저장 줄 소속(쪽 {page})");
+}
+
+#[test]
+fn bullet_paragraph_keeps_stored_row_membership() {
+    let core = fixture();
+    let para_idx = paragraph_with(&core, "의무적으로");
+    assert!(
+        core.document().sections[0].paragraphs[para_idx]
+            .line_segs
+            .len()
+            >= 4,
+        "네 줄 이상"
+    );
+    assert_rows_follow_stored_lines(&core, "의무적으로");
+}
+
+/// 25쪽 구역 0 문단 292: 저장 둘째 줄은 UTF-16 53 `∼127°07'…`에서 시작한다. 글자 단위 문단에서
+/// 기호 `∼`와 그 앞 `'` 사이가 줄 경계 후보이므로 `126°97'`은 첫 줄에 남는다(한/글 2020 Print
+/// 25쪽도 같은 줄 소속). 수정 전 rhwp 는 이 경계를 끊지 못해 `126°97'`을 둘째 줄로 보냈다.
+#[test]
+fn symbol_boundary_keeps_stored_second_line_start() {
+    let core = fixture();
+    let para_idx = paragraph_with(&core, "동경 126°97'");
+    assert_eq!(page_of(&core, para_idx), 24, "0 기준 쪽 번호(25쪽)");
+    let para = &core.document().sections[0].paragraphs[para_idx];
+    assert_eq!(para.line_segs.len(), 2, "저장 두 줄");
+    assert_eq!(para.line_segs[1].text_start, 53, "저장 둘째 줄 시작");
+    assert_rows_follow_stored_lines(&core, "동경 126°97'");
 }

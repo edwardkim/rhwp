@@ -305,6 +305,37 @@ fn break_before_text_token(
         })
 }
 
+/// 글자 단위 문단에서 기호 슬롯 글자(`detect_lang_category` 5)와 공백 없이 맞닿은 경계.
+///
+/// 한글 줄 나눔이 글자 단위이면 기호 글자는 한글 글자처럼 그 앞뒤가 줄 경계 후보다.
+/// 영문 줄 나눔(낱말)은 라틴 낱말 안에만 적용되고, 낱말에 공백 없이 붙은 기호와의 경계는
+/// 끊을 수 있다. 원본 저장 줄(성북구 자원순환집행계획 구역 0 문단 292
+/// `동경 126°97'|∼127°07'`)과 `samples/` 글자 단위 문단의 저장 줄 경계(라틴|기호 19곳
+/// `300,000|–360,000`·`1.6|㎧`, 기호|라틴 22곳 `3개월∼|1년`·`6:1～|7:1`)가 같은 규칙이다.
+/// 어절 단위 문단은 2곳뿐이라 종전대로 묶고, 줄머리·줄끝 금칙도 종전대로 지킨다.
+///
+/// 이 후보도 다른 줄 끝 후보와 같이 문단의 공백 최소값 예산 안에서 줄에 든다. 같은 문단의
+/// 한/글 Print 1행은 공백을 5.52pt에서 5.28pt로 줄여 `'`까지 담고, 예산을 넘어야 들어갈
+/// `∼`는 다음 줄로 보낸다.
+fn symbol_boundary_break(
+    text_chars: &[char],
+    start_idx: usize,
+    line_start_idx: usize,
+    korean_break_unit: u8,
+) -> bool {
+    if korean_break_unit != 1 || start_idx <= line_start_idx || start_idx >= text_chars.len() {
+        return false;
+    }
+    let previous = text_chars[start_idx - 1];
+    let current = text_chars[start_idx];
+    (detect_lang_category(current) == 5 || detect_lang_category(previous) == 5)
+        && !previous.is_whitespace()
+        && !current.is_whitespace()
+        && !is_line_end_forbidden(previous)
+        && !is_line_start_forbidden(current)
+        && !matches!(previous, '\u{2060}' | '\u{FEFF}')
+}
+
 /// 독립 Print에서 낱말 유지 문단도 한점 리더·분철점 뒤에서 나뉜다.
 /// 같은 폭의 U+00B7·ASCII 마침표는 라틴 낱말을 유지한다. 글꼴 슬롯과
 /// 줄 경계는 별도 계약이며, 이미 분리한 기호 토큰의 끝을 공통 소비한다.
@@ -2762,6 +2793,11 @@ fn fill_one_interval(
                     *start_idx,
                     cursor.line_start_idx,
                     korean_break_unit,
+                ) || symbol_boundary_break(
+                    text_chars,
+                    *start_idx,
+                    cursor.line_start_idx,
+                    korean_break_unit,
                 ) {
                     cursor.last_break_token_idx = Some(ti - 1);
                     cursor.last_break_char_idx = *start_idx;
@@ -3145,6 +3181,11 @@ fn fill_lines_before_cursor(
                 ..
             } => {
                 if break_before_text_token(
+                    text_chars,
+                    *start_idx,
+                    line_start_idx,
+                    korean_break_unit,
+                ) || symbol_boundary_break(
                     text_chars,
                     *start_idx,
                     line_start_idx,
