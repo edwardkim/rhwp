@@ -8,7 +8,7 @@ use super::composer::{
     expand_pua_render_text_in_style, pua_overlap_number_border, CharOverlapInfo,
 };
 pub(crate) use super::image_resolver::{
-    bmp_bytes_to_png_bytes, detect_image_mime_type, pcx_bytes_to_png_bytes,
+    bmp_bytes_to_png_bytes, convert_wmf_to_svg, detect_image_mime_type, pcx_bytes_to_png_bytes,
     real_picture_watermark_bytes_to_hancom_tone_png_bytes,
     real_picture_watermark_fill_bytes_to_hancom_tone_png_bytes, tiff_bytes_to_png_bytes,
     watermark_jpeg_bytes_to_hancom_baked_png_bytes,
@@ -4686,23 +4686,6 @@ fn escape_xml(s: &str) -> String {
         }
     }
     result
-}
-
-/// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.
-pub(crate) fn convert_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
-    use crate::wmf::converter::{SVGPlayer, WMFConverter};
-    let player = SVGPlayer::new();
-    let converter = WMFConverter::new(data, player);
-    let fallback = converter.run().ok()?;
-    // 표준 WMFC만 복원한다. 알 수 없는 escape나 불완전한 EMF+를 부분 표시하지 않는다.
-    if let Some(emf) = crate::parser::ole_container::emf_from_wmf_comment_chunks(data) {
-        if let Some(viewport) = super::metafile_geometry::svg_viewport(&fallback) {
-            if let Some(svg) = crate::emf::emfplus::convert_supported(&emf, viewport) {
-                return Some(svg);
-            }
-        }
-    }
-    Some(fallback)
 }
 
 /// A source-pixel difference is real content, even when it is only one pixel.
