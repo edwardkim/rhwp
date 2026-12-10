@@ -43,6 +43,9 @@ pub struct NativeEditOutcome {
 struct HistoryEntry {
     before: u32,
     after: u32,
+    /// Session revision of `after`. While it is current, the next action can
+    /// share `after` as its baseline instead of cloning the same document.
+    after_revision: u64,
     selection_before: NativeTextSelection,
     selection_after: NativeTextSelection,
 }
@@ -332,23 +335,24 @@ impl NativeEditor {
         self.check_mutation_capacity()?;
         self.check_snapshot_slots(2)?;
         let selection_before = self.selection.clone();
-        let before = self.session.core.save_snapshot_native();
+        let before = self.current_baseline();
         let result = edit(&mut self.session.core).and_then(|(selection, page)| {
             Self::validate_selection(&self.session.core, &selection)?;
             Ok((selection, page))
         });
         let (selection_after, affected_page) = match result {
             Ok(result) => result,
-            Err(error) => return Err(self.rollback_and_discard(before, error)),
+            Err(error) => return Err(self.rollback_and_release(before, error)),
         };
         if let Err(error) = self.session.did_mutate_with_affected_page(affected_page) {
-            return Err(self.rollback_and_discard(before, error));
+            return Err(self.rollback_and_release(before, error));
         }
         let after = self.session.core.save_snapshot_native();
         self.selection = selection_after.clone();
         self.record(HistoryEntry {
             before,
             after,
+            after_revision: self.session.revision(),
             selection_before,
             selection_after,
         });
@@ -375,7 +379,7 @@ impl NativeEditor {
             NativeHostError::LimitExceeded("composition identifiers exhausted".into())
         })?;
         let original_text = self.selected_text(&self.selection);
-        let before = self.session.core.save_snapshot_native();
+        let before = self.current_baseline();
         self.composition = Some(Composition {
             id: self.next_composition_id,
             before,
@@ -408,7 +412,13 @@ impl NativeEditor {
         let before = composition.before;
         let changed = text != composition.original_text;
         let needs_mutation = changed || composition.changed;
-        if needs_mutation {
+        if needs_mutation && selection_before.anchor == selection_before.focus {
+            let current = composition
+                .preview_text
+                .clone()
+                .filter(|_| composition.changed);
+            self.replace_collapsed_preview(before, &selection_before, current, text)?;
+        } else if needs_mutation {
             self.check_mutation_capacity()?;
             self.check_snapshot_slots(1)?;
             let rollback = self.session.core.save_snapshot_native();
@@ -456,13 +466,12 @@ impl NativeEditor {
             self.record(HistoryEntry {
                 before: composition.before,
                 after,
+                after_revision: self.session.revision(),
                 selection_before: composition.selection_before,
                 selection_after: self.selection.clone(),
             });
         } else {
-            self.session
-                .core
-                .discard_snapshot_native(composition.before);
+            self.release_snapshot(composition.before);
         }
         Ok(self.outcome(false, changed))
     }
@@ -483,7 +492,7 @@ impl NativeEditor {
         }
         let composition = self.composition.take().expect("validated composition");
         self.selection = composition.selection_before;
-        self.session.core.discard_snapshot_native(before);
+        self.release_snapshot(before);
         Ok(self.outcome(changed, false))
     }
 
@@ -818,6 +827,68 @@ impl NativeEditor {
         Ok(None)
     }
 
+    /// Replace the preview of a collapsed composition in place. Its baseline
+    /// differs from the document only by `current`, so restoring the whole
+    /// baseline snapshot (and rebuilding every section) for each IME step is
+    /// unnecessary. Errors fall back to that slow restore.
+    pub(super) fn replace_collapsed_preview(
+        &mut self,
+        before: u32,
+        range: &NativeTextSelection,
+        current: Option<String>,
+        text: &str,
+    ) -> Result<(), NativeHostError> {
+        debug_assert_eq!(range.anchor, range.focus);
+        self.check_mutation_capacity()?;
+        if text.is_empty() {
+            // Deleting the preview can reflow adjacent lines. Restore their
+            // original layout when the entire preview is cleared.
+            self.session.core.restore_snapshot_native(before)?;
+            self.session.did_mutate()?;
+            return Ok(());
+        }
+        let span = match current.as_deref() {
+            Some(preview) => NativeTextSelection {
+                anchor: range.anchor.clone(),
+                focus: Self::replacement_end(range, preview)?.focus,
+            },
+            None => range.clone(),
+        };
+        let result = Self::apply_replacement(&mut self.session.core, &span, text)
+            .and_then(|page| self.session.did_mutate_with_affected_page(page).map(|_| ()));
+        match result {
+            Ok(()) => Ok(()),
+            Err(error) => Err(self.restore_composition_preview(before, range, current, error)),
+        }
+    }
+
+    /// Recover the document state of the previous IME step after an in-place
+    /// preview edit failed. This slow path restores the composition baseline.
+    fn restore_composition_preview(
+        &mut self,
+        before: u32,
+        replacement: &NativeTextSelection,
+        preview: Option<String>,
+        original_error: NativeHostError,
+    ) -> NativeHostError {
+        let restored = self
+            .session
+            .core
+            .restore_snapshot_native(before)
+            .map_err(NativeHostError::from)
+            .and_then(|_| match preview.as_deref() {
+                Some(text) => {
+                    Self::apply_replacement(&mut self.session.core, replacement, text).map(|_| ())
+                }
+                None => Ok(()),
+            })
+            .and_then(|_| self.session.did_mutate().map(|_| ()));
+        match restored {
+            Ok(()) => original_error,
+            Err(error) => error,
+        }
+    }
+
     fn rollback_and_discard(
         &mut self,
         snapshot: u32,
@@ -843,8 +914,51 @@ impl NativeEditor {
     }
 
     fn discard_entry(&mut self, entry: HistoryEntry) {
-        self.session.core.discard_snapshot_native(entry.before);
-        self.session.core.discard_snapshot_native(entry.after);
+        self.release_snapshot(entry.before);
+        self.release_snapshot(entry.after);
+    }
+
+    /// Baseline snapshot for the next action. Consecutive actions share the
+    /// previous action's `after` snapshot while the document is unchanged.
+    pub(super) fn current_baseline(&mut self) -> u32 {
+        match self.undo.back() {
+            Some(last)
+                if self.redo.is_empty() && last.after_revision == self.session.revision() =>
+            {
+                last.after
+            }
+            _ => self.session.core.save_snapshot_native(),
+        }
+    }
+
+    /// Discard a snapshot unless remaining history or composition still uses it.
+    pub(super) fn release_snapshot(&mut self, id: u32) {
+        let shared = self
+            .undo
+            .iter()
+            .chain(&self.redo)
+            .any(|entry| entry.before == id || entry.after == id)
+            || self
+                .composition
+                .as_ref()
+                .is_some_and(|value| value.before == id);
+        if !shared {
+            self.session.core.discard_snapshot_native(id);
+        }
+    }
+
+    /// Restore a failed action's baseline; release it only if this action owned it.
+    fn rollback_and_release(
+        &mut self,
+        snapshot: u32,
+        original_error: NativeHostError,
+    ) -> NativeHostError {
+        let restored = self.session.core.restore_snapshot_native(snapshot);
+        self.release_snapshot(snapshot);
+        match restored {
+            Ok(_) => original_error,
+            Err(error) => NativeHostError::Core(error),
+        }
     }
 
     fn discard_history(&mut self) {

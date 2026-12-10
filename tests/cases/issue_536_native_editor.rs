@@ -1,4 +1,8 @@
-//! Native editor state/undo contracts; these tests do not assert visual parity.
+//! 관계형과 합성 고정형으로 Native 편집 상태, Undo, 조합 취소 전후의 페이지 배치를 검사한다.
+//! 주석 갱신 시각은 2026-12-10T13:29:12+09:00이며 직전 파일 커밋은 2026-12-10T01:52:54+09:00 (1197a58c12d61af921ef8926b77dcdd5ae97ee4b)이다.
+//! 2026-12-10 공개 원본 측정 raw(96dpi, 2px 실루엣)는 2쪽 Native 99.45% / fresh WASM 99.40%이다.
+//! 전 21쪽 최저 raw는 Native 98.79% / fresh WASM 98.81%이다.
+//! 근거는 mydocs/pr/assets/pr10144-ime-cancellation/README.md에 기록했다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::diagnostics::perf_counters;
@@ -1253,4 +1257,217 @@ fn issue_536_native_editor_font_changes_preserve_history_and_reject_preedit() {
         .cancel_composition(revision(&editor), composition)
         .unwrap();
     assert_eq!(editor.session().font_generation(), 1);
+}
+
+fn paragraph_state(editor: &NativeEditor) -> (String, String, String, String) {
+    let core = editor.session().document();
+    let paragraph = &core.document().sections[0].paragraphs[0];
+    (
+        paragraph.text.clone(),
+        format!("{:?}", paragraph.char_shapes),
+        format!("{:?}", paragraph.line_segs),
+        core.render_page_svg_native(0).unwrap(),
+    )
+}
+
+fn compose(editor: &mut NativeEditor, steps: &[&str]) {
+    let revision = editor.session().revision();
+    let id = editor
+        .begin_composition(revision)
+        .unwrap()
+        .composition_id
+        .unwrap();
+    for step in steps {
+        let revision = editor.session().revision();
+        editor.update_composition(revision, id, step).unwrap();
+    }
+    let revision = editor.session().revision();
+    editor.commit_composition(revision, id).unwrap();
+}
+
+#[test]
+fn issue_536_native_editor_collapsed_composition_matches_typed_text() {
+    let base = "가나다 라마바사";
+    let mut composed = NativeEditor::new(
+        NativeDocumentSession::from_core(core_with_text(base)),
+        body_point(0, 3),
+    )
+    .unwrap();
+    compose(&mut composed, &["ㅎ", "하", "한"]);
+    // Shrinking to an empty preview and growing again reuses the same span.
+    compose(&mut composed, &["ㄱ", "", "ㄱ", "그", "글"]);
+
+    let mut typed = NativeEditor::new(
+        NativeDocumentSession::from_core(core_with_text(base)),
+        body_point(0, 3),
+    )
+    .unwrap();
+    let revision = typed.session().revision();
+    typed.replace_selection(revision, "한").unwrap();
+    let revision = typed.session().revision();
+    typed.replace_selection(revision, "글").unwrap();
+
+    assert_eq!(paragraph_state(&composed), paragraph_state(&typed));
+    assert_eq!(composed.selection(), &body_point(0, 5));
+
+    for _ in 0..2 {
+        let revision = composed.session().revision();
+        composed.undo(revision).unwrap();
+    }
+    assert_eq!(
+        composed.session().document().document().sections[0].paragraphs[0].text,
+        base
+    );
+}
+
+#[test]
+fn issue_536_native_editor_cancelled_collapsed_composition_restores_text() {
+    let base = "가나다";
+    let mut editor = NativeEditor::new(
+        NativeDocumentSession::from_core(core_with_text(base)),
+        body_point(0, 1),
+    )
+    .unwrap();
+    let original = paragraph_state(&editor);
+    let revision = editor.session().revision();
+    let id = editor
+        .begin_composition(revision)
+        .unwrap()
+        .composition_id
+        .unwrap();
+    for step in ["ㅎ", "하", "한"] {
+        let revision = editor.session().revision();
+        editor.update_composition(revision, id, step).unwrap();
+    }
+    assert_eq!(
+        editor.session().document().document().sections[0].paragraphs[0].text,
+        "가한나다"
+    );
+    let revision = editor.session().revision();
+    editor.cancel_composition(revision, id).unwrap();
+    assert_eq!(paragraph_state(&editor), original);
+    assert!(!editor.can_undo());
+}
+
+#[test]
+fn issue_536_native_editor_cleared_or_cancelled_preedit_restores_page_layout() {
+    use rhwp::native_host::editor::ime_edit::{NativeImeEdit, NativeImeReplacement};
+
+    let bytes = include_bytes!("../../samples/3-11월_실전_통합_2022.hwp");
+    let session = NativeDocumentSession::open_bytes(bytes, None).unwrap();
+    let selection = body_point(119, 3);
+    let page = body_caret(session.document(), 119, 3)["pageIndex"]
+        .as_u64()
+        .expect("the preedit target must be on a rendered page") as u32;
+    let mut editor = NativeEditor::new(session, selection.clone()).unwrap();
+    let layout = |editor: &NativeEditor| {
+        editor
+            .session()
+            .document()
+            .get_page_text_layout_native(page)
+            .unwrap()
+    };
+    let original = layout(&editor);
+    let assert_restored = |editor: &NativeEditor, step| {
+        assert!(
+            layout(editor) == original,
+            "page text layout changed after {step}"
+        );
+        assert_eq!(editor.selection(), &selection, "{step}");
+        assert!(!editor.can_undo(), "{step}");
+    };
+    let begin = |editor: &mut NativeEditor| {
+        let id = editor
+            .begin_composition(revision(editor))
+            .unwrap()
+            .composition_id
+            .unwrap();
+        for step in ["ㅎ", "하", "한"] {
+            editor
+                .update_composition(revision(editor), id, step)
+                .unwrap();
+        }
+        assert!(layout(editor) != original, "preview must change the page");
+        id
+    };
+
+    let id = begin(&mut editor);
+    editor.cancel_composition(revision(&editor), id).unwrap();
+    assert_restored(&editor, "cancellation");
+
+    let id = begin(&mut editor);
+    editor
+        .update_composition(revision(&editor), id, "")
+        .unwrap();
+    assert_restored(&editor, "empty preview");
+    editor
+        .update_composition(revision(&editor), id, "한")
+        .unwrap();
+    assert!(layout(&editor) != original, "preview must grow again");
+    editor.cancel_composition(revision(&editor), id).unwrap();
+    assert_restored(&editor, "cancellation after preview regrowth");
+
+    let id = begin(&mut editor);
+    let context = editor.ime_edit_context(revision(&editor)).unwrap();
+    editor
+        .apply_ime_edit(
+            revision(&editor),
+            &context,
+            NativeImeEdit::Continue {
+                replacement: NativeImeReplacement {
+                    range: context.preedit.unwrap(),
+                    text: String::new(),
+                },
+                selection: None,
+            },
+        )
+        .unwrap();
+    assert_restored(&editor, "empty atomic preview");
+    editor.cancel_composition(revision(&editor), id).unwrap();
+    assert_restored(&editor, "cancellation after an empty atomic preview");
+}
+
+#[test]
+fn issue_536_native_editor_consecutive_edits_share_baselines_across_eviction() {
+    let mut editor = NativeEditor::with_history_capacity(
+        NativeDocumentSession::from_core(core_with_text("ab")),
+        body_point(0, 1),
+        2,
+    )
+    .unwrap();
+    for text in ["1", "2", "3"] {
+        let revision = editor.session().revision();
+        editor.replace_selection(revision, text).unwrap();
+    }
+    // A composition after typing also starts from the shared typing snapshot.
+    compose(&mut editor, &["ㄱ", "가"]);
+    let text = |editor: &NativeEditor| {
+        editor.session().document().document().sections[0].paragraphs[0]
+            .text
+            .clone()
+    };
+    assert_eq!(text(&editor), "a123가b");
+
+    // Only the newest two actions remain. Evicting older entries must keep the
+    // snapshot that the oldest retained entry shares as its baseline.
+    let revision = editor.session().revision();
+    editor.undo(revision).unwrap();
+    assert_eq!(text(&editor), "a123b");
+    let revision = editor.session().revision();
+    editor.undo(revision).unwrap();
+    assert_eq!(text(&editor), "a12b");
+    assert!(!editor.can_undo());
+
+    let revision = editor.session().revision();
+    editor.redo(revision).unwrap();
+    let revision = editor.session().revision();
+    editor.redo(revision).unwrap();
+    assert_eq!(text(&editor), "a123가b");
+
+    // A new edit after redo shares the redo target snapshot and remains undoable.
+    let revision = editor.session().revision();
+    editor.replace_selection(revision, "4").unwrap();
+    let revision = editor.session().revision();
+    editor.undo(revision).unwrap();
+    assert_eq!(text(&editor), "a123가b");
 }
