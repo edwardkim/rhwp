@@ -571,6 +571,7 @@ pub(crate) fn stored_complete_row_frame_heights(
     table: &Table,
     styles: &super::style_resolver::ResolvedStyleSet,
     stored_picture_layout: bool,
+    hwpx_stored_layout: bool,
 ) -> Option<Vec<i32>> {
     use crate::model::paragraph::{ColumnBreakType, LineSeg};
 
@@ -585,6 +586,9 @@ pub(crate) fn stored_complete_row_frame_heights(
         });
     }
     let row_count = usize::from(table.row_count);
+    if hwpx_stored_layout && row_count == 1 {
+        return stored_hwpx_inline_row_height(table).map(|height| vec![height]);
+    }
     if row_count < 2 || table.common.height > i32::MAX as u32 {
         return None;
     }
@@ -678,6 +682,38 @@ pub(crate) fn stored_complete_row_frame_heights(
         + i64::from(table.outer_cell_spacing_hu());
     (declarations_valid && constrained_total == i64::from(table.common.height))
         .then_some(constrained_rows)
+}
+
+/// 저장 HWPX 인라인 한 칸 표는 `cellSz`에 초기 높이를 기록할 수 있다.
+/// 끊김 없는 저장 글줄과 실효 여백이 절대 개체 높이를 정확히 닫을 때
+/// 그 높이를 본체 행에 쓴다. 쪽 나눔 계약은 그대로 적용된다.
+fn stored_hwpx_inline_row_height(table: &Table) -> Option<i32> {
+    use crate::model::shape::SizeCriterion;
+
+    let [cell] = table.cells.as_slice() else {
+        return None;
+    };
+    if !table.common.treat_as_char
+        || table.common.height_criterion != SizeCriterion::Absolute
+        || table.page_break != TablePageBreak::RowBreak
+        || table.row_count != 1
+        || table.col_count != 1
+        || table.cell_spacing != 0
+        || table.caption.is_some()
+        || (cell.row, cell.col, cell.row_span, cell.col_span) != (0, 0, 1, 1)
+        || cell.height == 0
+        || cell.height >= table.common.height
+    {
+        return None;
+    }
+    let padding = cell.effective_padding(&table.padding);
+    if padding.top < 0 || padding.bottom < 0 {
+        return None;
+    }
+    let height = i32::try_from(table.common.height).ok()?;
+    let padding = i32::from(padding.top) + i32::from(padding.bottom);
+    let end = stored_plain_cell_ink_height(cell)?.checked_add(padding)?;
+    (end == height).then_some(height)
 }
 
 /// An original plain grid can close its final cell's unused band at the
@@ -12731,6 +12767,40 @@ mod tests {
     use crate::model::shape::{HorzAlign, HorzRelTo, VertAlign};
     use crate::model::table::Cell;
     use crate::renderer::layout_frame::FrameExclusionPolicy;
+
+    #[test]
+    fn stored_hwpx_inline_row_rejects_a_source_restart() {
+        let paragraphs = [0, 1600, 3200]
+            .into_iter()
+            .map(|start| {
+                let mut paragraph = Paragraph::new_empty();
+                paragraph.line_segs[0].vertical_pos = start;
+                paragraph
+            })
+            .collect();
+        let mut table = Table {
+            common: CommonObjAttr {
+                treat_as_char: true,
+                height: 4200,
+                ..Default::default()
+            },
+            row_count: 1,
+            col_count: 1,
+            cells: vec![Cell {
+                row_span: 1,
+                col_span: 1,
+                height: 4000,
+                paragraphs,
+                ..Default::default()
+            }],
+            page_break: TablePageBreak::RowBreak,
+            ..Default::default()
+        };
+
+        assert_eq!(stored_hwpx_inline_row_height(&table), Some(4200));
+        table.cells[0].paragraphs[1].line_segs[0].vertical_pos = 0;
+        assert_eq!(stored_hwpx_inline_row_height(&table), None);
+    }
 
     fn base_common() -> CommonObjAttr {
         CommonObjAttr {
