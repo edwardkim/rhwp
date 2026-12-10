@@ -1,0 +1,53 @@
+{
+  "source": "011124f897b6c149b11dcb61989f0062abc8f344",
+  "native_sha256": "be2248057b93d1ea9be1e0233461e0b5823f9c46058e765ba0d828f256ebe28a",
+  "input_sha256": "6285223704c8b49e2ea60aea16c63bc3522d4bfe8109ee63f03584a6298e8674",
+  "font_environment_sha256": "b26805ef1628611fbf7585cad3e79437cb5eedb9a1ccc01f54e00cd362b8f51f",
+  "font_programs_checked": 276,
+  "page_receipts": {
+    "1": {
+      "matched_full_sweep_png_sha256": "8c18a399add46f55befc0e31d2077663aba1222802bf93cfbb6565ac4e87fcd0",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [
+          {
+            "bold": false,
+            "italic": false,
+            "requested": "NotoSansKRThin-Bold",
+            "resolved": "HCR Batang",
+            "source": "custom"
+          }
+        ],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    },
+    "10": {
+      "matched_full_sweep_png_sha256": "d650eddcca1241a0243a6b2b09912d3df493f88efef26a79510c4abe7bc0d5d1",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    },
+    "23": {
+      "matched_full_sweep_png_sha256": "e5434a3e52f40015d42fcd33ac38a32d6ab97a18e4f969e59334c30539464e20",
+      "native_font_fallback_report": {
+        "droppedObservations": 0,
+        "missingRequests": [],
+        "nameByteLimit": 65536,
+        "recordLimit": 256,
+        "records": [],
+        "scope": "nativeTextTypefaceSelection",
+        "state": "complete"
+      }
+    }
+  }
+}

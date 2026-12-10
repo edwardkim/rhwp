@@ -12,7 +12,7 @@
     "unavailable_metric_pages": [],
     "font_mismatch_evidence": {
       "path": "p23-font-evidence.json",
-      "sha256": "44284f5031c00a0aa12ebc9a3517adc7133d55047a028dbcf47ffc986d212990",
+      "sha256": "54177c3c8f9d4eae3eca5c217b3e6e3168fe1458f8e8532d93e540634acd1fbb",
       "font_issue_unresolvable": true,
       "layout_geometry_matched": true,
       "page_count_matched": true,
@@ -26,7 +26,7 @@
     },
     "page_count_mismatch": false
   },
-  "source_sha": "137f00237d9422b429ee14c77b44c895591bb790",
+  "source_sha": "011124f897b6c149b11dcb61989f0062abc8f344",
   "document_page_counts": {
     "rhwp": 38,
     "pdf": 38
