@@ -109,7 +109,17 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
         // 여기서 사양하면 45자 합성 줄바꿈이 그대로 남아 감폭된 상자 폭을 넘는다
         // (아이콘 옆 설명 한 줄이 열 밖까지 이어지는 형상). 저장 행이 있는 문단의
         // 소유권 계약은 종전대로 본문 게이트만 통과한다.
-        let has_kopub_face = hwpx_stored_layout
+        // 글꼴 이름 검색은 문단의 글자 모양마다 글꼴 이름 문자열을 훑는다. 값싼 조건을
+        // 먼저 보아 글자처럼 취급 그림이 없는 문단에서는 검색하지 않는다.
+        let justified_kopub_picture = hwpx_stored_layout
+            && para.controls.iter().any(|control| {
+                matches!(control, crate::model::control::Control::Picture(picture)
+                if picture.common.treat_as_char)
+            })
+            && styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .is_some_and(|style| style.alignment == crate::model::style::Alignment::Justify)
             && para.char_shapes.iter().any(|reference| {
                 styles
                     .char_styles
@@ -122,17 +132,6 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
                                 || face.to_lowercase().contains("kopub batang")
                         })
                     })
-            });
-        let justified_kopub = hwpx_stored_layout
-            && has_kopub_face
-            && styles
-                .para_styles
-                .get(para.para_shape_id as usize)
-                .is_some_and(|style| style.alignment == crate::model::style::Alignment::Justify);
-        let justified_kopub_picture = justified_kopub
-            && para.controls.iter().any(|control| {
-                matches!(control, crate::model::control::Control::Picture(picture)
-                if picture.common.treat_as_char)
             });
         let single_tac_table_with_text = para.text.chars().any(|c| !c.is_whitespace())
         && para
