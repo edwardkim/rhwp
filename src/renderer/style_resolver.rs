@@ -59,6 +59,10 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
     styles.source_hwp3_native = profile.hwp3_native_layout();
     styles.hangul2024_layout = profile.hangul2024_layout();
     styles.legacy_body_symbols = document.uses_legacy_body_symbols();
+    styles.modern_hft_triangle_advance = document
+        .provenance
+        .hancom_save_major
+        .is_some_and(|major| major >= 11);
     let compatibility = crate::model::document_compatibility::DocumentCompatibility::from_records(
         &document.doc_info,
     );
@@ -805,6 +809,7 @@ fn try_resolve_styles_with_variant<S: storage::Storage>(
         source_program_projection_slots: Default::default(),
         script_metrics: Default::default(),
         hangul2024_layout: false,
+        modern_hft_triangle_advance: false,
         native_pua_fonts: Default::default(),
         display_only_otf_slots: Default::default(),
         inferred_ttf_requires_selection: false,
