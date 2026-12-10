@@ -284,6 +284,22 @@ impl DocumentCore {
         edit: impl FnOnce(&mut Self, usize) -> Result<R, HwpError>,
     ) -> Result<R, HwpError> {
         self.nested_table_host(section_idx, parent_para_idx, path)?;
+        self.with_path_heights(section_idx, parent_para_idx, path, |doc| {
+            doc.edit_nested_table(section_idx, parent_para_idx, path, edit)
+        })
+    }
+
+    /// `edit` 전후에 `path`의 각 단계가 가리키는 표(글상자 단계는 건너뜀)의 행 내용 높이를
+    /// 재고, 그 차이만큼 안쪽에서 바깥쪽으로 표 높이와 저장 줄·뒤 문단 vpos를 옮긴다
+    /// (`with_nested_structure` 설명). 표 나누기·붙이기 경로판은 대상 표가 놓인 칸까지의
+    /// 경로로 불러 그 칸을 품은 표들을 맞춘다.
+    fn with_path_heights<R>(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        edit: impl FnOnce(&mut Self) -> Result<R, HwpError>,
+    ) -> Result<R, HwpError> {
         let measurer = self.table_content_measurer();
         let before: Vec<Option<(i64, i64)>> = (0..path.len())
             .map(|depth| {
@@ -295,7 +311,7 @@ impl DocumentCore {
                 Some((declared, content))
             })
             .collect();
-        let value = self.edit_nested_table(section_idx, parent_para_idx, path, edit)?;
+        let value = edit(self)?;
         // 안쪽에서 바깥쪽으로: 바깥 표의 행은 그 안에서 바뀐 칸 하나가 바뀐 만큼보다 더
         // 바뀔 수 없다. 측정기가 여러 겹 중첩 칸의 내용을 겹쳐 세는 경우에도 바깥 표가
         // 안쪽 표보다 더 자라거나 줄지 않게, 바로 안쪽 표가 바뀐 양으로 범위를 둔다.
@@ -1003,5 +1019,198 @@ impl DocumentCore {
         self.document.sections[section_idx].raw_stream = None;
         self.finish_nested_table_edit(section_idx, parent_para_idx, path);
         Ok(response)
+    }
+
+    /// 경로가 가리키는 표의 행 내용 높이(HWPUNIT). 측정기는 행을 표 높이(sz)까지 늘려
+    /// 재므로 표 높이를 0으로 둔 사본을 잰다(`path_table_content`와 같은 방식).
+    fn detached_table_content(
+        &self,
+        measurer: &crate::renderer::height_measurer::HeightMeasurer,
+        table: &Table,
+    ) -> i64 {
+        let mut table = table.clone();
+        table.common.height = 0;
+        self.table_content_height(measurer, &table)
+    }
+
+    /// 경로가 가리키는 표를 `at_row` 행에서 둘로 나눈다 (`split_table_native`의 경로판).
+    ///
+    /// 나누는 규칙(첫 행·세로로 합친 칸이 가로지르는 행 거절, 뒤 표의 속성 상속, 캡션은 앞
+    /// 표)과 두 표 사이 빈 문단·뒤 표 문단 골격은 평면 호출과 같고, 두 문단은 앞 표가 놓인
+    /// 칸(글상자) 문단 목록의 앞 표 문단 뒤에 끼운다. 앞·뒤 표 높이(sz)는 구조 편집과 같이
+    /// 편집 전 높이에 각 표의 행 내용 높이가 달라진 만큼을 더한다. 바뀐 칸 문단의 줄을 다시
+    /// 짜고 vpos를 이은 뒤, 그 칸을 품은 표들의 높이를 `with_path_heights`로 맞춘다.
+    ///
+    /// 반환: `{"ok":true,"frontRows":N,"backCellParaIdx":K}` — `K`는 같은 칸에서 뒤 표가 든
+    /// 문단 번호다(깊이 1은 평면 호출의 반환을 그대로 돌려준다).
+    pub fn split_table_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+        at_row: u16,
+    ) -> Result<String, HwpError> {
+        if let [(control_idx, _, _)] = *path {
+            return self.split_table_native(section_idx, parent_para_idx, control_idx, at_row);
+        }
+        let (host, control_idx) = self.nested_table_host(section_idx, parent_para_idx, path)?;
+        if table_has_border_paint(host, control_idx) {
+            return Err(error(DRAWN_BORDERS));
+        }
+        let host_para_shape_id = host.para_shape_id;
+        let host_char_shape_id = host
+            .char_shapes
+            .first()
+            .map(|cs| cs.char_shape_id)
+            .unwrap_or(0);
+        let Control::Table(table) = &host.controls[control_idx] else {
+            unreachable!("nested_table_host checked the table");
+        };
+        let original = table.as_ref().clone();
+        let back_id = super::clone_identity::next_instance_id(&self.document)?;
+        let mut front = original.clone();
+        let mut back = super::table_ops::split_table_rows(&mut front, at_row, back_id)?;
+
+        let measurer = self.table_content_measurer();
+        let declared = i64::from(original.common.height);
+        let whole = self.detached_table_content(&measurer, &original);
+        for table in [&mut front, &mut back] {
+            let change = self.detached_table_content(&measurer, table) - whole;
+            if let Ok(height) = u32::try_from(declared + change) {
+                table.sync_ctrl_height(height);
+            }
+        }
+
+        let (steps, _) = split_path(path)?;
+        let host_idx = steps[steps.len() - 1].2;
+        let (mut between_para, mut back_para) =
+            super::table_ops::table_split_paragraphs(host_para_shape_id, host_char_shape_id, back);
+        self.with_path_heights(section_idx, parent_para_idx, steps, |doc| {
+            let paragraphs =
+                doc.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, steps)?;
+            paragraphs[host_idx].controls[control_idx] = Control::Table(Box::new(front));
+            // 끼운 문단의 자리 표시 vpos가 0이면 칸 vpos 재계산이 칸 조각 시작으로 보고
+            // 멈추므로, 앞 표 문단의 vpos에서 시작해 이어지게 한다.
+            let vpos = paragraphs[host_idx]
+                .line_segs
+                .first()
+                .map_or(0, |line| line.vertical_pos);
+            for para in [&mut between_para, &mut back_para] {
+                for line in &mut para.line_segs {
+                    line.vertical_pos = vpos;
+                }
+            }
+            paragraphs.insert(host_idx + 1, between_para);
+            paragraphs.insert(host_idx + 2, back_para);
+            for cell_para_idx in host_idx..host_idx + 3 {
+                doc.reflow_cell_paragraph_by_path(
+                    section_idx,
+                    parent_para_idx,
+                    steps,
+                    cell_para_idx,
+                );
+            }
+            doc.recalculate_cell_paragraph_vpos_by_path(
+                section_idx,
+                parent_para_idx,
+                steps,
+                host_idx,
+                None,
+            );
+            Ok(())
+        })?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_nested_table_edit(section_idx, parent_para_idx, path);
+        Ok(crate::document_core::helpers::json_ok_with(&format!(
+            "\"frontRows\":{},\"backCellParaIdx\":{}",
+            at_row,
+            host_idx + 2
+        )))
+    }
+
+    /// 경로가 가리키는 표에 같은 칸(글상자)의 다음 표를 이어 붙인다
+    /// (`merge_table_with_next_native`의 경로판).
+    ///
+    /// 다음 표 찾기·거절 조건(사이에 빈 문단만, 앞 표 뒤 내용·뒤 표 문단의 다른 내용·뒤 표
+    /// 캡션·행 수 초과 거절)과 행 이어붙이기·외곽 폭 계산은 평면 호출과 같다. 뒤 표 문단과
+    /// 사이 빈 문단들은 그 칸 문단 목록에서 지운다. 개체 테두리 표는 앞·뒤 표 모두 거절한다.
+    /// 붙인 표의 높이(sz)는 앞 표 높이에 행 내용 높이가 늘어난 만큼을 더하고, 칸 문단의 줄과
+    /// vpos를 다시 맞춘 뒤 그 칸을 품은 표들의 높이를 `with_path_heights`로 맞춘다.
+    ///
+    /// 반환: `{"ok":true,"rowCount":N}`
+    pub fn merge_table_with_next_by_path_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &CellPath,
+    ) -> Result<String, HwpError> {
+        if let [(control_idx, _, _)] = *path {
+            return self.merge_table_with_next_native(section_idx, parent_para_idx, control_idx);
+        }
+        let (host, control_idx) = self.nested_table_host(section_idx, parent_para_idx, path)?;
+        if table_has_border_paint(host, control_idx) {
+            return Err(error(DRAWN_BORDERS));
+        }
+        let (steps, _) = split_path(path)?;
+        let host_idx = steps[steps.len() - 1].2;
+        let (front, back, back_para_idx, back_reflow_key) = {
+            let paragraphs =
+                self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, steps)?;
+            let (back_para_idx, back_ctrl_idx, back_rows, back_max_row) =
+                super::table_ops::next_table_to_attach(paragraphs, host_idx, control_idx)?;
+            if table_has_border_paint(&paragraphs[back_para_idx], back_ctrl_idx) {
+                return Err(error(DRAWN_BORDERS));
+            }
+            let (Control::Table(front), Control::Table(back)) = (
+                &paragraphs[host_idx].controls[control_idx],
+                &paragraphs[back_para_idx].controls[back_ctrl_idx],
+            ) else {
+                unreachable!("both tables were checked");
+            };
+            super::table_ops::check_attached_row_count(front.row_count, back_rows, back_max_row)?;
+            let key = crate::document_core::TableTextReflowKey::from_table(back.as_ref());
+            (
+                front.as_ref().clone(),
+                back.as_ref().clone(),
+                back_para_idx,
+                key,
+            )
+        };
+
+        let measurer = self.table_content_measurer();
+        let declared = i64::from(front.common.height);
+        let front_content = self.detached_table_content(&measurer, &front);
+        let mut merged = front;
+        super::table_ops::append_table_rows(&mut merged, back);
+        let change = self.detached_table_content(&measurer, &merged) - front_content;
+        if let Ok(height) = u32::try_from(declared + change) {
+            merged.sync_ctrl_height(height);
+        }
+        let row_count = merged.row_count;
+
+        self.with_path_heights(section_idx, parent_para_idx, steps, |doc| {
+            doc.render_normalization
+                .text_reflowed_tables
+                .remove(&back_reflow_key);
+            let paragraphs =
+                doc.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, steps)?;
+            paragraphs[host_idx].controls[control_idx] = Control::Table(Box::new(merged));
+            paragraphs.drain(host_idx + 1..=back_para_idx);
+            doc.reflow_cell_paragraph_by_path(section_idx, parent_para_idx, steps, host_idx);
+            doc.recalculate_cell_paragraph_vpos_by_path(
+                section_idx,
+                parent_para_idx,
+                steps,
+                host_idx,
+                None,
+            );
+            Ok(())
+        })?;
+        self.document.sections[section_idx].raw_stream = None;
+        self.finish_nested_table_edit(section_idx, parent_para_idx, path);
+        Ok(crate::document_core::helpers::json_ok_with(&format!(
+            "\"rowCount\":{}",
+            row_count
+        )))
     }
 }

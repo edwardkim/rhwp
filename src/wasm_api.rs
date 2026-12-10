@@ -4836,6 +4836,51 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 경로가 가리키는 표를 지정 행에서 두 개로 나눈다 (`splitTable`의 경로판).
+    /// 두 표는 같은 칸(글상자) 안에 남는다.
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    /// 반환값: JSON `{"ok":true,"frontRows":<N>,"backCellParaIdx":<K>}` — `K`는 그 칸에서 뒤
+    /// 표가 든 문단 번호다. 깊이 1이면 `splitTable`의 반환(`backParaIdx`)을 그대로 돌려준다.
+    #[wasm_bindgen(js_name = splitTableByPath)]
+    pub fn split_table_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+        at_row: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.split_table_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+            row_index_from_u32(at_row)?,
+        )
+        .map_err(|e| e.into())
+    }
+
+    /// 경로가 가리키는 표에 같은 칸(글상자)의 다음 표를 이어 붙인다
+    /// (`mergeTableWithNext`의 경로판).
+    ///
+    /// `cell_path_json` 형식과 중첩 예시는 `getTableDimensionsByPath` 설명을 본다.
+    /// 반환값: JSON `{"ok":true,"rowCount":<N>}`
+    #[wasm_bindgen(js_name = mergeTableWithNextByPath)]
+    pub fn merge_table_with_next_by_path(
+        &mut self,
+        section_idx: u32,
+        parent_para_idx: u32,
+        cell_path_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_table_path(cell_path_json).map_err(JsValue::from)?;
+        self.merge_table_with_next_by_path_native(
+            section_idx as usize,
+            parent_para_idx as usize,
+            &path,
+        )
+        .map_err(|e| e.into())
+    }
+
     /// 표의 위치 오프셋(vertical_offset, horizontal_offset)을 이동한다.
     ///
     /// delta_h, delta_v: HWPUNIT 단위 이동량 (양수=오른쪽/아래, 음수=왼쪽/위)
