@@ -40,6 +40,7 @@ const SAMPLES_DIR = resolve(studioRoot, 'public', 'samples');
 const REAL_SAMPLES_DIR = realpathSync(SAMPLES_DIR);
 const VALID_FIXTURE_EXTENSIONS = new Set(['.hwp', '.hwpx']);
 const MAX_CAPTURE_SIZE_DRIFT_PX = 1;
+const CANVAS_PAGE_DPI = 96;
 
 const DEFAULT_FIXTURES = [
   'basic/KTX.hwp',
@@ -374,6 +375,7 @@ function renderMarkdownSummary(config, results) {
     `- fixtures: ${config.fixtures.map(markdownCell).join(', ')}`,
     `- scale: ${config.scale}`,
     `- raster DPI: ${config.rasterDpi}`,
+    `- browser capture scale: ${config.browserCaptureScale}`,
     `- max pages: ${formatPageLimit(config.maxPages)}`,
     `- channel tolerance: ${config.channelTolerance}`,
     `- command timeout: ${config.commandTimeoutMs}ms`,
@@ -520,6 +522,8 @@ const config = {
   directMaxDiffRatio: numberFromEnv('RHWP_RENDER_DIFF_DIRECT_PDF_MAX_RATIO', 0.02),
 };
 config.rasterDpi = Math.max(1, Math.round(72 * config.scale));
+// Poppler에 실제로 넘긴 정수 DPI를 Canvas의 96 DPI 기준 배율로 환산한다.
+config.browserCaptureScale = config.rasterDpi / CANVAS_PAGE_DPI;
 if (config.directPdfGate && !config.directPdfEnabled) {
   throw new Error('RHWP_RENDER_DIFF_DIRECT_PDF_GATE requires RHWP_RENDER_DIFF_DIRECT_PDF=1');
 }
@@ -713,7 +717,7 @@ runTest('PDF export visual diff report', async ({ page }) => {
                 height: canvas.height,
                 dataUrl: canvas.toDataURL('image/png'),
               };
-            }, { pageIndex, scale: config.scale });
+            }, { pageIndex, scale: config.browserCaptureScale });
             writeDataUrl(referencePath, reference.dataUrl);
             result.reportStage = 'browser-compatibility-compare';
             result.reportComparison = comparePngPaths(
