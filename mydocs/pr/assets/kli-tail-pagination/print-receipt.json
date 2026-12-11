@@ -1,0 +1,18 @@
+{
+  "input_name": "kli-tail-extracted-reproduction.hwp",
+  "input_sha256": "917f66366bf74939b2d8ed70e2885a9367b51a0acf9ae957f8db90e8d5db9e0b",
+  "input_bytes": 319488,
+  "pdf_name": "kli-tail-extracted-reproduction-hwp-2020.pdf",
+  "pdf_sha256": "0c44092666c7923105dd0625ebd227a01c67ed1edb1cd991f690147bbcc20860",
+  "pdf_bytes": 44936,
+  "print": {
+    "job_id": "ac5978cd-18e2-47b4-bcbc-23140d831c87",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "input_preprocess": "none",
+    "pdf_page_count": 1,
+    "comment": null
+  }
+}
