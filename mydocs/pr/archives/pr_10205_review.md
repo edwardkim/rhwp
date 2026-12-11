@@ -1,6 +1,6 @@
 # PR #10205 검토
 
-**메인테이너 보정 후 수용 가능.** 보완한 표 경계 이동의 저장·인쇄와 최종 코드의 필수 로컬 검증을 완료했다. 수용 PR 제출과 병합은 작업지시자의 원격 처리 승인 뒤에 진행한다.
+**메인테이너 보정 후 수용.** 수용 PR #10218을 `devel`에 일반 병합했다. 병합 커밋은 `dee94b6fac7e862be1c18b29fd7842caba759d70`이며 원 기여 커밋을 포함한다. [수용 PR](https://github.com/edwardkim/rhwp/pull/10218) · [최종 정책 감사](https://github.com/edwardkim/rhwp/actions/runs/48791497157)
 
 - [원 PR #10205](https://github.com/edwardkim/rhwp/pull/10205), 제출 커밋 `18928f2b8a89aa7730d9d4ca12e79615eeb15c2b`, 검토 기준 `devel` `407c10cf24e1c5c27d73860335f50e43fb9307c3`. 원 커밋의 [필수 CI](https://github.com/edwardkim/rhwp/actions/runs/48731582035)와 Native Skia, CodeQL, Canvas visual diff, Adapter, Proptest가 통과했다.
 - 리뷰어가 미지정이라 `edwardkim`으로 지정하고 API로 재확인했다. #10158과 개별 병합 시뮬레이션을 한 뒤 공용 로컬 검증 트리 `d1f78198273b29c3d86083965a222e1a51dbcf97`을 사용했다. 표 경계 옮기기 API는 #10205에 있다.
@@ -15,7 +15,7 @@
 
 ## 병합 셀에 남은 차이
 
-1. [`edge_merged.hwpx`](../../tests/fixtures/issue_9146/edge_merged.hwpx)를 열고 B2를 셀 블록으로 지정한다. 한컴에서 `Shift+↑`를 한 번 누른 [대조 저장본](../../tests/fixtures/issue_9146/edge_hancom2022_merged_merged_big_f5_s_u.hwpx)을 사용한다.
+1. [`edge_merged.hwpx`](../../../tests/fixtures/issue_9146/edge_merged.hwpx)를 열고 B2를 셀 블록으로 지정한다. 한컴에서 `Shift+↑`를 한 번 누른 [대조 저장본](../../../tests/fixtures/issue_9146/edge_hancom2022_merged_merged_big_f5_s_u.hwpx)을 사용한다.
 2. rhwp에서 `moveTableCellEdge(0, 1, 0, 3, 1, 2, "height", -283)`을 호출한다. 편집한 문서를 HWP와 HWPX로 각각 두 번 저장하고 다시 열었다.
 3. 표 전체 높이 3946 HWPUNIT와 B2의 1282 HWPUNIT는 양쪽에서 같다. 한컴은 3행으로, rhwp는 4행으로 저장한다. B4/C4는 각각 1382와 1349 HWPUNIT다.
 4. 두 저장본을 같은 프린터로 인쇄하면 한컴에서 일직선인 셋째 행 위쪽 괘선이 rhwp 저장본에서 왼쪽 셀과 오른쪽 셀 사이에서 어긋난다. 왼쪽 셀의 `m나`와 `m바`도 각각 0.599345pt 아래에 있다. HWP와 HWPX 재인쇄에서 각각 709개 RGB 픽셀이 달랐다.
@@ -79,9 +79,9 @@ Native 검증 결과는 `output/pr-review/anthem82-20261211/current-10205/`의 `
 
 원 기여의 경계 이동 API와 합친 셀의 인쇄·저장 보정을 각각 기록한다. 병합한 커밋에 고정된 표본별 비교 그림과 Native·WASM TSV를 원 PR에 연결한다. 70행 표의 기존 저장 높이 차이와 두 쪽의 한컴 인쇄 보존을 함께 설명한다. #9146의 종료 상태를 확인하고 검토 기록을 보존한다.
 
-[TSV 원본 목록]: assets/pr10205/silhouette-files.tsv
-[표본별 비교]: assets/pr10205/comparisons
-[보호 전쪽 대조]: assets/pr10205/protected-page-comparison.tsv
-[전쪽 측정]: assets/pr10205/merged-page-metrics.tsv
-[Native 확대 비교]: assets/pr10205/merged-edited-native.png
-[WASM 확대 비교]: assets/pr10205/merged-edited-wasm.png
+[TSV 원본 목록]: ../assets/pr10205/silhouette-files.tsv
+[표본별 비교]: ../assets/pr10205/comparisons
+[보호 전쪽 대조]: ../assets/pr10205/protected-page-comparison.tsv
+[전쪽 측정]: ../assets/pr10205/merged-page-metrics.tsv
+[Native 확대 비교]: ../assets/pr10205/merged-edited-native.png
+[WASM 확대 비교]: ../assets/pr10205/merged-edited-wasm.png
