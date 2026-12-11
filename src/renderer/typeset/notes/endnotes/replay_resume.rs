@@ -1,0 +1,338 @@
+//! [#10177] 미주 단 바닥 재생을 앞 재생에서 이어 갈 수 있는지 판정한다.
+//!
+//! 재생은 단의 항목 목록 전체를 다시 놓는다. 이어지는 재생의 목록은 대부분 앞 재생의 목록에
+//! 항목 하나를 붙이거나 끝 항목을 바꾼 것이므로, 재생마다 뒤에서 [`LOOKAHEAD_ITEMS`]번째
+//! 항목 직전까지 놓은 상태를 남겨 두면 다음 재생은 거기서부터 놓으면 된다.
+//!
+//! 이어 가는 조건은 「남겨 둔 상태를 만든 입력」과 「이번 입력」을 비교해 정한다.
+//! 남겨 둔 자리 앞의 항목들을 앞부분, 앞부분의 문단과 그 다음 문단, 그리고 남겨 둔 자리부터
+//! [`LOOKAHEAD_ITEMS`]개 항목의 문단까지를 앞부분이 읽는 문단이라고 하면,
+//! - 항목 목록은 앞부분과 그 뒤 [`LOOKAHEAD_ITEMS`]개까지 같아야 한다.
+//! - 문단마다 든 입력(미주 소유자, 재생 자리의 판, 표 측정, 어울림 기준, 글자처럼 놓인 개체의
+//!   자리)은 앞부분이 읽는 문단의 것이 같아야 한다.
+//! - 그 밖의 입력(단의 나머지 필드, 쪽, 단 영역, 조판 설정)은 전부 같아야 한다.
+//!
+//! 이 조건은 「앞 항목의 배치가 뒤로 [`LOOKAHEAD_ITEMS`]개 항목, 문단 하나까지만 읽는다」는
+//! 것에 기대고, 이것은 `build_single_column` 의 구조가 보장하는 성질이 아니다. 그래서
+//! 검증 모드([`crate::diagnostics::replay_resume`])를 둔다. 검증 모드에서는 이어 간 재생마다
+//! 처음부터 놓는 재생을 한 번 더 돌려 결과를 비트 단위로 비교한다.
+
+use crate::renderer::height_measurer::MeasuredTable;
+use crate::renderer::layout::ColumnResumePoint;
+use crate::renderer::page_layout::LayoutRect;
+use crate::renderer::pagination::{ColumnContent, EndnoteParaSource, PageContent, PageItem};
+use crate::renderer::typeset::page_item_para_index;
+use std::collections::VecDeque;
+use std::fmt::Write;
+
+/// 앞 항목의 배치가 읽는 뒤 항목의 수. 남겨 두는 자리는 목록 끝에서 이만큼 앞이다.
+pub(super) const LOOKAHEAD_ITEMS: usize = 2;
+
+/// 보관하는 상태의 수. 끝 항목이 바뀌거나 두 호출자가 번갈아 재생할 때 더 앞의 상태를 쓴다.
+const KEPT_POINTS: usize = 4;
+
+/// 항목 목록의 표기. 항목마다 글을 따로 두지 않고 한 줄에 이어 적는다.
+struct ItemList {
+    text: String,
+    /// 항목마다 `text` 에서 끝나는 자리.
+    ends: Vec<usize>,
+    /// 항목이 가리키는 문단.
+    paras: Vec<Option<usize>>,
+}
+
+impl ItemList {
+    fn of(items: &[PageItem]) -> Self {
+        let mut list = ItemList {
+            text: String::with_capacity(items.len() * 64),
+            ends: Vec::with_capacity(items.len()),
+            paras: Vec::with_capacity(items.len()),
+        };
+        for item in items {
+            let _ = write!(list.text, "{item:?}");
+            list.ends.push(list.text.len());
+            list.paras.push(page_item_para_index(item));
+        }
+        list
+    }
+
+    fn len(&self) -> usize {
+        self.ends.len()
+    }
+
+    /// 앞에서 `count` 개가 같은가.
+    fn same_prefix(&self, other: &ItemList, count: usize) -> bool {
+        let end = count.checked_sub(1).map_or(0, |last| self.ends[last]);
+        self.ends[..count] == other.ends[..count]
+            && self.text.as_bytes()[..end] == other.text.as_bytes()[..end]
+    }
+
+    fn last_para(&self, range: std::ops::Range<usize>) -> Option<usize> {
+        self.paras[range].iter().flatten().copied().max()
+    }
+}
+
+/// 재생 한 번의 입력 가운데 이어 하기 판정에 쓰는 것.
+pub(super) struct ReplayInputs {
+    /// 문단마다 든 입력을 뺀 나머지를 적은 글. 같은 글이면 같은 입력이다.
+    context: String,
+    items: ItemList,
+    /// 미주 문단의 첫 전역 번호.
+    source_base: usize,
+    /// 재생 자리의 수. 재생이 받는 문단 목록의 길이다.
+    slot_len: usize,
+    /// 재생 자리에 놓은 문단. (전역 번호, 판) 을 번호 순으로 든다. 판이 없는 문단은 `None`.
+    slots: Vec<(usize, Option<u64>)>,
+    /// 표 측정. (문단, 표기) 를 목록 순서대로 든다.
+    tables: Vec<(usize, String)>,
+    /// 어울림 기준. (문단, 기준 문단, 표기) 를 문단 순으로 든다.
+    wrap_anchors: Vec<(usize, usize, String)>,
+    /// 글자처럼 놓인 개체의 자리. ((문단, 컨트롤), 표기) 를 키 순으로 든다.
+    inline_placements: Vec<((usize, usize), String)>,
+}
+
+impl ReplayInputs {
+    /// `column` 은 항목 목록과 `used_height` 를 빼고 전부 적는다. `used_height` 는 조판 뒤의
+    /// 진단과 편집만 읽고 단 조판은 읽지 않는다
+    /// (`tests/cases/issue_10177_column_resume_contract.rs` 가 고정한다).
+    /// `settings` 는 호출자가 재생마다 엔진에 주는 나머지 값이다.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn of(
+        column: &ColumnContent,
+        page: &PageContent,
+        col_area: &LayoutRect,
+        tables: &[MeasuredTable],
+        settings: &dyn std::fmt::Debug,
+        source_base: usize,
+        slot_len: usize,
+        mut slots: Vec<(usize, Option<u64>)>,
+    ) -> Self {
+        // 필드를 더하면 여기서 컴파일이 멈춘다.
+        let ColumnContent {
+            paragraph_origins,
+            computed_paragraphs,
+            host_compositions,
+            stored_paragraph_flow_ends,
+            stored_column_top_spacings,
+            paragraph_float_placements,
+            float_pushed_line_spacings,
+            page_band_flow_starts,
+            inline_flow_plans,
+            inline_placements,
+            column_index,
+            start_height,
+            endnote_flow,
+            items,
+            zone_layout,
+            zone_y_offset,
+            wrap_around_paras,
+            used_height: _,
+            wrap_anchors,
+            overlay_continuations,
+            overlay_cuts,
+        } = column;
+        let mut context = String::with_capacity(4096);
+        let _ = write!(
+            context,
+            "{column_index:?}|{start_height:?}|{endnote_flow:?}|{zone_layout:?}|{zone_y_offset:?}|\
+             {wrap_around_paras:?}|{overlay_continuations:?}|{overlay_cuts:?}|\
+             {paragraph_origins:?}|{computed_paragraphs:?}|{host_compositions:?}|\
+             {stored_paragraph_flow_ends:?}|{stored_column_top_spacings:?}|\
+             {paragraph_float_placements:?}|{float_pushed_line_spacings:?}|\
+             {page_band_flow_starts:?}|{inline_flow_plans:?}|\
+             {page:?}|{col_area:?}|{settings:?}"
+        );
+        slots.sort_unstable();
+        let mut wrap_anchors: Vec<(usize, usize, String)> = wrap_anchors
+            .iter()
+            .map(|(para, anchor)| (*para, anchor.anchor_para_index, format!("{anchor:?}")))
+            .collect();
+        wrap_anchors.sort_unstable();
+        let mut inline_placements: Vec<((usize, usize), String)> = inline_placements
+            .iter()
+            .map(|(key, placement)| (*key, format!("{placement:?}")))
+            .collect();
+        inline_placements.sort_unstable();
+        ReplayInputs {
+            context,
+            items: ItemList::of(items),
+            source_base,
+            slot_len,
+            slots,
+            tables: tables
+                .iter()
+                .map(|table| (table.para_index, format!("{table:?}")))
+                .collect(),
+            wrap_anchors,
+            inline_placements,
+        }
+    }
+}
+
+fn same_source(a: &EndnoteParaSource, b: &EndnoteParaSource) -> bool {
+    // 필드를 더하면 여기서 컴파일이 멈춘다. 앞의 넷은 `same_note` 가 본다.
+    let EndnoteParaSource {
+        section_index: _,
+        para_index: _,
+        control_index: _,
+        cell_path: _,
+        note_para_index,
+        tail_leading_consumed_hu,
+    } = a;
+    a.same_note(b)
+        && *note_para_index == b.note_para_index
+        && *tail_leading_consumed_hu == b.tail_leading_consumed_hu
+}
+
+/// 남겨 둔 상태와 그 상태를 만든 입력.
+struct Kept {
+    inputs: ReplayInputs,
+    sources: Vec<EndnoteParaSource>,
+    point: ColumnResumePoint,
+}
+
+impl Kept {
+    /// `next` 가 이 상태에서 이어 가도 되는가. 안 되면 까닭을 돌려준다.
+    fn continues_into(
+        &self,
+        next: &ReplayInputs,
+        next_sources: &[EndnoteParaSource],
+    ) -> Result<(), &'static str> {
+        let (at, kept) = (self.point.item_ordinal, &self.inputs);
+        let window = at + LOOKAHEAD_ITEMS;
+        if kept.items.len() < window || next.items.len() < window {
+            return Err("항목이 모자란다");
+        }
+        if kept.context != next.context || kept.source_base != next.source_base {
+            return Err("문단 밖의 입력이 다르다");
+        }
+        if !kept.items.same_prefix(&next.items, window) {
+            return Err("앞 항목이 다르다");
+        }
+        // 앞부분이 읽는 문단의 끝: 앞부분의 문단 다음 문단과, 뒤 두 항목의 문단 가운데 큰 쪽.
+        let Some(bound) = next
+            .items
+            .last_para(0..at)
+            .map(|para| para + 1)
+            .max(next.items.last_para(at..window))
+        else {
+            return Err("문단을 가리키는 항목이 없다");
+        };
+        // 문단 목록의 길이는 재생마다 늘어난다. 앞부분이 읽는 범위에서만 같으면 된다.
+        if kept.slot_len.min(bound + 1) != next.slot_len.min(bound + 1) {
+            return Err("문단 목록의 길이가 다르다");
+        }
+        let read_slots = |inputs: &ReplayInputs| -> usize {
+            inputs.slots.partition_point(|(index, _)| *index <= bound)
+        };
+        let (before, after) = (
+            &kept.slots[..read_slots(kept)],
+            &next.slots[..read_slots(next)],
+        );
+        if before != after {
+            return Err("놓은 문단이나 판이 다르다");
+        }
+        if before.iter().any(|(_, version)| version.is_none()) {
+            return Err("판이 없는 문단이 있다");
+        }
+        let source_end = (bound + 1).saturating_sub(kept.source_base);
+        let same_sources =
+            (0..source_end).all(
+                |index| match (self.sources.get(index), next_sources.get(index)) {
+                    (Some(a), Some(b)) => same_source(a, b),
+                    (None, None) => true,
+                    _ => false,
+                },
+            );
+        if !same_sources {
+            return Err("미주 소유자가 다르다");
+        }
+        // 표 측정은 놓는 항목의 문단으로 찾는다.
+        let read_tables = |tables: &[(usize, String)], other: &[(usize, String)]| {
+            tables
+                .iter()
+                .filter(|(para, _)| *para <= bound)
+                .eq(other.iter().filter(|(para, _)| *para <= bound))
+        };
+        if !read_tables(&kept.tables, &next.tables) {
+            return Err("표 측정이 다르다");
+        }
+        // 어울림 기준은 놓는 문단으로 찾거나, 「이 문단을 기준으로 삼는 문단이 있는가」를 묻는다.
+        let read_anchors = |inputs: &ReplayInputs| -> (usize, Vec<usize>) {
+            let end = inputs
+                .wrap_anchors
+                .partition_point(|(para, _, _)| *para <= bound);
+            let mut anchored: Vec<usize> = inputs
+                .wrap_anchors
+                .iter()
+                .map(|(_, anchor, _)| *anchor)
+                .filter(|anchor| *anchor <= bound)
+                .collect();
+            anchored.sort_unstable();
+            anchored.dedup();
+            (end, anchored)
+        };
+        let ((kept_end, kept_anchored), (next_end, next_anchored)) =
+            (read_anchors(kept), read_anchors(next));
+        if kept.wrap_anchors[..kept_end] != next.wrap_anchors[..next_end]
+            || kept_anchored != next_anchored
+        {
+            return Err("어울림 기준이 다르다");
+        }
+        // 글자처럼 놓인 개체의 자리는 놓는 문단과 그 앞 문단의 것을 읽는다.
+        let read_placements = |inputs: &ReplayInputs| -> usize {
+            inputs
+                .inline_placements
+                .partition_point(|((para, _), _)| *para <= bound)
+        };
+        if kept.inline_placements[..read_placements(kept)]
+            != next.inline_placements[..read_placements(next)]
+        {
+            return Err("글자처럼 놓인 개체의 자리가 다르다");
+        }
+        Ok(())
+    }
+}
+
+/// 앞 재생들이 남긴 상태.
+#[derive(Default)]
+pub(in crate::renderer::typeset) struct ReplayResume {
+    kept: VecDeque<Kept>,
+}
+
+impl ReplayResume {
+    /// 이번 입력이 이어 갈 수 있는 상태 가운데 가장 뒤의 것.
+    pub(super) fn usable(
+        &self,
+        next: &ReplayInputs,
+        next_sources: &[EndnoteParaSource],
+    ) -> Option<&ColumnResumePoint> {
+        self.kept
+            .iter()
+            .filter(|kept| kept.continues_into(next, next_sources).is_ok())
+            .map(|kept| &kept.point)
+            .max_by_key(|point| point.item_ordinal)
+    }
+
+    pub(super) fn store(
+        &mut self,
+        inputs: ReplayInputs,
+        sources: Vec<EndnoteParaSource>,
+        point: ColumnResumePoint,
+    ) {
+        if self.kept.len() == KEPT_POINTS {
+            self.kept.pop_front();
+        }
+        self.kept.push_back(Kept {
+            inputs,
+            sources,
+            point,
+        });
+    }
+}
+
+/// 이번 재생이 상태를 남길 자리. 앞부분이 없으면 남기지 않는다.
+pub(super) fn capture_position(item_count: usize) -> Option<usize> {
+    item_count
+        .checked_sub(LOOKAHEAD_ITEMS)
+        .filter(|position| *position > 0)
+}
