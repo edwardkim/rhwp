@@ -1,0 +1,14 @@
+{
+  "source_sha": "bc3030d3cbf58b3c13d96742e02547febbd291c9",
+  "hwp_sha256": "f022dd352e0d7807eb565256a095f40e2d6860454c8706e18a30b30476f45d7c",
+  "pdf_sha256": "4c4d7216ae16a86b5fbf443db24b8ea7c90ec513e6f02fc5b196e34636c328a9",
+  "affected_pages": [1],
+  "pdf_fonts": ["연락처 상자 세 줄의 글머리 '•'(U+2022)는 한양신명조 임베드(비부분집합 CID TrueType) — pdffonts 와 pdftotext -bbox 로 확인, '•입찰참가자격등록' 낱말이 글머리 뒤 공백 없이 반각 폭으로 이어짐"],
+  "rhwp_fonts": ["선언 face '한양신명조'가 공급되지 않아 rhwp 는 별칭 HY신명조(H2MJSM.TTF)를 고르지만 이 파일에는 U+2022 글리프가 없어(cmap 조회 결과 없음) 대체 글꼴의 넓은 '•'로 그림 — export-svg text font-family 와 fontTools cmap 으로 확인"],
+  "font_supply_attempts": ["RHWP_FONT_PATH=kopub 글꼴 디렉터리:~/Library/Fonts(한컴 TTF 87개) 공급, Native·WASM 모두 같은 두 경로를 --font-path 로 공급, fc-scan 으로 '한양신명조'·'신명조' family 검색 결과 HY신명조(H2MJSM)·HY견명조(H2MJRE)뿐"],
+  "unresolvable_reason": "한양신명조는 한컴오피스 번들 상용 글꼴로 재배포 권한이 없고 검증 환경에 설치본이 없다. 수정 전 devel 도 같은 줄에서 같은 차이가 난다",
+  "geometry_review_evidence": "1쪽 review·overlay PNG 에서 표 괘선·문단 시작·줄 위치가 PDF 와 일치하고, 차이는 연락처 상자 세 줄의 글머리 폭에서 시작한 가로 밀림과 홈페이지 주소 줄의 글자 폭뿐임을 직접 확인",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}
