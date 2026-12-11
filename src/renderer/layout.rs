@@ -2961,13 +2961,12 @@ fn textless_infront_para_host_requires_line_advance(para: &Paragraph) -> bool {
 /// Why: 법제처 국가법령정보센터 HWPX 는 `linesegarray` 가 없고 첫 문단이 QR 그림(BehindText,
 /// 문단 기준)만 얹은 빈 문단이다. 조판(typeset)은 이 host 의 한 줄(13.3px + 줄간격 4.0px =
 /// 17.3px)을 계상하지만 페인트는 그 줄을 잃는다 — FullParagraph 경로가 BehindText host 를
-/// 전진시키지 않고, 그림 항목도 BehindText 를 "비전진 레거시 경로"로 되돌리기 때문이다. 본문
-/// 전체가 한 줄 위로 올라오고, 독립 한컴 Print PDF 는 본문이 정확히 그 한 줄만큼 아래에서
-/// 시작한다.
+/// 전진시키지 않기 때문이다. 본문 전체가 한 줄 위로 올라오고, 독립 한컴 Print PDF 는 본문이
+/// 정확히 그 한 줄만큼 아래에서 시작한다.
 ///
-/// 비전진 경로의 근거(`samples/복학원서.hwp`)는 **저장 줄 배치가 있는** 문서의 것이라 건드리지
-/// 않는다. 저장 증거가 전혀 없을 때만(합성 줄 배치 또는 줄 배치 없음) 조판을 따른다.
-/// InFrontOfText 는 이미 전진한 커서를 유지한다.
+/// 저장 줄 배치가 있는 문서는 저장 사다리가 host 줄의 전진 여부를 증언하므로 건드리지 않는다.
+/// 저장 증거가 전혀 없을 때만(합성 줄 배치 또는 줄 배치 없음) 조판을 따른다. 그림 항목 자체는
+/// 글 뒤·글 앞 모두 이미 전진한 커서를 되감지 않는다(#10170).
 ///
 /// Pre-condition: `para` 는 `pic` 을 컨트롤로 가진 문단이다.
 /// Post-condition: true 이면 FullParagraph 경로가 host 줄만큼 전진하고, 그림 항목도 그 끝에
