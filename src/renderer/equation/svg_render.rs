@@ -189,16 +189,37 @@ fn render_box(
                 ));
                 return;
             }
+            // 원 face에 없는 PUA 한 글자는 글리프 런과 같은 의미 문자로 바꾼다. 원점·크기는 그대로다.
+            let fallback = svg.source_covers.and_then(|covers| {
+                super::hancom_glyphs::font_glyph_source_fallback(font_family, text, covers)
+            });
+            let (face, display) = match fallback {
+                Some(fallback) => (
+                    format!(
+                        "{EQ_FONT_FAMILY}{}",
+                        if fallback.intrinsic_italic {
+                            " font-style=\"italic\""
+                        } else {
+                            ""
+                        }
+                    ),
+                    fallback.semantic.to_string(),
+                ),
+                None => (
+                    format!(" font-family=\"{}\"", escape_xml(font_family)),
+                    text.clone(),
+                ),
+            };
             let scale_x = paint.map_or(1.0, |p| p.scale_x);
             if scale_x != 1.0 {
                 svg.content.push_str(&format!(
-                    "<text x=\"0\" y=\"0\" transform=\"translate({:.4},{:.4}) scale({scale_x:.8},1)\" font-size=\"{fs:.4}\" fill=\"{color}\" font-family=\"{}\">{}</text>\n",
-                    x, y + lb.baseline, escape_xml(font_family), escape_xml(text),
+                    "<text x=\"0\" y=\"0\" transform=\"translate({:.4},{:.4}) scale({scale_x:.8},1)\" font-size=\"{fs:.4}\" fill=\"{color}\"{face}>{}</text>\n",
+                    x, y + lb.baseline, escape_xml(&display),
                 ));
             } else {
                 svg.content.push_str(&format!(
-                "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\" font-family=\"{}\">{}</text>\n",
-                x, y + lb.baseline, fs, color, escape_xml(font_family), escape_xml(text),
+                "<text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" fill=\"{}\"{face}>{}</text>\n",
+                x, y + lb.baseline, fs, color, escape_xml(&display),
             ));
             }
         }

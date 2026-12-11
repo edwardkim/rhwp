@@ -208,6 +208,47 @@ pub(crate) fn source_fallback_glyph(
     semantic_fallback_glyph(family, encoded).filter(|_| !source_covers(family, encoded))
 }
 
+const HANCOM_EQN_FAMILY: &str = "HancomEQN";
+
+/// 낱 글리프 상자(`LayoutKind::FontGlyph`)의 원 face 글자를 대신 그릴 문자.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct SourceGlyphFallback {
+    /// 원 수식 face의 이름. 같은 글자를 글리프 런으로 그릴 때의 `GlyphRun::font_family`와 같다.
+    pub(crate) family: &'static str,
+    pub(crate) semantic: char,
+    /// 소문자 PUA의 내재 기울임. 대체 글꼴은 기울임체로 그린다.
+    pub(crate) intrinsic_italic: bool,
+}
+
+/// 낱 글리프 상자가 원 수식 face의 PUA 한 글자를 그리는데 원 face가 그 글리프를 갖지 않으면,
+/// 글리프 런과 같은 판정(`source_fallback_glyph`)의 의미 문자를 돌려준다.
+/// 글꼴 목록의 첫 family가 원 수식 face가 아니거나, 글자가 하나가 아니거나, 의미 대응이 없으면
+/// (관계 화살표 조각 등) `None`이고 상자를 원래대로 그린다. SVG·Canvas·Native가 같은 판정을 쓴다.
+pub(crate) fn font_glyph_source_fallback(
+    font_family: &str,
+    text: &str,
+    source_covers: &dyn Fn(&str, char) -> bool,
+) -> Option<SourceGlyphFallback> {
+    let first = font_family
+        .split(',')
+        .next()?
+        .trim()
+        .trim_matches(['\'', '"']);
+    let family = [FONT_FAMILY, HANCOM_EQN_FAMILY]
+        .into_iter()
+        .find(|family| family.eq_ignore_ascii_case(first))?;
+    let mut glyphs = text.chars();
+    let (Some(glyph), None) = (glyphs.next(), glyphs.next()) else {
+        return None;
+    };
+    let (semantic, intrinsic_italic) = source_fallback_glyph(family, glyph, source_covers)?;
+    Some(SourceGlyphFallback {
+        family,
+        semantic,
+        intrinsic_italic,
+    })
+}
+
 /// 원본 수식 face 큰 연산자 PUA의 전진(px). 본문의 1.8배를 논리 크기(2px 짝수 격자)로
 /// 맞춘 뒤 hmtx 전진을 반올림한다. 한글 2020 HancomEQN `{sum}` 32개 크기 실측과 모두 같고,
 /// 곱(10pt HYhwpEQ 18px)도 재조판본 폭과 같다.

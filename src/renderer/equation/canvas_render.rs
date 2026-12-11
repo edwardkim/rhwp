@@ -79,22 +79,6 @@ fn render_equation(
     );
 }
 
-/// 낱 글리프 상자(`FontGlyph`)의 글꼴 목록 첫 family가 원 face이고 글자가 PUA 하나일 때의 대체 문자.
-/// 판정은 글리프 런과 같은 `source_fallback_glyph`다. 의미 문자가 없는 조각(관계 화살표 등)은 그대로 둔다.
-fn single_source_glyph_fallback(
-    ctx: &EquationCanvas<'_>,
-    font_family: &str,
-    text: &str,
-) -> Option<(char, bool)> {
-    let covers = ctx.source_covers?;
-    let mut glyphs = text.chars();
-    let (Some(glyph), None) = (glyphs.next(), glyphs.next()) else {
-        return None;
-    };
-    let family = font_family.split(',').next()?.trim();
-    super::hancom_glyphs::source_fallback_glyph(family, glyph, covers)
-}
-
 fn render_box(
     ctx: &EquationCanvas<'_>,
     lb: &LayoutBox,
@@ -238,13 +222,19 @@ fn render_box(
             // 원 face 요청은 글리프 런과 같이 대체할 때도 남긴다.
             ctx.set_font(&format!("{fs:.1}px {font_family}"));
             // 낱 글리프 상자가 원 face의 PUA 한 글자면 글리프 런과 같은 판정으로 의미 문자를 그린다.
-            let fallback = single_source_glyph_fallback(ctx, font_family, text);
-            let semantic = fallback.map(|(semantic, intrinsic_italic)| {
+            let fallback = ctx.source_covers.and_then(|covers| {
+                super::hancom_glyphs::font_glyph_source_fallback(font_family, text, covers)
+            });
+            let semantic = fallback.map(|fallback| {
                 ctx.set_font(&format!(
                     "{}{fs:.1}px {EQ_FONT_STACK}",
-                    if intrinsic_italic { "italic " } else { "" },
+                    if fallback.intrinsic_italic {
+                        "italic "
+                    } else {
+                        ""
+                    },
                 ));
-                semantic.to_string()
+                fallback.semantic.to_string()
             });
             let text = semantic.as_deref().unwrap_or(text);
             ctx.set_fill_style_str(color);
