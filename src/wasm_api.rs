@@ -10408,6 +10408,45 @@ impl HwpDocument {
             .map_err(|e| e.into())
     }
 
+    /// 셀 경로가 가리키는 문단의 스타일을 조회한다 (표 안의 표 칸).
+    ///
+    /// path_json: `[{"controlIndex":N,"cellIndex":N,"cellParaIndex":N}, ...]`
+    /// 반환: JSON `{"id":N,"name":"..."}` — `getCellStyleAt` 과 같은 모양.
+    #[wasm_bindgen(js_name = getCellStyleAtByPath)]
+    pub fn get_cell_style_at_by_path(
+        &self,
+        sec_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.core
+            .get_cell_style_at_by_path_native(sec_idx as usize, parent_para_idx as usize, &path)
+            .map_err(|e| e.into())
+    }
+
+    /// 스타일을 적용한다 (셀 경로의 문단, 표 안의 표 칸).
+    ///
+    /// 한 단계 경로는 `applyCellStyle` 과 같다.
+    #[wasm_bindgen(js_name = applyCellStyleByPath)]
+    pub fn apply_cell_style_by_path(
+        &mut self,
+        sec_idx: u32,
+        parent_para_idx: u32,
+        path_json: &str,
+        style_id: u32,
+    ) -> Result<String, JsValue> {
+        let path = DocumentCore::parse_cell_path(path_json)?;
+        self.core
+            .apply_cell_style_by_path_native(
+                sec_idx as usize,
+                parent_para_idx as usize,
+                &path,
+                style_id as usize,
+            )
+            .map_err(|e| e.into())
+    }
+
     /// 표 셀에서 계산식을 실행한다.
     ///
     /// formula: "=SUM(A1:A5)", "=A1+B2*3" 등
