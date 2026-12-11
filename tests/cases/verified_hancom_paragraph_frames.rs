@@ -366,24 +366,42 @@ fn exam_square_rows_with_invalid_source_witness_reflow_in_the_current_frame() {
     ];
     for input in INPUTS {
         let mut core = exam(input);
-        let source = core.document().clone();
+        let mut alternate = core.document().clone();
+        let paragraph = &mut alternate.sections[2].paragraphs[2];
+        // 정상 재조판과 우연히 같은 경계를 피하려고 다른 유효한 원문 경계를 만든다.
+        let original_cut = paragraph
+            .char_offsets
+            .binary_search(&paragraph.line_segs[2].text_start)
+            .unwrap();
+        paragraph.line_segs[2].text_start = paragraph.char_offsets[original_cut - 2];
+        let original = square_passage_rows(&core.build_page_render_tree(16).unwrap().root);
+        assert_eq!(original.len(), 9, "{input}");
+        core.set_document(alternate.clone());
         let authored = square_passage_rows(&core.build_page_render_tree(16).unwrap().root);
-        assert_eq!(authored.len(), 9, "{input}");
+        assert_ne!(authored, original, "{input}: alternate authored cut");
+        assert_eq!(
+            authored.len(),
+            original.len(),
+            "{input}: alternate authored cut"
+        );
+        let visible = |rows: &[String]| {
+            rows.iter()
+                .flat_map(|row| row.chars())
+                .filter(|character| !character.is_whitespace() && !character.is_control())
+                .collect::<String>()
+        };
+        assert_eq!(
+            visible(&authored),
+            visible(&original),
+            "{input}: alternate authored cut"
+        );
 
         for (reason, alter) in cases {
-            let mut variant = source.clone();
+            let mut variant = alternate.clone();
             alter(&mut variant.sections[2].paragraphs[2]);
             core.set_document(variant);
             let reflowed = square_passage_rows(&core.build_page_render_tree(16).unwrap().root);
-            assert!(!reflowed.is_empty(), "{input}: {reason}");
-            assert_ne!(reflowed, authored, "{input}: {reason}");
-            let visible = |rows: &[String]| {
-                rows.iter()
-                    .flat_map(|row| row.chars())
-                    .filter(|character| !character.is_whitespace() && !character.is_control())
-                    .collect::<String>()
-            };
-            assert_eq!(visible(&reflowed), visible(&authored), "{input}: {reason}");
+            assert_eq!(reflowed, original, "{input}: {reason}");
         }
     }
 }
