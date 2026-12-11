@@ -25,3 +25,7 @@ issue8462/156552561-offpage-textbox.hwpx	1
 issue8462/156633674-offpage-logo.hwpx	1
 # #9239 신규 공개 샘플(고령자 취업지원 제도개선 30023, 한/글 Print 62쪽): 43쪽 문단 519 의 글자처럼 취급 표는 위 캡션이 285문단(5408px)이라 캡션 뒤쪽과 바깥 표(21×7)가 쪽 아래로 넘는다. 한 줄이라 나뉘지 않으며 한/글 Print 도 같다 — 기준 PDF 전체에 바깥 표의 글자(「이탈리아」)가 없고 43쪽에는 캡션 첫 문단의 표만 보인다. 쪽 밖 줄은 그 바깥 표의 칸 글이다.
 issue9239/senior-employment-policy-caption-float-table.hwp	142
+# #10187 신규 공개 표본(신구대비표, 한/글 2024 Print 39쪽): 27쪽 행 2~13 병합 칸 중첩 표의 마지막 조각이
+# 본문 아래로 넘친다 — 한컴은 넘치지 않는 **미해결 결함 #10189**(병합 칸 중첩 표를 문단 단위로만 나눔). 수정 전(devel a2b3f55d36, 41쪽)과
+# 수정 후(39쪽) 모두 LAYOUT_OVERFLOW_CELL 109줄로 같다. #10189 해결 시 0 으로 낮춘다.
+issue10187/pps_design_eval_guideline_comparison.hwp	109
