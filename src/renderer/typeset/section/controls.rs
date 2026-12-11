@@ -897,20 +897,28 @@ impl TypesetEngine {
                             // [Task #1079] 파일 vpos 가 이미 그림 공간을 반영(그림 para 줄
                             // 앞 gap ≥ 그림 높이)하면 VPOS_CORR sync 가 그 공간을 따르므로
                             // pushdown 가산은 이중 계상. gap 이 그림 높이 미만(파일 vpos
-                            // 미반영, Task #409 계열)일 때만 가산.
-                            const PUSHDOWN_GAP_TOL_PX: f64 = 8.0;
-                            let already_accounted = para_idx > 0 && {
-                                let v_cur = para.line_segs.first().map(|s| s.vertical_pos);
-                                let prev_end = crate::renderer::stored_previous_flow_end_hu(
-                                    paragraphs, para_idx,
-                                );
-                                match (v_cur, prev_end) {
-                                    (Some(vc), Some(pe)) if vc > pe => {
-                                        hwpunit_to_px((vc - pe) as i32, self.dpi)
-                                            >= obj_h - PUSHDOWN_GAP_TOL_PX
-                                    }
-                                    _ => false,
+                            // 미반영, Task #409 계열)일 때만 가산. gap 이 개체의 오프셋 + 높이를
+                            // 담는지는 배치와 같은 공용 판정을 쓴다.
+                            let already_accounted = match ctrl {
+                                Control::Picture(pic) => {
+                                    crate::renderer::stored_gap_holds_own_topbottom_object(
+                                        paragraphs,
+                                        para_idx,
+                                        &pic.common,
+                                        obj_h,
+                                        self.dpi,
+                                    )
                                 }
+                                Control::Shape(s) => {
+                                    crate::renderer::stored_gap_holds_own_topbottom_object(
+                                        paragraphs,
+                                        para_idx,
+                                        s.common(),
+                                        obj_h,
+                                        self.dpi,
+                                    )
+                                }
+                                _ => false,
                             };
                             // [#6888] 자기 앵커보다 아래로 떨어진 개체는 뒤따르는
                             // 문단을 밀지 않는다 — 판별은 공용 헬퍼에 둔다(배치와

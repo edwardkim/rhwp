@@ -95,8 +95,17 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
                 .iter()
                 .zip(&para.line_segs)
                 .any(|(fresh, stored)| fresh.text_start != stored.text_start);
+        // 마커는 자기 줄(첫 줄)에서 본문 시작을 정한다. 첫 줄 경계를 저장 줄이 그대로 재현하면
+        // 저장 줄은 현재 마커 기하를 이미 담았다 — 뒤 줄에서만 갈리는 경계는 마커가 아니라
+        // 글자 폭(대체 글꼴)의 차이이므로 저장 분할을 유지한다(성북구 자원순환집행계획
+        // 156쪽 문단 1456: 저장 [0,38,77,117,..] 대 현재 [0,38,77,115,..], 휴먼명조 대체).
+        let marker_row_reproduced = rows
+            .get(1)
+            .zip(para.line_segs.get(1))
+            .is_some_and(|(fresh, stored)| fresh.text_start == stored.text_start);
         if !marker_changes_height {
             if !changed_partition
+                || marker_row_reproduced
                 || rows.iter().zip(&para.line_segs).any(|(fresh, stored)| {
                     fresh.line_height != stored.line_height
                         || fresh.line_spacing != stored.line_spacing

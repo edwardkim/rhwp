@@ -519,6 +519,28 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                         ),
                         failure,
                     )?
+                    .map(|(mut lines, spaces)| {
+                        // 마커 기하만 갱신하고 저장 줄의 소속·높이가 그대로면 저장 쪽 경계의
+                        // 원점도 그대로다. 한 프레임으로 다시 쌓아 쪽 되감김을 지우면 뒤의 모든
+                        // 저장 표 프레임이 무효화된다(성북구 자원순환집행계획 문단 1309: 둘째
+                        // 줄 vpos 0 → 66672, 163쪽 [표 6-23] 첫 조각이 저장 프레임을 잃었다).
+                        if spans_physical_frames
+                            && lines.len() == paragraph.line_segs.len()
+                            && lines
+                                .iter()
+                                .zip(&paragraph.line_segs)
+                                .all(|(line, stored)| {
+                                    line.text_start == stored.text_start
+                                        && line.line_height == stored.line_height
+                                        && line.line_spacing == stored.line_spacing
+                                })
+                        {
+                            for (line, stored) in lines.iter_mut().zip(&paragraph.line_segs) {
+                                line.vertical_pos = stored.vertical_pos;
+                            }
+                        }
+                        (lines, spaces)
+                    })
                 };
                 if let Some((lines, spaces)) =
                     selected_program_rows.or(current_rows).or_else(marker_rows)

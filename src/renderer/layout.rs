@@ -2201,6 +2201,7 @@ pub(crate) fn native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
     next_para: Option<&Paragraph>,
     table: &crate::model::table::Table,
     col_area: &LayoutRect,
+    styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> Option<f64> {
     if !native_hwp5_layout
@@ -2278,7 +2279,20 @@ pub(crate) fn native_hwp5_internal_reset_rowbreak_first_fragment_saved_top(
                         .saturating_add(seg.line_spacing.max(0))
                 })
         })
-        .map(|prev_bottom| host_seg.vertical_pos.saturating_sub(prev_bottom).max(0))
+        .map(|prev_bottom| {
+            // 문단 상단은 앞 문단의 아래 간격 뒤다. 앞 문단 아래 간격을 버리면 표가 그
+            // 간격만큼 위로 간다(성북구 자원순환집행계획 87쪽 [표 3-21]: 앞 문단
+            // 아래 간격 800HU, 한/글 2020 Print 표 위끝이 앞 줄 바닥 + 800HU + 오프셋).
+            let prev_after = prev_para
+                .and_then(|prev| styles.para_styles.get(prev.para_shape_id as usize))
+                .map(|style| crate::renderer::px_to_hwpunit(style.spacing_after, dpi))
+                .unwrap_or(0)
+                .max(0);
+            host_seg
+                .vertical_pos
+                .saturating_sub(prev_bottom.saturating_add(prev_after))
+                .max(0)
+        })
         .unwrap_or(0);
     let top = col_area.y + hwpunit_to_px(host_seg.vertical_pos - leading_gap_hu, dpi);
     let bottom = top + hwpunit_to_px(table.common.height as i32, dpi);
@@ -9440,7 +9454,24 @@ impl LayoutEngine {
                 .flatten();
             let stored_table_successor_origin = item_ordinal
                 .checked_sub(1)
-                .and_then(|previous| col_content.items.get(previous))
+                .and_then(|previous| {
+                    // 글 있는 호스트는 표 항목 뒤에 자기 글줄 항목을 둔다. 그 글줄이 표 위에서
+                    // 끝났다는 증언은 조판이 같은 배치의 후속 줄 원점으로 이미 확정했다
+                    // (성북구 148쪽 문단 1388 → 1389).
+                    match col_content.items.get(previous)? {
+                        PageItem::FullParagraph { para_index }
+                        | PageItem::PartialParagraph { para_index, .. } => previous
+                            .checked_sub(1)
+                            .and_then(|table| col_content.items.get(table))
+                            .filter(|item| {
+                                matches!(item,
+                                PageItem::Table { para_index: owner, .. }
+                                | PageItem::PartialTable { para_index: owner, .. }
+                                    if owner == para_index)
+                            }),
+                        item => Some(item),
+                    }
+                })
                 .and_then(|previous| {
                     let (owner, control_index) = match previous {
                         PageItem::Table {
@@ -17794,10 +17825,19 @@ impl LayoutEngine {
         // A complete stored object frame owns the successor's line origin.
         // Consume that same accepted result after painting; generic empty-host
         // line advances above must not replace it with a separate cursor.
+        // 글줄이 표 앞에 놓인 글 있는 호스트는 표 뒤에 자기 글줄 항목을 그린다. 그 글줄은 앵커
+        // 자리에 놓이므로, 후속 줄 원점은 글줄 항목 뒤에 다음 문단이 소비한다(성북구 148쪽
+        // 문단 1388: 제목 줄은 표 위, 다음 문단은 표 아래끝).
+        let host_text_drawn_after = paragraphs.get(para_index).is_some_and(|host| {
+            para_has_visible_text(host)
+                && matches!(host.controls.get(control_index), Some(Control::Table(table))
+                    if stored_host_lines_precede_float(host, table, control_index))
+        });
         if let Some(origin) = ctx
             .paragraph_float_placements
             .get(&(para_index, control_index))
             .and_then(|placement| placement.stored_successor_line_origin)
+            .filter(|_| !host_text_drawn_after)
         {
             y_offset = col_area.y + origin;
         }
@@ -17941,6 +17981,18 @@ impl LayoutEngine {
                                     ),
                                     _ => 0.0,
                                 };
+                                // 첫 줄이 아닌 앵커 줄의 위끝은 문단 앞 간격 아래다. 이 원점은 문단
+                                // 위끝이라 앞 간격을 함께 더한다 — 조판 예산(`vert_offset_overhead`)과
+                                // 같은 규칙이다(성북구 자원순환집행계획 138쪽 문단 1304 [표 6-8]).
+                                let anchor_offset = if anchor_offset > 0.0 {
+                                    anchor_offset
+                                        + styles
+                                            .para_styles
+                                            .get(para.para_shape_id as usize)
+                                            .map_or(0.0, |style| style.spacing_before.max(0.0))
+                                } else {
+                                    anchor_offset
+                                };
                                 // [#8715] 표를 품은 문단의 글 줄도 문단 머리(번호·글머리표)를 단다. 한/글 2020 Print:
                                 // 상주시 별표 1쪽 「1. 요양시설·공생 …」. 마커는 첫 줄 조각에서만 그린다.
                                 let numbered = self.apply_paragraph_numbering(
@@ -18050,6 +18102,7 @@ impl LayoutEngine {
                             paragraphs.get(para_index + 1),
                             t,
                             col_area,
+                            styles,
                             self.dpi,
                         )
                         .or_else(|| {

@@ -174,6 +174,17 @@ pub fn footnote_separator_overhead_px(shape: &FootnoteShape, dpi: f64) -> f64 {
         + super::hwpunit_to_px(shape.separator_below_margin_hu() as i32, dpi)
 }
 
+/// 조판 적합 판정이 예약하는 구분선 높이: 구분선 위·아래 간격만 센다.
+///
+/// 한/글은 구분선 굵기를 본문 적합 판정에 넣지 않는다. 행정 업무 교육 자료
+/// (issue6764 51쪽): 저장 TAC 줄 끝 67004 HU + 각주 4416 + 위 850 + 아래 567
+/// = 72837 HU ≤ 본문 72852 HU 이면 같은 쪽에 두었다(굵기 0.5px 를 더하면 0.3px 초과로
+/// 다음 쪽 — 한컴 Print 204쪽 대 rhwp 205쪽). 그리기는 [`footnote_separator_overhead_px`].
+pub fn footnote_separator_fit_overhead_px(shape: &FootnoteShape, dpi: f64) -> f64 {
+    super::hwpunit_to_px(shape.separator_above_margin_hu() as i32, dpi)
+        + super::hwpunit_to_px(shape.separator_below_margin_hu() as i32, dpi)
+}
+
 pub fn footnote_between_notes_margin_px(shape: &FootnoteShape, dpi: f64) -> f64 {
     super::hwpunit_to_px(shape.between_notes_margin_hu() as i32, dpi)
 }

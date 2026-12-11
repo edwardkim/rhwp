@@ -652,6 +652,13 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         }
     }
 
+    // 글자 없는 host 에 문단 기준 자리차지 표가 둘 이상 쌓이면 빈 host 줄은 스택 마지막 표
+    // 뒤에 온다. 그 자리에 줄 높이가 남지 않으면 줄은 다음 쪽 첫 줄이 된다 — 저장 줄도 쪽
+    // 첫머리(vpos 0)를, 뒤 문단은 그 줄 다음을 기록한다(성북구 자원순환집행계획 pi261:
+    // 1×1·5×2 표가 22쪽을 채우고 host 줄은 23쪽 0, 문단 262 는 vpos 1900; 한/글 2020
+    // Print 23쪽 장 제목 상자가 줄 하나만큼 아래).
+    super::super::place_empty_stack_host_line_on_next_page(st, para_idx, para, &fmt);
+
     // 모든 컨트롤 원점이 정해진 뒤, TAC 높이 조정 전에 호스트 글줄을 한 번 방출한다.
     controls::place_decoration_host_text_with_storage(
         st,

@@ -353,7 +353,11 @@ impl TypesetEngine {
         let col_count = column_def.column_count.max(1);
         let default_footnote_shape = FootnoteShape::default();
         let footnote_shape = footnote_shape.unwrap_or(&default_footnote_shape);
-        let footnote_separator_overhead = footnote_separator_overhead_px(footnote_shape, self.dpi);
+        let footnote_separator_overhead =
+            crate::renderer::pagination::footnote_separator_fit_overhead_px(
+                footnote_shape,
+                self.dpi,
+            );
         let footnote_between_notes_margin =
             footnote_between_notes_margin_px(footnote_shape, self.dpi);
         // [Task #1007] variant cross-paragraph vpos reset THRESHOLD 계산용 body height (HU)

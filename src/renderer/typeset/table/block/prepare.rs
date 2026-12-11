@@ -903,7 +903,7 @@ impl TypesetEngine {
             caption_base_overhead
         };
 
-        let (first_frag_overhead, first_fragment_bottom_reserve) = {
+        let (first_frag_overhead, first_fragment_bottom_reserve, pushed_stack_frag_overhead) = {
             let (host_before, fragment_outer_bottom) = partial_rowbreak_fragment_spacing_px(
                 table,
                 ft.host_spacing.before,
@@ -969,6 +969,7 @@ impl TypesetEngine {
             (
                 host_before + vert_off + fragment_outer_bottom + empty_host_reserve,
                 fragment_outer_bottom + empty_host_reserve,
+                host_before + fragment_outer_bottom,
             )
         };
         let first_frag_origin = super::super::first_fragment_flow_origin(
@@ -1568,12 +1569,44 @@ impl TypesetEngine {
                         Some(PageItem::PartialParagraph { para_index, start_line: 0, .. })
                             if *para_index == para_idx
                     );
+                // 글 있는 호스트의 글줄을 아직 어디에도 내지 못한 채 표만 넘기면 그 글줄이
+                // 사라진다. 저장 사다리가 호스트를 새 쪽에서 시작했으면 호스트와 표를 새 쪽에서
+                // 처음부터 다시 준비한다(성북구 자원순환집행계획 141·148쪽 「□ …」 제목: 앞 쪽
+                // 바닥에서 표가 이월되며 글줄이 빠졌다, 한/글 2020 Print 는 새 쪽 첫 줄).
+                // 저장 첫 줄이 새 쪽 맨 위(문단 앞 간격 안)에 있을 때만이다. 새 쪽 중간에
+                // 저장된 호스트는 다른 조판의 사다리라 표를 처음부터 다시 놓을 근거가 아니다
+                // (issue9698 page_opening_host_below_table 3쪽 문단 11: vpos 17771HU, 한/글
+                // 2020 Print 는 표가 쪽 위끝에서 시작하고 앵커 거리를 다시 쓰지 않는다).
+                let host_stored_at_page_top = para.line_segs.first().is_some_and(|line| {
+                    line.vertical_pos >= 0
+                        && hwpunit_to_px(line.vertical_pos, self.dpi)
+                            <= styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_before.max(0.0))
+                                + 0.5
+                });
+                let restart_unemitted_host = host_starts_new_stored_page
+                    && host_stored_at_page_top
+                    && host_pre_emit_restore.is_none()
+                    && para_has_visible_text(para)
+                    && !st.current_items.is_empty()
+                    && !st.current_items.iter().any(|item| match item {
+                        PageItem::FullParagraph { para_index }
+                        | PageItem::PartialParagraph { para_index, .. }
+                        | PageItem::Table { para_index, .. }
+                        | PageItem::PartialTable { para_index, .. } => *para_index == para_idx,
+                        _ => false,
+                    });
                 if carry_host_to_next_page {
                     st.remove_last_item();
                     if let Some(restore) = host_pre_emit_restore {
                         st.align_flow_to(restore);
                     }
                     st.retract_pre_emitted_host(para_idx);
+                    st.advance_column_or_new_page();
+                    st.request_block_table_restart(para_idx);
+                } else if restart_unemitted_host {
                     st.advance_column_or_new_page();
                     st.request_block_table_restart(para_idx);
                 } else {
@@ -1753,8 +1786,23 @@ impl TypesetEngine {
                 })
         });
         if row_count > 1 && preceded_by_same_para_float {
-            let remaining_now =
-                (table_available - st.current_height - first_frag_overhead).max(0.0);
+            // 선언 상자가 앞 형제와 겹쳐 그 아래로 밀린 표는 세로 오프셋을 밀림에 이미 썼고,
+            // 빈 host 줄은 스택 전체 뒤에 온다 — 이 표만의 바닥 예약을 따로 두지 않는다
+            // (성북구 자원순환집행계획 pi261: 1×1 표 아래 5×2 표, 한/글 2020 Print 22쪽에
+            // 함께 놓이고 host 줄은 23쪽 첫머리).
+            // 밀린 표의 윗변은 흐름 커서가 아니라 이 쪽에 놓인 앞 형제의 점유 끝이다 — 앞
+            // 형제가 흐름을 전진시키지 않는 배제 띠여도 같다(issue2439 page_local_float_exclusion:
+            // 2×2 표 아래 21행 표는 한/글 2020 Print 2쪽으로 통째 이월).
+            let (overhead, stack_top) =
+                if crate::renderer::typeset::controls::order::declared_float_band_overlaps_preceding(
+                    para, ctrl_idx,
+                ) {
+                    let sibling_bottom = st.pushed_stack_top(para_idx, ctrl_idx);
+                    (pushed_stack_frag_overhead, sibling_bottom)
+                } else {
+                    (first_frag_overhead, st.current_height)
+                };
+            let remaining_now = (table_available - stack_top - overhead).max(0.0);
             if total_rows_h + caption_base_overhead > remaining_now
                 && !native_picture_caption_fits_actual_footnote_boundary
             {
@@ -1773,6 +1821,26 @@ impl TypesetEngine {
         }
         let host_line_trails_table = host_line_lacks_room_after_same_para_float
             && (st.pages.len(), st.current_column) != flow_position_before_defer;
+        // 위 이월로 표가 새 쪽·단에서 열리면 진입 때 잡은 가용 높이의 각주 예약은 앞 쪽
+        // 것이다. 새 틀의 각주·영역으로 다시 잡는다(성북구 자원순환집행계획 pi1428: 151쪽
+        // 각주 31.4px 를 152쪽 사진 표 첫 조각에서 빼 그림 2장이 3쪽으로 퍼졌다 — 한/글
+        // 2020 Print 는 152쪽에 그림 1·2, 153쪽에 그림 3).
+        if !queue_table_footnotes
+            && computed_host_tail.is_none()
+            && (
+                st.pages.len(),
+                st.current_column,
+                st.current_zone_y_offset.to_bits(),
+            ) != host_frame
+        {
+            let refreshed_footnote =
+                st.projected_footnote_height(ft.table_footnote_height, ft.table_footnote_count);
+            table_available = (st.base_available_height()
+                - refreshed_footnote
+                - st.current_zone_y_offset
+                - st.layout.pagination_tolerance_px)
+                .max(0.0);
+        }
 
         // [Task #1811] visible-host RowBreak 자리차지 표가 현재 쪽에서 곧바로 부분
         // 분할되면, layout 단계의 fragment host 후처리보다 먼저 문서 흐름의 host 텍스트
@@ -1915,6 +1983,7 @@ impl TypesetEngine {
                 paragraphs_all.get(para_idx + 1),
                 table,
                 &st.inline_flow_column(),
+                styles,
                 self.dpi,
             );
         // 원본 text-frame 계약은 원점뿐 아니라 선언 상한과 기존 각주의 물리

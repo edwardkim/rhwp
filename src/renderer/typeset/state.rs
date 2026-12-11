@@ -499,6 +499,31 @@ impl TypesetState {
         (self.data.pages.len(), &self.data.current_items)
     }
 
+    /// 현재 단에 남은 흐름 높이(px).
+    pub(super) fn remaining_flow_height(&self) -> f64 {
+        self.available_height() - self.data.current_height
+    }
+
+    /// 앞 형제 아래로 밀린 같은 문단 표의 윗변 기준(px). 현재 단에 놓인 같은 문단
+    /// 다른 표의 점유 끝과 흐름 커서 중 큰 값이다 — 앞 형제가 흐름을 전진시키지 않는
+    /// 배제 띠여도 밀린 표는 그 아래에서 시작한다.
+    pub(super) fn pushed_stack_top(&self, para_idx: usize, ctrl_idx: usize) -> f64 {
+        self.data
+            .paragraph_float_placements
+            .iter()
+            .filter(|((owner, control), _)| {
+                *owner == para_idx
+                    && *control != ctrl_idx
+                    && self.data.current_items.iter().any(|item| {
+                        matches!(item, PageItem::Table { para_index, control_index }
+                            | PageItem::PartialTable { para_index, control_index, .. }
+                            if *para_index == para_idx && control_index == control)
+                    })
+            })
+            .map(|(_, placement)| placement.occupied_bottom)
+            .fold(self.data.current_height, f64::max)
+    }
+
     pub(super) fn decoration_table_flow_height(&self) -> f64 {
         self.data.current_height
     }
