@@ -288,6 +288,53 @@ export async function loadHwpFile(page, filename) {
   return result;
 }
 
+/** /samples 문서를 일반 편집기의 파일 선택 경로로 열고 실제 첫 화면을 기다린다. */
+export async function openSampleInStandardEditor(page, sample) {
+  const url = sampleFetchPath(sample);
+  const name = decodeURIComponent(url.split('/').at(-1));
+  const previousGeneration = await page.evaluate(() => window.__wasm.documentGeneration);
+  // 호스트 Chrome과 실행기가 서로 다른 파일 시스템을 써도 같은 파일 선택 경로를 검증한다.
+  await page.$eval('#file-input', async (input, { url, name }) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`샘플 파일 로드 실패 (${name}): HTTP ${response.status}`);
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([await response.blob()], name));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, { url, name });
+
+  const pending = new AbortController();
+  const wait = { timeout: 90000, signal: pending.signal };
+  const fontChoice = page.waitForFunction(() => [...document.querySelectorAll('.modal-overlay .dialog-footer button')]
+    .find(button => button.getClientRects().length
+      && ['대체 글꼴로 보기', 'View with substitute fonts'].includes(button.textContent.trim())), wait)
+    .then(async button => {
+      try {
+        await button.evaluate(element => element.click());
+        console.log('  [document] 글꼴 선택창에서 대체 글꼴 사용');
+      } finally {
+        await button.dispose();
+      }
+    });
+  const ready = page.waitForFunction(({ name, previousGeneration }) => {
+    const { __wasm: wasm, __canvasView: view } = window;
+    // 파일 입력값은 문서 초기화가 끝나면 지워진다. 현재 파일과 캔버스도 함께 확인한다.
+    return document.querySelector('#file-input').files.length === 0
+      && wasm.documentGeneration !== previousGeneration && wasm.fileName === name
+      && view.virtualScroll.pageCount === wasm.pageCount && !view.rendererSelectionPending
+      && document.fonts.status === 'loaded' && !!view.canvasPool.getCanvas(0)?.dataset.rhwpRenderedZoom;
+  }, wait, { name, previousGeneration });
+  try {
+    await Promise.race([fontChoice, ready]);
+    const rendered = await ready;
+    await rendered.dispose();
+  } catch (cause) {
+    throw new Error(`일반 편집기의 문서 준비 실패 (${name}, ${cause.message})`, { cause });
+  } finally {
+    pending.abort();
+  }
+}
+
 // ─── 편집/입력 ────────────────────────────────────────────
 
 /** 편집 영역(캔버스) 클릭하여 포커스 */
@@ -881,21 +928,25 @@ function getReportFilename() {
  *     // ... 테스트 로직
  *   });
  */
-export async function runTest(title, testFn, { skipLoadApp = false } = {}) {
+export async function runTest(title, testFn, { skipLoadApp = false, isolatedContext = false } = {}) {
   console.log(`=== E2E: ${title} ===\n`);
   _reporter = new TestReporter(title);
   _currentTC = title;
   _lastScreenshot = null;
 
   const browser = await launchBrowser();
-  const page = await createPage(browser);
+  let context;
+  let page;
 
   try {
+    if (isolatedContext) context = await browser.createBrowserContext();
+    page = context ? await context.newPage() : await createPage(browser);
+    if (context) await page.bringToFront();
     if (!skipLoadApp) await loadApp(page);
     await testFn({ page, browser });
   } catch (err) {
     console.error('테스트 오류:', err.message || err);
-    await screenshot(page, 'error').catch(() => {});
+    if (page) await screenshot(page, 'error').catch(() => {});
     if (_reporter) _reporter.fail(_currentTC, `ERROR: ${err.message || err}`);
     process.exitCode = 1;
   } finally {
@@ -905,6 +956,10 @@ export async function runTest(title, testFn, { skipLoadApp = false } = {}) {
     _reporter = null;
     _currentTC = '';
     _lastScreenshot = null;
-    await closeBrowser(browser);
+    try {
+      await context?.close();
+    } finally {
+      await closeBrowser(browser);
+    }
   }
 }

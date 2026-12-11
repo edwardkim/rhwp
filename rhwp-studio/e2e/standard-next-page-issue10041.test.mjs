@@ -1,31 +1,19 @@
 // 관계형 회귀 — 실제 보고서의 다음 쪽은 한 글자 입력과 Backspace 뒤 본문을 따라 갱신된다.
 // 원본과 Chrome의 쪽별 픽셀 대조는 mydocs/report/task_m100_10041_report.md에 기록한다.
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
-import { loadApp, runTest } from './helpers.mjs';
+import { loadApp, openSampleInStandardEditor, runTest } from './helpers.mjs';
 
-const filename = 'agri_vocational_education_report.hwp';
-const source = fileURLToPath(new URL('../../samples/issue9833/' + filename, import.meta.url));
+const sample = 'issue9833/agri_vocational_education_report.hwp';
 const target = { sectionIndex: 3, paragraphIndex: 44, charOffset: 128 };
 const first = 21;
 const next = first + 1;
 
 await runTest('#10041 — 농업직업교육 보고서 쪽 경계의 입력과 Backspace', async ({ page }) => {
   await page.setViewport({ width: 1440, height: 970 });
+  await page.setBypassServiceWorker(true);
   await loadApp(page, '?layout=standard&renderBackend=canvas2d');
-  await page.evaluate(() => {
-    window.agriViewLoaded = false;
-    window.__eventBus.on('document-view-loaded', () => { window.agriViewLoaded = true; });
-    window.agriFontPrompt = setInterval(() => {
-      const proceed = [...document.querySelectorAll('button')].find(button =>
-        button.offsetWidth && ['대체 글꼴로 보기', '그대로 보기'].includes(button.textContent.trim()));
-      proceed?.click();
-    }, 100);
-  });
-  await (await page.$('#file-input')).uploadFile(source);
-  await page.waitForFunction(name => window.agriViewLoaded && window.__wasm.fileName === name, { timeout: 90000 }, filename);
+  await openSampleInStandardEditor(page, sample);
   await page.evaluate(({ first, target }) => {
-    clearInterval(window.agriFontPrompt);
     const view = window.__canvasView;
     const caret = window.__wasm.getCursorRect(target.sectionIndex, target.paragraphIndex, target.charOffset);
     if (caret.pageIndex !== first) throw new Error('재현 위치가 보고서의 물리 22쪽에 없습니다.');
@@ -50,6 +38,7 @@ await runTest('#10041 — 농업직업교육 보고서 쪽 경계의 입력과 B
   assert.equal(position.sectionIndex, target.sectionIndex);
   assert.equal(position.paragraphIndex, target.paragraphIndex);
   assert.equal(position.charOffset, target.charOffset);
+  // 쪽을 이동하면서 처음 사용하는 글꼴도 준비된 상태에서 픽셀을 비교한다.
   await page.waitForFunction(() => document.fonts.status === 'loaded' && !window.__canvasView.rendererSelectionPending,
     { timeout: 30000 });
 
@@ -110,4 +99,4 @@ await runTest('#10041 — 농업직업교육 보고서 쪽 경계의 입력과 B
   } finally {
     await client.detach();
   }
-}, { skipLoadApp: true });
+}, { skipLoadApp: true, isolatedContext: true });
