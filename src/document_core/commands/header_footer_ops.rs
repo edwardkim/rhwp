@@ -1145,8 +1145,7 @@ impl DocumentCore {
         let available_width = {
             let section = &self.document.sections[section_idx];
             let page_def = &section.section_def.page_def;
-            let text_width =
-                page_def.width as i32 - page_def.margin_left as i32 - page_def.margin_right as i32;
+            let text_width = page_def.layout_stored_body_width();
             hwpunit_to_px(text_width, self.dpi)
         };
 
@@ -1437,8 +1436,7 @@ impl DocumentCore {
         if layout == 4 || layout == 5 {
             let section = &self.document.sections[section_idx];
             let page_def = &section.section_def.page_def;
-            let text_width =
-                page_def.width as i32 - page_def.margin_left as i32 - page_def.margin_right as i32;
+            let text_width = page_def.layout_stored_body_width();
 
             let new_td = TabDef {
                 raw_data: None,

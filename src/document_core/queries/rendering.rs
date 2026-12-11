@@ -1041,19 +1041,18 @@ fn should_insert_hwp3_title_filler_page(
             Control::PageHide(hide) if hide.hide_header && hide.hide_page_num
         )
     });
-    let has_full_page_figure = first_para.controls.iter().any(|control| match control {
-        Control::Picture(picture) => {
-            !picture.common.treat_as_char
-                && picture.common.width >= section.section_def.page_def.width * 9 / 10
-                && picture.common.height >= section.section_def.page_def.height * 9 / 10
-        }
-        Control::Shape(shape) => {
-            let common = shape.common();
-            !common.treat_as_char
-                && common.width >= section.section_def.page_def.width * 9 / 10
-                && common.height >= section.section_def.page_def.height * 9 / 10
-        }
-        _ => false,
+    let (width, height) = section.section_def.page_def.layout_stored_size();
+    let min_width = u64::from(width) * 9 / 10;
+    let min_height = u64::from(height) * 9 / 10;
+    let has_full_page_figure = first_para.controls.iter().any(|control| {
+        let common = match control {
+            Control::Picture(picture) => &picture.common,
+            Control::Shape(shape) => shape.common(),
+            _ => return false,
+        };
+        !common.treat_as_char
+            && u64::from(common.width) >= min_width
+            && u64::from(common.height) >= min_height
     });
     let has_early_explicit_page_break = section.paragraphs.iter().take(40).any(|para| {
         matches!(

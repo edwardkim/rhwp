@@ -328,11 +328,8 @@ pub(super) fn edit_insert_image(args: &[String]) -> i32 {
     // [#3480 과 같은 취지] 쪽 밖으로 나가면 **조용히 자르지 않는다**. 에이전트는 렌더
     // 결과를 보지 않으므로 신호가 없으면 잘려 나간 도장을 완성본으로 판단한다.
     let page_def = &doc.document().sections[sec].section_def.page_def;
-    let (paper_w, paper_h) = if page_def.landscape {
-        (page_def.height as i64, page_def.width as i64)
-    } else {
-        (page_def.width as i64, page_def.height as i64)
-    };
+    let (paper_w, paper_h) = page_def.layout_paper_size();
+    let (paper_w, paper_h) = (i64::from(paper_w), i64::from(paper_h));
     let right = x_hu as i64 + width_hu as i64;
     let bottom = y_hu as i64 + height_hu as i64;
     let overflow = if right > paper_w || bottom > paper_h {

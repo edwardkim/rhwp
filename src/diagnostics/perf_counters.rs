@@ -16,6 +16,9 @@ thread_local! {
     static THREAD_EQUATION_KEY_COPIES: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_REPLAY_SLOTS_PREPARED: Cell<u64> = const { Cell::new(0) };
     static THREAD_ENDNOTE_REPLAY_PARAGRAPHS_PLACED: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PREPARED: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PLACED: Cell<u64> = const { Cell::new(0) };
+    static THREAD_ENDNOTE_REPLAY_PARAGRAPHS_REFRESHED: Cell<u64> = const { Cell::new(0) };
 }
 
 /// `DocumentCore::build_page_tree` (비캐시 빌드) 호출 누적.
@@ -91,4 +94,31 @@ pub(crate) fn record_endnote_replay(prepared: usize, placed: usize) {
         .with(|count| count.set(count.get().saturating_add(prepared as u64)));
     THREAD_ENDNOTE_REPLAY_PARAGRAPHS_PLACED
         .with(|count| count.set(count.get().saturating_add(placed as u64)));
+}
+
+/// 현재 스레드에서 미주 단의 잉크 범위 재생이 새로 구성한 문단의 누적 수.
+pub fn thread_endnote_extent_replay_paragraphs_prepared() -> u64 {
+    THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PREPARED.with(Cell::get)
+}
+
+/// 현재 스레드에서 미주 단의 잉크 범위 재생이 단에 놓은 문단의 누적 수.
+pub fn thread_endnote_extent_replay_paragraphs_placed() -> u64 {
+    THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PLACED.with(Cell::get)
+}
+
+pub(crate) fn record_endnote_extent_replay(prepared: usize, placed: usize) {
+    THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PREPARED
+        .with(|count| count.set(count.get().saturating_add(prepared as u64)));
+    THREAD_ENDNOTE_EXTENT_REPLAY_PARAGRAPHS_PLACED
+        .with(|count| count.set(count.get().saturating_add(placed as u64)));
+}
+
+/// 현재 스레드에서 미주 단 재생이 보관해 둔 문단을, 판이 바뀌어 버리고 다시 준비한 누적 수.
+pub fn thread_endnote_replay_paragraphs_refreshed() -> u64 {
+    THREAD_ENDNOTE_REPLAY_PARAGRAPHS_REFRESHED.with(Cell::get)
+}
+
+pub(crate) fn record_endnote_replay_refresh() {
+    THREAD_ENDNOTE_REPLAY_PARAGRAPHS_REFRESHED
+        .with(|count| count.set(count.get().saturating_add(1)));
 }

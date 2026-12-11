@@ -17,7 +17,13 @@ pub(super) fn for_cursor(
         .first()
         .map(|line| line.segment_width)
         .filter(|width| *width > 0)
-        .unwrap_or(core.document.sections[section].section_def.page_def.width as i32)
+        .unwrap_or_else(|| {
+            core.document.sections[section]
+                .section_def
+                .page_def
+                .layout_stored_size()
+                .0 as i32
+        })
         .max(1);
     for_empty(
         core,

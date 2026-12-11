@@ -248,7 +248,7 @@ impl SectionLayoutCursor {
                 storage,
             )?,
             endnotes: try_clone(&st.endnotes, storage)?,
-            endnote_paragraphs: try_clone(&st.endnote_paragraphs, storage)?,
+            endnote_paragraphs: try_clone(&*st.endnote_paragraphs, storage)?,
             endnote_para_sources: try_clone(&st.endnote_para_sources, storage)?,
             endnote_measured_tables: try_clone(&st.endnote_measured_tables, storage)?,
             endnote_between_notes_hu: st.endnote_between_notes_hu,
@@ -362,7 +362,7 @@ impl TypesetEngine {
             footnote_between_notes_margin_px(footnote_shape, self.dpi);
         // [Task #1007] variant cross-paragraph vpos reset THRESHOLD 계산용 body height (HU)
         let body_height_hu_for_variant: i32 = if profile.hwp3_layout() {
-            page_def.height.saturating_sub(
+            page_def.layout_stored_size().1.saturating_sub(
                 page_def
                     .margin_top
                     .saturating_add(page_def.margin_bottom)

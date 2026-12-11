@@ -236,7 +236,9 @@ impl TypesetEngine {
         let measured_tables = measured_tables.as_ref();
         let ssot_level = en_ssot_level();
         let ssot_debug = en_ssot_debug();
-        let mut local_paras: Vec<Paragraph> = Vec::new();
+        // 이 단에 놓이는 문단의 원본. 실제 배치 재생은 복제본을 재생 사이에 보관하므로
+        // 여기서는 빌려 두기만 한다.
+        let mut local_sources: Vec<&Paragraph> = Vec::new();
         let mut local_indices: Vec<(usize, usize)> = Vec::new();
         for pi in st
             .current_items
@@ -248,8 +250,8 @@ impl TypesetEngine {
                 continue;
             }
             if let Some(p) = paragraph_by_global_index(paragraphs, &st.endnote_paragraphs, pi) {
-                let local = local_paras.len();
-                local_paras.push(p.clone());
+                let local = local_sources.len();
+                local_sources.push(p);
                 local_indices.push((pi, local));
             }
         }
@@ -271,7 +273,7 @@ impl TypesetEngine {
             let future_count = future.map_or(0, |(tail, _, _)| tail.len());
             let future_base = paragraphs.len() + st.endnote_paragraphs.len();
             // 이 단에 놓이는 문단과 그 전역 자리. 나머지 자리는 빈 문단이다.
-            let mut placed: Vec<(usize, Paragraph)> =
+            let mut placed: Vec<super::replay_slots::Placed<'_>> =
                 Vec::with_capacity(local_indices.len() + future_count);
             // 구분선도 실제 흐름 항목이다. 제거하면 본문 후행 간격 회수와
             // 첫 미주 원점이 최종 배치와 달라진다.
@@ -296,7 +298,7 @@ impl TypesetEngine {
                         _ => true,
                     })
                 };
-                if local_paras.iter().any(|p| !supported(p))
+                if local_sources.iter().any(|p| !supported(p))
                     || tail.iter().any(|p| {
                         !supported(p)
                             || p.column_type != crate::model::paragraph::ColumnBreakType::None
@@ -307,14 +309,14 @@ impl TypesetEngine {
                 let owner = sources.last()?.clone();
                 for (offset, paragraph) in tail.iter().enumerate() {
                     let para_index = future_base + offset;
-                    placed.push((
-                        para_index,
-                        super::row_projection::render_paragraph(
+                    placed.push(super::replay_slots::Placed::Once {
+                        index: para_index,
+                        paragraph: Box::new(super::row_projection::render_paragraph(
                             paragraph,
                             endnote_start,
                             compact_spacing,
-                        ),
-                    ));
+                        )),
+                    });
                     let mut source = owner.clone();
                     source.note_para_index += offset + 1;
                     // 임시 측정도 해당 문단이 실제로 투영한 간격만 소비한다.
@@ -337,7 +339,23 @@ impl TypesetEngine {
                 }
             }
             for (global, local) in &local_indices {
-                placed.push((*global, std::mem::take(&mut local_paras[*local])));
+                // 본문 문단은 이 구역의 미주 조판 동안 바뀌지 않고, 미주 문단은 쓸 때마다
+                // 새 판 번호를 받는다.
+                let version = match global.checked_sub(paragraphs.len()) {
+                    None => Some(super::replay_slots::BODY_VERSION),
+                    Some(endnote_local) => st.endnote_paragraphs.version(endnote_local),
+                };
+                placed.push(match version {
+                    Some(version) => super::replay_slots::Placed::Kept {
+                        index: *global,
+                        version,
+                        source: local_sources[*local],
+                    },
+                    None => super::replay_slots::Placed::Once {
+                        index: *global,
+                        paragraph: Box::new(local_sources[*local].clone()),
+                    },
+                });
             }
             // 아직 emit하지 않은 다음 내부 문단도 원본에서 확인한다. 같은 미주의
             // 연속 여부는 현재 항목 목록의 끝과 무관하므로 paint의 소유자 계약을
@@ -411,6 +429,7 @@ impl TypesetEngine {
             let mut slots = self.endnote_replay_slots.take();
             let (flow_bottom, occupied_bottom) = slots.replay(
                 future_base + future_count,
+                paragraphs,
                 placed,
                 styles,
                 |paint_paras, paint_composed| {
@@ -444,6 +463,7 @@ impl TypesetEngine {
                 occupied_bottom,
             });
         }
+        let local_paras: Vec<Paragraph> = local_sources.iter().map(|p| (*p).clone()).collect();
         let page_base = st
             .current_items
             .iter()
