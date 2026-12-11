@@ -271,10 +271,18 @@ pub(crate) fn declared_hft_glyph_advance_em(
     italic: bool,
     character: char,
 ) -> Option<f64> {
-    // 농촌진흥청 원본 14쪽과 같은 charPr의 별도 한컴 2020 Print에서
-    // 15pt와 30pt의 다음 한글 원점은 점 한 개·여덟 개 모두 각각 0.384em 전진했다.
-    (face == "한양신명조" && !bold && !italic && character == '·')
-        .then_some(f64::from(HANYANGSINMYEONGJO_B7[0]) / 1024.0)
+    match (face, bold, italic, character) {
+        // 농촌진흥청 원본 14쪽과 같은 charPr의 별도 한컴 2020 Print에서
+        // 15pt와 30pt의 다음 한글 원점은 점 한 개·여덟 개 모두 각각 0.384em 전진했다.
+        ("한양신명조", false, false, '·') => {
+            Some(f64::from(HANYANGSINMYEONGJO_B7[0]) / 1024.0)
+        }
+        // exam_kor-hwp-2020.pdf 8쪽 Type3 T6의 <26>은 U+2026이다.
+        // HFT821의 /Widths와 CharProc 전진은 1000/1000em이며 다음 쉼표도
+        // 그 전진을 따른다. 표시용 글꼴을 공급해도 원본 HFT 슬롯이 폭을 소유한다.
+        ("한양신명조", false, false, '…') => Some(1.0),
+        _ => None,
+    }
 }
 
 pub(crate) fn declared_original_glyph_advance_em(
