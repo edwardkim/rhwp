@@ -1627,6 +1627,19 @@ export class WasmBridge {
     ));
   }
 
+  /** `getCursorRectOnLine` 의 셀 경로판(표 안의 표 칸) — 줄 시작/끝 캐럿. */
+  getCursorRectOnLineByPath(
+    sec: number,
+    parentPara: number,
+    pathJson: string,
+    lineIndex: number,
+    atEnd: boolean,
+  ): CursorRect {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return JSON.parse((this.doc as any).getCursorRectOnLineByPath(sec, parentPara, pathJson, lineIndex, atEnd));
+  }
+
   hitTest(pageNum: number, x: number, y: number): HitTestResult {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.hitTest(pageNum, x, y));
@@ -2156,6 +2169,13 @@ export class WasmBridge {
   getLineInfoInCell(sec: number, parentPara: number, controlIdx: number, cellIdx: number, cellParaIdx: number, charOffset: number): LineInfo {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.getLineInfoInCell(sec, parentPara, controlIdx, cellIdx, cellParaIdx, charOffset));
+  }
+
+  /** 셀 경로(표 안의 표 칸) 문단의 줄 정보. 한 단계 경로는 `getLineInfoInCell` 과 같다. */
+  getLineInfoInCellByPath(sec: number, parentPara: number, pathJson: string, charOffset: number): LineInfo {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return JSON.parse((this.doc as any).getLineInfoInCellByPath(sec, parentPara, pathJson, charOffset));
   }
 
   /**
@@ -3887,6 +3907,13 @@ export class WasmBridge {
     return JSON.parse((this.doc as any).getCellStyleAt(sec, parentPara, controlIdx, cellIdx, cellParaIdx));
   }
 
+  /** 셀 경로(표 안의 표 칸) 문단의 스타일. 한 단계 경로는 `getCellStyleAt` 과 같다. */
+  getCellStyleAtByPath(sec: number, parentPara: number, pathJson: string): { id: number; name: string } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return JSON.parse((this.doc as any).getCellStyleAtByPath(sec, parentPara, pathJson));
+  }
+
   applyStyle(sec: number, para: number, styleId: number): { ok: boolean } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -3897,6 +3924,13 @@ export class WasmBridge {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return JSON.parse((this.doc as any).applyCellStyle(sec, parentPara, controlIdx, cellIdx, cellParaIdx, styleId));
+  }
+
+  /** 셀 경로(표 안의 표 칸) 문단에 스타일을 적용한다. 한 단계 경로는 `applyCellStyle` 과 같다. */
+  applyCellStyleByPath(sec: number, parentPara: number, pathJson: string, styleId: number): { ok: boolean } {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return JSON.parse((this.doc as any).applyCellStyleByPath(sec, parentPara, pathJson, styleId));
   }
 
   // ─── 보기 옵션 API ──────────────────────────────────

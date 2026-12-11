@@ -73,7 +73,7 @@ export const MUTATING_METHODS: readonly string[] = [
   'applyParaFormatInCellByPath', 'setCellParaShapeIdByPath',
   // 스타일/번호 정의 (DocInfo 변이 포함)
   'updateStyle', 'updateStyleShapes', 'createStyle', 'deleteStyle', 'applyStyle',
-  'applyCellStyle', 'createNumbering', 'ensureDefaultNumbering', 'ensureDefaultBullet',
+  'applyCellStyle', 'applyCellStyleByPath', 'createNumbering', 'ensureDefaultNumbering', 'ensureDefaultBullet',
   'findOrCreateFontId', 'findOrCreateFontIdForLang',
   // 머리말/꼬리말
   'createHeaderFooter', 'deleteHeaderFooter', 'toggleHideHeaderFooter',
