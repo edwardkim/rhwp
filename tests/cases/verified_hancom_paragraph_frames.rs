@@ -7,12 +7,12 @@ use rhwp::DocumentCore;
 
 const INPUTS: [&str; 2] = ["samples/exam_kor.hwp", "samples/hwpx/exam_kor.hwpx"];
 
-fn page(input: &str) -> RenderNode {
+fn page(input: &str, page_index: u32) -> RenderNode {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(input);
     let mut core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
     core.set_hangul2024_compat(false);
     assert_eq!(core.page_count(), 20, "독립 Print의 전체 쪽수");
-    core.build_page_render_tree(13).unwrap().root
+    core.build_page_render_tree(page_index).unwrap().root
 }
 
 fn collect<'a>(n: &'a RenderNode, out: &mut Vec<&'a RenderNode>) {
@@ -91,7 +91,7 @@ fn header_shape(root: &RenderNode) -> (&RenderNode, &RenderNode) {
 #[test]
 fn verified_exam_passage_border_keeps_column_frame_around_quote_tables() {
     for input in INPUTS {
-        let root = page(input);
+        let root = page(input, 13);
         assert!(contains_text(&root, "얘들아"));
         assert!(contains_text(&root, "교훈"));
         for (column, right) in passage_edges(&root) {
@@ -119,7 +119,7 @@ fn verified_exam_passage_border_keeps_column_frame_around_quote_tables() {
 #[test]
 fn verified_exam_inline_header_shape_stays_in_its_owner_line() {
     for input in INPUTS {
-        let root = page(input);
+        let root = page(input, 13);
         let (shape, line) = header_shape(&root);
         assert!(
             shape.bbox.y >= line.bbox.y,
@@ -136,7 +136,7 @@ fn verified_exam_inline_header_shape_stays_in_its_owner_line() {
 #[test]
 fn verified_exam_original_font_position_keeps_body_and_punctuation_baselines() {
     for input in INPUTS {
-        let root = page(input);
+        let root = page(input, 13);
         let mut nodes = vec![];
         collect(&root, &mut nodes);
         let line = nodes
@@ -190,7 +190,7 @@ fn verified_exam_original_font_position_keeps_body_and_punctuation_baselines() {
 #[test]
 fn verified_exam_completed_page14_print_header_and_frame_positions() {
     for input in INPUTS {
-        let root = page(input);
+        let root = page(input, 13);
         let (shape, _) = header_shape(&root);
         let close = |actual: f64, expected: f64| {
             assert!(
@@ -205,5 +205,54 @@ fn verified_exam_completed_page14_print_header_and_frame_positions() {
         let edges = passage_edges(&root);
         close(edges[0].1, 539.5);
         close(edges[1].1, 1004.5);
+    }
+}
+
+#[test]
+fn verified_exam_page17_keeps_stored_body_origin_around_square_table() {
+    for input in INPUTS {
+        let root = page(input, 16);
+        let mut nodes = Vec::new();
+        collect(&root, &mut nodes);
+        let line_top = |paragraph, line| {
+            nodes
+                .iter()
+                .find(|node| {
+                    matches!(&node.node_type,
+                        RenderNodeType::TextLine(row) if row.section_index == Some(2)
+                            && row.para_index == Some(paragraph) && row.line_index == Some(line))
+                })
+                .unwrap_or_else(|| panic!("{input}: missing paragraph {paragraph}, line {line}"))
+                .bbox
+                .y
+        };
+        // The saved rows advance by 1,838 HU. Hancom 2020 Print independently
+        // puts the last line before [A] and the first line beside it 24.48 px apart.
+        let stored_pitch = 1838.0 * 96.0 / 7200.0;
+        for (previous, next) in [
+            (line_top(1, 4), line_top(2, 0)),
+            (line_top(2, 8), line_top(3, 0)),
+        ] {
+            let gap = next - previous;
+            assert!(
+                (gap - stored_pitch).abs() < 0.25,
+                "{input}: body must follow the saved frame at [A], gap {gap}px"
+            );
+        }
+        let table = nodes
+            .iter()
+            .find(|node| {
+                matches!(&node.node_type,
+                    RenderNodeType::Table(table) if table.section_index == Some(2)
+                        && table.para_index == Some(2)
+                        && table.control_index == Some(0)
+                        && table.cell_context.is_none())
+            })
+            .expect("[A] square table");
+        let offset = table.bbox.y - line_top(2, 0);
+        assert!(
+            (offset - 396.0 * 96.0 / 7200.0).abs() < 0.25,
+            "{input}: [A] must keep its saved offset from the first body line, offset {offset}px"
+        );
     }
 }
