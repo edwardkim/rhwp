@@ -51,6 +51,38 @@ impl PageDef {
             ..Default::default()
         }
     }
+
+    /// 조판에 쓰는 용지 크기 `(가로, 세로)`. 가로 방향이면 두 변을 바꾼다.
+    ///
+    /// 한 변이라도 0 이거나 2^31 이상이면 손상된 값으로 보고 A4 로 대신한다. 용지 크기는
+    /// 부호 없는 32비트로 저장하지만 조판 좌표는 부호 있는 32비트라, 2^31 이상을 그대로 옮기면
+    /// 음수가 되어 본문 영역과 쪽 크기가 뒤집힌다. 렌더링측 방어이며 IR 은 바꾸지 않는다.
+    pub fn layout_paper_size(&self) -> (HwpUnit, HwpUnit) {
+        let (width, height) = if self.landscape {
+            (self.height, self.width)
+        } else {
+            (self.width, self.height)
+        };
+        let usable = |side: HwpUnit| side != 0 && i32::try_from(side).is_ok();
+        if usable(width) && usable(height) {
+            (width, height)
+        } else {
+            (59528, 84188) // A4 210×297mm
+        }
+    }
+
+    /// `layout_paper_size` 를 저장된 방향 `(width, height)` 으로 되돌린 값.
+    ///
+    /// 쓸 수 있는 크기면 저장값 그대로다. 가로 방향으로 바꾸기 전의 폭·높이로 계산하는
+    /// 조판 코드도 같은 대체 규칙을 따르게 한다.
+    pub fn layout_stored_size(&self) -> (HwpUnit, HwpUnit) {
+        let (width, height) = self.layout_paper_size();
+        if self.landscape {
+            (height, width)
+        } else {
+            (width, height)
+        }
+    }
 }
 
 /// 제책 방법
@@ -205,20 +237,11 @@ impl PageAreas {
     /// 짝수쪽은 좌우 여백을 교대한다. `page_number=0`은 아직 최종 쪽번호가
     /// 확정되지 않은 상태로 보고 기존 방향을 유지한다.
     pub fn from_page_def_for_page(page_def: &PageDef, page_number: u32) -> Self {
-        // landscape=true면 width/height 교환
-        let (page_width, page_height) = if page_def.landscape {
-            (page_def.height, page_def.width)
-        } else {
-            (page_def.width, page_def.height)
-        };
         // [Task #1583] 손상/미설정 PageDef 방어 — 용지 크기가 0(구역정의 누락 등)이면
         // A4 로 폴백. 렌더링측 방어이며 IR 은 불변(라운드트립 보존). 방치 시 본문높이
         // 0 → 전 블록 LAYOUT_OVERFLOW(bottom=0.0) + "SVG has an invalid size" PDF 실패.
-        let (page_width, page_height) = if page_width == 0 || page_height == 0 {
-            (59528, 84188) // A4 210×297mm
-        } else {
-            (page_width, page_height)
-        };
+        // [#10093] 2^31 이상도 같은 규칙이다(`PageDef::layout_paper_size`).
+        let (page_width, page_height) = page_def.layout_paper_size();
 
         let is_even_page = page_number != 0 && page_number.is_multiple_of(2);
         let (effective_left, effective_right) =
