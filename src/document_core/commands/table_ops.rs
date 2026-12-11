@@ -39,6 +39,19 @@ struct CellResizeUpdate {
     height_delta: i32,
 }
 
+/// 칸 경계 옮기기 계획 (`plan_cell_edge_move`) — 평면·경로판이 함께 쓴다.
+pub(super) struct CellEdgePlan {
+    axis: crate::model::table::CellSizeAxis,
+    touched: crate::model::table::CellEdgeNeighbours,
+    /// 실제로 옮길 양(HWPUNIT). 바닥에 닿으면 요청보다 작다.
+    delta: i64,
+    /// 높이일 때 그린 행 경계 좌표(HWPUNIT, 길이 = 행 수 + 1).
+    rows: Vec<i64>,
+}
+
+/// 칸 경계를 옮기지 않았을 때(마지막 열·행, 바닥) 응답.
+pub(super) const EDGE_UNCHANGED: &str = "{\"ok\":true,\"changed\":false}";
+
 /// 행·열별 독립 셀 경계는 HWP/HWPX 에 편집 의도를 저장할 수 없다.
 const LOCAL_RESIZE_UNSUPPORTED: &str =
     "행\u{b7}열별 독립 셀 경계는 HWP/HWPX에 편집 의도를 저장할 수 없어 지원하지 않습니다";
@@ -3076,6 +3089,270 @@ impl DocumentCore {
             row_count,
             col_count,
             moved_to.join(",")
+        )))
+    }
+
+    /// 셀 블록의 현재 칸 오른쪽(아래) 경계를 블록이 덮는 행(열)에서만 옮긴다
+    /// (한/글 셀 블록 + Shift+방향키: 고른 칸만 크기를 바꾸고 표 크기는 그대로).
+    ///
+    /// `cell_idx`는 현재 칸, `block`은 블록이 덮는 행(`Width`)·열(`Height`) 범위(양 끝 포함),
+    /// `delta`는 경계를 옮길 양(HWPUNIT, 오른쪽·아래가 +)이다. 경계에 닿은 칸은
+    /// `Table::cell_edge_neighbours`로 찾는다. 너비는 그 칸들에 짝 변화량(앞 칸 +, 뒤 칸 −)을
+    /// 주어 `resizeTableCells`와 같은 본문(`apply_cell_resize_updates` →
+    /// `regrid_columns_from_widths`)으로 고친다. 높이는 화면에 그린 행 경계로 칸 좌표를 잡아
+    /// 경계만 옮기고 `Table::regrid_rows_from_heights`로 행 격자를 다시 나눈다. 옮긴 칸이 내용
+    /// 높이(너비는 `MIN_RESIZED_CELL_SIZE`)보다 작아지면 그 바닥까지만 옮긴다(한/글 2022 실측).
+    /// 마지막 열·행이거나 더 옮길 수 없으면 문서를 바꾸지 않는다.
+    ///
+    /// 반환: `{"ok":true,"changed":false}` 또는
+    /// `{"ok":true,"changed":true,"rowCount":..,"colCount":..,"cellMap":[..]}` —
+    /// `cellMap[옛 칸 번호]`는 다시 정렬한 뒤의 칸 번호다.
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_table_cell_edge_native(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        cell_idx: usize,
+        block: (u16, u16),
+        axis: crate::model::table::CellSizeAxis,
+        delta: i32,
+    ) -> Result<String, HwpError> {
+        use crate::model::table::CellSizeAxis;
+        self.ensure_table_cell_topology_supported(section_idx, parent_para_idx, control_idx)?;
+        let path = [(control_idx, 0, 0)];
+        let rows = match axis {
+            CellSizeAxis::Width => Vec::new(),
+            CellSizeAxis::Height => {
+                self.paginate_if_needed();
+                let table = self.resolve_table_by_path(section_idx, parent_para_idx, &path)?;
+                let measured = self
+                    .measured_tables
+                    .get(section_idx)
+                    .and_then(|tables| {
+                        tables.iter().find(|t| {
+                            t.para_index == parent_para_idx
+                                && t.control_index == control_idx
+                                && t.unwrapped_table_depth == 0
+                                && t.row_heights.len() == usize::from(table.row_count)
+                        })
+                    })
+                    .map(|t| t.row_heights.clone());
+                self.drawn_row_bounds(table, measured)
+            }
+        };
+        let table = self.resolve_table_by_path(section_idx, parent_para_idx, &path)?;
+        let Some(plan) = self.plan_cell_edge_move(table, cell_idx, block, axis, delta, rows)?
+        else {
+            return Ok(EDGE_UNCHANGED.to_string());
+        };
+        let moved = self.apply_cell_edge_move(section_idx, parent_para_idx, control_idx, &plan)?;
+        if axis == CellSizeAxis::Height {
+            // 맞추기(`equalize_table_cell_sizes_native`)와 같은 까닭으로 이 표의 직전 측정을 버린다.
+            if let Some(measured) = self.measured_sections.get_mut(section_idx) {
+                measured
+                    .tables
+                    .retain(|t| t.para_index != parent_para_idx || t.control_index != control_idx);
+            }
+        }
+
+        self.document.sections[section_idx].raw_stream = None;
+        self.recompose_section(section_idx);
+        self.paginate_if_needed();
+
+        self.event_log.push(DocumentEvent::CellSplit {
+            section: section_idx,
+            para: parent_para_idx,
+            ctrl: control_idx,
+        });
+        Ok(moved)
+    }
+
+    /// 행 높이(px)를 행 경계 좌표(HWPUNIT, 길이 = 행 수 + 1)로 바꾼다. 측정값이 없으면 지금
+    /// 조판 정책의 측정기로 표를 잰다.
+    pub(super) fn drawn_row_bounds(
+        &self,
+        table: &crate::model::table::Table,
+        measured: Option<Vec<f64>>,
+    ) -> Vec<i64> {
+        let rows = measured.unwrap_or_else(|| {
+            self.table_content_measurer()
+                .measure_table(table, 0, 0, &self.styles)
+                .row_heights
+        });
+        let mut bounds = vec![0i64];
+        let mut total = 0.0f64;
+        for height in &rows {
+            total += height * 7200.0 / self.dpi;
+            bounds.push(total.round() as i64);
+        }
+        bounds
+    }
+
+    /// 칸 하나의 내용(글줄·개체와 칸 안 위아래 여백)이 요구하는 높이(HWPUNIT). 그 칸만 남긴
+    /// 1×1 사본의 행 높이를 지금 조판 정책의 측정기로 잰다(같은 행의 다른 칸 내용은 뺀다).
+    fn cell_content_floor(&self, table: &crate::model::table::Table, cell_idx: usize) -> i64 {
+        let Some(cell) = table.cells.get(cell_idx) else {
+            return 0;
+        };
+        let mut one = cell.clone();
+        (one.row, one.col, one.row_span, one.col_span, one.height) = (0, 0, 1, 1, 0);
+        let mut probe = table.clone();
+        probe.cells = vec![one];
+        probe.zones.clear();
+        (probe.row_count, probe.col_count) = (1, 1);
+        probe.common.height = 0;
+        probe.rebuild_row_sizes();
+        probe.rebuild_grid();
+        self.table_content_measurer()
+            .measure_table(&probe, 0, 0, &self.styles)
+            .row_heights
+            .first()
+            .map_or(0, |&px| (px * 7200.0 / self.dpi).round().max(0.0) as i64)
+    }
+
+    /// 경계 옮기기의 계획: 닿은 칸과 실제로 옮길 양. 더 옮길 수 없으면 `None`이다.
+    /// `rows`는 높이일 때 그린 행 경계(`drawn_row_bounds`)다.
+    pub(super) fn plan_cell_edge_move(
+        &self,
+        table: &crate::model::table::Table,
+        cell_idx: usize,
+        block: (u16, u16),
+        axis: crate::model::table::CellSizeAxis,
+        delta: i32,
+        rows: Vec<i64>,
+    ) -> Result<Option<CellEdgePlan>, HwpError> {
+        use crate::model::table::CellSizeAxis;
+        let Some(touched) = table
+            .cell_edge_neighbours(cell_idx, axis, block)
+            .map_err(HwpError::RenderError)?
+        else {
+            return Ok(None);
+        };
+        // 셀마다 (지금 길이, 바닥).
+        let sizes: Vec<(i64, i64)> = match axis {
+            CellSizeAxis::Width => {
+                if table.column_bounds().is_none() {
+                    return Err(HwpError::RenderError(
+                        "행마다 칸 경계가 달라 칸 경계를 옮길 수 없습니다".to_string(),
+                    ));
+                }
+                table
+                    .cells
+                    .iter()
+                    .map(|c| (i64::from(c.width), i64::from(MIN_RESIZED_CELL_SIZE)))
+                    .collect()
+            }
+            CellSizeAxis::Height => {
+                if rows.len() != usize::from(table.row_count) + 1 {
+                    return Err(HwpError::RenderError(
+                        "표의 행 높이를 재지 못해 줄 경계를 옮길 수 없습니다".to_string(),
+                    ));
+                }
+                let mut sizes = vec![(0, 0); table.cells.len()];
+                for &i in touched.before.iter().chain(&touched.after) {
+                    let c = &table.cells[i];
+                    let (s, e) = (usize::from(c.row), usize::from(c.row + c.row_span));
+                    sizes[i] = (rows[e] - rows[s], self.cell_content_floor(table, i));
+                }
+                sizes
+            }
+        };
+        // 줄어드는 쪽 칸이 바닥에 닿으면 그 바닥까지만 옮긴다.
+        let shrinking = if delta < 0 {
+            &touched.before
+        } else {
+            &touched.after
+        };
+        let room = shrinking
+            .iter()
+            .map(|&i| (sizes[i].0 - sizes[i].1).max(0))
+            .min()
+            .unwrap_or(0);
+        let moved = i64::from(delta).clamp(-room, room);
+        if moved == 0 {
+            return Ok(None);
+        }
+        Ok(Some(CellEdgePlan {
+            axis,
+            touched,
+            delta: moved,
+            rows,
+        }))
+    }
+
+    /// `plan_cell_edge_move`의 계획을 `(section, para, control)` 표에 적용하고 응답 JSON을 만든다.
+    pub(super) fn apply_cell_edge_move(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        control_idx: usize,
+        plan: &CellEdgePlan,
+    ) -> Result<String, HwpError> {
+        use crate::model::table::CellSizeAxis;
+        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        let delta = i32::try_from(plan.delta)
+            .map_err(|_| HwpError::RenderError("옮길 양이 너무 큽니다".to_string()))?;
+        let cell_map: Vec<usize> = match plan.axis {
+            CellSizeAxis::Width => {
+                let updates: Vec<CellResizeUpdate> = plan
+                    .touched
+                    .before
+                    .iter()
+                    .map(|&cell_idx| (cell_idx, delta))
+                    .chain(
+                        plan.touched
+                            .after
+                            .iter()
+                            .map(|&cell_idx| (cell_idx, -delta)),
+                    )
+                    .map(|(cell_idx, width_delta)| CellResizeUpdate {
+                        cell_idx,
+                        width_delta,
+                        height_delta: 0,
+                    })
+                    .collect();
+                let (reflow, _) = Self::apply_cell_resize_updates(table, &updates, &[]);
+                let cells = table.cells.len();
+                self.reflow_table_cell_paragraphs(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    &reflow,
+                );
+                (0..cells).collect()
+            }
+            CellSizeAxis::Height => {
+                let rows = &plan.rows;
+                let mut edges: Vec<(i64, i64)> = table
+                    .cells
+                    .iter()
+                    .map(|c| {
+                        let (s, e) = (usize::from(c.row), usize::from(c.row + c.row_span));
+                        (rows[s], rows[e])
+                    })
+                    .collect();
+                let mut resized = vec![false; edges.len()];
+                for &i in &plan.touched.before {
+                    edges[i].1 += plan.delta;
+                    resized[i] = true;
+                }
+                for &i in &plan.touched.after {
+                    edges[i].0 += plan.delta;
+                    resized[i] = true;
+                }
+                table
+                    .regrid_rows_from_heights(&edges, &resized, rows)
+                    .map_err(HwpError::RenderError)?
+            }
+        };
+        let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+        let cell_map: Vec<String> = cell_map.iter().map(usize::to_string).collect();
+        Ok(super::super::helpers::json_ok_with(&format!(
+            "\"changed\":true,\"rowCount\":{},\"colCount\":{},\"cellMap\":[{}]",
+            table.row_count,
+            table.col_count,
+            cell_map.join(",")
         )))
     }
 
