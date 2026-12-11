@@ -41,8 +41,9 @@ pub(in crate::renderer::typeset) fn classify(
         .line_segs
         .iter()
         .any(|s| s.column_start == band.cs && s.segment_width as i32 == band.sw);
-    let body_w =
-        (page_def.width as i32) - (page_def.margin_left as i32) - (page_def.margin_right as i32);
+    let body_w = (page_def.layout_stored_size().0 as i32)
+        - (page_def.margin_left as i32)
+        - (page_def.margin_right as i32);
     let sw0_match = band.sw == 0 && is_empty_para && para_sw > 0 && para_sw < body_w / 2;
     // [Task #724] HWP5 변환본 case: anchor host 의 wrap=Square image 위치/폭/margin
     // 으로 expected_cs 정확 계산 후 para_cs 일치 확인. anchor cs=0 (caption-style)
