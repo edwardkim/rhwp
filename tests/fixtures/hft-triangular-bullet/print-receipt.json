@@ -1,0 +1,13 @@
+{
+  "input": "tests/fixtures/hft-triangular-bullet/modern.hwpx",
+  "input_sha256": "6e98ce2322cb5c752efde18bf83dd841ed580abe294721952553918a7cf1ddef",
+  "pdf": "pdf/hft-triangular-bullet/modern-2020.pdf",
+  "pdf_sha256": "6a694422b31a4d21a80cf8a210adc1f7774f57dcd73edbc88387b2c3ef96318d",
+  "pdf_bytes": 32572,
+  "pages": 1,
+  "engine": "2020",
+  "hancom_office_build": "11.0.0.9172",
+  "hancom_pdf_build": "1.3.0.550",
+  "pdf_print_method": 0,
+  "pdf_output_mode": "hancom2020_pdf_driver_one_up"
+}

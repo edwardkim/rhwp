@@ -374,8 +374,11 @@ impl DocumentCore {
             }
             _ => None,
         };
-        document.provenance.stored_rows_before_hancom_2020 = last_saved
-            .and_then(|saved| saved.version.split('.').next()?.parse::<u32>().ok())
+        document.provenance.hancom_save_major =
+            last_saved.and_then(|saved| saved.version.split('.').next()?.parse().ok());
+        document.provenance.stored_rows_before_hancom_2020 = document
+            .provenance
+            .hancom_save_major
             .is_some_and(|major| (1..11).contains(&major));
 
         // [Task #1001] HWP3 변환본의 ParaShape 단위 1/2 추가 보정
