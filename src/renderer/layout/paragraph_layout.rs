@@ -12029,7 +12029,9 @@ impl LayoutEngine {
         for (x1, x2, mut style) in object_underlines {
             style.underline_line_descent = Some(descent);
             let font_size = style.font_size;
-            if !(x2 > x1) || !(font_size > 0.0) {
+            // NaN 폭·크기도 건너뛴다(비교가 모두 false).
+            let drawable = x2 > x1 && font_size > 0.0;
+            if !drawable {
                 continue;
             }
             let y = baseline_y
