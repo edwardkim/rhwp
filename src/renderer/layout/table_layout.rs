@@ -6172,7 +6172,10 @@ impl LayoutEngine {
                 .table_text_reflowed(table)
         {
             if let Some(rows) = crate::renderer::float_placement::stored_complete_row_frame_heights(
-                table, styles, true,
+                table,
+                styles,
+                true,
+                self.profile.get().hwpx_stored_layout(),
             )
             .or_else(|| {
                 crate::renderer::float_placement::stored_plain_object_row_frame_heights(table)
@@ -31772,7 +31775,15 @@ impl LayoutEngine {
         styles: &ResolvedStyleSet,
         purpose: row_physical_band::CutHeight,
     ) -> f64 {
-        self.row_cut_height_in_source_band(table, row, start_cut, end_cut, styles, purpose, false)
+        self.row_cut_height_in_source_band(
+            table,
+            row,
+            start_cut,
+            end_cut,
+            styles,
+            purpose,
+            row_physical_band::ClosingLineBox::Flow,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -31784,7 +31795,7 @@ impl LayoutEngine {
         end_cut: &[usize],
         styles: &ResolvedStyleSet,
         purpose: row_physical_band::CutHeight,
-        page_closing_line_box: bool,
+        closing_line_box: row_physical_band::ClosingLineBox,
     ) -> f64 {
         if row == 0 {
             if let Some(frame) =
@@ -31891,12 +31902,18 @@ impl LayoutEngine {
                     }
                 }
             };
-            let trailing_trim = if page_closing_line_box && !end_cut.is_empty() && su < eu {
+            let trailing_trim = if su < eu && eu < units.len() {
                 let last = &units[eu - 1];
-                if self.stored_reset_span_owns_closing_slot(table, cell, &units, eu) {
-                    trailing_trim
-                } else {
-                    trailing_trim.max(self.stored_span_line_tail_spacing(last))
+                match closing_line_box {
+                    row_physical_band::ClosingLineBox::Page
+                        if !self.stored_reset_span_owns_closing_slot(table, cell, &units, eu) =>
+                    {
+                        trailing_trim.max(self.stored_span_line_tail_spacing(last))
+                    }
+                    row_physical_band::ClosingLineBox::Stored { slot, advance } if slot == i => {
+                        trailing_trim.max(advance)
+                    }
+                    _ => trailing_trim,
                 }
             } else {
                 trailing_trim
@@ -32026,7 +32043,7 @@ impl LayoutEngine {
                 max_h = h;
             }
         }
-        if !page_closing_line_box {
+        if matches!(closing_line_box, row_physical_band::ClosingLineBox::Flow) {
             self.row_cut_first_source_frame_height(table, row, start_cut, end_cut, styles)
                 .map_or(max_h, |height| max_h.max(height))
         } else {

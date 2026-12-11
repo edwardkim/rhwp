@@ -1,0 +1,47 @@
+{
+  "classification": "90-to-98-percent documented font review",
+  "dotumche_source": "https://learn.microsoft.com/en-us/typography/font-list/dotum",
+  "hancom_pdf_faces": {
+    "DotumChe": "316 structured text entries, including the CO₂ runs",
+    "HCRDotum": "3 structured text entries"
+  },
+  "hcr_usage_source": "https://download.hancom.com/support/faqCenter/faq/detail/2301",
+  "input_sha256": "a31676d3a49e5aabd5932a1d317471730e05a00c199aa9a0766496e714f827b9",
+  "page": 9,
+  "reference_pdf_sha256": "d2a044505c7dfff15d9b77e802fc6ca114061e438087780b02b482200b8e4cf5",
+  "requested_hwp_face": "돋움체",
+  "source_sha": "2958e6aef44038520ac92564a3600fb04246fdd4",
+  "backend": "wasm-canvas2d",
+  "raw_match_percent": "97.37",
+  "actual_wasm_resolution": "The actual 12px and 14.667px Canvas requests for 돋움체 resolve the glyph 기 to HCR Dotum (PostScript HCRDotum) in Chromium CDP.",
+  "supply_attempt": "Used the exact canonical font-catalog inventory. Repeated the original p9 capture with a single-glyph CDP probe. The original PNG and render tree were reproduced byte-for-byte. DotumChe is absent from the original-resolving supply and captured font inventory. The final product's repeated font probe returned the same resolved face. The measured page and both reference rasters equal the previous proof byte-for-byte.",
+  "geometry": "On the two 794×1122 raster images, all five horizontal and three vertical rules pair within 0.5px. The right-column 30 ink bands pair within 2.5px, median 1.75px. Independent Print and output have the same 29 pages.",
+  "visual_review": "Same cell, line breaks, text and CO₂ subscript positions. The visible differences follow glyph weight and width.",
+  "original_proof_sha256": "1277eea7bb1b5b46a2f9618abd21c1f92a3f94b65c14ed749436ba3d265d2b98",
+  "source_artifacts": [
+    {
+      "name": "rhwp_009.png",
+      "sha256": "3dc0055d19d3e187f6337febeccba4b9174aba8d53443a94b392ddb35129b76b"
+    },
+    {
+      "name": "pdf-009.png",
+      "sha256": "190cdd7adaaf0a250913d4c70f55d7d23c074361f269db58523f378aa05bf264"
+    },
+    {
+      "name": "render_tree_009.json",
+      "sha256": "22fc5c5b50bb0eebab8051e3e90dc4459f1be9226308f8e2237a98808194019c"
+    },
+    {
+      "name": "wasm-below-98-review.json",
+      "sha256": "66674f2be87834305a12dd5ed1072d67e06035c2195bc54926ba1c94db32586c"
+    },
+    {
+      "name": "review_009.png",
+      "sha256": "9b3ff47386f23bfb7cb5d6b02acd0b0ee6a967009c631270b04f2e5d9e67d472"
+    },
+    {
+      "name": "wasm-export-complete.json",
+      "sha256": "5622d1df4679ca808d8a963633bbe5a36153887f30d210af1d32cac01e731ce0"
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "code_commit": "2958e6aef44038520ac92564a3600fb04246fdd4",
+  "code_tree": "bd0c0388f319659304490604d4687b4ce85355ea",
+  "upstream_base": "65f4039b159d20d40ea30e9302c62b0fb2fc2d4e",
+  "renderer_git_diff_sha256": "dc932fa86ed40477def1efd474b30f5aeb37dca2fbac0ccb01be98f52e875c9b",
+  "input_sha256": "a31676d3a49e5aabd5932a1d317471730e05a00c199aa9a0766496e714f827b9",
+  "hancom_print_pdf_sha256": "d2a044505c7dfff15d9b77e802fc6ca114061e438087780b02b482200b8e4cf5",
+  "comparison": {
+    "dpi": 96,
+    "compat": 2022,
+    "tolerance_px": 2,
+    "pdf_rasterizer": "PDFium",
+    "profile": "print",
+    "pages": 29
+  },
+  "raster": {
+    "native": {
+      "backend": "native-skia",
+      "tsv": "native.tsv",
+      "tsv_sha256": "67ce0f58d20b374b60757472aa23829d2c0b70da2733de37737f4f835af32aa1",
+      "minimum_raw_match_percent": "97.77",
+      "images": {
+        "7": {
+          "review": {
+            "file": "native-review-007.png",
+            "sha256": "8e650cc9867290bc198b588f054518383eec5f7d007a532041698a0b9c0f6fd4"
+          },
+          "overlay": {
+            "file": "native-overlay-007.png",
+            "sha256": "35c0084f7a59c43e18cbd1d414d866bccb5390399e0a517d035b53d9fa9f76d6"
+          }
+        },
+        "11": {
+          "review": {
+            "file": "native-review-011.png",
+            "sha256": "8b5e2d08c38321feefba4cb468fe63c87bad21aa8e6d419d20f3ac8a20741171"
+          },
+          "overlay": {
+            "file": "native-overlay-011.png",
+            "sha256": "f61b9cb5370f29484c60b4e29a822e50d973546b3aa4128da7315d565f53d43d"
+          }
+        },
+        "28": {
+          "review": {
+            "file": "native-review-028.png",
+            "sha256": "6872a0b732edf969002f31a83b33ec7621e50e4a44b5d7efe7bd3404e221addc"
+          },
+          "overlay": {
+            "file": "native-overlay-028.png",
+            "sha256": "457eebcefba425eb445418268c9ce392ff28627704c5597b5be03102169faea5"
+          }
+        }
+      },
+      "normal_gate": "passed",
+      "silhouette_only_gate": "not_evaluated",
+      "average_pixel_match_percent": 91.65695,
+      "average_visual_accuracy_proxy_percent": 43.53147,
+      "capture_manifest": {
+        "file": "native-capture-manifest.json",
+        "sha256": "93b85188630978048ef76780a8fc78faa26640f200c639888197fdad265b12d6"
+      },
+      "silhouette_manifest": {
+        "file": "native-silhouette-manifest.json",
+        "sha256": "1458c0e5ad3ec9dc633291b9c539a35e32f94cab7567b691d6cfd81faee1eabf"
+      },
+      "product_sha256": "47e5e42231fab05de7511db69687c2c04f3da7b8f42933023f9160f5fd5a0571"
+    },
+    "wasm": {
+      "backend": "wasm-canvas2d",
+      "tsv": "wasm.tsv",
+      "tsv_sha256": "0215816df65c4d48c61353f214c5ccb2a8ceaa70f1d6747a981c1a2c47c6d400",
+      "minimum_raw_match_percent": "97.37",
+      "images": {
+        "7": {
+          "review": {
+            "file": "wasm-review-007.png",
+            "sha256": "e48d2559a61f03b5df49f114c26a0711bb49b03d46326565ab106289c6618409"
+          },
+          "overlay": {
+            "file": "wasm-overlay-007.png",
+            "sha256": "0617d0019a41482e3ebf01535e5e2068e6d79e6add9af4234c3d2496709bfb87"
+          }
+        },
+        "11": {
+          "review": {
+            "file": "wasm-review-011.png",
+            "sha256": "f6e12fc468a03bd51dfa8aeecb5b78c618a18d7f37419c9b6e472485f5ef7f70"
+          },
+          "overlay": {
+            "file": "wasm-overlay-011.png",
+            "sha256": "333664de14a7a5f586b9a31023f4ed04894007844e33a4efe9a70f909149b761"
+          }
+        },
+        "28": {
+          "review": {
+            "file": "wasm-review-028.png",
+            "sha256": "0d22db3d4a19d844e6a4414bfa5d960def631570235ec5dfdb70e294782b71d3"
+          },
+          "overlay": {
+            "file": "wasm-overlay-028.png",
+            "sha256": "886fc615d3c1189a72df20174a1a6c0238ccde768b9468db00818e3b0c9b62d4"
+          }
+        }
+      },
+      "normal_gate": "passed",
+      "silhouette_only_gate": "not_evaluated",
+      "average_pixel_match_percent": 90.27297,
+      "average_visual_accuracy_proxy_percent": 37.84992,
+      "capture_manifest": {
+        "file": "wasm-capture-manifest.json",
+        "sha256": "ea0a558d9d1580e2038ab1340e9ee7bc27e995f32facd2cbb95703fd7de6e45f"
+      },
+      "silhouette_manifest": {
+        "file": "wasm-silhouette-manifest.json",
+        "sha256": "8611322026d1ccdd513d91fea66290b9a09262a2ef6bc10ca175d4a277acb6bf"
+      },
+      "package_sha256": {
+        "rhwp.js": "aa03683d1e6f889c034f7f232f1dd3a940b32417c8f31a7136333fa1d855458d",
+        "rhwp_bg.wasm": "8a8dc4653f06dc058e30396cbb2d5baa48ecaec8cf6fd6842ebe87b45d0b13c0"
+      }
+    }
+  },
+  "optimized_wasm_build": {
+    "file": "optimized-wasm-provenance.json",
+    "sha256": "c929f8abf1dcf01aa3c61fe1fa6852bafb345a0bc367b7342ac634d8113b9ce2"
+  },
+  "evidence_prepared_kst": "2026-12-09T04:40:07+09:00"
+}

@@ -6124,8 +6124,13 @@ let body_height=match nested_body_heights
             && !self.is_hwp3_variant
             && !self.render_normalization.table_text_reflowed(table))
         .then(|| {
-            super::float_placement::stored_complete_row_frame_heights(table, styles, stored)
-                .or_else(|| super::float_placement::stored_plain_object_row_frame_heights(table))
+            super::float_placement::stored_complete_row_frame_heights(
+                table,
+                styles,
+                stored,
+                self.hwpx_stored_layout,
+            )
+            .or_else(|| super::float_placement::stored_plain_object_row_frame_heights(table))
         })
         .flatten();
         if let Some(rows) = &stored_rows {

@@ -446,13 +446,14 @@ impl LayoutEngine {
         {
             return None;
         }
+        let declared = cells
+            .iter()
+            .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
+            .fold(0.0, f64::max);
         let full = if start.is_empty() {
             // 뒤에 남은 저장 내용 프레임 수는 현재 수용 상자의 크기가 아니다.
             // 첫 컷도 원본 선언을 현재 예산 안에서 받고 실제 수용분만 다음에 차감한다.
-            cells
-                .iter()
-                .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
-                .fold(0.0, f64::max)
+            declared
         } else {
             // 미소비 내용이 여러 쪽이어도 같은 물리 잔여를 이어받는다.
             // 블록 컷이나 알 수 없는 prefix를 원본 전체 높이로 추측하지 않는다.
@@ -462,6 +463,20 @@ impl LayoutEngine {
             carried.filter(|height| height.is_finite() && *height > 0.0)?
         };
         let content = self.stored_ordinary_row_cut_height(table, row, start, end, styles)?;
+        let profile = self.profile.get();
+        // 현재 조각의 글줄과 안 여백이 칸의 선언 높이를 이미 채웠다. 저장 쪽
+        // 경계 사이에서 남은 내용 요구량은 이후 조각이 쓰므로, 이 조각에서
+        // 본문 끝까지 빈 띠를 예약하지 않는다.
+        if !start.is_empty()
+            && full > content
+            && declared <= content
+            && profile.hwpx_container()
+            && !profile.hwp5_origin_hwpx()
+            && self.row_start_owns_stored_frame(table, row, start, styles)
+            && self.row_cut_ends_at_stored_page_reset(table, row, start, end, styles)
+        {
+            return None;
+        }
         (available.is_finite() && available >= content).then_some(full.min(available).max(content))
     }
 
