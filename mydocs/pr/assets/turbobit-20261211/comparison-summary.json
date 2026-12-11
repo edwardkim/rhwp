@@ -1,0 +1,131 @@
+{
+  "protected": {
+    "native": {
+      "pages": 2023,
+      "minimum": "92.40",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 223,
+      "below_floor_by_document": {
+        "chemical": 14,
+        "decree": 31,
+        "issue7905": 4,
+        "nested": 7,
+        "outline": 5,
+        "sample10": 112,
+        "sample16-hwp2022": 40,
+        "sample16-hwp2024": 3,
+        "sample16-hwpx": 3,
+        "spec13": 3,
+        "yeongwol": 1
+      }
+    },
+    "wasm": {
+      "pages": 2023,
+      "minimum": "92.57",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 27,
+      "below_floor_by_document": {
+        "chemical": 2,
+        "decree": 10,
+        "issue8040-insert": 1,
+        "issue8040-insert-delete": 1,
+        "nested": 7,
+        "sample16-hwp2022": 1,
+        "sample16-hwp2024": 1,
+        "sample16-hwpx": 1,
+        "spec13": 2,
+        "yeongwol": 1
+      }
+    }
+  },
+  "agri-diagnostic": {
+    "native": {
+      "pages": 609,
+      "minimum": "92.67",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 223,
+      "below_floor_by_document": {
+        "agri-vocational": 223
+      }
+    },
+    "wasm": {
+      "pages": 609,
+      "minimum": "92.55",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 203,
+      "below_floor_by_document": {
+        "agri-vocational": 203
+      }
+    }
+  },
+  "geometry": {
+    "native": {
+      "pages": 36,
+      "minimum": "94.47",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 1,
+      "below_floor_by_document": {
+        "portrait-square": 1
+      }
+    },
+    "wasm": {
+      "pages": 36,
+      "minimum": "94.13",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 1,
+      "below_floor_by_document": {
+        "portrait-square": 1
+      }
+    }
+  },
+  "endnote": {
+    "native": {
+      "pages": 91,
+      "minimum": "51.35",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 14,
+      "below_floor_by_document": {
+        "oct-2022-hwpx": 1,
+        "sep-2022-hwpx": 10,
+        "sep-2024-gap-hwp": 3
+      }
+    },
+    "wasm": {
+      "pages": 91,
+      "minimum": "51.11",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 14,
+      "below_floor_by_document": {
+        "oct-2022-hwpx": 1,
+        "sep-2022-hwpx": 10,
+        "sep-2024-gap-hwp": 3
+      }
+    }
+  },
+  "kli": {
+    "native": {
+      "pages": 1,
+      "minimum": "100.00",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 0,
+      "below_floor_by_document": {}
+    },
+    "wasm": {
+      "pages": 1,
+      "minimum": "100.00",
+      "score_or_png_differences": 0,
+      "tree_differences": 0,
+      "below_floor": 0,
+      "below_floor_by_document": {}
+    }
+  }
+}
