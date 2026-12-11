@@ -1,0 +1,227 @@
+{
+  "source_input_sha256": "193639ae5408fbb2b332f6f0c950e9eca1b98775c4a01b0acac1b756a56b55a7",
+  "printer_pdf_sha256": "01e02ef968e9e27f42733c6758e6500996ec9d067afd08103502d5f012ce2fb6",
+  "print": {
+    "backend": "hwp-automation-local-server",
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_print_method": 0,
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "input_preprocess": "none",
+    "pdf_page_count": 1
+  },
+  "page33_print_ring_occurrences": {
+    "HCRDotum": 53
+  },
+  "probe_geometry": {
+    "malgun-original": [
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 19.50005,
+        "advance_pt": 18.35007
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 19.50005,
+        "advance_pt": 18.35007
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 19.50005,
+        "advance_pt": 18.35004
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 19.50005,
+        "advance_pt": 18.35004
+      },
+      {
+        "character": "○",
+        "font": "MalgunGothic",
+        "size_pt": 19.496603,
+        "advance_pt": 18.94971
+      },
+      {
+        "character": "•",
+        "font": "MalgunGothic",
+        "size_pt": 19.496603,
+        "advance_pt": 7.91573
+      },
+      {
+        "character": "∙",
+        "font": "MalgunGothic",
+        "size_pt": 19.496603,
+        "advance_pt": 5.99676
+      }
+    ],
+    "malgun-full": [
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42946
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30956
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42948
+      },
+      {
+        "character": "○",
+        "font": "MalgunGothic",
+        "size_pt": 20.023634,
+        "advance_pt": 20.02915
+      },
+      {
+        "character": "•",
+        "font": "MalgunGothic",
+        "size_pt": 20.023634,
+        "advance_pt": 8.39547
+      },
+      {
+        "character": "∙",
+        "font": "MalgunGothic",
+        "size_pt": 20.023634,
+        "advance_pt": 6.23661
+      }
+    ],
+    "malgun-bold": [
+      {
+        "character": "∘",
+        "font": "HCRDotum-Bold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum-Bold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42946
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum-Bold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum-Bold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "○",
+        "font": "MalgunGothicBold",
+        "size_pt": 20.023634,
+        "advance_pt": 19.90923
+      },
+      {
+        "character": "•",
+        "font": "MalgunGothicBold",
+        "size_pt": 20.023634,
+        "advance_pt": 8.39544
+      },
+      {
+        "character": "∙",
+        "font": "MalgunGothicBold",
+        "size_pt": 20.023634,
+        "advance_pt": 6.23663
+      }
+    ],
+    "hcr-dotum": [
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42946
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "○",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "•",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 11.75363
+      },
+      {
+        "character": "∙",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42943
+      }
+    ],
+    "malgun-hcr-symbol": [
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42947
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30954
+      },
+      {
+        "character": "∘",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.30952
+      },
+      {
+        "character": "○",
+        "font": "HCRDotum",
+        "size_pt": 20.023634,
+        "advance_pt": 19.42949
+      }
+    ]
+  },
+  "observed_font_pdf_width_em": 0.97
+}
