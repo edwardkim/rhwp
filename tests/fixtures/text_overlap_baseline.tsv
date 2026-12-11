@@ -218,3 +218,6 @@ issue9833/employment_status_0254.hwp	5
 # #9833 07362 공개 표본(609쪽, 한/글 2020 Print 기준): 167쪽 큰 표 칸 하나의 두 줄(높이 2.51px 교차) 3건.
 # 수정 전(devel)은 같은 3건에 더해 505쪽 11건·62쪽 1건(합 15건)이었다 — 이번 수정으로 그 12건이 사라졌다. 167쪽 raw Native 99.92.
 issue9833/agri_vocational_education_report.hwp	3
+# #10204 새 표본(91쪽, 한/글 2020 Print 기준): 29쪽 표 칸 셋의 줄 사이 8px(7.47·8.53px)가 글자 상자 높이 10.67px 보다 좁아 생긴 2.1~3.2px 겹침 15건.
+# base eff4f9b5ee 와 후보의 쪽·경로·건수가 같고 29쪽 raw Native 100.00·fresh WASM 99.98 로 한컴 Print 와 일치한다.
+issue10204/special_education_statistics_guide_2026.hwpx	15
